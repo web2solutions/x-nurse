@@ -1,181 +1,183 @@
-# Spec 002: Backend da plataforma
+# Spec 002: Platform backend
 
 - **Status:** Draft
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-11-29
 - **Last updated:** 2026-11-29
-- **Related:** [001 — domínio do MVP](../001-dominio-mvp/spec.md), [003 — backoffice](../003-backoffice/spec.md), [0001 — plataforma](../../decisions/0001-plataforma.md), [0002 — backend e backoffice](../../decisions/0002-backend-backoffice.md)
+- **Related:** [001 — MVP domain](../001-dominio-mvp/spec.md), [003 — backoffice](../003-backoffice/spec.md), [0001 — platform](../../decisions/0001-plataforma.md), [0002 — backend and backoffice](../../decisions/0002-backend-backoffice.md)
 
-O backend é o único dono das regras e dos dados do x-nurse. Ele atende dois clientes: o app do cliente (spec 001) e o app de gerenciamento (spec 003). Esta spec descreve o que o backend garante a esses clientes e o que ele faz sozinho (rotinas agendadas, integrações e arquivos). O comportamento de negócio já está na spec 001; aqui ficam os contratos, a isolação, a segurança, as rotinas e a operação.
+The backend is the single owner of x-nurse rules and data. It serves two clients: the customer app (spec 001) and the management app (spec 003). This spec states what the backend guarantees to those clients and what it does on its own (scheduled work, integrations, files). Business behavior is already in spec 001; this spec covers contracts, isolation, security, scheduled work, and operations. Technology choices are in decision 0002.
 
 ## 1. Problem
 
-Hoje só existe a interface do cliente. Sem um backend, as regras da spec 001 (estoque derivado de lançamentos, ciclo único por substância e membro, agenda no fuso do grupo, dose assumida, avisos) não têm onde ser garantidas, os dados de saúde não têm um guardião, e a equipe não tem como administrar catálogo, notícias, afiliados e suporte.
+Only the customer interface exists today. Without a backend, the rules of spec 001 (stock derived from usage logs, one cycle per substance and member, schedule in the group's time zone, assumed doses, alerts) have nowhere to be enforced, health data has no guardian, and the team has no way to manage catalog, news, affiliates, and support.
 
 ## 2. Goals
 
-- Expor uma API única e versionada para o app do cliente e para o backoffice, com contrato publicado.
-- Garantir no servidor todas as regras da spec 001, de modo que nenhum cliente consiga violá-las.
-- Isolar os dados de cada grupo e separar clientes de operadores.
-- Executar sozinho o que depende do tempo: geração de agenda, dose assumida, vencimento, estoque baixo, avisos e taxa de câmbio.
-- Guardar arquivos (fotos de progresso, exames, rótulos) com acesso controlado.
-- Encapsular as integrações de IA (texto livre, rótulo, exame) sem nunca gravar proposta sem confirmação.
-- Registrar auditoria de toda ação de operador e de todo acesso a dado de saúde por operador.
+- Offer one versioned interface to the customer app and the backoffice, with a published contract.
+- Enforce every rule of spec 001 on the server so no client can break them.
+- Isolate each group's data and keep customers and operators apart.
+- Do time-driven work on its own: schedule generation, assumed doses, expiry, low stock, device alerts, and exchange rate.
+- Keep files (progress photos, lab results, labels) with controlled access.
+- Wrap the AI-assisted features (free text, label, lab result) without ever saving a proposal before confirmation.
+- Audit every operator action and every operator read of health data.
 
 ## 3. Non-goals
 
-- Cobrança, plano, preço ou checkout (ver spec 001, FR-032 e FR-033).
-- Telas. A interface do cliente é a spec 001 e a do backoffice é a spec 003.
-- Recomendação de dose, diagnóstico ou conduta.
-- Entrada com conta Apple.
+- Billing, plans, prices, or checkout (see 001/FR-032 and 001/FR-033).
+- Screens. The customer UI is spec 001 and the backoffice UI is spec 003.
+- Dose recommendation, diagnosis, or clinical advice.
+- Sign-in with Apple.
 
 ## 4. Users and roles
 
 | Role | Description | What they need here |
 | --- | --- | --- |
-| Cliente | Conta do app do cliente (dono ou membro vinculado) | Ler e alterar só o que pertence ao próprio grupo, conforme a spec 001 |
-| Visitante | Quem abre link público, feed de calendário, notícia ou link de afiliado | Só o recurso público daquele token ou endereço |
-| Operador | Pessoa da equipe no backoffice, com um ou mais papéis da spec 003 | Só as ações do papel, sempre auditadas |
-| Sistema | Rotinas agendadas e integrações | Executar sem sessão de pessoa, com identidade própria e auditada |
+| Customer | Account of the customer app (owner or linked member) | Read and change only what belongs to their own group, as spec 001 allows |
+| Visitor | Opens a public link, calendar feed, news item, or affiliate link | Only the public resource behind that token or address |
+| Operator | Team member using the backoffice, with one or more roles from spec 003 | Only the actions of their roles, always audited |
+| System | Scheduled work and integrations | Run without a person's session, under its own audited identity |
 
 ## 5. User scenarios
 
-### Scenario 1: Cliente confirma uma dose
+### Scenario 1: A customer confirms a dose
 
-1. O app envia a confirmação com a sessão do cliente.
-2. O backend valida a sessão, o grupo, o estado da dose e o restante do item.
-3. Grava o lançamento, recalcula o restante e registra o fato no feed, tudo ou nada.
-4. Responde com a dose e o restante atualizados.
+1. The app sends the confirmation with the customer's session.
+2. The backend checks session, group, dose state, and the item's remaining amount.
+3. It records the usage log, recomputes the remaining amount, and adds the fact to the feed, all or nothing.
+4. It returns the dose and the updated remaining amount.
 
-### Scenario 2: Fim da janela no modo assumir
+### Scenario 2: End of a window in assume mode
 
-1. A rotina agendada encontra doses pendentes cuja janela já terminou, em grupos no modo assumir.
-2. Para cada uma, cria o lançamento como tomada, abate o estoque e marca a origem como automática.
-3. A pessoa ainda pode desfazer pelo app (spec 001, AC-003.2).
+1. Scheduled work finds pending doses whose window has ended in groups using assume mode.
+2. For each, it records the dose as taken, deducts stock, and marks the origin as automatic.
+3. The person can still undo it in the app (001/AC-003.2).
 
-### Scenario 3: Operador edita o catálogo
+### Scenario 3: An operator edits the catalog
 
-1. Um editor de catálogo altera a meia-vida de um produto no backoffice.
-2. O backend aceita porque o papel permite, grava a nova versão e registra a auditoria com antes e depois.
-3. O simulador dos clientes passa a usar o novo valor.
+1. A catalog editor changes a product's half-life in the backoffice.
+2. The backend accepts it because the role allows it, stores the new version, and audits before and after.
+3. Customers' simulator uses the new value.
 
-### Scenario 4: Suporte precisa ver dado de saúde
+### Scenario 4: Support needs to see health data
 
-1. Um operador de suporte abre a conta de um cliente; os dados de saúde vêm mascarados.
-2. Para ver o conteúdo, informa uma justificativa.
-3. O backend libera a leitura por tempo limitado e grava quem viu, o quê, quando e por quê.
+1. A support operator opens a customer account; health data is masked.
+2. To see the content, they enter a justification.
+3. The backend reveals it for a limited time and records who saw what, when, and why.
 
 ## 6. Functional requirements
 
 | ID | Requirement | Priority |
 | --- | --- | --- |
-| FR-001 | O backend expõe uma API HTTP versionada no caminho (`/v1`). Toda rota tem contrato publicado (formato de entrada, de saída e de erro) gerado a partir do código e verificado em teste. | Must |
-| FR-002 | Toda regra de negócio da spec 001 é aplicada no backend. Uma requisição que a viole é recusada com erro de validação ou de regra, sem gravar nada, mesmo que o cliente não a tenha bloqueado. | Must |
-| FR-003 | Toda escrita que toca mais de uma entidade (confirmar dose, reconstituir, receber pedido, cadastrar item com ciclo avulso, apagar conta) é atômica: grava tudo ou nada. | Must |
-| FR-004 | Clientes entram com e-mail e senha ou com Google e recebem sessão JWT de curta duração com renovação. Sair revoga a renovação. Recuperação e troca de senha existem. [NEEDS CLARIFICATION: confirmação obrigatória de e-mail antes do primeiro uso?] | Must |
-| FR-005 | Operadores têm contas separadas das contas de cliente, entram só pelo backoffice e recebem sessão de outra audiência, que a API do cliente não aceita, e vice-versa. Segundo fator é obrigatório para operador. | Must |
-| FR-006 | Toda leitura e escrita de cliente é limitada ao grupo da sessão. Um identificador de outro grupo devolve "não encontrado", nunca o dado. | Must |
-| FR-007 | Cada ação de operador é checada contra os papéis dele (spec 003). Ação fora do papel é recusada e registrada. | Must |
-| FR-008 | A agenda é gerada e regenerada no servidor sempre que uma mudança a afeta, no fuso do grupo, de forma idempotente: gerar duas vezes não duplica dose. | Must |
-| FR-009 | Uma rotina agendada fecha as janelas vencidas dos grupos no modo assumir, criando a tomada automática (spec 001, FR-003). | Must |
-| FR-010 | Uma rotina agendada detecta vencimento próximo e estoque baixo, cria a notificação no feed do grupo e dispara o aviso no aparelho conforme a preferência (spec 001, FR-025 e FR-047). O mesmo fato não gera aviso repetido. | Must |
-| FR-011 | Avisos no aparelho chegam ao app instalado no navegador e aos apps das lojas. O backend guarda os registros de aparelho por conta e descarta os inválidos. | Must |
-| FR-012 | Uma rotina agendada atualiza a taxa dólar-real e guarda o histórico com data; a tela usa a taxa vigente (spec 001, FR-042). [NEEDS CLARIFICATION: fonte e frequência da taxa.] | Must |
-| FR-013 | Arquivos (fotos de progresso, exames, rótulos) são enviados por endereço assinado e de curta validade, ficam em armazenamento privado por grupo e só são lidos por endereço assinado gerado para quem pode ver. | Must |
-| FR-014 | A interpretação de texto livre, de rótulo e de exame passa por um serviço do backend que devolve proposta com campos, ambiguidades e confiança. A proposta não é gravada como dado do cliente até a confirmação (spec 001, NFR-004). | Must |
-| FR-015 | Endpoints públicos sem login: link de protocolo, feed de calendário por token (formato iCalendar), feed de notícias e registro de clique de afiliado. Cada um entrega só os campos que a spec 001 permitir e deixa de responder quando revogado. | Must |
-| FR-016 | O backend grava auditoria imutável: ações de operador (quem, papel, ação, alvo, antes, depois, quando, de onde), leituras de dado de saúde por operador com a justificativa, mudanças de papel e entradas de operador. | Must |
-| FR-017 | Apagar conta ou membro segue a spec 001 (NFR-002) e também remove os arquivos no armazenamento. O pedido pode vir do próprio cliente ou de um operador de suporte; a auditoria guarda quem pediu. | Must |
-| FR-018 | O backend serve ao backoffice: busca e leitura de contas e grupos, catálogo e guias com rascunho e publicação, notícias, feedback, afiliados (comissões e saques), operadores e papéis, auditoria, estado das rotinas e taxa de câmbio (spec 003). | Must |
-| FR-019 | O catálogo publicado é a fonte que o app do cliente lê. Produto manipulado criado por um grupo pertence só àquele grupo e não aparece no catálogo global. | Must |
-| FR-020 | Comissão de afiliado nasce de um evento definido e passa por estados; saque é pedido pelo afiliado e decidido no backoffice. [NEEDS CLARIFICATION: evento que gera comissão, já que o produto é grátis, e os estados de comissão e saque.] | Should |
-| FR-021 | Limites de taxa por conta, por endereço e por token público protegem entrada, endpoints públicos e IA. Excesso devolve erro próprio, sem gravar. | Must |
-| FR-022 | Toda rotina agendada registra início, fim, itens processados e falhas, e pode ser reexecutada sem duplicar efeito. O backoffice lê esse estado. | Must |
-| FR-023 | Erros seguem um formato único: código estável, mensagem traduzível (inglês e português) e, em validação, a lista de campos com problema. | Must |
+| FR-001 | The backend exposes a versioned interface. Every operation has a published contract (input, output, and error shapes) derived from the code and checked by tests. | Must |
+| FR-002 | Every business rule of spec 001 is enforced by the backend. A request that breaks one is rejected with a validation or rule error and nothing is saved, even if the client did not block it. | Must |
+| FR-003 | Every write touching more than one entity (confirm dose, reconstitute, receive order, add item with an ad-hoc cycle, delete account) is atomic: all or nothing. | Must |
+| FR-004 | Customers sign in with e-mail and password or with Google and get a short-lived session that can be renewed. Signing out ends renewal. Password recovery and change exist. [NEEDS CLARIFICATION: must the e-mail be confirmed before first use?] | Must |
+| FR-005 | Operators have accounts separate from customer accounts, sign in only through the backoffice, and get sessions the customer interface does not accept, and vice versa. [PROPOSAL: a second factor is mandatory for operators.] | Must |
+| FR-006 | Every customer read and write is limited to the session's group. An identifier from another group returns "not found", never the data. | Must |
+| FR-007 | Every operator action is checked against the operator's roles (003/§6.1). An action outside the role is rejected and recorded. | Must |
+| FR-008 | The schedule is generated and regenerated on the server whenever a change affects it, in the group's time zone, idempotently: generating twice never duplicates a dose. | Must |
+| FR-009 | Scheduled work closes expired windows of groups in assume mode, recording the automatic intake (001/FR-003). | Must |
+| FR-010 | Scheduled work detects upcoming expiry and low stock, creates the feed notification, and sends the device alert according to preference (001/FR-025, 001/FR-047). The same fact never produces a repeated alert. | Must |
+| FR-011 | Device alerts reach the installed web app and the store apps. The backend keeps device registrations per account and drops invalid ones. | Must |
+| FR-012 | Scheduled work refreshes the USD-BRL rate and keeps its dated history; screens use the current rate (001/FR-042). [NEEDS CLARIFICATION: rate source and refresh frequency.] | Must |
+| FR-013 | Files (progress photos, lab results, labels) are uploaded and read only through short-lived authorized links, stored privately per group, and readable only by whoever may see them. | Must |
+| FR-014 | Interpretation of free text, labels, and lab results goes through a backend service that returns a proposal with fields, ambiguities, and confidence. The proposal is not stored as customer data until confirmation (001/NFR-004). | Must |
+| FR-015 | Public endpoints without login: protocol link, calendar feed by token in a format calendar apps can subscribe to, news feed, and affiliate click tracking. Each returns only what spec 001 allows and stops answering when revoked. | Must |
+| FR-016 | The backend keeps an immutable audit: operator actions (who, role, action, target, before, after, when, from where), operator reads of health data with justification, role changes, and operator sign-ins. | Must |
+| FR-017 | Deleting an account or member follows 001/NFR-002 and also removes its stored files. The request may come from the customer or from a support operator; the audit records who asked. | Must |
+| FR-018 | The backend serves the backoffice: account and group search and reading, catalog and guides with draft and publish, news, feedback, affiliates (commissions and payouts), operators and roles, audit, scheduled work status, and exchange rate (spec 003). | Must |
+| FR-019 | The published catalog is what the customer app reads. A compounded product created by a group belongs only to that group and never appears in the global catalog. | Must |
+| FR-020 | An affiliate commission comes from a defined event and moves through states; a payout is requested by the affiliate and decided in the backoffice. [NEEDS CLARIFICATION: the event that creates a commission in a free product, and the commission and payout states.] | Should |
+| FR-021 | Rate limits per account, per address, and per public token protect sign-in, public endpoints, and AI. Exceeding them returns a dedicated error and saves nothing. | Must |
+| FR-022 | Every scheduled run records start, end, items processed, and failures, and can be re-run without duplicating effects. The backoffice reads this status. | Must |
+| FR-023 | Errors follow one format: stable code, translatable message (English and Portuguese), and, for validation, the list of offending fields. | Must |
 
 ### Acceptance criteria
 
-- **AC-001.1** — Given o contrato publicado, when a suíte de contrato roda contra a API, then toda rota responde no formato descrito, inclusive nos erros.
-- **AC-002.1** — Given um segundo ciclo da mesma substância e membro, when um cliente o envia direto à API, then a API recusa com erro de regra e nada é gravado.
-- **AC-003.1** — Given uma falha no meio da confirmação de dose, when a transação aborta, then nem o lançamento nem a mudança de estado da dose existem.
-- **AC-004.1** — Given uma sessão de cliente expirada, when o app renova com a credencial de renovação válida, then recebe nova sessão; when a pessoa saiu antes, then a renovação é recusada.
-- **AC-005.1** — Given uma sessão de operador, when ela chama uma rota do app do cliente, then a API recusa; and given uma sessão de cliente, when ela chama uma rota do backoffice, then a API recusa.
-- **AC-005.2** — Given um operador sem segundo fator configurado, when ele tenta entrar, then só pode configurar o segundo fator antes de usar o backoffice.
-- **AC-006.1** — Given um item do grupo A, when um cliente do grupo B pede esse item pelo identificador, then recebe "não encontrado".
-- **AC-007.1** — Given um operador só com o papel de suporte, when ele tenta publicar um produto, then a API recusa e a tentativa fica na auditoria.
-- **AC-008.1** — Given um uso ativo, when a geração de agenda roda duas vezes para o mesmo período, then existe uma única dose prevista por dia e horário.
-- **AC-009.1** — Given um grupo no modo assumir e uma dose pendente cuja janela terminou, when a rotina roda, then a dose fica tomada com origem automática e o estoque baixa; when roda de novo, then nada muda.
-- **AC-010.1** — Given um item que vence em 3 dias e preferência de aviso ligada, when a rotina roda duas vezes no mesmo dia, then existe uma notificação e um único aviso no aparelho.
-- **AC-012.1** — Given uma nova taxa obtida, when a rotina termina, then a taxa vigente muda e a anterior fica no histórico com sua data.
-- **AC-013.1** — Given uma foto do grupo A, when alguém sem permissão pede o arquivo direto ao armazenamento, then o acesso é negado; when o dono do grupo pede, then recebe endereço assinado que expira.
-- **AC-014.1** — Given um texto livre, when o serviço de interpretação responde, then nenhum dado do cliente foi gravado até a confirmação.
-- **AC-015.1** — Given um token de calendário revogado, when um visitante pede o feed, then a resposta é "não encontrado".
-- **AC-016.1** — Given um operador de suporte que pede para ver notas de saúde com justificativa, when a leitura acontece, then a auditoria guarda operador, conta, campos lidos, justificativa e horário.
-- **AC-017.1** — Given um pedido de apagamento feito por suporte, when ele termina, then a conta, os dados e os arquivos não podem mais ser lidos, e a auditoria guarda quem pediu.
-- **AC-019.1** — Given um manipulado do grupo A, when o grupo B lê o catálogo, then esse manipulado não aparece.
-- **AC-021.1** — Given o limite de entrada excedido por um endereço, when chega mais uma tentativa, then a API responde erro de limite e não verifica a senha.
-- **AC-022.1** — Given uma rotina que falhou no meio, when ela é reexecutada, then os itens já processados não são processados de novo.
-- **AC-023.1** — Given um erro de validação e o idioma português, when a API responde, then o corpo traz o código estável, a mensagem em português e os campos com problema.
+- **AC-001.1** — Given the published contract, when the contract suite runs against the backend, then every operation answers in the described shape, errors included.
+- **AC-002.1** — Given a second cycle of the same substance and member, when a customer sends it directly to the backend, then it is rejected with a rule error and nothing is saved.
+- **AC-003.1** — Given a failure in the middle of a dose confirmation, when the operation aborts, then neither the usage log nor the dose state change exists.
+- **AC-004.1** — Given an expired customer session, when the app renews it while renewal is still valid, then it gets a new session; when the person signed out before, then renewal is rejected.
+- **AC-005.1** — Given an operator session, when it calls a customer operation, then it is rejected; and given a customer session, when it calls a backoffice operation, then it is rejected.
+- **AC-005.2** — Given an operator without a second factor set up, when they sign in, then they can only set up the second factor before using the backoffice. [PROPOSAL, tied to FR-005.]
+- **AC-006.1** — Given an item of group A, when a customer of group B asks for it by identifier, then they get "not found".
+- **AC-007.1** — Given an operator with only the support role, when they try to publish a product, then the backend rejects it and the attempt is audited.
+- **AC-008.1** — Given an active usage, when schedule generation runs twice for the same period, then there is exactly one planned dose per day and time.
+- **AC-009.1** — Given a group in assume mode and a pending dose whose window ended, when the job runs, then the dose is taken with automatic origin and stock is deducted; when it runs again, then nothing changes.
+- **AC-010.1** — Given an item expiring in 3 days and alerts on, when the job runs twice the same day, then there is one notification and one device alert.
+- **AC-012.1** — Given a new rate fetched, when the job finishes, then the current rate changes and the previous one stays in history with its date.
+- **AC-013.1** — Given a photo of group A, when someone without permission requests the file from storage, then access is denied; when the group owner asks, then they get a link that expires.
+- **AC-014.1** — Given free text, when the interpretation service answers, then no customer data was saved before confirmation.
+- **AC-015.1** — Given a revoked calendar token, when a visitor requests the feed, then the answer is "not found".
+- **AC-016.1** — Given a support operator who asks to see health notes with a justification, when the read happens, then the audit keeps operator, account, fields read, justification, and time.
+- **AC-017.1** — Given a deletion requested by support, when it completes, then account, data, and files can no longer be read, and the audit keeps who asked.
+- **AC-019.1** — Given a compounded product of group A, when group B reads the catalog, then it does not appear.
+- **AC-021.1** — Given the sign-in limit exceeded from an address, when another attempt arrives, then a limit error is returned and the password is not checked.
+- **AC-022.1** — Given a run that failed midway, when it is re-run, then items already processed are not processed again.
+- **AC-023.1** — Given a validation error and Portuguese as language, when the backend answers, then the body carries the stable code, the Portuguese message, and the offending fields.
 
 ## 7. Non-functional requirements
 
 | ID | Requirement | Measure |
 | --- | --- | --- |
-| NFR-001 | Trânsito só por TLS. Em repouso, além da cifra do banco e do armazenamento, os campos de saúde da spec 001 (NFR-001) são cifrados pela aplicação com chave fora do banco. | Revisão do plano e teste de que o valor gravado não é legível sem a chave |
-| NFR-002 | Senhas guardadas com hash lento e sal; segredos e chaves fora do repositório. | Revisão e varredura de segredos no CI |
-| NFR-003 | Dados hospedados em região compatível com a LGPD. [NEEDS CLARIFICATION: região do banco e do armazenamento; proposta: São Paulo.] | Configuração verificada no plano |
-| NFR-004 | Leitura comum da API responde em até 300 ms no percentil 95 com a base de testes de carga; confirmar dose em até 500 ms. | Teste de carga |
-| NFR-005 | Backup diário do banco com retenção de 30 dias e restauração testada. [NEEDS CLARIFICATION: retenção desejada.] | Restauração de ensaio registrada |
-| NFR-006 | Registros de operação (logs) não contêm dado de saúde, senha nem token; identificam a requisição por um código de correlação. | Teste que busca campos sensíveis nos logs |
-| NFR-007 | Cobertura de 99% das linhas de produção por testes de unidade e de ponta a ponta (spec 001, NFR-006), incluindo testes de contrato e de isolamento entre grupos. | Relatório da suíte |
-| NFR-008 | Migrações do banco são versionadas, reversíveis quando possível e aplicadas pelo pipeline, nunca à mão em produção. | Pipeline e revisão |
-| NFR-009 | A API tolera reenvio: escrita com chave de idempotência enviada pelo cliente não é aplicada duas vezes. | Teste reenviando a mesma confirmação |
+| NFR-001 | Data is encrypted in transit. At rest, besides storage-level encryption, the health fields of 001/NFR-001 are encrypted by the application with keys kept outside the database. | Plan review and a test that the stored value is unreadable without the key |
+| NFR-002 | Passwords are never stored in a recoverable form; secrets and keys never live in the repository. | Review and secret scanning in CI |
+| NFR-003 | Data is hosted in a region compatible with Brazil's LGPD. [NEEDS CLARIFICATION: database and storage region; proposal: São Paulo.] | Configuration checked in the plan |
+| NFR-004 | [PROPOSAL: common reads answer within 300 ms at p95 on the load-test dataset; confirming a dose within 500 ms.] | Load test |
+| NFR-005 | [PROPOSAL: daily database backup kept 30 days, with a tested restore.] [NEEDS CLARIFICATION: desired retention.] | Recorded restore drill |
+| NFR-006 | Operational logs contain no health data, passwords, or tokens, and identify each request by a correlation code. | Test that searches logs for sensitive fields |
+| NFR-007 | 99% line coverage of production code by unit and end-to-end tests (001/NFR-006), including contract and cross-group isolation tests. | Suite report |
+| NFR-008 | Database schema changes are versioned, reversible when possible, and applied by the pipeline, never by hand in production. | Pipeline and review |
+| NFR-009 | Writes tolerate resending: a write sent again with the same client-provided idempotency key is not applied twice. | Test resending the same confirmation |
 
 ## 8. Domain terms and data
 
-Entidades de negócio: ver spec 001, seção 8. Esta spec acrescenta:
+Business entities: see spec 001, section 8. This spec adds:
 
 | Term | Meaning |
 | --- | --- |
-| Sessão de cliente | Credencial de curta duração com conta e grupo; renovável enquanto não houver saída |
-| Operador | Pessoa da equipe com conta própria do backoffice, segundo fator e papéis |
-| Papel | Super admin, editor de catálogo, suporte ou financeiro de afiliados (spec 003) |
-| Registro de auditoria | Fato imutável: quem, papel, ação, alvo, antes, depois, justificativa, quando, de onde |
-| Execução de rotina | Uma rodada de rotina agendada: nome, início, fim, itens, falhas, estado |
-| Taxa de câmbio | Valor dólar-real com data de vigência e fonte |
-| Registro de aparelho | Endereço de aviso de um aparelho de uma conta, com plataforma e validade |
-| Chave de idempotência | Identificador enviado pelo cliente para que a mesma escrita não se repita |
-| Versão de catálogo | Estado rascunho ou publicado de um produto ou guia, com quem publicou |
+| Customer session | Short-lived credential carrying account and group; renewable until sign-out |
+| Operator | Team member with a backoffice account, second factor, and roles |
+| Role | Super admin, catalog editor, support, or affiliate finance (spec 003) |
+| Audit record | Immutable fact: who, role, action, target, before, after, justification, when, from where |
+| Scheduled run | One execution of scheduled work: name, start, end, items, failures, status |
+| Exchange rate | USD-BRL value with effective date and source |
+| Device registration | Alert address of one device of one account, with platform and validity |
+| Idempotency key | Client-sent identifier so the same write is not repeated |
+| Catalog version | Draft or published state of a product or guide, with who published it |
 
 ## 9. Health data and privacy
 
-- **Data involved:** todo o conjunto da spec 001 (perfil de saúde, doses, protocolos, fotos, exames, notas) e os arquivos.
-- **Who can see it:** o próprio grupo, conforme a spec 001. Operadores veem dados de saúde só mascarados; o conteúdo exige justificativa, é temporário e fica auditado (papel suporte ou super admin). Editor de catálogo e financeiro de afiliados não veem dado de saúde.
+- **Data involved:** everything in spec 001 (health profile, doses, protocols, photos, lab results, notes) and the files.
+- **Who can see it:** the group itself, per spec 001. Operators see health data masked; content requires a justification, is temporary, and is audited (support or super admin role). Catalog editors and affiliate finance never see health data.
 - **At rest and in transit:** NFR-001.
-- **Retention and deletion:** conforme spec 001 (NFR-002) e FR-017. A auditoria é mantida após o apagamento, sem o conteúdo de saúde. [NEEDS CLARIFICATION: prazo de retenção da auditoria.]
+- **Retention and deletion:** per 001/NFR-002 and FR-017. The audit is kept after deletion, without the health content. [NEEDS CLARIFICATION: audit retention period.]
 
 ## 10. Edge cases and errors
 
-- Duas confirmações simultâneas da mesma dose: uma vence, a outra recebe "já confirmada" e o estoque baixa uma vez.
-- Rotina e pessoa mexendo na mesma dose ao mesmo tempo: a ação da pessoa prevalece se chegar antes do fechamento da janela.
-- Serviço de IA fora do ar ou lento: resposta "indisponível" e o formulário segue manual (spec 001, seção 10).
-- Envio de arquivo que não termina: o registro não aponta para arquivo inexistente.
-- Taxa de câmbio indisponível: mantém a última taxa e marca a data.
-- Registro de aparelho inválido: o aviso falha só para ele, o aparelho é removido e o resto continua.
-- Operador removido com sessão aberta: a próxima requisição é recusada.
+- Two simultaneous confirmations of the same dose: one wins, the other gets "already confirmed", and stock is deducted once.
+- Scheduled work and a person acting on the same dose: the person's action wins if it arrives before the window closes.
+- AI service down or slow: "unavailable" answer and the form continues manually (spec 001, section 10).
+- File upload that never completes: no record points to a missing file.
+- Exchange rate unavailable: keep the last rate and show its date.
+- Invalid device registration: only that alert fails, the registration is removed, the rest continues.
+- Operator removed while signed in: the next request is rejected.
 
 ## 11. Open questions
 
-- [NEEDS CLARIFICATION: confirmação de e-mail obrigatória para clientes?]
-- [NEEDS CLARIFICATION: fonte e frequência da taxa dólar-real.]
-- [NEEDS CLARIFICATION: região de hospedagem (proposta São Paulo).]
-- [NEEDS CLARIFICATION: retenção de backup e de auditoria.]
-- [NEEDS CLARIFICATION: provedor de IA para texto, rótulo e exame, e se dados de saúde podem sair para ele.]
-- [NEEDS CLARIFICATION: evento que gera comissão de afiliado num produto grátis; estados de comissão e saque.]
-- [NEEDS CLARIFICATION: serviço de envio de e-mail (recuperação de senha, convite).]
+- [NEEDS CLARIFICATION: must customers confirm their e-mail?]
+- [NEEDS CLARIFICATION: USD-BRL rate source and refresh frequency.]
+- [NEEDS CLARIFICATION: hosting region (proposal: São Paulo).]
+- [NEEDS CLARIFICATION: backup and audit retention.]
+- [NEEDS CLARIFICATION: AI provider for text, label, and lab results, and whether health data may be sent to it.]
+- [NEEDS CLARIFICATION: commission-creating event in a free product; commission and payout states.]
+- [NEEDS CLARIFICATION: e-mail delivery service (password recovery, invitations).]
+- Proposals awaiting owner confirmation: FR-005 second factor, AC-005.2, NFR-004, NFR-005.
 
 ## 12. Changelog
 
 | Date | Change | Author |
 | --- | --- | --- |
-| 2026-11-29 | Created: backend único para o app do cliente e o backoffice; Supabase Postgres; operadores separados de clientes. | Eduardo Almeida |
+| 2026-11-29 | Created: single backend for customer app and backoffice; operators separate from customers. | Eduardo Almeida |
+| 2026-11-29 | Translated to English; technology moved to decision 0002; unconfirmed numbers marked as proposals; cross-spec references qualified. | Eduardo Almeida |

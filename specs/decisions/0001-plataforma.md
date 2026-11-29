@@ -1,4 +1,4 @@
-# 0001: Plataforma, arquitetura e qualidade
+# 0001: Platform, architecture and quality
 
 - **Status:** Proposed
 - **Date:** 2026-11-28
@@ -7,31 +7,31 @@
 
 ## Context
 
-O dono definiu, junto com o escopo do MVP, como o produto é construído e onde roda. A spec 001 guarda o comportamento. Este registro guarda a plataforma. Continua Proposed até a spec passar a Approved.
+Together with the MVP scope, the owner defined how the product is built and where it runs. Spec 001 holds the behavior; this record holds the platform. It stays Proposed until the spec becomes Approved.
 
 ## Decision
 
-- Um único cliente em TypeScript, com Vite e Ionic. Ele é a aplicação web de desktop e de celular, instalável, e o pacote distribuído nas lojas da Apple e do Google.
-- O cliente organiza o código por feature.
-- O servidor são funções na Vercel. A arquitetura do servidor é hexagonal. A linguagem é TypeScript.
-- O banco é relacional (SQL).
-- A sessão é JWT. A conta entra com e-mail e senha ou com Google.
-- Código orientado a objetos, com responsabilidade única, aberto/fechado, substituição, segregação de interface e inversão de dependência.
-- ESLint no padrão Airbnb. Commits no estilo Angular, impostos pelo Husky.
-- Testes de unidade e de ponta a ponta. A meta de cobertura é 99% das linhas de produção, como na spec (NFR-006).
+- A single TypeScript client built with Vite and Ionic. It is the desktop and mobile web app, installable, and the package distributed in the Apple and Google stores.
+- The client organizes code by feature.
+- The server runs as Vercel functions. The server architecture is hexagonal. The language is TypeScript.
+- The database is relational (SQL).
+- Sessions use JWT. Accounts sign in with e-mail and password or with Google.
+- Object-oriented code following single responsibility, open/closed, substitution, interface segregation, and dependency inversion.
+- ESLint with the Airbnb style. Angular-style commits, enforced by Husky.
+- Unit and end-to-end tests. Coverage target is 99% of production lines, as in the spec (NFR-006).
 
 ## Consequences
 
-- Um código de interface serve navegador e lojas. O que for específico de loja fica na borda do cliente, não na regra de negócio.
-- Funções sem servidor empurram a regra de negócio para o núcleo hexagonal, longe do adaptador HTTP.
-- 99% de cobertura alonga cada tarefa. A spec não se implementa antes de Approved.
-- Airbnb e commits Angular passam a falhar o fluxo local quando o código ou a mensagem fogem do padrão.
+- One UI codebase serves the browser and the stores. Store-specific code stays at the client's edge, not in business rules.
+- Serverless functions push business rules into the hexagonal core, away from the HTTP adapter.
+- 99% coverage lengthens every task. The spec is not implemented before it is Approved.
+- Airbnb and Angular commits make the local flow fail when code or messages stray from the standard.
 
 ## Alternatives considered
 
 | Option | Why not chosen |
 | --- | --- |
-| Só web, sem loja | O dono exigiu cliente distribuído nas duas lojas |
-| Servidor de longa duração | O dono exigiu funções na Vercel |
-| Banco não relacional | O dono exigiu SQL |
-| Sessão opaca no servidor | O dono exigiu JWT |
+| Web only, no stores | The owner required a client distributed in both stores |
+| Long-running server | The owner required Vercel functions |
+| Non-relational database | The owner required SQL |
+| Opaque server-side session | The owner required JWT |

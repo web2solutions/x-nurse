@@ -81,7 +81,7 @@ Quem se autoadministra essas substâncias, ou cuida de alguém do grupo, precisa
 | FR-008 | Item lacrado reconstituído recebe data, volume de diluente, concentração (quantidade total / volume), validade = data da reconstituição + validade do produto reconstituído, e estado em uso. O histórico ganha um lançamento de quantidade zero anotando a reconstituição. Item que já chegou pronto usa a validade de reconstituído desde o cadastro, e só passa a em uso quando a pessoa abre. | Must |
 | FR-009 | A pessoa edita o item, duplica para um rascunho pré-preenchido que só grava ao confirmar, marca como acabou ou descarta. Acabou tira o item do estoque ativo, arquiva, conserva o histórico e para de gerar dose. Descartar é irreversível na visão de estoque. | Must |
 | FR-010 | Um protocolo tem nome, descrição, membro principal, início, término previsto, notas e estado rascunho, ativo, pausado ou concluído. A pessoa salva rascunho, ativa, pausa, retoma, conclui e apaga. Concluir grava a data real de fim. Reutilizar cria uma cópia em rascunho. Editar estoque não reativa protocolo concluído. | Must |
-| FR-011 | Cada substância do protocolo tem dose, unidade (mcg, mg, g, ml, UI, cápsula ou comprimido), frequência, um ou dois horários, dias da semana quando a frequência exige, padrão de ciclo (contínuo, duração fixa, liga/desliga ou personalizado), dias ligado/desligado, repetições, deslocamento de início e instruções. Frequências: diária, duas vezes ao dia, N vezes por semana (2 a 6), semanal, quinzenal, dias alternados, a cada N dias, e quando necessário. Semanal e N vezes por semana exigem os dias antes de entrar na agenda. | Must |
+| FR-011 | Cada substância do protocolo tem dose, unidade (mcg, mg, g, ml, UI, cápsula ou comprimido), frequência, um ou dois horários, dias da semana quando a frequência exige, padrão de ciclo (contínuo, duração fixa, liga/desliga ou personalizado), dias ligado/desligado, repetições, deslocamento de início e instruções. Frequências: diária, duas vezes ao dia, N vezes por semana (2 a 6), semanal, quinzenal, dias alternados, a cada N dias, e quando necessário. Semanal, quinzenal e N vezes por semana exigem os dias da semana antes de entrar na agenda. Dias alternados não pede dia nem intervalo. | Must |
 | FR-012 | Estoque vinculável é só item em uso, não vencido, com restante efetivo. A pessoa vincula ou troca o item da substância. Sem vínculo, a substância fica incompleta e não gera dose. | Must |
 | FR-013 | Existe no máximo um ciclo não concluído (rascunho, ativo ou pausado) por substância e por membro. Vale para protocolo explícito, ciclo avulso e duplicação. A tentativa extra é recusada, com a mesma regra em todos os caminhos. | Must |
 | FR-014 | Cadastrar um item sem vínculo a um protocolo existente cria um ciclo avulso (protocolo + substância + uso daquele membro) com a dose sugerida do catálogo. Esse ciclo aparece na lista de protocolos e obedece FR-013. Se o item nasce vinculado a um protocolo, nenhum ciclo extra é criado. | Must |
@@ -93,13 +93,13 @@ Quem se autoadministra essas substâncias, ou cuida de alguém do grupo, precisa
 | FR-020 | Uso avulso abate o estoque sem pendência. Uso retroativo em lote abate a soma. Unidade prática e volume a puxar (referência de seringa de 100 unidades) aparecem quando o item tem concentração. | Must |
 | FR-021 | A adesão de um uso mostra, no período, doses previstas, tomadas, puladas e o percentual. Mostra também até quando o estoque cobre. | Must |
 | FR-022 | Quando a via é injetável, a dose sugere um local de aplicação em rodízio. A pessoa pode seguir ou ignorar a sugestão. | Must |
-| FR-023 | A pessoa registra peso do dia, com nota, e anexa fotos (frente; outros ângulos ficam em aberto) sem alterar o peso já gravado. Compara de duas a quatro fotos. Apaga um registro e as fotos dele. | Must |
+| FR-023 | A pessoa registra peso do dia, com nota, e anexa fotos de frente, de lado e de costas sem alterar o peso já gravado. Compara de duas a quatro fotos. Apaga um registro e as fotos dele. | Must |
 | FR-024 | O simulador, por membro, desenha a curva de concentração relativa ao platô só das substâncias com ciclo ativo e meia-vida humana no catálogo. As demais aparecem como indisponíveis, com o motivo. Mostra hoje, pico, vale, acúmulo e tempo até o platô. A pessoa pode informar um valor próprio de testosterona total e a data da coleta para posicionar esse ponto; sem dose anterior à coleta, o cálculo usa a média do ciclo. O gráfico não recomenda dose. | Must |
 | FR-025 | O grupo vê um feed: protocolo iniciado, dose confirmada, item reconstituído, vencimento e estoque baixo. A pessoa ajusta preferências de aviso. | Must |
 | FR-026 | A pessoa descreve um protocolo em texto livre. O sistema propõe dose, unidade, frequência, padrão de ciclo, dias e horário, e lista ambiguidades. Nada é gravado até a pessoa confirmar. O ajuste assistido de uma substância já existente aplica os campos confirmados e o motivo confirmado, sem descartar dias nem horário. | Must |
 | FR-027 | A pessoa envia foto de rótulo. O sistema avisa se a imagem parece ruim e ainda assim deixa enviar. A resposta propõe nome, tipo, quantidade, unidade, forma e se já veio reconstituído, com indicação de confiança baixa. O formulário só grava depois da confirmação. | Must |
-| FR-028 | A calculadora de dose mostra a dose vigente do ciclo (não a sugestão antiga do catálogo) e a unidade real do item. A calculadora de combinação aceita até seis componentes, um deles como âncora com os outros em proporção, ou modo livre, e mostra quantidade por dose, total e a divisão. | Must |
-| FR-029 | A pessoa compara dois produtos do catálogo (categoria, descrição, dose sugerida, frequência, validade) e vê se algum já está no estoque. | Must |
+| FR-028 | A calculadora de dose mostra a dose vigente do ciclo (não a sugestão antiga do catálogo) e a unidade real do item. A calculadora de concentração recebe a massa total, o volume de diluente e a dose alvo em micrograma ou miligrama, e mostra unidades por dose, doses totais, concentração, a marca na seringa e cenários de dose. A calculadora de combinação aceita de dois a seis componentes. No modo proporcional, um é a âncora, a pessoa pode trocar a âncora, e a dose dos outros segue a proporção das massas. No modo livre, cada componente tem a própria dose. O resultado mostra as unidades da combinação por dose, o total de doses e a divisão de cada componente. A pessoa pode nomear e apagar um cálculo salvo. | Must |
+| FR-029 | A pessoa compara dois produtos do catálogo (categoria, mecanismo, benefícios, riscos, dose habitual, frequência, via e validade após reconstituição) e vê se algum já está no estoque. | Must |
 | FR-030 | A pessoa gera e revoga um link de leitura de um protocolo. O link não exige a conta do dono. | Must |
 | FR-031 | Texto de catálogo, simulador e calculadora deixam claro que são organização e conta, não recomendação de uso. | Must |
 | FR-032 | A conta usa o produto inteiro. Nenhuma ação é recusada por plano, preço ou quantidade máxima de recurso. | Must |
@@ -136,7 +136,7 @@ Quem se autoadministra essas substâncias, ou cuida de alguém do grupo, precisa
 - **AC-009.2** — Given um item, when a pessoa duplica e confirma sem violar FR-013, then o novo item existe; when a confirmação violaria FR-013, then nada é criado e a pessoa vê a recusa.
 - **AC-010.1** — Given um protocolo ativo, when a pessoa conclui, then o estado é concluído e a data de fim é o dia local; when depois ela edita o item vinculado, then o protocolo continua concluído.
 - **AC-010.2** — Given um protocolo pausado, when a pessoa retoma, then volta a ativo; when conclui a partir da pausa, then fica concluído.
-- **AC-011.1** — Given frequência semanal sem dia da semana, when a pessoa tenta ativar ou gerar agenda, then a agenda não é criada e a pessoa é obrigada a escolher o dia.
+- **AC-011.1** — Given frequência semanal ou quinzenal sem dia da semana, when a pessoa tenta ativar ou gerar agenda, then a agenda não é criada e a pessoa é obrigada a escolher o dia.
 - **AC-011.2** — Given dois horários, when a pessoa apaga o segundo e salva, then fica um horário só.
 - **AC-012.1** — Given um item lacrado e um item em uso, when a pessoa busca estoque vinculável, then só o item em uso e não vencido aparece.
 - **AC-013.1** — Given um ciclo não concluído da substância S para o membro M, when qualquer caminho tenta criar outro (protocolo, ciclo avulso ou duplicar), then a operação é recusada e o ciclo original permanece o único.
@@ -366,7 +366,7 @@ Tela paga não aberta. Só os atributos abaixo estão definidos.
 | Dose, unidade | mcg, mg, g, ml, UI, cápsula, comprimido |
 | Frequência | Diária, duas vezes ao dia, 2 a 6 vezes por semana, semanal, quinzenal, dias alternados, a cada N dias, quando necessário |
 | Intervalo em dias | Quando a frequência é a cada N dias |
-| Dias da semana | Obrigatório em semanal e N vezes por semana |
+| Dias da semana | Obrigatório em semanal, quinzenal e N vezes por semana |
 | Um ou dois horários | O segundo pode ficar vazio |
 | Padrão de ciclo | Contínuo, duração fixa, liga/desliga, personalizado |
 | Dias ligado, dias desligado, repetições, definição personalizada | Conforme o padrão |
@@ -548,7 +548,22 @@ O que o visitante vê: [NEEDS CLARIFICATION: proposta — nome, substâncias, do
 
 | Atributo | Regra |
 | --- | --- |
-| Conta, mensagem, momento | Campos além da mensagem: [NEEDS CLARIFICATION: a tela não foi enviada.] |
+| Estrelas | Opcional, de 1 a 5 |
+| Categoria | Bug, sugestão, uso geral ou outro. Padrão: outro |
+| Mensagem | Obrigatória |
+| Contato | Opcional. Padrão: a pessoa permite contato. O e-mail mostrado é o da conta e não se edita neste formulário |
+| Momento | Quando foi enviado |
+
+### Cálculo salvo
+
+| Atributo | Regra |
+| --- | --- |
+| Nome | Opcional |
+| Tipo | Simples ou combinação |
+| Momento | Quando foi salvo |
+| Resultado | Unidades por dose e, na combinação, a divisão |
+| Apagar | A pessoa remove o cálculo |
+| Onde fica | [NEEDS CLARIFICATION: na conta ou só no aparelho?] |
 
 ### Aceite legal
 
@@ -571,7 +586,7 @@ Adesão, curva do simulador, gasto do período e sugestão de local são contas 
 ## 10. Edge cases and errors
 
 - Segunda ciclo da mesma substância e membro: recusa, nenhum dado parcial.
-- Horário semanal sem dia: não entra na agenda.
+- Horário semanal ou quinzenal sem dia: não entra na agenda.
 - Item vazio, vencido, descartado ou não aberto: sem dose futura.
 - Estoque insuficiente para a dose: a confirmação é recusada e a pendência continua; o restante não fica negativo.
 - Desfazer confirmação sem o lançamento original: recusa.
@@ -599,10 +614,9 @@ Ainda abertos:
 - [NEEDS CLARIFICATION: lista fechada de locais de aplicação.]
 - [NEEDS CLARIFICATION: analitos do exame além de testosterona total, e o formato da leitura automática.]
 - [NEEDS CLARIFICATION: estados de comissão e de saque do afiliado.]
-- [NEEDS CLARIFICATION: campos do feedback além de conta, mensagem e momento.]
 - [NEEDS CLARIFICATION: atributos da injeção combinada além de membro, horário e usos.]
 - [NEEDS CLARIFICATION: campos da notícia dentro da conta, além de título, data, fonte, resumo e destino.]
-- [NEEDS CLARIFICATION: histórico da calculadora de combinação fica na conta ou só no aparelho?]
+- [NEEDS CLARIFICATION: o cálculo salvo fica na conta ou só no aparelho?]
 - [NEEDS CLARIFICATION: descartar item apaga o histórico desse frasco? Proposta: não.]
 
 ## 12. Changelog
@@ -612,3 +626,4 @@ Ainda abertos:
 | 2026-11-28 | Created. MVP = domínio mapeado; defeitos do levantamento não viram regra; o que não foi exercitado fica fora ou em aberto. | Eduardo Almeida |
 | 2026-11-28 | Dono inclui loja, cobrança, teto, pedido, notícia, afiliado, pilha, injeção combinada, dose assumida, exame e dois idiomas. Catálogo das entidades de dados. Atributos de tela paga ficam em aberto. | Eduardo Almeida |
 | 2026-11-29 | Dono: o produto é grátis por enquanto. Saem preço, teto, checkout, plano, assinatura e cupom. Notícia, mapa, sequência e os três ângulos de foto ficam liberados. | Eduardo Almeida |
+| 2026-11-29 | Calculadora de concentração e de combinação, via na comparação, e campos do feedback. Onde o cálculo salvo fica guardado continua em aberto. | Eduardo Almeida |

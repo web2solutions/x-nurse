@@ -60,12 +60,12 @@ Only `Approved` (or later) specs may be implemented.
 | ID | Feature | Status | Owner |
 | --- | --- | --- | --- |
 | 001 | Domínio do MVP | Draft | Eduardo Almeida |
-| 002 | Backend da plataforma | Draft | Eduardo Almeida |
-| 003 | Backoffice (gerenciamento do produto) | Draft | Eduardo Almeida |
+| 002 | Platform backend | Draft | Eduardo Almeida |
+| 003 | Backoffice (product management) | Draft | Eduardo Almeida |
 
 ## Decisions
 
 | ID | Decision | Status |
 | --- | --- | --- |
-| 0001 | Plataforma, arquitetura e qualidade | Proposed |
-| 0002 | Backend e backoffice | Proposed |
+| 0001 | Platform, architecture and quality | Proposed |
+| 0002 | Backend and backoffice | Proposed |

@@ -1,187 +1,193 @@
-# Spec 003: Backoffice (gerenciamento do produto)
+# Spec 003: Backoffice (product management)
 
 - **Status:** Draft
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-11-29
 - **Last updated:** 2026-11-29
-- **Related:** [001 — domínio do MVP](../001-dominio-mvp/spec.md), [002 — backend](../002-backend-plataforma/spec.md), [0002 — backend e backoffice](../../decisions/0002-backend-backoffice.md)
+- **Related:** [001 — MVP domain](../001-dominio-mvp/spec.md), [002 — backend](../002-backend-plataforma/spec.md), [0002 — backend and backoffice](../../decisions/0002-backend-backoffice.md)
 
-O backoffice é a aplicação web interna com que a equipe administra o x-nurse: catálogo e guias, notícias, contas e grupos para suporte, feedback, afiliados, operadores, auditoria e saúde das rotinas. É separado do app do cliente, não vai para as lojas e só aceita operadores.
+The backoffice is the internal web application the team uses to run x-nurse: catalog and guides, news, accounts and groups for support, feedback, affiliates, operators, audit, and scheduled work health. It is separate from the customer app, is not distributed in the stores, and only accepts operators.
+
+Decided by the owner on 2026-11-29: separate web app; four roles (super admin, catalog editor, support, affiliate finance). Items marked `[PROPOSAL]` were suggested by the author and need the owner's confirmation before approval.
 
 ## 1. Problem
 
-O app do cliente depende de conteúdo e de operação que ninguém consegue manter hoje: o catálogo e os guias públicos precisam ser escritos e corrigidos, as notícias publicadas, os pedidos de suporte e de apagamento atendidos, as comissões e os saques de afiliados decididos. Sem uma ferramenta própria, isso viraria acesso direto ao banco, sem controle de papel nem rastro.
+The customer app depends on content and operations nobody can maintain today: catalog and public guides must be written and corrected, news published, support and deletion requests handled, affiliate commissions and payouts decided. Without a dedicated tool this would mean direct database access, with no role control and no trail.
 
 ## 2. Goals
 
-- Dar a cada operador só as telas e ações do seu papel.
-- Manter catálogo, guias e notícias com rascunho, revisão e publicação.
-- Atender clientes sem expor dado de saúde sem justificativa auditada.
-- Decidir comissões e saques de afiliados.
-- Ver a auditoria, o estado das rotinas e a taxa de câmbio.
+- Give each operator only the screens and actions of their roles.
+- Maintain catalog, guides, and news with draft and publish.
+- Serve customers without exposing health data unless justified and audited.
+- Decide affiliate commissions and payouts.
+- See the audit trail, scheduled work status, and exchange rate.
 
 ## 3. Non-goals
 
-- Cobrança, preço, plano ou reembolso (o produto é grátis).
-- Editar doses, estoque ou protocolos de um cliente em nome dele.
-- Distribuição nas lojas ou uso no celular como app instalável.
-- Recomendar dose ou conduta a cliente.
+- Billing, prices, plans, or refunds (the product is free).
+- Editing a customer's doses, stock, or protocols on their behalf.
+- Store distribution or installable mobile use.
+- Recommending doses or clinical conduct to customers.
 
 ## 4. Users and roles
 
 | Role | Description | What they need here |
 | --- | --- | --- |
-| Super admin | Responsável pela plataforma | Tudo das outras funções, mais operadores, papéis, auditoria completa e configurações |
-| Editor de catálogo | Escreve e revisa conteúdo | Produtos, guias públicos, referências, meia-vida, notícias |
-| Suporte | Atende clientes | Busca de contas e grupos, feedback, apagamento a pedido, leitura de dado de saúde só com justificativa |
-| Financeiro de afiliados | Cuida do programa de afiliados | Afiliados, cliques, comissões, saques |
+| Super admin | Owns the platform | Everything the other roles do, plus operators, roles, full audit, and settings |
+| Catalog editor | Writes and reviews content | Products, public guides, references, half-life, news |
+| Support | Serves customers | Account and group search, feedback, deletion on request, health data only with justification |
+| Affiliate finance | Runs the affiliate program | Affiliates, clicks, commissions, payouts |
 
-Um operador pode ter mais de um papel.
+An operator may hold more than one role.
 
 ## 5. User scenarios
 
-### Scenario 1: Publicar um produto novo
+### Scenario 1: Publish a new product
 
-1. O editor cria o produto em rascunho, com os atributos da spec 001 (seção 8, Produto) e a ficha do guia público.
-2. Pré-visualiza como o cliente vai ver.
-3. Publica. O produto passa a aparecer no catálogo do app e o guia na página pública.
+1. The editor creates the product as a draft, with the attributes of spec 001 (section 8, Product) and its public guide.
+2. Previews it as the customer will see it.
+3. Publishes. The product appears in the app catalog and the guide on the public page.
 
-### Scenario 2: Corrigir uma meia-vida
+### Scenario 2: Fix a half-life
 
-1. O editor abre um produto publicado e altera a meia-vida.
-2. A alteração fica como rascunho até ser publicada.
-3. Ao publicar, a auditoria guarda o valor anterior e o novo; o simulador passa a usar o novo.
+1. The editor opens a published product and changes its half-life.
+2. The change stays a draft until published.
+3. On publish, the audit keeps the old and new values; the simulator uses the new one.
 
-### Scenario 3: Pedido de apagamento de conta
+### Scenario 3: Account deletion request
 
-1. O suporte encontra a conta pelo e-mail.
-2. Registra o pedido com o motivo e confirma digitando o e-mail da conta.
-3. O backend apaga conforme a spec 002 (FR-017). A conta some das buscas e a auditoria guarda o pedido.
+1. Support finds the account by e-mail.
+2. Records the request with a reason and confirms by typing the account e-mail.
+3. The backend deletes per 002/FR-017. The account disappears from search and the audit keeps the request.
 
-### Scenario 4: Aprovar um saque
+### Scenario 4: Approve a payout
 
-1. O financeiro abre os saques pendentes de um afiliado.
-2. Confere comissões e valor, aprova ou recusa com motivo.
-3. Marca como pago depois da transferência feita fora do sistema.
+1. Affiliate finance opens an affiliate's pending payouts.
+2. Checks commissions and amount, approves or rejects with a reason.
+3. Marks it paid after the transfer is made outside the system.
 
 ## 6. Functional requirements
 
 | ID | Requirement | Priority |
 | --- | --- | --- |
-| FR-001 | O backoffice é uma aplicação web separada do app do cliente, com endereço próprio. Só operadores entram; conta de cliente não entra. | Must |
-| FR-002 | O operador entra com e-mail, senha e segundo fator. Sem segundo fator configurado, a única tela liberada é a de configurá-lo. A sessão expira por inatividade. [NEEDS CLARIFICATION: tempo de inatividade; proposta: 30 minutos.] | Must |
-| FR-003 | Cada tela e cada ação aparece só para os papéis que a permitem (matriz na seção 6.1). O backend recusa mesmo que a tela seja burlada. | Must |
-| FR-004 | Super admin convida operador por e-mail, atribui e retira papéis, desativa e reativa operador. Não é possível retirar o último super admin. | Must |
-| FR-005 | Editor de catálogo lista, busca e filtra produtos por tipo, categoria e estado (rascunho, publicado, arquivado). | Must |
-| FR-006 | Editor cria e edita produto com todos os atributos da spec 001 (Produto), em rascunho. Publicar valida campos obrigatórios e coerência (por exemplo, validade reconstituído só se o produto reconstitui). | Must |
-| FR-007 | Editor edita o guia público do produto (spec 001, Guia público do produto), com pré-visualização em inglês e em português antes de publicar. Guia sem os dois idiomas não publica. | Must |
-| FR-008 | Arquivar um produto o tira do catálogo para novos cadastros, sem afetar itens de estoque já existentes. | Must |
-| FR-009 | Cada publicação guarda versão, quem publicou e quando; o editor vê o histórico e restaura uma versão anterior como novo rascunho. | Should |
-| FR-010 | Editor cria, edita, agenda, publica e retira notícias (título, data, fonte, resumo, destino) nos dois idiomas. | Must |
-| FR-011 | Suporte busca contas por e-mail, nome ou identificador e vê conta, grupo, membros, contagem de itens, protocolos e último acesso. Dado de saúde aparece mascarado. | Must |
-| FR-012 | Suporte ou super admin revela um dado de saúde mascarado informando justificativa; a revelação vale por tempo limitado e gera auditoria (spec 002, FR-016). | Must |
-| FR-013 | Suporte registra pedido de apagamento de conta ou de membro, com motivo e confirmação pelo e-mail da conta, e acompanha até concluir (spec 002, FR-017). | Must |
-| FR-014 | Suporte reenvia e-mail de recuperação de senha e de confirmação; nunca vê nem define a senha do cliente. | Should |
-| FR-015 | Suporte lê o feedback dos clientes, marca como lido, resolvido ou arquivado e anota. | Must |
-| FR-016 | Financeiro lista afiliados com código, link, cliques, comissões e saldo. | Must |
-| FR-017 | Financeiro aprova ou recusa comissões e saques com motivo, e marca saque como pago com data e referência externa. [NEEDS CLARIFICATION: estados de comissão e saque, alinhados com a spec 002, FR-020.] | Should |
-| FR-018 | Super admin consulta a auditoria filtrando por operador, ação, alvo e período, e exporta o resultado. | Must |
-| FR-019 | Super admin vê o estado das rotinas agendadas (última execução, duração, itens, falhas) e dispara reexecução. | Must |
-| FR-020 | Super admin vê a taxa de câmbio vigente e o histórico, e registra uma taxa manual com motivo quando a fonte falhar. | Should |
-| FR-021 | Um painel inicial mostra números agregados sem dado pessoal: contas, grupos, ativos nos últimos 30 dias, itens, protocolos ativos, doses confirmadas por dia, falhas de rotina. | Should |
-| FR-022 | Toda ação que altera dado mostra confirmação antes de gravar; ações destrutivas exigem digitar o nome ou e-mail do alvo. | Must |
-| FR-023 | A interface existe em inglês e em português. | Must |
-| FR-024 | Super admin publica nova versão dos termos de uso e da política de privacidade; clientes passam a ter de aceitar a versão nova (spec 001, Aceite legal). | Should |
+| FR-001 | The backoffice is a web application separate from the customer app, with its own address. Only operators sign in; customer accounts cannot. | Must |
+| FR-002 | Operators sign in with e-mail and password. [PROPOSAL: a second factor is mandatory; without it, the only available screen is second-factor setup.] The session expires after inactivity. [NEEDS CLARIFICATION: inactivity timeout; proposal: 30 minutes.] | Must |
+| FR-003 | Each screen and action is shown only to the roles allowed by §6.1. The backend rejects it even if the screen is bypassed. | Must |
+| FR-004 | A super admin invites operators by e-mail, grants and removes roles, and deactivates and reactivates operators. The last super admin cannot be removed. | Must |
+| FR-005 | Catalog editors list, search, and filter products by type, category, and state (draft, published, archived). | Must |
+| FR-006 | Catalog editors create and edit products with every attribute of spec 001 (Product) as drafts. Publishing validates required fields and consistency (for example, reconstituted shelf life only if the product is reconstituted). | Must |
+| FR-007 | Catalog editors edit the product's public guide (spec 001, Public product guide), with an English and Portuguese preview before publishing. A guide missing either language cannot be published. | Must |
+| FR-008 | Archiving a product removes it from the catalog for new items without affecting existing stock items. | Must |
+| FR-009 | [PROPOSAL: every publication keeps a version, who published, and when; the editor sees the history and restores an earlier version as a new draft.] | Should |
+| FR-010 | Catalog editors create, edit, schedule, publish, and withdraw news (title, date, source, summary, destination) in both languages. | Must |
+| FR-011 | Support searches accounts by e-mail, name, or identifier and sees account, group, members, item and protocol counts, and last access. Health data is masked. | Must |
+| FR-012 | Support or super admin reveals masked health data by entering a justification; the reveal is time-limited and audited (002/FR-016). | Must |
+| FR-013 | Support records account or member deletion requests with a reason and confirmation by the account e-mail, and follows them to completion (002/FR-017). | Must |
+| FR-014 | [PROPOSAL: support resends password-recovery and confirmation e-mails; support never sees or sets a customer password.] | Should |
+| FR-015 | Support reads customer feedback, marks it read, resolved, or archived, and adds notes. | Must |
+| FR-016 | Affiliate finance lists affiliates with code, link, clicks, commissions, and balance. | Must |
+| FR-017 | Affiliate finance approves or rejects commissions and payouts with a reason, and marks a payout as paid with a date and external reference. [NEEDS CLARIFICATION: commission and payout states, aligned with 002/FR-020.] | Should |
+| FR-018 | A super admin queries the audit by operator, action, target, and period, and exports the result. | Must |
+| FR-019 | A super admin sees scheduled work status (last run, duration, items, failures) and triggers a re-run. | Must |
+| FR-020 | [PROPOSAL: a super admin sees the current exchange rate and its history, and records a manual rate with a reason when the source fails.] | Should |
+| FR-021 | [PROPOSAL: a home dashboard shows aggregate numbers with no personal data: accounts, groups, active in the last 30 days, items, active protocols, confirmed doses per day, scheduled-work failures.] | Should |
+| FR-022 | Every data-changing action asks for confirmation before saving; destructive actions require typing the target's name or e-mail. | Must |
+| FR-023 | The interface exists in English and Portuguese. | Must |
+| FR-024 | [PROPOSAL: a super admin publishes new versions of the terms of use and privacy policy; customers must then accept the new version (spec 001, Legal acceptance).] | Should |
 
-### 6.1 Matriz de papéis
+### 6.1 Role matrix
 
-| Área | Super admin | Editor de catálogo | Suporte | Financeiro de afiliados |
+[PROPOSAL: the whole matrix below is the author's suggestion and needs the owner's confirmation.]
+
+| Area | Super admin | Catalog editor | Support | Affiliate finance |
 | --- | --- | --- | --- | --- |
-| Operadores e papéis | Escreve | — | — | — |
-| Catálogo e guias | Escreve | Escreve | Lê | — |
-| Notícias | Escreve | Escreve | Lê | — |
-| Contas e grupos | Lê | — | Lê | — |
-| Revelar dado de saúde | Com justificativa | — | Com justificativa | — |
-| Apagamento a pedido | Escreve | — | Escreve | — |
-| Feedback | Escreve | — | Escreve | — |
-| Afiliados, comissões, saques | Escreve | — | — | Escreve |
-| Auditoria | Lê tudo | Lê as próprias ações | Lê as próprias ações | Lê as próprias ações |
-| Rotinas e câmbio | Escreve | — | — | — |
-| Termos e privacidade | Escreve | — | — | — |
-| Painel agregado | Lê | Lê | Lê | Lê |
+| Operators and roles | Write | — | — | — |
+| Catalog and guides | Write | Write | Read | — |
+| News | Write | Write | Read | — |
+| Accounts and groups | Read | — | Read | — |
+| Reveal health data | With justification | — | With justification | — |
+| Deletion on request | Write | — | Write | — |
+| Feedback | Write | — | Write | — |
+| Affiliates, commissions, payouts | Write | — | — | Write |
+| Audit | Read all | Read own actions | Read own actions | Read own actions |
+| Scheduled work and exchange rate | Write | — | — | — |
+| Terms and privacy | Write | — | — | — |
+| Aggregate dashboard | Read | Read | Read | Read |
 
 ### Acceptance criteria
 
-- **AC-001.1** — Given uma conta de cliente, when ela tenta entrar no backoffice, then o acesso é recusado.
-- **AC-002.1** — Given um operador sem segundo fator, when ele entra com e-mail e senha, then só vê a configuração do segundo fator.
-- **AC-002.2** — Given uma sessão parada além do tempo de inatividade, when o operador age, then precisa entrar de novo.
-- **AC-003.1** — Given um operador só com o papel de financeiro, when ele abre o endereço da tela de catálogo, then vê acesso negado e a API também recusa.
-- **AC-004.1** — Given um único super admin, when ele tenta retirar o próprio papel, then a ação é recusada.
-- **AC-006.1** — Given um produto em rascunho sem tipo, when o editor publica, then a publicação é recusada indicando o campo.
-- **AC-006.2** — Given um produto publicado, when o editor muda a meia-vida e publica, then o catálogo do cliente mostra o valor novo e a auditoria guarda antes e depois.
-- **AC-007.1** — Given um guia só em português, when o editor publica, then a publicação é recusada pedindo o inglês.
-- **AC-008.1** — Given um produto arquivado com itens de estoque de clientes, when o cliente abre um desses itens, then o item continua legível; when cadastra um item novo, then o produto não é oferecido.
-- **AC-009.1** — Given três publicações de um produto, when o editor restaura a primeira, then nasce um rascunho com aqueles valores e as publicações não mudam.
-- **AC-010.1** — Given uma notícia agendada para amanhã, when chega a hora, then ela aparece no feed público e no app.
-- **AC-011.1** — Given uma conta com notas de saúde, when o suporte abre a conta, then as notas aparecem mascaradas.
-- **AC-012.1** — Given o suporte revela as notas com justificativa, when o tempo da revelação acaba, then voltam mascaradas e a auditoria guarda a leitura.
-- **AC-013.1** — Given um pedido de apagamento confirmado, when o processo termina, then a conta não aparece mais na busca e a auditoria guarda quem pediu e por quê.
-- **AC-015.1** — Given um feedback novo, when o suporte marca como resolvido com nota, then o estado e a nota ficam gravados.
-- **AC-017.1** — Given um saque pendente, when o financeiro recusa sem motivo, then a ação é bloqueada; with motivo, then o saque fica recusado.
-- **AC-018.1** — Given ações de dois operadores, when o super admin filtra a auditoria por um deles, then só as ações dele aparecem.
-- **AC-019.1** — Given uma rotina com falha, when o super admin manda reexecutar, then a nova execução aparece com seu resultado.
-- **AC-021.1** — Given o painel inicial, when qualquer operador o abre, then nenhum nome, e-mail ou dado de saúde aparece.
-- **AC-022.1** — Given um apagamento, when o operador não digita o e-mail exato da conta, then o botão de confirmar não age.
-- **AC-023.1** — Given o idioma português, when o operador troca para inglês, then os textos fixos mudam.
+- **AC-001.1** — Given a customer account, when it tries to sign in to the backoffice, then access is denied.
+- **AC-002.1** — Given an operator without a second factor, when they sign in with e-mail and password, then they only see second-factor setup. [PROPOSAL, tied to FR-002.]
+- **AC-002.2** — Given a session idle beyond the inactivity timeout, when the operator acts, then they must sign in again.
+- **AC-003.1** — Given an operator with only the affiliate finance role, when they open the catalog screen address, then they see access denied and the backend also rejects it.
+- **AC-004.1** — Given a single super admin, when they try to remove their own role, then the action is rejected.
+- **AC-006.1** — Given a draft product without a type, when the editor publishes, then publishing is rejected naming the field.
+- **AC-006.2** — Given a published product, when the editor changes the half-life and publishes, then the customer catalog shows the new value and the audit keeps before and after.
+- **AC-007.1** — Given a guide only in Portuguese, when the editor publishes, then publishing is rejected asking for English.
+- **AC-008.1** — Given an archived product with customer stock items, when a customer opens one of those items, then it is still readable; when they add a new item, then the product is not offered.
+- **AC-009.1** — Given three publications of a product, when the editor restores the first, then a draft with those values is created and the publications do not change. [PROPOSAL, tied to FR-009.]
+- **AC-010.1** — Given news scheduled for tomorrow, when the time arrives, then it appears in the public feed and in the app.
+- **AC-011.1** — Given an account with health notes, when support opens it, then the notes are masked.
+- **AC-012.1** — Given support reveals the notes with a justification, when the reveal expires, then they are masked again and the audit keeps the read.
+- **AC-013.1** — Given a confirmed deletion request, when it completes, then the account no longer appears in search and the audit keeps who asked and why.
+- **AC-015.1** — Given new feedback, when support marks it resolved with a note, then state and note are saved.
+- **AC-017.1** — Given a pending payout, when finance rejects it without a reason, then the action is blocked; with a reason, then the payout is rejected.
+- **AC-018.1** — Given actions by two operators, when the super admin filters the audit by one, then only that operator's actions appear.
+- **AC-019.1** — Given a failed scheduled run, when the super admin re-runs it, then the new run appears with its result.
+- **AC-021.1** — Given the home dashboard, when any operator opens it, then no name, e-mail, or health data appears. [PROPOSAL, tied to FR-021.]
+- **AC-022.1** — Given a deletion, when the operator does not type the exact account e-mail, then the confirm button does nothing.
+- **AC-023.1** — Given Portuguese, when the operator switches to English, then the fixed texts change.
 
 ## 7. Non-functional requirements
 
 | ID | Requirement | Measure |
 | --- | --- | --- |
-| NFR-001 | O backoffice não é indexado por buscadores e não compartilha sessão, cookie ou domínio com o app do cliente. | Verificação de cabeçalhos e domínio |
-| NFR-002 | Toda ação de escrita gera auditoria antes de devolver sucesso. | Teste que compara ações e auditoria |
-| NFR-003 | Funciona nos dois últimos lançamentos de Chrome, Firefox, Safari e Edge, em desktop. | Teste de ponta a ponta em cada navegador |
-| NFR-004 | Cobertura de 99% das linhas de produção (spec 001, NFR-006). | Relatório da suíte |
-| NFR-005 | Acessibilidade WCAG 2.1 AA nas telas do backoffice. | Verificação automática e revisão manual |
-| NFR-006 | [NEEDS CLARIFICATION: restringir acesso por rede (lista de IPs ou VPN)?] | — |
+| NFR-001 | The backoffice is not indexed by search engines and shares no session, cookie, or domain with the customer app. | Header and domain check |
+| NFR-002 | Every write action is audited before success is returned. | Test comparing actions and audit |
+| NFR-003 | [PROPOSAL: works on the two latest releases of Chrome, Firefox, Safari, and Edge on desktop.] | End-to-end test per browser |
+| NFR-004 | 99% line coverage of production code (001/NFR-006). | Suite report |
+| NFR-005 | [PROPOSAL: WCAG 2.1 AA accessibility on backoffice screens.] | Automated check and manual review |
+| NFR-006 | [NEEDS CLARIFICATION: restrict access by network (IP allowlist or VPN)?] | — |
 
 ## 8. Domain terms and data
 
-Entidades de negócio: spec 001. Entidades de plataforma: spec 002. Esta spec acrescenta:
+Business entities: spec 001. Platform entities: spec 002. This spec adds:
 
 | Term | Meaning |
 | --- | --- |
-| Rascunho de catálogo | Alteração ainda não publicada de produto, guia ou notícia |
-| Publicação | Versão publicada, com autor e data |
-| Revelação | Liberação temporária de um dado de saúde para um operador, com justificativa |
-| Pedido de apagamento | Solicitação de apagar conta ou membro, com motivo, quem pediu, estado e conclusão |
-| Estado do feedback | Novo, lido, resolvido, arquivado |
+| Catalog draft | Unpublished change to a product, guide, or news item |
+| Publication | Published version, with author and date |
+| Reveal | Time-limited release of one health data item to an operator, with justification |
+| Deletion request | Request to delete an account or member: reason, requester, state, completion |
+| Feedback state | New, read, resolved, archived |
 
 ## 9. Health data and privacy
 
-- **Data involved:** dados de conta e grupo para suporte; dado de saúde só via revelação.
-- **Who can see it:** ver matriz 6.1. Editor e financeiro nunca veem dado de saúde.
-- **At rest and in transit:** como na spec 002 (NFR-001).
-- **Retention and deletion:** revelações e pedidos de apagamento ficam na auditoria, sem o conteúdo de saúde revelado.
+- **Data involved:** account and group data for support; health data only through a reveal.
+- **Who can see it:** see §6.1. Catalog editors and affiliate finance never see health data.
+- **At rest and in transit:** as in 002/NFR-001.
+- **Retention and deletion:** reveals and deletion requests stay in the audit, without the revealed health content.
 
 ## 10. Edge cases and errors
 
-- Dois editores alteram o mesmo rascunho: o segundo a salvar é avisado de que o rascunho mudou e decide.
-- Operador desativado com a tela aberta: a próxima ação é recusada.
-- Apagamento de conta que é dona de um grupo com outros membros com conta: [NEEDS CLARIFICATION: o grupo passa a outro dono ou é apagado?]
-- Publicação que deixaria um produto em uso sem dado obrigatório: recusada.
-- Exportação de auditoria muito grande: gerada em segundo plano e avisada quando pronta.
+- Two editors change the same draft: the second to save is told the draft changed and decides.
+- Operator deactivated with a screen open: the next action is rejected.
+- Deleting an account that owns a group with other members who have accounts: [NEEDS CLARIFICATION: does the group pass to another owner or get deleted?]
+- A publication that would leave an in-use product without required data: rejected.
+- Very large audit export: generated in the background and announced when ready.
 
 ## 11. Open questions
 
-- [NEEDS CLARIFICATION: tempo de inatividade da sessão de operador (proposta 30 min).]
-- [NEEDS CLARIFICATION: restrição de rede para o backoffice.]
-- [NEEDS CLARIFICATION: estados de comissão e saque.]
-- [NEEDS CLARIFICATION: destino do grupo quando o dono é apagado e há outros membros com conta.]
-- [NEEDS CLARIFICATION: quem pode publicar sozinho e quem precisa de revisão no catálogo (um editor revisa o outro?).]
+- [NEEDS CLARIFICATION: operator inactivity timeout (proposal: 30 minutes).]
+- [NEEDS CLARIFICATION: network restriction for the backoffice.]
+- [NEEDS CLARIFICATION: commission and payout states.]
+- [NEEDS CLARIFICATION: what happens to the group when its owner is deleted and other members have accounts.]
+- [NEEDS CLARIFICATION: who may publish alone and who needs review in the catalog (does one editor review another?).]
+- Proposals awaiting owner confirmation: FR-002 second factor, FR-009, FR-014, FR-020, FR-021, FR-024, §6.1, AC-002.1, AC-009.1, AC-021.1, NFR-003, NFR-005.
 
 ## 12. Changelog
 
 | Date | Change | Author |
 | --- | --- | --- |
-| 2026-11-29 | Created: backoffice web separado, quatro papéis (super admin, editor de catálogo, suporte, financeiro de afiliados). | Eduardo Almeida |
+| 2026-11-29 | Created: separate backoffice web app, four roles. | Eduardo Almeida |
+| 2026-11-29 | Translated to English; author suggestions marked as proposals; cross-spec references qualified. | Eduardo Almeida |
