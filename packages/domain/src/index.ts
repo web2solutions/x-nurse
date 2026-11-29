@@ -76,3 +76,16 @@ export type {
   RuleResult,
   Save,
 } from './rules';
+
+export {
+  authorizeOperator,
+  deniedRoleActions,
+  roleAllows,
+} from './role-gate';
+export type {
+  AuditRow,
+  OperatorAction,
+  OperatorGateInput,
+  OperatorRole,
+} from './role-gate';
+export { operatorActions, operatorRoles } from './role-gate';

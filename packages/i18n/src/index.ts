@@ -26,6 +26,8 @@ export const ruleCodes = [
   'news_fields',
   'coupon_refused',
   'checkout_refused',
+  'role_denied',
+  'operator_inactive',
 ] as const;
 
 export type RuleCode = (typeof ruleCodes)[number];
@@ -86,6 +88,14 @@ const ruleMessages: Record<RuleCode, Record<Locale, string>> = {
   checkout_refused: {
     en: 'This product does not open checkout.',
     pt: 'Este produto não abre pagamento.',
+  },
+  role_denied: {
+    en: 'This role cannot do that.',
+    pt: 'Este papel não pode fazer isso.',
+  },
+  operator_inactive: {
+    en: 'This operator is deactivated.',
+    pt: 'Este operador está desativado.',
   },
 };
 

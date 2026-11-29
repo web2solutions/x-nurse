@@ -1,0 +1,118 @@
+import { describe, expect, it } from 'vitest';
+import { ruleErrorMessage } from '@x-nurse/i18n';
+import {
+  authorizeOperator,
+  deniedRoleActions,
+  type AuditRow,
+  type OperatorAction,
+  type OperatorGateInput,
+  type OperatorRole,
+} from './role-gate';
+
+const at = new Date('2026-11-29T12:00:00.000Z');
+const auditKeys = [
+  'action',
+  'after',
+  'at',
+  'before',
+  'from',
+  'operatorId',
+  'result',
+  'roles',
+  'target',
+];
+
+function gate(
+  roles: OperatorRole[],
+  action: OperatorAction,
+  active = true,
+): OperatorGateInput {
+  return {
+    operatorId: 'operator-1',
+    roles,
+    active,
+    action,
+    target: 'account-1',
+    from: '203.0.113.5',
+    at,
+    locale: 'en',
+  };
+}
+
+function journal(): { rows: AuditRow[]; save: (row: AuditRow) => Promise<void> } {
+  const rows: AuditRow[] = [];
+  return {
+    rows,
+    save: async (row) => {
+      rows.push(row);
+    },
+  };
+}
+
+describe('role gate', () => {
+  it('rejects every denied role and writes an audit row', async () => {
+    const denied = deniedRoleActions();
+    expect(denied).toHaveLength(28);
+    expect(denied).toContainEqual({ role: 'support', action: 'catalog:write' });
+    expect(denied).toContainEqual({ role: 'affiliate finance', action: 'catalog:read' });
+
+    await Promise.all(denied.map(async ({ role, action }) => {
+      const book = journal();
+      const result = await authorizeOperator(gate([role], action), book.save);
+      expect(result).toEqual({
+        status: 'rejected',
+        error: {
+          code: 'role_denied',
+          message: ruleErrorMessage('en', 'role_denied'),
+          fields: ['action'],
+        },
+      });
+      expect(book.rows).toEqual([{
+        operatorId: 'operator-1',
+        roles: [role],
+        action,
+        target: 'account-1',
+        before: null,
+        after: null,
+        at,
+        from: '203.0.113.5',
+        result: 'rejected',
+      }]);
+      expect(Object.keys(book.rows[0] ?? {}).sort()).toEqual(auditKeys);
+    }));
+  });
+
+  it('allows a granted role and still records the attempt', async () => {
+    const book = journal();
+    const result = await authorizeOperator(gate(['super admin'], 'operators:write'), book.save);
+    expect(result).toEqual({ status: 'accepted', value: { action: 'operators:write' } });
+    expect(book.rows[0]?.result).toBe('allowed');
+  });
+
+  it('allows the action when a second role grants it', async () => {
+    const book = journal();
+    const result = await authorizeOperator(
+      gate(['affiliate finance', 'catalog editor'], 'catalog:write'),
+      book.save,
+    );
+    expect(result.status).toBe('accepted');
+    expect(book.rows).toHaveLength(1);
+  });
+
+  it('rejects a deactivated operator and records that', async () => {
+    const book = journal();
+    const result = await authorizeOperator({
+      ...gate(['super admin'], 'dashboard:read', false),
+      locale: 'pt',
+    }, book.save);
+    expect(result).toEqual({
+      status: 'rejected',
+      error: {
+        code: 'operator_inactive',
+        message: ruleErrorMessage('pt', 'operator_inactive'),
+        fields: [],
+      },
+    });
+    expect(book.rows[0]?.result).toBe('rejected');
+  });
+});
