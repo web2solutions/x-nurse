@@ -43,3 +43,36 @@ export type {
   UnitOfWork,
   UsageLogDraft,
 } from './unit-of-work';
+
+export {
+  acceptInvitation,
+  acceptQuantity,
+  applyCoupon,
+  attachProgressPhoto,
+  changeMemberResource,
+  confirmWithStock,
+  discardItem,
+  editLinkedItem,
+  openCheckout,
+  openSharedLink,
+  publishNews,
+  recordInventoryItem,
+  reconstituteDiluent,
+  rejectPendingDose,
+  saveProfile,
+  saveProposal,
+  scheduleFrequency,
+  scheduleItem,
+  setRemaining,
+  startCycle,
+  undoConfirmation,
+} from './rules';
+export type {
+  CyclePath,
+  OpenCycle,
+  ProfileInput,
+  PublicProtocol,
+  RuleError,
+  RuleResult,
+  Save,
+} from './rules';
