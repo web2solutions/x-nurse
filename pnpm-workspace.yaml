@@ -1,6 +1,10 @@
 packages:
   - apps/*
   - packages/*
+onlyBuiltDependencies:
+  - argon2
+allowBuilds:
+  argon2: true
 minimumReleaseAgeExclude:
   - '@commitlint/cli@21.3.0'
   - '@commitlint/config-angular@21.3.0'
