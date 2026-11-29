@@ -1,0 +1,88 @@
+import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
+import {
+  assertRoutesHaveSchemas,
+  routes,
+  toOpenApi,
+} from './openapi';
+import { apiErrorSchema } from './parse-body';
+
+describe('contract suite', () => {
+  it('fails if a route has no schema', () => {
+    const incomplete = {
+      method: 'post' as const,
+      path: '/v1/app/example',
+      output: z.object({ ok: z.boolean() }),
+      error: apiErrorSchema,
+    };
+
+    expect(() => assertRoutesHaveSchemas([incomplete])).toThrow(
+      'Route POST /v1/app/example has no schema: input',
+    );
+  });
+
+  it('publishes the registered routes', () => {
+    expect(() => assertRoutesHaveSchemas(routes)).not.toThrow();
+    expect(toOpenApi(routes)).toEqual({
+      openapi: '3.1.0',
+      info: { title: 'x-nurse', version: '0.0.0' },
+      paths: {},
+    });
+  });
+
+  it('builds the document from the Zod schemas', () => {
+    const document = toOpenApi([{
+      method: 'post',
+      path: '/v1/app/example',
+      input: z.object({ amount: z.number() }),
+      output: z.object({ id: z.string() }),
+      error: apiErrorSchema,
+    }]);
+    const operation = document.paths['/v1/app/example']?.post;
+    const encoded = JSON.stringify(operation);
+
+    expect(encoded).toContain('amount');
+    expect(encoded).toContain('id');
+    expect(encoded).toContain('fields');
+    expect(operation?.responses['400']).toBeDefined();
+  });
+
+  it('describes a read input as query parameters', () => {
+    const document = toOpenApi([{
+      method: 'get',
+      path: '/v1/app/example',
+      input: z.object({
+        member: z.string(),
+        note: z.string().optional(),
+      }),
+      output: z.object({ id: z.string() }),
+      error: apiErrorSchema,
+    }]);
+    const parameters = document.paths['/v1/app/example']?.get?.parameters;
+
+    expect(parameters).toEqual([
+      expect.objectContaining({
+        name: 'member',
+        in: 'query',
+        required: true,
+      }),
+      expect.objectContaining({
+        name: 'note',
+        in: 'query',
+        required: false,
+      }),
+    ]);
+  });
+
+  it('wraps a non-object read input in one query parameter', () => {
+    const document = toOpenApi([{
+      method: 'get',
+      path: '/v1/app/example',
+      input: z.string(),
+      output: z.object({ id: z.string() }),
+      error: apiErrorSchema,
+    }]);
+
+    expect(document.paths['/v1/app/example']?.get?.parameters?.[0]?.name).toBe('input');
+  });
+});
