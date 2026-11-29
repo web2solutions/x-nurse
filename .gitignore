@@ -20,6 +20,7 @@ node_modules/
 dist/
 build/
 coverage/
+*.tsbuildinfo
 .venv/
 __pycache__/
 

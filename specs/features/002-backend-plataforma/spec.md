@@ -1,6 +1,6 @@
 # Spec 002: Platform backend
 
-- **Status:** Approved
+- **Status:** Implementing
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-11-29
 - **Last updated:** 2026-11-29
@@ -180,3 +180,4 @@ Nothing in this spec is still open.
 | 2026-11-29 | Owner set confirmation, Gmail, US East, backup, audit, in-house interpretation, optional second factor, and group succession. | Eduardo Almeida |
 | 2026-11-29 | Owner confirmed the latency targets. Nothing left open. | Eduardo Almeida |
 | 2026-11-29 | Owner marked the spec Approved. | Eduardo Almeida |
+| 2026-11-29 | Implementation started at T-001 (monorepo toolchain). | Eduardo Almeida |
