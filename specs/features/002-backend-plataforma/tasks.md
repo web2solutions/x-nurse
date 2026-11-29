@@ -44,7 +44,7 @@ Write the test named in Verification before the implementation that makes it pas
 ## Progress
 
 - [x] T-001
-- [ ] T-002
+- [x] T-002
 - [ ] T-003
 - [ ] T-004
 - [ ] T-005
