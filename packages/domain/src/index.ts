@@ -29,3 +29,17 @@ export type {
   IdempotencyRecord,
   IdempotencyStore,
 } from './idempotency';
+
+export {
+  addItemWithAdHocCycle,
+  confirmDose,
+  deleteAccountAndGroup,
+  receiveOrder,
+  reconstituteItem,
+} from './unit-of-work';
+export type {
+  ConfirmDoseInput,
+  GroupWrites,
+  UnitOfWork,
+  UsageLogDraft,
+} from './unit-of-work';
