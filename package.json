@@ -10,6 +10,8 @@
     "lint": "eslint . --ext .js,.jsx,.ts,.tsx",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
+    "db:migrate": "pnpm --filter @x-nurse/adapters migrate",
+    "db:migrate:undo": "pnpm --filter @x-nurse/adapters migrate:undo",
     "prepare": "husky"
   },
   "devDependencies": {

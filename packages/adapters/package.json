@@ -5,5 +5,18 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts"
+  },
+  "scripts": {
+    "migrate": "node --experimental-strip-types src/migrate-cli.ts",
+    "migrate:undo": "node --experimental-strip-types src/migrate-cli.ts down"
+  },
+  "dependencies": {
+    "pg": "8.16.3",
+    "sequelize": "6.37.8",
+    "umzug": "3.8.3"
+  },
+  "devDependencies": {
+    "pg-mem": "3.0.14",
+    "vitest": "5.1.2"
   }
 }

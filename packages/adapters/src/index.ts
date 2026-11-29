@@ -1,2 +1,1 @@
-/** Package boundary. Port implementations land in later tasks. */
-export {};
+export { createSequelize, migrateDown, migrateUp } from './migrate';
