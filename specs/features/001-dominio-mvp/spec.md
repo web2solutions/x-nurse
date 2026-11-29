@@ -1,6 +1,6 @@
 # Spec 001: Domínio do MVP
 
-- **Status:** Draft
+- **Status:** Approved
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-11-28
 - **Last updated:** 2026-11-29
@@ -610,3 +610,4 @@ Nada em aberto nesta spec.
 | 2026-11-29 | Calculadora de concentração e de combinação, via na comparação, e campos do feedback. Onde o cálculo salvo fica guardado continua em aberto. | Eduardo Almeida |
 | 2026-11-29 | Dono fecha as perguntas do domínio no wizard. Nada em aberto nesta spec. | Eduardo Almeida |
 | 2026-11-29 | Dono: dado de saúde segue a lei dos EUA para dado de paciente; banco no leste dos EUA; grupo passa à conta de membro mais antiga. | Eduardo Almeida |
+| 2026-11-29 | Dono marca a spec Approved. | Eduardo Almeida |

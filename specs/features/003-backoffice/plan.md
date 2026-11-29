@@ -1,0 +1,93 @@
+# Plan 003: Backoffice
+
+- **Spec:** [spec.md](spec.md) (Approved)
+- **Status:** Draft
+- **Author:** Eduardo Almeida
+- **Last updated:** 2026-11-29
+
+This plan describes how the approved backoffice spec is built. It adds no behavior the spec does not ask for. The UI stack is decision 0002: React, Vite, TypeScript, and shadcn, desktop only.
+
+## 1. Constitution check
+
+| Principle | Status | Notes |
+| --- | --- | --- |
+| I. Spec first | Pass | Spec 003 is Approved. This plan does not implement code. |
+| II. Spec is source of truth | Pass | Screens mirror §6.1. The backend remains the authority. |
+| III. Testable requirements | Pass | Each requirement names a unit or end-to-end test. |
+| IV. Traceability | Pass | The table cites FR and NFR ids. |
+| V. Explicit uncertainty | Pass | Spec 003 has nothing left open. |
+| VI. Health data is sensitive | Pass | Health fields render masked until a justified reveal. |
+| VII. Simplicity | Pass | One desktop app, no store build, no second backend. |
+| VIII. Decisions are recorded | Pass | Decision 0002. |
+| IX. Public artifacts stay neutral | Pass | No reference product is named. |
+
+## 2. Approach
+
+`apps/backoffice` is a separate origin from the customer app. It has no service worker and no store target. It calls only `/v1/admin/*`. The route table hides links the role cannot use, and every mutation still depends on the backend rejecting a forged call.
+
+Sign-in is e-mail and password. TOTP is optional. Thirty minutes without a request returns the operator to sign-in. Destructive actions ask the operator to type the target name or e-mail. Catalog, guides, and news move draft to published. One editor publishes alone. Each publication keeps a version that can be restored as a new draft.
+
+The home dashboard shows only the aggregates in FR-021. Support search shows counts and masked health data. A reveal needs a justification and expires. Affiliate finance moves commissions and payouts through the states in FR-017.
+
+## 3. Requirement coverage
+
+| Requirement | Design element(s) | Test strategy |
+| --- | --- | --- |
+| FR-001 | Separate origin; customer sign-in rejected | End-to-end |
+| FR-002 | Sign-in, optional TOTP, 30-minute idle timeout | End-to-end |
+| FR-003 | Route guards from §6.1 plus backend errors | Test a hidden action called directly |
+| FR-004 | Operator invite, roles, deactivate; last super admin blocked | End-to-end |
+| FR-005 | Catalog list with type, category, and state filters | End-to-end |
+| FR-006 | Draft editor and solo publish with validation | End-to-end of a missing required field |
+| FR-007 | Guide editor with English and Portuguese preview | End-to-end; one language cannot publish |
+| FR-008 | Archive action | End-to-end; existing stock items remain |
+| FR-009 | Version history and restore as a new draft | End-to-end of AC-009.1 |
+| FR-010 | News draft, schedule, publish, withdraw, both languages | End-to-end |
+| FR-011 | Account search; health fields masked | End-to-end |
+| FR-012 | Reveal dialog with justification and a timer | End-to-end; audit row exists |
+| FR-013 | Deletion request confirmed by typing the e-mail | End-to-end |
+| FR-014 | Resend recovery or confirmation; no password field | End-to-end and a review that no password control exists |
+| FR-015 | Feedback inbox: read, resolved, archived, notes | End-to-end |
+| FR-016 | Affiliate list | End-to-end |
+| FR-017 | Commission and payout actions with reason, date, and external reference | End-to-end of each state |
+| FR-018 | Audit query and export | End-to-end |
+| FR-019 | Job status and re-run | End-to-end |
+| FR-020 | Rate history and manual rate with reason | End-to-end |
+| FR-021 | Aggregate dashboard | End-to-end of AC-021.1 |
+| FR-022 | Confirm dialog; type-to-confirm on destructive actions | Unit test of the dialog |
+| FR-023 | `packages/i18n` for the backoffice | End-to-end in English and Portuguese |
+| FR-024 | Terms and privacy publish; customer app blocks until acceptance | End-to-end across both apps |
+| NFR-001 | `noindex`, separate cookie site and domain | Header and domain check |
+| NFR-002 | Success toast only after the audit response | Test that a failed audit does not show success |
+| NFR-003 | Chrome, Firefox, Safari, Edge, two latest desktop releases | End-to-end per browser |
+| NFR-004 | 99% line coverage of backoffice production code | Suite report |
+| NFR-005 | WCAG 2.1 AA | Automated check and manual review |
+| NFR-006 | No IP allowlist and no VPN gate | Configuration review |
+
+## 4. Data model
+
+The backoffice stores nothing of its own. Operators, roles, catalog versions, audit, rates, and job runs are tables owned by plan 002. The browser keeps only the operator session.
+
+## 5. Interfaces and contracts
+
+Screens use the admin schemas in `packages/contracts`. The dashboard endpoint returns counts only. Reveal returns plaintext for a limited time and writes an audit row first. Export of a large audit is requested, generated in the background, and announced when ready.
+
+## 6. Security and privacy
+
+Customer cookies are not sent to this origin. Catalog editors and affiliate finance have no reveal action. Support and super admin reveal only with a justification. The last super admin cannot be removed. Session idle time is 30 minutes. There is no IP allowlist and no VPN requirement.
+
+## 7. Risks and mitigations
+
+| Risk | Mitigation |
+| --- | --- |
+| A hidden button is not a security boundary | Backend role check is the test that must fail closed |
+| Two editors save one draft | The second save is told the draft changed |
+| Health data appears on the dashboard | AC-021.1 fails the build if a name, e-mail, or health field is present |
+
+## 8. Decisions
+
+[0002](../../decisions/0002-backend-backoffice.md).
+
+## 9. Rollout
+
+Deploy the backoffice origin only after `/v1/admin` from plan 002 is up. No feature flag. Rollback is the previous static deploy. Operator accounts are invited by the first super admin, seeded outside the customer sign-up path.

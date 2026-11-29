@@ -1,6 +1,6 @@
 # 0001: Platform, architecture and quality
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-28
 - **Deciders:** Eduardo Almeida
 - **Related specs:** 001-dominio-mvp

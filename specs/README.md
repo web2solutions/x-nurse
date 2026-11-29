@@ -67,13 +67,13 @@ Only `Approved` (or later) specs may be implemented.
 
 | ID | Feature | Status | Owner |
 | --- | --- | --- | --- |
-| 001 | Domínio do MVP | Draft | Eduardo Almeida |
-| 002 | Platform backend | Draft | Eduardo Almeida |
-| 003 | Backoffice (product management) | Draft | Eduardo Almeida |
+| 001 | Domínio do MVP | Approved | Eduardo Almeida |
+| 002 | Platform backend | Approved | Eduardo Almeida |
+| 003 | Backoffice (product management) | Approved | Eduardo Almeida |
 
 ## Decisions
 
 | ID | Decision | Status |
 | --- | --- | --- |
-| 0001 | Platform, architecture and quality | Proposed |
-| 0002 | Backend and backoffice | Proposed |
+| 0001 | Platform, architecture and quality | Accepted |
+| 0002 | Backend and backoffice | Accepted |

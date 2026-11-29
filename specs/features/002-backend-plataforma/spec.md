@@ -1,6 +1,6 @@
 # Spec 002: Platform backend
 
-- **Status:** Draft
+- **Status:** Approved
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-11-29
 - **Last updated:** 2026-11-29
@@ -179,3 +179,4 @@ Nothing in this spec is still open.
 | 2026-11-29 | Owner set PTAX hourly and affiliate commission and payout states, matching spec 001. | Eduardo Almeida |
 | 2026-11-29 | Owner set confirmation, Gmail, US East, backup, audit, in-house interpretation, optional second factor, and group succession. | Eduardo Almeida |
 | 2026-11-29 | Owner confirmed the latency targets. Nothing left open. | Eduardo Almeida |
+| 2026-11-29 | Owner marked the spec Approved. | Eduardo Almeida |

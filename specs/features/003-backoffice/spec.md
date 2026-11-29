@@ -1,6 +1,6 @@
 # Spec 003: Backoffice (product management)
 
-- **Status:** Draft
+- **Status:** Approved
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-11-29
 - **Last updated:** 2026-11-29
@@ -191,3 +191,4 @@ Nothing in this spec is still open.
 | 2026-11-29 | Commission and payout states follow spec 001. | Eduardo Almeida |
 | 2026-11-29 | Owner set optional second factor, 30-minute idle timeout, no network restriction, and solo catalog publish. | Eduardo Almeida |
 | 2026-11-29 | Owner confirmed publication history, support e-mail resend, manual rate, dashboard, terms, browsers, WCAG 2.1 AA, and the role matrix. Nothing left open. | Eduardo Almeida |
+| 2026-11-29 | Owner marked the spec Approved. | Eduardo Almeida |
