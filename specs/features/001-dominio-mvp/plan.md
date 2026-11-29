@@ -1,119 +1,119 @@
-# Plan 001: Domínio do MVP
+# Plan 001: MVP domain
 
 - **Spec:** [spec.md](spec.md) (Approved)
 - **Status:** Approved
 - **Author:** Eduardo Almeida
 - **Last updated:** 2026-11-29
 
-O cliente é a aplicação Ionic + Vite em TypeScript descrita na decisão 0001. Cada fatia em `apps/client` só desenha e chama o contrato. A regra da spec 001 é imposta pelo backend da spec 002. Este plano não cria comportamento que a spec não peça.
+The client is the TypeScript Ionic + Vite application described in decision 0001. Each slice in `apps/client` only renders and calls the contract. The spec 001 rules are enforced by the backend of spec 002. This plan creates no behavior the spec does not ask for.
 
 ## 1. Constitution check
 
 | Principle | Status | Notes |
 | --- | --- | --- |
-| I. Spec first | Pass | A spec 001 está Approved. Este plano não implementa código. |
-| II. Spec is source of truth | Pass | Telas e cópia seguem a spec. O servidor recusa o que o cliente deixar passar. |
-| III. Testable requirements | Pass | Cada FR aponta para teste de unidade da fatia ou e2e do fluxo. |
-| IV. Traceability | Pass | A tabela abaixo cita FR e NFR. |
-| V. Explicit uncertainty | Pass | A spec não tem pergunta aberta. |
-| VI. Health data is sensitive | Pass | O cliente não guarda dado de saúde fora da sessão. Arquivo sobe por link curto emitido pelo backend. |
-| VII. Simplicity | Pass | Uma base de cliente para web, PWA e lojas. |
-| VIII. Decisions are recorded | Pass | Decisões 0001 e 0002. |
-| IX. Public artifacts stay neutral | Pass | Nenhum produto de referência é nomeado. |
+| I. Spec first | Pass | Spec 001 is Approved. This plan implements no code. |
+| II. Spec is source of truth | Pass | Screens and copy follow the spec. The server refuses whatever the client lets through. |
+| III. Testable requirements | Pass | Each FR points to a slice unit test or a flow end-to-end test. |
+| IV. Traceability | Pass | The table below cites FR and NFR. |
+| V. Explicit uncertainty | Pass | The spec has no open question. |
+| VI. Health data is sensitive | Pass | The client keeps no health data outside the session. Files upload through a short-lived link issued by the backend. |
+| VII. Simplicity | Pass | One client codebase for web, PWA, and stores. |
+| VIII. Decisions are recorded | Pass | Decisions 0001 and 0002. |
+| IX. Public artifacts stay neutral | Pass | No reference product is named. |
 
 ## 2. Approach
 
-O cliente organiza o código por fatia: identidade, perfil, grupo, catálogo, estoque, protocolo, agenda, progresso, simulador, calculadora, comparação, pedido, notícia, afiliado, feedback e compartilhamento. Textos fixos vivem em `packages/i18n`, em inglês e português. O idioma escolhido não reescreve o texto que a pessoa digitou.
+The client organizes code by slice: identity, profile, group, catalog, inventory, protocol, schedule, progress, simulator, calculator, comparison, order, news, affiliate, feedback, and sharing. Fixed texts live in `packages/i18n`, in English and Portuguese. The chosen language does not rewrite text the person typed.
 
-Cada escrita manda um `Idempotency-Key`. A sessão é JWT de acesso curto, renovada até a pessoa sair. Conta de e-mail para na tela de confirmação até o endereço ser confirmado. Google entra sem essa tela.
+Every write sends an `Idempotency-Key`. The session is a short-lived JWT access token, renewed until the person signs out. An e-mail account stops at the confirmation screen until the address is confirmed. Google sign-in skips that screen.
 
-O fuso inicial do grupo é o do aparelho no cadastro. Datas de agenda, peso, aviso e validade mostrada usam o fuso do grupo.
+The group's initial time zone is the device's at sign-up. Schedule, weight, alert, and displayed expiry dates use the group's time zone.
 
-Mapa, sequência de locais, notícia e os três ângulos de foto não têm trava. Não há preço, teto nem checkout.
+Map, site sequence, news, and the three photo angles are not locked. There is no price, cap, or checkout.
 
 ## 3. Requirement coverage
 
 | Requirement | Design element(s) | Test strategy |
 | --- | --- | --- |
-| FR-001 | Fatia identidade: e-mail e senha, Google, sair | e2e de entrada e saída |
-| FR-002 | Fatia perfil, limites 500 e 1000 | unitário do formulário e e2e do salvamento |
-| FR-003 | Fatia grupo: fuso do aparelho, modo manual ou assumir | e2e dos dois modos |
-| FR-004 | Fatia grupo: membros, convite de uso único, membro vinculado limitado às próprias doses e ao próprio progresso | e2e de convite e de membro vinculado |
-| FR-005 | Fatia catálogo lendo só o publicado | e2e de busca e ficha |
-| FR-006 | Formulário de manipulado na casa | e2e |
-| FR-007 | Fatia estoque, custo em dólar | e2e de cadastro |
-| FR-008 | Reconstituição e item que já chegou pronto | e2e |
-| FR-009 | Editar, duplicar, acabou, descartar | e2e; descarte conserva o histórico |
-| FR-010 | Fatia protocolo: rascunho, ativo, pausado, concluído, reutilizar | e2e |
-| FR-011 | Formulário de substância com as frequências e os dias obrigatórios | unitário do formulário e e2e |
-| FR-012 | Seletor de estoque vinculável | e2e |
-| FR-013 | Cliente mostra a recusa de segundo ciclo | e2e direto na API e pela tela |
-| FR-014 | Cadastro de item cria ou não o ciclo avulso conforme o vínculo | e2e |
-| FR-015 | Usos por membro e copiar configuração | e2e |
-| FR-016 | Fases de titulação | e2e |
-| FR-017 | Ajuste de dose com motivo | e2e |
-| FR-018 | Agenda regenerada no fuso do grupo | e2e que cruza meia-noite UTC |
-| FR-019 | Confirmar, editar, rejeitar, desfazer | e2e de estoque |
-| FR-020 | Uso avulso, lote retroativo, seringa de 100 UI | e2e |
-| FR-021 | Adesão e cobertura do estoque | unitário da apresentação e e2e |
-| FR-022 | Sugestão de local, que a pessoa pode ignorar | e2e |
-| FR-023 | Peso do dia e fotos frente, lado e costas | e2e; foto não muda o peso |
-| FR-024 | Simulador por membro, sem recomendação de dose | e2e |
-| FR-025 | Feed do grupo e preferências de aviso | e2e |
-| FR-026 | Texto livre vira proposta; nada grava sem confirmar | e2e |
-| FR-027 | Foto de rótulo, aviso de qualidade, confirmação | e2e |
-| FR-028 | Três calculadoras; cálculo salvo na conta | unitário da conta local de seringa e e2e do salvamento |
-| FR-029 | Comparação de dois produtos e marca de estoque | e2e |
-| FR-030 | Link público com os campos permitidos | e2e sem sessão |
-| FR-031 | Aviso fixo em catálogo, simulador e calculadora | unitário de presença do aviso |
-| FR-032 | Nenhuma tela de teto ou recusa por plano | e2e de criação além de qualquer quantidade |
-| FR-033 | Nenhum checkout | revisão de rotas e e2e de cadastro |
-| FR-034 | Pedido: aberto, a caminho, recebido, cancelado | e2e de receber item |
-| FR-035 | Gastos por mês e por ano | e2e |
-| FR-036 | Notícia com os cinco campos, fora e dentro da conta | e2e |
-| FR-037 | Afiliado: código, link, comissão no cadastro, saque | e2e |
-| FR-038 | Janelas manhã, tarde e noite | e2e de confirmar e rejeitar a janela |
-| FR-039 | Injeção combinada com local e nota | e2e |
-| FR-040 | Exame por foto, PDF ou digitado; qualquer analito confirmado | e2e |
-| FR-041 | `packages/i18n` e troca de idioma | e2e do mesmo fluxo nos dois idiomas |
-| FR-042 | Custo em dólar e conversão pela taxa corrente | e2e com taxa fixa de teste |
-| FR-043 | Mesmo cliente: web, PWA e builds de loja | build dos três alvos |
-| FR-044 | Lista inicial de oito locais, acréscimo, mapa e sequência | e2e |
-| FR-045 | Tela do token de calendário e revogação | e2e do feed sem login |
-| FR-046 | Restante e estados baixo e vencido só como leitura | unitário; o cliente não envia restante editado |
-| FR-047 | Preferência de aviso: ligado, janela e antecedência | e2e |
-| NFR-001 | Sessão e links curtos; outro grupo recebe não encontrado | e2e de isolamento |
-| NFR-002 | Apagar conta ou membro, e sucessão para a conta mais antiga | e2e |
-| NFR-003 | Relógio do grupo | e2e de meia-noite UTC |
-| NFR-004 | Proposta não grava sozinha | e2e de FR-026 e FR-027 |
-| NFR-005 | Validação de peso, volume, dose e vírgula decimal | unitário do formulário e contrato |
-| NFR-006 | Meta de 99% no cliente de produção | relatório da suíte |
-| NFR-007 | Paridade inglês e português | e2e |
+| FR-001 | Identity slice: e-mail and password, Google, sign out | e2e of sign-in and sign-out |
+| FR-002 | Profile slice, 500 and 1000 limits | form unit test and e2e of saving |
+| FR-003 | Group slice: device time zone, manual or assume mode | e2e of both modes |
+| FR-004 | Group slice: members, single-use invitation, linked member limited to their own doses and progress | e2e of invitation and of linked member |
+| FR-005 | Catalog slice reading only what is published | e2e of search and product sheet |
+| FR-006 | Household compounded-product form | e2e |
+| FR-007 | Inventory slice, cost in dollars | e2e of recording |
+| FR-008 | Reconstitution and item that arrived ready | e2e |
+| FR-009 | Edit, duplicate, finished, discard | e2e; discarding keeps the history |
+| FR-010 | Protocol slice: draft, active, paused, completed, reuse | e2e |
+| FR-011 | Substance form with the frequencies and required days | form unit test and e2e |
+| FR-012 | Linkable inventory picker | e2e |
+| FR-013 | Client shows the second-cycle refusal | e2e directly against the API and through the screen |
+| FR-014 | Item recording creates the ad hoc cycle or not, depending on the link | e2e |
+| FR-015 | Uses per member and copy configuration | e2e |
+| FR-016 | Titration phases | e2e |
+| FR-017 | Dose adjustment with reason | e2e |
+| FR-018 | Schedule regenerated in the group's time zone | e2e that crosses UTC midnight |
+| FR-019 | Confirm, edit, reject, undo | inventory e2e |
+| FR-020 | Ad hoc use, retroactive batch, 100-unit syringe | e2e |
+| FR-021 | Adherence and inventory coverage | presentation unit test and e2e |
+| FR-022 | Site suggestion, which the person can ignore | e2e |
+| FR-023 | Day's weight and front, side, and back photos | e2e; a photo does not change the weight |
+| FR-024 | Simulator per member, no dose recommendation | e2e |
+| FR-025 | Group feed and alert preferences | e2e |
+| FR-026 | Free text becomes a proposal; nothing saves without confirmation | e2e |
+| FR-027 | Label photo, quality warning, confirmation | e2e |
+| FR-028 | Three calculators; saved calculation in the account | unit test of the local syringe arithmetic and e2e of saving |
+| FR-029 | Comparison of two products and inventory mark | e2e |
+| FR-030 | Public link with the allowed fields | e2e without a session |
+| FR-031 | Fixed notice in catalog, simulator, and calculator | unit test of the notice's presence |
+| FR-032 | No cap screen and no refusal by plan | e2e of creation beyond any quantity |
+| FR-033 | No checkout | route review and sign-up e2e |
+| FR-034 | Order: open, in transit, received, cancelled | e2e of receiving an item |
+| FR-035 | Spending by month and by year | e2e |
+| FR-036 | News with the five fields, outside and inside the account | e2e |
+| FR-037 | Affiliate: code, link, commission at sign-up, payout | e2e |
+| FR-038 | Morning, afternoon, and evening windows | e2e of confirming and rejecting the window |
+| FR-039 | Combined injection with site and note | e2e |
+| FR-040 | Lab result by photo, PDF, or typed; any confirmed analyte | e2e |
+| FR-041 | `packages/i18n` and language switch | e2e of the same flow in both languages |
+| FR-042 | Cost in dollars and conversion at the current rate | e2e with a fixed test rate |
+| FR-043 | Same client: web, PWA, and store builds | build of the three targets |
+| FR-044 | Initial list of eight sites, additions, map, and sequence | e2e |
+| FR-045 | Calendar token screen and revocation | e2e of the feed without sign-in |
+| FR-046 | Remaining and the low and expired states as read-only | unit test; the client never sends an edited remaining |
+| FR-047 | Alert preference: on, window, and lead time | e2e |
+| NFR-001 | Short sessions and links; another group gets not found | isolation e2e |
+| NFR-002 | Delete account or member, and succession to the oldest account | e2e |
+| NFR-003 | Group clock | UTC-midnight e2e |
+| NFR-004 | A proposal never saves on its own | e2e of FR-026 and FR-027 |
+| NFR-005 | Validation of weight, volume, dose, and decimal comma | form unit test and contract |
+| NFR-006 | 99% target on the production client | suite report |
+| NFR-007 | English and Portuguese parity | e2e |
 
 ## 4. Data model
 
-O cliente não tem banco. O modelo gravado é o da spec 001, seção 8, implementado no plano 002. No aparelho ficam só idioma, sessão e rascunho de formulário ainda não enviado. Cálculo salvo, preferência de aviso e o resto ficam na conta.
+The client has no database. The stored model is the one in spec 001, section 8, implemented in plan 002. The device keeps only the language, the session, and form drafts not yet sent. Saved calculations, alert preferences, and everything else live in the account.
 
 ## 5. Interfaces and contracts
 
-As telas falam com `/v1/app/*` e, sem sessão, com `/v1/public/*`, nos formatos de `packages/contracts`. Erro traz código estável, mensagem traduzida e, na validação, os campos. O feed de calendário é iCalendar. Compartilhar protocolo ou comparação usa a folha do sistema com o texto que o backend devolve, sem dado de saúde.
+Screens talk to `/v1/app/*` and, without a session, to `/v1/public/*`, in the formats from `packages/contracts`. An error carries a stable code, a translated message, and, for validation, the fields. The calendar feed is iCalendar. Sharing a protocol or a comparison uses the system share sheet with the text the backend returns, without health data.
 
 ## 6. Security and privacy
 
-O membro vinculado só pede as próprias doses e o próprio progresso. O dono pede o grupo. Visitante de link e de calendário recebe só os campos da spec. Foto e exame sobem por URL assinada e curta. O cliente não envia dado de saúde a um modelo de fora. Catálogo, simulador e calculadora mostram que são organização, não recomendação.
+A linked member requests only their own doses and their own progress. The owner requests the group. Link and calendar visitors receive only the fields in the spec. Photos and lab results upload through a short-lived signed URL. The client sends no health data to an outside model. Catalog, simulator, and calculator show that they are organization, not recommendation.
 
 ## 7. Risks and mitigations
 
 | Risk | Mitigation |
 | --- | --- |
-| A tela aceita o que a regra recusa | O backend recusa e o cliente mostra o erro sem gravar localmente |
-| Loja e web divergem | Um código; o que é de loja fica na borda de build |
-| Fuso do aparelho diferente do grupo | Toda data de domínio usa o fuso do grupo |
+| The screen accepts what the rule refuses | The backend refuses and the client shows the error without saving locally |
+| Store and web diverge | One codebase; store-specific code stays at the build edge |
+| Device time zone differs from the group's | Every domain date uses the group's time zone |
 
 ## 8. Decisions
 
-[0001](../../decisions/0001-plataforma.md) e [0002](../../decisions/0002-backend-backoffice.md).
+[0001](../../decisions/0001-plataforma.md) and [0002](../../decisions/0002-backend-backoffice.md).
 
 ## 9. Rollout
 
-Nenhum flag. O catálogo inicial entra pelo caminho da decisão 0002 antes da primeira conta de produção. Rollback é o deploy anterior do cliente; o contrato versionado não quebra clientes já instalados na mesma versão maior.
+No flag. The initial catalog enters through the path in decision 0002 before the first production account. Rollback is the client's previous deploy; the versioned contract does not break clients already installed on the same major version.

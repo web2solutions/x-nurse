@@ -7,7 +7,7 @@
 
 ## Context
 
-Together with the MVP scope, the owner defined how the product is built and where it runs. Spec 001 holds the behavior; this record holds the platform. It stays Proposed until the spec becomes Approved.
+Together with the MVP scope, the owner defined how the product is built and where it runs. Spec 001 holds the behavior; this record holds the platform.
 
 ## Decision
 

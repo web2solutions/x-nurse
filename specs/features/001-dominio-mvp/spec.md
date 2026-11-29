@@ -1,613 +1,614 @@
-# Spec 001: Domínio do MVP
+# Spec 001: MVP domain
 
 - **Status:** Approved
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-11-28
 - **Last updated:** 2026-11-29
-- **Related:** [0001 — plataforma](../../decisions/0001-plataforma.md)
+- **Related:** [0001 — platform](../../decisions/0001-plataforma.md)
 
-O MVP entrega o domínio já mapeado: uma pessoa organiza, para si e para o grupo, o estoque, a reconstituição, os protocolos, a agenda de doses e o registro de uso de substâncias de autoadministração (peptídeos, esteroides, SARMs, suplementos e insumos). O produto registra e calcula. Não prescreve e não dá conselho médico.
+The MVP delivers the domain already mapped: a person organizes, for themselves and for their group, the inventory, reconstitution, protocols, dose schedule, and usage log of self-administered substances (peptides, steroids, SARMs, supplements, and supplies). The product records and calculates. It does not prescribe and does not give medical advice.
 
-O mapa de domínio usado como fonte fica fora deste repositório. Esta spec descreve o x-nurse por conta própria. Comportamentos incoerentes observados no levantamento não são requisitos; as regras abaixo são o comportamento coerente.
+The domain map used as a source lives outside this repository. This spec describes x-nurse on its own terms. Incoherent behaviors observed during the survey are not requirements; the rules below are the coherent behavior.
 
 ## 1. Problem
 
-Quem se autoadministra essas substâncias, ou cuida de alguém do grupo, precisa saber o que tem em estoque, como diluir, qual dose cabe a cada pessoa, o que vence hoje e o que já foi usado. Sem isso o controle fica em anotações soltas, o estoque diverge do uso e o histórico se perde.
+People who self-administer these substances, or who look after someone in their group, need to know what they have in stock, how to dilute it, which dose belongs to each person, what is due today, and what has already been used. Without that, tracking lives in scattered notes, inventory drifts away from actual use, and history is lost.
 
 ## 2. Goals
 
-- Cadastrar o catálogo, o estoque, a reconstituição e o custo do que a casa possui.
-- Definir protocolos e ciclos por membro, com frequência, padrão de ciclo, fases e ajuste de dose registrado.
-- Gerar a agenda, confirmar, pular, desfazer e lançar uso avulso ou retroativo, abatendo o estoque.
-- Mostrar adesão, alertas de vencimento e estoque baixo, progresso corporal e uma curva de concentração relativa.
-- Preencher rascunhos a partir de texto livre ou foto de rótulo, sempre com confirmação da pessoa antes de gravar.
-- Cobrir o domínio inteiro: pedidos, gastos, notícias, afiliados, pilha de rotina, injeção combinada, dose assumida, exame por foto ou PDF, mapa de aplicação e calendário público. O produto é grátis: sem preço, sem teto e sem checkout.
-- Funcionar no navegador, em desktop e celular, como aplicativo instalável, e como cliente distribuído nas lojas da Apple e do Google. Interface em inglês e em português.
+- Record the catalog, inventory, reconstitution, and cost of what the household owns.
+- Define protocols and cycles per member, with frequency, cycle pattern, phases, and recorded dose adjustments.
+- Generate the schedule; confirm, skip, undo, and log ad hoc or retroactive use, deducting from inventory.
+- Show adherence, expiry and low-stock alerts, body progress, and a relative concentration curve.
+- Fill drafts from free text or a label photo, always with the person's confirmation before saving.
+- Cover the whole domain: orders, spending, news, affiliates, routine stack, combined injection, assumed dose, lab results by photo or PDF, injection-site map, and public calendar. The product is free: no price, no cap, and no checkout.
+- Work in the browser, on desktop and mobile, as an installable app, and as the client distributed in the Apple and Google stores. Interface in English and in Portuguese.
 
 ## 3. Non-goals
 
-- Prescrever dose, diagnosticar ou recomendar substância. Exame guardado ou lido de arquivo não vira laudo nem conduta.
-- Copiar texto, catálogo ou marca de outro produto.
-- Entrar com conta Apple. Entram e-mail com senha e Google.
-- Cobrar, mostrar preço, aplicar teto de plano ou abrir checkout. Isso fica para uma spec posterior.
+- Prescribing doses, diagnosing, or recommending substances. A stored lab result, or one read from a file, does not become a medical report or a course of action.
+- Copying text, catalog, or branding from another product.
+- Signing in with an Apple account. E-mail with password and Google are the sign-in methods.
+- Charging, showing prices, applying plan caps, or opening checkout. This is left to a later spec.
 
 ## 4. Users and roles
 
 | Role | Description | What they need here |
 | --- | --- | --- |
-| Dono | Pessoa com conta que cria o grupo | Estoque, protocolos, agenda, progresso e membros do grupo |
-| Membro com conta | Pessoa convidada e vinculada a um membro da família | Vê e altera só as próprias doses e o próprio progresso |
-| Membro sem conta | Dependente, parceiro ou criança registrado só como sujeito das doses | Não entra sozinho; o dono registra por ele |
-| Visitante do link | Quem abre um protocolo compartilhado ou um convite | Ver só o que o link permite, sem o restante da casa |
+| Owner | Person with an account who creates the group | Inventory, protocols, schedule, progress, and members of the group |
+| Member with an account | Person invited and linked to a family member | Sees and changes only their own doses and their own progress |
+| Member without an account | Dependent, partner, or child recorded only as the subject of doses | Does not sign in alone; the owner records on their behalf |
+| Link visitor | Someone who opens a shared protocol or an invitation | Sees only what the link allows, without the rest of the household |
 
 ## 5. User scenarios
 
-### Scenario 1: Do frasco lacrado à dose de hoje
+### Scenario 1: From sealed vial to today's dose
 
-1. A pessoa escolhe um produto do catálogo e cadastra um item lacrado, com massa e volume previstos.
-2. Reconstitui informando o volume de diluente. O item passa a em uso, com concentração e validade calculadas.
-3. O ciclo daquele membro gera a dose do dia.
-4. No painel, a pessoa confirma a dose. O estoque restante diminui na quantidade usada.
+1. The person picks a product from the catalog and records a sealed item, with expected mass and volume.
+2. They reconstitute it by entering the diluent volume. The item becomes in use, with calculated concentration and expiry.
+3. That member's cycle generates the day's dose.
+4. On the dashboard, the person confirms the dose. The remaining inventory decreases by the amount used.
 
-### Scenario 2: Protocolo com mais de uma substância
+### Scenario 2: Protocol with more than one substance
 
-1. A pessoa cria um protocolo em rascunho: nome, membro principal, início e substâncias, cada uma com dose, unidade, frequência e padrão de ciclo.
-2. Pode vincular um item de estoque em uso, ou deixar para depois.
-3. Ativa o protocolo. Substância sem estoque vinculado permanece visível como incompleta e não gera dose.
-4. Ao cadastrar um item já apontando para esse protocolo, o vínculo acontece e nenhuma segunda ciclo é criado para a mesma substância e o mesmo membro.
+1. The person creates a draft protocol: name, primary member, start, and substances, each with dose, unit, frequency, and cycle pattern.
+2. They can link an in-use inventory item, or leave it for later.
+3. They activate the protocol. A substance with no linked inventory stays visible as incomplete and generates no dose.
+4. When an item is recorded already pointing to this protocol, the link is made and no second cycle is created for the same substance and the same member.
 
-### Scenario 3: Uso fora da pendência
+### Scenario 3: Use outside a pending dose
 
-1. Pela calculadora de dose, a pessoa registra um uso avulso. O estoque baixa e o lançamento não exige pendência do dia.
-2. Também pode lançar doses retroativas em lote. A soma abate o estoque. Se o lote cobre a dose de hoje, ela fica confirmada.
+1. Through the dose calculator, the person logs ad hoc use. Inventory goes down and the entry does not require a pending dose for the day.
+2. They can also log retroactive doses in a batch. The sum is deducted from inventory. If the batch covers today's dose, that dose becomes confirmed.
 
-### Scenario 4: Grupo
+### Scenario 4: Group
 
-1. O dono adiciona um membro (dependente, parceiro ou criança).
-2. Gera um convite. Outra pessoa com conta aceita e passa a ser aquele membro.
-3. Doses, ciclos, agenda e simulador são do membro, não da conta.
+1. The owner adds a member (dependent, partner, or child).
+2. They generate an invitation. Another person with an account accepts and becomes that member.
+3. Doses, cycles, schedule, and simulator belong to the member, not to the account.
 
 ## 6. Functional requirements
 
 | ID | Requirement | Priority |
 | --- | --- | --- |
-| FR-001 | Uma pessoa cria conta e entra com e-mail e senha, ou com Google. A sessão identifica a conta e o grupo dela. Ela sai quando quiser. | Must |
-| FR-002 | O perfil guarda nome de exibição, e-mail de contato, celular, peso, altura, sexo biológico, data de nascimento, nível de atividade, tipo de treino, objetivos (até 500 caracteres) e notas de saúde (até 1000). | Must |
-| FR-003 | Cada conta dona tem um grupo, com nome, fuso e modo de confirmação: manual ou assumir como tomada. O fuso inicial é o do aparelho no momento em que a conta nasce; a pessoa pode mudar. No modo manual nada entra como tomada sem um ato. No modo assumir, a dose prevista vira tomada ao fim da janela se ninguém rejeitar, e a pessoa pode desfazer. | Must |
-| FR-004 | O grupo tem membros com nome, papel (dono, dependente, parceiro ou criança), notas e ativo/inativo. O dono é um membro vinculado à conta. Um dependente pode receber um convite de uso único. Um membro com conta vê e altera só as próprias doses e o próprio progresso. | Must |
-| FR-005 | O catálogo tem produtos com tipo (peptídeo, esteroide, SARM, suplemento, insumo), categoria, forma, via padrão, quantidade e unidade padrão, meia-vida humana quando existir, se precisa de refrigeração, validade lacrado e validade depois de reconstituído, dose e frequência sugeridas, e texto descritivo escrito para este produto. O catálogo inicial vem de outro aplicativo da mesma autoria e é publicado como texto deste produto. | Must |
-| FR-006 | A pessoa cria um produto manipulado: nome da fórmula e componentes (nome, quantidade, unidade). Ele entra no catálogo da casa. | Must |
-| FR-007 | Um item de estoque instancia um produto no grupo: datas de compra, chegada e validade, quantidade total e restante, unidade, modo massa+volume ou concentração+volume, apelido, fornecedor, lote, custo, refrigeração, notas e quem vai usar. | Must |
-| FR-008 | Item lacrado reconstituído recebe data, volume de diluente, concentração (quantidade total / volume), validade = data da reconstituição + validade do produto reconstituído, e estado em uso. O histórico ganha um lançamento de quantidade zero anotando a reconstituição. Item que já chegou pronto usa a validade de reconstituído desde o cadastro, e só passa a em uso quando a pessoa abre. | Must |
-| FR-009 | A pessoa edita o item, duplica para um rascunho pré-preenchido que só grava ao confirmar, marca como acabou ou descarta. Acabou tira o item do estoque ativo, arquiva, conserva o histórico e para de gerar dose. Descartar é irreversível na visão de estoque e conserva o histórico de uso. | Must |
-| FR-010 | Um protocolo tem nome, descrição, membro principal, início, término previsto, notas e estado rascunho, ativo, pausado ou concluído. A pessoa salva rascunho, ativa, pausa, retoma, conclui e apaga. Concluir grava a data real de fim. Reutilizar cria uma cópia em rascunho. Editar estoque não reativa protocolo concluído. | Must |
-| FR-011 | Cada substância do protocolo tem dose, unidade (mcg, mg, g, ml, UI, cápsula ou comprimido), frequência, um ou dois horários, dias da semana quando a frequência exige, padrão de ciclo (contínuo, duração fixa, liga/desliga ou personalizado), dias ligado/desligado, repetições, deslocamento de início e instruções. Frequências: diária, duas vezes ao dia, N vezes por semana (2 a 6), semanal, quinzenal, dias alternados, a cada N dias, e quando necessário. Semanal, quinzenal e N vezes por semana exigem os dias da semana antes de entrar na agenda. Dias alternados não pede dia nem intervalo. | Must |
-| FR-012 | Estoque vinculável é só item em uso, não vencido, com restante efetivo. A pessoa vincula ou troca o item da substância. Sem vínculo, a substância fica incompleta e não gera dose. | Must |
-| FR-013 | Existe no máximo um ciclo não concluído (rascunho, ativo ou pausado) por substância e por membro. Vale para protocolo explícito, ciclo avulso e duplicação. A tentativa extra é recusada, com a mesma regra em todos os caminhos. | Must |
-| FR-014 | Cadastrar um item sem vínculo a um protocolo existente cria um ciclo avulso (protocolo + substância + uso daquele membro) com a dose sugerida do catálogo. Esse ciclo aparece na lista de protocolos e obedece FR-013. Se o item nasce vinculado a um protocolo, nenhum ciclo extra é criado. | Must |
-| FR-015 | Cada substância pode ser usada por vários membros, cada um com dose, frequência, dias, horários, via e instruções próprios. Dá para copiar a configuração de outro membro. | Must |
-| FR-016 | O uso de um membro pode ter fases de titulação em ordem. Cada fase tem dose, unidade, frequência, horários e termina por número de doses ou por data. | Must |
-| FR-017 | Ajustar a dose grava valor anterior, valor novo, frequência anterior e nova quando mudar, data de efeito, motivo (titulação para cima, titulação para baixo, efeito colateral, tolerância, otimização ou manual) e nota opcional. | Must |
-| FR-018 | Depois de mudança que afeta a agenda, as doses pendentes são regeneradas. A dose do dia só existe com uso ativo de membro ligado a item em uso. Item vazio, descartado, vencido ou só lacrado não gera dose futura. Dia e hora são os do fuso do grupo: a data que a pessoa escolhe é a data que permanece. | Must |
-| FR-019 | Na dose pendente a pessoa confirma, edita quantidade, unidade e nota, rejeita, desfaz a rejeição e devolve uma confirmação para pendente. Confirmar abate o restante. Devolver a pendência restitui o restante. Rejeitar não abate. | Must |
-| FR-020 | Uso avulso abate o estoque sem pendência. Uso retroativo em lote abate a soma. Unidade prática e volume a puxar (referência de seringa de 100 unidades) aparecem quando o item tem concentração. | Must |
-| FR-021 | A adesão de um uso mostra, no período, doses previstas, tomadas, puladas e o percentual. Mostra também até quando o estoque cobre. | Must |
-| FR-022 | Quando a via é injetável, a dose sugere um local de aplicação em rodízio. A pessoa pode seguir ou ignorar a sugestão. | Must |
-| FR-023 | A pessoa registra peso do dia, com nota, e anexa fotos de frente, de lado e de costas sem alterar o peso já gravado. Compara de duas a quatro fotos. Apaga um registro e as fotos dele. | Must |
-| FR-024 | O simulador, por membro, desenha a curva de concentração relativa ao platô só das substâncias com ciclo ativo e meia-vida humana no catálogo. As demais aparecem como indisponíveis, com o motivo. Mostra hoje, pico, vale, acúmulo e tempo até o platô. A pessoa pode informar um valor próprio de testosterona total e a data da coleta para posicionar esse ponto; sem dose anterior à coleta, o cálculo usa a média do ciclo. O gráfico não recomenda dose. | Must |
-| FR-025 | O grupo vê um feed: protocolo iniciado, dose confirmada, item reconstituído, vencimento e estoque baixo. A pessoa ajusta preferências de aviso. | Must |
-| FR-026 | A pessoa descreve um protocolo em texto livre. O sistema propõe dose, unidade, frequência, padrão de ciclo, dias e horário, e lista ambiguidades. Nada é gravado até a pessoa confirmar. O ajuste assistido de uma substância já existente aplica os campos confirmados e o motivo confirmado, sem descartar dias nem horário. | Must |
-| FR-027 | A pessoa envia foto de rótulo. O sistema avisa se a imagem parece ruim e ainda assim deixa enviar. A resposta propõe nome, tipo, quantidade, unidade, forma e se já veio reconstituído, com indicação de confiança baixa. O formulário só grava depois da confirmação. | Must |
-| FR-028 | A calculadora de dose mostra a dose vigente do ciclo (não a sugestão antiga do catálogo) e a unidade real do item. A calculadora de concentração recebe a massa total, o volume de diluente e a dose alvo em micrograma ou miligrama, e mostra unidades por dose, doses totais, concentração, a marca na seringa e cenários de dose. A calculadora de combinação aceita de dois a seis componentes. No modo proporcional, um é a âncora, a pessoa pode trocar a âncora, e a dose dos outros segue a proporção das massas. No modo livre, cada componente tem a própria dose. O resultado mostra as unidades da combinação por dose, o total de doses e a divisão de cada componente. A pessoa pode nomear e apagar um cálculo salvo. O cálculo salvo fica na conta. | Must |
-| FR-029 | A pessoa compara dois produtos do catálogo (categoria, mecanismo, benefícios, riscos, dose habitual, frequência, via e validade após reconstituição) e vê se algum já está no estoque. | Must |
-| FR-030 | A pessoa gera e revoga um link de leitura de um protocolo. O link não exige a conta do dono. O visitante vê nome, substâncias, doses e horários. Não vê estoque, nota de saúde nem progresso. | Must |
-| FR-031 | Texto de catálogo, simulador e calculadora deixam claro que são organização e conta, não recomendação de uso. | Must |
-| FR-032 | A conta usa o produto inteiro. Nenhuma ação é recusada por plano, preço ou quantidade máxima de recurso. | Must |
-| FR-033 | Criar a conta e usar o produto não pede cartão e não abre checkout. | Must |
-| FR-034 | Um pedido tem data, valor, itens e estado: aberto, a caminho, recebido ou cancelado. Receber um item cria ou atualiza estoque no estado chegando e pode vincular a um protocolo. | Must |
-| FR-035 | Gastos do período somam pedidos e custos de estoque, por mês e por ano. | Must |
-| FR-036 | Notícias têm título, data, fonte, resumo e destino, e só esses campos. O feed público existe e o mesmo feed abre dentro da conta. | Must |
-| FR-037 | Um afiliado tem código, link, cliques, comissões e pedidos de saque. Sem cupom de preço. A comissão nasce quando alguém cria conta pelo link. Comissão: pendente, aprovada, recusada ou paga. Saque: pedido, aprovado, recusado ou pago. | Must |
-| FR-038 | Doses do dia agrupam em janelas de rotina. A pessoa confirma ou rejeita a janela inteira. | Must |
-| FR-039 | Vários usos do mesmo membro, no mesmo horário, podem formar uma injeção combinada: um disparo, vários produtos, um abate por produto, um local e uma nota. | Must |
-| FR-040 | A pessoa envia foto ou PDF de exame, ou digita o resultado. O arquivo e os valores ficam no membro. Não há lista fechada de analitos: a pessoa confirma qualquer analito, com valor e unidade. Testosterona total aceita ng/dL, ng/mL e nmol/L. A leitura automática só grava o que a pessoa confirmar. Não há texto de conduta. | Must |
-| FR-041 | Toda interface fixa existe em inglês e em português. A pessoa troca o idioma. Texto que ela mesma escreveu permanece como foi escrito. | Must |
-| FR-042 | Custo de item e de pedido é gravado em dólar. A tela mostra esse valor e a conversão em real. A conversão usa a PTAX do Banco Central, atualizada de hora em hora. | Must |
-| FR-043 | O mesmo produto abre no navegador de desktop e de celular, instala como aplicativo e também é o cliente distribuído nas duas lojas. | Must |
-| FR-044 | Local de aplicação tem sugestão em rodízio, mapa corporal e sequência por substância. Mapa e sequência estão disponíveis para toda conta. A lista inicial é abdômen, coxa, deltoide e glúteo, cada um esquerdo e direito. A pessoa pode acrescentar locais. | Must |
-| FR-045 | Um token público entrega a agenda do grupo sem login: horário, substância, dose e membro. Sem nota de saúde e sem estoque. Revogar o token mata o feed. | Must |
-| FR-046 | O restante do item é a soma dos lançamentos de uso, não um número editado à parte. Estado baixo e vencido derivam dessa conta e da validade. | Must |
-| FR-047 | Aviso no aparelho respeita a preferência: ligado ou não, janela de horário e antecedência. | Must |
+| FR-001 | A person creates an account and signs in with e-mail and password, or with Google. The session identifies the account and its group. They sign out whenever they want. | Must |
+| FR-002 | The profile stores display name, contact e-mail, mobile phone, weight, height, biological sex, date of birth, activity level, training type, goals (up to 500 characters), and health notes (up to 1000). | Must |
+| FR-003 | Each owner account has one group, with a name, time zone, and confirmation mode: manual or assume taken. The initial time zone is the device's at the moment the account is created; the person can change it. In manual mode nothing is recorded as taken without an action. In assume mode, the scheduled dose becomes taken at the end of its window if nobody rejects it, and the person can undo it. | Must |
+| FR-004 | The group has members with a name, role (owner, dependent, partner, or child), notes, and active/inactive. The owner is a member linked to the account. A dependent can receive a single-use invitation. A member with an account sees and changes only their own doses and their own progress. | Must |
+| FR-005 | The catalog has products with type (peptide, steroid, SARM, supplement, supply), category, form, default route, default quantity and unit, human half-life when known, whether it needs refrigeration, sealed shelf life and shelf life after reconstitution, suggested dose and frequency, and descriptive text written for this product. The initial catalog comes from another app by the same authors and is published as this product's text. | Must |
+| FR-006 | The person creates a compounded product: formula name and components (name, quantity, unit). It joins the household catalog. | Must |
+| FR-007 | An inventory item instantiates a product in the group: purchase, arrival, and expiry dates, total and remaining quantity, unit, mass+volume or concentration+volume mode, nickname, supplier, batch, cost, refrigeration, notes, and who will use it. | Must |
+| FR-008 | A reconstituted sealed item receives a date, diluent volume, concentration (total quantity / volume), expiry = reconstitution date + the product's reconstituted shelf life, and the in-use state. The history gets a zero-quantity entry recording the reconstitution. An item that arrived ready uses the reconstituted shelf life from the moment it is recorded, and only becomes in use when the person opens it. | Must |
+| FR-009 | The person edits the item, duplicates it into a pre-filled draft that is saved only on confirmation, marks it as finished, or discards it. Finished removes the item from active inventory, archives it, keeps the history, and stops generating doses. Discarding is irreversible in the inventory view and keeps the usage history. | Must |
+| FR-010 | A protocol has a name, description, primary member, start, planned end, notes, and state draft, active, paused, or completed. The person saves a draft, activates, pauses, resumes, completes, and deletes. Completing records the actual end date. Reusing creates a draft copy. Editing inventory does not reactivate a completed protocol. | Must |
+| FR-011 | Each protocol substance has a dose, unit (mcg, mg, g, ml, UI, capsule, or tablet), frequency, one or two times of day, weekdays when the frequency requires them, cycle pattern (continuous, fixed duration, on/off, or custom), on/off days, repetitions, start offset, and instructions. Frequencies: daily, twice a day, N times per week (2 to 6), weekly, every two weeks, alternate days, every N days, and as needed. Weekly, every two weeks, and N times per week require weekdays before entering the schedule. Alternate days asks for neither a day nor an interval. | Must |
+| FR-012 | Linkable inventory is only an item that is in use, not expired, and has effective remaining quantity. The person links or swaps the substance's item. Without a link, the substance is incomplete and generates no dose. | Must |
+| FR-013 | There is at most one non-completed cycle (draft, active, or paused) per substance and per member. This applies to explicit protocols, ad hoc cycles, and duplication. The extra attempt is refused, with the same rule on every path. | Must |
+| FR-014 | Recording an item without a link to an existing protocol creates an ad hoc cycle (protocol + substance + use for that member) with the catalog's suggested dose. That cycle appears in the protocol list and obeys FR-013. If the item is created linked to a protocol, no extra cycle is created. | Must |
+| FR-015 | Each substance can be used by several members, each with their own dose, frequency, days, times, route, and instructions. The configuration of another member can be copied. | Must |
+| FR-016 | A member's use can have ordered titration phases. Each phase has a dose, unit, frequency, times, and ends after a number of doses or on a date. | Must |
+| FR-017 | Adjusting the dose records the previous value, new value, previous and new frequency when it changes, effective date, reason (titration up, titration down, side effect, tolerance, optimization, or manual), and an optional note. | Must |
+| FR-018 | After a change that affects the schedule, pending doses are regenerated. A day's dose only exists for an active member use linked to an in-use item. An empty, discarded, expired, or still sealed item generates no future dose. Day and time are those of the group's time zone: the date the person chooses is the date that stays. | Must |
+| FR-019 | On a pending dose the person confirms, edits quantity, unit, and note, rejects, undoes the rejection, and returns a confirmation to pending. Confirming deducts the remaining quantity. Returning to pending restores the remaining quantity. Rejecting deducts nothing. | Must |
+| FR-020 | Ad hoc use deducts inventory without a pending dose. Retroactive batch use deducts the sum. The practical unit and the volume to draw (reference: 100-unit syringe) appear when the item has a concentration. | Must |
+| FR-021 | A use's adherence shows, for the period, scheduled, taken, and skipped doses and the percentage. It also shows how long the inventory will last. | Must |
+| FR-022 | When the route is injectable, the dose suggests an injection site in rotation. The person can follow or ignore the suggestion. | Must |
+| FR-023 | The person records the day's weight, with a note, and attaches front, side, and back photos without changing the weight already saved. They compare two to four photos. They delete a record and its photos. | Must |
+| FR-024 | The simulator, per member, draws the concentration curve relative to the plateau, only for substances with an active cycle and a human half-life in the catalog. The others appear as unavailable, with the reason. It shows today, peak, trough, accumulation, and time to plateau. The person can enter their own total testosterone value and the collection date to place that point; with no dose before the collection, the calculation uses the cycle average. The chart does not recommend a dose. | Must |
+| FR-025 | The group sees a feed: protocol started, dose confirmed, item reconstituted, expiry, and low stock. The person adjusts alert preferences. | Must |
+| FR-026 | The person describes a protocol in free text. The system proposes dose, unit, frequency, cycle pattern, days, and time, and lists ambiguities. Nothing is saved until the person confirms. Assisted adjustment of an existing substance applies the confirmed fields and the confirmed reason, without dropping days or time. | Must |
+| FR-027 | The person sends a label photo. The system warns if the image looks poor and still lets them send it. The response proposes name, type, quantity, unit, form, and whether it came already reconstituted, with an indication of low confidence. The form saves only after confirmation. | Must |
+| FR-028 | The dose calculator shows the cycle's current dose (not the old catalog suggestion) and the item's real unit. The concentration calculator takes the total mass, the diluent volume, and the target dose in micrograms or milligrams, and shows units per dose, total doses, concentration, the syringe mark, and dose scenarios. The blend calculator accepts two to six components. In proportional mode, one is the anchor, the person can change the anchor, and the dose of the others follows the ratio of the masses. In free mode, each component has its own dose. The result shows the blend's units per dose, total doses, and each component's share. The person can name and delete a saved calculation. The saved calculation lives in the account. | Must |
+| FR-029 | The person compares two catalog products (category, mechanism, benefits, risks, usual dose, frequency, route, and shelf life after reconstitution) and sees whether either is already in inventory. | Must |
+| FR-030 | The person generates and revokes a read-only link to a protocol. The link does not require the owner's account. The visitor sees name, substances, doses, and times. They do not see inventory, health notes, or progress. | Must |
+| FR-031 | Catalog, simulator, and calculator text make clear that they are organization and arithmetic, not a usage recommendation. | Must |
+| FR-032 | The account uses the whole product. No action is refused because of a plan, price, or maximum resource quantity. | Must |
+| FR-033 | Creating the account and using the product does not ask for a card and does not open checkout. | Must |
+| FR-034 | An order has a date, amount, items, and state: open, in transit, received, or cancelled. Receiving an item creates or updates inventory in the arriving state and can link it to a protocol. | Must |
+| FR-035 | The period's spending sums orders and inventory costs, by month and by year. | Must |
+| FR-036 | News items have a title, date, source, summary, and destination, and only those fields. The public feed exists and the same feed opens inside the account. | Must |
+| FR-037 | An affiliate has a code, link, clicks, commissions, and payout requests. No price coupon. The commission is created when someone signs up through the link. Commission: pending, approved, rejected, or paid. Payout: requested, approved, rejected, or paid. | Must |
+| FR-038 | The day's doses are grouped into routine windows. The person confirms or rejects the whole window. | Must |
+| FR-039 | Several uses of the same member, at the same time, can form a combined injection: one shot, several products, one deduction per product, one site, and one note. | Must |
+| FR-040 | The person sends a photo or PDF of a lab result, or types the result. The file and the values belong to the member. There is no closed list of analytes: the person confirms any analyte, with value and unit. Total testosterone accepts ng/dL, ng/mL, and nmol/L. Automatic reading saves only what the person confirms. There is no course-of-action text. | Must |
+| FR-041 | Every fixed interface text exists in English and in Portuguese. The person switches the language. Text they wrote themselves stays as written. | Must |
+| FR-042 | Item and order cost is recorded in US dollars. The screen shows that value and the conversion to Brazilian reais. The conversion uses the Central Bank PTAX rate, refreshed every hour. | Must |
+| FR-043 | The same product opens in desktop and mobile browsers, installs as an app, and is also the client distributed in both stores. | Must |
+| FR-044 | Injection sites have a rotation suggestion, a body map, and a sequence per substance. Map and sequence are available to every account. The initial list is abdomen, thigh, deltoid, and glute, each left and right. The person can add sites. | Must |
+| FR-045 | A public token delivers the group's schedule without sign-in: time, substance, dose, and member. No health notes and no inventory. Revoking the token kills the feed. | Must |
+| FR-046 | An item's remaining quantity is the sum of usage log entries, not a separately edited number. The low and expired states derive from that sum and from the expiry. | Must |
+| FR-047 | Device alerts follow the preference: on or off, time window, and lead time. | Must |
 
 ### Acceptance criteria
 
-- **AC-001.1** — Given uma conta nova, when a pessoa entra com e-mail e senha, then a sessão expõe a conta e o grupo dela.
-- **AC-001.2** — Given uma pessoa sem conta, when ela entra com Google, then nasce ou reabre a conta daquele provedor e a sessão identifica a conta.
-- **AC-002.1** — Given um perfil, when a pessoa salva peso, altura e notas de saúde, then a leitura seguinte devolve esses valores e recusa objetivos acima de 500 caracteres ou notas acima de 1000.
-- **AC-003.1** — Given o modo manual, when uma dose pendente não é tocada, then ela continua pendente e o estoque não muda.
-- **AC-003.2** — Given o modo assumir como tomada e uma janela já encerrada, when ninguém rejeitou a dose, then ela fica tomada, o estoque baixa, e desfazer devolve a pendência e o estoque.
-- **AC-004.1** — Given um dependente, when o dono gera convite e outra conta aceita, then esse membro fica vinculado à conta que aceitou e as doses seguintes são desse membro.
-- **AC-005.1** — Given um produto com validade lacrado e validade reconstituído distintas, when ele é lido no catálogo, then os dois prazos e a meia-vida (se houver) voltam no cadastro.
-- **AC-006.1** — Given uma fórmula com dois componentes, when a pessoa salva o manipulado, then ele aparece no catálogo da casa com a composição.
-- **AC-007.1** — Given um injetável já líquido, when a pessoa cadastra em modo concentração + volume, then o total é concentração × volume e o item não pede reconstituição.
-- **AC-008.1** — Given 10 mg lacrados e validade reconstituído de 60 dias, when a pessoa reconstitui com 2 ml, then o estado fica em uso, a concentração é 5 mg/ml, a validade é a data local da reconstituição mais 60 dias, e o histórico tem um lançamento de quantidade zero.
-- **AC-008.2** — Given um item cadastrado já pronto, when ele é salvo, then a validade usa o prazo de reconstituído, não o prazo lacrado, e o estado só vira em uso quando a pessoa abre.
-- **AC-009.1** — Given um item em uso, when a pessoa marca acabou, then ele sai do estoque ativo, aparece nos arquivados, o histórico permanece e a agenda futura desse item some.
-- **AC-009.2** — Given um item, when a pessoa duplica e confirma sem violar FR-013, then o novo item existe; when a confirmação violaria FR-013, then nada é criado e a pessoa vê a recusa.
-- **AC-010.1** — Given um protocolo ativo, when a pessoa conclui, then o estado é concluído e a data de fim é o dia local; when depois ela edita o item vinculado, then o protocolo continua concluído.
-- **AC-010.2** — Given um protocolo pausado, when a pessoa retoma, then volta a ativo; when conclui a partir da pausa, then fica concluído.
-- **AC-011.1** — Given frequência semanal ou quinzenal sem dia da semana, when a pessoa tenta ativar ou gerar agenda, then a agenda não é criada e a pessoa é obrigada a escolher o dia.
-- **AC-011.2** — Given dois horários, when a pessoa apaga o segundo e salva, then fica um horário só.
-- **AC-012.1** — Given um item lacrado e um item em uso, when a pessoa busca estoque vinculável, then só o item em uso e não vencido aparece.
-- **AC-013.1** — Given um ciclo não concluído da substância S para o membro M, when qualquer caminho tenta criar outro (protocolo, ciclo avulso ou duplicar), then a operação é recusada e o ciclo original permanece o único.
-- **AC-014.1** — Given um item novo sem protocolo escolhido, when ele é salvo para o membro M, then existe um protocolo visível na lista com essa substância e esse membro.
-- **AC-014.2** — Given um protocolo ativo da mesma substância, when o item é salvo já vinculado a ele, then o vínculo é feito e não surge um segundo ciclo.
-- **AC-015.1** — Given uma substância com um membro, when a pessoa adiciona outro copiando a configuração e altera a dose, then cada membro conserva a própria dose.
-- **AC-016.1** — Given um uso, when a pessoa define fase 1 de N doses e fase 2 até uma data, then a agenda usa a dose da fase vigente.
-- **AC-017.1** — Given uma dose vigente, when a pessoa ajusta com motivo de titulação para baixo, then o histórico mostra o par anterior/novo, o motivo e a data de efeito.
-- **AC-018.1** — Given um uso ativo com item em uso e dose prevista para hoje no fuso do grupo, when a agenda é gerada, then a pendência cai no dia local de hoje.
-- **AC-018.2** — Given um item vazio, descartado, vencido ou ainda lacrado, when a agenda é gerada, then esse item não recebe dose futura.
-- **AC-019.1** — Given restante de 10 mg e dose de 0,5 mg, when a pessoa confirma, then o restante é 9,5 mg; when devolve para pendente, then o restante volta a 10 mg e a dose fica pendente.
-- **AC-019.2** — Given uma pendência, when a pessoa rejeita, then o estoque não muda e a dose não conta como tomada; when desfaz a rejeição, then ela volta a pendente.
-- **AC-020.1** — Given um item em uso, when a pessoa lança uso avulso, then o restante cai na quantidade lançada e não é preciso haver pendência.
-- **AC-020.2** — Given duas doses retroativas que somam a dose de hoje, when a pessoa lança o lote, then o estoque cai a soma e a pendência de hoje fica confirmada.
-- **AC-021.1** — Given três doses previstas, uma tomada e uma pulada, when a pessoa abre a adesão, then vê 3 previstas, 1 tomada, 1 pulada e o percentual correspondente.
-- **AC-022.1** — Given uma via injetável e um local sugerido, when a dose do dia é exibida, then a sugestão aparece e a pessoa confirma mesmo se ignorar o local.
-- **AC-023.1** — Given um peso de 80 kg no dia, when a pessoa anexa uma foto sem editar o peso, then o peso do dia continua 80 kg.
-- **AC-023.2** — Given dois registros, when a pessoa apaga um, then some o registro e as fotos dele, e o outro permanece.
-- **AC-024.1** — Given um membro com um ciclo ativo de substância com meia-vida e outro sem, when abre o simulador, then só a primeira entra na curva e a segunda aparece com o motivo da exclusão.
-- **AC-024.2** — Given um valor de testosterona total e a data da coleta, when a pessoa calibra, then o ponto aparece na curva sem texto de recomendação de dose.
-- **AC-025.1** — Given reconstituição, confirmação de dose e protocolo ativado, when a pessoa abre o feed do grupo, then os três fatos aparecem no dia local.
-- **AC-026.1** — Given um texto livre ambíguo, when o sistema devolve uma proposta, then nada é gravado até a pessoa confirmar, e a confirmação grava dose, unidade, frequência, dias, horário e motivo escolhidos.
-- **AC-027.1** — Given uma foto de rótulo, when a extração volta com confiança baixa, then o formulário mostra a proposta e o aviso, e só grava depois da confirmação.
-- **AC-028.1** — Given um ciclo ajustado de 5 g e sugestão de catálogo de 9 g, when a pessoa abre a calculadora dessa substância, then a dose exibida é 5 g.
-- **AC-028.2** — Given três componentes com um âncora, when a pessoa calcula, then vê quantidade por dose, total e a divisão de cada componente.
-- **AC-029.1** — Given dois produtos, um deles no estoque, when a pessoa compara, then vê os atributos lado a lado e a marca de que um está no estoque.
-- **AC-030.1** — Given um protocolo compartilhado, when um visitante sem conta abre o link, then vê o protocolo em leitura; when o dono revoga, then o link deixa de abrir.
-- **AC-031.1** — Given catálogo, simulador ou calculadora, when a tela é exibida, then há aviso visível de que o conteúdo não é recomendação de uso.
-- **AC-032.1** — Given uma conta com qualquer quantidade de itens, protocolos, membros, fotos ou registros, when a pessoa cria mais um, then a criação não é recusada por plano.
-- **AC-033.1** — Given uma pessoa sem conta, when ela cria a conta ou entra, then nenhum cartão é pedido e nenhuma tela de pagamento abre.
-- **AC-034.1** — Given um pedido com um item, when a pessoa marca recebido, then existe item de estoque em estado chegando ligado àquele item de pedido.
-- **AC-035.1** — Given pedidos e custos no mês, when a pessoa abre gastos, then o total do mês e o do ano aparecem.
-- **AC-036.1** — Given uma notícia publicada, when um visitante abre o feed público, then vê título, data, fonte e resumo.
-- **AC-037.1** — Given um afiliado, when outra pessoa abre o link dele, then o clique fica registrado nesse afiliado.
-- **AC-038.1** — Given três doses na mesma janela, when a pessoa confirma a janela, then as três ficam tomadas.
-- **AC-039.1** — Given dois usos agrupados numa injeção, when a pessoa confirma o disparo, then cada produto abate a própria quantidade e os dois lançamentos apontam para o mesmo grupo.
-- **AC-040.1** — Given uma foto de exame, when a leitura devolve valores, then nada é gravado até a pessoa confirmar, e o registro não contém recomendação de conduta.
-- **AC-041.1** — Given o idioma inglês, when a pessoa troca para português, then os textos fixos da tela mudam e o nome que ela digitou no item não muda.
-- **AC-042.1** — Given um item com custo de 10 dólares e uma taxa vigente, when a pessoa abre o item, then vê 10 dólares e o valor em reais pela taxa.
-- **AC-043.1** — Given o produto instalado no celular e aberto no navegador de desktop, when a pessoa entra na mesma conta, then vê o mesmo grupo e o mesmo estoque.
-- **AC-044.1** — Given uma via injetável e uma sequência de locais, when a dose do dia aparece, then a sugestão é o próximo local da sequência.
-- **AC-045.1** — Given um token de calendário ativo, when um visitante abre o feed, then recebe a agenda liberada; when o dono revoga, then o feed deixa de abrir.
-- **AC-046.1** — Given dois lançamentos que somam 1 mg, when a pessoa lê o item, then o restante é o total menos 1 mg, mesmo que alguém tente gravar outro restante à mão.
-- **AC-047.1** — Given aviso desligado, when uma dose entra na janela, then o aparelho não recebe aviso.
+- **AC-001.1** — Given a new account, when the person signs in with e-mail and password, then the session exposes their account and group.
+- **AC-001.2** — Given a person without an account, when they sign in with Google, then the account for that provider is created or reopened and the session identifies the account.
+- **AC-002.1** — Given a profile, when the person saves weight, height, and health notes, then the next read returns those values and rejects goals over 500 characters or notes over 1000.
+- **AC-003.1** — Given manual mode, when a pending dose is not touched, then it stays pending and inventory does not change.
+- **AC-003.2** — Given assume-taken mode and a window that has already closed, when nobody rejected the dose, then it becomes taken, inventory goes down, and undo restores the pending dose and the inventory.
+- **AC-004.1** — Given a dependent, when the owner generates an invitation and another account accepts it, then that member is linked to the accepting account and the following doses belong to that member.
+- **AC-005.1** — Given a product with distinct sealed and reconstituted shelf lives, when it is read from the catalog, then both periods and the half-life (if any) come back in the record.
+- **AC-006.1** — Given a formula with two components, when the person saves the compounded product, then it appears in the household catalog with its composition.
+- **AC-007.1** — Given an injectable that is already liquid, when the person records it in concentration + volume mode, then the total is concentration × volume and the item does not ask for reconstitution.
+- **AC-008.1** — Given 10 mg sealed and a reconstituted shelf life of 60 days, when the person reconstitutes with 2 ml, then the state is in use, the concentration is 5 mg/ml, the expiry is the local reconstitution date plus 60 days, and the history has a zero-quantity entry.
+- **AC-008.2** — Given an item recorded as already ready, when it is saved, then the expiry uses the reconstituted period, not the sealed period, and the state only becomes in use when the person opens it.
+- **AC-009.1** — Given an in-use item, when the person marks it finished, then it leaves active inventory, appears in the archive, the history remains, and that item's future schedule disappears.
+- **AC-009.2** — Given an item, when the person duplicates and confirms without violating FR-013, then the new item exists; when the confirmation would violate FR-013, then nothing is created and the person sees the refusal.
+- **AC-010.1** — Given an active protocol, when the person completes it, then the state is completed and the end date is the local day; when they later edit the linked item, then the protocol stays completed.
+- **AC-010.2** — Given a paused protocol, when the person resumes it, then it returns to active; when they complete it from paused, then it becomes completed.
+- **AC-011.1** — Given a weekly or every-two-weeks frequency with no weekday, when the person tries to activate or generate the schedule, then the schedule is not created and the person must choose the day.
+- **AC-011.2** — Given two times of day, when the person deletes the second and saves, then only one time remains.
+- **AC-012.1** — Given a sealed item and an in-use item, when the person searches linkable inventory, then only the in-use, non-expired item appears.
+- **AC-013.1** — Given a non-completed cycle of substance S for member M, when any path tries to create another (protocol, ad hoc cycle, or duplicate), then the operation is refused and the original cycle remains the only one.
+- **AC-014.1** — Given a new item with no protocol chosen, when it is saved for member M, then a protocol with that substance and that member is visible in the list.
+- **AC-014.2** — Given an active protocol for the same substance, when the item is saved already linked to it, then the link is made and no second cycle appears.
+- **AC-015.1** — Given a substance with one member, when the person adds another by copying the configuration and changes the dose, then each member keeps their own dose.
+- **AC-016.1** — Given a use, when the person defines phase 1 of N doses and phase 2 until a date, then the schedule uses the dose of the current phase.
+- **AC-017.1** — Given a current dose, when the person adjusts it with the titration-down reason, then the history shows the previous/new pair, the reason, and the effective date.
+- **AC-018.1** — Given an active use with an in-use item and a dose scheduled for today in the group's time zone, when the schedule is generated, then the pending dose falls on today's local day.
+- **AC-018.2** — Given an empty, discarded, expired, or still sealed item, when the schedule is generated, then that item receives no future dose.
+- **AC-019.1** — Given 10 mg remaining and a 0.5 mg dose, when the person confirms, then 9.5 mg remain; when they return it to pending, then the remaining goes back to 10 mg and the dose is pending.
+- **AC-019.2** — Given a pending dose, when the person rejects it, then inventory does not change and the dose does not count as taken; when they undo the rejection, then it returns to pending.
+- **AC-020.1** — Given an in-use item, when the person logs ad hoc use, then the remaining drops by the logged amount and no pending dose is required.
+- **AC-020.2** — Given two retroactive doses that add up to today's dose, when the person logs the batch, then inventory drops by the sum and today's pending dose becomes confirmed.
+- **AC-021.1** — Given three scheduled doses, one taken and one skipped, when the person opens adherence, then they see 3 scheduled, 1 taken, 1 skipped, and the corresponding percentage.
+- **AC-022.1** — Given an injectable route and a suggested site, when the day's dose is shown, then the suggestion appears and the person can confirm even if they ignore the site.
+- **AC-023.1** — Given a weight of 80 kg on the day, when the person attaches a photo without editing the weight, then the day's weight stays 80 kg.
+- **AC-023.2** — Given two records, when the person deletes one, then that record and its photos disappear, and the other remains.
+- **AC-024.1** — Given a member with one active cycle of a substance with a half-life and another without, when they open the simulator, then only the first enters the curve and the second appears with the reason for exclusion.
+- **AC-024.2** — Given a total testosterone value and the collection date, when the person calibrates, then the point appears on the curve with no dose recommendation text.
+- **AC-025.1** — Given a reconstitution, a dose confirmation, and an activated protocol, when the person opens the group feed, then the three facts appear on the local day.
+- **AC-026.1** — Given ambiguous free text, when the system returns a proposal, then nothing is saved until the person confirms, and the confirmation saves the chosen dose, unit, frequency, days, time, and reason.
+- **AC-027.1** — Given a label photo, when the extraction comes back with low confidence, then the form shows the proposal and the warning, and saves only after confirmation.
+- **AC-028.1** — Given a cycle adjusted to 5 g and a catalog suggestion of 9 g, when the person opens the calculator for that substance, then the dose shown is 5 g.
+- **AC-028.2** — Given three components with one anchor, when the person calculates, then they see the quantity per dose, the total, and each component's share.
+- **AC-029.1** — Given two products, one of them in inventory, when the person compares them, then they see the attributes side by side and the mark that one is in inventory.
+- **AC-030.1** — Given a shared protocol, when a visitor without an account opens the link, then they see the protocol read-only; when the owner revokes it, then the link stops opening.
+- **AC-031.1** — Given the catalog, simulator, or calculator, when the screen is shown, then there is a visible notice that the content is not a usage recommendation.
+- **AC-032.1** — Given an account with any number of items, protocols, members, photos, or records, when the person creates one more, then the creation is not refused because of a plan.
+- **AC-033.1** — Given a person without an account, when they create the account or sign in, then no card is requested and no payment screen opens.
+- **AC-034.1** — Given an order with one item, when the person marks it received, then an inventory item in the arriving state exists, linked to that order item.
+- **AC-035.1** — Given orders and costs in the month, when the person opens spending, then the month's total and the year's total appear.
+- **AC-036.1** — Given a published news item, when a visitor opens the public feed, then they see title, date, source, and summary.
+- **AC-037.1** — Given an affiliate, when another person opens their link, then the click is recorded for that affiliate.
+- **AC-038.1** — Given three doses in the same window, when the person confirms the window, then all three become taken.
+- **AC-039.1** — Given two uses grouped in an injection, when the person confirms the shot, then each product deducts its own quantity and both entries point to the same group.
+- **AC-040.1** — Given a lab result photo, when the reading returns values, then nothing is saved until the person confirms, and the record contains no course-of-action recommendation.
+- **AC-041.1** — Given English as the language, when the person switches to Portuguese, then the screen's fixed texts change and the name they typed on the item does not change.
+- **AC-042.1** — Given an item costing 10 dollars and a current rate, when the person opens the item, then they see 10 dollars and the value in reais at that rate.
+- **AC-043.1** — Given the product installed on a phone and open in a desktop browser, when the person signs in to the same account, then they see the same group and the same inventory.
+- **AC-044.1** — Given an injectable route and a site sequence, when the day's dose appears, then the suggestion is the next site in the sequence.
+- **AC-045.1** — Given an active calendar token, when a visitor opens the feed, then they receive the released schedule; when the owner revokes it, then the feed stops opening.
+- **AC-046.1** — Given two entries that add up to 1 mg, when the person reads the item, then the remaining is the total minus 1 mg, even if someone tries to save a different remaining by hand.
+- **AC-047.1** — Given alerts turned off, when a dose enters the window, then the device receives no alert.
 
 ## 7. Non-functional requirements
 
 | ID | Requirement | Measure |
 | --- | --- | --- |
-| NFR-001 | Dados de saúde e de uso só são lidos por quem a spec autoriza. Em trânsito vão cifrados. Em repouso, os campos de perfil de saúde, doses, fotos de progresso, notas e valores de exame ficam cifrados. | Revisão do desenho no plano e teste de que outro grupo não lê o recurso |
-| NFR-002 | Apagar a conta remove a conta. Se nenhum outro membro tem conta, saem também o grupo, os membros, o estoque, os protocolos, a agenda, as fotos e o feed. Se outro membro tem conta, o grupo passa ao membro cuja conta é a mais antiga. Apagar um membro remove as doses e o progresso daquele membro. | Teste do apagamento e leitura posterior vazia |
-| NFR-003 | Dia civil e relógio seguem o fuso do grupo em agenda, peso, notificações e validade mostrada. | AC-018.1 e um caso que cruza meia-noite UTC |
-| NFR-004 | Proposta automática (texto ou foto) nunca grava sozinha. | AC-026.1 e AC-027.1 |
-| NFR-005 | Peso acima de 700 kg, volume de diluente nulo ou negativo, e dose negativa são recusados com erro de validação, sem gravar. Número com vírgula decimal (1,5) grava 1,5 e não 1. | Teste de cada entrada inválida e de um decimal com vírgula |
-| NFR-006 | Testes de unidade e de ponta a ponta cobrem 99% das linhas do código de produção. | Relatório da suíte |
-| NFR-007 | Não existe tela de produção só num idioma. Inglês e português cobrem os mesmos fluxos. | Percorrer um fluxo em cada idioma |
+| NFR-001 | Health and usage data are read only by whoever the spec authorizes. In transit they are encrypted. At rest, the health profile fields, doses, progress photos, notes, and lab values are encrypted. | Design review in the plan and a test that another group cannot read the resource |
+| NFR-002 | Deleting the account removes the account. If no other member has an account, the group, members, inventory, protocols, schedule, photos, and feed are removed too. If another member has an account, the group passes to the member whose account is the oldest. Deleting a member removes that member's doses and progress. | Deletion test and an empty subsequent read |
+| NFR-003 | Calendar day and clock follow the group's time zone in schedule, weight, notifications, and displayed expiry. | AC-018.1 and a case that crosses UTC midnight |
+| NFR-004 | An automatic proposal (text or photo) never saves on its own. | AC-026.1 and AC-027.1 |
+| NFR-005 | Weight above 700 kg, zero or negative diluent volume, and negative dose are refused with a validation error, without saving. A number with a decimal comma (1,5) saves 1.5 and not 1. | Test of each invalid input and of a decimal with a comma |
+| NFR-006 | Unit and end-to-end tests cover 99% of production code lines. | Suite report |
+| NFR-007 | No production screen exists in only one language. English and Portuguese cover the same flows. | Walk one flow in each language |
 
 ## 8. Domain terms and data
 
-Cada entidade abaixo é o contrato de dados do MVP. Atributo marcado **em aberto** não foi observado; não completar por chute. O produto desta versão não grava plano, preço, teto, assinatura nem cupom. Atributo **derivado** não se grava à parte.
+Each entity below is the MVP data contract. An attribute marked **open** was not observed; do not fill it in by guessing. This version of the product stores no plan, price, cap, subscription, or coupon. A **derived** attribute is not stored separately.
 
-### Conta
+### Account
 
-| Atributo | Regra |
+| Attribute | Rule |
 | --- | --- |
-| Identificador | Está |
-| Nome, e-mail | E-mail único |
-| Telefone, momento em que o telefone foi pedido | Opcional |
-| Grupo | Uma conta dona tem um |
-| Dono do grupo, admin, afiliado | Sim ou não |
+| Identifier | Present |
+| Name, e-mail | E-mail unique |
+| Phone, moment the phone was requested | Optional |
+| Group | An owner account has one |
+| Group owner, admin, affiliate | Yes or no |
 
-### Perfil
+### Profile
 
-| Atributo | Regra |
+| Attribute | Rule |
 | --- | --- |
-| Nome de exibição, e-mail de contato, celular | Nome obrigatório |
-| Peso (kg), altura (cm) | Peso no máximo 700 |
-| Sexo biológico | Masculino, feminino ou outro |
-| Data de nascimento | Dia local |
-| Nível de atividade | Sedentário, moderado, ativo, atleta |
-| Tipo de treino | Musculação, cardio, misto, nenhum |
-| Objetivos | Até 500 caracteres |
-| Notas de saúde | Até 1000 caracteres |
+| Display name, contact e-mail, mobile phone | Name required |
+| Weight (kg), height (cm) | Weight at most 700 |
+| Biological sex | Male, female, or other |
+| Date of birth | Local day |
+| Activity level | Sedentary, moderate, active, athlete |
+| Training type | Weight training, cardio, mixed, none |
+| Goals | Up to 500 characters |
+| Health notes | Up to 1000 characters |
 
-### Grupo
+### Group
 
-| Atributo | Regra |
+| Attribute | Rule |
 | --- | --- |
-| Identificador, nome, dono | Nome obrigatório |
-| Fuso | Default em aberto; a pessoa escolhe |
-| Modo de confirmação | Manual ou assumir como tomada |
-| Quando a agenda foi gerada | Derivado da última geração |
-| Código de convite do grupo | Opcional |
+| Identifier, name, owner | Name required |
+| Time zone | Default open; the person chooses |
+| Confirmation mode | Manual or assume taken |
+| When the schedule was generated | Derived from the last generation |
+| Group invitation code | Optional |
 
-### Membro
+### Member
 
-| Atributo | Regra |
+| Attribute | Rule |
 | --- | --- |
-| Identificador, nome, grupo | Nome obrigatório |
-| Papel | Dono, dependente, parceiro, criança |
-| Ativo, notas, apagado em | Apagado em só quando removido |
-| Conta vinculada | Vazia se não tem conta |
-| Código de convite | Vazio até o dono gerar |
+| Identifier, name, group | Name required |
+| Role | Owner, dependent, partner, child |
+| Active, notes, deleted at | Deleted at only when removed |
+| Linked account | Empty if they have no account |
+| Invitation code | Empty until the owner generates one |
 
-Sujeito das doses. Não é a conta.
+Subject of the doses. Not the account.
 
-### Convite
+### Invitation
 
-| Atributo | Regra |
+| Attribute | Rule |
 | --- | --- |
-| Código, membro alvo, link | Uso único |
-| Estado | Aberto, aceito, revogado |
+| Code, target member, link | Single use |
+| State | Open, accepted, revoked |
 
-### Plano, assinatura e cupom
+### Plan, subscription, and coupon
 
-Não são entidades desta versão. Não há preço, teto, renovação nem desconto. O afiliado continua, sem cupom de preço.
+Not entities in this version. There is no price, cap, renewal, or discount. The affiliate stays, without a price coupon.
 
-### Produto
+### Product
 
-| Atributo | Regra |
+| Attribute | Rule |
 | --- | --- |
-| Identificador, nome, slug | Nome obrigatório |
-| Tipo | Peptídeo, esteroide, SARM, suplemento, insumo |
-| Categoria, forma, via padrão | |
-| Quantidade padrão, unidade padrão | |
-| Volume padrão de reconstituição | Vazio se não reconstitui |
-| Validade lacrado (dias), validade reconstituído (dias) | |
-| Precisa refrigerar | Sim ou não |
-| Dose sugerida, unidade, frequência sugerida | Não é prescrição |
-| Concentração por ml | Quando já é líquido |
-| Meia-vida humana | Vazia quando o simulador não pode usar |
-| Descrição, mecanismo, notas | Texto deste produto, não copiado |
+| Identifier, name, slug | Name required |
+| Type | Peptide, steroid, SARM, supplement, supply |
+| Category, form, default route | |
+| Default quantity, default unit | |
+| Default reconstitution volume | Empty if it is not reconstituted |
+| Sealed shelf life (days), reconstituted shelf life (days) | |
+| Needs refrigeration | Yes or no |
+| Suggested dose, unit, suggested frequency | Not a prescription |
+| Concentration per ml | When it is already liquid |
+| Human half-life | Empty when the simulator cannot use it |
+| Description, mechanism, notes | This product's text, not copied |
 
-### Guia público do produto
+### Public product guide
 
-Ficha educacional ligada ao produto. Não prescreve.
+Educational sheet linked to the product. It does not prescribe.
 
-| Atributo | Regra |
+| Attribute | Rule |
 | --- | --- |
-| Resumo | |
-| Frasco típico, dose comum, frequência, via, concentração, validade reconstituído, armazenamento | Valores de referência |
-| Passos de reconstituição, materiais | Lista |
-| Como funciona, como é usado, timing, ciclo, combinação citada | |
-| Dosagem por objetivo, protocolo em níveis, ciclo liga/desliga | Texto informativo |
-| Benefícios, riscos, contraindicações | Listas |
-| Linha do tempo, técnica de aplicação, notas | |
-| Combinações, suplementos complementares, produtos relacionados | Ligações a outros produtos |
-| Perguntas e respostas | |
-| Referências | Citação, veículo, ano, identificador público |
-| Aviso | Sempre visível: não é recomendação |
+| Summary | |
+| Typical vial, common dose, frequency, route, concentration, reconstituted shelf life, storage | Reference values |
+| Reconstitution steps, materials | List |
+| How it works, how it is used, timing, cycle, cited combination | |
+| Dosage by goal, tiered protocol, on/off cycle | Informational text |
+| Benefits, risks, contraindications | Lists |
+| Timeline, injection technique, notes | |
+| Combinations, complementary supplements, related products | Links to other products |
+| Questions and answers | |
+| References | Citation, outlet, year, public identifier |
+| Notice | Always visible: not a recommendation |
 
-### Componente de fórmula
+### Formula component
 
-| Atributo | Regra |
+| Attribute | Rule |
 | --- | --- |
-| Produto manipulado, nome, quantidade, unidade | Os três obrigatórios |
+| Compounded product, name, quantity, unit | All three required |
 
-### Fornecedor
+### Supplier
 
-| Atributo | Regra |
+| Attribute | Rule |
 | --- | --- |
-| Nome | Único no grupo. Criado ao cadastrar o item se não existir |
+| Name | Unique in the group. Created when the item is recorded if it does not exist |
 
-### Item de estoque
+### Inventory item
 
-| Atributo | Regra |
+| Attribute | Rule |
 | --- | --- |
-| Identificador, produto, grupo | |
-| Estado | Chegando, lacrado, pré-reconstituído fechado, em uso, baixo, vencido, vazio, descartado. Baixo e vencido são derivados |
-| Datas | Compra, chegada, chegada prevista, reconstituição, reconstituição prevista, início, validade |
-| Quantidade total, unidade | |
-| Restante | Derivado dos lançamentos |
-| Modo de quantidade | Massa + volume, ou concentração + volume |
-| Concentração por ml, volume total | |
-| Dose por aplicação, cápsulas por unidade, dose por cápsula, dose padrão | Conforme a forma |
-| Precisa reconstituição, volume de diluente, já reconstituído, chegou pronto | |
-| Apelido, fornecedor, lote, custo em dólar, nota de guarda, notas | |
-| Prioridade de fila | Opcional |
-| Item de pedido | Vazio se não veio de pedido |
-| Membros que usam | Pelo menos a intenção de quem usa |
+| Identifier, product, group | |
+| State | Arriving, sealed, pre-reconstituted closed, in use, low, expired, empty, discarded. Low and expired are derived |
+| Dates | Purchase, arrival, expected arrival, reconstitution, expected reconstitution, start, expiry |
+| Total quantity, unit | |
+| Remaining | Derived from the entries |
+| Quantity mode | Mass + volume, or concentration + volume |
+| Concentration per ml, total volume | |
+| Dose per application, capsules per unit, dose per capsule, default dose | Depending on the form |
+| Needs reconstitution, diluent volume, already reconstituted, arrived ready | |
+| Nickname, supplier, batch, cost in dollars, storage note, notes | |
+| Queue priority | Optional |
+| Order item | Empty if it did not come from an order |
+| Members who use it | At least the intent of who uses it |
 
-### Reconstituição
+### Reconstitution
 
-Fato sobre o item, mais um lançamento de uso com quantidade zero.
+A fact about the item, plus a usage log entry with zero quantity.
 
-| Atributo | Regra |
+| Attribute | Rule |
 | --- | --- |
-| Item, data escolhida, volume de diluente, tipo de diluente | Data não é forçada para hoje |
-| Concentração | Derivada: total / volume |
-| Validade | Data + validade reconstituído do produto |
+| Item, chosen date, diluent volume, diluent type | The date is not forced to today |
+| Concentration | Derived: total / volume |
+| Expiry | Date + the product's reconstituted shelf life |
 
-### Pedido
+### Order
 
-Tela paga não aberta. Só os atributos abaixo estão definidos.
+Paid screen not opened. Only the attributes below are defined.
 
-| Atributo | Regra |
+| Attribute | Rule |
 | --- | --- |
-| Identificador, grupo, data, valor em dólar | |
-| Itens | Ver item de pedido |
-| Protocolo ligado | Opcional |
-| Estado | Aberto, a caminho, recebido ou cancelado |
+| Identifier, group, date, amount in dollars | |
+| Items | See order item |
+| Linked protocol | Optional |
+| State | Open, in transit, received, or cancelled |
 
-### Item de pedido
+### Order item
 
-| Atributo | Regra |
+| Attribute | Rule |
 | --- | --- |
-| Pedido, produto, quantidade, custo em dólar | |
-| Item de estoque | Preenchido ao receber |
+| Order, product, quantity, cost in dollars | |
+| Inventory item | Filled in on receipt |
 
-### Protocolo
+### Protocol
 
-| Atributo | Regra |
+| Attribute | Rule |
 | --- | --- |
-| Identificador, grupo, nome, descrição, notas | Nome obrigatório |
-| Membro principal | Obrigatório |
-| Estado | Rascunho, ativo, pausado, concluído |
-| Tipo | Protocolo explícito ou ciclo avulso |
-| Início, término previsto, término real | Término real só ao concluir |
-| Janela de rotina, horário da janela | Opcionais |
-| Link público | Ver compartilhamento |
+| Identifier, group, name, description, notes | Name required |
+| Primary member | Required |
+| State | Draft, active, paused, completed |
+| Kind | Explicit protocol or ad hoc cycle |
+| Start, planned end, actual end | Actual end only on completion |
+| Routine window, window time | Optional |
+| Public link | See sharing |
 
-### Substância do protocolo
+### Protocol substance
 
-| Atributo | Regra |
+| Attribute | Rule |
 | --- | --- |
-| Protocolo, produto, ordem | |
-| Dose, unidade | mcg, mg, g, ml, UI, cápsula, comprimido |
-| Frequência | Diária, duas vezes ao dia, 2 a 6 vezes por semana, semanal, quinzenal, dias alternados, a cada N dias, quando necessário |
-| Intervalo em dias | Quando a frequência é a cada N dias |
-| Dias da semana | Obrigatório em semanal, quinzenal e N vezes por semana |
-| Um ou dois horários | O segundo pode ficar vazio |
-| Padrão de ciclo | Contínuo, duração fixa, liga/desliga, personalizado |
-| Dias ligado, dias desligado, repetições, definição personalizada | Conforme o padrão |
-| Deslocamento de início | Dias após o início do protocolo |
-| Item de estoque | Opcional. Sem ele a substância fica incompleta |
-| Instruções, notas, ativa | |
+| Protocol, product, order | |
+| Dose, unit | mcg, mg, g, ml, UI, capsule, tablet |
+| Frequency | Daily, twice a day, 2 to 6 times per week, weekly, every two weeks, alternate days, every N days, as needed |
+| Interval in days | When the frequency is every N days |
+| Weekdays | Required for weekly, every two weeks, and N times per week |
+| One or two times of day | The second can be empty |
+| Cycle pattern | Continuous, fixed duration, on/off, custom |
+| On days, off days, repetitions, custom definition | Depending on the pattern |
+| Start offset | Days after the protocol start |
+| Inventory item | Optional. Without it the substance is incomplete |
+| Instructions, notes, active | |
 
-### Uso
+### Use
 
-A substância para um membro.
+The substance for one member.
 
-| Atributo | Regra |
+| Attribute | Rule |
 | --- | --- |
-| Protocolo, substância, membro | |
-| Item de estoque | Pode existir aqui mesmo quando a substância ainda não mostra o vínculo |
-| Dose, unidade, frequência, intervalo, dias, horários, instruções | Podem diferir dos da substância |
-| Data âncora do ciclo | Para adiar ou reancorar |
-| Via | |
-| Sequência de locais | Ver sequência |
-| Grupo de injeção | Vazio se o disparo é simples |
-| Ativo | |
-| Precisa regenerar agenda | Derivado após mudança |
+| Protocol, substance, member | |
+| Inventory item | Can exist here even when the substance does not yet show the link |
+| Dose, unit, frequency, interval, days, times, instructions | Can differ from the substance's |
+| Cycle anchor date | To postpone or re-anchor |
+| Route | |
+| Site sequence | See sequence |
+| Injection group | Empty if the shot is single |
+| Active | |
+| Needs schedule regeneration | Derived after a change |
 
-### Fase
+### Phase
 
-| Atributo | Regra |
+| Attribute | Rule |
 | --- | --- |
-| Uso, ordem | |
-| Dose, unidade, frequência, intervalo, horários | |
-| Fim | Número de doses ou data |
-| Início, notas | |
-| Dias da semana | Do uso, aplicados à fase |
+| Use, order | |
+| Dose, unit, frequency, interval, times | |
+| End | Number of doses or date |
+| Start, notes | |
+| Weekdays | From the use, applied to the phase |
 
-### Ajuste de dose
+### Dose adjustment
 
-Imutável.
+Immutable.
 
-| Atributo | Regra |
+| Attribute | Rule |
 | --- | --- |
-| Substância, dose anterior, dose nova, unidade | |
-| Frequência anterior, frequência nova | Vazias se não mudou |
-| Horário | Opcional |
-| Motivo | Titulação para cima, titulação para baixo, efeito colateral, tolerância, otimização, manual |
-| Nota, data de efeito | |
+| Substance, previous dose, new dose, unit | |
+| Previous frequency, new frequency | Empty if unchanged |
+| Time | Optional |
+| Reason | Titration up, titration down, side effect, tolerance, optimization, manual |
+| Note, effective date | |
 
-### Dose prevista
+### Scheduled dose
 
-Gerada. Não é cadastro livre.
+Generated. Not a free-form record.
 
-| Atributo | Regra |
+| Attribute | Rule |
 | --- | --- |
-| Uso, dia local, horário | |
-| Quantidade prevista, unidade, quantidade prática, unidade prática | Prática deriva da concentração |
-| Item, concentração | |
-| Via, local sugerido | |
-| Estado | Pendente, tomada, rejeitada |
-| Lançamento | Preenchido quando tomada |
-| Janela de rotina | |
+| Use, local day, time | |
+| Scheduled quantity, unit, practical quantity, practical unit | Practical derives from the concentration |
+| Item, concentration | |
+| Route, suggested site | |
+| State | Pending, taken, rejected |
+| Entry | Filled in when taken |
+| Routine window | |
 
-### Lançamento de uso
+### Usage log entry
 
-| Atributo | Regra |
+| Attribute | Rule |
 | --- | --- |
-| Identificador, item, membro, quantidade, unidade, data | |
-| Uso | Vazio no avulso |
-| Nota | Reconstituição usa quantidade zero e nota do diluente |
-| Retroativo | Sim ou não |
-| Confirmou a dose prevista | Sim ou não |
-| Grupo de injeção | Opcional |
+| Identifier, item, member, quantity, unit, date | |
+| Use | Empty for ad hoc use |
+| Note | Reconstitution uses zero quantity and a diluent note |
+| Retroactive | Yes or no |
+| Confirmed the scheduled dose | Yes or no |
+| Injection group | Optional |
 
-A pessoa edita ou apaga um lançamento. Apagar restitui o efeito no restante.
+The person edits or deletes an entry. Deleting reverses its effect on the remaining quantity.
 
-### Janela de rotina
+### Routine window
 
-| Atributo | Regra |
+| Attribute | Rule |
 | --- | --- |
-| Código | Manhã, tarde, noite |
-| Horário | No protocolo ou na dose |
-| Ação em massa | Confirmar ou rejeitar as doses da janela |
+| Code | Morning, afternoon, evening |
+| Time | On the protocol or on the dose |
+| Bulk action | Confirm or reject the window's doses |
 
-### Grupo de injeção
+### Injection group
 
-| Atributo | Regra |
+| Attribute | Rule |
 | --- | --- |
-| Identificador, membro, horário | |
-| Usos incluídos | Dois ou mais |
-| Local | Um só, da injeção |
-| Nota | Opcional |
+| Identifier, member, time | |
+| Included uses | Two or more |
+| Site | Only one, the injection's |
+| Note | Optional |
 
-### Local de aplicação
+### Injection site
 
-| Atributo | Regra |
+| Attribute | Rule |
 | --- | --- |
-| Código, rótulo | Lista inicial: abdômen, coxa, deltoide e glúteo, cada um esquerdo e direito. A pessoa pode acrescentar |
-| Ponto no mapa | Posição no mapa corporal |
+| Code, label | Initial list: abdomen, thigh, deltoid, and glute, each left and right. The person can add more |
+| Map point | Position on the body map |
 
-### Sequência de locais
+### Site sequence
 
-| Atributo | Regra |
+| Attribute | Rule |
 | --- | --- |
-| Uso, ordem de códigos de local | A sugestão anda nessa ordem |
+| Use, ordered site codes | The suggestion moves in this order |
 
-### Registro de peso
+### Weight record
 
-| Atributo | Regra |
+| Attribute | Rule |
 | --- | --- |
-| Membro, dia local, peso em kg, nota | Um registro por membro e dia |
-| Fotos | Contagem derivada |
+| Member, local day, weight in kg, note | One record per member and day |
+| Photos | Derived count |
 
-Foto não altera o peso.
+A photo does not change the weight.
 
-### Foto de progresso
+### Progress photo
 
-| Atributo | Regra |
+| Attribute | Rule |
 | --- | --- |
-| Registro de peso, arquivo, ângulo, nota | Ângulo: frente, lado, costas. Os três estão disponíveis |
-| Cartão de evolução | Derivado para compartilhar, sem dado de outro grupo |
+| Weight record, file, angle, note | Angle: front, side, back. All three are available |
+| Progress card | Derived for sharing, with no data from another group |
 
-### Exame
+### Lab result
 
-| Atributo | Regra |
+| Attribute | Rule |
 | --- | --- |
-| Membro, data da coleta, origem | Foto, PDF ou digitado |
-| Arquivo | Obrigatório se a origem não for digitada |
-| Resultados confirmados | Qualquer analito, valor e unidade. Testosterona total aceita ng/dL, ng/mL e nmol/L |
-| Proposta automática | Só vira resultado depois da confirmação |
+| Member, collection date, source | Photo, PDF, or typed |
+| File | Required if the source is not typed |
+| Confirmed results | Any analyte, value, and unit. Total testosterone accepts ng/dL, ng/mL, and nmol/L |
+| Automatic proposal | Becomes a result only after confirmation |
 
-### Notícia
+### News item
 
-| Atributo | Regra |
+| Attribute | Rule |
 | --- | --- |
-| Título, data, fonte, resumo, destino | Só esses campos. Feed público e o mesmo feed dentro da conta |
+| Title, date, source, summary, destination | Only these fields. Public feed and the same feed inside the account |
 
-### Notificação
+### Notification
 
-| Atributo | Regra |
+| Attribute | Rule |
 | --- | --- |
-| Grupo, tipo, momento, título, subtítulo | |
-| Tipo conhecido | Protocolo iniciado, dose confirmada, item reconstituído, vencimento, estoque baixo |
-| Referência | Protocolo, item ou dose, quando houver |
+| Group, type, moment, title, subtitle | |
+| Known type | Protocol started, dose confirmed, item reconstituted, expiry, low stock |
+| Reference | Protocol, item, or dose, when there is one |
 
-### Preferência de aviso
+### Alert preference
 
-| Atributo | Regra |
+| Attribute | Rule |
 | --- | --- |
-| Conta, aparelho ligado | Sim ou não |
-| Janela de horário, antecedência | |
+| Account, device on | Yes or no |
+| Time window, lead time | |
 
-### Token de calendário
+### Calendar token
 
-| Atributo | Regra |
+| Attribute | Rule |
 | --- | --- |
-| Grupo, token, ativo | Feed sem login |
-| Campos liberados | Horário, substância, dose e membro. Sem nota de saúde e sem estoque |
+| Group, token, active | Feed without sign-in |
+| Released fields | Time, substance, dose, and member. No health notes and no inventory |
 
-### Link de protocolo
+### Protocol link
 
-| Atributo | Regra |
+| Attribute | Rule |
 | --- | --- |
-| Protocolo, identificador público, ativo | Revogar desliga |
-| O que o visitante vê | Nome, substâncias, doses e horários. Sem estoque, sem nota de saúde, sem progresso |
+| Protocol, public identifier, active | Revoking turns it off |
+| What the visitor sees | Name, substances, doses, and times. No inventory, no health notes, no progress |
 
-### Afiliado
+### Affiliate
 
-| Atributo | Regra |
+| Attribute | Rule |
 | --- | --- |
-| Conta, código, link | Sem cupom |
-| Clique | Momento e afiliado. Sem dado de saúde |
-| Comissão | Nasce quando alguém cria conta pelo link. Valor, origem, momento. Estados: pendente, aprovada, recusada, paga |
-| Saque | Valor pedido. Estados: pedido, aprovado, recusado, pago |
+| Account, code, link | No coupon |
+| Click | Moment and affiliate. No health data |
+| Commission | Created when someone signs up through the link. Amount, origin, moment. States: pending, approved, rejected, paid |
+| Payout | Requested amount. States: requested, approved, rejected, paid |
 
 ### Feedback
 
-| Atributo | Regra |
+| Attribute | Rule |
 | --- | --- |
-| Estrelas | Opcional, de 1 a 5 |
-| Categoria | Bug, sugestão, uso geral ou outro. Padrão: outro |
-| Mensagem | Obrigatória |
-| Contato | Opcional. Padrão: a pessoa permite contato. O e-mail mostrado é o da conta e não se edita neste formulário |
-| Momento | Quando foi enviado |
+| Stars | Optional, 1 to 5 |
+| Category | Bug, suggestion, general use, or other. Default: other |
+| Message | Required |
+| Contact | Optional. Default: the person allows contact. The e-mail shown is the account's and is not editable in this form |
+| Moment | When it was sent |
 
-### Cálculo salvo
+### Saved calculation
 
-| Atributo | Regra |
+| Attribute | Rule |
 | --- | --- |
-| Nome | Opcional |
-| Tipo | Simples ou combinação |
-| Momento | Quando foi salvo |
-| Resultado | Unidades por dose e, na combinação, a divisão |
-| Apagar | A pessoa remove o cálculo |
-| Onde fica | Na conta |
+| Name | Optional |
+| Kind | Simple or blend |
+| Moment | When it was saved |
+| Result | Units per dose and, for a blend, the split |
+| Delete | The person removes the calculation |
+| Where it lives | In the account |
 
-### Aceite legal
+### Legal acceptance
 
-| Atributo | Regra |
+| Attribute | Rule |
 | --- | --- |
-| Conta, termos aceitos em, privacidade aceita em | Obrigatório antes de usar a conta |
+| Account, terms accepted at, privacy accepted at | Required before using the account |
 
-### O que não é entidade gravada
+### What is not a stored entity
 
-Adesão, curva do simulador, gasto do período e sugestão de local são contas em cima das entidades acima.
+Adherence, the simulator curve, the period's spending, and the site suggestion are calculations over the entities above.
 
 ## 9. Health data and privacy
 
-- **Data involved:** perfil corporal e notas de saúde, identidade dos membros, protocolos, doses, locais de aplicação, fotos de progresso, exames e arquivos, custo e fornecedor do estoque. Clique de afiliado não carrega dado de saúde.
-- **Who can see it:** o dono vê o grupo inteiro. Um membro vinculado vê e altera só as próprias doses e o próprio progresso. O visitante de um protocolo compartilhado vê nome, substâncias, doses e horários, sem estoque, sem nota de saúde e sem progresso. Quem está fora do grupo não vê nada.
-- **At rest and in transit:** trânsito cifrado. Perfil de saúde, doses, fotos, notas, exames e arquivos cifrados em repouso. O desenho escolhe o mecanismo. O dado de saúde segue as leis dos Estados Unidos aplicáveis a dados de saúde de pacientes. Banco e arquivos ficam no leste dos Estados Unidos.
-- **Retention and deletion:** os dados duram enquanto a conta ou o membro existirem. Apagar conta ou membro segue NFR-002. Descartar item tira o frasco de circulação e conserva o histórico de uso até apagar o membro ou a conta.
-- **Advice:** catálogo, calculadora e simulador não dizem o que a pessoa deve tomar.
+- **Data involved:** body profile and health notes, member identities, protocols, doses, injection sites, progress photos, lab results and files, inventory cost and supplier. An affiliate click carries no health data.
+- **Who can see it:** the owner sees the whole group. A linked member sees and changes only their own doses and their own progress. The visitor of a shared protocol sees name, substances, doses, and times, without inventory, health notes, or progress. Anyone outside the group sees nothing.
+- **At rest and in transit:** encrypted in transit. Health profile, doses, photos, notes, lab results, and files encrypted at rest. The design chooses the mechanism. Health data follows the United States laws that apply to patient health data. Database and files are in the eastern United States.
+- **Retention and deletion:** data lasts while the account or the member exists. Deleting an account or a member follows NFR-002. Discarding an item takes the vial out of circulation and keeps the usage history until the member or the account is deleted.
+- **Advice:** catalog, calculator, and simulator do not tell the person what to take.
 
 ## 10. Edge cases and errors
 
-- Segunda ciclo da mesma substância e membro: recusa, nenhum dado parcial.
-- Horário semanal ou quinzenal sem dia: não entra na agenda.
-- Item vazio, vencido, descartado ou não aberto: sem dose futura.
-- Estoque insuficiente para a dose: a confirmação é recusada e a pendência continua; o restante não fica negativo.
-- Desfazer confirmação sem o lançamento original: recusa.
-- Foto no mesmo dia não muda o peso.
-- Protocolo concluído não volta a ativo por edição de estoque.
-- Extração ou leitura de texto sem resposta utilizável: o formulário abre vazio e a pessoa preenche à mão.
-- Convite já usado ou revogado: não vincula de novo.
-- Link de protocolo revogado: não abre.
+- Second cycle of the same substance and member: refused, no partial data.
+- Weekly or every-two-weeks schedule with no day: does not enter the schedule.
+- Empty, expired, discarded, or unopened item: no future dose.
+- Not enough inventory for the dose: the confirmation is refused and the dose stays pending; the remaining never goes negative.
+- Undoing a confirmation without the original entry: refused.
+- A photo on the same day does not change the weight.
+- A completed protocol does not return to active through an inventory edit.
+- Extraction or text reading with no usable response: the form opens empty and the person fills it in by hand.
+- Invitation already used or revoked: does not link again.
+- Revoked protocol link: does not open.
 
 ## 11. Open questions
 
-Resolvido pelo dono em 2026-11-28: o MVP inclui cliente de loja e web instalável, pedido, notícia, afiliado, pilha de rotina, injeção combinada, dose assumida, exame por foto ou PDF, inglês e português, custo em dólar mostrado também em real, entrada por e-mail e por Google.
+Settled by the owner on 2026-11-28: the MVP includes the store client and installable web app, orders, news, affiliates, routine stack, combined injection, assumed dose, lab results by photo or PDF, English and Portuguese, cost in dollars also shown in reais, and sign-in by e-mail and by Google.
 
-Resolvido pelo dono em 2026-11-29: o x-nurse é grátis por enquanto. Sem preço, sem teto, sem checkout. Cobrança fica fora desta spec.
+Settled by the owner on 2026-11-29: x-nurse is free for now. No price, no cap, no checkout. Billing stays out of this spec.
 
-Resolvido pelo dono em 2026-11-29, no wizard do domínio: membro vinculado só nas próprias doses e no próprio progresso; link público com nome, substâncias, doses e horários; calendário com horário, substância, dose e membro; descarte conserva o histórico; cálculo salvo na conta; fuso inicial do aparelho; PTAX de hora em hora; catálogo inicial de outro aplicativo da mesma autoria; pedido aberto, a caminho, recebido ou cancelado; locais iniciais nos quatro pares, com acréscimo; injeção combinada com local e nota; exame com qualquer analito confirmado; notícia só com os cinco campos; comissão no cadastro pelo link.
+Settled by the owner on 2026-11-29, in the domain wizard: linked member only on their own doses and their own progress; public link with name, substances, doses, and times; calendar with time, substance, dose, and member; discarding keeps the history; saved calculation in the account; initial time zone from the device; PTAX every hour; initial catalog from another app by the same authors; order open, in transit, received, or cancelled; initial sites in the four pairs, with additions; combined injection with site and note; lab result with any confirmed analyte; news with only the five fields; commission at sign-up through the link.
 
-Nada em aberto nesta spec.
+Nothing is open in this spec.
 
 ## 12. Changelog
 
 | Date | Change | Author |
 | --- | --- | --- |
-| 2026-11-28 | Created. MVP = domínio mapeado; defeitos do levantamento não viram regra; o que não foi exercitado fica fora ou em aberto. | Eduardo Almeida |
-| 2026-11-28 | Dono inclui loja, cobrança, teto, pedido, notícia, afiliado, pilha, injeção combinada, dose assumida, exame e dois idiomas. Catálogo das entidades de dados. Atributos de tela paga ficam em aberto. | Eduardo Almeida |
-| 2026-11-29 | Dono: o produto é grátis por enquanto. Saem preço, teto, checkout, plano, assinatura e cupom. Notícia, mapa, sequência e os três ângulos de foto ficam liberados. | Eduardo Almeida |
-| 2026-11-29 | Calculadora de concentração e de combinação, via na comparação, e campos do feedback. Onde o cálculo salvo fica guardado continua em aberto. | Eduardo Almeida |
-| 2026-11-29 | Dono fecha as perguntas do domínio no wizard. Nada em aberto nesta spec. | Eduardo Almeida |
-| 2026-11-29 | Dono: dado de saúde segue a lei dos EUA para dado de paciente; banco no leste dos EUA; grupo passa à conta de membro mais antiga. | Eduardo Almeida |
-| 2026-11-29 | Dono marca a spec Approved. | Eduardo Almeida |
+| 2026-11-28 | Created. MVP = mapped domain; defects found in the survey do not become rules; what was not exercised stays out or open. | Eduardo Almeida |
+| 2026-11-28 | Owner includes store, billing, cap, orders, news, affiliates, stack, combined injection, assumed dose, lab results, and two languages. Catalog of data entities. Paid-screen attributes stay open. | Eduardo Almeida |
+| 2026-11-29 | Owner: the product is free for now. Price, cap, checkout, plan, subscription, and coupon are removed. News, map, sequence, and the three photo angles are unlocked. | Eduardo Almeida |
+| 2026-11-29 | Concentration and blend calculators, route in the comparison, and feedback fields. Where the saved calculation is stored is still open. | Eduardo Almeida |
+| 2026-11-29 | Owner closes the domain questions in the wizard. Nothing open in this spec. | Eduardo Almeida |
+| 2026-11-29 | Owner: health data follows US law for patient data; database in the eastern US; the group passes to the oldest member account. | Eduardo Almeida |
+| 2026-11-29 | Owner marks the spec Approved. | Eduardo Almeida |
+| 2026-11-29 | Translated to English with the same requirement IDs. The dose unit stays UI. | Eduardo Almeida |
