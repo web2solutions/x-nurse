@@ -72,8 +72,8 @@ Only the customer interface exists today. Without a backend, the rules of spec 0
 | FR-001 | The backend exposes a versioned interface. Every operation has a published contract (input, output, and error shapes) derived from the code and checked by tests. | Must |
 | FR-002 | Every business rule of spec 001 is enforced by the backend. A request that breaks one is rejected with a validation or rule error and nothing is saved, even if the client did not block it. | Must |
 | FR-003 | Every write touching more than one entity (confirm dose, reconstitute, receive order, add item with an ad-hoc cycle, delete account) is atomic: all or nothing. | Must |
-| FR-004 | Customers sign in with e-mail and password or with Google and get a short-lived session that can be renewed. Signing out ends renewal. Password recovery and change exist. [NEEDS CLARIFICATION: must the e-mail be confirmed before first use?] | Must |
-| FR-005 | Operators have accounts separate from customer accounts, sign in only through the backoffice, and get sessions the customer interface does not accept, and vice versa. [PROPOSAL: a second factor is mandatory for operators.] | Must |
+| FR-004 | Customers sign in with e-mail and password or with Google and get a short-lived session that can be renewed. Signing out ends renewal. Password recovery and change exist. An e-mail account confirms the address before first use; until then the only screen is confirmation. Recovery and invitation e-mail is sent through Gmail. | Must |
+| FR-005 | Operators have accounts separate from customer accounts, sign in only through the backoffice, and get sessions the customer interface does not accept, and vice versa. A second factor is optional. | Must |
 | FR-006 | Every customer read and write is limited to the session's group. An identifier from another group returns "not found", never the data. | Must |
 | FR-007 | Every operator action is checked against the operator's roles (003/§6.1). An action outside the role is rejected and recorded. | Must |
 | FR-008 | The schedule is generated and regenerated on the server whenever a change affects it, in the group's time zone, idempotently: generating twice never duplicates a dose. | Must |
@@ -82,10 +82,10 @@ Only the customer interface exists today. Without a backend, the rules of spec 0
 | FR-011 | Device alerts reach the installed web app and the store apps. The backend keeps device registrations per account and drops invalid ones. | Must |
 | FR-012 | Scheduled work refreshes the USD-BRL rate from the Central Bank PTAX every hour and keeps its dated history; screens use the current rate (001/FR-042). | Must |
 | FR-013 | Files (progress photos, lab results, labels) are uploaded and read only through short-lived authorized links, stored privately per group, and readable only by whoever may see them. | Must |
-| FR-014 | Interpretation of free text, labels, and lab results goes through a backend service that returns a proposal with fields, ambiguities, and confidence. The proposal is not stored as customer data until confirmation (001/NFR-004). | Must |
+| FR-014 | Interpretation of free text, labels, and lab results is produced on our backend and returns a proposal with fields, ambiguities, and confidence. Health content is not sent to an outside model. The proposal is not stored as customer data until confirmation (001/NFR-004). | Must |
 | FR-015 | Public endpoints without login: protocol link, calendar feed by token in a format calendar apps can subscribe to, news feed, and affiliate click tracking. Each returns only what spec 001 allows and stops answering when revoked. | Must |
 | FR-016 | The backend keeps an immutable audit: operator actions (who, role, action, target, before, after, when, from where), operator reads of health data with justification, role changes, and operator sign-ins. | Must |
-| FR-017 | Deleting an account or member follows 001/NFR-002 and also removes its stored files. The request may come from the customer or from a support operator; the audit records who asked. | Must |
+| FR-017 | Deleting an account or member follows 001/NFR-002 and also removes its stored files. If other members have accounts, the group passes to the member whose account is oldest. The request may come from the customer or from a support operator; the audit records who asked. | Must |
 | FR-018 | The backend serves the backoffice: account and group search and reading, catalog and guides with draft and publish, news, feedback, affiliates (commissions and payouts), operators and roles, audit, scheduled work status, and exchange rate (spec 003). | Must |
 | FR-019 | The published catalog is what the customer app reads. A compounded product created by a group belongs only to that group and never appears in the global catalog. | Must |
 | FR-020 | A commission is created when someone signs up through the affiliate link, then moves through pending, approved, rejected, and paid. A payout is requested by the affiliate and moves through requested, approved, rejected, and paid. The backoffice decides (001/FR-037). | Should |
@@ -100,7 +100,7 @@ Only the customer interface exists today. Without a backend, the rules of spec 0
 - **AC-003.1** — Given a failure in the middle of a dose confirmation, when the operation aborts, then neither the usage log nor the dose state change exists.
 - **AC-004.1** — Given an expired customer session, when the app renews it while renewal is still valid, then it gets a new session; when the person signed out before, then renewal is rejected.
 - **AC-005.1** — Given an operator session, when it calls a customer operation, then it is rejected; and given a customer session, when it calls a backoffice operation, then it is rejected.
-- **AC-005.2** — Given an operator without a second factor set up, when they sign in, then they can only set up the second factor before using the backoffice. [PROPOSAL, tied to FR-005.]
+- **AC-005.2** — Given an operator with no second factor, when they sign in with e-mail and password, then they use the backoffice. They may turn a second factor on later.
 - **AC-006.1** — Given an item of group A, when a customer of group B asks for it by identifier, then they get "not found".
 - **AC-007.1** — Given an operator with only the support role, when they try to publish a product, then the backend rejects it and the attempt is audited.
 - **AC-008.1** — Given an active usage, when schedule generation runs twice for the same period, then there is exactly one planned dose per day and time.
@@ -123,9 +123,9 @@ Only the customer interface exists today. Without a backend, the rules of spec 0
 | --- | --- | --- |
 | NFR-001 | Data is encrypted in transit. At rest, besides storage-level encryption, the health fields of 001/NFR-001 are encrypted by the application with keys kept outside the database. | Plan review and a test that the stored value is unreadable without the key |
 | NFR-002 | Passwords are never stored in a recoverable form; secrets and keys never live in the repository. | Review and secret scanning in CI |
-| NFR-003 | Data is hosted in a region compatible with Brazil's LGPD. [NEEDS CLARIFICATION: database and storage region; proposal: São Paulo.] | Configuration checked in the plan |
+| NFR-003 | Database and files are hosted in the eastern United States. Health data is handled under United States law for patient health data. | Configuration checked in the plan |
 | NFR-004 | [PROPOSAL: common reads answer within 300 ms at p95 on the load-test dataset; confirming a dose within 500 ms.] | Load test |
-| NFR-005 | [PROPOSAL: daily database backup kept 30 days, with a tested restore.] [NEEDS CLARIFICATION: desired retention.] | Recorded restore drill |
+| NFR-005 | A daily database backup is kept 30 days, with a tested restore. | Recorded restore drill |
 | NFR-006 | Operational logs contain no health data, passwords, or tokens, and identify each request by a correlation code. | Test that searches logs for sensitive fields |
 | NFR-007 | 99% line coverage of production code by unit and end-to-end tests (001/NFR-006), including contract and cross-group isolation tests. | Suite report |
 | NFR-008 | Database schema changes are versioned, reversible when possible, and applied by the pipeline, never by hand in production. | Pipeline and review |
@@ -152,7 +152,7 @@ Business entities: see spec 001, section 8. This spec adds:
 - **Data involved:** everything in spec 001 (health profile, doses, protocols, photos, lab results, notes) and the files.
 - **Who can see it:** the group itself, per spec 001. Operators see health data masked; content requires a justification, is temporary, and is audited (support or super admin role). Catalog editors and affiliate finance never see health data.
 - **At rest and in transit:** NFR-001.
-- **Retention and deletion:** per 001/NFR-002 and FR-017. The audit is kept after deletion, without the health content. [NEEDS CLARIFICATION: audit retention period.]
+- **Retention and deletion:** per 001/NFR-002 and FR-017. The audit is kept after deletion, without the health content, for the period required by United States law on patient health data.
 
 ## 10. Edge cases and errors
 
@@ -166,12 +166,9 @@ Business entities: see spec 001, section 8. This spec adds:
 
 ## 11. Open questions
 
-- [NEEDS CLARIFICATION: must customers confirm their e-mail?]
-- [NEEDS CLARIFICATION: hosting region (proposal: São Paulo).]
-- [NEEDS CLARIFICATION: backup and audit retention.]
-- [NEEDS CLARIFICATION: AI provider for text, label, and lab results, and whether health data may be sent to it.]
-- [NEEDS CLARIFICATION: e-mail delivery service (password recovery, invitations).]
-- Proposals awaiting owner confirmation: FR-005 second factor, AC-005.2, NFR-004, NFR-005.
+Resolved by the owner on 2026-11-29: e-mail confirmation before first use; Gmail for recovery and invitations; US East hosting; United States patient-health law; daily backup kept 30 days; audit kept for the period that law requires; interpretation stays on our backend; optional operator second factor; group passes to the oldest member account.
+
+- Proposals awaiting owner confirmation: NFR-004.
 
 ## 12. Changelog
 
@@ -180,3 +177,4 @@ Business entities: see spec 001, section 8. This spec adds:
 | 2026-11-29 | Created: single backend for customer app and backoffice; operators separate from customers. | Eduardo Almeida |
 | 2026-11-29 | Translated to English; technology moved to decision 0002; unconfirmed numbers marked as proposals; cross-spec references qualified. | Eduardo Almeida |
 | 2026-11-29 | Owner set PTAX hourly and affiliate commission and payout states, matching spec 001. | Eduardo Almeida |
+| 2026-11-29 | Owner set confirmation, Gmail, US East, backup, audit, in-house interpretation, optional second factor, and group succession. | Eduardo Almeida |

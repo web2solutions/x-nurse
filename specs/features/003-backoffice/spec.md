@@ -71,11 +71,11 @@ An operator may hold more than one role.
 | ID | Requirement | Priority |
 | --- | --- | --- |
 | FR-001 | The backoffice is a web application separate from the customer app, with its own address. Only operators sign in; customer accounts cannot. | Must |
-| FR-002 | Operators sign in with e-mail and password. [PROPOSAL: a second factor is mandatory; without it, the only available screen is second-factor setup.] The session expires after inactivity. [NEEDS CLARIFICATION: inactivity timeout; proposal: 30 minutes.] | Must |
+| FR-002 | Operators sign in with e-mail and password. A second factor is optional. The session expires after 30 minutes of inactivity. | Must |
 | FR-003 | Each screen and action is shown only to the roles allowed by §6.1. The backend rejects it even if the screen is bypassed. | Must |
 | FR-004 | A super admin invites operators by e-mail, grants and removes roles, and deactivates and reactivates operators. The last super admin cannot be removed. | Must |
 | FR-005 | Catalog editors list, search, and filter products by type, category, and state (draft, published, archived). | Must |
-| FR-006 | Catalog editors create and edit products with every attribute of spec 001 (Product) as drafts. Publishing validates required fields and consistency (for example, reconstituted shelf life only if the product is reconstituted). | Must |
+| FR-006 | Catalog editors create and edit products with every attribute of spec 001 (Product) as drafts. Publishing validates required fields and consistency (for example, reconstituted shelf life only if the product is reconstituted). One editor publishes alone. A second editor's approval is not required. | Must |
 | FR-007 | Catalog editors edit the product's public guide (spec 001, Public product guide), with an English and Portuguese preview before publishing. A guide missing either language cannot be published. | Must |
 | FR-008 | Archiving a product removes it from the catalog for new items without affecting existing stock items. | Must |
 | FR-009 | [PROPOSAL: every publication keeps a version, who published, and when; the editor sees the history and restores an earlier version as a new draft.] | Should |
@@ -117,7 +117,7 @@ An operator may hold more than one role.
 ### Acceptance criteria
 
 - **AC-001.1** — Given a customer account, when it tries to sign in to the backoffice, then access is denied.
-- **AC-002.1** — Given an operator without a second factor, when they sign in with e-mail and password, then they only see second-factor setup. [PROPOSAL, tied to FR-002.]
+- **AC-002.1** — Given an operator with no second factor, when they sign in with e-mail and password, then they use the backoffice. After 30 minutes without action, the next action asks them to sign in again.
 - **AC-002.2** — Given a session idle beyond the inactivity timeout, when the operator acts, then they must sign in again.
 - **AC-003.1** — Given an operator with only the affiliate finance role, when they open the catalog screen address, then they see access denied and the backend also rejects it.
 - **AC-004.1** — Given a single super admin, when they try to remove their own role, then the action is rejected.
@@ -147,7 +147,7 @@ An operator may hold more than one role.
 | NFR-003 | [PROPOSAL: works on the two latest releases of Chrome, Firefox, Safari, and Edge on desktop.] | End-to-end test per browser |
 | NFR-004 | 99% line coverage of production code (001/NFR-006). | Suite report |
 | NFR-005 | [PROPOSAL: WCAG 2.1 AA accessibility on backoffice screens.] | Automated check and manual review |
-| NFR-006 | [NEEDS CLARIFICATION: restrict access by network (IP allowlist or VPN)?] | — |
+| NFR-006 | The backoffice does not restrict access by IP allowlist or VPN. | Configuration review |
 
 ## 8. Domain terms and data
 
@@ -172,17 +172,15 @@ Business entities: spec 001. Platform entities: spec 002. This spec adds:
 
 - Two editors change the same draft: the second to save is told the draft changed and decides.
 - Operator deactivated with a screen open: the next action is rejected.
-- Deleting an account that owns a group with other members who have accounts: [NEEDS CLARIFICATION: does the group pass to another owner or get deleted?]
+- Deleting an account that owns a group with other members who have accounts: the group passes to the member whose account is oldest (001/NFR-002).
 - A publication that would leave an in-use product without required data: rejected.
 - Very large audit export: generated in the background and announced when ready.
 
 ## 11. Open questions
 
-- [NEEDS CLARIFICATION: operator inactivity timeout (proposal: 30 minutes).]
-- [NEEDS CLARIFICATION: network restriction for the backoffice.]
-- [NEEDS CLARIFICATION: what happens to the group when its owner is deleted and other members have accounts.]
-- [NEEDS CLARIFICATION: who may publish alone and who needs review in the catalog (does one editor review another?).]
-- Proposals awaiting owner confirmation: FR-002 second factor, FR-009, FR-014, FR-020, FR-021, FR-024, §6.1, AC-002.1, AC-009.1, AC-021.1, NFR-003, NFR-005.
+Resolved by the owner on 2026-11-29: optional second factor; session ends after 30 minutes idle; no network restriction; one catalog editor publishes alone; group succession follows 001/NFR-002.
+
+- Proposals awaiting owner confirmation: FR-009, FR-014, FR-020, FR-021, FR-024, §6.1, AC-009.1, AC-021.1, NFR-003, NFR-005.
 
 ## 12. Changelog
 
@@ -191,3 +189,4 @@ Business entities: spec 001. Platform entities: spec 002. This spec adds:
 | 2026-11-29 | Created: separate backoffice web app, four roles. | Eduardo Almeida |
 | 2026-11-29 | Translated to English; author suggestions marked as proposals; cross-spec references qualified. | Eduardo Almeida |
 | 2026-11-29 | Commission and payout states follow spec 001. | Eduardo Almeida |
+| 2026-11-29 | Owner set optional second factor, 30-minute idle timeout, no network restriction, and solo catalog publish. | Eduardo Almeida |

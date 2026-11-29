@@ -71,14 +71,17 @@ The domain imports nothing from Vercel, Supabase, Ionic, or HTTP. Clients only d
 - Separate Vite app on its own domain, no PWA, no store build, consuming only `/v1/admin/*`.
 - Authorization is enforced by the backend (source of truth) and mirrored in the UI only to hide what does not apply.
 
-### Open items this decision does not settle
+### Settled by the owner on 2026-11-29
 
-- [NEEDS CLARIFICATION: data access and migration library; candidates: Drizzle or Prisma (must support per-transaction `set_config`).]
-- [NEEDS CLARIFICATION: validation/contract library; candidate: Zod with OpenAPI generation.]
-- [NEEDS CLARIFICATION: backoffice UI framework (Ionic too, or React/Vue with another component library).]
-- [NEEDS CLARIFICATION: e-mail, push (FCM/APNs/Web Push) and AI providers.]
-- [NEEDS CLARIFICATION: Supabase and Vercel region (proposal: São Paulo / `gru1`).]
-- [NEEDS CLARIFICATION: environments (local, preview, production) and one Supabase project per environment.]
+- **Data access:** Sequelize. Every transaction still sets the group for row-level security.
+- **Contract:** Zod validates input and output and is the source of the OpenAPI document.
+- **Backoffice UI:** React, Vite, TypeScript, and shadcn. Desktop web only. Not Ionic.
+- **E-mail:** Gmail sends password recovery and invitations.
+- **Push:** Web Push in the browser, FCM on Android, APNs on Apple.
+- **Interpretation:** produced on our backend. Health content is not sent to an outside model.
+- **Region:** database and files in the eastern United States. Health data follows United States law for patient health data.
+- **Environments:** local and production. One database project for each. No preview environment.
+- **Initial catalog:** read from the team's x-synth app on Zite, through the Zite connection. The published text is this product's. No third-party brand or prose is copied into the repository.
 
 ## Consequences
 
@@ -102,3 +105,6 @@ The domain imports nothing from Vercel, Supabase, Ionic, or HTTP. Clients only d
 | Vercel Pro + Vercel Cron, or Upstash QStash | Extra cost or one more vendor; `pg_cron` already comes with Supabase |
 | Supabase Auth instead of our own JWT | Decision 0001 fixes our own JWT; operator audience and second factor stay under our control |
 | Clients calling Supabase directly (PostgREST) | Spec 001 rules would spread across clients and the hexagonal domain would stop being the guardian |
+| Drizzle or Prisma | The owner chose Sequelize |
+| São Paulo hosting | The owner chose the eastern United States and United States patient-health law |
+| Preview environment | The owner chose local and production only |

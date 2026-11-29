@@ -187,7 +187,7 @@ Quem se autoadministra essas substâncias, ou cuida de alguém do grupo, precisa
 | ID | Requirement | Measure |
 | --- | --- | --- |
 | NFR-001 | Dados de saúde e de uso só são lidos por quem a spec autoriza. Em trânsito vão cifrados. Em repouso, os campos de perfil de saúde, doses, fotos de progresso, notas e valores de exame ficam cifrados. | Revisão do desenho no plano e teste de que outro grupo não lê o recurso |
-| NFR-002 | Apagar a conta remove a conta, o grupo do qual a pessoa é a única dona, membros, estoque, protocolos, agenda, fotos e feed. Apagar um membro remove as doses e o progresso daquele membro. | Teste do apagamento e leitura posterior vazia |
+| NFR-002 | Apagar a conta remove a conta. Se nenhum outro membro tem conta, saem também o grupo, os membros, o estoque, os protocolos, a agenda, as fotos e o feed. Se outro membro tem conta, o grupo passa ao membro cuja conta é a mais antiga. Apagar um membro remove as doses e o progresso daquele membro. | Teste do apagamento e leitura posterior vazia |
 | NFR-003 | Dia civil e relógio seguem o fuso do grupo em agenda, peso, notificações e validade mostrada. | AC-018.1 e um caso que cruza meia-noite UTC |
 | NFR-004 | Proposta automática (texto ou foto) nunca grava sozinha. | AC-026.1 e AC-027.1 |
 | NFR-005 | Peso acima de 700 kg, volume de diluente nulo ou negativo, e dose negativa são recusados com erro de validação, sem gravar. Número com vírgula decimal (1,5) grava 1,5 e não 1. | Teste de cada entrada inválida e de um decimal com vírgula |
@@ -573,7 +573,7 @@ Adesão, curva do simulador, gasto do período e sugestão de local são contas 
 
 - **Data involved:** perfil corporal e notas de saúde, identidade dos membros, protocolos, doses, locais de aplicação, fotos de progresso, exames e arquivos, custo e fornecedor do estoque. Clique de afiliado não carrega dado de saúde.
 - **Who can see it:** o dono vê o grupo inteiro. Um membro vinculado vê e altera só as próprias doses e o próprio progresso. O visitante de um protocolo compartilhado vê nome, substâncias, doses e horários, sem estoque, sem nota de saúde e sem progresso. Quem está fora do grupo não vê nada.
-- **At rest and in transit:** trânsito cifrado. Perfil de saúde, doses, fotos, notas, exames e arquivos cifrados em repouso. O desenho escolhe o mecanismo.
+- **At rest and in transit:** trânsito cifrado. Perfil de saúde, doses, fotos, notas, exames e arquivos cifrados em repouso. O desenho escolhe o mecanismo. O dado de saúde segue as leis dos Estados Unidos aplicáveis a dados de saúde de pacientes. Banco e arquivos ficam no leste dos Estados Unidos.
 - **Retention and deletion:** os dados duram enquanto a conta ou o membro existirem. Apagar conta ou membro segue NFR-002. Descartar item tira o frasco de circulação e conserva o histórico de uso até apagar o membro ou a conta.
 - **Advice:** catálogo, calculadora e simulador não dizem o que a pessoa deve tomar.
 
@@ -609,4 +609,4 @@ Nada em aberto nesta spec.
 | 2026-11-29 | Dono: o produto é grátis por enquanto. Saem preço, teto, checkout, plano, assinatura e cupom. Notícia, mapa, sequência e os três ângulos de foto ficam liberados. | Eduardo Almeida |
 | 2026-11-29 | Calculadora de concentração e de combinação, via na comparação, e campos do feedback. Onde o cálculo salvo fica guardado continua em aberto. | Eduardo Almeida |
 | 2026-11-29 | Dono fecha as perguntas do domínio no wizard. Nada em aberto nesta spec. | Eduardo Almeida |
-| 2026-11-29 | Dono fecha as perguntas do domínio no wizard. Nada em aberto nesta spec. | Eduardo Almeida |
+| 2026-11-29 | Dono: dado de saúde segue a lei dos EUA para dado de paciente; banco no leste dos EUA; grupo passa à conta de membro mais antiga. | Eduardo Almeida |
