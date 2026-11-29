@@ -51,7 +51,7 @@ Write the test named in Verification before the implementation that makes it pas
 - [x] T-006
 - [x] T-007
 - [x] T-008
-- [ ] T-009
+- [x] T-009
 - [ ] T-010
 - [ ] T-011
 - [ ] T-012

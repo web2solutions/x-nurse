@@ -22,3 +22,10 @@ export type { AccessClaims, Audience } from './audience';
 
 export { enableOperatorTotp, signInOperator } from './operator-auth';
 export type { OperatorAccount, OperatorDeps, OperatorStore } from './operator-auth';
+
+export { idempotencyHeader, runOnce } from './idempotency';
+export type {
+  IdempotencyDeps,
+  IdempotencyRecord,
+  IdempotencyStore,
+} from './idempotency';

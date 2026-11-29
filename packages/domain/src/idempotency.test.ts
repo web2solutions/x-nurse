@@ -1,0 +1,85 @@
+import { describe, expect, it } from 'vitest';
+import {
+  runOnce,
+  type IdempotencyDeps,
+  type IdempotencyRecord,
+  type IdempotencyStore,
+} from './idempotency';
+
+const groupA = '11111111-1111-4111-8111-111111111111';
+const groupB = '22222222-2222-4222-8222-222222222222';
+
+class MemoryKeys implements IdempotencyStore {
+  records: IdempotencyRecord[] = [];
+
+  async find(groupId: string, key: string): Promise<IdempotencyRecord | null> {
+    return this.records.find((record) => record.groupId === groupId && record.key === key) ?? null;
+  }
+
+  async save(record: IdempotencyRecord): Promise<void> {
+    const kept = this.records.filter((current) => (
+      current.groupId !== record.groupId || current.key !== record.key
+    ));
+    this.records = [...kept, record];
+  }
+}
+
+function createDeps(now: Date): IdempotencyDeps & { store: MemoryKeys } {
+  return {
+    store: new MemoryKeys(),
+    clock: { now: () => now },
+    ttlMs: 60_000,
+  };
+}
+
+describe('idempotency', () => {
+  it('does not deduct stock twice when the same confirmation is resent', async () => {
+    const deps = createDeps(new Date('2026-11-29T12:00:00.000Z'));
+    let stock = 8;
+    const confirm = () => runOnce(deps, {
+      groupId: groupA,
+      key: 'confirm-dose-1',
+      run: async () => {
+        stock -= 1;
+        return { status: 'confirmed', stock };
+      },
+    });
+
+    const first = await confirm();
+    const second = await confirm();
+
+    expect(stock).toBe(7);
+    expect(second).toEqual(first);
+  });
+
+  it('runs again after the stored result expires, and a different group does not reuse it', async () => {
+    let now = new Date('2026-11-29T12:00:00.000Z');
+    const deps = createDeps(now);
+    deps.clock = { now: () => now };
+    let stock = 8;
+    const confirm = (groupId: string) => runOnce(deps, {
+      groupId,
+      key: 'confirm-dose-1',
+      run: async () => {
+        stock -= 1;
+        return { stock };
+      },
+    });
+
+    await confirm(groupA);
+    now = new Date(now.getTime() + 60_001);
+    await confirm(groupA);
+    await confirm(groupB);
+
+    expect(stock).toBe(5);
+  });
+
+  it('rejects an empty key', async () => {
+    const deps = createDeps(new Date('2026-11-29T12:00:00.000Z'));
+    await expect(runOnce(deps, {
+      groupId: groupA,
+      key: '   ',
+      run: async () => ({ stock: 1 }),
+    })).rejects.toThrow('Idempotency key is required');
+  });
+});
