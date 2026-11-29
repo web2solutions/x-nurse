@@ -2,3 +2,4 @@ export { createSequelize, migrateDown, migrateUp } from './migrate';
 export { findInventoryItem, withGroup } from './group-access';
 export type { GroupLookup } from './group-access';
 export { hashPassword, verifyPassword } from './passwords';
+export { authorizeAccess, signAccessToken } from './access-token';

@@ -16,3 +16,9 @@ export type {
   CustomerStore,
   StoredToken,
 } from './customer-auth';
+
+export { audiences, authorize } from './audience';
+export type { AccessClaims, Audience } from './audience';
+
+export { enableOperatorTotp, signInOperator } from './operator-auth';
+export type { OperatorAccount, OperatorDeps, OperatorStore } from './operator-auth';
