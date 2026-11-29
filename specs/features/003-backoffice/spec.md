@@ -8,7 +8,7 @@
 
 The backoffice is the internal web application the team uses to run x-nurse: catalog and guides, news, accounts and groups for support, feedback, affiliates, operators, audit, and scheduled work health. It is separate from the customer app, is not distributed in the stores, and only accepts operators.
 
-Decided by the owner on 2026-11-29: separate web app; four roles (super admin, catalog editor, support, affiliate finance). Items marked `[PROPOSAL]` were suggested by the author and need the owner's confirmation before approval.
+Decided by the owner on 2026-11-29: separate web app; four roles (super admin, catalog editor, support, affiliate finance). The role matrix in §6.1 is confirmed.
 
 ## 1. Problem
 
@@ -78,26 +78,26 @@ An operator may hold more than one role.
 | FR-006 | Catalog editors create and edit products with every attribute of spec 001 (Product) as drafts. Publishing validates required fields and consistency (for example, reconstituted shelf life only if the product is reconstituted). One editor publishes alone. A second editor's approval is not required. | Must |
 | FR-007 | Catalog editors edit the product's public guide (spec 001, Public product guide), with an English and Portuguese preview before publishing. A guide missing either language cannot be published. | Must |
 | FR-008 | Archiving a product removes it from the catalog for new items without affecting existing stock items. | Must |
-| FR-009 | [PROPOSAL: every publication keeps a version, who published, and when; the editor sees the history and restores an earlier version as a new draft.] | Should |
+| FR-009 | Every publication keeps a version, who published, and when. The editor sees the history and restores an earlier version as a new draft. | Must |
 | FR-010 | Catalog editors create, edit, schedule, publish, and withdraw news (title, date, source, summary, destination) in both languages. | Must |
 | FR-011 | Support searches accounts by e-mail, name, or identifier and sees account, group, members, item and protocol counts, and last access. Health data is masked. | Must |
 | FR-012 | Support or super admin reveals masked health data by entering a justification; the reveal is time-limited and audited (002/FR-016). | Must |
 | FR-013 | Support records account or member deletion requests with a reason and confirmation by the account e-mail, and follows them to completion (002/FR-017). | Must |
-| FR-014 | [PROPOSAL: support resends password-recovery and confirmation e-mails; support never sees or sets a customer password.] | Should |
+| FR-014 | Support resends password-recovery and confirmation e-mails. Support never sees or sets a customer password. | Must |
 | FR-015 | Support reads customer feedback, marks it read, resolved, or archived, and adds notes. | Must |
 | FR-016 | Affiliate finance lists affiliates with code, link, clicks, commissions, and balance. | Must |
 | FR-017 | Affiliate finance approves or rejects commissions and payouts with a reason, and marks a payout as paid with a date and external reference. Commission states: pending, approved, rejected, paid. Payout states: requested, approved, rejected, paid (002/FR-020). | Should |
 | FR-018 | A super admin queries the audit by operator, action, target, and period, and exports the result. | Must |
 | FR-019 | A super admin sees scheduled work status (last run, duration, items, failures) and triggers a re-run. | Must |
-| FR-020 | [PROPOSAL: a super admin sees the current exchange rate and its history, and records a manual rate with a reason when the source fails.] | Should |
-| FR-021 | [PROPOSAL: a home dashboard shows aggregate numbers with no personal data: accounts, groups, active in the last 30 days, items, active protocols, confirmed doses per day, scheduled-work failures.] | Should |
+| FR-020 | A super admin sees the current exchange rate and its history, and records a manual rate with a reason when the source fails. | Must |
+| FR-021 | The home dashboard shows aggregate numbers with no personal data: accounts, groups, active in the last 30 days, items, active protocols, confirmed doses per day, and scheduled-work failures. | Must |
 | FR-022 | Every data-changing action asks for confirmation before saving; destructive actions require typing the target's name or e-mail. | Must |
 | FR-023 | The interface exists in English and Portuguese. | Must |
-| FR-024 | [PROPOSAL: a super admin publishes new versions of the terms of use and privacy policy; customers must then accept the new version (spec 001, Legal acceptance).] | Should |
+| FR-024 | A super admin publishes new versions of the terms of use and privacy policy. Customers must then accept the new version (spec 001, Legal acceptance). | Must |
 
 ### 6.1 Role matrix
 
-[PROPOSAL: the whole matrix below is the author's suggestion and needs the owner's confirmation.]
+Confirmed by the owner on 2026-11-29.
 
 | Area | Super admin | Catalog editor | Support | Affiliate finance |
 | --- | --- | --- | --- | --- |
@@ -125,7 +125,7 @@ An operator may hold more than one role.
 - **AC-006.2** — Given a published product, when the editor changes the half-life and publishes, then the customer catalog shows the new value and the audit keeps before and after.
 - **AC-007.1** — Given a guide only in Portuguese, when the editor publishes, then publishing is rejected asking for English.
 - **AC-008.1** — Given an archived product with customer stock items, when a customer opens one of those items, then it is still readable; when they add a new item, then the product is not offered.
-- **AC-009.1** — Given three publications of a product, when the editor restores the first, then a draft with those values is created and the publications do not change. [PROPOSAL, tied to FR-009.]
+- **AC-009.1** — Given three publications of a product, when the editor restores the first, then a draft with those values is created and the publications do not change.
 - **AC-010.1** — Given news scheduled for tomorrow, when the time arrives, then it appears in the public feed and in the app.
 - **AC-011.1** — Given an account with health notes, when support opens it, then the notes are masked.
 - **AC-012.1** — Given support reveals the notes with a justification, when the reveal expires, then they are masked again and the audit keeps the read.
@@ -134,7 +134,7 @@ An operator may hold more than one role.
 - **AC-017.1** — Given a pending payout, when finance rejects it without a reason, then the action is blocked; with a reason, then the payout is rejected.
 - **AC-018.1** — Given actions by two operators, when the super admin filters the audit by one, then only that operator's actions appear.
 - **AC-019.1** — Given a failed scheduled run, when the super admin re-runs it, then the new run appears with its result.
-- **AC-021.1** — Given the home dashboard, when any operator opens it, then no name, e-mail, or health data appears. [PROPOSAL, tied to FR-021.]
+- **AC-021.1** — Given the home dashboard, when any operator opens it, then no name, e-mail, or health data appears.
 - **AC-022.1** — Given a deletion, when the operator does not type the exact account e-mail, then the confirm button does nothing.
 - **AC-023.1** — Given Portuguese, when the operator switches to English, then the fixed texts change.
 
@@ -144,9 +144,9 @@ An operator may hold more than one role.
 | --- | --- | --- |
 | NFR-001 | The backoffice is not indexed by search engines and shares no session, cookie, or domain with the customer app. | Header and domain check |
 | NFR-002 | Every write action is audited before success is returned. | Test comparing actions and audit |
-| NFR-003 | [PROPOSAL: works on the two latest releases of Chrome, Firefox, Safari, and Edge on desktop.] | End-to-end test per browser |
+| NFR-003 | Works on the two latest releases of Chrome, Firefox, Safari, and Edge on desktop. | End-to-end test per browser |
 | NFR-004 | 99% line coverage of production code (001/NFR-006). | Suite report |
-| NFR-005 | [PROPOSAL: WCAG 2.1 AA accessibility on backoffice screens.] | Automated check and manual review |
+| NFR-005 | Backoffice screens meet WCAG 2.1 AA. | Automated check and manual review |
 | NFR-006 | The backoffice does not restrict access by IP allowlist or VPN. | Configuration review |
 
 ## 8. Domain terms and data
@@ -178,9 +178,9 @@ Business entities: spec 001. Platform entities: spec 002. This spec adds:
 
 ## 11. Open questions
 
-Resolved by the owner on 2026-11-29: optional second factor; session ends after 30 minutes idle; no network restriction; one catalog editor publishes alone; group succession follows 001/NFR-002.
+Resolved by the owner on 2026-11-29: optional second factor; session ends after 30 minutes idle; no network restriction; one catalog editor publishes alone; group succession follows 001/NFR-002. Publication history, support e-mail resend, manual exchange rate, aggregate dashboard, terms republish, desktop browsers, WCAG 2.1 AA, and the role matrix are confirmed.
 
-- Proposals awaiting owner confirmation: FR-009, FR-014, FR-020, FR-021, FR-024, §6.1, AC-009.1, AC-021.1, NFR-003, NFR-005.
+Nothing in this spec is still open.
 
 ## 12. Changelog
 
@@ -190,3 +190,4 @@ Resolved by the owner on 2026-11-29: optional second factor; session ends after 
 | 2026-11-29 | Translated to English; author suggestions marked as proposals; cross-spec references qualified. | Eduardo Almeida |
 | 2026-11-29 | Commission and payout states follow spec 001. | Eduardo Almeida |
 | 2026-11-29 | Owner set optional second factor, 30-minute idle timeout, no network restriction, and solo catalog publish. | Eduardo Almeida |
+| 2026-11-29 | Owner confirmed publication history, support e-mail resend, manual rate, dashboard, terms, browsers, WCAG 2.1 AA, and the role matrix. Nothing left open. | Eduardo Almeida |

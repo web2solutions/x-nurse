@@ -124,7 +124,7 @@ Only the customer interface exists today. Without a backend, the rules of spec 0
 | NFR-001 | Data is encrypted in transit. At rest, besides storage-level encryption, the health fields of 001/NFR-001 are encrypted by the application with keys kept outside the database. | Plan review and a test that the stored value is unreadable without the key |
 | NFR-002 | Passwords are never stored in a recoverable form; secrets and keys never live in the repository. | Review and secret scanning in CI |
 | NFR-003 | Database and files are hosted in the eastern United States. Health data is handled under United States law for patient health data. | Configuration checked in the plan |
-| NFR-004 | [PROPOSAL: common reads answer within 300 ms at p95 on the load-test dataset; confirming a dose within 500 ms.] | Load test |
+| NFR-004 | Common reads answer within 300 ms at p95 on the load-test dataset. Confirming a dose answers within 500 ms. | Load test |
 | NFR-005 | A daily database backup is kept 30 days, with a tested restore. | Recorded restore drill |
 | NFR-006 | Operational logs contain no health data, passwords, or tokens, and identify each request by a correlation code. | Test that searches logs for sensitive fields |
 | NFR-007 | 99% line coverage of production code by unit and end-to-end tests (001/NFR-006), including contract and cross-group isolation tests. | Suite report |
@@ -166,9 +166,9 @@ Business entities: see spec 001, section 8. This spec adds:
 
 ## 11. Open questions
 
-Resolved by the owner on 2026-11-29: e-mail confirmation before first use; Gmail for recovery and invitations; US East hosting; United States patient-health law; daily backup kept 30 days; audit kept for the period that law requires; interpretation stays on our backend; optional operator second factor; group passes to the oldest member account.
+Resolved by the owner on 2026-11-29: e-mail confirmation before first use; Gmail for recovery and invitations; US East hosting; United States patient-health law; daily backup kept 30 days; audit kept for the period that law requires; interpretation stays on our backend; optional operator second factor; group passes to the oldest member account. Read latency is 300 ms at p95 and dose confirmation is 500 ms.
 
-- Proposals awaiting owner confirmation: NFR-004.
+Nothing in this spec is still open.
 
 ## 12. Changelog
 
@@ -178,3 +178,4 @@ Resolved by the owner on 2026-11-29: e-mail confirmation before first use; Gmail
 | 2026-11-29 | Translated to English; technology moved to decision 0002; unconfirmed numbers marked as proposals; cross-spec references qualified. | Eduardo Almeida |
 | 2026-11-29 | Owner set PTAX hourly and affiliate commission and payout states, matching spec 001. | Eduardo Almeida |
 | 2026-11-29 | Owner set confirmation, Gmail, US East, backup, audit, in-house interpretation, optional second factor, and group succession. | Eduardo Almeida |
+| 2026-11-29 | Owner confirmed the latency targets. Nothing left open. | Eduardo Almeida |
