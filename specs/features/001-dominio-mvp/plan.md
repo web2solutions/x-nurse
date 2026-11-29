@@ -48,13 +48,13 @@ Map, site sequence, news, and the three photo angles are not locked. There is no
 | FR-011 | Substance form with the frequencies and required days | form unit test and e2e |
 | FR-012 | Linkable inventory picker | e2e |
 | FR-013 | Client shows the second-cycle refusal | e2e directly against the API and through the screen |
-| FR-014 | Item recording creates the ad hoc cycle or not, depending on the link | e2e |
+| FR-014 | Item recording creates the ad-hoc cycle or not, depending on the link | e2e |
 | FR-015 | Uses per member and copy configuration | e2e |
 | FR-016 | Titration phases | e2e |
 | FR-017 | Dose adjustment with reason | e2e |
 | FR-018 | Schedule regenerated in the group's time zone | e2e that crosses UTC midnight |
 | FR-019 | Confirm, edit, reject, undo | inventory e2e |
-| FR-020 | Ad hoc use, retroactive batch, 100-unit syringe | e2e |
+| FR-020 | Ad-hoc use, retroactive batch, 100-unit syringe | e2e |
 | FR-021 | Adherence and inventory coverage | presentation unit test and e2e |
 | FR-022 | Site suggestion, which the person can ignore | e2e |
 | FR-023 | Day's weight and front, side, and back photos | e2e; a photo does not change the weight |

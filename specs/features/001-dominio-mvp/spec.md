@@ -18,7 +18,7 @@ People who self-administer these substances, or who look after someone in their 
 
 - Record the catalog, inventory, reconstitution, and cost of what the household owns.
 - Define protocols and cycles per member, with frequency, cycle pattern, phases, and recorded dose adjustments.
-- Generate the schedule; confirm, skip, undo, and log ad hoc or retroactive use, deducting from inventory.
+- Generate the schedule; confirm, skip, undo, and log ad-hoc or retroactive use, deducting from inventory.
 - Show adherence, expiry and low-stock alerts, body progress, and a relative concentration curve.
 - Fill drafts from free text or a label photo, always with the person's confirmation before saving.
 - Cover the whole domain: orders, spending, news, affiliates, routine stack, combined injection, assumed dose, lab results by photo or PDF, injection-site map, and public calendar. The product is free: no price, no cap, and no checkout.
@@ -58,7 +58,7 @@ People who self-administer these substances, or who look after someone in their 
 
 ### Scenario 3: Use outside a pending dose
 
-1. Through the dose calculator, the person logs ad hoc use. Inventory goes down and the entry does not require a pending dose for the day.
+1. Through the dose calculator, the person logs ad-hoc use. Inventory goes down and the entry does not require a pending dose for the day.
 2. They can also log retroactive doses in a batch. The sum is deducted from inventory. If the batch covers today's dose, that dose becomes confirmed.
 
 ### Scenario 4: Group
@@ -83,14 +83,14 @@ People who self-administer these substances, or who look after someone in their 
 | FR-010 | A protocol has a name, description, primary member, start, planned end, notes, and state draft, active, paused, or completed. The person saves a draft, activates, pauses, resumes, completes, and deletes. Completing records the actual end date. Reusing creates a draft copy. Editing inventory does not reactivate a completed protocol. | Must |
 | FR-011 | Each protocol substance has a dose, unit (mcg, mg, g, ml, UI, capsule, or tablet), frequency, one or two times of day, weekdays when the frequency requires them, cycle pattern (continuous, fixed duration, on/off, or custom), on/off days, repetitions, start offset, and instructions. Frequencies: daily, twice a day, N times per week (2 to 6), weekly, every two weeks, alternate days, every N days, and as needed. Weekly, every two weeks, and N times per week require weekdays before entering the schedule. Alternate days asks for neither a day nor an interval. | Must |
 | FR-012 | Linkable inventory is only an item that is in use, not expired, and has effective remaining quantity. The person links or swaps the substance's item. Without a link, the substance is incomplete and generates no dose. | Must |
-| FR-013 | There is at most one non-completed cycle (draft, active, or paused) per substance and per member. This applies to explicit protocols, ad hoc cycles, and duplication. The extra attempt is refused, with the same rule on every path. | Must |
-| FR-014 | Recording an item without a link to an existing protocol creates an ad hoc cycle (protocol + substance + use for that member) with the catalog's suggested dose. That cycle appears in the protocol list and obeys FR-013. If the item is created linked to a protocol, no extra cycle is created. | Must |
+| FR-013 | There is at most one non-completed cycle (draft, active, or paused) per substance and per member. This applies to explicit protocols, ad-hoc cycles, and duplication. The extra attempt is refused, with the same rule on every path. | Must |
+| FR-014 | Recording an item without a link to an existing protocol creates an ad-hoc cycle (protocol + substance + use for that member) with the catalog's suggested dose. That cycle appears in the protocol list and obeys FR-013. If the item is created linked to a protocol, no extra cycle is created. | Must |
 | FR-015 | Each substance can be used by several members, each with their own dose, frequency, days, times, route, and instructions. The configuration of another member can be copied. | Must |
 | FR-016 | A member's use can have ordered titration phases. Each phase has a dose, unit, frequency, times, and ends after a number of doses or on a date. | Must |
 | FR-017 | Adjusting the dose records the previous value, new value, previous and new frequency when it changes, effective date, reason (titration up, titration down, side effect, tolerance, optimization, or manual), and an optional note. | Must |
 | FR-018 | After a change that affects the schedule, pending doses are regenerated. A day's dose only exists for an active member use linked to an in-use item. An empty, discarded, expired, or still sealed item generates no future dose. Day and time are those of the group's time zone: the date the person chooses is the date that stays. | Must |
 | FR-019 | On a pending dose the person confirms, edits quantity, unit, and note, rejects, undoes the rejection, and returns a confirmation to pending. Confirming deducts the remaining quantity. Returning to pending restores the remaining quantity. Rejecting deducts nothing. | Must |
-| FR-020 | Ad hoc use deducts inventory without a pending dose. Retroactive batch use deducts the sum. The practical unit and the volume to draw (reference: 100-unit syringe) appear when the item has a concentration. | Must |
+| FR-020 | Ad-hoc use deducts inventory without a pending dose. Retroactive batch use deducts the sum. The practical unit and the volume to draw (reference: 100-unit syringe) appear when the item has a concentration. | Must |
 | FR-021 | A use's adherence shows, for the period, scheduled, taken, and skipped doses and the percentage. It also shows how long the inventory will last. | Must |
 | FR-022 | When the route is injectable, the dose suggests an injection site in rotation. The person can follow or ignore the suggestion. | Must |
 | FR-023 | The person records the day's weight, with a note, and attaches front, side, and back photos without changing the weight already saved. They compare two to four photos. They delete a record and its photos. | Must |
@@ -139,7 +139,7 @@ People who self-administer these substances, or who look after someone in their 
 - **AC-011.1** — Given a weekly or every-two-weeks frequency with no weekday, when the person tries to activate or generate the schedule, then the schedule is not created and the person must choose the day.
 - **AC-011.2** — Given two times of day, when the person deletes the second and saves, then only one time remains.
 - **AC-012.1** — Given a sealed item and an in-use item, when the person searches linkable inventory, then only the in-use, non-expired item appears.
-- **AC-013.1** — Given a non-completed cycle of substance S for member M, when any path tries to create another (protocol, ad hoc cycle, or duplicate), then the operation is refused and the original cycle remains the only one.
+- **AC-013.1** — Given a non-completed cycle of substance S for member M, when any path tries to create another (protocol, ad-hoc cycle, or duplicate), then the operation is refused and the original cycle remains the only one.
 - **AC-014.1** — Given a new item with no protocol chosen, when it is saved for member M, then a protocol with that substance and that member is visible in the list.
 - **AC-014.2** — Given an active protocol for the same substance, when the item is saved already linked to it, then the link is made and no second cycle appears.
 - **AC-015.1** — Given a substance with one member, when the person adds another by copying the configuration and changes the dose, then each member keeps their own dose.
@@ -149,7 +149,7 @@ People who self-administer these substances, or who look after someone in their 
 - **AC-018.2** — Given an empty, discarded, expired, or still sealed item, when the schedule is generated, then that item receives no future dose.
 - **AC-019.1** — Given 10 mg remaining and a 0.5 mg dose, when the person confirms, then 9.5 mg remain; when they return it to pending, then the remaining goes back to 10 mg and the dose is pending.
 - **AC-019.2** — Given a pending dose, when the person rejects it, then inventory does not change and the dose does not count as taken; when they undo the rejection, then it returns to pending.
-- **AC-020.1** — Given an in-use item, when the person logs ad hoc use, then the remaining drops by the logged amount and no pending dose is required.
+- **AC-020.1** — Given an in-use item, when the person logs ad-hoc use, then the remaining drops by the logged amount and no pending dose is required.
 - **AC-020.2** — Given two retroactive doses that add up to today's dose, when the person logs the batch, then inventory drops by the sum and today's pending dose becomes confirmed.
 - **AC-021.1** — Given three scheduled doses, one taken and one skipped, when the person opens adherence, then they see 3 scheduled, 1 taken, 1 skipped, and the corresponding percentage.
 - **AC-022.1** — Given an injectable route and a suggested site, when the day's dose is shown, then the suggestion appears and the person can confirm even if they ignore the site.
@@ -353,7 +353,7 @@ Paid screen not opened. Only the attributes below are defined.
 | Identifier, group, name, description, notes | Name required |
 | Primary member | Required |
 | State | Draft, active, paused, completed |
-| Kind | Explicit protocol or ad hoc cycle |
+| Kind | Explicit protocol or ad-hoc cycle |
 | Start, planned end, actual end | Actual end only on completion |
 | Routine window, window time | Optional |
 | Public link | See sharing |
@@ -431,7 +431,7 @@ Generated. Not a free-form record.
 | Attribute | Rule |
 | --- | --- |
 | Identifier, item, member, quantity, unit, date | |
-| Use | Empty for ad hoc use |
+| Use | Empty for ad-hoc use |
 | Note | Reconstitution uses zero quantity and a diluent note |
 | Retroactive | Yes or no |
 | Confirmed the scheduled dose | Yes or no |
