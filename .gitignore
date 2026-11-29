@@ -1,0 +1,27 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# Editors
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+*.pem
+.claude/settings.local.json
+
+# Dependencies / build
+node_modules/
+dist/
+build/
+coverage/
+.venv/
+__pycache__/
+
+# Logs
+*.log
