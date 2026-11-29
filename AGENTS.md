@@ -3,6 +3,21 @@
 Mandatory rules for every agent (Claude Code, Codex, Cursor, Gemini, OpenCode, Kimi, and others)
 working in this repository. They apply to every task, every session, without exception.
 
+## 0. Spec-driven development
+
+This project is spec-driven. Before planning or writing any code:
+
+- Read `specs/constitution.md` and `specs/README.md`; they are mandatory.
+- Never implement behavior without an `Approved` spec in `specs/features/NNN-slug/spec.md`.
+  If none exists, create the spec from `specs/_templates/spec.md`, mark unknowns as
+  `[NEEDS CLARIFICATION: …]`, and stop for the owner's approval.
+- Follow the order spec → plan → tasks → tests → code. Write `plan.md` and `tasks.md` from
+  the templates before implementing; update them when scope changes, spec first.
+- Implement only what the spec asks for. Reference requirement IDs (`FR-xxx`, `AC-xxx.x`,
+  `T-xxx`) in tests, commit messages and pull requests.
+- Record architecture choices in `specs/decisions/` from `specs/_templates/decision.md`.
+- Keep `specs/README.md` index and spec status up to date when a feature changes state.
+
 ## 1. RTK (Rust Token Killer) — run commands through `rtk`
 
 - Run repository shell commands through `rtk` (installed at `/opt/homebrew/bin/rtk`).

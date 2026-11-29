@@ -1,0 +1,68 @@
+# Specs
+
+x-nurse is built **spec-driven**: every behavior change starts as a written, reviewed
+specification, and code exists only to satisfy an approved spec. The spec is the source of
+truth; when code and spec disagree, the code is wrong or the spec must be amended first.
+
+Read [constitution.md](constitution.md) before writing or implementing any spec.
+
+## Layout
+
+```
+specs/
+├── README.md            # this file: workflow + index
+├── constitution.md      # non-negotiable principles every spec and change must follow
+├── _templates/          # copy these; never edit a feature by editing a template
+│   ├── spec.md          # WHAT and WHY (problem, requirements, acceptance criteria)
+│   ├── plan.md          # HOW (design, data model, contracts, risks)
+│   ├── tasks.md         # ordered, testable work items traced to requirements
+│   └── decision.md      # architecture decision record (ADR)
+├── features/
+│   └── NNN-short-slug/  # one folder per feature: spec.md, plan.md, tasks.md
+└── decisions/
+    └── NNNN-short-slug.md
+```
+
+## Workflow
+
+| Step | Artifact | Gate to move on |
+| --- | --- | --- |
+| 1. Specify | `features/NNN-slug/spec.md` from `_templates/spec.md` | No `[NEEDS CLARIFICATION]` left; every requirement has acceptance criteria; status `Approved` by the owner |
+| 2. Plan | `plan.md` from `_templates/plan.md` | Every requirement mapped to a design element; constitution check passes; new decisions recorded in `decisions/` |
+| 3. Tasks | `tasks.md` from `_templates/tasks.md` | Every task names the requirement IDs it covers and how it is verified |
+| 4. Implement | code + tests, in task order | Tests for each acceptance criterion pass; tasks checked off |
+| 5. Close | spec status `Done`; index updated | Spec, plan, tasks and code agree; nothing implemented that the spec does not ask for |
+
+Rules of thumb:
+
+- Write the spec in user and domain language; keep technology out of `spec.md`.
+- Mark every unknown as `[NEEDS CLARIFICATION: question]` instead of guessing.
+- Change of scope means changing the spec first, then the plan, then the tasks, then code.
+- A spec, its plan, its tasks and the code that implements them land in the same change
+  (or the spec lands first, approved, and code follows).
+
+## Numbering and IDs
+
+- Feature folders: `NNN-short-slug` (three digits, kebab-case), next free number.
+- Decisions: `NNNN-short-slug.md` (four digits).
+- Inside a spec: functional requirements `FR-001`, non-functional `NFR-001`, acceptance
+  criteria `AC-001.1` (belongs to `FR-001`). IDs are never reused or renumbered; retire
+  them with `~~strikethrough~~` and a note.
+- Tasks: `T-001`, each listing the `FR`/`NFR` IDs it satisfies.
+
+## Status values
+
+`Draft` → `In Review` → `Approved` → `Implementing` → `Done`, or `Superseded by NNN`.
+Only `Approved` (or later) specs may be implemented.
+
+## Index
+
+| ID | Feature | Status | Owner |
+| --- | --- | --- | --- |
+| 001 | Domínio do MVP | Draft | Eduardo Almeida |
+
+## Decisions
+
+| ID | Decision | Status |
+| --- | --- | --- |
+| 0001 | Plataforma, arquitetura e qualidade | Proposed |
