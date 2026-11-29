@@ -1,7 +1,7 @@
 # Plan 002: Platform backend
 
 - **Spec:** [spec.md](spec.md) (Approved)
-- **Status:** Draft
+- **Status:** Approved
 - **Author:** Eduardo Almeida
 - **Last updated:** 2026-11-29
 
