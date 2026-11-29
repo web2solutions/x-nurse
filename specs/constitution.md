@@ -1,5 +1,7 @@
 # x-nurse Constitution
 
+- **Status:** Proposed — awaiting owner approval
+
 These principles govern every spec, plan, task and line of code. A change that violates
 one must either be rejected or amend this document first, through its own reviewed change.
 
@@ -59,4 +61,4 @@ external reference products are never named; describe ideas generically (for exa
 
 | Date | Change | Approved by |
 | --- | --- | --- |
-| 2026-11-28 | Initial version | Eduardo Almeida |
+| 2026-11-28 | Initial version, drafted by the assistant | Pending — awaiting owner approval |

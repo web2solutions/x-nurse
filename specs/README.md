@@ -37,6 +37,10 @@ Rules of thumb:
 
 - Write the spec in user and domain language; keep technology out of `spec.md`.
 - Mark every unknown as `[NEEDS CLARIFICATION: question]` instead of guessing.
+- Mark every value or rule the author suggests but the owner has not decided as
+  `[PROPOSAL: …]`. A spec cannot become `Approved` while it contains `[PROPOSAL]` or
+  `[NEEDS CLARIFICATION]` markers; the owner confirms, changes, or removes each one.
+- Write specs, plans, tasks, and decisions in English.
 - Change of scope means changing the spec first, then the plan, then the tasks, then code.
 - A spec, its plan, its tasks and the code that implements them land in the same change
   (or the spec lands first, approved, and code follows).
@@ -49,6 +53,10 @@ Rules of thumb:
   criteria `AC-001.1` (belongs to `FR-001`). IDs are never reused or renumbered; retire
   them with `~~strikethrough~~` and a note.
 - Tasks: `T-001`, each listing the `FR`/`NFR` IDs it satisfies.
+- IDs are local to their spec, so `FR-001` exists in every spec. Inside its own spec an ID
+  may be written bare. Everywhere else — another spec, plans and tasks of another feature,
+  decisions, tests, commit messages, pull requests — always qualify it with the spec
+  number: `002/FR-001`, `001/AC-008.1`, `003/§6.1`.
 
 ## Status values
 
