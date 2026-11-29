@@ -80,7 +80,7 @@ Only the customer interface exists today. Without a backend, the rules of spec 0
 | FR-009 | Scheduled work closes expired windows of groups in assume mode, recording the automatic intake (001/FR-003). | Must |
 | FR-010 | Scheduled work detects upcoming expiry and low stock, creates the feed notification, and sends the device alert according to preference (001/FR-025, 001/FR-047). The same fact never produces a repeated alert. | Must |
 | FR-011 | Device alerts reach the installed web app and the store apps. The backend keeps device registrations per account and drops invalid ones. | Must |
-| FR-012 | Scheduled work refreshes the USD-BRL rate and keeps its dated history; screens use the current rate (001/FR-042). [NEEDS CLARIFICATION: rate source and refresh frequency.] | Must |
+| FR-012 | Scheduled work refreshes the USD-BRL rate from the Central Bank PTAX every hour and keeps its dated history; screens use the current rate (001/FR-042). | Must |
 | FR-013 | Files (progress photos, lab results, labels) are uploaded and read only through short-lived authorized links, stored privately per group, and readable only by whoever may see them. | Must |
 | FR-014 | Interpretation of free text, labels, and lab results goes through a backend service that returns a proposal with fields, ambiguities, and confidence. The proposal is not stored as customer data until confirmation (001/NFR-004). | Must |
 | FR-015 | Public endpoints without login: protocol link, calendar feed by token in a format calendar apps can subscribe to, news feed, and affiliate click tracking. Each returns only what spec 001 allows and stops answering when revoked. | Must |
@@ -88,7 +88,7 @@ Only the customer interface exists today. Without a backend, the rules of spec 0
 | FR-017 | Deleting an account or member follows 001/NFR-002 and also removes its stored files. The request may come from the customer or from a support operator; the audit records who asked. | Must |
 | FR-018 | The backend serves the backoffice: account and group search and reading, catalog and guides with draft and publish, news, feedback, affiliates (commissions and payouts), operators and roles, audit, scheduled work status, and exchange rate (spec 003). | Must |
 | FR-019 | The published catalog is what the customer app reads. A compounded product created by a group belongs only to that group and never appears in the global catalog. | Must |
-| FR-020 | An affiliate commission comes from a defined event and moves through states; a payout is requested by the affiliate and decided in the backoffice. [NEEDS CLARIFICATION: the event that creates a commission in a free product, and the commission and payout states.] | Should |
+| FR-020 | A commission is created when someone signs up through the affiliate link, then moves through pending, approved, rejected, and paid. A payout is requested by the affiliate and moves through requested, approved, rejected, and paid. The backoffice decides (001/FR-037). | Should |
 | FR-021 | Rate limits per account, per address, and per public token protect sign-in, public endpoints, and AI. Exceeding them returns a dedicated error and saves nothing. | Must |
 | FR-022 | Every scheduled run records start, end, items processed, and failures, and can be re-run without duplicating effects. The backoffice reads this status. | Must |
 | FR-023 | Errors follow one format: stable code, translatable message (English and Portuguese), and, for validation, the list of offending fields. | Must |
@@ -167,11 +167,9 @@ Business entities: see spec 001, section 8. This spec adds:
 ## 11. Open questions
 
 - [NEEDS CLARIFICATION: must customers confirm their e-mail?]
-- [NEEDS CLARIFICATION: USD-BRL rate source and refresh frequency.]
 - [NEEDS CLARIFICATION: hosting region (proposal: São Paulo).]
 - [NEEDS CLARIFICATION: backup and audit retention.]
 - [NEEDS CLARIFICATION: AI provider for text, label, and lab results, and whether health data may be sent to it.]
-- [NEEDS CLARIFICATION: commission-creating event in a free product; commission and payout states.]
 - [NEEDS CLARIFICATION: e-mail delivery service (password recovery, invitations).]
 - Proposals awaiting owner confirmation: FR-005 second factor, AC-005.2, NFR-004, NFR-005.
 
@@ -181,3 +179,4 @@ Business entities: see spec 001, section 8. This spec adds:
 | --- | --- | --- |
 | 2026-11-29 | Created: single backend for customer app and backoffice; operators separate from customers. | Eduardo Almeida |
 | 2026-11-29 | Translated to English; technology moved to decision 0002; unconfirmed numbers marked as proposals; cross-spec references qualified. | Eduardo Almeida |
+| 2026-11-29 | Owner set PTAX hourly and affiliate commission and payout states, matching spec 001. | Eduardo Almeida |

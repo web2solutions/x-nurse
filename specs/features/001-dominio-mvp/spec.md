@@ -36,7 +36,7 @@ Quem se autoadministra essas substâncias, ou cuida de alguém do grupo, precisa
 | Role | Description | What they need here |
 | --- | --- | --- |
 | Dono | Pessoa com conta que cria o grupo | Estoque, protocolos, agenda, progresso e membros do grupo |
-| Membro com conta | Pessoa convidada e vinculada a um membro da família | [NEEDS CLARIFICATION: o que um membro vinculado pode ver e alterar além das próprias doses?] |
+| Membro com conta | Pessoa convidada e vinculada a um membro da família | Vê e altera só as próprias doses e o próprio progresso |
 | Membro sem conta | Dependente, parceiro ou criança registrado só como sujeito das doses | Não entra sozinho; o dono registra por ele |
 | Visitante do link | Quem abre um protocolo compartilhado ou um convite | Ver só o que o link permite, sem o restante da casa |
 
@@ -73,13 +73,13 @@ Quem se autoadministra essas substâncias, ou cuida de alguém do grupo, precisa
 | --- | --- | --- |
 | FR-001 | Uma pessoa cria conta e entra com e-mail e senha, ou com Google. A sessão identifica a conta e o grupo dela. Ela sai quando quiser. | Must |
 | FR-002 | O perfil guarda nome de exibição, e-mail de contato, celular, peso, altura, sexo biológico, data de nascimento, nível de atividade, tipo de treino, objetivos (até 500 caracteres) e notas de saúde (até 1000). | Must |
-| FR-003 | Cada conta dona tem um grupo, com nome, fuso e modo de confirmação: manual ou assumir como tomada. No modo manual nada entra como tomada sem um ato. No modo assumir, a dose prevista vira tomada ao fim da janela se ninguém rejeitar, e a pessoa pode desfazer. | Must |
-| FR-004 | O grupo tem membros com nome, papel (dono, dependente, parceiro ou criança), notas e ativo/inativo. O dono é um membro vinculado à conta. Um dependente pode receber um convite de uso único. | Must |
-| FR-005 | O catálogo tem produtos com tipo (peptídeo, esteroide, SARM, suplemento, insumo), categoria, forma, via padrão, quantidade e unidade padrão, meia-vida humana quando existir, se precisa de refrigeração, validade lacrado e validade depois de reconstituído, dose e frequência sugeridas, e texto descritivo escrito para este produto. | Must |
+| FR-003 | Cada conta dona tem um grupo, com nome, fuso e modo de confirmação: manual ou assumir como tomada. O fuso inicial é o do aparelho no momento em que a conta nasce; a pessoa pode mudar. No modo manual nada entra como tomada sem um ato. No modo assumir, a dose prevista vira tomada ao fim da janela se ninguém rejeitar, e a pessoa pode desfazer. | Must |
+| FR-004 | O grupo tem membros com nome, papel (dono, dependente, parceiro ou criança), notas e ativo/inativo. O dono é um membro vinculado à conta. Um dependente pode receber um convite de uso único. Um membro com conta vê e altera só as próprias doses e o próprio progresso. | Must |
+| FR-005 | O catálogo tem produtos com tipo (peptídeo, esteroide, SARM, suplemento, insumo), categoria, forma, via padrão, quantidade e unidade padrão, meia-vida humana quando existir, se precisa de refrigeração, validade lacrado e validade depois de reconstituído, dose e frequência sugeridas, e texto descritivo escrito para este produto. O catálogo inicial vem de outro aplicativo da mesma autoria e é publicado como texto deste produto. | Must |
 | FR-006 | A pessoa cria um produto manipulado: nome da fórmula e componentes (nome, quantidade, unidade). Ele entra no catálogo da casa. | Must |
 | FR-007 | Um item de estoque instancia um produto no grupo: datas de compra, chegada e validade, quantidade total e restante, unidade, modo massa+volume ou concentração+volume, apelido, fornecedor, lote, custo, refrigeração, notas e quem vai usar. | Must |
 | FR-008 | Item lacrado reconstituído recebe data, volume de diluente, concentração (quantidade total / volume), validade = data da reconstituição + validade do produto reconstituído, e estado em uso. O histórico ganha um lançamento de quantidade zero anotando a reconstituição. Item que já chegou pronto usa a validade de reconstituído desde o cadastro, e só passa a em uso quando a pessoa abre. | Must |
-| FR-009 | A pessoa edita o item, duplica para um rascunho pré-preenchido que só grava ao confirmar, marca como acabou ou descarta. Acabou tira o item do estoque ativo, arquiva, conserva o histórico e para de gerar dose. Descartar é irreversível na visão de estoque. | Must |
+| FR-009 | A pessoa edita o item, duplica para um rascunho pré-preenchido que só grava ao confirmar, marca como acabou ou descarta. Acabou tira o item do estoque ativo, arquiva, conserva o histórico e para de gerar dose. Descartar é irreversível na visão de estoque e conserva o histórico de uso. | Must |
 | FR-010 | Um protocolo tem nome, descrição, membro principal, início, término previsto, notas e estado rascunho, ativo, pausado ou concluído. A pessoa salva rascunho, ativa, pausa, retoma, conclui e apaga. Concluir grava a data real de fim. Reutilizar cria uma cópia em rascunho. Editar estoque não reativa protocolo concluído. | Must |
 | FR-011 | Cada substância do protocolo tem dose, unidade (mcg, mg, g, ml, UI, cápsula ou comprimido), frequência, um ou dois horários, dias da semana quando a frequência exige, padrão de ciclo (contínuo, duração fixa, liga/desliga ou personalizado), dias ligado/desligado, repetições, deslocamento de início e instruções. Frequências: diária, duas vezes ao dia, N vezes por semana (2 a 6), semanal, quinzenal, dias alternados, a cada N dias, e quando necessário. Semanal, quinzenal e N vezes por semana exigem os dias da semana antes de entrar na agenda. Dias alternados não pede dia nem intervalo. | Must |
 | FR-012 | Estoque vinculável é só item em uso, não vencido, com restante efetivo. A pessoa vincula ou troca o item da substância. Sem vínculo, a substância fica incompleta e não gera dose. | Must |
@@ -98,24 +98,24 @@ Quem se autoadministra essas substâncias, ou cuida de alguém do grupo, precisa
 | FR-025 | O grupo vê um feed: protocolo iniciado, dose confirmada, item reconstituído, vencimento e estoque baixo. A pessoa ajusta preferências de aviso. | Must |
 | FR-026 | A pessoa descreve um protocolo em texto livre. O sistema propõe dose, unidade, frequência, padrão de ciclo, dias e horário, e lista ambiguidades. Nada é gravado até a pessoa confirmar. O ajuste assistido de uma substância já existente aplica os campos confirmados e o motivo confirmado, sem descartar dias nem horário. | Must |
 | FR-027 | A pessoa envia foto de rótulo. O sistema avisa se a imagem parece ruim e ainda assim deixa enviar. A resposta propõe nome, tipo, quantidade, unidade, forma e se já veio reconstituído, com indicação de confiança baixa. O formulário só grava depois da confirmação. | Must |
-| FR-028 | A calculadora de dose mostra a dose vigente do ciclo (não a sugestão antiga do catálogo) e a unidade real do item. A calculadora de concentração recebe a massa total, o volume de diluente e a dose alvo em micrograma ou miligrama, e mostra unidades por dose, doses totais, concentração, a marca na seringa e cenários de dose. A calculadora de combinação aceita de dois a seis componentes. No modo proporcional, um é a âncora, a pessoa pode trocar a âncora, e a dose dos outros segue a proporção das massas. No modo livre, cada componente tem a própria dose. O resultado mostra as unidades da combinação por dose, o total de doses e a divisão de cada componente. A pessoa pode nomear e apagar um cálculo salvo. | Must |
+| FR-028 | A calculadora de dose mostra a dose vigente do ciclo (não a sugestão antiga do catálogo) e a unidade real do item. A calculadora de concentração recebe a massa total, o volume de diluente e a dose alvo em micrograma ou miligrama, e mostra unidades por dose, doses totais, concentração, a marca na seringa e cenários de dose. A calculadora de combinação aceita de dois a seis componentes. No modo proporcional, um é a âncora, a pessoa pode trocar a âncora, e a dose dos outros segue a proporção das massas. No modo livre, cada componente tem a própria dose. O resultado mostra as unidades da combinação por dose, o total de doses e a divisão de cada componente. A pessoa pode nomear e apagar um cálculo salvo. O cálculo salvo fica na conta. | Must |
 | FR-029 | A pessoa compara dois produtos do catálogo (categoria, mecanismo, benefícios, riscos, dose habitual, frequência, via e validade após reconstituição) e vê se algum já está no estoque. | Must |
-| FR-030 | A pessoa gera e revoga um link de leitura de um protocolo. O link não exige a conta do dono. | Must |
+| FR-030 | A pessoa gera e revoga um link de leitura de um protocolo. O link não exige a conta do dono. O visitante vê nome, substâncias, doses e horários. Não vê estoque, nota de saúde nem progresso. | Must |
 | FR-031 | Texto de catálogo, simulador e calculadora deixam claro que são organização e conta, não recomendação de uso. | Must |
 | FR-032 | A conta usa o produto inteiro. Nenhuma ação é recusada por plano, preço ou quantidade máxima de recurso. | Must |
 | FR-033 | Criar a conta e usar o produto não pede cartão e não abre checkout. | Must |
-| FR-034 | Um pedido tem data, valor e itens. Receber um item cria ou atualiza estoque no estado chegando e pode vincular a um protocolo. | Must |
+| FR-034 | Um pedido tem data, valor, itens e estado: aberto, a caminho, recebido ou cancelado. Receber um item cria ou atualiza estoque no estado chegando e pode vincular a um protocolo. | Must |
 | FR-035 | Gastos do período somam pedidos e custos de estoque, por mês e por ano. | Must |
-| FR-036 | Notícias têm título, data, fonte, resumo e destino. O feed público existe e o mesmo feed abre dentro da conta. | Must |
-| FR-037 | Um afiliado tem código, link, cliques, comissões e pedidos de saque. Sem cupom de preço. | Must |
+| FR-036 | Notícias têm título, data, fonte, resumo e destino, e só esses campos. O feed público existe e o mesmo feed abre dentro da conta. | Must |
+| FR-037 | Um afiliado tem código, link, cliques, comissões e pedidos de saque. Sem cupom de preço. A comissão nasce quando alguém cria conta pelo link. Comissão: pendente, aprovada, recusada ou paga. Saque: pedido, aprovado, recusado ou pago. | Must |
 | FR-038 | Doses do dia agrupam em janelas de rotina. A pessoa confirma ou rejeita a janela inteira. | Must |
-| FR-039 | Vários usos do mesmo membro, no mesmo horário, podem formar uma injeção combinada: um disparo, vários produtos, um abate por produto. | Must |
-| FR-040 | A pessoa envia foto ou PDF de exame, ou digita o resultado. O arquivo e os valores ficam no membro. A leitura automática só grava o que a pessoa confirmar. Não há texto de conduta. | Must |
+| FR-039 | Vários usos do mesmo membro, no mesmo horário, podem formar uma injeção combinada: um disparo, vários produtos, um abate por produto, um local e uma nota. | Must |
+| FR-040 | A pessoa envia foto ou PDF de exame, ou digita o resultado. O arquivo e os valores ficam no membro. Não há lista fechada de analitos: a pessoa confirma qualquer analito, com valor e unidade. Testosterona total aceita ng/dL, ng/mL e nmol/L. A leitura automática só grava o que a pessoa confirmar. Não há texto de conduta. | Must |
 | FR-041 | Toda interface fixa existe em inglês e em português. A pessoa troca o idioma. Texto que ela mesma escreveu permanece como foi escrito. | Must |
-| FR-042 | Custo de item e de pedido é gravado em dólar. A tela mostra esse valor e a conversão em real. | Must |
+| FR-042 | Custo de item e de pedido é gravado em dólar. A tela mostra esse valor e a conversão em real. A conversão usa a PTAX do Banco Central, atualizada de hora em hora. | Must |
 | FR-043 | O mesmo produto abre no navegador de desktop e de celular, instala como aplicativo e também é o cliente distribuído nas duas lojas. | Must |
-| FR-044 | Local de aplicação tem sugestão em rodízio, mapa corporal e sequência por substância. Mapa e sequência estão disponíveis para toda conta. | Must |
-| FR-045 | Um token público entrega a agenda do grupo sem login, só com os campos que o dono liberar. Revogar o token mata o feed. | Must |
+| FR-044 | Local de aplicação tem sugestão em rodízio, mapa corporal e sequência por substância. Mapa e sequência estão disponíveis para toda conta. A lista inicial é abdômen, coxa, deltoide e glúteo, cada um esquerdo e direito. A pessoa pode acrescentar locais. | Must |
+| FR-045 | Um token público entrega a agenda do grupo sem login: horário, substância, dose e membro. Sem nota de saúde e sem estoque. Revogar o token mata o feed. | Must |
 | FR-046 | O restante do item é a soma dos lançamentos de uso, não um número editado à parte. Estado baixo e vencido derivam dessa conta e da validade. | Must |
 | FR-047 | Aviso no aparelho respeita a preferência: ligado ou não, janela de horário e antecedência. | Must |
 
@@ -337,7 +337,7 @@ Tela paga não aberta. Só os atributos abaixo estão definidos.
 | Identificador, grupo, data, valor em dólar | |
 | Itens | Ver item de pedido |
 | Protocolo ligado | Opcional |
-| Estado | [NEEDS CLARIFICATION: quais estados além de aberto e recebido.] |
+| Estado | Aberto, a caminho, recebido ou cancelado |
 
 ### Item de pedido
 
@@ -453,17 +453,15 @@ A pessoa edita ou apaga um lançamento. Apagar restitui o efeito no restante.
 | --- | --- |
 | Identificador, membro, horário | |
 | Usos incluídos | Dois ou mais |
-
-Atributos além desses: [NEEDS CLARIFICATION: a tela de injeção combinada não foi aberta.]
+| Local | Um só, da injeção |
+| Nota | Opcional |
 
 ### Local de aplicação
 
 | Atributo | Regra |
 | --- | --- |
-| Código, rótulo | Exemplos de região: abdômen esquerdo, abdômen direito, coxa, deltoide |
+| Código, rótulo | Lista inicial: abdômen, coxa, deltoide e glúteo, cada um esquerdo e direito. A pessoa pode acrescentar |
 | Ponto no mapa | Posição no mapa corporal |
-
-Lista fechada de regiões: [NEEDS CLARIFICATION: o mapa pago não foi aberto. Não inventar a lista.]
 
 ### Sequência de locais
 
@@ -493,17 +491,14 @@ Foto não altera o peso.
 | --- | --- |
 | Membro, data da coleta, origem | Foto, PDF ou digitado |
 | Arquivo | Obrigatório se a origem não for digitada |
-| Resultados confirmados | Analito, valor, unidade. Testosterona total aceita ng/dL, ng/mL e nmol/L |
+| Resultados confirmados | Qualquer analito, valor e unidade. Testosterona total aceita ng/dL, ng/mL e nmol/L |
 | Proposta automática | Só vira resultado depois da confirmação |
-| Outros analitos e o formato da leitura | [NEEDS CLARIFICATION: a análise paga não foi aberta.] |
 
 ### Notícia
 
 | Atributo | Regra |
 | --- | --- |
-| Título, data, fonte, resumo, destino | Feed público e o mesmo feed dentro da conta |
-
-Campos internos além desses: [NEEDS CLARIFICATION: o feed logado pago não foi aberto.]
+| Título, data, fonte, resumo, destino | Só esses campos. Feed público e o mesmo feed dentro da conta |
 
 ### Notificação
 
@@ -525,15 +520,14 @@ Campos internos além desses: [NEEDS CLARIFICATION: o feed logado pago não foi 
 | Atributo | Regra |
 | --- | --- |
 | Grupo, token, ativo | Feed sem login |
-| Campos liberados | [NEEDS CLARIFICATION: o que o feed público inclui.] |
+| Campos liberados | Horário, substância, dose e membro. Sem nota de saúde e sem estoque |
 
 ### Link de protocolo
 
 | Atributo | Regra |
 | --- | --- |
 | Protocolo, identificador público, ativo | Revogar desliga |
-
-O que o visitante vê: [NEEDS CLARIFICATION: proposta — nome, substâncias, doses e horários; sem estoque, sem nota de saúde, sem progresso.]
+| O que o visitante vê | Nome, substâncias, doses e horários. Sem estoque, sem nota de saúde, sem progresso |
 
 ### Afiliado
 
@@ -541,8 +535,8 @@ O que o visitante vê: [NEEDS CLARIFICATION: proposta — nome, substâncias, do
 | --- | --- |
 | Conta, código, link | Sem cupom |
 | Clique | Momento e afiliado. Sem dado de saúde |
-| Comissão | Valor, origem, momento. Estados do lançamento: [NEEDS CLARIFICATION: a tela não foi aberta.] |
-| Saque | Valor pedido, estado. Estados: [NEEDS CLARIFICATION: a tela não foi aberta.] |
+| Comissão | Nasce quando alguém cria conta pelo link. Valor, origem, momento. Estados: pendente, aprovada, recusada, paga |
+| Saque | Valor pedido. Estados: pedido, aprovado, recusado, pago |
 
 ### Feedback
 
@@ -563,7 +557,7 @@ O que o visitante vê: [NEEDS CLARIFICATION: proposta — nome, substâncias, do
 | Momento | Quando foi salvo |
 | Resultado | Unidades por dose e, na combinação, a divisão |
 | Apagar | A pessoa remove o cálculo |
-| Onde fica | [NEEDS CLARIFICATION: na conta ou só no aparelho?] |
+| Onde fica | Na conta |
 
 ### Aceite legal
 
@@ -578,9 +572,9 @@ Adesão, curva do simulador, gasto do período e sugestão de local são contas 
 ## 9. Health data and privacy
 
 - **Data involved:** perfil corporal e notas de saúde, identidade dos membros, protocolos, doses, locais de aplicação, fotos de progresso, exames e arquivos, custo e fornecedor do estoque. Clique de afiliado não carrega dado de saúde.
-- **Who can see it:** o dono vê o grupo inteiro. Um membro vinculado vê [NEEDS CLARIFICATION: só as próprias doses e o próprio progresso, ou o grupo todo?]. O visitante de um protocolo compartilhado vê [NEEDS CLARIFICATION: só nome do protocolo, substâncias, doses e horários, sem estoque, sem notas de saúde e sem progresso? Proposta: sim.]. Quem está fora do grupo não vê nada.
+- **Who can see it:** o dono vê o grupo inteiro. Um membro vinculado vê e altera só as próprias doses e o próprio progresso. O visitante de um protocolo compartilhado vê nome, substâncias, doses e horários, sem estoque, sem nota de saúde e sem progresso. Quem está fora do grupo não vê nada.
 - **At rest and in transit:** trânsito cifrado. Perfil de saúde, doses, fotos, notas, exames e arquivos cifrados em repouso. O desenho escolhe o mecanismo.
-- **Retention and deletion:** os dados duram enquanto a conta ou o membro existirem. Apagar conta ou membro segue NFR-002. Descartar item tira o frasco de circulação; os lançamentos de uso do membro permanecem até apagar o membro ou a conta. [NEEDS CLARIFICATION: descartar item também apaga o histórico desse frasco? Proposta: não.]
+- **Retention and deletion:** os dados duram enquanto a conta ou o membro existirem. Apagar conta ou membro segue NFR-002. Descartar item tira o frasco de circulação e conserva o histórico de uso até apagar o membro ou a conta.
 - **Advice:** catálogo, calculadora e simulador não dizem o que a pessoa deve tomar.
 
 ## 10. Edge cases and errors
@@ -602,22 +596,9 @@ Resolvido pelo dono em 2026-11-28: o MVP inclui cliente de loja e web instaláve
 
 Resolvido pelo dono em 2026-11-29: o x-nurse é grátis por enquanto. Sem preço, sem teto, sem checkout. Cobrança fica fora desta spec.
 
-Ainda abertos:
+Resolvido pelo dono em 2026-11-29, no wizard do domínio: membro vinculado só nas próprias doses e no próprio progresso; link público com nome, substâncias, doses e horários; calendário com horário, substância, dose e membro; descarte conserva o histórico; cálculo salvo na conta; fuso inicial do aparelho; PTAX de hora em hora; catálogo inicial de outro aplicativo da mesma autoria; pedido aberto, a caminho, recebido ou cancelado; locais iniciais nos quatro pares, com acréscimo; injeção combinada com local e nota; exame com qualquer analito confirmado; notícia só com os cinco campos; comissão no cadastro pelo link.
 
-- [NEEDS CLARIFICATION: fonte da taxa dólar-real e quando ela atualiza.]
-- [NEEDS CLARIFICATION: fuso padrão do grupo.]
-- [NEEDS CLARIFICATION: quem redige o catálogo inicial. Texto de outro produto não pode ser copiado.]
-- [NEEDS CLARIFICATION: o que um membro vinculado pode ver e alterar?]
-- [NEEDS CLARIFICATION: o que o link público do protocolo mostra? Proposta: nome, substâncias, doses e horários; sem estoque, sem nota de saúde, sem progresso.]
-- [NEEDS CLARIFICATION: o que o token de calendário inclui.]
-- [NEEDS CLARIFICATION: estados do pedido além de aberto e recebido.]
-- [NEEDS CLARIFICATION: lista fechada de locais de aplicação.]
-- [NEEDS CLARIFICATION: analitos do exame além de testosterona total, e o formato da leitura automática.]
-- [NEEDS CLARIFICATION: estados de comissão e de saque do afiliado.]
-- [NEEDS CLARIFICATION: atributos da injeção combinada além de membro, horário e usos.]
-- [NEEDS CLARIFICATION: campos da notícia dentro da conta, além de título, data, fonte, resumo e destino.]
-- [NEEDS CLARIFICATION: o cálculo salvo fica na conta ou só no aparelho?]
-- [NEEDS CLARIFICATION: descartar item apaga o histórico desse frasco? Proposta: não.]
+Nada em aberto nesta spec.
 
 ## 12. Changelog
 
@@ -627,3 +608,5 @@ Ainda abertos:
 | 2026-11-28 | Dono inclui loja, cobrança, teto, pedido, notícia, afiliado, pilha, injeção combinada, dose assumida, exame e dois idiomas. Catálogo das entidades de dados. Atributos de tela paga ficam em aberto. | Eduardo Almeida |
 | 2026-11-29 | Dono: o produto é grátis por enquanto. Saem preço, teto, checkout, plano, assinatura e cupom. Notícia, mapa, sequência e os três ângulos de foto ficam liberados. | Eduardo Almeida |
 | 2026-11-29 | Calculadora de concentração e de combinação, via na comparação, e campos do feedback. Onde o cálculo salvo fica guardado continua em aberto. | Eduardo Almeida |
+| 2026-11-29 | Dono fecha as perguntas do domínio no wizard. Nada em aberto nesta spec. | Eduardo Almeida |
+| 2026-11-29 | Dono fecha as perguntas do domínio no wizard. Nada em aberto nesta spec. | Eduardo Almeida |

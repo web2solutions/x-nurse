@@ -86,7 +86,7 @@ An operator may hold more than one role.
 | FR-014 | [PROPOSAL: support resends password-recovery and confirmation e-mails; support never sees or sets a customer password.] | Should |
 | FR-015 | Support reads customer feedback, marks it read, resolved, or archived, and adds notes. | Must |
 | FR-016 | Affiliate finance lists affiliates with code, link, clicks, commissions, and balance. | Must |
-| FR-017 | Affiliate finance approves or rejects commissions and payouts with a reason, and marks a payout as paid with a date and external reference. [NEEDS CLARIFICATION: commission and payout states, aligned with 002/FR-020.] | Should |
+| FR-017 | Affiliate finance approves or rejects commissions and payouts with a reason, and marks a payout as paid with a date and external reference. Commission states: pending, approved, rejected, paid. Payout states: requested, approved, rejected, paid (002/FR-020). | Should |
 | FR-018 | A super admin queries the audit by operator, action, target, and period, and exports the result. | Must |
 | FR-019 | A super admin sees scheduled work status (last run, duration, items, failures) and triggers a re-run. | Must |
 | FR-020 | [PROPOSAL: a super admin sees the current exchange rate and its history, and records a manual rate with a reason when the source fails.] | Should |
@@ -180,7 +180,6 @@ Business entities: spec 001. Platform entities: spec 002. This spec adds:
 
 - [NEEDS CLARIFICATION: operator inactivity timeout (proposal: 30 minutes).]
 - [NEEDS CLARIFICATION: network restriction for the backoffice.]
-- [NEEDS CLARIFICATION: commission and payout states.]
 - [NEEDS CLARIFICATION: what happens to the group when its owner is deleted and other members have accounts.]
 - [NEEDS CLARIFICATION: who may publish alone and who needs review in the catalog (does one editor review another?).]
 - Proposals awaiting owner confirmation: FR-002 second factor, FR-009, FR-014, FR-020, FR-021, FR-024, §6.1, AC-002.1, AC-009.1, AC-021.1, NFR-003, NFR-005.
@@ -191,3 +190,4 @@ Business entities: spec 001. Platform entities: spec 002. This spec adds:
 | --- | --- | --- |
 | 2026-11-29 | Created: separate backoffice web app, four roles. | Eduardo Almeida |
 | 2026-11-29 | Translated to English; author suggestions marked as proposals; cross-spec references qualified. | Eduardo Almeida |
+| 2026-11-29 | Commission and payout states follow spec 001. | Eduardo Almeida |
