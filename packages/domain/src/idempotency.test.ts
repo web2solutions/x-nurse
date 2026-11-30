@@ -81,5 +81,11 @@ describe('idempotency', () => {
       key: '   ',
       run: async () => ({ stock: 1 }),
     })).rejects.toThrow('Idempotency key is required');
+    deps.ttlMs = 0;
+    await expect(runOnce(deps, {
+      groupId: groupA,
+      key: 'confirm-dose-1',
+      run: async () => ({ stock: 1 }),
+    })).rejects.toThrow('Idempotency window must be bounded');
   });
 });

@@ -16,7 +16,7 @@ describe('contract suite', () => {
       error: apiErrorSchema,
     };
 
-    expect(() => assertRoutesHaveSchemas([incomplete])).toThrow(
+    expect(() => toOpenApi([incomplete])).toThrow(
       'Route POST /v1/app/example has no schema: input',
     );
   });

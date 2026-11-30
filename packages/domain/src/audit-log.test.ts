@@ -41,5 +41,10 @@ describe('operational logs', () => {
 
     expect(event.before).toEqual({ halfLife: '2 h' });
     expect(event.after).toEqual({ halfLife: '3 h' });
+    expect(() => writeOperationalLog({
+      correlationId: '   ',
+      message: 'sign-in failed',
+      fields: {},
+    })).toThrow('Correlation code is required');
   });
 });

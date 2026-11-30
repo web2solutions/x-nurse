@@ -36,4 +36,22 @@ describe('parseBody', () => {
     expect(result.error.message).toBe('Check the highlighted fields.');
     expect(result.error.fields).toEqual(['amount']);
   });
+
+  it('names a field once and skips a root issue', () => {
+    const schema = z.object({ amount: z.number() }).superRefine((value, context) => {
+      if (value.amount !== 1) {
+        return;
+      }
+      context.addIssue({ code: 'custom', path: ['amount'], message: 'low' });
+      context.addIssue({ code: 'custom', path: ['amount'], message: 'again' });
+      context.addIssue({ code: 'custom', path: [], message: 'root' });
+    });
+    const result = parseBody(schema, { amount: 1 }, 'en');
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      return;
+    }
+    expect(result.error.fields).toEqual(['amount']);
+  });
 });

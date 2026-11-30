@@ -29,11 +29,23 @@ export function scanTrackedFiles(root: URL): string[] {
   });
 }
 
+export function writeStderr(text: string): void {
+  process.stderr.write(text);
+}
+
+export function reportTrackedSecrets(
+  root: URL,
+  write: (text: string) => void,
+): number {
+  const findings = scanTrackedFiles(root);
+  if (findings.length > 0) {
+    write(`${findings.join('\n')}\n`);
+    return 1;
+  }
+  return 0;
+}
+
 const entry = process.argv[1];
 if (entry && import.meta.url === pathToFileURL(entry).href) {
-  const findings = scanTrackedFiles(new URL('../../../', import.meta.url));
-  if (findings.length > 0) {
-    process.stderr.write(`${findings.join('\n')}\n`);
-    process.exitCode = 1;
-  }
+  process.exitCode = reportTrackedSecrets(new URL('../../../', import.meta.url), writeStderr);
 }

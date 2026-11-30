@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { readFileGrant, signFileGrant } from './file-grant';
 
@@ -22,5 +23,20 @@ describe('file grants', () => {
     });
     expect(readFileGrant(token, groupA, secret, new Date(now.getTime() + 120_000)))
       .toEqual({ status: 'rejected' });
+    expect(() => signFileGrant({
+      groupId: groupA,
+      path: 'photos/front.jpg',
+      expiresAt: now,
+      secret: '',
+    })).toThrow('File secret is required');
+    expect(readFileGrant('not-a-grant', groupA, secret, now)).toEqual({ status: 'rejected' });
+    expect(readFileGrant(token, groupA, '', now)).toEqual({ status: 'rejected' });
+    const flipped = token.endsWith('a') ? `${token.slice(0, -1)}b` : `${token.slice(0, -1)}a`;
+    expect(readFileGrant(flipped, groupA, secret, now)).toEqual({ status: 'rejected' });
+    const body = Buffer.from(JSON.stringify({ groupId: groupA })).toString('base64url');
+    const signature = createHmac('sha256', secret).update(body).digest('base64url');
+    expect(readFileGrant(`${body}.${signature}`, groupA, secret, now)).toEqual({
+      status: 'rejected',
+    });
   });
 });

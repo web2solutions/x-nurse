@@ -93,5 +93,14 @@ describe('operator sign-in', () => {
       password: 'secret',
       totpCode: wrong,
     })).resolves.toEqual({ status: 'rejected' });
+    await expect(signInOperator(deps, {
+      email: 'nobody@example.com',
+      password: 'secret',
+    })).resolves.toEqual({ status: 'rejected' });
+    await expect(signInOperator(deps, {
+      email: 'ops@example.com',
+      password: 'wrong',
+    })).resolves.toEqual({ status: 'rejected' });
+    await expect(enableOperatorTotp(deps, 'missing')).resolves.toEqual({ status: 'rejected' });
   });
 });

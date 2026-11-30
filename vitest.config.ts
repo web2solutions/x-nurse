@@ -8,5 +8,18 @@ export default defineConfig({
       'apps/**/*.test.ts',
       'packages/**/*.test.ts',
     ],
+    coverage: {
+      enabled: true,
+      provider: 'v8',
+      reporter: ['text', 'json-summary'],
+      include: ['packages/*/src/**/*.ts'],
+      exclude: [
+        '**/*.test.ts',
+        'packages/adapters/src/dry-run-database.ts',
+      ],
+      thresholds: {
+        lines: 99,
+      },
+    },
   },
 });

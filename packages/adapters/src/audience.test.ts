@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { authorizeAccess, signAccessToken } from './access-token';
 
@@ -29,6 +30,28 @@ describe('audience', () => {
     expect(authorizeAccess(adminToken, 'admin', secret, now)).toEqual({
       status: 'authorized',
       accountId: 'operator-1',
+    });
+    expect(() => signAccessToken({
+      accountId: 'customer-1',
+      audience: 'app',
+      expiresAt,
+      secret: '',
+    })).toThrow('Access token secret is required');
+    expect(authorizeAccess('not-a-token', 'app', secret, now)).toEqual({ status: 'rejected' });
+    expect(authorizeAccess(appToken, 'app', '', now)).toEqual({ status: 'rejected' });
+    const flipped = appToken.endsWith('a')
+      ? `${appToken.slice(0, -1)}b`
+      : `${appToken.slice(0, -1)}a`;
+    expect(authorizeAccess(flipped, 'app', secret, now)).toEqual({ status: 'rejected' });
+    const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
+    const body = Buffer.from(JSON.stringify({
+      sub: 'customer-1',
+      aud: 'other',
+      exp: Math.floor(expiresAt.getTime() / 1000),
+    })).toString('base64url');
+    const signature = createHmac('sha256', secret).update(`${header}.${body}`).digest('base64url');
+    expect(authorizeAccess(`${header}.${body}.${signature}`, 'app', secret, now)).toEqual({
+      status: 'rejected',
     });
   });
 });

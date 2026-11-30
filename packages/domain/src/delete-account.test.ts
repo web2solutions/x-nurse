@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deleteAccount } from './delete-account';
+import { deleteAccount, oldestRemainingAccount } from './delete-account';
 
 describe('delete account', () => {
   it('passes the group to the oldest remaining account and removes that account files', () => {
@@ -21,5 +21,17 @@ describe('delete account', () => {
       files: [{ ownerId: 'account-old', path: 'old.jpg' }],
       deletedGroup: false,
     });
+    expect(oldestRemainingAccount([])).toBeNull();
+    const sole = deleteAccount({
+      accountId: 'account-old',
+      members: [{ memberId: 'member-old', accountId: 'account-old', createdAt: older }],
+      files: [{ ownerId: 'account-old', path: 'old.jpg' }],
+    });
+    expect(sole).toEqual({ ownerId: null, files: [], deletedGroup: true });
+    const picked = oldestRemainingAccount([
+      { memberId: 'member-new', accountId: 'account-new', createdAt: newer },
+      { memberId: 'member-old', accountId: 'account-old', createdAt: older },
+    ]);
+    expect(picked?.accountId).toBe('account-old');
   });
 });

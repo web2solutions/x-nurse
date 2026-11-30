@@ -74,7 +74,7 @@ Write the test named in Verification before the implementation that makes it pas
 - [x] T-029
 - [x] T-030
 - [x] T-031
-- [ ] T-032
+- [x] T-032
 
 ## Done when
 

@@ -142,6 +142,12 @@ describe('direct rule calls', () => {
     );
     refused(short, 'insufficient_stock', ['quantity']);
     expect(store.rows).toEqual([]);
+    const negative = await confirmWithStock(
+      { doseId: 'dose-1', remaining: 0.5, quantity: -1 },
+      store.save,
+      'en',
+    );
+    refused(negative, 'validation_failed', ['quantity']);
     const covered = await confirmWithStock(
       { doseId: 'dose-1', remaining: 0.5, quantity: 0.5 },
       store.save,
@@ -331,6 +337,8 @@ describe('direct rule calls', () => {
     expect(store.rows).toEqual([]);
     const saved = await publishNews(news, store.save, 'en');
     expect(saved).toEqual({ status: 'accepted', value: news });
+    const missing = await publishNews({ title: 'Study' }, store.save, 'en');
+    refused(missing, 'validation_failed', ['date', 'source', 'summary', 'destination']);
   });
 
   it('refuses a coupon and checkout', () => {

@@ -34,6 +34,8 @@ describe('group row-level security', () => {
         value: { id: itemA },
       });
 
+      await expect(withGroup(sequelize, 'not-a-uuid', async () => undefined))
+        .rejects.toThrow('Group id must be a UUID');
       await migrateDown(sequelize, migrationsDirectory);
     } finally {
       await sequelize.close();

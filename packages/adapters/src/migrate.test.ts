@@ -3,7 +3,9 @@ import { Sequelize } from 'sequelize';
 import {
   describe, expect, it,
 } from 'vitest';
+import { dryRunDatabase as pgliteDatabase } from './dry-run-database';
 import { createSequelize, migrateDown, migrateUp } from './migrate';
+import { runMigrateCli } from './migrate-cli';
 
 const sampleDirectory = new URL('../migrations-sample/', import.meta.url);
 
@@ -37,5 +39,17 @@ describe('migration pipeline', () => {
     } finally {
       await sequelize.close();
     }
+  });
+
+  it('refuses to migrate without a database url and applies the folder the pipeline owns', async () => {
+    await expect(runMigrateCli(undefined, undefined, () => {
+      throw new Error('must not open');
+    })).rejects.toThrow('DATABASE_URL is required');
+
+    const up = await pgliteDatabase();
+    await runMigrateCli('postgres://pipeline/x-nurse', undefined, () => up);
+    const down = await pgliteDatabase();
+    await migrateUp(down, new URL('../migrations/', import.meta.url));
+    await runMigrateCli('postgres://pipeline/x-nurse', 'down', () => down);
   });
 });

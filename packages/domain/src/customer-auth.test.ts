@@ -240,4 +240,103 @@ describe('customer sign-in', () => {
       status: 'rejected',
     });
   });
+
+  it('rejects the empty, duplicate, expired, and missing cases', async () => {
+    const harness = createHarness();
+    await expect(registerEmail(harness.deps, {
+      email: 'person',
+      password: '',
+      timeZone: '',
+    })).resolves.toEqual({ status: 'rejected' });
+    await registerEmail(harness.deps, {
+      email: 'person@example.com',
+      password,
+      timeZone: 'America/Sao_Paulo',
+    });
+    await expect(registerEmail(harness.deps, {
+      email: 'person@example.com',
+      password,
+      timeZone: 'America/Sao_Paulo',
+    })).resolves.toEqual({ status: 'rejected' });
+    await expect(confirmEmail(harness.deps, 'missing')).resolves.toEqual({ status: 'rejected' });
+    harness.store.tokens.push({
+      hash: hashToken('orphan'),
+      accountId: 'missing-account',
+      kind: 'confirmation',
+      expiresAt: new Date(harness.now.getTime() + 60_000),
+    });
+    await expect(confirmEmail(harness.deps, 'orphan')).resolves.toEqual({ status: 'rejected' });
+    await expect(signInWithPassword(harness.deps, {
+      email: 'nobody@example.com',
+      password,
+    })).resolves.toEqual({ status: 'rejected' });
+    await expect(signInWithPassword(harness.deps, {
+      email: 'person@example.com',
+      password: 'wrong horse battery',
+    })).resolves.toEqual({ status: 'rejected' });
+    await expect(signInWithGoogle(harness.deps, 'token')).resolves.toEqual({ status: 'rejected' });
+    const accountId = harness.store.accounts[0]?.id;
+    if (!accountId) {
+      throw new Error('expected an account');
+    }
+    harness.store.tokens.push({
+      hash: hashToken('early-refresh'),
+      accountId,
+      kind: 'refresh',
+      expiresAt: new Date(harness.now.getTime() + 60_000),
+    });
+    await expect(refreshSession(harness.deps, 'early-refresh')).resolves.toEqual({
+      status: 'rejected',
+    });
+    await expect(requestPasswordRecovery(harness.deps, 'nobody@example.com')).resolves.toBeUndefined();
+    await expect(resetPassword(harness.deps, {
+      token: 'missing',
+      password: '',
+    })).resolves.toEqual({ status: 'rejected' });
+    await expect(resetPassword(harness.deps, {
+      token: 'missing',
+      password: 'new horse battery',
+    })).resolves.toEqual({ status: 'rejected' });
+    harness.store.tokens.push({
+      hash: hashToken('orphan-recovery'),
+      accountId: 'missing-account',
+      kind: 'recovery',
+      expiresAt: new Date(harness.now.getTime() + 60_000),
+    });
+    await expect(resetPassword(harness.deps, {
+      token: 'orphan-recovery',
+      password: 'new horse battery',
+    })).resolves.toEqual({ status: 'rejected' });
+    await expect(changePassword(harness.deps, {
+      accountId,
+      currentPassword: password,
+      nextPassword: '',
+    })).resolves.toEqual({ status: 'rejected' });
+    await expect(changePassword(harness.deps, {
+      accountId: 'missing-account',
+      currentPassword: password,
+      nextPassword: 'new horse battery',
+    })).resolves.toEqual({ status: 'rejected' });
+    await expect(changePassword(harness.deps, {
+      accountId,
+      currentPassword: 'wrong horse battery',
+      nextPassword: 'new horse battery',
+    })).resolves.toEqual({ status: 'rejected' });
+  });
+
+  it('links Google to the e-mail account that already exists', async () => {
+    const harness = createHarness();
+    await registerEmail(harness.deps, {
+      email: 'person@example.com',
+      password,
+      timeZone: 'America/Sao_Paulo',
+    });
+    harness.googleAccounts.token = { subject: 'google-1', email: 'person@example.com' };
+
+    const signedIn = await signInWithGoogle(harness.deps, 'token');
+
+    expect(signedIn.status).toBe('signed_in');
+    expect(harness.store.accounts).toHaveLength(1);
+    expect(harness.store.accounts[0]?.googleSubject).toBe('google-1');
+  });
 });

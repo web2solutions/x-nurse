@@ -37,6 +37,19 @@ describe('audit events', () => {
         result: 'rejected',
         correlationId: 'corr-1',
       });
+      await insertAuditEvent(sequelize, {
+        id: '88888888-8888-4888-8888-888888888888',
+        operatorId: 'operator-1',
+        roles: ['support'],
+        action: 'catalog:read',
+        target: 'product-1',
+        before: null,
+        after: null,
+        at: new Date('2026-11-29T12:00:00.000Z'),
+        from: '203.0.113.5',
+        result: 'allowed',
+        correlationId: 'corr-2',
+      });
 
       await expect(sequelize.query(
         'UPDATE audit_events SET result = :result WHERE id = :id',

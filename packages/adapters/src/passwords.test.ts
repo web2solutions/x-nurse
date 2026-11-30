@@ -11,5 +11,6 @@ describe('password row', () => {
     expect(row.passwordHash.startsWith('$argon2id$')).toBe(true);
     await expect(verifyPassword(row.passwordHash, password)).resolves.toBe(true);
     await expect(verifyPassword(row.passwordHash, 'wrong horse battery')).resolves.toBe(false);
+    await expect(hashPassword('')).rejects.toThrow('Password must not be empty');
   });
 });

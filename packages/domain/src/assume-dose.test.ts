@@ -23,5 +23,6 @@ describe('assume mode', () => {
       stock: 10,
     });
     expect(closeAssumeWindows('manual', [pending], 10).stock).toBe(10);
+    expect(undoAssumedDose(pending, 10)).toEqual({ status: 'rejected' });
   });
 });

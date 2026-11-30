@@ -14,5 +14,7 @@ describe('interpreter', () => {
     expect(proposal.saved).toBe(false);
     expect(proposal.dose).toBe('5');
     expect(proposal.unit).toBe('mg');
+    expect(() => interpretInProcess('5 mg', { complete: undefined as unknown as () => string }))
+      .toThrow('health content is not sent to an outside model');
   });
 });

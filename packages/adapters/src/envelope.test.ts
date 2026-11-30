@@ -19,6 +19,7 @@ describe('health envelope', () => {
       dose: '0.5 mg',
     });
     expect(() => openHealth(sealed, randomBytes(32))).toThrow();
+    expect(() => sealHealth({ note: 'x' }, Buffer.alloc(16))).toThrow('Master key must be 32 bytes');
   });
 
   it('reuses the wrapped group key', () => {
