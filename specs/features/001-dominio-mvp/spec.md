@@ -1,6 +1,6 @@
 # Spec 001: MVP domain
 
-- **Status:** Approved
+- **Status:** Implementing
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-11-28
 - **Last updated:** 2026-11-29
@@ -612,3 +612,4 @@ Nothing is open in this spec.
 | 2026-11-29 | Owner: health data follows US law for patient data; database in the eastern US; the group passes to the oldest member account. | Eduardo Almeida |
 | 2026-11-29 | Owner marks the spec Approved. | Eduardo Almeida |
 | 2026-11-29 | Translated to English with the same requirement IDs. The dose unit stays UI. | Eduardo Almeida |
+| 2026-11-30 | Implementation started at T-001. | Eduardo Almeida |

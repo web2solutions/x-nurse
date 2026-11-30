@@ -67,7 +67,7 @@ Only `Approved` (or later) specs may be implemented.
 
 | ID | Feature | Status | Owner |
 | --- | --- | --- | --- |
-| 001 | Domínio do MVP | Approved | Eduardo Almeida |
+| 001 | Domínio do MVP | Implementing | Eduardo Almeida |
 | 002 | Platform backend | Implementing | Eduardo Almeida |
 | 003 | Backoffice (product management) | Approved | Eduardo Almeida |
 

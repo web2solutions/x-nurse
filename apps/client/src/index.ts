@@ -1,2 +1,2 @@
-/** Package boundary. The customer app is spec 001. */
-export {};
+export { appRoutes, paymentRoutes, screenFor } from './routes';
+export { mount, renderShell } from './shell';

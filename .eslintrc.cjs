@@ -15,6 +15,7 @@ module.exports = {
     'import/no-extraneous-dependencies': ['error', {
       devDependencies: [
         'vitest.config.ts',
+        'apps/client/vite.config.ts',
         '**/*.test.ts',
       ],
     }],

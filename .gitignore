@@ -18,6 +18,7 @@ Thumbs.db
 # Dependencies / build
 node_modules/
 dist/
+dev-dist/
 build/
 coverage/
 *.tsbuildinfo
