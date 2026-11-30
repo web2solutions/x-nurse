@@ -7,6 +7,44 @@ import { Sequelize } from 'sequelize';
 
 export const dryRunDatabaseUrl = 'postgres://pglite:pglite@127.0.0.1:5432/pglite';
 
+export function splitSql(text: string): string[] {
+  const statements: string[] = [];
+  let current = '';
+  let index = 0;
+  let dollar: string | null = null;
+  while (index < text.length) {
+    let tag: string | undefined;
+    if (!dollar) {
+      const match = text.slice(index).match(/^\$[A-Za-z0-9_]*\$/u);
+      tag = match === null ? undefined : match[0];
+    }
+    if (tag) {
+      dollar = tag;
+      current += tag;
+      index += tag.length;
+    } else if (dollar && text.startsWith(dollar, index)) {
+      current += dollar;
+      index += dollar.length;
+      dollar = null;
+    } else if (!dollar && text[index] === ';') {
+      const statement = current.trim();
+      if (statement.length > 0) {
+        statements.push(statement);
+      }
+      current = '';
+      index += 1;
+    } else {
+      current += text[index] ?? '';
+      index += 1;
+    }
+  }
+  const tail = current.trim();
+  if (tail.length > 0) {
+    statements.push(tail);
+  }
+  return statements;
+}
+
 export async function dryRunDatabase(): Promise<Sequelize> {
   const database = new PGlite();
 
@@ -35,9 +73,7 @@ export async function dryRunDatabase(): Promise<Sequelize> {
       const values = typeof valuesOrCallback === 'function' ? undefined : valuesOrCallback;
       const done = typeof valuesOrCallback === 'function' ? valuesOrCallback : callback;
       const bound = Array.isArray(values) ? values : [];
-      const statements = bound.length === 0
-        ? text.split(';').map((statement) => statement.trim()).filter(Boolean)
-        : [text];
+      const statements = bound.length === 0 ? splitSql(text) : [text];
       const asPg = (value: unknown): unknown => {
         if (!Array.isArray(value)) {
           return value;

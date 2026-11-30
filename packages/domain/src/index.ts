@@ -89,3 +89,7 @@ export type {
   OperatorRole,
 } from './role-gate';
 export { operatorActions, operatorRoles } from './role-gate';
+
+export { omitSensitive, sanitizeAuditEvent, writeOperationalLog } from './audit-log';
+export type { AuditEvent, OperationalLog } from './audit-log';
+export { sensitiveLogFields } from './audit-log';
