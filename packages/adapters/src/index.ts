@@ -8,3 +8,4 @@ export { createUnitOfWork } from './unit-of-work';
 export { insertAuditEvent } from './audit-log';
 export { openHealth, sealHealth } from './envelope';
 export { healthFieldNames } from './envelope';
+export { readFileGrant, signFileGrant } from './file-grant';
