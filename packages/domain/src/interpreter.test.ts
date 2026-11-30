@@ -1,0 +1,18 @@
+import { describe, expect, it } from 'vitest';
+import { interpretInProcess } from './interpreter';
+
+describe('interpreter', () => {
+  it('does not call an outside model and does not save the proposal', () => {
+    let calls = 0;
+    const proposal = interpretInProcess('5 mg in the morning', {
+      complete: () => {
+        calls += 1;
+        return 'sent';
+      },
+    });
+    expect(calls).toBe(0);
+    expect(proposal.saved).toBe(false);
+    expect(proposal.dose).toBe('5');
+    expect(proposal.unit).toBe('mg');
+  });
+});

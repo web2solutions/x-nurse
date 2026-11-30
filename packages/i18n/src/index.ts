@@ -28,6 +28,7 @@ export const ruleCodes = [
   'checkout_refused',
   'role_denied',
   'operator_inactive',
+  'rate_limited',
 ] as const;
 
 export type RuleCode = (typeof ruleCodes)[number];
@@ -96,6 +97,10 @@ const ruleMessages: Record<RuleCode, Record<Locale, string>> = {
   operator_inactive: {
     en: 'This operator is deactivated.',
     pt: 'Este operador está desativado.',
+  },
+  rate_limited: {
+    en: 'Too many attempts. Try again later.',
+    pt: 'Tentativas demais. Tente de novo mais tarde.',
   },
 };
 

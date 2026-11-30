@@ -93,3 +93,49 @@ export { operatorActions, operatorRoles } from './role-gate';
 export { omitSensitive, sanitizeAuditEvent, writeOperationalLog } from './audit-log';
 export type { AuditEvent, OperationalLog } from './audit-log';
 export { sensitiveLogFields } from './audit-log';
+
+export { generateSchedule, localCalendarDay } from './schedule';
+export type { PlannedDose } from './schedule';
+
+export { closeAssumeWindows, undoAssumedDose } from './assume-dose';
+export type { AssumeDose } from './assume-dose';
+
+export { alertKinds, planAlerts } from './stock-alerts';
+export type { AlertFact } from './stock-alerts';
+
+export { deliverPush, devicePlatforms } from './devices';
+export type { DeviceRegistration } from './devices';
+
+export { rateSources, recordHourlyRate } from './exchange-rate';
+export type { RateRow } from './exchange-rate';
+
+export { dosePattern, interpretInProcess } from './interpreter';
+export type { Proposal } from './interpreter';
+
+export {
+  calendarFeed,
+  protocolPage,
+  publicNews,
+  recordAffiliateClick,
+} from './public-feed';
+export type { PublicDose, PublicNews } from './public-feed';
+
+export { deleteAccount, oldestRemainingAccount } from './delete-account';
+export type { OwnedMember, StoredFile } from './delete-account';
+
+export { globalCatalogGroup, visibleCatalog } from './catalog';
+export type { CatalogProduct } from './catalog';
+
+export {
+  commissionOnSignup,
+  commissionStates,
+  moveCommission,
+  movePayout,
+  payoutStates,
+} from './affiliate';
+export type { CommissionState, PayoutState } from './affiliate';
+
+export { consumeRateLimit, rateLimitedCode } from './rate-limit';
+
+export { finishJob, jobRunFields } from './job-run';
+export type { JobRun } from './job-run';
