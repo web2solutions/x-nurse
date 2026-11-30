@@ -6,3 +6,5 @@ export { authorizeAccess, signAccessToken } from './access-token';
 export { createIdempotencyStore } from './idempotency-store';
 export { createUnitOfWork } from './unit-of-work';
 export { insertAuditEvent } from './audit-log';
+export { openHealth, sealHealth } from './envelope';
+export { healthFieldNames } from './envelope';
