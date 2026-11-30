@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { adminRoutes } from './admin-routes';
+
 export const httpMethods = ['get', 'post', 'put', 'patch', 'delete'] as const;
 
 export type HttpMethod = (typeof httpMethods)[number];
@@ -58,7 +60,7 @@ export type OpenApiDocument = {
 };
 
 /** Registered operations. The contract suite fails when one has no schema. */
-export const routes: readonly RouteContract[] = [];
+export const routes: readonly RouteContract[] = adminRoutes;
 
 const bodyMethods: readonly HttpMethod[] = ['post', 'put', 'patch'];
 

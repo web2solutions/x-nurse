@@ -23,11 +23,13 @@ describe('contract suite', () => {
 
   it('publishes the registered routes', () => {
     expect(() => assertRoutesHaveSchemas(routes)).not.toThrow();
-    expect(toOpenApi(routes)).toEqual({
-      openapi: '3.1.0',
-      info: { title: 'x-nurse', version: '0.0.0' },
-      paths: {},
-    });
+    const document = toOpenApi(routes);
+    expect(document.info).toEqual({ title: 'x-nurse', version: '0.0.0' });
+    expect(document.paths['/v1/admin/accounts']?.get).toBeDefined();
+    expect(document.paths['/v1/admin/catalog']?.post).toBeDefined();
+    expect(document.paths['/v1/admin/audit']?.get).toBeDefined();
+    expect(document.paths['/v1/admin/payouts']?.post).toBeDefined();
+    expect(document.paths['/v1/admin/dashboard']?.get).toBeDefined();
   });
 
   it('builds the document from the Zod schemas', () => {
