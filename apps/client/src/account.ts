@@ -1,4 +1,3 @@
-import { createHash, randomBytes } from 'node:crypto';
 import {
   confirmEmail,
   registerEmail,
@@ -93,8 +92,11 @@ export function createClientAccount(timeZone: string): ClientAccount {
     },
     hashPassword: async (value) => `hash:${value}`,
     verifyPassword: async (passwordHash, value) => passwordHash === `hash:${value}`,
-    hashToken: (token) => createHash('sha256').update(token).digest('hex'),
-    newToken: () => randomBytes(16).toString('hex'),
+    hashToken: (token) => `token:${token}`,
+    newToken: () => {
+      sequence += 1;
+      return `token-${sequence}`;
+    },
     signAccess: (accountId, groupId, expiresAt) => (
       `${accountId}.${groupId}.${expiresAt.getTime()}`
     ),

@@ -1,8 +1,20 @@
-import { renderBackoffice } from './shell';
+import { openOffice } from './office';
+
+type ClickTarget = {
+  closest?(selector: string): { getAttribute(name: string): string | null } | null;
+};
+
+type ClickRoot = {
+  innerHTML: string;
+  addEventListener?(
+    type: 'click',
+    listener: (event: { target: ClickTarget | null }) => void,
+  ): void;
+};
 
 type Host = {
   document?: {
-    getElementById(id: string): { innerHTML: string } | null;
+    getElementById(id: string): ClickRoot | null;
   };
 };
 
@@ -13,7 +25,18 @@ export function boot(): void {
   if (!root) {
     return;
   }
-  root.innerHTML = renderBackoffice();
+  const office = openOffice();
+  root.innerHTML = office.html();
+  root.addEventListener?.('click', (event) => {
+    const act = event.target?.closest?.('[data-act]')?.getAttribute('data-act');
+    if (!act) {
+      return;
+    }
+    office.act(act).then((markup) => {
+      const view = root;
+      view.innerHTML = markup;
+    }, () => undefined);
+  });
 }
 
 boot();
