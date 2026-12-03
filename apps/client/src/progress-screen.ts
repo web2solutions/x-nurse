@@ -1,4 +1,5 @@
 import { attachProgressPhoto } from '@x-nurse/domain';
+import { outcomeCode } from './outcome';
 
 export const progressScreen = 'progress' as const;
 
@@ -8,12 +9,9 @@ export async function attachDayPhoto(
   weight: number,
   photo: string,
 ): Promise<{ weight: number; photo: string }> {
-  const result = await attachProgressPhoto(
+  const outcome = outcomeCode(await attachProgressPhoto(
     { weight, photo, nextWeight: weight + 5 },
     async () => undefined,
-  );
-  if (result.status === 'rejected') {
-    return { weight, photo: '' };
-  }
-  return result.value;
+  ));
+  return outcome.ok ?? { weight, photo: '' };
 }

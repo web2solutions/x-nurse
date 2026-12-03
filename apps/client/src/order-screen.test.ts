@@ -9,6 +9,7 @@ describe('orders', () => {
     const received = receiveOrder({ id: 'order-1', state: 'in transit', usd: 10 });
     expect(received.order.state).toBe('received');
     expect(received.inventory).toEqual({ orderId: 'order-1', state: 'arriving' });
+    expect(receiveOrder({ id: 'order-2', state: 'cancelled', usd: 4 }).inventory).toBeNull();
     const history = [{ hour: '2026-11-29T12', value: 5.1, source: 'ptax' as const }];
     expect(showCost(10, history)).toEqual({ usd: 10, brl: 51 });
     expect(keepRate(history, '2026-11-29T13')).toEqual(history);

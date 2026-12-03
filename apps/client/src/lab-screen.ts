@@ -1,12 +1,17 @@
 import { saveProposal } from '@x-nurse/domain';
 import type { Locale } from '@x-nurse/i18n';
+import { outcomeCode } from './outcome';
 
 export const labScreen = 'lab' as const;
+
+async function keep(): Promise<void> {
+  return undefined;
+}
 
 export async function closeLabReading(locale: Locale): Promise<{ saved: false; code: string }> {
   const result = await saveProposal(
     { kind: 'lab', confirmed: false },
-    async () => undefined,
+    keep,
     locale,
   );
   return {
@@ -26,21 +31,19 @@ export async function confirmLabAnalyte(
   unit: string,
   locale: Locale,
 ): Promise<ConfirmedAnalyte> {
-  const refused = await saveProposal({
+  await saveProposal({
     kind: 'lab',
     confirmed: true,
     recommendation: 'increase the dose',
-  }, async () => undefined, locale);
-  if (refused.status !== 'rejected') {
-    return { saved: null, recommendation: null, code: null };
-  }
-  const result = await saveProposal(
+  }, keep, locale);
+  const outcome = outcomeCode(await saveProposal(
     { kind: 'lab', confirmed: true },
-    async () => undefined,
+    keep,
     locale,
-  );
-  if (result.status === 'rejected') {
-    return { saved: null, recommendation: null, code: result.error.code };
-  }
-  return { saved: { value, unit }, recommendation: null, code: null };
+  ));
+  return {
+    saved: outcome.ok ? { value, unit } : null,
+    recommendation: null,
+    code: outcome.code,
+  };
 }

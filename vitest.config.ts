@@ -12,7 +12,10 @@ export default defineConfig({
       enabled: true,
       provider: 'v8',
       reporter: ['text', 'json-summary'],
-      include: ['packages/*/src/**/*.ts'],
+      include: [
+        'packages/*/src/**/*.ts',
+        'apps/client/src/**/*.ts',
+      ],
       exclude: [
         '**/*.test.ts',
         'packages/adapters/src/dry-run-database.ts',

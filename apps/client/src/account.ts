@@ -2,6 +2,8 @@ import { createHash, randomBytes } from 'node:crypto';
 import {
   confirmEmail,
   registerEmail,
+  requestPasswordRecovery,
+  resetPassword,
   signInWithGoogle,
   signInWithPassword,
   signOut,
@@ -65,6 +67,8 @@ export type ClientAccount = {
   signIn(email: string, password: string): Promise<void>;
   confirm(): Promise<void>;
   signInWithGoogle(subject: string, email: string): Promise<void>;
+  recover(email: string): Promise<void>;
+  reset(password: string): Promise<void>;
   signOut(): Promise<void>;
 };
 
@@ -101,10 +105,14 @@ export function createClientAccount(timeZone: string): ClientAccount {
           sent.push(tokenLink);
         }
       },
-      sendRecovery: async () => undefined,
+      sendRecovery: async (to, link) => {
+        sent.push(`${to} ${link}`);
+      },
     },
     google: {
-      verify: async () => ({ subject: google.subject, email: google.email }),
+      verify: async () => (
+        google.subject === '' ? null : { subject: google.subject, email: google.email }
+      ),
     },
     links: {
       confirmation: (token) => `https://app.example/confirm?token=${token}`,
@@ -153,6 +161,17 @@ export function createClientAccount(timeZone: string): ClientAccount {
       }
       const account = store.accounts.find((row) => row.email === email.trim().toLowerCase());
       remember('home', account?.groupId ?? null, result.refreshToken);
+    },
+    async recover(email) {
+      await requestPasswordRecovery(deps, email);
+    },
+    async reset(password) {
+      const link = sent[sent.length - 1];
+      const token = link?.split('token=')[1];
+      if (!token) {
+        return;
+      }
+      await resetPassword(deps, { token, password });
     },
     async signOut() {
       if (refreshToken) {

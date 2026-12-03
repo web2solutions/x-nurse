@@ -11,5 +11,6 @@ describe('sites', () => {
     expect(chosen).toContain('thigh right');
     expect(chosen).toContain('hip left');
     expect(chosen[0]).not.toBe('abdomen left');
+    expect(confirmSite('thigh right', 'thigh right', ['thigh right'])[0]).toBe('thigh right');
   });
 });

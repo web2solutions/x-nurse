@@ -1,5 +1,6 @@
 import { saveProposal } from '@x-nurse/domain';
 import type { Locale } from '@x-nurse/i18n';
+import { outcomeCode } from './outcome';
 
 export const proposalScreen = 'proposal' as const;
 
@@ -20,9 +21,8 @@ export async function confirmProposal(
   kind: 'text' | 'label',
   locale: Locale,
 ): Promise<{ saved: boolean; code: string | null }> {
-  const result = await saveProposal({ kind, confirmed: true }, async () => undefined, locale);
-  if (result.status === 'rejected') {
-    return { saved: false, code: result.error.code };
-  }
-  return { saved: true, code: null };
+  const outcome = outcomeCode(
+    await saveProposal({ kind, confirmed: true }, async () => undefined, locale),
+  );
+  return { saved: outcome.ok !== null, code: outcome.code };
 }

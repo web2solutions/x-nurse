@@ -15,8 +15,10 @@ function host(): Host {
   return globalThis as Host;
 }
 
-function boot(): void {
-  const root = host().document?.getElementById('app');
+export const appRootId = 'app';
+
+export function boot(): void {
+  const root = host().document?.getElementById(appRootId);
   if (!root) {
     return;
   }

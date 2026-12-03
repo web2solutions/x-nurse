@@ -17,6 +17,10 @@ describe('inventory', () => {
     expect(result.history).toEqual(['reconstituted']);
     expect(editRemaining('en')).toEqual({ saved: false, code: 'remaining_is_derived' });
     expect(await reconstituteSealed('item-1', 2, 'en')).toEqual({ state: 'in use', code: null });
+    expect(await reconstituteSealed('item-1', 0, 'en')).toEqual({
+      state: null,
+      code: 'validation_failed',
+    });
     expect(await recordReadyItem('Bacteriostatic', 'en')).toEqual({
       name: 'Bacteriostatic',
       code: null,

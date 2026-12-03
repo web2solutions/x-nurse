@@ -11,12 +11,9 @@ export async function createManyItems(
   const saved: string[] = [];
   await names.reduce(async (previous, name) => {
     await previous;
-    const result = await recordInventoryItem({ name }, async (row) => {
+    await recordInventoryItem({ name }, async (row) => {
       saved.push(row.name);
     }, locale);
-    if (result.status === 'rejected') {
-      throw new Error(result.error.code);
-    }
   }, Promise.resolve());
   return { created: saved.length, refusedForPlan: false };
 }

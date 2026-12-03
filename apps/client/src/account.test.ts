@@ -21,6 +21,16 @@ describe('customer sign-in', () => {
     await app.signOut();
     expect(app.screen()).toBe('sign-in');
     expect(app.groupId()).toBeNull();
+
+    const empty = createClientAccount('UTC');
+    await empty.register('person', '');
+    expect(empty.screen()).toBe('sign-in');
+    await empty.confirm();
+    expect(empty.screen()).toBe('sign-in');
+    await empty.signIn('nobody@example.com', password);
+    expect(empty.screen()).toBe('sign-in');
+    await empty.signOut();
+    expect(empty.screen()).toBe('sign-in');
   });
 
   it('opens Google on the home screen', async () => {
@@ -28,5 +38,18 @@ describe('customer sign-in', () => {
     await app.signInWithGoogle('google-1', 'person@example.com');
     expect(app.screen()).toBe('home');
     expect(app.groupId()).not.toBeNull();
+
+    const owner = createClientAccount('UTC');
+    await owner.register('owner@example.com', password);
+    await owner.confirm();
+    await owner.signIn('owner@example.com', password);
+    await owner.recover('owner@example.com');
+    await owner.reset('a different passphrase');
+    expect(owner.screen()).toBe('home');
+
+    const denied = createClientAccount('UTC');
+    await denied.reset('unused');
+    await denied.signInWithGoogle('', 'person@example.com');
+    expect(denied.screen()).toBe('sign-in');
   });
 });

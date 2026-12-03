@@ -15,5 +15,9 @@ describe('protocol', () => {
       substanceId: 'sema',
       memberId: 'member-1',
     }, 'en')).toEqual({ opened: false, code: 'cycle_already_open' });
+    expect(await openAnotherCycle(null, {
+      substanceId: 'b12',
+      memberId: 'member-1',
+    }, 'en')).toEqual({ opened: true, code: null });
   });
 });
