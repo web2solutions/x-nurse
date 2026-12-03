@@ -17,6 +17,13 @@ export default defineConfig(({ mode }) => ({
     outDir: outDirFor(mode),
     emptyOutDir: true,
   },
+  server: {
+    host: '127.0.0.1',
+    port: 5173,
+    proxy: {
+      '/v1': 'http://127.0.0.1:8788',
+    },
+  },
   plugins: mode === 'store' ? [] : [
     VitePWA({
       registerType: 'autoUpdate',

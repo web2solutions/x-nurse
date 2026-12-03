@@ -7,6 +7,7 @@
     ".": "./src/index.ts"
   },
   "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5173",
     "build": "vite build --mode web && vite build --mode pwa && vite build --mode store",
     "build:web": "vite build --mode web",
     "build:pwa": "vite build --mode pwa",

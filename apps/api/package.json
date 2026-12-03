@@ -6,7 +6,11 @@
   "exports": {
     ".": "./src/index.ts"
   },
+  "scripts": {
+    "start": "node --experimental-strip-types --import ./src/register.mjs src/listen.ts"
+  },
   "dependencies": {
+    "@x-nurse/client": "workspace:*",
     "@x-nurse/contracts": "workspace:*",
     "@x-nurse/domain": "workspace:*",
     "@x-nurse/i18n": "workspace:*"

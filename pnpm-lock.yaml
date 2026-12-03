@@ -47,6 +47,9 @@ importers:
 
   apps/api:
     dependencies:
+      '@x-nurse/client':
+        specifier: workspace:*
+        version: link:../client
       '@x-nurse/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
