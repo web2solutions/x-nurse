@@ -6,11 +6,17 @@ export type Publication = {
   state: 'published' | 'archived';
 };
 
-type Draft = { id: string; guides: Guide[]; sourceId: string | null };
+type Draft = {
+  id: string;
+  guides: Guide[];
+  sourceId: string | null;
+  productType: string;
+};
 
 export type PublishResult = {
   published: Publication | null;
   code: string | null;
+  field: string | null;
 };
 
 function ready(guides: Guide[]): boolean {
@@ -34,15 +40,20 @@ export function createCatalog() {
   return {
     drafts: () => drafts,
     publications: () => publications,
-    saveDraft(guides: Guide[]) {
-      const draft = { id: nextId(), guides, sourceId: null };
+    saveDraft(guides: Guide[], productType = '') {
+      const draft = {
+        id: nextId(), guides, sourceId: null, productType,
+      };
       drafts = [...drafts, draft];
       return draft;
     },
     publish(draftId: string): PublishResult {
       const draft = drafts.find((row) => row.id === draftId);
-      if (!draft || !ready(draft.guides)) {
-        return { published: null, code: 'bilingual_required' };
+      if (!draft || draft.productType.length === 0) {
+        return { published: null, code: 'validation_failed', field: 'type' };
+      }
+      if (!ready(draft.guides)) {
+        return { published: null, code: 'bilingual_required', field: 'en' };
       }
       const publication: Publication = {
         id: nextId(),
@@ -51,7 +62,7 @@ export function createCatalog() {
       };
       publications = [...publications, publication];
       drafts = drafts.filter((row) => row.id !== draftId);
-      return { published: publication, code: null };
+      return { published: publication, code: null, field: null };
     },
     archive(id: string) {
       publications = publications.map((row) => (
