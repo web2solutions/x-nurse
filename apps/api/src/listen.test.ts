@@ -22,7 +22,10 @@ describe('api server', () => {
       const acted = await fetch(`http://127.0.0.1:${port}/v1/app/act`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ name: 'register' }),
+        body: JSON.stringify({
+          name: 'register',
+          fields: { email: 'person@example.com', password: 'correct horse battery', display: 'Ana' },
+        }),
       });
       const next = await acted.json() as { html: string };
       expect(next.html).toContain('Confirm your email');

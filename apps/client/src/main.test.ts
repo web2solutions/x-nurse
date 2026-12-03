@@ -17,7 +17,7 @@ describe('client boot', () => {
     host.document = { getElementById: () => root };
     host.location = { pathname: '/home' };
     await import('./main');
-    expect(root.innerHTML).toContain('data-screen="/home"');
+    expect(root.innerHTML).toContain('data-screen="/sign-in"');
     const clicks: ((event: ClickEvent) => void)[] = [];
     const clickRoot = {
       innerHTML: '',
@@ -34,7 +34,27 @@ describe('client boot', () => {
     boot();
     const hear = clicks[0];
     hear?.({ target: null });
-    hear?.({ target: { closest: () => ({ getAttribute: () => 'locale' }) } });
+    hear?.({
+      target: {
+        closest: (selector: string) => {
+          if (selector === 'form') {
+            return {
+              getAttribute: () => null,
+              querySelectorAll: () => ({
+                forEach(fn: (node: {
+                  getAttribute(name: string): string | null;
+                  value?: string;
+                }) => void) {
+                  fn({ getAttribute: () => 'email', value: 'a@b.co' });
+                  fn({ getAttribute: () => null, value: '' });
+                },
+              }),
+            };
+          }
+          return { getAttribute: () => 'locale' };
+        },
+      },
+    });
     await new Promise((resolve) => {
       setTimeout(resolve, 0);
     });
@@ -58,7 +78,7 @@ describe('client boot', () => {
     await new Promise((resolve) => {
       setTimeout(resolve, 0);
     });
-    expect(remoteRoot.innerHTML).toContain('data-screen="/home"');
+    expect(remoteRoot.innerHTML).toContain('data-screen="/sign-in"');
     delete host.fetch;
     host.location = { pathname: '/home' };
   });

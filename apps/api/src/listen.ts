@@ -68,7 +68,17 @@ export function createApiServer() {
     readJson(request).then((payload) => {
       if (request.method === 'POST' && url.pathname === '/v1/app/act') {
         const name = typeof payload.name === 'string' ? payload.name : '';
-        return session.act(name).then((html) => {
+        const source = payload.fields;
+        const fields: Record<string, string> = {};
+        if (source && typeof source === 'object') {
+          Object.keys(source as Record<string, unknown>).forEach((key) => {
+            const value = (source as Record<string, unknown>)[key];
+            if (typeof value === 'string') {
+              fields[key] = value;
+            }
+          });
+        }
+        return session.act(name, fields).then((html) => {
           finish(200, { html });
         });
       }

@@ -1,10 +1,34 @@
 import '@ionic/core/css/core.css';
 import { defineCustomElements } from '@ionic/core/loader';
+import './app.css';
 import { mount } from './shell';
+import type { FormFields } from './household';
+
+type FieldNode = {
+  getAttribute(name: string): string | null;
+  value?: string;
+};
+
+type FormNode = {
+  getAttribute(name: string): string | null;
+  querySelectorAll?(selector: string): { forEach(fn: (node: FieldNode) => void): void };
+};
 
 type ClickTarget = {
-  closest?(selector: string): { getAttribute(name: string): string | null } | null;
+  closest?(selector: string): FormNode | null;
 };
+
+function readFields(target: ClickTarget | null): FormFields {
+  const form = target?.closest?.('form');
+  const fields: FormFields = {};
+  form?.querySelectorAll?.('input, select, textarea').forEach((node) => {
+    const name = node.getAttribute('name');
+    if (name) {
+      fields[name] = node.value ?? '';
+    }
+  });
+  return fields;
+}
 
 type ClickRoot = {
   innerHTML: string;
@@ -53,7 +77,7 @@ export async function attachRemote(root: ClickRoot, remoteFetch: RemoteFetch): P
     const posted = remoteFetch('/v1/app/act', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ name: act }),
+      body: JSON.stringify({ name: act, fields: readFields(event.target) }),
     });
     posted.then((response) => response.json(), () => undefined).then((body) => {
       if (body?.html) {
@@ -91,7 +115,7 @@ export function boot(): void {
     if (!act) {
       return;
     }
-    session.act(act).then((markup) => {
+    session.act(act, readFields(event.target)).then((markup) => {
       const view = root;
       view.innerHTML = markup;
     }, () => undefined);
