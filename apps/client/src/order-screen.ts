@@ -1,4 +1,9 @@
-import { recordHourlyRate, type RateRow } from '@x-nurse/domain';
+import {
+  periodSpending,
+  recordHourlyRate,
+  type RateRow,
+  type SpendLine,
+} from '@x-nurse/domain';
 
 export const orderScreen = 'orders' as const;
 
@@ -31,4 +36,12 @@ export function showCost(usd: number, history: readonly RateRow[]): { usd: numbe
 
 export function keepRate(history: readonly RateRow[], hour: string): readonly RateRow[] {
   return recordHourlyRate(history, { hour, failed: true });
+}
+
+export function spending(
+  lines: readonly SpendLine[],
+  month: string,
+  year: string,
+): { month: number; year: number } {
+  return periodSpending(lines, month, year);
 }

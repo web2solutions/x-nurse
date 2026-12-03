@@ -18,7 +18,7 @@ export type RuleResult<T> =
 export type Save<T> = (row: T) => Promise<void>;
 
 const openCycleStates = ['draft', 'active', 'paused'];
-const blockedItemStates = ['empty', 'discarded', 'expired', 'sealed'];
+const blockedItemStates = ['empty', 'discarded', 'expired', 'sealed', 'finished'];
 const weekdayFrequencies = ['weekly', 'every two weeks'];
 const newsFields = ['title', 'date', 'source', 'summary', 'destination'];
 

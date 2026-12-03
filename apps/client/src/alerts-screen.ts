@@ -1,4 +1,6 @@
-import { deliverPush, type DeviceRegistration } from '@x-nurse/domain';
+import {
+  dayFeed, deliverPush, type DayFact, type DeviceRegistration,
+} from '@x-nurse/domain';
 
 export const feedScreen = 'feed' as const;
 
@@ -7,6 +9,10 @@ export type AlertPreference = {
   windowStart: string;
   windowEnd: string;
 };
+
+export function openDay(events: readonly DayFact[], day: string): string[] {
+  return dayFeed(events, day);
+}
 
 export function deliverAlert(
   preference: AlertPreference,

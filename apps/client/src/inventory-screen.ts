@@ -1,8 +1,13 @@
 import {
+  confirmDuplicate,
   discardItem,
+  finishItem,
+  linkableItems,
   reconstituteDiluent,
   recordInventoryItem,
   setRemaining,
+  type ItemDraft,
+  type LinkCandidate,
 } from '@x-nurse/domain';
 import type { Locale } from '@x-nurse/i18n';
 import { outcomeCode } from './outcome';
@@ -41,6 +46,26 @@ export async function reconstituteSealed(
     return { state: null, code: result.error.code };
   }
   return { state: 'in use', code: null };
+}
+
+export function linkableGrid(items: readonly LinkCandidate[]): LinkCandidate[] {
+  return linkableItems(items);
+}
+
+export function archiveFinished(item: { id: string; history: string[] }): {
+  id: string;
+  state: 'finished';
+  active: false;
+  history: string[];
+} {
+  return finishItem(item);
+}
+
+export function saveDuplicate(
+  openCycle: boolean,
+  draft: ItemDraft,
+): { created: ItemDraft | null; code: 'cycle_already_open' | null } {
+  return confirmDuplicate(openCycle, draft);
 }
 
 export async function recordReadyItem(

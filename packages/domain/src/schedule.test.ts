@@ -21,5 +21,8 @@ describe('schedule', () => {
 
     const sealed = generateSchedule([], { ...input, itemState: 'sealed' });
     expect(sealed).toEqual([]);
+    ['empty', 'discarded', 'expired', 'finished'].forEach((itemState) => {
+      expect(generateSchedule([], { ...input, itemState })).toEqual([]);
+    });
   });
 });

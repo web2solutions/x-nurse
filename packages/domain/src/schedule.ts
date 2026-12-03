@@ -5,7 +5,7 @@ export type PlannedDose = {
   state: 'pending';
 };
 
-const blockedItemStates = ['empty', 'discarded', 'expired', 'sealed'];
+const blockedItemStates = ['empty', 'discarded', 'expired', 'sealed', 'finished'];
 
 export function localCalendarDay(instant: Date, timeZone: string): string {
   const parts = new Intl.DateTimeFormat('en-US', {

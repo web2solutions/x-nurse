@@ -1,4 +1,14 @@
-import { scheduleFrequency, startCycle, type OpenCycle } from '@x-nurse/domain';
+import {
+  completeProtocol,
+  recordItemCycle,
+  resumeProtocol,
+  saveTimes,
+  scheduleFrequency,
+  startCycle,
+  type ListedCycle,
+  type OpenCycle,
+  type ProtocolRow,
+} from '@x-nurse/domain';
 import type { Locale } from '@x-nurse/i18n';
 
 export const protocolScreen = 'protocol' as const;
@@ -33,4 +43,28 @@ export async function openAnotherCycle(
     return { opened: false, code: result.error.code };
   }
   return { opened: true, code: null };
+}
+
+export function closeProtocol(localDay: string): ProtocolRow {
+  return completeProtocol(localDay);
+}
+
+export function reopenProtocol(row: ProtocolRow): ProtocolRow {
+  return resumeProtocol(row);
+}
+
+export function dropTime(times: readonly string[], time: string): string[] {
+  return saveTimes(times, time);
+}
+
+export function saveItemCycle(
+  existing: ListedCycle | null,
+  input: {
+    substanceId: string;
+    memberId: string;
+    linkedProtocolId: string | null;
+    suggestedDose: string;
+  },
+): ReturnType<typeof recordItemCycle> {
+  return recordItemCycle(existing, input);
 }

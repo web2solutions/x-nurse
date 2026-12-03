@@ -1,3 +1,5 @@
+import { currentPhaseDose, type TitrationPhase } from '@x-nurse/domain';
+
 export const useScreen = 'uses' as const;
 
 export type MemberUse = {
@@ -18,6 +20,14 @@ export type DoseAdjustment = {
 
 export function copyMemberUse(source: MemberUse, memberId: string, dose: string): MemberUse[] {
   return [source, { ...source, memberId, dose }];
+}
+
+export function phaseDose(
+  phases: readonly TitrationPhase[],
+  dosesTaken: number,
+  today: string,
+): string | null {
+  return currentPhaseDose(phases, dosesTaken, today);
 }
 
 export function adjustDose(

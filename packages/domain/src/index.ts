@@ -139,3 +139,36 @@ export { consumeRateLimit, rateLimitedCode } from './rate-limit';
 
 export { finishJob, jobRunFields } from './job-run';
 export type { JobRun } from './job-run';
+
+export { periodSpending, spendingTotals } from './spending';
+export type { SpendLine } from './spending';
+
+export { currentPhaseDose, phaseEnds } from './phases';
+export type { TitrationPhase } from './phases';
+
+export { linkableItems, linkableState } from './linkable';
+export type { LinkCandidate } from './linkable';
+
+export { doseStates, undoRejection } from './dose-state';
+
+export { confirmDuplicate, duplicateRefusal, finishItem } from './inventory-life';
+export type { ItemDraft } from './inventory-life';
+
+export {
+  completeProtocol,
+  recordItemCycle,
+  resumeProtocol,
+  saveTimes,
+} from './protocol-life';
+export type { ListedCycle, ProtocolRow, ProtocolState } from './protocol-life';
+
+export { adHocPending, logAdHoc, logRetroactiveBatch } from './use-log';
+
+export { curveEntries, exclusionReason, placeCalibration } from './curve';
+export type { CurveCycle } from './curve';
+
+export { dayFactKinds, dayFeed } from './day-feed';
+export type { DayFact } from './day-feed';
+
+export { blendModes, blendShares, shownDose } from './blend';
+export type { BlendPart } from './blend';

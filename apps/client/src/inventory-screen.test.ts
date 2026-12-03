@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  archiveFinished,
   discardFromGrid,
   editRemaining,
+  linkableGrid,
   recordReadyItem,
+  saveDuplicate,
   reconstituteSealed,
 } from './inventory-screen';
 
@@ -21,6 +24,16 @@ describe('inventory', () => {
       state: null,
       code: 'validation_failed',
     });
+    expect(linkableGrid([
+      {
+        id: 'sealed', state: 'sealed', expired: false, remaining: 10,
+      },
+      {
+        id: 'open', state: 'in use', expired: false, remaining: 10,
+      },
+    ]).map((item) => item.id)).toEqual(['open']);
+    expect(archiveFinished({ id: 'vial-1', history: ['used'] }).state).toBe('finished');
+    expect(saveDuplicate(true, { sourceId: 'vial-1', name: 'Morning' }).created).toBeNull();
     expect(await recordReadyItem('Bacteriostatic', 'en')).toEqual({
       name: 'Bacteriostatic',
       code: null,

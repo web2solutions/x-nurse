@@ -1,8 +1,11 @@
 import {
   confirmWithStock,
   localCalendarDay,
+  logAdHoc,
+  logRetroactiveBatch,
   rejectPendingDose,
   undoConfirmation,
+  undoRejection,
 } from '@x-nurse/domain';
 import type { Locale } from '@x-nurse/i18n';
 
@@ -42,6 +45,25 @@ export async function undoDose(
     return { remaining, state: null };
   }
   return { remaining: remaining + quantity, state: 'pending' };
+}
+
+export function restoreRejected(): { state: 'pending'; deducted: 0 } {
+  return undoRejection();
+}
+
+export function recordAdHoc(remaining: number, amount: number): {
+  remaining: number;
+  pendingRequired: false;
+} {
+  return logAdHoc(remaining, amount);
+}
+
+export function recordBatch(
+  remaining: number,
+  amounts: readonly number[],
+  todayDose: number,
+): { remaining: number; today: 'confirmed' | 'pending' } {
+  return logRetroactiveBatch(remaining, amounts, todayDose);
 }
 
 export async function rejectDose(remaining: number): Promise<{ remaining: number; deducted: 0 }> {

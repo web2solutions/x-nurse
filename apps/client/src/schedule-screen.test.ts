@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  confirmDose, groupDay, rejectDose, undoDose,
+  confirmDose, groupDay, recordAdHoc, recordBatch, rejectDose, restoreRejected, undoDose,
 } from './schedule-screen';
 
 describe('schedule', () => {
@@ -17,5 +17,8 @@ describe('schedule', () => {
     });
     expect(await undoDose(null, 10, 0.5, 'en')).toEqual({ remaining: 10, state: null });
     expect(await rejectDose(10)).toEqual({ remaining: 10, deducted: 0 });
+    expect(restoreRejected()).toEqual({ state: 'pending', deducted: 0 });
+    expect(recordAdHoc(10, 0.5)).toEqual({ remaining: 9.5, pendingRequired: false });
+    expect(recordBatch(10, [0.2, 0.3], 0.5).today).toBe('confirmed');
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adjustDose, copyMemberUse } from './uses';
+import { adjustDose, copyMemberUse, phaseDose } from './uses';
 
 describe('member uses', () => {
   it('keeps each member dose after a copy and records the adjustment reason', () => {
@@ -13,5 +13,9 @@ describe('member uses', () => {
       reason: 'titration down',
       effectiveDate: '2026-11-30',
     });
+    expect(phaseDose([
+      { dose: '0.25 mg', endAfterDoses: 4, endOn: null },
+      { dose: '0.5 mg', endAfterDoses: null, endOn: '2026-12-31' },
+    ], 1, '2026-11-29')).toBe('0.25 mg');
   });
 });

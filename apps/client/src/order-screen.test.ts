@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  keepRate, orderStates, receiveOrder, showCost,
+  keepRate, orderStates, receiveOrder, showCost, spending,
 } from './order-screen';
 
 describe('orders', () => {
@@ -13,5 +13,9 @@ describe('orders', () => {
     const history = [{ hour: '2026-11-29T12', value: 5.1, source: 'ptax' as const }];
     expect(showCost(10, history)).toEqual({ usd: 10, brl: 51 });
     expect(keepRate(history, '2026-11-29T13')).toEqual(history);
+    expect(spending([
+      { at: '2026-11-02', usd: 10 },
+      { at: '2026-12-01', usd: 6 },
+    ], '2026-11', '2026')).toEqual({ month: 10, year: 16 });
   });
 });
