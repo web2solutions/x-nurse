@@ -45,7 +45,7 @@ The client starts only once the 002/T-003 contract exists. Each flow's test is w
 - [x] T-004
 - [x] T-005
 - [x] T-006
-- [ ] T-007
+- [x] T-007
 - [ ] T-008
 - [ ] T-009
 - [ ] T-010
