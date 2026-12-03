@@ -1,0 +1,16 @@
+import { describe, expect, it } from 'vitest';
+import {
+  keepRate, orderStates, receiveOrder, showCost,
+} from './order-screen';
+
+describe('orders', () => {
+  it('creates arriving inventory and shows dollars and reais', () => {
+    expect(orderStates).toEqual(['open', 'in transit', 'received', 'cancelled']);
+    const received = receiveOrder({ id: 'order-1', state: 'in transit', usd: 10 });
+    expect(received.order.state).toBe('received');
+    expect(received.inventory).toEqual({ orderId: 'order-1', state: 'arriving' });
+    const history = [{ hour: '2026-11-29T12', value: 5.1, source: 'ptax' as const }];
+    expect(showCost(10, history)).toEqual({ usd: 10, brl: 51 });
+    expect(keepRate(history, '2026-11-29T13')).toEqual(history);
+  });
+});
