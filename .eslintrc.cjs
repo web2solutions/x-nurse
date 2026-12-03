@@ -16,6 +16,7 @@ module.exports = {
       devDependencies: [
         'vitest.config.ts',
         'apps/client/vite.config.ts',
+        'apps/backoffice/vite.config.ts',
         '**/*.test.ts',
       ],
     }],

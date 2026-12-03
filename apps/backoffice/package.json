@@ -5,5 +5,16 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts"
+  },
+  "scripts": {
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@x-nurse/domain": "workspace:*",
+    "@x-nurse/i18n": "workspace:*"
+  },
+  "devDependencies": {
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
   }
 }
