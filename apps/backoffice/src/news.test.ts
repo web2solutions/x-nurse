@@ -11,6 +11,11 @@ describe('news desk', () => {
     desk.schedule(item.id);
     expect(desk.list()[0]?.state).toBe('scheduled');
     expect((await desk.publish(item.id, 'pt')).state).toBe('published');
+    const saved = desk.list()[0];
+    if (saved) {
+      saved.title = '';
+    }
+    expect((await desk.publish(item.id, 'en')).code).toBe('validation_failed');
     desk.withdraw(item.id);
     expect(desk.list()[0]?.state).toBe('withdrawn');
   });

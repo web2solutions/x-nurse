@@ -5,6 +5,8 @@ describe('operator session', () => {
   it('signs in, asks for an optional code, and returns after 30 idle minutes', async () => {
     let now = new Date('2026-11-29T12:00:00.000Z');
     const desk = createOperatorDesk({ now: () => now });
+    desk.act();
+    expect(desk.screen()).toBe('sign-in');
     await desk.add({
       id: 'operator-1',
       email: 'ops@example.com',
