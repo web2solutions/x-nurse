@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/alert-preference.schema.json",
+  "title": "Alert preference",
+  "description": "How an account wants device alerts.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "alert-preference",
+    "source": "001-dominio-mvp §8",
+    "area": "identity"
+  },
+  "x-relations": [
+    {
+      "name": "account",
+      "target": "account",
+      "cardinality": "exactly-one",
+      "rule": "Account"
+    }
+  ],
+  "properties": {
+    "deviceOn": {
+      "type": "boolean",
+      "description": "Device on. Yes or no",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Device on. Yes or no"
+      }
+    },
+    "timeWindow": {
+      "type": "string",
+      "description": "Time window",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Time window"
+      }
+    },
+    "leadTime": {
+      "type": "string",
+      "description": "Lead time",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Lead time"
+      }
+    }
+  },
+  "required": [
+    "deviceOn"
+  ]
+}

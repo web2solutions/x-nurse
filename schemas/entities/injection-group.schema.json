@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/injection-group.schema.json",
+  "title": "Injection group",
+  "description": "Two or more uses in one shot, with one site.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "injection-group",
+    "source": "001-dominio-mvp §8",
+    "area": "protocol"
+  },
+  "x-relations": [
+    {
+      "name": "member",
+      "target": "member",
+      "cardinality": "exactly-one",
+      "rule": "Member"
+    },
+    {
+      "name": "includedUses",
+      "target": "use",
+      "cardinality": "one-or-more",
+      "rule": "Two or more"
+    },
+    {
+      "name": "site",
+      "target": "injection-site",
+      "cardinality": "exactly-one",
+      "rule": "Only one, the injection's"
+    }
+  ],
+  "properties": {
+    "identifier": {
+      "type": "string",
+      "description": "Identifier",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Identifier"
+      }
+    },
+    "time": {
+      "type": "string",
+      "format": "time",
+      "description": "Time",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Time"
+      }
+    },
+    "note": {
+      "type": "string",
+      "description": "Note. Optional",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Note. Optional"
+      }
+    }
+  },
+  "required": [
+    "identifier",
+    "time"
+  ]
+}

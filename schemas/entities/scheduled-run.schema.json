@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/scheduled-run.schema.json",
+  "title": "Scheduled run",
+  "description": "One execution of scheduled work.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "scheduled-run",
+    "source": "002-backend-plataforma §8",
+    "area": "platform",
+    "gaps": [
+      "The domain JobRun stores name, start, end, items, and failures, and has no status field. Spec 002 names status."
+    ]
+  },
+  "x-relations": [],
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Name",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Name"
+      }
+    },
+    "start": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Start",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Start"
+      }
+    },
+    "end": {
+      "type": "string",
+      "format": "date-time",
+      "description": "End",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "End"
+      }
+    },
+    "items": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Items",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Items"
+      }
+    },
+    "failures": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Failures",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Failures"
+      }
+    },
+    "status": {
+      "type": "string",
+      "description": "Status",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Status"
+      }
+    }
+  },
+  "required": [
+    "name",
+    "start"
+  ]
+}

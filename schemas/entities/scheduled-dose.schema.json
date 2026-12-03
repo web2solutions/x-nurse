@@ -1,0 +1,146 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/scheduled-dose.schema.json",
+  "title": "Scheduled dose",
+  "description": "Generated. Not a free-form record.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "scheduled-dose",
+    "source": "001-dominio-mvp §8",
+    "area": "protocol",
+    "generated": true
+  },
+  "x-relations": [
+    {
+      "name": "use",
+      "target": "use",
+      "cardinality": "exactly-one",
+      "rule": "Use"
+    },
+    {
+      "name": "item",
+      "target": "inventory-item",
+      "cardinality": "zero-or-one",
+      "rule": "Item"
+    },
+    {
+      "name": "entry",
+      "target": "usage-log-entry",
+      "cardinality": "zero-or-one",
+      "rule": "Filled in when taken"
+    },
+    {
+      "name": "routineWindow",
+      "target": "routine-window",
+      "cardinality": "zero-or-one",
+      "rule": "Routine window"
+    }
+  ],
+  "properties": {
+    "localDay": {
+      "type": "string",
+      "format": "date",
+      "description": "Local day",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Local day"
+      }
+    },
+    "time": {
+      "type": "string",
+      "format": "time",
+      "description": "Time",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Time"
+      }
+    },
+    "scheduledQuantity": {
+      "type": "number",
+      "description": "Scheduled quantity",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Scheduled quantity"
+      }
+    },
+    "unit": {
+      "type": "string",
+      "description": "Unit",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Unit"
+      }
+    },
+    "practicalQuantity": {
+      "type": "number",
+      "description": "Practical derives from the concentration",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "derived",
+        "rule": "Practical derives from the concentration"
+      },
+      "readOnly": true
+    },
+    "practicalUnit": {
+      "type": "string",
+      "description": "Practical unit derives from the concentration",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "derived",
+        "rule": "Practical unit derives from the concentration"
+      },
+      "readOnly": true
+    },
+    "concentration": {
+      "type": "number",
+      "description": "Concentration",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Concentration"
+      }
+    },
+    "route": {
+      "type": "string",
+      "description": "Route",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Route"
+      }
+    },
+    "suggestedSite": {
+      "type": "string",
+      "description": "Suggested site",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Suggested site"
+      }
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "taken",
+        "rejected"
+      ],
+      "description": "Pending, taken, rejected",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Pending, taken, rejected"
+      }
+    }
+  },
+  "required": [
+    "localDay",
+    "time",
+    "state"
+  ]
+}

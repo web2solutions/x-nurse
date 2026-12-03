@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/protocol-link.schema.json",
+  "title": "Protocol link",
+  "description": "A visitor sees name, substances, doses, and times. No inventory, no health notes, no progress. Revoking turns it off.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "protocol-link",
+    "source": "001-dominio-mvp §8",
+    "area": "sharing"
+  },
+  "x-relations": [
+    {
+      "name": "protocol",
+      "target": "protocol",
+      "cardinality": "exactly-one",
+      "rule": "Protocol"
+    }
+  ],
+  "properties": {
+    "publicIdentifier": {
+      "type": "string",
+      "description": "Public identifier",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Public identifier"
+      }
+    },
+    "active": {
+      "type": "boolean",
+      "description": "Revoking turns it off",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Revoking turns it off"
+      }
+    }
+  },
+  "required": [
+    "publicIdentifier",
+    "active"
+  ]
+}

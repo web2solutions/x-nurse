@@ -17,6 +17,7 @@ module.exports = {
         'vitest.config.ts',
         'apps/client/vite.config.ts',
         'apps/backoffice/vite.config.ts',
+        'apps/model/vite.config.ts',
         '**/*.test.ts',
       ],
     }],

@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/order.schema.json",
+  "title": "Order",
+  "description": "Only the attributes below are defined.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "order",
+    "source": "001-dominio-mvp §8",
+    "area": "inventory"
+  },
+  "x-relations": [
+    {
+      "name": "group",
+      "target": "group",
+      "cardinality": "exactly-one",
+      "rule": "Group"
+    },
+    {
+      "name": "items",
+      "target": "order-item",
+      "cardinality": "many",
+      "rule": "See order item"
+    },
+    {
+      "name": "protocol",
+      "target": "protocol",
+      "cardinality": "zero-or-one",
+      "rule": "Linked protocol. Optional"
+    }
+  ],
+  "properties": {
+    "identifier": {
+      "type": "string",
+      "description": "Identifier",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Identifier"
+      }
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Date"
+      }
+    },
+    "amountUsd": {
+      "type": "number",
+      "description": "Amount in dollars",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Amount in dollars",
+        "unit": "USD"
+      }
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "open",
+        "in transit",
+        "received",
+        "cancelled"
+      ],
+      "description": "Open, in transit, received, or cancelled",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Open, in transit, received, or cancelled"
+      }
+    }
+  },
+  "required": [
+    "identifier",
+    "state"
+  ]
+}

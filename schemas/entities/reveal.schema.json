@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/reveal.schema.json",
+  "title": "Reveal",
+  "description": "Time-limited release of one health data item to an operator, with justification.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "reveal",
+    "source": "003-backoffice §8",
+    "area": "platform",
+    "gaps": [
+      "Spec 003 requires a time limit and does not name the expiry attribute or the duration. The health item is one item; the spec does not name its type."
+    ]
+  },
+  "x-relations": [
+    {
+      "name": "operator",
+      "target": "operator",
+      "cardinality": "exactly-one",
+      "rule": "Operator"
+    }
+  ],
+  "properties": {
+    "justification": {
+      "type": "string",
+      "description": "Justification",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Justification"
+      }
+    },
+    "subject": {
+      "type": "string",
+      "description": "One health data item. Spec 003 does not name the item type",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "One health data item. Spec 003 does not name the item type"
+      }
+    }
+  },
+  "required": [
+    "justification",
+    "subject"
+  ]
+}

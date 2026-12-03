@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/weight-record.schema.json",
+  "title": "Weight record",
+  "description": "One record per member and day. A photo does not change the weight.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "weight-record",
+    "source": "001-dominio-mvp §8",
+    "area": "progress"
+  },
+  "x-relations": [
+    {
+      "name": "member",
+      "target": "member",
+      "cardinality": "exactly-one",
+      "rule": "Member"
+    }
+  ],
+  "properties": {
+    "localDay": {
+      "type": "string",
+      "format": "date",
+      "description": "Local day. One record per member and day",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Local day. One record per member and day",
+        "unique": "One record per member and day"
+      }
+    },
+    "weightKg": {
+      "type": "number",
+      "description": "Weight in kg",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Weight in kg",
+        "unit": "kg"
+      }
+    },
+    "note": {
+      "type": "string",
+      "description": "Note",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Note"
+      }
+    },
+    "photoCount": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Photos. Derived count",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "derived",
+        "rule": "Photos. Derived count"
+      },
+      "readOnly": true
+    }
+  },
+  "required": [
+    "localDay",
+    "weightKg"
+  ]
+}

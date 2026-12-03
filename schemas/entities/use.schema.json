@@ -1,0 +1,187 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/use.schema.json",
+  "title": "Use",
+  "description": "The substance for one member. Dose fields can differ from the substance.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "use",
+    "source": "001-dominio-mvp §8",
+    "area": "protocol"
+  },
+  "x-relations": [
+    {
+      "name": "protocol",
+      "target": "protocol",
+      "cardinality": "exactly-one",
+      "rule": "Protocol"
+    },
+    {
+      "name": "substance",
+      "target": "protocol-substance",
+      "cardinality": "exactly-one",
+      "rule": "Substance"
+    },
+    {
+      "name": "member",
+      "target": "member",
+      "cardinality": "exactly-one",
+      "rule": "Member"
+    },
+    {
+      "name": "inventoryItem",
+      "target": "inventory-item",
+      "cardinality": "zero-or-one",
+      "rule": "Can exist here even when the substance does not yet show the link"
+    },
+    {
+      "name": "siteSequence",
+      "target": "site-sequence",
+      "cardinality": "zero-or-one",
+      "rule": "See sequence"
+    },
+    {
+      "name": "injectionGroup",
+      "target": "injection-group",
+      "cardinality": "zero-or-one",
+      "rule": "Empty if the shot is single"
+    }
+  ],
+  "properties": {
+    "dose": {
+      "type": "number",
+      "description": "Can differ from the substance",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Can differ from the substance"
+      }
+    },
+    "unit": {
+      "type": "string",
+      "enum": [
+        "mcg",
+        "mg",
+        "g",
+        "ml",
+        "UI",
+        "capsule",
+        "tablet"
+      ],
+      "description": "Can differ from the substance",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Can differ from the substance"
+      }
+    },
+    "frequency": {
+      "type": "string",
+      "enum": [
+        "daily",
+        "twice a day",
+        "2 times per week",
+        "3 times per week",
+        "4 times per week",
+        "5 times per week",
+        "6 times per week",
+        "weekly",
+        "every two weeks",
+        "alternate days",
+        "every N days",
+        "as needed"
+      ],
+      "description": "Can differ from the substance",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Can differ from the substance"
+      }
+    },
+    "intervalDays": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Can differ from the substance",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Can differ from the substance"
+      }
+    },
+    "weekdays": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Can differ from the substance",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Can differ from the substance"
+      }
+    },
+    "timesOfDay": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 2,
+      "items": {
+        "type": "string",
+        "format": "time"
+      },
+      "description": "Can differ from the substance. The second can be empty",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Can differ from the substance. The second can be empty"
+      }
+    },
+    "instructions": {
+      "type": "string",
+      "description": "Can differ from the substance",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Can differ from the substance"
+      }
+    },
+    "cycleAnchorDate": {
+      "type": "string",
+      "format": "date",
+      "description": "To postpone or re-anchor",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "To postpone or re-anchor"
+      }
+    },
+    "route": {
+      "type": "string",
+      "description": "Route",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Route"
+      }
+    },
+    "active": {
+      "type": "boolean",
+      "description": "Active",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Active"
+      }
+    },
+    "needsScheduleRegeneration": {
+      "type": "boolean",
+      "description": "Derived after a change",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "derived",
+        "rule": "Derived after a change"
+      },
+      "readOnly": true
+    }
+  }
+}

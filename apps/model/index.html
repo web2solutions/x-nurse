@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Modelo de dados</title>
+    <style>
+      html, body { height: 100%; }
+      body {
+        display: flex;
+        flex-direction: column;
+        margin: 0;
+        background: #e7e1d6;
+        color: #1c1915;
+        font: 14px/1.45 "Iowan Old Style", Palatino, Georgia, serif;
+      }
+      #app, [data-screen] {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        min-height: 0;
+      }
+      [data-screen] > header {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 10px;
+        align-items: center;
+        padding: 8px 12px;
+        background: #f7f3eb;
+        border-bottom: 1px solid #d9d0c1;
+      }
+      h1, h2, h3, p { margin: 0; }
+      h1 { font-size: 20px; }
+      h2 { font-size: 18px; }
+      h3 { font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; margin-top: 8px; }
+      [data-lede] { flex-basis: 100%; font-size: 13px; }
+      [data-exclusions] { margin: 4px 12px 0; font-size: 13px; }
+      [data-areas] { display: flex; flex-wrap: wrap; gap: 4px; }
+      input, button { font: inherit; }
+      input { min-width: 220px; padding: 6px 8px; }
+      button { padding: 6px 10px; }
+      [data-workspace] { display: flex; flex: 1; min-height: 0; }
+      [data-viewport] { flex: 1; min-width: 0; height: auto; overflow: auto; cursor: grab; }
+      [data-surface] { position: relative; transform-origin: 0 0; }
+      [data-detail] {
+        box-sizing: border-box;
+        width: 420px;
+        flex: none;
+        overflow: auto;
+        padding: 16px 18px 32px;
+        background: #fffdf8;
+        border-left: 1px solid #d9d0c1;
+        font-size: 15px;
+        line-height: 1.45;
+      }
+      [data-area-title] {
+        position: absolute;
+        top: 0;
+        z-index: 2;
+        height: 28px;
+        margin: 0;
+        font-size: 16px;
+        font-weight: 700;
+        line-height: 28px;
+      }
+      article {
+        position: absolute;
+        z-index: 1;
+        box-sizing: border-box;
+        padding: 10px 12px 14px;
+        background: #fffdf8;
+        border: 1px solid #d9d0c1;
+        border-radius: 12px;
+        box-shadow: 0 10px 28px rgba(40, 30, 10, 0.08);
+      }
+      [data-summary] {
+        display: -webkit-box;
+        overflow: hidden;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+      }
+      [data-field-names] {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2px 8px;
+        margin: 8px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      [data-field-names] [data-field] {
+        overflow: hidden;
+        padding: 0;
+        border: 0;
+        font-family: ui-monospace, monospace;
+        font-size: 12px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      article[data-selected="true"] { outline: 2px solid #9a3412; }
+      [data-area="identity"] { border-top: 5px solid #3d5a80; }
+      [data-area="catalog"] { border-top: 5px solid #2a9d8f; }
+      [data-area="inventory"] { border-top: 5px solid #c4a15a; }
+      [data-area="protocol"] { border-top: 5px solid #e76f51; }
+      [data-area="progress"] { border-top: 5px solid #9b5de5; }
+      [data-area="sharing"] { border-top: 5px solid #457b9d; }
+      [data-area="affiliate"] { border-top: 5px solid #f4a261; }
+      [data-area="platform"] { border-top: 5px solid #6d6875; }
+      header[data-drag] { cursor: move; }
+      [data-field] { padding: 6px 0; border-top: 1px solid #eee6da; }
+      [data-field] strong { font-family: ui-monospace, monospace; font-size: 12px; }
+      [data-type], [data-chips] { color: #5c5346; font-size: 12px; }
+      [data-persistence="derived"] { background: #fff6e8; }
+      [data-gaps] { background: #fff1e0; padding: 8px; border-radius: 8px; }
+      [data-immutable], [data-generated] {
+        display: inline-block;
+        margin-right: 6px;
+        padding: 1px 6px;
+        border-radius: 999px;
+        background: #efe7da;
+        font-size: 11px;
+      }
+      svg { position: absolute; inset: 0; z-index: 0; overflow: visible; pointer-events: none; }
+      path { fill: none; stroke: #8a8175; stroke-width: 1.4; opacity: 0.28; }
+      path[data-quiet="false"] { stroke: #9a3412; stroke-width: 2.4; opacity: 1; }
+      [data-errors] { margin: 8px 16px; color: #9a3412; }
+      [data-exclusions], [data-empty] { margin: 8px 16px; }
+    </style>
+  </head>
+  <body>
+    <main id="app"></main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

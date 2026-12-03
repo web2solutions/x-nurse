@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/affiliate-click.schema.json",
+  "title": "Affiliate click",
+  "description": "Moment and affiliate. No health data.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "affiliate-click",
+    "source": "001-dominio-mvp §8",
+    "area": "affiliate"
+  },
+  "x-relations": [
+    {
+      "name": "affiliate",
+      "target": "affiliate",
+      "cardinality": "exactly-one",
+      "rule": "Affiliate. No health data"
+    }
+  ],
+  "properties": {
+    "moment": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Moment",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Moment"
+      }
+    }
+  },
+  "required": [
+    "moment"
+  ]
+}

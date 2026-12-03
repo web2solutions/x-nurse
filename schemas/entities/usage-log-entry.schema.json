@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/usage-log-entry.schema.json",
+  "title": "Usage log entry",
+  "description": "The person edits or deletes an entry. Deleting reverses its effect on the remaining quantity.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "usage-log-entry",
+    "source": "001-dominio-mvp §8",
+    "area": "protocol"
+  },
+  "x-relations": [
+    {
+      "name": "item",
+      "target": "inventory-item",
+      "cardinality": "exactly-one",
+      "rule": "Item"
+    },
+    {
+      "name": "member",
+      "target": "member",
+      "cardinality": "exactly-one",
+      "rule": "Member"
+    },
+    {
+      "name": "use",
+      "target": "use",
+      "cardinality": "zero-or-one",
+      "rule": "Empty for ad-hoc use"
+    },
+    {
+      "name": "injectionGroup",
+      "target": "injection-group",
+      "cardinality": "zero-or-one",
+      "rule": "Optional"
+    }
+  ],
+  "properties": {
+    "identifier": {
+      "type": "string",
+      "description": "Identifier",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Identifier"
+      }
+    },
+    "quantity": {
+      "type": "number",
+      "description": "Quantity. Reconstitution uses zero",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Quantity. Reconstitution uses zero"
+      }
+    },
+    "unit": {
+      "type": "string",
+      "description": "Unit",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Unit"
+      }
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Date"
+      }
+    },
+    "note": {
+      "type": "string",
+      "description": "Reconstitution uses zero quantity and a diluent note",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Reconstitution uses zero quantity and a diluent note"
+      }
+    },
+    "retroactive": {
+      "type": "boolean",
+      "description": "Retroactive. Yes or no",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Retroactive. Yes or no"
+      }
+    },
+    "confirmedScheduledDose": {
+      "type": "boolean",
+      "description": "Confirmed the scheduled dose. Yes or no",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Confirmed the scheduled dose. Yes or no"
+      }
+    }
+  },
+  "required": [
+    "identifier",
+    "quantity",
+    "unit",
+    "date",
+    "retroactive",
+    "confirmedScheduledDose"
+  ]
+}

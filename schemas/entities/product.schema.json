@@ -1,0 +1,223 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/product.schema.json",
+  "title": "Product",
+  "description": "Catalog substance or supply. Text is this product's own text.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "product",
+    "source": "001-dominio-mvp §8",
+    "area": "catalog",
+    "gaps": [
+      "Spec 003 adds draft, published, and archived. Spec 001 Product has no state attribute.",
+      "Spec 002 says a compounded product created by a group belongs only to that group. Spec 001 Product has no group attribute. The domain code stores compounded and groupId."
+    ]
+  },
+  "x-relations": [],
+  "properties": {
+    "identifier": {
+      "type": "string",
+      "description": "Identifier",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Identifier"
+      }
+    },
+    "name": {
+      "type": "string",
+      "description": "Name required",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Name required"
+      }
+    },
+    "slug": {
+      "type": "string",
+      "description": "Slug",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Slug"
+      }
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "peptide",
+        "steroid",
+        "SARM",
+        "supplement",
+        "supply"
+      ],
+      "description": "Peptide, steroid, SARM, supplement, supply",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Peptide, steroid, SARM, supplement, supply"
+      }
+    },
+    "category": {
+      "type": "string",
+      "description": "Category",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Category"
+      }
+    },
+    "form": {
+      "type": "string",
+      "description": "Form",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Form"
+      }
+    },
+    "defaultRoute": {
+      "type": "string",
+      "description": "Default route",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Default route"
+      }
+    },
+    "defaultQuantity": {
+      "type": "number",
+      "description": "Default quantity",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Default quantity"
+      }
+    },
+    "defaultUnit": {
+      "type": "string",
+      "description": "Default unit",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Default unit"
+      }
+    },
+    "defaultReconstitutionVolume": {
+      "type": "number",
+      "description": "Empty if it is not reconstituted",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Empty if it is not reconstituted"
+      }
+    },
+    "sealedShelfLifeDays": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Sealed shelf life (days)",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Sealed shelf life (days)"
+      }
+    },
+    "reconstitutedShelfLifeDays": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Reconstituted shelf life (days)",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Reconstituted shelf life (days)"
+      }
+    },
+    "needsRefrigeration": {
+      "type": "boolean",
+      "description": "Needs refrigeration. Yes or no",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Needs refrigeration. Yes or no"
+      }
+    },
+    "suggestedDose": {
+      "type": "number",
+      "description": "Suggested dose. Not a prescription",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Suggested dose. Not a prescription"
+      }
+    },
+    "suggestedDoseUnit": {
+      "type": "string",
+      "description": "Suggested dose unit. Not a prescription",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Suggested dose unit. Not a prescription"
+      }
+    },
+    "suggestedFrequency": {
+      "type": "string",
+      "description": "Suggested frequency. Not a prescription",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Suggested frequency. Not a prescription"
+      }
+    },
+    "concentrationPerMl": {
+      "type": "number",
+      "description": "When it is already liquid",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "When it is already liquid"
+      }
+    },
+    "humanHalfLife": {
+      "type": "string",
+      "description": "Empty when the simulator cannot use it",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Empty when the simulator cannot use it"
+      }
+    },
+    "description": {
+      "type": "string",
+      "description": "This product's text, not copied",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "This product's text, not copied"
+      }
+    },
+    "mechanism": {
+      "type": "string",
+      "description": "This product's text, not copied",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "This product's text, not copied"
+      }
+    },
+    "notes": {
+      "type": "string",
+      "description": "This product's text, not copied",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "This product's text, not copied"
+      }
+    }
+  },
+  "required": [
+    "identifier",
+    "name",
+    "needsRefrigeration"
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/formula-component.schema.json",
+  "title": "Formula component",
+  "description": "One part of a compounded product.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "formula-component",
+    "source": "001-dominio-mvp §8",
+    "area": "catalog",
+    "gaps": [
+      "The attribute line names four things and says all three are required: compounded product, name, quantity, and unit."
+    ]
+  },
+  "x-relations": [
+    {
+      "name": "compoundedProduct",
+      "target": "product",
+      "cardinality": "exactly-one",
+      "rule": "Compounded product"
+    }
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Name. All three required",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Name. All three required"
+      }
+    },
+    "quantity": {
+      "type": "number",
+      "description": "Quantity. All three required",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Quantity. All three required"
+      }
+    },
+    "unit": {
+      "type": "string",
+      "description": "Unit. All three required",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Unit. All three required"
+      }
+    }
+  },
+  "required": [
+    "name",
+    "quantity",
+    "unit"
+  ]
+}

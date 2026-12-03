@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/order-item.schema.json",
+  "title": "Order item",
+  "description": "One line of an order. Inventory item is filled in on receipt.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "order-item",
+    "source": "001-dominio-mvp §8",
+    "area": "inventory"
+  },
+  "x-relations": [
+    {
+      "name": "order",
+      "target": "order",
+      "cardinality": "exactly-one",
+      "rule": "Order"
+    },
+    {
+      "name": "product",
+      "target": "product",
+      "cardinality": "exactly-one",
+      "rule": "Product"
+    },
+    {
+      "name": "inventoryItem",
+      "target": "inventory-item",
+      "cardinality": "zero-or-one",
+      "rule": "Filled in on receipt"
+    }
+  ],
+  "properties": {
+    "quantity": {
+      "type": "number",
+      "description": "Quantity",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Quantity"
+      }
+    },
+    "costUsd": {
+      "type": "number",
+      "description": "Cost in dollars",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Cost in dollars",
+        "unit": "USD"
+      }
+    }
+  }
+}

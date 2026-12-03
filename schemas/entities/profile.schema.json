@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/profile.schema.json",
+  "title": "Profile",
+  "description": "Body and health notes. Spec 001 does not name which record owns the profile.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "profile",
+    "source": "001-dominio-mvp §8",
+    "area": "identity",
+    "gaps": [
+      "Spec 001 does not name the account or member this profile belongs to."
+    ]
+  },
+  "x-relations": [],
+  "properties": {
+    "displayName": {
+      "type": "string",
+      "description": "Display name. Name required",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Display name. Name required"
+      }
+    },
+    "contactEmail": {
+      "type": "string",
+      "format": "email",
+      "description": "Contact e-mail",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Contact e-mail"
+      }
+    },
+    "mobilePhone": {
+      "type": "string",
+      "description": "Mobile phone",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Mobile phone"
+      }
+    },
+    "weightKg": {
+      "type": "number",
+      "maximum": 700,
+      "description": "Weight (kg). Weight at most 700",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Weight (kg). Weight at most 700",
+        "unit": "kg"
+      }
+    },
+    "heightCm": {
+      "type": "number",
+      "description": "Height (cm)",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Height (cm)",
+        "unit": "cm"
+      }
+    },
+    "biologicalSex": {
+      "type": "string",
+      "enum": [
+        "male",
+        "female",
+        "other"
+      ],
+      "description": "Male, female, or other",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Male, female, or other"
+      }
+    },
+    "dateOfBirth": {
+      "type": "string",
+      "format": "date",
+      "description": "Date of birth. Local day",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Date of birth. Local day"
+      }
+    },
+    "activityLevel": {
+      "type": "string",
+      "enum": [
+        "sedentary",
+        "moderate",
+        "active",
+        "athlete"
+      ],
+      "description": "Sedentary, moderate, active, athlete",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Sedentary, moderate, active, athlete"
+      }
+    },
+    "trainingType": {
+      "type": "string",
+      "enum": [
+        "weight training",
+        "cardio",
+        "mixed",
+        "none"
+      ],
+      "description": "Weight training, cardio, mixed, none",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Weight training, cardio, mixed, none"
+      }
+    },
+    "goals": {
+      "type": "string",
+      "maxLength": 500,
+      "description": "Goals. Up to 500 characters",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Goals. Up to 500 characters"
+      }
+    },
+    "healthNotes": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Health notes. Up to 1000 characters",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Health notes. Up to 1000 characters"
+      }
+    }
+  },
+  "required": [
+    "displayName"
+  ]
+}

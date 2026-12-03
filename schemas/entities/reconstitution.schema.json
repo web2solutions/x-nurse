@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/reconstitution.schema.json",
+  "title": "Reconstitution",
+  "description": "A fact about the item, plus a usage log entry with zero quantity.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "reconstitution",
+    "source": "001-dominio-mvp §8",
+    "area": "inventory"
+  },
+  "x-relations": [
+    {
+      "name": "item",
+      "target": "inventory-item",
+      "cardinality": "exactly-one",
+      "rule": "Item"
+    },
+    {
+      "name": "usageLogEntry",
+      "target": "usage-log-entry",
+      "cardinality": "exactly-one",
+      "rule": "A usage log entry with zero quantity"
+    }
+  ],
+  "properties": {
+    "chosenDate": {
+      "type": "string",
+      "format": "date",
+      "description": "The date is not forced to today",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "The date is not forced to today"
+      }
+    },
+    "diluentVolume": {
+      "type": "number",
+      "description": "Diluent volume",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Diluent volume"
+      }
+    },
+    "diluentType": {
+      "type": "string",
+      "description": "Diluent type",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Diluent type"
+      }
+    },
+    "concentration": {
+      "type": "number",
+      "description": "Derived: total / volume",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "derived",
+        "rule": "Derived: total / volume"
+      },
+      "readOnly": true
+    },
+    "expiry": {
+      "type": "string",
+      "format": "date",
+      "description": "Date plus the product reconstituted shelf life",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "derived",
+        "rule": "Date plus the product reconstituted shelf life"
+      },
+      "readOnly": true
+    }
+  },
+  "required": [
+    "chosenDate",
+    "diluentVolume",
+    "diluentType"
+  ]
+}

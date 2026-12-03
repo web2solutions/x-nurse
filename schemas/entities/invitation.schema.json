@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/invitation.schema.json",
+  "title": "Invitation",
+  "description": "Single-use link to a member.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "invitation",
+    "source": "001-dominio-mvp §8",
+    "area": "identity"
+  },
+  "x-relations": [
+    {
+      "name": "targetMember",
+      "target": "member",
+      "cardinality": "exactly-one",
+      "rule": "Target member"
+    }
+  ],
+  "properties": {
+    "code": {
+      "type": "string",
+      "description": "Code. Single use",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Code. Single use"
+      }
+    },
+    "link": {
+      "type": "string",
+      "description": "Link. Single use",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Link. Single use"
+      }
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "open",
+        "accepted",
+        "revoked"
+      ],
+      "description": "Open, accepted, revoked",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Open, accepted, revoked"
+      }
+    }
+  },
+  "required": [
+    "code",
+    "state"
+  ]
+}

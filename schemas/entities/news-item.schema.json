@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/news-item.schema.json",
+  "title": "News item",
+  "description": "Public feed and the same feed inside the account. Only these fields in spec 001.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "news-item",
+    "source": "001-dominio-mvp §8",
+    "area": "catalog",
+    "gaps": [
+      "Spec 003 adds a schedule, publication, withdrawal, and both languages. Spec 001 allows only title, date, source, summary, and destination."
+    ]
+  },
+  "x-relations": [],
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Title. Only these fields",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Title. Only these fields"
+      }
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date. Only these fields",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Date. Only these fields"
+      }
+    },
+    "source": {
+      "type": "string",
+      "description": "Source. Only these fields",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Source. Only these fields"
+      }
+    },
+    "summary": {
+      "type": "string",
+      "description": "Summary. Only these fields",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Summary. Only these fields"
+      }
+    },
+    "destination": {
+      "type": "string",
+      "description": "Destination. Only these fields",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Destination. Only these fields"
+      }
+    }
+  },
+  "required": [
+    "title",
+    "date",
+    "source",
+    "summary"
+  ]
+}

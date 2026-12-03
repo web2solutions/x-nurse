@@ -1,0 +1,157 @@
+import { describe, expect, it } from 'vitest';
+
+import { bindBoard, type BoardEvent, type BoardRoot } from './attach';
+import { initialState, reduce, visibleEntities } from './board';
+import type { Catalog, EntitySchema } from './types';
+
+function entity(id: string, area: EntitySchema['x-entity']['area'] = 'identity'): EntitySchema {
+  return {
+    $id: `https://x-nurse.local/schemas/${id}.schema.json`,
+    title: id,
+    description: `${id} entity`,
+    type: 'object',
+    properties: {
+      name: {
+        type: 'string',
+        'x-field': { obligation: 'required', persistence: 'stored', rule: 'Name' },
+      },
+    },
+    required: ['name'],
+    'x-entity': { id, source: '001', area },
+    'x-relations': id === 'account'
+      ? [{
+        name: 'group', target: 'group', cardinality: 'exactly-one', rule: 'An owner account has one group',
+      }]
+      : [],
+  };
+}
+
+function catalog(): Catalog {
+  return {
+    readAt: 't',
+    errors: [],
+    entities: [entity('account'), entity('group')],
+  };
+}
+
+type Listener = (event: BoardEvent) => void;
+
+function harness(): BoardRoot & { fire: (type: string, event: BoardEvent) => void } {
+  const listeners = new Map<string, Listener[]>();
+  return {
+    innerHTML: '',
+    addEventListener(type, listener) {
+      const list = listeners.get(type) ?? [];
+      list.push(listener);
+      listeners.set(type, list);
+    },
+    fire(type, event) {
+      (listeners.get(type) ?? []).forEach((listener) => listener(event));
+    },
+  };
+}
+
+function closest(map: Record<string, string | null>) {
+  return (selector: string) => {
+    if (!(selector in map)) {
+      return null;
+    }
+    const value = map[selector] ?? null;
+    return { getAttribute: () => value };
+  };
+}
+
+function scaleOf(html: string): number {
+  const match = /scale\(([0-9.]+)\)/.exec(html);
+  return Number(match?.[1]);
+}
+
+describe('canvas interaction', () => {
+  it('filters, pans, zooms, and moves a card', () => {
+    const start = initialState(catalog());
+    expect(visibleEntities({ ...start, filter: '   ' })).toHaveLength(2);
+    expect(start.zoom).toBe(1);
+    expect(initialState(catalog()).zoom).toBe(1);
+    const filtered = reduce(start, { type: 'filter', query: 'account' });
+    expect(visibleEntities(filtered).map((item) => item['x-entity'].id)).toEqual(['account']);
+    expect(filtered.selected).toBeNull();
+    const zoomed = reduce(start, { type: 'zoom', direction: 'in', viewportWidth: 1280 });
+    expect(zoomed.zoom).toBeGreaterThan(start.zoom);
+    const back = reduce(zoomed, { type: 'zoom', direction: 'out', viewportWidth: 1280 });
+    expect(back.zoom).toBeCloseTo(start.zoom);
+    const capped = reduce({ ...start, zoom: 2 }, { type: 'zoom', direction: 'in', viewportWidth: 1280 });
+    expect(capped.zoom).toBe(2);
+    const floored = reduce({ ...start, zoom: 0.25 }, { type: 'zoom', direction: 'out', viewportWidth: 1280 });
+    expect(floored.zoom).toBe(0.65);
+    const jumped = reduce(start, { type: 'jump', area: 'catalog' });
+    expect(jumped.panX).toBe(24 - (320 + 56));
+    expect(jumped.panY).toBe(24);
+    const reset = reduce(
+      {
+        ...start, panX: 9, panY: 9, zoom: 2,
+      },
+      { type: 'zoom', direction: 'reset', viewportWidth: 400 },
+    );
+    expect(reset.panX).toBe(24);
+    expect(reset.panY).toBe(24);
+    const panned = reduce(start, { type: 'pan', dx: 5, dy: -3 });
+    expect(panned.panX).toBe(start.panX + 5);
+    expect(panned.panY).toBe(start.panY - 3);
+    const moved = reduce(start, {
+      type: 'move', id: 'account', dx: 4, dy: 6,
+    });
+    const again = reduce(moved, {
+      type: 'move', id: 'account', dx: 1, dy: 1,
+    });
+    expect(again.offsets.account).toEqual({ dx: 5, dy: 7 });
+    expect(reduce(start, { type: 'select', id: 'group' }).selected).toBe('group');
+  });
+
+  it('binds pointer, wheel, and filter events to the board', () => {
+    const root = harness();
+    bindBoard(root, catalog());
+    const before = root.innerHTML;
+    root.fire('pointermove', { target: null, movementX: 4, movementY: 4 });
+    expect(root.innerHTML).toBe(before);
+    root.fire('pointerdown', { target: { closest: closest({ '[data-drag]': 'account' }) } });
+    root.fire('pointermove', { target: null });
+    expect(root.innerHTML).toBe(before);
+    root.fire('pointermove', { target: null, movementX: 10, movementY: 0 });
+    expect(root.innerHTML).not.toBe(before);
+    const dragged = root.innerHTML;
+    root.fire('pointerup', { target: null });
+    root.fire('pointermove', { target: null, movementX: 10, movementY: 0 });
+    expect(root.innerHTML).toBe(dragged);
+    root.fire('pointerdown', { target: { closest: closest({ '[data-surface]': '' }) } });
+    root.fire('pointermove', { target: null, movementX: 12, movementY: 3 });
+    expect(root.innerHTML).not.toBe(dragged);
+    root.fire('pointerdown', { target: { closest: () => null } });
+    const parked = root.innerHTML;
+    root.fire('pointermove', { target: null, movementX: 8, movementY: 8 });
+    expect(root.innerHTML).toBe(parked);
+    const scale = scaleOf(root.innerHTML);
+    root.fire('wheel', { target: null, deltaY: 0 });
+    expect(scaleOf(root.innerHTML)).toBe(scale);
+    root.fire('wheel', { target: null });
+    expect(scaleOf(root.innerHTML)).toBe(scale);
+    root.fire('wheel', { target: null, deltaY: 12 });
+    expect(scaleOf(root.innerHTML)).toBeLessThan(scale);
+    root.fire('wheel', { target: null, deltaY: -12 });
+    root.fire('input', { target: { value: 'missing-xyz' } });
+    expect(root.innerHTML).toContain('data-empty');
+    root.fire('input', { target: null });
+    expect(root.innerHTML).toContain('data-entity="account"');
+    root.fire('click', { target: { closest: closest({ '[data-act]': 'zoom-in' }) } });
+    root.fire('click', { target: { closest: closest({ '[data-act]': 'zoom-out' }) } });
+    root.fire('click', { target: { closest: closest({ '[data-act]': 'zoom-reset' }) } });
+    root.fire('click', { target: { closest: closest({ '[data-jump]': 'catalog' }) } });
+    expect(root.innerHTML).toContain('translate(-352px');
+    root.fire('click', { target: { closest: closest({ '[data-jump]': 'nope' }) } });
+    root.fire('click', {
+      target: { closest: closest({ '[data-act]': 'nope', '[data-entity]': 'account' }) },
+    });
+    expect(root.innerHTML).toContain('data-selected="true"');
+    root.fire('click', { target: null });
+    expect(root.innerHTML).not.toContain('data-selected="true"');
+  });
+});

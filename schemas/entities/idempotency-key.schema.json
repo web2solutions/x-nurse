@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/idempotency-key.schema.json",
+  "title": "Idempotency key",
+  "description": "Client-sent identifier so the same write is not repeated.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "idempotency-key",
+    "source": "002-backend-plataforma §8",
+    "area": "platform",
+    "gaps": [
+      "The plan stores the response for a bounded time. The domain type stores group, key, response, and expiry. Spec 002 names only the client-sent identifier."
+    ]
+  },
+  "x-relations": [],
+  "properties": {
+    "key": {
+      "type": "string",
+      "description": "Client-sent identifier",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Client-sent identifier"
+      }
+    }
+  },
+  "required": [
+    "key"
+  ]
+}

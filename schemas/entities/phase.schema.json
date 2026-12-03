@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/phase.schema.json",
+  "title": "Phase",
+  "description": "A stretch of a use with its own dose and end.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "phase",
+    "source": "001-dominio-mvp §8",
+    "area": "protocol"
+  },
+  "x-relations": [
+    {
+      "name": "use",
+      "target": "use",
+      "cardinality": "exactly-one",
+      "rule": "Use"
+    }
+  ],
+  "properties": {
+    "order": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Order",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Order"
+      }
+    },
+    "dose": {
+      "type": "number",
+      "description": "Dose",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Dose"
+      }
+    },
+    "unit": {
+      "type": "string",
+      "enum": [
+        "mcg",
+        "mg",
+        "g",
+        "ml",
+        "UI",
+        "capsule",
+        "tablet"
+      ],
+      "description": "Unit",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Unit"
+      }
+    },
+    "frequency": {
+      "type": "string",
+      "enum": [
+        "daily",
+        "twice a day",
+        "2 times per week",
+        "3 times per week",
+        "4 times per week",
+        "5 times per week",
+        "6 times per week",
+        "weekly",
+        "every two weeks",
+        "alternate days",
+        "every N days",
+        "as needed"
+      ],
+      "description": "Frequency",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Frequency"
+      }
+    },
+    "intervalDays": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Interval",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Interval"
+      }
+    },
+    "timesOfDay": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "time"
+      },
+      "description": "Times",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Times"
+      }
+    },
+    "end": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "doseCount"
+          ],
+          "properties": {
+            "doseCount": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "date"
+          ],
+          "properties": {
+            "date": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        }
+      ],
+      "description": "End is a number of doses or a date",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "End is a number of doses or a date"
+      }
+    },
+    "start": {
+      "type": "string",
+      "format": "date",
+      "description": "Start",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Start"
+      }
+    },
+    "notes": {
+      "type": "string",
+      "description": "Notes",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Notes"
+      }
+    },
+    "weekdays": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "From the use, applied to the phase",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "derived",
+        "rule": "From the use, applied to the phase"
+      },
+      "readOnly": true
+    }
+  }
+}

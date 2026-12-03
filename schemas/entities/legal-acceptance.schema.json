@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/legal-acceptance.schema.json",
+  "title": "Legal acceptance",
+  "description": "Required before using the account.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "legal-acceptance",
+    "source": "001-dominio-mvp §8",
+    "area": "identity",
+    "gaps": [
+      "Spec 003 requires the customer to accept a newly published version. Spec 001 stores the two moments and does not name a version."
+    ]
+  },
+  "x-relations": [
+    {
+      "name": "account",
+      "target": "account",
+      "cardinality": "exactly-one",
+      "rule": "Account"
+    }
+  ],
+  "properties": {
+    "termsAcceptedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Terms accepted at. Required before using the account",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Terms accepted at. Required before using the account"
+      }
+    },
+    "privacyAcceptedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Privacy accepted at. Required before using the account",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Privacy accepted at. Required before using the account"
+      }
+    }
+  },
+  "required": [
+    "termsAcceptedAt",
+    "privacyAcceptedAt"
+  ]
+}

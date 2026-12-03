@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/affiliate.schema.json",
+  "title": "Affiliate",
+  "description": "An account code and link. No coupon.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "affiliate",
+    "source": "001-dominio-mvp §8",
+    "area": "affiliate"
+  },
+  "x-relations": [
+    {
+      "name": "account",
+      "target": "account",
+      "cardinality": "exactly-one",
+      "rule": "Account"
+    }
+  ],
+  "properties": {
+    "code": {
+      "type": "string",
+      "description": "Code. No coupon",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Code. No coupon"
+      }
+    },
+    "link": {
+      "type": "string",
+      "description": "Link. No coupon",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Link. No coupon"
+      }
+    }
+  },
+  "required": [
+    "code",
+    "link"
+  ]
+}

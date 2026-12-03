@@ -16,6 +16,7 @@ export default defineConfig({
         'packages/*/src/**/*.ts',
         'apps/client/src/**/*.ts',
         'apps/backoffice/src/**/*.ts',
+        'apps/model/src/**/*.ts',
       ],
       exclude: [
         '**/*.test.ts',

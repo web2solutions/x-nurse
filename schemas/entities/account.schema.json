@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/account.schema.json",
+  "title": "Account",
+  "description": "The person who signs in. An owner account has one group.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "account",
+    "source": "001-dominio-mvp §8",
+    "area": "identity",
+    "gaps": [
+      "Spec 002 requires e-mail and password or Google sign-in, e-mail confirmation before first use, and a password that is never stored in a recoverable form. Spec 001 does not name those attributes.",
+      "The domain code stores passwordHash, emailConfirmed, googleSubject, timeZone, and confirmationMode on the customer account. Spec 001 puts time zone and confirmation mode on the group."
+    ]
+  },
+  "x-relations": [
+    {
+      "name": "group",
+      "target": "group",
+      "cardinality": "exactly-one",
+      "rule": "An owner account has one group"
+    }
+  ],
+  "properties": {
+    "identifier": {
+      "type": "string",
+      "description": "Present",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Present"
+      }
+    },
+    "name": {
+      "type": "string",
+      "description": "Name",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Name"
+      }
+    },
+    "email": {
+      "type": "string",
+      "format": "email",
+      "description": "E-mail unique",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "E-mail unique",
+        "unique": "Across accounts"
+      }
+    },
+    "phone": {
+      "type": "string",
+      "description": "Phone",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Phone"
+      }
+    },
+    "phoneRequestedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Moment the phone was requested",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Moment the phone was requested"
+      }
+    },
+    "groupOwner": {
+      "type": "boolean",
+      "description": "Group owner: yes or no",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Group owner: yes or no"
+      }
+    },
+    "admin": {
+      "type": "boolean",
+      "description": "Admin: yes or no",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Admin: yes or no"
+      }
+    },
+    "affiliate": {
+      "type": "boolean",
+      "description": "Affiliate: yes or no",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Affiliate: yes or no"
+      }
+    }
+  },
+  "required": [
+    "identifier",
+    "name",
+    "email",
+    "groupOwner",
+    "admin",
+    "affiliate"
+  ]
+}

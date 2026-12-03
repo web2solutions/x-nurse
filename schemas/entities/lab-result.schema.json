@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/lab-result.schema.json",
+  "title": "Lab result",
+  "description": "Confirmed analytes for one member. A proposal is not a result until the person confirms it.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "lab-result",
+    "source": "001-dominio-mvp §8",
+    "area": "progress",
+    "gaps": [
+      "The automatic proposal becomes a result only after confirmation. Spec 002 says the proposal is not stored as customer data until then, so it is not a field here."
+    ]
+  },
+  "x-relations": [
+    {
+      "name": "member",
+      "target": "member",
+      "cardinality": "exactly-one",
+      "rule": "Member"
+    }
+  ],
+  "properties": {
+    "collectionDate": {
+      "type": "string",
+      "format": "date",
+      "description": "Collection date",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Collection date"
+      }
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "photo",
+        "PDF",
+        "typed"
+      ],
+      "description": "Photo, PDF, or typed",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Photo, PDF, or typed"
+      }
+    },
+    "file": {
+      "type": "string",
+      "description": "Required if the source is not typed",
+      "x-field": {
+        "obligation": "conditional",
+        "persistence": "stored",
+        "rule": "Required if the source is not typed"
+      }
+    },
+    "confirmedResults": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "analyte",
+          "value",
+          "unit"
+        ],
+        "properties": {
+          "analyte": {
+            "type": "string",
+            "description": "Any analyte",
+            "x-field": {
+              "obligation": "required",
+              "persistence": "stored",
+              "rule": "Any analyte"
+            }
+          },
+          "value": {
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Value. Spec 001 does not say the value is only numeric",
+            "x-field": {
+              "obligation": "required",
+              "persistence": "stored",
+              "rule": "Value. Spec 001 does not say the value is only numeric"
+            }
+          },
+          "unit": {
+            "type": "string",
+            "description": "Unit. Total testosterone accepts ng/dL, ng/mL, and nmol/L",
+            "x-field": {
+              "obligation": "required",
+              "persistence": "stored",
+              "rule": "Unit. Total testosterone accepts ng/dL, ng/mL, and nmol/L"
+            }
+          }
+        }
+      },
+      "description": "Any analyte, value, and unit. Total testosterone accepts ng/dL, ng/mL, and nmol/L",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Any analyte, value, and unit. Total testosterone accepts ng/dL, ng/mL, and nmol/L"
+      }
+    }
+  },
+  "required": [
+    "collectionDate",
+    "source"
+  ]
+}

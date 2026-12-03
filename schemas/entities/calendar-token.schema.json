@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/calendar-token.schema.json",
+  "title": "Calendar token",
+  "description": "Feed without sign-in. Releases time, substance, dose, and member. No health notes and no inventory.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "calendar-token",
+    "source": "001-dominio-mvp §8",
+    "area": "sharing"
+  },
+  "x-relations": [
+    {
+      "name": "group",
+      "target": "group",
+      "cardinality": "exactly-one",
+      "rule": "Group"
+    }
+  ],
+  "properties": {
+    "token": {
+      "type": "string",
+      "description": "Token",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Token"
+      }
+    },
+    "active": {
+      "type": "boolean",
+      "description": "Active",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Active"
+      }
+    }
+  },
+  "required": [
+    "token",
+    "active"
+  ]
+}

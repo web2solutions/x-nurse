@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/deletion-request.schema.json",
+  "title": "Deletion request",
+  "description": "Request to delete an account or member.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "deletion-request",
+    "source": "003-backoffice §8",
+    "area": "platform",
+    "gaps": [
+      "Spec 003 names state and does not list the states.",
+      "The requester may be the customer or a support operator. Spec 003 names requester and does not name two links."
+    ]
+  },
+  "x-relations": [
+    {
+      "name": "account",
+      "target": "account",
+      "cardinality": "zero-or-one",
+      "rule": "Delete an account or a member"
+    },
+    {
+      "name": "member",
+      "target": "member",
+      "cardinality": "zero-or-one",
+      "rule": "Delete an account or a member"
+    },
+    {
+      "name": "requestedByOperator",
+      "target": "operator",
+      "cardinality": "zero-or-one",
+      "rule": "When the request comes from support"
+    }
+  ],
+  "properties": {
+    "reason": {
+      "type": "string",
+      "description": "Reason",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Reason"
+      }
+    },
+    "requester": {
+      "type": "string",
+      "description": "Requester",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Requester"
+      }
+    },
+    "state": {
+      "type": "string",
+      "description": "State. The states are not listed",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "State. The states are not listed"
+      }
+    },
+    "completion": {
+      "type": "string",
+      "description": "Completion",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Completion"
+      }
+    },
+    "emailConfirmation": {
+      "type": "string",
+      "description": "Confirmation by the account e-mail",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Confirmation by the account e-mail",
+        "source": "003-backoffice §8"
+      }
+    }
+  },
+  "required": [
+    "reason",
+    "requester",
+    "emailConfirmation"
+  ]
+}

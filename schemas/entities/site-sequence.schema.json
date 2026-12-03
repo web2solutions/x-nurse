@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/site-sequence.schema.json",
+  "title": "Site sequence",
+  "description": "Ordered site codes. The suggestion itself is a calculation, not a stored entity.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "site-sequence",
+    "source": "001-dominio-mvp §8",
+    "area": "protocol"
+  },
+  "x-relations": [
+    {
+      "name": "use",
+      "target": "use",
+      "cardinality": "exactly-one",
+      "rule": "Use"
+    }
+  ],
+  "properties": {
+    "orderedSiteCodes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Ordered site codes. The suggestion moves in this order",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Ordered site codes. The suggestion moves in this order"
+      }
+    }
+  },
+  "required": [
+    "orderedSiteCodes"
+  ]
+}

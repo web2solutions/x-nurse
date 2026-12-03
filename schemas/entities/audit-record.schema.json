@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/audit-record.schema.json",
+  "title": "Audit record",
+  "description": "Immutable fact. Health content is omitted. Kept after deletion for the period United States patient-health law requires.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "audit-record",
+    "source": "002-backend-plataforma §8",
+    "area": "platform",
+    "immutable": true,
+    "gaps": [
+      "The domain code also stores result and correlationId, and does not store justification. Spec 002 names justification and does not name those two."
+    ]
+  },
+  "x-relations": [
+    {
+      "name": "operator",
+      "target": "operator",
+      "cardinality": "exactly-one",
+      "rule": "Who"
+    }
+  ],
+  "properties": {
+    "role": {
+      "type": "string",
+      "description": "Role",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Role"
+      }
+    },
+    "action": {
+      "type": "string",
+      "description": "Action",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Action"
+      }
+    },
+    "target": {
+      "type": "string",
+      "description": "Target",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Target"
+      }
+    },
+    "before": {
+      "type": "string",
+      "description": "Before. Health content is omitted",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Before. Health content is omitted"
+      }
+    },
+    "after": {
+      "type": "string",
+      "description": "After. Health content is omitted",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "After. Health content is omitted"
+      }
+    },
+    "justification": {
+      "type": "string",
+      "description": "Justification. Required for an operator read of health data",
+      "x-field": {
+        "obligation": "conditional",
+        "persistence": "stored",
+        "rule": "Justification. Required for an operator read of health data"
+      }
+    },
+    "at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "When"
+      }
+    },
+    "fromWhere": {
+      "type": "string",
+      "description": "From where",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "From where"
+      }
+    }
+  },
+  "required": [
+    "role",
+    "action",
+    "target",
+    "at",
+    "fromWhere"
+  ]
+}

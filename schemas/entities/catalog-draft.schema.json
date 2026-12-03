@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/catalog-draft.schema.json",
+  "title": "Catalog draft",
+  "description": "Unpublished change to a product, guide, or news item.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "catalog-draft",
+    "source": "003-backoffice §8",
+    "area": "catalog",
+    "gaps": [
+      "Spec 003 does not list the draft attributes beyond the unpublished change and its subject. Spec 002 calls the same idea a catalog version."
+    ]
+  },
+  "x-relations": [
+    {
+      "name": "product",
+      "target": "product",
+      "cardinality": "zero-or-one",
+      "rule": "Unpublished change to a product, guide, or news item"
+    },
+    {
+      "name": "guide",
+      "target": "public-product-guide",
+      "cardinality": "zero-or-one",
+      "rule": "Unpublished change to a product, guide, or news item"
+    },
+    {
+      "name": "newsItem",
+      "target": "news-item",
+      "cardinality": "zero-or-one",
+      "rule": "Unpublished change to a product, guide, or news item"
+    }
+  ],
+  "properties": {
+    "subjectKind": {
+      "type": "string",
+      "enum": [
+        "product",
+        "guide",
+        "news item"
+      ],
+      "description": "Product, guide, or news item",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Product, guide, or news item"
+      }
+    }
+  },
+  "required": [
+    "subjectKind"
+  ]
+}

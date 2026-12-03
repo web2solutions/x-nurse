@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/routine-window.schema.json",
+  "title": "Routine window",
+  "description": "Morning, afternoon, or evening.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "routine-window",
+    "source": "001-dominio-mvp §8",
+    "area": "protocol",
+    "gaps": [
+      "Time is said to live on the protocol or on the dose. Spec 001 does not say the window is its own stored row. Bulk confirm and bulk reject are behaviors, not fields."
+    ]
+  },
+  "x-relations": [],
+  "properties": {
+    "code": {
+      "type": "string",
+      "enum": [
+        "morning",
+        "afternoon",
+        "evening"
+      ],
+      "description": "Morning, afternoon, evening",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Morning, afternoon, evening"
+      }
+    },
+    "time": {
+      "type": "string",
+      "format": "time",
+      "description": "Time. On the protocol or on the dose",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Time. On the protocol or on the dose"
+      }
+    }
+  },
+  "required": [
+    "code"
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/group.schema.json",
+  "title": "Group",
+  "description": "The household the owner account has. Doses belong to members of the group.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "group",
+    "source": "001-dominio-mvp §8",
+    "area": "identity",
+    "gaps": [
+      "The domain code stores time zone and confirmation mode on the customer account, not on the group."
+    ]
+  },
+  "x-relations": [
+    {
+      "name": "owner",
+      "target": "account",
+      "cardinality": "exactly-one",
+      "rule": "Owner"
+    }
+  ],
+  "properties": {
+    "identifier": {
+      "type": "string",
+      "description": "Identifier",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Identifier"
+      }
+    },
+    "name": {
+      "type": "string",
+      "description": "Name required",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Name required"
+      }
+    },
+    "timeZone": {
+      "type": "string",
+      "description": "Time zone. Default open; the person chooses. The initial time zone comes from the device",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Time zone. Default open; the person chooses. The initial time zone comes from the device"
+      }
+    },
+    "confirmationMode": {
+      "type": "string",
+      "enum": [
+        "manual",
+        "assume taken"
+      ],
+      "description": "Manual or assume taken",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Manual or assume taken"
+      }
+    },
+    "scheduleGeneratedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the schedule was generated. Derived from the last generation",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "derived",
+        "rule": "When the schedule was generated. Derived from the last generation"
+      },
+      "readOnly": true
+    },
+    "invitationCode": {
+      "type": "string",
+      "description": "Group invitation code. Optional",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Group invitation code. Optional"
+      }
+    }
+  },
+  "required": [
+    "identifier",
+    "name"
+  ]
+}

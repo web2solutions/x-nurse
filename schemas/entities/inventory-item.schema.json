@@ -1,0 +1,353 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/inventory-item.schema.json",
+  "title": "Inventory item",
+  "description": "A vial or package the group holds.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "inventory-item",
+    "source": "001-dominio-mvp §8",
+    "area": "inventory"
+  },
+  "x-relations": [
+    {
+      "name": "product",
+      "target": "product",
+      "cardinality": "exactly-one",
+      "rule": "Product"
+    },
+    {
+      "name": "group",
+      "target": "group",
+      "cardinality": "exactly-one",
+      "rule": "Group"
+    },
+    {
+      "name": "supplier",
+      "target": "supplier",
+      "cardinality": "zero-or-one",
+      "rule": "Supplier. Created when the item is recorded if it does not exist"
+    },
+    {
+      "name": "orderItem",
+      "target": "order-item",
+      "cardinality": "zero-or-one",
+      "rule": "Empty if it did not come from an order"
+    },
+    {
+      "name": "members",
+      "target": "member",
+      "cardinality": "one-or-more",
+      "rule": "At least the intent of who uses it"
+    }
+  ],
+  "properties": {
+    "identifier": {
+      "type": "string",
+      "description": "Identifier",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Identifier"
+      }
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "arriving",
+        "sealed",
+        "pre-reconstituted closed",
+        "in use",
+        "empty",
+        "discarded"
+      ],
+      "description": "Arriving, sealed, pre-reconstituted closed, in use, empty, discarded. Low and expired are derived",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Arriving, sealed, pre-reconstituted closed, in use, empty, discarded. Low and expired are derived"
+      }
+    },
+    "low": {
+      "type": "boolean",
+      "description": "Low is derived",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "derived",
+        "rule": "Low is derived"
+      },
+      "readOnly": true
+    },
+    "expired": {
+      "type": "boolean",
+      "description": "Expired is derived",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "derived",
+        "rule": "Expired is derived"
+      },
+      "readOnly": true
+    },
+    "purchaseDate": {
+      "type": "string",
+      "format": "date",
+      "description": "Purchase date",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Purchase date"
+      }
+    },
+    "arrivalDate": {
+      "type": "string",
+      "format": "date",
+      "description": "Arrival date",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Arrival date"
+      }
+    },
+    "expectedArrival": {
+      "type": "string",
+      "format": "date",
+      "description": "Expected arrival",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Expected arrival"
+      }
+    },
+    "reconstitutionDate": {
+      "type": "string",
+      "format": "date",
+      "description": "Reconstitution date",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Reconstitution date"
+      }
+    },
+    "expectedReconstitution": {
+      "type": "string",
+      "format": "date",
+      "description": "Expected reconstitution",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Expected reconstitution"
+      }
+    },
+    "startDate": {
+      "type": "string",
+      "format": "date",
+      "description": "Start date",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Start date"
+      }
+    },
+    "expiryDate": {
+      "type": "string",
+      "format": "date",
+      "description": "Expiry date",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Expiry date"
+      }
+    },
+    "totalQuantity": {
+      "type": "number",
+      "description": "Total quantity",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Total quantity"
+      }
+    },
+    "unit": {
+      "type": "string",
+      "description": "Unit",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Unit"
+      }
+    },
+    "remaining": {
+      "type": "number",
+      "description": "Derived from the entries",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "derived",
+        "rule": "Derived from the entries"
+      },
+      "readOnly": true
+    },
+    "quantityMode": {
+      "type": "string",
+      "enum": [
+        "mass + volume",
+        "concentration + volume"
+      ],
+      "description": "Mass + volume, or concentration + volume",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Mass + volume, or concentration + volume"
+      }
+    },
+    "concentrationPerMl": {
+      "type": "number",
+      "description": "Concentration per ml",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Concentration per ml"
+      }
+    },
+    "totalVolume": {
+      "type": "number",
+      "description": "Total volume",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Total volume"
+      }
+    },
+    "dosePerApplication": {
+      "type": "number",
+      "description": "Dose per application, depending on the form",
+      "x-field": {
+        "obligation": "conditional",
+        "persistence": "stored",
+        "rule": "Dose per application, depending on the form"
+      }
+    },
+    "capsulesPerUnit": {
+      "type": "number",
+      "description": "Capsules per unit, depending on the form",
+      "x-field": {
+        "obligation": "conditional",
+        "persistence": "stored",
+        "rule": "Capsules per unit, depending on the form"
+      }
+    },
+    "dosePerCapsule": {
+      "type": "number",
+      "description": "Dose per capsule, depending on the form",
+      "x-field": {
+        "obligation": "conditional",
+        "persistence": "stored",
+        "rule": "Dose per capsule, depending on the form"
+      }
+    },
+    "defaultDose": {
+      "type": "number",
+      "description": "Default dose, depending on the form",
+      "x-field": {
+        "obligation": "conditional",
+        "persistence": "stored",
+        "rule": "Default dose, depending on the form"
+      }
+    },
+    "needsReconstitution": {
+      "type": "boolean",
+      "description": "Needs reconstitution",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Needs reconstitution"
+      }
+    },
+    "diluentVolume": {
+      "type": "number",
+      "description": "Diluent volume",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Diluent volume"
+      }
+    },
+    "alreadyReconstituted": {
+      "type": "boolean",
+      "description": "Already reconstituted",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Already reconstituted"
+      }
+    },
+    "arrivedReady": {
+      "type": "boolean",
+      "description": "Arrived ready",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Arrived ready"
+      }
+    },
+    "nickname": {
+      "type": "string",
+      "description": "Nickname",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Nickname"
+      }
+    },
+    "batch": {
+      "type": "string",
+      "description": "Batch",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Batch"
+      }
+    },
+    "costUsd": {
+      "type": "number",
+      "description": "Cost in dollars",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Cost in dollars",
+        "unit": "USD"
+      }
+    },
+    "storageNote": {
+      "type": "string",
+      "description": "Storage note",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Storage note"
+      }
+    },
+    "notes": {
+      "type": "string",
+      "description": "Notes",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Notes"
+      }
+    },
+    "queuePriority": {
+      "type": "string",
+      "description": "Queue priority. Optional",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Queue priority. Optional"
+      }
+    }
+  },
+  "required": [
+    "identifier",
+    "state"
+  ]
+}

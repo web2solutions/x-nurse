@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/payout.schema.json",
+  "title": "Payout",
+  "description": "Requested amount, then a finance decision.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "payout",
+    "source": "001-dominio-mvp §8",
+    "area": "affiliate",
+    "gaps": [
+      "Spec 003 records a reason on reject, and a paid date plus an external reference when marked paid. Spec 001 names the requested amount and the states only."
+    ]
+  },
+  "x-relations": [
+    {
+      "name": "affiliate",
+      "target": "affiliate",
+      "cardinality": "exactly-one",
+      "rule": "Affiliate"
+    }
+  ],
+  "properties": {
+    "requestedAmount": {
+      "type": "number",
+      "description": "Requested amount",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Requested amount"
+      }
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "requested",
+        "approved",
+        "rejected",
+        "paid"
+      ],
+      "description": "Requested, approved, rejected, paid",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Requested, approved, rejected, paid"
+      }
+    }
+  },
+  "required": [
+    "requestedAmount",
+    "state"
+  ]
+}

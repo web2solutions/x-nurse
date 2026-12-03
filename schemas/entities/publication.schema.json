@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/publication.schema.json",
+  "title": "Publication",
+  "description": "Published version, with author and date. Restoring an earlier version creates a draft and does not change publications.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "publication",
+    "source": "003-backoffice §8",
+    "area": "catalog",
+    "immutable": true
+  },
+  "x-relations": [
+    {
+      "name": "author",
+      "target": "operator",
+      "cardinality": "exactly-one",
+      "rule": "Who published"
+    },
+    {
+      "name": "product",
+      "target": "product",
+      "cardinality": "zero-or-one",
+      "rule": "Published version of a product, guide, or news item"
+    },
+    {
+      "name": "guide",
+      "target": "public-product-guide",
+      "cardinality": "zero-or-one",
+      "rule": "Published version of a product, guide, or news item"
+    },
+    {
+      "name": "newsItem",
+      "target": "news-item",
+      "cardinality": "zero-or-one",
+      "rule": "Published version of a product, guide, or news item"
+    }
+  ],
+  "properties": {
+    "version": {
+      "type": "string",
+      "description": "Every publication keeps a version",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Every publication keeps a version"
+      }
+    },
+    "publishedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When it was published",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "When it was published"
+      }
+    }
+  },
+  "required": [
+    "version",
+    "publishedAt"
+  ]
+}

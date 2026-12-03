@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/member.schema.json",
+  "title": "Member",
+  "description": "Subject of the doses. Not the account.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "member",
+    "source": "001-dominio-mvp §8",
+    "area": "identity"
+  },
+  "x-relations": [
+    {
+      "name": "group",
+      "target": "group",
+      "cardinality": "exactly-one",
+      "rule": "Group"
+    },
+    {
+      "name": "linkedAccount",
+      "target": "account",
+      "cardinality": "zero-or-one",
+      "rule": "Empty if they have no account"
+    }
+  ],
+  "properties": {
+    "identifier": {
+      "type": "string",
+      "description": "Identifier",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Identifier"
+      }
+    },
+    "name": {
+      "type": "string",
+      "description": "Name required",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Name required"
+      }
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "owner",
+        "dependent",
+        "partner",
+        "child"
+      ],
+      "description": "Owner, dependent, partner, child",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Owner, dependent, partner, child"
+      }
+    },
+    "active": {
+      "type": "boolean",
+      "description": "Active",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Active"
+      }
+    },
+    "notes": {
+      "type": "string",
+      "description": "Notes",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Notes"
+      }
+    },
+    "deletedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Deleted at only when removed",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Deleted at only when removed"
+      }
+    },
+    "invitationCode": {
+      "type": "string",
+      "description": "Empty until the owner generates one",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Empty until the owner generates one"
+      }
+    }
+  },
+  "required": [
+    "identifier",
+    "name"
+  ]
+}

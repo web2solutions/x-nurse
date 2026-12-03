@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/protocol.schema.json",
+  "title": "Protocol",
+  "description": "A named plan for one primary member, or an ad-hoc cycle.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "protocol",
+    "source": "001-dominio-mvp §8",
+    "area": "protocol"
+  },
+  "x-relations": [
+    {
+      "name": "group",
+      "target": "group",
+      "cardinality": "exactly-one",
+      "rule": "Group"
+    },
+    {
+      "name": "primaryMember",
+      "target": "member",
+      "cardinality": "exactly-one",
+      "rule": "Primary member. Required"
+    },
+    {
+      "name": "routineWindow",
+      "target": "routine-window",
+      "cardinality": "zero-or-one",
+      "rule": "Routine window. Optional"
+    },
+    {
+      "name": "publicLink",
+      "target": "protocol-link",
+      "cardinality": "zero-or-one",
+      "rule": "See sharing"
+    }
+  ],
+  "properties": {
+    "identifier": {
+      "type": "string",
+      "description": "Identifier",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Identifier"
+      }
+    },
+    "name": {
+      "type": "string",
+      "description": "Name required",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Name required"
+      }
+    },
+    "description": {
+      "type": "string",
+      "description": "Description",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Description"
+      }
+    },
+    "notes": {
+      "type": "string",
+      "description": "Notes",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Notes"
+      }
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "active",
+        "paused",
+        "completed"
+      ],
+      "description": "Draft, active, paused, completed",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Draft, active, paused, completed"
+      }
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "explicit protocol",
+        "ad-hoc cycle"
+      ],
+      "description": "Explicit protocol or ad-hoc cycle",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Explicit protocol or ad-hoc cycle"
+      }
+    },
+    "start": {
+      "type": "string",
+      "format": "date",
+      "description": "Start",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Start"
+      }
+    },
+    "plannedEnd": {
+      "type": "string",
+      "format": "date",
+      "description": "Planned end",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Planned end"
+      }
+    },
+    "actualEnd": {
+      "type": "string",
+      "format": "date",
+      "description": "Actual end only on completion",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Actual end only on completion"
+      }
+    },
+    "windowTime": {
+      "type": "string",
+      "format": "time",
+      "description": "Window time. Optional",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Window time. Optional"
+      }
+    }
+  },
+  "required": [
+    "identifier",
+    "name",
+    "state"
+  ]
+}

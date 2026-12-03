@@ -70,6 +70,7 @@ Only `Approved` (or later) specs may be implemented.
 | 001 | Domínio do MVP | Implementing | Eduardo Almeida |
 | 002 | Platform backend | Implementing | Eduardo Almeida |
 | 003 | Backoffice (product management) | Implementing | Eduardo Almeida |
+| 004 | Data model canvas | Done | Eduardo Almeida |
 
 ## Decisions
 
@@ -77,3 +78,5 @@ Only `Approved` (or later) specs may be implemented.
 | --- | --- | --- |
 | 0001 | Platform, architecture and quality | Accepted |
 | 0002 | Backend and backoffice | Accepted |
+| 0003 | Data model schemas and canvas | Accepted |
+| 0004 | Canvas survey and detail panel | Accepted |

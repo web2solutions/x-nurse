@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/customer-session.schema.json",
+  "title": "Customer session",
+  "description": "Short-lived credential carrying account and group, renewable until sign-out.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "customer-session",
+    "source": "002-backend-plataforma §8",
+    "area": "identity",
+    "gaps": [
+      "Spec 002 does not say the credential is a database row. The platform decision says sessions use JWT.",
+      "The domain code stores hashed confirmation, recovery, and refresh tokens with an expiry. Spec 002 does not name that row."
+    ]
+  },
+  "x-relations": [
+    {
+      "name": "account",
+      "target": "account",
+      "cardinality": "exactly-one",
+      "rule": "Carries the account"
+    },
+    {
+      "name": "group",
+      "target": "group",
+      "cardinality": "exactly-one",
+      "rule": "Carries the group"
+    }
+  ],
+  "properties": {
+    "renewalAllowed": {
+      "type": "boolean",
+      "description": "Renewable until sign-out. Signing out ends renewal",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Renewable until sign-out. Signing out ends renewal"
+      }
+    }
+  },
+  "required": [
+    "renewalAllowed"
+  ]
+}

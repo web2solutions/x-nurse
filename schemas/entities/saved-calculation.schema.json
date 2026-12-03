@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/saved-calculation.schema.json",
+  "title": "Saved calculation",
+  "description": "A calculator result kept in the account.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "saved-calculation",
+    "source": "001-dominio-mvp §8",
+    "area": "identity"
+  },
+  "x-relations": [
+    {
+      "name": "account",
+      "target": "account",
+      "cardinality": "exactly-one",
+      "rule": "In the account"
+    }
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Name. Optional",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Name. Optional"
+      }
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "simple",
+        "blend"
+      ],
+      "description": "Simple or blend",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Simple or blend"
+      }
+    },
+    "savedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When it was saved",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "When it was saved"
+      }
+    },
+    "unitsPerDose": {
+      "type": "number",
+      "description": "Units per dose",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Units per dose"
+      }
+    },
+    "blendSplit": {
+      "type": "string",
+      "description": "For a blend, the split",
+      "x-field": {
+        "obligation": "conditional",
+        "persistence": "stored",
+        "rule": "For a blend, the split"
+      }
+    }
+  },
+  "required": [
+    "savedAt"
+  ]
+}

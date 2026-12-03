@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/injection-site.schema.json",
+  "title": "Injection site",
+  "description": "A place on the body. The person can add more than the initial list.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "injection-site",
+    "source": "001-dominio-mvp §8",
+    "area": "protocol",
+    "gaps": [
+      "Initial list: abdomen, thigh, deltoid, and glute, each left and right. Spec 001 does not say whether an added site belongs to a group or to a person."
+    ]
+  },
+  "x-relations": [],
+  "properties": {
+    "code": {
+      "type": "string",
+      "description": "Code",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Code"
+      }
+    },
+    "label": {
+      "type": "string",
+      "description": "Label",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Label"
+      }
+    },
+    "mapPoint": {
+      "type": "string",
+      "description": "Position on the body map. Spec 001 does not name the coordinate parts",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Position on the body map. Spec 001 does not name the coordinate parts"
+      }
+    }
+  },
+  "required": [
+    "code",
+    "label"
+  ]
+}

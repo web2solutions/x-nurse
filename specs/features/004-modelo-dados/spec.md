@@ -1,0 +1,172 @@
+# Spec 004: Data model canvas
+
+- **Status:** Done
+- **Owner:** Eduardo Almeida
+- **Created:** 2026-12-03
+- **Last updated:** 2026-12-03
+- **Related:** [001-dominio-mvp](../001-dominio-mvp/spec.md), [002-backend-plataforma](../002-backend-plataforma/spec.md), [003-backoffice](../003-backoffice/spec.md), [0003](../../decisions/0003-modelo-dados.md)
+
+The development team keeps one JSON Schema document per stored data entity of the product and
+reads them on a single canvas when deciding how the data model should evolve.
+
+## 1. Problem
+
+The product's stored facts are spread across three approved specs. The domain code only models
+some of them, and it does not always match the specs. The team cannot see every entity, field,
+field rule, and relationship in one place, so model decisions are made from memory.
+
+## 2. Goals
+
+- Every stored data entity named by specs 001, 002, and 003 has a JSON Schema the team can edit.
+- A local utility shows those schemas on one canvas: entities, fields, field characteristics, and
+  relationships, at a scale the team can read.
+- Opening or reloading the utility reads the schema files as they are at that moment.
+
+## 3. Non-goals
+
+- The utility does not edit schemas, save layout, sign anyone in, or connect to customer data.
+- The utility does not generate a database, an API, or production screens.
+- The utility does not copy prices, plan caps, or catalog prose from anywhere else.
+- Attributes a spec does not state are not added. Disagreements are shown as gaps.
+
+## 4. Users and roles
+
+| Role | Description | What they need here |
+| --- | --- | --- |
+| Developer | Person changing the product's data model | The current entities, fields, rules, gaps, and relationships on one canvas |
+
+## 5. User scenarios
+
+### Scenario 1: Review the model
+
+1. The developer opens the utility.
+2. The canvas shows every stored entity from the schema files.
+3. Each entity shows its fields and the characteristics of those fields.
+4. Lines connect entities that the schemas relate.
+
+### Scenario 2: A schema changed
+
+1. The developer changes a schema file.
+2. The developer reloads the utility.
+3. The canvas shows the changed schema, not the previous copy.
+
+### Scenario 3: A schema file is unreadable
+
+1. One schema file is not valid JSON or does not carry the entity marker.
+2. The utility names that file and the error.
+3. The other entities still appear.
+
+## 6. Functional requirements
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| FR-001 | There is one schema document for each stored entity in the mapping below, and no schema for a term the mapping excludes. | Must |
+| FR-002 | Each schema states only attributes, enumerations, and relationships that specs 001, 002, or 003 state. A derived attribute is marked derived. An attribute the spec does not require or optionalize is marked as an unspecified obligation. | Must |
+| FR-003 | Where a spec is silent, or the domain code stores something the spec does not name, the entity shows a gap. The schema does not invent the missing attribute. | Must |
+| FR-004 | The utility shows every readable entity on one canvas at the same time. Entity cards do not overlap one another. An area title sits above the cards in its column and does not overlap them. | Must |
+| FR-005 | Each entity card lists every field name, including nested names under their parent. The detail panel of the selected entity is outside the scaled board and shows each field's characteristics: name, type, obligation, whether it is stored or derived, enumerations and other constraints, and the rule text. | Must |
+| FR-006 | The canvas draws each relationship recorded on the schemas, with its cardinality. | Must |
+| FR-007 | Each time the utility is loaded, it reads the schema files from disk and draws those contents. A changed file appears after reload without a change to the utility's code. | Must |
+| FR-008 | The developer can filter the canvas by entity name, field name, rule text, or gap text, and can pan and zoom the canvas. | Must |
+| FR-009 | An unreadable schema file is reported on the canvas. Readable entities are still shown. | Must |
+| FR-010 | The canvas names the calculations and terms that are intentionally not entities. | Must |
+| FR-011 | The canvas opens at scale 1 and the board scrolls. Fit and zoom-out never go below 0.65. The developer can jump to an area column. Relationship lines whose entities are not selected stay quiet. | Must |
+
+### Entity mapping
+
+Stored entities from spec 001, section 8:
+
+Account, Profile, Group, Member, Invitation, Product, Public product guide, Formula component,
+Supplier, Inventory item, Reconstitution, Order, Order item, Protocol, Protocol substance, Use,
+Phase, Dose adjustment, Scheduled dose, Usage log entry, Routine window, Injection group,
+Injection site, Site sequence, Weight record, Progress photo, Lab result, News item,
+Notification, Alert preference, Calendar token, Protocol link, Affiliate, Feedback, Saved
+calculation, Legal acceptance.
+
+Affiliate click, Commission, and Payout are separate entities. Spec 001 describes them under
+Affiliate, and each has its own attributes and states.
+
+Stored entities added by spec 002, section 8, that are not already in spec 001:
+
+Customer session, Operator, Audit record, Scheduled run, Exchange rate, Device registration,
+Idempotency key.
+
+Role is not an entity. It is the operator's roles.
+
+Stored entities added by spec 003, section 8:
+
+Catalog draft, Publication, Reveal, Deletion request.
+
+Feedback state is not an entity. It is the feedback record's state, added to Feedback.
+Catalog version is not an entity. Catalog draft and Publication are the records spec 003 names
+for that idea.
+
+Not entities, and named as such on the canvas: plan, subscription, coupon, adherence, the
+simulator curve, the period's spending, and the site suggestion.
+
+### Acceptance criteria
+
+- **AC-001.1** — Given the schema directory, when the catalog is read, then it contains exactly the entities in the mapping and none of the excluded terms.
+- **AC-002.1** — Given the Account schema, when its fields are read, then e-mail is required and unique, and no sign-in secret is a field.
+- **AC-002.2** — Given the Inventory item schema, when its fields are read, then remaining, low, and expired are derived, and low and expired are not stored states.
+- **AC-003.1** — Given the Account schema, when its gaps are read, then they record that spec 001 does not name the sign-in attributes that spec 002 requires and that the domain code currently stores on the account.
+- **AC-004.1** — Given the full catalog, when the canvas is drawn, then every entity title is present.
+- **AC-004.2** — Given the full catalog, when the entities are placed, then no two cards occupy the same space and each area title sits above the cards in its column.
+- **AC-005.1** — Given the Account entity, when it is selected, then the detail panel shows the e-mail field's type, its obligation, its uniqueness, and its rule.
+- **AC-005.2** — Given the Public product guide, when the canvas is drawn, then a reference shows citation, outlet, year, and public identifier under that field.
+- **AC-005.3** — Given the Account card, when the canvas is drawn, then the card lists the e-mail field name and does not include the e-mail rule. The detail panel is outside the scaled surface.
+- **AC-006.1** — Given a relationship from Account to Group, when the canvas is drawn, then a line connects those entities and shows the cardinality.
+- **AC-007.1** — Given a schema directory, when a field is added to a file and the catalog is read again, then the new field is in the later read.
+- **AC-007.2** — Given the utility's catalog response, when it is produced, then it is marked so a client must not reuse an older copy.
+- **AC-008.1** — Given the canvas, when the developer filters by a field name, then only entities that carry that text remain, and zooming changes the canvas scale.
+- **AC-009.1** — Given one unreadable file and one valid entity file, when the catalog is read, then the error names the bad file and the valid entity remains.
+- **AC-010.1** — Given the canvas, when it is drawn, then it states that adherence, the simulator curve, spending, the site suggestion, plan, subscription, and coupon are not entities.
+- **AC-011.1** — Given the canvas, when it is opened, then its scale is 1. Fit and zoom-out do not go below 0.65. Choosing an area moves that column to the left side of the map. A relationship line whose entities are not selected is marked quiet.
+
+## 7. Non-functional requirements
+
+| ID | Requirement | Measure |
+| --- | --- | --- |
+| NFR-001 | The utility stores and displays no personal data, health data, or customer record. Schemas describe structure only. | Review of the schema files and the canvas |
+| NFR-002 | Schema documents and the utility stay free of the name of any external reference product. | Automated text check |
+| NFR-003 | Production code of the utility meets the repository line-coverage bar. | Suite report |
+
+## 8. Domain terms and data
+
+This feature does not add a product entity. It documents the entities named in section 6.
+
+| Term | Meaning |
+| --- | --- |
+| Schema document | The versioned description of one stored entity |
+| Gap | A fact the team must decide because the specs are silent or the code disagrees |
+| Canvas | The single board where every entity and relationship is visible. Field characteristics of the selected entity are read in the detail panel |
+
+## 9. Health data and privacy
+
+- **Data involved:** none. The schemas name kinds of fields, including kinds that are health data in the product, but they hold no person's data.
+- **Who can see it:** whoever can open the local utility and the schema files. There is no sign-in and no remote customer store.
+- **At rest and in transit:** the files live in the repository. The utility does not transmit them to a service.
+- **Retention and deletion:** the files follow the repository. Nothing about a person is deleted because nothing about a person is stored here.
+- **Advice:** the utility does not recommend a dose or a protocol.
+
+## 10. Edge cases and errors
+
+- A schema file that is not JSON is named, and the rest of the canvas still loads.
+- A relationship whose target is not an entity is still drawn as text so the mistake is visible.
+- A filter that matches nothing leaves the board empty and says so.
+- Derived fields stay visible and are marked derived. They are not required stored fields.
+
+## 11. Open questions
+
+None. The owner directed this feature on 2026-12-03 and stated the requirements in that request.
+
+## 12. Changelog
+
+| Date | Change | Author |
+| --- | --- | --- |
+| 2026-12-03 | Created from the owner's request: schema documents and a canvas that re-reads them on load. | Eduardo Almeida |
+| 2026-12-03 | Owner approved the scope in the working session: all stored entities from specs 001, 002, and 003, gaps instead of invented fields, canvas for model decisions. | Eduardo Almeida |
+| 2026-12-03 | Implemented. Schema files and the canvas agree with the mapping. | Eduardo Almeida |
+| 2026-12-03 | Owner approved a visibility delta: survey cards list field names, and the unscaled detail panel shows field characteristics. The board opens at scale 1, with a zoom floor of 0.65. | Eduardo Almeida |
+| 2026-12-03 | Implemented the visibility delta. | Eduardo Almeida |
+| 2026-12-03 | Owner required the canvas elements to be organized so entity cards and area titles do not overlap. | Eduardo Almeida |

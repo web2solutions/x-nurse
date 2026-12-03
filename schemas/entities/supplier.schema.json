@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/supplier.schema.json",
+  "title": "Supplier",
+  "description": "Created when the item is recorded if it does not exist.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "supplier",
+    "source": "001-dominio-mvp §8",
+    "area": "inventory"
+  },
+  "x-relations": [
+    {
+      "name": "group",
+      "target": "group",
+      "cardinality": "exactly-one",
+      "rule": "Name is unique in the group"
+    }
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Name. Unique in the group",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Name. Unique in the group",
+        "unique": "In the group"
+      }
+    }
+  },
+  "required": [
+    "name"
+  ]
+}

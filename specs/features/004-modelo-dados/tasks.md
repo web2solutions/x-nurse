@@ -1,0 +1,33 @@
+# Tasks 004: Data model canvas
+
+- **Spec:** [spec.md](spec.md)
+- **Plan:** [plan.md](plan.md)
+- **Last updated:** 2026-12-03
+
+| ID | Task | Covers | Depends on | Verification |
+| --- | --- | --- | --- | --- |
+| T-001 | Catalog test for the entity mapping, excluded terms, Account fields, inventory derived flags, and Account gaps | FR-001, FR-002, FR-003, AC-001.1, AC-002.1, AC-002.2, AC-003.1, NFR-002 | — | `apps/model/src/read-schemas.test.ts` |
+| T-002 | Schema documents under `schemas/entities/` | FR-001, FR-002, FR-003 | T-001 | T-001 passes |
+| T-003 | Reader that re-reads disk, reports a bad file, and marks the response `no-store` | FR-007, FR-009, AC-007.1, AC-007.2, AC-009.1 | T-002 | `read-schemas.test.ts` second-read and error cases |
+| T-004 | Canvas markup for every entity, field characteristics, nested fields, edges, and exclusions | FR-004, FR-005, FR-006, FR-010, AC-004.1, AC-005.1, AC-005.2, AC-006.1, AC-010.1 | T-003 | `apps/model/src/render.test.ts` |
+| T-005 | Filter, pan, and zoom | FR-008, AC-008.1 | T-004 | `apps/model/src/board.test.ts` |
+| T-006 | Page loads the catalog on startup and draws the board | FR-007, NFR-001, NFR-003 | T-005 | `apps/model/src/main.test.ts` and the suite coverage report |
+| T-007 | Survey cards list field names. The unscaled detail panel shows the selected entity's characteristics, gaps, and relations. Area titles sit above the cards. Quiet edges are on the map | FR-004, FR-005, FR-011, AC-004.2, AC-005.1, AC-005.3, AC-011.1 | T-006 | `apps/model/src/render.test.ts`, `apps/model/src/layout.test.ts` |
+| T-008 | The board opens at scale 1. Fit and zoom-out stop at 0.65. An area jump pans that column to the left | FR-011, AC-011.1 | T-007 | `apps/model/src/layout.test.ts`, `apps/model/src/board.test.ts` |
+
+## Progress
+
+- [x] T-001
+- [x] T-002
+- [x] T-003
+- [x] T-004
+- [x] T-005
+- [x] T-006
+- [x] T-007
+- [x] T-008
+
+## Done when
+
+- [x] Every `FR`/`NFR` in the spec is covered by at least one task
+- [x] Every acceptance criterion has a passing automated test
+- [x] Spec status set to `Done` and `specs/README.md` index updated

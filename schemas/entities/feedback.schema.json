@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/feedback.schema.json",
+  "title": "Feedback",
+  "description": "A message the person sends. Spec 003 adds the staff state and note.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "feedback",
+    "source": "001-dominio-mvp §8; state and note from 003-backoffice §8",
+    "area": "identity"
+  },
+  "x-relations": [
+    {
+      "name": "account",
+      "target": "account",
+      "cardinality": "exactly-one",
+      "rule": "The e-mail shown is the account e-mail and is not editable in this form"
+    }
+  ],
+  "properties": {
+    "stars": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "description": "Optional, 1 to 5",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Optional, 1 to 5"
+      }
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "bug",
+        "suggestion",
+        "general use",
+        "other"
+      ],
+      "default": "other",
+      "description": "Bug, suggestion, general use, or other. Default: other",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Bug, suggestion, general use, or other. Default: other"
+      }
+    },
+    "message": {
+      "type": "string",
+      "description": "Message. Required",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Message. Required"
+      }
+    },
+    "contactAllowed": {
+      "type": "boolean",
+      "default": true,
+      "description": "Optional. Default: the person allows contact",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Optional. Default: the person allows contact"
+      }
+    },
+    "contactEmail": {
+      "type": "string",
+      "format": "email",
+      "description": "The e-mail shown is the account e-mail and is not editable in this form",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "derived",
+        "rule": "The e-mail shown is the account e-mail and is not editable in this form"
+      },
+      "readOnly": true
+    },
+    "sentAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When it was sent",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "When it was sent"
+      }
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "new",
+        "read",
+        "resolved",
+        "archived"
+      ],
+      "description": "New, read, resolved, archived",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "New, read, resolved, archived",
+        "source": "003-backoffice §8"
+      }
+    },
+    "staffNote": {
+      "type": "string",
+      "description": "Support adds notes",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Support adds notes",
+        "source": "003-backoffice §8"
+      }
+    }
+  },
+  "required": [
+    "message",
+    "sentAt"
+  ]
+}

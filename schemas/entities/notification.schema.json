@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/notification.schema.json",
+  "title": "Notification",
+  "description": "A feed fact for the group.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "notification",
+    "source": "001-dominio-mvp §8",
+    "area": "sharing"
+  },
+  "x-relations": [
+    {
+      "name": "group",
+      "target": "group",
+      "cardinality": "exactly-one",
+      "rule": "Group"
+    },
+    {
+      "name": "protocol",
+      "target": "protocol",
+      "cardinality": "zero-or-one",
+      "rule": "Protocol, item, or dose, when there is one"
+    },
+    {
+      "name": "item",
+      "target": "inventory-item",
+      "cardinality": "zero-or-one",
+      "rule": "Protocol, item, or dose, when there is one"
+    },
+    {
+      "name": "dose",
+      "target": "scheduled-dose",
+      "cardinality": "zero-or-one",
+      "rule": "Protocol, item, or dose, when there is one"
+    }
+  ],
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": [
+        "protocol started",
+        "dose confirmed",
+        "item reconstituted",
+        "expiry",
+        "low stock"
+      ],
+      "description": "Protocol started, dose confirmed, item reconstituted, expiry, low stock",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Protocol started, dose confirmed, item reconstituted, expiry, low stock"
+      }
+    },
+    "moment": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Moment",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Moment"
+      }
+    },
+    "title": {
+      "type": "string",
+      "description": "Title",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Title"
+      }
+    },
+    "subtitle": {
+      "type": "string",
+      "description": "Subtitle",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Subtitle"
+      }
+    }
+  },
+  "required": [
+    "type",
+    "moment",
+    "title"
+  ]
+}

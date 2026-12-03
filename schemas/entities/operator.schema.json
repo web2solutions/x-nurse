@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/operator.schema.json",
+  "title": "Operator",
+  "description": "Team member with a backoffice account, separate from customer accounts. A second factor is optional.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "operator",
+    "source": "002-backend-plataforma §8; active flag from 003-backoffice §8",
+    "area": "platform",
+    "gaps": [
+      "The domain code stores passwordHash and totpSecret, and does not store roles on the operator record. Spec 002 says the password is never recoverable and the second factor is optional. This schema does not copy the secret attributes.",
+      "Spec 003 ends the session after 30 minutes idle. No operator-session entity is named."
+    ]
+  },
+  "x-relations": [],
+  "properties": {
+    "identifier": {
+      "type": "string",
+      "description": "Backoffice account",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Backoffice account"
+      }
+    },
+    "email": {
+      "type": "string",
+      "format": "email",
+      "description": "Operators sign in with e-mail and password",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Operators sign in with e-mail and password",
+        "unique": "Across operators",
+        "source": "003-backoffice §8"
+      }
+    },
+    "secondFactor": {
+      "type": "boolean",
+      "description": "A second factor is optional",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "A second factor is optional"
+      }
+    },
+    "roles": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "super admin",
+          "catalog editor",
+          "support",
+          "affiliate finance"
+        ]
+      },
+      "description": "Super admin, catalog editor, support, or affiliate finance",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Super admin, catalog editor, support, or affiliate finance"
+      }
+    },
+    "active": {
+      "type": "boolean",
+      "description": "A super admin deactivates and reactivates operators",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "A super admin deactivates and reactivates operators",
+        "source": "003-backoffice §8"
+      }
+    }
+  },
+  "required": [
+    "identifier",
+    "email",
+    "roles",
+    "active"
+  ]
+}

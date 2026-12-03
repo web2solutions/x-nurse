@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/device-registration.schema.json",
+  "title": "Device registration",
+  "description": "Alert address of one device of one account, with platform and validity.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "device-registration",
+    "source": "002-backend-plataforma §8",
+    "area": "identity",
+    "gaps": [
+      "The domain code stores token and platform only. It does not store the account or a validity field."
+    ]
+  },
+  "x-relations": [
+    {
+      "name": "account",
+      "target": "account",
+      "cardinality": "exactly-one",
+      "rule": "One account"
+    }
+  ],
+  "properties": {
+    "alertAddress": {
+      "type": "string",
+      "description": "Alert address",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Alert address"
+      }
+    },
+    "platform": {
+      "type": "string",
+      "description": "Platform",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Platform"
+      }
+    },
+    "validity": {
+      "type": "string",
+      "description": "Validity. An invalid registration is removed",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Validity. An invalid registration is removed"
+      }
+    }
+  },
+  "required": [
+    "alertAddress",
+    "platform",
+    "validity"
+  ]
+}

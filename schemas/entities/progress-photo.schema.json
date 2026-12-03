@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/progress-photo.schema.json",
+  "title": "Progress photo",
+  "description": "A photo on a weight record. All three angles are available.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "progress-photo",
+    "source": "001-dominio-mvp §8",
+    "area": "progress"
+  },
+  "x-relations": [
+    {
+      "name": "weightRecord",
+      "target": "weight-record",
+      "cardinality": "exactly-one",
+      "rule": "Weight record"
+    }
+  ],
+  "properties": {
+    "file": {
+      "type": "string",
+      "description": "File",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "File"
+      }
+    },
+    "angle": {
+      "type": "string",
+      "enum": [
+        "front",
+        "side",
+        "back"
+      ],
+      "description": "Front, side, back. All three are available",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Front, side, back. All three are available"
+      }
+    },
+    "note": {
+      "type": "string",
+      "description": "Note",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Note"
+      }
+    },
+    "progressCard": {
+      "type": "string",
+      "description": "Derived for sharing, with no data from another group",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "derived",
+        "rule": "Derived for sharing, with no data from another group"
+      },
+      "readOnly": true
+    }
+  },
+  "required": [
+    "file"
+  ]
+}

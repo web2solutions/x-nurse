@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/commission.schema.json",
+  "title": "Commission",
+  "description": "Created when someone signs up through the link.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "commission",
+    "source": "001-dominio-mvp §8",
+    "area": "affiliate",
+    "gaps": [
+      "Spec 003 requires a reason to reject. Spec 001 does not name a reason attribute. The schema does not add one."
+    ]
+  },
+  "x-relations": [
+    {
+      "name": "affiliate",
+      "target": "affiliate",
+      "cardinality": "exactly-one",
+      "rule": "Affiliate"
+    }
+  ],
+  "properties": {
+    "amount": {
+      "type": "number",
+      "description": "Amount",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Amount"
+      }
+    },
+    "origin": {
+      "type": "string",
+      "description": "Origin",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Origin"
+      }
+    },
+    "moment": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Moment",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Moment"
+      }
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "approved",
+        "rejected",
+        "paid"
+      ],
+      "description": "Pending, approved, rejected, paid",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Pending, approved, rejected, paid"
+      }
+    }
+  },
+  "required": [
+    "amount",
+    "origin",
+    "moment",
+    "state"
+  ]
+}
