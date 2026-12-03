@@ -2,7 +2,7 @@
 
 Date: 2026-12-03.
 
-T-019 asks for one run on each of the two latest desktop releases of Chrome, Firefox, Safari, and Edge. That set is not complete, so T-019 stays unchecked.
+On 2026-12-03 the owner set the MVP gate to the two latest desktop Chrome releases. Firefox, Safari, and Edge stay in NFR-003 and are not part of this gate. T-019 is checked for Chrome only.
 
 The page is the Vite production build of the backoffice shell, `apps/backoffice/dist/index.html`, opened as a `file://` URL. A run counts only when the browser returns the page and the text contains `noindex` and `Sign in`.
 

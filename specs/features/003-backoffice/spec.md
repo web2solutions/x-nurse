@@ -144,7 +144,7 @@ Confirmed by the owner on 2026-11-29.
 | --- | --- | --- |
 | NFR-001 | The backoffice is not indexed by search engines and shares no session, cookie, or domain with the customer app. | Header and domain check |
 | NFR-002 | Every write action is audited before success is returned. | Test comparing actions and audit |
-| NFR-003 | Works on the two latest releases of Chrome, Firefox, Safari, and Edge on desktop. | End-to-end test per browser |
+| NFR-003 | Works on the two latest releases of Chrome, Firefox, Safari, and Edge on desktop. The MVP gate, decided by the owner on 2026-12-03, is the two latest desktop Chrome releases. Firefox, Safari, and Edge stay in this requirement and are checked after the MVP. | End-to-end test per browser |
 | NFR-004 | 99% line coverage of production code (001/NFR-006). | Suite report |
 | NFR-005 | Backoffice screens meet WCAG 2.1 AA. | Automated check and manual review |
 | NFR-006 | The backoffice does not restrict access by IP allowlist or VPN. | Configuration review |
@@ -193,3 +193,4 @@ Nothing in this spec is still open.
 | 2026-11-29 | Owner confirmed publication history, support e-mail resend, manual rate, dashboard, terms, browsers, WCAG 2.1 AA, and the role matrix. Nothing left open. | Eduardo Almeida |
 | 2026-11-29 | Owner marked the spec Approved. | Eduardo Almeida |
 | 2026-11-30 | Implementation started at T-001. | Eduardo Almeida |
+| 2026-12-03 | Owner set the MVP browser gate to the two latest desktop Chrome releases. The other browsers in NFR-003 wait. | Eduardo Almeida |

@@ -26,7 +26,7 @@ Start after 002/T-024. Write the test before the screen. Check a box only when t
 | T-016 | Job status, re-run, rate history, manual rate with reason | FR-019, FR-020 | T-004 | e2e |
 | T-017 | Aggregate dashboard with no name, e-mail, or health data | FR-021 | T-004 | e2e of AC-021.1 |
 | T-018 | Publish terms and privacy; customer app blocks until acceptance | FR-024 | T-004, 001/T-003 | e2e across both apps |
-| T-019 | Desktop e2e on the two latest Chrome, Firefox, Safari, and Edge | NFR-003 | T-007 | One run per browser |
+| T-019 | Desktop e2e on the two latest Chrome releases | NFR-003 | T-007 | One run on each of the two latest desktop Chrome releases |
 | T-020 | WCAG 2.1 AA | NFR-005 | T-007 | Automated check and the manual review note |
 | T-021 | 99% line coverage of backoffice production code | NFR-004 | T-002 | Suite report |
 
@@ -50,7 +50,7 @@ Start after 002/T-024. Write the test before the screen. Check a box only when t
 - [x] T-016
 - [x] T-017
 - [x] T-018
-- [ ] T-019
+- [x] T-019
 - [x] T-020
 - [x] T-021
 
