@@ -1,4 +1,4 @@
-import { publishNews } from '@x-nurse/domain';
+import { publicNews, publishNews } from '@x-nurse/domain';
 import type { Locale } from '@x-nurse/i18n';
 
 export type NewsState = 'draft' | 'scheduled' | 'published' | 'withdrawn';
@@ -13,6 +13,7 @@ export type NewsItem = {
   en: string;
   pt: string;
   state: NewsState;
+  publishAt: string;
 };
 
 const empty = {
@@ -23,6 +24,7 @@ const empty = {
   destination: 'public',
   en: '',
   pt: '',
+  publishAt: '',
 };
 
 export const newsDesk = 'news';
@@ -43,8 +45,18 @@ export function createNews() {
       items = [...items, item];
       return item;
     },
-    schedule(id: string) {
-      items = items.map((item) => (item.id === id ? { ...item, state: 'scheduled' } : item));
+    schedule(id: string, publishAt = '') {
+      items = items.map((item) => (
+        item.id === id ? { ...item, state: 'scheduled', publishAt } : item
+      ));
+    },
+    due(now: string) {
+      items = items.map((item) => (
+        item.state === 'scheduled' && item.publishAt.length > 0 && item.publishAt <= now
+          ? { ...item, state: 'published' as const }
+          : item
+      ));
+      return publicNews(items.filter((item) => item.state === 'published'));
     },
     async publish(id: string, locale: Locale) {
       const item = items.find((row) => row.id === id);

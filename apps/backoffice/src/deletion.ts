@@ -39,3 +39,27 @@ export function deleteByTypedEmail(input: {
     deletedGroup: result.deletedGroup,
   };
 }
+
+export function completeDeletion(input: {
+  typed: string;
+  email: string;
+  accountId: string;
+  members: MemberAccount[];
+  accounts: string[];
+  operatorId: string;
+  reason: string;
+}): {
+    deleted: boolean;
+    accounts: string[];
+    audit: { who: string; why: string } | null;
+  } {
+  const result = deleteByTypedEmail(input);
+  if (!result.deleted) {
+    return { deleted: false, accounts: input.accounts, audit: null };
+  }
+  return {
+    deleted: true,
+    accounts: input.accounts.filter((email) => email !== input.email),
+    audit: { who: input.operatorId, why: input.reason },
+  };
+}

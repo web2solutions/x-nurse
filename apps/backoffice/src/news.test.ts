@@ -19,4 +19,18 @@ describe('news desk', () => {
     desk.withdraw(item.id);
     expect(desk.list()[0]?.state).toBe('withdrawn');
   });
+
+  it('shows scheduled news in the public feed only after its time', () => {
+    const desk = createNews();
+    const item = desk.draft();
+    desk.write(item.id, 'English note', 'Nota em português');
+    desk.schedule(item.id, '2026-11-30');
+    expect(desk.due('2026-11-29')).toEqual([]);
+    expect(desk.due('2026-11-30')).toEqual([{
+      title: 'Note',
+      date: '2026-11-29',
+      source: 'desk',
+      summary: 'Short',
+    }]);
+  });
 });

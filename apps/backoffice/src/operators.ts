@@ -32,6 +32,15 @@ export function createOperators(seed: DeskOperator[]) {
         row.id === id ? { ...row, roles: [...row.roles, role] } : row
       ));
     },
+    removeRole(id: string, role: OperatorRole): string | null {
+      if (role === 'super admin' && isLastSuperAdmin(id)) {
+        return 'last_super_admin';
+      }
+      rows = rows.map((row) => (
+        row.id === id ? { ...row, roles: row.roles.filter((item) => item !== role) } : row
+      ));
+      return null;
+    },
     remove(id: string): string | null {
       if (isLastSuperAdmin(id)) {
         return 'last_super_admin';

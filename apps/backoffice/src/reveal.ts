@@ -7,6 +7,18 @@ export type RevealResult = {
 
 export const revealNeedsJustification = true;
 
+export function readReveal(input: {
+  value: string;
+  until: Date;
+  now: Date;
+  audit: string;
+}): { shown: boolean; value: string | null; audit: string } {
+  if (input.now.getTime() >= input.until.getTime()) {
+    return { shown: false, value: null, audit: input.audit };
+  }
+  return { shown: true, value: input.value, audit: input.audit };
+}
+
 export async function revealHealth(input: {
   justification: string;
   minutes: number;

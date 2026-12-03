@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deleteByTypedEmail } from './deletion';
+import { completeDeletion, deleteByTypedEmail } from './deletion';
 
 describe('account deletion', () => {
   it('asks for the e-mail and passes the group to the oldest account', () => {
@@ -32,5 +32,27 @@ describe('account deletion', () => {
       ownerId: 'account-old',
       deletedGroup: false,
     });
+    expect(completeDeletion({
+      typed: 'new@example.com',
+      email: 'new@example.com',
+      accountId: 'account-new',
+      members,
+      accounts: ['new@example.com', 'old@example.com'],
+      operatorId: 'support-1',
+      reason: 'customer asked',
+    })).toEqual({
+      deleted: true,
+      accounts: ['old@example.com'],
+      audit: { who: 'support-1', why: 'customer asked' },
+    });
+    expect(completeDeletion({
+      typed: 'wrong@example.com',
+      email: 'new@example.com',
+      accountId: 'account-new',
+      members,
+      accounts: ['new@example.com'],
+      operatorId: 'support-1',
+      reason: 'customer asked',
+    }).deleted).toBe(false);
   });
 });
