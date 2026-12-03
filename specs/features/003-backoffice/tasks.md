@@ -49,7 +49,7 @@ Start after 002/T-024. Write the test before the screen. Check a box only when t
 - [x] T-015
 - [x] T-016
 - [x] T-017
-- [ ] T-018
+- [x] T-018
 - [ ] T-019
 - [ ] T-020
 - [ ] T-021
