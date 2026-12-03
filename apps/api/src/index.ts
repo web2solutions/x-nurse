@@ -1,2 +1,2 @@
-/** Package boundary. HTTP and job adapters land in later tasks. */
-export {};
+export { apiLayer, handleApi } from './handle';
+export type { ApiRequest, ApiResponse } from './handle';

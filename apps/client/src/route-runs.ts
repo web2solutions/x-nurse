@@ -1,3 +1,12 @@
+import {
+  deleteProgressRecord,
+  liquidTotal,
+  nextInjectionSite,
+  openReadyItem,
+  reconstituteVial,
+  remainingFromEntries,
+  saveCompounded,
+} from '@x-nurse/domain';
 import type { Locale } from '@x-nurse/i18n';
 import { saveClientProfile } from './profile';
 import { createClientGroup, undoWindow } from './group';
@@ -149,7 +158,15 @@ function runCatalog(): string {
       id: 'theirs', name: 'Theirs', compounded: true, groupId: 'group-b',
     },
   ]);
-  return view.products.map((product) => product.id).join(' ');
+  const compound = saveCompounded({
+    groupId: 'group-a',
+    name: 'Blend',
+    components: [
+      { name: 'a', quantity: 2, unit: 'mg' },
+      { name: 'b', quantity: 1, unit: 'mg' },
+    ],
+  });
+  return `${view.products.map((product) => product.id).join(' ')} ${compound.components.length}`;
 }
 
 async function runInventory(locale: Locale): Promise<string> {
@@ -177,6 +194,19 @@ async function runInventory(locale: Locale): Promise<string> {
   const edit = editRemaining(locale);
   const ready = await recordReadyItem('Bacteriostatic', locale);
   const dose = parseDose('1,5', locale);
+  const vial = reconstituteVial({
+    totalMg: 10,
+    volumeMl: 2,
+    reconstitutedShelfDays: 60,
+    localDay: '2026-11-29',
+  });
+  const readyItem = openReadyItem({
+    reconstitutedShelfDays: 60,
+    localDay: '2026-11-29',
+    opened: false,
+  });
+  const liquid = liquidTotal(5, 2);
+  const left = remainingFromEntries(10, [{ quantity: 0.4 }, { quantity: 0.6 }]);
   return [
     mixed.state,
     refused.code,
@@ -188,6 +218,12 @@ async function runInventory(locale: Locale): Promise<string> {
     edit.code,
     ready.name,
     dose.value,
+    vial.concentration,
+    vial.expiry,
+    vial.history[0]?.quantity,
+    readyItem.state,
+    liquid.total,
+    left,
   ].join(' ');
 }
 
@@ -255,7 +291,11 @@ async function runSchedule(locale: Locale): Promise<string> {
 
 async function runProgress(): Promise<string> {
   const photo = await attachDayPhoto(80, 'front');
-  return `${photo.weight} ${photoAngles.join(' ')}`;
+  const kept = deleteProgressRecord([
+    { id: 'day-1', photos: ['front'] },
+    { id: 'day-2', photos: ['side'] },
+  ], 'day-1');
+  return `${photo.weight} ${photoAngles.join(' ')} ${kept[0]?.id ?? ''}`;
 }
 
 function runSimulator(locale: Locale): string {
@@ -385,6 +425,7 @@ function runPublic(): string {
   }]);
   const dead = openCalendar(true, []);
   const sites = confirmSite('thigh left', 'deltoid right', [...initialSites]);
+  const suggested = nextInjectionSite([...initialSites], 'abdomen left');
   const score = adherence(3, 1, 1);
   const windowDoses = [
     {
@@ -405,6 +446,7 @@ function runPublic(): string {
     feed?.includes('Ana') ? 'calendar' : '',
     dead ?? 'stopped',
     sites.length,
+    suggested,
     score.percent,
     taken.every((dose) => dose.state === 'taken'),
     shot.entries.every((entry) => entry.site === 'thigh left'),

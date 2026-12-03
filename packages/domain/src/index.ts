@@ -172,3 +172,15 @@ export type { DayFact } from './day-feed';
 
 export { blendModes, blendShares, shownDose } from './blend';
 export type { BlendPart } from './blend';
+
+export {
+  liquidTotal,
+  openReadyItem,
+  productShelf,
+  reconstituteVial,
+  remainingFromEntries,
+} from './vial';
+export type { ReconstitutedVial } from './vial';
+
+export { deleteProgressRecord, nextInjectionSite, saveCompounded } from './records';
+export type { CompoundComponent, ProgressRecord } from './records';
