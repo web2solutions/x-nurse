@@ -12,6 +12,9 @@ export type BoardEvent = {
   movementX?: number;
   movementY?: number;
   deltaY?: number;
+  pointerId?: number;
+  currentTarget?: { setPointerCapture?(pointerId: number): void };
+  preventDefault?(): void;
 };
 
 export type BoardRoot = {
@@ -38,7 +41,8 @@ function zoomDirection(act: string): ZoomDirection | null {
 
 export function bindBoard(root: BoardRoot, catalog: Catalog, viewportWidth = 1280): void {
   let state = initialState(catalog);
-  let drag: { id: string | null } | null = null;
+  let drag: { id: string | null; distance: number } | null = null;
+  let suppressClick = false;
   const paint = (): void => {
     const view = root;
     view.innerHTML = renderBoard(state);
@@ -49,6 +53,12 @@ export function bindBoard(root: BoardRoot, catalog: Catalog, viewportWidth = 128
     paint();
   });
   root.addEventListener('click', (event) => {
+    const onSurface = Boolean(event.target?.closest?.('[data-surface]'));
+    if (suppressClick && onSurface) {
+      suppressClick = false;
+      return;
+    }
+    suppressClick = false;
     const act = event.target?.closest?.('[data-act]')?.getAttribute('data-act') ?? '';
     const direction = zoomDirection(act);
     if (direction) {
@@ -69,11 +79,21 @@ export function bindBoard(root: BoardRoot, catalog: Catalog, viewportWidth = 128
   root.addEventListener('pointerdown', (event) => {
     const dragId = event.target?.closest?.('[data-drag]')?.getAttribute('data-drag');
     if (dragId) {
-      drag = { id: dragId };
+      drag = { id: dragId, distance: 0 };
+      state = reduce(state, { type: 'dragging', id: dragId });
+      state = reduce(state, { type: 'select', id: dragId });
+      paint();
+      if (typeof event.pointerId === 'number') {
+        event.currentTarget?.setPointerCapture?.(event.pointerId);
+      }
       return;
     }
     const surface = event.target?.closest?.('[data-surface]');
-    drag = surface ? { id: null } : null;
+    drag = surface ? { id: null, distance: 0 } : null;
+    if (drag) {
+      state = reduce(state, { type: 'panning', active: true });
+      paint();
+    }
   });
   root.addEventListener('pointermove', (event) => {
     if (!drag) {
@@ -84,6 +104,7 @@ export function bindBoard(root: BoardRoot, catalog: Catalog, viewportWidth = 128
     if (dx === 0 && dy === 0) {
       return;
     }
+    drag.distance += Math.abs(dx) + Math.abs(dy);
     if (drag.id) {
       state = reduce(state, {
         type: 'move',
@@ -97,13 +118,20 @@ export function bindBoard(root: BoardRoot, catalog: Catalog, viewportWidth = 128
     paint();
   });
   root.addEventListener('pointerup', () => {
+    suppressClick = (drag?.distance ?? 0) > 4;
     drag = null;
+    const next = reduce(reduce(state, { type: 'dragging', id: null }), { type: 'panning', active: false });
+    if (next.dragging !== state.dragging || next.panning !== state.panning) {
+      state = next;
+      paint();
+    }
   });
   root.addEventListener('wheel', (event) => {
     const delta = event.deltaY ?? 0;
     if (delta === 0) {
       return;
     }
+    event.preventDefault?.();
     const direction: ZoomDirection = delta > 0 ? 'out' : 'in';
     state = reduce(state, { type: 'zoom', direction, viewportWidth });
     paint();

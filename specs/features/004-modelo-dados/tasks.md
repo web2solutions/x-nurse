@@ -14,6 +14,8 @@
 | T-006 | Page loads the catalog on startup and draws the board | FR-007, NFR-001, NFR-003 | T-005 | `apps/model/src/main.test.ts` and the suite coverage report |
 | T-007 | Survey cards list field names. The unscaled detail panel shows the selected entity's characteristics, gaps, and relations. Area titles sit above the cards. Quiet edges are on the map | FR-004, FR-005, FR-011, AC-004.2, AC-005.1, AC-005.3, AC-011.1 | T-006 | `apps/model/src/render.test.ts`, `apps/model/src/layout.test.ts` |
 | T-008 | The board opens at scale 1. Fit and zoom-out stop at 0.65. An area jump pans that column to the left | FR-011, AC-011.1 | T-007 | `apps/model/src/layout.test.ts`, `apps/model/src/board.test.ts` |
+| T-009 | Drag any point of a card. Refuse a landing that covers another card or an area title. Pan starts on empty board. The dragged card is marked and drawn above the others | FR-012, AC-012.1, AC-012.2 | T-008 | `apps/model/src/board.test.ts` |
+| T-010 | Tinted lanes, one full line per field name, grouped toolbar, detail rows, and the cardinality on the selected curve | FR-005, FR-013, AC-005.4, AC-013.1 | T-009 | `apps/model/src/layout.test.ts`, `apps/model/src/render.test.ts` |
 
 ## Progress
 
@@ -25,6 +27,8 @@
 - [x] T-006
 - [x] T-007
 - [x] T-008
+- [x] T-009
+- [x] T-010
 
 ## Done when
 

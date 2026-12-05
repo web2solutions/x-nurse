@@ -1,12 +1,21 @@
 import {
+  boxesOverlap,
+  cardBox,
   columnOffset,
   contentSize,
   fieldViews,
   fitZoom,
   minZoom,
   placeEntities,
+  titleBox,
+  type Placed,
 } from './layout';
-import type { Area, Catalog, EntitySchema } from './types';
+import {
+  areas,
+  type Area,
+  type Catalog,
+  type EntitySchema,
+} from './types';
 
 export type BoardState = {
   catalog: Catalog;
@@ -15,6 +24,8 @@ export type BoardState = {
   panY: number;
   zoom: number;
   selected: string | null;
+  dragging: string | null;
+  panning: boolean;
   offsets: Record<string, { dx: number; dy: number }>;
 };
 
@@ -26,7 +37,9 @@ export type BoardAction =
   | { type: 'pan'; dx: number; dy: number }
   | { type: 'move'; id: string; dx: number; dy: number }
   | { type: 'select'; id: string | null }
-  | { type: 'jump'; area: Area };
+  | { type: 'jump'; area: Area }
+  | { type: 'dragging'; id: string | null }
+  | { type: 'panning'; active: boolean };
 
 function clampZoom(value: number): number {
   return Math.min(2, Math.max(minZoom, value));
@@ -54,8 +67,35 @@ export function initialState(catalog: Catalog): BoardState {
     panY: 24,
     zoom: 1,
     selected: null,
+    dragging: null,
+    panning: false,
     offsets: {},
   };
+}
+
+export function layoutOf(state: BoardState): Placed[] {
+  return placeEntities(visibleEntities(state)).map((item) => {
+    const offset = state.offsets[item.entity['x-entity'].id] ?? { dx: 0, dy: 0 };
+    return {
+      entity: item.entity,
+      x: item.x + offset.dx,
+      y: item.y + offset.dy,
+      height: item.height,
+    };
+  });
+}
+
+function moveIsBlocked(cards: readonly Placed[], id: string): boolean {
+  const moving = cards.find((item) => item.entity['x-entity'].id === id);
+  if (!moving) {
+    return true;
+  }
+  const box = cardBox(moving);
+  const hitsCard = cards.some((item) => (
+    item.entity['x-entity'].id !== id && boxesOverlap(box, cardBox(item))
+  ));
+  const hitsTitle = areas.some((area) => boxesOverlap(box, titleBox(area)));
+  return hitsCard || hitsTitle;
 }
 
 export function reduce(state: BoardState, action: BoardAction): BoardState {
@@ -81,15 +121,25 @@ export function reduce(state: BoardState, action: BoardAction): BoardState {
   if (action.type === 'pan') {
     return { ...state, panX: state.panX + action.dx, panY: state.panY + action.dy };
   }
+  if (action.type === 'dragging') {
+    return { ...state, dragging: action.id };
+  }
+  if (action.type === 'panning') {
+    return { ...state, panning: action.active };
+  }
   if (action.type === 'move') {
     const current = state.offsets[action.id] ?? { dx: 0, dy: 0 };
-    return {
+    const next: BoardState = {
       ...state,
       offsets: {
         ...state.offsets,
         [action.id]: { dx: current.dx + action.dx, dy: current.dy + action.dy },
       },
     };
+    if (moveIsBlocked(layoutOf(next), action.id)) {
+      return state;
+    }
+    return next;
   }
   return { ...state, selected: action.id };
 }

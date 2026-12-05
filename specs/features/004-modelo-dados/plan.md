@@ -41,11 +41,14 @@ server and the preview server mount that handler. The page fetches `/entities.js
 
 Areas, from left to right: identity, catalog, inventory, protocol, progress, sharing,
 affiliate, platform. Each column has the area name in a band above its cards, and the cards start below that band so the title and the cards do not overlap. Cards in a column stack with a gap, so they do not overlap either. A card uses a fixed width
-and lists field names only, so its height follows the name rows rather than the rule text.
+and lists every field name on its own line, so its height follows those lines rather than the rule text. Each area is a tinted lane behind its cards. The toolbar groups the filter, zoom, and area jumps. Detail fields are rows. A selected curve shows its cardinality.
 The selected entity's characteristics, gaps, and relations render in a detail panel outside
 the scaled surface. The board opens at scale 1. Fit and zoom-out stop at 0.65. Dragging a
 card applies a session-only offset. Reload drops the offset. An area control sets the pan so
 that column starts near the left of the map. Unselected relationship lines stay quiet.
+Dragging starts on the card itself, lifts that card, and is refused when the card would
+cover another card or an area title. Panning starts on empty board. Area titles use the
+area color. A card uses a grab cursor, and the dragged card is drawn above the others.
 
 ## 3. Requirement coverage
 
@@ -62,6 +65,8 @@ that column starts near the left of the map. Unselected relationship lines stay 
 | FR-009 | `readSchemas` errors | Bad file plus a valid entity |
 | FR-010 | Exclusion note in `renderBoard` | Markup contains the excluded terms |
 | FR-011 | Opening scale 1, zoom floor 0.65, area jump, quiet edges | `board.ts` and `render.ts` |
+| FR-012 | Drag on the card, refused overlap, pan on empty board | `board.ts` and `attach.ts` |
+| FR-013 | Lanes, toolbar groups, detail rows, cardinality label | `render.ts` and `index.html` |
 | NFR-001 | No record fixtures in schemas or the app | Review plus the schema text check |
 | NFR-002 | Neutral wording | Test scans schema files and app source |
 | NFR-003 | `apps/model/src` in the coverage include | Suite report |

@@ -28,8 +28,14 @@ describe('data model canvas', () => {
     const surface = html.slice(html.indexOf('data-surface'), html.indexOf('data-detail'));
     expect(surface).not.toContain('E-mail unique');
     expect(html).toContain('data-detail-empty');
+    expect(html).toContain('data-lane="identity"');
+    expect(html).toContain('data-lane="platform"');
     expect(html).toContain('data-area-title="identity"');
+    expect(html).toContain('data-toolbar');
+    expect(html).toContain('data-zoom');
     expect(html).toContain('data-jump="platform"');
+    expect(html).not.toContain('data-edge-label');
+    expect(account).toContain('phoneRequestedAt');
     expect(html).toContain('data-quiet="true"');
     const guide = article(html, 'public-product-guide');
     expect(guide).toContain('data-field="references.citation"');
@@ -68,7 +74,9 @@ describe('data model canvas', () => {
     expect(detail).toContain('obrigatório');
     expect(detail).toContain('único: Across accounts');
     expect(detail).toContain('E-mail unique');
+    expect(detail).toContain('data-field-row');
     expect(detail).toContain('data-gaps');
+    expect(html).toContain('data-edge-label="1"');
     expect(html).toContain(
       'data-from="account" data-to="group" data-cardinality="exactly-one" data-active="true" data-quiet="false"',
     );

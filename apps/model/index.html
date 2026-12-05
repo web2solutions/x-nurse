@@ -11,10 +11,11 @@
         display: flex;
         flex-direction: column;
         margin: 0;
-        background: #e7e1d6;
+        background: #efe8dc;
         color: #1c1915;
-        font: 14px/1.45 "Iowan Old Style", Palatino, Georgia, serif;
+        font: 14px/1.45 ui-sans-serif, system-ui, sans-serif;
       }
+      h1, h2 { font-family: "Iowan Old Style", Palatino, Georgia, serif; }
       #app, [data-screen] {
         display: flex;
         flex: 1;
@@ -24,25 +25,49 @@
       [data-screen] > header {
         position: sticky;
         top: 0;
-        z-index: 2;
+        z-index: 3;
         display: flex;
         flex-wrap: wrap;
-        gap: 6px 10px;
+        gap: 8px 12px;
         align-items: center;
-        padding: 8px 12px;
+        padding: 10px 14px 8px;
         background: #f7f3eb;
         border-bottom: 1px solid #d9d0c1;
       }
+      [data-toolbar] {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 12px;
+        align-items: center;
+        width: 100%;
+      }
       h1, h2, h3, p { margin: 0; }
-      h1 { font-size: 20px; }
-      h2 { font-size: 18px; }
-      h3 { font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; margin-top: 8px; }
-      [data-lede] { flex-basis: 100%; font-size: 13px; }
-      [data-exclusions] { margin: 4px 12px 0; font-size: 13px; }
-      [data-areas] { display: flex; flex-wrap: wrap; gap: 4px; }
+      h1 { font-size: 22px; }
+      h2 { font-size: 20px; }
+      h3 { font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; margin-top: 14px; }
+      [data-counts], [data-read-at] { color: #5c5346; font-size: 13px; }
+      [data-lede], [data-exclusions] { flex-basis: 100%; color: #6b6256; font-size: 12px; }
+      [data-areas] { display: flex; flex-wrap: wrap; gap: 6px; }
       input, button { font: inherit; }
-      input { min-width: 220px; padding: 6px 8px; }
-      button { padding: 6px 10px; }
+      input {
+        min-width: 220px;
+        padding: 7px 12px;
+        border: 1px solid #d9d0c1;
+        border-radius: 999px;
+        background: #fff;
+      }
+      button {
+        padding: 6px 12px;
+        border: 1px solid #d9d0c1;
+        border-radius: 999px;
+        background: #fffdf8;
+        cursor: pointer;
+      }
+      [data-zoom] { display: flex; }
+      [data-zoom] button { border-radius: 0; }
+      [data-zoom] button + button { margin-left: -1px; }
+      [data-zoom] button:first-child { border-radius: 999px 0 0 999px; }
+      [data-zoom] button:last-child { border-radius: 0 999px 999px 0; }
       [data-workspace] { display: flex; flex: 1; min-height: 0; }
       [data-viewport] { flex: 1; min-width: 0; height: auto; overflow: auto; cursor: grab; }
       [data-surface] { position: relative; transform-origin: 0 0; }
@@ -51,22 +76,66 @@
         width: 420px;
         flex: none;
         overflow: auto;
-        padding: 16px 18px 32px;
+        padding: 18px 18px 40px;
         background: #fffdf8;
         border-left: 1px solid #d9d0c1;
+        border-top: 4px solid #d9d0c1;
         font-size: 15px;
         line-height: 1.45;
       }
-      [data-area-title] {
+      [data-detail][data-area="identity"] { border-top-color: #3d5a80; }
+      [data-detail][data-area="catalog"] { border-top-color: #2a9d8f; }
+      [data-detail][data-area="inventory"] { border-top-color: #c4a15a; }
+      [data-detail][data-area="protocol"] { border-top-color: #e76f51; }
+      [data-detail][data-area="progress"] { border-top-color: #9b5de5; }
+      [data-detail][data-area="sharing"] { border-top-color: #457b9d; }
+      [data-detail][data-area="affiliate"] { border-top-color: #f4a261; }
+      [data-detail][data-area="platform"] { border-top-color: #6d6875; }
+      [data-detail-area] { font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+      [data-detail-empty] { color: #5c5346; }
+      [data-lane] {
         position: absolute;
         top: 0;
-        z-index: 2;
-        height: 28px;
-        margin: 0;
-        font-size: 16px;
-        font-weight: 700;
-        line-height: 28px;
+        z-index: 0;
+        box-sizing: border-box;
+        padding: 8px 10px 16px;
+        border-radius: 18px;
+        pointer-events: none;
       }
+      [data-lane="identity"] { background: rgba(61, 90, 128, 0.1); }
+      [data-lane="catalog"] { background: rgba(42, 157, 143, 0.12); }
+      [data-lane="inventory"] { background: rgba(196, 161, 90, 0.16); }
+      [data-lane="protocol"] { background: rgba(231, 111, 81, 0.12); }
+      [data-lane="progress"] { background: rgba(155, 93, 229, 0.12); }
+      [data-lane="sharing"] { background: rgba(69, 123, 157, 0.12); }
+      [data-lane="affiliate"] { background: rgba(244, 162, 97, 0.16); }
+      [data-lane="platform"] { background: rgba(109, 104, 117, 0.12); }
+      [data-area-title] {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        height: 36px;
+        margin: 0 4px 8px;
+        font-size: 15px;
+        font-weight: 700;
+      }
+      [data-lane-count] {
+        min-width: 1.6em;
+        padding: 1px 7px;
+        border-radius: 999px;
+        background: rgba(255, 253, 248, 0.8);
+        font-size: 12px;
+        text-align: center;
+      }
+      [data-area-title="identity"], [data-jump="identity"] { color: #3d5a80; }
+      [data-area-title="catalog"], [data-jump="catalog"] { color: #1f7a70; }
+      [data-area-title="inventory"], [data-jump="inventory"] { color: #8a6d2f; }
+      [data-area-title="protocol"], [data-jump="protocol"] { color: #c4553a; }
+      [data-area-title="progress"], [data-jump="progress"] { color: #7a45b8; }
+      [data-area-title="sharing"], [data-jump="sharing"] { color: #35627e; }
+      [data-area-title="affiliate"], [data-jump="affiliate"] { color: #c46b24; }
+      [data-area-title="platform"], [data-jump="platform"] { color: #6d6875; }
+      [data-panning="true"] [data-viewport] { cursor: grabbing; }
       article {
         position: absolute;
         z-index: 1;
@@ -75,32 +144,52 @@
         background: #fffdf8;
         border: 1px solid #d9d0c1;
         border-radius: 12px;
-        box-shadow: 0 10px 28px rgba(40, 30, 10, 0.08);
+        box-shadow: 0 8px 20px rgba(40, 30, 10, 0.06);
+        cursor: grab;
+      }
+      article:hover { box-shadow: 0 14px 28px rgba(40, 30, 10, 0.12); }
+      article[data-dragging="true"] {
+        z-index: 4;
+        cursor: grabbing;
+        box-shadow: 0 18px 36px rgba(40, 30, 10, 0.22);
       }
       [data-summary] {
         display: -webkit-box;
         overflow: hidden;
+        color: #5c5346;
         -webkit-box-orient: vertical;
         -webkit-line-clamp: 2;
       }
+      [data-source] { color: #6b6256; font-size: 12px; }
+      [data-badges] { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+      [data-pill] {
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: #efe7da;
+        font-size: 12px;
+      }
+      [data-pill="gaps"] { background: #fff1e0; color: #9a3412; }
       [data-field-names] {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 2px 8px;
-        margin: 8px 0 0;
+        margin: 10px 0 0;
         padding: 0;
         list-style: none;
       }
       [data-field-names] [data-field] {
-        overflow: hidden;
-        padding: 0;
+        padding: 3px 0;
         border: 0;
         font-family: ui-monospace, monospace;
-        font-size: 12px;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        font-size: 12.5px;
+        line-height: 18px;
+        white-space: normal;
       }
-      article[data-selected="true"] { outline: 2px solid #9a3412; }
+      article[data-selected="true"][data-area="identity"] { outline: 2px solid #3d5a80; }
+      article[data-selected="true"][data-area="catalog"] { outline: 2px solid #2a9d8f; }
+      article[data-selected="true"][data-area="inventory"] { outline: 2px solid #c4a15a; }
+      article[data-selected="true"][data-area="protocol"] { outline: 2px solid #e76f51; }
+      article[data-selected="true"][data-area="progress"] { outline: 2px solid #9b5de5; }
+      article[data-selected="true"][data-area="sharing"] { outline: 2px solid #457b9d; }
+      article[data-selected="true"][data-area="affiliate"] { outline: 2px solid #f4a261; }
+      article[data-selected="true"][data-area="platform"] { outline: 2px solid #6d6875; }
       [data-area="identity"] { border-top: 5px solid #3d5a80; }
       [data-area="catalog"] { border-top: 5px solid #2a9d8f; }
       [data-area="inventory"] { border-top: 5px solid #c4a15a; }
@@ -109,10 +198,13 @@
       [data-area="sharing"] { border-top: 5px solid #457b9d; }
       [data-area="affiliate"] { border-top: 5px solid #f4a261; }
       [data-area="platform"] { border-top: 5px solid #6d6875; }
-      header[data-drag] { cursor: move; }
-      [data-field] { padding: 6px 0; border-top: 1px solid #eee6da; }
-      [data-field] strong { font-family: ui-monospace, monospace; font-size: 12px; }
-      [data-type], [data-chips] { color: #5c5346; font-size: 12px; }
+      article header { cursor: inherit; }
+      [data-detail] [data-field-row] { padding: 8px 0; border-top: 1px solid #eee6da; list-style: none; }
+      [data-detail] ul { margin: 0; padding: 0; }
+      [data-field-head] { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+      [data-detail] [data-field] strong { font-family: ui-monospace, monospace; font-size: 13px; }
+      [data-type] { color: #3d5a80; font-family: ui-monospace, monospace; font-size: 12px; }
+      [data-chips], [data-rule] { color: #5c5346; font-size: 12px; }
       [data-persistence="derived"] { background: #fff6e8; }
       [data-gaps] { background: #fff1e0; padding: 8px; border-radius: 8px; }
       [data-immutable], [data-generated] {
@@ -124,10 +216,11 @@
         font-size: 11px;
       }
       svg { position: absolute; inset: 0; z-index: 0; overflow: visible; pointer-events: none; }
-      path { fill: none; stroke: #8a8175; stroke-width: 1.4; opacity: 0.28; }
+      path { fill: none; stroke: #8a8175; stroke-width: 1.4; opacity: 0.22; }
       path[data-quiet="false"] { stroke: #9a3412; stroke-width: 2.4; opacity: 1; }
+      text { fill: #9a3412; font-size: 12px; font-weight: 700; }
       [data-errors] { margin: 8px 16px; color: #9a3412; }
-      [data-exclusions], [data-empty] { margin: 8px 16px; }
+      [data-empty] { margin: 8px 16px; }
     </style>
   </head>
   <body>

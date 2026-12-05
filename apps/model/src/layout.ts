@@ -8,7 +8,7 @@ import {
 export const cardWidth = 320;
 export const columnGap = 56;
 export const rowGap = 28;
-export const columnHeader = 48;
+export const columnHeader = 56;
 export const minZoom = 0.65;
 
 export type FieldView = {
@@ -129,9 +129,9 @@ function textUnits(text: string): number {
 
 export function cardHeight(entity: EntitySchema): number {
   const fields = fieldViews(entity.properties);
-  const rows = Math.max(1, Math.ceil(fields.length / 2));
+  const rows = Math.max(1, fields.length);
   const descriptionLines = Math.min(2, textUnits(entity.description));
-  return 96 + descriptionLines * 20 + 24 + rows * 20;
+  return 120 + descriptionLines * 22 + rows * 24;
 }
 
 export function columnOffset(area: Area): number {
@@ -167,7 +167,7 @@ export function titleBox(area: Area): Box {
     x: columnOffset(area),
     y: 0,
     width: cardWidth,
-    height: 28,
+    height: 40,
   };
 }
 

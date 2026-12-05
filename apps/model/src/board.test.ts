@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { bindBoard, type BoardEvent, type BoardRoot } from './attach';
 import { initialState, reduce, visibleEntities } from './board';
+import { placeEntities } from './layout';
 import type { Catalog, EntitySchema } from './types';
 
 function entity(id: string, area: EntitySchema['x-entity']['area'] = 'identity'): EntitySchema {
@@ -105,6 +106,22 @@ describe('canvas interaction', () => {
     });
     expect(again.offsets.account).toEqual({ dx: 5, dy: 7 });
     expect(reduce(start, { type: 'select', id: 'group' }).selected).toBe('group');
+    const placed = placeEntities(catalog().entities);
+    const account = placed.find((item) => item.entity['x-entity'].id === 'account');
+    const group = placed.find((item) => item.entity['x-entity'].id === 'group');
+    const blocked = reduce(start, {
+      type: 'move', id: 'account', dx: 0, dy: (group?.y ?? 0) - (account?.y ?? 0),
+    });
+    expect(blocked.offsets.account).toBeUndefined();
+    const intoTitle = reduce(start, {
+      type: 'move', id: 'account', dx: 0, dy: -40,
+    });
+    expect(intoTitle.offsets.account).toBeUndefined();
+    expect(reduce(start, {
+      type: 'move', id: 'missing', dx: 1, dy: 1,
+    })).toBe(start);
+    expect(reduce(start, { type: 'dragging', id: 'account' }).dragging).toBe('account');
+    expect(reduce(start, { type: 'panning', active: true }).panning).toBe(true);
   });
 
   it('binds pointer, wheel, and filter events to the board', () => {
@@ -114,15 +131,23 @@ describe('canvas interaction', () => {
     root.fire('pointermove', { target: null, movementX: 4, movementY: 4 });
     expect(root.innerHTML).toBe(before);
     root.fire('pointerdown', { target: { closest: closest({ '[data-drag]': 'account' }) } });
+    const grabbed = root.innerHTML;
+    expect(grabbed).toContain('data-dragging="true"');
+    expect(grabbed).toContain('data-selected="true"');
     root.fire('pointermove', { target: null });
-    expect(root.innerHTML).toBe(before);
+    expect(root.innerHTML).toBe(grabbed);
     root.fire('pointermove', { target: null, movementX: 10, movementY: 0 });
-    expect(root.innerHTML).not.toBe(before);
+    expect(root.innerHTML).not.toBe(grabbed);
     const dragged = root.innerHTML;
     root.fire('pointerup', { target: null });
+    expect(root.innerHTML).not.toContain('data-dragging="true"');
+    const parkedCard = root.innerHTML;
     root.fire('pointermove', { target: null, movementX: 10, movementY: 0 });
-    expect(root.innerHTML).toBe(dragged);
+    expect(root.innerHTML).toBe(parkedCard);
+    root.fire('click', { target: { closest: closest({ '[data-surface]': '', '[data-entity]': 'account' }) } });
+    expect(root.innerHTML).toBe(parkedCard);
     root.fire('pointerdown', { target: { closest: closest({ '[data-surface]': '' }) } });
+    expect(root.innerHTML).toContain('data-panning="true"');
     root.fire('pointermove', { target: null, movementX: 12, movementY: 3 });
     expect(root.innerHTML).not.toBe(dragged);
     root.fire('pointerdown', { target: { closest: () => null } });
@@ -153,5 +178,25 @@ describe('canvas interaction', () => {
     expect(root.innerHTML).toContain('data-selected="true"');
     root.fire('click', { target: null });
     expect(root.innerHTML).not.toContain('data-selected="true"');
+    let captured = 0;
+    root.fire('pointerdown', {
+      target: { closest: closest({ '[data-drag]': 'group' }) },
+      pointerId: 3,
+      currentTarget: {
+        setPointerCapture() {
+          captured += 1;
+        },
+      },
+    });
+    expect(captured).toBe(1);
+    let prevented = 0;
+    root.fire('wheel', {
+      target: null,
+      deltaY: 4,
+      preventDefault() {
+        prevented += 1;
+      },
+    });
+    expect(prevented).toBe(1);
   });
 });
