@@ -1,7 +1,7 @@
 # Plan 006: Seed and catalog import
 
 - **Spec:** [spec.md](spec.md) (Approved)
-- **Status:** Draft
+- **Status:** In Review
 - **Author:** Claude for Eduardo Almeida
 - **Last updated:** 2026-12-06
 
@@ -25,7 +25,15 @@ This plan describes how the approved seed and catalog import spec is built. It a
 
 ## 2. Approach
 
-A new workspace package `tools/seed` holds a command-line program, `pnpm seed`. Its composition root builds one `SeedRunner` and gives it the environment, the ports, and the options (`--with-accounts`, `--force`).
+A new workspace package `tools/seed` holds a command-line program, `pnpm seed`. Before any write, it runs a `PreflightCheck` that also exists alone as `pnpm seed --check`. The check passes only when all of these hold:
+
+- x-synth is reachable;
+- every expected table and field exists, including the supplement table;
+- the deny list and the checklist are readable and not empty;
+- the database is at the latest migration;
+- the environment is valid.
+
+If any check fails, the program lists every failure and writes nothing. Its composition root builds one `SeedRunner` and gives it the environment, the ports, and the options (`--with-accounts`, `--force`).
 
 `SeedRunner.execute()` runs these steps in order inside one database transaction (NFR-001):
 
@@ -103,7 +111,7 @@ New or changed tables, one migration per aggregate (M1 conventions). The catalog
 Command:
 
 ```
-pnpm seed [--with-accounts] [--force]
+pnpm seed [--check] [--with-accounts] [--force] [--json]
 ```
 
 Environment variables:
@@ -132,6 +140,7 @@ Exit codes:
 | 0 | Success |
 | 1 | Failure, rolled back |
 | 2 | Refused by the environment guard |
+| 3 | Preflight failed; nothing written |
 
 Ports, in `packages/application`:
 
@@ -153,28 +162,45 @@ Ports, in `packages/application`:
   - x-synth data is treated as untrusted;
   - rich text is sanitized against an allowlist;
   - JSON tables are validated with Zod before storage;
-  - images are checked by magic bytes and size, then re-encoded.
+  - images are checked by magic bytes and size, then re-encoded;
+  - the image download is protected against server-side request forgery. It uses HTTPS only, to an allowlist of x-synth storage hosts (`XSYNTH_IMAGE_HOSTS`), and refuses redirects to other hosts and private or loopback addresses. Each download has a 10-second timeout and stops at the size limit while streaming;
+  - the image decoder has a pixel limit (`limitInputPixels`), so a decompression bomb is rejected;
+  - a record that fails Zod validation is rejected with the field name. An x-synth field that changes shape never reaches the database.
 - **ASVS V6 and V8 (secrets and data protection):**
   - keys and passwords come only from the environment;
   - the logger redacts known secret names;
-  - generated passwords go to standard output once, never to the logger or the report file.
+  - generated passwords go to standard output once, never to the logger or the report file;
+  - a password is generated only when standard output is an interactive terminal. In a non-interactive run, such as CI, the password settings are required and the seed refuses to start without them. Printing a password into a CI log would break FR-013 (no password in logs).
 - **ASVS V1 and V4 (access control):**
-  - the x-synth key is read-only;
+  - the x-synth key is read-only where Zite allows it;
+  - the HTTP client of `XSynthCatalogSource` sends GET requests only. Any other method throws before the request leaves, and a unit test proves it. So x-nurse cannot change x-synth even with a broader key;
   - the seed writes through the `app_jobs` database role;
   - test accounts are refused in production by `EnvironmentGuard`, independently of the flag.
 - **Audit:** every run and every forced overwrite is audited (FR-010, FR-017).
+- **Fail-closed:** a missing or empty deny list or checklist stops the run in preflight. The seed never imports without the guard.
 - **Confidentiality:** the deny list guard protects stored content. The CI grep for the confidential name protects the repository. Tests use a test-only term.
 
 ## 7. Risks and mitigations
 
+Every risk has a mitigation inside this plan. None is left for later.
+
 | Risk | Mitigation |
 | --- | --- |
-| The x-synth supplement table does not exist yet. | Prerequisite task outside the repository: the owner creates the table and stages the supplements before the first import. The seed fails clearly without it (AC-006.2). |
-| The x-synth API key cannot be limited to read access. | Check the Zite key options in T-001. If read-only scope is missing, record the risk in `specs/security/asvs-l2.md` and use a dedicated key that is rotated after each import. |
-| FR-015 requires a second factor for the test super admin, while spec 003 FR-002 makes it optional today. | XNU-33 amends spec 003 and XNU-68 decides mandatory TOTP for super admins. Until then, T-016 enforces the second factor for the seeded super admin only. |
-| Re-encoding images changes their bytes on every run. | The storage key is taken from the source bytes, not from the re-encoded output, so a re-run is unchanged. |
-| A long transaction locks catalog tables. | Catalog tables are read by the site only through cached pages. The seed runs outside traffic peaks. |
-| Spec 005 is not approved yet (FR-019 publish delay). | The seed does not depend on it. Revalidation hooks belong to spec 005. |
+| The x-synth supplement table is missing or empty at the first import. | T-001 is a Linear issue assigned to the owner that blocks T-028. `pnpm seed --check` reports the missing table before any write (exit 3), and the seed fails cleanly (AC-006.2). |
+| The x-synth API key has more than read access. | The HTTP client allows GET only (§6), so x-nurse cannot write to x-synth with any key. The key is dedicated to the seed, lives only in host secrets, and is rotated after each production import. |
+| x-synth changes a field name or shape. | `PreflightCheck` compares the expected tables and fields with the x-synth schema and fails with the differences. The mapper validates every record with Zod. Contract tests use recorded responses. |
+| x-synth rate limits or has transient errors. | Paged reads. Up to three retries with exponential backoff on 429 and 5xx, honouring `Retry-After`. After that the run fails and rolls back. |
+| Image URLs point to an internal address (server-side request forgery). | Host allowlist, HTTPS only, no cross-host redirects, private and loopback addresses blocked, timeout, streaming size limit (§6). |
+| A malicious or huge image. | Magic-byte check, 5 MB limit, decoder pixel limit, re-encode. |
+| A generated password leaks into CI logs. | Generation only on an interactive terminal; CI must pass the password settings (§6). The log scan test (T-027) checks both outputs. |
+| FR-015 requires a second factor for the seeded super admin, while spec 003 FR-002 still makes it optional. | Approved spec 006 already requires it for super admins, so the XNU-33 amendment of spec 003 makes the second factor mandatory for the super admin role. XNU-68 stays open only for the support role. T-024 enforces it on the seeded account in any case. |
+| Re-encoded images change bytes on every run. | The storage key comes from the source bytes, so a re-run is unchanged. |
+| Readers are blocked during a long import transaction. | Upserts take row locks only, and PostgreSQL readers never wait for writers. The transaction sets `lock_timeout` and `statement_timeout`, so a conflicting lock fails fast and rolls back instead of hanging. |
+| An image is stored but the transaction rolls back. | Keys are content-addressed. The next successful run reuses the same object, and an unreferenced object is never served. |
+| `sharp` needs a native binary that CI or the host lacks. | `sharp` is pinned. The seed runs in Node 22 on CI and on the operator's machine, never in an edge function. CI installs the prebuilt binary, and T-002 adds a smoke test that loads it. |
+| A vulnerability in `sanitize-html`, `file-type`, or `sharp`. | Pinned versions, a dependency audit in CI (XNU-11), and Dependabot alerts triaged before each milestone gate. |
+| Imported texts carry medical-content and provenance risk. | Content origin on every product (FR-007). The informational notice is on every page (005/FR-021). Publishing needs both languages and operator review (005/FR-023). |
+| The deny list or the checklist file is lost. | Both live in the owner's private folder with its own backup. Preflight fails if either is missing, so a lost file stops the import instead of weakening it. |
 
 ## 8. Decisions
 

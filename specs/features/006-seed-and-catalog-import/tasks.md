@@ -10,13 +10,13 @@ Write each test before the code that makes it pass, and check a box only when it
 
 | ID | Task | Covers | Depends on | Verification |
 | --- | --- | --- | --- | --- |
-| T-001 | Prerequisite, owner and outside the repository: create the x-synth supplement table, stage the supplements, write the deny list and the checklist in the private folder, and issue a read-only x-synth key | FR-006, FR-009, FR-011, NFR-004 | — | Table exists; key scope reviewed and noted in the security checklist |
-| T-002 | Scaffold `tools/seed`: CLI entry, composition root, `APP_ENV` parsing, exit codes, `pnpm seed` script | FR-001 | M1 | CLI runs with `--help`; architecture test passes |
+| T-001 | Prerequisite, XNU-73 assigned to the owner, outside the repository: create the x-synth supplement table, stage the supplements, write the deny list and the checklist in the private folder, and issue a read-only x-synth key | FR-006, FR-009, FR-011, NFR-004 | — | Table exists; key scope reviewed and noted in the security checklist |
+| T-002 | Scaffold `tools/seed`: CLI entry, composition root, `APP_ENV` parsing, exit codes, `pnpm seed` script, smoke test that loads `sharp` | FR-001 | M1 | CLI runs with `--help`; architecture test and `sharp` smoke test pass in CI |
 | T-003 | Migrations and repositories: category, product, former slug, text, blend component, molecule description, image, glossary term | FR-002, FR-004, FR-016, FR-018, FR-019 | M1 | Integration tests on PGlite; migration undo works |
 | T-004 | Update `schemas/entities/` for the new catalog model | FR-004 | T-003 | Model canvas renders the new entities |
 | T-005 | Tests for `EnvironmentGuard` (AC-014.1) | FR-014 | T-002 | Test fails without the guard |
 | T-006 | `EnvironmentGuard` | FR-014 | T-005 | T-005 passes |
-| T-007 | Contract tests for `XSynthCatalogSource` from recorded responses: peptides, supplements, categories, blends, molecule descriptions, image references; unreachable source; missing supplement table (AC-006.2) | FR-003, FR-006 | T-001, T-002 | Tests fail without the adapter |
+| T-007 | Contract tests for `XSynthCatalogSource` from recorded responses: peptides, supplements, categories, blends, molecule descriptions, image references; unreachable source; missing supplement table (AC-006.2); any non-GET request throws before leaving; retries with backoff on 429 and 5xx, then failure | FR-003, FR-006 | T-001, T-002 | Tests fail without the adapter |
 | T-008 | `XSynthCatalogSource` with the read-only key | FR-003, FR-006, NFR-004 | T-007 | T-007 passes |
 | T-009 | Tests for `ProductMapper`: spec §8 fields, type from the source table (AC-006.1), provenance, reconstitution table and protocol tiers (AC-004.1), planted commercial and internal values absent (AC-005.1), published or draft (AC-003.1), one-language product imported as a draft | FR-003, FR-004, FR-005, FR-006, FR-007, FR-016 | T-002 | Tests fail without the mapper |
 | T-010 | `ProductMapper` with Zod validation of the JSON tables | FR-004, FR-005, FR-006, FR-007, FR-016 | T-009 | T-009 passes |
@@ -26,18 +26,20 @@ Write each test before the code that makes it pass, and check a box only when it
 | T-014 | `DenyListGuard` reading `SEED_DENY_LIST_PATH` | FR-009 | T-013 | T-013 passes |
 | T-015 | Tests for `CatalogImporter`: create, update, unchanged on re-run (AC-002.1), former slug keeps the id (AC-002.2), operator edit skipped (AC-010.1), forced overwrite audited with the previous version (AC-010.2), duplicate source slug rejected, missing category rejected, blend with a missing component stays a draft | FR-002, FR-010 | T-003, T-010, T-012, T-014 | Tests fail without the importer |
 | T-016 | `CatalogImporter` and `ImportReport` | FR-001, FR-002, FR-010 | T-015 | T-015 passes |
-| T-017 | Tests for `ImageImporter`: bad format skipped and reported (AC-018.1), oversize skipped, metadata stripped, re-run creates no copy | FR-018 | T-003 | Tests fail without the importer |
-| T-018 | `ImageImporter` with content-addressed storage keys | FR-018 | T-017 | T-017 passes |
+| T-017 | Tests for `ImageImporter`: bad format skipped and reported (AC-018.1), oversize skipped while streaming, metadata stripped, re-run creates no copy, host outside the allowlist refused, redirect to another host refused, private and loopback addresses refused, timeout, decompression bomb refused | FR-018 | T-003 | Tests fail without the importer |
+| T-018 | `ImageImporter` with content-addressed storage keys, host allowlist, and pixel limit | FR-018 | T-017 | T-017 passes |
 | T-019 | Tests for `GlossarySeeder`: terms from the catalog vocabulary as drafts, no duplicates, operator definitions kept (AC-019.1) | FR-019 | T-003 | Tests fail without the seeder |
 | T-020 | `GlossarySeeder` | FR-019 | T-019 | T-019 passes |
 | T-021 | Tests for `ChecklistVerifier`: missing slug fails, reports it, database unchanged (AC-011.1) | FR-011 | T-016 | Tests fail without the verifier |
 | T-022 | `ChecklistVerifier` reading `SEED_CHECKLIST_PATH` | FR-011 | T-021 | T-021 passes |
-| T-023 | Tests for `AccountSeeder`: both accounts with the fixed addresses (AC-001.1), group, member, sample inventory and protocol, generated passwords printed once and absent from logs (AC-013.1), super admin must enroll a second factor (AC-015.1) | FR-012, FR-013, FR-015, FR-020 | T-006, M1 | Tests fail without the seeder |
+| T-023 | Tests for `AccountSeeder`: both accounts with the fixed addresses (AC-001.1), group, member, sample inventory and protocol, generated passwords printed once and absent from logs (AC-013.1), super admin must enroll a second factor (AC-015.1), non-interactive run without password settings refused | FR-012, FR-013, FR-015, FR-020 | T-006, M1 | Tests fail without the seeder |
 | T-024 | `AccountSeeder` through the use cases of specs 001 and 003 | FR-012, FR-013, FR-015, FR-020 | T-023 | T-023 passes |
 | T-025 | Tests for `SeedRunner`: full run on an empty database (AC-001.1), audit record with counts (FR-017), injected failure mid-run leaves the database unchanged (NFR-001), duration in the report | FR-001, FR-017, NFR-001, NFR-002 | T-016, T-018, T-020, T-022, T-024 | Tests fail without the runner |
 | T-026 | `SeedRunner` in one transaction and `ImportRunRecorder` | FR-001, FR-017, NFR-001, NFR-002 | T-025 | T-025 passes |
 | T-027 | Log scan test: no secret or generated password in logs or reports; secret scan in CI | NFR-003 | T-026 | Test passes; `pnpm secrets` is clean |
-| T-028 | Run the seed in `local` and `test` against x-synth; record the report in Linear | FR-001, FR-011 | T-001, T-026 | Report shows every checklist slug; both test accounts sign in |
+| T-029 | Tests for `PreflightCheck`: missing table or field, unreadable or empty deny list or checklist, pending migration, invalid environment; every failure listed; exit 3; nothing written | FR-006, FR-009, FR-011, NFR-001 | T-008, T-014, T-022 | Tests fail without the check |
+| T-030 | `PreflightCheck` and `pnpm seed --check`, run before every seed | FR-006, FR-009, FR-011, NFR-001 | T-029 | T-029 passes |
+| T-028 | Run `pnpm seed --check`, then the seed, in `local` and `test` against x-synth; record the report in Linear | FR-001, FR-011 | T-001, T-026, T-030 | Report shows every checklist slug; both test accounts sign in |
 
 ## Progress
 
@@ -69,6 +71,8 @@ Write each test before the code that makes it pass, and check a box only when it
 - [ ] T-026
 - [ ] T-027
 - [ ] T-028
+- [ ] T-029
+- [ ] T-030
 
 ## Done when
 
