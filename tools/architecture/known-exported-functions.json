@@ -150,11 +150,6 @@
     "nextInjectionSite",
     "saveCompounded"
   ],
-  "packages/domain/src/role-gate.ts": [
-    "roleAllows",
-    "deniedRoleActions",
-    "authorizeOperator"
-  ],
   "packages/domain/src/rules.ts": [
     "startCycle",
     "scheduleFrequency",
@@ -187,12 +182,6 @@
   ],
   "packages/domain/src/stock-alerts.ts": [
     "planAlerts"
-  ],
-  "packages/domain/src/totp.ts": [
-    "encodeBase32",
-    "generateTotpSecret",
-    "totpCode",
-    "totpMatches"
   ],
   "packages/domain/src/unit-of-work.ts": [
     "confirmDose",
