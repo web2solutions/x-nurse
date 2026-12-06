@@ -44,6 +44,9 @@ Rules of thumb:
 - Change of scope means changing the spec first, then the plan, then the tasks, then code.
 - A spec, its plan, its tasks and the code that implements them land in the same change
   (or the spec lands first, approved, and code follows).
+- The project's task backlog is the Linear team x-nurse (`XNU`):
+  <https://linear.app/jumentix/team/XNU/>. A feature `tasks.md` only traces that spec.
+  When the two disagree about the work, Linear wins. Specs still win for behavior.
 
 ## Numbering and IDs
 

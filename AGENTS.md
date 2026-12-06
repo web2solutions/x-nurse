@@ -55,7 +55,18 @@ This project is spec-driven. Before planning or writing any code:
 - If the ai-memory MCP server is unavailable, use the CLI (`ai-memory search`,
   `ai-memory read-page`, `ai-memory write-page`) and report the outage.
 
-## 4. `dev` stays even with `main`
+## 4. Linear is the source of truth for tasks
+
+- The project's tasks live in the Linear team x-nurse, key `XNU`:
+  <https://linear.app/jumentix/team/XNU/>.
+- Read and update that team when starting, changing, or closing project work. Do not keep a
+  second backlog.
+- `specs/features/*/tasks.md` traces one spec's requirements to tests. It does not replace
+  Linear.
+- When Linear and a local task list disagree about the work, Linear wins. Specs still win
+  for behavior (constitution II).
+
+## 5. `dev` stays even with `main`
 
 - `origin/dev` is the integration branch and must point at the same commit as `origin/main`.
 - After every push to `main`, fast-forward `origin/dev` to that commit (`git push origin HEAD:dev`).

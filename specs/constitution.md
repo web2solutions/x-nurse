@@ -57,8 +57,18 @@ Specs and every other versioned artifact describe x-nurse on its own terms. Comp
 external reference products are never named; describe ideas generically (for example,
 "reference app" or "market benchmark").
 
+## X. Project tasks live in Linear
+
+The source of truth for the project's tasks is the Linear team x-nurse, key `XNU`:
+<https://linear.app/jumentix/team/XNU/>.
+
+A feature's `tasks.md` only breaks that spec's requirements into verifiable work. It is not
+the project backlog. When Linear and a local list disagree about which work the project is
+doing, Linear wins. Specs remain the source of truth for behavior.
+
 ## Amendments
 
 | Date | Change | Approved by |
 | --- | --- | --- |
 | 2026-11-28 | Initial version, drafted by the assistant | Pending — awaiting owner approval |
+| 2026-12-06 | Principle X: Linear team XNU is the source of truth for project tasks | Eduardo Almeida |
