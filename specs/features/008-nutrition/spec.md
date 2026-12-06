@@ -153,6 +153,7 @@ Deurenberg for AC-008.1: `1.20×25 + 0.23×30 − 10.8×1 − 5.4 = 20.7`.
 | NFR-004 | New nutrition screens meet WCAG 2.1 AA. | Automated check and manual review |
 | NFR-005 | Every fixed nutrition text exists in English and in Portuguese. Food names the catalog already has stay as written. | One flow in each language |
 | NFR-006 | The rules live in use cases the later mobile adapter can call. No rule exists only in the browser. | Architecture test: the domain package does not import a client |
+| NFR-007 | Every acceptance criterion is proven end to end: a Playwright test drives the real screen, through the real API, against real Postgres (AGENTS.md section 9). A unit test alone does not close a criterion. | Phase B end-to-end tasks in tasks.md |
 
 ## 8. Domain terms and data
 
@@ -214,3 +215,4 @@ None. The owner settled these choices in decision 0007 on 2026-12-06: the four a
 | 2026-12-06 | Carbohydrate uses unrounded fat energy. AC-007.1 is 130.8 g. Deleting one member removes only that member's nutrition rows. | Eduardo Almeida |
 | 2026-12-06 | The food page states the missing source key, host, and raw page once. | Eduardo Almeida |
 | 2026-12-06 | Nutrition schema files come before every task that stores a nutrition row, including the food itself. | Eduardo Almeida |
+| 2026-12-06 | NFR-007: every acceptance criterion is proven by a Playwright test through the real screen, API, and Postgres, as AGENTS.md section 9 requires. | Eduardo Almeida |

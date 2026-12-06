@@ -6,6 +6,11 @@
 
 Do not start these tasks until the owner sets spec 008 to Approved. Decision 0007 forbids Linear issues before that approval. Approving this spec is also the change that adds the food snapshot to spec 006. This file only traces requirements to tests.
 
+**Definition of done (AGENTS.md section 9).** A task in the first table proves a rule with a unit test. That is a step, not a delivery. A box in the first table is checked only when the Phase B end-to-end task that covers its acceptance criteria passes: a Playwright test drives the real screen, through the real API, against real Postgres. No task may read fixtures, keep member data in memory, or return hardcoded data at run time.
+
+**Prerequisites.** Phase B needs S1 (accounts and sessions), S3 (members, the spec 001 profile and weight record, and the group time zone), S2 (the site rendering from the API and the seed), and 007/T-101 (the launch switch and the share flag). A Phase B task does not start before its prerequisite is merged.
+
+
 Write each test before the code that makes it pass. Check a box only when its verification passes.
 
 | ID | Task | Covers | Depends on | Verification |
@@ -48,6 +53,27 @@ Write each test before the code that makes it pass. Check a box only when its ve
 | T-036 | Coverage of the nutrition production code and the architecture import test | NFR-003, NFR-006 | T-028, T-034 | Suite report at 99%; domain imports no client |
 | T-037 | Schema files for the nutrition entities in spec 004, before any nutrition row is persisted. The catalog test includes them | 004/FR-001, 004/FR-002 | T-001 | `apps/model/src/read-schemas.test.ts` lists the new entities and no nutrition row exists before this task |
 
+## Phase B: end to end
+
+Each task ends with a Playwright test in `e2e/` that runs in the Postgres e2e job of CI.
+
+| ID | Task | Covers | Depends on | Verification |
+| --- | --- | --- | --- | --- |
+| T-101 | Migrations for the tables of plan §4, with row-level security by account on the diary, settings, and measurement tables, grants to `app_customer`, and food writes only for `app_operator` | FR-015, NFR-001 | T-037, S1, S3, 007/T-101 | PGlite integration test: member B reads none of member A's rows under the policy; migration undo works |
+| T-102 | Sequelize repositories for foods, source ids, aliases, nutrients, confirmations, estimates, diary entries, settings, and measurements | FR-001 to FR-016 | T-101 | Integration tests on PGlite through the repositories |
+| T-103 | Routes of plan §5 under `/v1/app`, `/v1/admin`, and `/v1/public`, with Zod contracts in `packages/contracts` and typed `ApiClient` methods | FR-001 to FR-017 | T-102 | API tests through the real router on PGlite, including denials |
+| T-104 | `apps/web` screens: food search and diary with g, oz, lb, scoop, and unit; daily target; nutrition settings; measurements and body fat. Data only through `ApiClient` and TanStack Query | FR-002 to FR-010, FR-015, FR-017 | T-103 | Screens render API data; no fixtures import (architecture ratchet) |
+| T-105 | `apps/backoffice-web` food editor with provenance, conflicts, estimates, and confirmation | FR-012, FR-013, FR-016 | T-103, S1 | Operator flow renders API data |
+| T-106 | `apps/site` food page rendered from `/v1/public` under the spec 007 launch switch | FR-014 | T-103, S2, 007/T-106 | Pages render from the API |
+| T-107 | `pnpm import:foods <file>` wired to `FoodImporter` with a file port only; the spec 006 seed calls it after approval | FR-011, FR-018 | T-034, T-102 | Command writes to Postgres; a missing file writes nothing |
+| T-110 | e2e: diary, portions, snapshot, amino acids, and Suplementos | AC-002.1, AC-002.2, AC-003.1, AC-004.1, AC-010.1 | T-104, T-105, T-107 | Playwright passes on Postgres |
+| T-111 | e2e: basal rate, activity factor, goal, daily target, and labels | AC-005.1, AC-005.2, AC-006.1 to AC-006.3, AC-007.1 to AC-007.3, AC-017.1 | T-104 | Playwright passes on Postgres |
+| T-112 | e2e: measurements and body fat | AC-008.1 to AC-008.4, AC-009.1, AC-009.2 | T-104 | Playwright passes on Postgres |
+| T-113 | e2e: food import | AC-001.1 to AC-001.3, AC-011.1 to AC-011.7, AC-018.1 | T-107, T-105 | Playwright passes on Postgres after the command runs; the run makes no network call |
+| T-114 | e2e: operator estimates, confirmation, and food creation | AC-012.1, AC-012.2, AC-013.1, AC-016.1, AC-016.2 | T-105 | Playwright passes on Postgres |
+| T-115 | e2e: public food page | AC-014.1 to AC-014.4 | T-106 | Playwright passes on Postgres; response headers and sitemap checked |
+| T-116 | e2e: privacy, sharing, local day, export, deletion, and logs | AC-015.1 to AC-015.7 | T-104, T-103 | Playwright passes on Postgres; client storage and the API log are inspected |
+
 ## Progress
 
 - [ ] T-001
@@ -88,9 +114,25 @@ Write each test before the code that makes it pass. Check a box only when its ve
 - [ ] T-036
 - [ ] T-037
 
+- [ ] T-101
+- [ ] T-102
+- [ ] T-103
+- [ ] T-104
+- [ ] T-105
+- [ ] T-106
+- [ ] T-107
+- [ ] T-110
+- [ ] T-111
+- [ ] T-112
+- [ ] T-113
+- [ ] T-114
+- [ ] T-115
+- [ ] T-116
+
 ## Done when
 
 - [ ] Every `FR`/`NFR` in the spec is covered by at least one task
-- [ ] Every acceptance criterion has a passing automated test
+- [ ] Every acceptance criterion has a passing Playwright test in Phase B, through the real screen and API against Postgres
+- [ ] No runtime path of this feature reads fixtures, keeps member data in memory, or returns hardcoded data
 - [ ] Spec status set to `Done` and `specs/README.md` index updated
 - [ ] Spec 006 contains the food-snapshot amendment described in spec 008

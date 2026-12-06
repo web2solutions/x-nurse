@@ -159,6 +159,7 @@ A signed-in member needs routines, sessions, and history for weight training, pl
 | NFR-004 | New training screens meet WCAG 2.1 AA. | Automated check and manual review |
 | NFR-005 | Every fixed training text exists in English and in Portuguese. | AC of one flow in each language |
 | NFR-006 | The rules live in use cases the later mobile adapter can call. No rule exists only in the browser. | Architecture test: the domain package does not import a client |
+| NFR-007 | Every acceptance criterion is proven end to end: a Playwright test drives the real screen, through the real API, against real Postgres (AGENTS.md section 9). A unit test alone does not close a criterion. | Phase B end-to-end tasks in tasks.md |
 
 ## 8. Domain terms and data
 
@@ -215,3 +216,4 @@ The load step starts at 2.5 kg so the accepted suggestion has one defined increa
 | 2026-12-06 | Review mitigations: the author can delete a comment, a revoked person needs a new code, follows and comments are rate-limited and escaped, a follow starts from the author's code, deleting one member removes only that member's rows, and the launch switch requires the password again and an audit record. Pages stay reachable before launch because the owner required that; indexing stays off. | Eduardo Almeida |
 | 2026-12-06 | A revoked account stays blocked on every code until the author lifts that block, and a new code invalidates the earlier ones. Follow requests have their own rate-limit criterion. AC-011.7 follows AC-011.6. | Eduardo Almeida |
 | 2026-12-06 | Rejection is blocked the same way as revocation. Lifting the block accepts only the current code. Schema files come before every task that stores a training row. | Eduardo Almeida |
+| 2026-12-06 | NFR-007: every acceptance criterion is proven by a Playwright test through the real screen, API, and Postgres, as AGENTS.md section 9 requires. | Eduardo Almeida |
