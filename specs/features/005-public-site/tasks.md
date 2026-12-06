@@ -105,3 +105,19 @@ not a finished task.
 - [ ] Every acceptance criterion has a passing Playwright test through the real site and API against Postgres (NFR-010)
 - [ ] No runtime path of the site reads fixtures, a mocked API, or hardcoded data
 - [ ] Spec status set to `Done` and `specs/README.md` index updated
+
+## Visual wave addendum (2026-12-06, XNU-87, audit-visual/site/CRITICA.md)
+
+Visual/UX fixes inside the approved scope; no new functional requirements.
+
+- [x] Honest navigation: dead header links removed; dead footer links badged "Em breve" pointing to a designed coming-soon page (FR-002)
+- [x] /termos and /privacidade exist as marked preliminary drafts pending the backoffice-published version (FR-015) — owner review required before launch
+- [x] Real 404 with catalog search and catalog links (FR-022)
+- [x] Single health notice per page, in the footer; in-body copies removed (FR-021)
+- [x] Product page: fact strip uses auto-fit (no stretched empty cell); sections render only when data exists, with a designed placeholder otherwise (FR-003, AC-003.1)
+- [x] Inline-SVG illustration system (hero, product glyphs, empty states, coming soon, 404)
+- [x] Supplements empty catalog: illustrated state with CTA; hero badge hides zero counts
+- [x] Hero primary action unified to the electric-blue hierarchy; accent variant no longer used on the site
+- [x] Home FAQ section with structured data
+- [x] Calculadoras: "Em breve" badges instead of "Fora da POC"; syringe ruler enlarged on mobile; disclaimer deduplicated
+- [x] Mobile: solid header background (blur smeared the logo), category pills break at word boundaries, secondary text contrast raised from text-subtle to text-muted

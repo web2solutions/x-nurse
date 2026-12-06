@@ -1,11 +1,12 @@
 import type { ReactElement } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, Package, Scale, Snowflake, Syringe, Clock, Plus } from 'lucide-react';
-import { Badge, Card, CardContent, CardHeader, CardTitle, Disclaimer, buttonVariants, cn } from '@x-nurse/ui';
+import { ArrowLeft, Package, Scale, Snowflake, Syringe, Clock, Plus, FlaskConical } from 'lucide-react';
+import { Badge, Card, CardContent, CardHeader, CardTitle, buttonVariants, cn } from '@x-nurse/ui';
 import { catalog, categoryName, localText, productHref, type Product } from '../lib/catalog';
 import { ReconstitutionCalc } from './reconstitution-calc';
 import { gradeVariant, ProductCard } from './product-card';
+import { MoleculeArt } from './illustrations';
 import { APP_URL } from '../lib/urls';
 
 type Section = 'peptideos' | 'suplementos';
@@ -31,10 +32,14 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
     [<Syringe key="i" />, 'Via', p.facts.primaryRoute],
     [<Snowflake key="i" />, 'Armazenamento', p.facts.storageTemperature],
   ].filter(([, , value]) => value) as [ReactElement, string, string][];
+  const evidence: [string, string, 'success' | 'default' | 'warning' | 'danger' | 'secondary'][] = [];
+  if (p.facts.evidenceGrade) evidence.push(['Grau de evidência', p.facts.evidenceGrade, gradeVariant(p.facts.evidenceGrade)]);
+  if (p.facts.safetyGrade) evidence.push(['Grau de segurança', p.facts.safetyGrade, gradeVariant(p.facts.safetyGrade)]);
+  if (p.facts.regulatoryStatus) evidence.push(['Situação regulatória', p.facts.regulatoryStatus, 'secondary']);
   const related = siblings.filter((x) => x.categoryId === p.categoryId && x.id !== p.id).slice(0, 3);
   const jsonLd = { '@context': 'https://schema.org', '@type': 'Drug', name: p.name, description: summary };
   return (
-    <main className="mx-auto max-w-7xl px-4 py-8 lg:px-8">
+    <main className="mx-auto w-full max-w-7xl px-4 py-8 lg:px-8">
       {/* eslint-disable-next-line react/no-danger */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</gu, '\\u003c') }} />
       <nav aria-label="Trilha" className="mb-6 flex items-center gap-2 text-sm text-muted">
@@ -51,7 +56,7 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
             {p.facts.needsRefrigeration ? <Badge variant="outline">Refrigerar</Badge> : null}
           </div>
           <h1 className="mt-4 text-4xl font-semibold tracking-tight">{p.name}</h1>
-          <p className="mt-4 max-w-2xl text-lg text-muted" data-testid="product-summary">{summary}</p>
+          {summary ? <p className="mt-4 max-w-2xl text-lg text-muted" data-testid="product-summary">{summary}</p> : null}
         </div>
         <div className="flex gap-2">
           <a href={`${APP_URL}/estoque?adicionar=${encodeURIComponent(p.slug)}`} className={buttonVariants({ size: 'lg' })}><Plus /> Adicionar ao meu estoque</a>
@@ -59,10 +64,11 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
       </header>
 
       {facts.length ? (
-        <dl className="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-5">
+        // auto-fit: the strip sizes to the facts that exist and never renders a stretched empty cell.
+        <dl className="mt-8 grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-px overflow-hidden rounded-xl border border-border bg-border">
           {facts.map(([icon, label, value]) => (
             <div key={label} className="bg-card p-4">
-              <dt className="flex items-center gap-1.5 text-xs text-subtle [&_svg]:size-3.5">{icon}{label}</dt>
+              <dt className="flex items-center gap-1.5 text-xs text-muted [&_svg]:size-3.5">{icon}{label}</dt>
               <dd className="mt-1 text-sm font-medium">{value}</dd>
             </div>
           ))}
@@ -70,14 +76,42 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
       ) : null}
 
       <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_340px]">
-        <article className="min-w-0 space-y-12 text-[15px] leading-relaxed">
+        <article className="min-w-0 space-y-10 text-[15px] leading-relaxed">
           {description ? (
             <section id="visao-geral" className="scroll-mt-24">
               <h2 className="mb-3 text-xl font-semibold">Visão geral</h2>
               {description.split(/\n{2,}/u).map((paragraph) => <p key={paragraph} className="mb-3 whitespace-pre-line text-muted">{paragraph}</p>)}
             </section>
           ) : null}
-          <Disclaimer />
+
+          {evidence.length ? (
+            <section id="evidencia" className="scroll-mt-24">
+              <h2 className="mb-3 text-xl font-semibold">Evidência e segurança</h2>
+              <dl className="grid gap-3 sm:grid-cols-3">
+                {evidence.map(([label, value, variant]) => (
+                  <div key={label} className="rounded-xl border border-border bg-card p-4">
+                    <dt className="text-xs text-muted">{label}</dt>
+                    <dd className="mt-2"><Badge variant={variant}>{value}</Badge></dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="mt-3 text-xs text-muted">
+                Graus atribuídos pela curadoria do catálogo a partir das fontes de cada ficha. Conteúdo informativo, não é recomendação de uso.
+              </p>
+            </section>
+          ) : null}
+
+          {!description && !evidence.length ? (
+            // Graceful degradation: a designed placeholder instead of a void main column.
+            <section className="flex flex-col items-center rounded-2xl border border-dashed border-border px-6 py-12 text-center">
+              <MoleculeArt className="w-56 opacity-80" />
+              <h2 className="mt-6 flex items-center gap-2 text-lg font-semibold"><FlaskConical className="size-5 text-primary" aria-hidden /> Ficha em preparação</h2>
+              <p className="mt-2 max-w-md text-sm text-muted">
+                A descrição, as faixas de dose e a revisão de evidência deste item estão sendo escritas pela curadoria.
+                Volte em breve — os dados publicados acima já passaram por revisão.
+              </p>
+            </section>
+          ) : null}
         </article>
 
         <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">

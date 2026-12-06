@@ -1,3 +1,10 @@
 @import "tailwindcss";
 @import "@x-nurse/ui/styles.css";
 @source "../../../../packages/ui/src";
+
+@layer base {
+  /* Short pages stretch to fill the viewport so no dead band sits above the footer. */
+  #conteudo > main {
+    flex: 1;
+  }
+}

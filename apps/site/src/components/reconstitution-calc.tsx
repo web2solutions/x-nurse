@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Field, Input } from '@x-nurse/ui';
+import { Field, Input, cn } from '@x-nurse/ui';
 
 /** U-100 syringe math: vial mass, diluent volume, and dose give concentration and units. */
 export function ReconstitutionCalc({ vialMg = 10, compact = false }: { vialMg?: number; compact?: boolean }) {
@@ -24,16 +24,16 @@ export function ReconstitutionCalc({ vialMg = 10, compact = false }: { vialMg?: 
           <span className="text-sm text-muted">Puxar na seringa U-100</span>
           <span className="font-mono text-3xl font-semibold text-primary tabular-nums">{units.toFixed(1)} <span className="text-base text-muted">UI</span></span>
         </div>
-        <div className="relative mt-4 h-6 rounded border border-input bg-background" aria-hidden>
+        <div className={cn('relative mt-4 rounded border border-input bg-background', compact ? 'h-7' : 'h-10 sm:h-8')} aria-hidden>
           <div className="absolute inset-y-0 left-0 rounded-l bg-primary/30" style={{ width: `${fill}%` }} />
           <div className="absolute inset-0 flex justify-between px-px">
-            {Array.from({ length: 11 }, (_, i) => <span key={i} className={i % 5 === 0 ? 'h-full w-px bg-muted' : 'h-1/2 w-px bg-subtle'} />)}
+            {Array.from({ length: 11 }, (_, i) => <span key={i} className={i % 5 === 0 ? 'h-full w-px bg-muted' : 'h-1/2 w-px bg-muted/70'} />)}
           </div>
         </div>
-        <div className="mt-1 flex justify-between font-mono text-[10px] text-subtle" aria-hidden><span>0</span><span>50</span><span>100</span></div>
+        <div className={cn('mt-1 flex justify-between font-mono text-muted', compact ? 'text-[10px]' : 'text-xs sm:text-[10px]')} aria-hidden><span>0</span><span>50</span><span>100</span></div>
         <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-border pt-3 text-sm">
-          <div><dt className="text-xs text-subtle">Concentração</dt><dd className="font-mono tabular-nums">{mgPerMl.toFixed(2)} mg/ml</dd></div>
-          <div><dt className="text-xs text-subtle">Doses por frasco</dt><dd className="font-mono tabular-nums">{doses}</dd></div>
+          <div><dt className="text-xs text-muted">Concentração</dt><dd className="font-mono tabular-nums">{mgPerMl.toFixed(2)} mg/ml</dd></div>
+          <div><dt className="text-xs text-muted">Doses por frasco</dt><dd className="font-mono tabular-nums">{doses}</dd></div>
         </dl>
       </div>
     </div>
