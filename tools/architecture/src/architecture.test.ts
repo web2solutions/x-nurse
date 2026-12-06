@@ -38,6 +38,7 @@ describe('architecture (decision 0005, constitution XI, XNU-37)', () => {
     expect(violations(planted, ['apps', 'packages'])).toEqual([
       'domain-imports-nothing: packages/domain/src/rule.ts -> packages/adapters/src/store.ts',
       'frontends-use-contracts-only: apps/web/src/page.ts -> packages/domain/src/rule.ts',
+      'no-test-database-in-production: packages/adapters/src/runtime.ts -> packages/adapters/src/dry-run-database.ts',
     ]);
   });
 

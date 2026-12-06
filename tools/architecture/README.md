@@ -14,3 +14,7 @@ it also runs in `pnpm test` and in the pre-commit hook.
   the lists only shrink. When a refactor removes an entry, run `pnpm arch -u` and commit the
   shorter list. A pull request that adds an entry needs the owner's approval.
 - `fixtures/planted/` holds deliberate violations; the test proves the rules catch them.
+- The `no-fixtures-in-production` entries are the layout prototype screens. They leave the list
+  with the slice that wires each screen to the API: `apps/site` and the backoffice catalog with
+  S2 (XNU-80), the customer screens of `apps/web` with S3 (XNU-81), and the other backoffice
+  screens with S5 (XNU-83). No new fixture import is accepted.

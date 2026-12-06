@@ -1,28 +1,47 @@
 import { pathToFileURL } from 'node:url';
 import type { Sequelize } from 'sequelize';
 
-import { createSequelize, migrateDown, migrateUp } from './migrate';
+import ApiLogin from './api-login';
+import {
+  createSequelize, migrateDown, migrateUp, migrationsDirectory,
+} from './migrate';
 
 export const databaseRequired = [
-  'DATABASE_URL is required.',
+  'MIGRATION_DATABASE_URL is required.',
   'The pipeline applies migrations; do not apply them by hand.',
 ].join(' ');
 
+export const loginRequired = [
+  'DATABASE_URL is required to migrate up: it names the least-privileged login the API uses.',
+  'MIGRATION_DATABASE_URL names the owner role that applies the migrations.',
+].join(' ');
+
+export type MigrateEnv = Record<string, string | undefined>;
+
+/**
+ * Applies the migrations as the owner role (MIGRATION_DATABASE_URL), then creates or updates
+ * the least-privileged API login named by DATABASE_URL.
+ */
 export async function runMigrateCli(
-  databaseUrl: string | undefined,
+  env: MigrateEnv,
   command: string | undefined,
   open: (url: string) => Sequelize,
 ): Promise<void> {
-  if (!databaseUrl) {
+  const ownerUrl = env.MIGRATION_DATABASE_URL;
+  if (!ownerUrl) {
     throw new Error(databaseRequired);
   }
-  const directory = new URL('../migrations/', import.meta.url);
-  const sequelize = open(databaseUrl);
+  if (command !== 'down' && !env.DATABASE_URL) {
+    throw new Error(loginRequired);
+  }
+  const login = command === 'down' || !env.DATABASE_URL ? null : new ApiLogin(env.DATABASE_URL);
+  const sequelize = open(ownerUrl);
   try {
     if (command === 'down') {
-      await migrateDown(sequelize, directory);
+      await migrateDown(sequelize, migrationsDirectory);
     } else {
-      await migrateUp(sequelize, directory);
+      await migrateUp(sequelize, migrationsDirectory);
+      await login?.ensure(sequelize);
     }
   } finally {
     await sequelize.close();
@@ -31,5 +50,5 @@ export async function runMigrateCli(
 
 const entry = process.argv[1];
 if (entry && import.meta.url === pathToFileURL(entry).href) {
-  await runMigrateCli(process.env.DATABASE_URL, process.argv[2], createSequelize);
+  await runMigrateCli(process.env, process.argv[2], createSequelize);
 }

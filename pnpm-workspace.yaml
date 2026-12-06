@@ -20,6 +20,8 @@ minimumReleaseAgeExclude:
   - '@commitlint/resolve-extends@21.3.0'
   - '@commitlint/rules@21.3.0'
   - '@commitlint/types@21.3.0'
+  - '@tanstack/query-core@5.108.6'
+  - '@tanstack/react-query@5.108.6'
 # Security overrides for transitive dependencies (Dependabot, 2026-12-06).
 overrides:
   cross-spawn@>=7.0.0 <7.1.1: ^7.1.1

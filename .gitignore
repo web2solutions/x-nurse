@@ -32,3 +32,8 @@ __pycache__/
 .next/
 next-env.d.ts
 .vitest/
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
