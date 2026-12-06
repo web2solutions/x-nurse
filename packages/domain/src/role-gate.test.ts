@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { ruleErrorMessage } from '@x-nurse/i18n';
 import OperatorGate, { type AuditRow, type OperatorGateInput } from './operator-gate';
-import { RoleMatrix, type OperatorAction, type OperatorRole } from './role-gate';
+import {
+  RoleMatrix, roleGrants, type OperatorAction, type OperatorRole, type RoleGrants,
+} from './role-gate';
 
 const at = new Date('2026-11-29T12:00:00.000Z');
 const auditKeys = [
@@ -105,5 +107,22 @@ describe('role gate', () => {
       },
     });
     expect(book.rows[0]?.result).toBe('rejected');
+  });
+
+  it('keeps the confirmed grants immutable for every importer (003/FR-003)', () => {
+    expect(Object.isFrozen(roleGrants)).toBe(true);
+    expect(Object.isFrozen(roleGrants['catalog:write'])).toBe(true);
+    expect(() => (roleGrants['catalog:write'] as OperatorRole[]).push('support')).toThrow(TypeError);
+    expect(new RoleMatrix().allows(['support'], 'catalog:write')).toBe(false);
+  });
+
+  it('copies custom grants so a later change by the caller has no effect', () => {
+    const custom = { ...roleGrants, 'catalog:write': ['super admin'] } as Record<
+    OperatorAction,
+    OperatorRole[]
+    >;
+    const matrix = new RoleMatrix(custom as RoleGrants);
+    custom['catalog:write'].push('support');
+    expect(matrix.allows(['support'], 'catalog:write')).toBe(false);
   });
 });

@@ -1,13 +1,13 @@
-export const operatorRoles = [
+export const operatorRoles = Object.freeze([
   'super admin',
   'catalog editor',
   'support',
   'affiliate finance',
-] as const;
+] as const);
 
 export type OperatorRole = (typeof operatorRoles)[number];
 
-export const operatorActions = [
+export const operatorActions = Object.freeze([
   'operators:write',
   'catalog:write',
   'catalog:read',
@@ -23,14 +23,20 @@ export const operatorActions = [
   'operations:write',
   'terms:write',
   'dashboard:read',
-] as const;
+] as const);
 
 export type OperatorAction = (typeof operatorActions)[number];
 
-export type RoleGrants = Record<OperatorAction, readonly OperatorRole[]>;
+export type RoleGrants = Readonly<Record<OperatorAction, readonly OperatorRole[]>>;
+
+/** A copy of the grants that no caller can change, at the top level or in a role list. */
+function frozenGrants(grants: RoleGrants): RoleGrants {
+  const entries = operatorActions.map((action) => [action, Object.freeze([...grants[action]])]);
+  return Object.freeze(Object.fromEntries(entries) as RoleGrants);
+}
 
 /** Confirmed by the owner on 2026-11-29 (spec 003, section 6.1). */
-export const roleGrants: RoleGrants = {
+export const roleGrants: RoleGrants = frozenGrants({
   'operators:write': ['super admin'],
   'catalog:write': ['super admin', 'catalog editor'],
   'catalog:read': ['super admin', 'catalog editor', 'support'],
@@ -46,14 +52,14 @@ export const roleGrants: RoleGrants = {
   'operations:write': ['super admin'],
   'terms:write': ['super admin'],
   'dashboard:read': operatorRoles,
-};
+});
 
 /** Which operator roles may perform which backoffice action (003/FR-003). */
 export class RoleMatrix {
   readonly #grants: RoleGrants;
 
   constructor(grants: RoleGrants = roleGrants) {
-    this.#grants = grants;
+    this.#grants = frozenGrants(grants);
   }
 
   allows(roles: readonly OperatorRole[], action: OperatorAction): boolean {
