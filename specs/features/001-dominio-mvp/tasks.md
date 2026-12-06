@@ -7,9 +7,9 @@
 
 Linear (team XNU) tracks the work; this file traces requirements to tests (constitution X).
 
-## Phase A: domain rules (done)
+## Phase A: domain rules (reopened)
 
-The tasks below were checked before 2026-12-06. A check means the domain rule and its unit test exist. It does not mean the feature works end to end: there was no persistence, real API, or screen behind it (XNU-28). They stay as the record of the domain rules.
+The tasks below were checked before 2026-12-06. A check means the domain rule and its unit test exist. It does not mean the feature works end to end: there was no persistence, real API, or screen behind it (XNU-28). They stay as the record of the domain rules. On 2026-12-06 the owner reopened them: each one is done only when a Playwright test drives the real screen, through the real API, against real Postgres, and covers the task's acceptance criterion.
 
 | ID | Task | Covers | Depends on | Verification |
 | --- | --- | --- | --- | --- |
@@ -44,34 +44,34 @@ The tasks below were checked before 2026-12-06. A check means the domain rule an
 
 ### Phase A progress
 
-- [x] T-001
-- [x] T-002
-- [x] T-003
-- [x] T-004
-- [x] T-005
-- [x] T-006
-- [x] T-007
-- [x] T-008
-- [x] T-009
-- [x] T-010
-- [x] T-011
-- [x] T-012
-- [x] T-013
-- [x] T-014
-- [x] T-015
-- [x] T-016
-- [x] T-017
-- [x] T-018
-- [x] T-019
-- [x] T-020
-- [x] T-021
-- [x] T-022
-- [x] T-023
-- [x] T-024
-- [x] T-025
-- [x] T-026
-- [x] T-027
-- [x] T-028
+- [ ] T-001 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-002 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-003 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-004 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-005 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-006 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-007 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-008 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-009 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-010 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-011 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-012 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-013 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-014 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-015 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-016 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-017 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-018 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-019 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-020 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-021 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-022 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-023 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-024 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-025 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-026 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-027 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-028 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
 
 ## Phase B: end to end
 
