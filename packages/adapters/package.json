@@ -12,6 +12,7 @@
     "migrate:undo": "node --env-file-if-exists=../../.env --experimental-strip-types --import ../../tools/node-ts/register.mjs src/migrate-cli.ts down"
   },
   "dependencies": {
+    "@x-nurse/application": "workspace:*",
     "@x-nurse/domain": "workspace:*",
     "argon2": "0.45.2",
     "pg": "8.16.3",

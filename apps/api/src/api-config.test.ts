@@ -1,9 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import ApiConfig from './api-config';
 
+const auth = {
+  ACCESS_TOKEN_SECRET: 'test-only-access-secret-0123456789abcdef',
+  APP_ORIGIN: 'http://127.0.0.1:5176/ignored',
+  MAILPIT_URL: 'http://mail.test',
+};
+
 describe('api config', () => {
   it('reads the database, host, port, and origin allowlist', () => {
     const config = new ApiConfig({
+      ...auth,
       DATABASE_URL: ' postgres://local ',
       API_HOST: '0.0.0.0',
       API_PORT: '9000',
@@ -14,8 +21,10 @@ describe('api config', () => {
       host: '0.0.0.0',
       port: 9000,
       allowedOrigins: ['http://a.test', 'http://b.test'],
+      appOrigin: 'http://127.0.0.1:5176',
+      mailFrom: 'no-reply@x-nurse.local',
     });
-    expect(new ApiConfig({ DATABASE_URL: 'postgres://x' })).toMatchObject({
+    expect(new ApiConfig({ ...auth, DATABASE_URL: 'postgres://x' })).toMatchObject({
       host: '127.0.0.1',
       port: 8788,
       allowedOrigins: [],
@@ -26,5 +35,9 @@ describe('api config', () => {
     expect(() => new ApiConfig({})).toThrow('DATABASE_URL is required');
     expect(() => new ApiConfig({ DATABASE_URL: 'x', API_PORT: 'abc' })).toThrow('API_PORT');
     expect(() => new ApiConfig({ DATABASE_URL: 'x', ALLOWED_ORIGINS: '*' })).toThrow('wildcard');
+    expect(() => new ApiConfig({ ...auth, DATABASE_URL: 'x', ACCESS_TOKEN_SECRET: 'short' })).toThrow('ACCESS_TOKEN_SECRET');
+    expect(() => new ApiConfig({ ...auth, DATABASE_URL: 'x', APP_ORIGIN: 'nope' })).toThrow('APP_ORIGIN');
+    expect(() => new ApiConfig({ ...auth, DATABASE_URL: 'x', APP_ENV: 'production' })).toThrow('refuses to start in production');
+    expect(() => new ApiConfig({ ...auth, DATABASE_URL: 'x', MAILPIT_URL: '' })).toThrow('MAILPIT_URL');
   });
 });

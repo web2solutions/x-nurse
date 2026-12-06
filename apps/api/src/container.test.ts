@@ -7,6 +7,9 @@ import Container from './container';
 const env = {
   DATABASE_URL: 'postgres://unused',
   ALLOWED_ORIGINS: 'http://127.0.0.1:5176',
+  ACCESS_TOKEN_SECRET: 'test-only-access-secret-0123456789abcdef',
+  APP_ORIGIN: 'http://127.0.0.1:5176',
+  MAILPIT_URL: 'http://mail.test',
 };
 
 function listen(server: Server): Promise<string> {
@@ -79,6 +82,69 @@ describe('api composition root', () => {
       expect(limit.status).toBe(405);
     } finally {
       await new Promise((resolve) => { server.close(resolve); });
+    }
+  });
+
+  it('runs the customer auth routes on Postgres with an HttpOnly renewal cookie', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    const sent: string[] = [];
+    const container = new Container(env, () => database, async (_url, init) => {
+      sent.push(String(init.body));
+      return new Response('{}', { status: 200 });
+    });
+    const server = container.server().create();
+    const base = await listen(server);
+    const post = (path: string, body: unknown, headers: Record<string, string> = {}) => fetch(`${base}${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...headers },
+      body: JSON.stringify(body),
+    });
+    try {
+      const credentials = { email: 'ana@example.com', password: 'correct horse battery' };
+      expect((await post('/v1/app/auth/sign-up', { email: 1 })).status).toBe(400);
+      const weak = await post('/v1/app/auth/sign-up', { ...credentials, password: 'short', timeZone: 'UTC' });
+      expect(await weak.json()).toEqual({ code: 'validation_failed', fields: ['password'] });
+      expect((await post('/v1/app/auth/sign-up', { ...credentials, timeZone: 'UTC' })).status).toBe(202);
+      const link = /http:\/\/127\.0\.0\.1:5176\/confirmar#([\w-]+)/u.exec(JSON.parse(sent[0]!).Text as string);
+      expect((await post('/v1/app/auth/sign-in', credentials)).status).toBe(403);
+      expect((await post('/v1/app/auth/confirm', { token: 'nope' })).status).toBe(400);
+      expect((await post('/v1/app/auth/confirm', { token: link![1] })).status).toBe(200);
+      expect((await post('/v1/app/auth/sign-in', { ...credentials, password: 'wrong password!!' })).status).toBe(401);
+      expect((await post('/v1/app/auth/sign-in', {})).status).toBe(400);
+
+      const signed = await post('/v1/app/auth/sign-in', credentials, { 'user-agent': 'e2e' });
+      expect(signed.status).toBe(200);
+      const cookie = signed.headers.get('set-cookie')!;
+      expect(cookie).toMatch(/^__Host-xn_renew=[\w-]+; Path=\/; Expires=.+; HttpOnly; Secure; SameSite=Strict$/u);
+      const session = await signed.json() as { accessToken: string; email: string };
+      expect(session.email).toBe('ana@example.com');
+      expect(JSON.stringify(session)).not.toContain(cookie.split(';')[0]!.split('=')[1]);
+
+      const me = await fetch(`${base}/v1/app/me`, { headers: { authorization: `Bearer ${session.accessToken}` } });
+      expect(await me.json()).toEqual({ email: 'ana@example.com' });
+      expect((await fetch(`${base}/v1/app/me`)).status).toBe(401);
+      expect((await fetch(`${base}/v1/app/me`, { headers: { authorization: 'Bearer x.y.z' } })).status).toBe(401);
+
+      const renewCookie = cookie.split(';')[0]!;
+      const noJson = await fetch(`${base}/v1/app/auth/renew`, { method: 'POST', headers: { cookie: renewCookie } });
+      expect(noJson.status).toBe(401);
+      const renewed = await post('/v1/app/auth/renew', {}, { cookie: renewCookie });
+      expect(renewed.status).toBe(200);
+      const next = renewed.headers.get('set-cookie')!.split(';')[0]!;
+      const reused = await post('/v1/app/auth/renew', {}, { cookie: renewCookie });
+      expect(reused.status).toBe(401);
+      expect(reused.headers.get('set-cookie')).toContain('Expires=Thu, 01 Jan 1970');
+      expect((await post('/v1/app/auth/renew', {}, { cookie: next })).status).toBe(401);
+      expect((await post('/v1/app/auth/renew', {})).status).toBe(401);
+
+      const again = await post('/v1/app/auth/sign-in', credentials);
+      const out = await post('/v1/app/auth/sign-out', {}, { cookie: again.headers.get('set-cookie')!.split(';')[0]! });
+      expect(out.status).toBe(204);
+      expect((await post('/v1/app/auth/sign-out', {})).status).toBe(204);
+    } finally {
+      await new Promise((resolve) => { server.close(resolve); });
+      await container.close();
     }
   });
 });

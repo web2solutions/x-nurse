@@ -11,8 +11,10 @@
   },
   "dependencies": {
     "@x-nurse/adapters": "workspace:*",
+    "@x-nurse/application": "workspace:*",
     "@x-nurse/contracts": "workspace:*",
-    "sequelize": "6.37.8"
+    "sequelize": "6.37.8",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "vitest": "5.1.2"

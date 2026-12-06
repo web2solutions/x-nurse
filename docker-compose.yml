@@ -18,5 +18,17 @@ services:
       timeout: 3s
       retries: 30
 
+  # Local and CI mail server: the API delivers confirmation mail here, never to a real inbox.
+  # Web UI and API on http://127.0.0.1:8025.
+  mailpit:
+    image: axllent/mailpit:v1.34.1
+    ports:
+      - '127.0.0.1:8025:8025'
+    healthcheck:
+      test: ['CMD', '/mailpit', 'readyz']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
 volumes:
   xnurse-postgres:

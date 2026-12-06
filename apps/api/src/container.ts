@@ -1,11 +1,19 @@
-import { ApiLogin, createSequelize, DatabaseHealth } from '@x-nurse/adapters';
+import {
+  ApiLogin, ArgonHasher, authorizeAccess, createSequelize, DatabaseHealth, HmacAccessIssuer,
+  MailpitMailer, PostgresAuthStore, RandomTokens, SystemClock, UuidSource,
+} from '@x-nurse/adapters';
+import { CustomerSessions, CustomerSignUp, type AuthPorts } from '@x-nurse/application';
+import { appAuthPaths } from '@x-nurse/contracts';
 import type { Sequelize } from 'sequelize';
 import ApiConfig, { type Env } from './api-config';
 import ApiServer from './api-server';
+import AuthController from './auth-controller';
 import HealthController from './health-controller';
 import Router from './router';
 
 export type OpenDatabase = (url: string) => Sequelize;
+
+export type HttpFetch = (url: string, init: RequestInit) => Promise<Response>;
 
 /** Composition root: the only place that wires adapters to controllers. */
 export default class Container {
@@ -15,11 +23,35 @@ export default class Container {
 
   readonly router: Router;
 
-  constructor(env: Env, open: OpenDatabase = createSequelize) {
+  constructor(env: Env, open: OpenDatabase = createSequelize, fetchImpl: HttpFetch = fetch) {
     this.config = new ApiConfig(env);
     this.sequelize = open(this.config.databaseUrl);
+    const { config } = this;
     const health = new HealthController(new DatabaseHealth(this.sequelize));
-    this.router = new Router().add('GET', '/v1/health', () => health.get());
+    const clock = new SystemClock();
+    const ports: AuthPorts = {
+      store: new PostgresAuthStore(this.sequelize),
+      clock,
+      ids: new UuidSource(),
+      hasher: new ArgonHasher(),
+      tokens: new RandomTokens(),
+      access: new HmacAccessIssuer(config.accessTokenSecret, 'app'),
+      mailer: new MailpitMailer(config.mailpitUrl, config.mailFrom, fetchImpl),
+      links: { confirmation: (token) => `${config.appOrigin}/confirmar#${token}` },
+    };
+    const signUp = new CustomerSignUp(ports);
+    const auth = new AuthController(signUp, new CustomerSessions(ports, signUp), (token) => {
+      const result = authorizeAccess(token, 'app', config.accessTokenSecret, clock.now());
+      return result.status === 'authorized' ? result.accountId : null;
+    });
+    this.router = new Router()
+      .add('GET', '/v1/health', () => health.get())
+      .add('POST', appAuthPaths.signUp, (request) => auth.signUp(request))
+      .add('POST', appAuthPaths.confirm, (request) => auth.confirm(request))
+      .add('POST', appAuthPaths.signIn, (request) => auth.signIn(request))
+      .add('POST', appAuthPaths.renew, (request) => auth.renew(request))
+      .add('POST', appAuthPaths.signOut, (request) => auth.signOut(request))
+      .add('GET', appAuthPaths.me, (request) => auth.me(request));
   }
 
   /** Fails start-up when the database role could bypass row-level security. */

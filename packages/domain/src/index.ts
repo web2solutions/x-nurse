@@ -180,3 +180,7 @@ export type { ReconstitutedVial } from './vial';
 
 export { deleteProgressRecord, nextInjectionSite, saveCompounded } from './records';
 export type { CompoundComponent, ProgressRecord } from './records';
+
+export { default as SessionPolicy } from './session-policy';
+export type { RenewalVerdict, SessionState } from './session-policy';
+export { default as PasswordPolicy } from './password-policy';

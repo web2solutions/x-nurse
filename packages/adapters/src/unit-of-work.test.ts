@@ -216,10 +216,11 @@ describe('unit of work', () => {
       await migrateUp(sequelize, migrationsDirectory);
       const unit = createUnitOfWork(sequelize);
       const accountId = '88888888-8888-4888-8888-888888888881';
-      await exec(
-        sequelize,
-        'INSERT INTO accounts (id, group_id) VALUES (:accountId, :groupId)',
-        { accountId, groupId },
+      // Accounts are created by app_auth at sign-up; the customer role may only delete them.
+      await sequelize.query(
+        `INSERT INTO accounts (id, group_id, email, time_zone)
+         VALUES (:accountId, :groupId, :accountId || '@example.test', 'UTC')`,
+        { replacements: { accountId, groupId } },
       );
       await exec(
         sequelize,
@@ -233,10 +234,11 @@ describe('unit of work', () => {
       expect(await rows(sequelize, 'SELECT id FROM groups WHERE id = :id', { id: groupId }))
         .toEqual([]);
 
-      await exec(
-        sequelize,
-        'INSERT INTO accounts (id, group_id) VALUES (:accountId, :groupId)',
-        { accountId, groupId },
+      // Accounts are created by app_auth at sign-up; the customer role may only delete them.
+      await sequelize.query(
+        `INSERT INTO accounts (id, group_id, email, time_zone)
+         VALUES (:accountId, :groupId, :accountId || '@example.test', 'UTC')`,
+        { replacements: { accountId, groupId } },
       );
       await exec(
         sequelize,

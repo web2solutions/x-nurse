@@ -1,0 +1,37 @@
+import { createHmac } from 'node:crypto';
+import { describe, expect, it } from 'vitest';
+import HmacAccessIssuer from './access-issuer';
+import { authorizeAccess } from './access-token';
+import MailpitMailer from './mailpit-mailer';
+import SystemClock from './system-clock';
+
+describe('mailpit mailer', () => {
+  it('posts the confirmation link to the Mailpit send API and fails on an error answer', async () => {
+    const calls: { url: string; body: string }[] = [];
+    const mailer = new MailpitMailer('http://mail.test/', 'no-reply@x.test', async (url, init) => {
+      calls.push({ url, body: String(init.body) });
+      return new Response('{}', { status: calls.length === 1 ? 200 : 500 });
+    });
+    await mailer.sendConfirmation('ana@example.com', 'http://app.test/confirmar#abc');
+    expect(calls[0]!.url).toBe('http://mail.test/api/v1/send');
+    expect(JSON.parse(calls[0]!.body)).toMatchObject({
+      From: { Email: 'no-reply@x.test' },
+      To: [{ Email: 'ana@example.com' }],
+    });
+    expect(calls[0]!.body).toContain('http://app.test/confirmar#abc');
+    await expect(mailer.sendConfirmation('ana@example.com', 'l')).rejects.toThrow('HTTP 500');
+  });
+});
+
+describe('access issuer', () => {
+  it('refuses a short secret and rejects a signed token whose body is not JSON', () => {
+    expect(() => new HmacAccessIssuer('short', 'app')).toThrow('32 characters');
+    const secret = 'test-only-access-secret-0123456789abcdef';
+    const token = new HmacAccessIssuer(secret, 'app').sign('a', new Date(Date.now() + 60_000));
+    const [header] = token.split('.');
+    const body = Buffer.from('not json').toString('base64url');
+    const signature = createHmac('sha256', secret).update(`${header}.${body}`).digest('base64url');
+    expect(authorizeAccess(`${header}.${body}.${signature}`, 'app', secret, new SystemClock().now()))
+      .toEqual({ status: 'rejected' });
+  });
+});

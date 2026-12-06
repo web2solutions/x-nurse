@@ -90,8 +90,8 @@ export default class ApiServer {
   }
 
   static #send(response: ServerResponse, answer: ApiResponse, cors: Record<string, string>): void {
-    response.writeHead(answer.status, { ...securityHeaders, ...cors });
-    response.end(JSON.stringify(answer.body));
+    response.writeHead(answer.status, { ...securityHeaders, ...cors, ...answer.headers });
+    response.end(answer.status === 204 ? undefined : JSON.stringify(answer.body));
   }
 
   static #readJson(request: IncomingMessage): Promise<unknown> {

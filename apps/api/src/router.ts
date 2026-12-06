@@ -6,7 +6,11 @@ export type ApiRequest = {
   body: unknown;
 };
 
-export type ApiResponse = { status: number; body: unknown };
+export type ApiResponse = {
+  status: number;
+  body: unknown;
+  headers?: Record<string, string | string[]>;
+};
 
 export type Handler = (request: ApiRequest) => Promise<ApiResponse>;
 

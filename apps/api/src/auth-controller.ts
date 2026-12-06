@@ -1,0 +1,130 @@
+import type { CustomerSessions, CustomerSignUp, IssuedSession } from '@x-nurse/application';
+import {
+  confirmRequestSchema, signInRequestSchema, signUpRequestSchema, type SessionResponse,
+} from '@x-nurse/contracts';
+import type { z } from 'zod';
+import type { ApiRequest, ApiResponse } from './router';
+
+/** Reads the customer behind a bearer access credential; null when absent or not valid. */
+export type AccessReader = (token: string) => string | null;
+
+export const renewCookie = '__Host-xn_renew';
+
+const fail = (status: number, code: string, fields: string[] = []): ApiResponse => ({
+  status, body: { code, fields },
+});
+
+/**
+ * Customer auth routes (002/FR-026, FR-030). The renewal credential lives only in an HttpOnly,
+ * Secure, SameSite=Strict cookie scoped to the auth routes; the access credential is returned in
+ * the body and kept in memory by the web app.
+ */
+export default class AuthController {
+  readonly #signUp: CustomerSignUp;
+
+  readonly #sessions: CustomerSessions;
+
+  readonly #readAccess: AccessReader;
+
+  constructor(signUp: CustomerSignUp, sessions: CustomerSessions, readAccess: AccessReader) {
+    this.#signUp = signUp;
+    this.#sessions = sessions;
+    this.#readAccess = readAccess;
+  }
+
+  async signUp(request: ApiRequest): Promise<ApiResponse> {
+    const input = AuthController.#parse(signUpRequestSchema, request.body);
+    if (!input) {
+      return fail(400, 'validation_failed');
+    }
+    const result = await this.#signUp.register(input);
+    return result.status === 'invalid'
+      ? fail(400, 'validation_failed', result.fields)
+      : { status: 202, body: { status: 'confirmation_required' } };
+  }
+
+  async confirm(request: ApiRequest): Promise<ApiResponse> {
+    const input = AuthController.#parse(confirmRequestSchema, request.body);
+    if (!input || await this.#signUp.confirm(input.token) === 'rejected') {
+      return fail(400, 'invalid_token');
+    }
+    return { status: 200, body: { status: 'confirmed' } };
+  }
+
+  async signIn(request: ApiRequest): Promise<ApiResponse> {
+    const input = AuthController.#parse(signInRequestSchema, request.body);
+    if (!input) {
+      return fail(400, 'validation_failed');
+    }
+    const result = await this.#sessions.signIn({ ...input, userAgent: request.headers['user-agent'] ?? '' });
+    if (result.status === 'confirmation_required') {
+      return fail(403, 'confirmation_required');
+    }
+    return result.status === 'signed_in' ? AuthController.#session(result) : fail(401, 'invalid_credentials');
+  }
+
+  async renew(request: ApiRequest): Promise<ApiResponse> {
+    const token = AuthController.#cookie(request);
+    if (!AuthController.#isJson(request) || !token) {
+      return AuthController.#ended();
+    }
+    const result = await this.#sessions.renew(token, request.headers['user-agent'] ?? '');
+    return result.status === 'signed_in' ? AuthController.#session(result) : AuthController.#ended();
+  }
+
+  async signOut(request: ApiRequest): Promise<ApiResponse> {
+    const token = AuthController.#cookie(request);
+    if (token && AuthController.#isJson(request)) {
+      await this.#sessions.signOut(token);
+    }
+    return { status: 204, body: null, headers: { 'set-cookie': AuthController.#clearCookie() } };
+  }
+
+  async me(request: ApiRequest): Promise<ApiResponse> {
+    const header = request.headers.authorization ?? '';
+    const accountId = header.startsWith('Bearer ') ? this.#readAccess(header.slice(7)) : null;
+    const profile = accountId ? await this.#sessions.profile(accountId) : null;
+    return profile ? { status: 200, body: profile } : fail(401, 'unauthorized');
+  }
+
+  static #session(session: IssuedSession): ApiResponse {
+    const body: SessionResponse = {
+      accessToken: session.accessToken,
+      accessExpiresAt: session.accessExpiresAt.toISOString(),
+      email: session.email,
+    };
+    const cookie = [
+      `${renewCookie}=${session.refreshToken}`,
+      'Path=/',
+      `Expires=${session.refreshExpiresAt.toUTCString()}`,
+      'HttpOnly',
+      'Secure',
+      'SameSite=Strict',
+    ].join('; ');
+    return { status: 200, body, headers: { 'set-cookie': cookie } };
+  }
+
+  static #ended(): ApiResponse {
+    return { ...fail(401, 'session_ended'), headers: { 'set-cookie': AuthController.#clearCookie() } };
+  }
+
+  static #clearCookie(): string {
+    return `${renewCookie}=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; Secure; SameSite=Strict`;
+  }
+
+  static #cookie(request: ApiRequest): string | null {
+    const pairs = (request.headers.cookie ?? '').split(';').map((pair) => pair.trim().split('='));
+    const found = pairs.find(([name]) => name === renewCookie);
+    return found?.[1] ? found[1] : null;
+  }
+
+  /** A JSON body forces a CORS preflight, so another site cannot post to these routes. */
+  static #isJson(request: ApiRequest): boolean {
+    return (request.headers['content-type'] ?? '').startsWith('application/json');
+  }
+
+  static #parse<T extends z.ZodType>(schema: T, body: unknown): z.output<T> | null {
+    const parsed = schema.safeParse(body);
+    return parsed.success ? parsed.data : null;
+  }
+}

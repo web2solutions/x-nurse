@@ -1,0 +1,54 @@
+import { z } from 'zod';
+
+/** Customer auth routes of S1 (002/FR-026, FR-027, FR-030). */
+
+export const signUpRequestSchema = z.object({
+  email: z.string().max(254),
+  password: z.string().max(1024),
+  timeZone: z.string().max(64),
+});
+
+export const confirmRequestSchema = z.object({ token: z.string().min(1).max(256) });
+
+export const signInRequestSchema = z.object({
+  email: z.string().max(254),
+  password: z.string().max(1024),
+});
+
+export const signUpResponseSchema = z.object({ status: z.literal('confirmation_required') });
+
+export const confirmResponseSchema = z.object({ status: z.literal('confirmed') });
+
+/** The access credential stays in memory; the renewal credential travels only in a cookie. */
+export const sessionResponseSchema = z.object({
+  accessToken: z.string().min(1),
+  accessExpiresAt: z.iso.datetime(),
+  email: z.string(),
+});
+
+export const meResponseSchema = z.object({ email: z.string() });
+
+export type SignUpRequest = z.infer<typeof signUpRequestSchema>;
+export type SignInRequest = z.infer<typeof signInRequestSchema>;
+export type SessionResponse = z.infer<typeof sessionResponseSchema>;
+export type MeResponse = z.infer<typeof meResponseSchema>;
+
+export const authErrorCodes = [
+  'validation_failed',
+  'invalid_credentials',
+  'confirmation_required',
+  'invalid_token',
+  'session_ended',
+  'unauthorized',
+] as const;
+
+export type AuthErrorCode = (typeof authErrorCodes)[number];
+
+export const appAuthPaths = {
+  signUp: '/v1/app/auth/sign-up',
+  confirm: '/v1/app/auth/confirm',
+  signIn: '/v1/app/auth/sign-in',
+  renew: '/v1/app/auth/renew',
+  signOut: '/v1/app/auth/sign-out',
+  me: '/v1/app/me',
+} as const;
