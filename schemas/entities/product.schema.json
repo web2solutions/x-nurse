@@ -10,9 +10,7 @@
     "source": "006-seed-and-catalog-import §8; 001-dominio-mvp §8 Product",
     "area": "catalog",
     "gaps": [
-      "Spec 002 says a compounded product created by a group belongs only to that group. Neither spec 001 nor spec 006 names a group attribute. The domain code stores compounded and groupId.",
-      "Spec 006 names shelf life sealed and reconstituted without a unit, while inventory expiry in spec 001 counts days. Only the mixed shelf life is in days.",
-      "Spec 006 names a half-life and spec 001 keeps a human half-life for the simulator. Both stay until a spec merges them."
+      "Spec 002 says a compounded product created by a group belongs only to that group. Neither spec 001 nor spec 006 names a group attribute. The domain code stores compounded and groupId."
     ]
   },
   "x-relations": [
@@ -273,38 +271,59 @@
     },
     "halfLife": {
       "type": "string",
-      "description": "Half-life as the catalog states it",
+      "description": "Half-life as text, for display",
       "x-field": {
         "obligation": "unspecified",
         "persistence": "stored",
-        "rule": "Half-life as the catalog states it"
+        "rule": "Half-life as text, for display"
       }
     },
-    "humanHalfLife": {
-      "type": "string",
-      "description": "Empty when the simulator cannot use it",
+    "halfLifeHours": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Half-life in hours. Empty when the simulator cannot use it",
       "x-field": {
         "obligation": "optional",
         "persistence": "stored",
-        "rule": "Empty when the simulator cannot use it"
+        "rule": "Half-life in hours. Empty when the simulator cannot use it"
       }
     },
     "shelfLifeSealed": {
       "type": "string",
-      "description": "Shelf life sealed",
+      "description": "Shelf life sealed as text, for display",
       "x-field": {
         "obligation": "unspecified",
         "persistence": "stored",
-        "rule": "Shelf life sealed"
+        "rule": "Shelf life sealed as text, for display"
+      }
+    },
+    "sealedShelfLifeDays": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Shelf life sealed in days, for inventory expiry; needed to publish when the text exists",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Shelf life sealed in days, for inventory expiry; needed to publish when the text exists"
       }
     },
     "shelfLifeReconstituted": {
       "type": "string",
-      "description": "Shelf life reconstituted",
+      "description": "Shelf life reconstituted as text, for display",
       "x-field": {
         "obligation": "unspecified",
         "persistence": "stored",
-        "rule": "Shelf life reconstituted"
+        "rule": "Shelf life reconstituted as text, for display"
+      }
+    },
+    "reconstitutedShelfLifeDays": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Shelf life reconstituted in days, for inventory expiry; needed to publish when the text exists",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Shelf life reconstituted in days, for inventory expiry; needed to publish when the text exists"
       }
     },
     "mixedShelfLifeMinDays": {

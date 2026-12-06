@@ -71,7 +71,7 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/backoffice-we
 | T-104 | Route guards from §6.1; forged call still fails on the backend | FR-003, AC-003.1 | T-004, T-102 | Playwright e2e and API tests of AC-003.1 |
 | T-105 | Invite, grant, remove, deactivate; last super admin cannot be removed | FR-004, AC-004.1 | T-005, T-104 | Playwright e2e and API tests of AC-004.1 |
 | T-106 | Confirm dialog; destructive actions require typing the target | FR-022, AC-022.1 | T-006, T-101 | Playwright e2e and API tests of AC-022.1 |
-| T-107 | Catalog list, product editor for every type and the spec 006 model, bilingual publish rule naming missing texts, archive, version restore, operator edit recorded for imports | FR-005, FR-006, FR-007, FR-008, FR-009, AC-006.1, AC-006.2, AC-007.1, AC-008.1, AC-009.1 | T-007, T-104 | Playwright e2e and API tests of AC-006.1, AC-006.2, AC-007.1, AC-008.1, AC-009.1 |
+| T-107 | Catalog list, product editor for every type and the spec 006 model, bilingual publish rule naming missing texts, archive, version restore, operator edit recorded for imports | FR-005, FR-006, FR-007, FR-008, FR-009, AC-006.1, AC-006.2, AC-006.2, AC-007.1, AC-008.1, AC-009.1 | T-007, T-104 | Playwright e2e and API tests of AC-006.1, AC-006.2, AC-007.1, AC-008.1, AC-009.1 |
 | T-108 | News draft, schedule, publish, withdraw, both languages | FR-010, AC-010.1 | T-008, T-107 | Playwright e2e and API tests of AC-010.1 |
 | T-109 | Account search with masked health data | FR-011, AC-011.1 | T-009, T-104 | Playwright e2e and API tests of AC-011.1 |
 | T-110 | Justified, time-limited reveal, audited before success | FR-012, NFR-002, AC-012.1 | T-010, T-109 | Playwright e2e and API tests of AC-012.1 |

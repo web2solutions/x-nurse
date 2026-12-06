@@ -95,7 +95,7 @@ Product category, Blend component, Molecule description, Product image, Glossary
 
 Stored entities added by spec 005, section 8, and spec 003 FR-026 to FR-028:
 
-Guide article, Comparison pair.
+Guide article, Guide category, Comparison pair.
 
 Import run is not an entity: it is an Audit record of the import (spec 006 plan). The deny list
 and the catalog checklist are kept outside the repository and are not entities. A comparison is
@@ -193,3 +193,4 @@ None. The owner directed this feature on 2026-12-03 and stated the requirements 
 | 2026-12-03 | Owner asked for a clearer canvas and a drag that cannot land on another entity. | Eduardo Almeida |
 | 2026-12-03 | Owner approved a richer canvas: tinted lanes, full field names, a grouped toolbar, detail rows, and cardinality on the selected curves. | Eduardo Almeida |
 | 2026-12-06 | Mapping extended to specs 005 and 006 and the 001–003 amendments; Public product guide becomes Product guide; new catalog entities and Site refresh; more named non-entities (XNU-35) | Claude for Eduardo Almeida |
+| 2026-12-06 | Guide category added to the mapping (XNU-35 gaps) | Claude for Eduardo Almeida |

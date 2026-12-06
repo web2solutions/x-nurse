@@ -263,7 +263,8 @@ The catalog follows the model of spec 006 §8: product, product guide, reconstit
 | Type | Peptide, steroid, SARM, supplement, supply. Imported products are peptides or supplements (spec 006); operators create the other types (spec 003). |
 | Catalog attributes | Spec 006 §8: identity and chemistry, classification, usage facts, lifecycle, content origin and import date |
 | Inventory defaults | Form, default quantity and unit, default reconstitution volume (empty if not reconstituted), needs refrigeration. The import fills them from the x-synth vial size, storage temperature, and primary route when present; operators complete the rest before publishing. |
-| Human half-life | Empty when the simulator cannot use it |
+| Shelf life in days | Sealed and reconstituted, in days, used for inventory expiry. The catalog text stays for display (spec 006 §8). |
+| Half-life in hours | Empty when the simulator cannot use it. The catalog text stays for display (spec 006 §8). |
 | Product guide | Spec 006 §8, every text in English and Portuguese, informational only. The notice of FR-031 is always visible. |
 
 ### Formula component
@@ -592,3 +593,4 @@ Nothing is open in this spec.
 | 2026-11-29 | Translated to English with the same requirement IDs. The dose unit stays UI. | Eduardo Almeida |
 | 2026-11-30 | Implementation started at T-001. | Eduardo Almeida |
 | 2026-12-06 | Amendment from decision 0005 and specs 005 and 006 (XNU-33), approved by the owner: store client moved to the later mobile app (FR-043, goals); catalog follows spec 006 §8 with five types and inventory defaults (FR-005, §8); copied-text non-goal adjusted to the owner's import decision | Claude for Eduardo Almeida |
+| 2026-12-06 | Owner: shelf life in days for expiry and half-life in hours for the simulator, next to the catalog texts (XNU-35 gaps) | Eduardo Almeida |

@@ -8,12 +8,15 @@
   "x-entity": {
     "id": "guide-article",
     "source": "005-public-site FR-009 and §8; 003-backoffice FR-026",
-    "area": "catalog",
-    "gaps": [
-      "Spec 005 names a category for articles without saying whether it is a product category or its own list."
-    ]
+    "area": "catalog"
   },
   "x-relations": [
+    {
+      "name": "category",
+      "target": "guide-category",
+      "cardinality": "exactly-one",
+      "rule": "Guide category, separate from product categories"
+    },
     {
       "name": "relatedProducts",
       "target": "product",
@@ -99,15 +102,6 @@
         "obligation": "unspecified",
         "persistence": "stored",
         "rule": "Body in Portuguese, sanitized rich text"
-      }
-    },
-    "category": {
-      "type": "string",
-      "description": "Category",
-      "x-field": {
-        "obligation": "unspecified",
-        "persistence": "stored",
-        "rule": "Category"
       }
     },
     "publishedOn": {

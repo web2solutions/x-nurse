@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/guide-category.schema.json",
+  "title": "Guide category",
+  "description": "Grouping of guide articles, separate from product categories.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "guide-category",
+    "source": "005-public-site §8; 003-backoffice FR-027",
+    "area": "catalog"
+  },
+  "x-relations": [],
+  "properties": {
+    "identifier": {
+      "type": "string",
+      "description": "Identifier",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Identifier"
+      }
+    },
+    "slug": {
+      "type": "string",
+      "description": "Address of the category",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Address of the category",
+        "unique": "guide categories"
+      }
+    },
+    "nameEn": {
+      "type": "string",
+      "description": "Name in English",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Name in English"
+      }
+    },
+    "namePt": {
+      "type": "string",
+      "description": "Name in Portuguese",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Name in Portuguese"
+      }
+    }
+  },
+  "required": [
+    "identifier",
+    "slug",
+    "nameEn",
+    "namePt"
+  ]
+}

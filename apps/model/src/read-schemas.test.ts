@@ -36,6 +36,7 @@ const expectedIds = [
   'product-image',
   'glossary-term',
   'guide-article',
+  'guide-category',
   'comparison-pair',
   'site-refresh',
   'formula-component',

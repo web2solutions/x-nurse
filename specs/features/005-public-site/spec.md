@@ -73,7 +73,7 @@ A public website that search engines can index, with the catalog, product pages,
 | FR-006 | A product page offers "Add to my inventory". It opens the customer app; if the visitor has no session, they sign up or sign in first, and the product stays preselected. | Must |
 | FR-007 | A visitor compares two published products side by side on one page, attribute by attribute. The comparison page has its own address that can be shared and indexed. | Must |
 | FR-008 | The site suggests comparison pairs within a category. The backoffice curates the suggested pairs; the site shows up to six per category. | Should |
-| FR-009 | The site publishes guide articles. Each article has a title, a summary, a body, a category, a publication date, related products, and related glossary terms. | Must |
+| FR-009 | The site publishes guide articles. Each article has a title, a summary, a body, a guide category, a publication date, related products, and related glossary terms. | Must |
 | FR-010 | The site publishes a glossary. Each term has a name, a short definition, an optional longer explanation, and related terms, products, and articles. Terms are listed alphabetically and searchable. | Must |
 | FR-011 | The site offers, without an account, the calculators of 001/FR-028 that do not need saved data: concentration and syringe units for a U-100 syringe, blend of two to six components, unit converter between milligrams, micrograms, and international units, and a dose titration scheduler. Nothing a visitor types leaves their device. | Must |
 | FR-012 | The site shows the public news feed of 001/FR-036: title, date, source, and summary, newest first, with a link to the destination. | Must |
@@ -141,6 +141,7 @@ A public website that search engines can index, with the catalog, product pages,
 | Product | Catalog entry, peptide or supplement, following the catalog model of spec 006. Only published products appear here. |
 | Category | Grouping of products, with a name in English and Portuguese. |
 | Guide article | Editorial text about a topic, linked to products and glossary terms. Draft, published, archived. |
+| Guide category | Grouping of guide articles, separate from product categories, with names in English and Portuguese. |
 | Glossary term | Short definition of a word used in the catalog, linked to other terms, products, and articles. Draft, published, archived. |
 | Comparison | Two products shown side by side. Not stored, except curated suggested pairs. |
 | Suggested pair | Two products of the same category that the backoffice recommends for comparison. |
@@ -183,3 +184,4 @@ Settled by the owner on 2026-12-06:
 | 2026-12-06 | Owner answers applied: pairs, English paths, both languages to publish, no cookies, stricter targets, initial content (XNU-31) | Claude for Eduardo Almeida |
 | 2026-12-06 | Publications appear immediately (FR-019); no open question left (XNU-31) | Claude for Eduardo Almeida |
 | 2026-12-06 | Approved by the owner | Eduardo Almeida |
+| 2026-12-06 | Owner: guide articles use their own guide categories (XNU-35 gaps) | Eduardo Almeida |

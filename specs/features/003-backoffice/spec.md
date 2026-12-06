@@ -75,7 +75,7 @@ An operator may hold more than one role.
 | FR-003 | Each screen and action is shown only to the roles allowed by §6.1. The backend rejects it even if the screen is bypassed. | Must |
 | FR-004 | A super admin invites operators by e-mail, grants and removes roles, and deactivates and reactivates operators. The last super admin cannot be removed. | Must |
 | FR-005 | Catalog editors list, search, and filter products by type, category, and state (draft, published, archived). | Must |
-| FR-006 | Catalog editors create and edit products of every type with every attribute of the catalog model (spec 006 §8 and spec 001 §8 Product) as drafts. Publishing validates required fields and consistency (for example, reconstituted shelf life only if the product is reconstituted). One editor publishes alone. A second editor's approval is not required. Saving an imported product records the operator's edit, so later imports skip it (006/FR-010). | Must |
+| FR-006 | Catalog editors create and edit products of every type with every attribute of the catalog model (spec 006 §8 and spec 001 §8 Product) as drafts. Publishing validates required fields and consistency (for example, reconstituted shelf life only if the product is reconstituted). One editor publishes alone. A second editor's approval is not required. Saving an imported product records the operator's edit, so later imports skip it (006/FR-010). A shelf life given as text without its days cannot be published. | Must |
 | FR-007 | Catalog editors edit the product guide (spec 006 §8), with an English and Portuguese preview before publishing. A product, article, or glossary term with a text in one language only cannot be published, and the refusal names the missing texts (005/FR-023). | Must |
 | FR-008 | Archiving a product removes it from the catalog for new items without affecting existing stock items. | Must |
 | FR-009 | Every publication keeps a version, who published, and when. The editor sees the history and restores an earlier version as a new draft. | Must |
@@ -96,7 +96,7 @@ An operator may hold more than one role.
 | FR-024 | A super admin publishes new versions of the terms of use and privacy policy. Customers must then accept the new version (spec 001, Legal acceptance). | Must |
 | FR-025 | Catalog editors create, edit, define, publish, and archive glossary terms in English and Portuguese, including the drafts seeded by the import (006/FR-019). | Must |
 | FR-026 | Catalog editors create, edit, publish, and archive guide articles: title, summary, body, category, publication date, related products, and related glossary terms, in English and Portuguese (005/FR-009). | Must |
-| FR-027 | Catalog editors manage categories: names in English and Portuguese and a color. A category in use cannot be deleted. | Must |
+| FR-027 | Catalog editors manage product categories (names in English and Portuguese and a color) and guide categories (names in English and Portuguese). A category in use cannot be deleted. | Must |
 | FR-028 | Catalog editors curate up to six suggested comparison pairs per category; both products must be published and of that category (005/FR-008). | Should |
 | FR-029 | A publish, unpublish, or archive of public content is confirmed only after the public site refreshed. After 10 seconds without that confirmation, the editor sees the site update as pending, and the screen shows when the retry succeeds (002/FR-024). | Must |
 | FR-030 | Catalog editors see each product's content origin and last import date, and super admins and catalog editors see the list of import runs with their counts (006/FR-007, FR-017). | Must |
@@ -148,6 +148,7 @@ Confirmed by the owner on 2026-11-29.
 - **AC-023.1** — Given Portuguese, when the operator switches to English, then the fixed texts change.
 - **AC-025.1** — Given a seeded glossary draft without a definition, when the editor tries to publish it, then publishing is refused until both definitions exist.
 - **AC-026.1** — Given an article with an English body only, when the editor publishes it, then publishing is refused and names the missing Portuguese body.
+- **AC-006.2** — Given a product with a sealed shelf life text and no days, when the editor publishes it, then publishing is refused and names the missing days.
 - **AC-027.1** — Given a category used by a product, when the editor deletes it, then the deletion is refused.
 - **AC-028.1** — Given six pairs in a category, when the editor adds a seventh, then it is refused.
 - **AC-029.1** — Given the public site does not answer, when the editor publishes, then after 10 seconds the screen shows the site update as pending, and it shows success when a retry works.
@@ -212,3 +213,4 @@ Nothing in this spec is still open.
 | 2026-11-30 | Implementation started at T-001. | Eduardo Almeida |
 | 2026-12-03 | Owner set the MVP browser gate to the two latest desktop Chrome releases. The other browsers in NFR-003 wait. | Eduardo Almeida |
 | 2026-12-06 | Amendment from decision 0005 and specs 005 and 006 (XNU-33), approved by the owner: mandatory second factor for super admin and support (FR-002); catalog model of spec 006 (FR-006, FR-007); glossary, guide articles, categories, comparison pairs, site refresh state, and content origin (FR-025 to FR-030) | Claude for Eduardo Almeida |
+| 2026-12-06 | Owner: publishing needs shelf life days; guide categories are their own list (XNU-35 gaps) | Eduardo Almeida |
