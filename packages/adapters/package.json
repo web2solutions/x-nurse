@@ -4,11 +4,12 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./testing": "./src/dry-run-database.ts"
   },
   "scripts": {
-    "migrate": "node --experimental-strip-types src/migrate-cli.ts",
-    "migrate:undo": "node --experimental-strip-types src/migrate-cli.ts down"
+    "migrate": "node --env-file-if-exists=../../.env --experimental-strip-types --import ../../tools/node-ts/register.mjs src/migrate-cli.ts",
+    "migrate:undo": "node --env-file-if-exists=../../.env --experimental-strip-types --import ../../tools/node-ts/register.mjs src/migrate-cli.ts down"
   },
   "dependencies": {
     "@x-nurse/domain": "workspace:*",

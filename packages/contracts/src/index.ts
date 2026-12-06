@@ -16,3 +16,8 @@ export {
 } from './openapi';
 
 export type { HttpMethod, OpenApiDocument, RouteContract } from './openapi';
+
+export { default as ApiClient } from './api-client';
+export type { FetchLike } from './api-client';
+export { healthResponseSchema } from './health';
+export type { HealthResponse } from './health';

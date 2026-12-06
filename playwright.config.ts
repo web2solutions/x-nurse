@@ -1,0 +1,31 @@
+import { defineConfig, devices } from '@playwright/test';
+
+// End-to-end proof of AGENTS.md section 9: real screen, real API, real Postgres.
+// Locally `pnpm dev` (or these web servers) must run against the Docker database;
+// CI starts Postgres as a service, migrates, and lets Playwright start the servers.
+export default defineConfig({
+  testDir: 'e2e',
+  fullyParallel: false,
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
+  use: {
+    baseURL: 'http://127.0.0.1:5176',
+    trace: 'retain-on-failure',
+  },
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  webServer: [
+    {
+      command: 'pnpm --filter @x-nurse/api start',
+      url: 'http://127.0.0.1:8788/v1/health',
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+    },
+    {
+      command: 'pnpm --filter @x-nurse/web dev',
+      url: 'http://127.0.0.1:5176',
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+    },
+  ],
+});

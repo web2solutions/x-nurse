@@ -1,0 +1,79 @@
+import {
+  createHash, createHmac, pbkdf2Sync, randomBytes,
+} from 'node:crypto';
+import type { Sequelize } from 'sequelize';
+
+const rolePattern = /^[a-z_][a-z0-9_]{0,62}$/u;
+
+const scramIterations = 4096;
+
+/** The database login of the API, taken from DATABASE_URL and kept least-privileged. */
+export default class ApiLogin {
+  readonly user: string;
+
+  readonly #password: string;
+
+  constructor(databaseUrl: string) {
+    const url = new URL(databaseUrl);
+    const user = decodeURIComponent(url.username);
+    const password = decodeURIComponent(url.password);
+    if (!rolePattern.test(user)) {
+      throw new Error('DATABASE_URL must name a lower-case role for the API.');
+    }
+    if (password.length < 12) {
+      throw new Error('DATABASE_URL must carry a password of at least 12 characters.');
+    }
+    this.user = user;
+    this.#password = password;
+  }
+
+  /**
+   * Creates or updates the login as a member of app_api, never superuser, never BYPASSRLS.
+   * Runs as the migration owner, which must be a different role.
+   */
+  async ensure(owner: Sequelize): Promise<void> {
+    const [rows] = await owner.query(
+      'SELECT current_user AS owner, EXISTS (SELECT 1 FROM pg_roles WHERE rolname = :user) AS found',
+      { replacements: { user: this.user } },
+    );
+    const state = (rows as { owner: string; found: boolean }[])[0];
+    if (state?.owner === this.user) {
+      throw new Error('DATABASE_URL must use another role than MIGRATION_DATABASE_URL.');
+    }
+    const verb = state?.found ? 'ALTER' : 'CREATE';
+    const [statements] = await owner.query(
+      `SELECT format('${verb} ROLE %I LOGIN NOSUPERUSER NOBYPASSRLS INHERIT PASSWORD %L', :user, :verifier) AS sql`,
+      { replacements: { user: this.user, verifier: ApiLogin.scramVerifier(this.#password) } },
+    );
+    await owner.query((statements as { sql: string }[])[0]!.sql);
+    const [grant] = await owner.query(
+      "SELECT format('GRANT app_api TO %I', :user) AS sql",
+      { replacements: { user: this.user } },
+    );
+    await owner.query((grant as { sql: string }[])[0]!.sql);
+  }
+
+  /**
+   * SCRAM-SHA-256 verifier (RFC 5802, RFC 7677) in the format Postgres stores. The server only
+   * ever receives the verifier, so a statement log never holds the clear-text password.
+   */
+  static scramVerifier(password: string, salt: Buffer = randomBytes(16)): string {
+    const salted = pbkdf2Sync(password.normalize('NFKC'), salt, scramIterations, 32, 'sha256');
+    const clientKey = createHmac('sha256', salted).update('Client Key').digest();
+    const storedKey = createHash('sha256').update(clientKey).digest('base64');
+    const serverKey = createHmac('sha256', salted).update('Server Key').digest('base64');
+    return `SCRAM-SHA-256$${scramIterations}:${salt.toString('base64')}$${storedKey}:${serverKey}`;
+  }
+
+  /** Refuses to serve when the connection can bypass row-level security. */
+  static async assertLeastPrivilege(connection: Sequelize): Promise<void> {
+    const [rows] = await connection.query(
+      'SELECT rolsuper OR rolbypassrls AS unsafe FROM pg_roles WHERE rolname = current_user',
+    );
+    if ((rows as { unsafe: boolean }[])[0]?.unsafe !== false) {
+      throw new Error(
+        'The API refuses to start: its database role is a superuser or bypasses row-level security.',
+      );
+    }
+  }
+}

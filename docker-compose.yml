@@ -1,0 +1,22 @@
+# Local and CI database (owner decision 2026-12-06): Postgres 16, the same engine as production,
+# so row-level security and the app roles behave as they will in production.
+# The credentials below are local-only defaults; production secrets live in the host.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: xnurse
+      POSTGRES_PASSWORD: xnurse-local
+      POSTGRES_DB: xnurse
+    ports:
+      - '127.0.0.1:54329:5432'
+    volumes:
+      - xnurse-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U xnurse -d xnurse']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  xnurse-postgres:

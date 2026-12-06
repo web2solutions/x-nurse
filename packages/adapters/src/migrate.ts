@@ -2,6 +2,9 @@ import { fileURLToPath } from 'node:url';
 import { QueryInterface, Sequelize } from 'sequelize';
 import { SequelizeStorage, Umzug } from 'umzug';
 
+/** The migrations this package owns, applied in name order. */
+export const migrationsDirectory = new URL('../migrations/', import.meta.url);
+
 export function createSequelize(databaseUrl: string): Sequelize {
   return new Sequelize(databaseUrl, {
     dialect: 'postgres',
