@@ -19,8 +19,10 @@ specs/
 │   └── decision.md      # architecture decision record (ADR)
 ├── features/
 │   └── NNN-short-slug/  # one folder per feature: spec.md, plan.md, tasks.md
-└── decisions/
-    └── NNNN-short-slug.md
+├── decisions/
+│   └── NNNN-short-slug.md
+└── security/
+    └── asvs-l2.md       # OWASP ASVS Level 2 checklist: control and proof per requirement
 ```
 
 ## Workflow
@@ -86,3 +88,9 @@ Only `Approved` (or later) specs may be implemented.
 | 0003 | Data model schemas and canvas | Accepted |
 | 0004 | Canvas survey and detail panel | Accepted |
 | 0005 | Web platform, code standard, and catalog source | Accepted |
+
+## Security
+
+| Document | Purpose | Status |
+| --- | --- | --- |
+| [asvs-l2.md](security/asvs-l2.md) | OWASP ASVS 4.0.3 Level 2 mapping, gaps G-01 to G-11 | In Review |

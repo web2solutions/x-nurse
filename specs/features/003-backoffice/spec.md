@@ -127,7 +127,7 @@ Confirmed by the owner on 2026-11-29.
 - **AC-001.1** — Given a customer account, when it tries to sign in to the backoffice, then access is denied.
 - **AC-002.1** — Given a catalog editor with no second factor, when they sign in with e-mail and password, then they use the backoffice. After 30 minutes without action, the next action asks them to sign in again.
 - **AC-002.2** — Given a support operator signing in for the first time, when the password is accepted, then they must enroll a second factor before any other screen.
-- **AC-002.2** — Given a session idle beyond the inactivity timeout, when the operator acts, then they must sign in again.
+- **AC-002.3** — Given a session idle beyond the inactivity timeout, when the operator acts, then they must sign in again.
 - **AC-003.1** — Given an operator with only the affiliate finance role, when they open the catalog screen address, then they see access denied and the backend also rejects it.
 - **AC-004.1** — Given a single super admin, when they try to remove their own role, then the action is rejected.
 - **AC-006.1** — Given a draft product without a type, when the editor publishes, then publishing is rejected naming the field.
@@ -214,3 +214,4 @@ Nothing in this spec is still open.
 | 2026-12-03 | Owner set the MVP browser gate to the two latest desktop Chrome releases. The other browsers in NFR-003 wait. | Eduardo Almeida |
 | 2026-12-06 | Amendment from decision 0005 and specs 005 and 006 (XNU-33), approved by the owner: mandatory second factor for super admin and support (FR-002); catalog model of spec 006 (FR-006, FR-007); glossary, guide articles, categories, comparison pairs, site refresh state, and content origin (FR-025 to FR-030) | Claude for Eduardo Almeida |
 | 2026-12-06 | Owner: publishing needs shelf life days; guide categories are their own list (XNU-35 gaps) | Eduardo Almeida |
+| 2026-12-06 | Duplicate acceptance ID fixed: the idle-timeout criterion is AC-002.3 (XNU-36) | Claude for Eduardo Almeida |

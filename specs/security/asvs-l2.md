@@ -1,0 +1,346 @@
+# OWASP ASVS 4.0.3 Level 2 checklist
+
+- **Standard:** OWASP Application Security Verification Standard 4.0.3, Level 2 (decision 0005, constitution X)
+- **Scope:** `apps/api`, `apps/site`, `apps/web`, `apps/backoffice-web`, `tools/seed`, and the shared packages
+- **Owner:** Eduardo Almeida
+- **Last updated:** 2026-12-06 (XNU-36)
+
+This file maps each applicable Level 2 requirement to the control that meets it and to the task
+or test that proves it. Requirement text is paraphrased. Task references use `spec/T-id`
+(for example `002/T-106` is task T-106 of spec 002).
+
+Status values:
+
+- **Planned:** a task in an approved task list builds and tests the control.
+- **In place:** code exists and is unit tested, but is not yet proven end to end.
+- **Gap:** no approved requirement covers it yet. Each gap has a mitigation in section 15.
+- **N/A:** the requirement does not apply, with the reason.
+
+A requirement is closed only when its proof passes in CI or a review note is recorded. Spec 002
+closes only when every row here is closed or N/A (see G-11).
+
+## V1 Architecture, design and threat modeling
+
+| ID | Requirement | Status | Control | Proof |
+| --- | --- | --- | --- | --- |
+| 1.1.1 | Secure development lifecycle | Planned | Spec, plan, tasks, tests, code (AGENTS.md, constitution) | Spec index and review |
+| 1.1.2 | Threat modeling for design changes | Planned | Each plan has a risk section with a mitigation per risk; this checklist | Plan review |
+| 1.1.3 | Security constraints in user stories | Planned | Spec sections 9 (health data) and NFRs | Spec review |
+| 1.1.4 | Trust boundaries documented | Planned | Decision 0005 topology: three origins, API behind `/v1`, database roles | Decision 0005 |
+| 1.1.5 | Components defined by function and security | Planned | Hexagonal layers; architecture test | XNU-37 |
+| 1.1.6 | Centralized, vetted security controls | Planned | One middleware pipeline, one `PasswordHasher`, one `FieldCipher` | 002/T-101, XNU-37 |
+| 1.2.1 | Unique low-privilege accounts for components | Planned | Roles `app_customer`, `app_operator`, `app_jobs`; read-only x-synth key | 002/T-105, 006/T-001 |
+| 1.2.2 | Component-to-component calls authenticated | Planned | Jobs call with a secret; site refresh signed with HMAC and timestamp | 002/T-128, 002/T-133 |
+| 1.2.3 | One vetted authentication mechanism | Planned | Same token service for customer and operator audiences | 002/T-107, 002/T-108 |
+| 1.2.4 | All authentication paths equally strong | Planned | Google sign-in and password lead to the same session issuer | 002/T-107 |
+| 1.4.1 | Access control enforced at a trusted point | Planned | API authorization plus row-level security | 002/T-105, 002/T-112 |
+| 1.4.4 | Single access control mechanism | Planned | `RoleMatrix` for operators; group scope for customers | 002/T-112 |
+| 1.4.5 | Feature or data based access control | Planned | Roles per backoffice area; group per customer record | 003/T-104 |
+| 1.5.1 | Input and output requirements defined | Planned | Zod contracts per route | 002/T-102, 002/T-103 |
+| 1.5.2 | No untrusted serialization | Planned | JSON only, parsed by Zod | 002/T-102 |
+| 1.5.3 | Validation on the trusted layer | Planned | Server validates; clients only mirror | 002/T-102 |
+| 1.5.4 | Output encoding near the interpreter | Planned | React escaping; `SafeRichText` allowlist | 005/T-011 |
+| 1.6.1 | Key management policy | Planned | Master key in the host secret store, data keys per field | 002/T-114 |
+| 1.6.2 | Key consumers protect keys | Planned | Keys never logged or returned | 002/T-114, NFR-006 test |
+| 1.6.3 | No hard-coded keys | In place | Secret scan in tests and CI | `secret-scan.test.ts`, 002/T-106 |
+| 1.6.4 | Low-entropy secrets not used as keys | Planned | Keys from the host's random source | 002/T-114 |
+| 1.7.1 | Common logging format | Planned | Structured JSON logs with correlation code | 002 NFR-006 |
+| 1.7.2 | Logs sent to a remote store | Planned | Host log drain | 002/T-129 |
+| 1.8.1 | Sensitive data identified and classified | Planned | Spec 001 section 9 and 001/NFR-001 field list | Spec review |
+| 1.8.2 | Protection levels defined | Planned | Health fields encrypted; masked in backoffice | 002/T-114, 003/T-109 |
+| 1.9.1 | Encrypted component communication | Planned | HTTPS between all parties; TLS to the database | 002/T-129 |
+| 1.9.2 | Certificates verified | Planned | Node default verification, never disabled | Code review |
+| 1.10.1 | Source control with check-in reasons | In place | Git with commitlint and Linear IDs | Husky hooks |
+| 1.11.1 | Business flows documented | Planned | Spec scenarios | Spec review |
+| 1.11.2 | High-value flows safe under concurrency | Planned | Unit of work and idempotency keys | 002/T-109, 002/T-110 |
+| 1.12.2 | Uploaded files served safely | Planned | Private bucket, signed download with `Content-Disposition: attachment` | 002/T-115 |
+| 1.14.1 | Segregated components | Planned | Separate origins for site, web, and backoffice | 003/T-101 |
+| 1.14.2 | Signed builds and deployments | Planned | CI builds from the locked tree; host deploys only from `main` | XNU-1 |
+| 1.14.3 | Dependency vulnerabilities checked | In place | `pnpm audit` clean; overrides for fixed versions | XNU-16 |
+| 1.14.4 | Repeatable build and deploy | Planned | Frozen lockfile in CI | XNU-1 |
+| 1.14.5 | Sandboxed high-risk actions | Planned | Image decoding with pixel limit; interpreter in-process with no network | 006/T-018, 002/T-121 |
+| 1.14.6 | No unsupported client technology | N/A | No plugins, applets, or Flash | — |
+
+## V2 Authentication
+
+| ID | Requirement | Status | Control | Proof |
+| --- | --- | --- | --- | --- |
+| 2.1.1 | Passwords of at least 12 characters | Gap | G-01 | — |
+| 2.1.2 | Passwords of 64 characters and more allowed | Gap | G-01 | — |
+| 2.1.3 | No truncation | Gap | G-01 | — |
+| 2.1.4 | Any printable Unicode allowed | Gap | G-01 | — |
+| 2.1.5 | Users can change their password | Planned | 002 FR-004 password change | 002/T-107 |
+| 2.1.6 | Change requires current password | Gap | G-06 | — |
+| 2.1.7 | Breached passwords refused | Gap | G-02 | — |
+| 2.1.8 | Password strength meter | Gap | G-01 | — |
+| 2.1.9 | No composition rules | Gap | G-01 | — |
+| 2.1.10 | No periodic rotation or history rules | Planned | Not required by any spec | Spec review |
+| 2.1.11 | Paste and password managers allowed | Planned | Plain `type="password"` fields, `autocomplete` set | 001/T-103 e2e |
+| 2.1.12 | Masked entry can be revealed | Planned | Show-password toggle in the shared form field | 001/T-103 |
+| 2.2.1 | Anti-automation on sign-in | Planned | Rate limits per account, address, and token | 002/T-127, AC-021.1 |
+| 2.2.2 | No weak authenticators by default | Planned | No SMS or e-mail one-time codes as factor | Spec review |
+| 2.2.3 | Notice after authentication detail changes | Gap | G-03 | — |
+| 2.3.1 | Initial passwords random and short-lived | Planned | Seed passwords generated and printed once, only in `local` and `test` | 006/T-023 |
+| 2.4.1 | Passwords hashed with a vetted slow function | In place | Argon2id | `passwords.test.ts`, 002/T-106 |
+| 2.4.2 | Salt of at least 32 bits | In place | Argon2 random 16-byte salt | `passwords.test.ts` |
+| 2.4.4 | Work factor as strong as performance allows | In place | Argon2id m=19 MiB, t=2, p=1 (OWASP minimum) | `passwords.ts`; 002/T-130 measures cost |
+| 2.5.1 | Recovery secret not sent in clear | Planned | Single-use recovery link, no password sent | 002/T-107 |
+| 2.5.2 | No password hints or knowledge questions | Planned | None in any spec | Spec review |
+| 2.5.3 | Recovery does not reveal the password | Planned | Recovery sets a new password | 002/T-107 |
+| 2.5.4 | No shared or default accounts | Planned | Seed refuses accounts outside `local` and `test` | 006/T-005, 006/T-023 |
+| 2.5.5 | Notice when a factor changes | Gap | G-03 | — |
+| 2.5.6 | Recovery uses a secure mechanism | Planned | Random token, hashed at rest, single use, short expiry | 002/T-107 |
+| 2.5.7 | Lost second factor proves identity again | Planned | Super admin resets an operator's factor, audited | 003/T-105 |
+| 2.7.2 | Out-of-band code expires in 10 minutes | Planned | E-mail confirmation and recovery tokens expire | 002/T-107 |
+| 2.7.3 | Out-of-band code used once | Planned | Token marked used in the same transaction | 002/T-107 |
+| 2.7.6 | Out-of-band code from a secure random source | Planned | `crypto.randomBytes` | 002/T-107 |
+| 2.8.1 | Time-based codes have a defined lifetime | In place | TOTP 30-second step | `totp.ts` tests |
+| 2.8.3 | Approved TOTP algorithms | In place | HMAC per RFC 6238 | `totp.ts` tests |
+| 2.8.4 | Time-based code used only once | Gap | G-10 | — |
+| 2.8.5 | Reuse of a code is logged and notified | Gap | G-10 | — |
+| 2.8.6 | Factor can be revoked | Planned | Super admin resets the factor | 003/T-105 |
+| 2.9.x | Cryptographic devices | N/A | Not used | — |
+| 2.10.1 | Service secrets not static passwords | Planned | Host secrets per environment; jobs secret | 002/T-128 |
+| 2.10.2 | No default service credentials | Planned | Database roles created by migration with generated secrets | 002/T-105 |
+| 2.10.3 | Service secrets protected | Planned | Host secret store | 002/T-129 |
+| 2.10.4 | No secrets in source | In place | Secret scan | `secret-scan.test.ts` |
+
+## V3 Session management
+
+| ID | Requirement | Status | Control | Proof |
+| --- | --- | --- | --- | --- |
+| 3.1.1 | Session tokens never in URLs | Planned | Access credential in memory, renewal in cookie | 002/T-135 |
+| 3.2.1 | New token on authentication | Planned | Fresh credentials on every sign-in | 002/T-135 |
+| 3.2.2 | At least 64 bits of entropy | Planned | 256-bit renewal credential | 002/T-135 |
+| 3.2.3 | Token stored safely in the browser | Planned | `HttpOnly`, `Secure`, `SameSite=Strict` cookie; nothing in storage | 002/T-135, 001/T-101 |
+| 3.2.4 | Tokens from approved generators | Planned | `crypto.randomBytes`; signed access token | 002/T-135 |
+| 3.3.1 | Sign-out ends the session | Planned | Sign-out revokes the renewal family | 002/T-107, AC-004.1 |
+| 3.3.2 | Re-authentication after idle or absolute time | Planned for operators, Gap for customers | Operators: 30-minute idle (003 FR-002). Customers: G-05 | 003/T-102 |
+| 3.3.3 | End other sessions after a factor change | Gap | G-04 | — |
+| 3.3.4 | View and end active sessions | Gap | G-04 | — |
+| 3.4.1 | Cookie `Secure` | Planned | FR-026 | 002/T-135 |
+| 3.4.2 | Cookie `HttpOnly` | Planned | FR-026 | 002/T-135 |
+| 3.4.3 | Cookie `SameSite` | Planned | `Strict` | 002/T-135 |
+| 3.4.4 | Cookie `__Host-` prefix | Planned | Renewal cookie named with `__Host-` | 002/T-135 |
+| 3.4.5 | Cookie path set | Planned | `Path=/` with `__Host-`, one origin per app | 002/T-135 |
+| 3.5.1 | Users can revoke shared tokens | Planned | Protocol link and calendar token revocation | 001/T-121 |
+| 3.5.2 | Session tokens, not static secrets | Planned | Short access credential with renewal | 002/T-135 |
+| 3.5.3 | Stateless tokens signed and checked | In place | Access token signature, audience, and expiry checked | `audience.test.ts`, 002/T-108 |
+| 3.7.1 | Re-authentication before sensitive changes | Gap | G-06 | — |
+
+## V4 Access control
+
+| ID | Requirement | Status | Control | Proof |
+| --- | --- | --- | --- | --- |
+| 4.1.1 | Rules enforced on the server | Planned | API authorization and row-level security | 002/T-105, 003/T-104 |
+| 4.1.2 | Attributes cannot be changed by users | Planned | Group and role read from the token and the database, never from the body | 002/T-112 |
+| 4.1.3 | Least privilege | Planned | Role matrix of 003 section 6.1; database roles | 002/T-112 |
+| 4.1.5 | Fail securely | Planned | Deny by default; errors return no data | 002/T-112 |
+| 4.2.1 | Protection against direct object reference | Planned | Another group's record answers 404 | 002/T-105, 002 AC-006.1 |
+| 4.2.2 | Anti-forgery protection | Planned | Anti-forgery token on cookie-authenticated requests | 002/T-135, AC-026.1 |
+| 4.3.1 | Admin interfaces use multi-factor | Planned | Mandatory for super admin and support; optional for the other roles by owner decision | 002/T-108, 003/T-102 |
+| 4.3.2 | Directory browsing off | Planned | Static hosts serve only built files | 005/T-029 |
+| 4.3.3 | Step-up for high-value actions | Planned | Reveal requires a justification and is time-limited and audited | 003/T-110 |
+
+## V5 Validation, sanitization and encoding
+
+| ID | Requirement | Status | Control | Proof |
+| --- | --- | --- | --- | --- |
+| 5.1.1 | No parameter pollution | Planned | Zod parses single values | 002/T-102 |
+| 5.1.2 | No mass assignment | Planned | Zod strict objects; use cases pick fields | 002/T-102 |
+| 5.1.3 | All input validated by allowlist | Planned | Zod per route | 002/T-102 |
+| 5.1.4 | Structured data typed | Planned | Zod types, ranges, and lengths | 002/T-102 |
+| 5.1.5 | Redirects only to allowlisted targets | Planned | Relative return paths only; former-slug redirect inside the site | 005/T-012, 005/T-023 |
+| 5.2.1 | Untrusted HTML sanitized | Planned | `RichTextSanitizer` on import; `SafeRichText` on render | 006/T-011, 005/T-010 |
+| 5.2.2 | Unstructured data sanitized | Planned | Length limits and control-character stripping | 002/T-102 |
+| 5.2.5 | No template injection | N/A | No server template from user input | — |
+| 5.2.6 | No SSRF | Planned | Image import host allowlist, redirect and private address refused | 006/T-017 |
+| 5.2.7 | SVG scripts blocked | Planned | Image import accepts raster formats only | 006/T-017 |
+| 5.3.1 | Output encoded for its context | Planned | React escaping | 005/T-010 |
+| 5.3.3 | No reflected or stored XSS | Planned | React plus CSP with nonce | 005/T-029 |
+| 5.3.4 | Parameterized queries | Planned | Sequelize bound parameters; no string-built SQL | 002/T-104, code review |
+| 5.3.6 | No JSON injection | Planned | `JSON.stringify` only | Code review |
+| 5.3.8 | No OS command injection | N/A | No shell from request data | — |
+| 5.4.x | Memory safety | N/A | Managed runtime | — |
+| 5.5.1 | Serialized objects protected | N/A | No object serialization | — |
+| 5.5.2 | XML parsers safe | N/A | No XML input; iCalendar is output only | — |
+
+## V6 Stored cryptography
+
+| ID | Requirement | Status | Control | Proof |
+| --- | --- | --- | --- | --- |
+| 6.1.1 | Regulated private data encrypted at rest | Planned | Health fields encrypted by the application | 002/T-114, 002 NFR-001 |
+| 6.1.2 | Regulated health data encrypted at rest | Planned | Same | 002/T-114 |
+| 6.2.1 | Cryptographic modules fail securely | In place | AES-256-GCM; tamper fails decryption | `envelope.test.ts` |
+| 6.2.2 | Vetted algorithms and libraries | In place | Node `crypto`, `argon2` | Code review |
+| 6.2.3 | Safe modes and padding | In place | GCM with random 96-bit nonce | `envelope.test.ts` |
+| 6.2.4 | Algorithms and keys can be replaced | Planned | Today the ciphertext holds nonce, tag, and data only; a key and algorithm identifier is added to each stored value so keys can rotate | 002/T-114 |
+| 6.2.5 | No insecure algorithms | In place | No MD5, SHA-1, ECB | Code review |
+| 6.2.6 | Nonces not reused | In place | Random nonce per encryption | `envelope.test.ts` |
+| 6.3.1 | Secure random numbers | Planned | `crypto.randomBytes` and `randomUUID` only | Code review |
+| 6.3.2 | GUIDs are version 4 | Planned | `randomUUID` | Code review |
+| 6.4.1 | Secrets managed by a vault | Planned | Host secret store | 002/T-129 |
+| 6.4.2 | Key material isolated | Planned | Master key never reaches the database or logs | 002/T-114 |
+
+## V7 Error handling and logging
+
+| ID | Requirement | Status | Control | Proof |
+| --- | --- | --- | --- | --- |
+| 7.1.1 | No credentials or session tokens in logs | Planned | Log redaction, path tokens included | 002 NFR-006 test |
+| 7.1.2 | No other sensitive data in logs | Planned | No health data | 002 NFR-006 test |
+| 7.1.3 | Security events logged | Gap | G-07 | — |
+| 7.1.4 | Events carry the data needed for investigation | Gap | G-07 | — |
+| 7.2.1 | Authentication decisions logged | Gap | G-07 | — |
+| 7.2.2 | Access control failures logged | Planned | Denied operator actions audited | 002/T-112 |
+| 7.3.1 | Log injection prevented | Planned | Structured JSON logs | 002 NFR-006 |
+| 7.3.3 | Logs protected | Planned | Append-only audit; host log store | 002/T-113 |
+| 7.3.4 | Time sources synchronized | Planned | Host clock in UTC | 002/T-129 |
+| 7.4.1 | Generic errors with a reference | Planned | Error format with code and correlation code | 002/T-102, NFR-006 |
+| 7.4.2 | Exceptions handled across the code | Planned | One error-mapping middleware | 002/T-102 |
+| 7.4.3 | Last-resort handler | Planned | Same middleware returns a generic error | 002/T-102 |
+
+## V8 Data protection
+
+| ID | Requirement | Status | Control | Proof |
+| --- | --- | --- | --- | --- |
+| 8.1.1 | Sensitive data not cached on servers | Planned | Authenticated API answers `no-store`; site caches only published content | 002/T-102, 005/T-026 |
+| 8.1.2 | Cached copies protected | Planned | No authenticated response in the data cache | 005/T-026 |
+| 8.1.3 | Minimal request parameters | Planned | Zod contracts | 002/T-102 |
+| 8.1.4 | Abnormal request volume detected | Planned | Rate limits | 002/T-127 |
+| 8.1.5 | Regular backups | Planned | Daily backup, 30 days | 002/T-131 |
+| 8.1.6 | Backups stored securely | Planned | Host backup with encryption and restricted access | 002/T-131 |
+| 8.2.1 | Anti-caching headers on sensitive data | Planned | `Cache-Control: no-store` | 002/T-102 |
+| 8.2.2 | No sensitive data in browser storage | Planned | Service worker caches only the shell | 001/T-101 |
+| 8.2.3 | Browser data cleared at sign-out | Planned | Memory cleared; query cache reset | 001/T-103 |
+| 8.3.1 | Sensitive data in the body or headers, never in URLs | Planned | Zod contracts; reveal and search by body | 002/T-102 |
+| 8.3.2 | Users can remove or export their data | Planned for removal, Gap for export | Deletion: 001/T-127. Export: G-08 | 001/T-127 |
+| 8.3.3 | Users informed about collection and use | Planned | Privacy page and acceptance | 003/T-118, 005/T-022 |
+| 8.3.4 | Sensitive data identified with a policy | Planned | Spec section 9 per feature | Spec review |
+| 8.3.5 | Access to sensitive data audited | Planned | Reveal audited before success | 003/T-110 |
+| 8.3.6 | Sensitive data cleared from memory | N/A | Managed runtime; nothing kept beyond the request | — |
+| 8.3.7 | Approved encryption for sensitive data | Planned | V6 | 002/T-114 |
+| 8.3.8 | Retention policy | Planned | 001/NFR-002 deletion; audit retention in 002 section 9 | 002/T-123 |
+
+## V9 Communication
+
+| ID | Requirement | Status | Control | Proof |
+| --- | --- | --- | --- | --- |
+| 9.1.1 | TLS for all client connections | Planned | Host serves HTTPS only; HSTS | 005/T-029, 002/T-129 |
+| 9.1.2 | Strong cipher suites | Planned | Host-managed TLS 1.2 and later | ZAP and TLS scan in 002/T-129 |
+| 9.1.3 | Only recent TLS versions | Planned | Same | 002/T-129 |
+| 9.2.1 | Outbound connections use trusted TLS | Planned | x-synth, PTAX, Gmail, Google over HTTPS with verification | Code review |
+| 9.2.2 | TLS for all connections | Planned | Database over TLS | 002/T-129 |
+| 9.2.4 | Certificate revocation checked | N/A | Delegated to the host and runtime | — |
+| 9.2.5 | TLS failures logged | Planned | Outbound client errors logged | 006/T-007 |
+
+## V10 Malicious code
+
+| ID | Requirement | Status | Control | Proof |
+| --- | --- | --- | --- | --- |
+| 10.2.1 | No unauthorized phone-home | Planned | Outbound hosts listed in the plans | Code review |
+| 10.2.2 | No unneeded permissions requested | Planned | PWA asks only for notifications, on user action | 001/T-117 |
+| 10.3.1 | Updates over secure channels | Planned | Host deploys from CI | XNU-1 |
+| 10.3.2 | Integrity of dependencies | In place | Frozen lockfile with hashes | XNU-1 |
+| 10.3.3 | No subdomain takeover | Planned | DNS records reviewed at deploy | 002/T-129 |
+
+## V11 Business logic
+
+| ID | Requirement | Status | Control | Proof |
+| --- | --- | --- | --- | --- |
+| 11.1.1 | Steps processed in order | Planned | Use cases check state (dose, order, deletion) | 002/T-111 |
+| 11.1.2 | Steps at realistic speed | Planned | Rate limits | 002/T-127 |
+| 11.1.3 | Limits per action | Planned | Rate limits on sign-in, public routes, and interpretation | 002/T-127 |
+| 11.1.4 | Anti-automation | Planned | Same | 002/T-127 |
+| 11.1.5 | Business limits enforced | Planned | Domain rules (one cycle per substance and member) | 002/T-111 |
+| 11.1.6 | No race conditions | Planned | Transactions and idempotency keys | 002/T-109, 002/T-110 |
+| 11.1.7 | Unusual activity alerts | Gap | G-07 | — |
+| 11.1.8 | Configurable alerting | Gap | G-07 | — |
+
+## V12 Files and resources
+
+| ID | Requirement | Status | Control | Proof |
+| --- | --- | --- | --- | --- |
+| 12.1.1 | Large files refused | Planned | Size limit on signed uploads and image import | 002/T-115, 006/T-017 |
+| 12.1.2 | Compressed files checked | Planned | Pixel limit against decompression bombs | 006/T-017 |
+| 12.1.3 | Per-user quota | Planned | Upload size and rate limits per group | 002/T-115, 002/T-127 |
+| 12.2.1 | Content type checked by content | Planned | Magic bytes with `file-type` | 002/T-115, 006/T-017 |
+| 12.3.1 | Paths not built from user names | Planned | Content-addressed storage keys | 002/T-115, 006/T-018 |
+| 12.3.2 | No local file inclusion | N/A | No path from input | — |
+| 12.3.3 | No remote file inclusion | Planned | Image import allowlist | 006/T-017 |
+| 12.4.1 | Files stored outside the web root | Planned | Private bucket | 002/T-115 |
+| 12.4.2 | Uploads scanned | Planned | Images re-encoded by `sharp`, which strips metadata and active content; PDFs served only as attachments | 002/T-115 |
+| 12.5.1 | Only allowed extensions served | Planned | Static hosts serve built assets | 005/T-029 |
+| 12.5.2 | Uploads never executed | Planned | Attachment disposition; `nosniff` | 002/T-115 |
+| 12.6.1 | Outbound allowlist | Planned | x-synth host, image hosts, PTAX, Gmail, Google | 006/T-017, code review |
+
+## V13 API and web service
+
+| ID | Requirement | Status | Control | Proof |
+| --- | --- | --- | --- | --- |
+| 13.1.1 | Same encoding and parsers everywhere | Planned | UTF-8 JSON | 002/T-102 |
+| 13.1.3 | No secrets in API URLs | Planned | Capability tokens (protocol link, calendar) are random, revocable, read-only, `no-store`, and redacted in logs | 002/T-122, NFR-006 test |
+| 13.1.4 | Authorization on routes and resources | Planned | Pipeline order: authentication, authorization, validation | 002/T-112 |
+| 13.1.5 | Unexpected content types refused | Planned | `application/json` only | 002/T-102 |
+| 13.2.1 | HTTP methods restricted | Planned | Router allows only declared methods | 002/T-102 |
+| 13.2.2 | JSON schema validation | Planned | Zod | 002/T-102 |
+| 13.2.3 | Anti-forgery on cookie routes | Planned | FR-026 | 002/T-135 |
+| 13.2.5 | Content type checked | Planned | Same as 13.1.5 | 002/T-102 |
+| 13.2.6 | Message headers validated | Planned | Idempotency-Key and anti-forgery header checked by schema | 002/T-109 |
+| 13.3.x | SOAP | N/A | Not used | — |
+| 13.4.x | GraphQL | N/A | Not used | — |
+
+## V14 Configuration
+
+| ID | Requirement | Status | Control | Proof |
+| --- | --- | --- | --- | --- |
+| 14.1.1 | Repeatable secure build | Planned | CI from frozen lockfile | XNU-1 |
+| 14.1.2 | Compiler hardening | N/A | No native build of our own | — |
+| 14.1.3 | Server configuration hardened | Planned | Host defaults reviewed | 002/T-129 |
+| 14.1.4 | Automated deployment | Planned | Host deploys from `main` | XNU-1 |
+| 14.1.5 | Integrity checked on deploy | Planned | Build in CI only | XNU-1 |
+| 14.2.1 | Components up to date | In place | `pnpm audit` and overrides | XNU-16 |
+| 14.2.2 | Unneeded features removed | Planned | Fixtures removed from the site | 005/T-002 |
+| 14.2.3 | Subresource integrity for external assets | N/A | No external scripts or styles; fonts self-hosted | 005/T-029 CSP |
+| 14.2.4 | Components from trusted sources | Planned | npm registry with lockfile | XNU-1 |
+| 14.2.5 | Software bill of materials | Planned | `pnpm licenses list` and lockfile | XNU-16 |
+| 14.2.6 | Attack surface reduced by sandboxing | Planned | Image import and interpreter limits | 006/T-018 |
+| 14.3.2 | Debug modes off in production | Planned | Production build; no stack traces in errors | 002/T-102 |
+| 14.3.3 | No version disclosure | Planned | `X-Powered-By` removed | 005/T-029 |
+| 14.4.1 | Content type with charset on every response | Planned | Router sets it | 002/T-102 |
+| 14.4.2 | API answers carry `Content-Disposition` where needed | Planned | Downloads as attachment | 002/T-115 |
+| 14.4.3 | Content Security Policy | Planned | Nonce CSP on the site; strict CSP on web and backoffice | 005/T-029, 003/T-101 |
+| 14.4.4 | `X-Content-Type-Options: nosniff` | Planned | All apps | 005/T-029 |
+| 14.4.5 | HSTS | Planned | All apps | 005/T-029 |
+| 14.4.6 | Referrer policy | Planned | `strict-origin-when-cross-origin`; `no-referrer` on protocol links | 005/T-029 |
+| 14.4.7 | Framing blocked | Planned | `frame-ancestors 'none'` | 005/T-029 |
+| 14.5.1 | Only needed HTTP methods | Planned | Router | 002/T-102 |
+| 14.5.2 | `Origin` not used for authentication | Planned | Origin only for CORS | 002/T-135 |
+| 14.5.3 | CORS by allowlist | Planned | Allowlist per environment, never `*` | XNU-19 |
+| 14.5.4 | Proxy headers authenticated | Planned | Client address taken only from the host's trusted header | 002/T-127 |
+
+## 15. Gaps and mitigations
+
+Each gap below has a proposed control. Gaps G-01 to G-08 change behavior and need the owner's
+decision and a spec amendment before code (AGENTS.md section 0). G-09 to G-11 fit requirements
+that are already approved; they are added to the named tasks once the owner approves this
+checklist.
+
+| Gap | ASVS | Risk | Proposed mitigation | Where it lands |
+| --- | --- | --- | --- | --- |
+| G-01 | 2.1.1–2.1.4, 2.1.8, 2.1.9 | Short or truncated passwords are guessable | Password length 12 to 128, any Unicode, no composition rules, no truncation, strength meter in the form | Amend 002 FR-004 and 003 FR-002; tasks 002/T-107, 001/T-103 |
+| G-02 | 2.1.7 | Passwords already leaked elsewhere are accepted | Refuse passwords in a bundled list of the 100,000 most common breached passwords, checked offline so no password leaves the server | Amend 002 FR-004; task 002/T-107 |
+| G-03 | 2.2.3, 2.5.5 | A takeover goes unnoticed | E-mail notice through Gmail after password change, recovery, e-mail change, and second-factor change, with no secret in the message | Amend 002 FR-004 and FR-005; tasks 002/T-107, 002/T-108 |
+| G-04 | 3.3.3, 3.3.4 | A stolen session survives a password change | Password or factor change ends every other session; the account screen lists active sessions (device, last use) and ends any of them after the password is entered again | Amend 001 and 002 FR-026; tasks 002/T-135, 001/T-103 |
+| G-05 | 3.3.2 | A stolen renewal cookie works for a long time | Level 2 asks for re-authentication within 12 hours or after 30 minutes idle. Proposal: customer renewal expires after 30 days absolute and 7 days idle, and health-data exports, e-mail change, and deletion need the password again (G-06). This is a documented deviation from Level 2 that the owner accepts, or the owner chooses the strict Level 2 values | Owner decision; amend 002 FR-026 |
+| G-06 | 2.1.6, 3.7.1 | A hijacked session changes the password or deletes the account | Current password required to change the password, change the e-mail, remove a factor, export data, and delete the account; Google accounts confirm with a fresh Google sign-in | Amend 001 and 002 FR-004; tasks 002/T-107, 001/T-127 |
+| G-07 | 7.1.3, 7.1.4, 7.2.1, 11.1.7, 11.1.8 | Attacks are not seen | Log sign-in success and failure, renewal reuse, access denials, and validation failures with account id, address, and correlation code, without secrets; alert the owner on bursts of failures and on renewal reuse | Amend 002 NFR-006; new task in 002 |
+| G-08 | 8.3.2 | Customers cannot take their data | Account owner downloads the group's data as JSON, files included, after re-authentication; the export is audited | Amend 001 (privacy) and 002; new tasks in 001 and 002 |
+| G-09 | 13.1.3 | Capability tokens leak through logs or referrers | Redact path tokens in logs; `Referrer-Policy: no-referrer` on protocol links (already in this table) | 002/T-122 and 005/T-029 verification |
+| G-10 | 2.8.4, 2.8.5 | A captured second-factor code is replayed within its window | Store the last accepted time step per operator and refuse a code at or before it; log and audit the refusal | 002/T-108 verification (FR-005 already requires the factor) |
+| G-11 | All | Rows stay "Planned" forever | Spec 002 closes only when every row is closed or N/A; CI runs the ZAP baseline (005/T-029) | Add to 002 "Done when" |
+
+## 16. Changelog
+
+| Date | Change | Author |
+| --- | --- | --- |
+| 2026-12-06 | Created: Level 2 mapping, gaps G-01 to G-11 (XNU-36) | Claude for Eduardo Almeida |

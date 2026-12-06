@@ -66,7 +66,7 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/backoffice-we
 | ID | Task | Covers | Depends on | Verification |
 | --- | --- | --- | --- | --- |
 | T-101 | Separate Vite origin, `noindex`, no shared cookie or domain, no IP allowlist, no VPN | FR-001, NFR-001, NFR-006, AC-001.1 | T-001, 002/T-124 | Playwright e2e and API tests of AC-001.1 |
-| T-102 | Operator sign-in, second factor mandatory for super admin and support and optional for the others, 30-minute idle timeout | FR-002, AC-002.1, AC-002.2, AC-002.2 | T-002, T-101 | Playwright e2e and API tests of AC-002.1, AC-002.2, AC-002.2 |
+| T-102 | Operator sign-in, second factor mandatory for super admin and support and optional for the others, 30-minute idle timeout | FR-002, AC-002.1, AC-002.2, AC-002.3 | T-002, T-101 | Playwright e2e and API tests of AC-002.1, AC-002.2, AC-002.3 |
 | T-103 | English and Portuguese for every screen | FR-023, AC-023.1 | T-003, T-101 | Playwright e2e and API tests of AC-023.1 |
 | T-104 | Route guards from §6.1; forged call still fails on the backend | FR-003, AC-003.1 | T-004, T-102 | Playwright e2e and API tests of AC-003.1 |
 | T-105 | Invite, grant, remove, deactivate; last super admin cannot be removed | FR-004, AC-004.1 | T-005, T-104 | Playwright e2e and API tests of AC-004.1 |
