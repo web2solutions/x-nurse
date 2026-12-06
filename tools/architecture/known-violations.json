@@ -37,6 +37,5 @@
   "no-circular: packages/contracts/src/admin-routes.ts -> packages/contracts/src/openapi.ts",
   "no-circular: packages/i18n/src/index.ts -> packages/i18n/src/screens.ts",
   "no-fixtures-in-production: apps/backoffice-web/src/pages/accounts.tsx -> packages/fixtures/src/index.ts",
-  "no-fixtures-in-production: apps/backoffice-web/src/pages/audit.tsx -> packages/fixtures/src/index.ts",
   "no-fixtures-in-production: apps/backoffice-web/src/pages/dashboard.tsx -> packages/fixtures/src/index.ts"
 ]

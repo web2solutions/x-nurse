@@ -26,6 +26,14 @@ import {
 } from './admin-auth';
 import ApiFailure from './api-failure';
 import {
+  auditExportSchema,
+  auditPageSchema,
+  auditPaths,
+  auditQuery,
+  type AuditFilterInput,
+  type AuditPage,
+} from './audit';
+import {
   catalogPath,
   catalogPaths,
   categoryListSchema,
@@ -191,6 +199,20 @@ export default class ApiClient {
   async adminArchive(token: string, id: string): Promise<Product> {
     const path = catalogPath(catalogPaths.adminArchive, { id });
     return productSchema.parse(await this.#post(path, {}, ApiClient.#bearer(token)));
+  }
+
+  /** One page of the audit trail (003/FR-018); the backend scopes it to the operator's role. */
+  async adminAudit(token: string, filter: AuditFilterInput = {}): Promise<AuditPage> {
+    const query = auditQuery(filter);
+    const path = query === '' ? auditPaths.adminAudit : `${auditPaths.adminAudit}?${query}`;
+    return auditPageSchema.parse(await this.#get(path, token));
+  }
+
+  /** The filtered audit trail as CSV (003/FR-018), downloaded by the caller. */
+  async adminAuditExport(token: string, filter: AuditFilterInput = {}): Promise<string> {
+    const query = auditQuery(filter);
+    const path = query === '' ? auditPaths.adminAuditExport : `${auditPaths.adminAuditExport}?${query}`;
+    return auditExportSchema.parse(await this.#get(path, token)).csv;
   }
 
   async publicProducts(type?: ProductType): Promise<Product[]> {
