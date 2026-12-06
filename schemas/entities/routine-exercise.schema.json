@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/routine-exercise.schema.json",
+  "title": "Routine exercise",
+  "description": "One ordered line of a routine day. The exercise name is a snapshot; the target load stays empty until the member accepts a suggestion.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "routine-exercise",
+    "source": "007-weight-training §8",
+    "area": "protocol"
+  },
+  "x-relations": [
+    {
+      "name": "day",
+      "target": "routine-day",
+      "cardinality": "exactly-one",
+      "rule": "Routine day"
+    }
+  ],
+  "properties": {
+    "exerciseName": {
+      "type": "string",
+      "maxLength": 120,
+      "description": "Snapshotted exercise name. A later catalog rename does not change it",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Snapshotted exercise name. A later catalog rename does not change it"
+      }
+    },
+    "position": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Order inside the day. The member can reorder lines",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Order inside the day. The member can reorder lines"
+      }
+    },
+    "setCount": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Target set count",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Target set count"
+      }
+    },
+    "repLow": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Low end of the rep range, at least 1 and at most the high end",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Low end of the rep range, at least 1 and at most the high end"
+      }
+    },
+    "repHigh": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "High end of the rep range, at least the low end",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "High end of the rep range, at least the low end"
+      }
+    },
+    "restSeconds": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Optional rest in seconds",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Optional rest in seconds"
+      }
+    },
+    "targetLoadKg": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000,
+      "description": "Target load. Empty until the member accepts a suggestion; never written by completing a session",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Target load. Empty until the member accepts a suggestion; never written by completing a session",
+        "unit": "kg"
+      }
+    }
+  },
+  "required": [
+    "exerciseName",
+    "position",
+    "setCount",
+    "repLow",
+    "repHigh"
+  ]
+}

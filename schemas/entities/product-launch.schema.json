@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/product-launch.schema.json",
+  "title": "Product launch",
+  "description": "One row: the launch switch of the public exercise, program, and food pages. Default off; a super admin changes it with the current password and an audit record.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "product-launch",
+    "source": "007-weight-training §8",
+    "area": "platform"
+  },
+  "x-relations": [],
+  "properties": {
+    "launched": {
+      "type": "boolean",
+      "description": "Off until a super admin turns it on with the current password and an audit record",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Off until a super admin turns it on with the current password and an audit record"
+      }
+    },
+    "changedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the switch last changed",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "When the switch last changed"
+      }
+    }
+  },
+  "required": [
+    "launched",
+    "changedAt"
+  ]
+}

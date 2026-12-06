@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/routine-day.schema.json",
+  "title": "Routine day",
+  "description": "One ordered day of a member's routine.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "routine-day",
+    "source": "007-weight-training §8",
+    "area": "protocol"
+  },
+  "x-relations": [
+    {
+      "name": "routine",
+      "target": "routine",
+      "cardinality": "exactly-one",
+      "rule": "Routine"
+    }
+  ],
+  "properties": {
+    "label": {
+      "type": "string",
+      "maxLength": 120,
+      "description": "Day label",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Day label"
+      }
+    },
+    "position": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Order inside the routine",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Order inside the routine"
+      }
+    }
+  },
+  "required": [
+    "label",
+    "position"
+  ]
+}

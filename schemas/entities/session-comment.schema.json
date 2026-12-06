@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/session-comment.schema.json",
+  "title": "Session comment",
+  "description": "Plain text of 1 to 280 characters after trimming. Stored and rendered escaped, never as HTML.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "session-comment",
+    "source": "007-weight-training §8",
+    "area": "sharing"
+  },
+  "x-relations": [
+    {
+      "name": "post",
+      "target": "session-post",
+      "cardinality": "exactly-one",
+      "rule": "Post the comment is on"
+    },
+    {
+      "name": "author",
+      "target": "member",
+      "cardinality": "exactly-one",
+      "rule": "Member who wrote the comment"
+    }
+  ],
+  "properties": {
+    "body": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 280,
+      "description": "Plain text of 1 to 280 characters after trimming. No attachment, no fetched link",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Plain text of 1 to 280 characters after trimming. No attachment, no fetched link"
+      }
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Written at",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Written at"
+      }
+    }
+  },
+  "required": [
+    "body",
+    "createdAt"
+  ]
+}

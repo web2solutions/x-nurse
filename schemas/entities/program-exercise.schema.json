@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/program-exercise.schema.json",
+  "title": "Program exercise",
+  "description": "One ordered exercise line of a program day, with a target set count and a rep range.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "program-exercise",
+    "source": "007-weight-training §8",
+    "area": "catalog"
+  },
+  "x-relations": [
+    {
+      "name": "day",
+      "target": "program-day",
+      "cardinality": "exactly-one",
+      "rule": "Program day"
+    }
+  ],
+  "properties": {
+    "exerciseName": {
+      "type": "string",
+      "maxLength": 120,
+      "description": "Exercise name, at most 120 characters",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Exercise name, at most 120 characters"
+      }
+    },
+    "position": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Order inside the day",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Order inside the day"
+      }
+    },
+    "setCount": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Target set count",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Target set count"
+      }
+    },
+    "repLow": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Low end of the rep range, at least 1 and at most the high end",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Low end of the rep range, at least 1 and at most the high end"
+      }
+    },
+    "repHigh": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "High end of the rep range, at least the low end",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "High end of the rep range, at least the low end"
+      }
+    },
+    "restSeconds": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Optional rest in seconds",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Optional rest in seconds"
+      }
+    }
+  },
+  "required": [
+    "exerciseName",
+    "position",
+    "setCount",
+    "repLow",
+    "repHigh"
+  ]
+}
