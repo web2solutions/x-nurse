@@ -84,6 +84,15 @@ jobs:
           --health-interval 2s
           --health-timeout 3s
           --health-retries 30
+      mailpit:
+        image: axllent/mailpit:v1.34.1
+        ports:
+          - 8025:8025
+        options: >-
+          --health-cmd "/mailpit readyz"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
     env:
       CI: 'true'
       MIGRATION_DATABASE_URL: postgres://xnurse:xnurse-ci@127.0.0.1:5432/xnurse
@@ -92,6 +101,12 @@ jobs:
       API_PORT: '8788'
       API_ORIGIN: http://127.0.0.1:8788
       ALLOWED_ORIGINS: http://127.0.0.1:5176,http://127.0.0.1:5177,http://127.0.0.1:3100
+      APP_ORIGIN: http://127.0.0.1:5176
+      ACCESS_TOKEN_SECRET: ci-only-access-secret-not-a-real-secret-000000
+      MAILPIT_URL: http://127.0.0.1:8025
+      MAIL_FROM: no-reply@x-nurse.local
+      # CI-only key (32 bytes of 0x01); never used outside the CI database.
+      OPERATOR_SECRET_KEY: AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 

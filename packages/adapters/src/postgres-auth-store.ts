@@ -1,0 +1,209 @@
+import type {
+  AccountRecord, AuthStore, EmailToken, NewAccount, NewSession, SessionRecord,
+} from '@x-nurse/application';
+import { type Sequelize, type Transaction, UniqueConstraintError } from 'sequelize';
+
+type AccountRow = {
+  id: string;
+  group_id: string;
+  email: string;
+  time_zone: string;
+  email_confirmed_at: Date | null;
+  password_hash: string | null;
+};
+
+type SessionRow = {
+  id: string;
+  account_id: string;
+  family_id: string;
+  signed_in_at: Date;
+  last_used_at: Date;
+  replaced_at: Date | null;
+  revoked_at: Date | null;
+};
+
+const accountColumns = `a.id, a.group_id, a.email, a.time_zone, a.email_confirmed_at, c.password_hash
+  FROM accounts a LEFT JOIN account_credentials c ON c.account_id = a.id`;
+
+const sessionColumns = 'id, account_id, family_id, signed_in_at, last_used_at, replaced_at, revoked_at';
+
+/**
+ * Customer auth tables on Postgres. Every call runs in a transaction as app_auth, the only role
+ * granted these tables; the API login itself holds no privilege on them.
+ */
+export default class PostgresAuthStore implements AuthStore {
+  readonly #sequelize: Sequelize;
+
+  constructor(sequelize: Sequelize) {
+    this.#sequelize = sequelize;
+  }
+
+  async createAccount(account: NewAccount, token: EmailToken): Promise<'created' | 'taken'> {
+    try {
+      await this.#asAuth(async (transaction) => {
+        const values: Record<string, unknown> = { ...account, ...PostgresAuthStore.#token(token) };
+        await this.#run(transaction, 'INSERT INTO groups (id, group_id) VALUES (:groupId, :groupId)', values);
+        await this.#run(
+          transaction,
+          `INSERT INTO accounts (id, group_id, email, time_zone)
+           VALUES (:id, :groupId, :email, :timeZone)`,
+          values,
+        );
+        await this.#run(
+          transaction,
+          'INSERT INTO account_credentials (account_id, password_hash) VALUES (:id, :passwordHash)',
+          values,
+        );
+        await this.#run(
+          transaction,
+          `INSERT INTO account_tokens (hash, account_id, kind, expires_at)
+           VALUES (:tokenHash, :id, :tokenKind, :tokenExpiresAt)`,
+          values,
+        );
+      });
+      return 'created';
+    } catch (error) {
+      if (error instanceof UniqueConstraintError) {
+        return 'taken';
+      }
+      throw error;
+    }
+  }
+
+  async saveEmailToken(accountId: string, token: EmailToken): Promise<void> {
+    await this.#asAuth((transaction) => this.#run(
+      transaction,
+      `INSERT INTO account_tokens (hash, account_id, kind, expires_at)
+       VALUES (:tokenHash, :accountId, :tokenKind, :tokenExpiresAt)`,
+      { accountId, ...PostgresAuthStore.#token(token) },
+    ));
+  }
+
+  async findAccountByEmail(email: string): Promise<AccountRecord | null> {
+    return this.#account('a.email = :value', email);
+  }
+
+  async findAccountById(id: string): Promise<AccountRecord | null> {
+    return this.#account('a.id = :value', id);
+  }
+
+  async confirmEmail(tokenHash: string, now: Date): Promise<boolean> {
+    return this.#asAuth(async (transaction) => {
+      const rows = await this.#run(
+        transaction,
+        `DELETE FROM account_tokens
+         WHERE hash = :tokenHash AND kind = 'confirmation' AND expires_at > :now
+         RETURNING account_id`,
+        { tokenHash, now },
+      ) as { account_id: string }[];
+      const accountId = rows[0]?.account_id;
+      if (!accountId) {
+        return false;
+      }
+      await this.#run(
+        transaction,
+        'UPDATE accounts SET email_confirmed_at = COALESCE(email_confirmed_at, :now) WHERE id = :accountId',
+        { accountId, now },
+      );
+      return true;
+    });
+  }
+
+  async createSession(session: NewSession): Promise<void> {
+    await this.#asAuth((transaction) => this.#insertSession(transaction, session));
+  }
+
+  async findSessionByRefresh(refreshHash: string): Promise<SessionRecord | null> {
+    const rows = await this.#asAuth((transaction) => this.#run(
+      transaction,
+      `SELECT ${sessionColumns} FROM sessions WHERE refresh_hash = :refreshHash`,
+      { refreshHash },
+    )) as SessionRow[];
+    const row = rows[0];
+    return row ? {
+      id: row.id,
+      accountId: row.account_id,
+      familyId: row.family_id,
+      signedInAt: new Date(row.signed_in_at),
+      lastUsedAt: new Date(row.last_used_at),
+      replacedAt: row.replaced_at ? new Date(row.replaced_at) : null,
+      revokedAt: row.revoked_at ? new Date(row.revoked_at) : null,
+    } : null;
+  }
+
+  async rotateSession(previousId: string, next: NewSession, now: Date): Promise<boolean> {
+    return this.#asAuth(async (transaction) => {
+      const replaced = await this.#run(
+        transaction,
+        `UPDATE sessions SET replaced_at = :now
+         WHERE id = :previousId AND replaced_at IS NULL AND revoked_at IS NULL
+         RETURNING id`,
+        { previousId, now },
+      ) as { id: string }[];
+      if (replaced.length === 0) {
+        return false;
+      }
+      await this.#insertSession(transaction, next, now);
+      return true;
+    });
+  }
+
+  async revokeFamily(familyId: string, now: Date): Promise<void> {
+    await this.#asAuth((transaction) => this.#run(
+      transaction,
+      'UPDATE sessions SET revoked_at = COALESCE(revoked_at, :now) WHERE family_id = :familyId',
+      { familyId, now },
+    ));
+  }
+
+  async #account(where: string, value: string): Promise<AccountRecord | null> {
+    const rows = await this.#asAuth((transaction) => this.#run(
+      transaction,
+      `SELECT ${accountColumns} WHERE ${where}`,
+      { value },
+    )) as AccountRow[];
+    const row = rows[0];
+    return row ? {
+      id: row.id,
+      groupId: row.group_id,
+      email: row.email,
+      timeZone: row.time_zone,
+      emailConfirmedAt: row.email_confirmed_at ? new Date(row.email_confirmed_at) : null,
+      passwordHash: row.password_hash,
+    } : null;
+  }
+
+  #insertSession(
+    transaction: Transaction,
+    session: NewSession,
+    lastUsedAt?: Date,
+  ): Promise<unknown[]> {
+    return this.#run(
+      transaction,
+      `INSERT INTO sessions
+         (id, account_id, family_id, refresh_hash, signed_in_at, last_used_at, user_agent)
+       VALUES (:id, :accountId, :familyId, :refreshHash, :signedInAt, :lastUsedAt, :userAgent)`,
+      { ...session, lastUsedAt: lastUsedAt ?? session.signedInAt } as Record<string, unknown>,
+    );
+  }
+
+  async #run(
+    transaction: Transaction,
+    sql: string,
+    replacements: Record<string, unknown>,
+  ): Promise<unknown[]> {
+    const [rows] = await this.#sequelize.query(sql, { replacements, transaction });
+    return rows as unknown[];
+  }
+
+  #asAuth<T>(work: (transaction: Transaction) => Promise<T>): Promise<T> {
+    return this.#sequelize.transaction(async (transaction) => {
+      await this.#sequelize.query('SET LOCAL ROLE app_auth', { transaction });
+      return work(transaction);
+    });
+  }
+
+  static #token(token: EmailToken): Record<string, unknown> {
+    return { tokenHash: token.hash, tokenKind: token.kind, tokenExpiresAt: token.expiresAt };
+  }
+}

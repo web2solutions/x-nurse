@@ -1,0 +1,178 @@
+import { OperatorPolicy, TotpVerifier } from '@x-nurse/domain';
+import type { OperatorRecord, OperatorStore, SecretBox } from './operator-ports';
+import type { Clock, PasswordHasher, TokenCodec } from './ports';
+
+export type OperatorSignInPorts = {
+  store: OperatorStore;
+  box: SecretBox;
+  clock: Clock;
+  hasher: PasswordHasher;
+  tokens: TokenCodec;
+};
+
+export type OperatorSession = { status: 'signed_in'; token: string; email: string; roles: string[] };
+
+export type OperatorSignInResult =
+  | OperatorSession
+  | { status: 'code_required' }
+  | { status: 'enroll'; ticket: string; secret: string; uri: string }
+  | { status: 'rejected' };
+
+const enrollMs = 10 * 60 * 1000;
+
+/**
+ * Operator sign-in (003/FR-002): password, then the second factor. Super admins and support
+ * enroll a second factor before any screen. Each code is accepted once, every attempt is
+ * audited, and a session ends after 30 minutes without action.
+ */
+export default class OperatorSignIn {
+  readonly #ports: OperatorSignInPorts;
+
+  readonly #policy = new OperatorPolicy();
+
+  readonly #totp = new TotpVerifier();
+
+  #decoy: Promise<string> | null = null;
+
+  constructor(ports: OperatorSignInPorts) {
+    this.#ports = ports;
+  }
+
+  async signIn(input: {
+    email: string; password: string; code?: string; origin: string;
+  }): Promise<OperatorSignInResult> {
+    const { store, hasher } = this.#ports;
+    const operator = await store.findByEmail(input.email.trim().toLowerCase());
+    if (!operator || operator.disabled) {
+      await hasher.verify(await this.#decoyHash(), input.password);
+      return { status: 'rejected' };
+    }
+    if (!await hasher.verify(operator.passwordHash, input.password)) {
+      return this.#refuse(operator, input.origin);
+    }
+    if (operator.totpSecretSealed) {
+      if (!input.code) {
+        return { status: 'code_required' };
+      }
+      const secret = this.#ports.box.open(operator.totpSecretSealed);
+      const step = this.#totp.matchingStep(secret, input.code, this.#ports.clock.now());
+      if (step === null || !await store.useStep(operator.id, step)) {
+        return this.#refuse(operator, input.origin);
+      }
+      return this.#open(operator, input.origin, 'operator_sign_in');
+    }
+    if (this.#policy.requiresSecondFactor(operator.roles)) {
+      return this.#startEnrollment(operator);
+    }
+    return this.#open(operator, input.origin, 'operator_sign_in');
+  }
+
+  async enroll(input: {
+    ticket: string; code: string; origin: string;
+  }): Promise<OperatorSignInResult> {
+    const {
+      store, box, clock, tokens,
+    } = this.#ports;
+    const now = clock.now();
+    const operator = await store.findByPendingTicket(tokens.hash(input.ticket));
+    const expiresAt = operator?.pendingExpiresAt;
+    if (!operator?.pendingSecretSealed || !expiresAt || expiresAt <= now) {
+      return { status: 'rejected' };
+    }
+    const secret = box.open(operator.pendingSecretSealed);
+    const step = this.#totp.matchingStep(secret, input.code, now);
+    if (step === null) {
+      return this.#refuse(operator, input.origin);
+    }
+    await store.enroll(operator.id, operator.pendingSecretSealed, step);
+    await this.#audit(operator, input.origin, 'operator_second_factor_enrolled', 'allowed');
+    return this.#open(operator, input.origin, 'operator_sign_in');
+  }
+
+  /** The operator behind a session token; refreshes the idle clock, or ends an idle session. */
+  async session(token: string): Promise<{ email: string; roles: string[] } | null> {
+    const { store, clock, tokens } = this.#ports;
+    const hash = tokens.hash(token);
+    const now = clock.now();
+    const session = await store.findSession(hash);
+    if (!session || session.ended) {
+      return null;
+    }
+    if (this.#policy.idle(session.lastUsedAt, now)) {
+      await store.endSession(hash, now);
+      return null;
+    }
+    const operator = await store.findById(session.operatorId);
+    if (!operator || operator.disabled) {
+      return null;
+    }
+    await store.touchSession(hash, now);
+    return { email: operator.email, roles: operator.roles };
+  }
+
+  async signOut(token: string, origin: string): Promise<void> {
+    const { store, clock, tokens } = this.#ports;
+    const hash = tokens.hash(token);
+    const session = await store.findSession(hash);
+    const operator = session && !session.ended ? await store.findById(session.operatorId) : null;
+    if (operator) {
+      await store.endSession(hash, clock.now());
+      await this.#audit(operator, origin, 'operator_sign_out', 'allowed');
+    }
+  }
+
+  async #startEnrollment(operator: OperatorRecord): Promise<OperatorSignInResult> {
+    const {
+      store, box, clock, tokens,
+    } = this.#ports;
+    const secret = TotpVerifier.generateSecret();
+    const ticket = tokens.newToken();
+    const expiresAt = new Date(clock.now().getTime() + enrollMs);
+    await store.savePending(operator.id, box.seal(secret), tokens.hash(ticket), expiresAt);
+    const label = encodeURIComponent(`x-nurse backoffice:${operator.email}`);
+    const uri = `otpauth://totp/${label}?secret=${secret}&issuer=x-nurse&algorithm=SHA1&digits=6&period=30`;
+    return {
+      status: 'enroll', ticket, secret, uri,
+    };
+  }
+
+  async #open(
+    operator: OperatorRecord,
+    origin: string,
+    action: 'operator_sign_in',
+  ): Promise<OperatorSession> {
+    const token = this.#ports.tokens.newToken();
+    const { store, tokens, clock } = this.#ports;
+    await store.createSession(tokens.hash(token), operator.id, clock.now());
+    await this.#audit(operator, origin, action, 'allowed');
+    return {
+      status: 'signed_in', token, email: operator.email, roles: operator.roles,
+    };
+  }
+
+  async #refuse(operator: OperatorRecord, origin: string): Promise<{ status: 'rejected' }> {
+    await this.#audit(operator, origin, 'operator_sign_in', 'rejected');
+    return { status: 'rejected' };
+  }
+
+  #audit(
+    operator: OperatorRecord,
+    origin: string,
+    action: 'operator_sign_in' | 'operator_second_factor_enrolled' | 'operator_sign_out',
+    result: 'allowed' | 'rejected',
+  ): Promise<void> {
+    return this.#ports.store.audit({
+      operatorId: operator.id,
+      roles: operator.roles,
+      action,
+      result,
+      origin,
+      at: this.#ports.clock.now(),
+    });
+  }
+
+  #decoyHash(): Promise<string> {
+    this.#decoy ??= this.#ports.hasher.hash(this.#ports.tokens.newToken());
+    return this.#decoy;
+  }
+}

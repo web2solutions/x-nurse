@@ -41,11 +41,12 @@ function readClaims(token: string, secret: string): {
   if (actual.length !== wanted.length || !timingSafeEqual(actual, wanted)) {
     return null;
   }
-  const payload = JSON.parse(Buffer.from(body, 'base64url').toString('utf8')) as {
-    sub?: string;
-    aud?: string;
-    exp?: number;
-  };
+  let payload: { sub?: string; aud?: string; exp?: number };
+  try {
+    payload = JSON.parse(Buffer.from(body, 'base64url').toString('utf8')) as typeof payload;
+  } catch {
+    return null;
+  }
   if ((payload.aud !== 'app' && payload.aud !== 'admin') || !payload.sub || !payload.exp) {
     return null;
   }

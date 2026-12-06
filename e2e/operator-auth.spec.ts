@@ -1,0 +1,101 @@
+import { createHmac, randomUUID } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { expect, test, type Page } from '@playwright/test';
+import pg from 'pg';
+
+// S1 part 2 (XNU-79, 003/FR-002): an operator created by the owner tool signs in to the
+// backoffice, enrolls the second factor, signs out, signs in again with a fresh code, and sees a
+// reused code refused. Every attempt lands in audit_events. Real screen, real API, real Postgres.
+
+const backoffice = 'http://127.0.0.1:5177';
+const password = 'operator long password';
+
+/** RFC 6238 code for a base32 secret, as an authenticator app computes it. */
+function totp(secret: string, at = new Date()): string {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const bits = [...secret].map((char) => alphabet.indexOf(char).toString(2).padStart(5, '0')).join('');
+  const key = Buffer.from(bits.match(/.{8}/gu)!.map((byte) => Number.parseInt(byte, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(at.getTime() / 30_000)));
+  const digest = createHmac('sha1', key).update(counter).digest();
+  const offset = digest[digest.length - 1]! % 16;
+  return String((digest.readUInt32BE(offset) % 0x80000000) % 1_000_000).padStart(6, '0');
+}
+
+async function signInWithPassword(page: Page, email: string) {
+  await page.goto(`${backoffice}/entrar`);
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Senha').fill(password);
+  await page.getByRole('button', { name: 'Continuar' }).click();
+}
+
+test('an operator enrolls a second factor, signs in with a fresh code, and a reused code is refused', async ({ page }) => {
+  test.setTimeout(120_000);
+  const email = `e2e-operator-${randomUUID()}@example.test`;
+  execFileSync('pnpm', ['--filter', '@x-nurse/adapters', 'operator:create'], {
+    env: {
+      ...process.env, OPERATOR_EMAIL: email, OPERATOR_PASSWORD: password, OPERATOR_ROLES: 'super admin',
+    },
+    stdio: 'pipe',
+  });
+
+  await page.goto(`${backoffice}/painel`);
+  await expect(page).toHaveURL(/\/entrar$/u);
+
+  await signInWithPassword(page, email);
+  await expect(page.getByRole('heading', { name: 'Ative a verificação em duas etapas' })).toBeVisible();
+  const secret = (await page.getByTestId('totp-secret').textContent())!.trim();
+
+  await page.getByLabel('Código').fill('000000');
+  await page.getByRole('button', { name: 'Verificar' }).click();
+  await expect(page.getByRole('alert')).toContainText('Código inválido ou já usado');
+
+  const enrollCode = totp(secret);
+  await page.getByLabel('Código').fill(enrollCode);
+  await page.getByRole('button', { name: 'Verificar' }).click();
+  await expect(page).toHaveURL(/\/painel$/u);
+  await expect(page.getByTestId('operator-email')).toHaveText(email);
+
+  await page.getByRole('button', { name: 'Sair' }).click();
+  await expect(page).toHaveURL(/\/entrar$/u);
+
+  // The enrollment code's step is spent; the next sign-in needs the code of a later step.
+  await expect.poll(() => totp(secret), { timeout: 35_000, intervals: [1_000] })
+    .not.toBe(enrollCode);
+  const code = totp(secret);
+  await signInWithPassword(page, email);
+  await expect(page.getByRole('heading', { name: 'Verificação em duas etapas' })).toBeVisible();
+  await page.getByLabel('Código').fill(code);
+  await page.getByRole('button', { name: 'Verificar' }).click();
+  await expect(page).toHaveURL(/\/painel$/u);
+  await expect(page.getByTestId('operator-email')).toHaveText(email);
+
+  // The operator token lives only in memory: a reload ends the screen session.
+  await page.reload();
+  await expect(page).toHaveURL(/\/entrar$/u);
+
+  await signInWithPassword(page, email);
+  await page.getByLabel('Código').fill(code);
+  await page.getByRole('button', { name: 'Verificar' }).click();
+  await expect(page.getByRole('alert')).toContainText('Código inválido ou já usado');
+
+  const owner = new pg.Client({ connectionString: process.env.MIGRATION_DATABASE_URL });
+  await owner.connect();
+  try {
+    const { rows } = await owner.query<{ action: string; result: string }>(
+      `SELECT a.action, a.result FROM audit_events a JOIN operators o ON o.id::text = a.operator_id::text
+       WHERE o.email = $1 ORDER BY a.occurred_at`,
+      [email],
+    );
+    expect(rows).toEqual([
+      { action: 'operator_sign_in', result: 'rejected' },
+      { action: 'operator_second_factor_enrolled', result: 'allowed' },
+      { action: 'operator_sign_in', result: 'allowed' },
+      { action: 'operator_sign_out', result: 'allowed' },
+      { action: 'operator_sign_in', result: 'allowed' },
+      { action: 'operator_sign_in', result: 'rejected' },
+    ]);
+  } finally {
+    await owner.end();
+  }
+});

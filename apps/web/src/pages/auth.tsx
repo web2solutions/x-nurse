@@ -1,7 +1,12 @@
-import { type FormEvent, type ReactNode, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
-import { CalendarCheck, Eye, EyeOff, Lock, MailCheck, Package, ShieldCheck } from 'lucide-react';
-import { AuthLayout, Button, Field, Input, Logo, Separator } from '@x-nurse/ui';
+import {
+  type FormEvent, type ReactNode, useEffect, useRef, useState,
+} from 'react';
+import { Link, useLocation, useNavigate } from 'react-router';
+import { CalendarCheck, Eye, EyeOff, MailCheck, Package, ShieldCheck } from 'lucide-react';
+import { AuthLayout, Button, Field, Input, Logo } from '@x-nurse/ui';
+import { ApiFailure } from '@x-nurse/contracts';
+import { api } from '../api';
+import { useSession } from '../session';
 import { SystemStatus } from '../system-status';
 
 function Aside() {
@@ -20,20 +25,11 @@ function Aside() {
   );
 }
 
-function GoogleButton() {
-  return (
-    <Button variant="outline" className="w-full">
-      <svg viewBox="0 0 24 24" className="size-4" aria-hidden><path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.6 3.9-5.5 3.9-3.3 0-6-2.7-6-6.1s2.7-6.1 6-6.1c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.3 14.6 2.3 12 2.3 6.6 2.3 2.3 6.6 2.3 12S6.6 21.7 12 21.7c5.6 0 9.3-3.9 9.3-9.4 0-.6-.1-1.1-.2-1.6H12z" /></svg>
-      Continuar com Google
-    </Button>
-  );
-}
-
 function Password({ id, autoComplete }: { id: string; autoComplete: string }) {
   const [show, setShow] = useState(false);
   return (
     <div className="relative">
-      <Input id={id} type={show ? 'text' : 'password'} autoComplete={autoComplete} required minLength={12} className="pr-10" />
+      <Input id={id} name="password" type={show ? 'text' : 'password'} autoComplete={autoComplete} required minLength={12} maxLength={128} className="pr-10" />
       <button type="button" onClick={() => setShow(!show)} aria-label={show ? 'Ocultar senha' : 'Mostrar senha'} className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-subtle hover:text-foreground">
         {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
       </button>
@@ -52,20 +48,47 @@ function Shell({ title, description, children, footer }: { title: string; descri
   );
 }
 
+function Notice({ tone, title, children }: { tone: 'success' | 'danger'; title: string; children?: ReactNode }) {
+  const color = tone === 'success' ? 'border-success/30 bg-success/10 text-success' : 'border-danger/30 bg-danger/10 text-danger';
+  return (
+    <div role={tone === 'danger' ? 'alert' : 'status'} className={`rounded-lg border p-4 text-sm ${color}`}>
+      <p className="flex items-center gap-2 font-medium"><MailCheck className="size-4" aria-hidden />{title}</p>
+      {children ? <p className="mt-1 text-muted">{children}</p> : null}
+    </div>
+  );
+}
+
+const field = (form: HTMLFormElement, name: string) => String(new FormData(form).get(name) ?? '');
+
 export function SignInPage() {
   const go = useNavigate();
-  const submit = (e: FormEvent) => { e.preventDefault(); go('/hoje'); };
+  const { state } = useLocation() as { state: { from?: string } | null };
+  const { signIn } = useSession();
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await signIn({ email: field(e.currentTarget, 'email'), password: field(e.currentTarget, 'password') });
+      go(state?.from?.startsWith('/') ? state.from : '/hoje', { replace: true });
+    } catch (failure) {
+      const code = failure instanceof ApiFailure ? failure.code : 'unexpected';
+      setError(code === 'confirmation_required'
+        ? 'Confirme seu e-mail antes de entrar. Enviamos um novo link.'
+        : code === 'invalid_credentials' ? 'E-mail ou senha incorretos.' : 'Não foi possível entrar. Tente de novo.');
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <Shell title="Entrar" description="Bem-vindo de volta." footer={<>Ainda não tem conta? <Link to="/criar-conta" className="text-primary hover:underline">Criar conta grátis</Link></>}>
-      <GoogleButton />
-      <div className="flex items-center gap-3 text-xs text-subtle"><Separator className="flex-1" />ou com e-mail<Separator className="flex-1" /></div>
       <form onSubmit={submit} className="space-y-4">
-        <Field label="E-mail">{(id) => <Input id={id} type="email" autoComplete="email" required defaultValue="ana@exemplo.com" />}</Field>
-        <div>
-          <Field label="Senha">{(id) => <Password id={id} autoComplete="current-password" />}</Field>
-          <Link to="/recuperar" className="mt-2 inline-block text-xs text-primary hover:underline">Esqueci minha senha</Link>
-        </div>
-        <Button type="submit" className="w-full">Entrar</Button>
+        <Field label="E-mail">{(id) => <Input id={id} name="email" type="email" autoComplete="email" required maxLength={254} />}</Field>
+        <Field label="Senha">{(id) => <Password id={id} autoComplete="current-password" />}</Field>
+        {error ? <Notice tone="danger" title={error} /> : null}
+        <Button type="submit" className="w-full" disabled={busy}>Entrar</Button>
       </form>
       <SystemStatus />
     </Shell>
@@ -73,41 +96,67 @@ export function SignInPage() {
 }
 
 export function SignUpPage() {
-  const go = useNavigate();
-  const submit = (e: FormEvent) => { e.preventDefault(); go('/hoje'); };
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await api.signUp({
+        email: field(e.currentTarget, 'email'),
+        password: field(e.currentTarget, 'password'),
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      });
+      setSent(true);
+    } catch (failure) {
+      const fields = failure instanceof ApiFailure ? failure.fields : [];
+      setError(fields.includes('password')
+        ? 'A senha precisa ter de 12 a 128 caracteres.'
+        : fields.includes('email') ? 'Informe um e-mail válido.' : 'Não foi possível criar a conta. Tente de novo.');
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <Shell title="Criar conta" description="Grátis, sem cartão. Você cria seu grupo em seguida." footer={<>Já tem conta? <Link to="/entrar" className="text-primary hover:underline">Entrar</Link></>}>
-      <GoogleButton />
-      <div className="flex items-center gap-3 text-xs text-subtle"><Separator className="flex-1" />ou com e-mail<Separator className="flex-1" /></div>
-      <form onSubmit={submit} className="space-y-4">
-        <Field label="Nome">{(id) => <Input id={id} autoComplete="name" required />}</Field>
-        <Field label="E-mail">{(id) => <Input id={id} type="email" autoComplete="email" required />}</Field>
-        <Field label="Senha" hint="Mínimo de 12 caracteres. Frases longas são mais fortes.">{(id) => <Password id={id} autoComplete="new-password" />}</Field>
-        <label className="flex items-start gap-2 text-sm text-muted">
-          <input type="checkbox" required className="mt-0.5 size-4 accent-[var(--color-primary)]" />
-          <span>Li e aceito os <a href="#termos" className="text-primary hover:underline">termos</a> e a <a href="#privacidade" className="text-primary hover:underline">política de privacidade</a>.</span>
-        </label>
-        <Button type="submit" className="w-full">Criar conta</Button>
-      </form>
+      {sent ? (
+        <Notice tone="success" title="Verifique seu e-mail">Enviamos um link de confirmação. Ele vale por 24 horas.</Notice>
+      ) : (
+        <form onSubmit={submit} className="space-y-4">
+          <Field label="E-mail">{(id) => <Input id={id} name="email" type="email" autoComplete="email" required maxLength={254} />}</Field>
+          <Field label="Senha" hint="De 12 a 128 caracteres. Frases longas são mais fortes.">{(id) => <Password id={id} autoComplete="new-password" />}</Field>
+          <label className="flex items-start gap-2 text-sm text-muted">
+            <input type="checkbox" required className="mt-0.5 size-4 accent-[var(--color-primary)]" />
+            <span>Li e aceito os termos e a política de privacidade.</span>
+          </label>
+          {error ? <Notice tone="danger" title={error} /> : null}
+          <Button type="submit" className="w-full" disabled={busy}>Criar conta</Button>
+        </form>
+      )}
     </Shell>
   );
 }
 
-export function RecoverPage() {
-  const [sent, setSent] = useState(false);
+/** Opens the link from the confirmation e-mail. The token travels in the fragment, never to a server log. */
+export function ConfirmPage() {
+  const [result, setResult] = useState<'checking' | 'confirmed' | 'rejected'>('checking');
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) {
+      return;
+    }
+    started.current = true;
+    const token = window.location.hash.slice(1);
+    window.history.replaceState(null, '', window.location.pathname);
+    api.confirm(token).then(() => setResult('confirmed'), () => setResult('rejected'));
+  }, []);
   return (
-    <Shell title="Recuperar senha" description="Enviamos um link para redefinir a senha." footer={<Link to="/entrar" className="text-primary hover:underline">Voltar para entrar</Link>}>
-      {sent ? (
-        <div className="rounded-lg border border-success/30 bg-success/10 p-4 text-sm">
-          <p className="flex items-center gap-2 font-medium text-success"><MailCheck className="size-4" aria-hidden />Verifique seu e-mail</p>
-          <p className="mt-1 text-muted">Se existir uma conta com este e-mail, o link chega em alguns minutos.</p>
-        </div>
-      ) : (
-        <form onSubmit={(e) => { e.preventDefault(); setSent(true); }} className="space-y-4">
-          <Field label="E-mail">{(id) => <Input id={id} type="email" autoComplete="email" required />}</Field>
-          <Button type="submit" className="w-full"><Lock /> Enviar link</Button>
-        </form>
-      )}
+    <Shell title="Confirmar e-mail" description="Último passo antes de entrar." footer={<Link to="/entrar" className="text-primary hover:underline">Ir para entrar</Link>}>
+      {result === 'checking' ? <p role="status" className="text-sm text-subtle">Confirmando…</p> : null}
+      {result === 'confirmed' ? <Notice tone="success" title="E-mail confirmado">Agora você já pode entrar.</Notice> : null}
+      {result === 'rejected' ? <Notice tone="danger" title="Link inválido ou expirado">Entre com seu e-mail e senha para receber um novo link.</Notice> : null}
     </Shell>
   );
 }

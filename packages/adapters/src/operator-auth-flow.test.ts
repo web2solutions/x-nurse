@@ -1,0 +1,189 @@
+import { OperatorSignIn, type OperatorSignInPorts } from '@x-nurse/application';
+import { TotpVerifier } from '@x-nurse/domain';
+import type { Sequelize } from 'sequelize';
+import {
+  afterEach, beforeEach, describe, expect, it,
+} from 'vitest';
+import AesSecretBox from './aes-secret-box';
+import ArgonHasher from './argon-hasher';
+import { dryRunDatabase } from './dry-run-database';
+import { migrateUp, migrationsDirectory } from './migrate';
+import OperatorCli from './operator-cli';
+import PostgresOperatorStore from './postgres-operator-store';
+import RandomTokens from './random-tokens';
+
+const key = Buffer.alloc(32, 9).toString('base64');
+const password = 'operator long password';
+const minute = 60 * 1000;
+
+describe('operator sign-in on Postgres (S1, 003/FR-002, AC-002.1..AC-002.4)', () => {
+  let database: Sequelize;
+  let now: Date;
+  let signIn: OperatorSignIn;
+  let ports: OperatorSignInPorts;
+  const totp = new TotpVerifier();
+
+  /** The owner tool, run against the test database without closing it. */
+  const create = (email: string, roles: string) => new OperatorCli(
+    () => ({ query: database.query.bind(database), close: async () => {} }) as unknown as Sequelize,
+  ).create({
+    MIGRATION_DATABASE_URL: 'postgres://owner@test/db',
+    OPERATOR_EMAIL: email,
+    OPERATOR_PASSWORD: password,
+    OPERATOR_ROLES: roles,
+  });
+
+  const audits = async () => {
+    const [rows] = await database.query(
+      'SELECT action, result, origin FROM audit_events ORDER BY occurred_at, action',
+    );
+    return rows as { action: string; result: string; origin: string }[];
+  };
+
+  beforeEach(async () => {
+    database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    now = new Date('2026-12-07T10:00:00Z');
+    ports = {
+      store: new PostgresOperatorStore(database),
+      box: new AesSecretBox(key),
+      clock: { now: () => now },
+      hasher: new ArgonHasher(),
+      tokens: new RandomTokens(),
+    };
+    signIn = new OperatorSignIn(ports);
+  }, 60_000);
+
+  afterEach(async () => {
+    await database.close();
+  });
+
+  it('enrolls a super admin, then accepts each code once, and audits every outcome', async () => {
+    await create('Root@Example.com', 'super admin');
+    const first = await signIn.signIn({ email: 'root@example.com', password, origin: 'o1' });
+    expect(first.status).toBe('enroll');
+    if (first.status !== 'enroll') return;
+    expect(first.uri).toContain(`secret=${first.secret}`);
+    const [sealed] = await database.query('SELECT pending_secret_sealed FROM operators');
+    expect(JSON.stringify(sealed)).not.toContain(first.secret);
+
+    await expect(signIn.enroll({ ticket: first.ticket, code: '000000', origin: 'o1' }))
+      .resolves.toEqual({ status: 'rejected' });
+    const enrolled = await signIn.enroll({
+      ticket: first.ticket, code: totp.code(first.secret, now), origin: 'o1',
+    });
+    expect(enrolled).toMatchObject({ status: 'signed_in', email: 'root@example.com' });
+    await expect(signIn.enroll({ ticket: first.ticket, code: totp.code(first.secret, now), origin: 'o1' }))
+      .resolves.toEqual({ status: 'rejected' });
+
+    await expect(signIn.signIn({ email: 'root@example.com', password, origin: 'o2' }))
+      .resolves.toEqual({ status: 'code_required' });
+    await expect(signIn.signIn({
+      email: 'root@example.com', password, code: totp.code(first.secret, now), origin: 'o2',
+    })).resolves.toEqual({ status: 'rejected' });
+
+    now = new Date(now.getTime() + minute);
+    const code = totp.code(first.secret, now);
+    const second = await signIn.signIn({
+      email: 'root@example.com', password, code, origin: 'o3',
+    });
+    expect(second.status).toBe('signed_in');
+    await expect(signIn.signIn({
+      email: 'root@example.com', password, code, origin: 'o3',
+    })).resolves.toEqual({ status: 'rejected' });
+
+    expect(await audits()).toEqual(expect.arrayContaining([
+      { action: 'operator_sign_in', result: 'rejected', origin: 'o1' },
+      { action: 'operator_second_factor_enrolled', result: 'allowed', origin: 'o1' },
+      { action: 'operator_sign_in', result: 'allowed', origin: 'o1' },
+      { action: 'operator_sign_in', result: 'rejected', origin: 'o2' },
+      { action: 'operator_sign_in', result: 'allowed', origin: 'o3' },
+      { action: 'operator_sign_in', result: 'rejected', origin: 'o3' },
+    ]));
+  });
+
+  it('rejects wrong passwords, unknown and disabled operators, and expired tickets', async () => {
+    const id = await create('editor@example.com', 'catalog editor');
+    await create('support@example.com', 'support');
+    await expect(signIn.signIn({ email: 'editor@example.com', password: 'wrong password!', origin: 'o' }))
+      .resolves.toEqual({ status: 'rejected' });
+    await expect(signIn.signIn({ email: 'nobody@example.com', password, origin: 'o' }))
+      .resolves.toEqual({ status: 'rejected' });
+
+    const editor = await signIn.signIn({ email: 'editor@example.com', password, origin: 'o' });
+    expect(editor).toMatchObject({ status: 'signed_in', roles: ['catalog editor'] });
+
+    const pending = await signIn.signIn({ email: 'support@example.com', password, origin: 'o' });
+    if (pending.status !== 'enroll') throw new Error('expected enrollment');
+    now = new Date(now.getTime() + 11 * minute);
+    await expect(signIn.enroll({ ticket: pending.ticket, code: totp.code(pending.secret, now), origin: 'o' }))
+      .resolves.toEqual({ status: 'rejected' });
+    await expect(signIn.enroll({ ticket: 'unknown', code: '123456', origin: 'o' }))
+      .resolves.toEqual({ status: 'rejected' });
+
+    await database.query('UPDATE operators SET disabled_at = now() WHERE id = :id', { replacements: { id } });
+    await expect(signIn.signIn({ email: 'editor@example.com', password, origin: 'o' }))
+      .resolves.toEqual({ status: 'rejected' });
+  });
+
+  it('keeps a session alive while used, ends it after 30 idle minutes, and signs out', async () => {
+    const id = await create('editor@example.com', 'catalog editor');
+    const opened = await signIn.signIn({ email: 'editor@example.com', password, origin: 'o' });
+    if (opened.status !== 'signed_in') throw new Error('expected a session');
+    const [stored] = await database.query('SELECT token_hash FROM operator_sessions');
+    expect(JSON.stringify(stored)).not.toContain(opened.token);
+
+    now = new Date(now.getTime() + 29 * minute);
+    await expect(signIn.session(opened.token)).resolves.toEqual({
+      email: 'editor@example.com', roles: ['catalog editor'],
+    });
+    now = new Date(now.getTime() + 29 * minute);
+    await expect(signIn.session(opened.token)).resolves.not.toBeNull();
+    now = new Date(now.getTime() + 30 * minute);
+    await expect(signIn.session(opened.token)).resolves.toBeNull();
+    await expect(signIn.session(opened.token)).resolves.toBeNull();
+    await expect(signIn.session('unknown')).resolves.toBeNull();
+
+    const again = await signIn.signIn({ email: 'editor@example.com', password, origin: 'o' });
+    if (again.status !== 'signed_in') throw new Error('expected a session');
+    await signIn.signOut(again.token, 'o');
+    await expect(signIn.session(again.token)).resolves.toBeNull();
+    await signIn.signOut(again.token, 'o');
+    await signIn.signOut('unknown', 'o');
+
+    const third = await signIn.signIn({ email: 'editor@example.com', password, origin: 'o' });
+    if (third.status !== 'signed_in') throw new Error('expected a session');
+    await database.query('UPDATE operators SET disabled_at = now() WHERE id = :id', { replacements: { id } });
+    await expect(signIn.session(third.token)).resolves.toBeNull();
+    const signOuts = (await audits()).filter((row) => row.action === 'operator_sign_out');
+    expect(signOuts).toHaveLength(1);
+  });
+
+  it('refuses bad operator input in the owner tool', async () => {
+    const cli = new OperatorCli(() => { throw new Error('must not open'); });
+    const base = {
+      MIGRATION_DATABASE_URL: 'postgres://owner@test/db',
+      OPERATOR_EMAIL: 'a@example.com',
+      OPERATOR_PASSWORD: password,
+      OPERATOR_ROLES: 'support',
+    };
+    await expect(cli.create({ ...base, MIGRATION_DATABASE_URL: undefined }))
+      .rejects.toThrow('MIGRATION_DATABASE_URL');
+    await expect(cli.create({ ...base, OPERATOR_EMAIL: 'nope' })).rejects.toThrow('OPERATOR_EMAIL');
+    await expect(cli.create({ ...base, OPERATOR_PASSWORD: 'short' })).rejects.toThrow('OPERATOR_PASSWORD');
+    await expect(cli.create({ ...base, OPERATOR_ROLES: 'king' })).rejects.toThrow('OPERATOR_ROLES');
+    await expect(cli.create({ ...base, OPERATOR_ROLES: '' })).rejects.toThrow('OPERATOR_ROLES');
+  });
+
+  it('seals secrets with an authenticated cipher', () => {
+    const box = new AesSecretBox(key);
+    const sealed = box.seal('JBSWY3DPEHPK3PXP');
+    expect(sealed.startsWith('v1.')).toBe(true);
+    expect(box.open(sealed)).toBe('JBSWY3DPEHPK3PXP');
+    const parts = sealed.split('.');
+    const tampered = [...parts.slice(0, 3), Buffer.from('other').toString('base64url')].join('.');
+    expect(() => box.open(tampered)).toThrow();
+    expect(() => box.open('v2.a.b.c')).toThrow('unknown format');
+    expect(() => new AesSecretBox('c2hvcnQ=')).toThrow('32 bytes');
+  });
+});

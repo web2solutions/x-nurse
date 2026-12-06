@@ -10,6 +10,18 @@ export default class ApiConfig {
 
   readonly allowedOrigins: readonly string[];
 
+  readonly accessTokenSecret: string;
+
+  /** Origin of the customer web app; e-mail links point to it. */
+  readonly appOrigin: string;
+
+  readonly mailpitUrl: string;
+
+  readonly mailFrom: string;
+
+  /** Base64 AES-256 key that seals operator second-factor secrets. */
+  readonly operatorSecretKey: string;
+
   constructor(env: Env) {
     const databaseUrl = env.DATABASE_URL?.trim();
     if (!databaseUrl) {
@@ -23,6 +35,29 @@ export default class ApiConfig {
     if (origins.includes('*')) {
       throw new Error('ALLOWED_ORIGINS must list origins; a wildcard is not allowed.');
     }
+    const secret = env.ACCESS_TOKEN_SECRET ?? '';
+    if (secret.length < 32) {
+      throw new Error('ACCESS_TOKEN_SECRET is required, at least 32 characters.');
+    }
+    const appOrigin = URL.canParse(env.APP_ORIGIN ?? '') ? new URL(env.APP_ORIGIN!).origin : 'null';
+    if (appOrigin === 'null') {
+      throw new Error('APP_ORIGIN must be the origin of the customer web app.');
+    }
+    if (env.APP_ENV === 'production' || env.NODE_ENV === 'production') {
+      throw new Error('Production mail (Gmail, 002/FR-028) is not wired yet; the API refuses to start in production.');
+    }
+    if (!env.MAILPIT_URL) {
+      throw new Error('MAILPIT_URL is required: local and CI mail goes to Mailpit (docker-compose.yml).');
+    }
+    const operatorKey = env.OPERATOR_SECRET_KEY ?? '';
+    if (Buffer.from(operatorKey, 'base64').length !== 32) {
+      throw new Error('OPERATOR_SECRET_KEY is required: 32 random bytes, base64 encoded.');
+    }
+    this.operatorSecretKey = operatorKey;
+    this.accessTokenSecret = secret;
+    this.appOrigin = appOrigin;
+    this.mailpitUrl = env.MAILPIT_URL;
+    this.mailFrom = env.MAIL_FROM ?? 'no-reply@x-nurse.local';
     this.databaseUrl = databaseUrl;
     this.host = env.API_HOST?.trim() || '127.0.0.1';
     this.port = port;

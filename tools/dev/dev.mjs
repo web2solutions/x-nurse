@@ -2,7 +2,8 @@
 // 1. creates .env from .env.example when missing; 2. starts Postgres in Docker and waits until
 // it is healthy; 3. applies the migrations; 4. runs the API and the three web apps together.
 import { spawn, spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -15,9 +16,14 @@ function step(command, args) {
   }
 }
 
+// A new .env gets its own random keys, so no two machines share an operator key.
 if (!existsSync(`${root}.env`)) {
-  copyFileSync(`${root}.env.example`, `${root}.env`);
-  process.stdout.write('dev: created .env from .env.example (local-only values)\n');
+  const example = readFileSync(`${root}.env.example`, 'utf8');
+  const key = randomBytes(32).toString('base64');
+  writeFileSync(`${root}.env`, example.replace(/^OPERATOR_SECRET_KEY=$/mu, `OPERATOR_SECRET_KEY=${key}`), {
+    mode: 0o600,
+  });
+  process.stdout.write('dev: created .env from .env.example with a new OPERATOR_SECRET_KEY\n');
 }
 
 step('docker', ['compose', 'up', '-d', '--wait']);

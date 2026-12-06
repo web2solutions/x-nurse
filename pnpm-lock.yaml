@@ -51,6 +51,9 @@ importers:
       husky:
         specifier: 9.1.7
         version: 9.1.7
+      pg:
+        specifier: 8.16.3
+        version: 8.16.3
       typescript:
         specifier: 5.9.3
         version: 5.9.3
@@ -63,12 +66,18 @@ importers:
       '@x-nurse/adapters':
         specifier: workspace:*
         version: link:../../packages/adapters
+      '@x-nurse/application':
+        specifier: workspace:*
+        version: link:../../packages/application
       '@x-nurse/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
       sequelize:
         specifier: 6.37.8
         version: 6.37.8(pg@8.16.3)(supports-color@8.1.1)
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
     devDependencies:
       vitest:
         specifier: 5.1.2
@@ -92,6 +101,9 @@ importers:
 
   apps/backoffice-web:
     dependencies:
+      '@x-nurse/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       '@x-nurse/fixtures':
         specifier: workspace:*
         version: link:../../packages/fixtures
@@ -261,6 +273,9 @@ importers:
 
   packages/adapters:
     dependencies:
+      '@x-nurse/application':
+        specifier: workspace:*
+        version: link:../application
       '@x-nurse/domain':
         specifier: workspace:*
         version: link:../domain
@@ -286,6 +301,16 @@ importers:
       pg-mem:
         specifier: 3.0.14
         version: 3.0.14
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(terser@5.51.4))
+
+  packages/application:
+    dependencies:
+      '@x-nurse/domain':
+        specifier: workspace:*
+        version: link:../domain
+    devDependencies:
       vitest:
         specifier: 5.1.2
         version: 5.1.2(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(terser@5.51.4))

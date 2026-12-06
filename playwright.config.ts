@@ -1,4 +1,10 @@
+import { existsSync } from 'node:fs';
 import { defineConfig, devices } from '@playwright/test';
+
+// Local runs read the same .env as `pnpm dev`; values already set (CI) win.
+if (existsSync('.env')) {
+  process.loadEnvFile('.env');
+}
 
 // End-to-end proof of AGENTS.md section 9: real screen, real API, real Postgres.
 // Locally `pnpm dev` (or these web servers) must run against the Docker database;
@@ -24,6 +30,12 @@ export default defineConfig({
     {
       command: 'pnpm --filter @x-nurse/web dev',
       url: 'http://127.0.0.1:5176',
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+    },
+    {
+      command: 'pnpm --filter @x-nurse/backoffice-web dev',
+      url: 'http://127.0.0.1:5177',
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,
     },

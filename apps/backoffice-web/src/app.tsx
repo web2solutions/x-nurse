@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router';
 import { OfficeShell } from './shell';
 import { OfficeSignIn } from './pages/sign-in';
+import { OfficeSessionProvider, RequireOperator } from './session';
 import { DashboardPage } from './pages/dashboard';
 import { AccountsPage } from './pages/accounts';
 import { CatalogPage } from './pages/catalog';
@@ -10,8 +11,10 @@ import { OutOfScope } from './pages/out-of-scope';
 
 export function App() {
   return (
-    <Routes>
+    <OfficeSessionProvider>
+      <Routes>
       <Route path="/entrar" element={<OfficeSignIn />} />
+      <Route element={<RequireOperator />}>
       <Route element={<OfficeShell />}>
         <Route path="/" element={<Navigate to="/painel" replace />} />
         <Route path="/painel" element={<DashboardPage />} />
@@ -21,6 +24,8 @@ export function App() {
         <Route path="/auditoria" element={<AuditPage />} />
         <Route path="*" element={<OutOfScope />} />
       </Route>
-    </Routes>
+      </Route>
+      </Routes>
+    </OfficeSessionProvider>
   );
 }

@@ -21,3 +21,29 @@ export { default as ApiClient } from './api-client';
 export type { FetchLike } from './api-client';
 export { healthResponseSchema } from './health';
 export type { HealthResponse } from './health';
+export { default as ApiFailure } from './api-failure';
+export {
+  appAuthPaths,
+  authErrorCodes,
+  confirmRequestSchema,
+  confirmResponseSchema,
+  meResponseSchema,
+  sessionResponseSchema,
+  signInRequestSchema,
+  signUpRequestSchema,
+  signUpResponseSchema,
+} from './auth';
+export type {
+  AuthErrorCode, MeResponse, SessionResponse, SignInRequest, SignUpRequest,
+} from './auth';
+export {
+  adminAuthPaths,
+  adminEnrollRequestSchema,
+  adminMeResponseSchema,
+  adminSessionSchema,
+  adminSignInRequestSchema,
+  adminSignInResponseSchema,
+} from './admin-auth';
+export type {
+  AdminMeResponse, AdminSession, AdminSignInRequest, AdminSignInResponse,
+} from './admin-auth';
