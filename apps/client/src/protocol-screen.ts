@@ -1,10 +1,10 @@
 import {
+  CycleGuard,
   completeProtocol,
   recordItemCycle,
   resumeProtocol,
   saveTimes,
   scheduleFrequency,
-  startCycle,
   type ListedCycle,
   type OpenCycle,
   type ProtocolRow,
@@ -33,10 +33,9 @@ export async function openAnotherCycle(
   input: { substanceId: string; memberId: string },
   locale: Locale,
 ): Promise<{ opened: boolean; code: string | null }> {
-  const result = await startCycle(
+  const result = await new CycleGuard(async () => undefined).start(
     existing,
     { ...input, path: 'protocol' },
-    async () => undefined,
     locale,
   );
   if (result.status === 'rejected') {
