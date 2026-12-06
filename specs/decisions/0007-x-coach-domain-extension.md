@@ -114,6 +114,18 @@ The peptide guide, which the x-synth ERP builds today by reading outside sites, 
 - A citation stores the identifier, the title, the year, the class, and the extracted fact. It does not store the article body or the page body.
 - DuckDuckGo's HTML results find outside pages about that peptide, including community and biohacker pages. Those pages differ per peptide. Each matched page joins the aggregate as a community citation, even when it diverges. The search is not followed into further links. The page is not copied. The note carries the informational notice required by constitution VI, and it never becomes a member's dose.
 
+Each compound carries a cycle estimate, computed the same way x-synth computes one. The stored cycle-cost text is not imported. It is recomputed from the dose, the frequency, the duration, the vial, and a reference unit price. The row is an estimate. It carries the constitution VI notice. It does not set a member's dose, it is not an offer, and it does not create an order or a checkout.
+
+A level comes from a protocol row that has a numeric dose. When no such row exists, one Standard level is taken from the common dose and the frequency, and only when that dose parses. Levels are not averaged. Each level that can be computed becomes one row: the level name, the dose, the frequency, the day span, the vial size, the amount of substance, the vial count, the reference unit price, and the total. Rows that compute to the same numbers may be shown once.
+
+The day span is read from the cycle text. A week is 7 days. A month is 30 days. A range stays a range. The amount of substance is the dose times the times per day times the days, in micrograms, with the low and the high ends kept apart. A milligram is 1000 micrograms. Daily is once. Twice daily is twice. Three times daily is three times. Every other day is one half. Weekly is one seventh, and twice weekly is two sevenths. A percent dose is not computed. An IU dose is converted only for somatropin and HGH 191, at 3 IU per mg, and for oxytocin, at 600 IU per mg. Any other IU dose is not converted.
+
+The vial count is the amount divided by the vial content, rounded up. One listed vial size is that size. Several listed sizes are not added together. The reconstitution table supplies the content only when it is within 8% of the nominal mass. Otherwise the nominal mass is used. A level with no duration, no parsed dose, no parsed frequency, or no vial size is omitted and reported. A level that needs more than 800 vials is rejected and reported. No default length and no default price are invented.
+
+The reference unit price is the selling price of that vial size on the x-synth snapshot, stored with currency USD, because that screen labels the figure US$. The variant code, the supplier, the stock, and the organization are not stored. When ten or more vials are needed and a second, lower reference price is present, that price is used for that end of the range and the row says which price was used. One price is used for every count when no second price exists. An operator-confirmed reference price survives the next import. A blend that has its own vial size gets its own estimate. The estimates of its components are not added on top.
+
+The same arithmetic may be rerun for a vial the member already holds, and for a price the member typed. That result stays on the member. It is not written back to the compound.
+
 ### Catalog import
 
 The food import applies the MCP snapshot of every Food Items row and upserts by that row's stable id, not by name. Each food keeps the imported numbers as an original snapshot. The values the diary and the screens use start equal to that snapshot and then receive only the improvements below. A later import refreshes the snapshot. It does not replace a value an operator has confirmed. The import does not call a model.
@@ -142,7 +154,7 @@ A member does not publish a routine back into the shared catalog.
 ### Delivery order
 
 1. Owner accepts or amends this decision.
-2. Spec 007 (weight training, including the program change set) and spec 008 (nutrition) are written from it, with acceptance criteria, and wait for approval. Spec 006 gains the food snapshot only inside that approval, and its import does not connect to x-synth. The Rust application stays outside the repository. x-synth is read through MCP.
+2. Spec 007 (weight training, including the program change set) and spec 008 (nutrition) are written from it, with acceptance criteria, and wait for approval. Spec 006 gains the food snapshot only inside that approval, and its import does not connect to x-synth. Accepting this decision also amends spec 006 FR-005: the computed cycle estimate is stored, and the raw cycle-cost text, variants, stock, markups, supplier, and organization are still not stored. The Rust application stays outside the repository. x-synth is read through MCP.
 3. After those specs are Approved, the work is two new milestones, after M6 in sequence and able to start once M1 has the application package and the database roles: training, then nutrition. The rename task is its own issue and does not ride inside either milestone.
 4. Linear issues are opened at step 3, in team `XNU`. They are not opened from a Proposed decision.
 
@@ -195,12 +207,17 @@ A member does not publish a routine back into the shared catalog.
 | A catalog host publishes affiliate offers, ranked lists, and instructions to run a stack | Those blocks are not imported. Dose text stays a cited note. Looksmaxxing is not a product area. The host is not named |
 | Plasma half-life and tissue duration would be compared as one number | The kind is part of the fact. Different kinds are not merged |
 | Importing the whole site would pull an unrelated blog and a macro formula that replaces the nutrition target | `/pages/` is excluded. A calculator that disagrees with a formula already specified is flagged and not applied |
+| Copying the stored cycle-cost text would import shop codes and present a price as an offer | The estimate is computed. The stored text is not imported. No variant, stock, markup, supplier, or organization is stored. The figure is labeled an estimate and is not an offer |
+| A missing duration, or an unparsed dose, would be filled with a default cycle | That level is omitted and reported. No default length and no invented price |
+| Adding every listed vial size, or trusting a reconstitution total far from the label, would invent a quantity | One listed size is used. Several sizes are not summed. Reconstitution content is used only within 8% of the nominal mass. A level that needs more than 800 vials is rejected |
+| A blend total that also adds its components would count the same substance twice | A blend with its own vial is estimated alone. Component estimates are not added on top |
+| The cycle figure would be read as the member's dose or as a checkout price | Constitution VI. It does not set a dose, create an order, or open a checkout |
 
 ## Consequences
 
-- Specs 001 to 006 do not grow this behavior in an amendment. 007 and 008 carry it, so the current milestones stay reviewable.
+- Specs 001 to 005 do not grow this behavior. Accepting this decision amends spec 006 only for the computed cycle estimate. Specs 007 and 008 carry training and nutrition, so the current milestones stay reviewable.
 - The customer app gains two areas that are health data, with the same deletion, export, and encryption duties as the dose history.
-- The food import adds the MCP snapshot to spec 006 when 008 is approved. It does not change the peptide rules, and it does not connect the running product to x-synth. Each food keeps the imported numbers beside the working values, so an improvement can be reviewed without losing the source number.
+- The food import adds the MCP snapshot to spec 006 when 008 is approved. It does not connect the running product to x-synth. Each food keeps the imported numbers beside the working values, so an improvement can be reviewed without losing the source number. The peptide change is the computed cycle estimate only.
 - The peptide guide, the program catalog, and any later source are one Rust application run in development. The product only applies its change set. Splitting that work across apps is rejected: two apps would normalize the same fact twice and disagree.
 - Deferring public nutrition and program pages gives up search-engine coverage of those catalogs until a later spec.
 - Program import makes the training catalog depend on a private extractor. A source can be added later without a domain change. The first source is still one external catalog, so a takedown is a retire action, not a schema change.
@@ -226,3 +243,4 @@ A member does not publish a routine back into the shared catalog.
 | Copy a reference peptide app whole, including stacks as plans to run | The import keeps facts and cited ranges, not the instruction to run a stack, and it does not mention the app |
 | Use PubChem and PubMed only when the catalog hosts have no half-life | The owner required every matched study to be mentioned, including when it diverges, and including community reports |
 | One compound row per source page | The owner required the export to guarantee the same compound is not duplicated |
+| Leave cycle cost out, as spec 006 FR-005 requires | The owner required each compound to carry the same cycle estimate as x-synth: quantity and cost |
