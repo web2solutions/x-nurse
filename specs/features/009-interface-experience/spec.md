@@ -1,6 +1,6 @@
 # Spec 009: Interface experience across product surfaces
 
-- **Status:** Approved
+- **Status:** Implementing
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-06
 - **Last updated:** 2026-12-06
@@ -169,3 +169,4 @@ the approval and delivery prerequisites in those governing specs.
 | 2026-12-06 | Drafted the cross-surface interface experience and traceability to existing domain specs. | Codex |
 | 2026-12-06 | Added the component inventory and moved the specification to owner review. | Codex |
 | 2026-12-06 | Owner authorized continuation after review; approved the specification. | Eduardo Almeida |
+| 2026-12-06 | Shared controls gained keyboard focus handling, and a refused sign-in stays on the form. | Cursor |

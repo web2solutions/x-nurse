@@ -40,4 +40,59 @@ test('the shared primary action uses the approved blue on the real customer scre
     viewportWidth: document.documentElement.clientWidth,
   }));
   expect(dimensions.documentWidth).toBeLessThanOrEqual(dimensions.viewportWidth);
+
+  const email = page.getByLabel('E-mail');
+  await email.fill('ada@example.com');
+  await expect(email).toHaveValue('ada@example.com');
+  await page.getByRole('textbox', { name: 'Senha' }).fill('frase-longa-de-teste');
+  const refused = page.waitForResponse((answer) => answer.url().endsWith('/v1/app/auth/sign-in'));
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  expect((await refused).status()).toBe(404);
+  await expect(page.getByRole('alert')).toContainText('O servidor não abriu uma sessão.');
+  await expect(page).toHaveURL(/\/entrar$/);
+  await expect(page.getByRole('heading', { name: 'Bom dia, Ana' })).toHaveCount(0);
+});
+
+// 009/AC-003.1: the same action keeps the same label and the same button treatment.
+test('Continuar com Google looks the same on sign-in and sign-up', async ({ page }) => {
+  await page.goto('/entrar');
+  const signIn = page.getByRole('button', { name: 'Continuar com Google' });
+  const signInStyle = await signIn.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { background: style.backgroundColor, color: style.color };
+  });
+  await page.goto('/criar-conta');
+  const signUp = page.getByRole('button', { name: 'Continuar com Google' });
+  await expect(signUp).toBeVisible();
+  await expect(signUp).toHaveCSS('background-color', signInStyle.background);
+  await expect(signUp).toHaveCSS('color', signInStyle.color);
+  const password = page.getByRole('textbox', { name: 'Senha' });
+  const describedBy = await password.getAttribute('aria-describedby');
+  expect(describedBy).toBeTruthy();
+  await expect(page.locator(`[id="${describedBy}"]`)).toHaveText(/Mínimo de 12 caracteres/);
+});
+
+// 009/FR-008: the mobile menu traps focus and does not report a sent recovery mail.
+test('the mobile menu traps focus and recovery does not claim a sent link', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/protocolos');
+  await page.getByRole('button', { name: 'Abrir menu' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Menu' });
+  await expect(dialog).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Fechar menu' })).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  const inside = await page.evaluate(() => {
+    const menu = document.querySelector('[role="dialog"]');
+    return menu?.contains(document.activeElement) ?? false;
+  });
+  expect(inside).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Abrir menu' })).toBeFocused();
+  await expect(dialog).toHaveCount(0);
+
+  await page.goto('/recuperar');
+  await page.getByLabel('E-mail').fill('ada@example.com');
+  await page.getByRole('button', { name: 'Enviar link' }).click();
+  await expect(page.getByRole('alert')).toContainText('Não enviamos o link.');
+  await expect(page.getByText('Verifique seu e-mail')).toHaveCount(0);
 });

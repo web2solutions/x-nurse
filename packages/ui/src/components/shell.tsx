@@ -3,8 +3,10 @@
 import { type ReactNode, useState } from 'react';
 import { Menu, X } from 'lucide-react';
 import { cn } from '../cn';
+import InterfaceCopy from '../interface-copy';
 import { Button } from './primitives';
 import type { LinkComponent } from './layout';
+import useFocusTrap from './UI/use-focus-trap';
 
 export type NavItem = { href: string; label: string; icon: ReactNode; badge?: string; poc?: boolean };
 
@@ -22,6 +24,9 @@ export function AppShell({
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const language = typeof document === 'undefined' ? 'pt' : document.documentElement.lang;
+  const locale = InterfaceCopy.locale(language);
+  const panelRef = useFocusTrap<HTMLElement>(open, () => setOpen(false));
   const isActive = (href: string) => current === href || (href !== '/' && current.startsWith(`${href}/`));
   const sidebar = (
     <nav aria-label="Principal" className="flex flex-1 flex-col gap-6 overflow-y-auto px-3 py-4">
@@ -60,10 +65,17 @@ export function AppShell({
       </aside>
       {open ? (
         <div className="fixed inset-0 z-40 bg-black/60 lg:hidden">
-          <aside className="flex h-full w-72 flex-col border-r border-border bg-surface">
+          <aside
+            ref={panelRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label={InterfaceCopy.text(locale, 'menu')}
+            tabIndex={-1}
+            className="flex h-full w-72 flex-col border-r border-border bg-surface outline-none"
+          >
             <div className="flex h-16 items-center justify-between border-b border-border px-5">
               {brand}
-              <Button variant="ghost" size="icon" aria-label="Fechar menu" onClick={() => setOpen(false)}><X /></Button>
+              <Button variant="ghost" size="icon" aria-label={InterfaceCopy.text(locale, 'closeMenu')} onClick={() => setOpen(false)}><X /></Button>
             </div>
             {sidebar}
             {footer ? <div className="border-t border-border p-3">{footer}</div> : null}
@@ -72,7 +84,7 @@ export function AppShell({
       ) : null}
       <div className="flex min-w-0 flex-col">
         <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-background/80 px-4 backdrop-blur lg:px-8">
-          <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Abrir menu" onClick={() => setOpen(true)}><Menu /></Button>
+          <Button variant="ghost" size="icon" className="lg:hidden" aria-label={InterfaceCopy.text(locale, 'openMenu')} onClick={() => setOpen(true)}><Menu /></Button>
           {topbar}
         </header>
         <main className={cn('flex-1 px-4 py-6 lg:px-8 lg:py-8', mobileNav ? 'pb-24 lg:pb-8' : '')}>{children}</main>

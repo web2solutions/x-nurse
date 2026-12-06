@@ -1,6 +1,6 @@
 # Component inventory for interface implementation
 
-This inventory compares the existing proof of concept at `origin/main` (`8635e25`) with
+This inventory compares the shared UI on `codex/ui-ux-spec` with
 the page families in 009/FR-012. It records implementation work, not a second backlog.
 Linear owns work assignment and the governing specs own behavior. Current proof-of-concept
 screens contain runtime fixtures or local-only interactions and do not satisfy the real-stack
@@ -12,10 +12,11 @@ completion rule. Replace them in the owning slices rather than exposing demo beh
 | --- | --- | --- |
 | `Button`, `Input`, `Textarea`, `Select`, `Label` | Actions and basic fields. | Keep compatible exports; review focus, labels, validation, localization, disabled and error states. 009/T-002, T-003. |
 | `Card`, `Badge`, `Progress`, `Table`, `Avatar` | Layout and simple data presentation. | Use server-derived values; text accompanies color; chart and progress values have labels. 009/T-003, T-009. |
-| `Field` | Connect a label and input. | Associate hints and validation messages and provide translated labels. 009/T-002, T-003. |
-| `Tabs` | Switch a visible section. | Implement and verify keyboard tab behavior and relationships to panels. 009/T-002, T-003. |
-| `Dialog` | Present a modal action. | Manage initial focus, focus containment and return, escape and descriptive text, using accessible primitives. 009/T-002, T-003. |
-| `AppShell`, `PageHeader`, `EmptyState`, `AuthLayout`, `Disclaimer` | App navigation, headings, feedback, sign-in layout, and informational notice. | Separate public and authorized contexts; localize; preserve responsive navigation; show notice where each spec requires. 009/T-003 to T-006. |
+| `Field` | Connect a label, hint, and error. | Hints and errors are associated with the control. Callers still pass the translated label. 009/T-002, T-003. |
+| `Tabs` | Switch a visible section. | Arrow keys, Home, and End move the selected tab. The panel stays with the caller. 009/T-002, T-003. |
+| `Dialog` | Present a modal action. | Initial focus, Tab containment, focus return, and Escape are in the shared dialog. 009/T-002, T-003. |
+| `Feedback` | Show failure or success in text. | A refused action uses `role="alert"` and does not reuse the success style. 009/T-002, T-003. |
+| `AppShell`, `PageHeader`, `EmptyState`, `AuthLayout`, `Disclaimer` | App navigation, headings, feedback, sign-in layout, and informational notice. | The mobile drawer traps focus. Public pages, localization of page copy, and notices stay with 009/T-003 to T-006. |
 
 ## Existing public site
 
@@ -33,7 +34,7 @@ completion rule. Replace them in the owning slices rather than exposing demo beh
 
 | Page family and current source | Present components | Gap and mitigation |
 | --- | --- | --- |
-| Sign-in, sign-up and recovery, `auth.tsx` | Authentication layout, fields, password reveal and buttons. | Replace demo outcomes and prefilled sample identity with real session and recovery routes; retain form and failure states. XNU-79 and 001/FR-001. |
+| Sign-in, sign-up and recovery, `auth.tsx` | Authentication layout, fields, password reveal, and failure alert. | Sign-in and sign-up post to the API and stay on the form when it does not open a session. Recovery does not claim a mail was sent. Session storage, confirmation mail, and Google sign-in remain XNU-79 and 001/FR-001. |
 | Today, `today.tsx`, `dose-status.tsx` | Dashboard, dose cards, status, local buttons, inventory alerts and site rotation. | Replace fixture records, fixed dates and local-only dose changes with authorized API-backed outcomes; remove invented metrics and recommendations. XNU-81 and 001/FR-018 to FR-022. |
 | Schedule, `schedule.tsx` | Week navigation and cards. | Obtain the local day, member, schedule and actions from the real contract; test manual and assume modes. XNU-81. |
 | Inventory, `inventory.tsx` | Filters, desktop table, mobile cards and reconstitution dialog. | Replace fixture rows and local actions with persisted inventory, domain-derived stock and actual shelf life. XNU-81 and 001/FR-007 to FR-009. |

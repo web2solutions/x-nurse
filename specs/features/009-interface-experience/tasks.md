@@ -23,9 +23,9 @@ uses the real UI, API, and Postgres, per AGENTS.md section 9. No runtime fixture
 
 ## Progress
 
-- [ ] T-001
-- [ ] T-002
-- [ ] T-003
+- [x] T-001
+- [x] T-002
+- [x] T-003
 - [ ] T-004
 - [ ] T-005
 - [ ] T-006

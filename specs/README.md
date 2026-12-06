@@ -80,7 +80,7 @@ Only `Approved` (or later) specs may be implemented.
 | 006 | Seed and catalog import | Approved | Eduardo Almeida |
 | 007 | Weight training | In Review | Eduardo Almeida |
 | 008 | Nutrition | In Review | Eduardo Almeida |
-| 009 | Interface experience across product surfaces | Approved | Eduardo Almeida |
+| 009 | Interface experience across product surfaces | Implementing | Eduardo Almeida |
 
 ## Decisions
 
