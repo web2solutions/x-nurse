@@ -9,6 +9,13 @@ export type { ApiError, ParseResult } from './parse-body';
 export { adminRoutePaths, adminRoutes } from './admin-routes';
 
 export {
+  customerRoutes,
+  publicAccountSchema,
+  registerInputSchema,
+  signInInputSchema,
+} from './customer-routes';
+
+export {
   assertRoutesHaveSchemas,
   httpMethods,
   routes,

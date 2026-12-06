@@ -19,7 +19,16 @@ function git(root: string, args: string[]): void {
   const env = Object.fromEntries(
     Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')),
   );
-  execFileSync('git', args, { cwd: root, env, stdio: 'ignore' });
+  // An empty template skips the default hook copy. The coverage worker cannot
+  // create .git/hooks from the system template.
+  env.GIT_TEMPLATE_DIR = mkdtempSync(path.join(tmpdir(), 'x-nurse-template-'));
+  try {
+    execFileSync('git', args, { cwd: root, env, stdio: 'pipe' });
+  } catch (error) {
+    const failure = error as { stderr?: Buffer };
+    const detail = failure.stderr?.toString() ?? '';
+    throw new Error(`git ${args.join(' ')} failed: ${detail}`);
+  }
 }
 
 function temporaryRepository(): string {

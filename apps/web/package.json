@@ -8,6 +8,7 @@
     "build": "tsc -p tsconfig.json && vite build"
   },
   "dependencies": {
+    "@x-nurse/contracts": "workspace:*",
     "@x-nurse/fixtures": "workspace:*",
     "@x-nurse/ui": "workspace:*",
     "lucide-react": "1.88.0",

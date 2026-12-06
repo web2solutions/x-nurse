@@ -218,12 +218,20 @@ describe('unit of work', () => {
       const accountId = '88888888-8888-4888-8888-888888888881';
       await exec(
         sequelize,
-        'INSERT INTO accounts (id, group_id) VALUES (:accountId, :groupId)',
+        `INSERT INTO accounts (
+          id, group_id, email, email_confirmed, display_name, time_zone, confirmation_mode
+        ) VALUES (
+          :accountId, :groupId, :accountId, false, 'Account', 'UTC', 'manual'
+        )`,
         { accountId, groupId },
       );
       await exec(
         sequelize,
-        'INSERT INTO groups (id, group_id) VALUES (:groupId, :groupId)',
+        `INSERT INTO groups (
+          id, group_id, name, time_zone, confirmation_mode
+        ) VALUES (
+          :groupId, :groupId, 'Group', 'UTC', 'manual'
+        )`,
         { groupId },
       );
 
@@ -235,12 +243,20 @@ describe('unit of work', () => {
 
       await exec(
         sequelize,
-        'INSERT INTO accounts (id, group_id) VALUES (:accountId, :groupId)',
+        `INSERT INTO accounts (
+          id, group_id, email, email_confirmed, display_name, time_zone, confirmation_mode
+        ) VALUES (
+          :accountId, :groupId, :accountId, false, 'Account', 'UTC', 'manual'
+        )`,
         { accountId, groupId },
       );
       await exec(
         sequelize,
-        'INSERT INTO groups (id, group_id) VALUES (:groupId, :groupId)',
+        `INSERT INTO groups (
+          id, group_id, name, time_zone, confirmation_mode
+        ) VALUES (
+          :groupId, :groupId, 'Group', 'UTC', 'manual'
+        )`,
         { groupId },
       );
       await expect(deleteAccountAndGroup(failOn(unit, 'deleteGroup'), { groupId, accountId }))

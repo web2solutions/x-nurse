@@ -1,6 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router';
 import { CustomerShell } from './shell';
-import { RecoverPage, SignInPage, SignUpPage } from './pages/auth';
+import { ConfirmationPage, RecoverPage, SignInPage, SignUpPage } from './pages/auth';
 import { TodayPage } from './pages/today';
 import { SchedulePage } from './pages/schedule';
 import { InventoryPage } from './pages/inventory';
@@ -12,6 +12,7 @@ export function App() {
       <Route path="/entrar" element={<SignInPage />} />
       <Route path="/criar-conta" element={<SignUpPage />} />
       <Route path="/recuperar" element={<RecoverPage />} />
+      <Route path="/confirmar" element={<ConfirmationPage />} />
       <Route element={<CustomerShell />}>
         <Route path="/" element={<Navigate to="/hoje" replace />} />
         <Route path="/hoje" element={<TodayPage />} />

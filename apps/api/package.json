@@ -10,9 +10,10 @@
     "start": "node --experimental-strip-types --import ./src/register.mjs src/listen.ts"
   },
   "dependencies": {
+    "@x-nurse/adapters": "workspace:*",
+    "@x-nurse/application": "workspace:*",
     "@x-nurse/client": "workspace:*",
     "@x-nurse/contracts": "workspace:*",
-    "@x-nurse/domain": "workspace:*",
     "@x-nurse/i18n": "workspace:*"
   },
   "devDependencies": {

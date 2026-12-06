@@ -1,5 +1,4 @@
 import { adminRoutes, parseBody } from '@x-nurse/contracts';
-import { authorize, type Audience } from '@x-nurse/domain';
 import { ruleErrorMessage, type Locale } from '@x-nurse/i18n';
 
 export const apiLayer = 'v1';
@@ -8,7 +7,7 @@ export type ApiRequest = {
   method: string;
   path: string;
   body: unknown;
-  audience: Audience | null;
+  audience: 'admin' | 'app' | null;
   locale: Locale;
   now: Date;
 };
@@ -16,6 +15,12 @@ export type ApiRequest = {
 export type ApiResponse = {
   status: number;
   body: unknown;
+};
+
+const notImplemented = {
+  code: 'not_implemented',
+  message: 'not implemented',
+  fields: [],
 };
 
 function denied(locale: Locale): ApiResponse {
@@ -29,42 +34,36 @@ function denied(locale: Locale): ApiResponse {
   };
 }
 
-function answer(path: string, data: Record<string, unknown>): unknown {
-  if (path === '/v1/admin/accounts') {
-    return { accounts: [{ id: 'account-1' }] };
-  }
-  if (path === '/v1/admin/catalog') {
-    return { id: String(data.productId ?? ''), state: 'published' };
-  }
-  if (path === '/v1/admin/audit') {
-    return { rows: [{ id: 'audit-1' }] };
-  }
-  if (path === '/v1/admin/payouts') {
-    return { id: String(data.payoutId ?? ''), state: String(data.decision ?? '') };
-  }
-  return { accounts: 0, groups: 0 };
-}
+export type CustomerActions = {
+  register(body: unknown, locale: Locale, rateKey: string, now: Date): Promise<ApiResponse>;
+  signIn(body: unknown, locale: Locale, rateKey: string, now: Date): Promise<ApiResponse>;
+};
 
-export function handleApi(request: ApiRequest): ApiResponse {
-  const method = request.method.toLowerCase();
-  const route = adminRoutes.find((item) => item.method === method && item.path === request.path);
-  if (!route) {
-    return {
-      status: 404,
-      body: { code: 'not_found', message: 'not found', fields: [] },
-    };
+export class ApiRouter {
+  constructor(private readonly customers: CustomerActions) {}
+
+  async handle(request: ApiRequest, rateKey: string): Promise<ApiResponse> {
+    const method = request.method.toLowerCase();
+    if (method === 'post' && request.path === '/v1/customer/register') {
+      return this.customers.register(request.body, request.locale, rateKey, request.now);
+    }
+    if (method === 'post' && request.path === '/v1/customer/sign-in') {
+      return this.customers.signIn(request.body, request.locale, rateKey, request.now);
+    }
+    const route = adminRoutes.find((item) => item.method === method && item.path === request.path);
+    if (!route) {
+      return {
+        status: 404,
+        body: { code: 'not_found', message: 'not found', fields: [] },
+      };
+    }
+    if (request.audience !== 'admin') {
+      return denied(request.locale);
+    }
+    const parsed = parseBody(route.input, request.body, request.locale);
+    if (!parsed.ok) {
+      return { status: 400, body: parsed.error };
+    }
+    return { status: 501, body: notImplemented };
   }
-  const claims = request.audience === null ? null : {
-    accountId: 'operator-1',
-    audience: request.audience,
-    expiresAt: new Date(request.now.getTime() + 60000),
-  };
-  if (authorize(claims, 'admin', request.now).status === 'rejected') {
-    return denied(request.locale);
-  }
-  const parsed = parseBody(route.input, request.body, request.locale);
-  if (!parsed.ok) {
-    return { status: 400, body: parsed.error };
-  }
-  return { status: 200, body: answer(request.path, parsed.data as Record<string, unknown>) };
 }

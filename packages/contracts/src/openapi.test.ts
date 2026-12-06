@@ -30,6 +30,8 @@ describe('contract suite', () => {
     expect(document.paths['/v1/admin/audit']?.get).toBeDefined();
     expect(document.paths['/v1/admin/payouts']?.post).toBeDefined();
     expect(document.paths['/v1/admin/dashboard']?.get).toBeDefined();
+    expect(document.paths['/v1/customer/register']?.post).toBeDefined();
+    expect(document.paths['/v1/customer/sign-in']?.post).toBeDefined();
   });
 
   it('builds the document from the Zod schemas', () => {
