@@ -20,7 +20,7 @@ import {
   scheduleFrequency,
   scheduleItem,
   setRemaining,
-  startCycle,
+  CycleGuard,
   undoConfirmation,
   type OpenCycle,
   type RuleResult,
@@ -54,10 +54,9 @@ describe('direct rule calls', () => {
     const existing: OpenCycle = { ...cycle, state: 'active' };
     await Promise.all(['protocol', 'ad-hoc', 'duplicate'].map(async (path) => {
       const store = new Memory<OpenCycle>();
-      const result = await startCycle(
+      const result = await new CycleGuard(store.save).start(
         existing,
         { ...cycle, path: path as OpenCycle['path'] },
-        store.save,
         'en',
       );
       refused(result, 'cycle_already_open', ['substanceId']);
@@ -70,16 +69,14 @@ describe('direct rule calls', () => {
 
   it('starts a cycle when the previous one is completed or the member differs', async () => {
     const store = new Memory<OpenCycle>();
-    const completed = await startCycle(
+    const completed = await new CycleGuard(store.save).start(
       { ...cycle, state: 'completed' },
       cycle,
-      store.save,
       'pt',
     );
-    const otherMember = await startCycle(
+    const otherMember = await new CycleGuard(store.save).start(
       { ...cycle, state: 'active' },
       { ...cycle, memberId: 'member-2' },
-      store.save,
       'pt',
     );
     expect(completed.status).toBe('accepted');
