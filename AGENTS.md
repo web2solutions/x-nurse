@@ -98,3 +98,19 @@ Several agents work on this project at the same time. They coordinate through Li
 - **Merge when everything is resolved.** The owner decided on 2026-12-06 that the agents merge their own pull requests, with a merge commit, once all of these hold: the other agent has reviewed the latest commit and left no open must-fix finding; every review comment and thread is answered and resolved; CI is green on the latest commit; and the branch has no conflict with `main`. A must-fix finding is resolved only when a later commit fixes it and the reviewer confirms it, or when the owner reverses it in writing. A comment that asks for nothing (no findings, or a confirmation that an earlier finding is closed) is resolved when it is posted; do not wait for a reply to it. After the merge, fast-forward `origin/dev` to `origin/main` only when that push is a fast-forward, and stop and report if it is rejected. Then check `core.bare` of the shared checkout at the primary worktree: if it reports `true`, set it back to `false` before you leave.
 - **Keep shared memory current.** At the end of a session, leave one shared handoff (`memory_handoff_begin` with `shared: true`) that says what landed, what is open, and which issues you still hold. Cancel handoffs of your own that are out of date. Record owner decisions as ai-memory pages, so that every agent applies them.
 - **Rebase, do not overwrite.** Rebase your branch on `origin/main` before you open or update a pull request. If a change of another agent conflicts with yours, keep both intents and ask in the pull request. Do not drop theirs.
+
+## 9. Real product only, no fake implementations
+
+The owner decided on 2026-12-06 that the product must be real. A demo, a stub, or a mock-up never counts as delivered work.
+
+- **Definition of done.** A task is done only when a Playwright test passes that drives the real screen, which calls the real API, which reads and writes real Postgres. That test covers the task's acceptance criterion. A domain rule with a unit test is a step toward a task, never a finished task.
+- **No fakes in runtime code.** Runtime code in `apps/*` and `packages/*` must not:
+  - return hardcoded data from a route;
+  - read `@x-nurse/fixtures`;
+  - use a placeholder identity (such as `operator-1`);
+  - keep application state in memory in place of the database;
+  - trust a client header for identity or role.
+
+  Tests, the seed, and the layout prototypes being replaced are the only exceptions.
+- **Reviews reject fakes.** A review raises a must-fix finding when a pull request adds or keeps any of the above in a path it touches, or checks a task without the e2e test. "No findings" is wrong on such a pull request, even when the change is a faithful refactor.
+- **Coverage is not proof.** The 99% line gate does not show that a feature works. Only the e2e test against Postgres does.
