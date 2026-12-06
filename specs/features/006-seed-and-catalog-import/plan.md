@@ -65,7 +65,7 @@ Every class receives its collaborators through the constructor. Ports have a rea
 | FR-002 | Match by `slug` and `product_former_slug`; `source_hash` comparison | Integration: second run reports only unchanged; former slug keeps the id |
 | FR-003 | `XSynthCatalogSource`; x-synth published state maps to published or draft | Unit with a source fake; adapter contract test against recorded x-synth responses |
 | FR-004 | `ProductMapper` to the spec §8 model; reconstitution table and protocol tiers as validated JSON | Unit: rows equal the source rows |
-| FR-005 | Mapper allowlist of fields; commercial and internal fields never read into a candidate | Unit plus a database scan for planted values |
+| FR-005 | Mapper allowlist of fields. Variant identity, stock, markup, supplier, organization, raw cycle-cost text, memo, and source map never become a candidate. The computed cycle estimate is stored and labeled an estimate | Unit plus a database scan for planted values, and a scan that the estimate has no variant code |
 | FR-006 | Source table sets the type; supplement table required | Unit; missing table fails the run |
 | FR-007 | `content_origin` and `imported_at` on product | Unit |
 | FR-008 | `RichTextSanitizer` (allowlist on top of `sanitize-html`) | Unit with hostile markup |

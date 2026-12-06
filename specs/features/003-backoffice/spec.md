@@ -100,6 +100,7 @@ An operator may hold more than one role.
 | FR-028 | Catalog editors curate up to six suggested comparison pairs per category; both products must be published and of that category (005/FR-008). | Should |
 | FR-029 | A publish, unpublish, or archive of public content is confirmed only after the public site refreshed. After 10 seconds without that confirmation, the editor sees the site update as pending, and the screen shows when the retry succeeds (002/FR-024). | Must |
 | FR-030 | Catalog editors see each product's content origin and last import date, and super admins and catalog editors see the list of import runs with their counts (006/FR-007, FR-017). | Must |
+| FR-031 | On each imported field of a product, and of a food, a program, and an exercise when those catalogs exist, a super admin or a catalog editor sees every contributing value, not only the working value. Each value shows its class, an opaque source key that is not a host name, and the import time. A PubChem value shows the CID. A scientific publication shows its title, journal, year, and public identifier. An x-synth value says it came from the imported snapshot. A reference peptide app is not named and has no address. The screen separates agreement, conflict, gap, and distinct facts, and a list collects open conflicts, gaps, and uncertain identity pairs. Confirming a value sets the working value. The other values stay visible and marked not chosen. A later import does not replace a confirmed value and does not remove the citations. This screen does not open a member's session, diary, or measurement. The customer app does not show this analysis. Decision 0007 states the four outcomes. | Must |
 
 ### 6.1 Role matrix
 
@@ -111,6 +112,7 @@ Confirmed by the owner on 2026-11-29.
 | Catalog and guides | Write | Write | Read | — |
 | Glossary, guide articles, categories, comparison pairs | Write | Write | Read | — |
 | Import runs | Read | Read | — | — |
+| Imported field provenance | Read | Read | — | — |
 | News | Write | Write | Read | — |
 | Accounts and groups | Read | — | Read | — |
 | Reveal health data | With justification | — | With justification | — |
@@ -154,6 +156,9 @@ Confirmed by the owner on 2026-11-29.
 - **AC-028.1** — Given six pairs in a category, when the editor adds a seventh, then it is refused.
 - **AC-029.1** — Given the public site does not answer, when the editor publishes, then after 10 seconds the screen shows the site update as pending, and it shows success when a retry works.
 - **AC-030.1** — Given an imported product, when the editor opens it, then its content origin and import date are shown.
+- **AC-031.1** — Given an imported product field with two disagreeing values, when a catalog editor opens it, then both values are shown with class and source key, and neither key is a host name.
+- **AC-031.2** — Given the editor confirms one of those values, when a later import runs, then the confirmed value remains the working value and the other value stays visible and marked not chosen.
+- **AC-031.3** — Given a catalog editor on the provenance screen, when they request a member's session or diary, then access is denied.
 
 ## 7. Non-functional requirements
 
@@ -183,7 +188,7 @@ Business entities: spec 001. Platform entities: spec 002. This spec adds:
 ## 9. Health data and privacy
 
 - **Data involved:** account and group data for support; health data only through a reveal.
-- **Who can see it:** see §6.1. Catalog editors and affiliate finance never see health data.
+- **Who can see it:** see §6.1. Catalog editors and affiliate finance never see health data. The provenance screen (FR-031) shows catalog values only.
 - **At rest and in transit:** as in 002/NFR-001.
 - **Retention and deletion:** reveals and deletion requests stay in the audit, without the revealed health content.
 
@@ -217,3 +222,4 @@ Nothing in this spec is still open.
 | 2026-12-06 | Owner: publishing needs shelf life days; guide categories are their own list (XNU-35 gaps) | Eduardo Almeida |
 | 2026-12-06 | Duplicate acceptance ID fixed: the idle-timeout criterion is AC-002.3 (XNU-36) | Claude for Eduardo Almeida |
 | 2026-12-06 | Amendment from the ASVS Level 2 checklist (XNU-36), approved by the owner: operator password policy, security notices, and single-use second-factor codes (FR-002, AC-002.4) | Claude for Eduardo Almeida |
+| 2026-12-06 | Accepted decision 0007 adds the imported-field provenance and conflict view (FR-031). Operators still cannot open a member log | Eduardo Almeida |

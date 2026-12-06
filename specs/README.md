@@ -89,7 +89,7 @@ Only `Approved` (or later) specs may be implemented.
 | 0004 | Canvas survey and detail panel | Accepted |
 | 0005 | Web platform, code standard, and catalog source | Accepted |
 | 0006 | Customer session lifetime | Accepted |
-| 0007 | x-coach name and domain extension | Proposed |
+| 0007 | x-coach name and domain extension | Accepted |
 
 ## Security
 
