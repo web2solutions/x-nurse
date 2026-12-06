@@ -69,6 +69,13 @@ This project is spec-driven. Before planning or writing any code:
 ## 5. `dev` stays even with `main`
 
 - `origin/dev` is the integration branch and must point at the same commit as `origin/main`.
-- After every push to `main`, fast-forward `origin/dev` to that commit (`git push origin HEAD:dev`).
+- After a commit lands on `origin/main` through a pull request, fast-forward `origin/dev` to that commit (`git push origin HEAD:dev` from that commit).
 - Do not force-push `dev`. If the fast-forward is rejected, stop and report the divergence.
-- Do not leave product work only on `dev`. `main` is the branch that receives the finished task.
+- Do not commit on `dev`. Do not leave product work only on `dev`.
+
+## 6. Never commit on `main`
+
+- Never commit while the current branch is `main`. This includes documentation, fixes, and a request that only says "commit".
+- If the checkout is `main` or `dev`, create a branch first, then commit there.
+- Open a pull request to land the branch. Do not merge into `main` and do not push `main` unless the owner explicitly asks to land that branch.
+- The pre-commit hook rejects a commit on `main` or `dev`.

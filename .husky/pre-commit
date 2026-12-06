@@ -1,3 +1,11 @@
+branch=$(git branch --show-current)
+case "$branch" in
+  main|dev)
+    echo "Refusing commit on ${branch}. Create a feature branch first." >&2
+    exit 1
+    ;;
+esac
+
 pnpm guard staged
 pnpm lint
 pnpm arch
