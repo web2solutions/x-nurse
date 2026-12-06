@@ -1,7 +1,6 @@
 /* eslint-disable no-bitwise */
 
 const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-const stepMs = 30_000;
 
 function rotateLeft(value: number, shift: number): number {
   return ((value << shift) | (value >>> (32 - shift))) >>> 0;
@@ -98,7 +97,7 @@ function hmacSha1(key: Uint8Array, message: Uint8Array): Uint8Array {
   return sha1(outerMessage);
 }
 
-export function encodeBase32(bytes: Uint8Array): string {
+function encodeBase32(bytes: Uint8Array): string {
   let bits = 0;
   let value = 0;
   let output = '';
@@ -139,34 +138,55 @@ type RandomSource = {
   getRandomValues(bytes: Uint8Array): Uint8Array;
 };
 
-export function generateTotpSecret(): string {
-  const bytes = new Uint8Array(20);
-  const source = (globalThis as { crypto: RandomSource }).crypto;
-  source.getRandomValues(bytes);
-  return encodeBase32(bytes);
-}
+/** Time-based one-time codes (RFC 6238, SHA-1, six digits) for operator sign-in. */
+export default class TotpVerifier {
+  readonly #stepMs: number;
 
-export function totpCode(secret: string, now: Date): string {
-  const counter = Math.floor(now.getTime() / stepMs);
-  const counterBytes = new Uint8Array(8);
-  const view = new DataView(counterBytes.buffer);
-  view.setUint32(4, counter);
-  const digest = hmacSha1(decodeBase32(secret), counterBytes);
-  const last = digest[digest.length - 1] ?? 0;
-  const offset = last & 15;
-  const binary = (
-    ((digest[offset] ?? 0) & 0x7f) << 24
-  ) | (
-    (digest[offset + 1] ?? 0) << 16
-  ) | (
-    (digest[offset + 2] ?? 0) << 8
-  ) | (digest[offset + 3] ?? 0);
-  return String(binary % 1_000_000).padStart(6, '0');
-}
+  readonly #skewSteps: number;
 
-export function totpMatches(secret: string, code: string, now: Date): boolean {
-  return [-1, 0, 1].some((skew) => {
-    const at = new Date(now.getTime() + (skew * stepMs));
-    return totpCode(secret, at) === code;
-  });
+  constructor(stepMs = 30_000, skewSteps = 1) {
+    this.#stepMs = stepMs;
+    this.#skewSteps = skewSteps;
+  }
+
+  static encodeBase32(bytes: Uint8Array): string {
+    return encodeBase32(bytes);
+  }
+
+  /** A new 160-bit secret, base32 encoded. */
+  static generateSecret(
+    source: RandomSource = (globalThis as { crypto: RandomSource }).crypto,
+  ): string {
+    const bytes = new Uint8Array(20);
+    source.getRandomValues(bytes);
+    return encodeBase32(bytes);
+  }
+
+  code(secret: string, now: Date): string {
+    const counter = Math.floor(now.getTime() / this.#stepMs);
+    const counterBytes = new Uint8Array(8);
+    const view = new DataView(counterBytes.buffer);
+    view.setUint32(4, counter);
+    const digest = hmacSha1(decodeBase32(secret), counterBytes);
+    const last = digest[digest.length - 1] ?? 0;
+    const offset = last & 15;
+    const binary = (
+      ((digest[offset] ?? 0) & 0x7f) << 24
+    ) | (
+      (digest[offset + 1] ?? 0) << 16
+    ) | (
+      (digest[offset + 2] ?? 0) << 8
+    ) | (digest[offset + 3] ?? 0);
+    return String(binary % 1_000_000).padStart(6, '0');
+  }
+
+  /** Accepts the code of the current step or of one step before or after. */
+  matches(secret: string, code: string, now: Date): boolean {
+    const window = (this.#skewSteps * 2) + 1;
+    const skews = Array.from({ length: window }, (_, index) => index - this.#skewSteps);
+    return skews.some((skew) => {
+      const at = new Date(now.getTime() + (skew * this.#stepMs));
+      return this.code(secret, at) === code;
+    });
+  }
 }

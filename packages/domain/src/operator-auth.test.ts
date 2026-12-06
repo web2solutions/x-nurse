@@ -6,7 +6,7 @@ import {
   type OperatorDeps,
   type OperatorStore,
 } from './operator-auth';
-import { totpCode } from './totp';
+import TotpVerifier from './totp';
 
 class MemoryOperators implements OperatorStore {
   accounts: OperatorAccount[] = [];
@@ -79,7 +79,7 @@ describe('operator sign-in', () => {
       password: 'secret',
     })).resolves.toEqual({ status: 'totp_required' });
 
-    const code = totpCode(enabled.secret, now);
+    const code = new TotpVerifier().code(enabled.secret, now);
     const signedIn = await signInOperator(deps, {
       email: 'ops@example.com',
       password: 'secret',

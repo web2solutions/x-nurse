@@ -1,8 +1,8 @@
 [
   "api-reaches-core-through-use-cases: apps/api/src/handle.ts -> packages/domain/src/index.ts",
   "apps-are-independent: apps/api/src/listen.ts -> apps/client/src/index.ts",
+  "domain-imports-nothing: packages/domain/src/operator-gate.ts -> packages/i18n/src/index.ts",
   "domain-imports-nothing: packages/domain/src/rate-limit.ts -> packages/i18n/src/index.ts",
-  "domain-imports-nothing: packages/domain/src/role-gate.ts -> packages/i18n/src/index.ts",
   "domain-imports-nothing: packages/domain/src/rules.ts -> packages/i18n/src/index.ts",
   "frontends-use-contracts-only: apps/backoffice/src/affiliates.ts -> packages/domain/src/index.ts",
   "frontends-use-contracts-only: apps/backoffice/src/deletion.ts -> packages/domain/src/index.ts",
