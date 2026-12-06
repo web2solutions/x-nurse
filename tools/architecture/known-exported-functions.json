@@ -1,0 +1,215 @@
+{
+  "packages/adapters/src/access-token.ts": [
+    "signAccessToken",
+    "authorizeAccess"
+  ],
+  "packages/adapters/src/audit-log.ts": [
+    "insertAuditEvent"
+  ],
+  "packages/adapters/src/dry-run-database.ts": [
+    "splitSql",
+    "dryRunDatabase"
+  ],
+  "packages/adapters/src/envelope.ts": [
+    "sealHealth",
+    "openHealth"
+  ],
+  "packages/adapters/src/file-grant.ts": [
+    "signFileGrant",
+    "readFileGrant"
+  ],
+  "packages/adapters/src/gmail-mailer.ts": [
+    "createGmailMailer"
+  ],
+  "packages/adapters/src/google-id-token.ts": [
+    "verifyGoogleIdToken"
+  ],
+  "packages/adapters/src/group-access.ts": [
+    "withGroup",
+    "findInventoryItem"
+  ],
+  "packages/adapters/src/idempotency-store.ts": [
+    "createIdempotencyStore"
+  ],
+  "packages/adapters/src/migrate-cli.ts": [
+    "runMigrateCli"
+  ],
+  "packages/adapters/src/migrate.ts": [
+    "createSequelize",
+    "migrateUp",
+    "migrateDown"
+  ],
+  "packages/adapters/src/passwords.ts": [
+    "hashPassword",
+    "verifyPassword"
+  ],
+  "packages/adapters/src/secret-scan.ts": [
+    "secretFindings",
+    "scanTrackedFiles",
+    "writeStderr",
+    "reportTrackedSecrets"
+  ],
+  "packages/adapters/src/unit-of-work.ts": [
+    "createUnitOfWork"
+  ],
+  "packages/domain/src/affiliate.ts": [
+    "commissionOnSignup",
+    "moveCommission",
+    "movePayout"
+  ],
+  "packages/domain/src/assume-dose.ts": [
+    "closeAssumeWindows",
+    "undoAssumedDose"
+  ],
+  "packages/domain/src/audience.ts": [
+    "authorize"
+  ],
+  "packages/domain/src/audit-log.ts": [
+    "omitSensitive",
+    "writeOperationalLog",
+    "sanitizeAuditEvent"
+  ],
+  "packages/domain/src/blend.ts": [
+    "shownDose",
+    "blendShares"
+  ],
+  "packages/domain/src/catalog.ts": [
+    "visibleCatalog"
+  ],
+  "packages/domain/src/curve.ts": [
+    "curveEntries",
+    "placeCalibration"
+  ],
+  "packages/domain/src/customer-auth.ts": [
+    "registerEmail",
+    "confirmEmail",
+    "signInWithPassword",
+    "signInWithGoogle",
+    "refreshSession",
+    "signOut",
+    "requestPasswordRecovery",
+    "resetPassword",
+    "changePassword"
+  ],
+  "packages/domain/src/day-feed.ts": [
+    "dayFeed"
+  ],
+  "packages/domain/src/delete-account.ts": [
+    "oldestRemainingAccount",
+    "deleteAccount"
+  ],
+  "packages/domain/src/devices.ts": [
+    "deliverPush"
+  ],
+  "packages/domain/src/dose-state.ts": [
+    "undoRejection"
+  ],
+  "packages/domain/src/exchange-rate.ts": [
+    "recordHourlyRate"
+  ],
+  "packages/domain/src/idempotency.ts": [
+    "runOnce"
+  ],
+  "packages/domain/src/interpreter.ts": [
+    "interpretInProcess"
+  ],
+  "packages/domain/src/inventory-life.ts": [
+    "finishItem",
+    "confirmDuplicate"
+  ],
+  "packages/domain/src/job-run.ts": [
+    "finishJob"
+  ],
+  "packages/domain/src/linkable.ts": [
+    "linkableItems"
+  ],
+  "packages/domain/src/operator-auth.ts": [
+    "signInOperator",
+    "enableOperatorTotp"
+  ],
+  "packages/domain/src/phases.ts": [
+    "currentPhaseDose"
+  ],
+  "packages/domain/src/protocol-life.ts": [
+    "completeProtocol",
+    "resumeProtocol",
+    "saveTimes",
+    "recordItemCycle"
+  ],
+  "packages/domain/src/public-feed.ts": [
+    "protocolPage",
+    "calendarFeed",
+    "publicNews",
+    "recordAffiliateClick"
+  ],
+  "packages/domain/src/rate-limit.ts": [
+    "consumeRateLimit"
+  ],
+  "packages/domain/src/records.ts": [
+    "deleteProgressRecord",
+    "nextInjectionSite",
+    "saveCompounded"
+  ],
+  "packages/domain/src/role-gate.ts": [
+    "roleAllows",
+    "deniedRoleActions",
+    "authorizeOperator"
+  ],
+  "packages/domain/src/rules.ts": [
+    "startCycle",
+    "scheduleFrequency",
+    "scheduleItem",
+    "confirmWithStock",
+    "undoConfirmation",
+    "acceptInvitation",
+    "openSharedLink",
+    "saveProfile",
+    "reconstituteDiluent",
+    "acceptQuantity",
+    "setRemaining",
+    "changeMemberResource",
+    "saveProposal",
+    "publishNews",
+    "applyCoupon",
+    "openCheckout",
+    "recordInventoryItem",
+    "attachProgressPhoto",
+    "editLinkedItem",
+    "rejectPendingDose",
+    "discardItem"
+  ],
+  "packages/domain/src/schedule.ts": [
+    "localCalendarDay",
+    "generateSchedule"
+  ],
+  "packages/domain/src/spending.ts": [
+    "periodSpending"
+  ],
+  "packages/domain/src/stock-alerts.ts": [
+    "planAlerts"
+  ],
+  "packages/domain/src/totp.ts": [
+    "encodeBase32",
+    "generateTotpSecret",
+    "totpCode",
+    "totpMatches"
+  ],
+  "packages/domain/src/unit-of-work.ts": [
+    "confirmDose",
+    "reconstituteItem",
+    "receiveOrder",
+    "addItemWithAdHocCycle",
+    "deleteAccountAndGroup"
+  ],
+  "packages/domain/src/use-log.ts": [
+    "logAdHoc",
+    "logRetroactiveBatch"
+  ],
+  "packages/domain/src/vial.ts": [
+    "reconstituteVial",
+    "openReadyItem",
+    "liquidTotal",
+    "productShelf",
+    "remainingFromEntries"
+  ]
+}

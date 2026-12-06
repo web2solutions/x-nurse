@@ -2,7 +2,8 @@
   "extends": "./tsconfig.base.json",
   "include": [
     "apps/*/src/**/*.ts",
-    "packages/*/src/**/*.ts"
+    "packages/*/src/**/*.ts",
+    "tools/*/src/**/*.ts"
   ],
   "exclude": [
     "apps/site",

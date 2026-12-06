@@ -14,7 +14,8 @@
     "db:migrate:undo": "pnpm --filter @x-nurse/adapters migrate:undo",
     "secrets": "node --experimental-strip-types packages/adapters/src/secret-scan.ts",
     "model": "pnpm --filter @x-nurse/model dev",
-    "prepare": "husky"
+    "prepare": "husky",
+    "arch": "vitest run tools/architecture --coverage.enabled=false"
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",
@@ -22,6 +23,7 @@
     "@typescript-eslint/eslint-plugin": "7.18.0",
     "@typescript-eslint/parser": "7.18.0",
     "@vitest/coverage-v8": "5.1.2",
+    "dependency-cruiser": "18.9.0",
     "eslint": "8.57.1",
     "eslint-config-airbnb-base": "15.0.0",
     "eslint-config-airbnb-typescript": "18.0.0",

@@ -7,6 +7,7 @@ export default defineConfig({
     include: [
       'apps/**/*.test.ts',
       'packages/**/*.test.ts',
+      'tools/**/*.test.ts',
     ],
     coverage: {
       enabled: true,
@@ -17,6 +18,7 @@ export default defineConfig({
         'apps/client/src/**/*.ts',
         'apps/backoffice/src/**/*.ts',
         'apps/model/src/**/*.ts',
+        'tools/*/src/**/*.ts',
       ],
       exclude: [
         '**/*.test.ts',

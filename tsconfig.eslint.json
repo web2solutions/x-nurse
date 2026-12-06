@@ -3,6 +3,7 @@
   "include": [
     "apps/*/src/**/*.ts",
     "packages/*/src/**/*.ts",
+    "tools/*/src/**/*.ts",
     "vitest.config.ts",
     "apps/client/vite.config.ts",
     "apps/backoffice/vite.config.ts",

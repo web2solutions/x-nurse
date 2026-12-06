@@ -1,0 +1,92 @@
+/**
+ * Architecture rules of decision 0005 and constitution XI (XNU-37).
+ *
+ * Layers: domain imports nothing; application imports only domain; adapters implement
+ * application ports; apps reach the core only through use cases (apps/api composition root)
+ * or through contracts (frontends). Known violations of the code written before decision 0005
+ * live in tools/architecture/known-violations.json and may only shrink.
+ */
+const path = require('node:path');
+
+const production = '^(apps|packages|tools)/[^/]+/src/';
+
+module.exports = {
+  forbidden: [
+    {
+      name: 'domain-imports-nothing',
+      comment: 'packages/domain holds pure rules: no other package, no npm module, no Node API.',
+      severity: 'error',
+      from: { path: '^packages/domain/src/' },
+      to: { pathNot: '^packages/domain/src/' },
+    },
+    {
+      name: 'application-imports-only-domain',
+      comment: 'Use cases depend on the domain and on their own ports only.',
+      severity: 'error',
+      from: { path: '^packages/application/src/' },
+      to: { pathNot: '^packages/(application|domain)/src/' },
+    },
+    {
+      name: 'adapters-do-not-reach-outer-layers',
+      comment: 'Adapters implement ports; they never import apps, contracts, the UI kit, or fixtures.',
+      severity: 'error',
+      from: { path: '^packages/adapters/src/' },
+      to: { path: '^(apps/|packages/(contracts|ui|fixtures)/)' },
+    },
+    {
+      name: 'api-reaches-core-through-use-cases',
+      comment: 'apps/api talks to the core through packages/application; only its composition root wires adapters.',
+      severity: 'error',
+      from: { path: '^apps/api/src/' },
+      to: { path: '^packages/domain/src/' },
+    },
+    {
+      name: 'frontends-use-contracts-only',
+      comment: 'Frontends reach the backend only through packages/contracts; never domain, application, or adapters.',
+      severity: 'error',
+      from: { path: '^apps/(?!api/)[^/]+/' },
+      to: { path: '^packages/(domain|application|adapters)/' },
+    },
+    {
+      name: 'no-fixtures-in-production',
+      comment: 'Fixture data is for tests and the layout prototype only (005/T-002 removes it from the site).',
+      severity: 'error',
+      from: { path: production },
+      to: { path: '^packages/fixtures/' },
+    },
+    {
+      name: 'apps-are-independent',
+      comment: 'An app never imports another app.',
+      severity: 'error',
+      from: { path: '^apps/([^/]+)/' },
+      to: { path: '^apps/', pathNot: '^apps/$1/' },
+    },
+    {
+      name: 'packages-never-import-apps',
+      severity: 'error',
+      from: { path: '^packages/' },
+      to: { path: '^apps/' },
+    },
+    {
+      name: 'no-circular',
+      severity: 'error',
+      from: {},
+      to: { circular: true },
+    },
+  ],
+  options: {
+    doNotFollow: { path: 'node_modules' },
+    exclude: {
+      path: '(\\.test\\.tsx?$|/dist/|/\\.next/|/node_modules/|^tools/architecture/fixtures/)',
+    },
+    tsPreCompilationDeps: true,
+    tsConfig: { fileName: path.join(__dirname, 'tsconfig.base.json') },
+    enhancedResolveOptions: {
+      exportsFields: ['exports'],
+      conditionNames: ['import', 'require', 'node', 'default', 'types'],
+      extensions: ['.ts', '.tsx', '.js', '.mjs', '.cjs', '.json'],
+    },
+    combinedDependencies: false,
+    preserveSymlinks: false,
+  },
+};

@@ -16,6 +16,8 @@ module.exports = {
     'apps/backoffice-web/',
     'packages/ui/src/components/',
     'packages/ui/src/index.tsx',
+    // Deliberate layer violations that prove the architecture test fails (XNU-37).
+    'tools/architecture/fixtures/',
   ],
   rules: {
     'import/no-extraneous-dependencies': ['error', {
@@ -25,6 +27,7 @@ module.exports = {
         'apps/backoffice/vite.config.ts',
         'apps/model/vite.config.ts',
         '**/*.test.ts',
+        'tools/**',
       ],
     }],
   },

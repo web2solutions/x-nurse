@@ -1,0 +1,67 @@
+import { execFileSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import ExportedFunctionScanner from './exported-function-scanner';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+const depcruise = path.join(root, 'node_modules/.bin/depcruise');
+const config = path.join(root, '.dependency-cruiser.cjs');
+
+type Violation = { rule: { name: string }; from: string; to: string };
+
+function violations(cwd: string, targets: string[]): string[] {
+  let output: string;
+  try {
+    output = execFileSync(depcruise, [...targets, '--config', config, '--output-type', 'json'], {
+      cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024,
+    });
+  } catch (error) {
+    output = (error as { stdout: string }).stdout;
+  }
+  const result = JSON.parse(output) as { summary: { violations: Violation[] } };
+  return result.summary.violations
+    .map((v) => `${v.rule.name}: ${v.from} -> ${v.to}`)
+    .sort();
+}
+
+function sourceFiles(directory: string): string[] {
+  return readdirSync(directory, { withFileTypes: true, recursive: true })
+    .filter((entry) => entry.isFile() && /\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name))
+    .map((entry) => path.join(entry.parentPath, entry.name));
+}
+
+describe('architecture (decision 0005, constitution XI, XNU-37)', () => {
+  it('fails on a planted layer violation', () => {
+    const planted = path.join(root, 'tools/architecture/fixtures/planted');
+    expect(violations(planted, ['apps', 'packages'])).toEqual([
+      'domain-imports-nothing: packages/domain/src/rule.ts -> packages/adapters/src/store.ts',
+      'frontends-use-contracts-only: apps/web/src/page.ts -> packages/domain/src/rule.ts',
+    ]);
+  });
+
+  it('has no layer violation outside the known list, and the known list has no stale entry', async () => {
+    const found = violations(root, ['apps', 'packages', 'tools']);
+    await expect(`${JSON.stringify(found, null, 2)}\n`)
+      .toMatchFileSnapshot('../known-violations.json');
+  }, 120_000);
+
+  it('has no exported function in the core layers outside the known list', async () => {
+    const scanner = new ExportedFunctionScanner();
+    const found: Record<string, string[]> = {};
+    ['packages/domain/src', 'packages/application/src', 'packages/adapters/src']
+      .map((layer) => path.join(root, layer))
+      .filter((layer) => existsSync(layer))
+      .flatMap(sourceFiles)
+      .sort()
+      .forEach((file) => {
+        const names = scanner.scan(file, readFileSync(file, 'utf8'));
+        if (names.length > 0) {
+          found[path.relative(root, file)] = names;
+        }
+      });
+    await expect(`${JSON.stringify(found, null, 2)}\n`)
+      .toMatchFileSnapshot('../known-exported-functions.json');
+  });
+});
