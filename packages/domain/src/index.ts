@@ -94,11 +94,12 @@ export { omitSensitive, sanitizeAuditEvent, writeOperationalLog } from './audit-
 export type { AuditEvent, OperationalLog } from './audit-log';
 export { sensitiveLogFields } from './audit-log';
 
-export { generateSchedule, localCalendarDay } from './schedule';
-export type { PlannedDose } from './schedule';
+export { default as LocalCalendar } from './local-calendar';
+export { ScheduleGenerator } from './schedule';
+export type { PlannedDose, ScheduleInput } from './schedule';
 
-export { closeAssumeWindows, undoAssumedDose } from './assume-dose';
-export type { AssumeDose } from './assume-dose';
+export { AssumeWindowCloser } from './assume-dose';
+export type { AssumeDose, AssumeOutcome } from './assume-dose';
 
 export { alertKinds, planAlerts } from './stock-alerts';
 export type { AlertFact } from './stock-alerts';
@@ -164,14 +165,14 @@ export type { ListedCycle, ProtocolRow, ProtocolState } from './protocol-life';
 
 export { adHocPending, logAdHoc, logRetroactiveBatch } from './use-log';
 
-export { curveEntries, exclusionReason, placeCalibration } from './curve';
-export type { CurveCycle } from './curve';
+export { ConcentrationCurve, exclusionReason } from './curve';
+export type { CalibrationInput, CalibrationPoint, CurveCycle } from './curve';
 
 export { dayFactKinds, dayFeed } from './day-feed';
 export type { DayFact } from './day-feed';
 
-export { blendModes, blendShares, shownDose } from './blend';
-export type { BlendPart } from './blend';
+export { Blend, blendModes } from './blend';
+export type { BlendPart, BlendShares } from './blend';
 
 export {
   liquidTotal,
