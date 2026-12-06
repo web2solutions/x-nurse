@@ -66,13 +66,13 @@ A public website that search engines can index, with the catalog, product pages,
 | ID | Requirement | Priority |
 | --- | --- | --- |
 | FR-001 | The site has a home page that presents the product, offers a catalog search, shows featured products and categories, and leads to the customer app. | Must |
-| FR-002 | The site lists published peptides and published supplements on separate catalog pages. Each list can be filtered by category and searched by name or synonym, and shows how many items match. | Must |
+| FR-002 | The site lists published peptides and published supplements on separate catalog pages. Each list can be filtered by category and searched by name or synonym, and shows how many items match. A catalog page, the guide, or the news page with no published item is left out of the navigation and of the page list for search engines, and its address shows not-found. | Must |
 | FR-003 | Each published product has one page with: name, synonyms, type, category, class, evidence grade, safety grade, regulatory status, key facts (half-life, presentation, usual dose range, frequency, route, storage, shelf life after reconstitution, molar mass, formula), and the sections that have content among summary, mechanism, usage overview, described dose ranges and protocol tiers, titration, cycle, reconstitution steps and table, required materials, administration steps, benefits, risks, contraindications, drug interactions, food timing, expectation timeline, storage instructions, stacks and combinations, questions and answers, and references. Empty sections are not shown. | Must |
 | FR-004 | A blend product page lists its components, each linking to that component's page. | Must |
 | FR-005 | A product page shows related products from the same category. | Should |
 | FR-006 | A product page offers "Add to my inventory". It opens the customer app; if the visitor has no session, they sign up or sign in first, and the product stays preselected. | Must |
 | FR-007 | A visitor compares two published products side by side on one page, attribute by attribute. The comparison page has its own address that can be shared and indexed. | Must |
-| FR-008 | The site suggests comparison pairs within a category. [PROPOSAL: the backoffice curates the suggested pairs; the site shows up to six per category.] | Should |
+| FR-008 | The site suggests comparison pairs within a category. The backoffice curates the suggested pairs; the site shows up to six per category. | Should |
 | FR-009 | The site publishes guide articles. Each article has a title, a summary, a body, a category, a publication date, related products, and related glossary terms. | Must |
 | FR-010 | The site publishes a glossary. Each term has a name, a short definition, an optional longer explanation, and related terms, products, and articles. Terms are listed alphabetically and searchable. | Must |
 | FR-011 | The site offers, without an account, the calculators of 001/FR-028 that do not need saved data: concentration and syringe units for a U-100 syringe, blend of two to six components, unit converter between milligrams, micrograms, and international units, and a dose titration scheduler. Nothing a visitor types leaves their device. | Must |
@@ -80,7 +80,9 @@ A public website that search engines can index, with the catalog, product pages,
 | FR-013 | The site serves the read-only protocol link of 001/FR-030 and nothing beyond what that requirement allows. A revoked link shows that it is no longer available. | Must |
 | FR-014 | The site serves the affiliate landing of 001/FR-037: opening an affiliate link records one click for that affiliate and leads to the customer app's sign-up, carrying the affiliate code. | Must |
 | FR-015 | The site has about, terms of use, and privacy policy pages. Terms and privacy show the version published in the backoffice. | Must |
-| FR-016 | Every page exists in English and Portuguese with its own address. A visitor switches the language from any page and lands on the same page in the other language. The first visit follows the browser language, falling back to English. [PROPOSAL: Portuguese addresses use Portuguese slugs for sections, for example `/pt/peptideos/<slug>`.] | Must |
+| FR-016 | Every page exists in English and Portuguese with its own address. A visitor switches the language from any page and lands on the same page in the other language. The first visit follows the browser language, falling back to English. Both languages use the same English path and slugs; only the language prefix changes, for example `/en/peptides/<slug>` and `/pt/peptides/<slug>`. | Must |
+| FR-023 | A product, article, or glossary term can be published only when every text it has in one language also exists in the other. The backoffice refuses to publish an item that is incomplete, and names the missing texts. | Must |
+| FR-024 | The site uses no cookie and stores nothing on the visitor's device. Visits are measured, if at all, by a cookieless analytics service that keeps only aggregate counts, stores no IP address or identifier, and needs no consent banner. | Must |
 | FR-017 | Every indexable page declares its canonical address, its language alternates, a title, a description, and a social sharing preview. Product pages also carry structured data describing the product. | Must |
 | FR-018 | The site publishes a list of every indexable page for search engines and a robots policy. Protocol links, affiliate landings, and preview pages are not indexable. | Must |
 | FR-019 | A product, article, term, or news item changed and published in the backoffice appears on the site within [PROPOSAL: 5 minutes]. An unpublished or archived item disappears from the site and from the page list within the same time. | Must |
@@ -111,6 +113,10 @@ A public website that search engines can index, with the catalog, product pages,
 - **AC-018.1** — Given the page list for search engines, when it is read, then it contains every published product, article, term, and news page in both languages and no protocol link or affiliate landing.
 - **AC-019.1** — Given an operator publishes a change to a product, when the time limit of FR-019 passes, then the site shows the change.
 - **AC-020.1** — Given a product whose slug changed, when its former address is opened, then the visitor is redirected permanently to the new address.
+- **AC-002.4** — Given no published supplement, when a visitor opens the home page, then the navigation has no supplements entry and the supplements address shows not-found.
+- **AC-016.2** — Given a product page in English at `/en/peptides/<slug>`, when the visitor switches to Portuguese, then the address is `/pt/peptides/<slug>`.
+- **AC-023.1** — Given a product with a Portuguese summary and no English summary, when an operator publishes it, then publishing is refused and the missing English summary is named.
+- **AC-024.1** — Given any page of the site, when it is loaded, then the response sets no cookie and the page writes nothing to browser storage.
 - **AC-021.1** — Given any catalog, product, comparison, guide, or calculator page, when it is shown, then the informational notice is visible.
 
 ## 7. Non-functional requirements
@@ -118,8 +124,8 @@ A public website that search engines can index, with the catalog, product pages,
 | ID | Requirement | Measure |
 | --- | --- | --- |
 | NFR-001 | Pages are delivered already rendered, so their content is readable without running scripts. | Fetch the page without scripts; main content present |
-| NFR-002 | Fast pages. [PROPOSAL: Largest Contentful Paint under 2.5 s and Cumulative Layout Shift under 0.1 on a mid-range phone over 4G, at the 75th percentile.] | Lighthouse in CI and field data |
-| NFR-003 | Search-engine readiness. [PROPOSAL: Lighthouse SEO score of at least 95 on home, catalog, and product pages.] | Lighthouse in CI |
+| NFR-002 | Fast pages. Largest Contentful Paint under 1.8 s and Cumulative Layout Shift under 0.05 on a mid-range phone over 4G, at the 75th percentile. | Lighthouse in CI and field data |
+| NFR-003 | Search-engine readiness. Lighthouse SEO score of 100 on home, catalog, and product pages. | Lighthouse in CI |
 | NFR-004 | Accessibility: WCAG 2.1 AA. | Automated checks plus manual review per release |
 | NFR-005 | Security headers on every response: strict content security policy, HSTS, no framing by other sites, no MIME sniffing, a restrictive referrer and permissions policy. | Header test and OWASP ZAP baseline with no high alerts |
 | NFR-006 | The site never sets the customer app's session cookie and never reads it. | Cookie test |
@@ -143,26 +149,32 @@ A public website that search engines can index, with the catalog, product pages,
 
 - **Data involved:** none from visitors. Calculators run on the visitor's device and send nothing. The protocol link shows only what 001/FR-030 allows. An affiliate click stores the moment and the affiliate, no personal or health data (001 §8).
 - **Who can see it:** anyone; this site has no signed-in area.
-- **Retention and deletion:** affiliate clicks follow spec 001. Analytics, if any, are aggregate and without cookies that identify a person. [NEEDS CLARIFICATION: does the site use any analytics or cookie at all? If yes, which, and is a consent banner required?]
+- **Retention and deletion:** affiliate clicks follow spec 001. Analytics, if any, are aggregate counts without cookies or identifiers (FR-024).
 
 ## 10. Edge cases and errors
 
 - A product is unpublished while a visitor has its page open: the next load shows not-found.
 - A comparison with the same product twice, a draft product, or an unknown slug shows not-found.
-- A product exists in one language only: [NEEDS CLARIFICATION: hide the page in the missing language, or show it with the other language's text and a notice?]
+- A product exists in one language only: it cannot be published (FR-023), so it never reaches the site.
 - The content service is unavailable: already generated pages keep being served; new pages show a temporary error page.
 - A calculator receives zero, negative, or empty values: it shows no result and explains what is missing, without an error dialog.
 - A protocol link token is malformed: same page as a revoked link.
 
 ## 11. Open questions
 
-- [NEEDS CLARIFICATION: domain names for the site, the customer app, and the backoffice.]
-- [NEEDS CLARIFICATION: analytics and cookies, see §9.]
-- [NEEDS CLARIFICATION: behavior for products missing a translation, see §10.]
-- [NEEDS CLARIFICATION: are the initial guide articles and glossary terms of the MVP written by the owner, imported, or seeded empty, and how many?]
+- [NEEDS CLARIFICATION: time limit for a change published in the backoffice to appear on the site (FR-019).]
+
+Settled by the owner on 2026-12-06:
+
+- Domain names are a deployment setting, chosen before the production deployment (milestone M6). The site, the customer app, and the backoffice each keep their own origin (decision 0005); nothing in this spec depends on the names.
+- No cookies; cookieless aggregate analytics at most (FR-024).
+- Publishing requires both languages (FR-023).
+- Initial content: glossary terms seeded from the x-synth catalog vocabulary as drafts (006/FR-019); the guide and the news start empty and stay hidden until they have published items (FR-002).
+- Curated suggested pairs, up to six per category (FR-008); English paths in both languages (FR-016); stricter performance and search targets (NFR-002, NFR-003).
 
 ## 12. Changelog
 
 | Date | Change | Author |
 | --- | --- | --- |
 | 2026-12-06 | Created from the approved end-to-end web plan (XNU-31) | Claude for Eduardo Almeida |
+| 2026-12-06 | Owner answers applied: pairs, English paths, both languages to publish, no cookies, stricter targets, initial content (XNU-31) | Claude for Eduardo Almeida |

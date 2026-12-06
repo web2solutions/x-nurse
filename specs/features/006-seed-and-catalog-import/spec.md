@@ -1,6 +1,6 @@
 # Spec 006: Seed and catalog import
 
-- **Status:** Draft
+- **Status:** In Review
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-06
 - **Last updated:** 2026-12-06
@@ -16,13 +16,15 @@ A new x-nurse environment starts empty: no catalog, no operator, no customer. Th
 - The catalog follows the x-synth data model and is imported from x-synth.
 - Running the command twice changes nothing the second time.
 - The import keeps only what x-nurse may show and rejects content that breaks the product rules.
-- The MVP starts with every product of the owner's checklist: [PROPOSAL: 226 peptides and 76 supplements].
+- The MVP starts with the catalog that exists in x-synth at the first import (103 products, including 8 blends, on 2026-12-06). Products that x-synth does not hold yet arrive in later imports, once they reach x-synth.
+- The glossary starts with terms taken from the x-synth catalog vocabulary; the guide and the news start empty.
 
 ## 3. Non-goals
 
 - Ongoing two-way sync with x-synth. Imports run on demand; after import, operators edit the catalog in the backoffice.
 - Importing prices, stock, variants, suppliers, or anything commercial.
 - Seeding customer health data beyond the test customer's sample inventory.
+- Seeding guide articles or news items. Operators write them in the backoffice (spec 003).
 - Extracting data from any third-party site. Items missing in x-synth reach x-synth through the owner's private tooling, outside this product and this repository.
 
 ## 4. Users and roles
@@ -38,7 +40,7 @@ A new x-nurse environment starts empty: no catalog, no operator, no customer. Th
 ### Scenario 1: Fresh local environment
 
 1. An engineer runs the seed on an empty local database.
-2. The command imports categories, products, blends, and molecule descriptions from x-synth, creates the test super admin and the test customer, and prints a report.
+2. The command imports categories, products, blends, molecule descriptions, images, and glossary terms from x-synth, creates the test super admin and the test customer, and prints a report.
 3. The engineer signs in to the backoffice as the super admin and to the customer app as the customer.
 
 ### Scenario 2: Production catalog
@@ -57,21 +59,24 @@ A new x-nurse environment starts empty: no catalog, no operator, no customer. Th
 | --- | --- | --- |
 | FR-001 | A single seed command prepares an environment: catalog import, then test accounts when the environment allows them. It prints a report with counts of created, updated, unchanged, skipped, and rejected records, and the reason for each rejection. | Must |
 | FR-002 | The command is idempotent: a second run with the same source creates and changes nothing. Products and categories are matched by slug; former slugs of a product are matched too. | Must |
-| FR-003 | The catalog source is x-synth: its product catalog, product categories, blend components, and molecule descriptions. Only products published in x-synth are imported as published; the others arrive as drafts. | Must |
+| FR-003 | The catalog source is x-synth: its product catalog, its supplement catalog, product categories, blend components, molecule descriptions, and product images. Only products published in x-synth are imported as published; the others arrive as drafts. | Must |
 | FR-004 | Each imported product carries the x-synth attributes listed in §8 (identity and chemistry, classification, usage facts, structured tables, texts in English and Portuguese, references). | Must |
 | FR-005 | The import never stores prices, variants, stock, markups, cost bands, cycle cost, supplier or organization data, internal memos, text history, source maps, or source address lists. | Must |
-| FR-006 | Every product has a type: peptide or supplement, read from x-synth. [PROPOSAL: x-synth gains a "Product Type" field before the first import; until it exists, every x-synth product is a peptide.] | Must |
+| FR-006 | Every product has a type: peptide or supplement. The type comes from the x-synth table the record is read from: products from the product catalog are peptides, records from a separate supplement catalog table are supplements. Supplements use the same x-nurse model; fields a supplement does not have stay empty. While x-synth has no supplement table, the import brings no supplement and the report says so. | Must |
 | FR-007 | Every product records where its content came from and when it was imported. | Must |
 | FR-008 | Rich text is sanitized on import: only an allowlist of formatting elements stays; scripts, styles, inline handlers, and external embeds are removed. | Must |
 | FR-009 | The import rejects any record whose stored text contains a term from a confidential deny list kept outside the repository. A rejected record is not stored, and the report says which field matched without printing the term. | Must |
-| FR-010 | When an operator edited a product in x-nurse after its last import, a new import does not overwrite it; the report lists it as skipped. [PROPOSAL: an explicit "force" option overwrites and records it in the audit log.] | Must |
-| FR-011 | The seed fails, and changes nothing, when the published catalog would end with fewer products than the owner's checklist, or when a checklist slug is missing. The checklist lives outside the repository. | Must |
+| FR-010 | When an operator edited a product in x-nurse after its last import, a new import does not overwrite it; the report lists it as skipped. An explicit "force" option overwrites such products; each overwrite is recorded in the audit log with the previous version. | Must |
+| FR-011 | The seed fails, and changes nothing, when a slug of the owner's catalog checklist is missing from the result. The checklist lives outside the repository; for the MVP it lists the products published in x-synth at the first import. | Must |
 | FR-012 | In local and test environments, the seed creates one super admin operator (spec 003) and one customer account (spec 001) with a group, one member, and a small sample inventory and protocol. | Must |
 | FR-013 | Test account passwords come from environment settings. When a setting is absent, the seed generates a strong password and prints it once. No password is stored in the repository or in logs. | Must |
 | FR-014 | The seed refuses to create test accounts in production, even when asked. | Must |
 | FR-015 | The test super admin must enroll a second factor at first sign-in, as any super admin (spec 003). | Must |
 | FR-016 | Categories are imported with their names in English and Portuguese. | Must |
 | FR-017 | Every import run is recorded in the audit log with who ran it, when, the source, and the report counts. | Must |
+| FR-018 | Product images are copied from x-synth into x-nurse storage and served by x-nurse; the site never links to x-synth. Each image is checked by its content (allowed image formats only) and by a maximum size, and its embedded metadata is removed. An image that fails the check or cannot be fetched is skipped and reported; the product is still imported. | Must |
+| FR-019 | The seed creates glossary terms from the x-synth catalog vocabulary: product categories, guide categories, peptide classes, routes, regulatory statuses, and evidence and safety grades. Each term has its name in English and Portuguese and arrives as a draft without a definition; an operator writes the definition and publishes it (spec 003). Terms are matched by slug, so a second run creates no duplicate. | Must |
+| FR-020 | The test accounts use the addresses `admin@x-nurse.test` (super admin) and `cliente@x-nurse.test` (customer). | Must |
 
 ### Acceptance criteria
 
@@ -87,6 +92,10 @@ A new x-nurse environment starts empty: no catalog, no operator, no customer. Th
 - **AC-011.1** — Given a checklist slug missing from the source, when the seed runs, then it fails, reports the slug, and the database is unchanged.
 - **AC-013.1** — Given no password settings, when the seed creates the test accounts, then it prints each generated password once and the logs do not contain them.
 - **AC-014.1** — Given the production environment, when the seed is asked to create test accounts, then it refuses and creates none.
+- **AC-006.1** — Given x-synth without a supplement table, when the import runs, then no supplement exists in x-nurse and the report says the supplement source is absent.
+- **AC-010.2** — Given a product edited by an operator after the last import, when the import runs with the force option, then the product holds the x-synth version and the audit log holds the overwrite with the previous version.
+- **AC-018.1** — Given a product whose image is not an allowed image format, when the import runs, then the product is imported without that image and the report names it.
+- **AC-019.1** — Given a seeded database, when the seed runs again, then no glossary term is duplicated and terms an operator already defined keep their definitions.
 - **AC-015.1** — Given the seeded super admin, when they sign in for the first time, then they must enroll a second factor before reaching the backoffice.
 
 ## 7. Non-functional requirements
@@ -94,7 +103,7 @@ A new x-nurse environment starts empty: no catalog, no operator, no customer. Th
 | ID | Requirement | Measure |
 | --- | --- | --- |
 | NFR-001 | Atomic: a failed run leaves the database as it was. | Test with an injected failure mid-run |
-| NFR-002 | [PROPOSAL: a full import of about 300 products finishes in under 2 minutes.] | Timed run in CI |
+| NFR-002 | The import reports its duration. No time limit in the MVP. | Duration in the report |
 | NFR-003 | Secrets (x-synth access, passwords) come from environment settings and never appear in logs or reports. | Log scan test and secret scan |
 | NFR-004 | The import reads x-synth with read-only access. | Credential scope review |
 
@@ -112,6 +121,8 @@ This spec replaces the attributes of 001 §8 Product and Public product guide wi
 | Blend component | A product that is part of a blend product, with its amount. |
 | Molecule description | Text about one atom, bond, or region of a product's molecule, per language and structure version. |
 | Category | Name in English and Portuguese, and a color. |
+| Glossary term | A word from the catalog vocabulary, with its name and definition in English and Portuguese. Drafts until an operator defines and publishes them. |
+| Product image | An image copied from x-synth into x-nurse storage, with its order on the product. |
 | Import run | One execution of the import, with its source, operator, time, and report counts. |
 | Deny list | Confidential terms that must never be stored; kept outside the repository. |
 | Catalog checklist | The owner's list of product slugs the MVP must contain; kept outside the repository. |
@@ -127,18 +138,16 @@ This spec replaces the attributes of 001 §8 Product and Public product guide wi
 - x-synth is unreachable: the seed fails before writing anything.
 - A blend lists a component that is not imported: the blend is imported as a draft and the report names the missing component.
 - Two products share a slug in the source: both are rejected and reported.
-- A product has text in one language only: it is imported; the missing language stays empty (see 005 §10 for display).
+- A product has a text in one language only: it is imported as a draft, even when published in x-synth, because publishing needs both languages (005/FR-023); the report lists the missing texts.
 - A category referenced by a product does not exist: the product is rejected and reported.
 
 ## 11. Open questions
 
-- [NEEDS CLARIFICATION: confirm the checklist size: 226 peptides and 76 supplements, as in the owner's request.]
-- [NEEDS CLARIFICATION: names and e-mail addresses for the test super admin and the test customer.]
-- [NEEDS CLARIFICATION: should the seed also load initial guide articles, glossary terms, and news items (spec 005)? From which source?]
-- [NEEDS CLARIFICATION: images from x-synth: import them into x-nurse storage, or leave products without images in the MVP?]
+None. Owner answers of 2026-12-06: catalog as it exists in x-synth, supplements from a separate x-synth table, images imported, glossary seeded from the x-synth vocabulary, force option, no import time limit, test addresses on `x-nurse.test`.
 
 ## 12. Changelog
 
 | Date | Change | Author |
 | --- | --- | --- |
 | 2026-12-06 | Created from the approved end-to-end web plan (XNU-32) | Claude for Eduardo Almeida |
+| 2026-12-06 | Owner answers applied: x-synth catalog as is, supplement table, images, glossary seed, force option, test addresses (XNU-32) | Claude for Eduardo Almeida |

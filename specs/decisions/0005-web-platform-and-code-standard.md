@@ -55,7 +55,7 @@ OWASP ASVS 4.0 level 2 is the security checklist, and the OWASP Top 10 is the mi
 
 ### Catalog source and seed
 
-- The peptide data model follows the x-synth `Product Catalog`, `Product Categories`, and `Molecule Descriptions` tables. Supplements use the same model with a product type.
+- The peptide data model follows the x-synth `Product Catalog`, `Product Categories`, and `Molecule Descriptions` tables. Supplements use the same x-nurse model with a product type; in x-synth they live in a separate supplement table (owner decision of 2026-12-06, spec 006).
 - The catalog is imported from x-synth. Prices, variants, markups, cost bands, internal notes, text history, and source maps are not imported. Imported rich text is sanitized.
 - Items missing in x-synth are staged into x-synth from private sources by tooling kept outside this repository, so the repository knows x-synth as its only catalog source.
 - Imported texts are kept as they are, by owner decision. Each product records where its content came from, so it can be rewritten later.
