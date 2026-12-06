@@ -3,6 +3,7 @@
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
 - **Last updated:** 2026-12-06
+- **Approved:** by the owner on 2026-12-06 (XNU-34)
 
 Linear (team XNU) tracks the work; this file traces requirements to tests (constitution X).
 
