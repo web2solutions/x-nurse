@@ -6,6 +6,7 @@ import { TodayPage } from './pages/today';
 import { SchedulePage } from './pages/schedule';
 import { InventoryPage } from './pages/inventory';
 import { OutOfScope } from './pages/out-of-scope';
+import { SettingsPage } from './pages/settings';
 
 export function App() {
   return (
@@ -20,6 +21,7 @@ export function App() {
         <Route path="/hoje" element={<TodayPage />} />
         <Route path="/agenda" element={<SchedulePage />} />
         <Route path="/estoque" element={<InventoryPage />} />
+        <Route path="/configuracoes" element={<SettingsPage />} />
         <Route path="*" element={<OutOfScope />} />
       </Route>
       </Route>

@@ -1,4 +1,5 @@
 import type { ProductRecord } from './catalog-ports';
+import type { ConfirmationMode } from './ports';
 
 /** Ports of the customer's inventory (XNU-81, 001/FR-007 to FR-009, FR-020, FR-046). */
 
@@ -6,7 +7,9 @@ import type { ProductRecord } from './catalog-ports';
 export type CustomerContext = {
   accountId: string;
   groupId: string;
+  /** The group's time zone; every local day reads it (001/NFR-003). */
   timeZone: string;
+  confirmationMode: ConfirmationMode;
 };
 
 export type ItemState = 'arriving' | 'sealed' | 'in_use' | 'empty' | 'discarded';

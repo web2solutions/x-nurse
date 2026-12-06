@@ -5,6 +5,7 @@ export type { IssuedSession, RenewResult, SignInResult } from './customer-sessio
 export type {
   AccessIssuer,
   AccountRecord,
+  ConfirmationMode,
   AuthPorts,
   AuthStore,
   Clock,
@@ -45,11 +46,14 @@ export type {
   CustomerContext, InventoryRecord, InventoryStore, ItemChange, ItemState, NewInventoryRow,
   PublishedProducts, QuantityMode, UsageEntry,
 } from './inventory-ports';
+export { default as GroupSettingsEditor } from './group-settings-editor';
+export type { GroupSettingsResult } from './group-settings-editor';
+export type { GroupSettings, GroupStore } from './group-ports';
 export { default as DoseSchedule } from './dose-schedule';
 export type {
   NewProtocolInput, ScheduleRefusal, ScheduleResult,
 } from './dose-schedule';
 export type {
-  DoseDecision, DoseRecord, DoseState, Frequency, PlannedDose, ProtocolRecord, ProtocolState,
-  ScheduleStore,
+  DoseDecision, DoseOrigin, DoseRecord, DoseState, Frequency, PlannedDose, ProtocolRecord,
+  ProtocolState, ScheduleStore,
 } from './schedule-ports';

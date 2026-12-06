@@ -119,7 +119,7 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/web`, and the
 - [ ] T-102
 - [ ] T-103
 - [ ] T-104
-- [ ] T-105
+- [ ] T-105 (XNU-81: group name, time zone, and confirmation mode on the group; assume mode closes earlier days' pending doses when the schedule is read, decision 0009; e2e `e2e/group-settings.spec.ts` AC-003.1, AC-003.2)
 - [ ] T-106
 - [ ] T-107
 - [ ] T-108 (partial, XNU-81: add, reconstitute, open a ready item, finish to the archive, remaining derived from entries; e2e `e2e/inventory.spec.ts` AC-007.1, AC-008.1, AC-009.1, AC-046.1, PGlite AC-008.2. Edit, duplicate (AC-009.2), and discard open)

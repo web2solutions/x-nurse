@@ -30,6 +30,7 @@ type DoseRow = {
   dose_mg: string | number;
   state: DoseRecord['state'];
   usage_log_id: string | null;
+  origin: DoseRecord['origin'];
 };
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
@@ -40,7 +41,7 @@ const protocolSelect = `SELECT id, product_id, item_id, name, dose_mg, frequency
   FROM protocols WHERE product_id IS NOT NULL`;
 
 const doseSelect = `SELECT d.id, d.protocol_id, d.item_id, p.name,
-    to_char(d.due_on, 'YYYY-MM-DD') AS due_on, d.due_time, d.dose_mg, d.state, d.usage_log_id
+    to_char(d.due_on, 'YYYY-MM-DD') AS due_on, d.due_time, d.dose_mg, d.state, d.usage_log_id, d.origin
   FROM scheduled_doses d JOIN protocols p ON p.id = d.protocol_id`;
 
 /**
@@ -158,6 +159,28 @@ export default class PostgresScheduleStore implements ScheduleStore {
     return rows[0] ? PostgresScheduleStore.#dose(rows[0]) : null;
   }
 
+  async closable(groupId: string, beforeDay: string): Promise<DoseRecord[]> {
+    const rows = await withGroup(this.#sequelize, groupId, (transaction) => this.#query(
+      transaction,
+      `${doseSelect} WHERE d.state = 'pending' AND d.auto_closed_at IS NULL
+         AND d.due_on < CAST(:beforeDay AS date)
+       ORDER BY d.due_on, d.due_time, p.name`,
+      { beforeDay },
+    )) as DoseRow[];
+    return rows.map((row) => PostgresScheduleStore.#dose(row));
+  }
+
+  async assumed(groupId: string, fromDay: string, beforeDay: string): Promise<DoseRecord[]> {
+    const rows = await withGroup(this.#sequelize, groupId, (transaction) => this.#query(
+      transaction,
+      `${doseSelect} WHERE d.auto_closed_at IS NOT NULL
+         AND d.due_on >= CAST(:fromDay AS date) AND d.due_on < CAST(:beforeDay AS date)
+       ORDER BY d.due_on DESC, d.due_time, p.name`,
+      { fromDay, beforeDay },
+    )) as DoseRow[];
+    return rows.map((row) => PostgresScheduleStore.#dose(row));
+  }
+
   decide(groupId: string, id: string, decision: DoseDecision): Promise<boolean> {
     return UsageGuard.within(() => withGroup(this.#sequelize, groupId, async (transaction) => {
       if (decision.entry) {
@@ -171,13 +194,16 @@ export default class PostgresScheduleStore implements ScheduleStore {
       await this.#query(
         transaction,
         `UPDATE scheduled_doses SET state = :state, decided_at = :decidedAt,
-           usage_log_id = :usageLogId
+           usage_log_id = :usageLogId, origin = :origin,
+           auto_closed_at = CASE WHEN :autoClosed THEN :decidedAt ELSE auto_closed_at END
          WHERE id = :id`,
         {
           id,
           state: decision.state,
           decidedAt: decision.decidedAt,
           usageLogId: decision.entry?.id ?? null,
+          origin: decision.origin,
+          autoClosed: decision.autoClosed === true,
         },
       );
       if (decision.removeEntryId) {
@@ -224,6 +250,7 @@ export default class PostgresScheduleStore implements ScheduleStore {
       doseMg: Number(row.dose_mg),
       state: row.state,
       usageLogId: row.usage_log_id,
+      origin: row.origin,
     };
   }
 }

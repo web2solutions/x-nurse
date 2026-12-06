@@ -30,6 +30,39 @@ const failure = (error: unknown) => refusals[error instanceof ApiFailure ? error
 
 const mg = (value: number) => `${value.toLocaleString('pt-BR', { maximumFractionDigits: 3 })} mg`;
 
+const shortDay = (day: string) => day.split('-').reverse().slice(0, 2).join('/');
+
+type Decide = (dose: Dose, action: 'confirm' | 'reject' | 'undo') => void;
+
+/** One dose with its actions; `when` names it in the button labels (001/FR-019). */
+function DoseRow({ dose, when, decide }: { dose: Dose; when: string; decide: Decide }) {
+  const [variant, label] = dose.origin === 'automatic' && dose.state === 'taken'
+    ? (['success', 'Assumida'] as const)
+    : doseBadge[dose.state];
+  const name = `${dose.name} ${when}`;
+  return (
+    <li data-testid="dose-row" className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3 sm:flex-row sm:items-center">
+      <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-full border font-mono text-[11px] tabular-nums', dose.state === 'taken' ? 'border-success/40 bg-success/10 text-success' : 'border-border bg-card text-muted')}>
+        {dose.dueTime}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="flex flex-wrap items-center gap-2 font-medium">{dose.name}<Badge variant={variant}>{label}</Badge></p>
+        <p className="mt-0.5 font-mono text-xs text-muted tabular-nums">{mg(dose.doseMg)}</p>
+      </div>
+      <div className="flex gap-2">
+        {dose.state === 'pending' ? (
+          <>
+            <Button size="sm" variant="outline" onClick={() => decide(dose, 'reject')} aria-label={`Rejeitar ${name}`}><X /> Rejeitar</Button>
+            <Button size="sm" onClick={() => decide(dose, 'confirm')} aria-label={`Confirmar ${name}`}><Check /> Confirmar</Button>
+          </>
+        ) : (
+          <Button size="sm" variant="ghost" onClick={() => decide(dose, 'undo')} aria-label={`Desfazer ${name}`}><RotateCcw /> Desfazer</Button>
+        )}
+      </div>
+    </li>
+  );
+}
+
 const longDay = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString('pt-BR', {
   weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC',
 });
@@ -40,6 +73,7 @@ export function TodayPage() {
   const token = state.status === 'signed_in' ? state.session.accessToken : '';
   const [day, setDay] = useState<string | null>(null);
   const [doses, setDoses] = useState<Dose[] | null>(null);
+  const [earlier, setEarlier] = useState<Dose[]>([]);
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [error, setError] = useState<string | null>(null);
 
@@ -48,6 +82,7 @@ export function TodayPage() {
       const [today, stock] = await Promise.all([api.today(token), api.inventory(token, false)]);
       setDay(today.day);
       setDoses(today.doses);
+      setEarlier(today.earlier);
       setItems(stock);
     } catch (problem) {
       setError(failure(problem));
@@ -56,14 +91,9 @@ export function TodayPage() {
 
   useEffect(() => { void load(); }, [load]);
 
-  const decide = async (dose: Dose, action: 'confirm' | 'reject' | 'undo') => {
+  const decide: Decide = (dose, action) => {
     setError(null);
-    try {
-      await api.decideDose(token, dose.id, action);
-      await load();
-    } catch (problem) {
-      setError(failure(problem));
-    }
+    void api.decideDose(token, dose.id, action).then(load, (problem: unknown) => setError(failure(problem)));
   };
 
   const list = doses ?? [];
@@ -97,32 +127,18 @@ export function TodayPage() {
               <EmptyState icon={<Clock />} title="Nenhuma dose hoje" description="Doses aparecem para protocolos ativos com item em uso." />
             ) : (
               <ol className="space-y-3">
-                {list.map((dose) => {
-                  const [variant, label] = doseBadge[dose.state];
-                  return (
-                    <li key={dose.id} data-testid="dose-row" className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3 sm:flex-row sm:items-center">
-                      <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-full border font-mono text-[11px] tabular-nums', dose.state === 'taken' ? 'border-success/40 bg-success/10 text-success' : 'border-border bg-card text-muted')}>
-                        {dose.dueTime}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="flex flex-wrap items-center gap-2 font-medium">{dose.name}<Badge variant={variant}>{label}</Badge></p>
-                        <p className="mt-0.5 font-mono text-xs text-muted tabular-nums">{mg(dose.doseMg)}</p>
-                      </div>
-                      <div className="flex gap-2">
-                        {dose.state === 'pending' ? (
-                          <>
-                            <Button size="sm" variant="outline" onClick={() => { void decide(dose, 'reject'); }} aria-label={`Rejeitar ${dose.name} às ${dose.dueTime}`}><X /> Rejeitar</Button>
-                            <Button size="sm" onClick={() => { void decide(dose, 'confirm'); }} aria-label={`Confirmar ${dose.name} às ${dose.dueTime}`}><Check /> Confirmar</Button>
-                          </>
-                        ) : (
-                          <Button size="sm" variant="ghost" onClick={() => { void decide(dose, 'undo'); }} aria-label={`Desfazer ${dose.name} às ${dose.dueTime}`}><RotateCcw /> Desfazer</Button>
-                        )}
-                      </div>
-                    </li>
-                  );
-                })}
+                {list.map((dose) => <DoseRow key={dose.id} dose={dose} when={`às ${dose.dueTime}`} decide={decide} />)}
               </ol>
             )}
+            {earlier.length > 0 ? (
+              <section aria-labelledby="earlier-title" className="mt-6 space-y-3 border-t border-border pt-4">
+                <h3 id="earlier-title" className="text-sm font-semibold">Dias anteriores</h3>
+                <p className="text-xs text-subtle">Doses assumidas como feitas no fim do dia. Desfaça se alguma não foi tomada.</p>
+                <ol className="space-y-3">
+                  {earlier.map((dose) => <DoseRow key={dose.id} dose={dose} when={`de ${shortDay(dose.dueOn)} às ${dose.dueTime}`} decide={decide} />)}
+                </ol>
+              </section>
+            ) : null}
           </CardContent>
         </Card>
 

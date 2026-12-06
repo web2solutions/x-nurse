@@ -94,6 +94,7 @@ Only `Approved` (or later) specs may be implemented.
 | 0006 | Customer session lifetime | Accepted |
 | 0007 | x-coach name and domain extension | Accepted |
 | 0008 | Shared interface composition | Accepted |
+| 0009 | Group settings and the assume-taken window | Accepted |
 
 ## Security
 

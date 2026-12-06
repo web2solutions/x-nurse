@@ -1,6 +1,6 @@
 import { SessionPolicy } from '@x-nurse/domain';
 import type CustomerSignUp from './customer-sign-up';
-import type { AuthPorts, NewSession } from './ports';
+import type { AuthPorts, ConfirmationMode, NewSession } from './ports';
 
 export type IssuedSession = {
   status: 'signed_in';
@@ -97,11 +97,16 @@ export default class CustomerSessions {
 
   /** The group and time zone behind a confirmed account; null when it no longer qualifies. */
   async customer(accountId: string): Promise<{
-    accountId: string; groupId: string; timeZone: string;
+    accountId: string; groupId: string; timeZone: string; confirmationMode: ConfirmationMode;
   } | null> {
     const account = await this.#ports.store.findAccountById(accountId);
     return account?.emailConfirmedAt
-      ? { accountId: account.id, groupId: account.groupId, timeZone: account.timeZone }
+      ? {
+        accountId: account.id,
+        groupId: account.groupId,
+        timeZone: account.timeZone,
+        confirmationMode: account.confirmationMode,
+      }
       : null;
   }
 

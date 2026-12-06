@@ -2,16 +2,16 @@ import {
   AesSecretBox, ApiLogin, ArgonHasher, authorizeAccess, createSequelize, DatabaseHealth,
   HmacAccessIssuer,
   MailpitMailer, PostgresAttemptStore, PostgresAuthStore, PostgresCatalogStore,
-  PostgresInventoryStore, PostgresOperatorStore, PostgresScheduleStore, RandomTokens, SystemClock,
-  UuidSource,
+  PostgresGroupStore, PostgresInventoryStore, PostgresOperatorStore, PostgresScheduleStore,
+  RandomTokens, SystemClock, UuidSource,
 } from '@x-nurse/adapters';
 import {
-  AttemptLimits, CatalogEditor, CustomerSessions, CustomerSignUp, DoseSchedule, InventoryKeeper,
-  OperatorSignIn,
+  AttemptLimits, CatalogEditor, CustomerSessions, CustomerSignUp, DoseSchedule,
+  GroupSettingsEditor, InventoryKeeper, OperatorSignIn,
   type AuthPorts,
 } from '@x-nurse/application';
 import {
-  adminAuthPaths, appAuthPaths, catalogPaths, inventoryPaths, schedulePaths,
+  adminAuthPaths, appAuthPaths, catalogPaths, groupPaths, inventoryPaths, schedulePaths,
 } from '@x-nurse/contracts';
 import type { Sequelize } from 'sequelize';
 import ApiConfig, { type Env } from './api-config';
@@ -19,6 +19,7 @@ import ApiServer from './api-server';
 import AdminAuthController from './admin-auth-controller';
 import AuthController from './auth-controller';
 import CatalogController from './catalog-controller';
+import GroupController from './group-controller';
 import HealthController from './health-controller';
 import CustomerGate from './customer-gate';
 import InventoryController from './inventory-controller';
@@ -85,6 +86,10 @@ export default class Container {
       new DoseSchedule(new PostgresScheduleStore(this.sequelize), inventoryStore, clock, ports.ids),
       gate,
     );
+    const group = new GroupController(
+      new GroupSettingsEditor(new PostgresGroupStore(this.sequelize)),
+      gate,
+    );
     this.router = new Router()
       .add('GET', '/v1/health', () => health.get())
       .add('POST', appAuthPaths.signUp, (request) => auth.signUp(request))
@@ -123,7 +128,9 @@ export default class Container {
       .add('GET', schedulePaths.today, (request) => schedule.today(request))
       .add('POST', schedulePaths.confirm, (request) => schedule.decide(request, 'confirm'))
       .add('POST', schedulePaths.reject, (request) => schedule.decide(request, 'reject'))
-      .add('POST', schedulePaths.undo, (request) => schedule.decide(request, 'undo'));
+      .add('POST', schedulePaths.undo, (request) => schedule.decide(request, 'undo'))
+      .add('GET', groupPaths.settings, (request) => group.read(request))
+      .add('PUT', groupPaths.settings, (request) => group.change(request));
   }
 
   /** Fails start-up when the database role could bypass row-level security. */

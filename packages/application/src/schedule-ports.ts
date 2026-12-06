@@ -24,6 +24,9 @@ export type ProtocolRecord = {
 
 export type DoseState = 'pending' | 'taken' | 'rejected';
 
+/** Who took a dose: the person, or assume mode at the end of its window (decision 0009). */
+export type DoseOrigin = 'manual' | 'automatic';
+
 export type DoseRecord = {
   id: string;
   protocolId: string;
@@ -34,13 +37,17 @@ export type DoseRecord = {
   doseMg: number;
   state: DoseState;
   usageLogId: string | null;
+  origin: DoseOrigin | null;
 };
 
-export type PlannedDose = Omit<DoseRecord, 'state' | 'usageLogId'>;
+export type PlannedDose = Omit<DoseRecord, 'state' | 'usageLogId' | 'origin'>;
 
 export type DoseDecision = {
   state: DoseState;
   decidedAt: Date | null;
+  origin: DoseOrigin | null;
+  /** Marks the dose as closed by assume mode, once; an undone dose never closes again. */
+  autoClosed?: boolean;
   /** The usage entry a confirmation writes. */
   entry?: UsageEntry;
   /** The usage entry an undo removes. */
@@ -64,6 +71,10 @@ export interface ScheduleStore {
   plan(groupId: string, doses: PlannedDose[]): Promise<void>;
   doses(groupId: string, day: string): Promise<DoseRecord[]>;
   dose(groupId: string, id: string): Promise<DoseRecord | null>;
+  /** Pending doses due before the day that assume mode never closed (decision 0009). */
+  closable(groupId: string, beforeDay: string): Promise<DoseRecord[]>;
+  /** Doses assume mode closed, due from `fromDay` up to the day before `beforeDay`. */
+  assumed(groupId: string, fromDay: string, beforeDay: string): Promise<DoseRecord[]>;
   /** Answers false, and saves nothing, when the decision's entry would pass the item's total. */
   decide(groupId: string, id: string, decision: DoseDecision): Promise<boolean>;
 }

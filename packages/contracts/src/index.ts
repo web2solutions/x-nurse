@@ -73,6 +73,8 @@ export {
   useSchema,
 } from './inventory';
 export type { InventoryItem, ItemState, NewItem } from './inventory';
+export { groupPaths, groupSettingsSchema } from './group';
+export type { GroupSettings } from './group';
 export {
   doseSchema,
   newProtocolSchema,
