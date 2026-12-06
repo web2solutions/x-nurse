@@ -16,6 +16,7 @@
 | T-008 | The board opens at scale 1. Fit and zoom-out stop at 0.65. An area jump pans that column to the left | FR-011, AC-011.1 | T-007 | `apps/model/src/layout.test.ts`, `apps/model/src/board.test.ts` |
 | T-009 | Drag any point of a card. Refuse a landing that covers another card or an area title. Pan starts on empty board. The dragged card is marked and drawn above the others | FR-012, AC-012.1, AC-012.2 | T-008 | `apps/model/src/board.test.ts` |
 | T-010 | Tinted lanes, one full line per field name, grouped toolbar, detail rows, and the cardinality on the selected curve | FR-005, FR-013, AC-005.4, AC-013.1 | T-009 | `apps/model/src/layout.test.ts`, `apps/model/src/render.test.ts` |
+| T-011 | The catalog test asserts the pending ids: a pending id whose schema lands in the directory fails the test until it leaves the pending list | FR-001, AC-001.1 | T-001 | `apps/model/src/read-schemas.test.ts` fails when a schema file exists for a pending id |
 
 ## Progress
 
@@ -29,6 +30,7 @@
 - [x] T-008
 - [x] T-009
 - [x] T-010
+- [ ] T-011
 
 ## Done when
 

@@ -1,12 +1,12 @@
 # Spec 008: Nutrition
 
-- **Status:** In Review
+- **Status:** Approved
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-06
 - **Last updated:** 2026-12-06
 - **Related:** decision 0007, 001-dominio-mvp, 002-backend-plataforma, 003-backoffice, 006-seed-and-catalog-import, 007-weight-training
 
-Nutrition for x-coach: a shared food catalog, a computed daily target, a diary, and body measurements. Decision 0007 is accepted. This spec waits for the owner's approval. No implementation and no Linear issue until then.
+Nutrition for x-coach: a shared food catalog, a computed daily target, a diary, and body measurements. Decision 0007 is accepted. The owner approved this spec on 2026-12-06. Linear tracks the work (label "008 Nutrition"). Implementation follows the prerequisites in plan §10.
 
 Approving this spec adds the food-snapshot import to spec 006. Until that approval, spec 006 does not read the food table and the running product does not connect to x-synth.
 
@@ -123,6 +123,7 @@ A member needs a food diary and a daily target computed from their own measureme
 - **AC-014.2** — Given the launch switch on and an unconfirmed calorie, when a visitor opens the page, then the calorie is absent.
 - **AC-014.3** — Given a Suplementos food page, when its links are read, then none points at a catalog product or a compound.
 - **AC-014.4** — Given the launch switch off, when a visitor without an account opens a food page that has a conflict, then the page is shown, both values are labeled, and the response is `noindex`.
+- **AC-014.5** — Given any food page, when its HTML and response headers are read, then they contain no source key, no source host, and no raw source page.
 - **AC-015.1** — Given sharing off, when the group owner requests the diary, then access is denied and the response has no meal.
 - **AC-015.2** — Given sharing on, when the owner reads the diary, then the meals are visible and the measurements are still denied.
 - **AC-015.3** — Given a member without an account, when the owner tries to log a meal for them, then the action is refused.
@@ -135,9 +136,9 @@ A member needs a food diary and a daily target computed from their own measureme
 - **AC-017.1** — Given a target and a body-fat result, when the text is read, then each is labeled as a calculation and neither is labeled as a prescription.
 - **AC-018.1** — Given a food import, when the network log of the run is read, then it contains no call to x-synth and no model call. Given a missing snapshot file, when the import starts, then nothing is written.
 
-### Amendment to spec 006 on approval
+### Amendment to spec 006
 
-When the owner approves this spec, spec 006 gains the food snapshot of FR-011 and FR-018: the seed reads that file after the catalog import, upserts by the food row id, and still does not connect the running product to x-synth. Until this spec is Approved, spec 006 is unchanged by this file.
+Applied on approval (2026-12-06) as 006/FR-021: spec 006 gains the food snapshot of FR-011 and FR-018. The seed reads that file after the catalog import, upserts by the food row id, and still does not connect the running product to x-synth.
 
 Day calories for AC-007.1 are checked as follows. Basal 1780.0 × 1.2 = 2136, minus 500 = 1636. Protein 2.2 × 80 = 176.0 g. Fat energy is 0.25 × 1636 = 409 kcal, so fat grams are 409 / 9 = 45.444…, which displays as 45.4 g. Carbohydrate energy uses the unrounded 409, not 45.4 × 9: 1636 − 704 − 409 = 523 kcal, so carbohydrate is 130.75 g, which displays as 130.8 g. The target is not inconsistent.
 
@@ -153,6 +154,7 @@ Deurenberg for AC-008.1: `1.20×25 + 0.23×30 − 10.8×1 − 5.4 = 20.7`.
 | NFR-004 | New nutrition screens meet WCAG 2.1 AA. | Automated check and manual review |
 | NFR-005 | Every fixed nutrition text exists in English and in Portuguese. Food names the catalog already has stay as written. | One flow in each language |
 | NFR-006 | The rules live in use cases the later mobile adapter can call. No rule exists only in the browser. | Architecture test: the domain package does not import a client |
+| NFR-007 | Every acceptance criterion is proven end to end: a Playwright test drives the real screen, through the real API, against real Postgres (AGENTS.md section 9). A unit test alone does not close a criterion. | Phase B end-to-end tasks in tasks.md |
 
 ## 8. Domain terms and data
 
@@ -214,3 +216,5 @@ None. The owner settled these choices in decision 0007 on 2026-12-06: the four a
 | 2026-12-06 | Carbohydrate uses unrounded fat energy. AC-007.1 is 130.8 g. Deleting one member removes only that member's nutrition rows. | Eduardo Almeida |
 | 2026-12-06 | The food page states the missing source key, host, and raw page once. | Eduardo Almeida |
 | 2026-12-06 | Nutrition schema files come before every task that stores a nutrition row, including the food itself. | Eduardo Almeida |
+| 2026-12-06 | NFR-007: every acceptance criterion is proven by a Playwright test through the real screen, API, and Postgres, as AGENTS.md section 9 requires. | Eduardo Almeida |
+| 2026-12-06 | Approved by the owner Spec 006 gains the food snapshot (006/FR-021) in the same change. | Eduardo Almeida |

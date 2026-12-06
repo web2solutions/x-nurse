@@ -77,6 +77,7 @@ A new x-nurse environment starts empty: no catalog, no operator, no customer. Th
 | FR-018 | Product images are copied from x-synth into x-nurse storage and served by x-nurse; the site never links to x-synth. Each image is checked by its content (allowed image formats only) and by a maximum size, and its embedded metadata is removed. An image that fails the check or cannot be fetched is skipped and reported; the product is still imported. | Must |
 | FR-019 | The seed creates glossary terms from the x-synth catalog vocabulary: product categories, guide categories, peptide classes, routes, regulatory statuses, and evidence and safety grades. Each term has its name in English and Portuguese and arrives as a draft without a definition; an operator writes the definition and publishes it (spec 003). Terms are matched by slug, so a second run creates no duplicate. | Must |
 | FR-020 | The test accounts use the addresses `admin@x-nurse.test` (super admin) and `cliente@x-nurse.test` (customer). | Must |
+| FR-021 | After the catalog import, in the same all-or-nothing run, the seed applies the food snapshot file of 008/FR-011 through the nutrition food importer. It upserts by the food row id, keeps the original snapshot, and follows the improvement rules of 008/FR-011 and 008/FR-012. The file is produced outside the product: the running product and the seed never connect to x-synth or call a model for foods (008/FR-018). A missing food file fails the run before any write. | Must |
 
 ### Acceptance criteria
 
@@ -98,6 +99,7 @@ A new x-nurse environment starts empty: no catalog, no operator, no customer. Th
 - **AC-010.2** — Given a product edited by an operator after the last import, when the import runs with the force option, then the product holds the x-synth version and the audit log holds the overwrite with the previous version.
 - **AC-018.1** — Given a product whose image is not an allowed image format, when the import runs, then the product is imported without that image and the report names it.
 - **AC-019.1** — Given a seeded database, when the seed runs again, then no glossary term is duplicated and terms an operator already defined keep their definitions.
+- **AC-021.1** — Given a catalog source and a food snapshot file, when the seed runs, then the foods are imported as 008/AC-011.1 to AC-011.7 describe, and the food stage makes no call to x-synth or to a model; the catalog stage still reads its source as FR-003 says. Given no food file, when the seed runs, then it fails before any write and the database is unchanged.
 - **AC-015.1** — Given the seeded super admin, when they sign in for the first time, then they must enroll a second factor before reaching the backoffice.
 
 ## 7. Non-functional requirements
@@ -108,6 +110,7 @@ A new x-nurse environment starts empty: no catalog, no operator, no customer. Th
 | NFR-002 | The import reports its duration. No time limit in the MVP. | Duration in the report |
 | NFR-003 | Secrets (x-synth access, passwords) come from environment settings and never appear in logs or reports. | Log scan test and secret scan |
 | NFR-004 | The import reads x-synth with read-only access. | Credential scope review |
+| NFR-005 | After a seed run on real Postgres, a Playwright test proves the result through the real screens and API: both test accounts sign in, a published imported product shows on the site, and a draft does not. Recorded x-synth responses are allowed only in tests, never at run time (AGENTS.md section 9). | Playwright suite in CI against Postgres |
 
 ## 8. Domain terms and data
 
@@ -159,3 +162,5 @@ None. Owner answers of 2026-12-06: catalog as it exists in x-synth, supplements 
 | 2026-12-06 | Owner: the catalog keeps the five types of spec 001; imports bring peptides and supplements (FR-006, §8) (XNU-33) | Eduardo Almeida |
 | 2026-12-06 | Owner: shelf lives in text and days, half-life in text and hours (XNU-35 gaps) | Eduardo Almeida |
 | 2026-12-06 | Accepted decision 0007 amends FR-005: the computed cycle estimate is stored; raw cycle-cost text, variants, stock, markups, supplier, and organization are still not stored | Eduardo Almeida |
+| 2026-12-06 | Spec 008 approved by the owner: FR-021 adds the food snapshot import, read from a file, never from a live x-synth connection | Eduardo Almeida |
+| 2026-12-06 | Owner: NFR-005, the seed result is proven end to end through the real screens, API, and Postgres (AGENTS.md section 9) | Eduardo Almeida |
