@@ -17,13 +17,7 @@ export const adminRoutes: readonly CompleteRoute[] = [
     method: 'get',
     path: '/v1/admin/accounts',
     input: z.object({ query: z.string().optional() }),
-    output: z.object({
-      accounts: z.array(z.object({
-        id: z.string(),
-        email: z.string(),
-        displayName: z.string(),
-      })),
-    }),
+    output: z.object({ accounts: z.array(z.object({ id: z.string() })) }),
     error,
   },
   {
@@ -37,15 +31,7 @@ export const adminRoutes: readonly CompleteRoute[] = [
     method: 'get',
     path: '/v1/admin/audit',
     input: z.object({ operatorId: z.string().optional() }),
-    output: z.object({
-      rows: z.array(z.object({
-        id: z.string(),
-        operatorId: z.string(),
-        action: z.string(),
-        target: z.string(),
-        at: z.string(),
-      })),
-    }),
+    output: z.object({ rows: z.array(z.object({ id: z.string() })) }),
     error,
   },
   {
@@ -59,11 +45,7 @@ export const adminRoutes: readonly CompleteRoute[] = [
     method: 'get',
     path: '/v1/admin/dashboard',
     input: z.object({}),
-    output: z.object({
-      accounts: z.number(),
-      groups: z.number(),
-      publishedProducts: z.number(),
-    }),
+    output: z.object({ accounts: z.number(), groups: z.number() }),
     error,
   },
 ];
