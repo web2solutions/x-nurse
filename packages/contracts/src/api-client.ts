@@ -2,10 +2,14 @@ import { z } from 'zod';
 import {
   appAuthPaths,
   confirmResponseSchema,
+  forgotPasswordResponseSchema,
   meResponseSchema,
+  resetPasswordResponseSchema,
   sessionResponseSchema,
   signUpResponseSchema,
+  type ForgotPasswordRequest,
   type MeResponse,
+  type ResetPasswordRequest,
   type SessionResponse,
   type SignInRequest,
   type SignUpRequest,
@@ -95,6 +99,16 @@ export default class ApiClient {
 
   async signIn(input: SignInRequest): Promise<SessionResponse> {
     return sessionResponseSchema.parse(await this.#post(appAuthPaths.signIn, input));
+  }
+
+  /** Asks for a recovery link; the answer is the same for unknown addresses. */
+  async forgotPassword(input: ForgotPasswordRequest): Promise<void> {
+    forgotPasswordResponseSchema.parse(await this.#post(appAuthPaths.forgotPassword, input));
+  }
+
+  /** Sets the new password of a recovery link; old sessions end on the server (002/FR-030). */
+  async resetPassword(input: ResetPasswordRequest): Promise<void> {
+    resetPasswordResponseSchema.parse(await this.#post(appAuthPaths.resetPassword, input));
   }
 
   /** Renews the session from the HttpOnly cookie; the browser sends it, scripts never see it. */

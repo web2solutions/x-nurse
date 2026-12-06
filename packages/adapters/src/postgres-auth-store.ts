@@ -109,6 +109,46 @@ export default class PostgresAuthStore implements AuthStore {
     });
   }
 
+  async resetPassword(
+    tokenHash: string,
+    passwordHash: string,
+    now: Date,
+  ): Promise<AccountRecord | null> {
+    return this.#asAuth(async (transaction) => {
+      const consumed = await this.#run(
+        transaction,
+        `DELETE FROM account_tokens
+         WHERE hash = :tokenHash AND kind = 'recovery' AND expires_at > :now
+         RETURNING account_id`,
+        { tokenHash, now },
+      ) as { account_id: string }[];
+      const accountId = consumed[0]?.account_id;
+      if (!accountId) {
+        return null;
+      }
+      await this.#run(
+        transaction,
+        `UPDATE account_credentials
+         SET password_hash = :passwordHash, updated_at = :now
+         WHERE account_id = :accountId`,
+        { accountId, passwordHash, now },
+      );
+      // A recovery ends every session of the account (002/FR-030); the person signs in again.
+      await this.#run(
+        transaction,
+        'UPDATE sessions SET revoked_at = COALESCE(revoked_at, :now) WHERE account_id = :accountId',
+        { accountId, now },
+      );
+      const rows = await this.#run(
+        transaction,
+        `SELECT ${accountColumns} WHERE a.id = :accountId`,
+        { accountId },
+      ) as AccountRow[];
+      const row = rows[0];
+      return row ? PostgresAuthStore.#toAccount(row) : null;
+    });
+  }
+
   async createSession(session: NewSession): Promise<void> {
     await this.#asAuth((transaction) => this.#insertSession(transaction, session));
   }
@@ -163,14 +203,18 @@ export default class PostgresAuthStore implements AuthStore {
       { value },
     )) as AccountRow[];
     const row = rows[0];
-    return row ? {
+    return row ? PostgresAuthStore.#toAccount(row) : null;
+  }
+
+  static #toAccount(row: AccountRow): AccountRecord {
+    return {
       id: row.id,
       groupId: row.group_id,
       email: row.email,
       timeZone: row.time_zone,
       emailConfirmedAt: row.email_confirmed_at ? new Date(row.email_confirmed_at) : null,
       passwordHash: row.password_hash,
-    } : null;
+    };
   }
 
   #insertSession(
