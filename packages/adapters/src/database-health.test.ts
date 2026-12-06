@@ -16,7 +16,7 @@ describe('database health', () => {
       await migrateUp(sequelize, migrationsDirectory);
       await expect(new DatabaseHealth(sequelize).check()).resolves.toEqual({
         database: 'ok',
-        migration: '20261206100000-operator-role-and-audit.cjs',
+        migration: '20261206110000-api-role.cjs',
       });
       await migrateDown(sequelize, migrationsDirectory);
       await expect(new DatabaseHealth(sequelize).check()).resolves.toEqual({
@@ -51,7 +51,7 @@ describe('audit privileges', () => {
       `);
       expect(rows).toEqual([{
         customer_reads: false,
-        customer_writes: false,
+        customer_writes: true,
         operator_reads: true,
         operator_writes: true,
       }]);

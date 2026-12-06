@@ -86,7 +86,8 @@ jobs:
           --health-retries 30
     env:
       CI: 'true'
-      DATABASE_URL: postgres://xnurse:xnurse-ci@127.0.0.1:5432/xnurse
+      MIGRATION_DATABASE_URL: postgres://xnurse:xnurse-ci@127.0.0.1:5432/xnurse
+      DATABASE_URL: postgres://xnurse_api:xnurse-api-ci-pass@127.0.0.1:5432/xnurse
       API_HOST: 127.0.0.1
       API_PORT: '8788'
       API_ORIGIN: http://127.0.0.1:8788

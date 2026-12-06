@@ -13,3 +13,4 @@ export { healthFieldNames } from './envelope';
 export { readFileGrant, signFileGrant } from './file-grant';
 export { default as DatabaseHealth } from './database-health';
 export type { DatabaseStatus } from './database-health';
+export { default as ApiLogin } from './api-login';

@@ -1,6 +1,7 @@
 import Container from './container';
 
 const container = new Container(process.env);
+await container.verify();
 const { host, port } = container.config;
 const server = container.server().create();
 server.listen(port, host, () => {

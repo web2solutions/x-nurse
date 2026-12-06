@@ -42,14 +42,15 @@ describe('migration pipeline', () => {
   });
 
   it('refuses to migrate without a database url and applies the folder the pipeline owns', async () => {
-    await expect(runMigrateCli(undefined, undefined, () => {
+    await expect(runMigrateCli({}, undefined, () => {
       throw new Error('must not open');
-    })).rejects.toThrow('DATABASE_URL is required');
+    })).rejects.toThrow('MIGRATION_DATABASE_URL is required');
 
+    const owner = { MIGRATION_DATABASE_URL: 'postgres://pipeline/x-nurse' };
     const up = await pgliteDatabase();
-    await runMigrateCli('postgres://pipeline/x-nurse', undefined, () => up);
+    await runMigrateCli(owner, undefined, () => up);
     const down = await pgliteDatabase();
     await migrateUp(down, new URL('../migrations/', import.meta.url));
-    await runMigrateCli('postgres://pipeline/x-nurse', 'down', () => down);
+    await runMigrateCli(owner, 'down', () => down);
   });
 });

@@ -23,6 +23,7 @@ describe('api composition root', () => {
     const database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);
     const container = new Container(env, () => database);
+    await expect(container.verify()).rejects.toThrow('refuses to start');
     const server = container.server().create();
     const base = await listen(server);
     try {
@@ -31,7 +32,7 @@ describe('api composition root', () => {
       expect(await allowed.json()).toEqual({
         status: 'ok',
         database: 'ok',
-        migration: '20261206100000-operator-role-and-audit.cjs',
+        migration: '20261206110000-api-role.cjs',
       });
       expect(allowed.headers.get('access-control-allow-origin')).toBe('http://127.0.0.1:5176');
       expect(allowed.headers.get('x-content-type-options')).toBe('nosniff');
