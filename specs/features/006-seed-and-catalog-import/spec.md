@@ -99,7 +99,7 @@ A new x-nurse environment starts empty: no catalog, no operator, no customer. Th
 - **AC-010.2** — Given a product edited by an operator after the last import, when the import runs with the force option, then the product holds the x-synth version and the audit log holds the overwrite with the previous version.
 - **AC-018.1** — Given a product whose image is not an allowed image format, when the import runs, then the product is imported without that image and the report names it.
 - **AC-019.1** — Given a seeded database, when the seed runs again, then no glossary term is duplicated and terms an operator already defined keep their definitions.
-- **AC-021.1** — Given a catalog source and a food snapshot file, when the seed runs, then the foods are imported as 008/AC-011.1 to AC-011.7 describe, and the run makes no call to x-synth or to a model. Given no food file, when the seed runs, then it fails before any write and the database is unchanged.
+- **AC-021.1** — Given a catalog source and a food snapshot file, when the seed runs, then the foods are imported as 008/AC-011.1 to AC-011.7 describe, and the food stage makes no call to x-synth or to a model; the catalog stage still reads its source as FR-003 says. Given no food file, when the seed runs, then it fails before any write and the database is unchanged.
 - **AC-015.1** — Given the seeded super admin, when they sign in for the first time, then they must enroll a second factor before reaching the backoffice.
 
 ## 7. Non-functional requirements
