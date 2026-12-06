@@ -1,6 +1,6 @@
 # Spec 005: Public website
 
-- **Status:** In Review
+- **Status:** Approved
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-06
 - **Last updated:** 2026-12-06
@@ -182,3 +182,4 @@ Settled by the owner on 2026-12-06:
 | 2026-12-06 | Created from the approved end-to-end web plan (XNU-31) | Claude for Eduardo Almeida |
 | 2026-12-06 | Owner answers applied: pairs, English paths, both languages to publish, no cookies, stricter targets, initial content (XNU-31) | Claude for Eduardo Almeida |
 | 2026-12-06 | Publications appear immediately (FR-019); no open question left (XNU-31) | Claude for Eduardo Almeida |
+| 2026-12-06 | Approved by the owner | Eduardo Almeida |
