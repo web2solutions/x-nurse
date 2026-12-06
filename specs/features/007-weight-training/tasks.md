@@ -4,7 +4,7 @@
 - **Plan:** [plan.md](plan.md)
 - **Last updated:** 2026-12-06
 
-Do not start these tasks until the owner sets spec 007 to Approved. Decision 0007 forbids Linear issues before that approval. This file only traces requirements to tests.
+The owner approved spec 007 on 2026-12-06. Linear tracks the work (team XNU, label "007 Weight training"); Linear wins when it and this file disagree about the work. This file traces requirements to tests.
 
 **Definition of done (AGENTS.md section 9).** A task in the first table proves a rule with a unit test. That is a step, not a delivery. A box in the first table is checked only when the Phase B end-to-end task that covers its acceptance criteria passes: a Playwright test drives the real screen, through the real API, against real Postgres. No task may read fixtures, keep member data in memory, or return hardcoded data at run time.
 

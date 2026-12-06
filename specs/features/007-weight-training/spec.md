@@ -1,12 +1,12 @@
 # Spec 007: Weight training
 
-- **Status:** In Review
+- **Status:** Approved
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-06
 - **Last updated:** 2026-12-06
 - **Related:** decision 0007, 001-dominio-mvp, 002-backend-plataforma, 003-backoffice, 005-public-site, 008-nutrition
 
-Weight training for x-coach. Decision 0007 is accepted. This spec waits for the owner's approval. No implementation and no Linear issue until then.
+Weight training for x-coach. Decision 0007 is accepted. The owner approved this spec on 2026-12-06. Linear tracks the work (label "007 Weight training"). Implementation follows the prerequisites in plan §10.
 
 ## 1. Problem
 
@@ -217,3 +217,4 @@ The load step starts at 2.5 kg so the accepted suggestion has one defined increa
 | 2026-12-06 | A revoked account stays blocked on every code until the author lifts that block, and a new code invalidates the earlier ones. Follow requests have their own rate-limit criterion. AC-011.7 follows AC-011.6. | Eduardo Almeida |
 | 2026-12-06 | Rejection is blocked the same way as revocation. Lifting the block accepts only the current code. Schema files come before every task that stores a training row. | Eduardo Almeida |
 | 2026-12-06 | NFR-007: every acceptance criterion is proven by a Playwright test through the real screen, API, and Postgres, as AGENTS.md section 9 requires. | Eduardo Almeida |
+| 2026-12-06 | Approved by the owner | Eduardo Almeida |

@@ -1,7 +1,7 @@
 # Plan 007: Weight training
 
-- **Spec:** [spec.md](spec.md) (In Review — do not implement until it is Approved)
-- **Status:** Draft
+- **Spec:** [spec.md](spec.md) (Approved by the owner on 2026-12-06)
+- **Status:** Approved
 - **Author:** Eduardo Almeida
 - **Last updated:** 2026-12-06
 

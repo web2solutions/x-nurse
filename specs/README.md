@@ -78,8 +78,8 @@ Only `Approved` (or later) specs may be implemented.
 | 004 | Data model canvas | Done | Eduardo Almeida |
 | 005 | Public website | Approved | Eduardo Almeida |
 | 006 | Seed and catalog import | Approved | Eduardo Almeida |
-| 007 | Weight training | In Review | Eduardo Almeida |
-| 008 | Nutrition | In Review | Eduardo Almeida |
+| 007 | Weight training | Approved | Eduardo Almeida |
+| 008 | Nutrition | Approved | Eduardo Almeida |
 
 ## Decisions
 

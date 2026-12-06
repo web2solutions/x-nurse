@@ -1,12 +1,12 @@
 # Spec 008: Nutrition
 
-- **Status:** In Review
+- **Status:** Approved
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-06
 - **Last updated:** 2026-12-06
 - **Related:** decision 0007, 001-dominio-mvp, 002-backend-plataforma, 003-backoffice, 006-seed-and-catalog-import, 007-weight-training
 
-Nutrition for x-coach: a shared food catalog, a computed daily target, a diary, and body measurements. Decision 0007 is accepted. This spec waits for the owner's approval. No implementation and no Linear issue until then.
+Nutrition for x-coach: a shared food catalog, a computed daily target, a diary, and body measurements. Decision 0007 is accepted. The owner approved this spec on 2026-12-06. Linear tracks the work (label "008 Nutrition"). Implementation follows the prerequisites in plan §10.
 
 Approving this spec adds the food-snapshot import to spec 006. Until that approval, spec 006 does not read the food table and the running product does not connect to x-synth.
 
@@ -135,9 +135,9 @@ A member needs a food diary and a daily target computed from their own measureme
 - **AC-017.1** — Given a target and a body-fat result, when the text is read, then each is labeled as a calculation and neither is labeled as a prescription.
 - **AC-018.1** — Given a food import, when the network log of the run is read, then it contains no call to x-synth and no model call. Given a missing snapshot file, when the import starts, then nothing is written.
 
-### Amendment to spec 006 on approval
+### Amendment to spec 006
 
-When the owner approves this spec, spec 006 gains the food snapshot of FR-011 and FR-018: the seed reads that file after the catalog import, upserts by the food row id, and still does not connect the running product to x-synth. Until this spec is Approved, spec 006 is unchanged by this file.
+Applied on approval (2026-12-06) as 006/FR-021: spec 006 gains the food snapshot of FR-011 and FR-018. The seed reads that file after the catalog import, upserts by the food row id, and still does not connect the running product to x-synth.
 
 Day calories for AC-007.1 are checked as follows. Basal 1780.0 × 1.2 = 2136, minus 500 = 1636. Protein 2.2 × 80 = 176.0 g. Fat energy is 0.25 × 1636 = 409 kcal, so fat grams are 409 / 9 = 45.444…, which displays as 45.4 g. Carbohydrate energy uses the unrounded 409, not 45.4 × 9: 1636 − 704 − 409 = 523 kcal, so carbohydrate is 130.75 g, which displays as 130.8 g. The target is not inconsistent.
 
@@ -216,3 +216,4 @@ None. The owner settled these choices in decision 0007 on 2026-12-06: the four a
 | 2026-12-06 | The food page states the missing source key, host, and raw page once. | Eduardo Almeida |
 | 2026-12-06 | Nutrition schema files come before every task that stores a nutrition row, including the food itself. | Eduardo Almeida |
 | 2026-12-06 | NFR-007: every acceptance criterion is proven by a Playwright test through the real screen, API, and Postgres, as AGENTS.md section 9 requires. | Eduardo Almeida |
+| 2026-12-06 | Approved by the owner Spec 006 gains the food snapshot (006/FR-021) in the same change. | Eduardo Almeida |

@@ -40,6 +40,7 @@ Write each test before the code that makes it pass, and check a box only when it
 | T-029 | Tests for `PreflightCheck`: missing table or field, unreadable or empty deny list or checklist, pending migration, invalid environment; every failure listed; exit 3; nothing written | FR-006, FR-009, FR-011, NFR-001 | T-008, T-014, T-022 | Tests fail without the check |
 | T-030 | `PreflightCheck` and `pnpm seed --check`, run before every seed | FR-006, FR-009, FR-011, NFR-001 | T-029 | T-029 passes |
 | T-028 | Run `pnpm seed --check`, then the seed, in `local` and `test` against x-synth; record the report in Linear | FR-001, FR-011 | T-001, T-026, T-030 | Report shows every checklist slug; both test accounts sign in |
+| T-031 | Tests, then wiring, for the food snapshot step of the seed: the nutrition food importer runs after the catalog import inside the same transaction, upserts by food row id, makes no network or model call, and a missing food file fails before any write | FR-021, AC-021.1, 008/FR-011, 008/FR-018 | T-026, 008/T-034 | Integration test on PGlite and the seed e2e on Postgres; the network log of the run is empty |
 
 ## Progress
 
@@ -73,6 +74,7 @@ Write each test before the code that makes it pass, and check a box only when it
 - [ ] T-028
 - [ ] T-029
 - [ ] T-030
+- [ ] T-031
 
 ## Done when
 
