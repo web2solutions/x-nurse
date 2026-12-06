@@ -7,9 +7,9 @@
 
 Linear (team XNU) tracks the work; this file traces requirements to tests (constitution X).
 
-## Phase A: domain rules (done)
+## Phase A: domain rules (reopened)
 
-The tasks below were checked before 2026-12-06. A check means the domain rule and its unit test exist. It does not mean the feature works end to end: there was no persistence, real API, or screen behind it (XNU-28). They stay as the record of the domain rules.
+The tasks below were checked before 2026-12-06. A check means the domain rule and its unit test exist. It does not mean the feature works end to end: there was no persistence, real API, or screen behind it (XNU-28). They stay as the record of the domain rules. On 2026-12-06 the owner reopened them: each one is done only when a Playwright test drives the real screen, through the real API, against real Postgres, and covers the task's acceptance criterion.
 
 | ID | Task | Covers | Depends on | Verification |
 | --- | --- | --- | --- | --- |
@@ -44,34 +44,34 @@ The tasks below were checked before 2026-12-06. A check means the domain rule an
 
 ### Phase A progress
 
-- [x] T-001
-- [x] T-002
-- [x] T-003
-- [x] T-004
-- [x] T-005
-- [x] T-006
-- [x] T-007
-- [x] T-008
-- [x] T-009
-- [x] T-010
-- [x] T-011
-- [x] T-012
-- [x] T-013
-- [x] T-014
-- [x] T-015
-- [x] T-016
-- [x] T-017
-- [x] T-018
-- [x] T-019
-- [x] T-020
-- [x] T-021
-- [x] T-022
-- [x] T-023
-- [x] T-024
-- [x] T-025
-- [x] T-026
-- [x] T-027
-- [x] T-028
+- [ ] T-001 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-002 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-003 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-004 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-005 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-006 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-007 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-008 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-009 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-010 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-011 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-012 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-013 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-014 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-015 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-016 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-017 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-018 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-019 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-020 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-021 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-022 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-023 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-024 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-025 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-026 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-027 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-028 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
 
 ## Phase B: end to end
 
@@ -109,8 +109,9 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/web`, and the
 | T-128 | 99% coverage of the production client | NFR-006 | T-028, T-102 | End to end: suite report |
 | T-129 | Account security screen: password form with strength indicator, active sessions, end one or all | FR-048, AC-048.1 | T-103, 002/T-139 | End to end: e2e of AC-048.1 |
 | T-130 | Data export from the account screen after the password | FR-049, AC-049.1 | T-103, 002/T-140 | End to end: e2e of AC-049.1 |
-| T-131 | Member cycle estimate from a typed vial and price; compound row unchanged; missing duration invents nothing; no order | FR-050, AC-050.1, AC-050.2, AC-050.3 | T-119 | Unit tests of AC-050.1 and AC-050.2; e2e of AC-050.3 |
-| T-132 | Member product citations: paper stays named, community is not a paper, reference app unnamed, cited dose is not the member dose | FR-051, AC-051.1, AC-051.2, AC-051.3, AC-051.4 | T-107 | Playwright e2e of AC-051.1, AC-051.2, AC-051.3, and AC-051.4 |
+| T-131 | Member cycle estimate from a typed vial and price; compound row unchanged; missing duration invents nothing; no order | FR-050, AC-050.1, AC-050.2, AC-050.3 | T-119, T-133 | Unit tests of AC-050.1 and AC-050.2; e2e of AC-050.3 |
+| T-132 | Member product citations: paper stays named, community is not a paper, reference app unnamed, cited dose is not the member dose | FR-051, AC-051.1, AC-051.2, AC-051.3, AC-051.4 | T-107, T-133 | Playwright e2e of AC-051.1, AC-051.2, AC-051.3, and AC-051.4 |
+| T-133 | Schema files for the member cycle estimate and citations, before either row is persisted. The catalog test includes them | 004/FR-001, 004/FR-002, FR-050, FR-051 | T-119 | `apps/model/src/read-schemas.test.ts` lists both entities and neither row exists before this task |
 
 ### Phase B progress
 
@@ -146,6 +147,7 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/web`, and the
 - [ ] T-130
 - [ ] T-131
 - [ ] T-132
+- [ ] T-133
 
 ## Done when
 

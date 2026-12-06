@@ -7,9 +7,9 @@
 
 Linear (team XNU) tracks the work; this file traces requirements to tests (constitution X).
 
-## Phase A: domain rules (done)
+## Phase A: domain rules (reopened)
 
-The tasks below were checked before 2026-12-06. A check means the domain rule and its unit test exist. It does not mean the feature works end to end: there was no persistence, real API, or screen behind it (XNU-28). They stay as the record of the domain rules.
+The tasks below were checked before 2026-12-06. A check means the domain rule and its unit test exist. It does not mean the feature works end to end: there was no persistence, real API, or screen behind it (XNU-28). They stay as the record of the domain rules. On 2026-12-06 the owner reopened them: each one is done only when a Playwright test drives the real screen, through the real API, against real Postgres, and covers the task's acceptance criterion.
 
 | ID | Task | Covers | Depends on | Verification |
 | --- | --- | --- | --- | --- |
@@ -37,27 +37,27 @@ The tasks below were checked before 2026-12-06. A check means the domain rule an
 
 ### Phase A progress
 
-- [x] T-001
-- [x] T-002
-- [x] T-003
-- [x] T-004
-- [x] T-005
-- [x] T-006
-- [x] T-007
-- [x] T-008
-- [x] T-009
-- [x] T-010
-- [x] T-011
-- [x] T-012
-- [x] T-013
-- [x] T-014
-- [x] T-015
-- [x] T-016
-- [x] T-017
-- [x] T-018
-- [x] T-019
-- [x] T-020
-- [x] T-021
+- [ ] T-001 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-002 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-003 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-004 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-005 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-006 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-007 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-008 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-009 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-010 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-011 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-012 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-013 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-014 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-015 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-016 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-017 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-018 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-019 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-020 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [ ] T-021 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
 
 ## Phase B: end to end
 
@@ -93,7 +93,8 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/backoffice-we
 | T-126 | Publish waits for the site refresh; pending state after 10 seconds and success on retry | FR-029, AC-029.1 | T-107, 002/T-133 | Playwright e2e of AC-029.1 with the site stopped |
 | T-127 | Content origin and import date on products; import runs list | FR-030, AC-030.1 | T-107, 002/T-134 | Playwright e2e of AC-030.1 |
 | T-128 | Operator password policy, security notices, and refused second-factor replay | FR-002, AC-002.4 | T-102, 002/T-136, 002/T-137 | Playwright e2e and API test of AC-002.4 |
-| T-129 | Imported-field provenance: every contributing value, confirm one, later import keeps it, member log refused | FR-031, AC-031.1, AC-031.2, AC-031.3 | T-127 | Playwright e2e and API tests of AC-031.1, AC-031.2, and AC-031.3 |
+| T-130 | Schema file for a contributing value, before a provenance row is persisted. The catalog test includes it | 004/FR-001, 004/FR-002, FR-031 | T-127 | `apps/model/src/read-schemas.test.ts` lists the entity and no provenance row exists before this task |
+| T-129 | Imported-field provenance: every contributing value, confirm one, later import keeps it, member log refused | FR-031, AC-031.1, AC-031.2, AC-031.3 | T-127, T-130 | Playwright e2e and API tests of AC-031.1, AC-031.2, and AC-031.3 |
 
 ### Phase B progress
 
@@ -126,6 +127,7 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/backoffice-we
 - [ ] T-127
 - [ ] T-128
 - [ ] T-129
+- [ ] T-130
 
 ## Done when
 

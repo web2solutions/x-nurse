@@ -249,7 +249,7 @@ closes only when every row here is closed or N/A (see G-11).
 | --- | --- | --- | --- | --- |
 | 11.1.1 | Steps processed in order | Planned | Use cases check state (dose, order, deletion) | 002/T-111 |
 | 11.1.2 | Steps at realistic speed | Planned | Rate limits | 002/T-127 |
-| 11.1.3 | Limits per action | Planned | Rate limits on sign-in, public routes, interpretation, follow requests, and session comments. Exceeding a limit saves nothing | 002/T-127, 007/AC-008.9 |
+| 11.1.3 | Limits per action | Planned | Rate limits on sign-in, public routes, interpretation, follow requests, and session comments. Exceeding a limit saves nothing | 002/T-127, 007/AC-008.9, 007/AC-008.12 |
 | 11.1.4 | Anti-automation | Planned | Same | 002/T-127 |
 | 11.1.5 | Business limits enforced | Planned | Domain rules (one cycle per substance and member) | 002/T-111 |
 | 11.1.6 | No race conditions | Planned | Transactions and idempotency keys | 002/T-109, 002/T-110 |
