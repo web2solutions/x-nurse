@@ -52,6 +52,15 @@ Write each test before the code that makes it pass, and check a box only when it
 - [ ] T-002
 - [ ] T-003
 - [ ] T-004
+- [ ] T-004
+
+Note on T-004: the `LocaleNegotiator` and `ComparisonPair` classes and unit tests exist
+in PR #21, but the box stays unchecked until a Playwright e2e against the real screens,
+the real API, and Postgres covers the negotiated locale (FR-016) and the canonical
+comparison address (FR-007). The publish refusal naming missing texts (FR-023 /
+AC-023.1) is already proven on main by `CatalogPublication` (XNU-80); PR #21 does not add
+a second publish rule. Per AGENTS.md section 9, a domain rule with a unit test is a step,
+not a finished task.
 - [ ] T-005 (partial, XNU-80: `CatalogPublication` names missing texts; publish refuses them, e2e AC-023.1; `LocaleNegotiator` and `ComparisonPair` open)
 - [ ] T-006
 - [ ] T-007

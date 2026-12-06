@@ -183,6 +183,9 @@ export type { CompoundComponent, ProgressRecord } from './records';
 
 export { default as SessionPolicy } from './session-policy';
 export type { RenewalVerdict, SessionState } from './session-policy';
+export { default as LocaleNegotiator } from './locale-negotiator';
+export type { SiteLocale } from './locale-negotiator';
+export { default as ComparisonPair } from './comparison-pair';
 export { default as PasswordPolicy } from './password-policy';
 export { default as OperatorPolicy } from './operator-policy';
 export { default as TotpVerifier } from './totp';
