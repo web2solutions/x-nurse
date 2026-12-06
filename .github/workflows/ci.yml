@@ -33,11 +33,6 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
-      - name: Confidential-name guard over the whole history
-        env:
-          NAME_GUARD_PATTERNS: ${{ secrets.NAME_GUARD_PATTERNS }}
-        run: pnpm guard history
-
       - name: Lint
         run: pnpm lint
 
@@ -64,3 +59,9 @@ jobs:
           pnpm --filter @x-nurse/site build
           pnpm --filter @x-nurse/web build
           pnpm --filter @x-nurse/backoffice-web build
+
+      # Fails closed when the NAME_GUARD_PATTERNS secret is missing.
+      - name: Confidential-name guard over the whole history
+        env:
+          NAME_GUARD_PATTERNS: ${{ secrets.NAME_GUARD_PATTERNS }}
+        run: pnpm guard history
