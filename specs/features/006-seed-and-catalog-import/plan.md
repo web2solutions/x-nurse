@@ -1,7 +1,7 @@
 # Plan 006: Seed and catalog import
 
 - **Spec:** [spec.md](spec.md) (Approved)
-- **Status:** In Review
+- **Status:** Approved
 - **Author:** Claude for Eduardo Almeida
 - **Last updated:** 2026-12-06
 
