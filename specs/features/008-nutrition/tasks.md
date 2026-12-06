@@ -34,7 +34,7 @@ Write each test before the code that makes it pass. Check a box only when its ve
 | T-022 | `NutrientEstimate` | FR-012 | T-021 | T-021 passes |
 | T-023 | Test that a member cannot create a shared food | FR-013, AC-013.1 | T-002 | Test fails if the route exists for a customer token |
 | T-024 | Food creation limited to operators | FR-013 | T-023 | T-023 passes |
-| T-025 | Tests for the food page before and after launch, and no product link | FR-014, AC-014.1, AC-014.2, AC-014.3 | T-020, 007/T-016 | Tests fail without the public read |
+| T-025 | Tests for the food page before and after launch, a visitor without an account, and no product link | FR-014, AC-014.1, AC-014.2, AC-014.3, AC-014.4 | T-020, 007/T-016 | Tests fail without the public read |
 | T-026 | Public food page on the spec 007 launch switch | FR-014 | T-025 | T-025 passes |
 | T-027 | Tests for share denial, diary visible and measurements hidden, member without an account, local day, log redaction, export, deletion of the last account, and deletion of one member while the group remains | FR-015, NFR-001, NFR-002, AC-015.1, AC-015.2, AC-015.3, AC-015.4, AC-015.5, AC-015.6, AC-015.7 | T-006, T-016 | Tests fail without the guards |
 | T-028 | Diary authorization, group clock, export, deletion, and log redaction | FR-015 | T-027 | T-027 passes |

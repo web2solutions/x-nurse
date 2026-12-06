@@ -48,7 +48,7 @@ The share flag is the column plan 007 adds. This plan does not add a second flag
 | FR-011 | `FoodImporter` | AC-011.1 through AC-011.7 |
 | FR-012 | `NutrientEstimate` | AC-012.1, AC-012.2 |
 | FR-013 | No member route creates a food | AC-013.1 |
-| FR-014 | Public food page, launch switch from spec 007 | AC-014.1, AC-014.2, AC-014.3 |
+| FR-014 | Public food page, launch switch from spec 007 | AC-014.1, AC-014.2, AC-014.3, AC-014.4 |
 | FR-015 | Diary authorization, group clock, export, logs | AC-015.1 through AC-015.6 |
 | FR-016 | Backoffice food editor and 003/FR-031 | AC-016.1, AC-016.2 |
 | FR-017 | Notice copy | AC-017.1 |
