@@ -423,10 +423,10 @@ describe('mvp application', () => {
     expect(home.status === 'ready' && home.doses.map((dose) => dose.label)).toEqual(['Manhã']);
     expect(home.status === 'ready' && home.alerts[0]?.label).toBe('Estoque');
     expect(await box.app.customerSchedule(account.id)).toEqual({
-      doses: [{ id: 'dose-real', label: 'Manhã', status: 'pending' }],
+      doses: [{ accountId: '00000000-0000-4000-8000-000000000006', id: 'dose-real', label: 'Manhã', status: 'pending' }],
     });
     expect(await box.app.customerInventory(account.id)).toEqual({
-      items: [{ id: 'item-real', label: 'Frasco' }],
+      items: [{ accountId: account.id, id: 'item-real', label: 'Frasco' }],
     });
     await box.directory.savePublic({
       id: account.id, email: account.email, displayName: '', groupId: account.groupId,
