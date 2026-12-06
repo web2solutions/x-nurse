@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import ExportedFunctionScanner from './exported-function-scanner';
+import ExportedFunctionScanner from './exported-function-scanner.ts';
 
 const scanner = new ExportedFunctionScanner();
 
@@ -32,7 +32,7 @@ describe('ExportedFunctionScanner (XNU-37)', () => {
       'function hidden() { return 1; }',
       'const arrow = () => 2;',
       'export { hidden, arrow as renamed };',
-      "export { other } from './other';",
+      "export { other } from './other.ts';",
     ].join('\n');
     expect(scanner.scan('reexport.ts', text)).toEqual(['hidden', 'renamed']);
   });

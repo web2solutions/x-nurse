@@ -15,7 +15,8 @@
     "secrets": "node --experimental-strip-types packages/adapters/src/secret-scan.ts",
     "model": "pnpm --filter @x-nurse/model dev",
     "prepare": "husky",
-    "arch": "vitest run tools/architecture --coverage.enabled=false"
+    "arch": "vitest run tools/architecture --coverage.enabled=false",
+    "guard": "node --experimental-strip-types tools/name-guard/src/cli.ts"
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",

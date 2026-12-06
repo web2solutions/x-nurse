@@ -31,4 +31,13 @@ module.exports = {
       ],
     }],
   },
+  overrides: [
+    {
+      // Node runs these tools with --experimental-strip-types, which needs explicit extensions.
+      files: ['tools/*/src/**/*.ts'],
+      rules: {
+        'import/extensions': ['error', 'ignorePackages', { ts: 'always' }],
+      },
+    },
+  ],
 };

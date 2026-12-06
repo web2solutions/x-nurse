@@ -1,2 +1,3 @@
+pnpm guard staged
 pnpm lint
 pnpm arch

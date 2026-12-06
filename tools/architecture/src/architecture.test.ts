@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import ExportedFunctionScanner from './exported-function-scanner';
+import ExportedFunctionScanner from './exported-function-scanner.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const depcruise = path.join(root, 'node_modules/.bin/depcruise');

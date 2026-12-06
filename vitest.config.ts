@@ -23,6 +23,8 @@ export default defineConfig({
       exclude: [
         '**/*.test.ts',
         'packages/adapters/src/dry-run-database.ts',
+        // Entry script, proven by cli.test.ts in a child process that coverage cannot see.
+        'tools/name-guard/src/cli.ts',
       ],
       thresholds: {
         lines: 99,
