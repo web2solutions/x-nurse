@@ -176,8 +176,10 @@ export default class DoseSchedule {
     const entry = {
       id: this.#ids.next(), itemId: dose.itemId, quantityMg: dose.doseMg, kind: 'dose', at: now,
     } as const;
-    await this.#store.decide(customer.groupId, id, { state: 'taken', decidedAt: now, entry });
-    return this.#found(customer, id);
+    const saved = await this.#store.decide(customer.groupId, id, {
+      state: 'taken', decidedAt: now, entry,
+    });
+    return saved ? this.#found(customer, id) : refused('amount_over_remaining');
   }
 
   /** Rejects a pending dose; the inventory does not change (AC-019.2). */

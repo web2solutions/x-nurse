@@ -64,5 +64,6 @@ export interface ScheduleStore {
   plan(groupId: string, doses: PlannedDose[]): Promise<void>;
   doses(groupId: string, day: string): Promise<DoseRecord[]>;
   dose(groupId: string, id: string): Promise<DoseRecord | null>;
-  decide(groupId: string, id: string, decision: DoseDecision): Promise<void>;
+  /** Answers false, and saves nothing, when the decision's entry would pass the item's total. */
+  decide(groupId: string, id: string, decision: DoseDecision): Promise<boolean>;
 }

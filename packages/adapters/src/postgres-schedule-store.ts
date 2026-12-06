@@ -3,6 +3,7 @@ import type {
 } from '@x-nurse/application';
 import type { Sequelize, Transaction } from 'sequelize';
 import { withGroup } from './group-access';
+import UsageGuard from './usage-guard';
 
 type ProtocolRow = {
   id: string;
@@ -157,8 +158,8 @@ export default class PostgresScheduleStore implements ScheduleStore {
     return rows[0] ? PostgresScheduleStore.#dose(rows[0]) : null;
   }
 
-  async decide(groupId: string, id: string, decision: DoseDecision): Promise<void> {
-    await withGroup(this.#sequelize, groupId, async (transaction) => {
+  decide(groupId: string, id: string, decision: DoseDecision): Promise<boolean> {
+    return UsageGuard.within(() => withGroup(this.#sequelize, groupId, async (transaction) => {
       if (decision.entry) {
         await this.#query(
           transaction,
@@ -184,7 +185,7 @@ export default class PostgresScheduleStore implements ScheduleStore {
           entryId: decision.removeEntryId,
         });
       }
-    });
+    }));
   }
 
   async #query(

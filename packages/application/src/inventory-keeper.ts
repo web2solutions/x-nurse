@@ -196,10 +196,10 @@ export default class InventoryKeeper {
     if (amountMg > item.remainingMg) {
       return refused('amount_over_remaining');
     }
-    await this.#store.change(customer.groupId, id, { state: 'in_use' }, [{
+    const saved = await this.#store.change(customer.groupId, id, { state: 'in_use' }, [{
       id: this.#ids.next(), itemId: id, quantityMg: amountMg, kind: 'ad_hoc', at: this.#clock.now(),
     }]);
-    return this.#found(customer, id);
+    return saved ? this.#found(customer, id) : refused('amount_over_remaining');
   }
 
   /** Marks an item finished (FR-009, AC-009.1): it leaves active inventory; history stays. */
