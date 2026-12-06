@@ -15,7 +15,7 @@ Write each test before the code that makes it pass. Check a box only when its ve
 | T-003 | Tests for ounces to grams and a refused scoop on a default serving | FR-002, AC-002.1, AC-002.2 | T-002 | Tests fail without `Portion` |
 | T-004 | `Portion` | FR-002 | T-003 | T-003 passes |
 | T-005 | Tests for the diary snapshot and amino acids kept out of protein | FR-003, FR-004, AC-003.1, AC-004.1 | T-004 | Tests fail without `DiaryEntry` |
-| T-006 | `DiaryEntry` | FR-003, FR-004 | T-005 | T-005 passes |
+| T-006 | `DiaryEntry` | FR-003, FR-004 | T-005, T-037 | T-005 passes and the nutrition schemas exist |
 | T-007 | Tests for Mifflin 1780.0 and a missing input with no invented number | FR-005, AC-005.1, AC-005.2 | — | Tests fail without `MifflinStJeor` |
 | T-008 | `MifflinStJeor` | FR-005 | T-007 | T-007 passes |
 | T-009 | Tests for the athlete default, a kept edit, and a refused factor | FR-006, AC-006.1, AC-006.2, AC-006.3 | T-008 | Tests fail without `ActivityFactor` |

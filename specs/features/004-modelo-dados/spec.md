@@ -116,15 +116,22 @@ Feedback state is not an entity. It is the feedback record's state, added to Fee
 Catalog version is not an entity. Catalog draft and Publication are the records spec 003 names
 for that idea.
 
-Stored entities added by specs 007 and 008, by 001/FR-050, by 001/FR-051, and by 003/FR-031.
-Their schema files are added by 007/T-029 and 008/T-037 before either feature persists a row.
-Until those files exist, the canvas does not invent their fields.
+### Pending schemas
 
-Program, Program day, Program exercise, Routine, Routine day, Routine exercise, Training session,
-Training set, Training preferences, Follow, Session post, Session comment, Session reaction,
-Product launch, Food, Food source id, Food alias, Food nutrient, Food confirmation, Nutrient
-estimate, Diary entry, Nutrition settings, Measurement, Member cycle estimate, Citation,
-Contributing value.
+These entities are in the mapping and are not in the schema directory yet. The canvas does not
+invent their fields. Each one joins the exact-match check of AC-001.1 when the task that writes
+its file lands, and then it leaves this list.
+
+Written by 007/T-029 before 007/T-004 stores a row: Program, Program day, Program exercise,
+Routine, Routine day, Routine exercise, Training session, Training set, Training preferences,
+Follow, Session post, Session comment, Session reaction, Product launch.
+
+Written by 008/T-037 before 008/T-006 stores a row: Food, Food source id, Food alias, Food
+nutrient, Food confirmation, Nutrient estimate, Diary entry, Nutrition settings, Measurement.
+
+Written by 001/T-133 before 001/T-131 and 001/T-132: Member cycle estimate, Citation.
+
+Written by 003/T-130 before 003/T-129: Contributing value.
 
 Not entities, and named as such on the canvas: plan, subscription, coupon, adherence, the
 simulator curve, the period's spending, the site suggestion, comparison, the informational
@@ -134,7 +141,7 @@ not its own entity.
 
 ### Acceptance criteria
 
-- **AC-001.1** — Given the schema directory, when the catalog is read, then it contains exactly the entities in the mapping and none of the excluded terms.
+- **AC-001.1** — Given the schema directory, when the catalog is read, then it contains exactly the entities in the mapping except the pending schemas, and none of the excluded terms. When the task for a pending schema has landed, that entity is in the directory and is no longer pending.
 - **AC-002.1** — Given the Account schema, when its fields are read, then e-mail is required and unique, and no sign-in secret is a field.
 - **AC-002.2** — Given the Inventory item schema, when its fields are read, then remaining, low, and expired are derived, and low and expired are not stored states.
 - **AC-003.1** — Given the Account schema, when its gaps are read, then they record that spec 001 does not name the sign-in attributes that spec 002 requires and that the domain code currently stores on the account.
@@ -207,3 +214,4 @@ None. The owner directed this feature on 2026-12-03 and stated the requirements 
 | 2026-12-06 | Mapping extended to specs 005 and 006 and the 001–003 amendments; Public product guide becomes Product guide; new catalog entities and Site refresh; more named non-entities (XNU-35) | Claude for Eduardo Almeida |
 | 2026-12-06 | Guide category added to the mapping (XNU-35 gaps) | Claude for Eduardo Almeida |
 | 2026-12-06 | Mapping extended to specs 007 and 008, the member cycle estimate, citations, and contributing values. Schema files land with 007/T-029 and 008/T-037 before those rows are persisted | Eduardo Almeida |
+| 2026-12-06 | Pending schemas stay out of the exact-match check until 007/T-029, 008/T-037, 001/T-133, and 003/T-130 add the files | Eduardo Almeida |
