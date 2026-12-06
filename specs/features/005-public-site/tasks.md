@@ -8,6 +8,8 @@ Start after M1 delivers the API pipeline, the public rate limiter, and the `ApiC
 
 Write each test before the code that makes it pass, and check a box only when its verification passes. Every task keeps the 99% line coverage of 001/NFR-006.
 
+**Definition of done (AGENTS.md section 9).** A box is checked only when its verification passes against the real stack: Playwright drives the real site and backoffice, through the real API, against real Postgres. A unit or contract test is a step, not a delivery. No runtime path may read fixtures, use a mocked API, or return hardcoded data.
+
 | ID | Task | Covers | Depends on | Verification |
 | --- | --- | --- | --- | --- |
 | T-001 | Contract tests for the public API: products, categories, comparison pairs, guide, glossary, news, legal, sitemap, protocol link, affiliate click; published data only; rate limits | FR-002, FR-008, FR-009, FR-010, FR-011, FR-012, FR-013, FR-014, FR-015, FR-018 | M1, XNU-33 | Tests fail without the handlers |
@@ -45,6 +47,8 @@ Write each test before the code that makes it pass, and check a box only when it
 | T-033 | Browser matrix: Chromium, Firefox, WebKit, and Edge; desktop and mobile | NFR-008 | T-027 | Matrix passes in CI |
 | T-034 | Owner review of the finished pages against the approved layout | NFR-009 | T-033 | Owner approval recorded in Linear |
 | T-035 | Product citations by class, unnamed reference app, and sitemap exclusion of food, exercise, and program pages while the launch switch is off | FR-025, AC-025.1, AC-025.2, AC-025.3 | T-011, 007/T-016 | Playwright e2e of AC-025.1, AC-025.2, and AC-025.3 |
+| T-036 | Playwright test across backoffice and site on real Postgres: an operator publishes a product and the site shows it on the next load (AC-019.1); a product missing its English summary is refused and the field is named (AC-023.1) | FR-019, FR-023, NFR-010 | T-026, S1 operator sign-in | Test passes in the CI e2e job |
+| T-037 | Run every e2e task of this file (T-008 to T-036) in the CI e2e job against the API and Postgres seeded by `pnpm seed`; no mocked API route | NFR-010 | 006/T-032 | CI e2e job green; grep finds no request mock outside AC-011.2 |
 
 ## Progress
 
@@ -83,9 +87,12 @@ Write each test before the code that makes it pass, and check a box only when it
 - [ ] T-033
 - [ ] T-034
 - [ ] T-035
+- [ ] T-036
+- [ ] T-037
 
 ## Done when
 
 - [ ] Every `FR`/`NFR` in the spec is covered by at least one task
-- [ ] Every acceptance criterion has a passing automated test
+- [ ] Every acceptance criterion has a passing Playwright test through the real site and API against Postgres (NFR-010)
+- [ ] No runtime path of the site reads fixtures, a mocked API, or hardcoded data
 - [ ] Spec status set to `Done` and `specs/README.md` index updated

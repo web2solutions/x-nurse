@@ -110,6 +110,7 @@ A new x-nurse environment starts empty: no catalog, no operator, no customer. Th
 | NFR-002 | The import reports its duration. No time limit in the MVP. | Duration in the report |
 | NFR-003 | Secrets (x-synth access, passwords) come from environment settings and never appear in logs or reports. | Log scan test and secret scan |
 | NFR-004 | The import reads x-synth with read-only access. | Credential scope review |
+| NFR-005 | After a seed run on real Postgres, a Playwright test proves the result through the real screens and API: both test accounts sign in, a published imported product shows on the site, and a draft does not. Recorded x-synth responses are allowed only in tests, never at run time (AGENTS.md section 9). | Playwright suite in CI against Postgres |
 
 ## 8. Domain terms and data
 
@@ -162,3 +163,4 @@ None. Owner answers of 2026-12-06: catalog as it exists in x-synth, supplements 
 | 2026-12-06 | Owner: shelf lives in text and days, half-life in text and hours (XNU-35 gaps) | Eduardo Almeida |
 | 2026-12-06 | Accepted decision 0007 amends FR-005: the computed cycle estimate is stored; raw cycle-cost text, variants, stock, markups, supplier, and organization are still not stored | Eduardo Almeida |
 | 2026-12-06 | Spec 008 approved by the owner: FR-021 adds the food snapshot import, read from a file, never from a live x-synth connection | Eduardo Almeida |
+| 2026-12-06 | Owner: NFR-005, the seed result is proven end to end through the real screens, API, and Postgres (AGENTS.md section 9) | Eduardo Almeida |
