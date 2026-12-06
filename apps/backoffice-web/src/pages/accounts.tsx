@@ -1,7 +1,9 @@
-import { useState } from 'react';
-import { Download, Eye, EyeOff, Mail, MoreHorizontal, Search, ShieldAlert, Trash2, X } from 'lucide-react';
+import { type ReactNode, useState } from 'react';
 import {
-  Avatar, Badge, Button, Card, Dialog, Field, Input, PageHeader, Select, Separator, TBody, TD, TH, THead, TR, Table, Textarea, cn,
+  Download, Eye, EyeOff, Mail, Search, ShieldAlert, Trash2, Users, X,
+} from 'lucide-react';
+import {
+  Avatar, Badge, Button, Card, Dialog, Field, Input, PageHeader, Select, Separator, TBody, TD, TH, THead, TR, Table, TableEmpty, Textarea, cn,
 } from '@x-nurse/ui';
 import { accounts, type Account } from '@x-nurse/fixtures';
 
@@ -9,31 +11,63 @@ const status = {
   active: ['success', 'Ativa'], pending: ['warning', 'Verificação pendente'], deletion: ['danger', 'Exclusão agendada'], locked: ['secondary', 'Bloqueada'],
 } as const;
 
+/**
+ * A control the current delivery cannot answer for stays disabled with the reason on hover,
+ * never a live affordance that silently does nothing.
+ */
+function Soon({ reason, children, className }: { reason: string; children: ReactNode; className?: string }) {
+  return (
+    <span title={`Disponível em breve: ${reason}`} className={cn('inline-flex cursor-not-allowed', className)}>
+      {children}
+    </span>
+  );
+}
+
 export function AccountsPage() {
   const [selected, setSelected] = useState<Account | null>(accounts[0] ?? null);
   const [reveal, setReveal] = useState(false);
   const [revealed, setRevealed] = useState(false);
   return (
     <div className="mx-auto max-w-7xl space-y-6">
-      <PageHeader title="Contas" description="1.284 contas · 3 com exclusão agendada" actions={<Button variant="outline"><Download /> Exportar CSV</Button>} />
+      <PageHeader
+        title="Contas"
+        description="1.284 contas · 3 com exclusão agendada"
+        actions={(
+          <Soon reason="a exportação de contas">
+            <Button variant="outline" disabled tabIndex={-1}><Download /> Exportar CSV</Button>
+          </Soon>
+        )}
+      />
       <div className="flex flex-wrap gap-2">
-        <div className="relative min-w-64 flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle" aria-hidden />
-          <Input aria-label="Buscar contas" placeholder="Nome, e-mail ou ID" className="pl-9" />
-        </div>
-        <Select aria-label="Status" className="w-48" defaultValue=""><option value="">Todos os status</option><option>Ativa</option><option>Verificação pendente</option><option>Exclusão agendada</option><option>Bloqueada</option></Select>
-        <Select aria-label="Afiliado" className="w-40" defaultValue=""><option value="">Afiliado: todos</option><option>Sim</option><option>Não</option></Select>
+        <Soon reason="a busca de contas" className="min-w-64 flex-1">
+          <div className="relative w-full">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle" aria-hidden />
+            <Input aria-label="Buscar contas" placeholder="Nome, e-mail ou ID" className="pl-9" disabled tabIndex={-1} />
+          </div>
+        </Soon>
+        <Soon reason="o filtro por status">
+          <Select aria-label="Status" className="w-48" defaultValue="" disabled tabIndex={-1}><option value="">Todos os status</option><option>Ativa</option><option>Verificação pendente</option><option>Exclusão agendada</option><option>Bloqueada</option></Select>
+        </Soon>
+        <Soon reason="o filtro por afiliado">
+          <Select aria-label="Afiliado" className="w-40" defaultValue="" disabled tabIndex={-1}><option value="">Afiliado: todos</option><option>Sim</option><option>Não</option></Select>
+        </Soon>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
         <Card>
           <Table>
-            <THead><TR><TH>Conta</TH><TH>Grupo</TH><TH>Status</TH><TH>Criada</TH><TH>Último acesso</TH><TH className="w-10"><span className="sr-only">Ações</span></TH></TR></THead>
+            <THead><TR><TH>Conta</TH><TH>Grupo</TH><TH>Status</TH><TH>Criada</TH><TH>Último acesso</TH></TR></THead>
             <TBody>
-              {accounts.map((a) => {
+              {accounts.length === 0 ? (
+                <TableEmpty colSpan={5} icon={<Users />} title="Nenhuma conta" description="Nenhuma conta encontrada." />
+              ) : accounts.map((a) => {
                 const [v, l] = status[a.status];
                 return (
-                  <TR key={a.id} className={cn('cursor-pointer', selected?.id === a.id && 'bg-primary/5')} onClick={() => { setSelected(a); setRevealed(false); }}>
+                  <TR
+                    key={a.id}
+                    className={cn('cursor-pointer', selected?.id === a.id && 'bg-primary/15 hover:bg-primary/20')}
+                    onClick={() => { setSelected(a); setRevealed(false); }}
+                  >
                     <TD>
                       <div className="flex items-center gap-3">
                         <Avatar name={a.name} />
@@ -44,13 +78,18 @@ export function AccountsPage() {
                     <TD><Badge variant={v}>{l}</Badge></TD>
                     <TD className="tabular-nums text-muted">{a.created}</TD>
                     <TD className="text-muted">{a.lastSeen}</TD>
-                    <TD><Button variant="ghost" size="icon" aria-label={`Ações para ${a.name}`}><MoreHorizontal /></Button></TD>
                   </TR>
                 );
               })}
             </TBody>
           </Table>
-          <div className="flex items-center justify-between border-t border-border px-4 py-3 text-xs text-muted"><span>1–6 de 1.284</span><div className="flex gap-1"><Button size="sm" variant="outline" disabled>Anterior</Button><Button size="sm" variant="outline">Próxima</Button></div></div>
+          <div className="flex items-center justify-between border-t border-border px-4 py-3 text-xs text-muted">
+            <span>1–6 de 1.284</span>
+            <div className="flex gap-1">
+              <Soon reason="a paginação de contas"><Button size="sm" variant="outline" disabled tabIndex={-1}>Anterior</Button></Soon>
+              <Soon reason="a paginação de contas"><Button size="sm" variant="outline" disabled tabIndex={-1}>Próxima</Button></Soon>
+            </div>
+          </div>
         </Card>
 
         {selected ? (
@@ -76,15 +115,19 @@ export function AccountsPage() {
                 </div>
               ))}
               {revealed ? (
-                <p className="text-xs text-accent">Revelado por 15 min · registrado na auditoria</p>
+                <p className="text-xs text-warning">Revelado por 15 min · registrado na auditoria</p>
               ) : (
                 <Button variant="outline" size="sm" className="w-full" onClick={() => setReveal(true)}><Eye /> Revelar com motivo</Button>
               )}
             </div>
             <Separator />
             <div className="flex flex-wrap gap-2 p-5">
-              <Button variant="secondary" size="sm"><Mail /> Reenviar verificação</Button>
-              <Button variant="destructive" size="sm"><Trash2 /> Agendar exclusão</Button>
+              <Soon reason="o reenvio de verificação">
+                <Button variant="secondary" size="sm" disabled tabIndex={-1}><Mail /> Reenviar verificação</Button>
+              </Soon>
+              <Soon reason="o agendamento de exclusão">
+                <Button variant="destructive" size="sm" disabled tabIndex={-1}><Trash2 /> Agendar exclusão</Button>
+              </Soon>
               {revealed ? <Button variant="ghost" size="sm" onClick={() => setRevealed(false)}><EyeOff /> Ocultar</Button> : null}
             </div>
           </Card>

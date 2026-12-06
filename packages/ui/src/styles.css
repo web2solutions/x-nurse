@@ -8,12 +8,18 @@
   --color-input: #2a3a5c;
   --color-foreground: #e2e8f0;
   --color-muted: #94a3b8;
-  --color-subtle: #64748b;
+  /* 5.4:1 on --color-card: readable for 12 px meta text (AA). */
+  --color-subtle: #7d92ac;
+  /* Electric-blue identity: primary pair pinned by 009/AC-001.1 and AC-002.1. */
   --color-primary: #60a5fa;
   --color-primary-strong: #4594ff;
   --color-primary-foreground: #04111a;
-  --color-accent: #f59e0b;
-  --color-accent-foreground: #1a1102;
+  /* Accent is the second electric blue (8.7:1 on --color-background); amber moved to --color-warning. */
+  --color-accent: #38bdf8;
+  --color-accent-foreground: #04111a;
+  /* Amber is reserved for transient warnings (session expiring, deadlines). */
+  --color-warning: #f59e0b;
+  --color-warning-foreground: #1a1102;
   --color-success: #34d399;
   --color-danger: #f87171;
   --color-info: #818cf8;

@@ -40,6 +40,7 @@ export function AppShell({
                 key={item.href}
                 href={item.href}
                 {...(active ? { 'aria-current': 'page' as const } : {})}
+                {...(item.poc ? { 'aria-disabled': true as const, title: InterfaceCopy.text(locale, 'comingSoonHint') } : {})}
                 className={cn(
                   'flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors [&_svg]:size-4',
                   active ? 'bg-primary/10 font-medium text-primary' : 'text-muted hover:bg-elevated hover:text-foreground',
@@ -48,7 +49,12 @@ export function AppShell({
               >
                 {item.icon}
                 <span className="flex-1">{item.label}</span>
-                {item.badge ? <span className="rounded-full bg-accent/15 px-1.5 text-[10px] font-semibold text-accent">{item.badge}</span> : null}
+                {item.poc ? (
+                  <span className="rounded-full border border-input px-1.5 text-[10px] font-semibold uppercase tracking-wide text-subtle">
+                    {InterfaceCopy.text(locale, 'comingSoon')}
+                  </span>
+                ) : null}
+                {!item.poc && item.badge ? <span className="rounded-full bg-accent/15 px-1.5 text-[10px] font-semibold text-accent">{item.badge}</span> : null}
               </Link>
             );
           })}

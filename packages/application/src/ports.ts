@@ -1,4 +1,5 @@
 /** Ports of the customer auth use cases (S1). Adapters implement them; tests use the real ones. */
+import type { OperationalLog } from '@x-nurse/domain';
 
 /** How the group records a scheduled dose nobody acted on (001/FR-003). */
 export type ConfirmationMode = 'manual' | 'assume';
@@ -22,7 +23,7 @@ export type NewAccount = {
   passwordHash: string;
 };
 
-export type EmailToken = { hash: string; kind: 'confirmation'; expiresAt: Date };
+export type EmailToken = { hash: string; kind: 'confirmation' | 'recovery'; expiresAt: Date };
 
 export type SessionRecord = {
   id: string;
@@ -51,6 +52,11 @@ export interface AuthStore {
   findAccountById(id: string): Promise<AccountRecord | null>;
   /** Consumes an unexpired confirmation token and confirms its account; false when none. */
   confirmEmail(tokenHash: string, now: Date): Promise<boolean>;
+  /**
+   * In one transaction (002/FR-004, FR-030): consumes an unexpired recovery token, sets the
+   * account's password, and revokes every session of the account. Null when no token matches.
+   */
+  resetPassword(tokenHash: string, passwordHash: string, now: Date): Promise<AccountRecord | null>;
   createSession(session: NewSession): Promise<void>;
   findSessionByRefresh(refreshHash: string): Promise<SessionRecord | null>;
   /** Replaces a session that was not yet replaced; false when another renewal won the race. */
@@ -80,12 +86,21 @@ export interface AccessIssuer {
   sign(accountId: string, expiresAt: Date): string;
 }
 
-export interface ConfirmationMailer {
+export interface AuthMailer {
   sendConfirmation(to: string, link: string): Promise<void>;
+  sendRecovery(to: string, link: string): Promise<void>;
+  /** The notice of 002/FR-028: no secret and no link that signs anyone in. */
+  sendPasswordChangedNotice(to: string): Promise<void>;
 }
 
 export interface Links {
   confirmation(token: string): string;
+  recovery(token: string): string;
+}
+
+/** Sink of operational log records (002/FR-032); the container wires the real transport. */
+export interface OperationalLogSink {
+  write(record: OperationalLog): void;
 }
 
 export type AuthPorts = {
@@ -95,6 +110,7 @@ export type AuthPorts = {
   hasher: PasswordHasher;
   tokens: TokenCodec;
   access: AccessIssuer;
-  mailer: ConfirmationMailer;
+  mailer: AuthMailer;
   links: Links;
+  logs: OperationalLogSink;
 };

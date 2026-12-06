@@ -2,10 +2,14 @@ import type { ComponentType, ReactNode } from 'react';
 import { Info } from 'lucide-react';
 import { cn } from '../cn';
 
-export type LinkComponent = ComponentType<{ href: string; className?: string; children: ReactNode; 'aria-current'?: 'page' }>;
+export type LinkComponent = ComponentType<{
+  href: string; className?: string; children: ReactNode; 'aria-current'?: 'page'; 'aria-disabled'?: true; title?: string;
+}>;
 
 /** Plain anchor, used when the app has no router link. */
-export function Anchor({ href, className, children, ...rest }: { href: string; className?: string; children: ReactNode; 'aria-current'?: 'page' }) {
+export function Anchor({ href, className, children, ...rest }: {
+  href: string; className?: string; children: ReactNode; 'aria-current'?: 'page'; 'aria-disabled'?: true; title?: string;
+}) {
   return <a href={href} className={className} {...rest}>{children}</a>;
 }
 
@@ -73,12 +77,17 @@ export function EmptyState({ icon, title, description, action }: { icon: ReactNo
 }
 
 /** Split auth screen: brand panel and form. Shared by the customer app and the backoffice. */
-export function AuthLayout({ brand, aside, children }: { brand: ReactNode; aside: ReactNode; children: ReactNode }) {
+export function AuthLayout({ brand, aside, illustration, children }: {
+  brand: ReactNode; aside: ReactNode; illustration?: ReactNode; children: ReactNode;
+}) {
   return (
     <div className="grid min-h-dvh lg:grid-cols-2">
-      <div className="relative hidden overflow-hidden border-r border-border bg-surface lg:flex lg:flex-col lg:justify-between lg:p-10">
-        <div className="bg-grid absolute inset-0 opacity-40 [mask-image:radial-gradient(ellipse_at_top_left,black,transparent_70%)]" />
+      <div className="relative hidden overflow-hidden border-r border-border bg-surface lg:flex lg:flex-col lg:justify-between lg:gap-8 lg:p-10">
+        <div className="bg-grid absolute inset-0 opacity-70 [mask-image:radial-gradient(ellipse_at_top_left,black_30%,transparent_85%)]" />
+        <div className="pointer-events-none absolute -left-24 -top-24 size-96 rounded-full bg-primary/10 blur-3xl" aria-hidden />
+        <div className="pointer-events-none absolute -bottom-32 -right-16 size-80 rounded-full bg-accent/10 blur-3xl" aria-hidden />
         <div className="relative">{brand}</div>
+        {illustration ? <div className="relative flex flex-1 items-center py-6">{illustration}</div> : null}
         <div className="relative">{aside}</div>
       </div>
       <div className="flex flex-col items-center justify-center px-4 py-10">

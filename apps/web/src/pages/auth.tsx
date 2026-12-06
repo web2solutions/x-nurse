@@ -107,6 +107,7 @@ export function SignInPage() {
         <Field label="Senha">{(id) => <Password id={id} autoComplete="current-password" />}</Field>
         {error ? <Notice tone="danger" title={error} /> : null}
         <Button type="submit" className="w-full" disabled={busy}>Entrar</Button>
+        <p className="text-center text-sm"><Link to="/esqueci-a-senha" className="text-primary hover:underline">Esqueci minha senha</Link></p>
       </form>
       <SystemStatus />
     </Shell>
@@ -152,6 +153,94 @@ export function SignUpPage() {
           </label>
           {error ? <Notice tone="danger" title={error} /> : null}
           <Button type="submit" className="w-full" disabled={busy}>Criar conta</Button>
+        </form>
+      )}
+    </Shell>
+  );
+}
+
+/** Asks for a recovery link (002/FR-004). The success text is the same for unknown addresses. */
+export function ForgotPasswordPage() {
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await api.forgotPassword({ email: field(e.currentTarget, 'email') });
+      setSent(true);
+    } catch (failure) {
+      setError(failure instanceof ApiFailure && failure.code === 'rate_limited'
+        ? 'Muitas tentativas. Aguarde 15 minutos e tente de novo.'
+        : 'Não foi possível enviar o link. Tente de novo.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Shell title="Recuperar senha" description="Enviaremos um link para o seu e-mail." footer={<>Lembrou a senha? <Link to="/entrar" className="text-primary hover:underline">Entrar</Link></>}>
+      {sent ? (
+        <Notice tone="success" title="Verifique seu e-mail">Se este e-mail tiver uma conta, enviamos um link para definir uma nova senha. Ele vale por 1 hora.</Notice>
+      ) : (
+        <form onSubmit={submit} className="space-y-4">
+          <Field label="E-mail">{(id) => <Input id={id} name="email" type="email" autoComplete="email" required maxLength={254} />}</Field>
+          {error ? <Notice tone="danger" title={error} /> : null}
+          <Button type="submit" className="w-full" disabled={busy}>Enviar link</Button>
+        </form>
+      )}
+    </Shell>
+  );
+}
+
+/**
+ * Opens the link from the recovery e-mail and sets the new password. The token travels in the
+ * fragment, never to a server log; after the reset every previous session is over (002/FR-030)
+ * and the account receives the notice of 002/FR-028.
+ */
+export function ResetPasswordPage() {
+  const [token] = useState(() => {
+    const value = window.location.hash.slice(1);
+    window.history.replaceState(null, '', window.location.pathname);
+    return value;
+  });
+  const [done, setDone] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await api.resetPassword({ token, password: field(e.currentTarget, 'password') });
+      setDone(true);
+    } catch (failure) {
+      if (failure instanceof ApiFailure && failure.code === 'invalid_token') {
+        setError('invalid_token');
+      } else if (failure instanceof ApiFailure && failure.code === 'rate_limited') {
+        setError('Muitas tentativas. Aguarde 15 minutos e tente de novo.');
+      } else if (failure instanceof ApiFailure && failure.fields.includes('password')) {
+        setError('A senha precisa ter de 12 a 128 caracteres.');
+      } else {
+        setError('Não foi possível alterar a senha. Tente de novo.');
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Shell title="Definir nova senha" description="Escolha uma senha nova para a sua conta." footer={<Link to="/entrar" className="text-primary hover:underline">Ir para entrar</Link>}>
+      {done ? (
+        <Notice tone="success" title="Senha alterada">Suas sessões anteriores terminaram. Entre com a nova senha.</Notice>
+      ) : (
+        <form onSubmit={submit} className="space-y-4">
+          <Field label="Nova senha" hint="De 12 a 128 caracteres. Frases longas são mais fortes.">{(id) => <Password id={id} autoComplete="new-password" />}</Field>
+          {error === 'invalid_token' ? (
+            <Notice tone="danger" title="Link inválido ou expirado">Peça um novo link em <Link to="/esqueci-a-senha" className="underline">recuperar senha</Link>.</Notice>
+          ) : null}
+          {error && error !== 'invalid_token' ? <Notice tone="danger" title={error} /> : null}
+          <Button type="submit" className="w-full" disabled={busy}>Alterar senha</Button>
         </form>
       )}
     </Shell>

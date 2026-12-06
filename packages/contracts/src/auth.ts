@@ -15,9 +15,22 @@ export const signInRequestSchema = z.object({
   password: z.string().max(1024),
 });
 
+/** Password recovery (002/FR-004, FR-028): request a link, then set a new password with it. */
+export const forgotPasswordRequestSchema = z.object({ email: z.string().max(254) });
+
+export const resetPasswordRequestSchema = z.object({
+  token: z.string().min(1).max(256),
+  password: z.string().max(1024),
+});
+
 export const signUpResponseSchema = z.object({ status: z.literal('confirmation_required') });
 
 export const confirmResponseSchema = z.object({ status: z.literal('confirmed') });
+
+/** Same answer whether or not the address has an account, so recovery reveals no customer. */
+export const forgotPasswordResponseSchema = z.object({ status: z.literal('recovery_sent') });
+
+export const resetPasswordResponseSchema = z.object({ status: z.literal('reset') });
 
 /** The access credential stays in memory; the renewal credential travels only in a cookie. */
 export const sessionResponseSchema = z.object({
@@ -30,6 +43,8 @@ export const meResponseSchema = z.object({ email: z.string() });
 
 export type SignUpRequest = z.infer<typeof signUpRequestSchema>;
 export type SignInRequest = z.infer<typeof signInRequestSchema>;
+export type ForgotPasswordRequest = z.infer<typeof forgotPasswordRequestSchema>;
+export type ResetPasswordRequest = z.infer<typeof resetPasswordRequestSchema>;
 export type SessionResponse = z.infer<typeof sessionResponseSchema>;
 export type MeResponse = z.infer<typeof meResponseSchema>;
 
@@ -50,5 +65,7 @@ export const appAuthPaths = {
   signIn: '/v1/app/auth/sign-in',
   renew: '/v1/app/auth/renew',
   signOut: '/v1/app/auth/sign-out',
+  forgotPassword: '/v1/app/auth/forgot-password',
+  resetPassword: '/v1/app/auth/reset-password',
   me: '/v1/app/me',
 } as const;

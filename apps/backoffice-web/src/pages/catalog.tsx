@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { PackageOpen, Plus } from 'lucide-react';
 import {
   Badge, Button, Card, CardContent, CardHeader, CardTitle, EmptyState, Field, Input, PageHeader,
-  Select, TBody, TD, TH, THead, TR, Table,
+  Select, TBody, TD, TH, THead, TR, Table, buttonVariants,
 } from '@x-nurse/ui';
 import {
   ApiFailure, type Category, type Lifecycle, type Product, type ProductType,
@@ -125,7 +125,12 @@ export function CatalogPage() {
         </Select>
       </div>
       {products && products.length === 0 ? (
-        <EmptyState icon={<PackageOpen />} title="Nenhum produto" description="Crie o primeiro produto ou mude o filtro." />
+        <EmptyState
+          icon={<PackageOpen />}
+          title="Nenhum produto"
+          description="Nenhum produto neste filtro. Crie o primeiro produto ou ajuste os filtros."
+          action={<Link to="/catalogo/novo" className={buttonVariants({ variant: 'outline' })}><Plus /> Novo produto</Link>}
+        />
       ) : (
         <Card>
           <Table>
