@@ -9,7 +9,7 @@
 
 The owner extended the product on 2026-12-06. The product name becomes x-coach and the public host becomes x-coach.app. The domain already specified (catalog, inventory, reconstitution, protocols, doses, orders, progress) stays. Two areas are added: complete weight-training management, and complete nutrition management.
 
-Nutrition follows the food model already implemented in the x-synth application: a shared food catalog with bilingual names and per-100 g nutrients, a daily target from metabolism and a goal, and a dated food diary. The private project memory records the benchmark used for weight training. Constitution IX forbids naming that benchmark in a versioned file.
+Nutrition follows the food model already implemented in the x-synth application: a shared food catalog with bilingual names and per-100 g nutrients, a daily target from metabolism and a goal, and a dated food diary. The private project memory records the benchmark used for weight training. Constitution IX forbids naming that benchmark in a versioned file. On 2026-12-06 the owner added that workout programs are extracted from that benchmark, and that further program sources will be added later.
 
 This decision is not a spec. No code, schema, or Linear issue is created from it until the owner accepts it and specs 007 and 008 exist and are Approved.
 
@@ -29,9 +29,10 @@ Specs 001, 002, 003, 005, and 006, and decisions 0001 through 0006, stay in forc
 
 Training is new domain behavior for a signed-in member. It is not an import of the x-synth workout log. That log stores only a type, a duration, and calories, and it lives in the browser.
 
-A member owns routines and sessions.
+A member owns routines and sessions. The shared catalog owns programs.
 
-- A routine is an ordered list of exercises. Each exercise line has a target set count, a rep range, and an optional rest.
+- A program is a template: a name, an ordered list of days, and on each day an ordered list of exercises with a target set count, a rep range, and an optional rest. It carries a source key and that source's external id. The member starts a program by copying it into their own routine. The copy does not stay linked, so a later change to the catalog does not rewrite a routine already started.
+- A routine is that member's own ordered list of exercises. Each exercise line has a target set count, a rep range, and an optional rest. The member can also build a routine without starting a program.
 - A session is either a draft or completed. A completed session is an ordered list of exercises, each with ordered sets. A set stores the load in kilograms, the reps, the set kind (work, warm-up, drop, failure), an optional RPE from 1 to 10, and the superset group when the set is grouped with others.
 - The set being logged shows that member's previous completed set for the same exercise. That display is the member's own history. It is not a prescribed load.
 - An exercise is either in the shared library or private to the member. A library exercise has one primary muscle and one equipment class. A custom exercise that has no primary muscle is excluded from the muscle-volume chart.
@@ -40,7 +41,7 @@ A member owns routines and sessions.
 - A rest timer and a plate calculator are client aids. The bar weight defaults to 20 kg and is a member preference. Neither aid writes a health record.
 - Body weight logged from training writes the existing weight record (one per member per local day). It does not create a second weight store.
 
-Out of scope, so they are not built and not left as a later surprise: a social feed, comments, follows, leaderboards, generated programs, and an automatic increase of the working weight.
+Out of scope, so they are not built and not left as a later surprise: a social feed, comments, follows, leaderboards, and an automatic increase of the working weight. An imported program is a template the member copies. It is not an algorithm that chooses the member's next load.
 
 ### Nutrition
 
@@ -68,9 +69,9 @@ The food catalog is global. A food whose category is Suplementos is a nutrient r
 
 ### Where the behavior lives
 
-- `apps/web`: routines, the open session, history, the food diary, the daily target, and measurements.
-- `apps/backoffice-web`: create, edit, and retire shared exercises and shared foods. An operator cannot read a member's sessions, diary, or measurements.
-- `apps/site`: no food pages and no exercise pages in this decision. Publishing nutrient numbers as public content is deferred so unverified values are not indexed.
+- `apps/web`: the program catalog, routines, the open session, history, the food diary, the daily target, and measurements.
+- `apps/backoffice-web`: retire a shared program or exercise, and create, edit, and retire shared foods. An operator cannot read a member's sessions, diary, or measurements.
+- `apps/site`: no food pages, no exercise pages, and no program pages in this decision. Publishing a copied program or unverified nutrients on the public origin is deferred.
 - The same use-case classes serve the later mobile adapter. No browser-only rule.
 
 ### Persistence and privacy
@@ -90,12 +91,18 @@ The food seed reads Food Items from x-synth and upserts by the pair of normalize
 
 A customer does not add a shared food by typing a name. An operator adds it. Estimated nutrients, when an operator asks for them, are stored as provenance `estimate`, shown as an estimate, and excluded from the public catalog copy. The estimate is accepted only when it matches the schema, every number is inside a published range, and the calorie check above passes. The category Suplementos is a legal result. An unknown category is stored as Outros and flagged for the operator. The provider and the decision to enable estimates are set in spec 008. Until that spec enables them, the control is absent and the operator types the numbers.
 
-The shared exercise seed is a short list written for this product: name, primary muscle, equipment. No media, names, or rows are copied from the benchmark. Video demonstration is out of scope until the owner supplies media this product has the right to ship.
+Workout programs are imported from the training benchmark. Further sources use the same importer and a different source key. They do not get a second model.
+
+The extractor is private tooling outside this repository. The repository receives a normalized file and does not contain the benchmark's name, its address, or the raw export. The file carries, for each program, the source key, the external id, the title, the day labels, and for each exercise the name, the set count, the rep range, and the optional rest. It does not carry images, video, biographies, or long descriptions. A program that is another person's logged session, or a social post, is rejected. Only a published template is imported.
+
+The import upserts by source key and external id. A program an operator has edited is not overwritten. Retiring a program hides it from the catalog. Routines already copied stay. An exercise named by a program is created in the shared library when the normalized name is new. The row stores the name and, when the file has them, the primary muscle and the equipment. It stores no media. An exercise with no primary muscle stays out of the muscle-volume chart until an operator sets one. The confidential-name guard rejects the file if any string names the benchmark. Video demonstration stays out of scope until the owner supplies media this product has the right to ship.
+
+A member does not publish a routine back into the shared catalog.
 
 ### Delivery order
 
 1. Owner accepts or amends this decision.
-2. Spec 007 (weight training) and spec 008 (nutrition) are written from it, with acceptance criteria, and wait for approval. Spec 006 gains the food import only inside that approval.
+2. Spec 007 (weight training, including the program import) and spec 008 (nutrition) are written from it, with acceptance criteria, and wait for approval. Spec 006 gains the food import only inside that approval. The program extractor stays outside the repository.
 3. After those specs are Approved, the work is two new milestones, after M6 in sequence and able to start once M1 has the application package and the database roles: training, then nutrition. The rename task is its own issue and does not ride inside either milestone.
 4. Linear issues are opened at step 3, in team `XNU`. They are not opened from a Proposed decision.
 
@@ -118,9 +125,11 @@ The shared exercise seed is a short list written for this product: name, primary
 | Weight already has a record per member per day | Training and nutrition write that record. They do not add a weight table |
 | A group owner can see another adult's health data if logs are household-scoped | Logs are member-scoped. The owner does not receive them |
 | A member without an account includes a dependent who may be a child | No training log and no nutrition log for a member without an account |
-| Showing the next load, or a generated plan, is a prescription | Constitution VI. The previous set is history. Generated programs and automatic load changes are out of scope. Targets are the member's own settings and are labeled as estimates |
-| A public food or exercise page would index unverified numbers | No such pages in this decision |
-| Copying the benchmark's exercise library or videos takes content this product does not own | The seed is original and short. No media |
+| Showing the next load is a prescription | Constitution VI. The previous set is history. Automatic load changes stay out of scope. A program is a template the member copies, with the same informational notice as the rest of the product |
+| A public food, exercise, or program page would index copied or unverified material | No such pages in this decision. Programs are browsed inside the signed-in app |
+| Copying the benchmark's videos, descriptions, or another person's workout takes content this product does not own, and can take someone's training log | The import keeps title and structure only. No media and no long text. Logged sessions and social posts are rejected. The extractor and the raw export stay outside the repository. The name guard rejects the benchmark's name |
+| A later program source would need a new model | One importer. A new source is a new source key |
+| Re-importing programs would clobber an operator edit, and retiring one would delete a member's plan | Upsert by source key and external id. Operator-edited programs are left alone. A started routine is a detached copy |
 | Personal records compared across members leak health data | Records and volume use only that member's history. No leaderboard |
 | An abandoned gym session would distort history | Drafts are excluded from history and deleted after 24 hours |
 | A catalog edit would rewrite past meals | The diary stores the scaled snapshot |
@@ -137,7 +146,8 @@ The shared exercise seed is a short list written for this product: name, primary
 - Specs 001 to 006 do not grow this behavior in an amendment. 007 and 008 carry it, so the current milestones stay reviewable.
 - The customer app gains two areas that are health data, with the same deletion, export, and encryption duties as the dose history.
 - The food import adds a second x-synth read to spec 006 when 008 is approved. It does not change the peptide import.
-- Deferring public nutrition pages gives up search-engine coverage of foods until a later spec.
+- Deferring public nutrition and program pages gives up search-engine coverage of those catalogs until a later spec.
+- Program import makes the training catalog depend on a private extractor. A source can be added later without a domain change. The first source is still one external catalog, so a takedown is a retire action, not a schema change.
 
 ## Alternatives considered
 
@@ -149,4 +159,6 @@ The shared exercise seed is a short list written for this product: name, primary
 | Use the BMI body-fat equation when measurements are missing | It is the wrong tool for people who train, and it invents a number |
 | Fold training and nutrition into M1 | It delays the foundation and mixes unapproved behavior into approved specs |
 | Rename the repository now | It collides with the open milestones and does not, by itself, deliver the new behavior |
-| Publish food pages on the public site now | The numbers are not verified for public indexing |
+| Publish food or program pages on the public site now | The numbers are not verified, and a copied program on the public origin widens the copying |
+| Write a short original program list instead of importing | The owner required the programs to be extracted from the benchmark, with other sources added later |
+| Keep a member's routine linked to the catalog program | A catalog edit or a takedown would rewrite or delete training the member already started |
