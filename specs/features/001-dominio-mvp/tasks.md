@@ -109,7 +109,7 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/web`, and the
 | T-128 | 99% coverage of the production client | NFR-006 | T-028, T-102 | End to end: suite report |
 | T-129 | Account security screen: password form with strength indicator, active sessions, end one or all | FR-048, AC-048.1 | T-103, 002/T-139 | End to end: e2e of AC-048.1 |
 | T-130 | Data export from the account screen after the password | FR-049, AC-049.1 | T-103, 002/T-140 | End to end: e2e of AC-049.1 |
-| T-131 | Member cycle estimate from a typed vial and price; compound row unchanged; missing duration invents nothing; no order | FR-050, AC-050.1, AC-050.2, AC-050.3 | T-119, T-133 | Unit tests of AC-050.1 and AC-050.2; e2e of AC-050.3 |
+| T-131 | Member cycle estimate from a typed vial and price; compound row unchanged; missing duration invents nothing; no order | FR-050, AC-050.1, AC-050.2, AC-050.3 | T-119, T-133 | `e2e/cycle-estimate.spec.ts`, tests titled `AC-050.1 …`, `AC-050.2 …`, and `AC-050.3 …`; unit tests keep the rule |
 | T-132 | Member product citations: paper stays named, community is not a paper, reference app unnamed, cited dose is not the member dose | FR-051, AC-051.1, AC-051.2, AC-051.3, AC-051.4 | T-107, T-133 | Playwright e2e of AC-051.1, AC-051.2, AC-051.3, and AC-051.4 |
 | T-133 | Schema files for the member cycle estimate and citations, before either row is persisted. The catalog test includes them | 004/FR-001, 004/FR-002, FR-050, FR-051 | T-119 | `apps/model/src/read-schemas.test.ts` lists both entities and neither row exists before this task |
 

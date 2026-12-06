@@ -93,8 +93,8 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/backoffice-we
 | T-126 | Publish waits for the site refresh; pending state after 10 seconds and success on retry | FR-029, AC-029.1 | T-107, 002/T-133 | Playwright e2e of AC-029.1 with the site stopped |
 | T-127 | Content origin and import date on products; import runs list | FR-030, AC-030.1 | T-107, 002/T-134 | Playwright e2e of AC-030.1 |
 | T-128 | Operator password policy, security notices, and refused second-factor replay | FR-002, AC-002.4 | T-102, 002/T-136, 002/T-137 | Playwright e2e and API test of AC-002.4 |
-| T-130 | Schema file for a contributing value, before a provenance row is persisted. The catalog test includes it | 004/FR-001, 004/FR-002, FR-031 | T-127 | `apps/model/src/read-schemas.test.ts` lists the entity and no provenance row exists before this task |
 | T-129 | Imported-field provenance: every contributing value, confirm one, later import keeps it, member log refused | FR-031, AC-031.1, AC-031.2, AC-031.3 | T-127, T-130 | Playwright e2e and API tests of AC-031.1, AC-031.2, and AC-031.3 |
+| T-130 | Schema file for a contributing value, before a provenance row is persisted. The catalog test includes it | 004/FR-001, 004/FR-002, FR-031 | T-127 | `apps/model/src/read-schemas.test.ts` lists the entity and no provenance row exists before this task |
 
 ### Phase B progress
 

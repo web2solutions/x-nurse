@@ -123,6 +123,7 @@ A member needs a food diary and a daily target computed from their own measureme
 - **AC-014.2** — Given the launch switch on and an unconfirmed calorie, when a visitor opens the page, then the calorie is absent.
 - **AC-014.3** — Given a Suplementos food page, when its links are read, then none points at a catalog product or a compound.
 - **AC-014.4** — Given the launch switch off, when a visitor without an account opens a food page that has a conflict, then the page is shown, both values are labeled, and the response is `noindex`.
+- **AC-014.5** — Given any food page, when its HTML and response headers are read, then they contain no source key, no source host, and no raw source page.
 - **AC-015.1** — Given sharing off, when the group owner requests the diary, then access is denied and the response has no meal.
 - **AC-015.2** — Given sharing on, when the owner reads the diary, then the meals are visible and the measurements are still denied.
 - **AC-015.3** — Given a member without an account, when the owner tries to log a meal for them, then the action is refused.

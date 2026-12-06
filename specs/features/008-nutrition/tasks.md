@@ -39,7 +39,7 @@ Write each test before the code that makes it pass. Check a box only when its ve
 | T-022 | `NutrientEstimate` | FR-012 | T-021 | T-021 passes |
 | T-023 | Test that a member cannot create a shared food | FR-013, AC-013.1 | T-002 | Test fails if the route exists for a customer token |
 | T-024 | Food creation limited to operators | FR-013 | T-023, T-037 | T-023 passes and the nutrition schemas exist |
-| T-025 | Tests for the food page before and after launch, a visitor without an account, and no product link | FR-014, AC-014.1, AC-014.2, AC-014.3, AC-014.4 | T-020, 007/T-016 | Tests fail without the public read |
+| T-025 | Tests for the food page before and after launch, a visitor without an account, no product link, and no source key, host, or raw page | FR-014, AC-014.1, AC-014.2, AC-014.3, AC-014.4, AC-014.5 | T-020, 007/T-016 | Tests fail without the public read |
 | T-026 | Public food page on the spec 007 launch switch | FR-014 | T-025 | T-025 passes |
 | T-027 | Tests for share denial, diary visible and measurements hidden, member without an account, local day, log redaction, export, deletion of the last account, and deletion of one member while the group remains | FR-015, NFR-001, NFR-002, AC-015.1, AC-015.2, AC-015.3, AC-015.4, AC-015.5, AC-015.6, AC-015.7 | T-006, T-016 | Tests fail without the guards |
 | T-028 | Diary authorization, group clock, export, deletion, and log redaction | FR-015 | T-027 | T-027 passes |
@@ -66,14 +66,13 @@ Each task ends with a Playwright test in `e2e/` that runs in the Postgres e2e jo
 | T-105 | `apps/backoffice-web` food editor with provenance, conflicts, estimates, and confirmation | FR-012, FR-013, FR-016 | T-103, S1 | Operator flow renders API data |
 | T-106 | `apps/site` food page rendered from `/v1/public` under the spec 007 launch switch | FR-014 | T-103, S2, 007/T-106 | Pages render from the API |
 | T-107 | `pnpm import:foods <file>` wired to `FoodImporter` with a file port only; the spec 006 seed calls it after approval | FR-011, FR-018 | T-034, T-102 | Command writes to Postgres; a missing file writes nothing |
-| T-110 | e2e: diary, portions, snapshot, amino acids, and Suplementos | AC-002.1, AC-002.2, AC-003.1, AC-004.1, AC-010.1 | T-104, T-105, T-107 | Playwright passes on Postgres |
-| T-111 | e2e: basal rate, activity factor, goal, daily target, and labels | AC-005.1, AC-005.2, AC-006.1 to AC-006.3, AC-007.1 to AC-007.3, AC-017.1 | T-104 | Playwright passes on Postgres |
-| T-112 | e2e: measurements and body fat | AC-008.1 to AC-008.4, AC-009.1, AC-009.2 | T-104 | Playwright passes on Postgres |
-| T-113 | e2e: food import | AC-001.1 to AC-001.3, AC-011.1 to AC-011.7, AC-018.1 | T-107, T-105 | Playwright passes on Postgres after the command runs; the run makes no network call |
-| T-114 | e2e: operator estimates, confirmation, and food creation | AC-012.1, AC-012.2, AC-013.1, AC-016.1, AC-016.2 | T-105 | Playwright passes on Postgres |
-| T-115 | e2e: public food page | AC-014.1 to AC-014.4 | T-106 | Playwright passes on Postgres; response headers and sitemap checked |
-| T-116 | e2e: privacy, sharing, local day, export, deletion, and logs | AC-015.1 to AC-015.7 | T-104, T-103 | Playwright passes on Postgres; client storage and the API log are inspected |
-
+| T-110 | e2e: diary, portions, snapshot, amino acids, and Suplementos | AC-002.1, AC-002.2, AC-003.1, AC-004.1, AC-010.1 | T-104, T-105, T-107 | Playwright passes on Postgres. Proof: `e2e/nutrition-diary.spec.ts`, one test per criterion whose title starts with the AC id; the box stays unchecked until that file is on `main` and green. |
+| T-111 | e2e: basal rate, activity factor, goal, daily target, and labels | AC-005.1, AC-005.2, AC-006.1 to AC-006.3, AC-007.1 to AC-007.3, AC-017.1 | T-104 | Playwright passes on Postgres. Proof: `e2e/nutrition-targets.spec.ts`, one test per criterion whose title starts with the AC id; the box stays unchecked until that file is on `main` and green. |
+| T-112 | e2e: measurements and body fat | AC-008.1 to AC-008.4, AC-009.1, AC-009.2 | T-104 | Playwright passes on Postgres. Proof: `e2e/nutrition-measurements.spec.ts`, one test per criterion whose title starts with the AC id; the box stays unchecked until that file is on `main` and green. |
+| T-113 | e2e: food import | AC-001.1 to AC-001.3, AC-011.1 to AC-011.7, AC-018.1 | T-107, T-105 | Playwright passes on Postgres after the command runs; the run makes no network call. Proof: `e2e/nutrition-food-import.spec.ts`, one test per criterion whose title starts with the AC id; the box stays unchecked until that file is on `main` and green. |
+| T-114 | e2e: operator estimates, confirmation, and food creation | AC-012.1, AC-012.2, AC-013.1, AC-016.1, AC-016.2 | T-105 | Playwright passes on Postgres. Proof: `e2e/nutrition-operator.spec.ts`, one test per criterion whose title starts with the AC id; the box stays unchecked until that file is on `main` and green. |
+| T-115 | e2e: public food page | AC-014.1 to AC-014.5 | T-106 | Playwright passes on Postgres; response headers and sitemap checked. Proof: `e2e/nutrition-public.spec.ts`, one test per criterion whose title starts with the AC id; the box stays unchecked until that file is on `main` and green. |
+| T-116 | e2e: privacy, sharing, local day, export, deletion, and logs | AC-015.1 to AC-015.7 | T-104, T-103 | Playwright passes on Postgres; client storage and the API log are inspected. Proof: `e2e/nutrition-privacy.spec.ts`, one test per criterion whose title starts with the AC id; the box stays unchecked until that file is on `main` and green. |
 ## Progress
 
 - [ ] T-001
