@@ -114,6 +114,10 @@ class Accounts {
 
   dropNextWrite = false;
 
+  missSecondFind = false;
+
+  private finds = 0;
+
   async createAccount(account: CustomerAccount): Promise<void> {
     if (this.dropNextWrite) {
       this.dropNextWrite = false;
@@ -123,7 +127,15 @@ class Accounts {
   }
 
   async findAccountByEmail(email: string): Promise<CustomerAccount | null> {
-    return this.rows.find((row) => row.email === email) ?? null;
+    const found = this.rows.find((row) => row.email === email) ?? null;
+    if (!this.missSecondFind) {
+      return found;
+    }
+    this.finds += 1;
+    if (this.finds % 2 === 0) {
+      return null;
+    }
+    return found;
   }
 
   async findAccountById(id: string): Promise<CustomerAccount | null> {
@@ -417,6 +429,10 @@ describe('mvp application', () => {
     box.directory.rows.delete(account.id);
     const withoutProfile = await box.app.signInCustomer({ email: 'ana@example.com', password });
     expect(withoutProfile.status === 'signed_in' && withoutProfile.displayName).toBe(account.email);
+    box.accounts.missSecondFind = true;
+    expect(await box.app.signInCustomer({ email: 'ana@example.com', password }))
+      .toEqual({ status: 'rejected' });
+    box.accounts.missSecondFind = false;
 
     expect(await box.app.customerHome('missing')).toEqual({ status: 'missing' });
     await box.doses.insert(account.id, { id: 'dose-real', label: 'Manhã', status: 'pending' });
