@@ -89,6 +89,7 @@ A public website that search engines can index, with the catalog, product pages,
 | FR-020 | When a product's address changes, its former addresses redirect permanently to the new one. | Must |
 | FR-021 | Catalog, product, comparison, guide, and calculator pages show a fixed notice that the content is informational and not a usage recommendation (001/FR-031). No page turns a described dose range into a dose for the visitor. | Must |
 | FR-022 | An address that does not exist shows a not-found page with a search and links to the catalogs. | Must |
+| FR-025 | The product page's references follow 001/FR-051. A scientific publication keeps its title, journal, year, and public identifier even when it agrees with another citation. A community report is labeled community and is not labeled as a scientific publication. No reference peptide app is named. A cited dose is not copied into a visitor's data and is not a calculator input. Food, library-exercise, and program pages are specified by specs 007 and 008. They stay out of this spec's sitemap and send `noindex` until the launch switch of 007/FR-009 is on, and after that only a page with a confirmed field is listed. | Must |
 
 ### Acceptance criteria
 
@@ -119,6 +120,9 @@ A public website that search engines can index, with the catalog, product pages,
 - **AC-023.1** — Given a product with a Portuguese summary and no English summary, when an operator publishes it, then publishing is refused and the missing English summary is named.
 - **AC-024.1** — Given any page of the site, when it is loaded, then the response sets no cookie and the page writes nothing to browser storage.
 - **AC-021.1** — Given any catalog, product, comparison, guide, or calculator page, when it is shown, then the informational notice is visible.
+- **AC-025.1** — Given a product with an agreeing paper and a community citation, when a visitor opens the page, then the paper shows its title, journal, year, and public identifier, and the community citation is labeled community and not as a scientific publication.
+- **AC-025.2** — Given a citation from a reference peptide app, when the page is rendered, then that app's name and address are absent.
+- **AC-025.3** — Given the launch switch off, when the sitemap is read, then it includes no food, exercise, or program page from specs 007 and 008.
 
 ## 7. Non-functional requirements
 
@@ -185,3 +189,4 @@ Settled by the owner on 2026-12-06:
 | 2026-12-06 | Publications appear immediately (FR-019); no open question left (XNU-31) | Claude for Eduardo Almeida |
 | 2026-12-06 | Approved by the owner | Eduardo Almeida |
 | 2026-12-06 | Owner: guide articles use their own guide categories (XNU-35 gaps) | Eduardo Almeida |
+| 2026-12-06 | Accepted decision 0007: product citations follow 001/FR-051, and food, exercise, and program pages stay out of the sitemap until launch (FR-025) | Eduardo Almeida |

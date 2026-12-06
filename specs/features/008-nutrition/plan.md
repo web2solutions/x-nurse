@@ -1,0 +1,117 @@
+# Plan 008: Nutrition
+
+- **Spec:** [spec.md](spec.md) (In Review — do not implement until it is Approved)
+- **Status:** Draft
+- **Author:** Eduardo Almeida
+- **Last updated:** 2026-12-06
+
+This plan describes how spec 008 will be built after the owner approves it. It adds no behavior the spec does not ask for. Approving the spec is also what amends spec 006 with the food snapshot. This plan does not connect the running product to x-synth.
+
+## 1. Constitution check
+
+| Principle | Status | Notes |
+| --- | --- | --- |
+| I. Spec first | Pass | The spec is written. Implementation stays blocked until the owner sets it to Approved. |
+| II. Spec is source of truth | Pass | Every design element cites a requirement. |
+| III. Testable requirements | Pass | Each requirement has acceptance criteria, including the numeric fixtures. |
+| IV. Traceability | Pass | Tasks cite FR, NFR, and AC ids. |
+| V. Explicit uncertainty | Pass | Spec 008 has no open question. |
+| VI. Health data is sensitive | Pass | §6. The target is a calculation, not a prescription. |
+| VII. Simplicity | Pass | One food catalog and one measurement row per day. No second weight table. No model in the import. |
+| VIII. Decisions are recorded | Pass | Decision 0007. |
+| IX. Public artifacts stay neutral | Pass | The food page does not name a reference app or a source host. |
+| X. Linear is the task source | Pass | Issues wait until this spec is Approved, as decision 0007 requires. |
+| XI. Code standard and security | Pass | Classes outside React. Ports are the only interfaces. ASVS Level 2 controls in §6. |
+
+## 2. Approach
+
+Nutrition rules are classes in `packages/domain`: `MifflinStJeor`, `DailyTarget`, `NavyBodyFat`, `DeurenbergBodyFat`, `JacksonPollock`, `FoodImporter`, and `DiaryEntry`. Each formula class returns a result or the list of missing inputs. It does not call another formula. Use cases in `packages/application` depend on ports. React screens display what the use case returns.
+
+`apps/web` holds the diary, the target, and the measurements. `apps/site` holds the food page and uses the launch switch introduced by plan 007. `apps/backoffice-web` creates, edits, and retires foods and shows 003/FR-031. The import command reads a snapshot file from disk. It has no HTTP client for x-synth and no model client.
+
+The share flag is the column plan 007 adds. This plan does not add a second flag. The diary read checks it. The measurement read does not.
+
+## 3. Requirement coverage
+
+| Requirement | Design element(s) | Test strategy |
+| --- | --- | --- |
+| FR-001 | `Food` nutrient allowlist | AC-001.1, AC-001.2, AC-001.3 |
+| FR-002 | `Portion` | AC-002.1, AC-002.2 |
+| FR-003 | `DiaryEntry` snapshot | AC-003.1 |
+| FR-004 | Protein total excludes amino acids and collagen | AC-004.1 |
+| FR-005 | `MifflinStJeor` | AC-005.1, AC-005.2 |
+| FR-006 | `ActivityFactor` | AC-006.1, AC-006.2, AC-006.3 |
+| FR-007 | `DailyTarget` | AC-007.1, AC-007.2, AC-007.3 |
+| FR-008 | `NavyBodyFat`, `DeurenbergBodyFat`, `JacksonPollock`, manual value | AC-008.1 through AC-008.4 |
+| FR-009 | `Measurement` one row per member per local day | AC-009.1, AC-009.2 |
+| FR-010 | Diary save does not call inventory or protocol use cases | AC-010.1 |
+| FR-011 | `FoodImporter` | AC-011.1 through AC-011.7 |
+| FR-012 | `NutrientEstimate` | AC-012.1, AC-012.2 |
+| FR-013 | No member route creates a food | AC-013.1 |
+| FR-014 | Public food page, launch switch from spec 007 | AC-014.1, AC-014.2, AC-014.3, AC-014.4 |
+| FR-015 | Diary authorization, group clock, export, logs | AC-015.1 through AC-015.6 |
+| FR-016 | Backoffice food editor and 003/FR-031 | AC-016.1, AC-016.2 |
+| FR-017 | Notice copy | AC-017.1 |
+| FR-018 | Importer has no x-synth port and no model port | AC-018.1 |
+| NFR-001 | Same encryption duty as doses | AC-015.1, AC-016.2 |
+| NFR-002 | Log redaction and client-storage scan | AC-015.5 |
+| NFR-003 | Coverage gate | Suite report |
+| NFR-004 | WCAG check | Automated check |
+| NFR-005 | `packages/i18n` for fixed strings | One flow in each language |
+| NFR-006 | Architecture test | Domain package imports no client |
+
+Decision rules that must not be dropped: Mifflin only for male and female, the four-factor map, editable goal presets, carbohydrate clamped at 0, five body-fat formulas, 100 g default, calorie mismatch imported and flagged, exact twins collapsed, Suplementos unlinked, zeros never filled, group time zone, public food page under the same launch switch, no model, no live x-synth call.
+
+## 4. Data model
+
+- `food`, `food_source_id` (many ids, one food), `food_alias`, `food_nutrient` for the snapshot and for the working value, `food_confirmation` per field.
+- `nutrient_estimate` apart from the working row until accepted.
+- `diary_entry` with a JSON nutrient snapshot taken at save, member, local day, grams.
+- `nutrition_settings` one per member: factor, `factor_edited` boolean, goal, adjustment, protein rate, fat share.
+- `measurement` unique on (member, local day): waist, neck, hip, and the seven skinfold sites, each nullable.
+
+No new weight table. No foreign key from a Suplementos food to a product.
+
+On approval, the spec 006 seed calls `FoodImporter` after the catalog import, inside the same all-or-nothing run. A missing file fails that run before either write. This plan does not add that call to spec 006's tasks until the approval.
+
+## 5. Interfaces and contracts
+
+Member routes under `/v1/app`: search foods; create, edit, and delete diary entries; read the target; read and update nutrition settings; read and save the day's measurement; read body-fat results.
+
+Operator routes under `/v1/admin`: create, edit, and retire a food; submit and accept an estimate; read provenance. No diary route.
+
+Public route under `/v1/public`: one food. Same robots and sitemap rules as plan 007.
+
+Import command: `pnpm import:foods <file>`. The command's module graph must not import an HTTP client aimed at x-synth or a model SDK. A test fails the build if it does.
+
+Errors name the missing target input or the refused field. A denied diary uses the same denial as a record the caller cannot access.
+
+## 6. Security and privacy
+
+- The diary query filters by member. The owner path checks the share flag and selects diary columns only.
+- Measurement queries have no owner path.
+- Logs record the action and the record id. The food name and the nutrient body are not logged.
+- Public responses contain catalog fields only.
+- The importer reads a filesystem path. It has no network credential for x-synth.
+- Encryption at rest follows the health-field control already required for doses.
+- A customer token cannot create a food. An operator token cannot read a diary.
+
+## 7. Risks and mitigations
+
+| Risk | Mitigation |
+| --- | --- |
+| A model fills a zero that is real | The importer has no model port. AC-001.2 and AC-018.1. |
+| A catalog edit rewrites a meal | The diary stores the scaled snapshot. AC-003.1. |
+| One body-fat formula hides the others | Each class returns its own result. The screen lists all of them. AC-008.4. |
+| A scoop treats the 100 g default as a scoop | FR-002 refuses scoop and unit while the default flag is set. |
+| The food import becomes a live client | No such port. Approval amends spec 006 to read a file only. |
+
+## 8. Decisions
+
+Decision 0007. Decision 0005 for the three web apps and the hexagonal core.
+
+## 9. Rollout
+
+Migrations add the food and diary tables empty. The first food file is an operator action, not a production startup hook. Rollback drops the new tables. Meals logged after rollout are removed with those tables. The spec 001 weight record stays.
+
+Spec 006 is edited in the same change that marks this spec Approved, and not before.

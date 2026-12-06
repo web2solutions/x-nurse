@@ -25,7 +25,7 @@ Each stage is a class with one responsibility. Dependencies arrive through `__in
 - Collect only public pages. Respect `robots.txt`, throttle requests per host, cache responses, and set a timeout on every request. Do not log in, and do not follow links the decision does not allow. Store the fact and its citation, never the raw page.
 - Secrets come from the environment, once, at startup. A missing secret stops the run before any fetch. Never print a credential or write one into evidence, a model artifact, or a log.
 - No `eval`, no `exec`, no `pickle` of untrusted data, and no `shell=True`. Load model weights only from files this pipeline produced.
-- A cited dose range is educational harm-reduction information. It never becomes a member's dose or a calculator input.
+- A cited dose range is educational harm-reduction information. It never becomes a member's dose. The cycle estimate uses the working dose: a protocol row or the common dose, or a publication or stack dose only after an operator confirms it. The estimate is labeled an estimate. It is not an offer and it does not open a checkout.
 
 ## Checks before finishing
 
