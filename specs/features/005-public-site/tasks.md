@@ -44,6 +44,7 @@ Write each test before the code that makes it pass, and check a box only when it
 | T-032 | axe checks in every e2e page and the manual WCAG review note | NFR-004 | T-027 | No axe violation; review note written |
 | T-033 | Browser matrix: Chromium, Firefox, WebKit, and Edge; desktop and mobile | NFR-008 | T-027 | Matrix passes in CI |
 | T-034 | Owner review of the finished pages against the approved layout | NFR-009 | T-033 | Owner approval recorded in Linear |
+| T-035 | Product citations by class, unnamed reference app, and sitemap exclusion of food, exercise, and program pages while the launch switch is off | FR-025, AC-025.1, AC-025.2, AC-025.3 | T-011, 007/T-016 | Playwright e2e of AC-025.1, AC-025.2, and AC-025.3 |
 
 ## Progress
 
@@ -81,6 +82,7 @@ Write each test before the code that makes it pass, and check a box only when it
 - [ ] T-032
 - [ ] T-033
 - [ ] T-034
+- [ ] T-035
 
 ## Done when
 

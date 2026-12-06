@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-06
 - **Deciders:** Eduardo Almeida
-- **Related specs:** 001-dominio-mvp, 002-backend-plataforma, 003-backoffice, 005-public-site, 006-seed-and-catalog-import
+- **Related specs:** 001-dominio-mvp, 002-backend-plataforma, 003-backoffice, 005-public-site, 006-seed-and-catalog-import, 007-weight-training, 008-nutrition
 
 ## Context
 
@@ -171,7 +171,7 @@ A member does not publish a routine back into the shared catalog.
 ### Delivery order
 
 1. The owner accepted this decision on 2026-12-06, including the amendments in this file.
-2. Spec 007 (weight training, including the program change set) and spec 008 (nutrition) are written from it, with acceptance criteria, and wait for approval. Spec 006 gains the food snapshot only inside that approval, and its import does not connect to x-synth. Accepting this decision also amends spec 006 FR-005: the computed cycle estimate is stored, and the raw cycle-cost text, variants, stock, markups, supplier, and organization are still not stored. Spec 003 gains the backoffice provenance and conflict view for catalog records. The pipeline stays outside the repository. x-synth is read through MCP.
+2. Spec 007 (weight training, including the program change set) and spec 008 (nutrition) are written, with acceptance criteria, and are In Review. They wait for the owner's approval. Spec 006 gains the food snapshot only inside that approval, and its import does not connect to x-synth. Accepting this decision also amends spec 006 FR-005: the computed cycle estimate is stored, and the raw cycle-cost text, variants, stock, markups, supplier, and organization are still not stored. The member's own rerun of that estimate, and the citations on the member-facing record, are 001/FR-050 and 001/FR-051. The public product page follows them in 005/FR-025. Spec 003 gains the backoffice provenance and conflict view for catalog records. The pipeline stays outside the repository. x-synth is read through MCP.
 3. After those specs are Approved, the work is two new milestones, after M6 in sequence and able to start once M1 has the application package and the database roles: training, then nutrition. The rename task is its own issue and does not ride inside either milestone.
 4. Linear issues are opened at step 3, in team `XNU`. They are not opened before specs 007 and 008 are Approved.
 

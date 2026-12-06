@@ -1,0 +1,204 @@
+# Spec 007: Weight training
+
+- **Status:** In Review
+- **Owner:** Eduardo Almeida
+- **Created:** 2026-12-06
+- **Last updated:** 2026-12-06
+- **Related:** decision 0007, 001-dominio-mvp, 002-backend-plataforma, 003-backoffice, 005-public-site, 008-nutrition
+
+Weight training for x-coach. Decision 0007 is accepted. This spec waits for the owner's approval. No implementation and no Linear issue until then.
+
+## 1. Problem
+
+A signed-in member needs routines, sessions, and history for weight training, plus published programs they can start from. The existing product has no exercise, set, rep, or load. The old workout note in another app by the same authors stores only a type, a duration, and calories, and it lives on the device. That note is not imported.
+
+## 2. Goals
+
+- A member keeps routines and sessions on the server, in the group's time zone.
+- A published program can be copied into a routine that stays detached from the catalog.
+- History, volume, and personal records use only that member's completed work.
+- A next-load suggestion is accepted by the member or it does not change the routine.
+- A completed session can be published to accepted followers without loads or measurements.
+- Library exercises and published programs have public pages whose indexing and contents follow the launch switch.
+
+## 3. Non-goals
+
+- A leaderboard, a public ranking count, or any automatic write of the next load.
+- Importing another person's logged session or a social post as a program.
+- Video or images, until the owner supplies media this product has the right to ship.
+- The member publishing a routine back into the shared catalog.
+- Reading a member's session from the backoffice.
+- The development-time pipeline. It stays outside this repository. This spec covers the change set the product applies.
+- Renaming the repository, the packages, or the Linear key.
+- Nutrition, which is spec 008. The group activity feed of 001/FR-025 is a different feed.
+
+## 4. Users and roles
+
+| Role | Description | What they need here |
+| --- | --- | --- |
+| Member with an account | Signed-in adult who trains | Routines, sessions, history, an optional feed |
+| Group owner | Account owner of the group | Another member's sessions only after that member shares them |
+| Member without an account | Dependent recorded for doses | No training log, and nobody creates one for them |
+| Follower | A member whose follow was accepted | A completed-session post, a short comment, one reaction |
+| Catalog editor | Operator | Edit or retire a shared program or library exercise, and see provenance |
+| Visitor | No session | Public exercise and program pages, under the launch rules |
+
+## 5. User scenarios
+
+### Scenario 1: Start a program
+
+1. The member opens a published program.
+2. They start it. The product copies every day and exercise line into a new routine.
+3. An operator later edits the catalog program. The member's routine does not change.
+
+### Scenario 2: Log a session
+
+1. The member starts a routine day. A draft session is stored on the server.
+2. They log sets. The screen shows their previous completed set as history and does not fill the inputs.
+3. They complete the session. It enters history. If they abandon the draft for 24 hours, it is deleted and never enters history.
+
+### Scenario 3: Suggestion and feed
+
+1. After completion, the product suggests a next load from that session.
+2. Nothing changes until the member accepts. The next session's sets still start empty.
+3. The member may publish the completed session. Accepted followers see the post without loads. A pending follower sees nothing.
+
+## 6. Functional requirements
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| FR-001 | A program is a shared template: a title, an ordered list of days, and on each day an ordered list of exercises with a target set count, a rep range (low and high, low ≤ high, both ≥ 1), and an optional rest in seconds. It carries an opaque source key and that source's external id. Those two identifiers are not shown on the public page. A retired program is hidden from the catalog and from the public page. | Must |
+| FR-002 | Starting a program copies it into a new routine owned by that member. The copy keeps the days and lines and stores the exercise name as it was. It keeps no link to the program. A later catalog edit, rename, or retirement does not change the copy. The member can also build a routine with one or more days without starting a program, and can reorder, add, and remove lines. | Must |
+| FR-003 | A session is a draft or completed, owned by one member and one local day. A completed session is an ordered list of exercises, each with ordered sets. A set stores the load in kilograms (0 to 1000 inclusive, at most three decimal places), the reps (integer 0 to 100), the kind (work, warm-up, drop, or failure), an optional RPE integer from 1 to 10, and the superset group when sets are grouped. The exercise name and the primary muscle are copied onto the set. Completing a session with no sets is refused. A draft is excluded from history, volume, records, the previous-set display, suggestions, and the feed. | Must |
+| FR-004 | The set being logged shows that member's latest completed set for the same exercise, with its load, reps, and kind, labeled as history. It does not fill the inputs and it is not a target. Volume for a muscle is the count of completed work sets whose snapshotted primary muscle is that muscle. Warm-up, drop, and failure sets are not counted. An exercise with no primary muscle is excluded. A personal record is that member's best load, best reps at a load, or best estimated one-rep max, taken from completed work, drop, and failure sets. Warm-up sets are excluded. The estimate is load × (1 + reps / 30) for reps ≥ 1, shown to one decimal place, halves away from zero, and labeled estimated. Reps of 0 have no estimate. The estimate never writes a target load. | Must |
+| FR-005 | After a completed session, each exercise in it that has a work set may show one suggested next load, computed only from that member's sets in that session. Let L be the highest work-set load of that exercise in that session. If the session line has a rep range and every work set's reps is at least the high end, the suggestion is L plus the member's load step. Otherwise the suggestion is L. The step is a member preference, starts at 2.5 kg, must be greater than 0, and the member can change it. Accepting writes the suggestion as that routine line's target load and does not fill any set. Dismissing leaves the target unchanged. Completing a session does not write the target. A free session with no routine line can be dismissed and cannot be accepted into a new routine. The next session's set inputs start empty. The Epley estimate is not the suggestion. The screen states that the suggestion is not a prescription. | Must |
+| FR-006 | Training preferences are server records. The bar weight starts at 10 kg and the member can change it to a value from 0 to 1000 kg. The rest timer and the plate calculator write onto the set when the member uses them. Rest is the elapsed whole seconds, from 0 to 86400. Unused, the rest field stays empty. The plate breakdown stores the bar weight, the plates on one side, and the remainder. Plates, heaviest first, are 25, 20, 15, 10, 5, 2.5, and 1.25 kg. Arithmetic is in integer grams. The per-side mass is half of load minus bar. If the load is below the bar, or the difference does not split into two equal gram amounts, no plate is invented: the remainder is the whole difference. Otherwise plates are taken greedily and anything under 1.25 kg stays the remainder. Both sides use that same list. | Must |
+| FR-007 | Body weight logged from training writes the existing weight record of spec 001: one row per member per local day. A second log on that day updates the row. It does not create a training-specific weight table. A weight above 700 kg is refused, as in spec 001. | Must |
+| FR-008 | The member may publish one completed session. Publishing is off unless they turn it on for that session. The post includes the local date, the routine title if it has one, the exercise names, the set count, and the reps. It does not include load, rest, plates, RPE, meals, measurements, or body weight. Only followers that member has accepted can see the post. A follow starts pending. A pending or rejected follower sees nothing. The member can revoke a follower, and a follower can withdraw. Either one removes access immediately. A comment is plain text of 1 to 280 characters after trimming, with no attachment and no fetched link. Comments and reactions are visible only to accepted followers. Each follower has at most one reaction on a post. No response includes a reaction count or a ranking. This feed is not the group feed of 001/FR-025. There is no leaderboard. | Must |
+| FR-009 | The public site has a page for a library exercise and a page for a published program. A private exercise has no public page. The product launch switch defaults to off and only a super admin can turn it on. While it is off, these pages send `noindex`, are absent from the sitemap, and show every kind of value the record holds, each labeled: working, snapshot, default, estimate, conflict, and gap. They do not show an opaque source key, a host, a raw page, or media. A program page is the title and the structure only. When the switch is on, a page shows only fields an operator has confirmed. An unconfirmed field is omitted, not replaced by the unconfirmed working value. A page with no confirmed field is not found and is not listed. Confirmed pages may then be indexed and listed. The customer app does not show the backoffice consistency analysis. | Must |
+| FR-010 | The product applies a program change set. It does not run the pipeline and does not open an external catalog. The file carries, for each program, the source key, the external id, the title, the day labels, and for each exercise the name, the set count, the rep range, and the optional rest. It has no image, video, biography, or description field. A string other than those fields, or a title, day label, or exercise name longer than 120 characters, rejects that program and reports it. Upsert is by source key and external id. A program an operator has edited is skipped and reported. A row marked as a logged session or a social post is rejected and reported. Retiring a program hides it and leaves copied routines. An exercise name that normalizes to a new name (case, whitespace, and hyphens) is created in the library with the muscle and equipment when the file has them, and with no media. An exercise with no primary muscle stays out of the volume chart until an operator sets one. A different muscle on an existing name does not replace an operator-confirmed muscle; it is kept as a conflicting value. If any string matches the confidential deny list, the whole file is rejected and nothing is written. A member cannot publish a routine into the shared catalog. | Must |
+| FR-011 | Sessions, sets, routines, preferences, follows, posts, comments, and reactions are server records. Nothing from them is written to browser storage or the service-worker cache. A member reads and writes only their own training records, except the feed rules and the share rule. Sharing with the group owner defaults to off. Only that member can turn it on. While it is off, the owner is denied and the response has no session values and no count. While it is on, the owner can read that member's sessions, including loads, rest, and plates. Turning it off denies access again. The share does not publish the feed and does not include measurements or the diary. A member without an account has no training log. The owner and every other member are refused if they try to create one. Application logs do not contain loads, reps, rest, plates, or measurements. Account deletion and the export of 001/FR-049 and 002/FR-031 include these records. | Must |
+| FR-012 | The session day is the group's time zone, not the UTC date. A session logged just before local midnight stays on that local day. | Must |
+| FR-013 | A catalog editor can edit and retire a shared program and a library exercise, including the primary muscle and the equipment. The edit is what makes the next import skip that program (FR-010). Provenance for imported fields is 003/FR-031. An operator cannot open a member's session, routine, post, or measurement. | Must |
+| FR-014 | History, records, and the load suggestion are labeled as the member's own record or as a suggestion. They are not labeled as a prescription. | Must |
+
+### Acceptance criteria
+
+- **AC-001.1** — Given a program file with two days and a rep range, when it is imported, then the catalog shows the title, the day order, the set count, the range, and the optional rest, and the public page does not show the source key.
+- **AC-001.2** — Given a started copy, when the operator retires the program, then the catalog and the public page hide it and the copy still opens.
+- **AC-002.1** — Given a published program, when the member starts it, then the new routine has the same days and lines and no link back to the program.
+- **AC-002.2** — Given that routine, when an operator renames the catalog program, then the routine's names stay as copied.
+- **AC-002.3** — Given a member, when they build a routine without a program, then the routine is saved with the days they entered.
+- **AC-003.1** — Given a draft, when the member logs a work set of 100 kg for 6 reps at RPE 8 in a superset, then the set stores those values and the exercise name.
+- **AC-003.2** — Given RPE 0 or 11, a load above 1000 kg, or reps above 100, when the member saves, then the set is refused.
+- **AC-003.3** — Given a draft with no sets, when the member completes it, then completion is refused and it stays a draft.
+- **AC-003.4** — Given a draft and a completed session, when the member opens history, volume, or records, then the draft is absent.
+- **AC-003.5** — Given a draft last updated more than 24 hours ago, when the scheduled job runs, then the draft is deleted and still absent from history.
+- **AC-004.1** — Given a previous completed set of 80 kg for 5 reps, when the member logs that exercise again, then the screen shows 80 kg and 5 reps labeled as history and the inputs are empty.
+- **AC-004.2** — Given two completed work sets for a muscle and one warm-up, when volume is read, then the count is 2.
+- **AC-004.3** — Given a completed work set on an exercise with no primary muscle, when volume is read, then that set adds nothing.
+- **AC-004.4** — Given a completed work set of 100 kg for 6 reps, when records are read, then the estimated one-rep max is 120.0, labeled estimated, and the routine target is unchanged.
+- **AC-004.5** — Given a warm-up at 200 kg and a work set at 100 kg, when the best load is read, then it is 100 kg.
+- **AC-005.1** — Given a line whose rep range ends at 8, every work set at 8 or more, a top load of 100 kg, and a step of 2.5 kg, when the session is completed, then the suggestion is 102.5 kg.
+- **AC-005.2** — Given one work set below the high end, when the session is completed, then the suggestion equals that session's highest work-set load.
+- **AC-005.3** — Given a suggestion, when the member accepts it, then the routine line's target load is the suggestion and the next session's set inputs are empty.
+- **AC-005.4** — Given a suggestion, when the member dismisses it, then the target load is unchanged.
+- **AC-005.5** — Given a completed session, when the member does not accept, then no target load is written.
+- **AC-006.1** — Given a member's first training use, when preferences are read, then the bar is 10 kg and the step is 2.5 kg.
+- **AC-006.2** — Given those preferences, when the member sets the bar to 15 kg and the step to 5 kg, then both are stored on the server.
+- **AC-006.3** — Given a running rest timer, when the member stops it at 90 seconds, then the set stores 90 and a reload shows 90.
+- **AC-006.4** — Given a bar of 10 kg and a load of 60 kg, when the calculator is applied, then each side stores one 25 kg plate and the set keeps that breakdown. Given a load of 61 kg, when it is applied, then no plate smaller than 1.25 kg is invented and the remainder is stored.
+- **AC-006.5** — Given a logged set, when the client storage and the service-worker cache are inspected, then they contain no load, rest, or plates.
+- **AC-007.1** — Given no weight yet today, when the member logs 82 kg from training, then the spec 001 weight record for that member and local day is 82 kg.
+- **AC-007.2** — Given that record, when they log 81 kg again on the same local day, then one row remains and it reads 81 kg.
+- **AC-008.1** — Given a completed session, when the member has not published it, then followers see no post. When they publish it, then the post has the exercise names, the set count, and the reps, and it has no load, rest, plates, RPE, meal, or measurement.
+- **AC-008.2** — Given a pending follow, when that person opens the author's feed, then they are denied. When the author accepts, then the post opens.
+- **AC-008.3** — Given a comment of 281 characters or a comment with an attachment, when it is sent, then it is refused. Given a 20-character comment, when an accepted follower opens the post, then they see the text. A non-follower is denied.
+- **AC-008.4** — Given three reactions, when the author or a follower reads the post, then the response says only whether the caller reacted and includes no count.
+- **AC-008.5** — Given any member, when they request a leaderboard or a ranking, then the product has no such result.
+- **AC-008.6** — Given an accepted follower, when the author revokes them, then the next read of the post is denied.
+- **AC-009.1** — Given the launch switch off and a program field in conflict, when a visitor opens the page, then the response is `noindex`, the sitemap omits the page, and both values are shown with their labels.
+- **AC-009.2** — Given that page, when its body is read, then it contains no source key, no raw page, and no media.
+- **AC-009.3** — Given the launch switch on and one confirmed field and one unconfirmed field, when a visitor opens the page, then only the confirmed field is present.
+- **AC-009.4** — Given a program whose file had no description, when the public page is rendered, then the body is the title, the days, the exercises, the set counts, the rep ranges, and the optional rest.
+- **AC-010.1** — Given the same source key and external id imported twice, when the second run finds no operator edit, then the program is updated and keeps its identifier.
+- **AC-010.2** — Given an operator edit after import, when the import runs again, then the program is unchanged and the report lists it as skipped.
+- **AC-010.3** — Given a row marked as a logged session, when the import runs, then that row is rejected, the report says so, and no session is created.
+- **AC-010.4** — Given a file whose text matches the deny list, when the import runs, then nothing is written and the report names the field and not the term.
+- **AC-010.5** — Given a new exercise name with no muscle, when the import runs, then the library has the name, no media, and a later work set on it adds nothing to volume.
+- **AC-010.6** — Given a member routine, when the member tries to publish it to the catalog, then the action is refused.
+- **AC-011.1** — Given member A's session, when member B requests it, then access is denied and no load is returned.
+- **AC-011.2** — Given sharing off, when the group owner requests A's sessions, then access is denied and the response has no count.
+- **AC-011.3** — Given A turns sharing on, when the owner reads A's sessions, then the loads are visible. When A turns it off, then the owner is denied again.
+- **AC-011.4** — Given a member without an account, when the owner tries to create a session for them, then the action is refused and no row is stored.
+- **AC-011.5** — Given sessions and posts, when the account is exported, then they are in the file. When the account is deleted and no other member has an account, then those rows are gone.
+- **AC-011.6** — Given a completed set of 100 kg and 90 seconds of rest, when the application log of that request is read, then it contains neither 100 nor 90.
+- **AC-012.1** — Given a group time zone where local midnight is 03:00 UTC, when the member completes a session at 02:30 UTC, then the session day is the local day that is ending, not the next UTC day.
+- **AC-013.1** — Given an imported program, when the editor changes the title, then the edit is recorded and the next import skips it.
+- **AC-013.2** — Given a published program, when the editor retires it, then members no longer see it in the catalog.
+- **AC-013.3** — Given a member session, when a catalog editor requests it, then access is denied.
+- **AC-014.1** — Given a record and a suggestion on screen, when the text is read, then each is labeled as history or a suggestion and neither is labeled as a prescription.
+
+## 7. Non-functional requirements
+
+| ID | Requirement | Measure |
+| --- | --- | --- |
+| NFR-001 | Training records are encrypted in transit and at rest with the same duty as doses (001/NFR-001). Another member, another group, and an operator cannot read them except where FR-008 or FR-011 allows. | AC-011.1, AC-011.2, AC-013.3 |
+| NFR-002 | Application logs and client storage do not contain loads, reps, rest, plates, or measurements. | AC-006.5, AC-011.6 |
+| NFR-003 | 99% line coverage of the training production code (001/NFR-006). | Suite report |
+| NFR-004 | New training screens meet WCAG 2.1 AA. | Automated check and manual review |
+| NFR-005 | Every fixed training text exists in English and in Portuguese. | AC of one flow in each language |
+| NFR-006 | The rules live in use cases the later mobile adapter can call. No rule exists only in the browser. | Architecture test: the domain package does not import a client |
+
+## 8. Domain terms and data
+
+| Term | Meaning |
+| --- | --- |
+| Program | Shared template. Title, ordered days, source key, external id, retired or not, operator-edited or not. |
+| Routine | A member's detached copy or their own plan. Ordered days and lines. Optional target load per line, empty until a suggestion is accepted. |
+| Session | Draft or completed. Member, local day, optional routine day. Deleted while still a draft after 24 hours without an update. |
+| Set | Order, snapshotted exercise name, snapshotted primary muscle, load kg, reps, kind, optional RPE, optional superset, optional rest seconds, optional plate breakdown. |
+| Plate breakdown | Bar kg, plates per side, remainder kg. Empty when the calculator was not used. |
+| Training preferences | Bar weight, default 10 kg. Load step, default 2.5 kg. |
+| Personal record | Derived. Best load, best reps at a load, best Epley estimate. Not stored as a target. |
+| Muscle volume | Derived count of completed work sets by snapshotted primary muscle. |
+| Follow | From one member to another. Pending, accepted, or rejected. Not to oneself. |
+| Session post | One completed session the author published. Withdrawn with its comments and reactions. |
+| Launch switch | One product flag, default off. Super admin only. Shared with spec 008. |
+| Change set | A file of program templates. Applied by the product. Produced outside it. |
+| Deny list | The same confidential terms as spec 006, kept outside the repository. |
+
+Epley, for reps ≥ 1: `load × (1 + reps / 30)`. One decimal place, halves away from zero.
+
+Normalization of an exercise name changes case, collapses whitespace, and treats hyphens as spaces. It does not treat a shared stem as the same exercise.
+
+## 9. Health data and privacy
+
+- **Data involved:** routines, sessions, sets, loads, reps, rest, plates, body weight written from training, preferences, follows, posts, comments, and the share flag. Posts omit loads and measurements. Public pages show catalog templates only, never a member's session.
+- **Who can see it:** the member; accepted followers for a published post only, without loads; the group owner for sessions only while sharing is on. Operators see catalog programs and exercises, not member logs. Sharing defaults to off.
+- **At rest and in transit:** as 001/NFR-001 and 002/NFR-001.
+- **Retention and deletion:** drafts die 24 hours after the last update. Account and member deletion remove these rows. Export includes them before deletion.
+
+## 10. Edge cases and errors
+
+- A program day with no exercises is rejected on import.
+- A rep range with low greater than high is rejected.
+- Two members starting the same program get two routines.
+- The author deleting a post removes comments and reactions.
+- A follow of oneself is refused.
+- The job deletes only drafts. It never deletes a completed session, including one older than 24 hours.
+- A deny-list match names the field in the report and does not print the term.
+- The plate calculator is not run for a set the member did not apply it to.
+- Weight logged from training on a day that already has a spec 001 weight updates that row rather than refusing.
+
+## 11. Open questions
+
+None. The owner settled these choices in decision 0007 on 2026-12-06: detached program copy, 24-hour drafts, suggestion accepted before it becomes a target, bar starting at 10 kg, rest and plates stored on the session, feed without loads for accepted followers, comments and one reaction without a count, no leaderboard, public pages before launch with `noindex`, and only confirmed values after launch.
+
+The load step starts at 2.5 kg so the accepted suggestion has one defined increase. It is a preference, not a prescription, and the member can change it. No target is written unless they accept.
+
+## 12. Changelog
+
+| Date | Change | Author |
+| --- | --- | --- |
+| 2026-12-06 | Written from accepted decision 0007. Status In Review. | Eduardo Almeida |

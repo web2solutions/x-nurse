@@ -120,6 +120,8 @@ People who self-administer these substances, or who look after someone in their 
 | FR-047 | Device alerts follow the preference: on or off, time window, and lead time. | Must |
 | FR-048 | The account screen lists the person's active sessions, with device and last use, and ends one or all of them. Passwords, notices, re-authentication, and session lifetime follow 002/FR-027 to 002/FR-030. | Must |
 | FR-049 | The account owner exports the group's data, files included, after entering the password again (002/FR-031). | Must |
+| FR-050 | The member can rerun the cycle estimate of decision 0007 for a vial content they enter and a price they type. The arithmetic is that decision's cycle estimate, including its calendar, reconstitution, vial-cap, and IU rules. The result is stored on the member, labeled an estimate, and is not written back to the compound. It does not set a dose, create an order, or open a checkout. A missing duration, an unparsed dose, an unparsed frequency, or a missing vial omits the row and names the missing input. No default length and no default price are invented. A result that needs more than 800 vials is refused. | Must |
+| FR-051 | The member-facing product record mentions every matched citation. A scientific publication shows its title, journal, year, and public identifier, including when its fact agrees with another source. Other citations of the same class, unit, and kind that agree may be shown once. A community report is labeled community and is not labeled as a scientific publication. A reference peptide app is not named and has no address. This screen does not show the backoffice conflict analysis. A dose stated only by a citation is not written as the member's dose. The screen carries the notice of FR-031. | Must |
 
 ### Acceptance criteria
 
@@ -185,6 +187,13 @@ People who self-administer these substances, or who look after someone in their 
 - **AC-047.1** — Given alerts turned off, when a dose enters the window, then the device receives no alert.
 - **AC-048.1** — Given a person signed in on a phone and a desktop, when they end the phone session from the desktop, then the phone must sign in again.
 - **AC-049.1** — Given an account owner, when they confirm the export with the password, then they download a file with the group's data and the stored files.
+- **AC-050.1** — Given a working dose of 500 mcg daily for 28 days, when the member runs the estimate for a 10 mg vial at 50 USD, then the amount is 14 mg, the vial count is 2, the total is 100 USD, the row is labeled an estimate, and the compound's stored estimate is unchanged.
+- **AC-050.2** — Given no duration, when the member runs the estimate, then no number is invented and the screen names the missing duration.
+- **AC-050.3** — Given a completed member estimate, when orders are listed, then no order was created.
+- **AC-051.1** — Given two agreeing catalog citations and one paper that agrees, when the member opens the product, then the paper shows its title, journal, year, and public identifier, and the catalog citations may be shown once.
+- **AC-051.2** — Given a community citation, when the member opens the product, then it is labeled community and not as a scientific publication.
+- **AC-051.3** — Given a citation taken from a reference peptide app, when the record is rendered, then that app's name and address are absent.
+- **AC-051.4** — Given a cited dose the member has not confirmed, when the record is shown, then that dose is not stored as the member's dose.
 
 ## 7. Non-functional requirements
 
@@ -599,3 +608,4 @@ Nothing is open in this spec.
 | 2026-12-06 | Amendment from decision 0005 and specs 005 and 006 (XNU-33), approved by the owner: store client moved to the later mobile app (FR-043, goals); catalog follows spec 006 §8 with five types and inventory defaults (FR-005, §8); copied-text non-goal adjusted to the owner's import decision | Claude for Eduardo Almeida |
 | 2026-12-06 | Owner: shelf life in days for expiry and half-life in hours for the simulator, next to the catalog texts (XNU-35 gaps) | Eduardo Almeida |
 | 2026-12-06 | Amendment from the ASVS Level 2 checklist (XNU-36), approved by the owner: active sessions on the account screen (FR-048) and data export (FR-049) | Claude for Eduardo Almeida |
+| 2026-12-06 | Accepted decision 0007: the member cycle estimate stays on the member (FR-050) and the product record names every matched citation (FR-051) | Eduardo Almeida |
