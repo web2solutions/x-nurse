@@ -79,3 +79,10 @@ This project is spec-driven. Before planning or writing any code:
 - If the checkout is `main` or `dev`, create a branch first, then commit there.
 - Open a pull request to land the branch. Do not merge into `main` and do not push `main` unless the owner explicitly asks to land that branch.
 - The pre-commit hook rejects a commit on `main` or `dev`.
+
+## 7. Mitigate findings
+
+- Do not leave a problem, limitation, risk, or important finding as a note.
+- Each finding in a spec, plan, decision, or reply names the mitigation that is part of the work: the rule, the default, or the task that removes it.
+- A safe default is chosen when the owner has not spoken. Say what the default is. Do not stop the plan on an open question that a default already closes.
+- An owner choice that would weaken the mitigation is written as a reversal of that default, not as an unresolved gap.

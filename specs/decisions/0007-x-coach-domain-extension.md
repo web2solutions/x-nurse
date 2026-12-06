@@ -1,0 +1,152 @@
+# 0007: x-coach name and domain extension
+
+- **Status:** Proposed
+- **Date:** 2026-12-06
+- **Deciders:** Eduardo Almeida
+- **Related specs:** 001-dominio-mvp, 002-backend-plataforma, 003-backoffice, 005-public-site, 006-seed-and-catalog-import
+
+## Context
+
+The owner extended the product on 2026-12-06. The product name becomes x-coach and the public host becomes x-coach.app. The domain already specified (catalog, inventory, reconstitution, protocols, doses, orders, progress) stays. Two areas are added: complete weight-training management, and complete nutrition management.
+
+Nutrition follows the food model already implemented in the x-synth application: a shared food catalog with bilingual names and per-100 g nutrients, a daily target from metabolism and a goal, and a dated food diary. The private project memory records the benchmark used for weight training. Constitution IX forbids naming that benchmark in a versioned file.
+
+This decision is not a spec. No code, schema, or Linear issue is created from it until the owner accepts it and specs 007 and 008 exist and are Approved.
+
+## Decision
+
+### Name and host
+
+- The product name is x-coach. The production public host is x-coach.app.
+- The repository, the npm scope, the Linear team key `XNU`, and the package names stay as they are until a dedicated rename task after this decision is Accepted. New feature specs use the product name x-coach. They do not rename packages in the same change as behavior.
+- The constitution is amended to the new product name only in that same accepted change. Principle IX stays: versioned files do not name an external benchmark.
+
+### What stays
+
+Specs 001, 002, 003, 005, and 006, and decisions 0001 through 0006, stay in force. Milestones M1 through M6 are not rearranged to absorb training or nutrition. The layout, the three web apps, the hexagonal core, and OWASP ASVS 4.0.3 Level 2 stay as decision 0005 states them.
+
+### Weight training
+
+Training is new domain behavior for a signed-in member. It is not an import of the x-synth workout log. That log stores only a type, a duration, and calories, and it lives in the browser.
+
+A member owns routines and sessions.
+
+- A routine is an ordered list of exercises. Each exercise line has a target set count, a rep range, and an optional rest.
+- A session is either a draft or completed. A completed session is an ordered list of exercises, each with ordered sets. A set stores the load in kilograms, the reps, the set kind (work, warm-up, drop, failure), an optional RPE from 1 to 10, and the superset group when the set is grouped with others.
+- The set being logged shows that member's previous completed set for the same exercise. That display is the member's own history. It is not a prescribed load.
+- An exercise is either in the shared library or private to the member. A library exercise has one primary muscle and one equipment class. A custom exercise that has no primary muscle is excluded from the muscle-volume chart.
+- Volume for a muscle is the count of completed work sets whose exercise names that muscle as primary. Warm-up sets are not counted.
+- A personal record is the member's own best load, best reps at a load, or best estimated one-rep max. The estimate is the Epley formula, labeled estimated, and it is never used to set the next load.
+- A rest timer and a plate calculator are client aids. The bar weight defaults to 20 kg and is a member preference. Neither aid writes a health record.
+- Body weight logged from training writes the existing weight record (one per member per local day). It does not create a second weight store.
+
+Out of scope, so they are not built and not left as a later surprise: a social feed, comments, follows, leaderboards, generated programs, and an automatic increase of the working weight.
+
+### Nutrition
+
+The shared food catalog matches the x-synth Food Items table.
+
+- Names in Portuguese and English.
+- Per 100 g: calories, protein, carbohydrate, fat, collagen, vitamins A, C, E, K, D, B1, B2, B3, B5, B6, B9, and B12, and the minerals iron, zinc, manganese, magnesium, calcium, phosphorus, potassium, sodium, selenium, and copper.
+- Per 100 g amino acids: leucine, isoleucine, valine, threonine, lysine, methionine, phenylalanine, tryptophan, histidine, tyrosine, glycine, arginine, and citrulline.
+- Category: Carnes, Laticínios, Grãos, Frutas, Vegetais, Leguminosas, Oleaginosas, Óleos e Gorduras, Bebidas, Doces, Frutos do Mar, Outros, Suplementos.
+- Serving unit `g`, `scoop`, or `unit`, plus the serving size in grams.
+
+The canonical eaten quantity is grams. A display unit (g, oz, lb, scoop, unit) is presentation. A scoop or unit entry is rejected until the food has a serving size in grams.
+
+A diary entry belongs to one member and one local day. It copies the scaled nutrients at save time so a later catalog edit does not rewrite history. Amino acids and collagen are stored as detail. They are not added on top of protein.
+
+The daily target is computed, not prescribed.
+
+- Basal metabolic rate uses the Mifflin-St Jeor equation and only when `biologicalSex` is `male` or `female`. For `other`, or when sex, age, height, or weight is missing, the target is absent and the screen says which input is missing. No number is invented.
+- The activity factor is a nutrition setting. The default map from the existing profile enum is sedentary 1.2, moderate 1.55, active 1.725, athlete 1.9. The member can change the factor. The profile enum is not rewritten to match the five-step scale of x-synth.
+- The goal is a nutrition setting, separate from the free-text profile goals: lose fat (−500 kcal, 2.2 g protein per kg, 25% fat), maintain (0 kcal, 1.8 g per kg, 30% fat), or gain muscle (+300 kcal, 2.0 g per kg, 25% fat). The member can edit the adjustment, the protein rate, and the fat share. Carbohydrate grams are what remains. If that remainder is negative, stored carbohydrate is 0 and the target is marked inconsistent.
+- Body fat uses a manual value or the U.S. Navy formula (waist, neck, and hip for female). The BMI-based fallback used in x-synth is not used. If the inputs are missing, body fat is absent. Lean mass is shown only when body fat and weight both exist.
+- Weight, height, sex, and date of birth stay on the profile and the weight record. Waist, neck, and hip are one measurement record per member per local day.
+
+The food catalog is global. A food whose category is Suplementos is a nutrient row for the diary. It is not a product in the supplement catalog, and this plan does not link the two.
+
+### Where the behavior lives
+
+- `apps/web`: routines, the open session, history, the food diary, the daily target, and measurements.
+- `apps/backoffice-web`: create, edit, and retire shared exercises and shared foods. An operator cannot read a member's sessions, diary, or measurements.
+- `apps/site`: no food pages and no exercise pages in this decision. Publishing nutrient numbers as public content is deferred so unverified values are not indexed.
+- The same use-case classes serve the later mobile adapter. No browser-only rule.
+
+### Persistence and privacy
+
+Sessions, sets, diary entries, nutrition settings, and measurements are server records. They are health data under constitution VI and decision 0005.
+
+- A member reads and writes only their own training and nutrition records. The group owner does not see another adult's meals or sessions.
+- A member without an account has no training log and no nutrition log. Nobody logs those for them in this decision.
+- Nothing from these records is written to `localStorage`, IndexedDB, or the service-worker cache. A session draft is a server record. An abandoned draft older than 24 hours is deleted by the jobs route and is excluded from history and records.
+- Application logs do not contain meal names, nutrients, loads, or measurements.
+- Account deletion and the member data export include these records.
+- The diary day and the session day use the group time zone, not the UTC date.
+
+### Catalog import
+
+The food seed reads Food Items from x-synth and upserts by the pair of normalized names. It does not call a model. A row an operator has edited is not overwritten. Each row stores provenance `x-synth`. A negative nutrient, or a calorie value that differs from `4*protein + 4*carbohydrate + 9*fat` by more than 20% and more than 30 kcal, is rejected for that row and reported. The import does not fail the whole seed.
+
+A customer does not add a shared food by typing a name. An operator adds it. Estimated nutrients, when an operator asks for them, are stored as provenance `estimate`, shown as an estimate, and excluded from the public catalog copy. The estimate is accepted only when it matches the schema, every number is inside a published range, and the calorie check above passes. The category Suplementos is a legal result. An unknown category is stored as Outros and flagged for the operator. The provider and the decision to enable estimates are set in spec 008. Until that spec enables them, the control is absent and the operator types the numbers.
+
+The shared exercise seed is a short list written for this product: name, primary muscle, equipment. No media, names, or rows are copied from the benchmark. Video demonstration is out of scope until the owner supplies media this product has the right to ship.
+
+### Delivery order
+
+1. Owner accepts or amends this decision.
+2. Spec 007 (weight training) and spec 008 (nutrition) are written from it, with acceptance criteria, and wait for approval. Spec 006 gains the food import only inside that approval.
+3. After those specs are Approved, the work is two new milestones, after M6 in sequence and able to start once M1 has the application package and the database roles: training, then nutrition. The rename task is its own issue and does not ride inside either milestone.
+4. Linear issues are opened at step 3, in team `XNU`. They are not opened from a Proposed decision.
+
+## Findings and mitigations
+
+| Finding | Mitigation in this decision |
+| --- | --- |
+| x-synth keeps the diary and the workout log only in the browser, so a lost device loses the record and another device never sees it | Server records only. No health data in browser storage. The draft session is a server row with a 24-hour lifetime |
+| The x-synth workout log has no exercise, set, rep, or load | Training is a new model. Those rows are not imported |
+| A model-filled nutrient can be wrong and then becomes a health record | Shared foods are operator-authored or imported. Estimates are labeled, range-checked, calorie-checked, and off until spec 008 enables them. History copies the scaled nutrients at save time |
+| The enrichment category list in x-synth omits Suplementos | Suplementos is a legal category. An unknown category becomes Outros and is flagged |
+| Amino acids and collagen look like extra protein | They are detail. They are not added to the protein total |
+| Carbohydrate math can go negative | Carbohydrate is clamped to 0 and the target is marked inconsistent |
+| Scoop and unit quantities have no mass | The entry is rejected until the serving size in grams exists. Grams are canonical |
+| x-synth dates the diary in UTC, so the day flips for a negative offset | The group time zone decides the local day |
+| The Navy and Mifflin equations do not cover every sex value, and the profile allows `other` | No rate and no body-fat number unless the inputs the equation needs are present. `other` does not get mapped to `male` |
+| The BMI body-fat fallback is a poor fit for people who train | That fallback is not implemented. Missing measurements yield no body-fat number |
+| Profile activity levels do not match the five x-synth factors | Nutrition keeps its own factor. The profile enum is unchanged. The default map is fixed above |
+| Profile goals are free text | The calorie goal is a separate nutrition setting with editable numbers |
+| Weight already has a record per member per day | Training and nutrition write that record. They do not add a weight table |
+| A group owner can see another adult's health data if logs are household-scoped | Logs are member-scoped. The owner does not receive them |
+| A member without an account includes a dependent who may be a child | No training log and no nutrition log for a member without an account |
+| Showing the next load, or a generated plan, is a prescription | Constitution VI. The previous set is history. Generated programs and automatic load changes are out of scope. Targets are the member's own settings and are labeled as estimates |
+| A public food or exercise page would index unverified numbers | No such pages in this decision |
+| Copying the benchmark's exercise library or videos takes content this product does not own | The seed is original and short. No media |
+| Personal records compared across members leak health data | Records and volume use only that member's history. No leaderboard |
+| An abandoned gym session would distort history | Drafts are excluded from history and deleted after 24 hours |
+| A catalog edit would rewrite past meals | The diary stores the scaled snapshot |
+| Re-seed would clobber an operator edit or duplicate foods | Upsert by normalized name pair. Operator-edited rows are left alone |
+| One bad imported row would fail the seed | The row is rejected and reported. The seed continues |
+| Operators editing foods could read customer diaries | The backoffice reaches the shared catalog only |
+| Meal and load lines in logs become a health-data leak | Those fields are not logged |
+| Renaming the repository, the scope, and Linear in the same change as the features breaks the current milestones | The product name and host are decided here. The rename is a separate issue after acceptance |
+| Opening Linear issues from a Proposed decision builds a backlog nobody approved | Issues wait until the specs are Approved |
+| Naming the training benchmark in the repository breaks constitution IX | The name stays in private project memory. This file states the behavior |
+
+## Consequences
+
+- Specs 001 to 006 do not grow this behavior in an amendment. 007 and 008 carry it, so the current milestones stay reviewable.
+- The customer app gains two areas that are health data, with the same deletion, export, and encryption duties as the dose history.
+- The food import adds a second x-synth read to spec 006 when 008 is approved. It does not change the peptide import.
+- Deferring public nutrition pages gives up search-engine coverage of foods until a later spec.
+
+## Alternatives considered
+
+| Option | Why not chosen |
+| --- | --- |
+| Import the x-synth workout log and extend it | It has no set, rep, or load, and it is stored only on the device |
+| Keep the diary in the browser, as x-synth does | A health record that exists on one device fails constitution VI and decision 0005 |
+| Let a customer create a shared food by name and fill it with a model | A wrong estimate would enter the catalog every member uses |
+| Use the BMI body-fat equation when measurements are missing | It is the wrong tool for people who train, and it invents a number |
+| Fold training and nutrition into M1 | It delays the foundation and mixes unapproved behavior into approved specs |
+| Rename the repository now | It collides with the open milestones and does not, by itself, deliver the new behavior |
+| Publish food pages on the public site now | The numbers are not verified for public indexing |
