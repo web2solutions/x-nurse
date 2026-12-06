@@ -1,0 +1,90 @@
+import type { ComponentType, ReactNode } from 'react';
+import { Info } from 'lucide-react';
+import { cn } from '../cn';
+
+export type LinkComponent = ComponentType<{ href: string; className?: string; children: ReactNode; 'aria-current'?: 'page' }>;
+
+/** Plain anchor, used when the app has no router link. */
+export function Anchor({ href, className, children, ...rest }: { href: string; className?: string; children: ReactNode; 'aria-current'?: 'page' }) {
+  return <a href={href} className={className} {...rest}>{children}</a>;
+}
+
+export function Logo({ suffix, className }: { suffix?: string; className?: string }) {
+  return (
+    <span className={cn('inline-flex items-center gap-2 whitespace-nowrap font-semibold tracking-tight', className)}>
+      <svg viewBox="0 0 32 32" className="size-7" aria-hidden>
+        <rect x="1" y="1" width="30" height="30" rx="8" className="fill-primary/15 stroke-primary/40" />
+        <path d="M10 10l12 12M22 10L10 22" className="stroke-primary" strokeWidth="2.5" strokeLinecap="round" />
+        <circle cx="16" cy="16" r="2.5" className="fill-accent" />
+      </svg>
+      <span>x-nurse</span>
+      {suffix ? <span className="rounded-md border border-border bg-elevated px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted">{suffix}</span> : null}
+    </span>
+  );
+}
+
+export function Disclaimer({ className, children }: { className?: string; children?: ReactNode }) {
+  return (
+    <div role="note" className={cn('flex gap-3 rounded-lg border border-accent/25 bg-accent/5 p-3 text-xs leading-relaxed text-muted', className)}>
+      <Info className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
+      <p>{children ?? 'Conteúdo informativo. O x-nurse registra e calcula; não prescreve nem substitui orientação médica.'}</p>
+    </div>
+  );
+}
+
+export function PageHeader({ title, description, actions, eyebrow }: { title: string; description?: string; actions?: ReactNode; eyebrow?: string }) {
+  return (
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        {eyebrow ? <p className="mb-1 text-xs font-medium uppercase tracking-wider text-primary">{eyebrow}</p> : null}
+        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        {description ? <p className="mt-1 text-sm text-muted">{description}</p> : null}
+      </div>
+      {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
+    </div>
+  );
+}
+
+export function StatCard({ label, value, hint, icon, tone = 'primary' }: {
+  label: string; value: string; hint?: string; icon?: ReactNode; tone?: 'primary' | 'accent' | 'success' | 'danger';
+}) {
+  const tones = { primary: 'text-primary bg-primary/10', accent: 'text-accent bg-accent/10', success: 'text-success bg-success/10', danger: 'text-danger bg-danger/10' };
+  return (
+    <div className="rounded-xl border border-border bg-card p-4">
+      <div className="flex items-center justify-between">
+        <p className="text-xs font-medium uppercase tracking-wide text-subtle">{label}</p>
+        {icon ? <span className={cn('rounded-md p-1.5 [&_svg]:size-4', tones[tone])}>{icon}</span> : null}
+      </div>
+      <p className="mt-2 font-mono text-2xl font-semibold tabular-nums">{value}</p>
+      {hint ? <p className="mt-1 text-xs text-muted">{hint}</p> : null}
+    </div>
+  );
+}
+
+export function EmptyState({ icon, title, description, action }: { icon: ReactNode; title: string; description: string; action?: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center rounded-xl border border-dashed border-border px-6 py-14 text-center">
+      <span className="mb-3 rounded-full bg-elevated p-3 text-muted [&_svg]:size-6">{icon}</span>
+      <h3 className="font-semibold">{title}</h3>
+      <p className="mt-1 max-w-sm text-sm text-muted">{description}</p>
+      {action ? <div className="mt-4">{action}</div> : null}
+    </div>
+  );
+}
+
+/** Split auth screen: brand panel and form. Shared by the customer app and the backoffice. */
+export function AuthLayout({ brand, aside, children }: { brand: ReactNode; aside: ReactNode; children: ReactNode }) {
+  return (
+    <div className="grid min-h-dvh lg:grid-cols-2">
+      <div className="relative hidden overflow-hidden border-r border-border bg-surface lg:flex lg:flex-col lg:justify-between lg:p-10">
+        <div className="bg-grid absolute inset-0 opacity-40 [mask-image:radial-gradient(ellipse_at_top_left,black,transparent_70%)]" />
+        <div className="relative">{brand}</div>
+        <div className="relative">{aside}</div>
+      </div>
+      <div className="flex flex-col items-center justify-center px-4 py-10">
+        <div className="mb-8 lg:hidden">{brand}</div>
+        <div className="w-full max-w-sm">{children}</div>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,97 @@
+'use client';
+
+import { type ReactNode, useState } from 'react';
+import { Menu, X } from 'lucide-react';
+import { cn } from '../cn';
+import { Button } from './primitives';
+import type { LinkComponent } from './layout';
+
+export type NavItem = { href: string; label: string; icon: ReactNode; badge?: string; poc?: boolean };
+
+/** Signed-in shell: sidebar on desktop, drawer plus bottom bar on mobile. Used by the customer app and the backoffice. */
+export function AppShell({
+  nav, current, Link, brand, topbar, footer, mobileNav, children,
+}: {
+  nav: { title?: string; items: NavItem[] }[];
+  current: string;
+  Link: LinkComponent;
+  brand: ReactNode;
+  topbar: ReactNode;
+  footer?: ReactNode;
+  mobileNav?: NavItem[];
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const isActive = (href: string) => current === href || (href !== '/' && current.startsWith(`${href}/`));
+  const sidebar = (
+    <nav aria-label="Principal" className="flex flex-1 flex-col gap-6 overflow-y-auto px-3 py-4">
+      {nav.map((group) => (
+        <div key={group.title ?? 'main'} className="flex flex-col gap-0.5">
+          {group.title ? <p className="px-3 pb-1 text-[11px] font-medium uppercase tracking-wider text-subtle">{group.title}</p> : null}
+          {group.items.map((item) => {
+            const active = isActive(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                {...(active ? { 'aria-current': 'page' as const } : {})}
+                className={cn(
+                  'flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors [&_svg]:size-4',
+                  active ? 'bg-primary/10 font-medium text-primary' : 'text-muted hover:bg-elevated hover:text-foreground',
+                  item.poc && !active ? 'opacity-60' : '',
+                )}
+              >
+                {item.icon}
+                <span className="flex-1">{item.label}</span>
+                {item.badge ? <span className="rounded-full bg-accent/15 px-1.5 text-[10px] font-semibold text-accent">{item.badge}</span> : null}
+              </Link>
+            );
+          })}
+        </div>
+      ))}
+    </nav>
+  );
+  return (
+    <div className="min-h-dvh lg:grid lg:grid-cols-[260px_1fr]">
+      <aside className="sticky top-0 hidden h-dvh flex-col border-r border-border bg-surface lg:flex">
+        <div className="flex h-16 items-center border-b border-border px-5">{brand}</div>
+        {sidebar}
+        {footer ? <div className="border-t border-border p-3">{footer}</div> : null}
+      </aside>
+      {open ? (
+        <div className="fixed inset-0 z-40 bg-black/60 lg:hidden">
+          <aside className="flex h-full w-72 flex-col border-r border-border bg-surface">
+            <div className="flex h-16 items-center justify-between border-b border-border px-5">
+              {brand}
+              <Button variant="ghost" size="icon" aria-label="Fechar menu" onClick={() => setOpen(false)}><X /></Button>
+            </div>
+            {sidebar}
+            {footer ? <div className="border-t border-border p-3">{footer}</div> : null}
+          </aside>
+        </div>
+      ) : null}
+      <div className="flex min-w-0 flex-col">
+        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-background/80 px-4 backdrop-blur lg:px-8">
+          <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Abrir menu" onClick={() => setOpen(true)}><Menu /></Button>
+          {topbar}
+        </header>
+        <main className={cn('flex-1 px-4 py-6 lg:px-8 lg:py-8', mobileNav ? 'pb-24 lg:pb-8' : '')}>{children}</main>
+      </div>
+      {mobileNav ? (
+        <nav aria-label="Atalhos" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-border bg-surface/95 backdrop-blur lg:hidden">
+          {mobileNav.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={cn('flex flex-col items-center gap-1 py-2.5 text-[11px] [&_svg]:size-5', isActive(item.href) ? 'text-primary' : 'text-muted')}
+            >
+              {item.icon}
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+      ) : null}
+    </div>
+  );
+}
+

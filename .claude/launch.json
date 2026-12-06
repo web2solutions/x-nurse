@@ -1,0 +1,8 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "site", "runtimeExecutable": "pnpm", "runtimeArgs": ["--filter", "@x-nurse/site", "dev"], "port": 3100 },
+    { "name": "web", "runtimeExecutable": "pnpm", "runtimeArgs": ["--filter", "@x-nurse/web", "dev"], "port": 5176 },
+    { "name": "backoffice-web", "runtimeExecutable": "pnpm", "runtimeArgs": ["--filter", "@x-nurse/backoffice-web", "dev"], "port": 5177 }
+  ]
+}

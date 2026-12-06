@@ -3,5 +3,10 @@
   "include": [
     "apps/*/src/**/*.ts",
     "packages/*/src/**/*.ts"
+  ],
+  "exclude": [
+    "apps/site",
+    "apps/web",
+    "apps/backoffice-web"
   ]
 }

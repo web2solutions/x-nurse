@@ -10,6 +10,12 @@ module.exports = {
     'coverage/',
     'node_modules/',
     '*.cjs',
+    // Layout POC apps and shared React UI: linted by their own config once React lint rules land (M1).
+    'apps/site/',
+    'apps/web/',
+    'apps/backoffice-web/',
+    'packages/ui/src/components/',
+    'packages/ui/src/index.tsx',
   ],
   rules: {
     'import/no-extraneous-dependencies': ['error', {

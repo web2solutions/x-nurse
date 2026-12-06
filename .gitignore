@@ -27,3 +27,7 @@ __pycache__/
 
 # Logs
 *.log
+
+# Next.js
+.next/
+next-env.d.ts
