@@ -13,6 +13,16 @@ export type ApiResponse = {
   headers?: Record<string, string | string[]>;
 };
 
+/** The dedicated over-limit answer of 002/FR-021; the caller saved nothing. */
+export const rateLimited: ApiResponse = {
+  status: 429,
+  body: { code: 'rate_limited', fields: [] },
+  headers: { 'retry-after': '900' },
+};
+
+/** The caller's address as the server saw it; the key of the per-address limits. */
+export const addressOf = (request: ApiRequest): string => request.remoteAddress ?? 'unknown';
+
 export type Handler = (request: ApiRequest) => Promise<ApiResponse>;
 
 /** Maps a method and an exact path to its controller; anything else is 404 or 405. */

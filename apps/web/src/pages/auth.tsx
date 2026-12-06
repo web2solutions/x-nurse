@@ -75,9 +75,12 @@ export function SignInPage() {
       go(state?.from?.startsWith('/') ? state.from : '/hoje', { replace: true });
     } catch (failure) {
       const code = failure instanceof ApiFailure ? failure.code : 'unexpected';
-      setError(code === 'confirmation_required'
-        ? 'Confirme seu e-mail antes de entrar. Enviamos um novo link.'
-        : code === 'invalid_credentials' ? 'E-mail ou senha incorretos.' : 'Não foi possível entrar. Tente de novo.');
+      const messages: Record<string, string> = {
+        confirmation_required: 'Confirme seu e-mail antes de entrar. Enviamos um novo link.',
+        invalid_credentials: 'E-mail ou senha incorretos.',
+        rate_limited: 'Muitas tentativas. Aguarde 15 minutos e tente de novo.',
+      };
+      setError(messages[code] ?? 'Não foi possível entrar. Tente de novo.');
     } finally {
       setBusy(false);
     }
@@ -112,7 +115,8 @@ export function SignUpPage() {
       setSent(true);
     } catch (failure) {
       const fields = failure instanceof ApiFailure ? failure.fields : [];
-      setError(fields.includes('password')
+      const limited = failure instanceof ApiFailure && failure.code === 'rate_limited';
+      setError(limited ? 'Muitas tentativas. Aguarde 15 minutos e tente de novo.' : fields.includes('password')
         ? 'A senha precisa ter de 12 a 128 caracteres.'
         : fields.includes('email') ? 'Informe um e-mail válido.' : 'Não foi possível criar a conta. Tente de novo.');
     } finally {
@@ -141,7 +145,7 @@ export function SignUpPage() {
 
 /** Opens the link from the confirmation e-mail. The token travels in the fragment, never to a server log. */
 export function ConfirmPage() {
-  const [result, setResult] = useState<'checking' | 'confirmed' | 'rejected'>('checking');
+  const [result, setResult] = useState<'checking' | 'confirmed' | 'rejected' | 'limited'>('checking');
   const started = useRef(false);
   useEffect(() => {
     if (started.current) {
@@ -150,12 +154,15 @@ export function ConfirmPage() {
     started.current = true;
     const token = window.location.hash.slice(1);
     window.history.replaceState(null, '', window.location.pathname);
-    api.confirm(token).then(() => setResult('confirmed'), () => setResult('rejected'));
+    api.confirm(token).then(() => setResult('confirmed'), (failure: unknown) => {
+      setResult(failure instanceof ApiFailure && failure.code === 'rate_limited' ? 'limited' : 'rejected');
+    });
   }, []);
   return (
     <Shell title="Confirmar e-mail" description="Último passo antes de entrar." footer={<Link to="/entrar" className="text-primary hover:underline">Ir para entrar</Link>}>
       {result === 'checking' ? <p role="status" className="text-sm text-subtle">Confirmando…</p> : null}
       {result === 'confirmed' ? <Notice tone="success" title="E-mail confirmado">Agora você já pode entrar.</Notice> : null}
+      {result === 'limited' ? <Notice tone="danger" title="Muitas tentativas. Aguarde 15 minutos e tente de novo." /> : null}
       {result === 'rejected' ? <Notice tone="danger" title="Link inválido ou expirado">Entre com seu e-mail e senha para receber um novo link.</Notice> : null}
     </Shell>
   );

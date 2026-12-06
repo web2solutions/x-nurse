@@ -2,7 +2,7 @@ import { type FormEvent, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { KeyRound, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { AuthLayout, Button, Field, Input, Logo } from '@x-nurse/ui';
-import type { AdminSignInResponse } from '@x-nurse/contracts';
+import { ApiFailure, type AdminSignInResponse } from '@x-nurse/contracts';
 import { api } from '../api';
 import { useOfficeSession } from '../session';
 
@@ -48,8 +48,12 @@ export function OfficeSignIn() {
         start(session);
         go('/painel', { replace: true });
       }
-    } catch {
-      setError(step.kind === 'password' ? 'E-mail ou senha incorretos.' : 'Código inválido ou já usado.');
+    } catch (failure) {
+      if (failure instanceof ApiFailure && failure.code === 'rate_limited') {
+        setError('Muitas tentativas. Aguarde 15 minutos e tente de novo.');
+      } else {
+        setError(step.kind === 'password' ? 'E-mail ou senha incorretos.' : 'Código inválido ou já usado.');
+      }
     } finally {
       setBusy(false);
     }

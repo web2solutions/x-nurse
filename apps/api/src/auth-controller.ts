@@ -1,9 +1,13 @@
-import type { CustomerSessions, CustomerSignUp, IssuedSession } from '@x-nurse/application';
+import type {
+  AttemptLimits, CustomerSessions, CustomerSignUp, IssuedSession,
+} from '@x-nurse/application';
 import {
   confirmRequestSchema, signInRequestSchema, signUpRequestSchema, type SessionResponse,
 } from '@x-nurse/contracts';
 import type { z } from 'zod';
-import type { ApiRequest, ApiResponse } from './router';
+import {
+  addressOf, rateLimited, type ApiRequest, type ApiResponse,
+} from './router';
 
 /** Reads the customer behind a bearer access credential; null when absent or not valid. */
 export type AccessReader = (token: string) => string | null;
@@ -26,16 +30,27 @@ export default class AuthController {
 
   readonly #readAccess: AccessReader;
 
-  constructor(signUp: CustomerSignUp, sessions: CustomerSessions, readAccess: AccessReader) {
+  readonly #limits: AttemptLimits;
+
+  constructor(
+    signUp: CustomerSignUp,
+    sessions: CustomerSessions,
+    readAccess: AccessReader,
+    limits: AttemptLimits,
+  ) {
     this.#signUp = signUp;
     this.#sessions = sessions;
     this.#readAccess = readAccess;
+    this.#limits = limits;
   }
 
   async signUp(request: ApiRequest): Promise<ApiResponse> {
     const input = AuthController.#parse(signUpRequestSchema, request.body);
     if (!input) {
       return fail(400, 'validation_failed');
+    }
+    if (!await this.#limits.allow('sign_up', addressOf(request))) {
+      return rateLimited;
     }
     const result = await this.#signUp.register(input);
     return result.status === 'invalid'
@@ -45,6 +60,9 @@ export default class AuthController {
 
   async confirm(request: ApiRequest): Promise<ApiResponse> {
     const input = AuthController.#parse(confirmRequestSchema, request.body);
+    if (input && !await this.#limits.allow('confirm', addressOf(request))) {
+      return rateLimited;
+    }
     if (!input || await this.#signUp.confirm(input.token) === 'rejected') {
       return fail(400, 'invalid_token');
     }
@@ -56,11 +74,18 @@ export default class AuthController {
     if (!input) {
       return fail(400, 'validation_failed');
     }
+    if (!await this.#limits.allow('sign_in', addressOf(request), input.email)) {
+      return rateLimited;
+    }
     const result = await this.#sessions.signIn({ ...input, userAgent: request.headers['user-agent'] ?? '' });
     if (result.status === 'confirmation_required') {
       return fail(403, 'confirmation_required');
     }
-    return result.status === 'signed_in' ? AuthController.#session(result) : fail(401, 'invalid_credentials');
+    if (result.status === 'signed_in') {
+      return AuthController.#session(result);
+    }
+    await this.#limits.failed('sign_in', input.email);
+    return fail(401, 'invalid_credentials');
   }
 
   async renew(request: ApiRequest): Promise<ApiResponse> {
