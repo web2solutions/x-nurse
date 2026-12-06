@@ -1,90 +1,230 @@
-import { useState } from 'react';
-import { Beaker, Droplets, Plus, Search, Snowflake } from 'lucide-react';
+import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import {
-  Badge, Button, Card, Dialog, Field, Input, PageHeader, Progress, Select, TBody, TD, TH, THead, TR, Table, Tabs,
+  Archive, Droplets, PackageOpen, Plus, Syringe,
+} from 'lucide-react';
+import {
+  Badge, Button, Card, Dialog, EmptyState, Field, Input, PageHeader, Progress, Select, TBody, TD,
+  TH, THead, TR, Table, Tabs,
 } from '@x-nurse/ui';
-import { inventory, type InventoryItem } from '@x-nurse/fixtures';
+import {
+  ApiFailure, type InventoryItem, type ItemState, type Product,
+} from '@x-nurse/contracts';
+import { api } from '../api';
+import { useSession } from '../session';
 
-type Filter = 'all' | 'reconstituted' | 'sealed';
+type View = 'active' | 'archive';
+type Action = { kind: 'reconstitute' | 'use'; item: InventoryItem } | null;
 
-const stateBadge = { reconstituted: ['default', 'Reconstituído'], sealed: ['secondary', 'Lacrado'], empty: ['danger', 'Vazio'] } as const;
+const stateBadge: Record<ItemState, readonly ['default' | 'secondary' | 'danger' | 'warning', string]> = {
+  arriving: ['warning', 'A caminho'],
+  sealed: ['secondary', 'Lacrado'],
+  in_use: ['default', 'Em uso'],
+  empty: ['danger', 'Finalizado'],
+  discarded: ['danger', 'Descartado'],
+};
 
+const refusals: Record<string, string> = {
+  product_missing: 'Escolha um produto publicado no catálogo.',
+  quantity_invalid: 'Informe quantidades maiores que zero.',
+  not_sealed: 'Este item já foi aberto.',
+  reconstitution_not_needed: 'Este item não precisa de reconstituição.',
+  reconstitution_needed: 'Reconstitua o item antes de usar.',
+  not_in_use: 'Abra ou reconstitua o item antes de registrar uso.',
+  amount_over_remaining: 'A quantidade passa do que resta no item.',
+  already_finished: 'Este item já foi finalizado.',
+  validation_failed: 'Revise os campos.',
+  unauthorized: 'Sua sessão terminou. Entre de novo.',
+};
+
+const mg = (value: number) => `${value.toLocaleString('pt-BR', { maximumFractionDigits: 3 })} mg`;
+
+const localDate = (day: string | null) => (day ? day.split('-').reverse().join('/') : '—');
+
+const failure = (error: unknown) => refusals[error instanceof ApiFailure ? error.code : ''] ?? 'Não foi possível concluir. Tente de novo.';
+
+/** Decimal inputs accept a comma, as people in Brazil type them. */
+const decimal = { inputMode: 'decimal', pattern: '[0-9]+([.,][0-9]+)?', autoComplete: 'off' } as const;
+
+const numberOf = (data: FormData, name: string) => {
+  const raw = String(data.get(name) ?? '').replace(',', '.').trim();
+  return raw === '' ? null : Number(raw);
+};
+
+/** The group's inventory from the API (001/FR-007 to FR-009, FR-020, FR-046). */
 export function InventoryPage() {
-  const [filter, setFilter] = useState<Filter>('all');
-  const [target, setTarget] = useState<InventoryItem | null>(null);
-  const [water, setWater] = useState(2);
-  const list = inventory.filter((i) => filter === 'all' || i.state === filter);
-  const vialMg = target ? Number.parseFloat(target.remaining.replace(',', '.')) : 0;
+  const { state } = useSession();
+  const token = state.status === 'signed_in' ? state.session.accessToken : '';
+  const [view, setView] = useState<View>('active');
+  const [items, setItems] = useState<InventoryItem[] | null>(null);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [adding, setAdding] = useState(false);
+  const [liquid, setLiquid] = useState(false);
+  const [action, setAction] = useState<Action>(null);
+  const [volume, setVolume] = useState('2');
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      setItems(await api.inventory(token, view === 'archive'));
+    } catch (problem) {
+      setError(failure(problem));
+    }
+  }, [token, view]);
+
+  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    void api.publicProducts().then(setProducts, () => setProducts([]));
+  }, []);
+
+  const run = async (work: () => Promise<InventoryItem>, done: string) => {
+    setError(null);
+    setNotice(null);
+    try {
+      await work();
+      setNotice(done);
+      setAdding(false);
+      setAction(null);
+      await load();
+    } catch (problem) {
+      setError(failure(problem));
+    }
+  };
+
+  const add = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    void run(() => api.addItem(token, {
+      productSlug: String(data.get('product') ?? ''),
+      quantityMode: liquid ? 'liquid' : 'mass',
+      totalMg: liquid ? null : numberOf(data, 'totalMg'),
+      concentrationMgPerMl: liquid ? numberOf(data, 'concentration') : null,
+      volumeMl: liquid ? numberOf(data, 'volume') : null,
+      needsReconstitution: !liquid && data.get('needsReconstitution') === 'on',
+      batch: String(data.get('batch') ?? '') || null,
+    }), 'Item adicionado ao estoque.');
+  };
+
+  const act = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!action) {
+      return;
+    }
+    const data = new FormData(event.currentTarget);
+    const { item } = action;
+    if (action.kind === 'reconstitute') {
+      void run(() => api.reconstitute(token, item.id, {
+        volumeMl: numberOf(data, 'volume') ?? 0,
+        day: String(data.get('day') ?? '') || null,
+      }), `${item.productName} reconstituído.`);
+    } else {
+      void run(() => api.useItem(token, item.id, numberOf(data, 'amount') ?? 0), 'Uso registrado.');
+    }
+  };
+
+  const target = action?.item;
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <PageHeader
         title="Estoque"
-        description="5 itens · 2 reconstituídos · valor estimado US$ 312"
-        actions={<><Button variant="outline"><Beaker /> Receber pedido</Button><Button><Plus /> Adicionar item</Button></>}
+        description={items ? `${items.length} ${items.length === 1 ? 'item' : 'itens'} ${view === 'archive' ? 'no arquivo' : 'ativos'}` : 'Carregando…'}
+        actions={<Button onClick={() => { setAdding(true); setError(null); }}><Plus /> Adicionar item</Button>}
       />
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <Tabs<Filter> label="Filtrar estoque" value={filter} onChange={setFilter} tabs={[{ id: 'all', label: 'Todos' }, { id: 'reconstituted', label: 'Reconstituídos' }, { id: 'sealed', label: 'Lacrados' }]} />
-        <div className="relative sm:w-64">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle" aria-hidden />
-          <Input aria-label="Buscar no estoque" placeholder="Buscar produto ou lote" className="pl-9" />
-        </div>
-      </div>
+      <Tabs<View> label="Ver estoque" value={view} onChange={setView} tabs={[{ id: 'active', label: 'Ativos' }, { id: 'archive', label: 'Arquivo' }]} />
+      {error ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
+      {notice ? <p role="status" className="rounded-lg border border-success/30 bg-success/10 p-3 text-sm text-success">{notice}</p> : null}
 
-      <Card className="hidden md:block">
-        <Table>
-          <THead><TR><TH>Produto</TH><TH>Estado</TH><TH className="w-48">Restante</TH><TH>Concentração</TH><TH>Validade</TH><TH>Local</TH><TH className="text-right">Ações</TH></TR></THead>
-          <TBody>
-            {list.map((i) => {
-              const [v, l] = stateBadge[i.state];
-              return (
-                <TR key={i.id}>
-                  <TD><p className="font-medium">{i.product}</p><p className="font-mono text-xs text-subtle">{i.lot}</p></TD>
-                  <TD><Badge variant={v}>{l}</Badge></TD>
-                  <TD><div className="space-y-1.5"><Progress value={i.remainingPct} tone={i.remainingPct < 25 ? 'danger' : 'primary'} label={`${i.product}: ${i.remainingPct}%`} /><p className="font-mono text-xs text-muted tabular-nums">{i.remaining} · {i.remainingPct}%</p></div></TD>
-                  <TD className="font-mono tabular-nums">{i.concentration}</TD>
-                  <TD><p className="tabular-nums">{i.expires}</p><p className={i.daysLeft <= 7 ? 'text-xs text-danger' : i.daysLeft <= 15 ? 'text-xs text-accent' : 'text-xs text-subtle'}>{i.daysLeft} dias</p></TD>
-                  <TD><span className="inline-flex items-center gap-1 text-muted"><Snowflake className="size-3.5" aria-hidden />{i.location}</span></TD>
-                  <TD className="text-right">{i.state === 'sealed' ? <Button size="sm" variant="secondary" onClick={() => setTarget(i)}><Droplets /> Reconstituir</Button> : <Button size="sm" variant="ghost">Detalhes</Button>}</TD>
-                </TR>
-              );
-            })}
-          </TBody>
-        </Table>
-      </Card>
+      {items && items.length === 0 ? (
+        <EmptyState icon={<PackageOpen />} title={view === 'archive' ? 'Arquivo vazio' : 'Nenhum item'} description={view === 'archive' ? 'Itens finalizados aparecem aqui.' : 'Adicione o primeiro frasco ou pote.'} />
+      ) : (
+        <Card>
+          <Table>
+            <THead><TR><TH>Produto</TH><TH>Estado</TH><TH className="w-56">Restante</TH><TH>Concentração</TH><TH>Validade</TH><TH className="text-right">Ações</TH></TR></THead>
+            <TBody>
+              {(items ?? []).map((item) => {
+                const [variant, label] = stateBadge[item.state];
+                const percent = item.totalMg > 0 ? Math.round((item.remainingMg / item.totalMg) * 100) : 0;
+                return (
+                  <TR key={item.id} data-testid="inventory-row">
+                    <TD><p className="font-medium">{item.productName}</p><p className="font-mono text-xs text-subtle">{item.batch ? `Lote ${item.batch}` : '—'}</p></TD>
+                    <TD><Badge variant={variant}>{label}</Badge></TD>
+                    <TD>
+                      <div className="space-y-1.5">
+                        <Progress value={percent} tone={percent < 25 ? 'danger' : 'primary'} label={`${item.productName}: ${percent}%`} />
+                        <p className="font-mono text-xs text-muted tabular-nums" data-testid="remaining">{mg(item.remainingMg)} de {mg(item.totalMg)}</p>
+                      </div>
+                    </TD>
+                    <TD className="font-mono tabular-nums" data-testid="concentration">{item.concentrationMgPerMl ? `${item.concentrationMgPerMl.toLocaleString('pt-BR')} mg/ml` : '—'}</TD>
+                    <TD className="tabular-nums" data-testid="expires">{localDate(item.expiresOn)}</TD>
+                    <TD className="text-right">
+                      <div className="flex justify-end gap-1.5">
+                        {item.state === 'sealed' && item.needsReconstitution ? <Button size="sm" variant="secondary" onClick={() => { setVolume('2'); setAction({ kind: 'reconstitute', item }); }}><Droplets /> Reconstituir</Button> : null}
+                        {item.state === 'sealed' && !item.needsReconstitution ? <Button size="sm" variant="secondary" onClick={() => { void run(() => api.openItem(token, item.id), `${item.productName} aberto.`); }}>Abrir</Button> : null}
+                        {item.state === 'in_use' ? <Button size="sm" variant="secondary" onClick={() => setAction({ kind: 'use', item })}><Syringe /> Registrar uso</Button> : null}
+                        {view === 'active' ? <Button size="sm" variant="ghost" onClick={() => { void run(() => api.finishItem(token, item.id), `${item.productName} finalizado.`); }}><Archive /> Finalizar</Button> : null}
+                      </div>
+                    </TD>
+                  </TR>
+                );
+              })}
+            </TBody>
+          </Table>
+        </Card>
+      )}
 
-      <ul className="space-y-3 md:hidden">
-        {list.map((i) => {
-          const [v, l] = stateBadge[i.state];
-          return (
-            <li key={i.id}>
-              <Card className="space-y-3 p-4">
-                <div className="flex items-start justify-between"><div><p className="font-medium">{i.product}</p><p className="font-mono text-xs text-subtle">{i.lot} · vence {i.expires}</p></div><Badge variant={v}>{l}</Badge></div>
-                <Progress value={i.remainingPct} tone={i.remainingPct < 25 ? 'danger' : 'primary'} label={`${i.product}: ${i.remainingPct}%`} />
-                <div className="flex items-center justify-between text-xs text-muted"><span className="font-mono">{i.remaining}</span>{i.state === 'sealed' ? <Button size="sm" variant="secondary" onClick={() => setTarget(i)}><Droplets /> Reconstituir</Button> : <span>{i.daysLeft} dias</span>}</div>
-              </Card>
-            </li>
-          );
-        })}
-      </ul>
-
-      <Dialog
-        open={target !== null}
-        onClose={() => setTarget(null)}
-        title={`Reconstituir ${target?.product ?? ''}`}
-        description={`Lote ${target?.lot ?? ''} · ${target?.remaining ?? ''}`}
-        footer={<><Button variant="ghost" onClick={() => setTarget(null)}>Cancelar</Button><Button onClick={() => setTarget(null)}>Confirmar reconstituição</Button></>}
-      >
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Água bacteriostática (ml)">{(id) => <Input id={id} type="number" min={0.5} step={0.5} value={water} onChange={(e) => setWater(Number(e.target.value))} />}</Field>
-            <Field label="Diluente">{(id) => <Select id={id}><option>Água bacteriostática</option><option>Água estéril</option></Select>}</Field>
+      <Dialog open={adding} onClose={() => setAdding(false)} title="Adicionar item" description="O item entra lacrado. O restante vem dos registros de uso.">
+        <form onSubmit={add} className="space-y-4">
+          <Field label="Produto">{(id) => (
+            <Select id={id} name="product" required defaultValue="">
+              <option value="" disabled>Escolha</option>
+              {products.map((product) => <option key={product.id} value={product.slug}>{product.name}</option>)}
+            </Select>
+          )}
+          </Field>
+          <Field label="Forma">{(id) => (
+            <Select id={id} value={liquid ? 'liquid' : 'mass'} onChange={(event) => setLiquid(event.target.value === 'liquid')}>
+              <option value="mass">Pó ou sólido (massa total)</option>
+              <option value="liquid">Líquido (concentração × volume)</option>
+            </Select>
+          )}
+          </Field>
+          {liquid ? (
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Concentração (mg/ml)">{(id) => <Input id={id} name="concentration" {...decimal} required />}</Field>
+              <Field label="Volume (ml)">{(id) => <Input id={id} name="volume" {...decimal} required />}</Field>
+            </div>
+          ) : (
+            <>
+              <Field label="Quantidade total (mg)">{(id) => <Input id={id} name="totalMg" {...decimal} required />}</Field>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="needsReconstitution" defaultChecked className="size-4" />Precisa reconstituir</label>
+            </>
+          )}
+          <Field label="Lote">{(id) => <Input id={id} name="batch" maxLength={80} />}</Field>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="ghost" onClick={() => setAdding(false)}>Cancelar</Button>
+            <Button type="submit">Salvar item</Button>
           </div>
-          <dl className="grid grid-cols-3 gap-3 rounded-lg border border-border bg-surface p-3 text-sm">
-            <div><dt className="text-xs text-subtle">Concentração</dt><dd className="font-mono text-primary tabular-nums">{water > 0 ? (vialMg / water).toFixed(2) : '—'} mg/ml</dd></div>
-            <div><dt className="text-xs text-subtle">Validade</dt><dd className="font-mono tabular-nums">28 dias</dd></div>
-            <div><dt className="text-xs text-subtle">Vence em</dt><dd className="font-mono tabular-nums">03/01/2027</dd></div>
-          </dl>
-        </div>
+        </form>
+      </Dialog>
+
+      <Dialog open={action !== null} onClose={() => setAction(null)} title={action?.kind === 'use' ? `Registrar uso de ${target?.productName ?? ''}` : `Reconstituir ${target?.productName ?? ''}`} description={target ? `Restam ${mg(target.remainingMg)}` : ''}>
+        <form onSubmit={act} className="space-y-4">
+          {action?.kind === 'use' ? (
+            <Field label="Quantidade usada (mg)">{(id) => <Input id={id} name="amount" {...decimal} required />}</Field>
+          ) : (
+            <>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Volume do diluente (ml)">{(id) => <Input id={id} name="volume" {...decimal} required value={volume} onChange={(event) => setVolume(event.target.value)} />}</Field>
+                <Field label="Data da reconstituição" hint="Vazio usa hoje.">{(id) => <Input id={id} name="day" type="date" />}</Field>
+              </div>
+              <p className="rounded-lg border border-border bg-surface p-3 text-sm">Concentração: <span className="font-mono text-primary tabular-nums">{target && Number(volume.replace(',', '.')) > 0 ? `${(target.totalMg / Number(volume.replace(',', '.'))).toLocaleString('pt-BR', { maximumFractionDigits: 3 })} mg/ml` : '—'}</span></p>
+            </>
+          )}
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="ghost" onClick={() => setAction(null)}>Cancelar</Button>
+            <Button type="submit">{action?.kind === 'use' ? 'Registrar uso' : 'Confirmar reconstituição'}</Button>
+          </div>
+        </form>
       </Dialog>
     </div>
   );

@@ -37,3 +37,11 @@ export type {
   CatalogStore, CategoryRecord, Lifecycle, ProductDraft, ProductFacts, ProductRecord, ProductType,
   PublicCatalogStore, SaveOutcome,
 } from './catalog-ports';
+export { default as InventoryKeeper } from './inventory-keeper';
+export type {
+  InventoryRefusal, InventoryResult, NewItemInput,
+} from './inventory-keeper';
+export type {
+  CustomerContext, InventoryRecord, InventoryStore, ItemChange, ItemState, NewInventoryRow,
+  PublishedProducts, QuantityMode, UsageEntry,
+} from './inventory-ports';

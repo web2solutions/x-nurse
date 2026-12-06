@@ -24,6 +24,8 @@ type ProductRow = {
   primary_route: string | null;
   storage_temperature: string | null;
   needs_refrigeration: boolean;
+  sealed_shelf_days: number | null;
+  reconstituted_shelf_days: number | null;
   updated_at: Date;
   published_at: Date | null;
 };
@@ -36,7 +38,7 @@ type CategoryRow = {
 
 const productColumns = `id, slug, name, type, category_id, lifecycle, evidence_grade, safety_grade,
   regulatory_status, half_life, vial_size, common_dose, primary_route, storage_temperature,
-  needs_refrigeration, updated_at, published_at`;
+  needs_refrigeration, sealed_shelf_days, reconstituted_shelf_days, updated_at, published_at`;
 
 type Role = 'app_operator' | 'app_public';
 
@@ -144,10 +146,12 @@ export default class PostgresCatalogStore implements CatalogStore {
           transaction,
           `INSERT INTO products (id, slug, name, type, category_id, evidence_grade, safety_grade,
              regulatory_status, half_life, vial_size, common_dose, primary_route,
-             storage_temperature, needs_refrigeration, last_operator_edit_at, created_at, updated_at)
+             storage_temperature, needs_refrigeration, sealed_shelf_days, reconstituted_shelf_days,
+             last_operator_edit_at, created_at, updated_at)
            VALUES (:id, :slug, :name, :type, :categoryId, :evidenceGrade, :safetyGrade,
              :regulatoryStatus, :halfLife, :vialSize, :commonDose, :primaryRoute,
-             :storageTemperature, :needsRefrigeration, :editedAt, :editedAt, :editedAt)
+             :storageTemperature, :needsRefrigeration, :sealedShelfDays, :reconstitutedShelfDays,
+             :editedAt, :editedAt, :editedAt)
            RETURNING id`,
           values,
         )
@@ -158,6 +162,8 @@ export default class PostgresCatalogStore implements CatalogStore {
              regulatory_status = :regulatoryStatus, half_life = :halfLife, vial_size = :vialSize,
              common_dose = :commonDose, primary_route = :primaryRoute,
              storage_temperature = :storageTemperature, needs_refrigeration = :needsRefrigeration,
+             sealed_shelf_days = :sealedShelfDays,
+             reconstituted_shelf_days = :reconstitutedShelfDays,
              last_operator_edit_at = :editedAt, updated_at = :editedAt
            WHERE id = :id RETURNING id`,
           values,
@@ -282,6 +288,8 @@ export default class PostgresCatalogStore implements CatalogStore {
         primaryRoute: row.primary_route,
         storageTemperature: row.storage_temperature,
         needsRefrigeration: row.needs_refrigeration,
+        sealedShelfDays: row.sealed_shelf_days,
+        reconstitutedShelfDays: row.reconstituted_shelf_days,
       },
       texts: grouped,
       updatedAt: new Date(row.updated_at),

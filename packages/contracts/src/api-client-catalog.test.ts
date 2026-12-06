@@ -21,6 +21,8 @@ const input = {
     primaryRoute: null,
     storageTemperature: null,
     needsRefrigeration: false,
+    sealedShelfDays: 365,
+    reconstitutedShelfDays: 60,
   },
   texts: { summary: { pt: 'Resumo', en: 'Summary' } },
 };

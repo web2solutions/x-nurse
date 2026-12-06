@@ -2,12 +2,13 @@ import { createHmac, randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
 import pg from 'pg';
+import { origins } from './origins';
 
 // S1 part 2 (XNU-79, 003/FR-002): an operator created by the owner tool signs in to the
 // backoffice, enrolls the second factor, signs out, signs in again with a fresh code, and sees a
 // reused code refused. Every attempt lands in audit_events. Real screen, real API, real Postgres.
 
-const backoffice = 'http://127.0.0.1:5177';
+const { backoffice } = origins;
 const password = 'operator long password';
 
 /** RFC 6238 code for a base32 secret, as an authenticator app computes it. */

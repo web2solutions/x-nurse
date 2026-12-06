@@ -63,3 +63,13 @@ export {
 export type {
   Category, CategoryInput, Lifecycle, Product, ProductInput, ProductType,
 } from './catalog';
+export {
+  inventoryItemSchema,
+  inventoryListSchema,
+  inventoryPaths,
+  itemStates,
+  newItemSchema,
+  reconstituteSchema,
+  useSchema,
+} from './inventory';
+export type { InventoryItem, ItemState, NewItem } from './inventory';

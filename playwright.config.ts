@@ -1,13 +1,20 @@
 import { existsSync } from 'node:fs';
 import { defineConfig, devices } from '@playwright/test';
+import { origins, ports } from './e2e/origins';
 
 // Local runs read the same .env as `pnpm dev`; values already set (CI) win.
 if (existsSync('.env')) {
   process.loadEnvFile('.env');
 }
 
-// The public site port; E2E_SITE_PORT moves it when another checkout already serves 3100.
-const sitePort = process.env.E2E_SITE_PORT ?? '3100';
+// Every server gets the ports from e2e/origins.ts, and the API trusts exactly those origins.
+const env = {
+  ...process.env,
+  API_PORT: String(ports.api),
+  API_ORIGIN: origins.api,
+  APP_ORIGIN: origins.web,
+  ALLOWED_ORIGINS: [origins.web, origins.backoffice, origins.site].join(','),
+} as Record<string, string>;
 
 // End-to-end proof of AGENTS.md section 9: real screen, real API, real Postgres.
 // Locally `pnpm dev` (or these web servers) must run against the Docker database;
@@ -19,32 +26,36 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: {
-    baseURL: 'http://127.0.0.1:5176',
+    baseURL: origins.web,
     trace: 'retain-on-failure',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: [
     {
       command: 'pnpm --filter @x-nurse/api start',
-      url: 'http://127.0.0.1:8788/v1/health',
+      url: `${origins.api}/v1/health`,
+      env,
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,
     },
     {
-      command: 'pnpm --filter @x-nurse/web dev',
-      url: 'http://127.0.0.1:5176',
+      command: `pnpm --filter @x-nurse/web exec vite --host 127.0.0.1 --port ${ports.web} --strictPort`,
+      url: origins.web,
+      env,
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,
     },
     {
-      command: 'pnpm --filter @x-nurse/backoffice-web dev',
-      url: 'http://127.0.0.1:5177',
+      command: `pnpm --filter @x-nurse/backoffice-web exec vite --host 127.0.0.1 --port ${ports.backoffice} --strictPort`,
+      url: origins.backoffice,
+      env,
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,
     },
     {
-      command: `pnpm --filter @x-nurse/site exec next dev --hostname 127.0.0.1 --port ${sitePort}`,
-      url: `http://127.0.0.1:${sitePort}/calculadoras`,
+      command: `pnpm --filter @x-nurse/site exec next dev --hostname 127.0.0.1 --port ${ports.site}`,
+      url: `${origins.site}/calculadoras`,
+      env,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
     },

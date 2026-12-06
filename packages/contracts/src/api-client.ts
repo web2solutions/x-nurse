@@ -36,6 +36,13 @@ import {
   type ProductType,
 } from './catalog';
 import { healthResponseSchema, type HealthResponse } from './health';
+import {
+  inventoryItemSchema,
+  inventoryListSchema,
+  inventoryPaths,
+  type InventoryItem,
+  type NewItem,
+} from './inventory';
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
@@ -127,7 +134,8 @@ export default class ApiClient {
     filter: { type?: ProductType; lifecycle?: Lifecycle } = {},
   ): Promise<Product[]> {
     const query = new URLSearchParams(filter as Record<string, string>).toString();
-    const path = query === '' ? catalogPaths.adminProducts : `${catalogPaths.adminProducts}?${query}`;
+    const base = catalogPaths.adminProducts;
+    const path = query === '' ? base : `${base}?${query}`;
     return productListSchema.parse(await this.#get(path, token)).products;
   }
 
@@ -182,6 +190,46 @@ export default class ApiClient {
     return categoryListSchema.parse(await this.#get(catalogPaths.publicCategories)).categories;
   }
 
+  async inventory(token: string, archived = false): Promise<InventoryItem[]> {
+    const path = archived ? inventoryPaths.archive : inventoryPaths.items;
+    return inventoryListSchema.parse(await this.#get(path, token)).items;
+  }
+
+  async addItem(token: string, input: NewItem): Promise<InventoryItem> {
+    const body = await this.#post(inventoryPaths.items, input, ApiClient.#bearer(token));
+    return inventoryItemSchema.parse(body);
+  }
+
+  async reconstitute(
+    token: string,
+    id: string,
+    input: { volumeMl: number; day?: string | null },
+  ): Promise<InventoryItem> {
+    return this.#itemAction(token, inventoryPaths.reconstitute, id, input);
+  }
+
+  async openItem(token: string, id: string): Promise<InventoryItem> {
+    return this.#itemAction(token, inventoryPaths.open, id, {});
+  }
+
+  async useItem(token: string, id: string, amountMg: number): Promise<InventoryItem> {
+    return this.#itemAction(token, inventoryPaths.use, id, { amountMg });
+  }
+
+  async finishItem(token: string, id: string): Promise<InventoryItem> {
+    return this.#itemAction(token, inventoryPaths.finish, id, {});
+  }
+
+  async #itemAction(
+    token: string,
+    path: string,
+    id: string,
+    body: unknown,
+  ): Promise<InventoryItem> {
+    const url = catalogPath(path, { id });
+    return inventoryItemSchema.parse(await this.#post(url, body, ApiClient.#bearer(token)));
+  }
+
   #get(path: string, token?: string): Promise<unknown> {
     return this.#call(path, {
       headers: { accept: 'application/json', ...(token ? ApiClient.#bearer(token) : {}) },
@@ -206,7 +254,8 @@ export default class ApiClient {
   }
 
   async #call(path: string, init: RequestInit): Promise<unknown> {
-    const response = await this.#fetch(`${this.#baseUrl}${path}`, { ...init, credentials: 'include' });
+    const url = `${this.#baseUrl}${path}`;
+    const response = await this.#fetch(url, { ...init, credentials: 'include' });
     const text = await response.text();
     const body: unknown = text === '' ? null : JSON.parse(text);
     if (!response.ok) {

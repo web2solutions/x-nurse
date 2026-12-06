@@ -2,13 +2,13 @@ import { randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
 import pg from 'pg';
+import { origins } from './origins';
 
 // S2 (XNU-80): an operator edits the catalog in the backoffice, the API writes Postgres, and the
 // public site reads the published product from the API at request time. Real screens, real API,
 // real Postgres.
 
-const backoffice = 'http://127.0.0.1:5177';
-const site = `http://127.0.0.1:${process.env.E2E_SITE_PORT ?? '3100'}`;
+const { backoffice, site } = origins;
 const password = 'operator long password';
 
 function createOperator(roles: string): string {

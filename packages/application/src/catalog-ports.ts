@@ -24,6 +24,10 @@ export type ProductFacts = {
   primaryRoute: string | null;
   storageTemperature: string | null;
   needsRefrigeration: boolean;
+  /** Days a sealed unit keeps; null when unknown (001 §8 inventory defaults). */
+  sealedShelfDays: number | null;
+  /** Days a reconstituted or opened unit keeps; null when unknown. */
+  reconstitutedShelfDays: number | null;
 };
 
 export type ProductDraft = {

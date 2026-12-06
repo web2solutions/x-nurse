@@ -25,6 +25,8 @@ const facts: ProductDraft['facts'] = {
   primaryRoute: 'Subcutânea',
   storageTemperature: '2 a 8 °C',
   needsRefrigeration: true,
+  sealedShelfDays: 365,
+  reconstitutedShelfDays: 60,
 };
 
 describe('catalog on Postgres (XNU-80, 003/FR-005..FR-008, 005/FR-019, FR-023)', () => {
