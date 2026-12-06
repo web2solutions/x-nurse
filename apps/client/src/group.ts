@@ -1,7 +1,6 @@
 import {
-  closeAssumeWindows,
-  localCalendarDay,
-  undoAssumedDose,
+  AssumeWindowCloser,
+  LocalCalendar,
   type AssumeDose,
 } from '@x-nurse/domain';
 
@@ -32,14 +31,17 @@ export function createClientGroup(deviceTimeZone: string): ClientGroup {
       mode = next;
     },
     localDay(instant) {
-      return localCalendarDay(instant, timeZone);
+      return new LocalCalendar(timeZone).dayOf(instant);
     },
     closeWindow(doses, stock) {
-      return closeAssumeWindows(mode, doses, stock);
+      return new AssumeWindowCloser(stock).close(mode, doses);
     },
   };
 }
 
-export function undoWindow(dose: AssumeDose, stock: number): ReturnType<typeof undoAssumedDose> {
-  return undoAssumedDose(dose, stock);
+export function undoWindow(
+  dose: AssumeDose,
+  stock: number,
+): ReturnType<AssumeWindowCloser['undo']> {
+  return new AssumeWindowCloser(stock).undo(dose);
 }

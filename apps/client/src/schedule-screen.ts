@@ -1,6 +1,6 @@
 import {
+  LocalCalendar,
   confirmWithStock,
-  localCalendarDay,
   logAdHoc,
   logRetroactiveBatch,
   rejectPendingDose,
@@ -12,7 +12,7 @@ import type { Locale } from '@x-nurse/i18n';
 export const scheduleScreen = 'schedule' as const;
 
 export function groupDay(instant: Date, timeZone: string): string {
-  return localCalendarDay(instant, timeZone);
+  return new LocalCalendar(timeZone).dayOf(instant);
 }
 
 export async function confirmDose(

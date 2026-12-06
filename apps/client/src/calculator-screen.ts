@@ -1,4 +1,4 @@
-import { blendShares, shownDose, type BlendPart } from '@x-nurse/domain';
+import { Blend, type BlendPart } from '@x-nurse/domain';
 
 export const calculatorScreen = 'calculator' as const;
 
@@ -22,7 +22,7 @@ export function saveCalculation(
 }
 
 export function cycleDose(dose: string): string {
-  return shownDose(dose);
+  return Blend.shownDose(dose);
 }
 
 export function componentShares(
@@ -30,7 +30,7 @@ export function componentShares(
   anchor: string,
   anchorDose: number,
 ): { perDose: { name: string; quantity: number }[]; total: number } {
-  return blendShares(parts, anchor, anchorDose);
+  return new Blend(parts).shares(anchor, anchorDose);
 }
 
 export function readCalculation(
