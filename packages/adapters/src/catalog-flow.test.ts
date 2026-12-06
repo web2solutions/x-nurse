@@ -1,0 +1,140 @@
+import { CatalogEditor, type OperatorContext, type ProductDraft } from '@x-nurse/application';
+import type { Sequelize } from 'sequelize';
+import {
+  afterEach, beforeEach, describe, expect, it,
+} from 'vitest';
+import { dryRunDatabase } from './dry-run-database';
+import { migrateUp, migrationsDirectory } from './migrate';
+import PostgresCatalogStore from './postgres-catalog-store';
+import UuidSource from './uuid-source';
+
+const editor: OperatorContext = {
+  operatorId: '00000000-0000-4000-8000-0000000000e1', roles: ['catalog editor'], origin: 'test',
+};
+const finance: OperatorContext = {
+  operatorId: '00000000-0000-4000-8000-0000000000f1', roles: ['affiliate finance'], origin: 'test',
+};
+
+const facts: ProductDraft['facts'] = {
+  evidenceGrade: 'B',
+  safetyGrade: 'A',
+  regulatoryStatus: 'Pesquisa',
+  halfLife: '4 horas',
+  vialSize: '5 mg',
+  commonDose: '250 mcg',
+  primaryRoute: 'Subcutânea',
+  storageTemperature: '2 a 8 °C',
+  needsRefrigeration: true,
+};
+
+describe('catalog on Postgres (XNU-80, 003/FR-005..FR-008, 005/FR-019, FR-023)', () => {
+  let database: Sequelize;
+  let store: PostgresCatalogStore;
+  let catalog: CatalogEditor;
+  let now: Date;
+
+  beforeEach(async () => {
+    database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    now = new Date('2026-12-07T10:00:00Z');
+    store = new PostgresCatalogStore(database);
+    catalog = new CatalogEditor(store, { now: () => now }, new UuidSource());
+  }, 60_000);
+
+  afterEach(async () => {
+    await database.close();
+  });
+
+  const category = async () => {
+    const created = await catalog.createCategory(editor, {
+      slug: 'recuperacao', nameEn: 'Recovery', namePt: 'Recuperação', color: '#22c55e',
+    });
+    if (created.status !== 'ok') throw new Error('expected a category');
+    return created.value;
+  };
+
+  it('publishes only with both languages (AC-023.1) and shows only published products publicly', async () => {
+    const { id: categoryId } = await category();
+    const draft: ProductDraft = {
+      slug: 'bpc-157', name: 'BPC-157', type: 'peptide', categoryId, facts, texts: { summary: { pt: 'Resumo em português' } },
+    };
+    const created = await catalog.create(editor, draft);
+    if (created.status !== 'ok') throw new Error('expected a product');
+    const { id } = created.value;
+    expect(created.value).toMatchObject({ lifecycle: 'draft', texts: { summary: { pt: 'Resumo em português' } } });
+    await expect(store.publicView().publishedProduct('bpc-157')).resolves.toBeNull();
+
+    await expect(catalog.publish(editor, id)).resolves.toEqual({ status: 'incomplete', missing: ['summary.en'] });
+
+    const edited = await catalog.update(editor, id, {
+      ...draft, texts: { summary: { pt: 'Resumo em português', en: 'English summary' } },
+    });
+    expect(edited.status).toBe('ok');
+    const published = await catalog.publish(editor, id);
+    expect(published).toMatchObject({ status: 'ok', value: { lifecycle: 'published', publishedAt: now } });
+
+    const shown = await store.publicView().publishedProduct('bpc-157');
+    expect(shown).toMatchObject({ name: 'BPC-157', facts, texts: { summary: { en: 'English summary' } } });
+    await expect(store.publicView().publishedProducts('peptide')).resolves.toHaveLength(1);
+    await expect(store.publicView().publishedProducts('supplement')).resolves.toHaveLength(0);
+    await expect(store.publicView().categories()).resolves.toHaveLength(1);
+
+    await expect(catalog.archive(editor, id)).resolves.toMatchObject({ value: { lifecycle: 'archived' } });
+    await expect(store.publicView().publishedProducts()).resolves.toEqual([]);
+    await expect(catalog.products(editor, { lifecycle: 'archived' })).resolves.toMatchObject({
+      value: [{ slug: 'bpc-157' }],
+    });
+  });
+
+  it('denies a wrong role before reading, and audits every attempt', async () => {
+    await expect(catalog.products(finance, {})).resolves.toEqual({ status: 'denied' });
+    await expect(catalog.createCategory(finance, {
+      slug: 'x', nameEn: 'X', namePt: 'X', color: null,
+    })).resolves.toEqual({ status: 'denied' });
+    await expect(catalog.categories(editor)).resolves.toEqual({ status: 'ok', value: [] });
+    const [rows] = await database.query('SELECT action, result, target FROM audit_events ORDER BY action, result');
+    expect(rows).toEqual([
+      { action: 'catalog:read', result: 'allowed', target: 'categories' },
+      { action: 'catalog:read', result: 'rejected', target: 'products' },
+      { action: 'catalog:write', result: 'rejected', target: 'category:x' },
+    ]);
+  });
+
+  it('refuses a taken slug, a missing category, and an unknown product', async () => {
+    const { id: categoryId } = await category();
+    await expect(catalog.createCategory(editor, {
+      slug: 'recuperacao', nameEn: 'Again', namePt: 'De novo', color: null,
+    })).resolves.toEqual({ status: 'conflict', code: 'slug_taken' });
+    const draft: ProductDraft = {
+      slug: 'tb-500', name: 'TB-500', type: 'peptide', categoryId, facts, texts: {},
+    };
+    const first = await catalog.create(editor, draft);
+    if (first.status !== 'ok') throw new Error('expected a product');
+    await expect(catalog.create(editor, draft)).resolves.toEqual({ status: 'conflict', code: 'slug_taken' });
+    await expect(catalog.create(editor, { ...draft, slug: 'other', categoryId: 'nope' }))
+      .resolves.toEqual({ status: 'conflict', code: 'category_missing' });
+    const missing = '00000000-0000-4000-8000-000000000000';
+    await expect(catalog.update(editor, missing, { ...draft, slug: 'new-slug' })).resolves.toEqual({ status: 'not_found' });
+    await expect(catalog.product(editor, 'not-a-uuid')).resolves.toEqual({ status: 'not_found' });
+    await expect(catalog.product(editor, first.value.id)).resolves.toMatchObject({ status: 'ok' });
+    await expect(catalog.publish(editor, missing)).resolves.toEqual({ status: 'not_found' });
+    await expect(catalog.archive(editor, missing)).resolves.toEqual({ status: 'not_found' });
+    await expect(catalog.publish(finance, first.value.id)).resolves.toEqual({ status: 'denied' });
+    await expect(catalog.archive(finance, first.value.id)).resolves.toEqual({ status: 'denied' });
+    await expect(catalog.product(finance, first.value.id)).resolves.toEqual({ status: 'denied' });
+    await expect(catalog.update(finance, first.value.id, draft)).resolves.toEqual({ status: 'denied' });
+    await expect(catalog.categories(finance)).resolves.toEqual({ status: 'denied' });
+  });
+
+  it('keeps drafts and their texts away from the public role in the database', async () => {
+    const { id: categoryId } = await category();
+    await catalog.create(editor, {
+      slug: 'draft-only', name: 'Draft', type: 'supplement', categoryId, facts, texts: { summary: { pt: 'p', en: 'e' } },
+    });
+    const [visible] = await database.transaction(async (transaction) => {
+      await database.query('SET LOCAL ROLE app_public', { transaction });
+      return database.query('SELECT count(*)::int AS n FROM product_texts', { transaction });
+    });
+    expect(visible).toEqual([{ n: 0 }]);
+  });
+});

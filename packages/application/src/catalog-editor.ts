@@ -1,0 +1,174 @@
+import {
+  CatalogPublication, OperatorGate, type OperatorAction, type OperatorRole,
+} from '@x-nurse/domain';
+import type {
+  CatalogStore, CategoryRecord, Lifecycle, ProductDraft, ProductRecord, ProductType,
+} from './catalog-ports';
+import type { Clock, IdSource } from './ports';
+
+/** The signed-in operator behind a catalog call. */
+export type OperatorContext = {
+  operatorId: string;
+  roles: string[];
+  origin: string;
+};
+
+export type Denied = { status: 'denied' };
+
+export type CatalogResult<T> =
+| Denied
+| { status: 'ok'; value: T }
+| { status: 'not_found' }
+| { status: 'conflict'; code: 'slug_taken' | 'category_missing' }
+| { status: 'incomplete'; missing: string[] };
+
+const ok = <T>(value: T): { status: 'ok'; value: T } => ({ status: 'ok', value });
+
+/**
+ * Catalog editing for operators (003/FR-005 to FR-008, FR-027). Every call passes the role gate,
+ * which writes one audit row per attempt; a wrong role is denied before any data is read.
+ * Publishing refuses a product whose texts are missing in one language (005/FR-023).
+ */
+export default class CatalogEditor {
+  readonly #store: CatalogStore;
+
+  readonly #clock: Clock;
+
+  readonly #ids: IdSource;
+
+  readonly #gate: OperatorGate;
+
+  readonly #publication = new CatalogPublication();
+
+  constructor(store: CatalogStore, clock: Clock, ids: IdSource) {
+    this.#store = store;
+    this.#clock = clock;
+    this.#ids = ids;
+    this.#gate = new OperatorGate((row) => store.audit(row));
+  }
+
+  async categories(operator: OperatorContext): Promise<CatalogResult<CategoryRecord[]>> {
+    if (!await this.#allowed(operator, 'catalog:read', 'categories')) {
+      return { status: 'denied' };
+    }
+    return ok(await this.#store.categories());
+  }
+
+  async createCategory(
+    operator: OperatorContext,
+    input: Omit<CategoryRecord, 'id'>,
+  ): Promise<CatalogResult<CategoryRecord>> {
+    if (!await this.#allowed(operator, 'catalog:write', `category:${input.slug}`)) {
+      return { status: 'denied' };
+    }
+    const category = { ...input, id: this.#ids.next() };
+    const outcome = await this.#store.createCategory(category);
+    return outcome === 'created' ? ok(category) : { status: 'conflict', code: 'slug_taken' };
+  }
+
+  async products(
+    operator: OperatorContext,
+    filter: { type?: ProductType; lifecycle?: Lifecycle },
+  ): Promise<CatalogResult<ProductRecord[]>> {
+    if (!await this.#allowed(operator, 'catalog:read', 'products')) {
+      return { status: 'denied' };
+    }
+    return ok(await this.#store.products(filter));
+  }
+
+  async product(operator: OperatorContext, id: string): Promise<CatalogResult<ProductRecord>> {
+    if (!await this.#allowed(operator, 'catalog:read', `product:${id}`)) {
+      return { status: 'denied' };
+    }
+    const product = await this.#store.product(id);
+    return product ? ok(product) : { status: 'not_found' };
+  }
+
+  /** Creates a draft. */
+  async create(
+    operator: OperatorContext,
+    draft: ProductDraft,
+  ): Promise<CatalogResult<ProductRecord>> {
+    const id = this.#ids.next();
+    return this.#save(operator, id, draft, true);
+  }
+
+  /** Saves an edit; the lifecycle stays as it is. */
+  async update(
+    operator: OperatorContext,
+    id: string,
+    draft: ProductDraft,
+  ): Promise<CatalogResult<ProductRecord>> {
+    return this.#save(operator, id, draft, false);
+  }
+
+  async publish(operator: OperatorContext, id: string): Promise<CatalogResult<ProductRecord>> {
+    if (!await this.#allowed(operator, 'catalog:write', `product:${id}:publish`)) {
+      return { status: 'denied' };
+    }
+    const product = await this.#store.product(id);
+    if (!product) {
+      return { status: 'not_found' };
+    }
+    const missing = this.#publication.missingTexts(product.texts);
+    if (missing.length > 0) {
+      return { status: 'incomplete', missing };
+    }
+    await this.#store.setLifecycle(id, 'published', this.#clock.now());
+    return this.#reload(id);
+  }
+
+  /** Archiving removes the product from the catalog for new items (003/FR-008). */
+  async archive(operator: OperatorContext, id: string): Promise<CatalogResult<ProductRecord>> {
+    if (!await this.#allowed(operator, 'catalog:write', `product:${id}:archive`)) {
+      return { status: 'denied' };
+    }
+    if (!await this.#store.product(id)) {
+      return { status: 'not_found' };
+    }
+    await this.#store.setLifecycle(id, 'archived', this.#clock.now());
+    return this.#reload(id);
+  }
+
+  async #save(
+    operator: OperatorContext,
+    id: string,
+    draft: ProductDraft,
+    create: boolean,
+  ): Promise<CatalogResult<ProductRecord>> {
+    if (!await this.#allowed(operator, 'catalog:write', `product:${create ? draft.slug : id}`)) {
+      return { status: 'denied' };
+    }
+    const outcome = await this.#store.saveProduct(id, draft, this.#clock.now(), create);
+    if (outcome === 'not_found') {
+      return { status: 'not_found' };
+    }
+    if (outcome !== 'saved') {
+      return { status: 'conflict', code: outcome };
+    }
+    return this.#reload(id);
+  }
+
+  async #reload(id: string): Promise<CatalogResult<ProductRecord>> {
+    const product = await this.#store.product(id);
+    return product ? ok(product) : { status: 'not_found' };
+  }
+
+  async #allowed(
+    operator: OperatorContext,
+    action: OperatorAction,
+    target: string,
+  ): Promise<boolean> {
+    const result = await this.#gate.authorize({
+      operatorId: operator.operatorId,
+      roles: operator.roles as OperatorRole[],
+      active: true,
+      action,
+      target,
+      from: operator.origin,
+      at: this.#clock.now(),
+      locale: 'pt',
+    });
+    return result.status === 'accepted';
+  }
+}

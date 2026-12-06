@@ -45,7 +45,7 @@ Write each test before the code that makes it pass, and check a box only when it
 
 - [ ] T-001
 - [ ] T-002
-- [ ] T-003
+- [ ] T-003 (partial, XNU-80: category, product, and text tables with RLS for app_public; former slug, blend component, molecule description, image, and glossary open)
 - [ ] T-004
 - [ ] T-005
 - [ ] T-006

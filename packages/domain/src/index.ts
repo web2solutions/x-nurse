@@ -186,3 +186,5 @@ export type { RenewalVerdict, SessionState } from './session-policy';
 export { default as PasswordPolicy } from './password-policy';
 export { default as OperatorPolicy } from './operator-policy';
 export { default as TotpVerifier } from './totp';
+export { default as CatalogPublication, catalogLanguages, productTextKinds } from './catalog-publication';
+export type { CatalogLanguage, ProductTextKind, ProductTexts } from './catalog-publication';

@@ -184,9 +184,9 @@ importers:
 
   apps/site:
     dependencies:
-      '@x-nurse/fixtures':
+      '@x-nurse/contracts':
         specifier: workspace:*
-        version: link:../../packages/fixtures
+        version: link:../../packages/contracts
       '@x-nurse/ui':
         specifier: workspace:*
         version: link:../../packages/ui

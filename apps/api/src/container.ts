@@ -1,18 +1,19 @@
 import {
   AesSecretBox, ApiLogin, ArgonHasher, authorizeAccess, createSequelize, DatabaseHealth,
   HmacAccessIssuer,
-  MailpitMailer, PostgresAttemptStore, PostgresAuthStore, PostgresOperatorStore, RandomTokens,
-  SystemClock, UuidSource,
+  MailpitMailer, PostgresAttemptStore, PostgresAuthStore, PostgresCatalogStore,
+  PostgresOperatorStore, RandomTokens, SystemClock, UuidSource,
 } from '@x-nurse/adapters';
 import {
-  AttemptLimits, CustomerSessions, CustomerSignUp, OperatorSignIn, type AuthPorts,
+  AttemptLimits, CatalogEditor, CustomerSessions, CustomerSignUp, OperatorSignIn, type AuthPorts,
 } from '@x-nurse/application';
-import { adminAuthPaths, appAuthPaths } from '@x-nurse/contracts';
+import { adminAuthPaths, appAuthPaths, catalogPaths } from '@x-nurse/contracts';
 import type { Sequelize } from 'sequelize';
 import ApiConfig, { type Env } from './api-config';
 import ApiServer from './api-server';
 import AdminAuthController from './admin-auth-controller';
 import AuthController from './auth-controller';
+import CatalogController from './catalog-controller';
 import HealthController from './health-controller';
 import Router from './router';
 
@@ -50,13 +51,20 @@ export default class Container {
       const result = authorizeAccess(token, 'app', config.accessTokenSecret, clock.now());
       return result.status === 'authorized' ? result.accountId : null;
     }, limits);
-    const admin = new AdminAuthController(new OperatorSignIn({
+    const operators = new OperatorSignIn({
       store: new PostgresOperatorStore(this.sequelize),
       box: new AesSecretBox(config.operatorSecretKey),
       clock,
       hasher: ports.hasher,
       tokens: ports.tokens,
-    }), limits);
+    });
+    const admin = new AdminAuthController(operators, limits);
+    const catalogStore = new PostgresCatalogStore(this.sequelize);
+    const catalog = new CatalogController(
+      new CatalogEditor(catalogStore, clock, ports.ids),
+      operators,
+      catalogStore.publicView(),
+    );
     this.router = new Router()
       .add('GET', '/v1/health', () => health.get())
       .add('POST', appAuthPaths.signUp, (request) => auth.signUp(request))
@@ -68,7 +76,18 @@ export default class Container {
       .add('POST', adminAuthPaths.signIn, (request) => admin.signIn(request))
       .add('POST', adminAuthPaths.enroll, (request) => admin.enroll(request))
       .add('POST', adminAuthPaths.signOut, (request) => admin.signOut(request))
-      .add('GET', adminAuthPaths.me, (request) => admin.me(request));
+      .add('GET', adminAuthPaths.me, (request) => admin.me(request))
+      .add('GET', catalogPaths.adminCategories, (request) => catalog.categories(request))
+      .add('POST', catalogPaths.adminCategories, (request) => catalog.createCategory(request))
+      .add('GET', catalogPaths.adminProducts, (request) => catalog.products(request))
+      .add('POST', catalogPaths.adminProducts, (request) => catalog.create(request))
+      .add('GET', catalogPaths.adminProduct, (request) => catalog.product(request))
+      .add('PUT', catalogPaths.adminProduct, (request) => catalog.update(request))
+      .add('POST', catalogPaths.adminPublish, (request) => catalog.publish(request))
+      .add('POST', catalogPaths.adminArchive, (request) => catalog.archive(request))
+      .add('GET', catalogPaths.publicProducts, (request) => catalog.publicProducts(request))
+      .add('GET', catalogPaths.publicProduct, (request) => catalog.publicProduct(request))
+      .add('GET', catalogPaths.publicCategories, () => catalog.publicCategories());
   }
 
   /** Fails start-up when the database role could bypass row-level security. */

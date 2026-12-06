@@ -1,0 +1,121 @@
+import { describe, expect, it } from 'vitest';
+import ApiClient from './api-client';
+import ApiFailure from './api-failure';
+import { catalogPath } from './catalog';
+
+const category = {
+  id: 'c1', slug: 'recuperacao', nameEn: 'Recovery', namePt: 'Recuperação', color: null,
+};
+const input = {
+  slug: 'bpc-157',
+  name: 'BPC-157',
+  type: 'peptide' as const,
+  categoryId: 'c1',
+  facts: {
+    evidenceGrade: 'B' as const,
+    safetyGrade: null,
+    regulatoryStatus: null,
+    halfLife: '4 horas',
+    vialSize: null,
+    commonDose: null,
+    primaryRoute: null,
+    storageTemperature: null,
+    needsRefrigeration: false,
+  },
+  texts: { summary: { pt: 'Resumo', en: 'Summary' } },
+};
+const product = {
+  ...input, id: 'p1', lifecycle: 'draft', updatedAt: '2026-12-07T10:00:00.000Z', publishedAt: null,
+};
+
+type Call = { url: string; method: string; auth: string | null; body: unknown };
+
+/** A client whose fetch records each call and answers from the queue. */
+function client(answers: [number, unknown][]) {
+  const calls: Call[] = [];
+  const api = new ApiClient('http://api.test', async (url, init) => {
+    const headers = new Headers(init?.headers);
+    calls.push({
+      url,
+      method: init?.method ?? 'GET',
+      auth: headers.get('authorization'),
+      body: init?.body ? JSON.parse(String(init.body)) : null,
+    });
+    const [status, body] = answers.shift()!;
+    return new Response(JSON.stringify(body), { status });
+  });
+  return { api, calls };
+}
+
+describe('api client catalog calls (XNU-80)', () => {
+  it('sends the operator token to every admin catalog route', async () => {
+    const { api, calls } = client([
+      [200, { categories: [category] }],
+      [201, category],
+      [200, { products: [product] }],
+      [200, { products: [] }],
+      [200, product],
+      [201, product],
+      [200, product],
+      [200, { ...product, lifecycle: 'published', publishedAt: product.updatedAt }],
+      [200, { ...product, lifecycle: 'archived' }],
+    ]);
+    await expect(api.adminCategories('t')).resolves.toEqual([category]);
+    await expect(api.adminCreateCategory('t', {
+      slug: 'recuperacao', nameEn: 'Recovery', namePt: 'Recuperação', color: null,
+    })).resolves.toEqual(category);
+    await expect(api.adminProducts('t')).resolves.toHaveLength(1);
+    await expect(api.adminProducts('t', { type: 'peptide', lifecycle: 'draft' })).resolves.toEqual([]);
+    await expect(api.adminProduct('t', 'p1')).resolves.toMatchObject({ id: 'p1' });
+    await expect(api.adminCreateProduct('t', input)).resolves.toMatchObject({ slug: 'bpc-157' });
+    await expect(api.adminUpdateProduct('t', 'p1', input)).resolves.toMatchObject({ id: 'p1' });
+    await expect(api.adminPublish('t', 'p1')).resolves.toMatchObject({ lifecycle: 'published' });
+    await expect(api.adminArchive('t', 'p1')).resolves.toMatchObject({ lifecycle: 'archived' });
+
+    expect(calls.map(({ url, method }) => `${method} ${url.replace('http://api.test', '')}`)).toEqual([
+      'GET /v1/admin/catalog/categories',
+      'POST /v1/admin/catalog/categories',
+      'GET /v1/admin/catalog/products',
+      'GET /v1/admin/catalog/products?type=peptide&lifecycle=draft',
+      'GET /v1/admin/catalog/products/p1',
+      'POST /v1/admin/catalog/products',
+      'PUT /v1/admin/catalog/products/p1',
+      'POST /v1/admin/catalog/products/p1/publish',
+      'POST /v1/admin/catalog/products/p1/archive',
+    ]);
+    expect(calls.every((call) => call.auth === 'Bearer t')).toBe(true);
+    expect(calls[6]!.body).toEqual(input);
+  });
+
+  it('reads the public catalog without a token, and maps an unknown slug to null', async () => {
+    const published = { ...product, lifecycle: 'published', publishedAt: product.updatedAt };
+    const { api, calls } = client([
+      [200, { products: [published] }],
+      [200, { products: [] }],
+      [200, published],
+      [404, { code: 'not_found' }],
+      [500, { code: 'unexpected' }],
+      [200, { categories: [category] }],
+    ]);
+    await expect(api.publicProducts()).resolves.toHaveLength(1);
+    await expect(api.publicProducts('supplement')).resolves.toEqual([]);
+    await expect(api.publicProduct('bpc-157')).resolves.toMatchObject({ slug: 'bpc-157' });
+    await expect(api.publicProduct('nope')).resolves.toBeNull();
+    await expect(api.publicProduct('broken')).rejects.toBeInstanceOf(ApiFailure);
+    await expect(api.publicCategories()).resolves.toEqual([category]);
+    expect(calls.map((call) => call.url.replace('http://api.test', ''))).toEqual([
+      '/v1/public/catalog/products',
+      '/v1/public/catalog/products?type=supplement',
+      '/v1/public/catalog/products/bpc-157',
+      '/v1/public/catalog/products/nope',
+      '/v1/public/catalog/products/broken',
+      '/v1/public/catalog/categories',
+    ]);
+    expect(calls.every((call) => call.auth === null)).toBe(true);
+  });
+
+  it('encodes path parameters and leaves unknown ones empty', () => {
+    expect(catalogPath('/a/:id/b', { id: 'x/y' })).toBe('/a/x%2Fy/b');
+    expect(catalogPath('/a/:id', {})).toBe('/a/');
+  });
+});

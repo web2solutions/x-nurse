@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import { ArrowRight, Beaker, CalendarCheck, Calculator, FlaskConical, Package, Search, ShieldCheck, Users } from 'lucide-react';
 import { Badge, buttonVariants, cn } from '@x-nurse/ui';
-import { categories, products } from '@x-nurse/fixtures';
 import { ProductCard } from '../components/product-card';
+import { catalog, categoryName } from '../lib/catalog';
 import { APP_URL } from '../lib/urls';
 
 const features = [
@@ -12,15 +12,22 @@ const features = [
   { icon: <Users />, title: 'Para o seu grupo', text: 'Compartilhe estoque e agenda com quem mora com você.' },
 ];
 
-export default function Home() {
-  const featured = products.filter((p) => p.status === 'published').slice(0, 6);
+export const dynamic = 'force-dynamic';
+
+export default async function Home() {
+  const [products, categories] = await Promise.all([catalog.publicProducts(), catalog.publicCategories()]);
+  const featured = products.slice(0, 6);
+  const peptides = products.filter((p) => p.type !== 'supplement').length;
+  const supplements = products.length - peptides;
+  const counts = new Map<string, number>();
+  products.forEach((p) => counts.set(p.categoryId, (counts.get(p.categoryId) ?? 0) + 1));
   return (
     <main>
       <section className="relative overflow-hidden border-b border-border">
         <div className="bg-grid absolute inset-0 opacity-50 [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]" aria-hidden />
         <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 py-20 lg:grid-cols-[1.1fr_1fr] lg:px-8 lg:py-28">
           <div>
-            <Badge className="mb-5"><FlaskConical className="size-3" aria-hidden /> 226 peptídeos · 76 suplementos</Badge>
+            <Badge className="mb-5"><FlaskConical className="size-3" aria-hidden /> {peptides} peptídeos · {supplements} suplementos</Badge>
             <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl">
               Seu protocolo,<br /><span className="text-primary">medido com precisão.</span>
             </h1>
@@ -84,17 +91,17 @@ export default function Home() {
           <Link href="/peptideos" className={buttonVariants({ variant: 'link' })}>Ver todos <ArrowRight /></Link>
         </div>
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {featured.map((p) => <ProductCard key={p.slug} p={p} />)}
+          {featured.map((p) => <ProductCard key={p.id} p={p} category={categoryName(categories, p.categoryId)} />)}
         </div>
       </section>
 
       <section className="mx-auto mt-20 max-w-7xl px-4 lg:px-8">
         <h2 className="text-2xl font-semibold tracking-tight">Categorias</h2>
         <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
-          {categories.map((c) => (
-            <Link key={c.slug} href={`/peptideos?categoria=${c.slug}`} className="flex items-center justify-between rounded-xl border border-border bg-card px-4 py-3.5 text-sm hover:border-primary/40">
-              <span className="flex items-center gap-2"><Beaker className="size-4 text-primary" aria-hidden />{c.name}</span>
-              <span className="font-mono text-xs text-subtle">{c.count}</span>
+          {categories.filter((c) => counts.has(c.id)).map((c) => (
+            <Link key={c.id} href={`/peptideos?categoria=${c.slug}`} className="flex items-center justify-between rounded-xl border border-border bg-card px-4 py-3.5 text-sm hover:border-primary/40">
+              <span className="flex items-center gap-2"><Beaker className="size-4 text-primary" aria-hidden />{c.namePt}</span>
+              <span className="font-mono text-xs text-subtle">{counts.get(c.id)}</span>
             </Link>
           ))}
         </div>

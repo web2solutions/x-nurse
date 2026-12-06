@@ -9,7 +9,7 @@
     "start": "next start --hostname 127.0.0.1 --port 3100"
   },
   "dependencies": {
-    "@x-nurse/fixtures": "workspace:*",
+    "@x-nurse/contracts": "workspace:*",
     "@x-nurse/ui": "workspace:*",
     "lucide-react": "1.88.0",
     "next": "16.5.0",

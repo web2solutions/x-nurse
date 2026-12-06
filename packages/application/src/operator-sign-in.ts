@@ -90,7 +90,7 @@ export default class OperatorSignIn {
   }
 
   /** The operator behind a session token; refreshes the idle clock, or ends an idle session. */
-  async session(token: string): Promise<{ email: string; roles: string[] } | null> {
+  async session(token: string): Promise<{ id: string; email: string; roles: string[] } | null> {
     const { store, clock, tokens } = this.#ports;
     const hash = tokens.hash(token);
     const now = clock.now();
@@ -107,7 +107,7 @@ export default class OperatorSignIn {
       return null;
     }
     await store.touchSession(hash, now);
-    return { email: operator.email, roles: operator.roles };
+    return { id: operator.id, email: operator.email, roles: operator.roles };
   }
 
   async signOut(token: string, origin: string): Promise<void> {

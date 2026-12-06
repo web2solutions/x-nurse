@@ -47,3 +47,19 @@ export {
 export type {
   AdminMeResponse, AdminSession, AdminSignInRequest, AdminSignInResponse,
 } from './admin-auth';
+export {
+  catalogPath,
+  catalogPaths,
+  categoryInputSchema,
+  categoryListSchema,
+  categorySchema,
+  lifecycles,
+  productFactsSchema,
+  productInputSchema,
+  productListSchema,
+  productSchema,
+  productTypes,
+} from './catalog';
+export type {
+  Category, CategoryInput, Lifecycle, Product, ProductInput, ProductType,
+} from './catalog';

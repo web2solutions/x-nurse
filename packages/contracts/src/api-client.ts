@@ -21,6 +21,20 @@ import {
   type AdminSignInResponse,
 } from './admin-auth';
 import ApiFailure from './api-failure';
+import {
+  catalogPath,
+  catalogPaths,
+  categoryListSchema,
+  categorySchema,
+  productListSchema,
+  productSchema,
+  type Category,
+  type CategoryInput,
+  type Lifecycle,
+  type Product,
+  type ProductInput,
+  type ProductType,
+} from './catalog';
 import { healthResponseSchema, type HealthResponse } from './health';
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
@@ -98,9 +112,94 @@ export default class ApiClient {
     await this.#post(adminAuthPaths.signOut, {}, { authorization: `Bearer ${token}` });
   }
 
-  #post(path: string, body: unknown, headers: Record<string, string> = {}): Promise<unknown> {
+  async adminCategories(token: string): Promise<Category[]> {
+    const body = await this.#get(catalogPaths.adminCategories, token);
+    return categoryListSchema.parse(body).categories;
+  }
+
+  async adminCreateCategory(token: string, input: CategoryInput): Promise<Category> {
+    const body = await this.#post(catalogPaths.adminCategories, input, ApiClient.#bearer(token));
+    return categorySchema.parse(body);
+  }
+
+  async adminProducts(
+    token: string,
+    filter: { type?: ProductType; lifecycle?: Lifecycle } = {},
+  ): Promise<Product[]> {
+    const query = new URLSearchParams(filter as Record<string, string>).toString();
+    const path = query === '' ? catalogPaths.adminProducts : `${catalogPaths.adminProducts}?${query}`;
+    return productListSchema.parse(await this.#get(path, token)).products;
+  }
+
+  async adminProduct(token: string, id: string): Promise<Product> {
+    const body = await this.#get(catalogPath(catalogPaths.adminProduct, { id }), token);
+    return productSchema.parse(body);
+  }
+
+  async adminCreateProduct(token: string, input: ProductInput): Promise<Product> {
+    const body = await this.#post(catalogPaths.adminProducts, input, ApiClient.#bearer(token));
+    return productSchema.parse(body);
+  }
+
+  async adminUpdateProduct(token: string, id: string, input: ProductInput): Promise<Product> {
+    return productSchema.parse(await this.#post(
+      catalogPath(catalogPaths.adminProduct, { id }),
+      input,
+      ApiClient.#bearer(token),
+      'PUT',
+    ));
+  }
+
+  async adminPublish(token: string, id: string): Promise<Product> {
+    const path = catalogPath(catalogPaths.adminPublish, { id });
+    return productSchema.parse(await this.#post(path, {}, ApiClient.#bearer(token)));
+  }
+
+  async adminArchive(token: string, id: string): Promise<Product> {
+    const path = catalogPath(catalogPaths.adminArchive, { id });
+    return productSchema.parse(await this.#post(path, {}, ApiClient.#bearer(token)));
+  }
+
+  async publicProducts(type?: ProductType): Promise<Product[]> {
+    const path = type ? `${catalogPaths.publicProducts}?type=${type}` : catalogPaths.publicProducts;
+    return productListSchema.parse(await this.#get(path)).products;
+  }
+
+  /** A published product, or null when no published product has this slug. */
+  async publicProduct(slug: string): Promise<Product | null> {
+    try {
+      const body = await this.#get(catalogPath(catalogPaths.publicProduct, { slug }));
+      return productSchema.parse(body);
+    } catch (failure) {
+      if (failure instanceof ApiFailure && failure.status === 404) {
+        return null;
+      }
+      throw failure;
+    }
+  }
+
+  async publicCategories(): Promise<Category[]> {
+    return categoryListSchema.parse(await this.#get(catalogPaths.publicCategories)).categories;
+  }
+
+  #get(path: string, token?: string): Promise<unknown> {
     return this.#call(path, {
-      method: 'POST',
+      headers: { accept: 'application/json', ...(token ? ApiClient.#bearer(token) : {}) },
+    });
+  }
+
+  static #bearer(token: string): Record<string, string> {
+    return { authorization: `Bearer ${token}` };
+  }
+
+  #post(
+    path: string,
+    body: unknown,
+    headers: Record<string, string> = {},
+    method = 'POST',
+  ): Promise<unknown> {
+    return this.#call(path, {
+      method,
       headers: { accept: 'application/json', 'content-type': 'application/json', ...headers },
       body: JSON.stringify(body),
     });

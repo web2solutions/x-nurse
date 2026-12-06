@@ -29,3 +29,11 @@ export { default as AttemptLimits } from './attempt-limits';
 export type {
   AttemptRule, AttemptStore, LimitedAction,
 } from './attempt-limits';
+export { default as CatalogEditor } from './catalog-editor';
+export type {
+  CatalogResult, Denied, OperatorContext,
+} from './catalog-editor';
+export type {
+  CatalogStore, CategoryRecord, Lifecycle, ProductDraft, ProductFacts, ProductRecord, ProductType,
+  PublicCatalogStore, SaveOutcome,
+} from './catalog-ports';
