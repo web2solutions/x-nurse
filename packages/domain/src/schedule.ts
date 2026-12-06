@@ -5,43 +5,38 @@ export type PlannedDose = {
   state: 'pending';
 };
 
+export type ScheduleInput = {
+  useId: string;
+  localDay: string;
+  time: string;
+  itemState: string;
+};
+
 const blockedItemStates = ['empty', 'discarded', 'expired', 'sealed', 'finished'];
 
-export function localCalendarDay(instant: Date, timeZone: string): string {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(instant);
-  const read = (type: Intl.DateTimeFormatPartTypes) => (
-    parts.find((part) => part.type === type)?.value ?? ''
-  );
-  return `${read('year')}-${read('month')}-${read('day')}`;
-}
+export class ScheduleGenerator {
+  readonly #existing: readonly PlannedDose[];
 
-export function generateSchedule(
-  existing: readonly PlannedDose[],
-  input: {
-    useId: string;
-    localDay: string;
-    time: string;
-    itemState: string;
-  },
-): PlannedDose[] {
-  if (blockedItemStates.includes(input.itemState)) {
-    return [...existing];
+  constructor(existing: readonly PlannedDose[]) {
+    this.#existing = existing;
   }
-  const already = existing.some((dose) => (
-    dose.useId === input.useId && dose.localDay === input.localDay && dose.time === input.time
-  ));
-  if (already) {
-    return [...existing];
+
+  /** Adds one pending dose unless the item cannot be used or the same dose is already planned. */
+  plan(input: ScheduleInput): PlannedDose[] {
+    if (blockedItemStates.includes(input.itemState)) {
+      return [...this.#existing];
+    }
+    const already = this.#existing.some((dose) => (
+      dose.useId === input.useId && dose.localDay === input.localDay && dose.time === input.time
+    ));
+    if (already) {
+      return [...this.#existing];
+    }
+    return [...this.#existing, {
+      useId: input.useId,
+      localDay: input.localDay,
+      time: input.time,
+      state: 'pending',
+    }];
   }
-  return [...existing, {
-    useId: input.useId,
-    localDay: input.localDay,
-    time: input.time,
-    state: 'pending',
-  }];
 }

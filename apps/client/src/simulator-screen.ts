@@ -1,23 +1,19 @@
 import {
-  curveEntries,
-  placeCalibration,
+  ConcentrationCurve,
+  type CalibrationInput,
+  type CalibrationPoint,
   type CurveCycle,
 } from '@x-nurse/domain';
 import { flowText, type Locale } from '@x-nurse/i18n';
 
 export const simulatorScreen = 'simulator' as const;
 
-export function openCurve(cycles: readonly CurveCycle[]): ReturnType<typeof curveEntries> {
-  return curveEntries(cycles);
+export function openCurve(cycles: readonly CurveCycle[]): ReturnType<ConcentrationCurve['entries']> {
+  return new ConcentrationCurve(cycles).entries();
 }
 
-export function calibrate(input: {
-  value: number;
-  collectedOn: string;
-  dosesBefore: number;
-  cycleAverage: number;
-}): ReturnType<typeof placeCalibration> {
-  return placeCalibration(input);
+export function calibrate(input: CalibrationInput): CalibrationPoint {
+  return ConcentrationCurve.calibrate(input);
 }
 
 export function showSimulator(locale: Locale): { notice: string; recommendation: null } {
