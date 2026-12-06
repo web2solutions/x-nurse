@@ -16,7 +16,7 @@ A new x-nurse environment starts empty: no catalog, no operator, no customer. Th
 - The catalog follows the x-synth data model and is imported from x-synth.
 - Running the command twice changes nothing the second time.
 - The import keeps only what x-nurse may show and rejects content that breaks the product rules.
-- The MVP starts with the catalog that exists in x-synth at the first import (103 products, including 8 blends, on 2026-12-06). Products that x-synth does not hold yet arrive in later imports, once they reach x-synth.
+- The MVP starts with the peptides that exist in x-synth at the first import (103 products, including 8 blends, on 2026-12-06) and with the supplements of the x-synth supplement table. The owner's private tooling fills that table before the first import. Peptides that x-synth does not hold yet arrive in later imports, once they reach x-synth.
 - The glossary starts with terms taken from the x-synth catalog vocabulary; the guide and the news start empty.
 
 ## 3. Non-goals
@@ -62,12 +62,12 @@ A new x-nurse environment starts empty: no catalog, no operator, no customer. Th
 | FR-003 | The catalog source is x-synth: its product catalog, its supplement catalog, product categories, blend components, molecule descriptions, and product images. Only products published in x-synth are imported as published; the others arrive as drafts. | Must |
 | FR-004 | Each imported product carries the x-synth attributes listed in §8 (identity and chemistry, classification, usage facts, structured tables, texts in English and Portuguese, references). | Must |
 | FR-005 | The import never stores prices, variants, stock, markups, cost bands, cycle cost, supplier or organization data, internal memos, text history, source maps, or source address lists. | Must |
-| FR-006 | Every product has a type: peptide or supplement. The type comes from the x-synth table the record is read from: products from the product catalog are peptides, records from a separate supplement catalog table are supplements. Supplements use the same x-nurse model; fields a supplement does not have stay empty. While x-synth has no supplement table, the import brings no supplement and the report says so. | Must |
+| FR-006 | Every product has a type: peptide or supplement. The type comes from the x-synth table the record is read from: products from the product catalog are peptides, records from a separate supplement catalog table are supplements. Supplements use the same x-nurse model; fields a supplement does not have stay empty. The supplement table is required: the seed fails, and changes nothing, when it is missing. | Must |
 | FR-007 | Every product records where its content came from and when it was imported. | Must |
 | FR-008 | Rich text is sanitized on import: only an allowlist of formatting elements stays; scripts, styles, inline handlers, and external embeds are removed. | Must |
 | FR-009 | The import rejects any record whose stored text contains a term from a confidential deny list kept outside the repository. A rejected record is not stored, and the report says which field matched without printing the term. | Must |
 | FR-010 | When an operator edited a product in x-nurse after its last import, a new import does not overwrite it; the report lists it as skipped. An explicit "force" option overwrites such products; each overwrite is recorded in the audit log with the previous version. | Must |
-| FR-011 | The seed fails, and changes nothing, when a slug of the owner's catalog checklist is missing from the result. The checklist lives outside the repository; for the MVP it lists the products published in x-synth at the first import. | Must |
+| FR-011 | The seed fails, and changes nothing, when a slug of the owner's catalog checklist is missing from the result. The checklist lives outside the repository; for the MVP it lists the peptides published in x-synth and the supplements staged in the x-synth supplement table before the first import. | Must |
 | FR-012 | In local and test environments, the seed creates one super admin operator (spec 003) and one customer account (spec 001) with a group, one member, and a small sample inventory and protocol. | Must |
 | FR-013 | Test account passwords come from environment settings. When a setting is absent, the seed generates a strong password and prints it once. No password is stored in the repository or in logs. | Must |
 | FR-014 | The seed refuses to create test accounts in production, even when asked. | Must |
@@ -92,7 +92,8 @@ A new x-nurse environment starts empty: no catalog, no operator, no customer. Th
 - **AC-011.1** — Given a checklist slug missing from the source, when the seed runs, then it fails, reports the slug, and the database is unchanged.
 - **AC-013.1** — Given no password settings, when the seed creates the test accounts, then it prints each generated password once and the logs do not contain them.
 - **AC-014.1** — Given the production environment, when the seed is asked to create test accounts, then it refuses and creates none.
-- **AC-006.1** — Given x-synth without a supplement table, when the import runs, then no supplement exists in x-nurse and the report says the supplement source is absent.
+- **AC-006.1** — Given a record in the x-synth supplement table, when the import runs, then it exists in x-nurse with the type supplement and appears in the supplement catalog once published.
+- **AC-006.2** — Given x-synth without a supplement table, when the seed runs, then it fails, names the missing source, and the database is unchanged.
 - **AC-010.2** — Given a product edited by an operator after the last import, when the import runs with the force option, then the product holds the x-synth version and the audit log holds the overwrite with the previous version.
 - **AC-018.1** — Given a product whose image is not an allowed image format, when the import runs, then the product is imported without that image and the report names it.
 - **AC-019.1** — Given a seeded database, when the seed runs again, then no glossary term is duplicated and terms an operator already defined keep their definitions.
@@ -143,7 +144,7 @@ This spec replaces the attributes of 001 §8 Product and Public product guide wi
 
 ## 11. Open questions
 
-None. Owner answers of 2026-12-06: catalog as it exists in x-synth, supplements from a separate x-synth table, images imported, glossary seeded from the x-synth vocabulary, force option, no import time limit, test addresses on `x-nurse.test`.
+None. Owner answers of 2026-12-06: catalog as it exists in x-synth, supplements from a separate x-synth table, filled by the owner's private tooling before the first import and part of the MVP, images imported, glossary seeded from the x-synth vocabulary, force option, no import time limit, test addresses on `x-nurse.test`.
 
 ## 12. Changelog
 
@@ -151,3 +152,4 @@ None. Owner answers of 2026-12-06: catalog as it exists in x-synth, supplements 
 | --- | --- | --- |
 | 2026-12-06 | Created from the approved end-to-end web plan (XNU-32) | Claude for Eduardo Almeida |
 | 2026-12-06 | Owner answers applied: x-synth catalog as is, supplement table, images, glossary seed, force option, test addresses (XNU-32) | Claude for Eduardo Almeida |
+| 2026-12-06 | Supplements are part of the MVP: the x-synth supplement table is filled before the first import and required by the seed (XNU-32) | Claude for Eduardo Almeida |
