@@ -28,6 +28,29 @@ export async function withGroup<T>(
   });
 }
 
+/**
+ * Runs work as app_customer scoped to one account (007/plan section 6): sets app.account_id
+ * and the account's app.group_id in the same transaction, so the account policies and the
+ * group-scoped share policy apply together.
+ */
+export async function withAccount<T>(
+  sequelize: Sequelize,
+  accountId: string,
+  work: (transaction: Transaction) => Promise<T>,
+): Promise<T> {
+  assertUuid(accountId, 'Account id');
+  return sequelize.transaction(async (transaction) => {
+    await sequelize.query(
+      `SELECT set_config('app.account_id', :accountId, true),
+              set_config('app.group_id',
+                (SELECT group_id::text FROM accounts WHERE id = :accountId), true)`,
+      { replacements: { accountId }, transaction },
+    );
+    await sequelize.query('SET LOCAL ROLE app_customer', { transaction });
+    return work(transaction);
+  });
+}
+
 export async function findInventoryItem(
   sequelize: Sequelize,
   groupId: string,

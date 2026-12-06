@@ -12,4 +12,3 @@ export { default as FakeWeightStore } from './fake-weight-store';
 export { default as FakeFeedStore } from './fake-feed-store';
 export { default as FakeExerciseStore } from './fake-exercise-store';
 export { default as FakeLaunchStore } from './fake-launch-store';
-export { default as FakeRateCounter } from './fake-rate-counter';

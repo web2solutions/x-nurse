@@ -15,7 +15,7 @@ const guard = { denied: (text: string) => text.includes('FORBIDDEN') };
 
 function row(overrides: Record<string, unknown> = {}) {
   return {
-    kind: 'program',
+    kind: 'program' as const,
     sourceKey: 'source-a',
     externalId: 'ext-1',
     title: 'Starter Strength',

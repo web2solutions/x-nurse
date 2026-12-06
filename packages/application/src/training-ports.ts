@@ -222,9 +222,3 @@ export interface LaunchStore {
   read(): Promise<LaunchRecord | null>;
   write(record: LaunchRecord): Promise<void>;
 }
-
-/** Per-member action counters for the follow and comment rate limits (002/FR-021). */
-export interface RateCounter {
-  count(bucket: string, memberId: string): Promise<number>;
-  increment(bucket: string, memberId: string, at: Date): Promise<void>;
-}

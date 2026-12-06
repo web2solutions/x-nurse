@@ -26,6 +26,7 @@
   ],
   "packages/adapters/src/group-access.ts": [
     "withGroup",
+    "withAccount",
     "findInventoryItem"
   ],
   "packages/adapters/src/idempotency-store.ts": [

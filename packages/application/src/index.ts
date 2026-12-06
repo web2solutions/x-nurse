@@ -96,7 +96,6 @@ export type {
   PostRecord,
   ProgramRecord,
   ProgramStore,
-  RateCounter,
   ReactionRecord,
   RoutineDay,
   RoutineLine,
