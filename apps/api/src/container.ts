@@ -1,10 +1,11 @@
 import {
   AesSecretBox, ApiLogin, ArgonHasher, authorizeAccess, createSequelize, DatabaseHealth,
   HmacAccessIssuer,
-  MailpitMailer, PostgresAuthStore, PostgresOperatorStore, RandomTokens, SystemClock, UuidSource,
+  MailpitMailer, PostgresAttemptStore, PostgresAuthStore, PostgresOperatorStore, RandomTokens,
+  SystemClock, UuidSource,
 } from '@x-nurse/adapters';
 import {
-  CustomerSessions, CustomerSignUp, OperatorSignIn, type AuthPorts,
+  AttemptLimits, CustomerSessions, CustomerSignUp, OperatorSignIn, type AuthPorts,
 } from '@x-nurse/application';
 import { adminAuthPaths, appAuthPaths } from '@x-nurse/contracts';
 import type { Sequelize } from 'sequelize';
@@ -43,18 +44,19 @@ export default class Container {
       mailer: new MailpitMailer(config.mailpitUrl, config.mailFrom, fetchImpl),
       links: { confirmation: (token) => `${config.appOrigin}/confirmar#${token}` },
     };
+    const limits = new AttemptLimits(new PostgresAttemptStore(this.sequelize), clock);
     const signUp = new CustomerSignUp(ports);
     const auth = new AuthController(signUp, new CustomerSessions(ports, signUp), (token) => {
       const result = authorizeAccess(token, 'app', config.accessTokenSecret, clock.now());
       return result.status === 'authorized' ? result.accountId : null;
-    });
+    }, limits);
     const admin = new AdminAuthController(new OperatorSignIn({
       store: new PostgresOperatorStore(this.sequelize),
       box: new AesSecretBox(config.operatorSecretKey),
       clock,
       hasher: ports.hasher,
       tokens: ports.tokens,
-    }));
+    }), limits);
     this.router = new Router()
       .add('GET', '/v1/health', () => health.get())
       .add('POST', appAuthPaths.signUp, (request) => auth.signUp(request))

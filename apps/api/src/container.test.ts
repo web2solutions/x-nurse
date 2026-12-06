@@ -212,4 +212,47 @@ describe('api composition root', () => {
       await container.close();
     }
   });
+
+  it('answers 429 rate_limited after the failed sign-in limit, before checking the password (002/AC-021.1)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    await database.query(
+      `INSERT INTO operators (id, email, password_hash, roles)
+       VALUES ('00000000-0000-4000-8000-00000000000b', 'editor@example.com', :hash, ARRAY['catalog editor'])`,
+      { replacements: { hash: await hashPassword('operator long password') } },
+    );
+    const container = new Container(env, () => database);
+    const server = container.server().create();
+    const base = await listen(server);
+    const post = (path: string, body: unknown) => fetch(`${base}${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    try {
+      const wrong = { email: 'nobody@example.com', password: 'wrong password!!' };
+      await Array.from({ length: 10 }).reduce(async (previous) => {
+        await previous;
+        expect((await post('/v1/app/auth/sign-in', wrong)).status).toBe(401);
+      }, Promise.resolve());
+      const limited = await post('/v1/app/auth/sign-in', wrong);
+      expect(limited.status).toBe(429);
+      expect(limited.headers.get('retry-after')).toBe('900');
+      expect(await limited.json()).toEqual({ code: 'rate_limited', fields: [] });
+
+      const operator = { email: 'editor@example.com', password: 'wrong password!!' };
+      await Array.from({ length: 5 }).reduce(async (previous) => {
+        await previous;
+        expect((await post('/v1/admin/auth/sign-in', operator)).status).toBe(401);
+      }, Promise.resolve());
+      const right = { email: 'editor@example.com', password: 'operator long password' };
+      expect((await post('/v1/admin/auth/sign-in', right)).status).toBe(429);
+
+      const [audit] = await database.query("SELECT count(*)::int AS n FROM audit_events WHERE result = 'rejected'");
+      expect(audit).toEqual([{ n: 5 }]);
+    } finally {
+      await new Promise((resolve) => { server.close(resolve); });
+      await container.close();
+    }
+  });
 });

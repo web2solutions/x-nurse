@@ -128,6 +128,7 @@ Each task delivers persistence, the `/v1` API, and the tests named in Verificati
 | T-139 | Session lifetime of decision 0006, session list, end one or all, end others after a credential change | FR-030, AC-030.1, AC-030.2 | T-135 | API tests of AC-030.1 and AC-030.2 |
 | T-140 | Group data export: JSON and files, short-lived single-use link, audited | FR-031, AC-031.1 | T-113, T-115, T-138 | API test of AC-031.1 |
 | T-141 | Security event log entries and owner alerts on failure bursts and renewal reuse | FR-032, AC-032.1 | T-127, T-135 | Log test of AC-032.1; alert test with a fake sender |
+| T-142 | Sign-in part of T-127 on Postgres: per-address limits on customer sign-in (100), operator sign-in (50), sign-up (20), and confirmation (100), and failed sign-in limits per account (customer 10, operator 5), all within 15 minutes; 429 `rate_limited` before any password check; keys stored as hashes | FR-021, AC-021.1 | T-127 | `packages/adapters/src/attempt-limits.test.ts`, the 429 test in `apps/api/src/container.test.ts`, and `e2e/sign-in-limits.spec.ts` |
 
 ### Phase B progress
 
@@ -172,6 +173,7 @@ Each task delivers persistence, the `/v1` API, and the tests named in Verificati
 - [ ] T-139
 - [ ] T-140
 - [ ] T-141
+- [x] T-142
 
 ## Done when
 

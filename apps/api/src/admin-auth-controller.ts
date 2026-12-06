@@ -1,6 +1,8 @@
-import type { OperatorSignIn } from '@x-nurse/application';
+import type { AttemptLimits, OperatorSignIn } from '@x-nurse/application';
 import { adminEnrollRequestSchema, adminSignInRequestSchema } from '@x-nurse/contracts';
-import type { ApiRequest, ApiResponse } from './router';
+import {
+  addressOf, rateLimited, type ApiRequest, type ApiResponse,
+} from './router';
 
 const fail = (status: number, code: string): ApiResponse => ({
   status,
@@ -14,8 +16,11 @@ const fail = (status: number, code: string): ApiResponse => ({
 export default class AdminAuthController {
   readonly #operators: OperatorSignIn;
 
-  constructor(operators: OperatorSignIn) {
+  readonly #limits: AttemptLimits;
+
+  constructor(operators: OperatorSignIn, limits: AttemptLimits) {
     this.#operators = operators;
+    this.#limits = limits;
   }
 
   async signIn(request: ApiRequest): Promise<ApiResponse> {
@@ -24,16 +29,26 @@ export default class AdminAuthController {
       return fail(400, 'validation_failed');
     }
     const { email, password, code } = parsed.data;
+    if (!await this.#limits.allow('operator_sign_in', addressOf(request), email)) {
+      return rateLimited;
+    }
     const result = await this.#operators.signIn({
       email, password, origin: AdminAuthController.#origin(request), ...(code ? { code } : {}),
     });
-    return result.status === 'rejected' ? fail(401, 'invalid_credentials') : { status: 200, body: result };
+    if (result.status === 'rejected') {
+      await this.#limits.failed('operator_sign_in', email);
+      return fail(401, 'invalid_credentials');
+    }
+    return { status: 200, body: result };
   }
 
   async enroll(request: ApiRequest): Promise<ApiResponse> {
     const parsed = adminEnrollRequestSchema.safeParse(request.body);
     if (!parsed.success) {
       return fail(400, 'validation_failed');
+    }
+    if (!await this.#limits.allow('operator_sign_in', addressOf(request))) {
+      return rateLimited;
     }
     const origin = AdminAuthController.#origin(request);
     const result = await this.#operators.enroll({ ...parsed.data, origin });

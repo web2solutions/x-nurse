@@ -24,3 +24,4 @@ export { default as MailpitMailer } from './mailpit-mailer';
 export type { HttpPost } from './mailpit-mailer';
 export { default as PostgresOperatorStore } from './postgres-operator-store';
 export { default as AesSecretBox } from './aes-secret-box';
+export { default as PostgresAttemptStore } from './postgres-attempt-store';

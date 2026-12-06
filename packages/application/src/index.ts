@@ -25,3 +25,7 @@ export type {
 export type {
   OperatorAudit, OperatorRecord, OperatorSessionRecord, OperatorStore, SecretBox,
 } from './operator-ports';
+export { default as AttemptLimits } from './attempt-limits';
+export type {
+  AttemptRule, AttemptStore, LimitedAction,
+} from './attempt-limits';
