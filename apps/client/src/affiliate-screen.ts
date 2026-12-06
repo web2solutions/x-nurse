@@ -1,6 +1,5 @@
 import { applyCoupon, commissionOnSignup, recordAffiliateClick } from '@x-nurse/domain';
 import type { CommissionState } from '@x-nurse/domain';
-import type { Locale } from '@x-nurse/i18n';
 
 export const affiliateScreen = 'affiliate' as const;
 
@@ -12,7 +11,7 @@ export function commissionForSignup(throughLink: boolean): CommissionState | nul
   return commissionOnSignup(throughLink);
 }
 
-export function refuseCoupon(locale: Locale): string {
-  const result = applyCoupon(locale);
+export function refuseCoupon(): string {
+  const result = applyCoupon();
   return result.status === 'rejected' ? result.error.code : 'coupon_refused';
 }

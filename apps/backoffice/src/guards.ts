@@ -3,7 +3,6 @@ import {
   RoleMatrix,
   type OperatorRole,
 } from '@x-nurse/domain';
-import type { Locale } from '@x-nurse/i18n';
 
 const matrix = new RoleMatrix();
 const gate = new OperatorGate(async () => undefined, matrix);
@@ -18,7 +17,7 @@ export function showsCatalog(role: OperatorRole): boolean {
   return matrix.allows([role], 'catalog:read');
 }
 
-export async function callReveal(role: OperatorRole, locale: Locale): Promise<{
+export async function callReveal(role: OperatorRole): Promise<{
   code: string | null;
 }> {
   const result = await gate.authorize({
@@ -29,12 +28,11 @@ export async function callReveal(role: OperatorRole, locale: Locale): Promise<{
     target: 'account-1',
     from: '203.0.113.5',
     at: new Date('2026-11-29T12:00:00.000Z'),
-    locale,
   });
   return { code: result.status === 'rejected' ? result.error.code : null };
 }
 
-export async function callCatalog(role: OperatorRole, locale: Locale): Promise<{
+export async function callCatalog(role: OperatorRole): Promise<{
   code: string | null;
 }> {
   const result = await gate.authorize({
@@ -45,7 +43,6 @@ export async function callCatalog(role: OperatorRole, locale: Locale): Promise<{
     target: 'catalog',
     from: '203.0.113.5',
     at: new Date('2026-11-29T12:00:00.000Z'),
-    locale,
   });
   return { code: result.status === 'rejected' ? result.error.code : null };
 }

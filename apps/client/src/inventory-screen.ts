@@ -9,7 +9,6 @@ import {
   type ItemDraft,
   type LinkCandidate,
 } from '@x-nurse/domain';
-import type { Locale } from '@x-nurse/i18n';
 import { outcomeCode } from './outcome';
 
 export const inventoryScreen = 'inventory' as const;
@@ -31,17 +30,16 @@ export async function discardFromGrid(
   };
 }
 
-export function editRemaining(locale: Locale): { saved: false; code: string } {
-  const outcome = outcomeCode(setRemaining(locale));
+export function editRemaining(): { saved: false; code: string } {
+  const outcome = outcomeCode(setRemaining());
   return { saved: false, code: outcome.code ?? 'remaining_is_derived' };
 }
 
 export async function reconstituteSealed(
   itemId: string,
   volume: number,
-  locale: Locale,
 ): Promise<{ state: 'in use' | null; code: string | null }> {
-  const result = await reconstituteDiluent({ itemId, volume }, async () => undefined, locale);
+  const result = await reconstituteDiluent({ itemId, volume }, async () => undefined);
   if (result.status === 'rejected') {
     return { state: null, code: result.error.code };
   }
@@ -70,8 +68,7 @@ export function saveDuplicate(
 
 export async function recordReadyItem(
   name: string,
-  locale: Locale,
 ): Promise<{ name: string | null; code: string | null }> {
-  const outcome = outcomeCode(await recordInventoryItem({ name }, async () => undefined, locale));
+  const outcome = outcomeCode(await recordInventoryItem({ name }, async () => undefined));
   return { name: outcome.ok ? outcome.ok.name : null, code: outcome.code };
 }

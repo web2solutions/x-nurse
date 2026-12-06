@@ -6,6 +6,6 @@ describe('affiliate', () => {
     expect(openAffiliateLink([], 'ana')).toEqual(['ana']);
     expect(commissionForSignup(true)).toBe('pending');
     expect(commissionForSignup(false)).toBeNull();
-    expect(refuseCoupon('en')).toBe('coupon_refused');
+    expect(refuseCoupon()).toBe('coupon_refused');
   });
 });

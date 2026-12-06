@@ -1,14 +1,12 @@
 import { saveProposal } from '@x-nurse/domain';
-import type { Locale } from '@x-nurse/i18n';
 import { outcomeCode } from './outcome';
 
 export const proposalScreen = 'proposal' as const;
 
 export async function closeProposal(
   kind: 'text' | 'label',
-  locale: Locale,
 ): Promise<{ saved: false; protocols: []; items: []; code: string }> {
-  const result = await saveProposal({ kind, confirmed: false }, async () => undefined, locale);
+  const result = await saveProposal({ kind, confirmed: false }, async () => undefined);
   return {
     saved: false,
     protocols: [],
@@ -19,10 +17,9 @@ export async function closeProposal(
 
 export async function confirmProposal(
   kind: 'text' | 'label',
-  locale: Locale,
 ): Promise<{ saved: boolean; code: string | null }> {
   const outcome = outcomeCode(
-    await saveProposal({ kind, confirmed: true }, async () => undefined, locale),
+    await saveProposal({ kind, confirmed: true }, async () => undefined),
   );
   return { saved: outcome.ok !== null, code: outcome.code };
 }

@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { ruleErrorMessage, validationErrorMessage } from '@x-nurse/i18n';
 import {
   acceptInvitation,
   acceptQuantity,
@@ -57,13 +56,9 @@ describe('direct rule calls', () => {
       const result = await new CycleGuard(store.save).start(
         existing,
         { ...cycle, path: path as OpenCycle['path'] },
-        'en',
       );
       refused(result, 'cycle_already_open', ['substanceId']);
       expect(store.rows).toEqual([]);
-      if (result.status === 'rejected') {
-        expect(result.error.message).toBe(ruleErrorMessage('en', 'cycle_already_open'));
-      }
     }));
   });
 
@@ -72,19 +67,14 @@ describe('direct rule calls', () => {
     const completed = await new CycleGuard(store.save).start(
       { ...cycle, state: 'completed' },
       cycle,
-      'pt',
     );
     const otherMember = await new CycleGuard(store.save).start(
       { ...cycle, state: 'active' },
       { ...cycle, memberId: 'member-2' },
-      'pt',
     );
     expect(completed.status).toBe('accepted');
     expect(otherMember.status).toBe('accepted');
     expect(store.rows).toHaveLength(2);
-    expect(ruleErrorMessage('pt', 'cycle_already_open')).toBe(
-      'Esta substância já tem um ciclo aberto para este membro.',
-    );
   });
 
   it('does not schedule a weekly frequency without a weekday', async () => {
@@ -92,22 +82,18 @@ describe('direct rule calls', () => {
     const weekly = await scheduleFrequency(
       { frequency: 'weekly', weekdays: [] },
       store.save,
-      'en',
     );
     const twice = await scheduleFrequency(
       { frequency: 'every two weeks', weekdays: [] },
       store.save,
-      'en',
     );
     const several = await scheduleFrequency(
       { frequency: '3 times per week', weekdays: [] },
       store.save,
-      'en',
     );
     const alternate = await scheduleFrequency(
       { frequency: 'alternate days', weekdays: [] },
       store.save,
-      'en',
     );
     refused(weekly, 'weekday_required', ['weekdays']);
     refused(twice, 'weekday_required', ['weekdays']);
@@ -120,12 +106,12 @@ describe('direct rule calls', () => {
     const blocked = ['empty', 'discarded', 'expired', 'sealed'];
     await Promise.all(blocked.map(async (state) => {
       const store = new Memory<{ itemId: string }>();
-      const result = await scheduleItem({ itemId: 'item-1', state }, store.save, 'en');
+      const result = await scheduleItem({ itemId: 'item-1', state }, store.save);
       refused(result, 'item_not_dispensable', ['itemId']);
       expect(store.rows).toEqual([]);
     }));
     const store = new Memory<{ itemId: string }>();
-    const ready = await scheduleItem({ itemId: 'item-1', state: 'in use' }, store.save, 'en');
+    const ready = await scheduleItem({ itemId: 'item-1', state: 'in use' }, store.save);
     expect(ready.status).toBe('accepted');
     expect(store.rows).toEqual([{ itemId: 'item-1' }]);
   });
@@ -135,20 +121,17 @@ describe('direct rule calls', () => {
     const short = await confirmWithStock(
       { doseId: 'dose-1', remaining: 0.2, quantity: 0.5 },
       store.save,
-      'en',
     );
     refused(short, 'insufficient_stock', ['quantity']);
     expect(store.rows).toEqual([]);
     const negative = await confirmWithStock(
       { doseId: 'dose-1', remaining: 0.5, quantity: -1 },
       store.save,
-      'en',
     );
     refused(negative, 'validation_failed', ['quantity']);
     const covered = await confirmWithStock(
       { doseId: 'dose-1', remaining: 0.5, quantity: 0.5 },
       store.save,
-      'en',
     );
     expect(covered.status).toBe('accepted');
     expect(store.rows).toEqual([{ doseId: 'dose-1', quantity: 0.5 }]);
@@ -156,10 +139,10 @@ describe('direct rule calls', () => {
 
   it('refuses undoing a confirmation that has no entry', async () => {
     const store = new Memory<{ doseId: string; state: 'pending' }>();
-    const missing = await undoConfirmation(null, store.save, 'en');
+    const missing = await undoConfirmation(null, store.save);
     refused(missing, 'missing_entry', ['doseId']);
     expect(store.rows).toEqual([]);
-    const undone = await undoConfirmation({ doseId: 'dose-1' }, store.save, 'en');
+    const undone = await undoConfirmation({ doseId: 'dose-1' }, store.save);
     expect(undone).toEqual({
       status: 'accepted',
       value: { doseId: 'dose-1', state: 'pending' },
@@ -174,13 +157,12 @@ describe('direct rule calls', () => {
         { id: 'invite-1', status },
         member,
         store.save,
-        'en',
       );
       refused(result, 'invitation_closed', ['invitationId']);
       expect(store.rows).toEqual([]);
     }));
     const store = new Memory<{ invitationId: string; memberId: string; accountId: string }>();
-    const linked = await acceptInvitation({ id: 'invite-1', status: 'open' }, member, store.save, 'en');
+    const linked = await acceptInvitation({ id: 'invite-1', status: 'open' }, member, store.save);
     expect(linked.status).toBe('accepted');
     expect(store.rows).toHaveLength(1);
   });
@@ -195,7 +177,7 @@ describe('direct rule calls', () => {
       stock: 3,
       healthNotes: 'private',
       progress: ['photo'],
-    }, 'en');
+    });
     refused(closed, 'link_revoked', ['token']);
     const opened = openSharedLink({
       revoked: false,
@@ -206,7 +188,7 @@ describe('direct rule calls', () => {
       stock: 3,
       healthNotes: 'private',
       progress: ['photo'],
-    }, 'en');
+    });
     expect(opened).toEqual({
       status: 'accepted',
       value: {
@@ -221,40 +203,37 @@ describe('direct rule calls', () => {
   it('refuses a profile that breaks the weight, goals, or notes limit', async () => {
     const ok = { weight: 80, goals: 'a', healthNotes: 'b' };
     const store = new Memory<typeof ok>();
-    const heavy = await saveProfile({ ...ok, weight: 700.1 }, store.save, 'en');
-    const goals = await saveProfile({ ...ok, goals: 'a'.repeat(501) }, store.save, 'en');
-    const notes = await saveProfile({ ...ok, healthNotes: 'b'.repeat(1001) }, store.save, 'en');
+    const heavy = await saveProfile({ ...ok, weight: 700.1 }, store.save);
+    const goals = await saveProfile({ ...ok, goals: 'a'.repeat(501) }, store.save);
+    const notes = await saveProfile({ ...ok, healthNotes: 'b'.repeat(1001) }, store.save);
     refused(heavy, 'validation_failed', ['weight']);
     refused(goals, 'validation_failed', ['goals']);
     refused(notes, 'validation_failed', ['healthNotes']);
     expect(store.rows).toEqual([]);
-    if (heavy.status === 'rejected') {
-      expect(heavy.error.message).toBe(validationErrorMessage('en'));
-    }
     const boundary = await saveProfile({
       weight: 700,
       goals: 'a'.repeat(500),
       healthNotes: 'b'.repeat(1000),
-    }, store.save, 'en');
+    }, store.save);
     expect(boundary.status).toBe('accepted');
     expect(store.rows).toHaveLength(1);
   });
 
   it('refuses a diluent volume that is zero or negative', async () => {
     const store = new Memory<{ itemId: string; volume: number }>();
-    const zero = await reconstituteDiluent({ itemId: 'item-1', volume: 0 }, store.save, 'en');
-    const negative = await reconstituteDiluent({ itemId: 'item-1', volume: -1 }, store.save, 'en');
+    const zero = await reconstituteDiluent({ itemId: 'item-1', volume: 0 }, store.save);
+    const negative = await reconstituteDiluent({ itemId: 'item-1', volume: -1 }, store.save);
     refused(zero, 'validation_failed', ['diluentVolume']);
     refused(negative, 'validation_failed', ['diluentVolume']);
     expect(store.rows).toEqual([]);
-    const saved = await reconstituteDiluent({ itemId: 'item-1', volume: 2 }, store.save, 'en');
+    const saved = await reconstituteDiluent({ itemId: 'item-1', volume: 2 }, store.save);
     expect(saved.status).toBe('accepted');
   });
 
   it('refuses a negative dose and keeps a decimal comma', () => {
-    const negative = acceptQuantity('-1', 'en');
+    const negative = acceptQuantity('-1');
     refused(negative, 'validation_failed', ['dose']);
-    expect(acceptQuantity('1,5', 'en')).toEqual({ status: 'accepted', value: 1.5 });
+    expect(acceptQuantity('1,5')).toEqual({ status: 'accepted', value: 1.5 });
   });
 
   it('refuses a hand-written remaining quantity', async () => {
@@ -262,13 +241,12 @@ describe('direct rule calls', () => {
     const written = await recordInventoryItem(
       { name: 'Vial', remaining: 9 },
       store.save,
-      'en',
     );
     refused(written, 'remaining_is_derived', ['remaining']);
-    expect(setRemaining('en').status).toBe('rejected');
+    expect(setRemaining().status).toBe('rejected');
     expect(store.rows).toEqual([]);
     await Promise.all([...Array(20).keys()].map(async (index) => {
-      await recordInventoryItem({ name: `item-${index}` }, store.save, 'en');
+      await recordInventoryItem({ name: `item-${index}` }, store.save);
     }));
     expect(store.rows).toHaveLength(20);
   });
@@ -280,13 +258,13 @@ describe('direct rule calls', () => {
       ownerId: 'member-1',
       kind: 'dose',
       resourceId: 'dose-1',
-    }, store.save, 'en');
+    }, store.save);
     const progress = await changeMemberResource({
       actorId: 'member-2',
       ownerId: 'member-1',
       kind: 'progress',
       resourceId: 'day-1',
-    }, store.save, 'en');
+    }, store.save);
     refused(dose, 'outside_member', ['memberId']);
     refused(progress, 'outside_member', ['memberId']);
     expect(store.rows).toEqual([]);
@@ -295,7 +273,7 @@ describe('direct rule calls', () => {
       ownerId: 'member-1',
       kind: 'dose',
       resourceId: 'dose-1',
-    }, store.save, 'en');
+    }, store.save);
     expect(own.status).toBe('accepted');
   });
 
@@ -305,17 +283,17 @@ describe('direct rule calls', () => {
       const result = await saveProposal({
         kind: kind as 'text' | 'label' | 'lab',
         confirmed: false,
-      }, store.save, 'en');
+      }, store.save);
       refused(result, 'proposal_unconfirmed', []);
     }));
     const advice = await saveProposal({
       kind: 'lab',
       confirmed: true,
       recommendation: 'increase the dose',
-    }, store.save, 'en');
+    }, store.save);
     refused(advice, 'recommendation_refused', ['recommendation']);
     expect(store.rows).toEqual([]);
-    const saved = await saveProposal({ kind: 'text', confirmed: true }, store.save, 'en');
+    const saved = await saveProposal({ kind: 'text', confirmed: true }, store.save);
     expect(saved.status).toBe('accepted');
     expect(store.rows).toEqual([{ kind: 'text' }]);
   });
@@ -329,18 +307,18 @@ describe('direct rule calls', () => {
       summary: 'Short',
       destination: '/news/study',
     };
-    const extra = await publishNews({ ...news, body: 'long' }, store.save, 'en');
+    const extra = await publishNews({ ...news, body: 'long' }, store.save);
     refused(extra, 'news_fields', ['body']);
     expect(store.rows).toEqual([]);
-    const saved = await publishNews(news, store.save, 'en');
+    const saved = await publishNews(news, store.save);
     expect(saved).toEqual({ status: 'accepted', value: news });
-    const missing = await publishNews({ title: 'Study' }, store.save, 'en');
+    const missing = await publishNews({ title: 'Study' }, store.save);
     refused(missing, 'validation_failed', ['date', 'source', 'summary', 'destination']);
   });
 
   it('refuses a coupon and checkout', () => {
-    refused(applyCoupon('en'), 'coupon_refused', ['coupon']);
-    refused(openCheckout('en'), 'checkout_refused', []);
+    refused(applyCoupon(), 'coupon_refused', ['coupon']);
+    refused(openCheckout(), 'checkout_refused', []);
   });
 
   it('keeps the saved weight when a photo arrives', async () => {

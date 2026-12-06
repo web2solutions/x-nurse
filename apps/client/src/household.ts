@@ -1,4 +1,4 @@
-import { flowText, type Locale } from '@x-nurse/i18n';
+import { errorMessage, flowText, type Locale } from '@x-nurse/i18n';
 import {
   Blend,
   ConcentrationCurve,
@@ -521,18 +521,17 @@ export function openHousehold(path: string): Household {
   }
 
   async function addItem(fields: FormFields): Promise<void> {
-    const parsed = acceptQuantity(fields.total ?? '', bag.locale);
+    const parsed = acceptQuantity(fields.total ?? '');
     if (parsed.status === 'rejected' || !fields.name) {
-      bag = { ...bag, flash: parsed.status === 'rejected' ? parsed.error.message : 'name' };
+      bag = { ...bag, flash: parsed.status === 'rejected' ? errorMessage(bag.locale, parsed.error.code) : 'name' };
       return;
     }
     const saved = await recordInventoryItem(
       { name: fields.name },
       async () => undefined,
-      bag.locale,
     );
     if (saved.status === 'rejected') {
-      bag = { ...bag, flash: saved.error.message };
+      bag = { ...bag, flash: errorMessage(bag.locale, saved.error.code) };
       return;
     }
     const volume = Number((fields.volume ?? '0').replace(',', '.'));
@@ -546,7 +545,7 @@ export function openHousehold(path: string): Household {
       localDay: '2026-11-29',
     });
     if (opened) {
-      await reconstituteDiluent({ itemId: id, volume }, async () => undefined, bag.locale);
+      await reconstituteDiluent({ itemId: id, volume }, async () => undefined);
     }
     const item: Stock = {
       id,
@@ -588,10 +587,9 @@ export function openHousehold(path: string): Household {
       const saved = await confirmWithStock(
         { doseId: dose.id, remaining: left(item), quantity: dose.quantity },
         async () => undefined,
-        bag.locale,
       );
       if (saved.status === 'rejected') {
-        bag = { ...bag, flash: saved.error.message };
+        bag = { ...bag, flash: errorMessage(bag.locale, saved.error.code) };
         return;
       }
       bag = {
@@ -619,11 +617,10 @@ export function openHousehold(path: string): Household {
     const undone = await undoConfirmation(
       dose.state === 'confirmed' ? { doseId: id } : null,
       async () => undefined,
-      bag.locale,
     );
     bag = {
       ...bag,
-      flash: undone.status === 'rejected' ? undone.error.message : '',
+      flash: undone.status === 'rejected' ? errorMessage(bag.locale, undone.error.code) : '',
       doses: undone.status === 'accepted'
         ? bag.doses.map((row) => (row.id === id ? { ...row, state: 'pending' } : row))
         : bag.doses,
@@ -743,9 +740,9 @@ export function openHousehold(path: string): Household {
         substanceId: fields.substance || 'substance',
         memberId: member?.id || 'member',
         path: 'protocol',
-      }, bag.locale);
+      });
       if (cycle.status === 'rejected') {
-        bag = { ...bag, flash: cycle.error.message };
+        bag = { ...bag, flash: errorMessage(bag.locale, cycle.error.code) };
       } else {
         const grown = bump(bag);
         bag = {
@@ -770,9 +767,9 @@ export function openHousehold(path: string): Household {
         weight,
         goals: fields.goals ?? '',
         healthNotes: fields.notes ?? '',
-      }, async () => undefined, bag.locale);
+      }, async () => undefined);
       bag = saved.status === 'rejected'
-        ? { ...bag, flash: saved.error.message }
+        ? { ...bag, flash: errorMessage(bag.locale, saved.error.code) }
         : {
           ...bag,
           name: fields.name || bag.name,
@@ -854,8 +851,8 @@ export function openHousehold(path: string): Household {
       const proposal = interpretInProcess(fields.text ?? '', { complete: (prompt) => prompt });
       bag = { ...bag, proposal: `${proposal.dose ?? ''} ${proposal.unit ?? ''} ${proposal.ambiguities.join(',')}` };
     } else if (name === 'confirm-proposal') {
-      const saved = await saveProposal({ kind: 'text', confirmed: true }, async () => undefined, bag.locale);
-      bag = { ...bag, flash: saved.status === 'accepted' ? 'saved' : saved.error.message };
+      const saved = await saveProposal({ kind: 'text', confirmed: true }, async () => undefined);
+      bag = { ...bag, flash: saved.status === 'accepted' ? 'saved' : errorMessage(bag.locale, saved.error.code) };
     } else if (name === 'add-order') {
       const grown = bump(bag);
       bag = {
@@ -874,8 +871,8 @@ export function openHousehold(path: string): Household {
         }],
       };
     } else if (name === 'coupon') {
-      const refused = applyCoupon(bag.locale);
-      bag = { ...bag, flash: refused.status === 'rejected' ? refused.error.message : '' };
+      const refused = applyCoupon();
+      bag = { ...bag, flash: refused.status === 'rejected' ? errorMessage(bag.locale, refused.error.code) : '' };
     } else if (name === 'share') {
       const page = openSharedLink({
         name: bag.protocols[0]?.name || 'Protocol',
@@ -883,7 +880,7 @@ export function openHousehold(path: string): Household {
         doses: bag.protocols.map((row) => row.dose),
         times: bag.protocols.map((row) => row.time),
         revoked: false,
-      }, bag.locale);
+      });
       bag = { ...bag, shared: page.status === 'accepted', flash: page.status === 'accepted' ? page.value.name : '' };
     } else if (name === 'revoke') {
       bag = { ...bag, revoked: true, shared: false };

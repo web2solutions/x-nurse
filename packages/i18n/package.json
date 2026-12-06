@@ -5,5 +5,11 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@x-nurse/domain": "workspace:*"
+  },
+  "devDependencies": {
+    "vitest": "5.1.2"
   }
 }

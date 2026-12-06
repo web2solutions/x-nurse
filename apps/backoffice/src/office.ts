@@ -39,7 +39,7 @@ async function deskReport(): Promise<string> {
   }]);
   operators.invite('editor@example.com');
   const last = operators.removeRole('super-1', 'super admin');
-  const finance = await callCatalog('affiliate finance', 'en');
+  const finance = await callCatalog('affiliate finance');
   const accounts = searchAccounts([{ email: 'person@example.com', health: 'private note' }]);
   const feedback = createFeedback([{ id: 'fb-1', state: 'new', note: '' }]);
   feedback.resolve('fb-1', 'answered');

@@ -1,4 +1,3 @@
-import { ruleErrorMessage, type Locale, type RuleCode } from '@x-nurse/i18n';
 import { RoleMatrix, type OperatorAction, type OperatorRole } from './role-gate';
 import type { RuleResult } from './rules';
 
@@ -22,7 +21,6 @@ export type OperatorGateInput = {
   target: string;
   from: string;
   at: Date;
-  locale: Locale;
 };
 
 export type SaveAudit = (row: AuditRow) => Promise<void>;
@@ -41,11 +39,11 @@ export default class OperatorGate {
   async authorize(input: OperatorGateInput): Promise<RuleResult<{ action: OperatorGateInput['action'] }>> {
     if (!input.active) {
       await this.#saveAudit(OperatorGate.#row(input, 'rejected'));
-      return OperatorGate.#reject(input, 'operator_inactive', []);
+      return { status: 'rejected', error: { code: 'operator_inactive', fields: [] } };
     }
     if (!this.#matrix.allows(input.roles, input.action)) {
       await this.#saveAudit(OperatorGate.#row(input, 'rejected'));
-      return OperatorGate.#reject(input, 'role_denied', ['action']);
+      return { status: 'rejected', error: { code: 'role_denied', fields: ['action'] } };
     }
     await this.#saveAudit(OperatorGate.#row(input, 'allowed'));
     return { status: 'accepted', value: { action: input.action } };
@@ -62,13 +60,6 @@ export default class OperatorGate {
       at: input.at,
       from: input.from,
       result,
-    };
-  }
-
-  static #reject(input: OperatorGateInput, code: RuleCode, fields: string[]): RuleResult<never> {
-    return {
-      status: 'rejected',
-      error: { code, message: ruleErrorMessage(input.locale, code), fields },
     };
   }
 }

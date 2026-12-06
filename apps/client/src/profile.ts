@@ -1,5 +1,4 @@
 import { saveProfile, type ProfileInput } from '@x-nurse/domain';
-import type { Locale } from '@x-nurse/i18n';
 
 export type ClientProfile = ProfileInput & {
   displayName: string;
@@ -22,12 +21,11 @@ export const profileScreen = 'profile' as const;
 
 export async function saveClientProfile(
   input: ClientProfile,
-  locale: Locale,
 ): Promise<ProfileView> {
   const stored: ProfileInput[] = [];
   const result = await saveProfile(input, async (row) => {
     stored.push(row);
-  }, locale);
+  });
   if (result.status === 'rejected') {
     return { screen: profileScreen, saved: null, error: result.error };
   }

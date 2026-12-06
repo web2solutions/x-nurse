@@ -298,10 +298,6 @@ importers:
         version: 5.1.2(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(terser@5.51.4))
 
   packages/domain:
-    dependencies:
-      '@x-nurse/i18n':
-        specifier: workspace:*
-        version: link:../i18n
     devDependencies:
       vitest:
         specifier: 5.1.2
@@ -313,7 +309,15 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(terser@5.51.4))
 
-  packages/i18n: {}
+  packages/i18n:
+    dependencies:
+      '@x-nurse/domain':
+        specifier: workspace:*
+        version: link:../domain
+    devDependencies:
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(terser@5.51.4))
 
   packages/ui:
     dependencies:

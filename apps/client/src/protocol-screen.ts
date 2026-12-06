@@ -9,18 +9,15 @@ import {
   type OpenCycle,
   type ProtocolRow,
 } from '@x-nurse/domain';
-import type { Locale } from '@x-nurse/i18n';
 
 export const protocolScreen = 'protocol' as const;
 
 export async function scheduleWeekly(
   weekdays: string[],
-  locale: Locale,
 ): Promise<{ scheduled: boolean; code: string | null }> {
   const result = await scheduleFrequency(
     { frequency: 'weekly', weekdays },
     async () => undefined,
-    locale,
   );
   if (result.status === 'rejected') {
     return { scheduled: false, code: result.error.code };
@@ -31,12 +28,10 @@ export async function scheduleWeekly(
 export async function openAnotherCycle(
   existing: OpenCycle | null,
   input: { substanceId: string; memberId: string },
-  locale: Locale,
 ): Promise<{ opened: boolean; code: string | null }> {
   const result = await new CycleGuard(async () => undefined).start(
     existing,
     { ...input, path: 'protocol' },
-    locale,
   );
   if (result.status === 'rejected') {
     return { opened: false, code: result.error.code };

@@ -24,7 +24,6 @@ describe('load budget', () => {
       await confirmWithStock(
         { doseId: 'dose-1', remaining: 10, quantity: 0.5 },
         async () => undefined,
-        'en',
       );
       return performance.now() - started;
     }));

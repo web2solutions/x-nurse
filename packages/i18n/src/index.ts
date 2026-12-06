@@ -1,3 +1,5 @@
+import type { ErrorCode, RuleCode } from '@x-nurse/domain';
+
 export const locales = ['en', 'pt'] as const;
 
 export type Locale = (typeof locales)[number];
@@ -14,27 +16,7 @@ export function validationErrorMessage(locale: Locale): string {
 export { flowKeys, flowText } from './screens';
 export type { FlowKey } from './screens';
 
-export const ruleCodes = [
-  'cycle_already_open',
-  'weekday_required',
-  'item_not_dispensable',
-  'insufficient_stock',
-  'missing_entry',
-  'invitation_closed',
-  'link_revoked',
-  'remaining_is_derived',
-  'outside_member',
-  'proposal_unconfirmed',
-  'recommendation_refused',
-  'news_fields',
-  'coupon_refused',
-  'checkout_refused',
-  'role_denied',
-  'operator_inactive',
-  'rate_limited',
-] as const;
-
-export type RuleCode = (typeof ruleCodes)[number];
+export type { ErrorCode, RuleCode } from '@x-nurse/domain';
 
 const ruleMessages: Record<RuleCode, Record<Locale, string>> = {
   cycle_already_open: {
@@ -109,4 +91,11 @@ const ruleMessages: Record<RuleCode, Record<Locale, string>> = {
 
 export function ruleErrorMessage(locale: Locale, code: RuleCode): string {
   return ruleMessages[code][locale];
+}
+
+/** Text for an error code the domain returned: a rule refusal or a field validation failure. */
+export function errorMessage(locale: Locale, code: ErrorCode): string {
+  return code === 'validation_failed'
+    ? validationErrorMessage(locale)
+    : ruleErrorMessage(locale, code);
 }

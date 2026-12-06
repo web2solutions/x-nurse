@@ -7,7 +7,6 @@ import {
   undoConfirmation,
   undoRejection,
 } from '@x-nurse/domain';
-import type { Locale } from '@x-nurse/i18n';
 
 export const scheduleScreen = 'schedule' as const;
 
@@ -18,7 +17,6 @@ export function groupDay(instant: Date, timeZone: string): string {
 export async function confirmDose(
   remaining: number,
   quantity: number,
-  locale: Locale,
 ): Promise<{ remaining: number; code: string | null }> {
   let next = remaining;
   const result = await confirmWithStock(
@@ -26,7 +24,6 @@ export async function confirmDose(
     async (row) => {
       next = remaining - row.quantity;
     },
-    locale,
   );
   if (result.status === 'rejected') {
     return { remaining, code: result.error.code };
@@ -38,9 +35,8 @@ export async function undoDose(
   entry: { doseId: string } | null,
   remaining: number,
   quantity: number,
-  locale: Locale,
 ): Promise<{ remaining: number; state: 'pending' | null }> {
-  const result = await undoConfirmation(entry, async () => undefined, locale);
+  const result = await undoConfirmation(entry, async () => undefined);
   if (result.status === 'rejected') {
     return { remaining, state: null };
   }

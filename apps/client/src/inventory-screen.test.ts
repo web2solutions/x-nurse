@@ -18,9 +18,9 @@ describe('inventory', () => {
     });
     expect(result.grid).toEqual([]);
     expect(result.history).toEqual(['reconstituted']);
-    expect(editRemaining('en')).toEqual({ saved: false, code: 'remaining_is_derived' });
-    expect(await reconstituteSealed('item-1', 2, 'en')).toEqual({ state: 'in use', code: null });
-    expect(await reconstituteSealed('item-1', 0, 'en')).toEqual({
+    expect(editRemaining()).toEqual({ saved: false, code: 'remaining_is_derived' });
+    expect(await reconstituteSealed('item-1', 2)).toEqual({ state: 'in use', code: null });
+    expect(await reconstituteSealed('item-1', 0)).toEqual({
       state: null,
       code: 'validation_failed',
     });
@@ -34,7 +34,7 @@ describe('inventory', () => {
     ]).map((item) => item.id)).toEqual(['open']);
     expect(archiveFinished({ id: 'vial-1', history: ['used'] }).state).toBe('finished');
     expect(saveDuplicate(true, { sourceId: 'vial-1', name: 'Morning' }).created).toBeNull();
-    expect(await recordReadyItem('Bacteriostatic', 'en')).toEqual({
+    expect(await recordReadyItem('Bacteriostatic')).toEqual({
       name: 'Bacteriostatic',
       code: null,
     });

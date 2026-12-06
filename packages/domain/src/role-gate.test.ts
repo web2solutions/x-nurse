@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { ruleErrorMessage } from '@x-nurse/i18n';
 import OperatorGate, { type AuditRow, type OperatorGateInput } from './operator-gate';
 import { RoleMatrix, type OperatorAction, type OperatorRole } from './role-gate';
 
@@ -29,7 +28,6 @@ function gate(
     target: 'account-1',
     from: '203.0.113.5',
     at,
-    locale: 'en',
   };
 }
 
@@ -57,7 +55,6 @@ describe('role gate', () => {
         status: 'rejected',
         error: {
           code: 'role_denied',
-          message: ruleErrorMessage('en', 'role_denied'),
           fields: ['action'],
         },
       });
@@ -94,13 +91,11 @@ describe('role gate', () => {
     const book = journal();
     const result = await new OperatorGate(book.save).authorize({
       ...gate(['super admin'], 'dashboard:read', false),
-      locale: 'pt',
     });
     expect(result).toEqual({
       status: 'rejected',
       error: {
         code: 'operator_inactive',
-        message: ruleErrorMessage('pt', 'operator_inactive'),
         fields: [],
       },
     });

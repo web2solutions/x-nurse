@@ -12,9 +12,9 @@ const item = {
 describe('news', () => {
   it('keeps the five fields on the public feed and inside the account', async () => {
     expect(newsFields).toEqual(['title', 'date', 'source', 'summary', 'destination']);
-    const saved = await saveNews(item, 'en');
+    const saved = await saveNews(item);
     expect(saved.saved).toEqual(item);
-    expect(await saveNews({ ...item, body: 'extra' }, 'en')).toEqual({
+    expect(await saveNews({ ...item, body: 'extra' })).toEqual({
       saved: null,
       code: 'news_fields',
     });

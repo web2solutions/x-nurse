@@ -1,5 +1,4 @@
 import { publicNews, publishNews, type PublicNews } from '@x-nurse/domain';
-import type { Locale } from '@x-nurse/i18n';
 
 export const newsScreen = 'news' as const;
 
@@ -7,9 +6,8 @@ const fields = ['title', 'date', 'source', 'summary', 'destination'] as const;
 
 export async function saveNews(
   input: Record<string, string>,
-  locale: Locale,
 ): Promise<{ saved: Record<string, string> | null; code: string | null }> {
-  const result = await publishNews(input, async () => undefined, locale);
+  const result = await publishNews(input, async () => undefined);
   if (result.status === 'rejected') {
     return { saved: null, code: result.error.code };
   }

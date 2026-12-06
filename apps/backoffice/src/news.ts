@@ -1,5 +1,4 @@
 import { publicNews, publishNews } from '@x-nurse/domain';
-import type { Locale } from '@x-nurse/i18n';
 
 export type NewsState = 'draft' | 'scheduled' | 'published' | 'withdrawn';
 
@@ -58,7 +57,7 @@ export function createNews() {
       ));
       return publicNews(items.filter((item) => item.state === 'published'));
     },
-    async publish(id: string, locale: Locale) {
+    async publish(id: string) {
       const item = items.find((row) => row.id === id);
       if (!item || item.en.length === 0 || item.pt.length === 0) {
         return { state: item?.state ?? 'draft', code: 'bilingual_required' };
@@ -69,7 +68,7 @@ export function createNews() {
         source: item.source,
         summary: item.summary,
         destination: item.destination,
-      }, async () => undefined, locale);
+      }, async () => undefined);
       if (result.status === 'rejected') {
         return { state: item.state, code: result.error.code };
       }

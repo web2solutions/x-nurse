@@ -66,8 +66,8 @@ export {
   setRemaining,
   undoConfirmation,
 } from './rules';
-export { CycleGuard } from './rules';
-export type { CycleStart } from './rules';
+export { CycleGuard, ruleCodes } from './rules';
+export type { CycleStart, ErrorCode, RuleCode } from './rules';
 export type {
   CyclePath,
   OpenCycle,
