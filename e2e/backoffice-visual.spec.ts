@@ -1,12 +1,13 @@
 import { createHmac, randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
+import { origins } from './origins';
 
 // 009/FR-001, FR-003, FR-008 (XNU-83 visual wave): the backoffice wears the electric-blue
 // identity, marks planned areas "em breve", keeps dead affordances honest, guards unsaved
 // edits, and confirms publishing. Real screens, real API, real Postgres.
 
-const backoffice = `http://127.0.0.1:${process.env.E2E_BACKOFFICE_PORT ?? '5177'}`;
+const { backoffice } = origins;
 const password = 'operator long password';
 
 /** RFC 6238 code for a base32 secret, as an authenticator app computes it. */
@@ -117,7 +118,8 @@ test('publishing asks for confirmation, refused fields are highlighted, and unsa
   await page.getByLabel('Slug da categoria').fill(`recuperacao-${suffix}`);
   await page.getByRole('button', { name: 'Criar categoria' }).click();
 
-  await page.getByRole('link', { name: 'Novo produto' }).click();
+  // The empty state adds a second "Novo produto" link on a fresh CI database.
+  await page.getByRole('link', { name: 'Novo produto' }).first().click();
   await page.getByLabel('Nome', { exact: true }).fill(`E2E Visual ${suffix}`);
   await page.getByLabel('Slug', { exact: true }).fill(`e2e-visual-${suffix}`);
   await page.getByLabel('Categoria').selectOption({ label: categoryPt });

@@ -46,7 +46,8 @@ test('AC-023.1 AC-019.1 publishing needs both summaries, then the site shows the
   await page.getByLabel('Slug da categoria').fill(`recuperacao-${suffix}`);
   await page.getByRole('button', { name: 'Criar categoria' }).click();
 
-  await page.getByRole('link', { name: 'Novo produto' }).click();
+  // The empty state adds a second "Novo produto" link on a fresh CI database.
+  await page.getByRole('link', { name: 'Novo produto' }).first().click();
   await page.getByLabel('Nome', { exact: true }).fill(name);
   await page.getByLabel('Slug', { exact: true }).fill(slug);
   await page.getByLabel('Categoria').selectOption({ label: categoryPt });
