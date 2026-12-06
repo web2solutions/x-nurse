@@ -87,7 +87,13 @@ Sessions, sets, diary entries, nutrition settings, and measurements are server r
 
 ### Data extractor
 
-One Rust application does the whole development-time job: extract, normalize, analyze, confront the same fact across sources, and keep every matched citation. It refuses a result that fails the identity match or that mixes two different facts. It does not drop a citation because the sources disagree. It is not a family of apps. It runs during development, not inside the API, the site, the customer app, or the backoffice, and not as a production job. It does not open the product database. It writes one change set: rows to insert, update, or retire. The product import applies that change set. An operator-confirmed value is still not replaced.
+Development-time extraction is one pipeline with three roles. A role may be its own process. Only one role judges a fact. The pipeline runs during development, not inside the API, the site, the customer app, the backoffice, or as a production job. It does not open the product database. The product import applies the one change set. An operator-confirmed value is still not replaced.
+
+- A collector reads a source and writes evidence: the opaque source key, the class, the locator, and the text span. It does not resolve identity and it does not choose a working value. Collectors are Python. Another language is allowed only for a collector whose library does not exist in Python, and that collector still writes the same evidence records. It does not write a change set.
+- The trainable extractor is Python. It proposes a structured fact only when the proposal quotes a span of the evidence that states the fact. It is trained on the operator's confirmations and rejections. A proposal with no span is rejected. A fact the evidence does not state stays a gap. The model version is stored on the proposal.
+- The resolver is Python and the only writer of the change set: rows to insert, update, or retire. It resolves identity, aggregates, keeps every matched citation, flags conflicts, computes the cycle estimate, and applies the name guard. It refuses a result that fails the identity match or that mixes two different facts. It does not drop a citation because the sources disagree.
+
+A new model version does not emit a change set until it is checked on compounds it was not trained on. The check fails when a span is not in the evidence, or when the proposal fills a fact the evidence does not state. Food numbers are not a training target: a zero is never filled by the model. Cycle arithmetic is not a model. An uncertain identity is not merged by the model. The model may attach a suggested match to that gap, and the resolver leaves the pair unmerged. Training records that enter this repository are the label and the span. The corpus stays outside, and the name guard rejects a training record that names a benchmark or a reference peptide app.
 
 A fact is compared only after the sources are matched to the same peptide, exercise, or program. A failed match is a gap. It is not filled with a nearby record.
 
@@ -107,7 +113,7 @@ Confirming a value sets the working value. The other values stay visible and mar
 
 The application lives outside this repository. The change set that enters the repository has no catalog-host name, no catalog-host address, and no raw page. A PubChem citation is named by its public identifier. A scientific publication is named by its title, journal, year, and public identifier. A citation taken from a reference peptide app carries its class and the extracted fact only. It does not carry that app's name, address, or a title that names it. An outside community page that is not one of those apps may keep its title. The confidential-name guard rejects the change set if any string names a benchmark or a reference peptide app. The ordered list of those apps lives in private project memory, not in this file.
 
-x-synth is not read by this application. Its tables, including the food table and the catalog of spec 006, are read through MCP during development. That read produces a snapshot. The product import applies the snapshot. The Rust application may take the snapshot as one input when another source has the same fact. It does not call x-synth.
+x-synth is not read by this pipeline. Its tables, including the food table and the catalog of spec 006, are read through MCP during development. That read produces a snapshot. The product import applies the snapshot. The resolver may take the snapshot as one input when another source has the same fact. No role calls x-synth.
 
 The peptide guide, which the x-synth ERP builds today by reading outside sites, moves into this same application.
 
@@ -151,9 +157,9 @@ A null nutrient may be filled later by an operator, or by an estimate the operat
 
 A customer does not add a shared food. An operator does. Confirmed working values survive the next import. The diary still copies the working nutrients at save time, so a later improvement does not rewrite a meal already logged.
 
-Workout programs come from the training benchmark. Further sources are more inputs of the same Rust application and the same change set, each with its own source key. They do not get a second application.
+Workout programs come from the training benchmark. Further sources are more collectors of the same pipeline and the same change set, each with its own source key. They do not get a second resolver.
 
-The program change set is produced by that application. It carries, for each program, the source key, the external id, the title, the day labels, and for each exercise the name, the set count, the rep range, and the optional rest. It does not carry images, video, biographies, or long descriptions. A program that is another person's logged session, or a social post, is rejected. Only a published template is imported.
+The program change set is produced by the resolver. It carries, for each program, the source key, the external id, the title, the day labels, and for each exercise the name, the set count, the rep range, and the optional rest. It does not carry images, video, biographies, or long descriptions. A program that is another person's logged session, or a social post, is rejected. Only a published template is imported.
 
 The import upserts by source key and external id. A program an operator has edited is not overwritten. Retiring a program hides it from the catalog. Routines already copied stay. An exercise named by a program is created in the shared library when the normalized name is new. The row stores the name and, when the file has them, the primary muscle and the equipment. It stores no media. An exercise with no primary muscle stays out of the muscle-volume chart until an operator sets one. The confidential-name guard rejects the file if any string names the benchmark. Video demonstration stays out of scope until the owner supplies media this product has the right to ship.
 
@@ -162,7 +168,7 @@ A member does not publish a routine back into the shared catalog.
 ### Delivery order
 
 1. Owner accepts or amends this decision.
-2. Spec 007 (weight training, including the program change set) and spec 008 (nutrition) are written from it, with acceptance criteria, and wait for approval. Spec 006 gains the food snapshot only inside that approval, and its import does not connect to x-synth. Accepting this decision also amends spec 006 FR-005: the computed cycle estimate is stored, and the raw cycle-cost text, variants, stock, markups, supplier, and organization are still not stored. Spec 003 gains the backoffice provenance and conflict view for catalog records. The Rust application stays outside the repository. x-synth is read through MCP.
+2. Spec 007 (weight training, including the program change set) and spec 008 (nutrition) are written from it, with acceptance criteria, and wait for approval. Spec 006 gains the food snapshot only inside that approval, and its import does not connect to x-synth. Accepting this decision also amends spec 006 FR-005: the computed cycle estimate is stored, and the raw cycle-cost text, variants, stock, markups, supplier, and organization are still not stored. Spec 003 gains the backoffice provenance and conflict view for catalog records. The pipeline stays outside the repository. x-synth is read through MCP.
 3. After those specs are Approved, the work is two new milestones, after M6 in sequence and able to start once M1 has the application package and the database roles: training, then nutrition. The rename task is its own issue and does not ride inside either milestone.
 4. Linear issues are opened at step 3, in team `XNU`. They are not opened from a Proposed decision.
 
@@ -200,10 +206,11 @@ A member does not publish a routine back into the shared catalog.
 | Meal and load lines in logs become a health-data leak | Those fields are not logged |
 | Renaming the repository, the scope, and Linear in the same change as the features breaks the current milestones | The product name and host are decided here. The rename is a separate issue after acceptance |
 | Opening Linear issues from a Proposed decision builds a backlog nobody approved | Issues wait until the specs are Approved |
-| Naming the training benchmark in the repository breaks constitution IX | The name stays in private project memory. This file states the behavior. The Rust extractors stay outside the repository, and the change set is rejected if it contains the name |
-| An extractor that writes the product database can leave a partial load and would ship source credentials into production | The one Rust application emits a change set and does not open the product database. It is not a production job. The product import applies the set |
+| Naming the training benchmark in the repository breaks constitution IX | The name stays in private project memory. This file states the behavior. The pipeline stays outside the repository, and the change set is rejected if it contains the name |
+| An extractor that writes the product database can leave a partial load and would ship source credentials into production | The resolver emits a change set and does not open the product database. It is not a production job. The product import applies the set |
 | Two sources disagreeing, with one silently winning, would hide a bad value | Disagreement keeps every source value and flags the fact. Agreement is the only automatic working value. The backoffice shows every value, the keys that agreed, and the conflict beside the working value |
-| A Rust client for x-synth would duplicate the MCP read and drift from it | x-synth has no extractor. MCP produces its snapshot. The one Rust application may consume that snapshot and does not call x-synth |
+| A client for x-synth inside the pipeline would duplicate the MCP read and drift from it | x-synth has no collector. MCP produces its snapshot. The resolver may consume that snapshot and does not call x-synth |
+| Two roles each choosing a working value would disagree, and a model would invent a fact the page does not state | Only the resolver writes the change set. A proposal without a span in the evidence is rejected. Food numbers, cycle arithmetic, and identity merges are not training targets |
 | Comparing two pages that are not the same peptide would invent a consistent fact | Sources are matched on identity first. A failed match is a gap, not a merge |
 | The same compound on another host, or under another slug, would be exported twice | One compound per resolved identity, upserted on that identity. A source attaches. It does not insert a twin. A stack, a blend, and a comparison do not create a compound |
 | Merging on a shared name stem would collapse two substances, and an uncertain pair would be merged anyway | PubChem CID, CAS, or InChIKey decides. A shared stem is not identity. No shared key and no exact normalized name means the pair is flagged and left unmerged |
@@ -232,7 +239,7 @@ A member does not publish a routine back into the shared catalog.
 - Specs 001 to 005 do not grow this behavior. Accepting this decision amends spec 006 only for the computed cycle estimate. Specs 007 and 008 carry training and nutrition, so the current milestones stay reviewable.
 - The customer app gains two areas that are health data, with the same deletion, export, and encryption duties as the dose history.
 - The food import adds the MCP snapshot to spec 006 when 008 is approved. It does not connect the running product to x-synth. Each food keeps the imported numbers beside the working values, so an improvement can be reviewed without losing the source number. The peptide change is the computed cycle estimate only.
-- The peptide guide, the program catalog, and any later source are one Rust application run in development. The product only applies its change set. Splitting that work across apps is rejected: two apps would normalize the same fact twice and disagree.
+- The peptide guide, the program catalog, and any later source are one pipeline run in development. The product only applies its change set. A collector may be a separate process, and another language only when Python lacks the library. A second resolver is rejected: two judges would normalize the same fact twice and disagree.
 - Deferring public nutrition and program pages gives up search-engine coverage of those catalogs until a later spec.
 - Program import makes the training catalog depend on a private extractor. A source can be added later without a domain change. The first source is still one external catalog, so a takedown is a retire action, not a schema change.
 
@@ -251,9 +258,11 @@ A member does not publish a routine back into the shared catalog.
 | Publish food or program pages on the public site now | The numbers are not verified, and a copied program on the public origin widens the copying |
 | Write a short original program list instead of importing | The owner required the programs to be extracted from the benchmark, with other sources added later |
 | Keep a member's routine linked to the catalog program | A catalog edit or a takedown would rewrite or delete training the member already started |
-| Let the Rust extractors connect to the product database | A partial write would be hard to replay, and source credentials would sit next to production |
-| Write a Rust client for x-synth | The owner required that app to be read through MCP |
-| One Rust application per source site | The owner required one application for the whole extract, normalize, and cross-check |
+| Let the pipeline connect to the product database | A partial write would be hard to replay, and source credentials would sit next to production |
+| Write a client for x-synth inside the pipeline | The owner required that app to be read through MCP |
+| One Rust application for the whole job | The owner required a trainable extractor. The training libraries are Python |
+| One model that also resolves conflicts and identity | A model must not choose the working value, fill a food number, or merge an uncertain pair |
+| A different language for every source site | That splits the judge. Another language is only a collector that lacks a Python library, and it writes evidence, not a change set |
 | Copy a reference peptide app whole, including stacks as plans to run | The import keeps facts and cited ranges in the aggregate, not the instruction to run a stack, and it does not mention the app |
 | Import the stacks section as member protocols | The pages tell the reader to run the stack. The cited table is aggregated. The instruction, the risk grade, the score, and the vendor block are not |
 | Use PubChem and PubMed only when the catalog hosts have no half-life | The owner required every matched study to be mentioned, including when it diverges, and including community reports |
