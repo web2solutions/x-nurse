@@ -1,9 +1,9 @@
 # 0007: x-coach name and domain extension
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-06
 - **Deciders:** Eduardo Almeida
-- **Related specs:** 001-dominio-mvp, 002-backend-plataforma, 003-backoffice, 005-public-site, 006-seed-and-catalog-import
+- **Related specs:** 001-dominio-mvp, 002-backend-plataforma, 003-backoffice, 005-public-site, 006-seed-and-catalog-import, 007-weight-training, 008-nutrition
 
 ## Context
 
@@ -11,7 +11,7 @@ The owner extended the product on 2026-12-06. The product name becomes x-coach a
 
 Nutrition follows the food model already implemented in the x-synth application: a shared food catalog with bilingual names and per-100 g nutrients, a daily target from metabolism and a goal, and a dated food diary. The owner required that food database to be imported and improved, not copied and left as it is. The private project memory records the benchmark used for weight training. Constitution IX forbids naming that benchmark in a versioned file. On 2026-12-06 the owner added that workout programs are extracted from that benchmark, and that further program sources will be added later.
 
-This decision is not a spec. No code, schema, or Linear issue is created from it until the owner accepts it and specs 007 and 008 exist and are Approved.
+The owner accepted this decision on 2026-12-06, including the choices written in this file. It is not a spec. No code or Linear issue is created from it until specs 007 and 008 exist and are Approved.
 
 ## Decision
 
@@ -38,10 +38,13 @@ A member owns routines and sessions. The shared catalog owns programs.
 - An exercise is either in the shared library or private to the member. A library exercise has one primary muscle and one equipment class. A custom exercise that has no primary muscle is excluded from the muscle-volume chart.
 - Volume for a muscle is the count of completed work sets whose exercise names that muscle as primary. Warm-up sets are not counted.
 - A personal record is the member's own best load, best reps at a load, or best estimated one-rep max. The estimate is the Epley formula, labeled estimated, and it is never used to set the next load.
-- A rest timer and a plate calculator are client aids. The bar weight defaults to 20 kg and is a member preference. Neither aid writes a health record.
+- After a completed session, the product may suggest the next working load for that exercise from that member's own history. The suggestion becomes the routine's target only when the member accepts it. It does not fill the next session, and it does not write a session by itself. The Epley estimate is not that suggestion.
+- The bar weight starts at 10 kg and is a member preference the member can change. The rest duration and the plate breakdown are fields of the session. They are stored on the server with that session. They are not kept only on the device.
 - Body weight logged from training writes the existing weight record (one per member per local day). It does not create a second weight store.
 
-Out of scope, so they are not built and not left as a later surprise: a social feed, comments, follows, leaderboards, and an automatic increase of the working weight. An imported program is a template the member copies. It is not an algorithm that chooses the member's next load.
+A member may publish one completed session to a feed. Publishing is off unless the member turns it on for that session. The post does not include load, rest, plates, meals, or measurements. Only followers that member has accepted can see the post. A comment is short text with no attachment. A reaction is allowed. Comments and reactions are visible only to those accepted followers. There is no public count that ranks members.
+
+Out of scope: a leaderboard, and any write of the next load that the member did not accept. An imported program is a template the member copies. It is not an algorithm that chooses the member's next load.
 
 ### Nutrition
 
@@ -62,8 +65,8 @@ The daily target is computed, not prescribed.
 - Basal metabolic rate uses the Mifflin-St Jeor equation and only when `biologicalSex` is `male` or `female`. For `other`, or when sex, age, height, or weight is missing, the target is absent and the screen says which input is missing. No number is invented.
 - The activity factor is a nutrition setting. The default map from the existing profile enum is sedentary 1.2, moderate 1.55, active 1.725, athlete 1.9. The member can change the factor. The profile enum is not rewritten to match the five-step scale of x-synth.
 - The goal is a nutrition setting, separate from the free-text profile goals: lose fat (−500 kcal, 2.2 g protein per kg, 25% fat), maintain (0 kcal, 1.8 g per kg, 30% fat), or gain muscle (+300 kcal, 2.0 g per kg, 25% fat). The member can edit the adjustment, the protein rate, and the fat share. Carbohydrate grams are what remains. If that remainder is negative, stored carbohydrate is 0 and the target is marked inconsistent.
-- Body fat uses a manual value or the U.S. Navy formula (waist, neck, and hip for female). The BMI-based fallback used in x-synth is not used. If the inputs are missing, body fat is absent. Lean mass is shown only when body fat and weight both exist.
-- Weight, height, sex, and date of birth stay on the profile and the weight record. Waist, neck, and hip are one measurement record per member per local day.
+- Body fat shows every formula whose inputs exist. None replaces the others, and none invents a number. The formulas are a manual value; the U.S. Navy formula (height, neck, and waist, plus hip for female); the Deurenberg formula from BMI, age, and sex; the Jackson-Pollock 3-site formula (male: chest, abdomen, and thigh; female: triceps, suprailiac, and thigh; both with age); and the Jackson-Pollock 7-site formula (chest, midaxillary, triceps, subscapular, abdomen, suprailiac, and thigh, with age, and with the sex-specific equation). For `other`, Navy, Deurenberg, and Jackson-Pollock are absent. A formula with a missing input is absent. Lean mass is shown for each formula that has a result, and only when weight also exists. Each result is labeled with its formula.
+- Weight, height, sex, and date of birth stay on the profile and the weight record. Waist, neck, hip, and the skinfold sites those formulas need are one measurement record per member per local day.
 
 The food catalog is global. A food whose category is Suplementos is a nutrient row for the diary. It is not a product in the supplement catalog, and this plan does not link the two.
 
@@ -71,17 +74,17 @@ The food catalog is global. A food whose category is Suplementos is a nutrient r
 
 - `apps/web`: the program catalog, routines, the open session, history, the food diary, the daily target, and measurements.
 - `apps/backoffice-web`: retire a shared program or exercise, and create, edit, and retire shared foods. For every imported catalog field, show where it was extracted from, the consistency analysis, and any conflict. An operator cannot read a member's sessions, diary, or measurements.
-- `apps/site`: no food pages, no exercise pages, and no program pages in this decision. Publishing a copied program or unverified nutrients on the public origin is deferred.
+- `apps/site` has a page for a shared food, a library exercise, and a published program. Until launch, those pages show every kind of value the record holds, including a conflict, a default, and an estimate, each labeled, so the process and the screens can be reviewed. They send `noindex` and they are not in the sitemap. At launch the same pages show only values an operator has confirmed. A page does not name a benchmark or a reference peptide app, does not show a raw source page, and does not show media. A program page is the title and the structure only. The customer app still does not show the backoffice consistency analysis.
 - The same use-case classes serve the later mobile adapter. No browser-only rule.
 
 ### Persistence and privacy
 
 Sessions, sets, diary entries, nutrition settings, and measurements are server records. They are health data under constitution VI and decision 0005.
 
-- A member reads and writes only their own training and nutrition records. The group owner does not see another adult's meals or sessions.
+- A member reads and writes only their own training and nutrition records. An adult member may choose to share their diary and their sessions with the group owner. The default is not shared. A member who has not chosen to share stays hidden from the owner. The feed is a separate choice and follows the feed rules above. It does not share the diary.
 - A member without an account has no training log and no nutrition log. Nobody logs those for them in this decision.
 - Nothing from these records is written to `localStorage`, IndexedDB, or the service-worker cache. A session draft is a server record. An abandoned draft older than 24 hours is deleted by the jobs route and is excluded from history and records.
-- Application logs do not contain meal names, nutrients, loads, or measurements.
+- Application logs do not contain meal names, nutrients, loads, rest, plates, or measurements.
 - Account deletion and the member data export include these records.
 - The diary day and the session day use the group time zone, not the UTC date.
 
@@ -128,7 +131,7 @@ The peptide guide, which the x-synth ERP builds today by reading outside sites, 
 - A citation stores the identifier, the title, the year, the class, and the extracted fact. A scientific publication also stores the journal. It does not store the article body. Facts are taken from the public record only.
 - DuckDuckGo's HTML results find outside pages about that peptide, including community and biohacker pages. Those pages differ per peptide. Each matched page joins the aggregate as a community citation, even when it diverges. The search is not followed into further links. The page is not copied. The note carries the informational notice required by constitution VI, and it never becomes a member's dose.
 
-Each compound carries a cycle estimate, computed the same way x-synth computes one. The stored cycle-cost text is not imported. It is recomputed from the dose, the frequency, the duration, the vial, and a reference unit price. The row is an estimate. It carries the constitution VI notice. It does not set a member's dose, it is not an offer, and it does not create an order or a checkout.
+Each compound carries a cycle estimate, computed the same way x-synth computes one. The stored cycle-cost text is not imported. It is recomputed from the working dose, the frequency, the duration, the vial, and a reference unit price. The working dose is a protocol row or the common dose. A dose stated by a publication or a stack becomes that working dose only after an operator confirms it. A cited dose is not, by itself, a calculator input, and it never becomes a member's dose. The row is an estimate. It carries the constitution VI notice. It does not set a member's dose, it is not an offer, and it does not create an order or a checkout.
 
 A level comes from a protocol row that has a numeric dose. When no such row exists, one Standard level is taken from the common dose and the frequency, and only when that dose parses. Levels are not averaged. Each level that can be computed becomes one row: the level name, the dose, the frequency, the day span, the vial size, the amount of substance, the vial count, the reference unit price, and the total. Rows that compute to the same numbers may be shown once.
 
@@ -167,10 +170,10 @@ A member does not publish a routine back into the shared catalog.
 
 ### Delivery order
 
-1. Owner accepts or amends this decision.
-2. Spec 007 (weight training, including the program change set) and spec 008 (nutrition) are written from it, with acceptance criteria, and wait for approval. Spec 006 gains the food snapshot only inside that approval, and its import does not connect to x-synth. Accepting this decision also amends spec 006 FR-005: the computed cycle estimate is stored, and the raw cycle-cost text, variants, stock, markups, supplier, and organization are still not stored. Spec 003 gains the backoffice provenance and conflict view for catalog records. The pipeline stays outside the repository. x-synth is read through MCP.
+1. The owner accepted this decision on 2026-12-06, including the amendments in this file.
+2. Spec 007 (weight training, including the program change set) and spec 008 (nutrition) are written, with acceptance criteria, and are In Review. They wait for the owner's approval. Spec 006 gains the food snapshot only inside that approval, and its import does not connect to x-synth. Accepting this decision also amends spec 006 FR-005: the computed cycle estimate is stored, and the raw cycle-cost text, variants, stock, markups, supplier, and organization are still not stored. The member's own rerun of that estimate, and the citations on the member-facing record, are 001/FR-050 and 001/FR-051. The public product page follows them in 005/FR-025. Spec 003 gains the backoffice provenance and conflict view for catalog records. The pipeline stays outside the repository. x-synth is read through MCP.
 3. After those specs are Approved, the work is two new milestones, after M6 in sequence and able to start once M1 has the application package and the database roles: training, then nutrition. The rename task is its own issue and does not ride inside either milestone.
-4. Linear issues are opened at step 3, in team `XNU`. They are not opened from a Proposed decision.
+4. Linear issues are opened at step 3, in team `XNU`. They are not opened before specs 007 and 008 are Approved.
 
 ## Findings and mitigations
 
@@ -184,19 +187,22 @@ A member does not publish a routine back into the shared catalog.
 | Carbohydrate math can go negative | Carbohydrate is clamped to 0 and the target is marked inconsistent |
 | Scoop and unit quantities have no mass | The entry is rejected until the serving size in grams exists. Grams are canonical |
 | x-synth dates the diary in UTC, so the day flips for a negative offset | The group time zone decides the local day |
-| The Navy and Mifflin equations do not cover every sex value, and the profile allows `other` | No rate and no body-fat number unless the inputs the equation needs are present. `other` does not get mapped to `male` |
-| The BMI body-fat fallback is a poor fit for people who train | That fallback is not implemented. Missing measurements yield no body-fat number |
+| The Navy, Deurenberg, Jackson-Pollock, and Mifflin equations do not cover every sex value, and the profile allows `other` | No rate and no body-fat number unless the inputs that formula needs are present. `other` does not get mapped to `male`. Each body-fat formula is absent when its own inputs are missing |
+| Treating one body-fat formula as the truth, or using Deurenberg to fill a missing skinfold or a missing Navy measurement | Every formula that has its inputs is shown and labeled. None replaces the others. None invents a number |
 | Profile activity levels do not match the five x-synth factors | Nutrition keeps its own factor. The profile enum is unchanged. The default map is fixed above |
 | Profile goals are free text | The calorie goal is a separate nutrition setting with editable numbers |
 | Weight already has a record per member per day | Training and nutrition write that record. They do not add a weight table |
-| A group owner can see another adult's health data if logs are household-scoped | Logs are member-scoped. The owner does not receive them |
+| A group owner can see another adult's health data if logs are household-scoped | Logs stay member-scoped. The owner sees an adult's diary or sessions only when that adult turns sharing on. The default is off |
 | A member without an account includes a dependent who may be a child | No training log and no nutrition log for a member without an account |
-| Showing the next load is a prescription | Constitution VI. The previous set is history. Automatic load changes stay out of scope. A program is a template the member copies, with the same informational notice as the rest of the product |
-| A public food, exercise, or program page would index copied or unverified material | No such pages in this decision. Programs are browsed inside the signed-in app |
+| Showing the next load is a prescription | Constitution VI. The previous set is history. A suggested next load becomes a routine target only when the member accepts it. It does not write a session. The Epley estimate never sets the next load. A program is a template the member copies, with the same informational notice as the rest of the product |
+| A public food, exercise, or program page would index copied or unverified material | The pages exist before launch so the process and the screens can be reviewed. The owner required them to be reachable without an account, which reverses a login gate. They send `noindex` and they are not in the sitemap. Until launch they show every kind of value, labeled. At launch they show only operator-confirmed values. No benchmark name, no reference-app name, no raw page, and no media. A program page is title and structure only. Turning the launch switch on or off requires the password again and writes an audit record |
+| A feed comment or a follow request would be abused, or a directory would list members | The author deletes any comment on their post. A follow starts only from a code the author shares, and a revoked person needs a new code. Comments are escaped plain text. Follow requests and comments use the existing rate limits. There is no member search and no ranking count |
+| A feed post or a comment would publish a load, a meal, or a measurement | The member publishes one completed session at a time. The post omits load, rest, plates, meals, and measurements. Only accepted followers see the post, the short text comment, and the reaction. There is no ranking count |
 | Copying the benchmark's videos, descriptions, or another person's workout takes content this product does not own, and can take someone's training log | The import keeps title and structure only. No media and no long text. Logged sessions and social posts are rejected. The extractor and the raw export stay outside the repository. The name guard rejects the benchmark's name |
 | A later program source would need a new model | One importer. A new source is a new source key |
 | Re-importing programs would clobber an operator edit, and retiring one would delete a member's plan | Upsert by source key and external id. Operator-edited programs are left alone. A started routine is a detached copy |
-| Personal records compared across members leak health data | Records and volume use only that member's history. No leaderboard |
+| Personal records compared across members leak health data | Records and volume use only that member's history. No leaderboard. The feed does not carry a record |
+| Rest and plate data kept only on the device would be lost, and storing them in the browser would break constitution VI | Both are fields of the server session. Export and account deletion include them. Application logs do not |
 | An abandoned gym session would distort history | Drafts are excluded from history and deleted after 24 hours |
 | A catalog edit would rewrite past meals | The diary stores the scaled snapshot |
 | Re-seed would clobber an operator edit, and upsert by name would merge two different foods or keep exact duplicates | Upsert by the x-synth row id. Confirmed working values are left alone. Exact twins collapse. Same name with different nutrients stays as two foods and is flagged |
@@ -205,7 +211,7 @@ A member does not publish a routine back into the shared catalog.
 | Operators editing foods could read customer diaries | The backoffice reaches the shared catalog only |
 | Meal and load lines in logs become a health-data leak | Those fields are not logged |
 | Renaming the repository, the scope, and Linear in the same change as the features breaks the current milestones | The product name and host are decided here. The rename is a separate issue after acceptance |
-| Opening Linear issues from a Proposed decision builds a backlog nobody approved | Issues wait until the specs are Approved |
+| Opening Linear issues before the new specs are Approved builds a backlog nobody approved | Issues wait until specs 007 and 008 are Approved |
 | Naming the training benchmark in the repository breaks constitution IX | The name stays in private project memory. This file states the behavior. The pipeline stays outside the repository, and the change set is rejected if it contains the name |
 | An extractor that writes the product database can leave a partial load and would ship source credentials into production | The resolver emits a change set and does not open the product database. It is not a production job. The product import applies the set |
 | Two sources disagreeing, with one silently winning, would hide a bad value | Disagreement keeps every source value and flags the fact. Agreement is the only automatic working value. The backoffice shows every value, the keys that agreed, and the conflict beside the working value |
@@ -236,11 +242,11 @@ A member does not publish a routine back into the shared catalog.
 
 ## Consequences
 
-- Specs 001 to 005 do not grow this behavior. Accepting this decision amends spec 006 only for the computed cycle estimate. Specs 007 and 008 carry training and nutrition, so the current milestones stay reviewable.
+- Spec 002 does not grow this behavior except the rate limits and the re-authentication those specs already require. Spec 004 grows only by the schemas of the new stored records, written before those records are persisted. Accepting this decision amends spec 006 for the computed cycle estimate, spec 003 for the provenance view, spec 001 for the member cycle estimate and the citations, and spec 005 for the public citation list. Specs 007 and 008 carry training, nutrition, the feed, and the public food, exercise, and program pages, so the current milestones stay reviewable.
 - The customer app gains two areas that are health data, with the same deletion, export, and encryption duties as the dose history.
 - The food import adds the MCP snapshot to spec 006 when 008 is approved. It does not connect the running product to x-synth. Each food keeps the imported numbers beside the working values, so an improvement can be reviewed without losing the source number. The peptide change is the computed cycle estimate only.
 - The peptide guide, the program catalog, and any later source are one pipeline run in development. The product only applies its change set. A collector may be a separate process, and another language only when Python lacks the library. A second resolver is rejected: two judges would normalize the same fact twice and disagree.
-- Deferring public nutrition and program pages gives up search-engine coverage of those catalogs until a later spec.
+- Public food, exercise, and program pages exist before launch and are not indexed. Search-engine coverage of those catalogs waits until launch, and then only operator-confirmed values are on the page.
 - Program import makes the training catalog depend on a private extractor. A source can be added later without a domain change. The first source is still one external catalog, so a takedown is a retire action, not a schema change.
 
 ## Alternatives considered
@@ -252,10 +258,12 @@ A member does not publish a routine back into the shared catalog.
 | Let a customer create a shared food by name and fill it with a model | A wrong estimate would enter the catalog every member uses |
 | Copy the x-synth food table and leave it unchanged | The owner required it to be improved. As checked on 2026-12-06, 229 of 233 foods had no portion, and three names were duplicated |
 | Replace zeros and mismatched calories with a model during the seed | A zero is often the right value, and a silent correction destroys the imported number |
-| Use the BMI body-fat equation when measurements are missing | It is the wrong tool for people who train, and it invents a number |
+| Use Deurenberg whenever a skinfold or a Navy measurement is missing | The owner required every common formula, each only when its own inputs exist. Deurenberg does not fill a gap in another formula |
 | Fold training and nutrition into M1 | It delays the foundation and mixes unapproved behavior into approved specs |
 | Rename the repository now | It collides with the open milestones and does not, by itself, deliver the new behavior |
-| Publish food or program pages on the public site now | The numbers are not verified, and a copied program on the public origin widens the copying |
+| Keep food and program pages off the public site until a later spec | The owner required the pages now, before launch, for review. Indexing stays off until launch, and launch shows only confirmed values |
+| Leave the feed, comments, and the next-load suggestion out of this decision | The owner required the feed and a load suggestion. The post omits health numbers, followers are accepted, and the suggestion does not write a session |
+| Keep the rest timer and the plate calculator on the device only, and start the bar at 20 kg | The owner required both aids to be stored with the session, and the bar to start at 10 kg. The member can change the bar weight. The stored fields are server records, included in export and deletion, and absent from application logs |
 | Write a short original program list instead of importing | The owner required the programs to be extracted from the benchmark, with other sources added later |
 | Keep a member's routine linked to the catalog program | A catalog edit or a takedown would rewrite or delete training the member already started |
 | Let the pipeline connect to the product database | A partial write would be hard to replay, and source credentials would sit next to production |

@@ -78,6 +78,8 @@ Only `Approved` (or later) specs may be implemented.
 | 004 | Data model canvas | Done | Eduardo Almeida |
 | 005 | Public website | Approved | Eduardo Almeida |
 | 006 | Seed and catalog import | Approved | Eduardo Almeida |
+| 007 | Weight training | In Review | Eduardo Almeida |
+| 008 | Nutrition | In Review | Eduardo Almeida |
 
 ## Decisions
 
@@ -89,7 +91,7 @@ Only `Approved` (or later) specs may be implemented.
 | 0004 | Canvas survey and detail panel | Accepted |
 | 0005 | Web platform, code standard, and catalog source | Accepted |
 | 0006 | Customer session lifetime | Accepted |
-| 0007 | x-coach name and domain extension | Proposed |
+| 0007 | x-coach name and domain extension | Accepted |
 
 ## Security
 

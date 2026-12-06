@@ -136,11 +136,11 @@ closes only when every row here is closed or N/A (see G-11).
 | 4.1.2 | Attributes cannot be changed by users | Planned | Group and role read from the token and the database, never from the body | 002/T-112 |
 | 4.1.3 | Least privilege | Planned | Role matrix of 003 section 6.1; database roles | 002/T-112 |
 | 4.1.5 | Fail securely | Planned | Deny by default; errors return no data | 002/T-112 |
-| 4.2.1 | Protection against direct object reference | Planned | Another group's record answers 404 | 002/T-105, 002 AC-006.1 |
+| 4.2.1 | Protection against direct object reference | Planned | Another group's record answers 404. A follower who is not accepted, and a member reading another member's session, get the same denial | 002/T-105, 002 AC-006.1, 007/AC-008.2, 007/AC-011.1 |
 | 4.2.2 | Anti-forgery protection | Planned | Anti-forgery token on cookie-authenticated requests | 002/T-135, AC-026.1 |
 | 4.3.1 | Admin interfaces use multi-factor | Planned | Mandatory for super admin and support; optional for the other roles by owner decision | 002/T-108, 003/T-102 |
 | 4.3.2 | Directory browsing off | Planned | Static hosts serve only built files | 005/T-029 |
-| 4.3.3 | Step-up for high-value actions | Planned | Reveal requires a justification and is time-limited and audited | 003/T-110 |
+| 4.3.3 | Step-up for high-value actions | Planned | Reveal requires a justification and is time-limited and audited. Turning the launch switch on or off requires the password again and writes an audit record | 003/T-110, 007/AC-009.5 |
 
 ## V5 Validation, sanitization and encoding
 
@@ -156,7 +156,7 @@ closes only when every row here is closed or N/A (see G-11).
 | 5.2.5 | No template injection | N/A | No server template from user input | — |
 | 5.2.6 | No SSRF | Planned | Image import host allowlist, redirect and private address refused | 006/T-017 |
 | 5.2.7 | SVG scripts blocked | Planned | Image import accepts raster formats only | 006/T-017 |
-| 5.3.1 | Output encoded for its context | Planned | React escaping | 005/T-010 |
+| 5.3.1 | Output encoded for its context | Planned | React escaping. A session comment is stored and rendered as escaped plain text | 005/T-010, 007/AC-008.10 |
 | 5.3.3 | No reflected or stored XSS | Planned | React plus CSP with nonce | 005/T-029 |
 | 5.3.4 | Parameterized queries | Planned | Sequelize bound parameters; no string-built SQL | 002/T-104, code review |
 | 5.3.6 | No JSON injection | Planned | `JSON.stringify` only | Code review |
@@ -249,7 +249,7 @@ closes only when every row here is closed or N/A (see G-11).
 | --- | --- | --- | --- | --- |
 | 11.1.1 | Steps processed in order | Planned | Use cases check state (dose, order, deletion) | 002/T-111 |
 | 11.1.2 | Steps at realistic speed | Planned | Rate limits | 002/T-127 |
-| 11.1.3 | Limits per action | Planned | Rate limits on sign-in, public routes, and interpretation | 002/T-127 |
+| 11.1.3 | Limits per action | Planned | Rate limits on sign-in, public routes, interpretation, follow requests, and session comments. Exceeding a limit saves nothing | 002/T-127, 007/AC-008.9 |
 | 11.1.4 | Anti-automation | Planned | Same | 002/T-127 |
 | 11.1.5 | Business limits enforced | Planned | Domain rules (one cycle per substance and member) | 002/T-111 |
 | 11.1.6 | No race conditions | Planned | Transactions and idempotency keys | 002/T-109, 002/T-110 |

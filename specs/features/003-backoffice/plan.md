@@ -57,6 +57,7 @@ The home dashboard shows only the aggregates in FR-021. Support search shows cou
 | FR-022 | Confirm dialog; type-to-confirm on destructive actions | Unit test of the dialog |
 | FR-023 | `packages/i18n` for the backoffice | End-to-end in English and Portuguese |
 | FR-024 | Terms and privacy publish; customer app blocks until acceptance | End-to-end across both apps |
+| FR-031 | Provenance list of every contributing value, confirmation, and the open conflict list. No member log | End-to-end of AC-031.1, AC-031.2, and AC-031.3 |
 | NFR-001 | `noindex`, separate cookie site and domain | Header and domain check |
 | NFR-002 | Success toast only after the audit response | Test that a failed audit does not show success |
 | NFR-003 | Chrome, Firefox, Safari, Edge, two latest desktop releases | End-to-end per browser |
