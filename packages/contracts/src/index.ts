@@ -7,6 +7,7 @@ export {
 export type { ApiError, ParseResult } from './parse-body';
 
 export { adminRoutePaths, adminRoutes } from './admin-routes';
+export { mvpRoutes } from './mvp-routes';
 
 export {
   assertRoutesHaveSchemas,
