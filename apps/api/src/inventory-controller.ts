@@ -1,9 +1,9 @@
 import type {
-  CustomerContext, CustomerSessions, InventoryKeeper, InventoryRecord, InventoryResult,
+  CustomerContext, InventoryKeeper, InventoryRecord, InventoryResult,
 } from '@x-nurse/application';
 import { newItemSchema, reconstituteSchema, useSchema } from '@x-nurse/contracts';
 import type { z } from 'zod';
-import type { AccessReader } from './auth-controller';
+import CustomerGate from './customer-gate';
 import type { ApiRequest, ApiResponse } from './router';
 
 const fail = (status: number, code: string, fields: string[] = []): ApiResponse => ({
@@ -13,20 +13,16 @@ const fail = (status: number, code: string, fields: string[] = []): ApiResponse 
 type Parsed<T> = { success: true; data: T } | { success: false; error: z.ZodError };
 
 /**
- * Customer inventory routes (XNU-81). The bearer access credential names the account; the
- * account's group scopes every call, and row-level security enforces it in the database.
+ * Customer inventory routes (XNU-81). `CustomerGate` resolves the signed-in customer's group.
  */
 export default class InventoryController {
   readonly #inventory: InventoryKeeper;
 
-  readonly #sessions: CustomerSessions;
+  readonly #gate: CustomerGate;
 
-  readonly #readAccess: AccessReader;
-
-  constructor(inventory: InventoryKeeper, sessions: CustomerSessions, readAccess: AccessReader) {
+  constructor(inventory: InventoryKeeper, gate: CustomerGate) {
     this.#inventory = inventory;
-    this.#sessions = sessions;
-    this.#readAccess = readAccess;
+    this.#gate = gate;
   }
 
   list(request: ApiRequest, archived: boolean): Promise<ApiResponse> {
@@ -76,22 +72,17 @@ export default class InventoryController {
   ): Promise<ApiResponse> {
     return this.#customer(request, async (customer) => {
       if (!parsed.success) {
-        const paths = parsed.error.issues.map((issue) => issue.path.map(String).join('.'));
-        const fields = [...new Set(paths)];
-        return fail(400, 'validation_failed', fields);
+        return fail(400, 'validation_failed', CustomerGate.fields(parsed.error.issues));
       }
       return InventoryController.#answer(await work(customer, parsed.data), created);
     });
   }
 
-  async #customer(
+  #customer(
     request: ApiRequest,
     work: (customer: CustomerContext) => Promise<ApiResponse>,
   ): Promise<ApiResponse> {
-    const header = request.headers.authorization ?? '';
-    const accountId = header.startsWith('Bearer ') ? this.#readAccess(header.slice(7)) : null;
-    const customer = accountId ? await this.#sessions.customer(accountId) : null;
-    return customer ? work(customer) : fail(401, 'unauthorized');
+    return this.#gate.run(request, work);
   }
 
   static #id(request: ApiRequest): string {

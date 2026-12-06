@@ -43,6 +43,17 @@ import {
   type InventoryItem,
   type NewItem,
 } from './inventory';
+import {
+  doseSchema,
+  protocolListSchema,
+  protocolSchema,
+  schedulePaths,
+  todaySchema,
+  type Dose,
+  type NewProtocol,
+  type Protocol,
+  type Today,
+} from './schedule';
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
@@ -218,6 +229,35 @@ export default class ApiClient {
 
   async finishItem(token: string, id: string): Promise<InventoryItem> {
     return this.#itemAction(token, inventoryPaths.finish, id, {});
+  }
+
+  async protocols(token: string): Promise<Protocol[]> {
+    return protocolListSchema.parse(await this.#get(schedulePaths.protocols, token)).protocols;
+  }
+
+  async addProtocol(token: string, input: NewProtocol): Promise<Protocol> {
+    const body = await this.#post(schedulePaths.protocols, input, ApiClient.#bearer(token));
+    return protocolSchema.parse(body);
+  }
+
+  /** Pauses, resumes, or completes a protocol. */
+  async protocolState(
+    token: string,
+    id: string,
+    action: 'pause' | 'resume' | 'complete',
+  ): Promise<Protocol> {
+    const path = catalogPath(schedulePaths[action], { id });
+    return protocolSchema.parse(await this.#post(path, {}, ApiClient.#bearer(token)));
+  }
+
+  async today(token: string): Promise<Today> {
+    return todaySchema.parse(await this.#get(schedulePaths.today, token));
+  }
+
+  /** Confirms, rejects, or undoes a dose. */
+  async decideDose(token: string, id: string, action: 'confirm' | 'reject' | 'undo'): Promise<Dose> {
+    const path = catalogPath(schedulePaths[action], { id });
+    return doseSchema.parse(await this.#post(path, {}, ApiClient.#bearer(token)));
   }
 
   async #itemAction(

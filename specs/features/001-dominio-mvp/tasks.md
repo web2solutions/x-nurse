@@ -124,9 +124,9 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/web`, and the
 - [ ] T-107
 - [ ] T-108 (partial, XNU-81: add, reconstitute, open a ready item, finish to the archive, remaining derived from entries; e2e `e2e/inventory.spec.ts` AC-007.1, AC-008.1, AC-009.1, AC-046.1, PGlite AC-008.2. Edit, duplicate (AC-009.2), and discard open)
 - [ ] T-109
-- [ ] T-110
+- [ ] T-110 (partial, XNU-81: daily and weekly protocols linked to an in-use item, weekly needs a day, one open cycle per product, pause, resume, and complete; e2e `e2e/schedule.spec.ts` AC-010.1, AC-011.1, AC-013.1, PGlite and API tests AC-010.2, AC-012.1. Edit, phases (AC-011.2), and per-member cycles (AC-014.x) open)
 - [ ] T-111
-- [ ] T-112 (partial, XNU-81: ad-hoc use lowers the derived remaining, e2e AC-020.1; schedule, confirm, reject, undo, and batch open)
+- [ ] T-112 (partial, XNU-81: ad-hoc use lowers the derived remaining, e2e AC-020.1; the day's doses in the account time zone, confirm deducts, undo restores, reject does not deduct, e2e `e2e/schedule.spec.ts` AC-018.1, AC-019.1, AC-019.2, PGlite AC-018.2. Edit a dose, batch, and the group time zone column open)
 - [ ] T-113
 - [ ] T-114
 - [ ] T-115

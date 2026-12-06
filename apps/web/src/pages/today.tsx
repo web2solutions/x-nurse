@@ -1,102 +1,148 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { AlertTriangle, Check, Clock, Droplets, MapPin, Package, Plus, RotateCcw, Syringe, X } from 'lucide-react';
 import {
-  Badge, Button, Card, CardContent, CardHeader, CardTitle, PageHeader, Progress, StatCard, buttonVariants, cn,
+  AlertTriangle, Check, Clock, Package, RotateCcw, Syringe, X,
+} from 'lucide-react';
+import {
+  Badge, Button, Card, CardContent, CardHeader, CardTitle, EmptyState, PageHeader, Progress, StatCard,
+  buttonVariants, cn,
 } from '@x-nurse/ui';
-import { inventory, todayDoses, type DoseItem } from '@x-nurse/fixtures';
-import { DoseStatus } from './dose-status';
+import {
+  ApiFailure, type Dose, type InventoryItem,
+} from '@x-nurse/contracts';
+import { api } from '../api';
+import { useSession } from '../session';
 
+const doseBadge = {
+  pending: ['outline', 'Pendente'],
+  taken: ['success', 'Feita'],
+  rejected: ['secondary', 'Rejeitada'],
+} as const;
+
+const refusals: Record<string, string> = {
+  not_pending: 'Esta dose já foi decidida.',
+  not_decided: 'Esta dose ainda está pendente.',
+  amount_over_remaining: 'O item não tem o suficiente para esta dose.',
+  unauthorized: 'Sua sessão terminou. Entre de novo.',
+};
+
+const failure = (error: unknown) => refusals[error instanceof ApiFailure ? error.code : ''] ?? 'Não foi possível concluir. Tente de novo.';
+
+const mg = (value: number) => `${value.toLocaleString('pt-BR', { maximumFractionDigits: 3 })} mg`;
+
+const longDay = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString('pt-BR', {
+  weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC',
+});
+
+/** The group's doses of the local day, from the API (001/FR-018, FR-019). */
 export function TodayPage() {
-  const [doses, setDoses] = useState<DoseItem[]>(todayDoses);
-  const set = (id: string, status: DoseItem['status']) => setDoses((all) => all.map((d) => (d.id === id ? { ...d, status } : d)));
-  const done = doses.filter((d) => d.status === 'done').length;
-  const alerts = inventory.filter((i) => i.daysLeft <= 15 || (i.state === 'reconstituted' && i.remainingPct < 25));
+  const { state } = useSession();
+  const token = state.status === 'signed_in' ? state.session.accessToken : '';
+  const [day, setDay] = useState<string | null>(null);
+  const [doses, setDoses] = useState<Dose[] | null>(null);
+  const [items, setItems] = useState<InventoryItem[]>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const [today, stock] = await Promise.all([api.today(token), api.inventory(token, false)]);
+      setDay(today.day);
+      setDoses(today.doses);
+      setItems(stock);
+    } catch (problem) {
+      setError(failure(problem));
+    }
+  }, [token]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const decide = async (dose: Dose, action: 'confirm' | 'reject' | 'undo') => {
+    setError(null);
+    try {
+      await api.decideDose(token, dose.id, action);
+      await load();
+    } catch (problem) {
+      setError(failure(problem));
+    }
+  };
+
+  const list = doses ?? [];
+  const taken = list.filter((dose) => dose.state === 'taken').length;
+  const next = list.find((dose) => dose.state === 'pending');
+  const low = items.filter((item) => item.state === 'in_use' && item.totalMg > 0 && item.remainingMg / item.totalMg < 0.25);
   return (
     <div className="mx-auto max-w-6xl space-y-8">
       <PageHeader
-        eyebrow="Domingo, 6 de dezembro"
-        title="Bom dia, Ana"
-        description={`${done} de ${doses.length} doses feitas hoje no grupo.`}
-        actions={<><Button variant="outline"><Syringe /> Uso avulso</Button><Button><Plus /> Registrar dose</Button></>}
+        eyebrow={day ? longDay(day) : 'Carregando…'}
+        title="Hoje"
+        description={doses ? `${taken} de ${list.length} doses feitas hoje no grupo.` : 'Carregando…'}
+        actions={<Link to="/estoque" className={buttonVariants({ variant: 'outline' })}><Syringe /> Uso avulso</Link>}
       />
+      {error ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-        <StatCard label="Doses hoje" value={`${done}/${doses.length}`} hint="1 atrasada" icon={<Syringe />} />
-        <StatCard label="Aderência 30 d" value="94%" hint="+3% vs. mês anterior" icon={<Check />} tone="success" />
-        <StatCard label="Frascos abertos" value="2" hint="1 acaba em 4 dias" icon={<Droplets />} tone="accent" />
-        <StatCard label="Próxima dose" value="21:30" hint="Ipamorelina · 4 UI" icon={<Clock />} />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4">
+        <StatCard label="Doses hoje" value={`${taken}/${list.length}`} icon={<Syringe />} />
+        <StatCard label="Itens em uso" value={String(items.filter((item) => item.state === 'in_use').length)} hint={`${low.length} abaixo de 25%`} icon={<Package />} tone="accent" />
+        <StatCard label="Próxima dose" value={next ? next.dueTime : '—'} hint={next ? `${next.name} · ${mg(next.doseMg)}` : 'Nada pendente'} icon={<Clock />} />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
         <Card>
           <CardHeader className="flex-row items-center justify-between">
             <CardTitle>Doses de hoje</CardTitle>
-            <Link to="/agenda" className={buttonVariants({ variant: 'link', size: 'sm' })}>Ver agenda</Link>
+            <Link to="/agenda" className={buttonVariants({ variant: 'link', size: 'sm' })}>Protocolos</Link>
           </CardHeader>
           <CardContent>
-            <ol className="relative space-y-3 before:absolute before:bottom-3 before:left-[27px] before:top-3 before:w-px before:bg-border">
-              {doses.map((d) => (
-                <li key={d.id} className={cn('relative flex flex-col gap-3 rounded-lg border bg-surface p-3 sm:flex-row sm:items-center', d.status === 'late' ? 'border-accent/40' : 'border-border')}>
-                  <span className={cn('relative z-10 flex size-10 shrink-0 items-center justify-center rounded-full border font-mono text-[11px] tabular-nums',
-                    d.status === 'done' ? 'border-success/40 bg-success/10 text-success' : d.status === 'late' ? 'border-accent/40 bg-accent/10 text-accent' : 'border-border bg-card text-muted')}>
-                    {d.time}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="flex flex-wrap items-center gap-2 font-medium">{d.product}<DoseStatus status={d.status} /></p>
-                    <p className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-muted">
-                      <span className="font-mono tabular-nums">{d.dose}</span><span>{d.route}</span>
-                      {d.site !== '—' ? <span className="inline-flex items-center gap-1"><MapPin className="size-3" aria-hidden />{d.site}</span> : null}
-                      <span>· {d.member}</span>
-                    </p>
-                  </div>
-                  <div className="flex gap-2">
-                    {d.status === 'done' || d.status === 'skipped' ? (
-                      <Button size="sm" variant="ghost" onClick={() => set(d.id, 'pending')}><RotateCcw /> Desfazer</Button>
-                    ) : (
-                      <>
-                        <Button size="sm" variant="outline" onClick={() => set(d.id, 'skipped')} aria-label={`Pular ${d.product} às ${d.time}`}><X /> Pular</Button>
-                        <Button size="sm" onClick={() => set(d.id, 'done')} aria-label={`Confirmar ${d.product} às ${d.time}`}><Check /> Confirmar</Button>
-                      </>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ol>
+            {doses && list.length === 0 ? (
+              <EmptyState icon={<Clock />} title="Nenhuma dose hoje" description="Doses aparecem para protocolos ativos com item em uso." />
+            ) : (
+              <ol className="space-y-3">
+                {list.map((dose) => {
+                  const [variant, label] = doseBadge[dose.state];
+                  return (
+                    <li key={dose.id} data-testid="dose-row" className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3 sm:flex-row sm:items-center">
+                      <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-full border font-mono text-[11px] tabular-nums', dose.state === 'taken' ? 'border-success/40 bg-success/10 text-success' : 'border-border bg-card text-muted')}>
+                        {dose.dueTime}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="flex flex-wrap items-center gap-2 font-medium">{dose.name}<Badge variant={variant}>{label}</Badge></p>
+                        <p className="mt-0.5 font-mono text-xs text-muted tabular-nums">{mg(dose.doseMg)}</p>
+                      </div>
+                      <div className="flex gap-2">
+                        {dose.state === 'pending' ? (
+                          <>
+                            <Button size="sm" variant="outline" onClick={() => { void decide(dose, 'reject'); }} aria-label={`Rejeitar ${dose.name} às ${dose.dueTime}`}><X /> Rejeitar</Button>
+                            <Button size="sm" onClick={() => { void decide(dose, 'confirm'); }} aria-label={`Confirmar ${dose.name} às ${dose.dueTime}`}><Check /> Confirmar</Button>
+                          </>
+                        ) : (
+                          <Button size="sm" variant="ghost" onClick={() => { void decide(dose, 'undo'); }} aria-label={`Desfazer ${dose.name} às ${dose.dueTime}`}><RotateCcw /> Desfazer</Button>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
           </CardContent>
         </Card>
 
-        <div className="space-y-6">
-          <Card>
-            <CardHeader><CardTitle className="flex items-center gap-2"><AlertTriangle className="size-4 text-accent" aria-hidden />Alertas de estoque</CardTitle></CardHeader>
-            <CardContent className="space-y-4">
-              {alerts.map((i) => (
-                <div key={i.id} className="space-y-2">
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="font-medium">{i.product}</span>
-                    <Badge variant={i.daysLeft <= 7 ? 'danger' : 'warning'}>{i.daysLeft} dias</Badge>
-                  </div>
-                  <Progress value={i.remainingPct} tone={i.remainingPct < 25 ? 'danger' : 'primary'} label={`${i.product}: ${i.remainingPct}% restante`} />
-                  <p className="text-xs text-subtle">{i.remaining} restantes · vence {i.expires}</p>
+        <Card>
+          <CardHeader><CardTitle className="flex items-center gap-2"><AlertTriangle className="size-4 text-accent" aria-hidden />Alertas de estoque</CardTitle></CardHeader>
+          <CardContent className="space-y-4">
+            {low.length === 0 ? <p className="text-sm text-subtle">Nenhum item abaixo de 25%.</p> : null}
+            {low.map((item) => {
+              const percent = Math.round((item.remainingMg / item.totalMg) * 100);
+              return (
+                <div key={item.id} className="space-y-2">
+                  <p className="text-sm font-medium">{item.productName}</p>
+                  <Progress value={percent} tone="danger" label={`${item.productName}: ${percent}% restante`} />
+                  <p className="text-xs text-subtle">{mg(item.remainingMg)} restantes</p>
                 </div>
-              ))}
-              <Link to="/estoque" className={cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'w-full')}><Package /> Abrir estoque</Link>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader><CardTitle>Rodízio de locais</CardTitle></CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-4 gap-1.5 text-center text-[11px]">
-                {[['Abd E', 2], ['Abd D', 0], ['Coxa E', 1], ['Coxa D', 3], ['Braço E', 4], ['Braço D', 6], ['Glúteo E', 9], ['Glúteo D', 12]].map(([l, d]) => (
-                  <div key={l} className={cn('rounded-md border p-2', Number(d) <= 1 ? 'border-accent/40 bg-accent/10 text-accent' : 'border-border bg-surface text-muted')}>
-                    <p className="font-medium">{l}</p><p className="font-mono">{d === 0 ? 'hoje' : `${d} d`}</p>
-                  </div>
-                ))}
-              </div>
-              <p className="mt-3 text-xs text-subtle">Sugestão para a próxima: Glúteo D.</p>
-            </CardContent>
-          </Card>
-        </div>
+              );
+            })}
+            <Link to="/estoque" className={cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'w-full')}><Package /> Abrir estoque</Link>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

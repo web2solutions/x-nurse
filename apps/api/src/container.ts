@@ -2,14 +2,16 @@ import {
   AesSecretBox, ApiLogin, ArgonHasher, authorizeAccess, createSequelize, DatabaseHealth,
   HmacAccessIssuer,
   MailpitMailer, PostgresAttemptStore, PostgresAuthStore, PostgresCatalogStore,
-  PostgresInventoryStore, PostgresOperatorStore, RandomTokens, SystemClock, UuidSource,
+  PostgresInventoryStore, PostgresOperatorStore, PostgresScheduleStore, RandomTokens, SystemClock,
+  UuidSource,
 } from '@x-nurse/adapters';
 import {
-  AttemptLimits, CatalogEditor, CustomerSessions, CustomerSignUp, InventoryKeeper, OperatorSignIn,
+  AttemptLimits, CatalogEditor, CustomerSessions, CustomerSignUp, DoseSchedule, InventoryKeeper,
+  OperatorSignIn,
   type AuthPorts,
 } from '@x-nurse/application';
 import {
-  adminAuthPaths, appAuthPaths, catalogPaths, inventoryPaths,
+  adminAuthPaths, appAuthPaths, catalogPaths, inventoryPaths, schedulePaths,
 } from '@x-nurse/contracts';
 import type { Sequelize } from 'sequelize';
 import ApiConfig, { type Env } from './api-config';
@@ -18,7 +20,9 @@ import AdminAuthController from './admin-auth-controller';
 import AuthController from './auth-controller';
 import CatalogController from './catalog-controller';
 import HealthController from './health-controller';
+import CustomerGate from './customer-gate';
 import InventoryController from './inventory-controller';
+import ScheduleController from './schedule-controller';
 import Router from './router';
 
 export type OpenDatabase = (url: string) => Sequelize;
@@ -71,15 +75,15 @@ export default class Container {
       operators,
       catalogStore.publicView(),
     );
+    const gate = new CustomerGate(sessions, readAccess);
+    const inventoryStore = new PostgresInventoryStore(this.sequelize);
     const inventory = new InventoryController(
-      new InventoryKeeper(
-        new PostgresInventoryStore(this.sequelize),
-        catalogStore.publicView(),
-        clock,
-        ports.ids,
-      ),
-      sessions,
-      readAccess,
+      new InventoryKeeper(inventoryStore, catalogStore.publicView(), clock, ports.ids),
+      gate,
+    );
+    const schedule = new ScheduleController(
+      new DoseSchedule(new PostgresScheduleStore(this.sequelize), inventoryStore, clock, ports.ids),
+      gate,
     );
     this.router = new Router()
       .add('GET', '/v1/health', () => health.get())
@@ -110,7 +114,16 @@ export default class Container {
       .add('POST', inventoryPaths.reconstitute, (request) => inventory.reconstitute(request))
       .add('POST', inventoryPaths.open, (request) => inventory.open(request))
       .add('POST', inventoryPaths.use, (request) => inventory.use(request))
-      .add('POST', inventoryPaths.finish, (request) => inventory.finish(request));
+      .add('POST', inventoryPaths.finish, (request) => inventory.finish(request))
+      .add('GET', schedulePaths.protocols, (request) => schedule.protocols(request))
+      .add('POST', schedulePaths.protocols, (request) => schedule.create(request))
+      .add('POST', schedulePaths.pause, (request) => schedule.setState(request, 'pause'))
+      .add('POST', schedulePaths.resume, (request) => schedule.setState(request, 'resume'))
+      .add('POST', schedulePaths.complete, (request) => schedule.setState(request, 'complete'))
+      .add('GET', schedulePaths.today, (request) => schedule.today(request))
+      .add('POST', schedulePaths.confirm, (request) => schedule.decide(request, 'confirm'))
+      .add('POST', schedulePaths.reject, (request) => schedule.decide(request, 'reject'))
+      .add('POST', schedulePaths.undo, (request) => schedule.decide(request, 'undo'));
   }
 
   /** Fails start-up when the database role could bypass row-level security. */
