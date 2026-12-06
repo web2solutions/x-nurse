@@ -137,6 +137,7 @@ A public website that search engines can index, with the catalog, product pages,
 | NFR-007 | Imported or edited rich text is rendered only from an allowlist of safe elements; scripts and inline handlers never reach the page. | Test with hostile markup |
 | NFR-008 | Works on the two latest releases of Chrome, Safari, Firefox, and Edge, desktop and mobile. | Browser test matrix |
 | NFR-009 | The visual base follows the approved layout (decision 0005). | Owner review |
+| NFR-010 | Every acceptance criterion is proven by a Playwright test that drives the real site, which calls the real API, which reads real Postgres. No page reads fixtures or a mocked API at run time (AGENTS.md section 9). | Playwright suite in CI against Postgres |
 
 ## 8. Domain terms and data
 
@@ -190,3 +191,4 @@ Settled by the owner on 2026-12-06:
 | 2026-12-06 | Approved by the owner | Eduardo Almeida |
 | 2026-12-06 | Owner: guide articles use their own guide categories (XNU-35 gaps) | Eduardo Almeida |
 | 2026-12-06 | Accepted decision 0007: product citations follow 001/FR-051, and food, exercise, and program pages stay out of the sitemap until launch (FR-025) | Eduardo Almeida |
+| 2026-12-06 | Owner: NFR-010, every acceptance criterion is proven end to end against the real API and Postgres (AGENTS.md section 9) | Eduardo Almeida |

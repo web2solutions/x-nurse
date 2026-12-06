@@ -8,6 +8,8 @@ Start after M1 delivers persistence (XNU-21), the operator and account use cases
 
 Write each test before the code that makes it pass, and check a box only when its verification passes. Every task keeps the 99% line coverage of 001/NFR-006.
 
+**Definition of done (AGENTS.md section 9).** A box is checked only when its verification passes against the real stack: Playwright drives the real customer app, backoffice, and site after a real seed run, through the real API, against real Postgres. A unit or contract test is a step, not a delivery. No runtime path may read fixtures, use a mocked API, or return hardcoded data.
+
 | ID | Task | Covers | Depends on | Verification |
 | --- | --- | --- | --- | --- |
 | T-001 | Prerequisite, XNU-73 assigned to the owner, outside the repository: create the x-synth supplement table, stage the supplements, write the deny list and the checklist in the private folder, and issue a read-only x-synth key | FR-006, FR-009, FR-011, NFR-004 | — | Table exists; key scope reviewed and noted in the security checklist |
@@ -40,6 +42,9 @@ Write each test before the code that makes it pass, and check a box only when it
 | T-029 | Tests for `PreflightCheck`: missing table or field, unreadable or empty deny list or checklist, pending migration, invalid environment; every failure listed; exit 3; nothing written | FR-006, FR-009, FR-011, NFR-001 | T-008, T-014, T-022 | Tests fail without the check |
 | T-030 | `PreflightCheck` and `pnpm seed --check`, run before every seed | FR-006, FR-009, FR-011, NFR-001 | T-029 | T-029 passes |
 | T-028 | Run `pnpm seed --check`, then the seed, in `local` and `test` against x-synth; record the report in Linear | FR-001, FR-011 | T-001, T-026, T-030 | Report shows every checklist slug; both test accounts sign in |
+| T-031 | Tests, then wiring, for the food snapshot step of the seed: the nutrition food importer runs after the catalog import inside the same transaction, upserts by food row id, makes no network or model call during the food stage, and a missing food file fails before any write | FR-021, AC-021.1, 008/FR-011, 008/FR-018 | T-026, 008/T-034 | Integration test on PGlite and the seed e2e on Postgres; the network log of the food stage is empty, while the catalog stage may read its recorded source |
+| T-032 | CI e2e job step: migrate, then `pnpm seed` in `test` from recorded x-synth responses and the food snapshot file, on the CI Postgres service | FR-001, FR-021, NFR-005 | T-026, T-031, S0 CI e2e job | The CI e2e job runs `pnpm seed` before Playwright and fails when it exits non-zero; report attached to the job |
+| T-033 | Playwright tests after T-032: both test accounts sign in through the customer app and the backoffice, the super admin is asked to enroll a second factor (AC-001.1, AC-015.1); a published imported product shows on the site and a draft does not (AC-003.1); an imported food is searchable in the customer app (AC-021.1) | FR-001, FR-003, FR-015, FR-021, NFR-005 | T-032, S1, S2, 008/T-104 food search | `e2e/seed.spec.ts`, tests titled `AC-001.1 …`, `AC-003.1 …`, `AC-015.1 …`, and `AC-021.1 …`, green in the CI e2e job; box unchecked until then |
 
 ## Progress
 
@@ -73,9 +78,13 @@ Write each test before the code that makes it pass, and check a box only when it
 - [ ] T-028
 - [ ] T-029
 - [ ] T-030
+- [ ] T-031
+- [ ] T-032
+- [ ] T-033
 
 ## Done when
 
 - [ ] Every `FR`/`NFR` in the spec is covered by at least one task
-- [ ] Every acceptance criterion has a passing automated test
+- [ ] Every acceptance criterion has a passing automated test, and the seed result is proven by T-033 through the real screens, API, and Postgres (NFR-005)
+- [ ] No runtime path reads fixtures or recorded responses
 - [ ] Spec status set to `Done` and `specs/README.md` index updated

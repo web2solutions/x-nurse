@@ -1,7 +1,7 @@
 # Plan 008: Nutrition
 
-- **Spec:** [spec.md](spec.md) (In Review — do not implement until it is Approved)
-- **Status:** Draft
+- **Spec:** [spec.md](spec.md) (Approved by the owner on 2026-12-06)
+- **Status:** Approved
 - **Author:** Eduardo Almeida
 - **Last updated:** 2026-12-06
 
@@ -48,7 +48,7 @@ The share flag is the column plan 007 adds. This plan does not add a second flag
 | FR-011 | `FoodImporter` | AC-011.1 through AC-011.7 |
 | FR-012 | `NutrientEstimate` | AC-012.1, AC-012.2 |
 | FR-013 | No member route creates a food | AC-013.1 |
-| FR-014 | Public food page, launch switch from spec 007 | AC-014.1, AC-014.2, AC-014.3, AC-014.4 |
+| FR-014 | Public food page, launch switch from spec 007 | AC-014.1, AC-014.2, AC-014.3, AC-014.4, AC-014.5 |
 | FR-015 | Diary authorization, group clock, export, logs | AC-015.1 through AC-015.7 |
 | FR-016 | Backoffice food editor and 003/FR-031 | AC-016.1, AC-016.2 |
 | FR-017 | Notice copy | AC-017.1 |
@@ -59,6 +59,7 @@ The share flag is the column plan 007 adds. This plan does not add a second flag
 | NFR-004 | WCAG check | Automated check |
 | NFR-005 | `packages/i18n` for fixed strings | One flow in each language |
 | NFR-006 | Architecture test | Domain package imports no client |
+| NFR-007 | Phase B Playwright suite on the Postgres e2e job of CI | Every AC through the real screen, API, and Postgres |
 
 Decision rules that must not be dropped: Mifflin only for male and female, the four-factor map, editable goal presets, carbohydrate clamped at 0, five body-fat formulas, 100 g default, calorie mismatch imported and flagged, exact twins collapsed, Suplementos unlinked, zeros never filled, group time zone, public food page under the same launch switch, no model, no live x-synth call.
 
@@ -88,6 +89,7 @@ Errors name the missing target input or the refused field. A denied diary uses t
 
 ## 6. Security and privacy
 
+- Row-level security by account: every member-owned table carries `account_id` and a policy on `current_setting('app.account_id')`, set in the same transaction as `app.group_id` by the request scope. The API connects as the least-privileged `app_api` login, so the policy applies (PR #14). The owner share path is a separate policy that reads the share flag. Catalog tables are readable by `app_customer` and writable only by `app_operator`.
 - The diary query filters by member. The owner path checks the share flag and selects diary columns only.
 - Measurement queries have no owner path.
 - Logs record the action and the record id. The food name and the nutrient body are not logged.
@@ -96,10 +98,18 @@ Errors name the missing target input or the refused field. A denied diary uses t
 - Encryption at rest follows the health-field control already required for doses.
 - A customer token cannot create a food. An operator token cannot read a diary.
 
+## 10. Prerequisites and delivery
+
+The nutrition feature runs on the real stack, not on a demo (AGENTS.md section 9):
+
+- S1 gives the member identity and the operator session; S3 gives members, the spec 001 profile (sex, date of birth, height, activity) and weight record, and the group time zone; S2 gives the site rendering from the API and the seed; 007/T-101 gives the launch switch and the share flag.
+- Tasks T-001 to T-037 build and unit-test the rules. Tasks T-101 to T-107 add the tables, repositories, routes, contracts, and screens. Tasks T-110 to T-116 prove every acceptance criterion with Playwright on Postgres. A rule task is checked only when its end-to-end task passes.
+
 ## 7. Risks and mitigations
 
 | Risk | Mitigation |
 | --- | --- |
+| The feature ships as domain rules without a real screen, API, or table | Phase B tasks and NFR-007: each acceptance criterion closes only with a Playwright test on Postgres. |
 | A model fills a zero that is real | The importer has no model port. AC-001.2 and AC-018.1. |
 | A catalog edit rewrites a meal | The diary stores the scaled snapshot. AC-003.1. |
 | One body-fat formula hides the others | Each class returns its own result. The screen lists all of them. AC-008.4. |

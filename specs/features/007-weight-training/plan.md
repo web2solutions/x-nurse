@@ -1,7 +1,7 @@
 # Plan 007: Weight training
 
-- **Spec:** [spec.md](spec.md) (In Review — do not implement until it is Approved)
-- **Status:** Draft
+- **Spec:** [spec.md](spec.md) (Approved by the owner on 2026-12-06)
+- **Status:** Approved
 - **Author:** Eduardo Almeida
 - **Last updated:** 2026-12-06
 
@@ -57,6 +57,7 @@ A program import is a command over a local file. It does not fetch a catalog hos
 | NFR-004 | WCAG check on the new screens | Automated check |
 | NFR-005 | `packages/i18n` keys for every fixed string | One flow in English and Portuguese |
 | NFR-006 | Architecture test | Domain package imports no client |
+| NFR-007 | Phase B Playwright suite on the Postgres e2e job of CI | Every AC through the real screen, API, and Postgres |
 
 Decision rules that must not be dropped: detached copy, 24-hour draft, history is not a target, Epley never writes a load, suggestion requires acceptance, bar 10 kg, rest and plates on the server, feed without loads, no leaderboard, public pages `noindex` until launch, confirmed values only after launch, change set without media, name guard, no log for a member without an account, group time zone, operator cannot open a session.
 
@@ -92,6 +93,7 @@ Errors use the existing JSON shape. A refused RPE, load, or rep names the field.
 
 ## 6. Security and privacy
 
+- Row-level security by account: every member-owned table carries `account_id` and a policy on `current_setting('app.account_id')`, set in the same transaction as `app.group_id` by the request scope. The API connects as the least-privileged `app_api` login, so the policy applies (PR #14). The owner share path is a separate policy that reads the share flag. Catalog tables are readable by `app_customer` and writable only by `app_operator`.
 - Customer tokens do not call `/v1/admin`. Operator tokens do not call member session routes.
 - Queries filter by member. The share path is a separate use case that checks the flag and returns sessions only.
 - Post reads check an accepted follow. The query never selects load, rest, plates, or RPE for a post.
@@ -101,6 +103,14 @@ Errors use the existing JSON shape. A refused RPE, load, or rep names the field.
 - Public pages set `noindex` while the switch is off. They never receive a member token's session body.
 - Encryption at rest follows the health-field control already required for doses.
 
+## 10. Prerequisites and delivery
+
+The training feature runs on the real stack, not on a demo (AGENTS.md section 9):
+
+- S1 gives the member identity and the operator session; S3 gives members, the group time zone, and the spec 001 weight record table that FR-007 writes; S2 gives the site rendering from the API and the seed; 002 gives the job runner for the draft clean-up.
+- Tasks T-001 to T-029 build and unit-test the rules. Tasks T-101 to T-107 add the tables, repositories, routes, contracts, and screens. Tasks T-110 to T-117 prove every acceptance criterion with Playwright on Postgres. A rule task is checked only when its end-to-end task passes.
+- The launch switch and the share flag are added by T-101 and reused by spec 008.
+
 ## 7. Risks and mitigations
 
 | Risk | Mitigation |
@@ -109,6 +119,7 @@ Errors use the existing JSON shape. A refused RPE, load, or rep names the field.
 | A post leaks a load | The post query does not select those columns. AC-008.1. |
 | A public page indexes an unconfirmed nutrient or a benchmark name | `noindex` until launch. Name guard on the file. No source key in the public body. |
 | An import rewrites a started routine | The copy has no foreign key to the program. AC-002.2. |
+| The feature ships as domain rules without a real screen, API, or table | Phase B tasks and NFR-007: each acceptance criterion closes only with a Playwright test on Postgres. |
 | A draft inflates a record | Drafts are filtered out of every derived query. The job deletes them. |
 
 ## 8. Decisions
