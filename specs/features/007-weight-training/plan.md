@@ -44,7 +44,7 @@ A program import is a command over a local file. It does not fetch a catalog hos
 | FR-005 | `LoadSuggestion` | AC-005.1 through AC-005.5 |
 | FR-006 | `TrainingPreferences`, `PlateBreakdown` | AC-006.1 through AC-006.5 |
 | FR-007 | `LogTrainingWeight` writing the spec 001 weight record | AC-007.1, AC-007.2 |
-| FR-008 | `SessionPost`, `Follow`, `Comment`, `Reaction` | AC-008.1 through AC-008.12 |
+| FR-008 | `SessionPost`, `Follow`, `Comment`, `Reaction` | AC-008.1 through AC-008.13 |
 | FR-009 | `LaunchSwitch`, public exercise and program pages | AC-009.1 through AC-009.6 |
 | FR-010 | `ProgramImporter`, `NameGuard` | AC-010.1 through AC-010.6 |
 | FR-011 | Member scope, share flag, export, deletion | AC-011.1 through AC-011.7 |

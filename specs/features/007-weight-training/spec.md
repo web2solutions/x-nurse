@@ -118,11 +118,12 @@ A signed-in member needs routines, sessions, and history for weight training, pl
 - **AC-008.5** — Given any member, when they request a leaderboard or a ranking, then the product has no such result.
 - **AC-008.6** — Given an accepted follower, when the author revokes them, then the next read of the post is denied.
 - **AC-008.7** — Given a comment by a follower, when the author deletes it, then the comment is gone for every reader.
-- **AC-008.8** — Given a revoked follower, when they request again with any code, including a new code the author issued for other people, then the request is refused until the author lifts the block for that account. Issuing a new code invalidates the earlier ones.
+- **AC-008.8** — Given a rejected or revoked person, when they request again with any code, including a new code the author issued for other people, then the request is refused until the author lifts the block for that account. Issuing a new code invalidates the earlier ones.
 - **AC-008.9** — Given comments past the rate limit of 002/FR-021, when the next comment is sent, then it is refused and nothing is saved.
 - **AC-008.10** — Given a comment that contains a script tag, when an accepted follower reads it, then the tag is shown as text and does not run.
 - **AC-008.11** — Given no member search, when a caller submits an unknown code, then the denial is the same as for an account they cannot see, and no account list is returned.
 - **AC-008.12** — Given follow requests past the rate limit of 002/FR-021, when the next request is sent, then it is refused and nothing is saved.
+- **AC-008.13** — Given the author has lifted the block for that account, when the person requests with the current code, then the request is pending. When they use an earlier code, then the request is refused.
 - **AC-009.1** — Given the launch switch off and a program field in conflict, when a visitor opens the page, then the response is `noindex`, the sitemap omits the page, and both values are shown with their labels.
 - **AC-009.2** — Given that page, when its body is read, then it contains no source key, no raw page, and no media.
 - **AC-009.3** — Given the launch switch on and one confirmed field and one unconfirmed field, when a visitor opens the page, then only the confirmed field is present.
@@ -213,3 +214,4 @@ The load step starts at 2.5 kg so the accepted suggestion has one defined increa
 | 2026-12-06 | Written from accepted decision 0007. Status In Review. | Eduardo Almeida |
 | 2026-12-06 | Review mitigations: the author can delete a comment, a revoked person needs a new code, follows and comments are rate-limited and escaped, a follow starts from the author's code, deleting one member removes only that member's rows, and the launch switch requires the password again and an audit record. Pages stay reachable before launch because the owner required that; indexing stays off. | Eduardo Almeida |
 | 2026-12-06 | A revoked account stays blocked on every code until the author lifts that block, and a new code invalidates the earlier ones. Follow requests have their own rate-limit criterion. AC-011.7 follows AC-011.6. | Eduardo Almeida |
+| 2026-12-06 | Rejection is blocked the same way as revocation. Lifting the block accepts only the current code. Schema files come before every task that stores a training row. | Eduardo Almeida |

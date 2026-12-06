@@ -213,3 +213,4 @@ None. The owner settled these choices in decision 0007 on 2026-12-06: the four a
 | 2026-12-06 | Written from accepted decision 0007. Status In Review. Spec 006 is not amended until this spec is Approved. | Eduardo Almeida |
 | 2026-12-06 | Carbohydrate uses unrounded fat energy. AC-007.1 is 130.8 g. Deleting one member removes only that member's nutrition rows. | Eduardo Almeida |
 | 2026-12-06 | The food page states the missing source key, host, and raw page once. | Eduardo Almeida |
+| 2026-12-06 | Nutrition schema files come before every task that stores a nutrition row, including the food itself. | Eduardo Almeida |

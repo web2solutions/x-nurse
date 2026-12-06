@@ -122,12 +122,9 @@ These entities are in the mapping and are not in the schema directory yet. The c
 invent their fields. Each one joins the exact-match check of AC-001.1 when the task that writes
 its file lands, and then it leaves this list.
 
-Written by 007/T-029 before 007/T-004 stores a row: Program, Program day, Program exercise,
-Routine, Routine day, Routine exercise, Training session, Training set, Training preferences,
-Follow, Session post, Session comment, Session reaction, Product launch.
+Written by 007/T-029 before the first 007 task that stores one of these rows (T-002, T-004, T-016, T-018): Program, Program day, Program exercise, Routine, Routine day, Routine exercise, Training session, Training set, Training preferences, Follow, Session post, Session comment, Session reaction, Product launch.
 
-Written by 008/T-037 before 008/T-006 stores a row: Food, Food source id, Food alias, Food
-nutrient, Food confirmation, Nutrient estimate, Diary entry, Nutrition settings, Measurement.
+Written by 008/T-037 before the first 008 task that stores one of these rows (T-002, T-006, T-016, T-020, T-024): Food, Food source id, Food alias, Food nutrient, Food confirmation, Nutrient estimate, Diary entry, Nutrition settings, Measurement.
 
 Written by 001/T-133 before 001/T-131 and 001/T-132: Member cycle estimate, Citation.
 
@@ -215,3 +212,4 @@ None. The owner directed this feature on 2026-12-03 and stated the requirements 
 | 2026-12-06 | Guide category added to the mapping (XNU-35 gaps) | Claude for Eduardo Almeida |
 | 2026-12-06 | Mapping extended to specs 007 and 008, the member cycle estimate, citations, and contributing values. Schema files land with 007/T-029 and 008/T-037 before those rows are persisted | Eduardo Almeida |
 | 2026-12-06 | Pending schemas stay out of the exact-match check until 007/T-029, 008/T-037, 001/T-133, and 003/T-130 add the files | Eduardo Almeida |
+| 2026-12-06 | The training and nutrition schema tasks come before every task that stores one of those rows, including T-002 | Eduardo Almeida |
