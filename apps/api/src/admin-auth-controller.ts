@@ -58,7 +58,9 @@ export default class AdminAuthController {
   async me(request: ApiRequest): Promise<ApiResponse> {
     const token = AdminAuthController.#bearer(request);
     const operator = token ? await this.#operators.session(token) : null;
-    return operator ? { status: 200, body: operator } : fail(401, 'session_ended');
+    return operator
+      ? { status: 200, body: { email: operator.email, roles: operator.roles } }
+      : fail(401, 'session_ended');
   }
 
   async signOut(request: ApiRequest): Promise<ApiResponse> {

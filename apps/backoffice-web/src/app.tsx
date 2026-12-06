@@ -20,7 +20,7 @@ export function App() {
         <Route path="/painel" element={<DashboardPage />} />
         <Route path="/contas" element={<AccountsPage />} />
         <Route path="/catalogo" element={<CatalogPage />} />
-        <Route path="/catalogo/:slug" element={<ProductEditorPage />} />
+        <Route path="/catalogo/:id" element={<ProductEditorPage />} />
         <Route path="/auditoria" element={<AuditPage />} />
         <Route path="*" element={<OutOfScope />} />
       </Route>

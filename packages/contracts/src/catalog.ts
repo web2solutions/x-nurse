@@ -1,0 +1,77 @@
+import { z } from 'zod';
+
+/** Catalog contracts (XNU-80): admin editing and public reads. */
+
+const text = (max: number) => z.string().trim().max(max);
+const optional = (max: number) => text(max).nullable().transform((value) => (value === '' ? null : value));
+
+export const productTypes = ['peptide', 'steroid', 'SARM', 'supplement', 'supply'] as const;
+export const lifecycles = ['draft', 'published', 'archived'] as const;
+const grade = z.enum(['A', 'B', 'C', 'D']).nullable();
+const slug = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/u).max(120);
+const languages = z.object({ pt: text(20_000).optional(), en: text(20_000).optional() });
+
+export const categorySchema = z.object({
+  id: z.string(),
+  slug,
+  nameEn: text(120).min(1),
+  namePt: text(120).min(1),
+  color: z.string().regex(/^#[0-9a-f]{6}$/u).nullable(),
+});
+
+export const categoryInputSchema = categorySchema.omit({ id: true });
+
+export const productFactsSchema = z.object({
+  evidenceGrade: grade,
+  safetyGrade: grade,
+  regulatoryStatus: optional(120),
+  halfLife: optional(120),
+  vialSize: optional(120),
+  commonDose: optional(120),
+  primaryRoute: optional(120),
+  storageTemperature: optional(120),
+  needsRefrigeration: z.boolean(),
+});
+
+export const productInputSchema = z.object({
+  slug,
+  name: text(160).min(1),
+  type: z.enum(productTypes),
+  categoryId: z.string().min(1).max(64),
+  facts: productFactsSchema,
+  texts: z.object({ summary: languages.optional(), description: languages.optional() }),
+});
+
+export const productSchema = productInputSchema.extend({
+  id: z.string(),
+  lifecycle: z.enum(lifecycles),
+  updatedAt: z.string(),
+  publishedAt: z.string().nullable(),
+});
+
+export const productListSchema = z.object({ products: z.array(productSchema) });
+export const categoryListSchema = z.object({ categories: z.array(categorySchema) });
+
+export type CategoryInput = z.infer<typeof categoryInputSchema>;
+export type Category = z.infer<typeof categorySchema>;
+export type ProductInput = z.input<typeof productInputSchema>;
+export type Product = z.infer<typeof productSchema>;
+export type ProductType = (typeof productTypes)[number];
+export type Lifecycle = (typeof lifecycles)[number];
+
+export const catalogPaths = {
+  adminCategories: '/v1/admin/catalog/categories',
+  adminProducts: '/v1/admin/catalog/products',
+  adminProduct: '/v1/admin/catalog/products/:id',
+  adminPublish: '/v1/admin/catalog/products/:id/publish',
+  adminArchive: '/v1/admin/catalog/products/:id/archive',
+  publicProducts: '/v1/public/catalog/products',
+  publicProduct: '/v1/public/catalog/products/:slug',
+  publicCategories: '/v1/public/catalog/categories',
+} as const;
+
+/** Fills `:name` segments of a catalog path. */
+export const catalogPath = (path: string, params: Record<string, string>): string => path.replace(
+  /:([a-z]+)/gu,
+  (_, name: string) => encodeURIComponent(params[name] ?? ''),
+);

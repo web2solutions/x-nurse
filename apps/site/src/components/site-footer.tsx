@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { Disclaimer, Logo } from '@x-nurse/ui';
 
 const cols = [
-  { title: 'Catálogo', links: [['Peptídeos', '/peptideos'], ['Suplementos', '/suplementos'], ['Comparar', '/comparar'], ['Categorias', '/peptideos']] },
+  { title: 'Catálogo', links: [['Peptídeos', '/peptideos'], ['Suplementos', '/suplementos'], ['Categorias', '/peptideos']] },
   { title: 'Aprender', links: [['Guia', '/guia'], ['Glossário', '/glossario'], ['Calculadoras', '/calculadoras'], ['Notícias', '/noticias']] },
   { title: 'x-nurse', links: [['Sobre', '/sobre'], ['Afiliados', '/afiliados'], ['Termos', '/termos'], ['Privacidade', '/privacidade']] },
 ];

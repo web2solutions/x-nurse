@@ -255,4 +255,109 @@ describe('api composition root', () => {
       await container.close();
     }
   });
+
+  it('runs the catalog: role gate, bilingual publication, and public reads (XNU-80)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    const hash = await hashPassword('operator long password');
+    await database.query(
+      `INSERT INTO operators (id, email, password_hash, roles) VALUES
+       ('00000000-0000-4000-8000-0000000000c1', 'editor@example.com', :hash, ARRAY['catalog editor']),
+       ('00000000-0000-4000-8000-0000000000c2', 'finance@example.com', :hash, ARRAY['affiliate finance'])`,
+      { replacements: { hash } },
+    );
+    const container = new Container(env, () => database);
+    const server = container.server().create();
+    const base = await listen(server);
+    const call = (method: string, path: string, token?: string, body?: unknown) => fetch(`${base}${path}`, {
+      method,
+      headers: {
+        'content-type': 'application/json',
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+    const signIn = async (email: string) => {
+      const answer = await call('POST', '/v1/admin/auth/sign-in', undefined, { email, password: 'operator long password' });
+      return (await answer.json() as { token: string }).token;
+    };
+    try {
+      const editor = await signIn('editor@example.com');
+      const finance = await signIn('finance@example.com');
+      expect((await call('GET', '/v1/admin/catalog/products')).status).toBe(401);
+      expect((await call('GET', '/v1/admin/catalog/products', finance)).status).toBe(403);
+      expect(await (await call('GET', '/v1/admin/catalog/categories', finance)).json())
+        .toEqual({ code: 'role_denied', fields: [] });
+      expect((await call('POST', '/v1/admin/catalog/categories', editor, { slug: 'Bad Slug' })).status).toBe(400);
+      const category = await call('POST', '/v1/admin/catalog/categories', editor, {
+        slug: 'recuperacao', nameEn: 'Recovery', namePt: 'Recuperação', color: null,
+      });
+      expect(category.status).toBe(201);
+      const { id: categoryId } = await category.json() as { id: string };
+      expect((await call('POST', '/v1/admin/catalog/categories', editor, {
+        slug: 'recuperacao', nameEn: 'R', namePt: 'R', color: null,
+      })).status).toBe(409);
+      expect(await (await call('GET', '/v1/admin/catalog/categories', editor)).json())
+        .toMatchObject({ categories: [{ slug: 'recuperacao' }] });
+
+      const draft = {
+        slug: 'bpc-157',
+        name: 'BPC-157',
+        type: 'peptide',
+        categoryId,
+        facts: {
+          evidenceGrade: 'B',
+          safetyGrade: null,
+          regulatoryStatus: '',
+          halfLife: '4 h',
+          vialSize: null,
+          commonDose: null,
+          primaryRoute: null,
+          storageTemperature: null,
+          needsRefrigeration: false,
+        },
+        texts: { summary: { pt: 'Resumo', en: '' } },
+      };
+      expect((await call('POST', '/v1/admin/catalog/products', editor, { ...draft, type: 'x' })).status).toBe(400);
+      const created = await call('POST', '/v1/admin/catalog/products', editor, draft);
+      expect(created.status).toBe(201);
+      type Created = { id: string; facts: { regulatoryStatus: string | null } };
+      const product = await created.json() as Created;
+      expect(product.facts.regulatoryStatus).toBeNull();
+      const path = `/v1/admin/catalog/products/${product.id}`;
+      const refused = await call('POST', `${path}/publish`, editor);
+      expect(refused.status).toBe(422);
+      expect(await refused.json()).toEqual({ code: 'translation_missing', fields: ['summary.en'] });
+      expect((await call('GET', '/v1/public/catalog/products/bpc-157')).status).toBe(404);
+
+      expect((await call('PUT', path, editor, { nope: true })).status).toBe(400);
+      const updated = await call('PUT', path, editor, { ...draft, texts: { summary: { pt: 'Resumo', en: 'Summary' } } });
+      expect(updated.status).toBe(200);
+      expect((await call('POST', `${path}/publish`, editor)).status).toBe(200);
+      expect(await (await call('GET', path, editor)).json()).toMatchObject({ lifecycle: 'published' });
+      expect(await (await call('GET', '/v1/admin/catalog/products?type=peptide&lifecycle=published', editor)).json())
+        .toMatchObject({ products: [{ slug: 'bpc-157' }] });
+
+      const shown = await call('GET', '/v1/public/catalog/products/bpc-157');
+      expect(await shown.json()).toMatchObject({ name: 'BPC-157', texts: { summary: { en: 'Summary' } } });
+      expect(await (await call('GET', '/v1/public/catalog/products?type=peptide')).json())
+        .toMatchObject({ products: [{ slug: 'bpc-157' }] });
+      expect(await (await call('GET', '/v1/public/catalog/categories')).json())
+        .toMatchObject({ categories: [{ slug: 'recuperacao' }] });
+
+      expect((await call('POST', `${path}/archive`, editor)).status).toBe(200);
+      expect((await call('GET', '/v1/public/catalog/products/bpc-157')).status).toBe(404);
+      expect((await call('GET', '/v1/public/catalog/products/%E0%A4%A')).status).toBe(404);
+      const unknown = '/v1/admin/catalog/products/00000000-0000-4000-8000-000000000000';
+      expect((await call('PUT', unknown, editor, draft)).status).toBe(409);
+
+      const [rows] = await database.query(
+        "SELECT count(*)::int AS n FROM audit_events WHERE action LIKE 'catalog:%' AND result = 'rejected'",
+      );
+      expect(rows).toEqual([{ n: 2 }]);
+    } finally {
+      await new Promise((resolve) => { server.close(resolve); });
+      await container.close();
+    }
+  });
 });

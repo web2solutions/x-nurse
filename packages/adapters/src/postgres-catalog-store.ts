@@ -1,0 +1,291 @@
+import { randomUUID } from 'node:crypto';
+import type {
+  CatalogStore, CategoryRecord, Lifecycle, ProductDraft, ProductRecord, ProductType,
+  PublicCatalogStore, SaveOutcome,
+} from '@x-nurse/application';
+import {
+  catalogLanguages, productTextKinds, sanitizeAuditEvent, type AuditRow, type ProductTexts,
+} from '@x-nurse/domain';
+import type { Sequelize, Transaction } from 'sequelize';
+
+type ProductRow = {
+  id: string;
+  slug: string;
+  name: string;
+  type: ProductType;
+  category_id: string;
+  lifecycle: Lifecycle;
+  evidence_grade: 'A' | 'B' | 'C' | 'D' | null;
+  safety_grade: 'A' | 'B' | 'C' | 'D' | null;
+  regulatory_status: string | null;
+  half_life: string | null;
+  vial_size: string | null;
+  common_dose: string | null;
+  primary_route: string | null;
+  storage_temperature: string | null;
+  needs_refrigeration: boolean;
+  updated_at: Date;
+  published_at: Date | null;
+};
+
+type TextRow = { product_id: string; kind: string; language: string; body: string };
+
+type CategoryRow = {
+  id: string; slug: string; name_en: string; name_pt: string; color: string | null;
+};
+
+const productColumns = `id, slug, name, type, category_id, lifecycle, evidence_grade, safety_grade,
+  regulatory_status, half_life, vial_size, common_dose, primary_route, storage_temperature,
+  needs_refrigeration, updated_at, published_at`;
+
+type Role = 'app_operator' | 'app_public';
+
+/**
+ * The catalog on Postgres. Operator calls run as app_operator; public calls run as app_public,
+ * whose row-level security shows only published products and their texts.
+ */
+export default class PostgresCatalogStore implements CatalogStore {
+  readonly #sequelize: Sequelize;
+
+  constructor(sequelize: Sequelize) {
+    this.#sequelize = sequelize;
+  }
+
+  /** The read-only view the public site uses. */
+  publicView(): PublicCatalogStore {
+    return {
+      publishedProducts: (type) => this.#as('app_public', (transaction) => this.#products(
+        transaction,
+        type ? 'WHERE type = :type' : '',
+        { type },
+      )),
+      publishedProduct: async (slug) => (await this.#as('app_public', (transaction) => this.#products(
+        transaction,
+        'WHERE slug = :slug',
+        { slug },
+      )))[0] ?? null,
+      categories: () => this.#as('app_public', (transaction) => this.#categories(transaction)),
+    };
+  }
+
+  categories(): Promise<CategoryRecord[]> {
+    return this.#as('app_operator', (transaction) => this.#categories(transaction));
+  }
+
+  createCategory(category: CategoryRecord): Promise<'created' | 'slug_taken'> {
+    return this.#as('app_operator', async (transaction) => {
+      const rows = await this.#query(
+        transaction,
+        `INSERT INTO product_categories (id, slug, name_en, name_pt, color)
+         VALUES (:id, :slug, :nameEn, :namePt, :color)
+         ON CONFLICT (slug) DO NOTHING RETURNING id`,
+        { ...category },
+      );
+      return rows.length === 1 ? 'created' : 'slug_taken';
+    });
+  }
+
+  products(filter: { type?: ProductType; lifecycle?: Lifecycle }): Promise<ProductRecord[]> {
+    const where = [
+      filter.type ? 'type = :type' : '',
+      filter.lifecycle ? 'lifecycle = :lifecycle' : '',
+    ].filter(Boolean);
+    return this.#as('app_operator', (transaction) => this.#products(
+      transaction,
+      where.length > 0 ? `WHERE ${where.join(' AND ')}` : '',
+      { ...filter },
+    ));
+  }
+
+  async product(id: string): Promise<ProductRecord | null> {
+    if (!/^[0-9a-f-]{36}$/u.test(id)) {
+      return null;
+    }
+    const rows = await this.#as('app_operator', (transaction) => this.#products(
+      transaction,
+      'WHERE id = :id',
+      { id },
+    ));
+    return rows[0] ?? null;
+  }
+
+  saveProduct(
+    id: string,
+    draft: ProductDraft,
+    editedAt: Date,
+    create: boolean,
+  ): Promise<SaveOutcome> {
+    return this.#as('app_operator', async (transaction) => {
+      const [category, taken] = await Promise.all([
+        this.#query(transaction, 'SELECT 1 FROM product_categories WHERE id = :categoryId', {
+          categoryId: /^[0-9a-f-]{36}$/u.test(draft.categoryId) ? draft.categoryId : null,
+        }),
+        this.#query(transaction, 'SELECT 1 FROM products WHERE slug = :slug AND id <> :id', {
+          slug: draft.slug, id,
+        }),
+      ]);
+      if (category.length === 0) {
+        return 'category_missing';
+      }
+      if (taken.length > 0) {
+        return 'slug_taken';
+      }
+      const values = {
+        id,
+        slug: draft.slug,
+        name: draft.name,
+        type: draft.type,
+        categoryId: draft.categoryId,
+        ...draft.facts,
+        editedAt,
+      };
+      const written = create
+        ? await this.#query(
+          transaction,
+          `INSERT INTO products (id, slug, name, type, category_id, evidence_grade, safety_grade,
+             regulatory_status, half_life, vial_size, common_dose, primary_route,
+             storage_temperature, needs_refrigeration, last_operator_edit_at, created_at, updated_at)
+           VALUES (:id, :slug, :name, :type, :categoryId, :evidenceGrade, :safetyGrade,
+             :regulatoryStatus, :halfLife, :vialSize, :commonDose, :primaryRoute,
+             :storageTemperature, :needsRefrigeration, :editedAt, :editedAt, :editedAt)
+           RETURNING id`,
+          values,
+        )
+        : await this.#query(
+          transaction,
+          `UPDATE products SET slug = :slug, name = :name, type = :type, category_id = :categoryId,
+             evidence_grade = :evidenceGrade, safety_grade = :safetyGrade,
+             regulatory_status = :regulatoryStatus, half_life = :halfLife, vial_size = :vialSize,
+             common_dose = :commonDose, primary_route = :primaryRoute,
+             storage_temperature = :storageTemperature, needs_refrigeration = :needsRefrigeration,
+             last_operator_edit_at = :editedAt, updated_at = :editedAt
+           WHERE id = :id RETURNING id`,
+          values,
+        );
+      if (written.length === 0) {
+        return 'not_found';
+      }
+      await this.#query(transaction, 'DELETE FROM product_texts WHERE product_id = :id', { id });
+      await PostgresCatalogStore.#textRows(draft.texts).reduce(async (previous, text) => {
+        await previous;
+        await this.#query(
+          transaction,
+          `INSERT INTO product_texts (product_id, kind, language, body)
+           VALUES (:id, :kind, :language, :body)`,
+          { id, ...text },
+        );
+      }, Promise.resolve());
+      return 'saved';
+    });
+  }
+
+  async setLifecycle(id: string, lifecycle: Lifecycle, at: Date): Promise<void> {
+    await this.#as('app_operator', (transaction) => this.#query(
+      transaction,
+      `UPDATE products SET lifecycle = :lifecycle, updated_at = :at,
+         published_at = CASE WHEN :lifecycle = 'published' THEN :at ELSE published_at END
+       WHERE id = :id`,
+      { id, lifecycle, at },
+    ));
+  }
+
+  async audit(row: AuditRow): Promise<void> {
+    const event = sanitizeAuditEvent({ ...row, id: randomUUID(), correlationId: randomUUID() });
+    await this.#as('app_operator', (transaction) => this.#query(
+      transaction,
+      `INSERT INTO audit_events (id, operator_id, roles, action, target, before_values,
+         after_values, occurred_at, origin, result, correlation_id)
+       VALUES (:id, :operatorId, :roles, :action, :target, NULL, NULL, :at, :from, :result,
+         :correlationId)`,
+      { ...event, roles: JSON.stringify(event.roles) },
+    ));
+  }
+
+  async #categories(transaction: Transaction): Promise<CategoryRecord[]> {
+    const rows = await this.#query(
+      transaction,
+      'SELECT id, slug, name_en, name_pt, color FROM product_categories ORDER BY name_pt',
+      {},
+    ) as CategoryRow[];
+    return rows.map((row) => ({
+      id: row.id, slug: row.slug, nameEn: row.name_en, namePt: row.name_pt, color: row.color,
+    }));
+  }
+
+  async #products(
+    transaction: Transaction,
+    where: string,
+    replacements: Record<string, unknown>,
+  ): Promise<ProductRecord[]> {
+    const rows = await this.#query(
+      transaction,
+      `SELECT ${productColumns} FROM products ${where} ORDER BY name`,
+      replacements,
+    ) as ProductRow[];
+    if (rows.length === 0) {
+      return [];
+    }
+    const texts = await this.#query(
+      transaction,
+      'SELECT product_id, kind, language, body FROM product_texts WHERE product_id IN (:ids)',
+      { ids: rows.map((row) => row.id) },
+    ) as TextRow[];
+    return rows.map((row) => PostgresCatalogStore.#record(
+      row,
+      texts.filter((text) => text.product_id === row.id),
+    ));
+  }
+
+  async #query(
+    transaction: Transaction,
+    sql: string,
+    replacements: Record<string, unknown>,
+  ): Promise<unknown[]> {
+    const [rows] = await this.#sequelize.query(sql, { replacements, transaction });
+    return rows as unknown[];
+  }
+
+  #as<T>(role: Role, work: (transaction: Transaction) => Promise<T>): Promise<T> {
+    return this.#sequelize.transaction(async (transaction) => {
+      await this.#sequelize.query(`SET LOCAL ROLE ${role}`, { transaction });
+      return work(transaction);
+    });
+  }
+
+  static #textRows(texts: ProductTexts): { kind: string; language: string; body: string }[] {
+    return productTextKinds.flatMap((kind) => catalogLanguages.flatMap((language) => {
+      const body = (texts[kind]?.[language] ?? '').trim();
+      return body === '' ? [] : [{ kind, language, body }];
+    }));
+  }
+
+  static #record(row: ProductRow, texts: TextRow[]): ProductRecord {
+    const grouped: ProductTexts = {};
+    texts.forEach((text) => {
+      const kind = text.kind as keyof ProductTexts;
+      grouped[kind] = { ...grouped[kind], [text.language]: text.body };
+    });
+    return {
+      id: row.id,
+      slug: row.slug,
+      name: row.name,
+      type: row.type,
+      categoryId: row.category_id,
+      lifecycle: row.lifecycle,
+      facts: {
+        evidenceGrade: row.evidence_grade,
+        safetyGrade: row.safety_grade,
+        regulatoryStatus: row.regulatory_status,
+        halfLife: row.half_life,
+        vialSize: row.vial_size,
+        commonDose: row.common_dose,
+        primaryRoute: row.primary_route,
+        storageTemperature: row.storage_temperature,
+        needsRefrigeration: row.needs_refrigeration,
+      },
+      texts: grouped,
+      updatedAt: new Date(row.updated_at),
+      publishedAt: row.published_at ? new Date(row.published_at) : null,
+    };
+  }
+}

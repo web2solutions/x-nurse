@@ -135,7 +135,7 @@ describe('operator sign-in on Postgres (S1, 003/FR-002, AC-002.1..AC-002.4)', ()
 
     now = new Date(now.getTime() + 29 * minute);
     await expect(signIn.session(opened.token)).resolves.toEqual({
-      email: 'editor@example.com', roles: ['catalog editor'],
+      id, email: 'editor@example.com', roles: ['catalog editor'],
     });
     now = new Date(now.getTime() + 29 * minute);
     await expect(signIn.session(opened.token)).resolves.not.toBeNull();

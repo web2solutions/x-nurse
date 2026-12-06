@@ -1,10 +1,11 @@
-import { ProductPage, productMeta, productParams } from '../../../components/product-page';
+import { ProductPage, productMeta } from '../../../components/product-page';
 
-export const generateStaticParams = () => productParams('supplement');
+export const dynamic = 'force-dynamic';
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
-  return productMeta((await params).slug);
+  return productMeta((await params).slug, 'suplementos');
 }
 
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
-  return <ProductPage slug={(await params).slug} type="supplement" />;
+  return <ProductPage slug={(await params).slug} section="suplementos" />;
 }

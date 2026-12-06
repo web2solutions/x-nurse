@@ -101,10 +101,10 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/backoffice-we
 - [ ] T-101
 - [ ] T-102
 - [ ] T-103
-- [ ] T-104
+- [ ] T-104 (partial, XNU-80: catalog screen denies affiliate finance and the API audits it, `e2e/catalog-publish.spec.ts` AC-003.1; other guarded screens open)
 - [ ] T-105
 - [ ] T-106
-- [ ] T-107
+- [ ] T-107 (partial, XNU-80: list, draft, bilingual publish rule, archive on Postgres with e2e; version restore, every product type form, and import edit marks open)
 - [ ] T-108
 - [ ] T-109
 - [ ] T-110

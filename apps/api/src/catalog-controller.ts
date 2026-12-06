@@ -1,0 +1,194 @@
+import type {
+  CatalogEditor, CatalogResult, OperatorContext, OperatorSignIn, ProductDraft, ProductRecord,
+  PublicCatalogStore,
+} from '@x-nurse/application';
+import {
+  categoryInputSchema, lifecycles, productInputSchema, productTypes, type Lifecycle,
+  type ProductType,
+} from '@x-nurse/contracts';
+import type { z } from 'zod';
+import { addressOf, type ApiRequest, type ApiResponse } from './router';
+
+const fail = (status: number, code: string, fields: string[] = []): ApiResponse => ({
+  status, body: { code, fields },
+});
+
+/**
+ * Catalog routes (XNU-80). Admin routes need an operator session and pass the role gate, which
+ * audits every attempt; a wrong role gets 403 role_denied. Public routes read through the
+ * database role that sees only published products, at request time, so a publication shows on
+ * the next load of the site (005/FR-019).
+ */
+export default class CatalogController {
+  readonly #catalog: CatalogEditor;
+
+  readonly #operators: OperatorSignIn;
+
+  readonly #public: PublicCatalogStore;
+
+  constructor(
+    catalog: CatalogEditor,
+    operators: OperatorSignIn,
+    publicCatalog: PublicCatalogStore,
+  ) {
+    this.#catalog = catalog;
+    this.#operators = operators;
+    this.#public = publicCatalog;
+  }
+
+  async categories(request: ApiRequest): Promise<ApiResponse> {
+    return this.#operator(request, async (operator) => CatalogController.#answer(
+      await this.#catalog.categories(operator),
+      (categories) => ({ categories }),
+    ));
+  }
+
+  async createCategory(request: ApiRequest): Promise<ApiResponse> {
+    const input = categoryInputSchema.safeParse(request.body);
+    if (!input.success) {
+      return fail(400, 'validation_failed', CatalogController.#fields(input.error.issues));
+    }
+    return this.#operator(request, async (operator) => CatalogController.#answer(
+      await this.#catalog.createCategory(operator, input.data),
+      (category) => category,
+      201,
+    ));
+  }
+
+  async products(request: ApiRequest): Promise<ApiResponse> {
+    const type = CatalogController.#type(request.query.get('type'));
+    const lifecycle = request.query.get('lifecycle');
+    const filter = {
+      ...(type ? { type } : {}),
+      ...((lifecycles as readonly string[]).includes(lifecycle ?? '') ? { lifecycle: lifecycle as Lifecycle } : {}),
+    };
+    return this.#operator(request, async (operator) => CatalogController.#answer(
+      await this.#catalog.products(operator, filter),
+      (products) => ({ products: products.map(CatalogController.#product) }),
+    ));
+  }
+
+  async product(request: ApiRequest): Promise<ApiResponse> {
+    return this.#operator(request, async (operator) => CatalogController.#answer(
+      await this.#catalog.product(operator, request.params?.id ?? ''),
+      CatalogController.#product,
+    ));
+  }
+
+  async create(request: ApiRequest): Promise<ApiResponse> {
+    const input = productInputSchema.safeParse(request.body);
+    if (!input.success) {
+      return fail(400, 'validation_failed', CatalogController.#fields(input.error.issues));
+    }
+    return this.#operator(request, async (operator) => CatalogController.#answer(
+      await this.#catalog.create(operator, CatalogController.#draft(input.data)),
+      CatalogController.#product,
+      201,
+    ));
+  }
+
+  async update(request: ApiRequest): Promise<ApiResponse> {
+    const input = productInputSchema.safeParse(request.body);
+    if (!input.success) {
+      return fail(400, 'validation_failed', CatalogController.#fields(input.error.issues));
+    }
+    return this.#operator(request, async (operator) => CatalogController.#answer(
+      await this.#catalog.update(
+        operator,
+        request.params?.id ?? '',
+        CatalogController.#draft(input.data),
+      ),
+      CatalogController.#product,
+    ));
+  }
+
+  async publish(request: ApiRequest): Promise<ApiResponse> {
+    return this.#operator(request, async (operator) => CatalogController.#answer(
+      await this.#catalog.publish(operator, request.params?.id ?? ''),
+      CatalogController.#product,
+    ));
+  }
+
+  async archive(request: ApiRequest): Promise<ApiResponse> {
+    return this.#operator(request, async (operator) => CatalogController.#answer(
+      await this.#catalog.archive(operator, request.params?.id ?? ''),
+      CatalogController.#product,
+    ));
+  }
+
+  async publicProducts(request: ApiRequest): Promise<ApiResponse> {
+    const products = await this.#public.publishedProducts(CatalogController.#type(request.query.get('type')));
+    return { status: 200, body: { products: products.map(CatalogController.#product) } };
+  }
+
+  async publicProduct(request: ApiRequest): Promise<ApiResponse> {
+    const product = await this.#public.publishedProduct(request.params?.slug ?? '');
+    return product ? { status: 200, body: CatalogController.#product(product) } : fail(404, 'not_found');
+  }
+
+  async publicCategories(): Promise<ApiResponse> {
+    return { status: 200, body: { categories: await this.#public.categories() } };
+  }
+
+  async #operator(
+    request: ApiRequest,
+    work: (operator: OperatorContext) => Promise<ApiResponse>,
+  ): Promise<ApiResponse> {
+    const header = request.headers.authorization ?? '';
+    const token = header.startsWith('Bearer ') ? header.slice(7) : '';
+    const session = token ? await this.#operators.session(token) : null;
+    if (!session) {
+      return fail(401, 'session_ended');
+    }
+    const origin = `${addressOf(request)} ${(request.headers['user-agent'] ?? '').slice(0, 120)}`.trim();
+    return work({ operatorId: session.id, roles: session.roles, origin });
+  }
+
+  static #answer<T>(
+    result: CatalogResult<T>,
+    body: (value: T) => unknown,
+    status = 200,
+  ): ApiResponse {
+    switch (result.status) {
+      case 'ok':
+        return { status, body: body(result.value) };
+      case 'denied':
+        return fail(403, 'role_denied');
+      case 'not_found':
+        return fail(404, 'not_found');
+      case 'conflict':
+        return fail(409, result.code);
+      default:
+        return fail(422, 'translation_missing', result.missing);
+    }
+  }
+
+  /** Drops empty language entries, so a missing text is absent rather than undefined. */
+  static #draft(input: z.output<typeof productInputSchema>): ProductDraft {
+    const texts: ProductDraft['texts'] = {};
+    (['summary', 'description'] as const).forEach((kind) => {
+      const entry = Object.fromEntries(Object.entries(input.texts[kind] ?? {})
+        .filter((pair): pair is [string, string] => typeof pair[1] === 'string' && pair[1] !== ''));
+      if (Object.keys(entry).length > 0) {
+        texts[kind] = entry;
+      }
+    });
+    return { ...input, texts };
+  }
+
+  static #product(product: ProductRecord): unknown {
+    return {
+      ...product,
+      updatedAt: product.updatedAt.toISOString(),
+      publishedAt: product.publishedAt ? product.publishedAt.toISOString() : null,
+    };
+  }
+
+  static #type(value: string | null): ProductType | undefined {
+    return (productTypes as readonly string[]).includes(value ?? '') ? value as ProductType : undefined;
+  }
+
+  static #fields(issues: { path: PropertyKey[] }[]): string[] {
+    return [...new Set(issues.map((issue) => issue.path.map(String).join('.')))];
+  }
+}

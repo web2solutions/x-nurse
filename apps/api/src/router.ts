@@ -5,6 +5,8 @@ export type ApiRequest = {
   headers: Record<string, string>;
   body: unknown;
   remoteAddress?: string;
+  /** Values of the `:name` segments of the matched route. */
+  params?: Record<string, string>;
 };
 
 export type ApiResponse = {
@@ -25,26 +27,64 @@ export const addressOf = (request: ApiRequest): string => request.remoteAddress 
 
 export type Handler = (request: ApiRequest) => Promise<ApiResponse>;
 
-/** Maps a method and an exact path to its controller; anything else is 404 or 405. */
+/**
+ * Maps a method and a path to its controller; anything else is 404 or 405. A segment written
+ * as `:name` matches one path segment and is handed to the controller in `params`.
+ */
 export default class Router {
-  readonly #routes = new Map<string, Map<string, Handler>>();
+  readonly #routes: { segments: string[]; methods: Map<string, Handler> }[] = [];
 
   add(method: string, path: string, handler: Handler): this {
-    const methods = this.#routes.get(path) ?? new Map<string, Handler>();
-    methods.set(method.toUpperCase(), handler);
-    this.#routes.set(path, methods);
+    const segments = path.split('/');
+    let route = this.#routes.find((candidate) => candidate.segments.join('/') === path);
+    if (!route) {
+      route = { segments, methods: new Map<string, Handler>() };
+      this.#routes.push(route);
+    }
+    route.methods.set(method.toUpperCase(), handler);
     return this;
   }
 
   async handle(request: ApiRequest): Promise<ApiResponse> {
-    const methods = this.#routes.get(request.path);
-    if (!methods) {
+    const found = this.#match(request.path);
+    if (!found) {
       return { status: 404, body: { code: 'not_found', fields: [] } };
     }
-    const handler = methods.get(request.method.toUpperCase());
+    const handler = found.methods.get(request.method.toUpperCase());
     if (!handler) {
       return { status: 405, body: { code: 'method_not_allowed', fields: [] } };
     }
-    return handler(request);
+    return handler({ ...request, params: found.params });
+  }
+
+  /** Exact routes win over routes with parameters. */
+  #match(path: string): { methods: Map<string, Handler>; params: Record<string, string> } | null {
+    const parts = path.split('/');
+    const candidates = this.#routes
+      .filter((route) => route.segments.length === parts.length)
+      .map((route) => {
+        const params: Record<string, string> = {};
+        const fits = route.segments.every((segment, index) => {
+          const part = parts[index] ?? '';
+          if (segment.startsWith(':')) {
+            const value = Router.#decode(part);
+            params[segment.slice(1)] = value ?? '';
+            return part !== '' && value !== null;
+          }
+          return segment === part;
+        });
+        const exact = route.segments.every((segment) => !segment.startsWith(':'));
+        return fits ? { methods: route.methods, params, exact } : null;
+      })
+      .filter((candidate) => candidate !== null);
+    return candidates.find((candidate) => candidate.exact) ?? candidates[0] ?? null;
+  }
+
+  static #decode(part: string): string | null {
+    try {
+      return decodeURIComponent(part);
+    } catch {
+      return null;
+    }
   }
 }

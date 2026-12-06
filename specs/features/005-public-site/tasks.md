@@ -52,7 +52,7 @@ Write each test before the code that makes it pass, and check a box only when it
 - [ ] T-002
 - [ ] T-003
 - [ ] T-004
-- [ ] T-005
+- [ ] T-005 (partial, XNU-80: `CatalogPublication` names missing texts; publish refuses them, e2e AC-023.1; `LocaleNegotiator` and `ComparisonPair` open)
 - [ ] T-006
 - [ ] T-007
 - [ ] T-008
@@ -72,7 +72,7 @@ Write each test before the code that makes it pass, and check a box only when it
 - [ ] T-022
 - [ ] T-023
 - [ ] T-024
-- [ ] T-025
+- [ ] T-025 (partial, XNU-80: pages read the API with `no-store` at request time, e2e AC-019.1; tagged cache, refresh hook, and AC-019.2 open)
 - [ ] T-026
 - [ ] T-027
 - [ ] T-028
