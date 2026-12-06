@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/product-category.schema.json",
+  "title": "Product category",
+  "description": "Grouping of products with names in English and Portuguese and a color.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "product-category",
+    "source": "006-seed-and-catalog-import §8; 003-backoffice FR-027",
+    "area": "catalog"
+  },
+  "x-relations": [],
+  "properties": {
+    "identifier": {
+      "type": "string",
+      "description": "Identifier",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Identifier"
+      }
+    },
+    "slug": {
+      "type": "string",
+      "description": "Matched by slug on import (006/FR-002)",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Matched by slug on import (006/FR-002)",
+        "unique": "catalog"
+      }
+    },
+    "nameEn": {
+      "type": "string",
+      "description": "Name in English",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Name in English"
+      }
+    },
+    "namePt": {
+      "type": "string",
+      "description": "Name in Portuguese",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Name in Portuguese"
+      }
+    },
+    "color": {
+      "type": "string",
+      "description": "Color",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Color"
+      }
+    }
+  },
+  "required": [
+    "identifier",
+    "slug",
+    "nameEn",
+    "namePt"
+  ]
+}

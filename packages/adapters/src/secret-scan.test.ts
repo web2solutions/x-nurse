@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -23,6 +23,16 @@ describe('secret scan', () => {
     expect(scanTrackedFiles(root)).toEqual([]);
     expect(reportTrackedSecrets(root, () => undefined)).toBe(0);
     writeStderr('');
+  });
+
+  it('skips a tracked file deleted from the working tree', () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'x-nurse-scan-'));
+    execFileSync('git', ['init'], { cwd: root });
+    writeFileSync(path.join(root, 'gone.txt'), 'plain');
+    execFileSync('git', ['add', 'gone.txt'], { cwd: root });
+    rmSync(path.join(root, 'gone.txt'));
+
+    expect(scanTrackedFiles(pathToFileURL(`${root}/`))).toEqual([]);
   });
 
   it('names the tracked file that holds a live key', () => {

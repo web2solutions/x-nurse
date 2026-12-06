@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/molecule-description.schema.json",
+  "title": "Molecule description",
+  "description": "Text about one atom, bond, or region of a product's molecule, per language and structure version.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "molecule-description",
+    "source": "006-seed-and-catalog-import §8",
+    "area": "catalog"
+  },
+  "x-relations": [
+    {
+      "name": "product",
+      "target": "product",
+      "cardinality": "exactly-one",
+      "rule": "The product whose molecule it describes"
+    }
+  ],
+  "properties": {
+    "locale": {
+      "type": "string",
+      "enum": [
+        "en",
+        "pt"
+      ],
+      "description": "Language",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Language"
+      }
+    },
+    "structureVersion": {
+      "type": "string",
+      "description": "Structure version",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Structure version"
+      }
+    },
+    "key": {
+      "type": "string",
+      "description": "Atom, bond, or region it describes",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Atom, bond, or region it describes"
+      }
+    },
+    "body": {
+      "type": "string",
+      "description": "Description text",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Description text"
+      }
+    }
+  },
+  "required": [
+    "locale",
+    "structureVersion",
+    "key"
+  ]
+}

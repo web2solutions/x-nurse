@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/guide-article.schema.json",
+  "title": "Guide article",
+  "description": "Editorial text about a topic, linked to products and glossary terms.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "guide-article",
+    "source": "005-public-site FR-009 and §8; 003-backoffice FR-026",
+    "area": "catalog",
+    "gaps": [
+      "Spec 005 names a category for articles without saying whether it is a product category or its own list."
+    ]
+  },
+  "x-relations": [
+    {
+      "name": "relatedProducts",
+      "target": "product",
+      "cardinality": "many",
+      "rule": "Related products"
+    },
+    {
+      "name": "relatedTerms",
+      "target": "glossary-term",
+      "cardinality": "many",
+      "rule": "Related glossary terms"
+    }
+  ],
+  "properties": {
+    "identifier": {
+      "type": "string",
+      "description": "Identifier",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Identifier"
+      }
+    },
+    "slug": {
+      "type": "string",
+      "description": "Address of the article",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Address of the article",
+        "unique": "guide"
+      }
+    },
+    "titleEn": {
+      "type": "string",
+      "description": "Title in English",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Title in English"
+      }
+    },
+    "titlePt": {
+      "type": "string",
+      "description": "Title in Portuguese",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Title in Portuguese"
+      }
+    },
+    "summaryEn": {
+      "type": "string",
+      "description": "Summary in English",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Summary in English"
+      }
+    },
+    "summaryPt": {
+      "type": "string",
+      "description": "Summary in Portuguese",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Summary in Portuguese"
+      }
+    },
+    "bodyEn": {
+      "type": "string",
+      "description": "Body in English, sanitized rich text",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Body in English, sanitized rich text"
+      }
+    },
+    "bodyPt": {
+      "type": "string",
+      "description": "Body in Portuguese, sanitized rich text",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Body in Portuguese, sanitized rich text"
+      }
+    },
+    "category": {
+      "type": "string",
+      "description": "Category",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Category"
+      }
+    },
+    "publishedOn": {
+      "type": "string",
+      "format": "date",
+      "description": "Publication date",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Publication date"
+      }
+    },
+    "lifecycle": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "published",
+        "archived"
+      ],
+      "description": "Lifecycle: draft, published, archived",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Lifecycle: draft, published, archived"
+      }
+    }
+  },
+  "required": [
+    "identifier",
+    "slug",
+    "lifecycle"
+  ]
+}

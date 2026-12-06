@@ -200,6 +200,11 @@ export function renderBoard(state: BoardState): string {
     ['plan', 'plano'],
     ['subscription', 'assinatura'],
     ['coupon', 'cupom'],
+    ['comparison', 'comparação'],
+    ['informational-notice', 'aviso informativo'],
+    ['import-run', 'execução do import (é um registro de auditoria)'],
+    ['deny-list', 'lista confidencial'],
+    ['catalog-checklist', 'lista de conferência do catálogo'],
   ];
   const exclusions = excluded.map(([id, label], index) => {
     const span = `<span data-excluded="${id}">${label}</span>`;

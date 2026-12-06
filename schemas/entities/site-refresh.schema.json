@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/site-refresh.schema.json",
+  "title": "Site refresh",
+  "description": "Signed request that makes the public site show published content; queued and retried when the site does not answer.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "site-refresh",
+    "source": "002-backend-plataforma FR-024 and §8; 003-backoffice FR-029",
+    "area": "platform"
+  },
+  "x-relations": [
+    {
+      "name": "publication",
+      "target": "publication",
+      "cardinality": "exactly-one",
+      "rule": "The publication that needs the refresh"
+    }
+  ],
+  "properties": {
+    "tags": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      },
+      "description": "What the site must refresh",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "What the site must refresh"
+      }
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "confirmed"
+      ],
+      "description": "Confirmed or pending refresh of the public site after a publication",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Confirmed or pending refresh of the public site after a publication"
+      }
+    },
+    "requestedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the publication asked for it",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "When the publication asked for it"
+      }
+    },
+    "attempts": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Attempts so far",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Attempts so far"
+      }
+    },
+    "confirmedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the site confirmed",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "When the site confirmed"
+      }
+    }
+  },
+  "required": [
+    "tags",
+    "state",
+    "requestedAt"
+  ]
+}

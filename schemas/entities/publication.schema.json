@@ -22,19 +22,31 @@
       "name": "product",
       "target": "product",
       "cardinality": "zero-or-one",
-      "rule": "Published version of a product, guide, or news item"
+      "rule": "Published version of a product, guide, glossary term, guide article, or news item"
     },
     {
       "name": "guide",
-      "target": "public-product-guide",
+      "target": "product-guide",
       "cardinality": "zero-or-one",
-      "rule": "Published version of a product, guide, or news item"
+      "rule": "Published version of a product, guide, glossary term, guide article, or news item"
     },
     {
       "name": "newsItem",
       "target": "news-item",
       "cardinality": "zero-or-one",
-      "rule": "Published version of a product, guide, or news item"
+      "rule": "Published version of a product, guide, glossary term, guide article, or news item"
+    },
+    {
+      "name": "glossaryTerm",
+      "target": "glossary-term",
+      "cardinality": "zero-or-one",
+      "rule": "Published version of a product, guide, glossary term, guide article, or news item"
+    },
+    {
+      "name": "guideArticle",
+      "target": "guide-article",
+      "cardinality": "zero-or-one",
+      "rule": "Published version of a product, guide, glossary term, guide article, or news item"
     }
   ],
   "properties": {

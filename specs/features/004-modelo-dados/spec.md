@@ -3,8 +3,8 @@
 - **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-03
-- **Last updated:** 2026-12-03
-- **Related:** [001-dominio-mvp](../001-dominio-mvp/spec.md), [002-backend-plataforma](../002-backend-plataforma/spec.md), [003-backoffice](../003-backoffice/spec.md), [0003](../../decisions/0003-modelo-dados.md)
+- **Last updated:** 2026-12-06
+- **Related:** [001-dominio-mvp](../001-dominio-mvp/spec.md), [002-backend-plataforma](../002-backend-plataforma/spec.md), [003-backoffice](../003-backoffice/spec.md), [005-public-site](../005-public-site/spec.md), [006-seed-and-catalog-import](../006-seed-and-catalog-import/spec.md), [0003](../../decisions/0003-modelo-dados.md)
 
 The development team keeps one JSON Schema document per stored data entity of the product and
 reads them on a single canvas when deciding how the data model should evolve.
@@ -17,7 +17,7 @@ field rule, and relationship in one place, so model decisions are made from memo
 
 ## 2. Goals
 
-- Every stored data entity named by specs 001, 002, and 003 has a JSON Schema the team can edit.
+- Every stored data entity named by specs 001, 002, 003, 005, and 006 has a JSON Schema the team can edit.
 - A local utility shows those schemas on one canvas: entities, fields, field characteristics, and
   relationships, at a scale the team can read.
 - Opening or reloading the utility reads the schema files as they are at that moment.
@@ -61,7 +61,7 @@ field rule, and relationship in one place, so model decisions are made from memo
 | ID | Requirement | Priority |
 | --- | --- | --- |
 | FR-001 | There is one schema document for each stored entity in the mapping below, and no schema for a term the mapping excludes. | Must |
-| FR-002 | Each schema states only attributes, enumerations, and relationships that specs 001, 002, or 003 state. A derived attribute is marked derived. An attribute the spec does not require or optionalize is marked as an unspecified obligation. | Must |
+| FR-002 | Each schema states only attributes, enumerations, and relationships that specs 001, 002, 003, 005, or 006 state. A derived attribute is marked derived. An attribute the spec does not require or optionalize is marked as an unspecified obligation. | Must |
 | FR-003 | Where a spec is silent, or the domain code stores something the spec does not name, the entity shows a gap. The schema does not invent the missing attribute. | Must |
 | FR-004 | The utility shows every readable entity on one canvas at the same time. Entity cards do not overlap one another. An area title sits above the cards in its column and does not overlap them. | Must |
 | FR-005 | Each entity card lists every field name in full, including nested names under their parent. The name is not clipped. The detail panel of the selected entity is outside the scaled board and shows each field's characteristics: name, type, obligation, whether it is stored or derived, enumerations and other constraints, and the rule text. | Must |
@@ -78,7 +78,7 @@ field rule, and relationship in one place, so model decisions are made from memo
 
 Stored entities from spec 001, section 8:
 
-Account, Profile, Group, Member, Invitation, Product, Public product guide, Formula component,
+Account, Profile, Group, Member, Invitation, Product, Formula component,
 Supplier, Inventory item, Reconstitution, Order, Order item, Protocol, Protocol substance, Use,
 Phase, Dose adjustment, Scheduled dose, Usage log entry, Routine window, Injection group,
 Injection site, Site sequence, Weight record, Progress photo, Lab result, News item,
@@ -88,10 +88,23 @@ calculation, Legal acceptance.
 Affiliate click, Commission, and Payout are separate entities. Spec 001 describes them under
 Affiliate, and each has its own attributes and states.
 
+Stored entities of the catalog model in spec 006, section 8, which spec 001 section 8 now follows:
+
+Product guide (one per product and language; it replaces the former Public product guide),
+Product category, Blend component, Molecule description, Product image, Glossary term.
+
+Stored entities added by spec 005, section 8, and spec 003 FR-026 to FR-028:
+
+Guide article, Comparison pair.
+
+Import run is not an entity: it is an Audit record of the import (spec 006 plan). The deny list
+and the catalog checklist are kept outside the repository and are not entities. A comparison is
+not stored, and the informational notice is fixed text.
+
 Stored entities added by spec 002, section 8, that are not already in spec 001:
 
 Customer session, Operator, Audit record, Scheduled run, Exchange rate, Device registration,
-Idempotency key.
+Idempotency key, Site refresh.
 
 Role is not an entity. It is the operator's roles.
 
@@ -104,7 +117,8 @@ Catalog version is not an entity. Catalog draft and Publication are the records 
 for that idea.
 
 Not entities, and named as such on the canvas: plan, subscription, coupon, adherence, the
-simulator curve, the period's spending, and the site suggestion.
+simulator curve, the period's spending, the site suggestion, comparison, the informational
+notice, the import run, the deny list, and the catalog checklist.
 
 ### Acceptance criteria
 
@@ -115,7 +129,7 @@ simulator curve, the period's spending, and the site suggestion.
 - **AC-004.1** — Given the full catalog, when the canvas is drawn, then every entity title is present.
 - **AC-004.2** — Given the full catalog, when the entities are placed, then no two cards occupy the same space and each area title sits above the cards in its column.
 - **AC-005.1** — Given the Account entity, when it is selected, then the detail panel shows the e-mail field's type, its obligation, its uniqueness, and its rule.
-- **AC-005.2** — Given the Public product guide, when the canvas is drawn, then a reference shows citation, outlet, year, and public identifier under that field.
+- **AC-005.2** — Given the Product guide, when the canvas is drawn, then a reference shows citation, outlet, year, and public identifier under that field.
 - **AC-005.3** — Given the Account card, when the canvas is drawn, then the card lists the e-mail field name and does not include the e-mail rule. The detail panel is outside the scaled surface.
 - **AC-005.4** — Given a card, when the canvas is drawn, then each field name is a full line of its own.
 - **AC-006.1** — Given a relationship from Account to Group, when the canvas is drawn, then a line connects those entities and shows the cardinality.
@@ -123,7 +137,7 @@ simulator curve, the period's spending, and the site suggestion.
 - **AC-007.2** — Given the utility's catalog response, when it is produced, then it is marked so a client must not reuse an older copy.
 - **AC-008.1** — Given the canvas, when the developer filters by a field name, then only entities that carry that text remain, and zooming changes the canvas scale.
 - **AC-009.1** — Given one unreadable file and one valid entity file, when the catalog is read, then the error names the bad file and the valid entity remains.
-- **AC-010.1** — Given the canvas, when it is drawn, then it states that adherence, the simulator curve, spending, the site suggestion, plan, subscription, and coupon are not entities.
+- **AC-010.1** — Given the canvas, when it is drawn, then it states that adherence, the simulator curve, spending, the site suggestion, plan, subscription, coupon, comparison, the informational notice, the import run, the deny list, and the catalog checklist are not entities.
 - **AC-011.1** — Given the canvas, when it is opened, then its scale is 1. Fit and zoom-out do not go below 0.65. Choosing an area moves that column to the left side of the map. A relationship line whose entities are not selected is marked quiet.
 - **AC-012.1** — Given two cards, when one is moved onto the other or onto an area title, then that card stays where it was.
 - **AC-012.2** — Given a card, when the pointer goes down on the card and moves, then the card moves and is marked as dragging. The empty board is what pans.
@@ -178,3 +192,4 @@ None. The owner directed this feature on 2026-12-03 and stated the requirements 
 | 2026-12-03 | Owner required the canvas elements to be organized so entity cards and area titles do not overlap. | Eduardo Almeida |
 | 2026-12-03 | Owner asked for a clearer canvas and a drag that cannot land on another entity. | Eduardo Almeida |
 | 2026-12-03 | Owner approved a richer canvas: tinted lanes, full field names, a grouped toolbar, detail rows, and cardinality on the selected curves. | Eduardo Almeida |
+| 2026-12-06 | Mapping extended to specs 005 and 006 and the 001–003 amendments; Public product guide becomes Product guide; new catalog entities and Site refresh; more named non-entities (XNU-35) | Claude for Eduardo Almeida |

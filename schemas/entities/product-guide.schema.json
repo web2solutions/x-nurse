@@ -1,0 +1,378 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/product-guide.schema.json",
+  "title": "Product guide",
+  "description": "The product texts in one language. All informational, never a prescription; the notice is always visible.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "product-guide",
+    "source": "006-seed-and-catalog-import §8",
+    "area": "catalog"
+  },
+  "x-relations": [
+    {
+      "name": "product",
+      "target": "product",
+      "cardinality": "exactly-one",
+      "rule": "The product these texts belong to"
+    }
+  ],
+  "properties": {
+    "locale": {
+      "type": "string",
+      "enum": [
+        "en",
+        "pt"
+      ],
+      "description": "English or Portuguese; publishing needs every text in both (005/FR-023)",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "English or Portuguese; publishing needs every text in both (005/FR-023)"
+      }
+    },
+    "description": {
+      "type": "string",
+      "description": "Description. Sanitized rich text, informational only",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Description. Sanitized rich text, informational only"
+      }
+    },
+    "summary": {
+      "type": "string",
+      "description": "Summary. Sanitized rich text, informational only",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Summary. Sanitized rich text, informational only"
+      }
+    },
+    "mechanism": {
+      "type": "string",
+      "description": "Mechanism. Sanitized rich text, informational only",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Mechanism. Sanitized rich text, informational only"
+      }
+    },
+    "usageOverview": {
+      "type": "string",
+      "description": "Usage overview. Sanitized rich text, informational only",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Usage overview. Sanitized rich text, informational only"
+      }
+    },
+    "usageProtocol": {
+      "type": "string",
+      "description": "Usage protocol. Sanitized rich text, informational only",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Usage protocol. Sanitized rich text, informational only"
+      }
+    },
+    "dosingByObjective": {
+      "type": "string",
+      "description": "Dosing by objective. Sanitized rich text, informational only",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Dosing by objective. Sanitized rich text, informational only"
+      }
+    },
+    "dosingProtocol": {
+      "type": "string",
+      "description": "Dosing protocol. Sanitized rich text, informational only",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Dosing protocol. Sanitized rich text, informational only"
+      }
+    },
+    "titrationProtocol": {
+      "type": "string",
+      "description": "Titration protocol. Sanitized rich text, informational only",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Titration protocol. Sanitized rich text, informational only"
+      }
+    },
+    "cycle": {
+      "type": "string",
+      "description": "Cycle. Sanitized rich text, informational only",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Cycle. Sanitized rich text, informational only"
+      }
+    },
+    "benefits": {
+      "type": "string",
+      "description": "Benefits. Sanitized rich text, informational only",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Benefits. Sanitized rich text, informational only"
+      }
+    },
+    "risks": {
+      "type": "string",
+      "description": "Risks. Sanitized rich text, informational only",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Risks. Sanitized rich text, informational only"
+      }
+    },
+    "contraindications": {
+      "type": "string",
+      "description": "Contraindications. Sanitized rich text, informational only",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Contraindications. Sanitized rich text, informational only"
+      }
+    },
+    "timeline": {
+      "type": "string",
+      "description": "Timeline. Sanitized rich text, informational only",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Timeline. Sanitized rich text, informational only"
+      }
+    },
+    "expectationTimeline": {
+      "type": "string",
+      "description": "Expectation timeline. Sanitized rich text, informational only",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Expectation timeline. Sanitized rich text, informational only"
+      }
+    },
+    "applicationTechnique": {
+      "type": "string",
+      "description": "Application technique. Sanitized rich text, informational only",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Application technique. Sanitized rich text, informational only"
+      }
+    },
+    "administrationSteps": {
+      "type": "string",
+      "description": "Administration steps. Sanitized rich text, informational only",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Administration steps. Sanitized rich text, informational only"
+      }
+    },
+    "storageInstructions": {
+      "type": "string",
+      "description": "Storage instructions. Sanitized rich text, informational only",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Storage instructions. Sanitized rich text, informational only"
+      }
+    },
+    "importantNotes": {
+      "type": "string",
+      "description": "Important notes. Sanitized rich text, informational only",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Important notes. Sanitized rich text, informational only"
+      }
+    },
+    "combinations": {
+      "type": "string",
+      "description": "Combinations. Sanitized rich text, informational only",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Combinations. Sanitized rich text, informational only"
+      }
+    },
+    "stacks": {
+      "type": "string",
+      "description": "Stacks. Sanitized rich text, informational only",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Stacks. Sanitized rich text, informational only"
+      }
+    },
+    "questionsAndAnswers": {
+      "type": "string",
+      "description": "Questions and answers. Sanitized rich text, informational only",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Questions and answers. Sanitized rich text, informational only"
+      }
+    },
+    "reconstitutionSteps": {
+      "type": "string",
+      "description": "Reconstitution steps. Sanitized rich text, informational only",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Reconstitution steps. Sanitized rich text, informational only"
+      }
+    },
+    "requiredMaterials": {
+      "type": "string",
+      "description": "Required materials. Sanitized rich text, informational only",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Required materials. Sanitized rich text, informational only"
+      }
+    },
+    "drugInteractions": {
+      "type": "string",
+      "description": "Drug interactions. Sanitized rich text, informational only",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Drug interactions. Sanitized rich text, informational only"
+      }
+    },
+    "foodTiming": {
+      "type": "string",
+      "description": "Food timing. Sanitized rich text, informational only",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Food timing. Sanitized rich text, informational only"
+      }
+    },
+    "consensus": {
+      "type": "string",
+      "description": "Consensus. Sanitized rich text, informational only",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Consensus. Sanitized rich text, informational only"
+      }
+    },
+    "evidenceNote": {
+      "type": "string",
+      "description": "Evidence note. Sanitized rich text, informational only",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Evidence note. Sanitized rich text, informational only"
+      }
+    },
+    "frequency": {
+      "type": "string",
+      "description": "Frequency. Sanitized rich text, informational only",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Frequency. Sanitized rich text, informational only"
+      }
+    },
+    "routes": {
+      "type": "string",
+      "description": "Routes. Sanitized rich text, informational only",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Routes. Sanitized rich text, informational only"
+      }
+    },
+    "mixedShelfLifeExplanation": {
+      "type": "string",
+      "description": "Mixed shelf life explanation. Sanitized rich text, informational only",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Mixed shelf life explanation. Sanitized rich text, informational only"
+      }
+    },
+    "references": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "authors": {
+            "type": "string",
+            "description": "Authors",
+            "x-field": {
+              "obligation": "unspecified",
+              "persistence": "stored",
+              "rule": "Authors"
+            }
+          },
+          "title": {
+            "type": "string",
+            "description": "Title",
+            "x-field": {
+              "obligation": "unspecified",
+              "persistence": "stored",
+              "rule": "Title"
+            }
+          },
+          "citation": {
+            "type": "string",
+            "description": "Citation",
+            "x-field": {
+              "obligation": "unspecified",
+              "persistence": "stored",
+              "rule": "Citation"
+            }
+          },
+          "outlet": {
+            "type": "string",
+            "description": "Outlet",
+            "x-field": {
+              "obligation": "unspecified",
+              "persistence": "stored",
+              "rule": "Outlet"
+            }
+          },
+          "year": {
+            "type": "integer",
+            "description": "Year",
+            "x-field": {
+              "obligation": "unspecified",
+              "persistence": "stored",
+              "rule": "Year"
+            }
+          },
+          "publicIdentifier": {
+            "type": "string",
+            "description": "Public identifier",
+            "x-field": {
+              "obligation": "unspecified",
+              "persistence": "stored",
+              "rule": "Public identifier"
+            }
+          }
+        }
+      },
+      "description": "Citation with authors, title, outlet, year, and public identifier",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Citation with authors, title, outlet, year, and public identifier"
+      }
+    }
+  },
+  "required": [
+    "locale"
+  ]
+}

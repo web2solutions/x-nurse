@@ -11,7 +11,8 @@
     "area": "identity",
     "gaps": [
       "Spec 002 does not say the credential is a database row. The platform decision says sessions use JWT.",
-      "The domain code stores hashed confirmation, recovery, and refresh tokens with an expiry. Spec 002 does not name that row."
+      "The domain code stores hashed confirmation, recovery, and refresh tokens with an expiry. Spec 002 does not name that row.",
+      "Spec 002 FR-026 adds a renewal credential replaced at every renewal, where reuse ends every session of that sign-in. Spec 002 does not name its stored attributes."
     ]
   },
   "x-relations": [

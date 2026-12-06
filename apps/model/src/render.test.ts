@@ -37,7 +37,7 @@ describe('data model canvas', () => {
     expect(html).not.toContain('data-edge-label');
     expect(account).toContain('phoneRequestedAt');
     expect(html).toContain('data-quiet="true"');
-    const guide = article(html, 'public-product-guide');
+    const guide = article(html, 'product-guide');
     expect(guide).toContain('data-field="references.citation"');
     expect(guide).toContain('data-field="references.outlet"');
     expect(guide).toContain('data-field="references.year"');
@@ -52,6 +52,11 @@ describe('data model canvas', () => {
     expect(html).toContain('data-excluded="plan"');
     expect(html).toContain('data-excluded="subscription"');
     expect(html).toContain('data-excluded="coupon"');
+    expect(html).toContain('data-excluded="comparison"');
+    expect(html).toContain('data-excluded="informational-notice"');
+    expect(html).toContain('data-excluded="import-run"');
+    expect(html).toContain('data-excluded="deny-list"');
+    expect(html).toContain('data-excluded="catalog-checklist"');
     expect(html).toContain('data-immutable');
     expect(html).toContain('data-generated');
     expect(article(html, 'supplier')).not.toContain('data-gaps');

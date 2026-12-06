@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -24,7 +24,11 @@ export function scanTrackedFiles(root: URL): string[] {
     encoding: 'utf8',
   });
   return listed.split('\0').filter(Boolean).flatMap((relative) => {
-    const text = readFileSync(path.join(directory, relative), 'utf8');
+    const file = path.join(directory, relative);
+    if (!existsSync(file)) {
+      return [];
+    }
+    const text = readFileSync(file, 'utf8');
     return secretFindings(text).map((finding) => `${relative}: ${finding}`);
   });
 }

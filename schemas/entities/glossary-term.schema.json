@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/glossary-term.schema.json",
+  "title": "Glossary term",
+  "description": "A word from the catalog vocabulary with its name and definition in English and Portuguese.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "glossary-term",
+    "source": "006-seed-and-catalog-import §8; 005-public-site §8; 003-backoffice FR-025",
+    "area": "catalog"
+  },
+  "x-relations": [
+    {
+      "name": "relatedTerms",
+      "target": "glossary-term",
+      "cardinality": "many",
+      "rule": "Related terms"
+    },
+    {
+      "name": "relatedProducts",
+      "target": "product",
+      "cardinality": "many",
+      "rule": "Related products"
+    },
+    {
+      "name": "relatedArticles",
+      "target": "guide-article",
+      "cardinality": "many",
+      "rule": "Related articles"
+    }
+  ],
+  "properties": {
+    "identifier": {
+      "type": "string",
+      "description": "Identifier",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Identifier"
+      }
+    },
+    "slug": {
+      "type": "string",
+      "description": "Matched by slug so a re-seed creates no duplicate (006/FR-019)",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Matched by slug so a re-seed creates no duplicate (006/FR-019)",
+        "unique": "glossary"
+      }
+    },
+    "nameEn": {
+      "type": "string",
+      "description": "Name in English",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Name in English"
+      }
+    },
+    "namePt": {
+      "type": "string",
+      "description": "Name in Portuguese",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Name in Portuguese"
+      }
+    },
+    "definitionEn": {
+      "type": "string",
+      "description": "Short definition in English; required to publish",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Short definition in English; required to publish"
+      }
+    },
+    "definitionPt": {
+      "type": "string",
+      "description": "Short definition in Portuguese; required to publish",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Short definition in Portuguese; required to publish"
+      }
+    },
+    "explanationEn": {
+      "type": "string",
+      "description": "Optional longer explanation in English",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Optional longer explanation in English"
+      }
+    },
+    "explanationPt": {
+      "type": "string",
+      "description": "Optional longer explanation in Portuguese",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Optional longer explanation in Portuguese"
+      }
+    },
+    "lifecycle": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "published",
+        "archived"
+      ],
+      "description": "Lifecycle: draft, published, archived",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Lifecycle: draft, published, archived"
+      }
+    }
+  },
+  "required": [
+    "identifier",
+    "slug",
+    "nameEn",
+    "namePt",
+    "lifecycle"
+  ]
+}

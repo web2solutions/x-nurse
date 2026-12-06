@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/blend-component.schema.json",
+  "title": "Blend component",
+  "description": "A product that is part of a blend product, with its amount.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "blend-component",
+    "source": "006-seed-and-catalog-import §8",
+    "area": "catalog",
+    "gaps": [
+      "A blend that lists a component that is not imported stays a draft (006 §10); spec 006 does not say whether the link is kept."
+    ]
+  },
+  "x-relations": [
+    {
+      "name": "blend",
+      "target": "product",
+      "cardinality": "exactly-one",
+      "rule": "The blend product"
+    },
+    {
+      "name": "component",
+      "target": "product",
+      "cardinality": "exactly-one",
+      "rule": "The component product"
+    }
+  ],
+  "properties": {
+    "amount": {
+      "type": "string",
+      "description": "Amount of the component in the blend",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Amount of the component in the blend"
+      }
+    }
+  }
+}

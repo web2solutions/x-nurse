@@ -10,7 +10,7 @@
     "source": "002-backend-plataforma §8; active flag from 003-backoffice §8",
     "area": "platform",
     "gaps": [
-      "The domain code stores passwordHash and totpSecret, and does not store roles on the operator record. Spec 002 says the password is never recoverable and the second factor is optional. This schema does not copy the secret attributes.",
+      "The domain code stores passwordHash and totpSecret, and does not store roles on the operator record. Spec 002 says the password is never recoverable and the second factor is mandatory for super admin and support. This schema does not copy the secret attributes.",
       "Spec 003 ends the session after 30 minutes idle. No operator-session entity is named."
     ]
   },
@@ -39,11 +39,11 @@
     },
     "secondFactor": {
       "type": "boolean",
-      "description": "A second factor is optional",
+      "description": "Mandatory for super admin and support, optional for the other roles",
       "x-field": {
         "obligation": "optional",
         "persistence": "stored",
-        "rule": "A second factor is optional"
+        "rule": "Mandatory for super admin and support, optional for the other roles"
       }
     },
     "roles": {

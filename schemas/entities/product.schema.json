@@ -2,19 +2,51 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://x-nurse.local/schemas/product.schema.json",
   "title": "Product",
-  "description": "Catalog substance or supply. Text is this product's own text.",
+  "description": "Catalog entry following the spec 006 catalog model, with the spec 001 inventory defaults.",
   "type": "object",
   "additionalProperties": false,
   "x-entity": {
     "id": "product",
-    "source": "001-dominio-mvp §8",
+    "source": "006-seed-and-catalog-import §8; 001-dominio-mvp §8 Product",
     "area": "catalog",
     "gaps": [
-      "Spec 003 adds draft, published, and archived. Spec 001 Product has no state attribute.",
-      "Spec 002 says a compounded product created by a group belongs only to that group. Spec 001 Product has no group attribute. The domain code stores compounded and groupId."
+      "Spec 002 says a compounded product created by a group belongs only to that group. Neither spec 001 nor spec 006 names a group attribute. The domain code stores compounded and groupId.",
+      "Spec 006 names shelf life sealed and reconstituted without a unit, while inventory expiry in spec 001 counts days. Only the mixed shelf life is in days.",
+      "Spec 006 names a half-life and spec 001 keeps a human half-life for the simulator. Both stay until a spec merges them."
     ]
   },
-  "x-relations": [],
+  "x-relations": [
+    {
+      "name": "category",
+      "target": "product-category",
+      "cardinality": "exactly-one",
+      "rule": "A category referenced by a product must exist (006 §10)"
+    },
+    {
+      "name": "guides",
+      "target": "product-guide",
+      "cardinality": "many",
+      "rule": "One product guide per language"
+    },
+    {
+      "name": "images",
+      "target": "product-image",
+      "cardinality": "many",
+      "rule": "Product images"
+    },
+    {
+      "name": "blendComponents",
+      "target": "blend-component",
+      "cardinality": "many",
+      "rule": "A product that is part of a blend product, with its amount"
+    },
+    {
+      "name": "moleculeDescriptions",
+      "target": "molecule-description",
+      "cardinality": "many",
+      "rule": "Text about one atom, bond, or region of the molecule"
+    }
+  ],
   "properties": {
     "identifier": {
       "type": "string",
@@ -36,11 +68,36 @@
     },
     "slug": {
       "type": "string",
-      "description": "Slug",
+      "description": "Products and categories are matched by slug (006/FR-002)",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Products and categories are matched by slug (006/FR-002)",
+        "unique": "catalog"
+      }
+    },
+    "formerSlugs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Former slugs; matched on import and redirected on the site (006/FR-002, 005/FR-020)",
       "x-field": {
         "obligation": "unspecified",
         "persistence": "stored",
-        "rule": "Slug"
+        "rule": "Former slugs; matched on import and redirected on the site (006/FR-002, 005/FR-020)"
+      }
+    },
+    "synonyms": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Synonyms; searchable on the site (005/FR-002)",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Synonyms; searchable on the site (005/FR-002)"
       }
     },
     "type": {
@@ -52,130 +109,175 @@
         "supplement",
         "supply"
       ],
-      "description": "Peptide, steroid, SARM, supplement, supply",
-      "x-field": {
-        "obligation": "unspecified",
-        "persistence": "stored",
-        "rule": "Peptide, steroid, SARM, supplement, supply"
-      }
-    },
-    "category": {
-      "type": "string",
-      "description": "Category",
-      "x-field": {
-        "obligation": "unspecified",
-        "persistence": "stored",
-        "rule": "Category"
-      }
-    },
-    "form": {
-      "type": "string",
-      "description": "Form",
-      "x-field": {
-        "obligation": "unspecified",
-        "persistence": "stored",
-        "rule": "Form"
-      }
-    },
-    "defaultRoute": {
-      "type": "string",
-      "description": "Default route",
-      "x-field": {
-        "obligation": "unspecified",
-        "persistence": "stored",
-        "rule": "Default route"
-      }
-    },
-    "defaultQuantity": {
-      "type": "number",
-      "description": "Default quantity",
-      "x-field": {
-        "obligation": "unspecified",
-        "persistence": "stored",
-        "rule": "Default quantity"
-      }
-    },
-    "defaultUnit": {
-      "type": "string",
-      "description": "Default unit",
-      "x-field": {
-        "obligation": "unspecified",
-        "persistence": "stored",
-        "rule": "Default unit"
-      }
-    },
-    "defaultReconstitutionVolume": {
-      "type": "number",
-      "description": "Empty if it is not reconstituted",
-      "x-field": {
-        "obligation": "optional",
-        "persistence": "stored",
-        "rule": "Empty if it is not reconstituted"
-      }
-    },
-    "sealedShelfLifeDays": {
-      "type": "integer",
-      "minimum": 0,
-      "description": "Sealed shelf life (days)",
-      "x-field": {
-        "obligation": "unspecified",
-        "persistence": "stored",
-        "rule": "Sealed shelf life (days)"
-      }
-    },
-    "reconstitutedShelfLifeDays": {
-      "type": "integer",
-      "minimum": 0,
-      "description": "Reconstituted shelf life (days)",
-      "x-field": {
-        "obligation": "unspecified",
-        "persistence": "stored",
-        "rule": "Reconstituted shelf life (days)"
-      }
-    },
-    "needsRefrigeration": {
-      "type": "boolean",
-      "description": "Needs refrigeration. Yes or no",
+      "description": "Peptide, steroid, SARM, supplement, supply. Imports bring peptide or supplement",
       "x-field": {
         "obligation": "required",
         "persistence": "stored",
-        "rule": "Needs refrigeration. Yes or no"
+        "rule": "Peptide, steroid, SARM, supplement, supply. Imports bring peptide or supplement"
       }
     },
-    "suggestedDose": {
-      "type": "number",
-      "description": "Suggested dose. Not a prescription",
-      "x-field": {
-        "obligation": "unspecified",
-        "persistence": "stored",
-        "rule": "Suggested dose. Not a prescription"
-      }
-    },
-    "suggestedDoseUnit": {
+    "lifecycle": {
       "type": "string",
-      "description": "Suggested dose unit. Not a prescription",
+      "enum": [
+        "draft",
+        "published",
+        "archived"
+      ],
+      "description": "Lifecycle: draft, published, archived",
       "x-field": {
-        "obligation": "unspecified",
+        "obligation": "required",
         "persistence": "stored",
-        "rule": "Suggested dose unit. Not a prescription"
+        "rule": "Lifecycle: draft, published, archived"
       }
     },
-    "suggestedFrequency": {
+    "chemicalFormula": {
       "type": "string",
-      "description": "Suggested frequency. Not a prescription",
+      "description": "Chemical formula",
       "x-field": {
         "obligation": "unspecified",
         "persistence": "stored",
-        "rule": "Suggested frequency. Not a prescription"
+        "rule": "Chemical formula"
       }
     },
-    "concentrationPerMl": {
+    "molarMass": {
       "type": "number",
-      "description": "When it is already liquid",
+      "description": "Molar mass",
       "x-field": {
-        "obligation": "optional",
+        "obligation": "unspecified",
         "persistence": "stored",
-        "rule": "When it is already liquid"
+        "rule": "Molar mass"
+      }
+    },
+    "casNumber": {
+      "type": "string",
+      "description": "CAS number",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "CAS number"
+      }
+    },
+    "aminoAcidSequence": {
+      "type": "string",
+      "description": "Amino acid sequence",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Amino acid sequence"
+      }
+    },
+    "publicChemistryIdentifiers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Public chemistry identifiers",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Public chemistry identifiers"
+      }
+    },
+    "moleculeStructure": {
+      "type": "string",
+      "description": "Molecule structure",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Molecule structure"
+      }
+    },
+    "moleculeStructureFormat": {
+      "type": "string",
+      "description": "Format of the molecule structure",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Format of the molecule structure"
+      }
+    },
+    "guideCategory": {
+      "type": "string",
+      "description": "Guide category",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Guide category"
+      }
+    },
+    "productClass": {
+      "type": "string",
+      "description": "Class",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Class"
+      }
+    },
+    "regulatoryStatus": {
+      "type": "string",
+      "description": "Regulatory status",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Regulatory status"
+      }
+    },
+    "evidenceGrade": {
+      "type": "string",
+      "enum": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "description": "Evidence grade, A to D",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Evidence grade, A to D"
+      }
+    },
+    "safetyGrade": {
+      "type": "string",
+      "enum": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "description": "Safety grade, A to D",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Safety grade, A to D"
+      }
+    },
+    "difficulty": {
+      "type": "string",
+      "description": "Difficulty",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Difficulty"
+      }
+    },
+    "primaryRoute": {
+      "type": "string",
+      "description": "Primary route",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Primary route"
+      }
+    },
+    "halfLife": {
+      "type": "string",
+      "description": "Half-life as the catalog states it",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Half-life as the catalog states it"
       }
     },
     "humanHalfLife": {
@@ -187,37 +289,327 @@
         "rule": "Empty when the simulator cannot use it"
       }
     },
-    "description": {
+    "shelfLifeSealed": {
       "type": "string",
-      "description": "This product's text, not copied",
+      "description": "Shelf life sealed",
       "x-field": {
         "obligation": "unspecified",
         "persistence": "stored",
-        "rule": "This product's text, not copied"
+        "rule": "Shelf life sealed"
       }
     },
-    "mechanism": {
+    "shelfLifeReconstituted": {
       "type": "string",
-      "description": "This product's text, not copied",
+      "description": "Shelf life reconstituted",
       "x-field": {
         "obligation": "unspecified",
         "persistence": "stored",
-        "rule": "This product's text, not copied"
+        "rule": "Shelf life reconstituted"
       }
     },
-    "notes": {
-      "type": "string",
-      "description": "This product's text, not copied",
+    "mixedShelfLifeMinDays": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Mixed shelf life minimum in days",
       "x-field": {
         "obligation": "unspecified",
         "persistence": "stored",
-        "rule": "This product's text, not copied"
+        "rule": "Mixed shelf life minimum in days"
+      }
+    },
+    "mixedShelfLifeMaxDays": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Mixed shelf life maximum in days",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Mixed shelf life maximum in days"
+      }
+    },
+    "mixedShelfLifeBasis": {
+      "type": "string",
+      "enum": [
+        "tested",
+        "label",
+        "sheet",
+        "estimate",
+        "premixed",
+        "none",
+        "owner"
+      ],
+      "description": "Basis of the mixed shelf life",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Basis of the mixed shelf life"
+      }
+    },
+    "vialSize": {
+      "type": "string",
+      "description": "Vial size",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Vial size"
+      }
+    },
+    "commonDose": {
+      "type": "string",
+      "description": "Common dose. Informational, not a prescription",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Common dose. Informational, not a prescription"
+      }
+    },
+    "doseCeiling": {
+      "type": "string",
+      "description": "Dose ceiling. Informational, not a prescription",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Dose ceiling. Informational, not a prescription"
+      }
+    },
+    "concentration": {
+      "type": "string",
+      "description": "Concentration",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Concentration"
+      }
+    },
+    "storageTemperature": {
+      "type": "string",
+      "description": "Storage temperature",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Storage temperature"
+      }
+    },
+    "syringeExample": {
+      "type": "string",
+      "description": "Syringe example",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Syringe example"
+      }
+    },
+    "reviewedOn": {
+      "type": "string",
+      "format": "date",
+      "description": "Reviewed on",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Reviewed on"
+      }
+    },
+    "reconstitutionTable": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "vialMass": {
+            "type": "string",
+            "description": "Vial mass",
+            "x-field": {
+              "obligation": "unspecified",
+              "persistence": "stored",
+              "rule": "Vial mass"
+            }
+          },
+          "diluentVolume": {
+            "type": "string",
+            "description": "Diluent volume",
+            "x-field": {
+              "obligation": "unspecified",
+              "persistence": "stored",
+              "rule": "Diluent volume"
+            }
+          },
+          "resultingConcentration": {
+            "type": "string",
+            "description": "Resulting concentration",
+            "x-field": {
+              "obligation": "unspecified",
+              "persistence": "stored",
+              "rule": "Resulting concentration"
+            }
+          }
+        }
+      },
+      "description": "Rows of vial mass, diluent volume, and resulting concentration",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Rows of vial mass, diluent volume, and resulting concentration"
+      }
+    },
+    "protocolTiers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Tier name",
+            "x-field": {
+              "obligation": "unspecified",
+              "persistence": "stored",
+              "rule": "Tier name"
+            }
+          },
+          "dose": {
+            "type": "string",
+            "description": "Dose",
+            "x-field": {
+              "obligation": "unspecified",
+              "persistence": "stored",
+              "rule": "Dose"
+            }
+          },
+          "frequency": {
+            "type": "string",
+            "description": "Frequency",
+            "x-field": {
+              "obligation": "unspecified",
+              "persistence": "stored",
+              "rule": "Frequency"
+            }
+          },
+          "duration": {
+            "type": "string",
+            "description": "Duration",
+            "x-field": {
+              "obligation": "unspecified",
+              "persistence": "stored",
+              "rule": "Duration"
+            }
+          },
+          "route": {
+            "type": "string",
+            "description": "Route",
+            "x-field": {
+              "obligation": "unspecified",
+              "persistence": "stored",
+              "rule": "Route"
+            }
+          },
+          "source": {
+            "type": "string",
+            "description": "Source",
+            "x-field": {
+              "obligation": "unspecified",
+              "persistence": "stored",
+              "rule": "Source"
+            }
+          },
+          "sourceType": {
+            "type": "string",
+            "description": "Source type",
+            "x-field": {
+              "obligation": "unspecified",
+              "persistence": "stored",
+              "rule": "Source type"
+            }
+          }
+        }
+      },
+      "description": "Named level with dose, frequency, duration, route, source, and source type. Informational",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Named level with dose, frequency, duration, route, source, and source type. Informational"
+      }
+    },
+    "form": {
+      "type": "string",
+      "description": "Inventory default: form (001 §8)",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Inventory default: form (001 §8)"
+      }
+    },
+    "defaultQuantity": {
+      "type": "number",
+      "description": "Inventory default quantity; filled from the vial size when x-synth has it",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Inventory default quantity; filled from the vial size when x-synth has it"
+      }
+    },
+    "defaultUnit": {
+      "type": "string",
+      "description": "Inventory default unit",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Inventory default unit"
+      }
+    },
+    "defaultReconstitutionVolume": {
+      "type": "number",
+      "description": "Empty if it is not reconstituted",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Empty if it is not reconstituted"
+      }
+    },
+    "needsRefrigeration": {
+      "type": "boolean",
+      "description": "Needs refrigeration. Filled from the storage temperature when x-synth has it",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Needs refrigeration. Filled from the storage temperature when x-synth has it"
+      }
+    },
+    "contentOrigin": {
+      "type": "string",
+      "description": "Where the content came from (006/FR-007)",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Where the content came from (006/FR-007)"
+      }
+    },
+    "importedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the content was last imported (006/FR-007)",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "When the content was last imported (006/FR-007)"
+      }
+    },
+    "lastOperatorEditAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Last operator edit; a later import skips the product unless forced (006/FR-010)",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Last operator edit; a later import skips the product unless forced (006/FR-010)"
       }
     }
   },
   "required": [
     "identifier",
     "name",
+    "slug",
+    "type",
+    "lifecycle",
     "needsRefrigeration"
   ]
 }

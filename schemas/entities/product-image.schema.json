@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/product-image.schema.json",
+  "title": "Product image",
+  "description": "An image copied from x-synth into x-nurse storage, with its order on the product.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "product-image",
+    "source": "006-seed-and-catalog-import §8; 006 FR-018",
+    "area": "catalog"
+  },
+  "x-relations": [
+    {
+      "name": "product",
+      "target": "product",
+      "cardinality": "exactly-one",
+      "rule": "The product it shows"
+    }
+  ],
+  "properties": {
+    "position": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Order on the product",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Order on the product"
+      }
+    },
+    "storageKey": {
+      "type": "string",
+      "description": "Location in x-nurse storage; never an x-synth address",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Location in x-nurse storage; never an x-synth address"
+      }
+    },
+    "contentType": {
+      "type": "string",
+      "description": "Allowed image format",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Allowed image format"
+      }
+    }
+  },
+  "required": [
+    "position",
+    "storageKey",
+    "contentType"
+  ]
+}

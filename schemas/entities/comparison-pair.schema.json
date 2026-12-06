@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/comparison-pair.schema.json",
+  "title": "Comparison pair",
+  "description": "Two published products of one category that the backoffice recommends for comparison.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "comparison-pair",
+    "source": "005-public-site §8; 003-backoffice FR-028",
+    "area": "catalog"
+  },
+  "x-relations": [
+    {
+      "name": "category",
+      "target": "product-category",
+      "cardinality": "exactly-one",
+      "rule": "Both products belong to this category"
+    },
+    {
+      "name": "productA",
+      "target": "product",
+      "cardinality": "exactly-one",
+      "rule": "First product"
+    },
+    {
+      "name": "productB",
+      "target": "product",
+      "cardinality": "exactly-one",
+      "rule": "Second product"
+    }
+  ],
+  "properties": {
+    "position": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 5,
+      "description": "Order within the category; at most six pairs per category",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Order within the category; at most six pairs per category"
+      }
+    }
+  },
+  "required": [
+    "position"
+  ]
+}
