@@ -1,4 +1,6 @@
-import { generateTotpSecret, totpMatches } from './totp';
+import TotpVerifier from './totp';
+
+const totp = new TotpVerifier();
 
 export type OperatorAccount = {
   id: string;
@@ -48,7 +50,7 @@ export async function signInOperator(
     if (!input.totpCode) {
       return { status: 'totp_required' };
     }
-    if (!totpMatches(operator.totpSecret, input.totpCode, deps.clock.now())) {
+    if (!totp.matches(operator.totpSecret, input.totpCode, deps.clock.now())) {
       return { status: 'rejected' };
     }
   }
@@ -68,7 +70,7 @@ export async function enableOperatorTotp(
   if (!operator) {
     return { status: 'rejected' };
   }
-  const secret = generateTotpSecret();
+  const secret = TotpVerifier.generateSecret();
   await deps.store.save({ ...operator, totpSecret: secret });
   return { status: 'enabled', secret };
 }

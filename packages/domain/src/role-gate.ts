@@ -1,10 +1,3 @@
-import {
-  ruleErrorMessage,
-  type Locale,
-  type RuleCode,
-} from '@x-nurse/i18n';
-import type { RuleResult } from './rules';
-
 export const operatorRoles = [
   'super admin',
   'catalog editor',
@@ -34,7 +27,10 @@ export const operatorActions = [
 
 export type OperatorAction = (typeof operatorActions)[number];
 
-const grants: Record<OperatorAction, readonly OperatorRole[]> = {
+export type RoleGrants = Record<OperatorAction, readonly OperatorRole[]>;
+
+/** Confirmed by the owner on 2026-11-29 (spec 003, section 6.1). */
+export const roleGrants: RoleGrants = {
   'operators:write': ['super admin'],
   'catalog:write': ['super admin', 'catalog editor'],
   'catalog:read': ['super admin', 'catalog editor', 'support'],
@@ -52,81 +48,24 @@ const grants: Record<OperatorAction, readonly OperatorRole[]> = {
   'dashboard:read': operatorRoles,
 };
 
-export type AuditRow = {
-  operatorId: string;
-  roles: OperatorRole[];
-  action: OperatorAction;
-  target: string;
-  before: null;
-  after: null;
-  at: Date;
-  from: string;
-  result: 'rejected' | 'allowed';
-};
+/** Which operator roles may perform which backoffice action (003/FR-003). */
+export class RoleMatrix {
+  readonly #grants: RoleGrants;
 
-export type OperatorGateInput = {
-  operatorId: string;
-  roles: OperatorRole[];
-  active: boolean;
-  action: OperatorAction;
-  target: string;
-  from: string;
-  at: Date;
-  locale: Locale;
-};
-
-function reject(locale: Locale, code: RuleCode, fields: string[]): RuleResult<never> {
-  return {
-    status: 'rejected',
-    error: {
-      code,
-      message: ruleErrorMessage(locale, code),
-      fields,
-    },
-  };
-}
-
-export function roleAllows(roles: readonly OperatorRole[], action: OperatorAction): boolean {
-  return roles.some((role) => grants[action].includes(role));
-}
-
-export function deniedRoleActions(): { role: OperatorRole; action: OperatorAction }[] {
-  return operatorActions.flatMap((action) => (
-    operatorRoles
-      .filter((role) => !roleAllows([role], action))
-      .map((role) => ({ role, action }))
-  ));
-}
-
-function auditRow(
-  input: OperatorGateInput,
-  result: AuditRow['result'],
-): AuditRow {
-  return {
-    operatorId: input.operatorId,
-    roles: input.roles,
-    action: input.action,
-    target: input.target,
-    before: null,
-    after: null,
-    at: input.at,
-    from: input.from,
-    result,
-  };
-}
-
-export async function authorizeOperator(
-  input: OperatorGateInput,
-  saveAudit: (row: AuditRow) => Promise<void>,
-): Promise<RuleResult<{ action: OperatorAction }>> {
-  if (!input.active) {
-    await saveAudit(auditRow(input, 'rejected'));
-    return reject(input.locale, 'operator_inactive', []);
+  constructor(grants: RoleGrants = roleGrants) {
+    this.#grants = grants;
   }
-  if (!roleAllows(input.roles, input.action)) {
-    await saveAudit(auditRow(input, 'rejected'));
-    return reject(input.locale, 'role_denied', ['action']);
+
+  allows(roles: readonly OperatorRole[], action: OperatorAction): boolean {
+    return roles.some((role) => this.#grants[action].includes(role));
   }
-  await saveAudit(auditRow(input, 'allowed'));
-  return { status: 'accepted', value: { action: input.action } };
+
+  /** Every role and action pair the matrix refuses, for the deny-by-default test. */
+  deniedPairs(): { role: OperatorRole; action: OperatorAction }[] {
+    return operatorActions.flatMap((action) => (
+      operatorRoles
+        .filter((role) => !this.allows([role], action))
+        .map((role) => ({ role, action }))
+    ));
+  }
 }

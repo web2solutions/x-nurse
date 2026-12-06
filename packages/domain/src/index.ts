@@ -78,17 +78,11 @@ export type {
 } from './rules';
 
 export {
-  authorizeOperator,
-  deniedRoleActions,
-  roleAllows,
+  RoleMatrix, operatorActions, operatorRoles, roleGrants,
 } from './role-gate';
-export type {
-  AuditRow,
-  OperatorAction,
-  OperatorGateInput,
-  OperatorRole,
-} from './role-gate';
-export { operatorActions, operatorRoles } from './role-gate';
+export type { OperatorAction, OperatorRole, RoleGrants } from './role-gate';
+export { default as OperatorGate } from './operator-gate';
+export type { AuditRow, OperatorGateInput, SaveAudit } from './operator-gate';
 
 export { omitSensitive, sanitizeAuditEvent, writeOperationalLog } from './audit-log';
 export type { AuditEvent, OperationalLog } from './audit-log';
