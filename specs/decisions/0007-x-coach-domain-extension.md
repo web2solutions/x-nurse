@@ -85,9 +85,19 @@ Sessions, sets, diary entries, nutrition settings, and measurements are server r
 - Account deletion and the member data export include these records.
 - The diary day and the session day use the group time zone, not the UTC date.
 
+### Data extractors
+
+Extractors are separate Rust applications. They run during development, not inside the API, the site, the customer app, or the backoffice, and not as a production job. They extract, normalize, and analyze. When the same fact is present in more than one source, they confront the values. They do not open the product database. They write a change set: rows to insert, update, or retire. The product import applies that change set. An operator-confirmed value is still not replaced.
+
+A fact whose sources disagree is not merged. Each source value is kept, with its source key, and the fact is flagged. A fact whose sources agree becomes one working value, and the change set records which sources agreed. No source wins by being first or by being newer.
+
+The Rust applications live outside this repository. The change set that enters the repository has no source name, no source address, and no raw payload. The confidential-name guard rejects it if any string names a benchmark.
+
+x-synth is not one of those applications. Its data, including the food table and the catalog of spec 006, is read through MCP during development. That read produces a snapshot. The product import applies the snapshot. A Rust application may take the snapshot as one input when another source has the same fact. It does not call x-synth.
+
 ### Catalog import
 
-The food seed reads every Food Items row from x-synth and upserts by that row's stable id, not by name. Each food keeps the imported numbers as an original snapshot. The values the diary and the screens use start equal to that snapshot and then receive only the improvements below. A later import refreshes the snapshot. It does not replace a value an operator has confirmed. The import does not call a model.
+The food import applies the MCP snapshot of every Food Items row and upserts by that row's stable id, not by name. Each food keeps the imported numbers as an original snapshot. The values the diary and the screens use start equal to that snapshot and then receive only the improvements below. A later import refreshes the snapshot. It does not replace a value an operator has confirmed. The import does not call a model.
 
 Checked on 2026-12-06, that table had 233 foods. 229 had no serving unit and no serving size. Three Portuguese names occurred twice: two pairs were the same numbers twice, and one pair was the same food with two English names. One row failed the calorie check below. Micronutrient zeros were common, including vitamin C on 161 rows, and a zero there is often true.
 
@@ -102,9 +112,9 @@ A null nutrient may be filled later by an operator, or by an estimate the operat
 
 A customer does not add a shared food. An operator does. Confirmed working values survive the next import. The diary still copies the working nutrients at save time, so a later improvement does not rewrite a meal already logged.
 
-Workout programs are imported from the training benchmark. Further sources use the same importer and a different source key. They do not get a second model.
+Workout programs come from the training benchmark. Further sources are more inputs of the same Rust extractors and the same change set, each with its own source key. They do not get a second model.
 
-The extractor is private tooling outside this repository. The repository receives a normalized file and does not contain the benchmark's name, its address, or the raw export. The file carries, for each program, the source key, the external id, the title, the day labels, and for each exercise the name, the set count, the rep range, and the optional rest. It does not carry images, video, biographies, or long descriptions. A program that is another person's logged session, or a social post, is rejected. Only a published template is imported.
+The program change set is produced by the Rust extractors. It carries, for each program, the source key, the external id, the title, the day labels, and for each exercise the name, the set count, the rep range, and the optional rest. It does not carry images, video, biographies, or long descriptions. A program that is another person's logged session, or a social post, is rejected. Only a published template is imported.
 
 The import upserts by source key and external id. A program an operator has edited is not overwritten. Retiring a program hides it from the catalog. Routines already copied stay. An exercise named by a program is created in the shared library when the normalized name is new. The row stores the name and, when the file has them, the primary muscle and the equipment. It stores no media. An exercise with no primary muscle stays out of the muscle-volume chart until an operator sets one. The confidential-name guard rejects the file if any string names the benchmark. Video demonstration stays out of scope until the owner supplies media this product has the right to ship.
 
@@ -113,7 +123,7 @@ A member does not publish a routine back into the shared catalog.
 ### Delivery order
 
 1. Owner accepts or amends this decision.
-2. Spec 007 (weight training, including the program import) and spec 008 (nutrition) are written from it, with acceptance criteria, and wait for approval. Spec 006 gains the food import only inside that approval. The program extractor stays outside the repository.
+2. Spec 007 (weight training, including the program change set) and spec 008 (nutrition) are written from it, with acceptance criteria, and wait for approval. Spec 006 gains the food snapshot only inside that approval, and its import does not connect to x-synth. The Rust extractors stay outside the repository. x-synth is read through MCP.
 3. After those specs are Approved, the work is two new milestones, after M6 in sequence and able to start once M1 has the application package and the database roles: training, then nutrition. The rename task is its own issue and does not ride inside either milestone.
 4. Linear issues are opened at step 3, in team `XNU`. They are not opened from a Proposed decision.
 
@@ -151,13 +161,17 @@ A member does not publish a routine back into the shared catalog.
 | Meal and load lines in logs become a health-data leak | Those fields are not logged |
 | Renaming the repository, the scope, and Linear in the same change as the features breaks the current milestones | The product name and host are decided here. The rename is a separate issue after acceptance |
 | Opening Linear issues from a Proposed decision builds a backlog nobody approved | Issues wait until the specs are Approved |
-| Naming the training benchmark in the repository breaks constitution IX | The name stays in private project memory. This file states the behavior |
+| Naming the training benchmark in the repository breaks constitution IX | The name stays in private project memory. This file states the behavior. The Rust extractors stay outside the repository, and the change set is rejected if it contains the name |
+| An extractor that writes the product database can leave a partial load and would ship source credentials into production | The Rust apps emit a change set and do not open the product database. They are not a production job. The product import applies the set |
+| Two sources disagreeing, with one silently winning, would hide a bad value | Disagreement keeps every source value and flags the fact. Agreement is the only automatic working value |
+| A Rust client for x-synth would duplicate the MCP read and drift from it | x-synth has no extractor. MCP produces its snapshot. A Rust app may consume that snapshot and does not call x-synth |
 
 ## Consequences
 
 - Specs 001 to 006 do not grow this behavior in an amendment. 007 and 008 carry it, so the current milestones stay reviewable.
 - The customer app gains two areas that are health data, with the same deletion, export, and encryption duties as the dose history.
-- The food import adds a second x-synth read to spec 006 when 008 is approved. It does not change the peptide import. Each food keeps the imported numbers beside the working values, so an improvement can be reviewed without losing the source number.
+- The food import adds the MCP snapshot to spec 006 when 008 is approved. It does not change the peptide rules, and it does not connect the running product to x-synth. Each food keeps the imported numbers beside the working values, so an improvement can be reviewed without losing the source number.
+- Catalog data that is not already in x-synth comes from Rust extractors run in development. The product only applies their change set.
 - Deferring public nutrition and program pages gives up search-engine coverage of those catalogs until a later spec.
 - Program import makes the training catalog depend on a private extractor. A source can be added later without a domain change. The first source is still one external catalog, so a takedown is a retire action, not a schema change.
 
@@ -176,3 +190,5 @@ A member does not publish a routine back into the shared catalog.
 | Publish food or program pages on the public site now | The numbers are not verified, and a copied program on the public origin widens the copying |
 | Write a short original program list instead of importing | The owner required the programs to be extracted from the benchmark, with other sources added later |
 | Keep a member's routine linked to the catalog program | A catalog edit or a takedown would rewrite or delete training the member already started |
+| Let the Rust extractors connect to the product database | A partial write would be hard to replay, and source credentials would sit next to production |
+| Write a Rust client for x-synth | The owner required that app to be read through MCP |
