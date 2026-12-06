@@ -2,12 +2,23 @@ import {
   type FormEvent, type InputHTMLAttributes, type ReactNode, useEffect, useRef, useState,
 } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { CalendarCheck, Eye, EyeOff, MailCheck, Package, ShieldCheck } from 'lucide-react';
+import { CalendarCheck, Eye, EyeOff, Loader2, MailCheck, Package, ShieldCheck } from 'lucide-react';
 import { AuthLayout, Button, Field, Input, Logo } from '@x-nurse/ui';
 import { ApiFailure } from '@x-nurse/contracts';
 import { api } from '../api';
+import { BrandArt } from '../art';
 import { useSession } from '../session';
 import { SystemStatus } from '../system-status';
+
+/** Brand block of the split auth screen: logo plus the lab composition that fills the left panel. */
+function AuthBrand() {
+  return (
+    <>
+      <Logo />
+      <BrandArt className="mt-14 hidden max-w-md lg:block" />
+    </>
+  );
+}
 
 function Aside() {
   const items = [
@@ -54,7 +65,7 @@ function Password({
 
 function Shell({ title, description, children, footer }: { title: string; description: string; children: ReactNode; footer: ReactNode }) {
   return (
-    <AuthLayout brand={<Logo />} aside={<Aside />}>
+    <AuthLayout brand={<AuthBrand />} aside={<Aside />}>
       <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
       <p className="mt-1 text-sm text-muted">{description}</p>
       <div className="mt-8 space-y-5">{children}</div>
@@ -264,7 +275,12 @@ export function ConfirmPage() {
   }, []);
   return (
     <Shell title="Confirmar e-mail" description="Último passo antes de entrar." footer={<Link to="/entrar" className="text-primary hover:underline">Ir para entrar</Link>}>
-      {result === 'checking' ? <p role="status" className="text-sm text-subtle">Confirmando…</p> : null}
+      {result === 'checking' ? (
+        <p role="status" className="flex items-center gap-2 text-sm text-subtle">
+          <Loader2 className="size-4 animate-spin text-primary" aria-hidden />
+          Confirmando…
+        </p>
+      ) : null}
       {result === 'confirmed' ? <Notice tone="success" title="E-mail confirmado">Agora você já pode entrar.</Notice> : null}
       {result === 'limited' ? <Notice tone="danger" title="Muitas tentativas. Aguarde 15 minutos e tente de novo." /> : null}
       {result === 'rejected' ? <Notice tone="danger" title="Link inválido ou expirado">Entre com seu e-mail e senha para receber um novo link.</Notice> : null}
