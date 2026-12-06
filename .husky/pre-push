@@ -1,2 +1,5 @@
+pnpm guard history
+pnpm lint
 pnpm typecheck
 pnpm test
+pnpm secrets
