@@ -1,6 +1,6 @@
 # x-nurse Constitution
 
-- **Status:** Proposed — awaiting owner approval
+- **Status:** Approved by Eduardo Almeida on 2026-12-06
 
 These principles govern every spec, plan, task and line of code. A change that violates
 one must either be rejected or amend this document first, through its own reviewed change.
@@ -79,6 +79,7 @@ security checklist and the OWASP Top 10 is the minimum. Decision 0005 records th
 
 | Date | Change | Approved by |
 | --- | --- | --- |
-| 2026-11-28 | Initial version, drafted by the assistant | Pending — awaiting owner approval |
+| 2026-11-28 | Initial version, drafted by the assistant | Eduardo Almeida, 2026-12-06 (XNU-8) |
 | 2026-12-06 | Principle X: Linear team XNU is the source of truth for project tasks | Eduardo Almeida |
 | 2026-12-06 | Principle XI: object-oriented, SOLID code outside React components and OWASP ASVS level 2 | Eduardo Almeida |
+| 2026-12-06 | Whole constitution approved, with principles X and XI (XNU-8) | Eduardo Almeida |
