@@ -2,9 +2,13 @@
 
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
-- **Last updated:** 2026-11-29
+- **Last updated:** 2026-12-06
 
-The client starts only once the 002/T-003 contract exists. Each flow's test is written before its screen. Check a box only when its verification passes.
+Linear (team XNU) tracks the work; this file traces requirements to tests (constitution X).
+
+## Phase A: domain rules (done)
+
+The tasks below were checked before 2026-12-06. A check means the domain rule and its unit test exist. It does not mean the feature works end to end: there was no persistence, real API, or screen behind it (XNU-28). They stay as the record of the domain rules.
 
 | ID | Task | Covers | Depends on | Verification |
 | --- | --- | --- | --- | --- |
@@ -37,7 +41,7 @@ The client starts only once the 002/T-003 contract exists. Each flow's test is w
 | T-027 | Delete account, succession, and delete member | NFR-002 | 002/T-023 | e2e; with two members the oldest account becomes owner |
 | T-028 | 99% coverage of the production client | NFR-006 | T-002 | suite report |
 
-## Progress
+### Phase A progress
 
 - [x] T-001
 - [x] T-002
@@ -67,6 +71,72 @@ The client starts only once the 002/T-003 contract exists. Each flow's test is w
 - [x] T-026
 - [x] T-027
 - [x] T-028
+
+## Phase B: end to end
+
+Each task delivers persistence, the `/v1` API, the screen in `apps/web`, and the tests named in Verification, written first. A task is checked only when its acceptance tests pass end to end against PostgreSQL with row-level security, not against stubs. UI lives in `apps/web` (decision 0005); the backend is spec 002 Phase B.
+
+| ID | Task | Covers | Depends on | Verification |
+| --- | --- | --- | --- | --- |
+| T-101 | Web app shell in `apps/web`: Vite, React, installable PWA caching only the static shell, no checkout. The store build moves to the later mobile app | FR-043, FR-033, NFR-006, AC-043.1, AC-033.1 | T-001, 002/T-103 | Playwright e2e and API tests of AC-043.1, AC-033.1 |
+| T-102 | `packages/i18n` with the same flows in English and Portuguese | FR-041, NFR-007, AC-041.1 | T-002, T-101 | Playwright e2e and API tests of AC-041.1 |
+| T-103 | Sign in with e-mail, confirm before use, Google, and sign out | FR-001, AC-001.1, AC-001.2 | T-003, 002/T-107 | Playwright e2e and API tests of AC-001.1, AC-001.2 |
+| T-104 | Profile with its fields and the 500 and 1000 limits | FR-002, AC-002.1 | T-004, T-103 | Playwright e2e and API tests of AC-002.1 |
+| T-105 | Group, initial device time zone, manual and assume modes | FR-003, NFR-003, AC-003.1, AC-003.2 | T-005, T-103 | Playwright e2e and API tests of AC-003.1, AC-003.2 |
+| T-106 | Members, single-use invitation, linked member only on their own doses and their own progress | FR-004, AC-004.1 | T-006, T-105 | Playwright e2e and API tests of AC-004.1 |
+| T-107 | Published catalog with the five types and the spec 006 model, and household compounded products | FR-005, FR-006, AC-005.1, AC-006.1 | T-007, 002/T-125 | Playwright e2e and API tests of AC-005.1, AC-006.1 |
+| T-108 | Inventory, reconstitution, item that arrived ready, edit, duplicate, finished, discard | FR-007, FR-008, FR-009, FR-046, AC-007.1, AC-008.1, AC-008.2, AC-009.1, AC-009.2, AC-046.1 | T-008, T-106 | Playwright e2e and API tests of AC-007.1, AC-008.1, AC-008.2, AC-009.1, AC-009.2, AC-046.1 |
+| T-109 | Validation of weight, volume, dose, and decimal comma | NFR-005 | T-009, T-108 | End to end: unit: 1,5 saves 1.5; weight above 700 kg does not save |
+| T-110 | Protocol, frequencies, required days, inventory link, one cycle per substance and member | FR-010, FR-011, FR-012, FR-013, FR-014, AC-010.1, AC-010.2, AC-011.1, AC-011.2, AC-012.1, AC-013.1, AC-014.1, AC-014.2 | T-010, T-108 | Playwright e2e and API tests of AC-010.1, AC-010.2, AC-011.1, AC-011.2, AC-012.1, AC-013.1, AC-014.1, AC-014.2 |
+| T-111 | Several members, copy configuration, phases, dose adjustment | FR-015, FR-016, FR-017, AC-015.1, AC-016.1, AC-017.1 | T-011, T-110 | Playwright e2e and API tests of AC-015.1, AC-016.1, AC-017.1 |
+| T-112 | Schedule in the group's time zone, confirm, edit, reject, undo, ad-hoc, and batch | FR-018, FR-019, FR-020, AC-018.1, AC-018.2, AC-019.1, AC-019.2, AC-020.1, AC-020.2 | T-012, T-111 | Playwright e2e and API tests of AC-018.1, AC-018.2, AC-019.1, AC-019.2, AC-020.1, AC-020.2 |
+| T-113 | Adherence, site suggestion, initial list and additions, map, and sequence | FR-021, FR-022, FR-044, AC-021.1, AC-022.1, AC-044.1 | T-013, T-112 | Playwright e2e and API tests of AC-021.1, AC-022.1, AC-044.1 |
+| T-114 | Routine windows and combined injection with site and note | FR-038, FR-039, AC-038.1, AC-039.1 | T-014, T-112 | Playwright e2e and API tests of AC-038.1, AC-039.1 |
+| T-115 | Day's weight and front, side, and back photos | FR-023, AC-023.1, AC-023.2 | T-015, T-106 | Playwright e2e and API tests of AC-023.1, AC-023.2 |
+| T-116 | Simulator with no dose recommendation | FR-024, FR-031, AC-024.1, AC-024.2, AC-031.1 | T-016, 002/T-121 | Playwright e2e and API tests of AC-024.1, AC-024.2, AC-031.1 |
+| T-117 | Feed and alert preference | FR-025, FR-047, AC-025.1, AC-047.1 | T-017, 002/T-119 | Playwright e2e and API tests of AC-025.1, AC-047.1 |
+| T-118 | Proposal from text and from a label photo, saved only on confirmation | FR-026, FR-027, NFR-004, AC-026.1, AC-027.1 | T-018, 002/T-121 | Playwright e2e and API tests of AC-026.1, AC-027.1 |
+| T-119 | Calculators and saved calculation in the account | FR-028, FR-031, AC-028.1, AC-028.2, AC-031.1 | T-019, T-103 | Playwright e2e and API tests of AC-028.1, AC-028.2, AC-031.1 |
+| T-120 | Compare two products | FR-029, AC-029.1 | T-020, T-107 | Playwright e2e and API tests of AC-029.1 |
+| T-121 | Protocol link and calendar token, with revocation | FR-030, FR-045, AC-030.1, AC-045.1 | T-021, 002/T-122 | Playwright e2e and API tests of AC-030.1, AC-045.1 |
+| T-122 | Order in the four states and the period's spending | FR-034, FR-035, FR-042, AC-034.1, AC-035.1, AC-042.1 | T-022, 002/T-120 | Playwright e2e and API tests of AC-034.1, AC-035.1, AC-042.1 |
+| T-123 | News with the five fields, public and inside the account | FR-036, AC-036.1 | T-023, 002/T-122 | Playwright e2e and API tests of AC-036.1 |
+| T-124 | Affiliate: code, link, commission at sign-up, payout | FR-037, AC-037.1 | T-024, 002/T-126 | Playwright e2e and API tests of AC-037.1 |
+| T-125 | Lab result by photo, PDF, or typed; any confirmed analyte | FR-040, NFR-001, AC-040.1 | T-025, 002/T-115 | Playwright e2e and API tests of AC-040.1 |
+| T-126 | No refusal by plan and no checkout | FR-032, FR-033, AC-032.1, AC-033.1 | T-026, T-108 | Playwright e2e and API tests of AC-032.1, AC-033.1 |
+| T-127 | Delete account, succession, and delete member | NFR-002 | T-027, 002/T-123 | End to end: e2e; with two members the oldest account becomes owner |
+| T-128 | 99% coverage of the production client | NFR-006 | T-028, T-102 | End to end: suite report |
+
+### Phase B progress
+
+- [ ] T-101
+- [ ] T-102
+- [ ] T-103
+- [ ] T-104
+- [ ] T-105
+- [ ] T-106
+- [ ] T-107
+- [ ] T-108
+- [ ] T-109
+- [ ] T-110
+- [ ] T-111
+- [ ] T-112
+- [ ] T-113
+- [ ] T-114
+- [ ] T-115
+- [ ] T-116
+- [ ] T-117
+- [ ] T-118
+- [ ] T-119
+- [ ] T-120
+- [ ] T-121
+- [ ] T-122
+- [ ] T-123
+- [ ] T-124
+- [ ] T-125
+- [ ] T-126
+- [ ] T-127
+- [ ] T-128
 
 ## Done when
 

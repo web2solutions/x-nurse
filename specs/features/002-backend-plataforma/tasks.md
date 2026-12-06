@@ -2,9 +2,13 @@
 
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
-- **Last updated:** 2026-11-29
+- **Last updated:** 2026-12-06
 
-Write the test named in Verification before the implementation that makes it pass. Check a box only when that verification passes.
+Linear (team XNU) tracks the work; this file traces requirements to tests (constitution X).
+
+## Phase A: domain rules (done)
+
+The tasks below were checked before 2026-12-06. A check means the domain rule and its unit test exist. It does not mean the feature works end to end: there was no persistence, real API, or screen behind it (XNU-28). They stay as the record of the domain rules.
 
 | ID | Task | Covers | Depends on | Verification |
 | --- | --- | --- | --- | --- |
@@ -41,7 +45,7 @@ Write the test named in Verification before the implementation that makes it pas
 | T-031 | Daily backup retained 30 days and a restore drill | NFR-005 | T-004 | Restore drill note in the repo |
 | T-032 | Coverage gate at 99% including contract and isolation tests | NFR-007 | T-003 | Suite report fails under 99% |
 
-## Progress
+### Phase A progress
 
 - [x] T-001
 - [x] T-002
@@ -75,6 +79,86 @@ Write the test named in Verification before the implementation that makes it pas
 - [x] T-030
 - [x] T-031
 - [x] T-032
+
+## Phase B: end to end
+
+Each task delivers persistence, the `/v1` API, and the tests named in Verification, written first. A task is checked only when its acceptance tests pass end to end against PostgreSQL with row-level security, not against stubs. Runs in M1 (foundation) except where a task names a later milestone.
+
+| ID | Task | Covers | Depends on | Verification |
+| --- | --- | --- | --- | --- |
+| T-101 | Monorepo TypeScript, ESLint Airbnb, Husky, Angular commits, Vitest | NFR-007 | T-001 | `lint` and an empty suite run |
+| T-102 | Zod error shape: stable code, translated message, field list | FR-023, AC-023.1 | T-002, T-101 | API and integration tests of AC-023.1 |
+| T-103 | OpenAPI generated from the Zod schemas | FR-001, AC-001.1 | T-003, T-102 | API and integration tests of AC-001.1 |
+| T-104 | Sequelize migrations pipeline, reversible where possible, not applied by hand | NFR-008 | T-004, T-101 | Pipeline dry-run applies and rolls back a sample migration |
+| T-105 | Group-owned tables with row-level security; transaction sets the group | FR-006, AC-006.1 | T-005, T-104 | API and integration tests of AC-006.1 |
+| T-106 | Argon2id passwords; secrets stay out of the repo | NFR-002 | T-006, T-101 | Secret scan is clean; password row is not the plaintext |
+| T-107 | Customer sign-in, refresh, sign-out, e-mail confirmation gate, Gmail recovery, Google | FR-004, AC-004.1 | T-007, T-105, T-106 | API and integration tests of AC-004.1 |
+| T-108 | Operator audience; second factor mandatory for super admin and support, optional for the others; app token rejected on admin and the reverse | FR-005, AC-005.1, AC-005.2, AC-005.3 | T-008, T-107 | API and integration tests of AC-005.1, AC-005.2, AC-005.3 |
+| T-109 | Idempotency-Key store | NFR-009 | T-009, T-104 | Resending one confirmation does not deduct stock twice |
+| T-110 | Unit of work for confirm, reconstitute, receive order, ad-hoc cycle, delete account | FR-003, AC-003.1 | T-010, T-109 | API and integration tests of AC-003.1 |
+| T-111 | Use cases for spec 001 rules, one rejection per broken rule | FR-002, AC-002.1 | T-011, T-110 | API and integration tests of AC-002.1 |
+| T-112 | Role gate for spec 003 §6.1, denial audited | FR-007, FR-016, AC-007.1, AC-016.1 | T-012, T-108 | API and integration tests of AC-007.1, AC-016.1 |
+| T-113 | Append-only audit without health content | FR-016, NFR-006, AC-016.1 | T-013, T-112 | API and integration tests of AC-016.1 |
+| T-114 | Envelope encryption for spec 001 health fields; master key outside the database | NFR-001 | T-014, T-105 | Stored value is not plaintext without the key |
+| T-115 | Signed upload and download, private per group | FR-013, AC-013.1 | T-015, T-114 | API and integration tests of AC-013.1 |
+| T-116 | Schedule generator, group time zone, idempotent | FR-008, AC-008.1 | T-016, T-111 | API and integration tests of AC-008.1 |
+| T-117 | Assume-mode job closes the window and can still be undone | FR-009, AC-009.1 | T-017, T-116 | API and integration tests of AC-009.1 |
+| T-118 | Expiry and low-stock job, one alert per fact | FR-010, AC-010.1 | T-018, T-116 | API and integration tests of AC-010.1 |
+| T-119 | Device registration for Web Push now; FCM and APNs when the mobile app ships; drop invalid tokens | FR-011 | T-019, T-118 | Invalid token is removed; the other devices still receive |
+| T-120 | Hourly PTAX job and dated rate rows; last rate kept when the source fails | FR-012, AC-012.1 | T-020, T-104 | API and integration tests of AC-012.1 |
+| T-121 | In-process interpreter; proposal is not stored; no outbound model | FR-014, AC-014.1 | T-021, T-111 | API and integration tests of AC-014.1 |
+| T-122 | Public protocol link, iCalendar, news, affiliate click, and the spec 005 content endpoints (005/T-001, 005/T-003); revoked token is silent; drafts are not found | FR-015, AC-015.1, AC-015.2 | T-022, T-111 | API and integration tests of AC-015.1, AC-015.2 |
+| T-123 | Delete account or member, files included; succession to the oldest member account | FR-017, AC-017.1 | T-023, T-115 | API and integration tests of AC-017.1 |
+| T-124 | Admin use cases for spec 003 | FR-018 | T-024, T-112 | Contract tests for `/v1/admin` |
+| T-125 | Published catalog; compounded product stays in its group | FR-019, AC-019.1 | T-025, T-111 | API and integration tests of AC-019.1 |
+| T-126 | Commission on sign-up through the link; payout states | FR-020 | T-026, T-107 | State machine rejects an illegal transition |
+| T-127 | Rate limits on sign-in, public routes, and interpretation | FR-021, AC-021.1 | T-027, T-107 | API and integration tests of AC-021.1 |
+| T-128 | Job run row and safe re-run | FR-022, AC-022.1 | T-028, T-117 | API and integration tests of AC-022.1 |
+| T-129 | US East database and file bucket | NFR-003 | T-029, T-104 | Configuration review recorded |
+| T-130 | Load fixture: reads 300 ms p95, confirm dose 500 ms | NFR-004 | T-030, T-116 | Load test report |
+| T-131 | Daily backup retained 30 days and a restore drill | NFR-005 | T-031, T-104 | Restore drill note in the repo |
+| T-132 | Coverage gate at 99% including contract and isolation tests | NFR-007 | T-032, T-103 | Suite report fails under 99% |
+| T-133 | Signed site refresh before publish confirmation; retry queue and pending state (005/T-025, 005/T-026) | FR-024, AC-024.1 | T-124 | Integration test of AC-024.1 against PostgreSQL and a stopped site |
+| T-134 | Catalog import through the scheduled-work role, read-only x-synth, one audit run (006/T-026, 006/T-008) | FR-025, AC-025.1 | T-104, T-113 | Integration test of AC-025.1 |
+| T-135 | Web sessions: access credential in memory, renewal credential in an `HttpOnly`, `Secure`, `SameSite=Strict` cookie per origin, anti-forgery token on cookie requests, rotation with reuse detection | FR-026, AC-026.1, AC-026.2 | T-107 | API tests of AC-026.1 and AC-026.2; ZAP baseline has no high alert |
+
+### Phase B progress
+
+- [ ] T-101
+- [ ] T-102
+- [ ] T-103
+- [ ] T-104
+- [ ] T-105
+- [ ] T-106
+- [ ] T-107
+- [ ] T-108
+- [ ] T-109
+- [ ] T-110
+- [ ] T-111
+- [ ] T-112
+- [ ] T-113
+- [ ] T-114
+- [ ] T-115
+- [ ] T-116
+- [ ] T-117
+- [ ] T-118
+- [ ] T-119
+- [ ] T-120
+- [ ] T-121
+- [ ] T-122
+- [ ] T-123
+- [ ] T-124
+- [ ] T-125
+- [ ] T-126
+- [ ] T-127
+- [ ] T-128
+- [ ] T-129
+- [ ] T-130
+- [ ] T-131
+- [ ] T-132
+- [ ] T-133
+- [ ] T-134
+- [ ] T-135
 
 ## Done when
 

@@ -2,9 +2,13 @@
 
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
-- **Last updated:** 2026-11-29
+- **Last updated:** 2026-12-06
 
-Start after 002/T-024. Write the test before the screen. Check a box only when that verification passes.
+Linear (team XNU) tracks the work; this file traces requirements to tests (constitution X).
+
+## Phase A: domain rules (done)
+
+The tasks below were checked before 2026-12-06. A check means the domain rule and its unit test exist. It does not mean the feature works end to end: there was no persistence, real API, or screen behind it (XNU-28). They stay as the record of the domain rules.
 
 | ID | Task | Covers | Depends on | Verification |
 | --- | --- | --- | --- | --- |
@@ -30,7 +34,7 @@ Start after 002/T-024. Write the test before the screen. Check a box only when t
 | T-020 | WCAG 2.1 AA | NFR-005 | T-007 | Automated check and the manual review note |
 | T-021 | 99% line coverage of backoffice production code | NFR-004 | T-002 | Suite report |
 
-## Progress
+### Phase A progress
 
 - [x] T-001
 - [x] T-002
@@ -53,6 +57,70 @@ Start after 002/T-024. Write the test before the screen. Check a box only when t
 - [x] T-019
 - [x] T-020
 - [x] T-021
+
+## Phase B: end to end
+
+Each task delivers persistence, the `/v1` API, the screen in `apps/backoffice-web`, and the tests named in Verification, written first. A task is checked only when its acceptance tests pass end to end against PostgreSQL with row-level security, not against stubs. UI lives in `apps/backoffice-web` (decision 0005) on `/v1/admin/*`.
+
+| ID | Task | Covers | Depends on | Verification |
+| --- | --- | --- | --- | --- |
+| T-101 | Separate Vite origin, `noindex`, no shared cookie or domain, no IP allowlist, no VPN | FR-001, NFR-001, NFR-006, AC-001.1 | T-001, 002/T-124 | Playwright e2e and API tests of AC-001.1 |
+| T-102 | Operator sign-in, second factor mandatory for super admin and support and optional for the others, 30-minute idle timeout | FR-002, AC-002.1, AC-002.2, AC-002.2 | T-002, T-101 | Playwright e2e and API tests of AC-002.1, AC-002.2, AC-002.2 |
+| T-103 | English and Portuguese for every screen | FR-023, AC-023.1 | T-003, T-101 | Playwright e2e and API tests of AC-023.1 |
+| T-104 | Route guards from §6.1; forged call still fails on the backend | FR-003, AC-003.1 | T-004, T-102 | Playwright e2e and API tests of AC-003.1 |
+| T-105 | Invite, grant, remove, deactivate; last super admin cannot be removed | FR-004, AC-004.1 | T-005, T-104 | Playwright e2e and API tests of AC-004.1 |
+| T-106 | Confirm dialog; destructive actions require typing the target | FR-022, AC-022.1 | T-006, T-101 | Playwright e2e and API tests of AC-022.1 |
+| T-107 | Catalog list, product editor for every type and the spec 006 model, bilingual publish rule naming missing texts, archive, version restore, operator edit recorded for imports | FR-005, FR-006, FR-007, FR-008, FR-009, AC-006.1, AC-006.2, AC-007.1, AC-008.1, AC-009.1 | T-007, T-104 | Playwright e2e and API tests of AC-006.1, AC-006.2, AC-007.1, AC-008.1, AC-009.1 |
+| T-108 | News draft, schedule, publish, withdraw, both languages | FR-010, AC-010.1 | T-008, T-107 | Playwright e2e and API tests of AC-010.1 |
+| T-109 | Account search with masked health data | FR-011, AC-011.1 | T-009, T-104 | Playwright e2e and API tests of AC-011.1 |
+| T-110 | Justified, time-limited reveal, audited before success | FR-012, NFR-002, AC-012.1 | T-010, T-109 | Playwright e2e and API tests of AC-012.1 |
+| T-111 | Deletion request confirmed by typing the e-mail | FR-013, AC-013.1 | T-011, T-109 | Playwright e2e and API tests of AC-013.1 |
+| T-112 | Resend recovery and confirmation; no password field | FR-014 | T-012, T-109 | End to end: e2e; review finds no password control |
+| T-113 | Feedback inbox: read, resolved, archived, notes | FR-015, AC-015.1 | T-013, T-104 | Playwright e2e and API tests of AC-015.1 |
+| T-114 | Affiliate list and commission and payout actions | FR-016, FR-017, AC-017.1 | T-014, T-104 | Playwright e2e and API tests of AC-017.1 |
+| T-115 | Audit query and background export | FR-018, AC-018.1 | T-015, T-110 | Playwright e2e and API tests of AC-018.1 |
+| T-116 | Job status, re-run, rate history, manual rate with reason | FR-019, FR-020, AC-019.1 | T-016, T-104 | Playwright e2e and API tests of AC-019.1 |
+| T-117 | Aggregate dashboard with no name, e-mail, or health data | FR-021, AC-021.1 | T-017, T-104 | Playwright e2e and API tests of AC-021.1 |
+| T-118 | Publish terms and privacy; customer app blocks until acceptance | FR-024 | T-018, T-104, 001/T-103 | End to end: e2e across both apps |
+| T-119 | Desktop e2e on the two latest Chrome releases | NFR-003 | T-019, T-107 | End to end: One run on each of the two latest desktop Chrome releases |
+| T-120 | WCAG 2.1 AA | NFR-005 | T-020, T-107 | End to end: Automated check and the manual review note |
+| T-121 | 99% line coverage of backoffice production code | NFR-004 | T-021, T-102 | End to end: Suite report |
+| T-122 | Glossary editor, seeded drafts included | FR-025, AC-025.1 | T-107 | Playwright e2e of AC-025.1 |
+| T-123 | Guide article editor with related products and terms | FR-026, AC-026.1 | T-107 | Playwright e2e of AC-026.1 |
+| T-124 | Category management; category in use cannot be deleted | FR-027, AC-027.1 | T-107 | Playwright e2e of AC-027.1 |
+| T-125 | Curated comparison pairs, at most six per category | FR-028, AC-028.1 | T-107 | Playwright e2e of AC-028.1 |
+| T-126 | Publish waits for the site refresh; pending state after 10 seconds and success on retry | FR-029, AC-029.1 | T-107, 002/T-133 | Playwright e2e of AC-029.1 with the site stopped |
+| T-127 | Content origin and import date on products; import runs list | FR-030, AC-030.1 | T-107, 002/T-134 | Playwright e2e of AC-030.1 |
+
+### Phase B progress
+
+- [ ] T-101
+- [ ] T-102
+- [ ] T-103
+- [ ] T-104
+- [ ] T-105
+- [ ] T-106
+- [ ] T-107
+- [ ] T-108
+- [ ] T-109
+- [ ] T-110
+- [ ] T-111
+- [ ] T-112
+- [ ] T-113
+- [ ] T-114
+- [ ] T-115
+- [ ] T-116
+- [ ] T-117
+- [ ] T-118
+- [ ] T-119
+- [ ] T-120
+- [ ] T-121
+- [ ] T-122
+- [ ] T-123
+- [ ] T-124
+- [ ] T-125
+- [ ] T-126
+- [ ] T-127
 
 ## Done when
 
