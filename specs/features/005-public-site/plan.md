@@ -1,0 +1,213 @@
+# Plan 005: Public website
+
+- **Spec:** [spec.md](spec.md) (Approved)
+- **Status:** In Review
+- **Author:** Claude for Eduardo Almeida
+- **Last updated:** 2026-12-06
+
+This plan describes how the approved public website spec is built in `apps/site`. It adds no behavior the spec does not ask for. It follows decision 0005:
+
+- Next.js App Router, shared `packages/ui`, and the approved "dark lab" layout;
+- object-oriented classes outside React components;
+- OWASP ASVS level 2.
+
+## 1. Constitution check
+
+| Principle | Status | Notes |
+| --- | --- | --- |
+| I. Spec first | Pass | Spec 005 is Approved. |
+| II. Spec is source of truth | Pass | Every design element cites its requirement. |
+| III. Testable requirements | Pass | Each requirement maps to a unit, API, or end-to-end test. |
+| IV. Traceability | Pass | Tasks cite FR, NFR, and AC ids. |
+| V. Explicit uncertainty | Pass | Spec 005 has no open question. Cross-spec work is listed in §7. |
+| VI. Health data is sensitive | Pass | Calculators run in the browser and send nothing. The protocol link shows only what 001/FR-030 allows. |
+| VII. Simplicity | Pass | One Next.js app reading one public API. No content service, no analytics in this plan, no client state library. |
+| VIII. Decisions are recorded | Pass | Decision 0005. |
+| IX. Public artifacts stay neutral | Pass | No reference product is named. |
+| X. Linear is the task source | Pass | XNU-31 and the M2 issues. |
+| XI. Code standard and security | Pass | Classes outside React; ASVS controls in §6. |
+
+## 2. Approach
+
+### Rendering and freshness
+
+- Every page is rendered on the server per request (NFR-001). Per-request rendering is what lets each response carry its own content security policy nonce (NFR-005).
+- The data is cached, not the HTML. Each read through the typed `ApiClient` (`packages/contracts`) is a cached fetch with tags such as `product:<slug>`, `catalog:peptide`, `glossary`, `news`, and `sitemap`.
+- Each cached fetch also has `revalidate: 60`, which is the safety net of FR-019.
+- A cached render costs only the React render, so it stays inside the NFR-002 budget. Lighthouse CI proves this on every pull request.
+
+### Immediate publication (FR-019)
+
+1. A publish, unpublish, or archive in the backoffice goes through the API.
+2. Inside that use case, the API's `SiteRefresher` calls the site's internal route `POST /internal/refresh` with the affected tags.
+3. The site checks the call's HMAC signature and timestamp, calls `revalidateTag` for each tag, and answers `204`.
+4. The API confirms the publication to the backoffice only after the `204`.
+5. If no `204` arrives within 10 seconds, the item stays published, and the API stores the tags in `site_refresh_queue`. A job retries the queue every minute with backoff, and the backoffice shows the update as pending until the queue is empty. The 60-second revalidation bounds the staleness if the site was down.
+
+### Routes
+
+All routes take a locale prefix, `en` or `pt`, with the same English path in both languages (FR-016).
+
+| Path | Page |
+| --- | --- |
+| `/[locale]` | Home |
+| `/[locale]/peptides`, `/[locale]/supplements` | Catalogs; filters live in the query string (AC-002.3) |
+| `/[locale]/peptides/[slug]`, `/[locale]/supplements/[slug]` | Product |
+| `/[locale]/compare/[a]-vs-[b]` | Comparison; canonical order is alphabetical, the reverse order redirects permanently |
+| `/[locale]/guide`, `/[locale]/guide/[slug]` | Guide |
+| `/[locale]/glossary`, `/[locale]/glossary/[slug]` | Glossary |
+| `/[locale]/calculators/[name]` | Calculators |
+| `/[locale]/news` | News |
+| `/[locale]/about`, `/[locale]/terms`, `/[locale]/privacy` | About, terms, privacy |
+| `/p/[token]` | Protocol link; not indexable, never cached |
+| `/r/[code]` | Affiliate landing; not indexable, never cached |
+| `/sitemap.xml`, `/robots.txt` | Search engine files |
+| `/` | Redirects to `/en` or `/pt` from `Accept-Language`, with `Vary: Accept-Language` and no cookie (FR-024) |
+
+### Domain classes
+
+Each class lives in `packages/domain` and has unit tests.
+
+- `ConcentrationCalculator`, `BlendCalculator`, `UnitConverter`, and `TitrationScheduler` serve FR-011. They come from the existing pure functions, and `apps/web` uses the same classes.
+- `PublishPolicy` checks that every text an item has in one language also exists in the other (FR-023). The backoffice publish use cases call it.
+- `ComparisonPair` builds the canonical comparison order (FR-007).
+- `LocaleNegotiator` picks the language for `/` (FR-016).
+
+### Not-found and redirects
+
+- A product slug that is not found is first looked up among the product's former slugs, which answers with a permanent redirect (FR-020).
+- Any other unknown address shows the not-found page, which has a search box and links to the catalogs (FR-022).
+
+## 3. Requirement coverage
+
+| Requirement | Design element(s) | Test strategy |
+| --- | --- | --- |
+| FR-001 | Home with search form submitting to `/[locale]/peptides?q=` | e2e of AC-001.1 |
+| FR-002 | Catalog pages; `GET /v1/public/products?type&category&q`; empty sections left out of navigation, page list, and routes | API test; e2e of AC-002.1 to AC-002.4 |
+| FR-003 | Product page sections from spec 006 §8; empty sections not rendered | Component test; e2e of AC-003.1 and AC-003.2 |
+| FR-004 | Blend components list with links | e2e of AC-004.1 |
+| FR-005 | Related products from the same category | Component test |
+| FR-006 | "Add to my inventory" link to `APP_URL/inventory/new?product=<slug>`; the customer app keeps the product through sign-up and accepts only relative return paths | e2e across both apps (AC-006.1) |
+| FR-007 | Comparison route, `ComparisonPair`, shared attribute rows | Unit; e2e of AC-007.1 |
+| FR-008 | Curated pairs from `GET /v1/public/comparison-pairs?category`, at most six | API test; component test |
+| FR-009 | Guide list and article pages with related products and terms | e2e of AC-009.1 |
+| FR-010 | Glossary list, search, and term pages | e2e of AC-010.1 |
+| FR-011 | Client calculator components on the domain classes; no network call | Unit; e2e of AC-011.1; request interception for AC-011.2 |
+| FR-012 | News page from `GET /v1/public/news` | e2e of AC-012.1 |
+| FR-013 | `/p/[token]` from `GET /v1/public/protocol-links/:token`; revoked and malformed tokens look the same | API test; e2e of AC-013.1 |
+| FR-014 | `/r/[code]` records a click through `POST /v1/public/affiliate-clicks`, then redirects to sign-up with the code | API test; e2e of AC-014.1 |
+| FR-015 | About, terms, and privacy pages; terms and privacy from `GET /v1/public/legal/:kind` | e2e |
+| FR-016 | Locale routes, language switch to the same path, `LocaleNegotiator` | Unit; e2e of AC-016.1 and AC-016.2 |
+| FR-017 | `generateMetadata` (canonical, alternates, title, description, Open Graph); product JSON-LD | Markup test of AC-017.1 |
+| FR-018 | `sitemap.ts` from `GET /v1/public/sitemap`; `robots.ts`; `noindex` on `/p` and `/r` | Test of AC-018.1 |
+| FR-019 | Tagged cache; `/internal/refresh`; `SiteRefresher`; `site_refresh_queue` and retry job | Integration of AC-019.1 and AC-019.2 |
+| FR-020 | Former slug lookup and permanent redirect | e2e of AC-020.1 |
+| FR-021 | `InformationalNotice` in the catalog, product, comparison, guide, and calculator layouts; no control copies a described dose into the visitor's data | e2e of AC-021.1; review |
+| FR-022 | `not-found.tsx` with search and catalog links | e2e |
+| FR-023 | `PublishPolicy` in every publish use case; error lists the missing texts | Unit; API test of AC-023.1 |
+| FR-024 | No cookie and no storage write in middleware, pages, or client code; no analytics | e2e of AC-024.1 on every page type |
+| NFR-001 | Server rendering | Fetch without scripts; main content present |
+| NFR-002 | Cached data, image optimization, self-hosted fonts, client JavaScript only for the header menu and calculators | Lighthouse CI budget: LCP < 1.8 s, CLS < 0.05 on mobile; field data after launch |
+| NFR-003 | Metadata, sitemap, and structured data | Lighthouse CI SEO = 100 on home, catalog, and product |
+| NFR-004 | `packages/ui` components meeting WCAG 2.1 AA | axe in e2e plus the manual review note |
+| NFR-005 | Middleware sets the security headers and a nonce-based strict CSP | Header test; OWASP ZAP baseline with no high alert |
+| NFR-006 | Separate origin; the site sends no `Set-Cookie` at all | Cookie test |
+| NFR-007 | `SafeRichText` re-sanitizes with the import allowlist before rendering | Component test with hostile markup |
+| NFR-008 | Playwright on Chromium, Firefox, WebKit, and the Edge channel; desktop and mobile viewports | Browser matrix in CI |
+| NFR-009 | Approved POC layout and `packages/ui` | Owner review |
+
+## 4. Data model
+
+The site stores nothing. The API side adds:
+
+- `comparison_pair`: `id`, `category_id`, `product_a_id`, `product_b_id`, `position`. The pair is unique, both products must share the category, and there are at most six pairs per category.
+- `site_refresh_queue`: `id`, `tags` (text array), `created_at`, `attempts`, `next_attempt_at`, `last_error`.
+- Guide articles and news items already exist in specs 001 and 003. Glossary terms come from spec 006 §8.
+
+`schemas/entities/` gains `comparison-pair` and `site-refresh` (XNU-35).
+
+## 5. Interfaces and contracts
+
+### Public API
+
+The public read API (`/v1/public/*`) takes no authentication. Every response is rate-limited and returns published data only.
+
+| Method and path | Returns |
+| --- | --- |
+| `GET /products?type&category&q&page` | Product list with match count |
+| `GET /products/:slug` | Product, or `301` data with the new slug for a former slug |
+| `GET /categories` | Categories |
+| `GET /comparison-pairs?category` | Curated pairs |
+| `GET /guide`, `GET /guide/:slug` | Guide articles |
+| `GET /glossary?q`, `GET /glossary/:slug` | Glossary terms |
+| `GET /news?page` | News items |
+| `GET /legal/:kind` | Terms or privacy |
+| `GET /sitemap` | Every indexable item with its update time |
+| `GET /protocol-links/:token` | The protocol fields allowed by 001/FR-030, or `404` |
+| `POST /affiliate-clicks { code }` | `204` |
+
+### Site refresh
+
+- `POST /internal/refresh` takes a body `{ tags: string[] }`.
+- Its headers carry `X-Signature: HMAC-SHA256(secret, timestamp + body)` and `X-Timestamp`.
+- It is rejected when the timestamp is more than 60 seconds old or the signature differs, which also stops replays.
+- It is reachable only from the API's egress. The middleware refuses any other caller.
+
+### Settings
+
+`API_URL`, `APP_URL`, `SITE_URL`, and `SITE_REFRESH_SECRET`. The secret is the same on the API and on the site, comes only from host secrets, and rotates without downtime because two secrets are accepted during a rotation.
+
+## 6. Security and privacy
+
+- **Security headers (NFR-005):**
+  - strict CSP: `script-src 'self' 'nonce-…' 'strict-dynamic'`, `object-src 'none'`, `base-uri 'none'`, and `frame-ancestors 'none'`;
+  - HSTS with preload;
+  - `X-Content-Type-Options: nosniff`;
+  - `Referrer-Policy: strict-origin-when-cross-origin`; the protocol link uses `no-referrer`;
+  - a `Permissions-Policy` that denies every unused feature.
+- **Input and output (ASVS V5):**
+  - every query parameter is parsed with Zod, and invalid values fall back to the default list;
+  - rich text is rendered only through `SafeRichText`;
+  - JSON-LD is serialized with `<` escaped.
+- **Protocol link (FR-013):**
+  - the token is random with 128 bits or more;
+  - lookups are rate-limited per IP and per token (002/FR-021);
+  - responses are `Cache-Control: no-store` and `noindex`;
+  - a revoked or malformed token gets the same page and timing as an unknown one.
+- **Affiliate click (FR-014):**
+  - rate limit per IP held in memory, with no IP stored;
+  - an unknown code still redirects to sign-up without a code, so codes cannot be probed by response;
+  - the redirect target is fixed to `APP_URL` (no open redirect).
+- **No cookies (FR-024, NFR-006):** an e2e test fails on any `Set-Cookie` header or storage write on any page type.
+- **Calculators (FR-011):** client-only, with no network call; an e2e test intercepts requests to prove it.
+- **Refresh endpoint:** HMAC, timestamp window, caller check, and audit of every refresh on the API side.
+
+## 7. Risks and mitigations
+
+Every risk has a mitigation in this plan.
+
+| Risk | Mitigation |
+| --- | --- |
+| A nonce-based CSP forces per-request rendering, which could miss LCP < 1.8 s. | The data is cached by tag, so a request costs only the render. Server components send no JavaScript for content. Lighthouse CI blocks a merge that breaks the budget. If a page still misses it, that page drops its client components first. |
+| The site is down when an operator publishes. | 10-second limit, then `site_refresh_queue` with retries, a pending state in the backoffice, and 60-second self-revalidation (AC-019.2). |
+| The refresh endpoint is abused to purge caches. | HMAC with timestamp, a caller check, the request rate-limited, and only tags as input (no paths or code). |
+| An open redirect through "Add to my inventory" or the affiliate landing. | The site builds URLs only from `APP_URL` and a slug or code that passed validation. The customer app accepts only relative return paths. |
+| Product slugs collide with static section names. | Products live under `/peptides` and `/supplements`, never at the root, so a product slug cannot collide with a section. |
+| Search engines index thin or duplicate pages (empty sections, filters, reversed comparisons). | Empty sections show not-found; filtered lists are canonical to the unfiltered page; reversed comparisons redirect; `/p` and `/r` are `noindex`. |
+| The POC routes (`/peptideos`, `/suplementos`) and fixtures do not match the spec. | T-002 moves them to the spec routes and replaces the fixtures with the `ApiClient`. No old route is public yet, so no redirects are needed. |
+| Spec 003 does not yet describe curated pairs, `PublishPolicy`, or the pending refresh state. | The XNU-33 amendment adds them to spec 003, and spec 002 gains the public endpoints and the refresh contract. Tasks here depend on that amendment. |
+| A bot inflates affiliate clicks. | Per-IP rate limit before recording. Commissions follow orders, not clicks (spec 001), so inflated clicks pay nothing. |
+| Imported texts carry medical-content risk. | Fixed informational notice (FR-021), no control turns a dose range into a user dose, and bilingual review before publishing (FR-023). |
+| The Edge or WebKit runs are unstable in CI. | Playwright pinned browsers, retries limited to one, and a failing browser blocks the release. |
+
+## 8. Decisions
+
+- Decision 0005 covers the platform, the code standard, and the security standard.
+- No new decision record: per-request rendering with a tagged data cache is the standard App Router pattern when a nonce CSP is required. The reason is written above.
+
+## 9. Rollout
+
+1. Build after M1 delivers the API pipeline, the public rate limiter, and the `ApiClient`. Spec 006 provides the catalog.
+2. Deploy to the test environment first. Lighthouse CI, ZAP, and the browser matrix run there.
+3. Production needs the domains, chosen before M6.
+4. Rollback: redeploy the previous build. The site stores no data, so a rollback loses nothing.

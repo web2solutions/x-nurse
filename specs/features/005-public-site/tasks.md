@@ -1,0 +1,89 @@
+# Tasks 005: Public website
+
+- **Spec:** [spec.md](spec.md)
+- **Plan:** [plan.md](plan.md)
+- **Last updated:** 2026-12-06
+
+Start after M1 delivers the API pipeline, the public rate limiter, and the `ApiClient`, and after the XNU-33 amendments to specs 002 and 003. Linear tracks the work (milestone M2, label "005 Public site"). This file only traces the requirements to tests.
+
+Write each test before the code that makes it pass, and check a box only when its verification passes. Every task keeps the 99% line coverage of 001/NFR-006.
+
+| ID | Task | Covers | Depends on | Verification |
+| --- | --- | --- | --- | --- |
+| T-001 | Contract tests for the public API: products, categories, comparison pairs, guide, glossary, news, legal, sitemap, protocol link, affiliate click; published data only; rate limits | FR-002, FR-008, FR-009, FR-010, FR-011, FR-012, FR-013, FR-014, FR-015, FR-018 | M1, XNU-33 | Tests fail without the handlers |
+| T-002 | Move the POC to the spec routes (`/[locale]/peptides`, `/[locale]/supplements`, and the rest); replace fixtures with the `ApiClient`; remove `@x-nurse/fixtures` from the site | FR-016, NFR-009 | M1 | Build passes; no fixture import in `apps/site` |
+| T-003 | Public API handlers and `comparison_pair` migration | FR-002, FR-008, FR-009, FR-010, FR-011, FR-012, FR-013, FR-014, FR-015, FR-018 | T-001 | T-001 passes |
+| T-004 | Unit tests for `LocaleNegotiator`, `ComparisonPair`, and `PublishPolicy` | FR-007, FR-016, FR-023 | — | Tests fail without the classes |
+| T-005 | `LocaleNegotiator`, `ComparisonPair`, and `PublishPolicy`; publish use cases call `PublishPolicy` (AC-023.1) | FR-007, FR-016, FR-023 | T-004 | T-004 passes; API test of AC-023.1 |
+| T-006 | Unit tests for `ConcentrationCalculator`, `BlendCalculator`, `UnitConverter`, and `TitrationScheduler` from the existing functions (AC-011.1 values) | FR-011 | — | Tests fail without the classes |
+| T-007 | Calculator classes in `packages/domain`; `apps/web` switches to them | FR-011 | T-006 | T-006 passes; existing tests still pass |
+| T-008 | e2e tests for home and catalogs (AC-001.1, AC-002.1, AC-002.2, AC-002.3, AC-002.4) | FR-001, FR-002 | T-002 | Tests fail before T-009 |
+| T-009 | Home and catalog pages with query-string filters and hidden empty sections | FR-001, FR-002 | T-003, T-008 | T-008 passes |
+| T-010 | e2e and component tests for the product page (AC-003.1, AC-003.2, AC-004.1), related products, hostile rich text | FR-003, FR-004, FR-005, NFR-007 | T-002 | Tests fail before T-011 |
+| T-011 | Product page, `SafeRichText`, blend components, related products | FR-003, FR-004, FR-005, NFR-007 | T-003, T-010 | T-010 passes |
+| T-012 | e2e test across both apps for "Add to my inventory" (AC-006.1), including a rejected absolute return path | FR-006 | T-011, 001 sign-up | Test fails before T-013 |
+| T-013 | Link from the site; the customer app keeps the product through sign-up and accepts only relative return paths | FR-006 | T-012 | T-012 passes |
+| T-014 | e2e tests for comparison (AC-007.1), reversed-order redirect, same product, and curated pairs | FR-007, FR-008 | T-005 | Tests fail before T-015 |
+| T-015 | Comparison page and suggested pairs | FR-007, FR-008 | T-014 | T-014 passes |
+| T-016 | e2e tests for guide (AC-009.1), glossary (AC-010.1), and news (AC-012.1) | FR-009, FR-010, FR-012 | T-002 | Tests fail before T-017 |
+| T-017 | Guide, glossary, and news pages | FR-009, FR-010, FR-012 | T-003, T-016 | T-016 passes |
+| T-018 | e2e tests for calculators (AC-011.1) with request interception (AC-011.2) | FR-011 | T-007 | Tests fail before T-019 |
+| T-019 | Calculator pages as client components | FR-011 | T-018 | T-018 passes |
+| T-020 | e2e tests for the protocol link (AC-013.1, malformed token, `no-store`, `noindex`) and the affiliate landing (AC-014.1, unknown code, rate limit) | FR-013, FR-014 | T-003 | Tests fail before T-021 |
+| T-021 | `/p/[token]` and `/r/[code]` | FR-013, FR-014 | T-020 | T-020 passes |
+| T-022 | About, terms, privacy, and not-found pages | FR-015, FR-022 | T-003 | e2e of each page |
+| T-023 | Tests for language switch (AC-016.1, AC-016.2), metadata and structured data (AC-017.1), sitemap and robots (AC-018.1), former-slug redirect (AC-020.1) | FR-016, FR-017, FR-018, FR-020 | T-011 | Tests fail before T-024 |
+| T-024 | Locale root redirect, `generateMetadata`, JSON-LD, `sitemap.ts`, `robots.ts`, former-slug redirect | FR-016, FR-017, FR-018, FR-020 | T-023 | T-023 passes |
+| T-025 | Integration tests for immediate refresh (AC-019.1), site down and retry (AC-019.2), bad signature, old timestamp, foreign caller | FR-019 | T-003 | Tests fail before T-026 |
+| T-026 | Tagged data cache, `/internal/refresh`, `SiteRefresher`, `site_refresh_queue`, and retry job | FR-019 | T-025 | T-025 passes |
+| T-027 | e2e test for the informational notice on every listed page type (AC-021.1) | FR-021 | T-011, T-015, T-017, T-019 | Test passes; review finds no dose-copy control |
+| T-028 | e2e test: no `Set-Cookie` and no storage write on any page type (AC-024.1) | FR-024, NFR-006 | T-022 | Test passes |
+| T-029 | Middleware with nonce CSP and the security headers; header test and ZAP baseline | NFR-005 | T-002 | Header test passes; ZAP has no high alert |
+| T-030 | No-script fetch test of the main content | NFR-001 | T-011 | Test passes |
+| T-031 | Lighthouse CI budgets: LCP < 1.8 s, CLS < 0.05 on mobile, SEO = 100 on home, catalog, and product | NFR-002, NFR-003 | T-024 | CI job passes and blocks on regression |
+| T-032 | axe checks in every e2e page and the manual WCAG review note | NFR-004 | T-027 | No axe violation; review note written |
+| T-033 | Browser matrix: Chromium, Firefox, WebKit, and Edge; desktop and mobile | NFR-008 | T-027 | Matrix passes in CI |
+| T-034 | Owner review of the finished pages against the approved layout | NFR-009 | T-033 | Owner approval recorded in Linear |
+
+## Progress
+
+- [ ] T-001
+- [ ] T-002
+- [ ] T-003
+- [ ] T-004
+- [ ] T-005
+- [ ] T-006
+- [ ] T-007
+- [ ] T-008
+- [ ] T-009
+- [ ] T-010
+- [ ] T-011
+- [ ] T-012
+- [ ] T-013
+- [ ] T-014
+- [ ] T-015
+- [ ] T-016
+- [ ] T-017
+- [ ] T-018
+- [ ] T-019
+- [ ] T-020
+- [ ] T-021
+- [ ] T-022
+- [ ] T-023
+- [ ] T-024
+- [ ] T-025
+- [ ] T-026
+- [ ] T-027
+- [ ] T-028
+- [ ] T-029
+- [ ] T-030
+- [ ] T-031
+- [ ] T-032
+- [ ] T-033
+- [ ] T-034
+
+## Done when
+
+- [ ] Every `FR`/`NFR` in the spec is covered by at least one task
+- [ ] Every acceptance criterion has a passing automated test
+- [ ] Spec status set to `Done` and `specs/README.md` index updated
