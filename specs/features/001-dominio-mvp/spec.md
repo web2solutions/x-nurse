@@ -118,6 +118,8 @@ People who self-administer these substances, or who look after someone in their 
 | FR-045 | A public token delivers the group's schedule without sign-in: time, substance, dose, and member. No health notes and no inventory. Revoking the token kills the feed. | Must |
 | FR-046 | An item's remaining quantity is the sum of usage log entries, not a separately edited number. The low and expired states derive from that sum and from the expiry. | Must |
 | FR-047 | Device alerts follow the preference: on or off, time window, and lead time. | Must |
+| FR-048 | The account screen lists the person's active sessions, with device and last use, and ends one or all of them. Passwords, notices, re-authentication, and session lifetime follow 002/FR-027 to 002/FR-030. | Must |
+| FR-049 | The account owner exports the group's data, files included, after entering the password again (002/FR-031). | Must |
 
 ### Acceptance criteria
 
@@ -181,6 +183,8 @@ People who self-administer these substances, or who look after someone in their 
 - **AC-045.1** — Given an active calendar token, when a visitor opens the feed, then they receive the released schedule; when the owner revokes it, then the feed stops opening.
 - **AC-046.1** — Given two entries that add up to 1 mg, when the person reads the item, then the remaining is the total minus 1 mg, even if someone tries to save a different remaining by hand.
 - **AC-047.1** — Given alerts turned off, when a dose enters the window, then the device receives no alert.
+- **AC-048.1** — Given a person signed in on a phone and a desktop, when they end the phone session from the desktop, then the phone must sign in again.
+- **AC-049.1** — Given an account owner, when they confirm the export with the password, then they download a file with the group's data and the stored files.
 
 ## 7. Non-functional requirements
 
@@ -553,7 +557,7 @@ Adherence, the simulator curve, the period's spending, and the site suggestion a
 - **Data involved:** body profile and health notes, member identities, protocols, doses, injection sites, progress photos, lab results and files, inventory cost and supplier. An affiliate click carries no health data.
 - **Who can see it:** the owner sees the whole group. A linked member sees and changes only their own doses and their own progress. The visitor of a shared protocol sees name, substances, doses, and times, without inventory, health notes, or progress. Anyone outside the group sees nothing.
 - **At rest and in transit:** encrypted in transit. Health profile, doses, photos, notes, lab results, and files encrypted at rest. The design chooses the mechanism. Health data follows the United States laws that apply to patient health data. Database and files are in the eastern United States.
-- **Retention and deletion:** data lasts while the account or the member exists. Deleting an account or a member follows NFR-002. Discarding an item takes the vial out of circulation and keeps the usage history until the member or the account is deleted.
+- **Retention and deletion:** data lasts while the account or the member exists. The account owner can export it first (FR-049). Deleting an account or a member follows NFR-002. Discarding an item takes the vial out of circulation and keeps the usage history until the member or the account is deleted.
 - **Advice:** catalog, calculator, and simulator do not tell the person what to take.
 
 ## 10. Edge cases and errors
@@ -594,3 +598,4 @@ Nothing is open in this spec.
 | 2026-11-30 | Implementation started at T-001. | Eduardo Almeida |
 | 2026-12-06 | Amendment from decision 0005 and specs 005 and 006 (XNU-33), approved by the owner: store client moved to the later mobile app (FR-043, goals); catalog follows spec 006 §8 with five types and inventory defaults (FR-005, §8); copied-text non-goal adjusted to the owner's import decision | Claude for Eduardo Almeida |
 | 2026-12-06 | Owner: shelf life in days for expiry and half-life in hours for the simulator, next to the catalog texts (XNU-35 gaps) | Eduardo Almeida |
+| 2026-12-06 | Amendment from the ASVS Level 2 checklist (XNU-36), approved by the owner: active sessions on the account screen (FR-048) and data export (FR-049) | Claude for Eduardo Almeida |

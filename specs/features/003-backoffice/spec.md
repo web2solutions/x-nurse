@@ -71,7 +71,7 @@ An operator may hold more than one role.
 | ID | Requirement | Priority |
 | --- | --- | --- |
 | FR-001 | The backoffice is a web application separate from the customer app, with its own address. Only operators sign in; customer accounts cannot. | Must |
-| FR-002 | Operators sign in with e-mail and password. Super admins and support must enroll a second factor at their first sign-in and use it at every sign-in; for the other roles it is optional. The session expires after 30 minutes of inactivity. | Must |
+| FR-002 | Operators sign in with e-mail and password. Super admins and support must enroll a second factor at their first sign-in and use it at every sign-in; for the other roles it is optional. The session expires after 30 minutes of inactivity. Passwords and security notices follow 002/FR-027 and 002/FR-028, and a second-factor code is accepted only once. | Must |
 | FR-003 | Each screen and action is shown only to the roles allowed by §6.1. The backend rejects it even if the screen is bypassed. | Must |
 | FR-004 | A super admin invites operators by e-mail, grants and removes roles, and deactivates and reactivates operators. The last super admin cannot be removed. | Must |
 | FR-005 | Catalog editors list, search, and filter products by type, category, and state (draft, published, archived). | Must |
@@ -128,6 +128,7 @@ Confirmed by the owner on 2026-11-29.
 - **AC-002.1** — Given a catalog editor with no second factor, when they sign in with e-mail and password, then they use the backoffice. After 30 minutes without action, the next action asks them to sign in again.
 - **AC-002.2** — Given a support operator signing in for the first time, when the password is accepted, then they must enroll a second factor before any other screen.
 - **AC-002.3** — Given a session idle beyond the inactivity timeout, when the operator acts, then they must sign in again.
+- **AC-002.4** — Given a super admin who just signed in with a second-factor code, when the same code is used again, then the sign-in is refused.
 - **AC-003.1** — Given an operator with only the affiliate finance role, when they open the catalog screen address, then they see access denied and the backend also rejects it.
 - **AC-004.1** — Given a single super admin, when they try to remove their own role, then the action is rejected.
 - **AC-006.1** — Given a draft product without a type, when the editor publishes, then publishing is rejected naming the field.
@@ -215,3 +216,4 @@ Nothing in this spec is still open.
 | 2026-12-06 | Amendment from decision 0005 and specs 005 and 006 (XNU-33), approved by the owner: mandatory second factor for super admin and support (FR-002); catalog model of spec 006 (FR-006, FR-007); glossary, guide articles, categories, comparison pairs, site refresh state, and content origin (FR-025 to FR-030) | Claude for Eduardo Almeida |
 | 2026-12-06 | Owner: publishing needs shelf life days; guide categories are their own list (XNU-35 gaps) | Eduardo Almeida |
 | 2026-12-06 | Duplicate acceptance ID fixed: the idle-timeout criterion is AC-002.3 (XNU-36) | Claude for Eduardo Almeida |
+| 2026-12-06 | Amendment from the ASVS Level 2 checklist (XNU-36), approved by the owner: operator password policy, security notices, and single-use second-factor codes (FR-002, AC-002.4) | Claude for Eduardo Almeida |

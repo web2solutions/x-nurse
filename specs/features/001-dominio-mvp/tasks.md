@@ -107,6 +107,8 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/web`, and the
 | T-126 | No refusal by plan and no checkout | FR-032, FR-033, AC-032.1, AC-033.1 | T-026, T-108 | Playwright e2e and API tests of AC-032.1, AC-033.1 |
 | T-127 | Delete account, succession, and delete member | NFR-002 | T-027, 002/T-123 | End to end: e2e; with two members the oldest account becomes owner |
 | T-128 | 99% coverage of the production client | NFR-006 | T-028, T-102 | End to end: suite report |
+| T-129 | Account security screen: password form with strength indicator, active sessions, end one or all | FR-048, AC-048.1 | T-103, 002/T-139 | End to end: e2e of AC-048.1 |
+| T-130 | Data export from the account screen after the password | FR-049, AC-049.1 | T-103, 002/T-140 | End to end: e2e of AC-049.1 |
 
 ### Phase B progress
 
@@ -138,6 +140,8 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/web`, and the
 - [ ] T-126
 - [ ] T-127
 - [ ] T-128
+- [ ] T-129
+- [ ] T-130
 
 ## Done when
 

@@ -73,7 +73,7 @@ Only the customer interface exists today. Without a backend, the rules of spec 0
 | FR-002 | Every business rule of spec 001 is enforced by the backend. A request that breaks one is rejected with a validation or rule error and nothing is saved, even if the client did not block it. | Must |
 | FR-003 | Every write touching more than one entity (confirm dose, reconstitute, receive order, add item with an ad-hoc cycle, delete account) is atomic: all or nothing. | Must |
 | FR-004 | Customers sign in with e-mail and password or with Google and get a short-lived session that can be renewed. Signing out ends renewal. Password recovery and change exist. An e-mail account confirms the address before first use; until then the only screen is confirmation. Recovery and invitation e-mail is sent through Gmail. | Must |
-| FR-005 | Operators have accounts separate from customer accounts, sign in only through the backoffice, and get sessions the customer interface does not accept, and vice versa. A second factor is mandatory for the super admin and support roles and optional for the others. | Must |
+| FR-005 | Operators have accounts separate from customer accounts, sign in only through the backoffice, and get sessions the customer interface does not accept, and vice versa. A second factor is mandatory for the super admin and support roles and optional for the others. A second-factor code is accepted only once. | Must |
 | FR-006 | Every customer read and write is limited to the session's group. An identifier from another group returns "not found", never the data. | Must |
 | FR-007 | Every operator action is checked against the operator's roles (003/§6.1). An action outside the role is rejected and recorded. | Must |
 | FR-008 | The schedule is generated and regenerated on the server whenever a change affects it, in the group's time zone, idempotently: generating twice never duplicates a dose. | Must |
@@ -95,6 +95,12 @@ Only the customer interface exists today. Without a backend, the rules of spec 0
 | FR-024 | Publishing, unpublishing, or archiving public content refreshes the public site before the backoffice gets its confirmation, through a signed call to the site (005/FR-019). If the site does not confirm within 10 seconds, the content stays published, the refresh goes to a retry queue, and the backoffice reads it as pending until it succeeds. | Must |
 | FR-025 | The catalog import of spec 006 writes through the scheduled-work database role, reads x-synth with read-only access, and is audited as one run. | Must |
 | FR-026 | Web clients keep the access credential in memory only. The renewal credential travels only in a cookie that scripts cannot read, sent only over HTTPS and only to the client's own origin. Every request authenticated by that cookie also carries an anti-forgery token. Each renewal replaces the renewal credential; reusing an old one ends every session of that sign-in. | Must |
+| FR-027 | Customer and operator passwords are 12 to 128 characters long, accept any Unicode character, have no composition rules, and are never truncated. A password on the list of the 100,000 most common breached passwords is refused; the check runs on the backend and the password never leaves it. The form shows a strength indicator while the person types. | Must |
+| FR-028 | After a password change, a password recovery, an e-mail change, or a second-factor enrollment or removal, the account receives an e-mail notice through Gmail. The notice holds no secret and no link that signs anyone in. | Must |
+| FR-029 | Changing the password, changing the e-mail, removing a second factor, exporting data, and deleting the account require the current password again, or a fresh Google sign-in for Google accounts. | Must |
+| FR-030 | A customer renewal lasts at most 30 days from sign-in and ends after 7 days without use (decision 0006). The person lists their active sessions with device and last use, and ends one or all of them after FR-029. A password or second-factor change ends every other session of that account. | Must |
+| FR-031 | The account owner downloads the group's data as JSON, stored files included, after FR-029. The download link is short-lived and single-use, and the export is audited. | Must |
+| FR-032 | Operational logs record sign-in success and failure, renewal reuse, access denials, validation failures, and refused second-factor codes, each with account identifier, address, and correlation code and without secrets (NFR-006). A burst of sign-in failures and any renewal reuse alert the owner. | Must |
 
 ### Acceptance criteria
 
@@ -105,6 +111,7 @@ Only the customer interface exists today. Without a backend, the rules of spec 0
 - **AC-005.1** — Given an operator session, when it calls a customer operation, then it is rejected; and given a customer session, when it calls a backoffice operation, then it is rejected.
 - **AC-005.2** — Given a catalog editor with no second factor, when they sign in with e-mail and password, then they use the backoffice. They may turn a second factor on later.
 - **AC-005.3** — Given a super admin or support operator with no second factor, when they sign in, then they must enroll one before any other action.
+- **AC-005.4** — Given a second-factor code already accepted, when it is sent again within its time window, then it is refused and the refusal is logged.
 - **AC-006.1** — Given an item of group A, when a customer of group B asks for it by identifier, then they get "not found".
 - **AC-007.1** — Given an operator with only the support role, when they try to publish a product, then the backend rejects it and the attempt is audited.
 - **AC-008.1** — Given an active usage, when schedule generation runs twice for the same period, then there is exactly one planned dose per day and time.
@@ -124,6 +131,13 @@ Only the customer interface exists today. Without a backend, the rules of spec 0
 - **AC-025.1** — Given an import run, when it finishes, then one audit record holds its source and counts.
 - **AC-026.1** — Given a cookie-authenticated renewal request without the anti-forgery token, when it arrives, then it is rejected and no credential is issued.
 - **AC-026.2** — Given a renewal credential already used once, when it is used again, then every session of that sign-in ends.
+- **AC-027.1** — Given an 11-character password, a 128-character password, and a common breached password, when each is set, then the first and the third are refused with a validation error and the second is accepted unchanged.
+- **AC-028.1** — Given a password change, when it completes, then the account's e-mail receives a notice that holds no secret and no sign-in link.
+- **AC-029.1** — Given a signed-in customer, when they change the e-mail without the current password, then the change is refused and nothing is saved.
+- **AC-030.1** — Given two sessions of one account, when the password is changed in one of them, then the other cannot renew.
+- **AC-030.2** — Given a renewal credential unused for 7 days, or issued 30 days ago, when it is used, then renewal is rejected and the person signs in again.
+- **AC-031.1** — Given an account owner who entered the password again, when they request the export, then they receive the group's data and files once, and an audit record names the request.
+- **AC-032.1** — Given a failed sign-in, when the logs are read, then an entry has the account identifier, address, and correlation code, and no password or token.
 - **AC-023.1** — Given a validation error and Portuguese as language, when the backend answers, then the body carries the stable code, the Portuguese message, and the offending fields.
 
 ## 7. Non-functional requirements
@@ -195,3 +209,4 @@ Nothing in this spec is still open.
 | 2026-11-29 | Owner marked the spec Approved. | Eduardo Almeida |
 | 2026-11-29 | Implementation started at T-001 (monorepo toolchain). | Eduardo Almeida |
 | 2026-12-06 | Amendment from decision 0005 and specs 005 and 006 (XNU-33), approved by the owner: mandatory second factor for super admin and support (FR-005); public content endpoints (FR-015); site refresh (FR-024); catalog import (FR-025); web session cookies with anti-forgery tokens and renewal rotation (FR-026); store apps later (FR-011) | Claude for Eduardo Almeida |
+| 2026-12-06 | Amendment from the ASVS Level 2 checklist (XNU-36), approved by the owner: password policy and breached-password check (FR-027), security notices (FR-028), re-authentication (FR-029), session control with the lifetime of decision 0006 (FR-030), data export (FR-031), security event logging and alerts (FR-032), single-use second-factor codes (FR-005, AC-005.4) | Claude for Eduardo Almeida |

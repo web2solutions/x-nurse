@@ -94,7 +94,7 @@ Each task delivers persistence, the `/v1` API, and the tests named in Verificati
 | T-105 | Group-owned tables with row-level security; transaction sets the group | FR-006, AC-006.1 | T-005, T-104 | API and integration tests of AC-006.1 |
 | T-106 | Argon2id passwords; secrets stay out of the repo | NFR-002 | T-006, T-101 | Secret scan is clean; password row is not the plaintext |
 | T-107 | Customer sign-in, refresh, sign-out, e-mail confirmation gate, Gmail recovery, Google | FR-004, AC-004.1 | T-007, T-105, T-106 | API and integration tests of AC-004.1 |
-| T-108 | Operator audience; second factor mandatory for super admin and support, optional for the others; app token rejected on admin and the reverse | FR-005, AC-005.1, AC-005.2, AC-005.3 | T-008, T-107 | API and integration tests of AC-005.1, AC-005.2, AC-005.3 |
+| T-108 | Operator audience; second factor mandatory for super admin and support, optional for the others; app token rejected on admin and the reverse | FR-005, AC-005.1, AC-005.2, AC-005.3, AC-005.4 | T-008, T-107 | API and integration tests of AC-005.1, AC-005.2, AC-005.3, AC-005.4; the last accepted time step is stored per operator |
 | T-109 | Idempotency-Key store | NFR-009 | T-009, T-104 | Resending one confirmation does not deduct stock twice |
 | T-110 | Unit of work for confirm, reconstitute, receive order, ad-hoc cycle, delete account | FR-003, AC-003.1 | T-010, T-109 | API and integration tests of AC-003.1 |
 | T-111 | Use cases for spec 001 rules, one rejection per broken rule | FR-002, AC-002.1 | T-011, T-110 | API and integration tests of AC-002.1 |
@@ -108,7 +108,7 @@ Each task delivers persistence, the `/v1` API, and the tests named in Verificati
 | T-119 | Device registration for Web Push now; FCM and APNs when the mobile app ships; drop invalid tokens | FR-011 | T-019, T-118 | Invalid token is removed; the other devices still receive |
 | T-120 | Hourly PTAX job and dated rate rows; last rate kept when the source fails | FR-012, AC-012.1 | T-020, T-104 | API and integration tests of AC-012.1 |
 | T-121 | In-process interpreter; proposal is not stored; no outbound model | FR-014, AC-014.1 | T-021, T-111 | API and integration tests of AC-014.1 |
-| T-122 | Public protocol link, iCalendar, news, affiliate click, and the spec 005 content endpoints (005/T-001, 005/T-003); revoked token is silent; drafts are not found | FR-015, AC-015.1, AC-015.2 | T-022, T-111 | API and integration tests of AC-015.1, AC-015.2 |
+| T-122 | Public protocol link, iCalendar, news, affiliate click, and the spec 005 content endpoints (005/T-001, 005/T-003); revoked token is silent; drafts are not found | FR-015, AC-015.1, AC-015.2 | T-022, T-111 | API and integration tests of AC-015.1, AC-015.2; access logs hold no path token; protocol link pages send `Referrer-Policy: no-referrer` |
 | T-123 | Delete account or member, files included; succession to the oldest member account | FR-017, AC-017.1 | T-023, T-115 | API and integration tests of AC-017.1 |
 | T-124 | Admin use cases for spec 003 | FR-018 | T-024, T-112 | Contract tests for `/v1/admin` |
 | T-125 | Published catalog; compounded product stays in its group | FR-019, AC-019.1 | T-025, T-111 | API and integration tests of AC-019.1 |
@@ -122,6 +122,12 @@ Each task delivers persistence, the `/v1` API, and the tests named in Verificati
 | T-133 | Signed site refresh before publish confirmation; retry queue and pending state (005/T-025, 005/T-026) | FR-024, AC-024.1 | T-124 | Integration test of AC-024.1 against PostgreSQL and a stopped site |
 | T-134 | Catalog import through the scheduled-work role, read-only x-synth, one audit run (006/T-026, 006/T-008) | FR-025, AC-025.1 | T-104, T-113 | Integration test of AC-025.1 |
 | T-135 | Web sessions: access credential in memory, renewal credential in an `HttpOnly`, `Secure`, `SameSite=Strict` cookie per origin, anti-forgery token on cookie requests, rotation with reuse detection | FR-026, AC-026.1, AC-026.2 | T-107 | API tests of AC-026.1 and AC-026.2; ZAP baseline has no high alert |
+| T-136 | Password policy (12 to 128, Unicode, no truncation) and offline breached-password list | FR-027, AC-027.1 | T-106 | API tests of AC-027.1 |
+| T-137 | Security notices by e-mail after credential and factor changes | FR-028, AC-028.1 | T-107, T-108 | API test of AC-028.1 with a fake mailer |
+| T-138 | Re-authentication gate for password, e-mail, factor removal, export, and deletion | FR-029, AC-029.1 | T-107 | API tests of AC-029.1 for each action |
+| T-139 | Session lifetime of decision 0006, session list, end one or all, end others after a credential change | FR-030, AC-030.1, AC-030.2 | T-135 | API tests of AC-030.1 and AC-030.2 |
+| T-140 | Group data export: JSON and files, short-lived single-use link, audited | FR-031, AC-031.1 | T-113, T-115, T-138 | API test of AC-031.1 |
+| T-141 | Security event log entries and owner alerts on failure bursts and renewal reuse | FR-032, AC-032.1 | T-127, T-135 | Log test of AC-032.1; alert test with a fake sender |
 
 ### Phase B progress
 
@@ -160,9 +166,16 @@ Each task delivers persistence, the `/v1` API, and the tests named in Verificati
 - [ ] T-133
 - [ ] T-134
 - [ ] T-135
+- [ ] T-136
+- [ ] T-137
+- [ ] T-138
+- [ ] T-139
+- [ ] T-140
+- [ ] T-141
 
 ## Done when
 
 - [ ] Every `FR`/`NFR` in the spec is covered by at least one task
 - [ ] Every acceptance criterion has a passing automated test
+- [ ] Every row of `specs/security/asvs-l2.md` is closed or N/A
 - [ ] Spec status set to `Done` and `specs/README.md` index updated

@@ -13,7 +13,7 @@ Status values:
 
 - **Planned:** a task in an approved task list builds and tests the control.
 - **In place:** code exists and is unit tested, but is not yet proven end to end.
-- **Gap:** no approved requirement covers it yet. Each gap has a mitigation in section 15.
+- **Gap:** no approved requirement covers it yet. Section 15 records each gap and how it was closed.
 - **N/A:** the requirement does not apply, with the reason.
 
 A requirement is closed only when its proof passes in CI or a review note is recorded. Spec 002
@@ -65,21 +65,21 @@ closes only when every row here is closed or N/A (see G-11).
 
 | ID | Requirement | Status | Control | Proof |
 | --- | --- | --- | --- | --- |
-| 2.1.1 | Passwords of at least 12 characters | Gap | G-01 | — |
-| 2.1.2 | Passwords of 64 characters and more allowed | Gap | G-01 | — |
-| 2.1.3 | No truncation | Gap | G-01 | — |
-| 2.1.4 | Any printable Unicode allowed | Gap | G-01 | — |
+| 2.1.1 | Passwords of at least 12 characters | Planned | 002/FR-027 (G-01) | 002/T-136, 001/T-129, 003/T-128 |
+| 2.1.2 | Passwords of 64 characters and more allowed | Planned | 002/FR-027 (G-01) | 002/T-136, 001/T-129, 003/T-128 |
+| 2.1.3 | No truncation | Planned | 002/FR-027 (G-01) | 002/T-136, 001/T-129, 003/T-128 |
+| 2.1.4 | Any printable Unicode allowed | Planned | 002/FR-027 (G-01) | 002/T-136, 001/T-129, 003/T-128 |
 | 2.1.5 | Users can change their password | Planned | 002 FR-004 password change | 002/T-107 |
-| 2.1.6 | Change requires current password | Gap | G-06 | — |
-| 2.1.7 | Breached passwords refused | Gap | G-02 | — |
-| 2.1.8 | Password strength meter | Gap | G-01 | — |
-| 2.1.9 | No composition rules | Gap | G-01 | — |
+| 2.1.6 | Change requires current password | Planned | 002/FR-029 (G-06) | 002/T-138 |
+| 2.1.7 | Breached passwords refused | Planned | 002/FR-027 (G-02) | 002/T-136 |
+| 2.1.8 | Password strength meter | Planned | 002/FR-027 (G-01) | 002/T-136, 001/T-129, 003/T-128 |
+| 2.1.9 | No composition rules | Planned | 002/FR-027 (G-01) | 002/T-136, 001/T-129, 003/T-128 |
 | 2.1.10 | No periodic rotation or history rules | Planned | Not required by any spec | Spec review |
 | 2.1.11 | Paste and password managers allowed | Planned | Plain `type="password"` fields, `autocomplete` set | 001/T-103 e2e |
 | 2.1.12 | Masked entry can be revealed | Planned | Show-password toggle in the shared form field | 001/T-103 |
 | 2.2.1 | Anti-automation on sign-in | Planned | Rate limits per account, address, and token | 002/T-127, AC-021.1 |
 | 2.2.2 | No weak authenticators by default | Planned | No SMS or e-mail one-time codes as factor | Spec review |
-| 2.2.3 | Notice after authentication detail changes | Gap | G-03 | — |
+| 2.2.3 | Notice after authentication detail changes | Planned | 002/FR-028 (G-03) | 002/T-137, 003/T-128 |
 | 2.3.1 | Initial passwords random and short-lived | Planned | Seed passwords generated and printed once, only in `local` and `test` | 006/T-023 |
 | 2.4.1 | Passwords hashed with a vetted slow function | In place | Argon2id | `passwords.test.ts`, 002/T-106 |
 | 2.4.2 | Salt of at least 32 bits | In place | Argon2 random 16-byte salt | `passwords.test.ts` |
@@ -88,7 +88,7 @@ closes only when every row here is closed or N/A (see G-11).
 | 2.5.2 | No password hints or knowledge questions | Planned | None in any spec | Spec review |
 | 2.5.3 | Recovery does not reveal the password | Planned | Recovery sets a new password | 002/T-107 |
 | 2.5.4 | No shared or default accounts | Planned | Seed refuses accounts outside `local` and `test` | 006/T-005, 006/T-023 |
-| 2.5.5 | Notice when a factor changes | Gap | G-03 | — |
+| 2.5.5 | Notice when a factor changes | Planned | 002/FR-028 (G-03) | 002/T-137, 003/T-128 |
 | 2.5.6 | Recovery uses a secure mechanism | Planned | Random token, hashed at rest, single use, short expiry | 002/T-107 |
 | 2.5.7 | Lost second factor proves identity again | Planned | Super admin resets an operator's factor, audited | 003/T-105 |
 | 2.7.2 | Out-of-band code expires in 10 minutes | Planned | E-mail confirmation and recovery tokens expire | 002/T-107 |
@@ -96,8 +96,8 @@ closes only when every row here is closed or N/A (see G-11).
 | 2.7.6 | Out-of-band code from a secure random source | Planned | `crypto.randomBytes` | 002/T-107 |
 | 2.8.1 | Time-based codes have a defined lifetime | In place | TOTP 30-second step | `totp.ts` tests |
 | 2.8.3 | Approved TOTP algorithms | In place | HMAC per RFC 6238 | `totp.ts` tests |
-| 2.8.4 | Time-based code used only once | Gap | G-10 | — |
-| 2.8.5 | Reuse of a code is logged and notified | Gap | G-10 | — |
+| 2.8.4 | Time-based code used only once | Planned | 002/FR-005, 003/FR-002 (G-10) | 002/T-108, 003/T-128 |
+| 2.8.5 | Reuse of a code is logged and notified | Planned | 002/FR-005, 003/FR-002 (G-10) | 002/T-108, 003/T-128 |
 | 2.8.6 | Factor can be revoked | Planned | Super admin resets the factor | 003/T-105 |
 | 2.9.x | Cryptographic devices | N/A | Not used | — |
 | 2.10.1 | Service secrets not static passwords | Planned | Host secrets per environment; jobs secret | 002/T-128 |
@@ -115,9 +115,9 @@ closes only when every row here is closed or N/A (see G-11).
 | 3.2.3 | Token stored safely in the browser | Planned | `HttpOnly`, `Secure`, `SameSite=Strict` cookie; nothing in storage | 002/T-135, 001/T-101 |
 | 3.2.4 | Tokens from approved generators | Planned | `crypto.randomBytes`; signed access token | 002/T-135 |
 | 3.3.1 | Sign-out ends the session | Planned | Sign-out revokes the renewal family | 002/T-107, AC-004.1 |
-| 3.3.2 | Re-authentication after idle or absolute time | Planned for operators, Gap for customers | Operators: 30-minute idle (003 FR-002). Customers: G-05 | 003/T-102 |
-| 3.3.3 | End other sessions after a factor change | Gap | G-04 | — |
-| 3.3.4 | View and end active sessions | Gap | G-04 | — |
+| 3.3.2 | Re-authentication after idle or absolute time | Planned (customer deviation accepted) | Operators: 30-minute idle (003 FR-002). Customers: 30 days absolute, 7 days idle (decision 0006, G-05) | 003/T-102, 002/T-139 |
+| 3.3.3 | End other sessions after a factor change | Planned | 002/FR-030, 001/FR-048 (G-04) | 002/T-139, 001/T-129 |
+| 3.3.4 | View and end active sessions | Planned | 002/FR-030, 001/FR-048 (G-04) | 002/T-139, 001/T-129 |
 | 3.4.1 | Cookie `Secure` | Planned | FR-026 | 002/T-135 |
 | 3.4.2 | Cookie `HttpOnly` | Planned | FR-026 | 002/T-135 |
 | 3.4.3 | Cookie `SameSite` | Planned | `Strict` | 002/T-135 |
@@ -126,7 +126,7 @@ closes only when every row here is closed or N/A (see G-11).
 | 3.5.1 | Users can revoke shared tokens | Planned | Protocol link and calendar token revocation | 001/T-121 |
 | 3.5.2 | Session tokens, not static secrets | Planned | Short access credential with renewal | 002/T-135 |
 | 3.5.3 | Stateless tokens signed and checked | In place | Access token signature, audience, and expiry checked | `audience.test.ts`, 002/T-108 |
-| 3.7.1 | Re-authentication before sensitive changes | Gap | G-06 | — |
+| 3.7.1 | Re-authentication before sensitive changes | Planned | 002/FR-029 (G-06) | 002/T-138 |
 
 ## V4 Access control
 
@@ -188,9 +188,9 @@ closes only when every row here is closed or N/A (see G-11).
 | --- | --- | --- | --- | --- |
 | 7.1.1 | No credentials or session tokens in logs | Planned | Log redaction, path tokens included | 002 NFR-006 test |
 | 7.1.2 | No other sensitive data in logs | Planned | No health data | 002 NFR-006 test |
-| 7.1.3 | Security events logged | Gap | G-07 | — |
-| 7.1.4 | Events carry the data needed for investigation | Gap | G-07 | — |
-| 7.2.1 | Authentication decisions logged | Gap | G-07 | — |
+| 7.1.3 | Security events logged | Planned | 002/FR-032 (G-07) | 002/T-141 |
+| 7.1.4 | Events carry the data needed for investigation | Planned | 002/FR-032 (G-07) | 002/T-141 |
+| 7.2.1 | Authentication decisions logged | Planned | 002/FR-032 (G-07) | 002/T-141 |
 | 7.2.2 | Access control failures logged | Planned | Denied operator actions audited | 002/T-112 |
 | 7.3.1 | Log injection prevented | Planned | Structured JSON logs | 002 NFR-006 |
 | 7.3.3 | Logs protected | Planned | Append-only audit; host log store | 002/T-113 |
@@ -213,7 +213,7 @@ closes only when every row here is closed or N/A (see G-11).
 | 8.2.2 | No sensitive data in browser storage | Planned | Service worker caches only the shell | 001/T-101 |
 | 8.2.3 | Browser data cleared at sign-out | Planned | Memory cleared; query cache reset | 001/T-103 |
 | 8.3.1 | Sensitive data in the body or headers, never in URLs | Planned | Zod contracts; reveal and search by body | 002/T-102 |
-| 8.3.2 | Users can remove or export their data | Planned for removal, Gap for export | Deletion: 001/T-127. Export: G-08 | 001/T-127 |
+| 8.3.2 | Users can remove or export their data | Planned | Deletion (001/NFR-002); export (002/FR-031, G-08) | 001/T-127, 002/T-140, 001/T-130 |
 | 8.3.3 | Users informed about collection and use | Planned | Privacy page and acceptance | 003/T-118, 005/T-022 |
 | 8.3.4 | Sensitive data identified with a policy | Planned | Spec section 9 per feature | Spec review |
 | 8.3.5 | Access to sensitive data audited | Planned | Reveal audited before success | 003/T-110 |
@@ -253,8 +253,8 @@ closes only when every row here is closed or N/A (see G-11).
 | 11.1.4 | Anti-automation | Planned | Same | 002/T-127 |
 | 11.1.5 | Business limits enforced | Planned | Domain rules (one cycle per substance and member) | 002/T-111 |
 | 11.1.6 | No race conditions | Planned | Transactions and idempotency keys | 002/T-109, 002/T-110 |
-| 11.1.7 | Unusual activity alerts | Gap | G-07 | — |
-| 11.1.8 | Configurable alerting | Gap | G-07 | — |
+| 11.1.7 | Unusual activity alerts | Planned | 002/FR-032 (G-07) | 002/T-141 |
+| 11.1.8 | Configurable alerting | Planned | 002/FR-032 (G-07) | 002/T-141 |
 
 ## V12 Files and resources
 
@@ -320,27 +320,27 @@ closes only when every row here is closed or N/A (see G-11).
 
 ## 15. Gaps and mitigations
 
-Each gap below has a proposed control. Gaps G-01 to G-08 change behavior and need the owner's
-decision and a spec amendment before code (AGENTS.md section 0). G-09 to G-11 fit requirements
-that are already approved; they are added to the named tasks once the owner approves this
-checklist.
+The owner approved every mitigation below on 2026-12-06. G-01 to G-08 became amendments to
+specs 001, 002, and 003 and decision 0006; G-09 to G-11 became verification steps of approved
+tasks. No row is a gap any more.
 
-| Gap | ASVS | Risk | Proposed mitigation | Where it lands |
+| Gap | ASVS | Risk | Mitigation | Where it landed |
 | --- | --- | --- | --- | --- |
-| G-01 | 2.1.1–2.1.4, 2.1.8, 2.1.9 | Short or truncated passwords are guessable | Password length 12 to 128, any Unicode, no composition rules, no truncation, strength meter in the form | Amend 002 FR-004 and 003 FR-002; tasks 002/T-107, 001/T-103 |
-| G-02 | 2.1.7 | Passwords already leaked elsewhere are accepted | Refuse passwords in a bundled list of the 100,000 most common breached passwords, checked offline so no password leaves the server | Amend 002 FR-004; task 002/T-107 |
-| G-03 | 2.2.3, 2.5.5 | A takeover goes unnoticed | E-mail notice through Gmail after password change, recovery, e-mail change, and second-factor change, with no secret in the message | Amend 002 FR-004 and FR-005; tasks 002/T-107, 002/T-108 |
-| G-04 | 3.3.3, 3.3.4 | A stolen session survives a password change | Password or factor change ends every other session; the account screen lists active sessions (device, last use) and ends any of them after the password is entered again | Amend 001 and 002 FR-026; tasks 002/T-135, 001/T-103 |
-| G-05 | 3.3.2 | A stolen renewal cookie works for a long time | Level 2 asks for re-authentication within 12 hours or after 30 minutes idle. Proposal: customer renewal expires after 30 days absolute and 7 days idle, and health-data exports, e-mail change, and deletion need the password again (G-06). This is a documented deviation from Level 2 that the owner accepts, or the owner chooses the strict Level 2 values | Owner decision; amend 002 FR-026 |
-| G-06 | 2.1.6, 3.7.1 | A hijacked session changes the password or deletes the account | Current password required to change the password, change the e-mail, remove a factor, export data, and delete the account; Google accounts confirm with a fresh Google sign-in | Amend 001 and 002 FR-004; tasks 002/T-107, 001/T-127 |
-| G-07 | 7.1.3, 7.1.4, 7.2.1, 11.1.7, 11.1.8 | Attacks are not seen | Log sign-in success and failure, renewal reuse, access denials, and validation failures with account id, address, and correlation code, without secrets; alert the owner on bursts of failures and on renewal reuse | Amend 002 NFR-006; new task in 002 |
-| G-08 | 8.3.2 | Customers cannot take their data | Account owner downloads the group's data as JSON, files included, after re-authentication; the export is audited | Amend 001 (privacy) and 002; new tasks in 001 and 002 |
+| G-01 | 2.1.1–2.1.4, 2.1.8, 2.1.9 | Short or truncated passwords are guessable | Password length 12 to 128, any Unicode, no composition rules, no truncation, strength meter in the form | 002/FR-027, 003/FR-002; 002/T-136, 001/T-129, 003/T-128 |
+| G-02 | 2.1.7 | Passwords already leaked elsewhere are accepted | Refuse passwords in a bundled list of the 100,000 most common breached passwords, checked offline so no password leaves the server | 002/FR-027; 002/T-136 |
+| G-03 | 2.2.3, 2.5.5 | A takeover goes unnoticed | E-mail notice through Gmail after password change, recovery, e-mail change, and second-factor change, with no secret in the message | 002/FR-028; 002/T-137, 003/T-128 |
+| G-04 | 3.3.3, 3.3.4 | A stolen session survives a password change | Password or factor change ends every other session; the account screen lists active sessions (device, last use) and ends any of them after the password is entered again | 002/FR-030, 001/FR-048; 002/T-139, 001/T-129 |
+| G-05 | 3.3.2 | A stolen renewal cookie works for a long time | Level 2 asks for re-authentication within 12 hours or after 30 minutes idle. Proposal: customer renewal expires after 30 days absolute and 7 days idle, and health-data exports, e-mail change, and deletion need the password again (G-06). This is a documented deviation from Level 2 that the owner accepts, or the owner chooses the strict Level 2 values | Owner accepted the 30-day and 7-day values: decision 0006, 002/FR-030; 002/T-139 |
+| G-06 | 2.1.6, 3.7.1 | A hijacked session changes the password or deletes the account | Current password required to change the password, change the e-mail, remove a factor, export data, and delete the account; Google accounts confirm with a fresh Google sign-in | 002/FR-029; 002/T-138 |
+| G-07 | 7.1.3, 7.1.4, 7.2.1, 11.1.7, 11.1.8 | Attacks are not seen | Log sign-in success and failure, renewal reuse, access denials, and validation failures with account id, address, and correlation code, without secrets; alert the owner on bursts of failures and on renewal reuse | 002/FR-032; 002/T-141 |
+| G-08 | 8.3.2 | Customers cannot take their data | Account owner downloads the group's data as JSON, files included, after re-authentication; the export is audited | 002/FR-031, 001/FR-049; 002/T-140, 001/T-130 |
 | G-09 | 13.1.3 | Capability tokens leak through logs or referrers | Redact path tokens in logs; `Referrer-Policy: no-referrer` on protocol links (already in this table) | 002/T-122 and 005/T-029 verification |
-| G-10 | 2.8.4, 2.8.5 | A captured second-factor code is replayed within its window | Store the last accepted time step per operator and refuse a code at or before it; log and audit the refusal | 002/T-108 verification (FR-005 already requires the factor) |
-| G-11 | All | Rows stay "Planned" forever | Spec 002 closes only when every row is closed or N/A; CI runs the ZAP baseline (005/T-029) | Add to 002 "Done when" |
+| G-10 | 2.8.4, 2.8.5 | A captured second-factor code is replayed within its window | Store the last accepted time step per operator and refuse a code at or before it; log and audit the refusal | 002/FR-005 AC-005.4, 003/AC-002.4; 002/T-108, 003/T-128 |
+| G-11 | All | Rows stay "Planned" forever | Spec 002 closes only when every row is closed or N/A; CI runs the ZAP baseline (005/T-029) | 002 tasks "Done when" |
 
 ## 16. Changelog
 
 | Date | Change | Author |
 | --- | --- | --- |
 | 2026-12-06 | Created: Level 2 mapping, gaps G-01 to G-11 (XNU-36) | Claude for Eduardo Almeida |
+| 2026-12-06 | Owner approved all mitigations; G-01 to G-11 closed into specs, tasks, and decision 0006 (XNU-36) | Claude for Eduardo Almeida |

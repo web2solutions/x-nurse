@@ -92,6 +92,7 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/backoffice-we
 | T-125 | Curated comparison pairs, at most six per category | FR-028, AC-028.1 | T-107 | Playwright e2e of AC-028.1 |
 | T-126 | Publish waits for the site refresh; pending state after 10 seconds and success on retry | FR-029, AC-029.1 | T-107, 002/T-133 | Playwright e2e of AC-029.1 with the site stopped |
 | T-127 | Content origin and import date on products; import runs list | FR-030, AC-030.1 | T-107, 002/T-134 | Playwright e2e of AC-030.1 |
+| T-128 | Operator password policy, security notices, and refused second-factor replay | FR-002, AC-002.4 | T-102, 002/T-136, 002/T-137 | Playwright e2e and API test of AC-002.4 |
 
 ### Phase B progress
 
@@ -122,6 +123,7 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/backoffice-we
 - [ ] T-125
 - [ ] T-126
 - [ ] T-127
+- [ ] T-128
 
 ## Done when
 
