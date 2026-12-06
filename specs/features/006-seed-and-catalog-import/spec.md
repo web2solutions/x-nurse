@@ -1,6 +1,6 @@
 # Spec 006: Seed and catalog import
 
-- **Status:** In Review
+- **Status:** Approved
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-06
 - **Last updated:** 2026-12-06
@@ -153,3 +153,4 @@ None. Owner answers of 2026-12-06: catalog as it exists in x-synth, supplements 
 | 2026-12-06 | Created from the approved end-to-end web plan (XNU-32) | Claude for Eduardo Almeida |
 | 2026-12-06 | Owner answers applied: x-synth catalog as is, supplement table, images, glossary seed, force option, test addresses (XNU-32) | Claude for Eduardo Almeida |
 | 2026-12-06 | Supplements are part of the MVP: the x-synth supplement table is filled before the first import and required by the seed (XNU-32) | Claude for Eduardo Almeida |
+| 2026-12-06 | Approved by the owner | Eduardo Almeida |
