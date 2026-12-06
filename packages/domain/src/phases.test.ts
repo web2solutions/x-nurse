@@ -12,6 +12,6 @@ describe('titration phases', () => {
     expect(currentPhaseDose(phases, 1, '2026-11-29')).toBe('0.25 mg');
     expect(currentPhaseDose(phases, 4, '2026-11-29')).toBe('0.5 mg');
     expect(currentPhaseDose(phases, 4, '2027-01-02')).toBe('0.25 mg');
-    expect(currentPhaseDose([phases[0]], 4, '2026-11-29')).toBe('0.25 mg');
+    expect(currentPhaseDose(phases.slice(0, 1), 4, '2026-11-29')).toBe('0.25 mg');
   });
 });

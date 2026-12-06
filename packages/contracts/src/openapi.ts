@@ -14,7 +14,7 @@ export type RouteContract = {
   error?: z.ZodType;
 };
 
-type CompleteRoute = RouteContract & {
+export type CompleteRoute = RouteContract & {
   input: z.ZodType;
   output: z.ZodType;
   error: z.ZodType;

@@ -9,7 +9,7 @@ type ClickEvent = {
 describe('client boot', () => {
   it('mounts the shell on the app root', async () => {
     const root = { innerHTML: '' };
-    const host = globalThis as {
+    const host = globalThis as unknown as {
       document?: { getElementById(id: string): { innerHTML: string } | null };
       location?: { pathname: string; href?: string };
       fetch?: () => Promise<never>;

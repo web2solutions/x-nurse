@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { RouteContract } from './openapi';
+import type { CompleteRoute } from './openapi';
 import { apiErrorSchema } from './parse-body';
 
 const error = apiErrorSchema;
@@ -12,7 +12,7 @@ export const adminRoutePaths = [
   '/v1/admin/dashboard',
 ] as const;
 
-export const adminRoutes: readonly RouteContract[] = [
+export const adminRoutes: readonly CompleteRoute[] = [
   {
     method: 'get',
     path: '/v1/admin/accounts',
