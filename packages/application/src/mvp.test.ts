@@ -68,7 +68,11 @@ class Issuer {
 class Reader implements AccessReader {
   read(token: string, audience: 'app' | 'admin'): { accountId: string } | null {
     const [accountId, stamp] = token.split('|');
-    if (!accountId || stamp !== now.toISOString() || audience.length === 0) {
+    const expires = new Date(stamp ?? '');
+    if (!accountId || Number.isNaN(expires.getTime()) || expires.getTime() < now.getTime()) {
+      return null;
+    }
+    if (audience.length === 0) {
       return null;
     }
     return { accountId };
@@ -423,7 +427,12 @@ describe('mvp application', () => {
     expect(home.status === 'ready' && home.doses.map((dose) => dose.label)).toEqual(['Manhã']);
     expect(home.status === 'ready' && home.alerts[0]?.label).toBe('Estoque');
     expect(await box.app.customerSchedule(account.id)).toEqual({
-      doses: [{ accountId: '00000000-0000-4000-8000-000000000006', id: 'dose-real', label: 'Manhã', status: 'pending' }],
+      doses: [{
+        accountId: '00000000-0000-4000-8000-000000000006',
+        id: 'dose-real',
+        label: 'Manhã',
+        status: 'pending',
+      }],
     });
     expect(await box.app.customerInventory(account.id)).toEqual({
       items: [{ accountId: account.id, id: 'item-real', label: 'Frasco' }],
