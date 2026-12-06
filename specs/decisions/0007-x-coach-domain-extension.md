@@ -9,7 +9,7 @@
 
 The owner extended the product on 2026-12-06. The product name becomes x-coach and the public host becomes x-coach.app. The domain already specified (catalog, inventory, reconstitution, protocols, doses, orders, progress) stays. Two areas are added: complete weight-training management, and complete nutrition management.
 
-Nutrition follows the food model already implemented in the x-synth application: a shared food catalog with bilingual names and per-100 g nutrients, a daily target from metabolism and a goal, and a dated food diary. The private project memory records the benchmark used for weight training. Constitution IX forbids naming that benchmark in a versioned file. On 2026-12-06 the owner added that workout programs are extracted from that benchmark, and that further program sources will be added later.
+Nutrition follows the food model already implemented in the x-synth application: a shared food catalog with bilingual names and per-100 g nutrients, a daily target from metabolism and a goal, and a dated food diary. The owner required that food database to be imported and improved, not copied and left as it is. The private project memory records the benchmark used for weight training. Constitution IX forbids naming that benchmark in a versioned file. On 2026-12-06 the owner added that workout programs are extracted from that benchmark, and that further program sources will be added later.
 
 This decision is not a spec. No code, schema, or Linear issue is created from it until the owner accepts it and specs 007 and 008 exist and are Approved.
 
@@ -87,9 +87,20 @@ Sessions, sets, diary entries, nutrition settings, and measurements are server r
 
 ### Catalog import
 
-The food seed reads Food Items from x-synth and upserts by the pair of normalized names. It does not call a model. A row an operator has edited is not overwritten. Each row stores provenance `x-synth`. A negative nutrient, or a calorie value that differs from `4*protein + 4*carbohydrate + 9*fat` by more than 20% and more than 30 kcal, is rejected for that row and reported. The import does not fail the whole seed.
+The food seed reads every Food Items row from x-synth and upserts by that row's stable id, not by name. Each food keeps the imported numbers as an original snapshot. The values the diary and the screens use start equal to that snapshot and then receive only the improvements below. A later import refreshes the snapshot. It does not replace a value an operator has confirmed. The import does not call a model.
 
-A customer does not add a shared food by typing a name. An operator adds it. Estimated nutrients, when an operator asks for them, are stored as provenance `estimate`, shown as an estimate, and excluded from the public catalog copy. The estimate is accepted only when it matches the schema, every number is inside a published range, and the calorie check above passes. The category Suplementos is a legal result. An unknown category is stored as Outros and flagged for the operator. The provider and the decision to enable estimates are set in spec 008. Until that spec enables them, the control is absent and the operator types the numbers.
+Checked on 2026-12-06, that table had 233 foods. 229 had no serving unit and no serving size. Three Portuguese names occurred twice: two pairs were the same numbers twice, and one pair was the same food with two English names. One row failed the calorie check below. Micronutrient zeros were common, including vitamin C on 161 rows, and a zero there is often true.
+
+The improvement pass does only the following.
+
+- Two rows with the same normalized Portuguese name and the same nutrient numbers collapse into one food. A second English name on that pair is kept as an alias. Rows that share a name and differ in any nutrient stay separate and are flagged.
+- When the serving unit and the serving size are both empty, the working values become unit `g` and 100 g, marked as a default. The original snapshot stays empty. The default is not a measured portion, and it is not a scoop.
+- A negative nutrient is cleared on the working value, marked as a gap, and reported. The original snapshot keeps the negative number.
+- When calories differ from `4*protein + 4*carbohydrate + 9*fat` by more than 20% and more than 30 kcal, the food is imported, flagged, and left on the original numbers. It is not dropped. An operator accepts a correction. The seed does not invent one.
+
+A null nutrient may be filled later by an operator, or by an estimate the operator asks for. A zero is not a null and is never filled. An estimate is stored apart from the original, labeled estimate, and shown as an estimate. It must match the schema, stay inside a published range, and pass the calorie check. Suplementos is a legal category. An unknown category is stored as Outros and flagged. Filling a null is a separate operator action, specified in spec 008. Until that action exists, nulls stay null and the operator types the number.
+
+A customer does not add a shared food. An operator does. Confirmed working values survive the next import. The diary still copies the working nutrients at save time, so a later improvement does not rewrite a meal already logged.
 
 Workout programs are imported from the training benchmark. Further sources use the same importer and a different source key. They do not get a second model.
 
@@ -112,7 +123,7 @@ A member does not publish a routine back into the shared catalog.
 | --- | --- |
 | x-synth keeps the diary and the workout log only in the browser, so a lost device loses the record and another device never sees it | Server records only. No health data in browser storage. The draft session is a server row with a 24-hour lifetime |
 | The x-synth workout log has no exercise, set, rep, or load | Training is a new model. Those rows are not imported |
-| A model-filled nutrient can be wrong and then becomes a health record | Shared foods are operator-authored or imported. Estimates are labeled, range-checked, calorie-checked, and off until spec 008 enables them. History copies the scaled nutrients at save time |
+| A model-filled nutrient can be wrong and then becomes a health record | The import does not call a model. A zero is kept, because it is often true. Only a null can become an estimate, and only when an operator asks, with the range check, the calorie check, and an estimate label. The original snapshot is kept. History copies the working nutrients at save time |
 | The enrichment category list in x-synth omits Suplementos | Suplementos is a legal category. An unknown category becomes Outros and is flagged |
 | Amino acids and collagen look like extra protein | They are detail. They are not added to the protein total |
 | Carbohydrate math can go negative | Carbohydrate is clamped to 0 and the target is marked inconsistent |
@@ -133,8 +144,9 @@ A member does not publish a routine back into the shared catalog.
 | Personal records compared across members leak health data | Records and volume use only that member's history. No leaderboard |
 | An abandoned gym session would distort history | Drafts are excluded from history and deleted after 24 hours |
 | A catalog edit would rewrite past meals | The diary stores the scaled snapshot |
-| Re-seed would clobber an operator edit or duplicate foods | Upsert by normalized name pair. Operator-edited rows are left alone |
-| One bad imported row would fail the seed | The row is rejected and reported. The seed continues |
+| Re-seed would clobber an operator edit, and upsert by name would merge two different foods or keep exact duplicates | Upsert by the x-synth row id. Confirmed working values are left alone. Exact twins collapse. Same name with different nutrients stays as two foods and is flagged |
+| A food that fails the calorie check would disappear, and 229 foods have no portion | The food is imported and flagged. Empty portion becomes 100 g, marked as a default, so the diary can log it. The original empty portion stays in the snapshot |
+| Filling every zero micronutrient would invent nutrients that are truly zero | The improvement never replaces a zero. It only fills a null, and only through the operator estimate action |
 | Operators editing foods could read customer diaries | The backoffice reaches the shared catalog only |
 | Meal and load lines in logs become a health-data leak | Those fields are not logged |
 | Renaming the repository, the scope, and Linear in the same change as the features breaks the current milestones | The product name and host are decided here. The rename is a separate issue after acceptance |
@@ -145,7 +157,7 @@ A member does not publish a routine back into the shared catalog.
 
 - Specs 001 to 006 do not grow this behavior in an amendment. 007 and 008 carry it, so the current milestones stay reviewable.
 - The customer app gains two areas that are health data, with the same deletion, export, and encryption duties as the dose history.
-- The food import adds a second x-synth read to spec 006 when 008 is approved. It does not change the peptide import.
+- The food import adds a second x-synth read to spec 006 when 008 is approved. It does not change the peptide import. Each food keeps the imported numbers beside the working values, so an improvement can be reviewed without losing the source number.
 - Deferring public nutrition and program pages gives up search-engine coverage of those catalogs until a later spec.
 - Program import makes the training catalog depend on a private extractor. A source can be added later without a domain change. The first source is still one external catalog, so a takedown is a retire action, not a schema change.
 
@@ -156,6 +168,8 @@ A member does not publish a routine back into the shared catalog.
 | Import the x-synth workout log and extend it | It has no set, rep, or load, and it is stored only on the device |
 | Keep the diary in the browser, as x-synth does | A health record that exists on one device fails constitution VI and decision 0005 |
 | Let a customer create a shared food by name and fill it with a model | A wrong estimate would enter the catalog every member uses |
+| Copy the x-synth food table and leave it unchanged | The owner required it to be improved. As checked on 2026-12-06, 229 of 233 foods had no portion, and three names were duplicated |
+| Replace zeros and mismatched calories with a model during the seed | A zero is often the right value, and a silent correction destroys the imported number |
 | Use the BMI body-fat equation when measurements are missing | It is the wrong tool for people who train, and it invents a number |
 | Fold training and nutrition into M1 | It delays the foundation and mixes unapproved behavior into approved specs |
 | Rename the repository now | It collides with the open milestones and does not, by itself, deliver the new behavior |
