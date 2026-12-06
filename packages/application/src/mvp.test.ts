@@ -2,17 +2,16 @@
 import type { CustomerAccount, OperatorAccount, StoredToken } from '@x-nurse/domain';
 import { describe, expect, it } from 'vitest';
 
-import {
-  MvpApplication,
-  type AccessReader,
-  type AlertRecord,
-  type AuditRow,
-  type CatalogRecord,
-  type CustomerPublic,
-  type DoseRecord,
-  type GoogleIdentity,
-  type MvpPorts,
-} from './mvp';
+import { MvpApplication, type MvpPorts } from './mvp';
+import type {
+  AccessReader,
+  AlertRecord,
+  AuditRow,
+  CatalogRecord,
+  CustomerPublic,
+  DoseRecord,
+  GoogleIdentity,
+} from './ports';
 
 const now = new Date('2026-12-06T15:00:00.000Z');
 const password = 'correct horse battery staple';
