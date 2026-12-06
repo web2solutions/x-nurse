@@ -52,6 +52,19 @@
   "packages/adapters/src/unit-of-work.ts": [
     "createUnitOfWork"
   ],
+  "packages/application/src/start-program.ts": [
+    "routineDays"
+  ],
+  "packages/application/src/training-fakes/helpers.ts": [
+    "fixedIds",
+    "copy"
+  ],
+  "packages/application/src/training-feed.ts": [
+    "escapeText"
+  ],
+  "packages/application/src/training-preferences.ts": [
+    "defaultPreferences"
+  ],
   "packages/domain/src/affiliate.ts": [
     "commissionOnSignup",
     "moveCommission",
@@ -166,6 +179,9 @@
   ],
   "packages/domain/src/stock-alerts.ts": [
     "planAlerts"
+  ],
+  "packages/domain/src/training-records.ts": [
+    "completedSessions"
   ],
   "packages/domain/src/unit-of-work.ts": [
     "confirmDose",

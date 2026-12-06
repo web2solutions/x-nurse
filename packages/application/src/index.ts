@@ -78,3 +78,67 @@ export { default as MissingSnapshotFile } from './missing-snapshot-file';
 export type {
   FoodImportStore, ImportOutcome, SnapshotFilePort,
 } from './import-foods-from-file';
+export { default as StartProgram, routineDays } from './start-program';
+export type { CatalogView, RoutineResult } from './start-program';
+export type {
+  CommentRecord,
+  DayInput,
+  ExerciseRecord,
+  ExerciseStore,
+  FeedStore,
+  FollowRecord,
+  FollowStatus,
+  LaunchRecord,
+  LaunchStore,
+  LineInput,
+  PlateBreakdown,
+  PostLine,
+  PostRecord,
+  ProgramRecord,
+  ProgramStore,
+  RateCounter,
+  ReactionRecord,
+  RoutineDay,
+  RoutineLine,
+  RoutineRecord,
+  RoutineStore,
+  TrainingSessionRecord,
+  SessionStore,
+  SetKind,
+  SetRecord,
+  StoredDay,
+  StoredLine,
+  TrainingPreferencesRecord,
+  TrainingPreferencesStore,
+  WeightStore,
+} from './training-ports';
+export { setKinds } from './training-ports';
+export { default as TrainingSessions } from './training-sessions';
+export type {
+  LocalDay, SessionResult, SetInput, SetResult,
+} from './training-sessions';
+export { default as TrainingInsights } from './training-insights';
+export type { PreviousSetView, RecordView } from './training-insights';
+export { default as SuggestionBox, defaultLoadStepKg } from './suggestion-box';
+export type { SuggestionView } from './suggestion-box';
+export { default as TrainingPreferences, defaultPreferences } from './training-preferences';
+export type { PreferencesResult } from './training-preferences';
+export { default as TrainingWeight } from './training-weight';
+export type { WeightResult } from './training-weight';
+export { default as TrainingFeed, escapeText } from './training-feed';
+export type {
+  CommentResult, CommentView, FollowResult, PostResult, PostView,
+} from './training-feed';
+export { default as PublicTrainingPages } from './public-training-pages';
+export type {
+  ExercisePageView, LabeledValue, PageResult, ProgramPageView,
+} from './public-training-pages';
+export { default as LaunchSwitch } from './launch-switch';
+export type { LaunchAuditRow, OperatorVerifier } from './launch-switch';
+export { default as ProgramImporter } from './program-importer';
+export type {
+  ChangeSet, ChangeSetDay, ChangeSetExercise, ChangeSetRow, ImportReport, ImportResult, NameGuard,
+} from './program-importer';
+export { default as TrainingPrivacy } from './training-privacy';
+export type { TrainingExport } from './training-privacy';
+

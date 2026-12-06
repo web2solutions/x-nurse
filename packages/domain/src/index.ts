@@ -191,6 +191,18 @@ export { default as PasswordPolicy } from './password-policy';
 export { default as OperatorPolicy } from './operator-policy';
 export { default as TotpVerifier } from './totp';
 export { default as CatalogPublication, catalogLanguages, productTextKinds } from './catalog-publication';
+export { default as ProgramRules } from './training-program';
+export { default as SetRules } from './training-set';
+export { default as ExerciseName } from './exercise-name';
+export { default as Epley } from './epley';
+export { default as MuscleVolume } from './muscle-volume';
+export { default as PersonalRecord } from './personal-record';
+export { default as PreviousSet } from './previous-set';
+export type { PersonalRecordRow, RecordSession, RecordSet } from './training-records';
+export { default as LoadSuggestion } from './load-suggestion';
+export { default as Plates } from './plates';
+export type { PlateBreakdownValue } from './plates';
+export { default as LogRedaction } from './log-redaction';
 export type { CatalogLanguage, ProductTextKind, ProductTexts } from './catalog-publication';
 
 export {
