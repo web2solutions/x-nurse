@@ -55,6 +55,8 @@ export default class Container {
         confirmation: (token) => `${config.appOrigin}/confirmar#${token}`,
         recovery: (token) => `${config.appOrigin}/recuperar-senha#${token}`,
       },
+      // Operational records (002/FR-032) go to the process log as JSON; no secrets inside.
+      logs: { write: (record) => process.stderr.write(`${JSON.stringify(record)}\n`) },
     };
     const limits = new AttemptLimits(new PostgresAttemptStore(this.sequelize), clock);
     const signUp = new CustomerSignUp(ports);

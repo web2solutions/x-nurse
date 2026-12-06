@@ -1,6 +1,7 @@
 import {
   CustomerRecovery, CustomerSessions, CustomerSignUp, type AuthPorts,
 } from '@x-nurse/application';
+import type { OperationalLog } from '@x-nurse/domain';
 import type { Sequelize } from 'sequelize';
 import {
   afterEach, beforeEach, describe, expect, it,
@@ -22,6 +23,7 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
   let now: Date;
   let mail: { to: string; link: string }[];
   let notices: string[];
+  let logs: OperationalLog[];
   let ports: AuthPorts;
   let signUp: CustomerSignUp;
   let sessions: CustomerSessions;
@@ -38,6 +40,7 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
     now = new Date('2026-12-07T10:00:00Z');
     mail = [];
     notices = [];
+    logs = [];
     ports = {
       store: new PostgresAuthStore(database),
       clock: { now: () => now },
@@ -54,6 +57,7 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
         confirmation: (token) => `http://app.test/confirmar#${token}`,
         recovery: (token) => `http://app.test/recuperar-senha#${token}`,
       },
+      logs: { write: (record) => { logs.push(record); } },
     };
     signUp = new CustomerSignUp(ports);
     sessions = new CustomerSessions(ports, signUp);
@@ -198,6 +202,34 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
     expect(signed.status).toBe('signed_in');
     const [hashes] = await database.query('SELECT password_hash FROM account_credentials');
     expect(JSON.stringify(hashes)).not.toContain('a brand new passphrase');
+  });
+
+  it('keeps the recovery answer unchanged under a mail outage (002/FR-004, no oracle)', async () => {
+    await register();
+    await signUp.confirm(tokenFrom(mail[0]!.link));
+    const failing = new CustomerRecovery({
+      ...ports,
+      mailer: {
+        sendConfirmation: async () => { throw new Error('mail down'); },
+        sendRecovery: async () => { throw new Error('mail down'); },
+        sendPasswordChangedNotice: async () => { throw new Error('mail down'); },
+      },
+    });
+    // request() resolves exactly as for an unknown address; the failure is only logged.
+    await expect(failing.request('ana@example.com')).resolves.toBeUndefined();
+    expect(logs).toHaveLength(1);
+    expect(logs[0]).toMatchObject({ message: 'recovery mail delivery failed' });
+    expect(JSON.stringify(logs)).not.toContain('ana@example.com');
+
+    // reset() still reports the reset; the lost notice is logged, never an error.
+    await recovery.request('ana@example.com');
+    const token = tokenFrom(mail[1]!.link);
+    await expect(failing.reset({ token, password: 'a brand new passphrase' })).resolves
+      .toEqual({ status: 'reset' });
+    expect(logs).toHaveLength(2);
+    expect(logs[1]).toMatchObject({ message: 'password-changed notice delivery failed' });
+    const signed = await sessions.signIn({ email: 'ana@example.com', password: 'a brand new passphrase', userAgent: 'ua' });
+    expect(signed.status).toBe('signed_in');
   });
 
   it('refuses an expired recovery token and keeps the old password', async () => {

@@ -1,4 +1,5 @@
 /** Ports of the customer auth use cases (S1). Adapters implement them; tests use the real ones. */
+import type { OperationalLog } from '@x-nurse/domain';
 
 export type AccountRecord = {
   id: string;
@@ -92,6 +93,11 @@ export interface Links {
   recovery(token: string): string;
 }
 
+/** Sink of operational log records (002/FR-032); the container wires the real transport. */
+export interface OperationalLogSink {
+  write(record: OperationalLog): void;
+}
+
 export type AuthPorts = {
   store: AuthStore;
   clock: Clock;
@@ -101,4 +107,5 @@ export type AuthPorts = {
   access: AccessIssuer;
   mailer: AuthMailer;
   links: Links;
+  logs: OperationalLogSink;
 };

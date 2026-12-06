@@ -225,6 +225,38 @@ describe('api composition root', () => {
     }
   });
 
+  it('answers the same 202 for known and unknown addresses under a mail outage (002/FR-004)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    // Mail delivery works for confirmation but every recovery send fails.
+    const container = new Container(env, () => database, async (_url, init) => (
+      String(init.body).includes('Recupere sua senha')
+        ? new Response('down', { status: 500 })
+        : new Response('{}', { status: 200 })
+    ));
+    const server = container.server().create();
+    const base = await listen(server);
+    const post = (path: string, body: unknown) => fetch(`${base}${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    try {
+      const credentials = { email: 'cida@example.com', password: 'correct horse battery' };
+      expect((await post('/v1/app/auth/sign-up', { ...credentials, timeZone: 'UTC' })).status).toBe(202);
+      const [known, unknown] = await Promise.all([
+        post('/v1/app/auth/forgot-password', { email: credentials.email }),
+        post('/v1/app/auth/forgot-password', { email: 'nobody@example.com' }),
+      ]);
+      const answers = await Promise.all([known.json(), unknown.json()]);
+      expect([known.status, unknown.status]).toEqual([202, 202]);
+      expect(answers).toEqual([{ status: 'recovery_sent' }, { status: 'recovery_sent' }]);
+    } finally {
+      await new Promise((resolve) => { server.close(resolve); });
+      await container.close();
+    }
+  });
+
   it('runs operator sign-in with a second factor and bearer sessions (003/FR-002)', async () => {
     const database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);

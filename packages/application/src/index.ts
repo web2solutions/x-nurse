@@ -16,6 +16,7 @@ export type {
   Links,
   NewAccount,
   NewSession,
+  OperationalLogSink,
   PasswordHasher,
   SessionRecord,
   TokenCodec,

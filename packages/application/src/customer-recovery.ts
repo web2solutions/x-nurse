@@ -1,4 +1,4 @@
-import { PasswordPolicy } from '@x-nurse/domain';
+import { PasswordPolicy, writeOperationalLog } from '@x-nurse/domain';
 import type { AuthPorts, EmailToken } from './ports';
 
 export type ResetResult =
@@ -29,7 +29,8 @@ export default class CustomerRecovery {
   /**
    * Sends the recovery link when the address has a password account. The caller answers the
    * same way either way, so recovery does not reveal who is a customer; an account without a
-   * password (Google) has nothing to recover.
+   * password (Google) has nothing to recover. A mail outage is logged, never surfaced: a 500
+   * here would answer differently for registered addresses — an enumeration oracle (002/FR-004).
    */
   async request(email: string): Promise<void> {
     const account = await this.#ports.store.findAccountByEmail(email.trim().toLowerCase());
@@ -38,7 +39,11 @@ export default class CustomerRecovery {
     }
     const { token, record } = this.#newToken();
     await this.#ports.store.saveEmailToken(account.id, record);
-    await this.#ports.mailer.sendRecovery(account.email, this.#ports.links.recovery(token));
+    try {
+      await this.#ports.mailer.sendRecovery(account.email, this.#ports.links.recovery(token));
+    } catch {
+      this.#log('recovery mail delivery failed', account.id);
+    }
   }
 
   /**
@@ -60,8 +65,22 @@ export default class CustomerRecovery {
     if (!account) {
       return { status: 'invalid_token' };
     }
-    await this.#ports.mailer.sendPasswordChangedNotice(account.email);
+    // The password already changed and every session died; a failed notice (002/FR-028) is
+    // logged, never rolled back and never shown as an error of the reset itself.
+    try {
+      await this.#ports.mailer.sendPasswordChangedNotice(account.email);
+    } catch {
+      this.#log('password-changed notice delivery failed', account.id);
+    }
     return { status: 'reset' };
+  }
+
+  #log(message: string, accountId: string): void {
+    this.#ports.logs.write(writeOperationalLog({
+      correlationId: this.#ports.ids.next(),
+      message,
+      fields: { accountId, useCase: 'customer-recovery' },
+    }));
   }
 
   #newToken(): { token: string; record: EmailToken } {
