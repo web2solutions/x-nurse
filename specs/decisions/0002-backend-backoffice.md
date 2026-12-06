@@ -1,6 +1,6 @@
 # 0002: Backend and backoffice
 
-- **Status:** Accepted
+- **Status:** Accepted (client parts superseded by 0005)
 - **Date:** 2026-11-29
 - **Deciders:** Eduardo Almeida
 - **Related specs:** 001-dominio-mvp, 002-backend-plataforma, 003-backoffice

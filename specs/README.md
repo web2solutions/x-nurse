@@ -83,3 +83,4 @@ Only `Approved` (or later) specs may be implemented.
 | 0002 | Backend and backoffice | Accepted |
 | 0003 | Data model schemas and canvas | Accepted |
 | 0004 | Canvas survey and detail panel | Accepted |
+| 0005 | Web platform, code standard, and catalog source | Accepted |

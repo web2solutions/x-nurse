@@ -66,9 +66,19 @@ A feature's `tasks.md` only breaks that spec's requirements into verifiable work
 the project backlog. When Linear and a local list disagree about which work the project is
 doing, Linear wins. Specs remain the source of truth for behavior.
 
+## XI. Code standard and security
+
+Outside React components, all code is object-oriented and follows SOLID: classes with a
+single responsibility and dependencies injected through the constructor. Interfaces exist
+at the ports of the hexagonal architecture; layering is checked by an automated test.
+
+Every change follows OWASP recommendations where they apply. OWASP ASVS 4.0 level 2 is the
+security checklist and the OWASP Top 10 is the minimum. Decision 0005 records the details.
+
 ## Amendments
 
 | Date | Change | Approved by |
 | --- | --- | --- |
 | 2026-11-28 | Initial version, drafted by the assistant | Pending — awaiting owner approval |
 | 2026-12-06 | Principle X: Linear team XNU is the source of truth for project tasks | Eduardo Almeida |
+| 2026-12-06 | Principle XI: object-oriented, SOLID code outside React components and OWASP ASVS level 2 | Eduardo Almeida |
