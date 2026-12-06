@@ -63,8 +63,6 @@ Map, site sequence, news, and the three photo angles are not locked. There is no
 | FR-026 | Free text becomes a proposal; nothing saves without confirmation | e2e |
 | FR-027 | Label photo, quality warning, confirmation | e2e |
 | FR-028 | Three calculators; saved calculation in the account | unit test of the local syringe arithmetic and e2e of saving |
-| FR-050 | Member cycle estimate stored on the member, not on the compound | unit test of AC-050.1 and AC-050.2; e2e that no order is created |
-| FR-051 | Member product record lists citations by class | e2e of AC-051.1, AC-051.2, AC-051.3, and AC-051.4 |
 | FR-029 | Comparison of two products and inventory mark | e2e |
 | FR-030 | Public link with the allowed fields | e2e without a session |
 | FR-031 | Fixed notice in catalog, simulator, and calculator | unit test of the notice's presence |
@@ -84,6 +82,8 @@ Map, site sequence, news, and the three photo angles are not locked. There is no
 | FR-045 | Calendar token screen and revocation | e2e of the feed without sign-in |
 | FR-046 | Remaining and the low and expired states as read-only | unit test; the client never sends an edited remaining |
 | FR-047 | Alert preference: on, window, and lead time | e2e |
+| FR-050 | Member cycle estimate stored on the member, not on the compound | unit test of AC-050.1 and AC-050.2; e2e that no order is created |
+| FR-051 | Member product record lists citations by class | e2e of AC-051.1, AC-051.2, AC-051.3, and AC-051.4 |
 | NFR-001 | Short sessions and links; another group gets not found | isolation e2e |
 | NFR-002 | Delete account or member, and succession to the oldest account | e2e |
 | NFR-003 | Group clock | UTC-midnight e2e |

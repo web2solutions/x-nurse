@@ -103,10 +103,10 @@ Each class lives in `packages/domain` and has unit tests.
 | FR-019 | Tagged cache; `/internal/refresh`; `SiteRefresher`; `site_refresh_queue` and retry job | Integration of AC-019.1 and AC-019.2 |
 | FR-020 | Former slug lookup and permanent redirect | e2e of AC-020.1 |
 | FR-021 | `InformationalNotice` in the catalog, product, comparison, guide, and calculator layouts; no control copies a described dose into the visitor's data | e2e of AC-021.1; review |
-| FR-025 | Product references render 001/FR-051. Sitemap excludes 007 and 008 pages while the launch switch is off | e2e of AC-025.1, AC-025.2, and AC-025.3 |
 | FR-022 | `not-found.tsx` with search and catalog links | e2e |
 | FR-023 | `PublishPolicy` in every publish use case; error lists the missing texts | Unit; API test of AC-023.1 |
 | FR-024 | No cookie and no storage write in middleware, pages, or client code; no analytics | e2e of AC-024.1 on every page type |
+| FR-025 | Product references render 001/FR-051. Sitemap excludes 007 and 008 pages while the launch switch is off | e2e of AC-025.1, AC-025.2, and AC-025.3 |
 | NFR-001 | Server rendering | Fetch without scripts; main content present |
 | NFR-002 | Cached data, image optimization, self-hosted fonts, client JavaScript only for the header menu and calculators | Lighthouse CI budget: LCP < 1.8 s, CLS < 0.05 on mobile; field data after launch |
 | NFR-003 | Metadata, sitemap, and structured data | Lighthouse CI SEO = 100 on home, catalog, and product |

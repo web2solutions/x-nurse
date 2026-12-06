@@ -20,7 +20,7 @@ Write each test before the code that makes it pass. Check a box only when its ve
 | T-008 | `MifflinStJeor` | FR-005 | T-007 | T-007 passes |
 | T-009 | Tests for the athlete default, a kept edit, and a refused factor | FR-006, AC-006.1, AC-006.2, AC-006.3 | T-008 | Tests fail without `ActivityFactor` |
 | T-010 | `ActivityFactor` | FR-006 | T-009 | T-009 passes |
-| T-011 | Tests for 1636 / 176.0 / 45.4 / 130.9, a negative carbohydrate, and a kept adjustment | FR-007, AC-007.1, AC-007.2, AC-007.3 | T-010 | Tests fail without `DailyTarget` |
+| T-011 | Tests for 1636 / 176.0 / 45.4 / 130.8, a negative carbohydrate, and a kept adjustment | FR-007, AC-007.1, AC-007.2, AC-007.3 | T-010 | Tests fail without `DailyTarget` |
 | T-012 | `DailyTarget` | FR-007 | T-011 | T-011 passes |
 | T-013 | Tests for Deurenberg 20.7, absent Navy, manual-only for `other`, and labeled lean mass | FR-008, AC-008.1, AC-008.2, AC-008.3, AC-008.4 | T-008 | Tests fail without the formula classes |
 | T-014 | `NavyBodyFat`, `DeurenbergBodyFat`, `JacksonPollock`, and the manual value | FR-008 | T-013 | T-013 passes |
@@ -36,7 +36,7 @@ Write each test before the code that makes it pass. Check a box only when its ve
 | T-024 | Food creation limited to operators | FR-013 | T-023 | T-023 passes |
 | T-025 | Tests for the food page before and after launch, and no product link | FR-014, AC-014.1, AC-014.2, AC-014.3 | T-020, 007/T-016 | Tests fail without the public read |
 | T-026 | Public food page on the spec 007 launch switch | FR-014 | T-025 | T-025 passes |
-| T-027 | Tests for share denial, diary visible and measurements hidden, member without an account, local day, log redaction, export, and deletion | FR-015, NFR-001, NFR-002, AC-015.1, AC-015.2, AC-015.3, AC-015.4, AC-015.5, AC-015.6 | T-006, T-016 | Tests fail without the guards |
+| T-027 | Tests for share denial, diary visible and measurements hidden, member without an account, local day, log redaction, export, deletion of the last account, and deletion of one member while the group remains | FR-015, NFR-001, NFR-002, AC-015.1, AC-015.2, AC-015.3, AC-015.4, AC-015.5, AC-015.6, AC-015.7 | T-006, T-016 | Tests fail without the guards |
 | T-028 | Diary authorization, group clock, export, deletion, and log redaction | FR-015 | T-027 | T-027 passes |
 | T-029 | Tests for provenance confirmation and a denied diary | FR-016, AC-016.1, AC-016.2 | T-022 | Tests fail without the editor |
 | T-030 | Backoffice food editor | FR-016 | T-029 | T-029 passes |
@@ -46,6 +46,7 @@ Write each test before the code that makes it pass. Check a box only when its ve
 | T-034 | Importer wiring with a file port only | FR-018 | T-033 | T-033 passes |
 | T-035 | WCAG check of the new screens | NFR-004 | T-026, T-032 | Automated check and the review note |
 | T-036 | Coverage of the nutrition production code and the architecture import test | NFR-003, NFR-006 | T-028, T-034 | Suite report at 99%; domain imports no client |
+| T-037 | Schema files for the nutrition entities in spec 004, before any nutrition row is persisted. The catalog test includes them | 004/FR-001, 004/FR-002 | T-002 | `apps/model/src/read-schemas.test.ts` lists the new entities and no nutrition row exists before this task |
 
 ## Progress
 
@@ -85,6 +86,7 @@ Write each test before the code that makes it pass. Check a box only when its ve
 - [ ] T-034
 - [ ] T-035
 - [ ] T-036
+- [ ] T-037
 
 ## Done when
 

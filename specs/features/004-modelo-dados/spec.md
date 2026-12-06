@@ -61,7 +61,7 @@ field rule, and relationship in one place, so model decisions are made from memo
 | ID | Requirement | Priority |
 | --- | --- | --- |
 | FR-001 | There is one schema document for each stored entity in the mapping below, and no schema for a term the mapping excludes. | Must |
-| FR-002 | Each schema states only attributes, enumerations, and relationships that specs 001, 002, 003, 005, or 006 state. A derived attribute is marked derived. An attribute the spec does not require or optionalize is marked as an unspecified obligation. | Must |
+| FR-002 | Each schema states only attributes, enumerations, and relationships that specs 001, 002, 003, 005, 006, 007, or 008 state. A derived attribute is marked derived. An attribute the spec does not require or optionalize is marked as an unspecified obligation. | Must |
 | FR-003 | Where a spec is silent, or the domain code stores something the spec does not name, the entity shows a gap. The schema does not invent the missing attribute. | Must |
 | FR-004 | The utility shows every readable entity on one canvas at the same time. Entity cards do not overlap one another. An area title sits above the cards in its column and does not overlap them. | Must |
 | FR-005 | Each entity card lists every field name in full, including nested names under their parent. The name is not clipped. The detail panel of the selected entity is outside the scaled board and shows each field's characteristics: name, type, obligation, whether it is stored or derived, enumerations and other constraints, and the rule text. | Must |
@@ -116,9 +116,21 @@ Feedback state is not an entity. It is the feedback record's state, added to Fee
 Catalog version is not an entity. Catalog draft and Publication are the records spec 003 names
 for that idea.
 
+Stored entities added by specs 007 and 008, by 001/FR-050, by 001/FR-051, and by 003/FR-031.
+Their schema files are added by 007/T-029 and 008/T-037 before either feature persists a row.
+Until those files exist, the canvas does not invent their fields.
+
+Program, Program day, Program exercise, Routine, Routine day, Routine exercise, Training session,
+Training set, Training preferences, Follow, Session post, Session comment, Session reaction,
+Product launch, Food, Food source id, Food alias, Food nutrient, Food confirmation, Nutrient
+estimate, Diary entry, Nutrition settings, Measurement, Member cycle estimate, Citation,
+Contributing value.
+
 Not entities, and named as such on the canvas: plan, subscription, coupon, adherence, the
 simulator curve, the period's spending, the site suggestion, comparison, the informational
-notice, the import run, the deny list, and the catalog checklist.
+notice, the import run, the deny list, the catalog checklist, the personal record, the muscle
+volume, the Epley estimate, and the change set. A plate breakdown is part of the training set,
+not its own entity.
 
 ### Acceptance criteria
 
@@ -194,3 +206,4 @@ None. The owner directed this feature on 2026-12-03 and stated the requirements 
 | 2026-12-03 | Owner approved a richer canvas: tinted lanes, full field names, a grouped toolbar, detail rows, and cardinality on the selected curves. | Eduardo Almeida |
 | 2026-12-06 | Mapping extended to specs 005 and 006 and the 001–003 amendments; Public product guide becomes Product guide; new catalog entities and Site refresh; more named non-entities (XNU-35) | Claude for Eduardo Almeida |
 | 2026-12-06 | Guide category added to the mapping (XNU-35 gaps) | Claude for Eduardo Almeida |
+| 2026-12-06 | Mapping extended to specs 007 and 008, the member cycle estimate, citations, and contributing values. Schema files land with 007/T-029 and 008/T-037 before those rows are persisted | Eduardo Almeida |
