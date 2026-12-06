@@ -53,20 +53,30 @@ export type OpenCycle = {
   path: CyclePath;
 };
 
-export async function startCycle(
-  existing: OpenCycle | null,
-  input: { substanceId: string; memberId: string; path: CyclePath },
-  save: Save<OpenCycle>,
-  locale: Locale,
-): Promise<RuleResult<OpenCycle>> {
-  const sameMember = existing?.substanceId === input.substanceId
-    && existing.memberId === input.memberId;
-  if (existing && sameMember && openCycleStates.includes(existing.state)) {
-    return reject(locale, 'cycle_already_open', ['substanceId']);
+export type CycleStart = { substanceId: string; memberId: string; path: CyclePath };
+
+/** One open cycle per member and substance, whatever path opens it (001/FR-013). */
+export class CycleGuard {
+  readonly #save: Save<OpenCycle>;
+
+  constructor(save: Save<OpenCycle>) {
+    this.#save = save;
   }
-  const row = { ...input, state: 'draft' };
-  await save(row);
-  return { status: 'accepted', value: row };
+
+  async start(
+    existing: OpenCycle | null,
+    input: CycleStart,
+    locale: Locale,
+  ): Promise<RuleResult<OpenCycle>> {
+    const sameMember = existing?.substanceId === input.substanceId
+      && existing.memberId === input.memberId;
+    if (existing && sameMember && openCycleStates.includes(existing.state)) {
+      return reject(locale, 'cycle_already_open', ['substanceId']);
+    }
+    const row = { ...input, state: 'draft' };
+    await this.#save(row);
+    return { status: 'accepted', value: row };
+  }
 }
 
 function frequencyNeedsWeekday(frequency: string): boolean {

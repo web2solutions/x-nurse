@@ -139,7 +139,6 @@
     "saveCompounded"
   ],
   "packages/domain/src/rules.ts": [
-    "startCycle",
     "scheduleFrequency",
     "scheduleItem",
     "confirmWithStock",

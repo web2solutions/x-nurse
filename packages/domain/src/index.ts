@@ -64,9 +64,10 @@ export {
   scheduleFrequency,
   scheduleItem,
   setRemaining,
-  startCycle,
   undoConfirmation,
 } from './rules';
+export { CycleGuard } from './rules';
+export type { CycleStart } from './rules';
 export type {
   CyclePath,
   OpenCycle,

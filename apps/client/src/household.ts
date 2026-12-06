@@ -2,6 +2,7 @@ import { flowText, type Locale } from '@x-nurse/i18n';
 import {
   Blend,
   ConcentrationCurve,
+  CycleGuard,
   acceptQuantity,
   applyCoupon,
   confirmWithStock,
@@ -18,7 +19,6 @@ import {
   remainingFromEntries,
   saveProfile,
   saveProposal,
-  startCycle,
   type OpenCycle,
   undoConfirmation,
   visibleCatalog,
@@ -737,12 +737,12 @@ export function openHousehold(path: string): Household {
       }
     } else if (name === 'save-protocol') {
       const member = bag.members[0];
-      const cycle = await startCycle(openCycle, {
+      const cycle = await new CycleGuard(async (row) => {
+        openCycle = row;
+      }).start(openCycle, {
         substanceId: fields.substance || 'substance',
         memberId: member?.id || 'member',
         path: 'protocol',
-      }, async (row) => {
-        openCycle = row;
       }, bag.locale);
       if (cycle.status === 'rejected') {
         bag = { ...bag, flash: cycle.error.message };
