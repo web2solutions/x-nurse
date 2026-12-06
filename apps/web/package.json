@@ -8,6 +8,8 @@
     "build": "tsc -p tsconfig.json && vite build"
   },
   "dependencies": {
+    "@tanstack/react-query": "5.108.6",
+    "@x-nurse/contracts": "workspace:*",
     "@x-nurse/fixtures": "workspace:*",
     "@x-nurse/ui": "workspace:*",
     "lucide-react": "1.88.0",

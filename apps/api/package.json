@@ -7,13 +7,12 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "start": "node --experimental-strip-types --import ./src/register.mjs src/listen.ts"
+    "start": "node --env-file-if-exists=../../.env --experimental-strip-types --import ../../tools/node-ts/register.mjs src/serve.ts"
   },
   "dependencies": {
-    "@x-nurse/client": "workspace:*",
+    "@x-nurse/adapters": "workspace:*",
     "@x-nurse/contracts": "workspace:*",
-    "@x-nurse/domain": "workspace:*",
-    "@x-nurse/i18n": "workspace:*"
+    "sequelize": "6.37.8"
   },
   "devDependencies": {
     "vitest": "5.1.2"

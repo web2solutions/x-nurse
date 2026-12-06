@@ -1,4 +1,6 @@
-export { createSequelize, migrateDown, migrateUp } from './migrate';
+export {
+  createSequelize, migrateDown, migrateUp, migrationsDirectory,
+} from './migrate';
 export { findInventoryItem, withGroup } from './group-access';
 export type { GroupLookup } from './group-access';
 export { hashPassword, verifyPassword } from './passwords';
@@ -9,3 +11,5 @@ export { insertAuditEvent } from './audit-log';
 export { openHealth, sealHealth } from './envelope';
 export { healthFieldNames } from './envelope';
 export { readFileGrant, signFileGrant } from './file-grant';
+export { default as DatabaseHealth } from './database-health';
+export type { DatabaseStatus } from './database-health';

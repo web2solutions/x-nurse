@@ -23,6 +23,8 @@ module.exports = {
     'import/no-extraneous-dependencies': ['error', {
       devDependencies: [
         'vitest.config.ts',
+        'playwright.config.ts',
+        'e2e/**',
         'apps/client/vite.config.ts',
         'apps/backoffice/vite.config.ts',
         'apps/model/vite.config.ts',

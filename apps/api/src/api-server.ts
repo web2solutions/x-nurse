@@ -1,0 +1,119 @@
+import {
+  createServer, type IncomingMessage, type Server, type ServerResponse,
+} from 'node:http';
+import type Router from './router';
+import type { ApiResponse } from './router';
+
+const maxBodyBytes = 1024 * 1024;
+
+const securityHeaders: Record<string, string> = {
+  'content-type': 'application/json; charset=utf-8',
+  'cache-control': 'no-store',
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'no-referrer',
+  'content-security-policy': "default-src 'none'; frame-ancestors 'none'",
+};
+
+const tooLarge = 'payload_too_large';
+
+/** Node HTTP adapter: JSON in and out, CORS by allowlist, security headers on every answer. */
+export default class ApiServer {
+  readonly #router: Router;
+
+  readonly #allowedOrigins: ReadonlySet<string>;
+
+  constructor(router: Router, allowedOrigins: readonly string[]) {
+    this.#router = router;
+    this.#allowedOrigins = new Set(allowedOrigins);
+  }
+
+  create(): Server {
+    return createServer((request, response) => {
+      this.#serve(request, response).catch(() => {
+        ApiServer.#send(response, { status: 500, body: { code: 'internal', fields: [] } }, {});
+      });
+    });
+  }
+
+  async #serve(request: IncomingMessage, response: ServerResponse): Promise<void> {
+    const cors = this.#cors(request);
+    if (request.method === 'OPTIONS') {
+      response.writeHead(204, { ...securityHeaders, ...cors });
+      response.end();
+      return;
+    }
+    let body: unknown;
+    try {
+      body = await ApiServer.#readJson(request);
+    } catch (error) {
+      const large = error instanceof Error && error.message === tooLarge;
+      const status = large ? 413 : 400;
+      const code = large ? tooLarge : 'validation_failed';
+      ApiServer.#send(response, { status, body: { code, fields: [] } }, cors);
+      return;
+    }
+    const url = new URL(request.url ?? '/', 'http://api.local');
+    const headers: Record<string, string> = {};
+    Object.entries(request.headers).forEach(([name, value]) => {
+      if (typeof value === 'string') {
+        headers[name] = value;
+      }
+    });
+    const answer = await this.#router.handle({
+      method: request.method ?? 'GET',
+      path: url.pathname,
+      query: url.searchParams,
+      headers,
+      body,
+    });
+    ApiServer.#send(response, answer, cors);
+  }
+
+  #cors(request: IncomingMessage): Record<string, string> {
+    const { origin } = request.headers;
+    if (typeof origin !== 'string' || !this.#allowedOrigins.has(origin)) {
+      return { vary: 'origin' };
+    }
+    return {
+      vary: 'origin',
+      'access-control-allow-origin': origin,
+      'access-control-allow-credentials': 'true',
+      'access-control-allow-headers': 'content-type, authorization, idempotency-key, x-locale',
+      'access-control-allow-methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
+    };
+  }
+
+  static #send(response: ServerResponse, answer: ApiResponse, cors: Record<string, string>): void {
+    response.writeHead(answer.status, { ...securityHeaders, ...cors });
+    response.end(JSON.stringify(answer.body));
+  }
+
+  static #readJson(request: IncomingMessage): Promise<unknown> {
+    return new Promise((resolve, reject) => {
+      const chunks: Buffer[] = [];
+      let size = 0;
+      request.on('data', (chunk: Buffer) => {
+        size += chunk.length;
+        if (size > maxBodyBytes) {
+          reject(new Error(tooLarge));
+          request.destroy();
+          return;
+        }
+        chunks.push(chunk);
+      });
+      request.on('end', () => {
+        const text = Buffer.concat(chunks).toString('utf8').trim();
+        if (text === '') {
+          resolve(undefined);
+          return;
+        }
+        try {
+          resolve(JSON.parse(text));
+        } catch (error) {
+          reject(error);
+        }
+      });
+      request.on('error', reject);
+    });
+  }
+}

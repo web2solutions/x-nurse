@@ -16,11 +16,14 @@
     "model": "pnpm --filter @x-nurse/model dev",
     "prepare": "husky",
     "arch": "vitest run tools/architecture --coverage.enabled=false",
-    "guard": "node --experimental-strip-types tools/name-guard/src/cli.ts"
+    "guard": "node --experimental-strip-types tools/name-guard/src/cli.ts",
+    "dev": "node tools/dev/dev.mjs",
+    "e2e": "playwright test"
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-angular": "21.3.0",
+    "@playwright/test": "1.65.2",
     "@typescript-eslint/eslint-plugin": "7.18.0",
     "@typescript-eslint/parser": "7.18.0",
     "@vitest/coverage-v8": "5.1.2",

@@ -2,6 +2,7 @@ import { type FormEvent, type ReactNode, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { CalendarCheck, Eye, EyeOff, Lock, MailCheck, Package, ShieldCheck } from 'lucide-react';
 import { AuthLayout, Button, Field, Input, Logo, Separator } from '@x-nurse/ui';
+import { SystemStatus } from '../system-status';
 
 function Aside() {
   const items = [
@@ -66,6 +67,7 @@ export function SignInPage() {
         </div>
         <Button type="submit" className="w-full">Entrar</Button>
       </form>
+      <SystemStatus />
     </Shell>
   );
 }
