@@ -5,7 +5,7 @@ import { withGroup } from './group-access';
 export const pendingDoseState = 'pending';
 export const takenDoseState = 'taken';
 export const sealedItemState = 'sealed';
-export const inUseState = 'in use';
+export const inUseState = 'in_use';
 export const inTransitOrderState = 'in transit';
 export const receivedOrderState = 'received';
 export const adHocCycleKind = 'ad-hoc';

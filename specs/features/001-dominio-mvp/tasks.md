@@ -122,11 +122,11 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/web`, and the
 - [ ] T-105
 - [ ] T-106
 - [ ] T-107
-- [ ] T-108
+- [ ] T-108 (partial, XNU-81: add, reconstitute, open a ready item, finish to the archive, remaining derived from entries; e2e `e2e/inventory.spec.ts` AC-007.1, AC-008.1, AC-009.1, AC-046.1, PGlite AC-008.2. Edit, duplicate (AC-009.2), and discard open)
 - [ ] T-109
 - [ ] T-110
 - [ ] T-111
-- [ ] T-112
+- [ ] T-112 (partial, XNU-81: ad-hoc use lowers the derived remaining, e2e AC-020.1; schedule, confirm, reject, undo, and batch open)
 - [ ] T-113
 - [ ] T-114
 - [ ] T-115

@@ -2,12 +2,15 @@ import {
   AesSecretBox, ApiLogin, ArgonHasher, authorizeAccess, createSequelize, DatabaseHealth,
   HmacAccessIssuer,
   MailpitMailer, PostgresAttemptStore, PostgresAuthStore, PostgresCatalogStore,
-  PostgresOperatorStore, RandomTokens, SystemClock, UuidSource,
+  PostgresInventoryStore, PostgresOperatorStore, RandomTokens, SystemClock, UuidSource,
 } from '@x-nurse/adapters';
 import {
-  AttemptLimits, CatalogEditor, CustomerSessions, CustomerSignUp, OperatorSignIn, type AuthPorts,
+  AttemptLimits, CatalogEditor, CustomerSessions, CustomerSignUp, InventoryKeeper, OperatorSignIn,
+  type AuthPorts,
 } from '@x-nurse/application';
-import { adminAuthPaths, appAuthPaths, catalogPaths } from '@x-nurse/contracts';
+import {
+  adminAuthPaths, appAuthPaths, catalogPaths, inventoryPaths,
+} from '@x-nurse/contracts';
 import type { Sequelize } from 'sequelize';
 import ApiConfig, { type Env } from './api-config';
 import ApiServer from './api-server';
@@ -15,6 +18,7 @@ import AdminAuthController from './admin-auth-controller';
 import AuthController from './auth-controller';
 import CatalogController from './catalog-controller';
 import HealthController from './health-controller';
+import InventoryController from './inventory-controller';
 import Router from './router';
 
 export type OpenDatabase = (url: string) => Sequelize;
@@ -47,10 +51,12 @@ export default class Container {
     };
     const limits = new AttemptLimits(new PostgresAttemptStore(this.sequelize), clock);
     const signUp = new CustomerSignUp(ports);
-    const auth = new AuthController(signUp, new CustomerSessions(ports, signUp), (token) => {
+    const sessions = new CustomerSessions(ports, signUp);
+    const readAccess = (token: string) => {
       const result = authorizeAccess(token, 'app', config.accessTokenSecret, clock.now());
       return result.status === 'authorized' ? result.accountId : null;
-    }, limits);
+    };
+    const auth = new AuthController(signUp, sessions, readAccess, limits);
     const operators = new OperatorSignIn({
       store: new PostgresOperatorStore(this.sequelize),
       box: new AesSecretBox(config.operatorSecretKey),
@@ -64,6 +70,16 @@ export default class Container {
       new CatalogEditor(catalogStore, clock, ports.ids),
       operators,
       catalogStore.publicView(),
+    );
+    const inventory = new InventoryController(
+      new InventoryKeeper(
+        new PostgresInventoryStore(this.sequelize),
+        catalogStore.publicView(),
+        clock,
+        ports.ids,
+      ),
+      sessions,
+      readAccess,
     );
     this.router = new Router()
       .add('GET', '/v1/health', () => health.get())
@@ -87,7 +103,14 @@ export default class Container {
       .add('POST', catalogPaths.adminArchive, (request) => catalog.archive(request))
       .add('GET', catalogPaths.publicProducts, (request) => catalog.publicProducts(request))
       .add('GET', catalogPaths.publicProduct, (request) => catalog.publicProduct(request))
-      .add('GET', catalogPaths.publicCategories, () => catalog.publicCategories());
+      .add('GET', catalogPaths.publicCategories, () => catalog.publicCategories())
+      .add('GET', inventoryPaths.items, (request) => inventory.list(request, false))
+      .add('GET', inventoryPaths.archive, (request) => inventory.list(request, true))
+      .add('POST', inventoryPaths.items, (request) => inventory.add(request))
+      .add('POST', inventoryPaths.reconstitute, (request) => inventory.reconstitute(request))
+      .add('POST', inventoryPaths.open, (request) => inventory.open(request))
+      .add('POST', inventoryPaths.use, (request) => inventory.use(request))
+      .add('POST', inventoryPaths.finish, (request) => inventory.finish(request));
   }
 
   /** Fails start-up when the database role could bypass row-level security. */

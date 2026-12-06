@@ -20,6 +20,11 @@ const factFields = [
   ['storageTemperature', 'Armazenamento'],
 ] as const;
 
+const shelfFields = [
+  ['sealedShelfDays', 'Validade lacrado (dias)'],
+  ['reconstitutedShelfDays', 'Validade reconstituído (dias)'],
+] as const;
+
 const textFields = [
   ['summary', 'pt', 'Resumo (PT)'],
   ['summary', 'en', 'Resumo (EN)'],
@@ -39,6 +44,7 @@ function read(form: HTMLFormElement): ProductInput {
   const text = (name: string) => String(data.get(name) ?? '').trim();
   const nullable = (name: string) => text(name) || null;
   const grade = (name: string) => (nullable(name) as 'A' | 'B' | 'C' | 'D' | null);
+  const days = (name: string) => (text(name) === '' ? null : Number(text(name)));
   return {
     slug: text('slug'),
     name: text('name'),
@@ -54,6 +60,8 @@ function read(form: HTMLFormElement): ProductInput {
       primaryRoute: nullable('primaryRoute'),
       storageTemperature: nullable('storageTemperature'),
       needsRefrigeration: data.get('needsRefrigeration') === 'on',
+      sealedShelfDays: days('sealedShelfDays'),
+      reconstitutedShelfDays: days('reconstitutedShelfDays'),
     },
     texts: {
       summary: { pt: text('summary.pt'), en: text('summary.en') },
@@ -177,6 +185,9 @@ export function ProductEditorPage() {
           <CardContent className="grid gap-4 sm:grid-cols-3">
             {factFields.map(([name, label]) => (
               <Field key={name} label={label}>{(fieldId) => <Input id={fieldId} name={name} maxLength={120} defaultValue={product?.facts[name] ?? ''} />}</Field>
+            ))}
+            {shelfFields.map(([name, label]) => (
+              <Field key={name} label={label}>{(fieldId) => <Input id={fieldId} name={name} type="number" min={1} max={3650} step={1} defaultValue={product?.facts[name] ?? ''} />}</Field>
             ))}
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" name="needsRefrigeration" defaultChecked={product?.facts.needsRefrigeration ?? false} className="size-4" />

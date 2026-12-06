@@ -1,0 +1,68 @@
+import type { ProductRecord } from './catalog-ports';
+
+/** Ports of the customer's inventory (XNU-81, 001/FR-007 to FR-009, FR-020, FR-046). */
+
+/** The signed-in customer behind a call: the group scopes every read and write. */
+export type CustomerContext = {
+  accountId: string;
+  groupId: string;
+  timeZone: string;
+};
+
+export type ItemState = 'arriving' | 'sealed' | 'in_use' | 'empty' | 'discarded';
+
+export type QuantityMode = 'mass' | 'liquid';
+
+export type InventoryRecord = {
+  id: string;
+  productId: string | null;
+  productName: string;
+  quantityMode: QuantityMode;
+  state: ItemState;
+  totalMg: number;
+  /** Derived: total minus every usage log entry (FR-046). */
+  remainingMg: number;
+  concentrationMgPerMl: number | null;
+  volumeMl: number | null;
+  needsReconstitution: boolean;
+  reconstitutedOn: string | null;
+  reconstitutedShelfDays: number | null;
+  expiresOn: string | null;
+  nickname: string | null;
+  batch: string | null;
+  createdAt: Date;
+  finishedAt: Date | null;
+};
+
+export type NewInventoryRow = Omit<InventoryRecord, 'remainingMg' | 'finishedAt'>;
+
+export type UsageEntry = {
+  id: string;
+  itemId: string;
+  quantityMg: number;
+  kind: 'dose' | 'ad_hoc' | 'reconstitution';
+  at: Date;
+};
+
+export type ItemChange = {
+  state: ItemState;
+  concentrationMgPerMl?: number;
+  volumeMl?: number;
+  reconstitutedOn?: string;
+  expiresOn?: string | null;
+  finishedAt?: Date;
+};
+
+export interface InventoryStore {
+  /** Active items (not empty or discarded), or the archive. */
+  items(groupId: string, archived: boolean): Promise<InventoryRecord[]>;
+  item(groupId: string, id: string): Promise<InventoryRecord | null>;
+  insert(groupId: string, row: NewInventoryRow): Promise<void>;
+  /** Applies the change and appends the entries in one transaction. */
+  change(groupId: string, id: string, change: ItemChange, entries: UsageEntry[]): Promise<void>;
+}
+
+/** The published product a new item points to. */
+export interface PublishedProducts {
+  publishedProduct(slug: string): Promise<ProductRecord | null>;
+}

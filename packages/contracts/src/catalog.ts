@@ -31,6 +31,10 @@ export const productFactsSchema = z.object({
   primaryRoute: optional(120),
   storageTemperature: optional(120),
   needsRefrigeration: z.boolean(),
+  sealedShelfDays: z.number().int().min(1).max(3650)
+    .nullable(),
+  reconstitutedShelfDays: z.number().int().min(1).max(3650)
+    .nullable(),
 });
 
 export const productInputSchema = z.object({

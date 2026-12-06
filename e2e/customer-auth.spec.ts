@@ -1,27 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test, type APIRequestContext } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { confirmationLink } from './support';
 
 // S1 (XNU-79): a customer signs up, confirms from the real e-mail in Mailpit, signs in, keeps
 // the session across a reload through the HttpOnly renewal cookie, and signs out. Real screen,
 // real API, real Postgres; nothing is stubbed.
-
-const mailpit = process.env.MAILPIT_URL ?? 'http://127.0.0.1:8025';
-
-async function confirmationLink(request: APIRequestContext, email: string): Promise<string> {
-  let link = '';
-  await expect.poll(async () => {
-    const search = await request.get(`${mailpit}/api/v1/search`, { params: { query: `to:${email}` } });
-    const { messages } = await search.json() as { messages: { ID: string }[] };
-    if (messages.length === 0) {
-      return '';
-    }
-    const message = await request.get(`${mailpit}/api/v1/message/${messages[0]!.ID}`);
-    const { Text } = await message.json() as { Text: string };
-    link = /https?:\/\/\S+\/confirmar#[\w-]+/u.exec(Text)?.[0] ?? '';
-    return link;
-  }, { timeout: 15_000 }).not.toBe('');
-  return link;
-}
 
 test('a customer signs up, confirms by e-mail, signs in, stays signed in, and signs out', async ({ page, request }) => {
   const email = `e2e-${randomUUID()}@example.test`;

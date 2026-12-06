@@ -26,3 +26,4 @@ export { default as PostgresOperatorStore } from './postgres-operator-store';
 export { default as AesSecretBox } from './aes-secret-box';
 export { default as PostgresAttemptStore } from './postgres-attempt-store';
 export { default as PostgresCatalogStore } from './postgres-catalog-store';
+export { default as PostgresInventoryStore } from './postgres-inventory-store';

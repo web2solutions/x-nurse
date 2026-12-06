@@ -95,6 +95,16 @@ export default class CustomerSessions {
     }
   }
 
+  /** The group and time zone behind a confirmed account; null when it no longer qualifies. */
+  async customer(accountId: string): Promise<{
+    accountId: string; groupId: string; timeZone: string;
+  } | null> {
+    const account = await this.#ports.store.findAccountById(accountId);
+    return account?.emailConfirmedAt
+      ? { accountId: account.id, groupId: account.groupId, timeZone: account.timeZone }
+      : null;
+  }
+
   /** The signed-in customer's own profile, or null when the account no longer exists. */
   async profile(accountId: string): Promise<{ email: string } | null> {
     const account = await this.#ports.store.findAccountById(accountId);
