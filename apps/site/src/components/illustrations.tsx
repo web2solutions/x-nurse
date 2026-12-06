@@ -182,21 +182,6 @@ export function NotFoundArt({ className }: ArtProps) {
   );
 }
 
-/** Trust / medical-review: shield with a pulse line. */
-export function TrustArt({ className }: ArtProps) {
-  return (
-    <Svg viewBox="0 0 240 180" className={className}>
-      <ellipse cx="120" cy="162" rx="70" ry="8" className="fill-elevated" />
-      <g strokeWidth="2.5" className="stroke-primary">
-        <path d="M120 22l44 16v40c0 34-22 56-44 66-22-10-44-32-44-66V38z" className="fill-primary/10" />
-        <path d="M92 84h16l8-16 10 32 8-16h14" strokeLinecap="round" strokeLinejoin="round" className="stroke-primary" />
-      </g>
-      <path d="M52 46l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" className="fill-primary/40" />
-      <path d="M196 120l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" className="fill-primary/30" />
-    </Svg>
-  );
-}
-
 /** Framed art panel used by empty/coming-soon/404 states. */
 export function ArtPanel({ className, children }: ArtProps & { children: ReactNode }) {
   return (
