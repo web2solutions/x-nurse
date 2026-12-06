@@ -70,7 +70,7 @@ The food catalog is global. A food whose category is Suplementos is a nutrient r
 ### Where the behavior lives
 
 - `apps/web`: the program catalog, routines, the open session, history, the food diary, the daily target, and measurements.
-- `apps/backoffice-web`: retire a shared program or exercise, and create, edit, and retire shared foods. An operator cannot read a member's sessions, diary, or measurements.
+- `apps/backoffice-web`: retire a shared program or exercise, and create, edit, and retire shared foods. For every imported catalog field, show where it was extracted from, the consistency analysis, and any conflict. An operator cannot read a member's sessions, diary, or measurements.
 - `apps/site`: no food pages, no exercise pages, and no program pages in this decision. Publishing a copied program or unverified nutrients on the public origin is deferred.
 - The same use-case classes serve the later mobile adapter. No browser-only rule.
 
@@ -97,7 +97,13 @@ Two records are the same compound only when they share a PubChem CID, the same C
 
 A stack, a blend, and a comparison are not compounds. They reference compound identities. They do not create one. A record that might be the same compound, but shares no chemistry key and no exact normalized name, is not inserted and is not merged. The change set flags it. When the x-synth catalog snapshot already has that identity, the change set updates it and does not add a parallel compound.
 
-A fact whose matched sources disagree is not merged. Each source value is kept, with an opaque source key, and the fact is flagged. A fact whose matched sources agree becomes one working value, and the change set records which keys agreed. No source wins by being first or by being newer.
+A fact whose matched sources disagree is not merged. Each source value is kept, with an opaque source key, and the fact is flagged. A fact whose matched sources agree becomes one working value, and the change set records which keys agreed. No source wins by being first or by being newer. The working value does not hide the other values.
+
+The backoffice shows that record. On each imported field of a compound, a food, a program, and an exercise, the operator sees every contributing value, not only the working one. Each value shows its class, its opaque source key, and the import time. A PubChem value also shows the CID. A PubMed value also shows the public article identifier. An x-synth value says it came from the imported snapshot. A reference peptide app is not named and has no address; the class and the opaque key are how the operator tells those sources apart. A key is not derived from a host name. The name guard rejects a key or a label that names a benchmark or a reference peptide app.
+
+The same screen is the consistency analysis. It separates four outcomes. Agreement: the keys that produced the working value. Conflict: the same fact, the same unit, and the same kind, with different values, shown side by side. Gap: a failed identity match, a missing cycle input, or a food portion that was filled with the default. Distinct facts: plasma half-life and tissue duration are not shown as a conflict. A list, not only the open record, collects every open conflict, gap, and uncertain identity pair.
+
+Confirming a value sets the working value. The other values stay visible and marked not chosen. A later import does not replace a confirmed value and does not remove the citations. The customer app does not show this analysis. The operator still cannot open a member's log.
 
 The application lives outside this repository. The change set that enters the repository has no catalog-host name, no catalog-host address, and no raw page. A PubChem or PubMed citation is named by its public identifier. A citation taken from a reference peptide app carries its class and the extracted fact only. It does not carry that app's name, address, or a title that names it. An outside community page that is not one of those apps may keep its title. The confidential-name guard rejects the change set if any string names a benchmark or a reference peptide app. The ordered list of those apps lives in private project memory, not in this file.
 
@@ -110,7 +116,7 @@ The peptide guide, which the x-synth ERP builds today by reading outside sites, 
 - A half-life is compared only after the unit and the kind are the same. Plasma half-life and tissue duration are different facts. A dose range from this host is a cited note in the aggregate. It stays even when the other hosts disagree. It does not replace those other citations, and it does not become a member's dose.
 - Its calculators are not the product's calculators. A formula that disagrees with a formula this product already specifies is flagged and not applied.
 - PubChem and PubMed are always included. They are not a fallback, and a disagreement does not leave them out. PubChem contributes the chemical identity and any half-life it states. PubMed, through the eutils API, contributes every study matched to that peptide, not a single half-life. Each citation keeps its class: chemistry record, indexed study, catalog page, or community report. A community report, including a biohacker report, is included and labeled community. It is not labeled as an indexed study, and it is not dropped because a trial disagrees.
-- The peptide record is that aggregate. The product mentions every matched citation. Citations of the same class, unit, and kind that agree may be shown once, with the keys that agreed. The other citations stay listed. No source is omitted for disagreeing, and none of them becomes a member's dose.
+- The peptide record is that aggregate. The product mentions every matched citation. Citations of the same class, unit, and kind that agree may be shown once on the member-facing record, with the keys that agreed. The backoffice still lists every value. The other citations stay listed. No source is omitted for disagreeing, and none of them becomes a member's dose.
 - A citation stores the identifier, the title, the year, the class, and the extracted fact. It does not store the article body or the page body.
 - DuckDuckGo's HTML results find outside pages about that peptide, including community and biohacker pages. Those pages differ per peptide. Each matched page joins the aggregate as a community citation, even when it diverges. The search is not followed into further links. The page is not copied. The note carries the informational notice required by constitution VI, and it never becomes a member's dose.
 
@@ -154,7 +160,7 @@ A member does not publish a routine back into the shared catalog.
 ### Delivery order
 
 1. Owner accepts or amends this decision.
-2. Spec 007 (weight training, including the program change set) and spec 008 (nutrition) are written from it, with acceptance criteria, and wait for approval. Spec 006 gains the food snapshot only inside that approval, and its import does not connect to x-synth. Accepting this decision also amends spec 006 FR-005: the computed cycle estimate is stored, and the raw cycle-cost text, variants, stock, markups, supplier, and organization are still not stored. The Rust application stays outside the repository. x-synth is read through MCP.
+2. Spec 007 (weight training, including the program change set) and spec 008 (nutrition) are written from it, with acceptance criteria, and wait for approval. Spec 006 gains the food snapshot only inside that approval, and its import does not connect to x-synth. Accepting this decision also amends spec 006 FR-005: the computed cycle estimate is stored, and the raw cycle-cost text, variants, stock, markups, supplier, and organization are still not stored. Spec 003 gains the backoffice provenance and conflict view for catalog records. The Rust application stays outside the repository. x-synth is read through MCP.
 3. After those specs are Approved, the work is two new milestones, after M6 in sequence and able to start once M1 has the application package and the database roles: training, then nutrition. The rename task is its own issue and does not ride inside either milestone.
 4. Linear issues are opened at step 3, in team `XNU`. They are not opened from a Proposed decision.
 
@@ -194,7 +200,7 @@ A member does not publish a routine back into the shared catalog.
 | Opening Linear issues from a Proposed decision builds a backlog nobody approved | Issues wait until the specs are Approved |
 | Naming the training benchmark in the repository breaks constitution IX | The name stays in private project memory. This file states the behavior. The Rust extractors stay outside the repository, and the change set is rejected if it contains the name |
 | An extractor that writes the product database can leave a partial load and would ship source credentials into production | The one Rust application emits a change set and does not open the product database. It is not a production job. The product import applies the set |
-| Two sources disagreeing, with one silently winning, would hide a bad value | Disagreement keeps every source value and flags the fact. Agreement is the only automatic working value |
+| Two sources disagreeing, with one silently winning, would hide a bad value | Disagreement keeps every source value and flags the fact. Agreement is the only automatic working value. The backoffice shows every value, the keys that agreed, and the conflict beside the working value |
 | A Rust client for x-synth would duplicate the MCP read and drift from it | x-synth has no extractor. MCP produces its snapshot. The one Rust application may consume that snapshot and does not call x-synth |
 | Comparing two pages that are not the same peptide would invent a consistent fact | Sources are matched on identity first. A failed match is a gap, not a merge |
 | The same compound on another host, or under another slug, would be exported twice | One compound per resolved identity, upserted on that identity. A source attaches. It does not insert a twin. A stack, a blend, and a comparison do not create a compound |
@@ -212,6 +218,8 @@ A member does not publish a routine back into the shared catalog.
 | Adding every listed vial size, or trusting a reconstitution total far from the label, would invent a quantity | One listed size is used. Several sizes are not summed. Reconstitution content is used only within 8% of the nominal mass. A level that needs more than 800 vials is rejected |
 | A blend total that also adds its components would count the same substance twice | A blend with its own vial is estimated alone. Component estimates are not added on top |
 | The cycle figure would be read as the member's dose or as a checkout price | Constitution VI. It does not set a dose, create an order, or open a checkout |
+| Naming a source in the backoffice so the operator can see where a value came from would publish a reference peptide app | The field shows the class, an opaque key that is not a host name, and a public identifier only for PubChem or PubMed. x-synth is named as the imported snapshot. The name guard rejects a key that names a reference app |
+| A confirmed value would erase the conflicting citations, so the analysis disappears | Confirmation sets the working value. The other values stay visible and marked not chosen. A later import does not remove them |
 
 ## Consequences
 
@@ -244,3 +252,4 @@ A member does not publish a routine back into the shared catalog.
 | Use PubChem and PubMed only when the catalog hosts have no half-life | The owner required every matched study to be mentioned, including when it diverges, and including community reports |
 | One compound row per source page | The owner required the export to guarantee the same compound is not duplicated |
 | Leave cycle cost out, as spec 006 FR-005 requires | The owner required each compound to carry the same cycle estimate as x-synth: quantity and cost |
+| Show reference peptide app names in the backoffice so provenance is obvious | The owner required those apps not to be mentioned. Provenance is the class, the opaque key, and the public identifier where one exists |
