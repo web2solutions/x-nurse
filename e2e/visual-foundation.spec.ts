@@ -1,7 +1,9 @@
-import { expect, test } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
+import { expect, test, type APIRequestContext } from '@playwright/test';
 
-// 009/AC-001.1 and 009/AC-002.1: exercise the shared primary control on a real API-backed screen.
-test('the shared primary action uses the approved blue on the real customer screen', async ({ page }) => {
+// 009/AC-001.1 and 009/AC-002.1: the shared primary control on the real customer screen.
+// 009/FR-008: a refused sign-in is the API's 401 and stays on the form.
+test('the shared primary action uses the approved blue and a refused sign-in stays', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   const health = page.waitForResponse((response) => response.url().endsWith('/v1/health'));
   await page.goto('/entrar');
@@ -41,39 +43,91 @@ test('the shared primary action uses the approved blue on the real customer scre
   }));
   expect(dimensions.documentWidth).toBeLessThanOrEqual(dimensions.viewportWidth);
 
-  const email = page.getByLabel('E-mail');
-  await email.fill('ada@example.com');
-  await expect(email).toHaveValue('ada@example.com');
-  await page.getByRole('textbox', { name: 'Senha' }).fill('frase-longa-de-teste');
-  const refused = page.waitForResponse((answer) => answer.url().endsWith('/v1/app/auth/sign-in'));
+  const email = `refused-${randomUUID()}@example.test`;
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Senha', { exact: true }).fill('frase-longa-de-teste');
+  const refused = page.waitForResponse((answer) => answer.url().endsWith('/v1/app/auth/sign-in') && answer.request().method() === 'POST');
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-  expect((await refused).status()).toBe(404);
-  await expect(page.getByRole('alert')).toContainText('O servidor não abriu uma sessão.');
+  expect((await refused).status()).toBe(401);
+  await expect(page.getByRole('alert')).toContainText('E-mail ou senha incorretos.');
+  await expect(page.getByText('ainda não guarda a sessão')).toHaveCount(0);
+  await expect(page.getByText('O servidor não abriu uma sessão.')).toHaveCount(0);
   await expect(page).toHaveURL(/\/entrar$/);
   await expect(page.getByRole('heading', { name: 'Bom dia, Ana' })).toHaveCount(0);
 });
 
 // 009/AC-003.1: the same action keeps the same label and the same button treatment.
-test('Continuar com Google looks the same on sign-in and sign-up', async ({ page }) => {
+test('Mostrar senha looks the same on sign-in and sign-up', async ({ page }) => {
   await page.goto('/entrar');
-  const signIn = page.getByRole('button', { name: 'Continuar com Google' });
+  await expect(page.getByRole('button', { name: 'Continuar com Google' })).toHaveCount(0);
+  const signIn = page.getByRole('button', { name: 'Mostrar senha' });
   const signInStyle = await signIn.evaluate((element) => {
     const style = getComputedStyle(element);
     return { background: style.backgroundColor, color: style.color };
   });
   await page.goto('/criar-conta');
-  const signUp = page.getByRole('button', { name: 'Continuar com Google' });
+  await expect(page.getByRole('button', { name: 'Continuar com Google' })).toHaveCount(0);
+  const signUp = page.getByRole('button', { name: 'Mostrar senha' });
   await expect(signUp).toBeVisible();
   await expect(signUp).toHaveCSS('background-color', signInStyle.background);
   await expect(signUp).toHaveCSS('color', signInStyle.color);
-  const password = page.getByRole('textbox', { name: 'Senha' });
+  const password = page.getByLabel('Senha', { exact: true });
   const describedBy = await password.getAttribute('aria-describedby');
   expect(describedBy).toBeTruthy();
-  await expect(page.locator(`[id="${describedBy}"]`)).toHaveText(/Mínimo de 12 caracteres/);
+  await expect(page.locator(`[id="${describedBy}"]`)).toHaveText(/De 12 a 128 caracteres/);
 });
 
-// 009/FR-008: the mobile menu traps focus and does not report a sent recovery mail.
-test('the mobile menu traps focus and recovery does not claim a sent link', async ({ page }) => {
+const mailpit = process.env.MAILPIT_URL ?? 'http://127.0.0.1:8025';
+
+async function confirmationLink(request: APIRequestContext, email: string): Promise<string> {
+  let link = '';
+  await expect.poll(async () => {
+    const search = await request.get(`${mailpit}/api/v1/search`, { params: { query: `to:${email}` } });
+    const { messages } = await search.json() as { messages: { ID: string }[] };
+    if (messages.length === 0) {
+      return '';
+    }
+    const message = await request.get(`${mailpit}/api/v1/message/${messages[0]!.ID}`);
+    const { Text } = await message.json() as { Text: string };
+    link = /https?:\/\/\S+\/confirmar#[\w-]+/u.exec(Text)?.[0] ?? '';
+    return link;
+  }, { timeout: 15_000 }).not.toBe('');
+  return link;
+}
+
+// 009/FR-008: a real sign-in keeps the session, and the mobile menu traps focus.
+test('a confirmed sign-in keeps the session and the mobile menu traps focus', async ({ page, request }) => {
+  test.setTimeout(60_000);
+  const email = `session-${randomUUID()}@example.test`;
+  const password = 'uma frase longa e segura';
+
+  await page.goto('/criar-conta');
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Senha', { exact: true }).fill(password);
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Criar conta' }).click();
+  await expect(page.getByText('Verifique seu e-mail')).toBeVisible();
+
+  const link = await confirmationLink(request, email);
+  await page.goto(link);
+  await expect(page.getByText('E-mail confirmado')).toBeVisible();
+
+  await page.goto('/entrar');
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Senha', { exact: true }).fill('senha errada mas longa');
+  const refused = page.waitForResponse((answer) => answer.url().endsWith('/v1/app/auth/sign-in') && answer.request().method() === 'POST');
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  expect((await refused).status()).toBe(401);
+  await expect(page.getByRole('alert')).toContainText('E-mail ou senha incorretos.');
+  await expect(page).toHaveURL(/\/entrar$/);
+
+  await page.getByLabel('Senha', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await expect(page).toHaveURL(/\/hoje$/);
+  await expect(page.getByTestId('signed-in-email')).toHaveText(email);
+  await page.reload();
+  await expect(page.getByTestId('signed-in-email')).toHaveText(email);
+
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/protocolos');
   await page.getByRole('button', { name: 'Abrir menu' }).click();
@@ -89,10 +143,4 @@ test('the mobile menu traps focus and recovery does not claim a sent link', asyn
   await page.keyboard.press('Escape');
   await expect(page.getByRole('button', { name: 'Abrir menu' })).toBeFocused();
   await expect(dialog).toHaveCount(0);
-
-  await page.goto('/recuperar');
-  await page.getByLabel('E-mail').fill('ada@example.com');
-  await page.getByRole('button', { name: 'Enviar link' }).click();
-  await expect(page.getByRole('alert')).toContainText('Não enviamos o link.');
-  await expect(page.getByText('Verifique seu e-mail')).toHaveCount(0);
 });

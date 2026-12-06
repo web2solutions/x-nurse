@@ -1,5 +1,5 @@
 import {
-  type FormEvent, type ReactNode, useEffect, useRef, useState,
+  type FormEvent, type InputHTMLAttributes, type ReactNode, useEffect, useRef, useState,
 } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { CalendarCheck, Eye, EyeOff, MailCheck, Package, ShieldCheck } from 'lucide-react';
@@ -25,11 +25,26 @@ function Aside() {
   );
 }
 
-function Password({ id, autoComplete }: { id: string; autoComplete: string }) {
+function Password({
+  id, autoComplete, ...control
+}: {
+  id: string;
+  autoComplete: string;
+} & Pick<InputHTMLAttributes<HTMLInputElement>, 'aria-describedby' | 'aria-invalid'>) {
   const [show, setShow] = useState(false);
   return (
     <div className="relative">
-      <Input id={id} name="password" type={show ? 'text' : 'password'} autoComplete={autoComplete} required minLength={12} maxLength={128} className="pr-10" />
+      <Input
+        id={id}
+        name="password"
+        type={show ? 'text' : 'password'}
+        autoComplete={autoComplete}
+        required
+        minLength={12}
+        maxLength={128}
+        className="pr-10"
+        {...control}
+      />
       <button type="button" onClick={() => setShow(!show)} aria-label={show ? 'Ocultar senha' : 'Mostrar senha'} className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-subtle hover:text-foreground">
         {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
       </button>

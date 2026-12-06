@@ -34,7 +34,7 @@ completion rule. Replace them in the owning slices rather than exposing demo beh
 
 | Page family and current source | Present components | Gap and mitigation |
 | --- | --- | --- |
-| Sign-in, sign-up and recovery, `auth.tsx` | Authentication layout, fields, password reveal, and failure alert. | Sign-in and sign-up post to the API and stay on the form when it does not open a session. Recovery does not claim a mail was sent. Session storage, confirmation mail, and Google sign-in remain XNU-79 and 001/FR-001. |
+| Sign-in and sign-up, `auth.tsx` | Authentication layout, fields, password reveal, and failure alert. | Sign-in keeps the session the API returns. A refusal stays on the form and shows the API failure. Sign-up asks for the confirmation mail. Google sign-in stays with XNU-88. |
 | Today, `today.tsx`, `dose-status.tsx` | Dashboard, dose cards, status, local buttons, inventory alerts and site rotation. | Replace fixture records, fixed dates and local-only dose changes with authorized API-backed outcomes; remove invented metrics and recommendations. XNU-81 and 001/FR-018 to FR-022. |
 | Schedule, `schedule.tsx` | Week navigation and cards. | Obtain the local day, member, schedule and actions from the real contract; test manual and assume modes. XNU-81. |
 | Inventory, `inventory.tsx` | Filters, desktop table, mobile cards and reconstitution dialog. | Replace fixture rows and local actions with persisted inventory, domain-derived stock and actual shelf life. XNU-81 and 001/FR-007 to FR-009. |
