@@ -75,43 +75,43 @@ Each task ends with a Playwright test in `e2e/` that runs in the Postgres e2e jo
 | T-116 | e2e: privacy, sharing, local day, export, deletion, and logs | AC-015.1 to AC-015.7 | T-104, T-103 | Playwright passes on Postgres; client storage and the API log are inspected. Proof: `e2e/nutrition-privacy.spec.ts`, one test per criterion whose title starts with the AC id; the box stays unchecked until that file is on `main` and green. |
 ## Progress
 
-- [ ] T-001
-- [ ] T-002
-- [ ] T-003
-- [ ] T-004
-- [ ] T-005
-- [ ] T-006
-- [ ] T-007
-- [ ] T-008
-- [ ] T-009
-- [ ] T-010
-- [ ] T-011
-- [ ] T-012
-- [ ] T-013
-- [ ] T-014
-- [ ] T-015
-- [ ] T-016
-- [ ] T-017
-- [ ] T-018
-- [ ] T-019
-- [ ] T-020
-- [ ] T-021
-- [ ] T-022
-- [ ] T-023
-- [ ] T-024
-- [ ] T-025
-- [ ] T-026
-- [ ] T-027
-- [ ] T-028
-- [ ] T-029
-- [ ] T-030
-- [ ] T-031
-- [ ] T-032
-- [ ] T-033
-- [ ] T-034
+- [x] T-001
+- [x] T-002
+- [x] T-003
+- [x] T-004
+- [x] T-005
+- [x] T-006
+- [x] T-007
+- [x] T-008
+- [x] T-009
+- [x] T-010
+- [x] T-011
+- [x] T-012
+- [x] T-013
+- [x] T-014
+- [x] T-015
+- [x] T-016
+- [x] T-017
+- [x] T-018
+- [x] T-019
+- [x] T-020
+- [x] T-021
+- [x] T-022
+- [x] T-023
+- [x] T-024
+- [x] T-025
+- [x] T-026
+- [x] T-027
+- [x] T-028
+- [x] T-029
+- [x] T-030
+- [x] T-031
+- [x] T-032
+- [x] T-033
+- [x] T-034
 - [ ] T-035
-- [ ] T-036
-- [ ] T-037
+- [x] T-036
+- [x] T-037
 
 - [ ] T-101
 - [ ] T-102

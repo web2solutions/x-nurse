@@ -76,6 +76,16 @@ const expectedIds = [
   'idempotency-key',
   'reveal',
   'deletion-request',
+  // 008/T-037: nutrition entities of spec 008.
+  'food',
+  'food-source-id',
+  'food-alias',
+  'food-nutrient',
+  'food-confirmation',
+  'nutrient-estimate',
+  'diary-entry',
+  'nutrition-settings',
+  'measurement',
 ];
 
 const excludedIds = [

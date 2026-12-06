@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/food-nutrient.schema.json",
+  "title": "Food nutrient",
+  "description": "One nutrient value of a food, either the imported snapshot or the working value the diary copies (008/FR-011, plan §4).",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "food-nutrient",
+    "source": "008-nutrition FR-001, FR-011",
+    "area": "catalog"
+  },
+  "x-relations": [
+    {
+      "name": "food",
+      "target": "food",
+      "cardinality": "exactly-one",
+      "rule": "Food"
+    }
+  ],
+  "properties": {
+    "scope": {
+      "type": "string",
+      "enum": ["snapshot", "working"],
+      "description": "Snapshot is the original import; working is what the diary and the screens use",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Snapshot is the original import; working is what the diary and the screens use (008/FR-011)"
+      }
+    },
+    "nutrient": {
+      "type": "string",
+      "enum": [
+        "calories",
+        "protein",
+        "carbohydrate",
+        "fat",
+        "collagen",
+        "vitaminA",
+        "vitaminC",
+        "vitaminE",
+        "vitaminK",
+        "vitaminD",
+        "vitaminB1",
+        "vitaminB2",
+        "vitaminB3",
+        "vitaminB5",
+        "vitaminB6",
+        "vitaminB9",
+        "vitaminB12",
+        "iron",
+        "zinc",
+        "manganese",
+        "magnesium",
+        "calcium",
+        "phosphorus",
+        "potassium",
+        "sodium",
+        "selenium",
+        "copper",
+        "leucine",
+        "isoleucine",
+        "valine",
+        "threonine",
+        "lysine",
+        "methionine",
+        "phenylalanine",
+        "tryptophan",
+        "histidine",
+        "tyrosine",
+        "glycine",
+        "arginine",
+        "citrulline"
+      ],
+      "description": "One nutrient of the FR-001 allowlist, per 100 g",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "One nutrient of the FR-001 allowlist, per 100 g",
+        "unique": "One row per food, scope, and nutrient"
+      }
+    },
+    "value": {
+      "type": ["number", "null"],
+      "description": "Per 100 g. A null stays null; a zero stays zero",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Per 100 g. A null stays null; a zero stays zero (008/FR-001)"
+      }
+    },
+    "gapMarked": {
+      "type": "boolean",
+      "description": "True when a negative snapshot value was cleared on the working row and marked as a gap",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "True when a negative snapshot value was cleared on the working row and marked as a gap (008/FR-011)"
+      }
+    }
+  },
+  "required": [
+    "scope",
+    "nutrient",
+    "gapMarked"
+  ]
+}

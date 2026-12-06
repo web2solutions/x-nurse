@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/nutrient-estimate.schema.json",
+  "title": "Nutrient estimate",
+  "description": "Operator-supplied estimate for a null nutrient, kept apart from the snapshot and the working value until accepted (008/FR-012).",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "nutrient-estimate",
+    "source": "008-nutrition FR-012",
+    "area": "catalog"
+  },
+  "x-relations": [
+    {
+      "name": "food",
+      "target": "food",
+      "cardinality": "exactly-one",
+      "rule": "Food"
+    }
+  ],
+  "properties": {
+    "nutrient": {
+      "type": "string",
+      "description": "The null nutrient the estimate fills. A zero is never filled",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "The null nutrient the estimate fills. A zero is never filled (008/FR-012)"
+      }
+    },
+    "value": {
+      "type": "number",
+      "description": "The estimate, per 100 g. Not negative",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "The estimate, per 100 g. Not negative (008/FR-012)"
+      }
+    },
+    "minimum": {
+      "type": "number",
+      "description": "Inclusive minimum the operator accepts",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Inclusive minimum the operator accepts (008/FR-012)"
+      }
+    },
+    "maximum": {
+      "type": "number",
+      "description": "Inclusive maximum the operator accepts",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Inclusive maximum the operator accepts (008/FR-012)"
+      }
+    },
+    "state": {
+      "type": "string",
+      "enum": ["pending", "accepted"],
+      "description": "Pending until the operator accepts; accepting copies the value to the working row",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Pending until the operator accepts; accepting copies the value to the working row (008/FR-012)"
+      }
+    }
+  },
+  "required": [
+    "nutrient",
+    "value",
+    "minimum",
+    "maximum",
+    "state"
+  ]
+}

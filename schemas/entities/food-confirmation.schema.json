@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/food-confirmation.schema.json",
+  "title": "Food confirmation",
+  "description": "Operator confirmation of one food field. Confirming sets the working value; a later import does not replace it (008/FR-016, 003/FR-031).",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "food-confirmation",
+    "source": "008-nutrition FR-016, 003-backoffice FR-031",
+    "area": "catalog",
+    "gaps": [
+      "Spec 008 does not name which operator confirmed the field or when; the audit record of 002 may carry it"
+    ]
+  },
+  "x-relations": [
+    {
+      "name": "food",
+      "target": "food",
+      "cardinality": "exactly-one",
+      "rule": "Food"
+    }
+  ],
+  "properties": {
+    "field": {
+      "type": "string",
+      "description": "The confirmed field, for example a nutrient of the FR-001 allowlist or the serving size",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "The confirmed field, for example a nutrient of the FR-001 allowlist or the serving size (008/FR-016)"
+      }
+    },
+    "confirmedValue": {
+      "type": ["number", "string", "null"],
+      "description": "The value the operator confirmed; it becomes the working value",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "The value the operator confirmed; it becomes the working value (008/FR-016)"
+      }
+    }
+  },
+  "required": [
+    "field"
+  ]
+}
