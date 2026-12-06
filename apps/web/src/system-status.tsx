@@ -12,6 +12,9 @@ export function SystemStatus() {
   } else if (health.data?.database === 'ok') {
     text = 'Servidor e banco de dados conectados';
     tone = 'bg-success';
+  } else if (health.data?.database === 'unmigrated') {
+    text = 'Banco de dados sem migrações';
+    tone = 'bg-danger';
   } else if (health.data) {
     text = 'Banco de dados indisponível';
     tone = 'bg-danger';

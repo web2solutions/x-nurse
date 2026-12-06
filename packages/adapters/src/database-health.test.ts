@@ -6,23 +6,14 @@ import { migrateDown, migrateUp } from './migrate';
 const migrationsDirectory = new URL('../migrations/', import.meta.url);
 
 describe('database health', () => {
-  it('names the latest applied migration', async () => {
+  it('reports unmigrated until a migration is applied, then ok', async () => {
     const sequelize = await dryRunDatabase();
     try {
-      await expect(new DatabaseHealth(sequelize).check()).resolves.toEqual({
-        database: 'ok',
-        migration: null,
-      });
+      await expect(new DatabaseHealth(sequelize).check()).resolves.toEqual({ database: 'unmigrated' });
       await migrateUp(sequelize, migrationsDirectory);
-      await expect(new DatabaseHealth(sequelize).check()).resolves.toEqual({
-        database: 'ok',
-        migration: '20261206110000-api-role.cjs',
-      });
+      await expect(new DatabaseHealth(sequelize).check()).resolves.toEqual({ database: 'ok' });
       await migrateDown(sequelize, migrationsDirectory);
-      await expect(new DatabaseHealth(sequelize).check()).resolves.toEqual({
-        database: 'ok',
-        migration: null,
-      });
+      await expect(new DatabaseHealth(sequelize).check()).resolves.toEqual({ database: 'unmigrated' });
     } finally {
       await sequelize.close();
     }

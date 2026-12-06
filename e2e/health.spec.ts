@@ -4,9 +4,9 @@ import { expect, test } from '@playwright/test';
 test('the sign-in screen shows that the API reaches the database', async ({ page, request }) => {
   const health = await request.get('/v1/health');
   expect(health.status()).toBe(200);
-  const body = await health.json() as { database: string; migration: string | null };
+  const body = await health.json() as Record<string, unknown>;
   expect(body.database).toBe('ok');
-  expect(body.migration).toMatch(/^\d{14}-.+\.cjs$/u);
+  expect(body).not.toHaveProperty('migration');
 
   await page.goto('/entrar');
   await expect(page.getByTestId('system-status'))

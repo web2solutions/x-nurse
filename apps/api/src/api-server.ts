@@ -30,6 +30,10 @@ export default class ApiServer {
   create(): Server {
     return createServer((request, response) => {
       this.#serve(request, response).catch(() => {
+        if (response.headersSent) {
+          response.destroy();
+          return;
+        }
         ApiServer.#send(response, { status: 500, body: { code: 'internal', fields: [] } }, {});
       });
     });
@@ -49,7 +53,9 @@ export default class ApiServer {
       const large = error instanceof Error && error.message === tooLarge;
       const status = large ? 413 : 400;
       const code = large ? tooLarge : 'validation_failed';
-      ApiServer.#send(response, { status, body: { code, fields: [] } }, cors);
+      // The rest of an oversized body is drained, not read; the socket closes after the answer.
+      const close: Record<string, string> = large ? { connection: 'close' } : {};
+      ApiServer.#send(response, { status, body: { code, fields: [] } }, { ...cors, ...close });
       return;
     }
     const url = new URL(request.url ?? '/', 'http://api.local');
@@ -92,15 +98,17 @@ export default class ApiServer {
     return new Promise((resolve, reject) => {
       const chunks: Buffer[] = [];
       let size = 0;
-      request.on('data', (chunk: Buffer) => {
+      const onData = (chunk: Buffer) => {
         size += chunk.length;
         if (size > maxBodyBytes) {
+          request.off('data', onData);
+          request.resume();
           reject(new Error(tooLarge));
-          request.destroy();
           return;
         }
         chunks.push(chunk);
-      });
+      };
+      request.on('data', onData);
       request.on('end', () => {
         const text = Buffer.concat(chunks).toString('utf8').trim();
         if (text === '') {

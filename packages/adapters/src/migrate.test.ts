@@ -47,8 +47,15 @@ describe('migration pipeline', () => {
     })).rejects.toThrow('MIGRATION_DATABASE_URL is required');
 
     const owner = { MIGRATION_DATABASE_URL: 'postgres://pipeline/x-nurse' };
+    await expect(runMigrateCli(owner, undefined, () => {
+      throw new Error('must not open');
+    })).rejects.toThrow('DATABASE_URL is required to migrate up');
     const up = await pgliteDatabase();
-    await runMigrateCli(owner, undefined, () => up);
+    await runMigrateCli(
+      { ...owner, DATABASE_URL: 'postgres://xnurse_api:api-password-long@h/x-nurse' },
+      undefined,
+      () => up,
+    );
     const down = await pgliteDatabase();
     await migrateUp(down, new URL('../migrations/', import.meta.url));
     await runMigrateCli(owner, 'down', () => down);

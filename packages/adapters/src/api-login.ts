@@ -1,6 +1,11 @@
+import {
+  createHash, createHmac, pbkdf2Sync, randomBytes,
+} from 'node:crypto';
 import type { Sequelize } from 'sequelize';
 
 const rolePattern = /^[a-z_][a-z0-9_]{0,62}$/u;
+
+const scramIterations = 4096;
 
 /** The database login of the API, taken from DATABASE_URL and kept least-privileged. */
 export default class ApiLogin {
@@ -37,8 +42,8 @@ export default class ApiLogin {
     }
     const verb = state?.found ? 'ALTER' : 'CREATE';
     const [statements] = await owner.query(
-      `SELECT format('${verb} ROLE %I LOGIN NOSUPERUSER NOBYPASSRLS INHERIT PASSWORD %L', :user, :password) AS sql`,
-      { replacements: { user: this.user, password: this.#password } },
+      `SELECT format('${verb} ROLE %I LOGIN NOSUPERUSER NOBYPASSRLS INHERIT PASSWORD %L', :user, :verifier) AS sql`,
+      { replacements: { user: this.user, verifier: ApiLogin.scramVerifier(this.#password) } },
     );
     await owner.query((statements as { sql: string }[])[0]!.sql);
     const [grant] = await owner.query(
@@ -46,6 +51,18 @@ export default class ApiLogin {
       { replacements: { user: this.user } },
     );
     await owner.query((grant as { sql: string }[])[0]!.sql);
+  }
+
+  /**
+   * SCRAM-SHA-256 verifier (RFC 5802, RFC 7677) in the format Postgres stores. The server only
+   * ever receives the verifier, so a statement log never holds the clear-text password.
+   */
+  static scramVerifier(password: string, salt: Buffer = randomBytes(16)): string {
+    const salted = pbkdf2Sync(password.normalize('NFKC'), salt, scramIterations, 32, 'sha256');
+    const clientKey = createHmac('sha256', salted).update('Client Key').digest();
+    const storedKey = createHash('sha256').update(clientKey).digest('base64');
+    const serverKey = createHmac('sha256', salted).update('Server Key').digest('base64');
+    return `SCRAM-SHA-256$${scramIterations}:${salt.toString('base64')}$${storedKey}:${serverKey}`;
   }
 
   /** Refuses to serve when the connection can bypass row-level security. */

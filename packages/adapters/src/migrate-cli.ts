@@ -11,6 +11,11 @@ export const databaseRequired = [
   'The pipeline applies migrations; do not apply them by hand.',
 ].join(' ');
 
+export const loginRequired = [
+  'DATABASE_URL is required to migrate up: it names the least-privileged login the API uses.',
+  'MIGRATION_DATABASE_URL names the owner role that applies the migrations.',
+].join(' ');
+
 export type MigrateEnv = Record<string, string | undefined>;
 
 /**
@@ -26,7 +31,10 @@ export async function runMigrateCli(
   if (!ownerUrl) {
     throw new Error(databaseRequired);
   }
-  const login = env.DATABASE_URL ? new ApiLogin(env.DATABASE_URL) : null;
+  if (command !== 'down' && !env.DATABASE_URL) {
+    throw new Error(loginRequired);
+  }
+  const login = command === 'down' || !env.DATABASE_URL ? null : new ApiLogin(env.DATABASE_URL);
   const sequelize = open(ownerUrl);
   try {
     if (command === 'down') {

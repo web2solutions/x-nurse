@@ -55,6 +55,13 @@ module.exports = {
       to: { path: '^packages/fixtures/' },
     },
     {
+      name: 'no-test-database-in-production',
+      comment: 'The PGlite test database (@x-nurse/adapters/testing) is for tests only (PR 14 review).',
+      severity: 'error',
+      from: { path: production, pathNot: '^packages/adapters/src/dry-run-database\\.ts$' },
+      to: { path: '^packages/adapters/src/dry-run-database\\.ts$' },
+    },
+    {
       name: 'apps-are-independent',
       comment: 'An app never imports another app.',
       severity: 'error',

@@ -32,7 +32,6 @@ describe('api composition root', () => {
       expect(await allowed.json()).toEqual({
         status: 'ok',
         database: 'ok',
-        migration: '20261206110000-api-role.cjs',
       });
       expect(allowed.headers.get('access-control-allow-origin')).toBe('http://127.0.0.1:5176');
       expect(allowed.headers.get('x-content-type-options')).toBe('nosniff');
@@ -65,7 +64,6 @@ describe('api composition root', () => {
       expect(await health.json()).toEqual({
         status: 'degraded',
         database: 'unavailable',
-        migration: null,
       });
       expect((await fetch(`${base}/v1/admin/accounts`)).status).toBe(404);
       expect((await fetch(`${base}/v1/health`, { method: 'DELETE' })).status).toBe(405);
@@ -74,8 +72,11 @@ describe('api composition root', () => {
       const huge = await fetch(`${base}/v1/health`, {
         method: 'POST',
         body: 'x'.repeat(1024 * 1024 + 1),
-      }).catch(() => null);
-      expect(huge === null || huge.status === 413).toBe(true);
+      });
+      expect(huge.status).toBe(413);
+      expect(await huge.json()).toEqual({ code: 'payload_too_large', fields: [] });
+      const limit = await fetch(`${base}/v1/health`, { method: 'POST', body: `"${'x'.repeat(1024 * 1024 - 2)}"` });
+      expect(limit.status).toBe(405);
     } finally {
       await new Promise((resolve) => { server.close(resolve); });
     }

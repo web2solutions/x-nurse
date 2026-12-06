@@ -4,7 +4,10 @@ import type { ApiResponse } from './router';
 
 export type HealthCheck = { check(): Promise<DatabaseStatus> };
 
-/** GET /v1/health answers from the real database, never from a constant. */
+/**
+ * GET /v1/health answers from the real database, never from a constant. It names no migration:
+ * the caller is anonymous.
+ */
 export default class HealthController {
   readonly #health: HealthCheck;
 
@@ -13,12 +16,9 @@ export default class HealthController {
   }
 
   async get(): Promise<ApiResponse> {
-    const status = await this.#health.check();
-    if (status.database === 'ok') {
-      const body: HealthResponse = { status: 'ok', database: 'ok', migration: status.migration };
-      return { status: 200, body };
-    }
-    const body: HealthResponse = { status: 'degraded', database: 'unavailable', migration: null };
-    return { status: 503, body };
+    const { database } = await this.#health.check();
+    const ok = database === 'ok';
+    const body: HealthResponse = { status: ok ? 'ok' : 'degraded', database };
+    return { status: ok ? 200 : 503, body };
   }
 }

@@ -1,10 +1,9 @@
 import type { Sequelize } from 'sequelize';
 
-export type DatabaseStatus =
-  | { database: 'ok'; migration: string | null }
-  | { database: 'unavailable' };
+/** `unmigrated`: Postgres answers but no migration has been applied yet. */
+export type DatabaseStatus = { database: 'ok' | 'unmigrated' | 'unavailable' };
 
-/** Reports whether the API reaches Postgres and which migration it last applied. */
+/** Reports whether the API reaches a migrated Postgres. */
 export default class DatabaseHealth {
   readonly #sequelize: Sequelize;
 
@@ -18,13 +17,10 @@ export default class DatabaseHealth {
         'SELECT to_regclass(\'public."SequelizeMeta"\') IS NOT NULL AS migrated',
       );
       if (!(tables as { migrated: boolean }[])[0]?.migrated) {
-        return { database: 'ok', migration: null };
+        return { database: 'unmigrated' };
       }
-      const [rows] = await this.#sequelize.query(
-        'SELECT name FROM "SequelizeMeta" ORDER BY name DESC LIMIT 1',
-      );
-      const latest = (rows as { name: string }[])[0];
-      return { database: 'ok', migration: latest ? latest.name : null };
+      const [rows] = await this.#sequelize.query('SELECT 1 FROM "SequelizeMeta" LIMIT 1');
+      return { database: rows.length > 0 ? 'ok' : 'unmigrated' };
     } catch {
       return { database: 'unavailable' };
     }

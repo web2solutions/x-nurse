@@ -16,7 +16,8 @@ describe('api login', () => {
       const [roles] = await owner.query(`
         SELECT r.rolcanlogin, r.rolsuper, r.rolbypassrls,
                pg_has_role('xnurse_api', 'app_api', 'MEMBER') AS api,
-               pg_has_role('xnurse_api', 'app_customer', 'MEMBER') AS customer
+               pg_has_role('xnurse_api', 'app_customer', 'MEMBER') AS customer,
+               pg_has_role('xnurse_api', 'app_customer', 'USAGE') AS inherits
         FROM pg_roles r WHERE r.rolname = 'xnurse_api'
       `);
       expect(roles).toEqual([{
@@ -25,6 +26,7 @@ describe('api login', () => {
         rolbypassrls: false,
         api: true,
         customer: true,
+        inherits: false,
       }]);
 
       await expect(ApiLogin.assertLeastPrivilege(owner)).rejects.toThrow('refuses to start');
@@ -32,12 +34,27 @@ describe('api login', () => {
       await expect(ApiLogin.assertLeastPrivilege(owner)).resolves.toBeUndefined();
       const [meta] = await owner.query('SELECT count(*)::int AS applied FROM "SequelizeMeta"');
       expect((meta as { applied: number }[])[0]!.applied).toBeGreaterThan(0);
+      await expect(owner.query('SELECT id FROM audit_events')).rejects.toThrow('permission denied');
+      await expect(owner.query('SELECT id FROM inventory_items')).rejects.toThrow('permission denied');
       await owner.query('SET ROLE app_customer');
       await expect(owner.query('SELECT id FROM audit_events')).rejects.toThrow('permission denied');
       await owner.query('RESET ROLE');
+
+      const [stored] = await owner.query(
+        "SELECT rolpassword FROM pg_authid WHERE rolname = 'xnurse_api'",
+      );
+      expect((stored as { rolpassword: string }[])[0]!.rolpassword).toMatch(/^SCRAM-SHA-256\$4096:/u);
     } finally {
       await owner.close();
     }
+  });
+
+  it('sends Postgres a SCRAM-SHA-256 verifier, never the clear-text password', () => {
+    const salt = Buffer.from(Array.from({ length: 16 }, (_, index) => index));
+    expect(ApiLogin.scramVerifier('api-password-long', salt)).toBe(
+      'SCRAM-SHA-256$4096:AAECAwQFBgcICQoLDA0ODw==$KpiSal2hGooEGnH/GBlzBG8DmFu2BHPhubauNH9prHU=:YaSX1n0ysaks/GviYY4dIwjunINUu38rTBtVpUtmdP0=',
+    );
+    expect(ApiLogin.scramVerifier('api-password-long')).not.toContain('api-password-long');
   });
 
   it('refuses the owner role, a weak password, and an unsafe role name', async () => {
