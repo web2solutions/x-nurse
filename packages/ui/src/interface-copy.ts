@@ -4,12 +4,16 @@ const texts = {
     openMenu: 'Open menu',
     closeMenu: 'Close menu',
     menu: 'Menu',
+    comingSoon: 'soon',
+    comingSoonHint: 'This area is not available yet',
   },
   pt: {
     close: 'Fechar',
     openMenu: 'Abrir menu',
     closeMenu: 'Fechar menu',
     menu: 'Menu',
+    comingSoon: 'em breve',
+    comingSoonHint: 'Esta área ainda não está disponível',
   },
 } as const;
 
