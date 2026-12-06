@@ -7,8 +7,8 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "migrate": "node --experimental-strip-types src/migrate-cli.ts",
-    "migrate:undo": "node --experimental-strip-types src/migrate-cli.ts down"
+    "migrate": "node --experimental-strip-types --import ./src/register.mjs src/migrate-cli.ts",
+    "migrate:undo": "node --experimental-strip-types --import ./src/register.mjs src/migrate-cli.ts down"
   },
   "dependencies": {
     "@x-nurse/domain": "workspace:*",

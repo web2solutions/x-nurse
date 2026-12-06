@@ -111,7 +111,8 @@ const who = psql(
   "SELECT current_user || ' ' || rolsuper || ' ' || rolbypassrls FROM pg_roles WHERE rolname = current_user",
 );
 const identity = (who.stdout ?? '').trim();
-if (who.status !== 0 || identity !== 'app_customer f f') {
+const customerRole = identity === 'app_customer f f' || identity === 'app_customer false false';
+if (who.status !== 0 || !customerRole) {
   process.stderr.write(`dev: API role check failed (${identity || 'missing'})\n`);
   process.exit(1);
 }

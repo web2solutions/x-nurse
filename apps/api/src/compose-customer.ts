@@ -62,13 +62,16 @@ export default class CustomerRuntime {
 
   readonly origin: string;
 
+  private readonly closeDatabase: () => Promise<void>;
+
   private constructor(
     http: CustomerHttp,
     origin: string,
-    private readonly closeDatabase: () => Promise<void>,
+    closeDatabase: () => Promise<void>,
   ) {
     this.http = http;
     this.origin = origin;
+    this.closeDatabase = closeDatabase;
   }
 
   static async open(env: NodeJS.ProcessEnv): Promise<CustomerRuntime> {

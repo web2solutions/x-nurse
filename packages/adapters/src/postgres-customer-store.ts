@@ -30,7 +30,11 @@ function accountFrom(row: Record<string, unknown>): CustomerAccount {
 export default class PostgresCustomerStore implements CustomerStore, DisplayNames {
   private readonly instants = new StoredInstant();
 
-  constructor(private readonly connection: CustomerConnection) {}
+  private readonly connection: CustomerConnection;
+
+  constructor(connection: CustomerConnection) {
+    this.connection = connection;
+  }
 
   async createAccount(account: CustomerAccount): Promise<void> {
     await this.connection.work(account.groupId, async (transaction) => {

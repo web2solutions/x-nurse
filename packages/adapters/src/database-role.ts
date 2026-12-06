@@ -5,7 +5,11 @@ function elevated(value: unknown): boolean {
 }
 
 export default class DatabaseRole {
-  constructor(private readonly sequelize: Pick<Sequelize, 'query'>) {}
+  private readonly sequelize: Pick<Sequelize, 'query'>;
+
+  constructor(sequelize: Pick<Sequelize, 'query'>) {
+    this.sequelize = sequelize;
+  }
 
   async assertCustomerRole(): Promise<void> {
     const [rows] = await this.sequelize.query(

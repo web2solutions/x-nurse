@@ -8,10 +8,14 @@ import type {
 } from './account-types';
 
 export default class SignInCustomer {
-  constructor(
-    private readonly deps: AuthDeps,
-    private readonly names: DisplayNames,
-  ) {}
+  private readonly deps: AuthDeps;
+
+  private readonly names: DisplayNames;
+
+  constructor(deps: AuthDeps, names: DisplayNames) {
+    this.deps = deps;
+    this.names = names;
+  }
 
   async execute(command: SignInCommand): Promise<AccountResult> {
     const email = command.email.trim().toLowerCase();

@@ -4,7 +4,11 @@ const minimumPasswordLength = 12;
 const maximumPasswordLength = 128;
 
 export default class PasswordPolicy {
-  constructor(private readonly breached: BreachedPasswords) {}
+  private readonly breached: BreachedPasswords;
+
+  constructor(breached: BreachedPasswords) {
+    this.breached = breached;
+  }
 
   refusal(password: string): 'length' | 'breached' | null {
     const { length } = [...password];

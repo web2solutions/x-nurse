@@ -20,11 +20,17 @@ const maximumTimeZoneLength = 100;
 const timeZonePattern = /^[A-Za-z0-9_+/.-]+$/;
 
 export default class RegisterCustomer {
-  constructor(
-    private readonly deps: AuthDeps,
-    private readonly names: DisplayNames,
-    private readonly passwords: PasswordPolicy,
-  ) {}
+  private readonly deps: AuthDeps;
+
+  private readonly names: DisplayNames;
+
+  private readonly passwords: PasswordPolicy;
+
+  constructor(deps: AuthDeps, names: DisplayNames, passwords: PasswordPolicy) {
+    this.deps = deps;
+    this.names = names;
+    this.passwords = passwords;
+  }
 
   async execute(command: RegisterCommand): Promise<AccountResult> {
     const displayName = command.displayName.trim();

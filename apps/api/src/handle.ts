@@ -40,7 +40,11 @@ export type CustomerActions = {
 };
 
 export class ApiRouter {
-  constructor(private readonly customers: CustomerActions) {}
+  private readonly customers: CustomerActions;
+
+  constructor(customers: CustomerActions) {
+    this.customers = customers;
+  }
 
   async handle(request: ApiRequest, rateKey: string): Promise<ApiResponse> {
     const method = request.method.toLowerCase();

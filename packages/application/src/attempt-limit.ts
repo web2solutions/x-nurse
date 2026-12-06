@@ -5,7 +5,11 @@ const attemptWindowMs = 15 * 60 * 1000;
 export default class AttemptLimit {
   private readonly hits = new Map<string, number[]>();
 
-  constructor(private readonly limit: number) {}
+  private readonly limit: number;
+
+  constructor(limit: number) {
+    this.limit = limit;
+  }
 
   allow(key: string, now: Date): boolean {
     const recent = (this.hits.get(key) ?? []).filter((at) => now.getTime() - at < attemptWindowMs);

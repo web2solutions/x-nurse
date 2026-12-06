@@ -85,11 +85,21 @@ function ready(result: AccountResult, locale: Locale, status: number): ApiRespon
 }
 
 export class CustomerHttp {
+  private readonly registration: Registration;
+
+  private readonly signingIn: SigningIn;
+
+  private readonly attempts: AttemptLimit;
+
   constructor(
-    private readonly registration: Registration,
-    private readonly signingIn: SigningIn,
-    private readonly attempts: AttemptLimit,
-  ) {}
+    registration: Registration,
+    signingIn: SigningIn,
+    attempts: AttemptLimit,
+  ) {
+    this.registration = registration;
+    this.signingIn = signingIn;
+    this.attempts = attempts;
+  }
 
   async register(
     body: unknown,

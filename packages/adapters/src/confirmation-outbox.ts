@@ -8,7 +8,11 @@ function requireTokenLink(link: string): void {
 }
 
 export default class ConfirmationOutbox {
-  constructor(private readonly connection: CustomerConnection) {}
+  private readonly connection: CustomerConnection;
+
+  constructor(connection: CustomerConnection) {
+    this.connection = connection;
+  }
 
   async sendConfirmation(to: string, link: string): Promise<void> {
     requireTokenLink(link);

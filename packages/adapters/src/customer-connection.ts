@@ -1,7 +1,11 @@
 import { Sequelize, type Transaction } from 'sequelize';
 
 export default class CustomerConnection {
-  constructor(private readonly sequelize: Sequelize) {}
+  private readonly sequelize: Sequelize;
+
+  constructor(sequelize: Sequelize) {
+    this.sequelize = sequelize;
+  }
 
   async work<T>(
     groupId: string | null,
