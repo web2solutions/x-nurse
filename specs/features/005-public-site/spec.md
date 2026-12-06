@@ -1,6 +1,6 @@
 # Spec 005: Public website
 
-- **Status:** Draft
+- **Status:** In Review
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-06
 - **Last updated:** 2026-12-06
@@ -85,7 +85,7 @@ A public website that search engines can index, with the catalog, product pages,
 | FR-024 | The site uses no cookie and stores nothing on the visitor's device. Visits are measured, if at all, by a cookieless analytics service that keeps only aggregate counts, stores no IP address or identifier, and needs no consent banner. | Must |
 | FR-017 | Every indexable page declares its canonical address, its language alternates, a title, a description, and a social sharing preview. Product pages also carry structured data describing the product. | Must |
 | FR-018 | The site publishes a list of every indexable page for search engines and a robots policy. Protocol links, affiliate landings, and preview pages are not indexable. | Must |
-| FR-019 | A product, article, term, or news item changed and published in the backoffice appears on the site within [PROPOSAL: 5 minutes]. An unpublished or archived item disappears from the site and from the page list within the same time. | Must |
+| FR-019 | A product, article, term, or news item changed and published in the backoffice appears on the site immediately: the backoffice confirms the publication only after the site has refreshed every affected page and the page list, so the next load after the confirmation shows the change. An unpublished or archived item disappears the same way. If the site does not confirm within 10 seconds, the item stays published, the operator sees that the site update is pending, and the refresh is retried until it succeeds; every page also refreshes itself at most 60 seconds after a missed refresh. | Must |
 | FR-020 | When a product's address changes, its former addresses redirect permanently to the new one. | Must |
 | FR-021 | Catalog, product, comparison, guide, and calculator pages show a fixed notice that the content is informational and not a usage recommendation (001/FR-031). No page turns a described dose range into a dose for the visitor. | Must |
 | FR-022 | An address that does not exist shows a not-found page with a search and links to the catalogs. | Must |
@@ -111,7 +111,8 @@ A public website that search engines can index, with the catalog, product pages,
 - **AC-016.1** — Given a product page in Portuguese, when the visitor switches to English, then the same product opens in English.
 - **AC-017.1** — Given any product page, when its markup is read, then it declares a canonical address, English and Portuguese alternates, a title, a description, a sharing preview, and structured product data.
 - **AC-018.1** — Given the page list for search engines, when it is read, then it contains every published product, article, term, and news page in both languages and no protocol link or affiliate landing.
-- **AC-019.1** — Given an operator publishes a change to a product, when the time limit of FR-019 passes, then the site shows the change.
+- **AC-019.1** — Given an operator publishes a change to a product, when the backoffice confirms the publication, then the next load of the product page, the catalog, and the page list shows the change.
+- **AC-019.2** — Given the site does not answer the refresh, when an operator publishes, then the backoffice shows the update as pending, retries it, and the site shows the change within 60 seconds after it answers again.
 - **AC-020.1** — Given a product whose slug changed, when its former address is opened, then the visitor is redirected permanently to the new address.
 - **AC-002.4** — Given no published supplement, when a visitor opens the home page, then the navigation has no supplements entry and the supplements address shows not-found.
 - **AC-016.2** — Given a product page in English at `/en/peptides/<slug>`, when the visitor switches to Portuguese, then the address is `/pt/peptides/<slug>`.
@@ -162,9 +163,11 @@ A public website that search engines can index, with the catalog, product pages,
 
 ## 11. Open questions
 
-- [NEEDS CLARIFICATION: time limit for a change published in the backoffice to appear on the site (FR-019).]
+None.
 
 Settled by the owner on 2026-12-06:
+
+- Publications appear on the site immediately (FR-019).
 
 - Domain names are a deployment setting, chosen before the production deployment (milestone M6). The site, the customer app, and the backoffice each keep their own origin (decision 0005); nothing in this spec depends on the names.
 - No cookies; cookieless aggregate analytics at most (FR-024).
@@ -178,3 +181,4 @@ Settled by the owner on 2026-12-06:
 | --- | --- | --- |
 | 2026-12-06 | Created from the approved end-to-end web plan (XNU-31) | Claude for Eduardo Almeida |
 | 2026-12-06 | Owner answers applied: pairs, English paths, both languages to publish, no cookies, stricter targets, initial content (XNU-31) | Claude for Eduardo Almeida |
+| 2026-12-06 | Publications appear immediately (FR-019); no open question left (XNU-31) | Claude for Eduardo Almeida |
