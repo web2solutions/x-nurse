@@ -87,21 +87,32 @@ Sessions, sets, diary entries, nutrition settings, and measurements are server r
 
 ### Data extractor
 
-One Rust application does the whole development-time job: extract, normalize, analyze, confront the same fact across sources, and refuse a result that is not consistent. It is not a family of apps. It runs during development, not inside the API, the site, the customer app, or the backoffice, and not as a production job. It does not open the product database. It writes one change set: rows to insert, update, or retire. The product import applies that change set. An operator-confirmed value is still not replaced.
+One Rust application does the whole development-time job: extract, normalize, analyze, confront the same fact across sources, and keep every matched citation. It refuses a result that fails the identity match or that mixes two different facts. It does not drop a citation because the sources disagree. It is not a family of apps. It runs during development, not inside the API, the site, the customer app, or the backoffice, and not as a production job. It does not open the product database. It writes one change set: rows to insert, update, or retire. The product import applies that change set. An operator-confirmed value is still not replaced.
 
 A fact is compared only after the sources are matched to the same peptide, exercise, or program. A failed match is a gap. It is not filled with a nearby record.
 
+The change set contains one compound per resolved identity. A catalog page, a PubChem record, a PubMed study, or a community page attaches to that compound. It does not insert a second compound. The product import upserts by that identity. A later source updates the same compound. An operator-confirmed compound is not split and is not replaced.
+
+Two records are the same compound only when they share a PubChem CID, the same CAS number, or the same InChIKey. A normalized name or a listed alias attaches to that compound when one of those keys already matches, or when the names normalize to the same name and no chemistry key contradicts it. Normalization changes case, whitespace, and hyphens. It does not treat a shared stem as identity: testosterone and testosterone enanthate stay two compounds when their keys differ.
+
+A stack, a blend, and a comparison are not compounds. They reference compound identities. They do not create one. A record that might be the same compound, but shares no chemistry key and no exact normalized name, is not inserted and is not merged. The change set flags it. When the x-synth catalog snapshot already has that identity, the change set updates it and does not add a parallel compound.
+
 A fact whose matched sources disagree is not merged. Each source value is kept, with an opaque source key, and the fact is flagged. A fact whose matched sources agree becomes one working value, and the change set records which keys agreed. No source wins by being first or by being newer.
 
-The application lives outside this repository. The change set that enters the repository has no source name, no source address, and no raw page. The confidential-name guard rejects it if any string names a benchmark. The ordered list of catalog hosts lives in private project memory, not in this file.
+The application lives outside this repository. The change set that enters the repository has no catalog-host name, no catalog-host address, and no raw page. A PubChem or PubMed citation is named by its public identifier. A citation taken from a reference peptide app carries its class and the extracted fact only. It does not carry that app's name, address, or a title that names it. An outside community page that is not one of those apps may keep its title. The confidential-name guard rejects the change set if any string names a benchmark or a reference peptide app. The ordered list of those apps lives in private project memory, not in this file.
 
 x-synth is not read by this application. Its tables, including the food table and the catalog of spec 006, are read through MCP during development. That read produces a snapshot. The product import applies the snapshot. The Rust application may take the snapshot as one input when another source has the same fact. It does not call x-synth.
 
 The peptide guide, which the x-synth ERP builds today by reading outside sites, moves into this same application.
 
-- The main prose of a peptide comes from one catalog host, one page per slug. Further catalog hosts contribute a page per slug, a database card, or a table pair plus an encyclopedia. Those hosts are not named here.
-- Half-life and chemical identity are taken from PubChem only when the catalog hosts do not already provide them. A half-life cited in an article is taken from PubMed, through the eutils API, in that same case only. Neither source overwrites a half-life the catalog hosts already agree on. If PubChem and PubMed disagree with each other, both values are kept and the fact is flagged.
-- DuckDuckGo's HTML results are used only to find at most two outside pages about subcutaneous dose. Those pages differ per peptide. They are not crawled further. Their text does not replace the main prose. It is stored as a cited note, with the informational notice required by constitution VI, and it never becomes a member's dose.
+- The main prose of a peptide comes from one catalog host, one page per slug. Further catalog hosts contribute a page per slug, a database card, or a table pair plus an encyclopedia. Reference peptide apps are not mentioned in this repository, the change set, the product, or a commit message. A host the owner adds later is another unnamed input of this same application.
+- One further catalog host was added on 2026-12-06. The change set may take a compound's mechanism, half-life, route, dose range, and cycle length; a stack's compound list and cited timing; and a comparison's pair. It does not take blog or account pages, ranked recommendation lists, affiliate blocks, or vendor offers. Looksmaxxing is not a product area: a compound filed there still contributes only the compound facts, not the instruction to run a stack. The product does not name that host.
+- A half-life is compared only after the unit and the kind are the same. Plasma half-life and tissue duration are different facts. A dose range from this host is a cited note in the aggregate. It stays even when the other hosts disagree. It does not replace those other citations, and it does not become a member's dose.
+- Its calculators are not the product's calculators. A formula that disagrees with a formula this product already specifies is flagged and not applied.
+- PubChem and PubMed are always included. They are not a fallback, and a disagreement does not leave them out. PubChem contributes the chemical identity and any half-life it states. PubMed, through the eutils API, contributes every study matched to that peptide, not a single half-life. Each citation keeps its class: chemistry record, indexed study, catalog page, or community report. A community report, including a biohacker report, is included and labeled community. It is not labeled as an indexed study, and it is not dropped because a trial disagrees.
+- The peptide record is that aggregate. The product mentions every matched citation. Citations of the same class, unit, and kind that agree may be shown once, with the keys that agreed. The other citations stay listed. No source is omitted for disagreeing, and none of them becomes a member's dose.
+- A citation stores the identifier, the title, the year, the class, and the extracted fact. It does not store the article body or the page body.
+- DuckDuckGo's HTML results find outside pages about that peptide, including community and biohacker pages. Those pages differ per peptide. Each matched page joins the aggregate as a community citation, even when it diverges. The search is not followed into further links. The page is not copied. The note carries the informational notice required by constitution VI, and it never becomes a member's dose.
 
 ### Catalog import
 
@@ -174,9 +185,16 @@ A member does not publish a routine back into the shared catalog.
 | Two sources disagreeing, with one silently winning, would hide a bad value | Disagreement keeps every source value and flags the fact. Agreement is the only automatic working value |
 | A Rust client for x-synth would duplicate the MCP read and drift from it | x-synth has no extractor. MCP produces its snapshot. The one Rust application may consume that snapshot and does not call x-synth |
 | Comparing two pages that are not the same peptide would invent a consistent fact | Sources are matched on identity first. A failed match is a gap, not a merge |
-| A literature or chemistry source would overwrite the catalog half-life | PubChem and PubMed fill a half-life only when the catalog hosts have none. If those two disagree, the fact stays flagged |
-| A search result about dose would become a prescription, or a crawl of the whole web | DuckDuckGo is limited to two pages, subcutaneous dose only, no further links. The text is a cited note. It does not replace the main prose and it does not set a member's dose |
-| Naming the catalog hosts in this repository would publish the guide pipeline, including a host that must not be named | The host list stays in private project memory. This file states the roles. The change set uses opaque source keys |
+| The same compound on another host, or under another slug, would be exported twice | One compound per resolved identity, upserted on that identity. A source attaches. It does not insert a twin. A stack, a blend, and a comparison do not create a compound |
+| Merging on a shared name stem would collapse two substances, and an uncertain pair would be merged anyway | PubChem CID, CAS, or InChIKey decides. A shared stem is not identity. No shared key and no exact normalized name means the pair is flagged and left unmerged |
+| Keeping only the value the catalog hosts agree on would hide PubChem, PubMed, and community reports | PubChem and PubMed are always in the aggregate, and so is a matched community report. Disagreement does not remove a citation. Each citation keeps its class |
+| A community or biohacker report shown next to a trial would be read as a clinical study, or as a dose to take | The class is stored and shown. Community is not labeled as an indexed study. No citation sets a member's dose |
+| Copying papers and pages to "include every study" would store text this product does not own | A citation stores the identifier, title, year, class, and extracted fact. It does not store the body |
+| A search result about dose would become a prescription, or a crawl of the whole web | DuckDuckGo finds pages about that peptide and stops. No further links. Each matched page is a community citation in the aggregate. It does not set a member's dose |
+| Naming a reference peptide app would publish the guide pipeline | None of those apps is mentioned in the repository, the change set, the product, or a commit message. The list stays in private project memory. The name guard rejects the change set. PubChem and PubMed stay, named by their public identifiers |
+| A catalog host publishes affiliate offers, ranked lists, and instructions to run a stack | Those blocks are not imported. Dose text stays a cited note. Looksmaxxing is not a product area. The host is not named |
+| Plasma half-life and tissue duration would be compared as one number | The kind is part of the fact. Different kinds are not merged |
+| Importing the whole site would pull an unrelated blog and a macro formula that replaces the nutrition target | `/pages/` is excluded. A calculator that disagrees with a formula already specified is flagged and not applied |
 
 ## Consequences
 
@@ -205,3 +223,6 @@ A member does not publish a routine back into the shared catalog.
 | Let the Rust extractors connect to the product database | A partial write would be hard to replay, and source credentials would sit next to production |
 | Write a Rust client for x-synth | The owner required that app to be read through MCP |
 | One Rust application per source site | The owner required one application for the whole extract, normalize, and cross-check |
+| Copy a reference peptide app whole, including stacks as plans to run | The import keeps facts and cited ranges, not the instruction to run a stack, and it does not mention the app |
+| Use PubChem and PubMed only when the catalog hosts have no half-life | The owner required every matched study to be mentioned, including when it diverges, and including community reports |
+| One compound row per source page | The owner required the export to guarantee the same compound is not duplicated |
