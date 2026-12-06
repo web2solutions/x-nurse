@@ -1,12 +1,16 @@
 import {
-  ApiLogin, ArgonHasher, authorizeAccess, createSequelize, DatabaseHealth, HmacAccessIssuer,
-  MailpitMailer, PostgresAuthStore, RandomTokens, SystemClock, UuidSource,
+  AesSecretBox, ApiLogin, ArgonHasher, authorizeAccess, createSequelize, DatabaseHealth,
+  HmacAccessIssuer,
+  MailpitMailer, PostgresAuthStore, PostgresOperatorStore, RandomTokens, SystemClock, UuidSource,
 } from '@x-nurse/adapters';
-import { CustomerSessions, CustomerSignUp, type AuthPorts } from '@x-nurse/application';
-import { appAuthPaths } from '@x-nurse/contracts';
+import {
+  CustomerSessions, CustomerSignUp, OperatorSignIn, type AuthPorts,
+} from '@x-nurse/application';
+import { adminAuthPaths, appAuthPaths } from '@x-nurse/contracts';
 import type { Sequelize } from 'sequelize';
 import ApiConfig, { type Env } from './api-config';
 import ApiServer from './api-server';
+import AdminAuthController from './admin-auth-controller';
 import AuthController from './auth-controller';
 import HealthController from './health-controller';
 import Router from './router';
@@ -44,6 +48,13 @@ export default class Container {
       const result = authorizeAccess(token, 'app', config.accessTokenSecret, clock.now());
       return result.status === 'authorized' ? result.accountId : null;
     });
+    const admin = new AdminAuthController(new OperatorSignIn({
+      store: new PostgresOperatorStore(this.sequelize),
+      box: new AesSecretBox(config.operatorSecretKey),
+      clock,
+      hasher: ports.hasher,
+      tokens: ports.tokens,
+    }));
     this.router = new Router()
       .add('GET', '/v1/health', () => health.get())
       .add('POST', appAuthPaths.signUp, (request) => auth.signUp(request))
@@ -51,7 +62,11 @@ export default class Container {
       .add('POST', appAuthPaths.signIn, (request) => auth.signIn(request))
       .add('POST', appAuthPaths.renew, (request) => auth.renew(request))
       .add('POST', appAuthPaths.signOut, (request) => auth.signOut(request))
-      .add('GET', appAuthPaths.me, (request) => auth.me(request));
+      .add('GET', appAuthPaths.me, (request) => auth.me(request))
+      .add('POST', adminAuthPaths.signIn, (request) => admin.signIn(request))
+      .add('POST', adminAuthPaths.enroll, (request) => admin.enroll(request))
+      .add('POST', adminAuthPaths.signOut, (request) => admin.signOut(request))
+      .add('GET', adminAuthPaths.me, (request) => admin.me(request));
   }
 
   /** Fails start-up when the database role could bypass row-level security. */

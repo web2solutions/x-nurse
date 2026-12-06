@@ -71,6 +71,7 @@ export default class ApiServer {
       query: url.searchParams,
       headers,
       body,
+      ...(request.socket.remoteAddress ? { remoteAddress: request.socket.remoteAddress } : {}),
     });
     ApiServer.#send(response, answer, cors);
   }

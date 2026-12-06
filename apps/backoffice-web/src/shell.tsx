@@ -1,14 +1,16 @@
-import { Outlet, useLocation } from 'react-router';
+import { useEffect } from 'react';
+import { Outlet, useLocation, useNavigate } from 'react-router';
 import {
-  Activity, BadgeDollarSign, BookOpen, Clock4, FileText, Gauge, LogOut, MessageSquare, Newspaper, Package, ScrollText, Search, ShieldCheck, Tags, UserCog, Users,
+  Activity, BadgeDollarSign, BookOpen, Clock4, FileText, Gauge, LogOut, MessageSquare, Newspaper, Package, ScrollText, Tags, UserCog, Users,
 } from 'lucide-react';
-import { AppShell, Avatar, Badge, Button, Input, Logo, type NavItem } from '@x-nurse/ui';
+import { AppShell, Avatar, Button, Logo, type NavItem } from '@x-nurse/ui';
 import { RouterLink } from './router-link';
+import { useOfficeSession } from './session';
 
 const nav: { title?: string; items: NavItem[] }[] = [
   { items: [{ href: '/painel', label: 'Painel', icon: <Gauge /> }] },
   { title: 'Clientes', items: [
-    { href: '/contas', label: 'Contas', icon: <Users />, badge: '3' },
+    { href: '/contas', label: 'Contas', icon: <Users /> },
     { href: '/feedback', label: 'Feedback', icon: <MessageSquare />, poc: true },
     { href: '/afiliados', label: 'Afiliados e pagamentos', icon: <BadgeDollarSign />, poc: true },
   ] },
@@ -29,6 +31,11 @@ const nav: { title?: string; items: NavItem[] }[] = [
 
 export function OfficeShell() {
   const { pathname } = useLocation();
+  const go = useNavigate();
+  const { session, signOut, check } = useOfficeSession();
+  // Every screen change asks the API; after 30 idle minutes it answers 401 and the guard
+  // sends the operator back to sign in (003/AC-002.3).
+  useEffect(() => { void check(); }, [pathname, check]);
   return (
     <AppShell
       current={pathname}
@@ -37,23 +44,12 @@ export function OfficeShell() {
       nav={nav}
       footer={(
         <div className="flex items-center gap-3 px-2 py-1">
-          <Avatar name="Marta Souza" />
-          <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">Marta Souza</p><p className="truncate text-xs text-subtle">Super admin · TOTP ativo</p></div>
-          <Button variant="ghost" size="icon" aria-label="Sair"><LogOut /></Button>
+          <Avatar name={session?.email ?? ''} />
+          <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium" data-testid="operator-email">{session?.email}</p><p className="truncate text-xs text-subtle">{session?.roles.join(', ')}</p></div>
+          <Button variant="ghost" size="icon" aria-label="Sair" onClick={() => { void signOut().then(() => go('/entrar', { replace: true })); }}><LogOut /></Button>
         </div>
       )}
-      topbar={(
-        <>
-          <div className="relative hidden w-80 md:block">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle" aria-hidden />
-            <Input aria-label="Busca global" placeholder="Conta, e-mail, produto, ID…" className="h-9 pl-9" />
-          </div>
-          <div className="ml-auto flex items-center gap-2">
-            <Badge variant="warning">Ambiente de teste</Badge>
-            <Badge variant="secondary" className="hidden sm:inline-flex"><ShieldCheck className="size-3" aria-hidden />Sessão expira em 28 min</Badge>
-          </div>
-        </>
-      )}
+      topbar={<div className="ml-auto" />}
     >
       <Outlet />
     </AppShell>

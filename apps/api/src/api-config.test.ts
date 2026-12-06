@@ -5,6 +5,7 @@ const auth = {
   ACCESS_TOKEN_SECRET: 'test-only-access-secret-0123456789abcdef',
   APP_ORIGIN: 'http://127.0.0.1:5176/ignored',
   MAILPIT_URL: 'http://mail.test',
+  OPERATOR_SECRET_KEY: Buffer.alloc(32, 1).toString('base64'),
 };
 
 describe('api config', () => {
@@ -39,5 +40,7 @@ describe('api config', () => {
     expect(() => new ApiConfig({ ...auth, DATABASE_URL: 'x', APP_ORIGIN: 'nope' })).toThrow('APP_ORIGIN');
     expect(() => new ApiConfig({ ...auth, DATABASE_URL: 'x', APP_ENV: 'production' })).toThrow('refuses to start in production');
     expect(() => new ApiConfig({ ...auth, DATABASE_URL: 'x', MAILPIT_URL: '' })).toThrow('MAILPIT_URL');
+    expect(() => new ApiConfig({ ...auth, DATABASE_URL: 'x', OPERATOR_SECRET_KEY: 'c2hvcnQ=' }))
+      .toThrow('OPERATOR_SECRET_KEY');
   });
 });

@@ -180,6 +180,18 @@ export default class TotpVerifier {
     return String(binary % 1_000_000).padStart(6, '0');
   }
 
+  /**
+   * The time step whose code matches, within one step of skew, or null. Callers store the step
+   * and refuse any later code with a step not after it, so each code is accepted once.
+   */
+  matchingStep(secret: string, code: string, now: Date): number | null {
+    const current = Math.floor(now.getTime() / this.#stepMs);
+    const first = current - this.#skewSteps;
+    const steps = Array.from({ length: (this.#skewSteps * 2) + 1 }, (_, index) => first + index);
+    const found = steps.find((step) => this.code(secret, new Date(step * this.#stepMs)) === code);
+    return found ?? null;
+  }
+
   /** Accepts the code of the current step or of one step before or after. */
   matches(secret: string, code: string, now: Date): boolean {
     const window = (this.#skewSteps * 2) + 1;

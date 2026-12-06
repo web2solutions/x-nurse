@@ -184,3 +184,5 @@ export type { CompoundComponent, ProgressRecord } from './records';
 export { default as SessionPolicy } from './session-policy';
 export type { RenewalVerdict, SessionState } from './session-policy';
 export { default as PasswordPolicy } from './password-policy';
+export { default as OperatorPolicy } from './operator-policy';
+export { default as TotpVerifier } from './totp';

@@ -18,3 +18,10 @@ export type {
   SessionRecord,
   TokenCodec,
 } from './ports';
+export { default as OperatorSignIn } from './operator-sign-in';
+export type {
+  OperatorSession, OperatorSignInPorts, OperatorSignInResult,
+} from './operator-sign-in';
+export type {
+  OperatorAudit, OperatorRecord, OperatorSessionRecord, OperatorStore, SecretBox,
+} from './operator-ports';

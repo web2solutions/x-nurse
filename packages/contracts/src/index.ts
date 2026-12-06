@@ -36,3 +36,14 @@ export {
 export type {
   AuthErrorCode, MeResponse, SessionResponse, SignInRequest, SignUpRequest,
 } from './auth';
+export {
+  adminAuthPaths,
+  adminEnrollRequestSchema,
+  adminMeResponseSchema,
+  adminSessionSchema,
+  adminSignInRequestSchema,
+  adminSignInResponseSchema,
+} from './admin-auth';
+export type {
+  AdminMeResponse, AdminSession, AdminSignInRequest, AdminSignInResponse,
+} from './admin-auth';

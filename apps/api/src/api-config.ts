@@ -19,6 +19,9 @@ export default class ApiConfig {
 
   readonly mailFrom: string;
 
+  /** Base64 AES-256 key that seals operator second-factor secrets. */
+  readonly operatorSecretKey: string;
+
   constructor(env: Env) {
     const databaseUrl = env.DATABASE_URL?.trim();
     if (!databaseUrl) {
@@ -46,6 +49,11 @@ export default class ApiConfig {
     if (!env.MAILPIT_URL) {
       throw new Error('MAILPIT_URL is required: local and CI mail goes to Mailpit (docker-compose.yml).');
     }
+    const operatorKey = env.OPERATOR_SECRET_KEY ?? '';
+    if (Buffer.from(operatorKey, 'base64').length !== 32) {
+      throw new Error('OPERATOR_SECRET_KEY is required: 32 random bytes, base64 encoded.');
+    }
+    this.operatorSecretKey = operatorKey;
     this.accessTokenSecret = secret;
     this.appOrigin = appOrigin;
     this.mailpitUrl = env.MAILPIT_URL;

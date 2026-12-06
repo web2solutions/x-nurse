@@ -10,6 +10,16 @@ import {
   type SignInRequest,
   type SignUpRequest,
 } from './auth';
+import {
+  adminAuthPaths,
+  adminMeResponseSchema,
+  adminSessionSchema,
+  adminSignInResponseSchema,
+  type AdminMeResponse,
+  type AdminSession,
+  type AdminSignInRequest,
+  type AdminSignInResponse,
+} from './admin-auth';
 import ApiFailure from './api-failure';
 import { healthResponseSchema, type HealthResponse } from './health';
 
@@ -70,10 +80,28 @@ export default class ApiClient {
     }));
   }
 
-  #post(path: string, body: unknown): Promise<unknown> {
+  async adminSignIn(input: AdminSignInRequest): Promise<AdminSignInResponse> {
+    return adminSignInResponseSchema.parse(await this.#post(adminAuthPaths.signIn, input));
+  }
+
+  async adminEnroll(ticket: string, code: string): Promise<AdminSession> {
+    return adminSessionSchema.parse(await this.#post(adminAuthPaths.enroll, { ticket, code }));
+  }
+
+  async adminMe(token: string): Promise<AdminMeResponse> {
+    return adminMeResponseSchema.parse(await this.#call(adminAuthPaths.me, {
+      headers: { accept: 'application/json', authorization: `Bearer ${token}` },
+    }));
+  }
+
+  async adminSignOut(token: string): Promise<void> {
+    await this.#post(adminAuthPaths.signOut, {}, { authorization: `Bearer ${token}` });
+  }
+
+  #post(path: string, body: unknown, headers: Record<string, string> = {}): Promise<unknown> {
     return this.#call(path, {
       method: 'POST',
-      headers: { accept: 'application/json', 'content-type': 'application/json' },
+      headers: { accept: 'application/json', 'content-type': 'application/json', ...headers },
       body: JSON.stringify(body),
     });
   }

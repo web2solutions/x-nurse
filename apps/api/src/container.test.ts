@@ -1,6 +1,7 @@
+import { createHmac } from 'node:crypto';
 import type { Server } from 'node:http';
 import { describe, expect, it } from 'vitest';
-import { migrateUp, migrationsDirectory } from '@x-nurse/adapters';
+import { hashPassword, migrateUp, migrationsDirectory } from '@x-nurse/adapters';
 import { dryRunDatabase } from '@x-nurse/adapters/testing';
 import Container from './container';
 
@@ -10,7 +11,20 @@ const env = {
   ACCESS_TOKEN_SECRET: 'test-only-access-secret-0123456789abcdef',
   APP_ORIGIN: 'http://127.0.0.1:5176',
   MAILPIT_URL: 'http://mail.test',
+  OPERATOR_SECRET_KEY: Buffer.alloc(32, 3).toString('base64'),
 };
+
+/** RFC 6238 code for a base32 secret, as an authenticator app computes it. */
+function totp(secret: string, at: Date): string {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const bits = [...secret].map((char) => alphabet.indexOf(char).toString(2).padStart(5, '0')).join('');
+  const key = Buffer.from(bits.match(/.{8}/gu)!.map((byte) => Number.parseInt(byte, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(at.getTime() / 30_000)));
+  const digest = createHmac('sha1', key).update(counter).digest();
+  const offset = digest[digest.length - 1]! % 16;
+  return String((digest.readUInt32BE(offset) % 0x80000000) % 1_000_000).padStart(6, '0');
+}
 
 function listen(server: Server): Promise<string> {
   return new Promise((resolve) => {
@@ -142,6 +156,57 @@ describe('api composition root', () => {
       const out = await post('/v1/app/auth/sign-out', {}, { cookie: again.headers.get('set-cookie')!.split(';')[0]! });
       expect(out.status).toBe(204);
       expect((await post('/v1/app/auth/sign-out', {})).status).toBe(204);
+    } finally {
+      await new Promise((resolve) => { server.close(resolve); });
+      await container.close();
+    }
+  });
+
+  it('runs operator sign-in with a second factor and bearer sessions (003/FR-002)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    await database.query(
+      `INSERT INTO operators (id, email, password_hash, roles)
+       VALUES ('00000000-0000-4000-8000-00000000000a', 'root@example.com', :hash, ARRAY['super admin'])`,
+      { replacements: { hash: await hashPassword('operator long password') } },
+    );
+    const container = new Container(env, () => database);
+    const server = container.server().create();
+    const base = await listen(server);
+    const post = (path: string, body: unknown, headers: Record<string, string> = {}) => fetch(`${base}${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...headers },
+      body: JSON.stringify(body),
+    });
+    try {
+      const credentials = { email: 'root@example.com', password: 'operator long password' };
+      expect((await post('/v1/admin/auth/sign-in', { email: 1 })).status).toBe(400);
+      expect((await post('/v1/admin/auth/sign-in', { ...credentials, password: 'wrong password!!' })).status)
+        .toBe(401);
+      const started = await post('/v1/admin/auth/sign-in', credentials, { 'user-agent': 'e2e' });
+      const enroll = await started.json() as { status: string; ticket: string; secret: string };
+      expect(enroll.status).toBe('enroll');
+      expect((await post('/v1/admin/auth/enroll', { ticket: 1 })).status).toBe(400);
+      expect((await post('/v1/admin/auth/enroll', { ticket: enroll.ticket, code: '000000' })).status).toBe(401);
+      const code = totp(enroll.secret, new Date());
+      const enrolled = await post('/v1/admin/auth/enroll', { ticket: enroll.ticket, code });
+      expect(enrolled.status).toBe(200);
+      const session = await enrolled.json() as { token: string; email: string; roles: string[] };
+      expect(session).toMatchObject({ email: 'root@example.com', roles: ['super admin'] });
+
+      const bearer = { authorization: `Bearer ${session.token}` };
+      const me = await fetch(`${base}/v1/admin/me`, { headers: bearer });
+      expect(await me.json()).toEqual({ email: 'root@example.com', roles: ['super admin'] });
+      expect((await fetch(`${base}/v1/admin/me`)).status).toBe(401);
+      expect((await post('/v1/admin/auth/sign-in', credentials)).status).toBe(200);
+      expect((await post('/v1/admin/auth/sign-out', {}, bearer)).status).toBe(204);
+      expect((await post('/v1/admin/auth/sign-out', {})).status).toBe(204);
+      expect((await fetch(`${base}/v1/admin/me`, { headers: bearer })).status).toBe(401);
+
+      const [audit] = await database.query(
+        "SELECT origin FROM audit_events WHERE action = 'operator_second_factor_enrolled'",
+      );
+      expect((audit as { origin: string }[])[0]!.origin).toBe('127.0.0.1 node');
     } finally {
       await new Promise((resolve) => { server.close(resolve); });
       await container.close();

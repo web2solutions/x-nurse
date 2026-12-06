@@ -4,6 +4,7 @@ export type ApiRequest = {
   query: URLSearchParams;
   headers: Record<string, string>;
   body: unknown;
+  remoteAddress?: string;
 };
 
 export type ApiResponse = {
