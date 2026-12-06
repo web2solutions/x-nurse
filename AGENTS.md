@@ -86,3 +86,13 @@ This project is spec-driven. Before planning or writing any code:
 - Each finding in a spec, plan, decision, or reply names the mitigation that is part of the work: the rule, the default, or the task that removes it.
 - A safe default is chosen when the owner has not spoken. Say what the default is. Do not stop the plan on an open question that a default already closes.
 - An owner choice that would weaken the mitigation is written as a reversal of that default, not as an unresolved gap.
+
+## 8. Work as a team with the other agents
+
+Several agents work on this project at the same time. They coordinate through Linear, git, and ai-memory, never by guessing.
+
+- **Claim before you start.** Before you work on a Linear issue, check that no other agent has it In Progress. Then set it to In Progress and comment `Claimed by <agent>` (for example, Claude Code or Cursor). Comment again when you stop, hand it over, or open the pull request. Do not take over an issue that another agent claimed. Ask the owner, or the claiming agent through a comment.
+- **One worktree per agent.** The main checkout stays on `main` and is never switched to another branch. Each agent works in its own worktree: `git worktree add ../x-nurse-<agent> -b <branch> origin/main`. Before you edit anything, run `git status` and check the current branch. Never edit, stash, reset, or commit another agent's files.
+- **Review each other.** Every pull request names its Linear issue. The other agent reviews it and comments before the owner merges it. A review lists findings with their mitigations (section 7).
+- **Keep shared memory current.** At the end of a session, leave one shared handoff (`memory_handoff_begin` with `shared: true`) that says what landed, what is open, and which issues you still hold. Cancel handoffs of your own that are out of date. Record owner decisions as ai-memory pages, so that every agent applies them.
+- **Rebase, do not overwrite.** Rebase your branch on `origin/main` before you open or update a pull request. If a change of another agent conflicts with yours, keep both intents and ask in the pull request. Do not drop theirs.
