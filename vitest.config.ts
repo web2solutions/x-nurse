@@ -4,6 +4,9 @@ export default defineConfig({
   test: {
     passWithNoTests: true,
     testTimeout: 30000,
+    // Each database test boots PGlite and replays every migration; on a shared machine more
+    // workers than this starve each other past the timeout.
+    maxWorkers: 4,
     include: [
       'apps/**/*.test.ts',
       'packages/**/*.test.ts',
