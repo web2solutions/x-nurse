@@ -57,10 +57,6 @@
     "moveCommission",
     "movePayout"
   ],
-  "packages/domain/src/assume-dose.ts": [
-    "closeAssumeWindows",
-    "undoAssumedDose"
-  ],
   "packages/domain/src/audience.ts": [
     "authorize"
   ],
@@ -69,16 +65,8 @@
     "writeOperationalLog",
     "sanitizeAuditEvent"
   ],
-  "packages/domain/src/blend.ts": [
-    "shownDose",
-    "blendShares"
-  ],
   "packages/domain/src/catalog.ts": [
     "visibleCatalog"
-  ],
-  "packages/domain/src/curve.ts": [
-    "curveEntries",
-    "placeCalibration"
   ],
   "packages/domain/src/customer-auth.ts": [
     "registerEmail",
@@ -176,10 +164,6 @@
     "editLinkedItem",
     "rejectPendingDose",
     "discardItem"
-  ],
-  "packages/domain/src/schedule.ts": [
-    "localCalendarDay",
-    "generateSchedule"
   ],
   "packages/domain/src/spending.ts": [
     "periodSpending"
