@@ -19,9 +19,15 @@ export function secretFindings(text: string): string[] {
 
 export function scanTrackedFiles(root: URL): string[] {
   const directory = fileURLToPath(root);
+  // A git hook exports GIT_DIR and GIT_INDEX_FILE. Drop them so the scan reads the
+  // repository at `root`, not the one whose hook is running.
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')),
+  );
   const listed = execFileSync('git', ['ls-files', '-z'], {
     cwd: directory,
     encoding: 'utf8',
+    env,
   });
   return listed.split('\0').filter(Boolean).flatMap((relative) => {
     const file = path.join(directory, relative);
