@@ -211,4 +211,4 @@ Nothing in this spec is still open.
 | 2026-11-29 | Owner marked the spec Approved. | Eduardo Almeida |
 | 2026-11-30 | Implementation started at T-001. | Eduardo Almeida |
 | 2026-12-03 | Owner set the MVP browser gate to the two latest desktop Chrome releases. The other browsers in NFR-003 wait. | Eduardo Almeida |
-| 2026-12-06 | Amendment from decision 0005 and specs 005 and 006 (XNU-33), pending owner approval: mandatory second factor for super admin and support (FR-002); catalog model of spec 006 (FR-006, FR-007); glossary, guide articles, categories, comparison pairs, site refresh state, and content origin (FR-025 to FR-030) | Claude for Eduardo Almeida |
+| 2026-12-06 | Amendment from decision 0005 and specs 005 and 006 (XNU-33), approved by the owner: mandatory second factor for super admin and support (FR-002); catalog model of spec 006 (FR-006, FR-007); glossary, guide articles, categories, comparison pairs, site refresh state, and content origin (FR-025 to FR-030) | Claude for Eduardo Almeida |

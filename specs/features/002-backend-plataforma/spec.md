@@ -194,4 +194,4 @@ Nothing in this spec is still open.
 | 2026-11-29 | Owner confirmed the latency targets. Nothing left open. | Eduardo Almeida |
 | 2026-11-29 | Owner marked the spec Approved. | Eduardo Almeida |
 | 2026-11-29 | Implementation started at T-001 (monorepo toolchain). | Eduardo Almeida |
-| 2026-12-06 | Amendment from decision 0005 and specs 005 and 006 (XNU-33), pending owner approval: mandatory second factor for super admin and support (FR-005); public content endpoints (FR-015); site refresh (FR-024); catalog import (FR-025); web session cookies with anti-forgery tokens and renewal rotation (FR-026); store apps later (FR-011) | Claude for Eduardo Almeida |
+| 2026-12-06 | Amendment from decision 0005 and specs 005 and 006 (XNU-33), approved by the owner: mandatory second factor for super admin and support (FR-005); public content endpoints (FR-015); site refresh (FR-024); catalog import (FR-025); web session cookies with anti-forgery tokens and renewal rotation (FR-026); store apps later (FR-011) | Claude for Eduardo Almeida |

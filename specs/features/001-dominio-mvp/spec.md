@@ -591,4 +591,4 @@ Nothing is open in this spec.
 | 2026-11-29 | Owner marks the spec Approved. | Eduardo Almeida |
 | 2026-11-29 | Translated to English with the same requirement IDs. The dose unit stays UI. | Eduardo Almeida |
 | 2026-11-30 | Implementation started at T-001. | Eduardo Almeida |
-| 2026-12-06 | Amendment from decision 0005 and specs 005 and 006 (XNU-33), pending owner approval: store client moved to the later mobile app (FR-043, goals); catalog follows spec 006 §8 with five types and inventory defaults (FR-005, §8); copied-text non-goal adjusted to the owner's import decision | Claude for Eduardo Almeida |
+| 2026-12-06 | Amendment from decision 0005 and specs 005 and 006 (XNU-33), approved by the owner: store client moved to the later mobile app (FR-043, goals); catalog follows spec 006 §8 with five types and inventory defaults (FR-005, §8); copied-text non-goal adjusted to the owner's import decision | Claude for Eduardo Almeida |
