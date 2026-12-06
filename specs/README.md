@@ -74,6 +74,8 @@ Only `Approved` (or later) specs may be implemented.
 | 002 | Platform backend | Implementing | Eduardo Almeida |
 | 003 | Backoffice (product management) | Implementing | Eduardo Almeida |
 | 004 | Data model canvas | Done | Eduardo Almeida |
+| 005 | Public website | Draft | Eduardo Almeida |
+| 006 | Seed and catalog import | Draft | Eduardo Almeida |
 
 ## Decisions
 

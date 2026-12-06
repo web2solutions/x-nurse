@@ -1,0 +1,168 @@
+# Spec 005: Public website
+
+- **Status:** Draft
+- **Owner:** Eduardo Almeida
+- **Created:** 2026-12-06
+- **Last updated:** 2026-12-06
+- **Related:** [decision 0005](../../decisions/0005-web-platform-and-code-standard.md), [spec 001](../001-dominio-mvp/spec.md) (catalog, calculators, news, protocol link, affiliate, public calendar), [spec 003](../003-backoffice/spec.md) (content editing), spec 006 (seed and catalog import)
+
+## 1. Problem
+
+People who use peptides and supplements look for reference data before they buy or use a product: what it is, its half-life, how to reconstitute it, typical vial sizes, storage, risks, and the evidence behind it. They also need quick arithmetic for concentration and syringe units. Today x-nurse shows its catalog only inside the signed-in app, so search engines cannot find it and a visitor has no reason to try the product.
+
+A public website that search engines can index, with the catalog, product pages, comparisons, a guide, a glossary, calculators, and news, brings visitors in and leads them to the free customer app.
+
+## 2. Goals
+
+- Every published catalog product has its own public page, in English and Portuguese, that search engines can index.
+- A visitor finds a product by name, synonym, type, or category.
+- A visitor compares two products side by side.
+- A visitor reads guide articles and glossary terms.
+- A visitor uses the calculators without an account.
+- A visitor reads the public news feed.
+- Every page leads to the customer app to create an account or sign in.
+- The public links defined in spec 001 (protocol link, affiliate link, public news feed) are served by this site.
+
+## 3. Non-goals
+
+- Signing in, creating an account, or any signed-in feature on this site. They live in the customer app (spec 001).
+- Selling, prices, carts, checkout, or supplier links. The product is free and does not sell substances.
+- Personalized advice or prescription. Content is informational (constitution VI).
+- Comments, ratings, or any content written by visitors.
+- Editing content. Operators edit it in the backoffice (spec 003).
+
+## 4. Users and roles
+
+| Role | Description | What they need here |
+| --- | --- | --- |
+| Visitor | Anyone, without an account | Find and read products, guide, glossary, and news; use calculators; go to the customer app |
+| Search engine | Crawler | Readable pages, stable addresses, language alternates, a list of all public pages |
+| Customer | Person with an account | Same as the visitor, plus a shortcut to their own inventory from a product page |
+| Content operator | Catalog editor in the backoffice (spec 003) | See their published change on the site soon after publishing |
+
+## 5. User scenarios
+
+### Scenario 1: From search result to account
+
+1. A visitor searches the web for a peptide name and lands on its product page.
+2. They read the summary, the key facts, and the reconstitution table, and use the calculator on the page.
+3. They choose "Add to my inventory", land on the customer app's sign-up, and after creating the account the product is preselected for the new inventory item.
+
+### Scenario 2: Browse and compare
+
+1. A visitor opens the peptide catalog, filters by a category, and searches by a synonym.
+2. They open two products and compare them side by side.
+
+### Scenario 3: Learn a term
+
+1. On a product page a visitor meets "bacteriostatic water", opens the glossary term, and from there a guide article about reconstitution.
+
+### Scenario 4: Shared protocol
+
+1. A customer shares a read-only protocol link (001/FR-030). The recipient opens it on the site without an account and sees name, substances, doses, and times.
+
+## 6. Functional requirements
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| FR-001 | The site has a home page that presents the product, offers a catalog search, shows featured products and categories, and leads to the customer app. | Must |
+| FR-002 | The site lists published peptides and published supplements on separate catalog pages. Each list can be filtered by category and searched by name or synonym, and shows how many items match. | Must |
+| FR-003 | Each published product has one page with: name, synonyms, type, category, class, evidence grade, safety grade, regulatory status, key facts (half-life, presentation, usual dose range, frequency, route, storage, shelf life after reconstitution, molar mass, formula), and the sections that have content among summary, mechanism, usage overview, described dose ranges and protocol tiers, titration, cycle, reconstitution steps and table, required materials, administration steps, benefits, risks, contraindications, drug interactions, food timing, expectation timeline, storage instructions, stacks and combinations, questions and answers, and references. Empty sections are not shown. | Must |
+| FR-004 | A blend product page lists its components, each linking to that component's page. | Must |
+| FR-005 | A product page shows related products from the same category. | Should |
+| FR-006 | A product page offers "Add to my inventory". It opens the customer app; if the visitor has no session, they sign up or sign in first, and the product stays preselected. | Must |
+| FR-007 | A visitor compares two published products side by side on one page, attribute by attribute. The comparison page has its own address that can be shared and indexed. | Must |
+| FR-008 | The site suggests comparison pairs within a category. [PROPOSAL: the backoffice curates the suggested pairs; the site shows up to six per category.] | Should |
+| FR-009 | The site publishes guide articles. Each article has a title, a summary, a body, a category, a publication date, related products, and related glossary terms. | Must |
+| FR-010 | The site publishes a glossary. Each term has a name, a short definition, an optional longer explanation, and related terms, products, and articles. Terms are listed alphabetically and searchable. | Must |
+| FR-011 | The site offers, without an account, the calculators of 001/FR-028 that do not need saved data: concentration and syringe units for a U-100 syringe, blend of two to six components, unit converter between milligrams, micrograms, and international units, and a dose titration scheduler. Nothing a visitor types leaves their device. | Must |
+| FR-012 | The site shows the public news feed of 001/FR-036: title, date, source, and summary, newest first, with a link to the destination. | Must |
+| FR-013 | The site serves the read-only protocol link of 001/FR-030 and nothing beyond what that requirement allows. A revoked link shows that it is no longer available. | Must |
+| FR-014 | The site serves the affiliate landing of 001/FR-037: opening an affiliate link records one click for that affiliate and leads to the customer app's sign-up, carrying the affiliate code. | Must |
+| FR-015 | The site has about, terms of use, and privacy policy pages. Terms and privacy show the version published in the backoffice. | Must |
+| FR-016 | Every page exists in English and Portuguese with its own address. A visitor switches the language from any page and lands on the same page in the other language. The first visit follows the browser language, falling back to English. [PROPOSAL: Portuguese addresses use Portuguese slugs for sections, for example `/pt/peptideos/<slug>`.] | Must |
+| FR-017 | Every indexable page declares its canonical address, its language alternates, a title, a description, and a social sharing preview. Product pages also carry structured data describing the product. | Must |
+| FR-018 | The site publishes a list of every indexable page for search engines and a robots policy. Protocol links, affiliate landings, and preview pages are not indexable. | Must |
+| FR-019 | A product, article, term, or news item changed and published in the backoffice appears on the site within [PROPOSAL: 5 minutes]. An unpublished or archived item disappears from the site and from the page list within the same time. | Must |
+| FR-020 | When a product's address changes, its former addresses redirect permanently to the new one. | Must |
+| FR-021 | Catalog, product, comparison, guide, and calculator pages show a fixed notice that the content is informational and not a usage recommendation (001/FR-031). No page turns a described dose range into a dose for the visitor. | Must |
+| FR-022 | An address that does not exist shows a not-found page with a search and links to the catalogs. | Must |
+
+### Acceptance criteria
+
+- **AC-001.1** — Given the home page, when a visitor submits a search for "bpc", then they land on the peptide catalog filtered by that term.
+- **AC-002.1** — Given three published peptides and one draft peptide, when a visitor opens the peptide catalog, then they see three items and the count "3".
+- **AC-002.2** — Given a peptide with the synonym "PL 14736", when a visitor searches "pl 14736", then that peptide is listed.
+- **AC-002.3** — Given a category filter, when a visitor selects it, then only products of that category are listed and the address reflects the filter.
+- **AC-003.1** — Given a published product without risks text, when its page is opened, then the risks section is absent and every section with content is present.
+- **AC-003.2** — Given a draft or archived product, when its address is opened, then the not-found page is shown.
+- **AC-004.1** — Given a blend of two components, when its page is opened, then both components are listed and each links to its page.
+- **AC-006.1** — Given a visitor without a session, when they choose "Add to my inventory" on a product, then they reach the customer app's sign-up, and after sign-up the new inventory form has that product selected.
+- **AC-007.1** — Given two published products, when a visitor opens their comparison address, then both appear side by side with the same attribute rows.
+- **AC-009.1** — Given a published article related to a product, when the article is opened, then the product appears among its related links.
+- **AC-010.1** — Given the glossary, when a visitor searches "bacteriostatic", then the matching term is listed and opens its page.
+- **AC-011.1** — Given a 10 mg vial, 2 ml of diluent, and a 250 mcg dose, when the visitor uses the concentration calculator, then it shows 5 mg/ml, 5 units on a U-100 syringe, and 40 doses per vial.
+- **AC-011.2** — Given the visitor types values into any calculator, when they calculate, then no request carrying those values leaves the browser.
+- **AC-012.1** — Given a published news item, when a visitor opens the news page, then they see its title, date, source, and summary.
+- **AC-013.1** — Given a revoked protocol link, when it is opened, then the page says the link is no longer available and shows no protocol data.
+- **AC-014.1** — Given an affiliate link, when a visitor opens it, then one click is recorded for that affiliate and the visitor reaches sign-up with the affiliate code.
+- **AC-016.1** — Given a product page in Portuguese, when the visitor switches to English, then the same product opens in English.
+- **AC-017.1** — Given any product page, when its markup is read, then it declares a canonical address, English and Portuguese alternates, a title, a description, a sharing preview, and structured product data.
+- **AC-018.1** — Given the page list for search engines, when it is read, then it contains every published product, article, term, and news page in both languages and no protocol link or affiliate landing.
+- **AC-019.1** — Given an operator publishes a change to a product, when the time limit of FR-019 passes, then the site shows the change.
+- **AC-020.1** — Given a product whose slug changed, when its former address is opened, then the visitor is redirected permanently to the new address.
+- **AC-021.1** — Given any catalog, product, comparison, guide, or calculator page, when it is shown, then the informational notice is visible.
+
+## 7. Non-functional requirements
+
+| ID | Requirement | Measure |
+| --- | --- | --- |
+| NFR-001 | Pages are delivered already rendered, so their content is readable without running scripts. | Fetch the page without scripts; main content present |
+| NFR-002 | Fast pages. [PROPOSAL: Largest Contentful Paint under 2.5 s and Cumulative Layout Shift under 0.1 on a mid-range phone over 4G, at the 75th percentile.] | Lighthouse in CI and field data |
+| NFR-003 | Search-engine readiness. [PROPOSAL: Lighthouse SEO score of at least 95 on home, catalog, and product pages.] | Lighthouse in CI |
+| NFR-004 | Accessibility: WCAG 2.1 AA. | Automated checks plus manual review per release |
+| NFR-005 | Security headers on every response: strict content security policy, HSTS, no framing by other sites, no MIME sniffing, a restrictive referrer and permissions policy. | Header test and OWASP ZAP baseline with no high alerts |
+| NFR-006 | The site never sets the customer app's session cookie and never reads it. | Cookie test |
+| NFR-007 | Imported or edited rich text is rendered only from an allowlist of safe elements; scripts and inline handlers never reach the page. | Test with hostile markup |
+| NFR-008 | Works on the two latest releases of Chrome, Safari, Firefox, and Edge, desktop and mobile. | Browser test matrix |
+| NFR-009 | The visual base follows the approved layout (decision 0005). | Owner review |
+
+## 8. Domain terms and data
+
+| Term | Meaning |
+| --- | --- |
+| Product | Catalog entry, peptide or supplement, following the catalog model of spec 006. Only published products appear here. |
+| Category | Grouping of products, with a name in English and Portuguese. |
+| Guide article | Editorial text about a topic, linked to products and glossary terms. Draft, published, archived. |
+| Glossary term | Short definition of a word used in the catalog, linked to other terms, products, and articles. Draft, published, archived. |
+| Comparison | Two products shown side by side. Not stored, except curated suggested pairs. |
+| Suggested pair | Two products of the same category that the backoffice recommends for comparison. |
+| Informational notice | Fixed text stating that the content does not recommend use. |
+
+## 9. Health data and privacy
+
+- **Data involved:** none from visitors. Calculators run on the visitor's device and send nothing. The protocol link shows only what 001/FR-030 allows. An affiliate click stores the moment and the affiliate, no personal or health data (001 §8).
+- **Who can see it:** anyone; this site has no signed-in area.
+- **Retention and deletion:** affiliate clicks follow spec 001. Analytics, if any, are aggregate and without cookies that identify a person. [NEEDS CLARIFICATION: does the site use any analytics or cookie at all? If yes, which, and is a consent banner required?]
+
+## 10. Edge cases and errors
+
+- A product is unpublished while a visitor has its page open: the next load shows not-found.
+- A comparison with the same product twice, a draft product, or an unknown slug shows not-found.
+- A product exists in one language only: [NEEDS CLARIFICATION: hide the page in the missing language, or show it with the other language's text and a notice?]
+- The content service is unavailable: already generated pages keep being served; new pages show a temporary error page.
+- A calculator receives zero, negative, or empty values: it shows no result and explains what is missing, without an error dialog.
+- A protocol link token is malformed: same page as a revoked link.
+
+## 11. Open questions
+
+- [NEEDS CLARIFICATION: domain names for the site, the customer app, and the backoffice.]
+- [NEEDS CLARIFICATION: analytics and cookies, see §9.]
+- [NEEDS CLARIFICATION: behavior for products missing a translation, see §10.]
+- [NEEDS CLARIFICATION: are the initial guide articles and glossary terms of the MVP written by the owner, imported, or seeded empty, and how many?]
+
+## 12. Changelog
+
+| Date | Change | Author |
+| --- | --- | --- |
+| 2026-12-06 | Created from the approved end-to-end web plan (XNU-31) | Claude for Eduardo Almeida |
