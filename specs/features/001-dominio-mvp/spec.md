@@ -3,7 +3,7 @@
 - **Status:** Implementing
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-11-28
-- **Last updated:** 2026-11-29
+- **Last updated:** 2026-12-06
 - **Related:** [0001 — platform](../../decisions/0001-plataforma.md)
 
 The MVP delivers the domain already mapped: a person organizes, for themselves and for their group, the inventory, reconstitution, protocols, dose schedule, and usage log of self-administered substances (peptides, steroids, SARMs, supplements, and supplies). The product records and calculates. It does not prescribe and does not give medical advice.
@@ -22,12 +22,12 @@ People who self-administer these substances, or who look after someone in their 
 - Show adherence, expiry and low-stock alerts, body progress, and a relative concentration curve.
 - Fill drafts from free text or a label photo, always with the person's confirmation before saving.
 - Cover the whole domain: orders, spending, news, affiliates, routine stack, combined injection, assumed dose, lab results by photo or PDF, injection-site map, and public calendar. The product is free: no price, no cap, and no checkout.
-- Work in the browser, on desktop and mobile, as an installable app, and as the client distributed in the Apple and Google stores. Interface in English and in Portuguese.
+- Work in the browser, on desktop and mobile, and as an installable web app. The client distributed in the Apple and Google stores comes later as the mobile app, on the same backend contract (decision 0005). Interface in English and in Portuguese.
 
 ## 3. Non-goals
 
 - Prescribing doses, diagnosing, or recommending substances. A stored lab result, or one read from a file, does not become a medical report or a course of action.
-- Copying text, catalog, or branding from another product.
+- Copying branding from another product. Catalog texts are imported as they are, by owner decision, and each product records where its content came from so it can be rewritten later (decision 0005, spec 006).
 - Signing in with an Apple account. E-mail with password and Google are the sign-in methods.
 - Charging, showing prices, applying plan caps, or opening checkout. This is left to a later spec.
 
@@ -75,7 +75,7 @@ People who self-administer these substances, or who look after someone in their 
 | FR-002 | The profile stores display name, contact e-mail, mobile phone, weight, height, biological sex, date of birth, activity level, training type, goals (up to 500 characters), and health notes (up to 1000). | Must |
 | FR-003 | Each owner account has one group, with a name, time zone, and confirmation mode: manual or assume taken. The initial time zone is the device's at the moment the account is created; the person can change it. In manual mode nothing is recorded as taken without an action. In assume mode, the scheduled dose becomes taken at the end of its window if nobody rejects it, and the person can undo it. | Must |
 | FR-004 | The group has members with a name, role (owner, dependent, partner, or child), notes, and active/inactive. The owner is a member linked to the account. A dependent can receive a single-use invitation. A member with an account sees and changes only their own doses and their own progress. | Must |
-| FR-005 | The catalog has products with type (peptide, steroid, SARM, supplement, supply), category, form, default route, default quantity and unit, human half-life when known, whether it needs refrigeration, sealed shelf life and shelf life after reconstitution, suggested dose and frequency, and descriptive text written for this product. The initial catalog comes from another app by the same authors and is published as this product's text. | Must |
+| FR-005 | The catalog has products of type peptide, steroid, SARM, supplement, or supply, with the attributes of §8 Product. The initial catalog is imported from x-synth, another app by the same authors (spec 006). Customers see published products only. | Must |
 | FR-006 | The person creates a compounded product: formula name and components (name, quantity, unit). It joins the household catalog. | Must |
 | FR-007 | An inventory item instantiates a product in the group: purchase, arrival, and expiry dates, total and remaining quantity, unit, mass+volume or concentration+volume mode, nickname, supplier, batch, cost, refrigeration, notes, and who will use it. | Must |
 | FR-008 | A reconstituted sealed item receives a date, diluent volume, concentration (total quantity / volume), expiry = reconstitution date + the product's reconstituted shelf life, and the in-use state. The history gets a zero-quantity entry recording the reconstitution. An item that arrived ready uses the reconstituted shelf life from the moment it is recorded, and only becomes in use when the person opens it. | Must |
@@ -113,7 +113,7 @@ People who self-administer these substances, or who look after someone in their 
 | FR-040 | The person sends a photo or PDF of a lab result, or types the result. The file and the values belong to the member. There is no closed list of analytes: the person confirms any analyte, with value and unit. Total testosterone accepts ng/dL, ng/mL, and nmol/L. Automatic reading saves only what the person confirms. There is no course-of-action text. | Must |
 | FR-041 | Every fixed interface text exists in English and in Portuguese. The person switches the language. Text they wrote themselves stays as written. | Must |
 | FR-042 | Item and order cost is recorded in US dollars. The screen shows that value and the conversion to Brazilian reais. The conversion uses the Central Bank PTAX rate, refreshed every hour. | Must |
-| FR-043 | The same product opens in desktop and mobile browsers, installs as an app, and is also the client distributed in both stores. | Must |
+| FR-043 | The same product opens in desktop and mobile browsers and installs as a web app. The store client comes later as the mobile app and needs no backend change (decision 0005). | Must |
 | FR-044 | Injection sites have a rotation suggestion, a body map, and a sequence per substance. Map and sequence are available to every account. The initial list is abdomen, thigh, deltoid, and glute, each left and right. The person can add sites. | Must |
 | FR-045 | A public token delivers the group's schedule without sign-in: time, substance, dose, and member. No health notes and no inventory. Revoking the token kills the feed. | Must |
 | FR-046 | An item's remaining quantity is the sum of usage log entries, not a separately edited number. The low and expired states derive from that sum and from the expiry. | Must |
@@ -256,37 +256,15 @@ Not entities in this version. There is no price, cap, renewal, or discount. The 
 
 ### Product
 
+The catalog follows the model of spec 006 §8: product, product guide, reconstitution table, protocol tier, reference, blend component, molecule description, category, and product image. This section replaces the former Product and Public product guide attributes.
+
 | Attribute | Rule |
 | --- | --- |
-| Identifier, name, slug | Name required |
-| Type | Peptide, steroid, SARM, supplement, supply |
-| Category, form, default route | |
-| Default quantity, default unit | |
-| Default reconstitution volume | Empty if it is not reconstituted |
-| Sealed shelf life (days), reconstituted shelf life (days) | |
-| Needs refrigeration | Yes or no |
-| Suggested dose, unit, suggested frequency | Not a prescription |
-| Concentration per ml | When it is already liquid |
+| Type | Peptide, steroid, SARM, supplement, supply. Imported products are peptides or supplements (spec 006); operators create the other types (spec 003). |
+| Catalog attributes | Spec 006 §8: identity and chemistry, classification, usage facts, lifecycle, content origin and import date |
+| Inventory defaults | Form, default quantity and unit, default reconstitution volume (empty if not reconstituted), needs refrigeration. The import fills them from the x-synth vial size, storage temperature, and primary route when present; operators complete the rest before publishing. |
 | Human half-life | Empty when the simulator cannot use it |
-| Description, mechanism, notes | This product's text, not copied |
-
-### Public product guide
-
-Educational sheet linked to the product. It does not prescribe.
-
-| Attribute | Rule |
-| --- | --- |
-| Summary | |
-| Typical vial, common dose, frequency, route, concentration, reconstituted shelf life, storage | Reference values |
-| Reconstitution steps, materials | List |
-| How it works, how it is used, timing, cycle, cited combination | |
-| Dosage by goal, tiered protocol, on/off cycle | Informational text |
-| Benefits, risks, contraindications | Lists |
-| Timeline, injection technique, notes | |
-| Combinations, complementary supplements, related products | Links to other products |
-| Questions and answers | |
-| References | Citation, outlet, year, public identifier |
-| Notice | Always visible: not a recommendation |
+| Product guide | Spec 006 §8, every text in English and Portuguese, informational only. The notice of FR-031 is always visible. |
 
 ### Formula component
 
@@ -613,3 +591,4 @@ Nothing is open in this spec.
 | 2026-11-29 | Owner marks the spec Approved. | Eduardo Almeida |
 | 2026-11-29 | Translated to English with the same requirement IDs. The dose unit stays UI. | Eduardo Almeida |
 | 2026-11-30 | Implementation started at T-001. | Eduardo Almeida |
+| 2026-12-06 | Amendment from decision 0005 and specs 005 and 006 (XNU-33), pending owner approval: store client moved to the later mobile app (FR-043, goals); catalog follows spec 006 §8 with five types and inventory defaults (FR-005, §8); copied-text non-goal adjusted to the owner's import decision | Claude for Eduardo Almeida |

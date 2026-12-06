@@ -3,7 +3,7 @@
 - **Status:** Implementing
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-11-29
-- **Last updated:** 2026-11-29
+- **Last updated:** 2026-12-06
 - **Related:** [001 — MVP domain](../001-dominio-mvp/spec.md), [002 — backend](../002-backend-plataforma/spec.md), [0002 — backend and backoffice](../../decisions/0002-backend-backoffice.md)
 
 The backoffice is the internal web application the team uses to run x-nurse: catalog and guides, news, accounts and groups for support, feedback, affiliates, operators, audit, and scheduled work health. It is separate from the customer app, is not distributed in the stores, and only accepts operators.
@@ -34,7 +34,7 @@ The customer app depends on content and operations nobody can maintain today: ca
 | Role | Description | What they need here |
 | --- | --- | --- |
 | Super admin | Owns the platform | Everything the other roles do, plus operators, roles, full audit, and settings |
-| Catalog editor | Writes and reviews content | Products, public guides, references, half-life, news |
+| Catalog editor | Writes and reviews content | Products, product guides, references, half-life, news, glossary, guide articles, categories, comparison pairs |
 | Support | Serves customers | Account and group search, feedback, deletion on request, health data only with justification |
 | Affiliate finance | Runs the affiliate program | Affiliates, clicks, commissions, payouts |
 
@@ -44,9 +44,9 @@ An operator may hold more than one role.
 
 ### Scenario 1: Publish a new product
 
-1. The editor creates the product as a draft, with the attributes of spec 001 (section 8, Product) and its public guide.
+1. The editor creates the product as a draft, with the attributes of the catalog model (spec 006 §8 and spec 001 §8 Product) and its product guide.
 2. Previews it as the customer will see it.
-3. Publishes. The product appears in the app catalog and the guide on the public page.
+3. Publishes. When the public site confirms the refresh, the product appears in the app catalog and on the public site (spec 005).
 
 ### Scenario 2: Fix a half-life
 
@@ -71,12 +71,12 @@ An operator may hold more than one role.
 | ID | Requirement | Priority |
 | --- | --- | --- |
 | FR-001 | The backoffice is a web application separate from the customer app, with its own address. Only operators sign in; customer accounts cannot. | Must |
-| FR-002 | Operators sign in with e-mail and password. A second factor is optional. The session expires after 30 minutes of inactivity. | Must |
+| FR-002 | Operators sign in with e-mail and password. Super admins and support must enroll a second factor at their first sign-in and use it at every sign-in; for the other roles it is optional. The session expires after 30 minutes of inactivity. | Must |
 | FR-003 | Each screen and action is shown only to the roles allowed by §6.1. The backend rejects it even if the screen is bypassed. | Must |
 | FR-004 | A super admin invites operators by e-mail, grants and removes roles, and deactivates and reactivates operators. The last super admin cannot be removed. | Must |
 | FR-005 | Catalog editors list, search, and filter products by type, category, and state (draft, published, archived). | Must |
-| FR-006 | Catalog editors create and edit products with every attribute of spec 001 (Product) as drafts. Publishing validates required fields and consistency (for example, reconstituted shelf life only if the product is reconstituted). One editor publishes alone. A second editor's approval is not required. | Must |
-| FR-007 | Catalog editors edit the product's public guide (spec 001, Public product guide), with an English and Portuguese preview before publishing. A guide missing either language cannot be published. | Must |
+| FR-006 | Catalog editors create and edit products of every type with every attribute of the catalog model (spec 006 §8 and spec 001 §8 Product) as drafts. Publishing validates required fields and consistency (for example, reconstituted shelf life only if the product is reconstituted). One editor publishes alone. A second editor's approval is not required. Saving an imported product records the operator's edit, so later imports skip it (006/FR-010). | Must |
+| FR-007 | Catalog editors edit the product guide (spec 006 §8), with an English and Portuguese preview before publishing. A product, article, or glossary term with a text in one language only cannot be published, and the refusal names the missing texts (005/FR-023). | Must |
 | FR-008 | Archiving a product removes it from the catalog for new items without affecting existing stock items. | Must |
 | FR-009 | Every publication keeps a version, who published, and when. The editor sees the history and restores an earlier version as a new draft. | Must |
 | FR-010 | Catalog editors create, edit, schedule, publish, and withdraw news (title, date, source, summary, destination) in both languages. | Must |
@@ -94,6 +94,12 @@ An operator may hold more than one role.
 | FR-022 | Every data-changing action asks for confirmation before saving; destructive actions require typing the target's name or e-mail. | Must |
 | FR-023 | The interface exists in English and Portuguese. | Must |
 | FR-024 | A super admin publishes new versions of the terms of use and privacy policy. Customers must then accept the new version (spec 001, Legal acceptance). | Must |
+| FR-025 | Catalog editors create, edit, define, publish, and archive glossary terms in English and Portuguese, including the drafts seeded by the import (006/FR-019). | Must |
+| FR-026 | Catalog editors create, edit, publish, and archive guide articles: title, summary, body, category, publication date, related products, and related glossary terms, in English and Portuguese (005/FR-009). | Must |
+| FR-027 | Catalog editors manage categories: names in English and Portuguese and a color. A category in use cannot be deleted. | Must |
+| FR-028 | Catalog editors curate up to six suggested comparison pairs per category; both products must be published and of that category (005/FR-008). | Should |
+| FR-029 | A publish, unpublish, or archive of public content is confirmed only after the public site refreshed. After 10 seconds without that confirmation, the editor sees the site update as pending, and the screen shows when the retry succeeds (002/FR-024). | Must |
+| FR-030 | Catalog editors see each product's content origin and last import date, and super admins and catalog editors see the list of import runs with their counts (006/FR-007, FR-017). | Must |
 
 ### 6.1 Role matrix
 
@@ -103,6 +109,8 @@ Confirmed by the owner on 2026-11-29.
 | --- | --- | --- | --- | --- |
 | Operators and roles | Write | — | — | — |
 | Catalog and guides | Write | Write | Read | — |
+| Glossary, guide articles, categories, comparison pairs | Write | Write | Read | — |
+| Import runs | Read | Read | — | — |
 | News | Write | Write | Read | — |
 | Accounts and groups | Read | — | Read | — |
 | Reveal health data | With justification | — | With justification | — |
@@ -117,7 +125,8 @@ Confirmed by the owner on 2026-11-29.
 ### Acceptance criteria
 
 - **AC-001.1** — Given a customer account, when it tries to sign in to the backoffice, then access is denied.
-- **AC-002.1** — Given an operator with no second factor, when they sign in with e-mail and password, then they use the backoffice. After 30 minutes without action, the next action asks them to sign in again.
+- **AC-002.1** — Given a catalog editor with no second factor, when they sign in with e-mail and password, then they use the backoffice. After 30 minutes without action, the next action asks them to sign in again.
+- **AC-002.2** — Given a support operator signing in for the first time, when the password is accepted, then they must enroll a second factor before any other screen.
 - **AC-002.2** — Given a session idle beyond the inactivity timeout, when the operator acts, then they must sign in again.
 - **AC-003.1** — Given an operator with only the affiliate finance role, when they open the catalog screen address, then they see access denied and the backend also rejects it.
 - **AC-004.1** — Given a single super admin, when they try to remove their own role, then the action is rejected.
@@ -137,6 +146,12 @@ Confirmed by the owner on 2026-11-29.
 - **AC-021.1** — Given the home dashboard, when any operator opens it, then no name, e-mail, or health data appears.
 - **AC-022.1** — Given a deletion, when the operator does not type the exact account e-mail, then the confirm button does nothing.
 - **AC-023.1** — Given Portuguese, when the operator switches to English, then the fixed texts change.
+- **AC-025.1** — Given a seeded glossary draft without a definition, when the editor tries to publish it, then publishing is refused until both definitions exist.
+- **AC-026.1** — Given an article with an English body only, when the editor publishes it, then publishing is refused and names the missing Portuguese body.
+- **AC-027.1** — Given a category used by a product, when the editor deletes it, then the deletion is refused.
+- **AC-028.1** — Given six pairs in a category, when the editor adds a seventh, then it is refused.
+- **AC-029.1** — Given the public site does not answer, when the editor publishes, then after 10 seconds the screen shows the site update as pending, and it shows success when a retry works.
+- **AC-030.1** — Given an imported product, when the editor opens it, then its content origin and import date are shown.
 
 ## 7. Non-functional requirements
 
@@ -155,7 +170,9 @@ Business entities: spec 001. Platform entities: spec 002. This spec adds:
 
 | Term | Meaning |
 | --- | --- |
-| Catalog draft | Unpublished change to a product, guide, or news item |
+| Catalog draft | Unpublished change to a product, guide, glossary term, guide article, or news item |
+| Comparison pair | Two published products of one category suggested for comparison, at most six per category |
+| Site update state | Confirmed or pending refresh of the public site after a publication |
 | Publication | Published version, with author and date |
 | Reveal | Time-limited release of one health data item to an operator, with justification |
 | Deletion request | Request to delete an account or member: reason, requester, state, completion |
@@ -194,3 +211,4 @@ Nothing in this spec is still open.
 | 2026-11-29 | Owner marked the spec Approved. | Eduardo Almeida |
 | 2026-11-30 | Implementation started at T-001. | Eduardo Almeida |
 | 2026-12-03 | Owner set the MVP browser gate to the two latest desktop Chrome releases. The other browsers in NFR-003 wait. | Eduardo Almeida |
+| 2026-12-06 | Amendment from decision 0005 and specs 005 and 006 (XNU-33), pending owner approval: mandatory second factor for super admin and support (FR-002); catalog model of spec 006 (FR-006, FR-007); glossary, guide articles, categories, comparison pairs, site refresh state, and content origin (FR-025 to FR-030) | Claude for Eduardo Almeida |

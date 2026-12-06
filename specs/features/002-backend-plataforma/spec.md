@@ -3,7 +3,7 @@
 - **Status:** Implementing
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-11-29
-- **Last updated:** 2026-11-29
+- **Last updated:** 2026-12-06
 - **Related:** [001 — MVP domain](../001-dominio-mvp/spec.md), [003 — backoffice](../003-backoffice/spec.md), [0001 — platform](../../decisions/0001-plataforma.md), [0002 — backend and backoffice](../../decisions/0002-backend-backoffice.md)
 
 The backend is the single owner of x-nurse rules and data. It serves two clients: the customer app (spec 001) and the management app (spec 003). This spec states what the backend guarantees to those clients and what it does on its own (scheduled work, integrations, files). Business behavior is already in spec 001; this spec covers contracts, isolation, security, scheduled work, and operations. Technology choices are in decision 0002.
@@ -73,25 +73,28 @@ Only the customer interface exists today. Without a backend, the rules of spec 0
 | FR-002 | Every business rule of spec 001 is enforced by the backend. A request that breaks one is rejected with a validation or rule error and nothing is saved, even if the client did not block it. | Must |
 | FR-003 | Every write touching more than one entity (confirm dose, reconstitute, receive order, add item with an ad-hoc cycle, delete account) is atomic: all or nothing. | Must |
 | FR-004 | Customers sign in with e-mail and password or with Google and get a short-lived session that can be renewed. Signing out ends renewal. Password recovery and change exist. An e-mail account confirms the address before first use; until then the only screen is confirmation. Recovery and invitation e-mail is sent through Gmail. | Must |
-| FR-005 | Operators have accounts separate from customer accounts, sign in only through the backoffice, and get sessions the customer interface does not accept, and vice versa. A second factor is optional. | Must |
+| FR-005 | Operators have accounts separate from customer accounts, sign in only through the backoffice, and get sessions the customer interface does not accept, and vice versa. A second factor is mandatory for the super admin and support roles and optional for the others. | Must |
 | FR-006 | Every customer read and write is limited to the session's group. An identifier from another group returns "not found", never the data. | Must |
 | FR-007 | Every operator action is checked against the operator's roles (003/§6.1). An action outside the role is rejected and recorded. | Must |
 | FR-008 | The schedule is generated and regenerated on the server whenever a change affects it, in the group's time zone, idempotently: generating twice never duplicates a dose. | Must |
 | FR-009 | Scheduled work closes expired windows of groups in assume mode, recording the automatic intake (001/FR-003). | Must |
 | FR-010 | Scheduled work detects upcoming expiry and low stock, creates the feed notification, and sends the device alert according to preference (001/FR-025, 001/FR-047). The same fact never produces a repeated alert. | Must |
-| FR-011 | Device alerts reach the installed web app and the store apps. The backend keeps device registrations per account and drops invalid ones. | Must |
+| FR-011 | Device alerts reach the installed web app, and the store apps once the mobile app ships. The backend keeps device registrations per account and drops invalid ones. | Must |
 | FR-012 | Scheduled work refreshes the USD-BRL rate from the Central Bank PTAX every hour and keeps its dated history; screens use the current rate (001/FR-042). | Must |
 | FR-013 | Files (progress photos, lab results, labels) are uploaded and read only through short-lived authorized links, stored privately per group, and readable only by whoever may see them. | Must |
 | FR-014 | Interpretation of free text, labels, and lab results is produced on our backend and returns a proposal with fields, ambiguities, and confidence. Health content is not sent to an outside model. The proposal is not stored as customer data until confirmation (001/NFR-004). | Must |
-| FR-015 | Public endpoints without login: protocol link, calendar feed by token in a format calendar apps can subscribe to, news feed, and affiliate click tracking. Each returns only what spec 001 allows and stops answering when revoked. | Must |
+| FR-015 | Public endpoints without login: protocol link, calendar feed by token in a format calendar apps can subscribe to, news feed, affiliate click tracking, and the public content of spec 005 (products, categories, comparison pairs, guide articles, glossary terms, terms and privacy, and the page list). Each returns only published data or what spec 001 allows, and stops answering when revoked. | Must |
 | FR-016 | The backend keeps an immutable audit: operator actions (who, role, action, target, before, after, when, from where), operator reads of health data with justification, role changes, and operator sign-ins. | Must |
 | FR-017 | Deleting an account or member follows 001/NFR-002 and also removes its stored files. If other members have accounts, the group passes to the member whose account is oldest. The request may come from the customer or from a support operator; the audit records who asked. | Must |
-| FR-018 | The backend serves the backoffice: account and group search and reading, catalog and guides with draft and publish, news, feedback, affiliates (commissions and payouts), operators and roles, audit, scheduled work status, and exchange rate (spec 003). | Must |
+| FR-018 | The backend serves the backoffice: account and group search and reading, catalog and guides with draft and publish, glossary terms, guide articles, categories, comparison pairs, import runs, news, feedback, affiliates (commissions and payouts), operators and roles, audit, scheduled work status, and exchange rate (spec 003). | Must |
 | FR-019 | The published catalog is what the customer app reads. A compounded product created by a group belongs only to that group and never appears in the global catalog. | Must |
 | FR-020 | A commission is created when someone signs up through the affiliate link, then moves through pending, approved, rejected, and paid. A payout is requested by the affiliate and moves through requested, approved, rejected, and paid. The backoffice decides (001/FR-037). | Should |
 | FR-021 | Rate limits per account, per address, and per public token protect sign-in, public endpoints, and AI. Exceeding them returns a dedicated error and saves nothing. | Must |
 | FR-022 | Every scheduled run records start, end, items processed, and failures, and can be re-run without duplicating effects. The backoffice reads this status. | Must |
 | FR-023 | Errors follow one format: stable code, translatable message (English and Portuguese), and, for validation, the list of offending fields. | Must |
+| FR-024 | Publishing, unpublishing, or archiving public content refreshes the public site before the backoffice gets its confirmation, through a signed call to the site (005/FR-019). If the site does not confirm within 10 seconds, the content stays published, the refresh goes to a retry queue, and the backoffice reads it as pending until it succeeds. | Must |
+| FR-025 | The catalog import of spec 006 writes through the scheduled-work database role, reads x-synth with read-only access, and is audited as one run. | Must |
+| FR-026 | Web clients keep the access credential in memory only. The renewal credential travels only in a cookie that scripts cannot read, sent only over HTTPS and only to the client's own origin. Every request authenticated by that cookie also carries an anti-forgery token. Each renewal replaces the renewal credential; reusing an old one ends every session of that sign-in. | Must |
 
 ### Acceptance criteria
 
@@ -100,7 +103,8 @@ Only the customer interface exists today. Without a backend, the rules of spec 0
 - **AC-003.1** — Given a failure in the middle of a dose confirmation, when the operation aborts, then neither the usage log nor the dose state change exists.
 - **AC-004.1** — Given an expired customer session, when the app renews it while renewal is still valid, then it gets a new session; when the person signed out before, then renewal is rejected.
 - **AC-005.1** — Given an operator session, when it calls a customer operation, then it is rejected; and given a customer session, when it calls a backoffice operation, then it is rejected.
-- **AC-005.2** — Given an operator with no second factor, when they sign in with e-mail and password, then they use the backoffice. They may turn a second factor on later.
+- **AC-005.2** — Given a catalog editor with no second factor, when they sign in with e-mail and password, then they use the backoffice. They may turn a second factor on later.
+- **AC-005.3** — Given a super admin or support operator with no second factor, when they sign in, then they must enroll one before any other action.
 - **AC-006.1** — Given an item of group A, when a customer of group B asks for it by identifier, then they get "not found".
 - **AC-007.1** — Given an operator with only the support role, when they try to publish a product, then the backend rejects it and the attempt is audited.
 - **AC-008.1** — Given an active usage, when schedule generation runs twice for the same period, then there is exactly one planned dose per day and time.
@@ -115,6 +119,11 @@ Only the customer interface exists today. Without a backend, the rules of spec 0
 - **AC-019.1** — Given a compounded product of group A, when group B reads the catalog, then it does not appear.
 - **AC-021.1** — Given the sign-in limit exceeded from an address, when another attempt arrives, then a limit error is returned and the password is not checked.
 - **AC-022.1** — Given a run that failed midway, when it is re-run, then items already processed are not processed again.
+- **AC-015.2** — Given a draft product, when the public product endpoint is called with its slug, then it answers "not found".
+- **AC-024.1** — Given the site does not answer, when an editor publishes a product, then the product is published, the refresh is queued, and the backoffice reads it as pending until a retry succeeds.
+- **AC-025.1** — Given an import run, when it finishes, then one audit record holds its source and counts.
+- **AC-026.1** — Given a cookie-authenticated renewal request without the anti-forgery token, when it arrives, then it is rejected and no credential is issued.
+- **AC-026.2** — Given a renewal credential already used once, when it is used again, then every session of that sign-in ends.
 - **AC-023.1** — Given a validation error and Portuguese as language, when the backend answers, then the body carries the stable code, the Portuguese message, and the offending fields.
 
 ## 7. Non-functional requirements
@@ -138,7 +147,9 @@ Business entities: see spec 001, section 8. This spec adds:
 | Term | Meaning |
 | --- | --- |
 | Customer session | Short-lived credential carrying account and group; renewable until sign-out |
-| Operator | Team member with a backoffice account, second factor, and roles |
+| Operator | Team member with a backoffice account, roles, and a second factor (mandatory for super admin and support) |
+| Site refresh | Signed request that makes the public site show published content; queued and retried when the site does not answer |
+| Renewal credential | Long-lived credential in a script-inaccessible cookie, replaced on every renewal |
 | Role | Super admin, catalog editor, support, or affiliate finance (spec 003) |
 | Audit record | Immutable fact: who, role, action, target, before, after, justification, when, from where |
 | Scheduled run | One execution of scheduled work: name, start, end, items, failures, status |
@@ -168,6 +179,8 @@ Business entities: see spec 001, section 8. This spec adds:
 
 Resolved by the owner on 2026-11-29: e-mail confirmation before first use; Gmail for recovery and invitations; US East hosting; United States patient-health law; daily backup kept 30 days; audit kept for the period that law requires; interpretation stays on our backend; optional operator second factor; group passes to the oldest member account. Read latency is 300 ms at p95 and dose confirmation is 500 ms.
 
+Changed by the owner on 2026-12-06: the second factor is mandatory for super admin and support (decision 0005, spec 006 FR-015).
+
 Nothing in this spec is still open.
 
 ## 12. Changelog
@@ -181,3 +194,4 @@ Nothing in this spec is still open.
 | 2026-11-29 | Owner confirmed the latency targets. Nothing left open. | Eduardo Almeida |
 | 2026-11-29 | Owner marked the spec Approved. | Eduardo Almeida |
 | 2026-11-29 | Implementation started at T-001 (monorepo toolchain). | Eduardo Almeida |
+| 2026-12-06 | Amendment from decision 0005 and specs 005 and 006 (XNU-33), pending owner approval: mandatory second factor for super admin and support (FR-005); public content endpoints (FR-015); site refresh (FR-024); catalog import (FR-025); web session cookies with anti-forgery tokens and renewal rotation (FR-026); store apps later (FR-011) | Claude for Eduardo Almeida |
