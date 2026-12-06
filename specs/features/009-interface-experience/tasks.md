@@ -1,0 +1,41 @@
+# Tasks 009: Interface experience across product surfaces
+
+- **Spec:** [spec.md](spec.md)
+- **Plan:** [plan.md](plan.md)
+- **Last updated:** 2026-12-06
+
+Linear is the task source of truth. These tasks trace the specification; do not duplicate the
+existing S0–S5 and training/nutrition milestones. Write meaningful acceptance tests before the
+implementation they exercise. A task is complete only after its applicable Playwright path
+uses the real UI, API, and Postgres, per AGENTS.md section 9. No runtime fixtures or demo data.
+
+| ID | Task | Covers | Depends on | Verification |
+| --- | --- | --- | --- | --- |
+| T-001 | Audit every page family and existing shared component against 009 and its governing spec; record each missing component and state in the implementation review. | FR-003, FR-012; AC-003.1, AC-012.1, AC-012.2 | Linear ownership and current specs | Inventory maps each page family to its existing component or delivery slice. |
+| T-002 | Specify and test shared tokens, responsive shells, keyboard interaction, dialogs, fields, and translated feedback. | FR-001 to FR-003, FR-008; NFR-001, NFR-002 | T-001, real stack | Failing e2e and accessibility cases for AC-001.1, AC-002.1, AC-003.1, AC-008.1. |
+| T-003 | Implement and integrate shared UI components with compatibility exports and the approved visual direction. | FR-001 to FR-003, FR-008, FR-012 | T-002, decision 0008 | T-002 passes against real surfaces; no public attribution. |
+| T-004 | Test and implement public catalog, guide, comparison, articles, and calculators with 005 milestones. | FR-004, FR-009, FR-010; NFR-003 | T-003, XNU-80 and 005 prerequisites | AC-004.1, AC-009.1, AC-009.2, AC-010.1 and applicable 005 e2e pass. |
+| T-005 | Test and implement customer page families with their 001 milestones. | FR-005, FR-008, FR-010 | T-003, XNU-79, XNU-81, XNU-82 | AC-005.1, AC-008.1 and applicable 001 real-stack e2e pass. |
+| T-006 | Test and implement role-aware backoffice compositions with 003 milestones. | FR-006, FR-008, FR-010; NFR-004 | T-003, XNU-79, XNU-80, XNU-83 | AC-006.1 and applicable 003 allowed/denied e2e pass. |
+| T-007 | Test and implement training and nutrition compositions with their approved domain milestones. | FR-007, FR-009, FR-010; NFR-004 | PR 16 merged, XNU-84, XNU-85 and their prerequisites | AC-007.1, AC-007.2, AC-009.1, AC-009.2 and governing e2e pass. |
+| T-008 | Verify model canvas behavior and retain any changed shared presentation without altering 004 behavior. | FR-011 | T-003 | AC-011.1 and 004 canvas regression checks pass. |
+| T-009 | Complete bilingual, responsive, keyboard, screen-reader, media-rights, SSR, and visual reviews across delivered surfaces. | FR-001 to FR-012; NFR-001 to NFR-005 | T-004 to T-008 | Real-stack e2e and documented manual reviews pass; each 009 AC maps to proof. |
+
+## Progress
+
+- [x] T-001
+- [x] T-002
+- [x] T-003
+- [ ] T-004
+- [ ] T-005
+- [ ] T-006
+- [ ] T-007
+- [ ] T-008
+- [ ] T-009
+
+## Done when
+
+- [ ] Every 009 requirement and acceptance criterion is mapped to a passing verification.
+- [ ] Applicable real UI, API, and Postgres Playwright paths pass without runtime fixtures.
+- [ ] The owner has reviewed the finished visual experience.
+- [ ] Spec status is `Done` and the spec index is updated.

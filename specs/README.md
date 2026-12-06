@@ -80,6 +80,7 @@ Only `Approved` (or later) specs may be implemented.
 | 006 | Seed and catalog import | Approved | Eduardo Almeida |
 | 007 | Weight training | Approved | Eduardo Almeida |
 | 008 | Nutrition | Approved | Eduardo Almeida |
+| 009 | Interface experience across product surfaces | Implementing | Eduardo Almeida |
 
 ## Decisions
 
@@ -92,6 +93,7 @@ Only `Approved` (or later) specs may be implemented.
 | 0005 | Web platform, code standard, and catalog source | Accepted |
 | 0006 | Customer session lifetime | Accepted |
 | 0007 | x-coach name and domain extension | Accepted |
+| 0008 | Shared interface composition | Accepted |
 
 ## Security
 

@@ -1,0 +1,107 @@
+# Plan 009: Interface experience across product surfaces
+
+- **Spec:** [spec.md](spec.md) (Approved)
+- **Status:** Approved
+- **Author:** Codex
+- **Last updated:** 2026-12-06
+
+## 1. Constitution check
+
+| Principle | Status | Notes |
+| --- | --- | --- |
+| I. Spec first | Pass | The owner authorized continuation after the spec review. |
+| II. Spec is source of truth | Pass | Domain behavior stays with specs 001, 003, 004, 005, 007, and 008. |
+| III. Testable requirements | Pass | Each functional requirement has acceptance criteria. |
+| IV. Traceability | Pass | The coverage table and tasks cite the relevant IDs. |
+| V. Explicit uncertainty | Pass | The plan does not fill unspecified domain data or media rights. |
+| VI. Health data is sensitive | Pass | Authorization, encryption, deletion, and storage follow governing specs. |
+| VII. Simplicity | Pass | Extend the shared UI package and existing applications without a new service. |
+| VIII. Decisions are recorded | Pass | Decisions 0005 and 0008 apply. |
+| IX. Public artifacts stay neutral | Pass | Public content and versioned artifacts do not identify confidential references. |
+| X. Linear is the task source | Pass | XNU issues track work; the tasks file traces requirements. |
+| XI. Code standard and security | Pass | Classes outside React, ports at boundaries, and ASVS L2 apply. |
+
+## 2. Approach
+
+First reconcile this plan with the current Linear milestones and the merged versions of the
+domain specs. Inventory each existing page and component against 009/FR-012 and the governing
+spec before changing that slice. Reuse the current `packages/ui` exports, add or consolidate
+components under `packages/ui/src/components/UI/`, and preserve compatibility as stated by
+decision 0008. Keep Next.js server-rendered content separate from interactive client components.
+
+Deliver the site, customer, and operator screens incrementally with their existing domain
+tasks, using real API contracts and Postgres data. The training and nutrition slices start only
+after the owner-approved specs from PR 16 are merged and the prerequisites in their plans are
+available. A mobile layout is designed from the same component purposes; a store application
+is a separate later delivery. The model canvas retains spec 004 behavior.
+
+Generate or select media only when it clarifies a screen; verify rights, actual subject, contrast,
+and accessible alternatives. Do not ship a generated depiction as an identified molecule or use
+exercise media without the rights required by 007. Do not use illustrative statistics or sample
+records in runtime paths. Keep data returned by the server separate from display-only examples.
+
+## 3. Requirement coverage
+
+| Requirement | Design element | Verification |
+| --- | --- | --- |
+| FR-001 | Shared visual tokens, identity, public copy | Real-surface visual review, contrast, and attribution check; AC-001.1 |
+| FR-002 | Public, customer, and operator shells with responsive navigation | Desktop and narrow-screen flows; AC-002.1 |
+| FR-003 | Shared action, heading, field, feedback, and status components | Cross-surface interaction checks; AC-003.1 |
+| FR-004 | Public catalog, guide, comparison, content, calculator, and link compositions | 005 acceptance tests on the real stack; AC-004.1 |
+| FR-005 | Customer page families mapped to 001 | Schedule and inventory flow on the real stack; AC-005.1 |
+| FR-006 | Operator page families and role-aware presentation | Allowed and denied role e2e; AC-006.1 |
+| FR-007 | Training and nutrition compositions after their prerequisites | 007 and 008 e2e; AC-007.1, AC-007.2 |
+| FR-008 | Loading, validation, empty, denied, failure, and success components | Real API error and success e2e; AC-008.1 |
+| FR-009 | Media, labeled graphs, and accessible tabular alternatives | Visual and accessibility checks; AC-009.1, AC-009.2 |
+| FR-010 | Existing audience and privacy controls, informational notice | Access and data-leak e2e; AC-010.1 |
+| FR-011 | Existing model canvas controls and error panel | 004 regression tests; AC-011.1 |
+| FR-012 | Component inventory in the spec and per-slice audit | Page-to-component review and keyboard checks; AC-012.1, AC-012.2 |
+| NFR-001 | Accessible controls, focus, semantics, and contrast | Automated and manual WCAG 2.1 AA review |
+| NFR-002 | Existing i18n package for fixed labels | Representative flows in EN and PT |
+| NFR-003 | Existing public rendering, metadata, and budgets | 005 SSR, SEO, and performance checks |
+| NFR-004 | Existing authorization, health-data encryption and retention | 001, 002, 003, 007, and 008 privacy checks |
+| NFR-005 | Real UI to API to Postgres verification | Playwright in the real stack, with no runtime fixtures |
+
+## 4. Data model
+
+No new persistent entities, fields, or migrations. Domain records, launch state, privacy,
+and schema prerequisites are defined by their governing specs. Charts display only values
+returned or derived according to those specs; absence is not converted to zero.
+
+## 5. Interfaces and contracts
+
+The public, customer, and operator apps consume existing typed contracts. The public
+calculators retain the local-only behavior required by 005/FR-011. The UI package exposes
+reusable presentation components and preserves existing exports. App-specific adapters own
+navigation, data loading, and errors; the backend remains authoritative for permissions and
+state transitions. Component names and props are determined from the page-by-page audit.
+
+## 6. Security and privacy
+
+No new authorization mechanism. Public pages use no browser storage or customer session;
+the customer PWA caches only the static shell; health records do not enter client storage or
+logs. Operator actions and reveals follow role, confirmation, and audit requirements.
+Generated or illustrative media never contains actual personal or health data.
+
+## 7. Risks and mitigations
+
+| Risk | Mitigation |
+| --- | --- |
+| UI implies invented data or clinical advice | Empty and unavailable states, source labels, and the required informational notice; test against actual records. |
+| Shared UI exposes private operator or member data | Presentation receives only authorized API responses; test denied roles and sharing boundaries end to end. |
+| A package move breaks active work | Preserve exports; migrate by slice after coordinating with Linear and other agents. |
+| Client boundaries degrade public rendering | Keep server-renderable components outside the client-only entry points; run SSR checks. |
+| A conceptual screen is mistaken for a complete implementation | Close tasks only on real UI, API, and Postgres Playwright proof. |
+| Training or nutrition starts before the foundation | Wait for the approved spec changes and their named S1–S3 and job prerequisites. |
+
+## 8. Decisions
+
+[0005](../../decisions/0005-web-platform-and-code-standard.md),
+[0008](../../decisions/0008-shared-interface-composition.md), and
+[0007](../../decisions/0007-x-coach-domain-extension.md).
+
+## 9. Rollout
+
+No independent schema migration or new feature flag. Roll out each screen with its governing
+domain slice and preserve the existing launch switch for training and nutrition pages. Rollback
+uses the previous frontend deploy; data and contracts remain governed by their original specs.
