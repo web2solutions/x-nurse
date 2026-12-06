@@ -1,8 +1,14 @@
-import { type FormEvent, useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
-import { Archive, ArrowLeft, Save, Send } from 'lucide-react';
 import {
-  Badge, Button, Card, CardContent, CardHeader, CardTitle, Field, Input, PageHeader, Select, Textarea,
+  type FormEvent, useEffect, useRef, useState,
+} from 'react';
+import {
+  Link, useBlocker, useNavigate, useParams,
+} from 'react-router';
+import {
+  Archive, ArrowLeft, Save, Send,
+} from 'lucide-react';
+import {
+  Badge, Button, Card, CardContent, CardHeader, CardTitle, Dialog, Field, Input, PageHeader, Select, Textarea,
 } from '@x-nurse/ui';
 import {
   ApiFailure, productTypes, type Category, type Product, type ProductInput, type ProductType,
@@ -70,6 +76,21 @@ function read(form: HTMLFormElement): ProductInput {
   };
 }
 
+/** Field-specific line under a control the API refused, so the banner never lies. */
+function fieldError(name: string, invalid: string[], code: string | null): string | undefined {
+  const hit = invalid.some((field) => field === name || field.endsWith(`.${name}`));
+  if (!hit) {
+    return undefined;
+  }
+  if (name === 'slug' && code === 'slug_taken') {
+    return 'Este slug já está em uso.';
+  }
+  if (name.startsWith('summary') || name.startsWith('description')) {
+    return 'Obrigatório para publicar.';
+  }
+  return 'Revise este campo.';
+}
+
 /** Creates and edits a product, then publishes or archives it (003/FR-006 to FR-008). */
 export function ProductEditorPage() {
   const { id = 'novo' } = useParams();
@@ -80,6 +101,16 @@ export function ProductEditorPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [message, setMessage] = useState<{ tone: 'danger' | 'success'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirmPublish, setConfirmPublish] = useState(false);
+  const [invalid, setInvalid] = useState<string[]>([]);
+  const [failureCode, setFailureCode] = useState<string | null>(null);
+  // The ref decides at navigation time (state lags one render and would block the post-save redirect).
+  const dirtyRef = useRef(false);
+  const [dirty, setDirtyState] = useState(false);
+  const setDirty = (value: boolean) => {
+    dirtyRef.current = value;
+    setDirtyState(value);
+  };
 
   useEffect(() => {
     if (!session) {
@@ -95,17 +126,42 @@ export function ProductEditorPage() {
     }
   }, [session, id, creating]);
 
+  // Unsaved edits block in-app navigation and warn on tab close or reload.
+  const blocker = useBlocker(() => dirtyRef.current);
+  useEffect(() => {
+    if (!dirty) {
+      return undefined;
+    }
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+
   const run = async (work: () => Promise<Product>, done: string) => {
     setBusy(true);
     setMessage(null);
     try {
       const saved = await work();
       setProduct(saved);
+      setInvalid([]);
+      setFailureCode(null);
+      setDirty(false);
       setMessage({ tone: 'success', text: done });
       if (creating) {
         go(`/catalogo/${saved.id}`, { replace: true });
       }
     } catch (failure) {
+      const code = failure instanceof ApiFailure ? failure.code : null;
+      setFailureCode(code);
+      if (failure instanceof ApiFailure && (code === 'translation_missing' || code === 'validation_failed')) {
+        setInvalid(failure.fields);
+      } else if (code === 'slug_taken') {
+        setInvalid(['slug']);
+      } else {
+        setInvalid([]);
+      }
       const missing = failure instanceof ApiFailure && failure.code === 'translation_missing'
         ? failure.fields.map((field) => missingNames[field] ?? field) : [];
       setMessage({
@@ -126,6 +182,11 @@ export function ProductEditorPage() {
     );
   };
 
+  const publish = () => {
+    setConfirmPublish(false);
+    void run(() => api.adminPublish(session!.token, product!.id), 'Produto publicado. O site já mostra esta versão.');
+  };
+
   if (!creating && !product) {
     return <p role={message ? 'alert' : 'status'} className="text-sm text-muted">{message?.text ?? 'Carregando…'}</p>;
   }
@@ -140,39 +201,44 @@ export function ProductEditorPage() {
           <>
             {status ? <Badge variant={status[0]} className="self-center" data-testid="product-status">{status[1]}</Badge> : null}
             <Button variant="outline" disabled={busy || product.lifecycle === 'archived'} onClick={() => { void run(() => api.adminArchive(session!.token, product.id), 'Produto arquivado.'); }}><Archive /> Arquivar</Button>
-            <Button disabled={busy} onClick={() => { void run(() => api.adminPublish(session!.token, product.id), 'Produto publicado. O site já mostra esta versão.'); }}><Send /> Publicar</Button>
+            <Button disabled={busy} onClick={() => setConfirmPublish(true)}><Send /> Publicar</Button>
           </>
         ) : null}
       />
       {message ? (
         <p role={message.tone === 'danger' ? 'alert' : 'status'} className={message.tone === 'danger' ? 'rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger' : 'rounded-lg border border-success/30 bg-success/10 p-3 text-sm text-success'}>{message.text}</p>
       ) : null}
-      <form key={product?.updatedAt ?? 'new'} onSubmit={save} className="space-y-6">
+      <form
+        key={product?.updatedAt ?? 'new'}
+        onSubmit={save}
+        onChange={() => { setDirty(true); setInvalid([]); setFailureCode(null); }}
+        className="space-y-6"
+      >
         <Card>
           <CardHeader><CardTitle>Identidade</CardTitle></CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
-            <Field label="Nome">{(fieldId) => <Input id={fieldId} name="name" required maxLength={160} defaultValue={product?.name} />}</Field>
-            <Field label="Slug" hint="Letras minúsculas, números e hífens.">{(fieldId) => <Input id={fieldId} name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" className="font-mono" defaultValue={product?.slug} />}</Field>
-            <Field label="Tipo">{(fieldId) => (
+            <Field label="Nome" error={fieldError('name', invalid, failureCode)}>{(fieldId) => <Input id={fieldId} name="name" required maxLength={160} defaultValue={product?.name} />}</Field>
+            <Field label="Slug" hint="Letras minúsculas, números e hífens." error={fieldError('slug', invalid, failureCode)}>{(fieldId) => <Input id={fieldId} name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" className="font-mono" defaultValue={product?.slug} />}</Field>
+            <Field label="Tipo" error={fieldError('type', invalid, failureCode)}>{(fieldId) => (
               <Select id={fieldId} name="type" defaultValue={product?.type ?? 'peptide'}>
                 {productTypes.map((type) => <option key={type} value={type}>{typeNames[type]}</option>)}
               </Select>
             )}
             </Field>
-            <Field label="Categoria">{(fieldId) => (
+            <Field label="Categoria" error={fieldError('categoryId', invalid, failureCode)}>{(fieldId) => (
               <Select id={fieldId} name="categoryId" required defaultValue={product?.categoryId ?? ''}>
                 <option value="" disabled>Escolha</option>
                 {categories.map((category) => <option key={category.id} value={category.id}>{category.namePt}</option>)}
               </Select>
             )}
             </Field>
-            <Field label="Nota de evidência">{(fieldId) => (
+            <Field label="Nota de evidência" error={fieldError('evidenceGrade', invalid, failureCode)}>{(fieldId) => (
               <Select id={fieldId} name="evidenceGrade" defaultValue={product?.facts.evidenceGrade ?? ''}>
                 <option value="">Sem nota</option>{['A', 'B', 'C', 'D'].map((grade) => <option key={grade}>{grade}</option>)}
               </Select>
             )}
             </Field>
-            <Field label="Nota de segurança">{(fieldId) => (
+            <Field label="Nota de segurança" error={fieldError('safetyGrade', invalid, failureCode)}>{(fieldId) => (
               <Select id={fieldId} name="safetyGrade" defaultValue={product?.facts.safetyGrade ?? ''}>
                 <option value="">Sem nota</option>{['A', 'B', 'C', 'D'].map((grade) => <option key={grade}>{grade}</option>)}
               </Select>
@@ -184,13 +250,13 @@ export function ProductEditorPage() {
           <CardHeader><CardTitle>Dados de uso</CardTitle></CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-3">
             {factFields.map(([name, label]) => (
-              <Field key={name} label={label}>{(fieldId) => <Input id={fieldId} name={name} maxLength={120} defaultValue={product?.facts[name] ?? ''} />}</Field>
+              <Field key={name} label={label} error={fieldError(name, invalid, failureCode)}>{(fieldId) => <Input id={fieldId} name={name} maxLength={120} defaultValue={product?.facts[name] ?? ''} />}</Field>
             ))}
             {shelfFields.map(([name, label]) => (
               <Field key={name} label={label}>{(fieldId) => <Input id={fieldId} name={name} type="number" min={1} max={3650} step={1} defaultValue={product?.facts[name] ?? ''} />}</Field>
             ))}
             <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" name="needsRefrigeration" defaultChecked={product?.facts.needsRefrigeration ?? false} className="size-4" />
+              <input type="checkbox" name="needsRefrigeration" defaultChecked={product?.facts.needsRefrigeration ?? false} className="size-4 accent-primary" />
               Precisa de refrigeração
             </label>
           </CardContent>
@@ -199,12 +265,46 @@ export function ProductEditorPage() {
           <CardHeader><CardTitle>Textos EN/PT</CardTitle></CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
             {textFields.map(([kind, language, label]) => (
-              <Field key={`${kind}.${language}`} label={label}>{(fieldId) => <Textarea id={fieldId} name={`${kind}.${language}`} rows={kind === 'summary' ? 3 : 6} maxLength={20000} defaultValue={product?.texts[kind]?.[language] ?? ''} />}</Field>
+              <Field key={`${kind}.${language}`} label={label} error={fieldError(`${kind}.${language}`, invalid, failureCode)}>{(fieldId) => <Textarea id={fieldId} name={`${kind}.${language}`} rows={kind === 'summary' ? 3 : 6} maxLength={20000} defaultValue={product?.texts[kind]?.[language] ?? ''} />}</Field>
             ))}
           </CardContent>
         </Card>
         <Button type="submit" variant="secondary" disabled={busy}><Save /> Salvar rascunho</Button>
       </form>
+
+      <Dialog
+        open={confirmPublish}
+        onClose={() => setConfirmPublish(false)}
+        title="Publicar no catálogo público?"
+        description="O site passa a mostrar esta versão do produto para qualquer visitante imediatamente. Desfazer exige arquivar ou editar e publicar de novo."
+        footer={(
+          <>
+            <Button variant="ghost" onClick={() => setConfirmPublish(false)}>Cancelar</Button>
+            <Button disabled={busy} onClick={publish}><Send /> Publicar no site</Button>
+          </>
+        )}
+      >
+        <p className="text-sm text-muted">
+          {product ? <span className="font-medium text-foreground">{product.name}</span> : null}
+          {product?.lifecycle === 'published' ? ' já está publicado; esta ação substitui a versão no ar.' : ' sai de rascunho e fica visível no catálogo público.'}
+        </p>
+        {dirty ? <p className="mt-2 text-sm text-warning">Há alterações não salvas no formulário; a publicação usa o último rascunho salvo.</p> : null}
+      </Dialog>
+
+      <Dialog
+        open={blocker.state === 'blocked'}
+        onClose={() => blocker.reset?.()}
+        title="Sair sem salvar?"
+        description="Há alterações não salvas neste produto. Se sair agora, elas se perdem."
+        footer={(
+          <>
+            <Button variant="ghost" onClick={() => blocker.reset?.()}>Continuar editando</Button>
+            <Button variant="destructive" onClick={() => blocker.proceed?.()}>Sair sem salvar</Button>
+          </>
+        )}
+      >
+        <p className="text-sm text-muted">Salve o rascunho antes de sair para manter as alterações.</p>
+      </Dialog>
     </div>
   );
 }

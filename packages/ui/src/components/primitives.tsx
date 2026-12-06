@@ -1,5 +1,5 @@
 import {
-  type HTMLAttributes, type InputHTMLAttributes, type LabelHTMLAttributes,
+  type HTMLAttributes, type InputHTMLAttributes, type LabelHTMLAttributes, type ReactNode,
   type SelectHTMLAttributes, type TableHTMLAttributes, type TdHTMLAttributes,
   type TextareaHTMLAttributes, type ThHTMLAttributes,
 } from 'react';
@@ -35,7 +35,7 @@ const badgeVariants = cva('inline-flex items-center gap-1 rounded-md border px-2
       secondary: 'border-border bg-elevated text-muted',
       outline: 'border-input text-foreground',
       success: 'border-success/30 bg-success/10 text-success',
-      warning: 'border-accent/30 bg-accent/10 text-accent',
+      warning: 'border-warning/30 bg-warning/10 text-warning',
       danger: 'border-danger/30 bg-danger/10 text-danger',
       info: 'border-info/30 bg-info/10 text-info',
     },
@@ -47,7 +47,7 @@ export function Badge({ className, variant, ...props }: BadgeProps) {
   return <span className={cn(badgeVariants({ variant }), className)} {...props} />;
 }
 
-const field = 'w-full rounded-lg border border-input bg-surface px-3 text-sm placeholder:text-subtle focus-visible:outline-2 focus-visible:outline-primary';
+const field = 'w-full rounded-lg border border-input bg-surface px-3 text-sm placeholder:text-subtle focus-visible:outline-2 focus-visible:outline-primary aria-invalid:border-danger aria-invalid:focus-visible:outline-danger';
 export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
   return <input className={cn(field, 'h-10', className)} {...props} />;
 }
@@ -87,8 +87,9 @@ export function Avatar({ name, className }: { name: string; className?: string }
 
 export function Table({ className, ...props }: TableHTMLAttributes<HTMLTableElement>) {
   return (
-    <div className="w-full overflow-x-auto">
-      <table className={cn('w-full caption-bottom text-sm', className)} {...props} />
+    // Narrow viewports scroll sideways instead of squeezing columns; the min width keeps cells readable.
+    <div className="w-full overflow-x-auto [-webkit-overflow-scrolling:touch]">
+      <table className={cn('w-full min-w-[36rem] caption-bottom text-sm', className)} {...props} />
     </div>
   );
 }
@@ -96,15 +97,33 @@ export function THead(props: HTMLAttributes<HTMLTableSectionElement>) {
   return <thead className="border-b border-border text-left text-xs uppercase tracking-wide text-subtle" {...props} />;
 }
 export function TBody(props: HTMLAttributes<HTMLTableSectionElement>) {
-  return <tbody className="divide-y divide-border" {...props} />;
+  return <tbody className="divide-y divide-border [&>tr:nth-child(even)]:bg-elevated/30" {...props} />;
 }
 export function TR({ className, ...props }: HTMLAttributes<HTMLTableRowElement>) {
-  return <tr className={cn('transition-colors hover:bg-elevated/50', className)} {...props} />;
+  return <tr className={cn('transition-colors hover:bg-primary/10', className)} {...props} />;
 }
 export function TH({ className, ...props }: ThHTMLAttributes<HTMLTableCellElement>) {
   return <th className={cn('h-10 px-3 font-medium', className)} {...props} />;
 }
 export function TD({ className, ...props }: TdHTMLAttributes<HTMLTableCellElement>) {
   return <td className={cn('px-3 py-3 align-middle', className)} {...props} />;
+}
+
+/** Designed empty state inside a table whose query answered no rows. */
+export function TableEmpty({ colSpan, icon, title, description, action }: {
+  colSpan: number; icon?: ReactNode; title: string; description?: string; action?: ReactNode;
+}) {
+  return (
+    <TR className="hover:bg-transparent">
+      <TD colSpan={colSpan}>
+        <div className="flex flex-col items-center px-6 py-12 text-center">
+          {icon ? <span className="mb-3 rounded-full bg-elevated p-3 text-muted [&_svg]:size-6">{icon}</span> : null}
+          <p className="font-medium">{title}</p>
+          {description ? <p className="mt-1 max-w-sm text-sm text-muted">{description}</p> : null}
+          {action ? <div className="mt-4">{action}</div> : null}
+        </div>
+      </TD>
+    </TR>
+  );
 }
 

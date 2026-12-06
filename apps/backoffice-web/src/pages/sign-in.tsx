@@ -1,7 +1,11 @@
 import { type FormEvent, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { KeyRound, ShieldAlert, ShieldCheck } from 'lucide-react';
-import { AuthLayout, Button, Field, Input, Logo } from '@x-nurse/ui';
+import {
+  Check, Copy, KeyRound, ShieldAlert, ShieldCheck,
+} from 'lucide-react';
+import {
+  AuthLayout, Button, Field, Input, Logo,
+} from '@x-nurse/ui';
 import { ApiFailure, type AdminSignInResponse } from '@x-nurse/contracts';
 import { api } from '../api';
 import { useOfficeSession } from '../session';
@@ -13,12 +17,50 @@ type Step =
 
 const value = (form: HTMLFormElement, name: string) => String(new FormData(form).get(name) ?? '');
 
+/** Brand illustration for the sign-in panel: a live pulse in the approved electric blues. */
+function BrandArt() {
+  return (
+    <svg viewBox="0 0 480 260" className="w-full max-w-lg" role="img" aria-label="Pulso de operação do x-nurse em azul elétrico">
+      <defs>
+        <linearGradient id="pulse" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#60a5fa" />
+          <stop offset="1" stopColor="#38bdf8" />
+        </linearGradient>
+        <radialGradient id="halo" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0" stopColor="#60a5fa" stopOpacity="0.35" />
+          <stop offset="1" stopColor="#60a5fa" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <rect x="1" y="1" width="478" height="258" rx="16" fill="#0e1729" stroke="#22304d" />
+      {[52, 92, 132, 172, 212].map((y) => (
+        <line key={y} x1="24" y1={y} x2="456" y2={y} stroke="#22304d" strokeOpacity="0.5" strokeDasharray="2 6" />
+      ))}
+      <ellipse cx="240" cy="132" rx="180" ry="70" fill="url(#halo)" />
+      <path
+        d="M24 132 h96 l18 -44 26 88 20 -64 14 20 h84 l16 -32 22 56 16 -24 h96"
+        fill="none"
+        stroke="url(#pulse)"
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="240" cy="132" r="5" fill="#38bdf8" />
+      <circle cx="240" cy="132" r="11" fill="none" stroke="#38bdf8" strokeOpacity="0.4" />
+      <text x="24" y="34" fill="#7d92ac" fontFamily="JetBrains Mono, monospace" fontSize="11" letterSpacing="2">OPERAÇÃO · TEMPO REAL</text>
+      <text x="24" y="238" fill="#7d92ac" fontFamily="JetBrains Mono, monospace" fontSize="11">auditoria em cada ação</text>
+      <circle cx="436" cy="28" r="4" fill="#34d399" />
+      <text x="404" y="32" fill="#7d92ac" fontFamily="JetBrains Mono, monospace" fontSize="11" textAnchor="end">online</text>
+    </svg>
+  );
+}
+
 export function OfficeSignIn() {
   const go = useNavigate();
   const { start } = useOfficeSession();
   const [step, setStep] = useState<Step>({ kind: 'password' });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const follow = (result: AdminSignInResponse, email: string, password: string) => {
     if (result.status === 'signed_in') {
@@ -51,11 +93,28 @@ export function OfficeSignIn() {
     } catch (failure) {
       if (failure instanceof ApiFailure && failure.code === 'rate_limited') {
         setError('Muitas tentativas. Aguarde 15 minutos e tente de novo.');
+      } else if (step.kind === 'password') {
+        setError('E-mail ou senha incorretos.');
+      } else if (step.kind === 'code') {
+        setError('Código inválido ou já usado. Aguarde um novo código no app autenticador e tente de novo.');
       } else {
-        setError(step.kind === 'password' ? 'E-mail ou senha incorretos.' : 'Código inválido ou já usado.');
+        setError('Código inválido ou já usado. Se a janela de ativação expirou, volte e entre de novo para gerar uma nova chave.');
       }
     } finally {
       setBusy(false);
+    }
+  };
+
+  const copySecret = async () => {
+    if (step.kind !== 'enroll') {
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(step.secret);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
     }
   };
 
@@ -69,10 +128,12 @@ export function OfficeSignIn() {
   return (
     <AuthLayout
       brand={<Logo suffix="backoffice" />}
+      illustration={<BrandArt />}
       aside={(
         <div className="max-w-md space-y-4">
-          <p className="flex items-center gap-2 text-sm font-medium text-accent"><ShieldAlert className="size-4" aria-hidden />Acesso restrito a operadores</p>
+          <p className="flex items-center gap-2 text-sm font-medium text-primary"><ShieldAlert className="size-4" aria-hidden />Acesso restrito a operadores</p>
           <p className="text-sm text-muted">Toda entrada fica registrada na auditoria com operador, horário e origem.</p>
+          <p className="font-mono text-[11px] uppercase tracking-widest text-subtle">x-nurse · operação · sessão de 30 min</p>
         </div>
       )}
     >
@@ -88,10 +149,22 @@ export function OfficeSignIn() {
         ) : (
           <>
             {step.kind === 'enroll' ? (
-              <div className="space-y-2 rounded-lg border border-border p-4 text-sm">
+              <div className="space-y-3 rounded-lg border border-border p-4 text-sm">
                 <p>Adicione esta conta no seu app autenticador. Chave para digitar:</p>
-                <code data-testid="totp-secret" className="block break-all font-mono text-base">{step.secret}</code>
-                <a href={step.uri} className="text-primary hover:underline">Abrir no app autenticador</a>
+                <div className="flex items-start gap-2">
+                  <code data-testid="totp-secret" className="flex-1 break-all font-mono text-base">{step.secret}</code>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    aria-live="polite"
+                    onClick={() => { void copySecret(); }}
+                  >
+                    {copied ? <Check className="text-success" /> : <Copy />}
+                    {copied ? 'Copiada' : 'Copiar chave'}
+                  </Button>
+                </div>
+                <a href={step.uri} className="inline-block text-primary hover:underline">Abrir no app autenticador</a>
               </div>
             ) : null}
             <Field label="Código">{(id) => <Input id={id} name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required className="text-center font-mono text-2xl tracking-[0.5em]" />}</Field>

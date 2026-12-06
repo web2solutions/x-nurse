@@ -61,14 +61,18 @@ test('AC-023.1 AC-019.1 publishing needs both summaries, then the site shows the
   const draft = await visitor.goto(`${site}/peptideos/${slug}`);
   expect(draft?.status()).toBe(404);
 
+  // Publishing is a public impact action: it asks for confirmation first (009/FR-008).
   await page.getByRole('button', { name: 'Publicar' }).click();
-  await expect(page.getByRole('alert')).toHaveText('Não publicado. Faltam: resumo em inglês.');
+  await expect(page.getByRole('dialog', { name: 'Publicar no catálogo público?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Publicar no site' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Não publicado' })).toHaveText('Não publicado. Faltam: resumo em inglês.');
   await expect(page.getByTestId('product-status')).toHaveText('Rascunho');
 
   await page.getByLabel('Resumo (EN)').fill('Summary published by the test.');
   await page.getByRole('button', { name: 'Salvar rascunho' }).click();
   await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
   await page.getByRole('button', { name: 'Publicar' }).click();
+  await page.getByRole('button', { name: 'Publicar no site' }).click();
   await expect(page.getByRole('status')).toHaveText('Produto publicado. O site já mostra esta versão.');
   await expect(page.getByTestId('product-status')).toHaveText('Publicado');
 
