@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { closeAssumeWindows, undoAssumedDose, type AssumeDose } from './assume-dose';
+import { AssumeWindowCloser, type AssumeDose } from './assume-dose';
 
 const pending: AssumeDose = {
   id: 'dose-1',
@@ -11,18 +11,18 @@ const pending: AssumeDose = {
 
 describe('assume mode', () => {
   it('marks the dose taken once and undo restores the stock', () => {
-    const first = closeAssumeWindows('assume', [pending], 10);
-    const second = closeAssumeWindows('assume', first.doses, first.stock);
+    const first = new AssumeWindowCloser(10).close('assume', [pending]);
+    const second = new AssumeWindowCloser(first.stock).close('assume', first.doses);
     expect(first.doses[0]).toMatchObject({ state: 'taken', origin: 'automatic' });
     expect(first.stock).toBe(9.5);
     expect(second).toEqual(first);
 
-    const restored = undoAssumedDose(first.doses[0] as AssumeDose, first.stock);
+    const restored = new AssumeWindowCloser(first.stock).undo(first.doses[0] as AssumeDose);
     expect(restored).toEqual({
       dose: { ...pending, state: 'pending' },
       stock: 10,
     });
-    expect(closeAssumeWindows('manual', [pending], 10).stock).toBe(10);
-    expect(undoAssumedDose(pending, 10)).toEqual({ status: 'rejected' });
+    expect(new AssumeWindowCloser(10).close('manual', [pending]).stock).toBe(10);
+    expect(new AssumeWindowCloser(10).undo(pending)).toEqual({ status: 'rejected' });
   });
 });

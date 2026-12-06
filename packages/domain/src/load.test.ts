@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { confirmWithStock } from './rules';
-import { localCalendarDay } from './schedule';
+import LocalCalendar from './local-calendar';
 
 const samples = 200;
 const readBudgetMs = 300;
@@ -16,7 +16,7 @@ describe('load budget', () => {
   it('reads within 300 ms p95 and confirms a dose within 500 ms', async () => {
     const reads = Array.from({ length: samples }, () => {
       const started = performance.now();
-      localCalendarDay(new Date('2026-11-29T02:30:00.000Z'), 'America/Sao_Paulo');
+      new LocalCalendar('America/Sao_Paulo').dayOf(new Date('2026-11-29T02:30:00.000Z'));
       return performance.now() - started;
     });
     const confirms = await Promise.all(Array.from({ length: samples }, async () => {

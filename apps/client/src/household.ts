@@ -1,17 +1,16 @@
 import { flowText, type Locale } from '@x-nurse/i18n';
 import {
+  Blend,
+  ConcentrationCurve,
   acceptQuantity,
   applyCoupon,
-  blendShares,
   confirmWithStock,
-  curveEntries,
   discardItem,
   exclusionReason,
   finishItem,
   interpretInProcess,
   liquidTotal,
   openSharedLink,
-  placeCalibration,
   recordInventoryItem,
   reconstituteDiluent,
   reconstituteVial,
@@ -840,20 +839,16 @@ export function openHousehold(path: string): Household {
       const mix = liquidTotal(total / (volume || 1), volume);
       const perMl = volume === 0 ? 0 : total / volume;
       const units = perMl === 0 ? 0 : (mg / perMl) * 100;
-      const shares = blendShares(
-        [{ name: 'a', mass: total }, { name: 'b', mass: 1 }],
-        'a',
-        mg,
-      );
+      const shares = new Blend([{ name: 'a', mass: total }, { name: 'b', mass: 1 }]).shares('a', mg);
       bag = { ...bag, calc: `${mix.total} ${perMl} mg/ml ${units} ${shares.total}` };
     } else if (name === 'calibrate') {
-      const point = placeCalibration({
+      const point = ConcentrationCurve.calibrate({
         value: Number(fields.value || '0'),
         collectedOn: '2026-11-29',
         dosesBefore: 0,
         cycleAverage: 1,
       });
-      const curve = curveEntries([{ substanceId: 'pep-1', active: true, halfLife: null }]);
+      const curve = new ConcentrationCurve([{ substanceId: 'pep-1', active: true, halfLife: null }]).entries();
       bag = { ...bag, curve: `${curve.excluded[0]?.reason ?? ''} ${point.model}` };
     } else if (name === 'propose') {
       const proposal = interpretInProcess(fields.text ?? '', { complete: (prompt) => prompt });
