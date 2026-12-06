@@ -27,14 +27,24 @@ export {
   authErrorCodes,
   confirmRequestSchema,
   confirmResponseSchema,
+  forgotPasswordRequestSchema,
+  forgotPasswordResponseSchema,
   meResponseSchema,
+  resetPasswordRequestSchema,
+  resetPasswordResponseSchema,
   sessionResponseSchema,
   signInRequestSchema,
   signUpRequestSchema,
   signUpResponseSchema,
 } from './auth';
 export type {
-  AuthErrorCode, MeResponse, SessionResponse, SignInRequest, SignUpRequest,
+  AuthErrorCode,
+  ForgotPasswordRequest,
+  MeResponse,
+  ResetPasswordRequest,
+  SessionResponse,
+  SignInRequest,
+  SignUpRequest,
 } from './auth';
 export {
   adminAuthPaths,

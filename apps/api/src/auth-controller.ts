@@ -1,8 +1,13 @@
 import type {
-  AttemptLimits, CustomerSessions, CustomerSignUp, IssuedSession,
+  AttemptLimits, CustomerRecovery, CustomerSessions, CustomerSignUp, IssuedSession,
 } from '@x-nurse/application';
 import {
-  confirmRequestSchema, signInRequestSchema, signUpRequestSchema, type SessionResponse,
+  confirmRequestSchema,
+  forgotPasswordRequestSchema,
+  resetPasswordRequestSchema,
+  signInRequestSchema,
+  signUpRequestSchema,
+  type SessionResponse,
 } from '@x-nurse/contracts';
 import type { z } from 'zod';
 import {
@@ -28,6 +33,8 @@ export default class AuthController {
 
   readonly #sessions: CustomerSessions;
 
+  readonly #recovery: CustomerRecovery;
+
   readonly #readAccess: AccessReader;
 
   readonly #limits: AttemptLimits;
@@ -35,11 +42,13 @@ export default class AuthController {
   constructor(
     signUp: CustomerSignUp,
     sessions: CustomerSessions,
+    recovery: CustomerRecovery,
     readAccess: AccessReader,
     limits: AttemptLimits,
   ) {
     this.#signUp = signUp;
     this.#sessions = sessions;
+    this.#recovery = recovery;
     this.#readAccess = readAccess;
     this.#limits = limits;
   }
@@ -86,6 +95,40 @@ export default class AuthController {
     }
     await this.#limits.failed('sign_in', input.email);
     return fail(401, 'invalid_credentials');
+  }
+
+  /**
+   * Password recovery (002/FR-004): the answer is 202 whether or not the address has an
+   * account, so the route reveals no customer; over the address limit it is 429 (002/FR-021).
+   */
+  async forgotPassword(request: ApiRequest): Promise<ApiResponse> {
+    const input = AuthController.#parse(forgotPasswordRequestSchema, request.body);
+    if (!input) {
+      return fail(400, 'validation_failed');
+    }
+    if (!await this.#limits.allow('recovery', addressOf(request))) {
+      return rateLimited;
+    }
+    await this.#recovery.request(input.email);
+    return { status: 202, body: { status: 'recovery_sent' } };
+  }
+
+  /** Sets the new password of a recovery token; the token and every session die (002/FR-030). */
+  async resetPassword(request: ApiRequest): Promise<ApiResponse> {
+    const input = AuthController.#parse(resetPasswordRequestSchema, request.body);
+    if (!input) {
+      return fail(400, 'validation_failed');
+    }
+    if (!await this.#limits.allow('recovery', addressOf(request))) {
+      return rateLimited;
+    }
+    const result = await this.#recovery.reset(input);
+    if (result.status === 'invalid') {
+      return fail(400, 'validation_failed', result.fields);
+    }
+    return result.status === 'reset'
+      ? { status: 200, body: { status: 'reset' } }
+      : fail(400, 'invalid_token');
   }
 
   async renew(request: ApiRequest): Promise<ApiResponse> {

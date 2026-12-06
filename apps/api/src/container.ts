@@ -6,8 +6,8 @@ import {
   UuidSource,
 } from '@x-nurse/adapters';
 import {
-  AttemptLimits, CatalogEditor, CustomerSessions, CustomerSignUp, DoseSchedule, InventoryKeeper,
-  OperatorSignIn,
+  AttemptLimits, CatalogEditor, CustomerRecovery, CustomerSessions, CustomerSignUp, DoseSchedule,
+  InventoryKeeper, OperatorSignIn,
   type AuthPorts,
 } from '@x-nurse/application';
 import {
@@ -51,16 +51,20 @@ export default class Container {
       tokens: new RandomTokens(),
       access: new HmacAccessIssuer(config.accessTokenSecret, 'app'),
       mailer: new MailpitMailer(config.mailpitUrl, config.mailFrom, fetchImpl),
-      links: { confirmation: (token) => `${config.appOrigin}/confirmar#${token}` },
+      links: {
+        confirmation: (token) => `${config.appOrigin}/confirmar#${token}`,
+        recovery: (token) => `${config.appOrigin}/recuperar-senha#${token}`,
+      },
     };
     const limits = new AttemptLimits(new PostgresAttemptStore(this.sequelize), clock);
     const signUp = new CustomerSignUp(ports);
     const sessions = new CustomerSessions(ports, signUp);
+    const recovery = new CustomerRecovery(ports);
     const readAccess = (token: string) => {
       const result = authorizeAccess(token, 'app', config.accessTokenSecret, clock.now());
       return result.status === 'authorized' ? result.accountId : null;
     };
-    const auth = new AuthController(signUp, sessions, readAccess, limits);
+    const auth = new AuthController(signUp, sessions, recovery, readAccess, limits);
     const operators = new OperatorSignIn({
       store: new PostgresOperatorStore(this.sequelize),
       box: new AesSecretBox(config.operatorSecretKey),
@@ -92,6 +96,8 @@ export default class Container {
       .add('POST', appAuthPaths.signIn, (request) => auth.signIn(request))
       .add('POST', appAuthPaths.renew, (request) => auth.renew(request))
       .add('POST', appAuthPaths.signOut, (request) => auth.signOut(request))
+      .add('POST', appAuthPaths.forgotPassword, (request) => auth.forgotPassword(request))
+      .add('POST', appAuthPaths.resetPassword, (request) => auth.resetPassword(request))
       .add('GET', appAuthPaths.me, (request) => auth.me(request))
       .add('POST', adminAuthPaths.signIn, (request) => admin.signIn(request))
       .add('POST', adminAuthPaths.enroll, (request) => admin.enroll(request))

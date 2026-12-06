@@ -70,6 +70,29 @@ describe('api client', () => {
     expect((calls[4]!.init?.headers as Record<string, string>).authorization).toBe('Bearer t');
   });
 
+  it('calls the recovery routes and turns a bad token into ApiFailure (002/FR-004)', async () => {
+    const calls: string[] = [];
+    const answers: [number, unknown][] = [
+      [202, { status: 'recovery_sent' }],
+      [200, { status: 'reset' }],
+      [400, { code: 'invalid_token', fields: [] }],
+    ];
+    const client = new ApiClient('http://api.test', async (url) => {
+      calls.push(url);
+      const [status, body] = answers.shift()!;
+      return new Response(JSON.stringify(body), { status });
+    });
+    await client.forgotPassword({ email: 'a@b.c' });
+    await client.resetPassword({ token: 'tok', password: 'a brand new passphrase' });
+    await expect(client.resetPassword({ token: 'tok', password: 'a brand new passphrase' }))
+      .rejects.toMatchObject({ name: 'ApiFailure', status: 400, code: 'invalid_token' });
+    expect(calls).toEqual([
+      'http://api.test/v1/app/auth/forgot-password',
+      'http://api.test/v1/app/auth/reset-password',
+      'http://api.test/v1/app/auth/reset-password',
+    ]);
+  });
+
   it('calls the operator routes with the bearer session token (003/FR-002)', async () => {
     const calls: { url: string; init: RequestInit | undefined }[] = [];
     const replies: [number, unknown][] = [

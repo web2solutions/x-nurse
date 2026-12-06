@@ -14,7 +14,7 @@ export interface AttemptStore {
   record(keys: string[], now: Date): Promise<void>;
 }
 
-export type LimitedAction = 'sign_in' | 'operator_sign_in' | 'sign_up' | 'confirm';
+export type LimitedAction = 'sign_in' | 'operator_sign_in' | 'sign_up' | 'confirm' | 'recovery';
 
 const windowMs = 15 * 60 * 1000;
 
@@ -24,6 +24,8 @@ const addressLimits: Record<LimitedAction, number> = {
   operator_sign_in: 50,
   sign_up: 20,
   confirm: 100,
+  // Recovery sends mail and consumes tokens; it shares the stricter sign-up budget.
+  recovery: 20,
 };
 
 /** Failed attempts per account within 15 minutes; only the sign-in actions have one. */

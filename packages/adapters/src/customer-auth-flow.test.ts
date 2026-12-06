@@ -1,5 +1,5 @@
 import {
-  CustomerSessions, CustomerSignUp, type AuthPorts,
+  CustomerRecovery, CustomerSessions, CustomerSignUp, type AuthPorts,
 } from '@x-nurse/application';
 import type { Sequelize } from 'sequelize';
 import {
@@ -21,9 +21,11 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
   let database: Sequelize;
   let now: Date;
   let mail: { to: string; link: string }[];
+  let notices: string[];
   let ports: AuthPorts;
   let signUp: CustomerSignUp;
   let sessions: CustomerSessions;
+  let recovery: CustomerRecovery;
 
   const tokenFrom = (link: string) => link.split('#')[1]!;
   const register = (email = 'Ana@Example.com', password = 'correct horse battery') => signUp.register({
@@ -35,6 +37,7 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
     await migrateUp(database, migrationsDirectory);
     now = new Date('2026-12-07T10:00:00Z');
     mail = [];
+    notices = [];
     ports = {
       store: new PostgresAuthStore(database),
       clock: { now: () => now },
@@ -42,11 +45,19 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
       hasher: new ArgonHasher(),
       tokens: new RandomTokens(),
       access: new HmacAccessIssuer(secret, 'app'),
-      mailer: { sendConfirmation: async (to, link) => { mail.push({ to, link }); } },
-      links: { confirmation: (token) => `http://app.test/confirmar#${token}` },
+      mailer: {
+        sendConfirmation: async (to, link) => { mail.push({ to, link }); },
+        sendRecovery: async (to, link) => { mail.push({ to, link }); },
+        sendPasswordChangedNotice: async (to) => { notices.push(to); },
+      },
+      links: {
+        confirmation: (token) => `http://app.test/confirmar#${token}`,
+        recovery: (token) => `http://app.test/recuperar-senha#${token}`,
+      },
     };
     signUp = new CustomerSignUp(ports);
     sessions = new CustomerSessions(ports, signUp);
+    recovery = new CustomerRecovery(ports);
   }, 60_000);
 
   afterEach(async () => {
@@ -146,6 +157,60 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
     }, signUp);
     await expect(racing.renew(first.refreshToken, 'ua')).resolves.toEqual({ status: 'reused' });
     await expect(sessions.renew(first.refreshToken, 'ua')).resolves.toEqual({ status: 'rejected' });
+  });
+
+  it('recovers the password once, ends every session, and sends the notice (002/FR-004, FR-028, FR-030)', async () => {
+    await register();
+    await signUp.confirm(tokenFrom(mail[0]!.link));
+    const first = await sessions.signIn({ email: 'ana@example.com', password: 'correct horse battery', userAgent: 'ua' });
+    const other = await sessions.signIn({ email: 'ana@example.com', password: 'correct horse battery', userAgent: 'ua' });
+    if (first.status !== 'signed_in' || other.status !== 'signed_in') throw new Error('sign-in failed');
+
+    // Unknown addresses and accounts without a password get the same silence: no mail, no error.
+    await recovery.request('nobody@example.com');
+    expect(mail).toHaveLength(1);
+
+    await recovery.request(' ANA@example.com ');
+    expect(mail).toHaveLength(2);
+    expect(mail[1]!.to).toBe('ana@example.com');
+    const token = tokenFrom(mail[1]!.link);
+
+    await expect(recovery.reset({ token, password: 'short' })).resolves.toEqual({
+      status: 'invalid', fields: ['password'],
+    });
+    await expect(recovery.reset({ token: '', password: 'a brand new passphrase' })).resolves
+      .toEqual({ status: 'invalid_token' });
+    await expect(recovery.reset({ token: 'unknown', password: 'a brand new passphrase' })).resolves
+      .toEqual({ status: 'invalid_token' });
+
+    await expect(recovery.reset({ token, password: 'a brand new passphrase' })).resolves
+      .toEqual({ status: 'reset' });
+    expect(notices).toEqual(['ana@example.com']);
+    // Single use: the token is gone, and every previous session is over (AC-030.1).
+    await expect(recovery.reset({ token, password: 'a brand new passphrase' })).resolves
+      .toEqual({ status: 'invalid_token' });
+    await expect(sessions.renew(first.refreshToken, 'ua')).resolves.toEqual({ status: 'rejected' });
+    await expect(sessions.renew(other.refreshToken, 'ua')).resolves.toEqual({ status: 'rejected' });
+
+    await expect(sessions.signIn({ email: 'ana@example.com', password: 'correct horse battery', userAgent: 'ua' }))
+      .resolves.toEqual({ status: 'rejected' });
+    const signed = await sessions.signIn({ email: 'ana@example.com', password: 'a brand new passphrase', userAgent: 'ua' });
+    expect(signed.status).toBe('signed_in');
+    const [hashes] = await database.query('SELECT password_hash FROM account_credentials');
+    expect(JSON.stringify(hashes)).not.toContain('a brand new passphrase');
+  });
+
+  it('refuses an expired recovery token and keeps the old password', async () => {
+    await register();
+    await signUp.confirm(tokenFrom(mail[0]!.link));
+    await recovery.request('ana@example.com');
+    const token = tokenFrom(mail[1]!.link);
+    now = new Date(now.getTime() + 61 * 60 * 1000);
+    await expect(recovery.reset({ token, password: 'a brand new passphrase' })).resolves
+      .toEqual({ status: 'invalid_token' });
+    expect(notices).toEqual([]);
+    const signed = await sessions.signIn({ email: 'ana@example.com', password: 'correct horse battery', userAgent: 'ua' });
+    expect(signed.status).toBe('signed_in');
   });
 
   it('keeps the auth tables away from the API login and the customer role', async () => {

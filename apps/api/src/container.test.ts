@@ -162,6 +162,69 @@ describe('api composition root', () => {
     }
   });
 
+  it('runs password recovery: mail link, single use, sessions end, notice out (002/FR-004, FR-028, FR-030)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    const sent: string[] = [];
+    const container = new Container(env, () => database, async (_url, init) => {
+      sent.push(String(init.body));
+      return new Response('{}', { status: 200 });
+    });
+    const server = container.server().create();
+    const base = await listen(server);
+    const post = (path: string, body: unknown, headers: Record<string, string> = {}) => fetch(`${base}${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...headers },
+      body: JSON.stringify(body),
+    });
+    try {
+      const credentials = { email: 'bia@example.com', password: 'correct horse battery' };
+      expect((await post('/v1/app/auth/sign-up', { ...credentials, timeZone: 'UTC' })).status).toBe(202);
+      const confirmation = /\/confirmar#([\w-]+)/u.exec(JSON.parse(sent[0]!).Text as string);
+      expect((await post('/v1/app/auth/confirm', { token: confirmation![1] })).status).toBe(200);
+      const signed = await post('/v1/app/auth/sign-in', credentials);
+      const cookie = signed.headers.get('set-cookie')!.split(';')[0]!;
+
+      // The same 202 for an unknown address, and no mail for it.
+      expect((await post('/v1/app/auth/forgot-password', { email: 1 })).status).toBe(400);
+      expect((await post('/v1/app/auth/forgot-password', { email: 'nobody@example.com' })).status).toBe(202);
+      expect(sent).toHaveLength(1);
+      const asked = await post('/v1/app/auth/forgot-password', { email: credentials.email });
+      expect(asked.status).toBe(202);
+      expect(await asked.json()).toEqual({ status: 'recovery_sent' });
+      expect(sent).toHaveLength(2);
+      const recovery = /\/recuperar-senha#([\w-]+)/u.exec(JSON.parse(sent[1]!).Text as string);
+      const token = recovery![1]!;
+
+      expect((await post('/v1/app/auth/reset-password', { token: 'nope', password: 'a brand new passphrase' })).status)
+        .toBe(400);
+      const weak = await post('/v1/app/auth/reset-password', { token, password: 'short' });
+      expect(weak.status).toBe(400);
+      expect(await weak.json()).toEqual({ code: 'validation_failed', fields: ['password'] });
+
+      const reset = await post('/v1/app/auth/reset-password', { token, password: 'a brand new passphrase' });
+      expect(reset.status).toBe(200);
+      expect(await reset.json()).toEqual({ status: 'reset' });
+      // Single use, and the notice of AC-028.1 holds no secret and no link.
+      expect((await post('/v1/app/auth/reset-password', { token, password: 'a brand new passphrase' })).status)
+        .toBe(400);
+      expect(sent).toHaveLength(3);
+      const notice = JSON.parse(sent[2]!) as { To: { Email: string }[]; Text: string };
+      expect(notice.To[0]!.Email).toBe('bia@example.com');
+      expect(notice.Text).not.toContain('http');
+      expect(notice.Text).not.toContain(token);
+
+      // Every previous session is over (AC-030.1); the old password dies with them.
+      expect((await post('/v1/app/auth/renew', {}, { cookie })).status).toBe(401);
+      expect((await post('/v1/app/auth/sign-in', credentials)).status).toBe(401);
+      expect((await post('/v1/app/auth/sign-in', { ...credentials, password: 'a brand new passphrase' })).status)
+        .toBe(200);
+    } finally {
+      await new Promise((resolve) => { server.close(resolve); });
+      await container.close();
+    }
+  });
+
   it('runs operator sign-in with a second factor and bearer sessions (003/FR-002)', async () => {
     const database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);

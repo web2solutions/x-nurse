@@ -21,6 +21,22 @@ describe('mailpit mailer', () => {
     expect(calls[0]!.body).toContain('http://app.test/confirmar#abc');
     await expect(mailer.sendConfirmation('ana@example.com', 'l')).rejects.toThrow('HTTP 500');
   });
+
+  it('posts the recovery link and a notice without secret or sign-in link (002/FR-028)', async () => {
+    const bodies: string[] = [];
+    const mailer = new MailpitMailer('http://mail.test', 'no-reply@x.test', async (_url, init) => {
+      bodies.push(String(init.body));
+      return new Response('{}', { status: 200 });
+    });
+    await mailer.sendRecovery('ana@example.com', 'http://app.test/recuperar-senha#tok-1');
+    const recovery = JSON.parse(bodies[0]!) as { Subject: string; Text: string };
+    expect(recovery.Text).toContain('http://app.test/recuperar-senha#tok-1');
+
+    await mailer.sendPasswordChangedNotice('ana@example.com');
+    const notice = JSON.parse(bodies[1]!) as { Subject: string; Text: string };
+    expect(notice.Text).not.toContain('http');
+    expect(notice.Text).not.toContain('#');
+  });
 });
 
 describe('access issuer', () => {
