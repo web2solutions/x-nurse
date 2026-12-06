@@ -1,51 +1,170 @@
-import { ChevronLeft, ChevronRight, Filter } from 'lucide-react';
-import { Badge, Button, PageHeader, Select, cn } from '@x-nurse/ui';
-import { week } from '@x-nurse/fixtures';
+import { type FormEvent, useCallback, useEffect, useState } from 'react';
+import {
+  CalendarDays, Check, Pause, Play, Plus,
+} from 'lucide-react';
+import {
+  Badge, Button, Card, Dialog, EmptyState, Field, Input, PageHeader, Select, TBody, TD, TH, THead,
+  TR, Table,
+} from '@x-nurse/ui';
+import {
+  ApiFailure, type InventoryItem, type Protocol,
+} from '@x-nurse/contracts';
+import { api } from '../api';
+import { useSession } from '../session';
 
+const weekdays = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+
+const stateBadge = {
+  draft: ['secondary', 'Rascunho'],
+  active: ['default', 'Ativo'],
+  paused: ['warning', 'Pausado'],
+  completed: ['secondary', 'Concluído'],
+} as const;
+
+const refusals: Record<string, string> = {
+  item_not_linkable: 'Escolha um item em uso e dentro da validade.',
+  dose_invalid: 'Informe uma dose maior que zero.',
+  times_invalid: 'Informe um ou dois horários válidos.',
+  weekday_required: 'Escolha o dia da semana.',
+  cycle_open: 'Já existe um protocolo aberto para este produto.',
+  state_unchanged: 'O protocolo já está neste estado.',
+  validation_failed: 'Revise os campos.',
+  unauthorized: 'Sua sessão terminou. Entre de novo.',
+};
+
+const failure = (error: unknown) => refusals[error instanceof ApiFailure ? error.code : ''] ?? 'Não foi possível concluir. Tente de novo.';
+
+const mg = (value: number) => `${value.toLocaleString('pt-BR', { maximumFractionDigits: 3 })} mg`;
+
+/** The group's protocols from the API (001/FR-010, FR-011, FR-013). */
 export function SchedulePage() {
+  const { state } = useSession();
+  const token = state.status === 'signed_in' ? state.session.accessToken : '';
+  const [protocols, setProtocols] = useState<Protocol[] | null>(null);
+  const [items, setItems] = useState<InventoryItem[]>([]);
+  const [adding, setAdding] = useState(false);
+  const [weekly, setWeekly] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const [list, stock] = await Promise.all([api.protocols(token), api.inventory(token, false)]);
+      setProtocols(list);
+      setItems(stock.filter((item) => item.state === 'in_use'));
+    } catch (problem) {
+      setError(failure(problem));
+    }
+  }, [token]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const run = async (work: () => Promise<Protocol>, done: string) => {
+    setError(null);
+    setNotice(null);
+    try {
+      await work();
+      setNotice(done);
+      setAdding(false);
+      await load();
+    } catch (problem) {
+      setError(failure(problem));
+    }
+  };
+
+  const add = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const times = [data.get('first'), data.get('second')]
+      .map((value) => String(value ?? '').trim())
+      .filter((value) => value !== '');
+    void run(() => api.addProtocol(token, {
+      itemId: String(data.get('item') ?? ''),
+      doseMg: Number(String(data.get('dose') ?? '').replace(',', '.')),
+      frequency: weekly ? 'weekly' : 'daily',
+      weekday: weekly ? Number(data.get('weekday')) : null,
+      times,
+    }), 'Protocolo criado.');
+  };
+
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <PageHeader
         title="Agenda"
-        description="Semana de 7 a 13 de dezembro de 2026 · gerada pelos protocolos ativos."
-        actions={(
-          <>
-            <div className="flex items-center gap-1">
-              <Button variant="outline" size="icon" aria-label="Semana anterior"><ChevronLeft /></Button>
-              <Button variant="outline" size="sm">Hoje</Button>
-              <Button variant="outline" size="icon" aria-label="Próxima semana"><ChevronRight /></Button>
-            </div>
-            <Select aria-label="Membro" className="w-40" defaultValue="todos"><option value="todos">Todos os membros</option><option>Ana</option><option>Bruno</option></Select>
-            <Button variant="outline"><Filter /> Filtrar</Button>
-          </>
-        )}
+        description="Protocolos do grupo. As doses do dia vêm dos protocolos ativos."
+        actions={<Button onClick={() => { setAdding(true); setError(null); }}><Plus /> Novo protocolo</Button>}
       />
-      <div className="grid gap-3 md:grid-cols-7">
-        {week.map((d) => (
-          <section key={d.date} aria-label={`${d.day} ${d.date}`} className={cn('rounded-xl border bg-card p-3 md:min-h-64', d.day === 'Seg' ? 'border-primary/40' : 'border-border')}>
-            <header className="mb-3 flex items-baseline justify-between md:block">
-              <p className="text-xs uppercase tracking-wider text-subtle">{d.day}</p>
-              <p className="font-mono text-lg font-semibold tabular-nums">{d.date}</p>
-            </header>
-            {d.doses.length ? (
-              <ul className="space-y-2">
-                {d.doses.map((x) => (
-                  <li key={x.time + x.product} className="rounded-lg border border-border bg-surface p-2.5">
-                    <p className="font-mono text-[11px] text-primary tabular-nums">{x.time}</p>
-                    <p className="text-sm font-medium leading-tight">{x.product}</p>
-                    <p className="font-mono text-xs text-subtle">{x.dose}</p>
-                  </li>
-                ))}
-              </ul>
-            ) : <p className="text-xs text-subtle">Sem doses · dia de pausa</p>}
-          </section>
-        ))}
-      </div>
-      <div className="flex flex-wrap gap-2 text-xs text-muted">
-        <Badge variant="default">BPC-157 · fase 2 de 3</Badge>
-        <Badge variant="info">Ipamorelina · semana 3</Badge>
-        <Badge variant="warning">Semaglutida · titulação 0,5 mg</Badge>
-      </div>
+      {error ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
+      {notice ? <p role="status" className="rounded-lg border border-success/30 bg-success/10 p-3 text-sm text-success">{notice}</p> : null}
+
+      {protocols && protocols.length === 0 ? (
+        <EmptyState icon={<CalendarDays />} title="Nenhum protocolo" description="Crie um protocolo para um item em uso." />
+      ) : (
+        <Card>
+          <Table>
+            <THead><TR><TH>Produto</TH><TH>Estado</TH><TH>Dose</TH><TH>Frequência</TH><TH>Horários</TH><TH className="text-right">Ações</TH></TR></THead>
+            <TBody>
+              {(protocols ?? []).map((protocol) => {
+                const [variant, label] = stateBadge[protocol.state];
+                return (
+                  <TR key={protocol.id} data-testid="protocol-row">
+                    <TD className="font-medium">{protocol.name}</TD>
+                    <TD><Badge variant={variant}>{label}</Badge></TD>
+                    <TD className="font-mono tabular-nums">{mg(protocol.doseMg)}</TD>
+                    <TD>{protocol.frequency === 'daily' ? 'Diária' : `Semanal · ${weekdays[protocol.weekday ?? 0]}`}</TD>
+                    <TD className="font-mono tabular-nums">{protocol.times.join(' · ')}</TD>
+                    <TD className="text-right">
+                      <div className="flex justify-end gap-1.5">
+                        {protocol.state === 'active' ? <Button size="sm" variant="secondary" onClick={() => { void run(() => api.protocolState(token, protocol.id, 'pause'), 'Protocolo pausado.'); }}><Pause /> Pausar</Button> : null}
+                        {protocol.state === 'paused' ? <Button size="sm" variant="secondary" onClick={() => { void run(() => api.protocolState(token, protocol.id, 'resume'), 'Protocolo retomado.'); }}><Play /> Retomar</Button> : null}
+                        {protocol.state !== 'completed' ? <Button size="sm" variant="ghost" onClick={() => { void run(() => api.protocolState(token, protocol.id, 'complete'), 'Protocolo concluído.'); }}><Check /> Concluir</Button> : null}
+                      </div>
+                    </TD>
+                  </TR>
+                );
+              })}
+            </TBody>
+          </Table>
+        </Card>
+      )}
+
+      <Dialog open={adding} onClose={() => setAdding(false)} title="Novo protocolo" description="Um protocolo liga um item em uso a uma dose e a horários.">
+        <form onSubmit={add} className="space-y-4">
+          <Field label="Item em uso">{(id) => (
+            <Select id={id} name="item" required defaultValue="">
+              <option value="" disabled>Escolha</option>
+              {items.map((item) => <option key={item.id} value={item.id}>{item.productName}{item.batch ? ` · Lote ${item.batch}` : ''}</option>)}
+            </Select>
+          )}
+          </Field>
+          <Field label="Dose (mg)">{(id) => <Input id={id} name="dose" inputMode="decimal" pattern="[0-9]+([.,][0-9]+)?" autoComplete="off" required />}</Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Frequência">{(id) => (
+              <Select id={id} value={weekly ? 'weekly' : 'daily'} onChange={(event) => setWeekly(event.target.value === 'weekly')}>
+                <option value="daily">Diária</option>
+                <option value="weekly">Semanal</option>
+              </Select>
+            )}
+            </Field>
+            {weekly ? (
+              <Field label="Dia da semana">{(id) => (
+                <Select id={id} name="weekday" defaultValue="1">
+                  {weekdays.map((name, index) => <option key={name} value={index}>{name}</option>)}
+                </Select>
+              )}
+              </Field>
+            ) : null}
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Horário">{(id) => <Input id={id} name="first" type="time" required defaultValue="08:00" />}</Field>
+            <Field label="Segundo horário" hint="Opcional.">{(id) => <Input id={id} name="second" type="time" />}</Field>
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="ghost" onClick={() => setAdding(false)}>Cancelar</Button>
+            <Button type="submit">Salvar protocolo</Button>
+          </div>
+        </form>
+      </Dialog>
     </div>
   );
 }

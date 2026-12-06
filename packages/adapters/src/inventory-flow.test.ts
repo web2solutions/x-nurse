@@ -117,6 +117,28 @@ describe('inventory on Postgres (XNU-81, 001/FR-007..FR-009, FR-020, FR-046)', (
     expect(entries).toEqual([{ n: 3 }]);
   });
 
+  it('AC-046.1 the database refuses an entry that passes the total, even from a stale read', async () => {
+    const added = await inventory.add(home, {
+      productSlug: 'bpc-157', quantityMode: 'mass', totalMg: 10, needsReconstitution: true,
+    });
+    if (added.status !== 'ok') throw new Error('expected an item');
+    const { id } = added.value;
+    await inventory.reconstitute(home, id, { volumeMl: 2 });
+    await inventory.use(home, id, 6);
+    // A second writer that read 10 mg remaining before the first use committed: the trigger,
+    // which locks the item row, refuses its entry and the store saves nothing.
+    const store = new PostgresInventoryStore(database);
+    const entry = {
+      id: '33333333-3333-4333-8333-333333333333', itemId: id, quantityMg: 6, kind: 'ad_hoc', at: now,
+    } as const;
+    await expect(store.change(home.groupId, id, { state: 'in_use' }, [entry])).resolves.toBe(false);
+    await expect(store.change(home.groupId, id, { state: 'in_use' }, [{ ...entry, quantityMg: 4 }]))
+      .resolves.toBe(true);
+    await expect(store.item(home.groupId, id)).resolves.toMatchObject({ remainingMg: 0 });
+    await expect(store.change(home.groupId, id, { state: 'in_use' }, [{ ...entry, id: 'not-a-uuid' }]))
+      .rejects.toThrow();
+  });
+
   it('AC-007.1 records a liquid item as concentration times volume, then AC-008.2 opens it without reconstitution', async () => {
     const added = await inventory.add(home, {
       productSlug: 'bpc-157', quantityMode: 'liquid', concentrationMgPerMl: 2.5, volumeMl: 4, needsReconstitution: true,

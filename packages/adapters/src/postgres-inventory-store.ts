@@ -3,6 +3,7 @@ import type {
 } from '@x-nurse/application';
 import type { Sequelize, Transaction } from 'sequelize';
 import { withGroup } from './group-access';
+import UsageGuard from './usage-guard';
 
 type ItemRow = {
   id: string;
@@ -93,8 +94,8 @@ export default class PostgresInventoryStore implements InventoryStore {
     id: string,
     change: ItemChange,
     entries: UsageEntry[],
-  ): Promise<void> {
-    await withGroup(this.#sequelize, groupId, async (transaction) => {
+  ): Promise<boolean> {
+    return UsageGuard.within(() => withGroup(this.#sequelize, groupId, async (transaction) => {
       await this.#query(
         transaction,
         `UPDATE inventory_items SET state = :state,
@@ -124,7 +125,7 @@ export default class PostgresInventoryStore implements InventoryStore {
           { ...entry, groupId },
         );
       }, Promise.resolve());
-    });
+    }));
   }
 
   async #query(

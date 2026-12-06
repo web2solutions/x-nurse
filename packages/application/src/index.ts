@@ -45,3 +45,11 @@ export type {
   CustomerContext, InventoryRecord, InventoryStore, ItemChange, ItemState, NewInventoryRow,
   PublishedProducts, QuantityMode, UsageEntry,
 } from './inventory-ports';
+export { default as DoseSchedule } from './dose-schedule';
+export type {
+  NewProtocolInput, ScheduleRefusal, ScheduleResult,
+} from './dose-schedule';
+export type {
+  DoseDecision, DoseRecord, DoseState, Frequency, PlannedDose, ProtocolRecord, ProtocolState,
+  ScheduleStore,
+} from './schedule-ports';

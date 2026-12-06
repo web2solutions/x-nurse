@@ -17,7 +17,8 @@ const env = {
 } as Record<string, string>;
 
 // End-to-end proof of AGENTS.md section 9: real screen, real API, real Postgres.
-// Locally `pnpm dev` (or these web servers) must run against the Docker database;
+// Locally `pnpm dev` (or these web servers) must run against the Docker database, migrated with
+// `pnpm db:migrate` after each new migration;
 // CI starts Postgres as a service, migrates, and lets Playwright start the servers.
 export default defineConfig({
   testDir: 'e2e',
@@ -25,6 +26,9 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
+  // Password hashing and a cold Vite make the first answers slow on a busy machine; a
+  // 15-second assertion wait keeps the suite stable without hiding a missing element.
+  expect: { timeout: 15_000 },
   use: {
     baseURL: origins.web,
     trace: 'retain-on-failure',

@@ -58,8 +58,11 @@ export interface InventoryStore {
   items(groupId: string, archived: boolean): Promise<InventoryRecord[]>;
   item(groupId: string, id: string): Promise<InventoryRecord | null>;
   insert(groupId: string, row: NewInventoryRow): Promise<void>;
-  /** Applies the change and appends the entries in one transaction. */
-  change(groupId: string, id: string, change: ItemChange, entries: UsageEntry[]): Promise<void>;
+  /**
+   * Applies the change and appends the entries in one transaction. Answers false, and saves
+   * nothing, when the entries would pass the item's total.
+   */
+  change(groupId: string, id: string, change: ItemChange, entries: UsageEntry[]): Promise<boolean>;
 }
 
 /** The published product a new item points to. */

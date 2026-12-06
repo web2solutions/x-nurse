@@ -1,0 +1,69 @@
+import { describe, expect, it } from 'vitest';
+import ApiClient from './api-client';
+
+const protocol = {
+  id: 'p1',
+  productId: 'prod1',
+  itemId: 'i1',
+  name: 'BPC-157',
+  doseMg: 0.25,
+  frequency: 'daily',
+  weekday: null,
+  times: ['08:00'],
+  state: 'active',
+  startedOn: '2026-12-07',
+  endedOn: null,
+};
+
+const dose = {
+  id: 'd1',
+  protocolId: 'p1',
+  itemId: 'i1',
+  name: 'BPC-157',
+  dueOn: '2026-12-07',
+  dueTime: '08:00',
+  doseMg: 0.25,
+  state: 'pending',
+  usageLogId: null,
+};
+
+describe('api client schedule calls (XNU-81)', () => {
+  it('sends the customer token to every protocol and dose route', async () => {
+    const calls: { url: string; method: string; auth: string | null }[] = [];
+    const answers: unknown[] = [
+      { protocols: [protocol] }, protocol, protocol, protocol, protocol,
+      { day: '2026-12-07', doses: [dose] }, dose, dose, dose,
+    ];
+    const api = new ApiClient('http://api.test', async (url, init) => {
+      calls.push({
+        url: url.replace('http://api.test', ''),
+        method: init?.method ?? 'GET',
+        auth: new Headers(init?.headers).get('authorization'),
+      });
+      return new Response(JSON.stringify(answers.shift()), { status: 200 });
+    });
+    await expect(api.protocols('t')).resolves.toHaveLength(1);
+    await api.addProtocol('t', {
+      itemId: 'i1', doseMg: 0.25, frequency: 'daily', times: ['08:00'],
+    });
+    await api.protocolState('t', 'p1', 'pause');
+    await api.protocolState('t', 'p1', 'resume');
+    await api.protocolState('t', 'p1', 'complete');
+    await expect(api.today('t')).resolves.toMatchObject({ day: '2026-12-07' });
+    await api.decideDose('t', 'd1', 'confirm');
+    await api.decideDose('t', 'd1', 'reject');
+    await expect(api.decideDose('t', 'd1', 'undo')).resolves.toMatchObject({ id: 'd1' });
+    expect(calls.map(({ method, url }) => `${method} ${url}`)).toEqual([
+      'GET /v1/app/protocols',
+      'POST /v1/app/protocols',
+      'POST /v1/app/protocols/p1/pause',
+      'POST /v1/app/protocols/p1/resume',
+      'POST /v1/app/protocols/p1/complete',
+      'GET /v1/app/today',
+      'POST /v1/app/doses/d1/confirm',
+      'POST /v1/app/doses/d1/reject',
+      'POST /v1/app/doses/d1/undo',
+    ]);
+    expect(calls.every((call) => call.auth === 'Bearer t')).toBe(true);
+  });
+});
