@@ -124,4 +124,45 @@ describe('generated catalog seed', () => {
     expect(report.created).toEqual([]);
     expect(report.rejected[0]?.reason).toBe('the change set is not readable');
   });
+
+  it('rejects a catalog the operator cannot change', async () => {
+    const compound = {
+      action: 'insert',
+      name: 'Hidden',
+      working: [{ field: 'dose', value: '1 mg' }],
+    };
+    const outsider = new ChangeSetSeed(catalog, { ...operator, roles: ['affiliate finance'] });
+    const blocked = await outsider.load({ compounds: [compound] });
+    expect(blocked.created).toEqual([]);
+    expect(blocked.rejected).toEqual([{ name: '', reason: 'the category was not saved' }]);
+
+    await seed.load({ compounds: [{ ...compound, name: 'Kept' }] });
+    const reader = new ChangeSetSeed(catalog, { ...operator, roles: ['support'] });
+    const unsaved = await reader.load({
+      compounds: [{
+        ...compound,
+        name: 'Locked',
+        cycle: [{ notice: 'a note', amount_low_mg: '1', dose_text: '1 mg' }],
+      }],
+    });
+    expect(unsaved.created).toEqual([]);
+    expect(unsaved.rejected).toEqual([{ name: 'Locked', reason: 'the product was not saved' }]);
+
+    const imported = {
+      id: '00000000-0000-4000-8000-0000000000c1',
+      slug: 'imported',
+      nameEn: 'Imported',
+      namePt: 'Importado',
+      color: null,
+    };
+    const unread = new ChangeSetSeed({
+      categories: async () => ({ status: 'ok', value: [] }),
+      createCategory: async () => ({ status: 'ok', value: imported }),
+      products: async () => ({ status: 'denied' }),
+      create: async () => ({ status: 'denied' }),
+    } as unknown as CatalogEditor, operator);
+    const unreadable = await unread.load({ compounds: [{ ...compound, name: 'Unread' }] });
+    expect(unreadable.created).toEqual([]);
+    expect(unreadable.rejected).toEqual([{ name: '', reason: 'the catalog could not be read' }]);
+  }, 60_000);
 });
