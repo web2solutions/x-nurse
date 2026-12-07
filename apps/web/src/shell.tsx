@@ -13,8 +13,8 @@ const main: NavItem[] = [
   { href: '/agenda', label: 'Agenda', icon: <CalendarDays /> },
   { href: '/estoque', label: 'Estoque', icon: <Package /> },
   { href: '/treinos', label: 'Treinos', icon: <Dumbbell /> },
-  { href: '/nutricao', label: 'Nutrição', icon: <Apple /> },
   { href: '/protocolos', label: 'Protocolos', icon: <ClipboardList />, poc: true },
+  { href: '/nutricao', label: 'Nutrição', icon: <Apple /> },
 ];
 const track: NavItem[] = [
   { href: '/progresso', label: 'Progresso', icon: <LineChart />, poc: true },
