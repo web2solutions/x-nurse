@@ -129,6 +129,14 @@ the full guide is available. The operator dashboard on that build showed fixture
 XNU-94 has since landed and the `3022c63` dashboard reads the API, so revalidate rather than
 reporting the old dashboard as a current defect.
 
+After the isolated stack was restarted on `3022c63`, the public catalog still listed the
+test product, but opening its detail returned 404, including after a reload. A direct request
+to the isolated API's public product endpoint returned HTTP 200 for the same slug. This is
+a reproducible environment observation, not a diagnosed cause: verify the site process's
+configured API origin and any caches, then compare catalog and detail behavior against the
+real API. XNU-52 tracks the product-page work and should retain a regression check for this
+case. The mobile detail layout could not be assessed in this pass.
+
 ## Backoffice on the newer integration
 
 After migrating the isolated database, an operator authenticated with a second factor on
