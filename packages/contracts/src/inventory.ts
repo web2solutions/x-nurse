@@ -26,6 +26,10 @@ export const reconstituteSchema = z.object({ volumeMl: amount, day: day.nullable
 
 export const useSchema = z.object({ amountMg: amount });
 
+export const editItemSchema = z.object({ nickname: note, batch: note });
+
+export type ItemEdit = z.input<typeof editItemSchema>;
+
 export const inventoryItemSchema = z.object({
   id: z.string(),
   productId: z.string().nullable(),
@@ -59,4 +63,6 @@ export const inventoryPaths = {
   open: '/v1/app/inventory/:id/open',
   use: '/v1/app/inventory/:id/use',
   finish: '/v1/app/inventory/:id/finish',
+  item: '/v1/app/inventory/:id',
+  discard: '/v1/app/inventory/:id/discard',
 } as const;

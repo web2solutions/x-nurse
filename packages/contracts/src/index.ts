@@ -74,6 +74,7 @@ export type {
   Category, CategoryInput, Lifecycle, Product, ProductInput, ProductType,
 } from './catalog';
 export {
+  editItemSchema,
   inventoryItemSchema,
   inventoryListSchema,
   inventoryPaths,
@@ -82,7 +83,9 @@ export {
   reconstituteSchema,
   useSchema,
 } from './inventory';
-export type { InventoryItem, ItemState, NewItem } from './inventory';
+export type {
+  InventoryItem, ItemEdit, ItemState, NewItem,
+} from './inventory';
 export { groupPaths, groupSettingsSchema } from './group';
 export type { GroupSettings } from './group';
 export {

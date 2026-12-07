@@ -2,7 +2,7 @@ import {
   LocalCalendar, liquidTotal, openReadyItem, reconstituteVial, recordItemCycle, suggestedDoseMg,
 } from '@x-nurse/domain';
 import type {
-  CustomerContext, InventoryRecord, InventoryStore, PublishedProducts, QuantityMode,
+  CustomerContext, InventoryRecord, InventoryStore, ItemLabel, PublishedProducts, QuantityMode,
 } from './inventory-ports';
 import type { Clock, IdSource } from './ports';
 import type { ScheduleStore } from './schedule-ports';
@@ -273,6 +273,47 @@ export default class InventoryKeeper {
       return refused('already_finished');
     }
     const change = { state: 'empty', finishedAt: this.#clock.now() } as const;
+    await this.#store.change(customer.groupId, id, change, []);
+    return this.#found(customer, id);
+  }
+
+  /**
+   * Edits an active item's nickname and batch (FR-009). The quantities are not edited: the
+   * remaining follows the usage entries (FR-046), and a wrong item is discarded and recorded again.
+   */
+  async edit(
+    customer: CustomerContext,
+    id: string,
+    input: { nickname?: string | null | undefined; batch?: string | null | undefined },
+  ): Promise<InventoryResult<InventoryRecord>> {
+    const item = await this.#store.item(customer.groupId, id);
+    if (!item) {
+      return { status: 'not_found' };
+    }
+    if (item.state === 'empty' || item.state === 'discarded') {
+      return refused('already_finished');
+    }
+    const label: ItemLabel = {
+      nickname: input.nickname?.trim() || null,
+      batch: input.batch?.trim() || null,
+    };
+    await this.#store.label(customer.groupId, id, label);
+    return this.#found(customer, id);
+  }
+
+  /**
+   * Discards an item (FR-009): irreversible in the inventory view, it leaves active inventory
+   * for the archive, stops generating doses, and keeps its usage history.
+   */
+  async discard(customer: CustomerContext, id: string): Promise<InventoryResult<InventoryRecord>> {
+    const item = await this.#store.item(customer.groupId, id);
+    if (!item) {
+      return { status: 'not_found' };
+    }
+    if (item.state === 'empty' || item.state === 'discarded') {
+      return refused('already_finished');
+    }
+    const change = { state: 'discarded', finishedAt: this.#clock.now() } as const;
     await this.#store.change(customer.groupId, id, change, []);
     return this.#found(customer, id);
   }

@@ -1,6 +1,6 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import {
-  Archive, Droplets, Plus, Syringe,
+  Archive, Copy, Droplets, Pencil, Plus, Syringe, Trash2,
 } from 'lucide-react';
 import {
   Badge, Button, Card, Dialog, Field, Input, PageHeader, Progress, Select, TBody, TD,
@@ -14,7 +14,7 @@ import { useSession } from '../session';
 import { ListEmpty } from '../empty';
 
 type View = 'active' | 'archive';
-type Action = { kind: 'reconstitute' | 'use'; item: InventoryItem } | null;
+type Action = { kind: 'reconstitute' | 'use' | 'edit' | 'discard'; item: InventoryItem } | null;
 
 const stateBadge: Record<ItemState, readonly ['default' | 'secondary' | 'danger' | 'warning', string]> = {
   arriving: ['warning', 'A caminho'],
@@ -63,6 +63,8 @@ export function InventoryPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [protocols, setProtocols] = useState<Protocol[]>([]);
   const [adding, setAdding] = useState(false);
+  /** The item being duplicated: the add form opens pre-filled and saves only on confirm (FR-009). */
+  const [draft, setDraft] = useState<InventoryItem | null>(null);
   const [liquid, setLiquid] = useState(false);
   const [action, setAction] = useState<Action>(null);
   const [volume, setVolume] = useState('2');
@@ -106,6 +108,7 @@ export function InventoryPage() {
       concentrationMgPerMl: liquid ? numberOf(data, 'concentration') : null,
       volumeMl: liquid ? numberOf(data, 'volume') : null,
       needsReconstitution: !liquid && data.get('needsReconstitution') === 'on',
+      nickname: String(data.get('nickname') ?? '') || null,
       batch: String(data.get('batch') ?? '') || null,
       protocolId: String(data.get('protocol') ?? '') || null,
     }), 'Item adicionado ao estoque.');
@@ -118,7 +121,14 @@ export function InventoryPage() {
     }
     const data = new FormData(event.currentTarget);
     const { item } = action;
-    if (action.kind === 'reconstitute') {
+    if (action.kind === 'edit') {
+      void run(() => api.editItem(token, item.id, {
+        nickname: String(data.get('nickname') ?? '') || null,
+        batch: String(data.get('batch') ?? '') || null,
+      }), 'Item atualizado.');
+    } else if (action.kind === 'discard') {
+      void run(() => api.discardItem(token, item.id), `${item.productName} descartado.`);
+    } else if (action.kind === 'reconstitute') {
       void run(() => api.reconstitute(token, item.id, {
         volumeMl: numberOf(data, 'volume') ?? 0,
         day: String(data.get('day') ?? '') || null,
@@ -128,13 +138,31 @@ export function InventoryPage() {
     }
   };
 
+  const openAdd = (from: InventoryItem | null) => {
+    setDraft(from);
+    setLiquid(from?.quantityMode === 'liquid');
+    setAdding(true);
+    setError(null);
+    void api.protocols(token).then(setProtocols, () => setProtocols([]));
+  };
+
   const target = action?.item;
+  const draftSlug = draft ? products.find((product) => product.id === draft.productId)?.slug ?? '' : '';
+  const actionTitles = {
+    use: `Registrar uso de ${target?.productName ?? ''}`,
+    reconstitute: `Reconstituir ${target?.productName ?? ''}`,
+    edit: `Editar ${target?.productName ?? ''}`,
+    discard: `Descartar ${target?.productName ?? ''}`,
+  };
+  const actionButtons = {
+    use: 'Registrar uso', reconstitute: 'Confirmar reconstituição', edit: 'Salvar alterações', discard: 'Descartar item',
+  };
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <PageHeader
         title="Estoque"
         description={items ? `${items.length} ${items.length === 1 ? 'item' : 'itens'} ${view === 'archive' ? 'no arquivo' : 'ativos'}` : 'Carregando…'}
-        actions={<Button onClick={() => { setAdding(true); setError(null); void api.protocols(token).then(setProtocols, () => setProtocols([])); }}><Plus /> Adicionar item</Button>}
+        actions={<Button onClick={() => openAdd(null)}><Plus /> Adicionar item</Button>}
       />
       <Tabs<View> label="Ver estoque" value={view} onChange={setView} tabs={[{ id: 'active', label: 'Ativos' }, { id: 'archive', label: 'Arquivo' }]} />
       {error ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
@@ -157,7 +185,7 @@ export function InventoryPage() {
                 const percent = item.totalMg > 0 ? Math.round((item.remainingMg / item.totalMg) * 100) : 0;
                 return (
                   <TR key={item.id} data-testid="inventory-row">
-                    <TD><p className="font-medium">{item.productName}</p><p className="font-mono text-xs text-subtle">{item.batch ? `Lote ${item.batch}` : '—'}</p></TD>
+                    <TD><p className="font-medium">{item.productName}</p><p className="font-mono text-xs text-subtle">{[item.nickname, item.batch ? `Lote ${item.batch}` : null].filter(Boolean).join(' · ') || '—'}</p></TD>
                     <TD><Badge variant={variant}>{label}</Badge></TD>
                     <TD>
                       <div className="space-y-1.5">
@@ -173,6 +201,9 @@ export function InventoryPage() {
                         {item.state === 'sealed' && !item.needsReconstitution ? <Button size="sm" variant="secondary" onClick={() => { void run(() => api.openItem(token, item.id), `${item.productName} aberto.`); }}>Abrir</Button> : null}
                         {item.state === 'in_use' ? <Button size="sm" variant="secondary" onClick={() => setAction({ kind: 'use', item })}><Syringe /> Registrar uso</Button> : null}
                         {view === 'active' ? <Button size="sm" variant="ghost" onClick={() => { void run(() => api.finishItem(token, item.id), `${item.productName} finalizado.`); }}><Archive /> Finalizar</Button> : null}
+                        {view === 'active' ? <Button size="sm" variant="ghost" aria-label={`Editar ${item.productName}`} onClick={() => setAction({ kind: 'edit', item })}><Pencil /> Editar</Button> : null}
+                        <Button size="sm" variant="ghost" aria-label={`Duplicar ${item.productName}`} onClick={() => openAdd(item)}><Copy /> Duplicar</Button>
+                        {view === 'active' ? <Button size="sm" variant="ghost" aria-label={`Descartar ${item.productName}`} onClick={() => setAction({ kind: 'discard', item })}><Trash2 /> Descartar</Button> : null}
                       </div>
                     </TD>
                   </TR>
@@ -183,10 +214,10 @@ export function InventoryPage() {
         </Card>
       )}
 
-      <Dialog open={adding} onClose={() => setAdding(false)} title="Adicionar item" description="O item entra lacrado. O restante vem dos registros de uso.">
-        <form onSubmit={add} className="space-y-4">
+      <Dialog open={adding} onClose={() => setAdding(false)} title={draft ? 'Duplicar item' : 'Adicionar item'} description={draft ? 'Rascunho preenchido a partir do item. Nada é salvo até você confirmar.' : 'O item entra lacrado. O restante vem dos registros de uso.'}>
+        <form key={draft?.id ?? 'new'} onSubmit={add} className="space-y-4">
           <Field label="Produto">{(id) => (
-            <Select id={id} name="product" required defaultValue="">
+            <Select id={id} name="product" required defaultValue={draftSlug}>
               <option value="" disabled>Escolha</option>
               {products.map((product) => <option key={product.id} value={product.slug}>{product.name}</option>)}
             </Select>
@@ -201,16 +232,17 @@ export function InventoryPage() {
           </Field>
           {liquid ? (
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Concentração (mg/ml)">{(id) => <Input id={id} name="concentration" {...decimal} required />}</Field>
-              <Field label="Volume (ml)">{(id) => <Input id={id} name="volume" {...decimal} required />}</Field>
+              <Field label="Concentração (mg/ml)">{(id) => <Input id={id} name="concentration" {...decimal} required defaultValue={draft?.concentrationMgPerMl?.toLocaleString('pt-BR') ?? ''} />}</Field>
+              <Field label="Volume (ml)">{(id) => <Input id={id} name="volume" {...decimal} required defaultValue={draft?.volumeMl?.toLocaleString('pt-BR') ?? ''} />}</Field>
             </div>
           ) : (
             <>
-              <Field label="Quantidade total (mg)">{(id) => <Input id={id} name="totalMg" {...decimal} required />}</Field>
-              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="needsReconstitution" defaultChecked className="size-4" />Precisa reconstituir</label>
+              <Field label="Quantidade total (mg)">{(id) => <Input id={id} name="totalMg" {...decimal} required defaultValue={draft?.totalMg.toLocaleString('pt-BR') ?? ''} />}</Field>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="needsReconstitution" defaultChecked={draft?.needsReconstitution ?? true} className="size-4" />Precisa reconstituir</label>
             </>
           )}
-          <Field label="Lote">{(id) => <Input id={id} name="batch" maxLength={80} />}</Field>
+          <Field label="Apelido">{(id) => <Input id={id} name="nickname" maxLength={80} defaultValue={draft?.nickname ?? ''} />}</Field>
+          <Field label="Lote">{(id) => <Input id={id} name="batch" maxLength={80} defaultValue={draft?.batch ?? ''} />}</Field>
           <Field label="Protocolo" hint="Vazio cria um ciclo avulso para você. Escolher um protocolo aberto liga o item sem criar outro ciclo.">{(id) => (
             <Select id={id} name="protocol" defaultValue="">
               <option value="">Nenhum — criar ciclo</option>
@@ -227,9 +259,19 @@ export function InventoryPage() {
         </form>
       </Dialog>
 
-      <Dialog open={action !== null} onClose={() => setAction(null)} title={action?.kind === 'use' ? `Registrar uso de ${target?.productName ?? ''}` : `Reconstituir ${target?.productName ?? ''}`} description={target ? `Restam ${mg(target.remainingMg)}` : ''}>
-        <form onSubmit={act} className="space-y-4">
-          {action?.kind === 'use' ? (
+      <Dialog open={action !== null} onClose={() => setAction(null)} title={action ? actionTitles[action.kind] : ''} description={target ? `Restam ${mg(target.remainingMg)}` : ''}>
+        <form key={action ? `${action.kind}-${action.item.id}` : 'none'} onSubmit={act} className="space-y-4">
+          {action?.kind === 'edit' ? (
+            <>
+              <Field label="Apelido">{(id) => <Input id={id} name="nickname" maxLength={80} defaultValue={target?.nickname ?? ''} />}</Field>
+              <Field label="Lote">{(id) => <Input id={id} name="batch" maxLength={80} defaultValue={target?.batch ?? ''} />}</Field>
+              <p className="text-xs text-subtle">As quantidades não mudam aqui: o restante vem dos registros de uso. Um item lançado errado se descarta e se lança de novo.</p>
+            </>
+          ) : null}
+          {action?.kind === 'discard' ? (
+            <p className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">O item sai do estoque e vai para o arquivo. Não dá para desfazer. O histórico de uso fica guardado.</p>
+          ) : null}
+          {action?.kind === 'edit' || action?.kind === 'discard' ? null : action?.kind === 'use' ? (
             <Field label="Quantidade usada (mg)">{(id) => <Input id={id} name="amount" {...decimal} required />}</Field>
           ) : (
             <>
@@ -242,7 +284,7 @@ export function InventoryPage() {
           )}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={() => setAction(null)}>Cancelar</Button>
-            <Button type="submit">{action?.kind === 'use' ? 'Registrar uso' : 'Confirmar reconstituição'}</Button>
+            <Button type="submit" variant={action?.kind === 'discard' ? 'danger' : undefined}>{action ? actionButtons[action.kind] : ''}</Button>
           </div>
         </form>
       </Dialog>
