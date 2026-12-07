@@ -1,0 +1,65 @@
+# Peptide guide component audit
+
+Status: **in progress**. This is an observation record, not a design approval or an
+implementation specification. Complete the cross-surface audit before producing the new
+page references. Preserve existing product components and capabilities in the redesign;
+governing specifications remain authoritative for behavior, content, privacy, and safety.
+
+## Scope and evidence
+
+On 2026-12-07, four reference product pages were inspected: three single compounds and one
+blend. The guide's rendered desktop page, section navigation, FAQ category filter, and blend
+molecular selector were observed. The reference's commerce and health content does not add
+requirements to this product. It must not be copied as a recommendation or a personal dose.
+The existing product was also inspected in an isolated environment with real API and Postgres.
+
+## Component observations
+
+| Component | Purpose and observed states | Audit observations and mitigation to plan |
+| --- | --- | --- |
+| Page shell and navigation | Locate the product, move between site areas and guide sections. | Section links are useful on long pages; verify sticky offsets, focus, active state, and small-screen overflow. |
+| Product identity and media | Identify the product and browse its images. Gallery provides previous/next controls, thumbnails, and a counter. | Provide meaningful names, keyboard behavior, image alternatives, and a clear absence/loading state. Separate identity from unrelated actions. |
+| Overview and description tabs | Switch between concise facts and descriptive content. | Verify selected state, keyboard interaction, content visibility, and association with the tab panel. |
+| Product facts and evidence | Display available properties and the source's evidence classification. Blend pages also show facts for each component. | Keep component-specific values and evidence distinguishable; show source class and absence without inventing a value. Avoid treating the reference's claims as verified. |
+| Guide section navigation | Jump to overview, safety, preparation, dose, cycle, research, storage, combinations, and questions when present. | Keep navigation aligned with sections actually available; test keyboard and scroll position. Each section remains subject to its governing spec. |
+| Summary and structured data | Provide a scan-friendly overview and structured property rows. | Keep labels and units legible; avoid repeated fields, ambiguous grades, and mixed-language values. |
+| Molecular sequence and 3D viewer | Inspect molecular structure, sequence, and, for a blend, choose a component. | The observed component selector changed the rendering; its selected state was not exposed through `aria-pressed`. Verify equivalent accessible selection semantics, loading, failure, keyboard operation, source attribution, and a non-3D alternative before planning adoption. |
+| Safety and precautions | Present the available safety information. | Separate source statements and evidence class, maintain text alternatives, and avoid implying an individualized recommendation. |
+| Preparation and calculation panels | Explain source information and show local arithmetic and visual relationships where supported. | Keep informational references separate from user inputs and personal records. Preserve the existing supported calculations and apply 005/FR-011, 009/AC-010.1 and their governing requirements. |
+| Research, diagrams, and charts | Organize cited material and visual explanations. | Dense text reduces scanning; attach sources to claims, label measures and units, and provide a textual or tabular alternative. No fabricated series. |
+| Storage and related items | Describe available storage information and provide contextual links. | Distinguish source content, missing data, and relationships; keep links useful and avoid an unverified identity. |
+| Questions and references | Help readers find answers and inspect sources. The observed category filter reduced the visible FAQ list. | Preserve search/filter, links and source classes where available; verify empty results, keyboard behavior, long answers, and citation detail. |
+
+## Outstanding audit
+
+- Inspect the complete current public product guide and related flows using real published data,
+  including loading, error, absent content, bilingual, keyboard, and narrow-screen states.
+- Inventory every other customer, nutrition, training, backoffice, public, and model-canvas
+  page and component against its governing spec; coordinate active work through Linear.
+- Record reproducible product findings in Linear and retain evidence without including private
+  account information or confidential reference identifiers in public repository artifacts.
+- After the audit, create the complete page-by-page image set and component redesign plan;
+  obtain owner approval before further implementation.
+
+## External guide comparison
+
+Seven reference sites were opened on 2026-12-07. Individual product views were visually
+inspected on six; the remaining site was inspected at combination-list level.
+This is a partial review: responsive, keyboard, error, and interaction states remain open.
+Reference identities and proprietary material are not reproduced here.
+
+| Observed pattern | Existing product or specification | Audit implication |
+| --- | --- | --- |
+| Product identity, concise properties, and evidence summary | Current product page already has identity, facts, evidence and safety badges; 005/FR-003 requires broader data. | Improve the existing presentation and source context; do not add a second identity or facts component. |
+| Section index and long-form guide | 005/FR-003 requires populated sections; 009 covers section navigation. | Design one navigation system tied to available sections, with responsive and keyboard review. |
+| Scientific references, study context and evidence classification | 005/FR-025 and 001/FR-051 already require classified citations and publication details. | Complete and improve those existing requirements; distinguish scientific publication, community report and unresolved conflicts. |
+| Comparison, related compounds and combination composition | 005/FR-004, FR-005 and FR-007 to FR-008 already cover blends, related products and comparison. | Reuse those flows and represent each component accurately; do not introduce duplicate comparisons. |
+| Search, categories, filters and result counts | 005/FR-001 and FR-002 already cover search, category filters and counts. | Improve clarity, usable states and mobile interaction within those components. Additional filters need a governing requirement and actual data. |
+| FAQ, contextual links, glossary and calculations | 005 already defines these page families and informational calculators. | Improve discoverability and readability while keeping existing controls and their supported behavior. |
+| Plain-language versus detailed reading | The guide has summary and detailed sections, but a selectable reading mode is not established by the current audit. | Candidate for further evaluation, not an approved feature. Compare against actual components and content model before proposing any spec change. |
+| Clinical recommendations | Owner requested general clinical recommendations on 2026-12-07, without naming commercial sources or other guides. Current 005/FR-021 and 009/FR-010 restrict recommendations and personal-dose behavior. | Specify the owner's change, clinical validation, source standards and safeguards in the governing spec before implementation; do not treat unverified site claims as clinical guidance. Preserve identification of scientific publications as required by 001/FR-051. |
+
+Reference review identified potential usability problems as well: lengthy paragraphs,
+ambiguous evidence labels, unrelated promotional prompts and obstructive floating elements.
+The design review must improve reading hierarchy and context while preserving the existing
+product's features; sources and clinical claims require independent validation.
