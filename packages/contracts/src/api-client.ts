@@ -57,6 +57,10 @@ import {
 } from './inventory';
 import { groupPaths, groupSettingsSchema, type GroupSettings } from './group';
 import {
+  invitationSchema, memberListSchema, memberPaths, memberSchema, type Invitation, type Member,
+  type MemberInput,
+} from './members';
+import {
   batchResultSchema,
   doseSchema,
   protocolListSchema,
@@ -369,6 +373,35 @@ export default class ApiClient {
   async saveGroupSettings(token: string, input: GroupSettings): Promise<GroupSettings> {
     const body = await this.#post(groupPaths.settings, input, ApiClient.#bearer(token), 'PUT');
     return groupSettingsSchema.parse(body);
+  }
+
+  async members(token: string): Promise<Member[]> {
+    return memberListSchema.parse(await this.#get(memberPaths.members, token)).members;
+  }
+
+  async addMember(token: string, input: MemberInput): Promise<Member> {
+    const body = await this.#post(memberPaths.members, input, ApiClient.#bearer(token));
+    return memberSchema.parse(body);
+  }
+
+  async saveMember(token: string, id: string, input: MemberInput): Promise<Member> {
+    const path = catalogPath(memberPaths.member, { id });
+    return memberSchema.parse(await this.#post(path, input, ApiClient.#bearer(token), 'PUT'));
+  }
+
+  async inviteMember(token: string, id: string): Promise<Invitation> {
+    const path = catalogPath(memberPaths.invitation, { id });
+    return invitationSchema.parse(await this.#post(path, {}, ApiClient.#bearer(token)));
+  }
+
+  async acceptInvitation(token: string, invitation: string): Promise<void> {
+    await this.#post(memberPaths.accept, { token: invitation }, ApiClient.#bearer(token));
+  }
+
+  async assignMember(token: string, protocolId: string, memberId: string): Promise<Protocol> {
+    const path = catalogPath(memberPaths.protocolMember, { id: protocolId });
+    const body = await this.#post(path, { memberId }, ApiClient.#bearer(token), 'PUT');
+    return protocolSchema.parse(body);
   }
 
   async editDose(

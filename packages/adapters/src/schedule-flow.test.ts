@@ -21,8 +21,14 @@ const home: CustomerContext = {
   groupId: '11111111-1111-4111-8111-111111111111',
   timeZone: 'America/Sao_Paulo',
   confirmationMode: 'manual',
+  memberId: '00000000-0000-4000-8000-0000000000b1',
+  role: 'owner',
 };
-const other: CustomerContext = { ...home, groupId: '22222222-2222-4222-8222-222222222222' };
+const other: CustomerContext = {
+  ...home,
+  groupId: '22222222-2222-4222-8222-222222222222',
+  memberId: '00000000-0000-4000-8000-0000000000b2',
+};
 
 describe('protocols and doses on Postgres (XNU-81, 001/FR-010..FR-013, FR-018, FR-019)', () => {
   let database: Sequelize;
@@ -57,6 +63,15 @@ describe('protocols and doses on Postgres (XNU-81, 001/FR-010..FR-013, FR-018, F
   beforeEach(async () => {
     database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);
+    // The group and owner member rows sign-up writes, inserted by the migration owner (0011).
+    await [home, other].reduce(async (previous, customer) => {
+      await previous;
+      await database.query(
+        `INSERT INTO groups (id, group_id, time_zone) VALUES (:groupId, :groupId, :timeZone);
+         INSERT INTO members (id, group_id, name, role) VALUES (:memberId, :groupId, 'casa', 'owner')`,
+        { replacements: customer },
+      );
+    }, Promise.resolve());
     // 02:30 UTC on 2026-12-08 is Monday 2026-12-07 in São Paulo.
     now = new Date('2026-12-08T02:30:00Z');
     const clock = { now: () => now };
@@ -246,6 +261,39 @@ describe('protocols and doses on Postgres (XNU-81, 001/FR-010..FR-013, FR-018, F
     expect(await remaining(itemId)).toBe(9.5);
   });
 
+  it('AC-004.1 a linked member sees and decides only the doses of their own cycle', async () => {
+    const dependent: CustomerContext = {
+      ...home, memberId: '00000000-0000-4000-8000-0000000000b3', role: 'dependent',
+    };
+    await database.query(
+      'INSERT INTO members (id, group_id, name, role) '
+      + "VALUES (:memberId, :groupId, 'Theo', 'dependent')",
+      { replacements: dependent },
+    );
+    const ownItem = await vial('bpc-157');
+    const theirItem = await vial('tb-500');
+    await openCycle(ownItem, ['07:00']);
+    await openCycle(theirItem, ['09:00']);
+    const cycle = (await schedule.protocols(home))
+      .find((protocol) => protocol.itemId === theirItem);
+    await expect(schedule.assign(home, cycle!.id, 'not-a-member')).resolves.toEqual({ status: 'not_found' });
+    await expect(schedule.assign(home, cycle!.id, other.memberId)).resolves.toEqual({ status: 'not_found' });
+    await expect(schedule.assign(home, cycle!.id, dependent.memberId)).resolves.toMatchObject({
+      value: { memberId: dependent.memberId, memberEmail: 'Theo' },
+    });
+
+    const all = await schedule.today(home);
+    expect(all.doses.map((dose) => dose.dueTime)).toEqual(['07:00', '09:00']);
+    const mine = await schedule.today(dependent);
+    expect(mine.doses.map((dose) => [dose.dueTime, dose.memberId])).toEqual([['09:00', dependent.memberId]]);
+    const [ownerDose, theirDose] = all.doses;
+    await expect(schedule.confirm(dependent, ownerDose!.id)).resolves.toEqual({ status: 'not_found' });
+    await expect(schedule.confirm(dependent, theirDose!.id)).resolves.toMatchObject({
+      value: { state: 'taken' },
+    });
+    expect(await remaining(theirItem)).toBe(9.5);
+  });
+
   it('AC-011.1 AC-013.1 AC-012.1 refuses a weekly protocol without a day, a second open cycle, and a sealed item', async () => {
     const sealed = await inventory.add(home, {
       productSlug: 'tb-500', quantityMode: 'mass', totalMg: 5, needsReconstitution: true,
@@ -328,7 +376,7 @@ describe('protocols and doses on Postgres (XNU-81, 001/FR-010..FR-013, FR-018, F
     if (first.status !== 'ok') throw new Error('expected an item');
     const [cycle] = await schedule.protocols(home);
     if (!cycle) throw new Error('expected a cycle');
-    expect(cycle).toMatchObject({ kind: 'ad-hoc', memberId: home.accountId, itemId: first.value.id });
+    expect(cycle).toMatchObject({ kind: 'ad-hoc', memberId: home.memberId, itemId: first.value.id });
     await expect(inventory.add(home, {
       productSlug: 'bpc-157', quantityMode: 'mass', totalMg: 5, needsReconstitution: false,
     })).resolves.toEqual({ status: 'refused', code: 'cycle_open' });
@@ -399,7 +447,7 @@ describe('protocols and doses on Postgres (XNU-81, 001/FR-010..FR-013, FR-018, F
   it('reads the group time zone column, and ignores a zone the runtime cannot use', async () => {
     await expect(schedule.today(home)).resolves.toMatchObject({ day: '2026-12-07' });
     await database.query(
-      'INSERT INTO groups (id, group_id, time_zone) VALUES (:id, :id, :zone)',
+      'UPDATE groups SET time_zone = :zone WHERE id = :id',
       { replacements: { id: home.groupId, zone: 'Not/AZone' } },
     );
     await expect(schedule.today(home)).resolves.toMatchObject({ day: '2026-12-07' });

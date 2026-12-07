@@ -11,6 +11,8 @@ type AccountRow = {
   confirmation_mode: AccountRecord['confirmationMode'];
   email_confirmed_at: Date | null;
   password_hash: string | null;
+  member_id: string | null;
+  member_role: AccountRecord['memberRole'];
 };
 
 type SessionRow = {
@@ -26,9 +28,10 @@ type SessionRow = {
 // The time zone and mode come from the group (decision 0010); the account's own time_zone is the
 // device's at sign-up, which seeds the group.
 const accountColumns = `a.id, a.group_id, a.email, g.time_zone, g.confirmation_mode,
-    a.email_confirmed_at, c.password_hash
+    a.email_confirmed_at, c.password_hash, m.id AS member_id, m.role AS member_role
   FROM accounts a JOIN groups g ON g.id = a.group_id
-  LEFT JOIN account_credentials c ON c.account_id = a.id`;
+  LEFT JOIN account_credentials c ON c.account_id = a.id
+  LEFT JOIN members m ON m.account_id = a.id AND m.group_id = a.group_id`;
 
 const sessionColumns = 'id, account_id, family_id, signed_in_at, last_used_at, replaced_at, revoked_at';
 
@@ -56,6 +59,12 @@ export default class PostgresAuthStore implements AuthStore {
           transaction,
           `INSERT INTO accounts (id, group_id, email, time_zone)
            VALUES (:id, :groupId, :email, :timeZone)`,
+          values,
+        );
+        await this.#run(
+          transaction,
+          `INSERT INTO members (id, group_id, name, role, account_id)
+           VALUES (:memberId, :groupId, left(split_part(:email, '@', 1), 80), 'owner', :id)`,
           values,
         );
         await this.#run(
@@ -224,6 +233,8 @@ export default class PostgresAuthStore implements AuthStore {
       confirmationMode: row.confirmation_mode,
       emailConfirmedAt: row.email_confirmed_at ? new Date(row.email_confirmed_at) : null,
       passwordHash: row.password_hash,
+      memberId: row.member_id,
+      memberRole: row.member_role,
     };
   }
 

@@ -9,6 +9,7 @@ export type {
   AccountRecord,
   AuthMailer,
   ConfirmationMode,
+  MemberRole,
   AuthPorts,
   AuthStore,
   Clock,
@@ -56,6 +57,11 @@ export type {
 export { default as GroupSettingsEditor } from './group-settings-editor';
 export type { GroupSettingsResult } from './group-settings-editor';
 export type { GroupSettings, GroupStore } from './group-ports';
+export { default as MemberDirectory } from './member-directory';
+export type { MemberInput, MemberResult } from './member-directory';
+export type {
+  AcceptOutcome, InvitationAcceptor, MemberRecord, MemberStore, NewInvitation,
+} from './member-ports';
 export { default as DoseSchedule } from './dose-schedule';
 export type {
   NewProtocolInput, ScheduleRefusal, ScheduleResult,

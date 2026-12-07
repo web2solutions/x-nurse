@@ -7,7 +7,6 @@ const PENDING_ROUTES = new Set([
   '/progresso',
   '/exames',
   '/pedidos',
-  '/grupo',
   '/compartilhar',
 ]);
 

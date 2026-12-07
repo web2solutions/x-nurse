@@ -97,7 +97,7 @@ export default class DoseSchedule {
     };
     if (await this.#store.insertProtocol(customer.groupId, {
       ...row,
-      memberId: customer.accountId,
+      memberId: customer.memberId,
       memberEmail: null,
       kind: 'explicit',
     }) === 'cycle_open') {
@@ -107,7 +107,7 @@ export default class DoseSchedule {
       status: 'ok',
       value: {
         ...row,
-        memberId: customer.accountId,
+        memberId: customer.memberId,
         memberEmail: null,
         kind: 'explicit',
       },
@@ -139,6 +139,22 @@ export default class DoseSchedule {
       return refused('not_editable');
     }
     await this.#store.dropPending(customer.groupId, id, await this.#today(customer));
+    const next = await this.#store.protocol(customer.groupId, id);
+    return next ? { status: 'ok', value: next } : { status: 'not_found' };
+  }
+
+  /**
+   * Gives the cycle to a member of the group (AC-004.1, decision 0011). Its doses then belong to
+   * that member, and a linked member sees them on their own Hoje list.
+   */
+  async assign(
+    customer: CustomerContext,
+    id: string,
+    memberId: string,
+  ): Promise<ScheduleResult<ProtocolRecord>> {
+    if (!await this.#store.assignMember(customer.groupId, id, memberId)) {
+      return { status: 'not_found' };
+    }
     const next = await this.#store.protocol(customer.groupId, id);
     return next ? { status: 'ok', value: next } : { status: 'not_found' };
   }
@@ -209,14 +225,16 @@ export default class DoseSchedule {
       }))));
     return {
       day,
-      doses: await this.#store.doses(customer.groupId, day),
-      earlier: await this.#store.assumed(customer.groupId, LocalCalendar.shift(day, -7), day),
+      doses: (await this.#store.doses(customer.groupId, day))
+        .filter((dose) => DoseSchedule.#visible(customer, dose)),
+      earlier: (await this.#store.assumed(customer.groupId, LocalCalendar.shift(day, -7), day))
+        .filter((dose) => DoseSchedule.#visible(customer, dose)),
     };
   }
 
   /** Confirms a pending dose: taken, and a usage entry lowers the remaining (AC-019.1). */
   async confirm(customer: CustomerContext, id: string): Promise<ScheduleResult<DoseRecord>> {
-    const dose = await this.#store.dose(customer.groupId, id);
+    const dose = await this.#own(customer, id);
     if (!dose) {
       return { status: 'not_found' };
     }
@@ -239,7 +257,7 @@ export default class DoseSchedule {
 
   /** Rejects a pending dose; the inventory does not change (AC-019.2). */
   async reject(customer: CustomerContext, id: string): Promise<ScheduleResult<DoseRecord>> {
-    const dose = await this.#store.dose(customer.groupId, id);
+    const dose = await this.#own(customer, id);
     if (!dose) {
       return { status: 'not_found' };
     }
@@ -254,7 +272,7 @@ export default class DoseSchedule {
 
   /** Returns a taken or rejected dose to pending; a confirmation's entry is removed. */
   async undo(customer: CustomerContext, id: string): Promise<ScheduleResult<DoseRecord>> {
-    const dose = await this.#store.dose(customer.groupId, id);
+    const dose = await this.#own(customer, id);
     if (!dose) {
       return { status: 'not_found' };
     }
@@ -302,7 +320,7 @@ export default class DoseSchedule {
     id: string,
     input: { doseMg: number; note?: string | null | undefined },
   ): Promise<ScheduleResult<DoseRecord>> {
-    const dose = await this.#store.dose(customer.groupId, id);
+    const dose = await this.#own(customer, id);
     if (!dose) {
       return { status: 'not_found' };
     }
@@ -383,8 +401,21 @@ export default class DoseSchedule {
     return this.#found(customer, id);
   }
 
-  async #found(customer: CustomerContext, id: string): Promise<ScheduleResult<DoseRecord>> {
+  /**
+   * The dose when the caller may see it: the owner sees every dose of the group, any other member
+   * only the doses of their own cycles (decision 0011). Another member's dose reads as missing.
+   */
+  async #own(customer: CustomerContext, id: string): Promise<DoseRecord | null> {
     const dose = await this.#store.dose(customer.groupId, id);
+    return dose && DoseSchedule.#visible(customer, dose) ? dose : null;
+  }
+
+  static #visible(customer: CustomerContext, dose: DoseRecord): boolean {
+    return customer.role === 'owner' || dose.memberId === customer.memberId;
+  }
+
+  async #found(customer: CustomerContext, id: string): Promise<ScheduleResult<DoseRecord>> {
+    const dose = await this.#own(customer, id);
     return dose ? { status: 'ok', value: dose } : { status: 'not_found' };
   }
 

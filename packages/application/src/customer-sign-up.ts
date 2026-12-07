@@ -45,6 +45,7 @@ export default class CustomerSignUp {
     const created = await store.createAccount({
       id: ids.next(),
       groupId: ids.next(),
+      memberId: ids.next(),
       email,
       timeZone: input.timeZone,
       passwordHash: await hasher.hash(input.password),

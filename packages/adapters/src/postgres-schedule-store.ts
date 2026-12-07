@@ -37,21 +37,24 @@ type DoseRow = {
   origin: DoseRecord['origin'];
   note: string | null;
   batch_id: string | null;
+  member_id: string | null;
 };
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 
 const protocolSelect = `SELECT p.id, p.product_id, p.item_id, p.name, p.dose_mg, p.frequency,
-    p.weekday, p.first_time, p.second_time, p.state, p.member_id, p.kind, a.email AS member_email,
+    p.weekday, p.first_time, p.second_time, p.state, p.member_id, p.kind,
+    COALESCE(a.email, mb.name) AS member_email,
     to_char(p.started_on, 'YYYY-MM-DD') AS started_on,
     to_char(p.ended_on, 'YYYY-MM-DD') AS ended_on
   FROM protocols p
-  LEFT JOIN accounts a ON a.id = p.member_id
+  LEFT JOIN members mb ON mb.id = p.member_id
+  LEFT JOIN accounts a ON a.id = mb.account_id
   WHERE p.product_id IS NOT NULL`;
 
 const doseSelect = `SELECT d.id, d.protocol_id, d.item_id, p.name,
     to_char(d.due_on, 'YYYY-MM-DD') AS due_on, d.due_time, d.dose_mg, d.state, d.usage_log_id,
-    d.note, d.batch_id, d.origin
+    d.note, d.batch_id, d.origin, p.member_id
   FROM scheduled_doses d JOIN protocols p ON p.id = d.protocol_id`;
 
 /**
@@ -136,6 +139,22 @@ export default class PostgresScheduleStore implements ScheduleStore {
           firstTime: patch.times[0] ?? null,
           secondTime: patch.times[1] ?? null,
         },
+      );
+      return updated.length === 1;
+    });
+  }
+
+  assignMember(groupId: string, id: string, memberId: string): Promise<boolean> {
+    if (!uuid.test(id) || !uuid.test(memberId)) {
+      return Promise.resolve(false);
+    }
+    return withGroup(this.#sequelize, groupId, async (transaction) => {
+      const updated = await this.#query(
+        transaction,
+        `UPDATE protocols SET member_id = :memberId
+         WHERE id = :id AND EXISTS (SELECT 1 FROM members WHERE id = :memberId)
+         RETURNING id`,
+        { id, memberId },
       );
       return updated.length === 1;
     });
@@ -373,6 +392,7 @@ export default class PostgresScheduleStore implements ScheduleStore {
       origin: row.origin,
       note: row.note,
       batchId: row.batch_id,
+      memberId: row.member_id,
     };
   }
 }

@@ -96,6 +96,7 @@ Only `Approved` (or later) specs may be implemented.
 | 0008 | Shared interface composition | Accepted |
 | 0009 | Production mail through Gmail SMTP | Proposed |
 | 0010 | Group settings and the assume-taken window | Accepted |
+| 0011 | Members, the single-use invitation, and what a linked member sees | Accepted |
 
 ## Security
 
