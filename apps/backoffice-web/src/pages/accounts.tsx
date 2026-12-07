@@ -1,4 +1,4 @@
-import { type FormEvent, type ReactNode, useCallback, useEffect, useId, useState } from 'react';
+import { type FormEvent, type ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react';
 import {
   Download, Eye, Mail, Search, ShieldAlert, Trash2, Users, X,
 } from 'lucide-react';
@@ -66,20 +66,29 @@ export function AccountsPage() {
   const [result, setResult] = useState<AdminAccountSearch | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<AdminAccount | null>(null);
+  // A new search fires while the previous one may still be in flight; only the latest answer
+  // may reach the table, so a stale page cannot overwrite the current query (003/FR-011).
+  const requestSeq = useRef(0);
 
   const load = useCallback(async () => {
     if (!session) {
       return;
     }
+    const seq = ++requestSeq.current;
     try {
       const found = await api.adminAccounts(session.token, applied);
+      if (seq !== requestSeq.current) {
+        return;
+      }
       setResult(found);
       setSelected((current) => (
         current ? found.accounts.find((account) => account.id === current.id) ?? null : current
       ));
       setError(null);
     } catch (failure) {
-      setError(accountsFailure(failure));
+      if (seq === requestSeq.current) {
+        setError(accountsFailure(failure));
+      }
     }
   }, [session, applied]);
 

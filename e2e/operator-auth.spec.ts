@@ -83,9 +83,11 @@ test('an operator enrolls a second factor, signs in with a fresh code, and a reu
   const owner = new pg.Client({ connectionString: process.env.MIGRATION_DATABASE_URL });
   await owner.connect();
   try {
+    // The auth trail only: read actions (dashboard:read, audit:read-all) also land in
+    // audit_events since XNU-94 and interleave with the sign-in events.
     const { rows } = await owner.query<{ action: string; result: string }>(
       `SELECT a.action, a.result FROM audit_events a JOIN operators o ON o.id::text = a.operator_id::text
-       WHERE o.email = $1 ORDER BY a.occurred_at`,
+       WHERE o.email = $1 AND a.action LIKE 'operator\\_%' ESCAPE '\\' ORDER BY a.occurred_at`,
       [email],
     );
     expect(rows).toEqual([
