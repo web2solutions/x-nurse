@@ -37,6 +37,8 @@ const refusals: Record<string, string> = {
 
 const failure = (error: unknown) => refusals[error instanceof ApiFailure ? error.code : ''] ?? 'Não foi possível concluir. Tente de novo.';
 
+const localDate = (day: string) => day.split('-').reverse().join('/');
+
 const mg = (value: number) => `${value.toLocaleString('pt-BR', { maximumFractionDigits: 3 })} mg`;
 
 /** The group's protocols from the API (001/FR-010, FR-011, FR-013). */
@@ -168,6 +170,7 @@ export function SchedulePage() {
                         <Badge variant={variant}>{label}</Badge>
                         {protocol.kind === 'ad-hoc' ? <Badge variant="outline">Avulso</Badge> : null}
                       </span>
+                      {protocol.endedOn ? <p className="mt-1 text-xs text-subtle" data-testid="ended-on">Encerrado em {localDate(protocol.endedOn)}</p> : null}
                     </TD>
                     <TD className="font-mono tabular-nums">{protocol.doseMg === null ? '—' : mg(protocol.doseMg)}</TD>
                     <TD>{protocol.frequency === 'daily' ? 'Diária' : `Semanal · ${weekdays[protocol.weekday ?? 0]}`}</TD>

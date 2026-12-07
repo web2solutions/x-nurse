@@ -152,3 +152,60 @@ test('AC-014.1 AC-014.2 saving an item opens one cycle for the member, and a lin
   await expect(protocol).toContainText('Lote L-2');
   await expect(protocol).toContainText(email);
 });
+
+// 001/T-110 AC-010.1, AC-013.1: completing a cycle records the group's local day as its end and
+// later item edits keep it completed; a new protocol for the item is created once, and a second
+// open cycle of the product is refused. AC-011.1 (no weekday) is refused by the API and PGlite
+// tests: the form always sends a weekday for a weekly protocol.
+test('AC-010.1 AC-013.1 a completed cycle keeps its end day, and a product gets one open cycle', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const product = await publishProduct(request, {
+    sealedShelfDays: null, reconstitutedShelfDays: null,
+  });
+  await signUpCustomer(page, request);
+
+  await page.getByRole('link', { name: 'Estoque' }).first().click();
+  await addLiquid(page, product.name, 'L-1');
+  await expect(page.getByRole('status')).toHaveText('Item adicionado ao estoque.');
+  const item = page.getByTestId('inventory-row').filter({ hasText: product.name });
+  await item.getByRole('button', { name: 'Abrir' }).click();
+  await expect(item.getByText('Em uso')).toBeVisible();
+
+  await page.getByRole('link', { name: 'Agenda' }).first().click();
+  const adHoc = page.getByTestId('protocol-row').filter({ hasText: 'Avulso' });
+  await adHoc.getByRole('button', { name: 'Concluir' }).click();
+  await expect(page.getByRole('status')).toHaveText('Protocolo concluído.');
+  await expect(adHoc.getByText('Concluído')).toBeVisible();
+  const today = await page.evaluate(() => new Date().toLocaleDateString('pt-BR'));
+  await expect(adHoc.getByTestId('ended-on')).toHaveText(`Encerrado em ${today}`);
+
+  // Editing the linked item later leaves the cycle completed (AC-010.1).
+  await page.getByRole('link', { name: 'Estoque' }).first().click();
+  await item.getByRole('button', { name: `Editar ${product.name}` }).click();
+  await page.getByRole('dialog').getByLabel('Apelido').fill('Frasco A');
+  await page.getByRole('button', { name: 'Salvar alterações' }).click();
+  await expect(page.getByRole('status')).toHaveText('Item atualizado.');
+  await page.getByRole('link', { name: 'Agenda' }).first().click();
+  await expect(adHoc.getByText('Concluído')).toBeVisible();
+  await expect(adHoc.getByTestId('ended-on')).toHaveText(`Encerrado em ${today}`);
+
+  // A new weekly protocol for the item is created once; a second open cycle is refused (AC-013.1).
+  const create = async () => {
+    await page.getByRole('button', { name: 'Novo protocolo' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Item em uso').selectOption({ label: `${product.name} · Lote L-1` });
+    await dialog.getByLabel('Dose (mg)').fill('0,5');
+    await dialog.getByLabel('Frequência').selectOption('weekly');
+    await dialog.getByLabel('Dia da semana').selectOption('3');
+    await page.getByRole('button', { name: 'Salvar protocolo' }).click();
+  };
+  await create();
+  await expect(page.getByRole('status')).toHaveText('Protocolo criado.');
+  const weekly = page.getByTestId('protocol-row').filter({ hasText: 'Semanal' });
+  await expect(weekly).toHaveCount(1);
+  await expect(weekly.getByText('Ativo')).toBeVisible();
+  await create();
+  await expect(page.getByRole('alert')).toHaveText('Já existe um protocolo aberto para este produto.');
+  await page.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(page.getByTestId('protocol-row')).toHaveCount(2);
+});
