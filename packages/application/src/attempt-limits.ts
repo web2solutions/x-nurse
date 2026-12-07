@@ -39,6 +39,15 @@ const accountLimits: Partial<Record<LimitedAction, number>> = {
 };
 
 /**
+ * Mail actions of the customer auth flow (002/FR-004, FR-021): the only budgets an automated
+ * suite may scale. The e2e suite legitimately exceeds a human-scale mail budget from the single
+ * loopback address on the shared development database (XNU-93). Everything else — sign-in and
+ * the 007/FR-008 social budgets — must keep production values so the suite still proves the
+ * limiter (007/AC-008.9, AC-008.12).
+ */
+const scalableActions: ReadonlySet<LimitedAction> = new Set(['sign_up', 'confirm', 'recovery']);
+
+/**
  * Sign-in rate limits of 002/FR-021. Every request counts against its address before any
  * password is checked; failed sign-ins also count against the account. Over a limit, the
  * caller answers with the dedicated error and saves nothing (AC-021.1).
@@ -51,11 +60,13 @@ export default class AttemptLimits {
   readonly #clock: Clock;
 
   /**
-   * Multiplier of the per-address budgets (002/FR-021), default 1 — production behavior. The
-   * e2e suite is an automated client that legitimately exceeds a human-scale budget from the
-   * single loopback address on the shared development database (XNU-93), so the e2e stack
-   * raises the budgets through ATTEMPT_LIMIT_SCALE while the limiter mechanism stays real.
-   * Account budgets (failed sign-ins) are never scaled.
+   * Multiplier of the scalable per-address mail budgets (002/FR-021), default 1 — production
+   * behavior. The e2e suite is an automated client that legitimately exceeds a human-scale
+   * budget from the single loopback address on the shared development database (XNU-93), so
+   * the e2e stack raises the budgets through ATTEMPT_LIMIT_SCALE while the limiter mechanism
+   * stays real. Only the mail actions of `scalableActions` scale; sign-in and the 007/FR-008
+   * social budgets (follow_request, comment) never do. Account budgets (failed sign-ins) are
+   * never scaled either.
    */
   readonly #addressScale: number;
 
@@ -75,7 +86,7 @@ export default class AttemptLimits {
     }
     return this.#store.take([{
       key: `${action}:address:${address}`,
-      limit: addressLimits[action] * this.#addressScale,
+      limit: addressLimits[action] * (scalableActions.has(action) ? this.#addressScale : 1),
     }], since, now);
   }
 

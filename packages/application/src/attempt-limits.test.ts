@@ -1,7 +1,9 @@
 import {
   describe, expect, it,
 } from 'vitest';
-import AttemptLimits, { type AttemptRule, type AttemptStore } from './attempt-limits';
+import AttemptLimits, {
+  type AttemptRule, type AttemptStore, type LimitedAction,
+} from './attempt-limits';
 import type { Clock } from './ports';
 
 /** In-memory attempts: one row per take/record, counted per key within the window. */
@@ -33,7 +35,11 @@ class MemoryAttempts implements AttemptStore {
 const now = new Date('2026-12-07T12:00:00Z');
 const clock: Clock = { now: () => now };
 
-async function hammer(limits: AttemptLimits, action: 'recovery' | 'sign_in', times: number): Promise<boolean[]> {
+async function hammer(
+  limits: AttemptLimits,
+  action: LimitedAction,
+  times: number,
+): Promise<boolean[]> {
   const answers: boolean[] = [];
   await Array.from({ length: times }).reduce(async (previous) => {
     await previous;
@@ -49,9 +55,29 @@ describe('attempt limits (002/FR-021, XNU-93)', () => {
     expect(answers[20]).toBe(false);
   });
 
-  it('a scale raises the address budget for the automated e2e client', async () => {
+  it('a scale raises the recovery mail budget for the automated e2e client', async () => {
     const answers = await hammer(new AttemptLimits(new MemoryAttempts(), clock, 50), 'recovery', 21);
     expect(answers.every(Boolean)).toBe(true);
+  });
+
+  it('a scale also raises the sign-up and confirm mail budgets of the auth flow', async () => {
+    const limits = new AttemptLimits(new MemoryAttempts(), clock, 50);
+    const signUps = await hammer(limits, 'sign_up', 21);
+    expect(signUps.every(Boolean)).toBe(true);
+    const confirms = await hammer(limits, 'confirm', 101);
+    expect(confirms.every(Boolean)).toBe(true);
+  });
+
+  it('never scales the comment budget, so the 101st comment is refused (007/AC-008.9)', async () => {
+    const answers = await hammer(new AttemptLimits(new MemoryAttempts(), clock, 50), 'comment', 101);
+    expect(answers.slice(0, 100).every(Boolean)).toBe(true);
+    expect(answers[100]).toBe(false);
+  });
+
+  it('never scales the follow-request budget, so the 21st is refused (007/AC-008.12)', async () => {
+    const answers = await hammer(new AttemptLimits(new MemoryAttempts(), clock, 50), 'follow_request', 21);
+    expect(answers.slice(0, 20).every(Boolean)).toBe(true);
+    expect(answers[20]).toBe(false);
   });
 
   it('never scales the per-account budget of failed sign-ins', async () => {
