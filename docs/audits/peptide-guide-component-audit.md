@@ -68,6 +68,49 @@ evidence on product detail. Existing issues and later changes may already addres
 examples; verify against current code, Linear and real screens before filing a new issue.
 Do not treat the earlier report's approval, scope, or delivery claims as current.
 
+## Current customer app: first authenticated pass
+
+On 2026-12-07 an isolated API and Postgres instance and a disposable test account were
+used to inspect desktop customer pages after rebasing this audit branch on the then-known
+`origin/main` at `19b1198`. A subsequent fetch advanced `origin/main` to `3022c63`;
+revalidate any finding against that newer revision. The account's empty Today, Schedule, Inventory, Training, Group, and Settings
+views were observed. The training flow created a free session, registered a working set,
+completed the session, and displayed the set and an estimated record in History. These
+observations do not cover mobile, populated product inventory, every action, errors, or all
+application pages.
+
+The historical sign-in still shows a decorative adherence percentage; XNU-97 covers that
+misleading sample. Schedule and Inventory creation dialogs showed no available selectable
+item or product in the empty catalog environment and did not explain the prerequisite;
+XNU-102 covers that experience. In Training History, the recorded set and record were visible,
+but the muscle-volume empty state stated that there were no working sets. For an exercise
+without a known muscle, distinguish missing muscle attribution from zero working sets and
+keep the spec's rule to omit unknown muscles (007/FR-004); verify task ownership and avoid
+duplicating an existing issue before assigning the fix. The session's suggested progression
+also had a disabled accept action without a visible explanation; reconcile its actual
+preconditions with 007/FR-005 and XNU-102 before proposing a change.
+
+## Current public site: first pass
+
+With an empty isolated published catalog, the peptide catalog offered an "explore peptides"
+action that links back to the same empty page. The home page still showed illustrative
+health metrics and doses; XNU-99 already covers the fictional preview and empty catalog
+behavior. The calculators page exposed the working concentration tool and three explicitly
+upcoming tools. Changing the water volume from 2 mL to 0 produced a numerical 0.0 syringe
+reading and 0.00 concentration without a visible validation message. The mitigation is to
+reject a non-positive volume, suppress the numerical result and explain the invalid input;
+check existing Linear tasks and the governing spec before creating or assigning the fix.
+This pass does not establish correctness for other values, units, locales or mobile states.
+
+On the same isolated `19b1198` build, a test operator authenticated with a second factor,
+created a test category and a deliberately non-clinical product, saved the draft and
+published it. The public catalog showed the item; its detail displayed the title, summary,
+overview, inventory action and calculator. The calculator's zero-volume behavior also
+reproduced in the detail. Missing fields in this sparse test record cannot establish whether
+the full guide is available. The operator dashboard on that build showed fixture metrics;
+XNU-94 has since landed and the `3022c63` dashboard reads the API, so revalidate rather than
+reporting the old dashboard as a current defect.
+
 ## External guide comparison
 
 Seven reference sites were opened on 2026-12-07. Individual product views were visually
