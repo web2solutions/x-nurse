@@ -98,11 +98,11 @@ export function DashboardPage() {
       <PageHeader title="Painel" description={dashboard ? `Últimos 14 dias · ${dashboard.accounts} contas no total` : 'Carregando…'} />
       {error ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <StatCard label="Contas" value={dashboard?.accounts ?? '—'} icon={<Users />} />
-        <StatCard label="Grupos" value={dashboard?.groups ?? '—'} icon={<UserPlus />} tone="success" />
-        <StatCard label="Ativas nos últimos 30 dias" value={dashboard?.activeAccounts ?? '—'} icon={<Users />} />
-        <StatCard label="Itens registrados" value={dashboard?.items ?? '—'} icon={<Package />} tone="accent" />
-        <StatCard label="Protocolos ativos" value={dashboard?.activeProtocols ?? '—'} icon={<Package />} />
+        <StatCard label="Contas" value={dashboard ? String(dashboard.accounts) : '—'} icon={<Users />} />
+        <StatCard label="Grupos" value={dashboard ? String(dashboard.groups) : '—'} icon={<UserPlus />} tone="success" />
+        <StatCard label="Ativas nos últimos 30 dias" value={dashboard ? String(dashboard.activeAccounts) : '—'} icon={<Users />} />
+        <StatCard label="Itens registrados" value={dashboard ? String(dashboard.items) : '—'} icon={<Package />} tone="accent" />
+        <StatCard label="Protocolos ativos" value={dashboard ? String(dashboard.activeProtocols) : '—'} icon={<Package />} />
         <StatCard
           label="Exclusões pendentes"
           value="—"
