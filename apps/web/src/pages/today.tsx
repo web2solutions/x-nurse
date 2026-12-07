@@ -134,7 +134,7 @@ export function TodayPage() {
         </Card>
 
         <Card>
-          <CardHeader><CardTitle className="flex items-center gap-2"><AlertTriangle className="size-4 text-accent" aria-hidden />Alertas de estoque</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="flex items-center gap-2"><AlertTriangle className="size-4 text-warning" aria-hidden />Alertas de estoque</CardTitle></CardHeader>
           <CardContent className="space-y-4">
             {low.length === 0 ? <p className="text-sm text-subtle">Nenhum item abaixo de 25%.</p> : null}
             {low.map((item) => {

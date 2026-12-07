@@ -6,47 +6,34 @@ import { AppShell, Avatar, Button, Logo, type NavItem } from '@x-nurse/ui';
 import { RouterLink } from './router-link';
 import { useSession } from './session';
 
-const soon = 'Em breve';
-
 const main: NavItem[] = [
   { href: '/hoje', label: 'Hoje', icon: <Home /> },
   { href: '/agenda', label: 'Agenda', icon: <CalendarDays /> },
   { href: '/estoque', label: 'Estoque', icon: <Package /> },
-  { href: '/protocolos', label: 'Protocolos', icon: <ClipboardList />, poc: true, badge: soon },
+  { href: '/protocolos', label: 'Protocolos', icon: <ClipboardList />, poc: true },
 ];
 const track: NavItem[] = [
-  { href: '/progresso', label: 'Progresso', icon: <LineChart />, poc: true, badge: soon },
-  { href: '/exames', label: 'Exames', icon: <FlaskConical />, poc: true, badge: soon },
-  { href: '/pedidos', label: 'Pedidos e gastos', icon: <Receipt />, poc: true, badge: soon },
+  { href: '/progresso', label: 'Progresso', icon: <LineChart />, poc: true },
+  { href: '/exames', label: 'Exames', icon: <FlaskConical />, poc: true },
+  { href: '/pedidos', label: 'Pedidos e gastos', icon: <Receipt />, poc: true },
 ];
 const account: NavItem[] = [
-  { href: '/grupo', label: 'Grupo e membros', icon: <Users />, poc: true, badge: soon },
-  { href: '/compartilhar', label: 'Compartilhar', icon: <Share2 />, poc: true, badge: soon },
-  { href: '/configuracoes', label: 'Configurações', icon: <Settings />, poc: true, badge: soon },
+  { href: '/grupo', label: 'Grupo e membros', icon: <Users />, poc: true },
+  { href: '/compartilhar', label: 'Compartilhar', icon: <Share2 />, poc: true },
+  { href: '/configuracoes', label: 'Configurações', icon: <Settings />, poc: true },
 ];
-
-// POC display data consistent with the dose fixtures (Ana and Bruno) until the group API lands.
-const group = { name: 'Casa Ribeiro', members: ['Ana', 'Bruno'] };
 
 function screenTitle(pathname: string): string {
   const item = [...main, ...track, ...account].find((i) => pathname === i.href || pathname.startsWith(`${i.href}/`));
   return item?.label ?? '';
 }
 
-/** Sticky header content: brand mark and screen title on mobile; title and group context on desktop. */
+/** Sticky header content: brand mark on mobile and screen title everywhere. Group context returns with the real group API (XNU-56); no placeholder identity in the topbar. */
 function Topbar({ pathname }: { pathname: string }) {
   return (
     <>
       <span className="lg:hidden"><Logo /></span>
       <p data-testid="topbar-title" className="truncate text-sm font-semibold text-foreground">{screenTitle(pathname)}</p>
-      <div data-testid="topbar-context" className="ml-auto hidden items-center gap-2.5 text-xs text-muted lg:flex">
-        <span className="flex -space-x-1.5">
-          {group.members.map((member) => <Avatar key={member} name={member} className="size-6 text-[10px] ring-2 ring-background" />)}
-        </span>
-        <span className="font-medium">{group.name}</span>
-        <span aria-hidden className="text-subtle">·</span>
-        <span>{group.members.length} membros</span>
-      </div>
     </>
   );
 }
