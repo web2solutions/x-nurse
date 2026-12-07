@@ -20,7 +20,8 @@
     "dev": "node tools/dev/dev.mjs",
     "e2e": "playwright test",
     "operator:create": "pnpm --filter @x-nurse/adapters operator:create",
-    "import:programs": "pnpm --filter @x-nurse/adapters import:programs"
+    "import:programs": "pnpm --filter @x-nurse/adapters import:programs",
+    "import:foods": "pnpm --filter @x-nurse/adapters import:foods"
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",

@@ -11,7 +11,8 @@
     "migrate": "node --env-file-if-exists=../../.env --experimental-strip-types --import ../../tools/node-ts/register.mjs src/migrate-cli.ts",
     "migrate:undo": "node --env-file-if-exists=../../.env --experimental-strip-types --import ../../tools/node-ts/register.mjs src/migrate-cli.ts down",
     "operator:create": "node --env-file-if-exists=../../.env --experimental-strip-types --import ../../tools/node-ts/register.mjs src/operator-cli.ts",
-    "import:programs": "node --env-file-if-exists=../../.env --experimental-strip-types --import ../../tools/node-ts/register.mjs src/import-programs-cli.ts"
+    "import:programs": "node --env-file-if-exists=../../.env --experimental-strip-types --import ../../tools/node-ts/register.mjs src/import-programs-cli.ts",
+    "import:foods": "node --env-file-if-exists=../../.env --experimental-strip-types --import ../../tools/node-ts/register.mjs src/import-foods-cli.ts"
   },
   "dependencies": {
     "@x-nurse/application": "workspace:*",
