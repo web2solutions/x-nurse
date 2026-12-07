@@ -1,5 +1,5 @@
 import type { DoseSchedule, ScheduleResult } from '@x-nurse/application';
-import { newProtocolSchema } from '@x-nurse/contracts';
+import { batchSchema, editDoseSchema, newProtocolSchema } from '@x-nurse/contracts';
 import CustomerGate from './customer-gate';
 import type { ApiRequest, ApiResponse } from './router';
 
@@ -36,6 +36,18 @@ export default class ScheduleController {
     });
   }
 
+  edit(request: ApiRequest): Promise<ApiResponse> {
+    return this.#gate.run(request, async (customer) => {
+      const input = newProtocolSchema.safeParse(request.body);
+      if (!input.success) {
+        return fail(400, 'validation_failed', CustomerGate.fields(input.error.issues));
+      }
+      return ScheduleController.#answer(
+        await this.#schedule.edit(customer, request.params?.id ?? '', input.data),
+      );
+    });
+  }
+
   setState(request: ApiRequest, action: keyof typeof protocolStates): Promise<ApiResponse> {
     return this.#gate.run(request, async (customer) => ScheduleController.#answer(
       await this.#schedule.setState(customer, request.params?.id ?? '', protocolStates[action]),
@@ -46,6 +58,28 @@ export default class ScheduleController {
     return this.#gate.run(request, async (customer) => ({
       status: 200, body: await this.#schedule.today(customer),
     }));
+  }
+
+  editDose(request: ApiRequest): Promise<ApiResponse> {
+    return this.#gate.run(request, async (customer) => {
+      const input = editDoseSchema.safeParse(request.body);
+      if (!input.success) {
+        return fail(400, 'validation_failed', CustomerGate.fields(input.error.issues));
+      }
+      return ScheduleController.#answer(
+        await this.#schedule.editDose(customer, request.params?.id ?? '', input.data),
+      );
+    });
+  }
+
+  batch(request: ApiRequest): Promise<ApiResponse> {
+    return this.#gate.run(request, async (customer) => {
+      const input = batchSchema.safeParse(request.body);
+      if (!input.success) {
+        return fail(400, 'validation_failed', CustomerGate.fields(input.error.issues));
+      }
+      return ScheduleController.#answer(await this.#schedule.recordBatch(customer, input.data));
+    });
   }
 
   decide(request: ApiRequest, action: 'confirm' | 'reject' | 'undo'): Promise<ApiResponse> {

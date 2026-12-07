@@ -1,6 +1,6 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import {
-  Check, Pause, Play, Plus,
+  Check, Pause, Pencil, Play, Plus,
 } from 'lucide-react';
 import {
   Badge, Button, Card, Dialog, Field, Input, PageHeader, Select, TBody, TD, TH, THead,
@@ -29,6 +29,7 @@ const refusals: Record<string, string> = {
   weekday_required: 'Escolha o dia da semana.',
   cycle_open: 'Já existe um protocolo aberto para este produto.',
   state_unchanged: 'O protocolo já está neste estado.',
+  not_editable: 'Um protocolo concluído não volta a ser editado.',
   validation_failed: 'Revise os campos.',
   unauthorized: 'Sua sessão terminou. Entre de novo.',
 };
@@ -44,7 +45,9 @@ export function SchedulePage() {
   const [protocols, setProtocols] = useState<Protocol[] | null>(null);
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<Protocol | null>(null);
   const [weekly, setWeekly] = useState(false);
+  const [editWeekly, setEditWeekly] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -52,7 +55,7 @@ export function SchedulePage() {
     try {
       const [list, stock] = await Promise.all([api.protocols(token), api.inventory(token, false)]);
       setProtocols(list);
-      setItems(stock.filter((item) => item.state === 'in_use'));
+      setItems(stock);
     } catch (problem) {
       setError(failure(problem));
     }
@@ -67,6 +70,7 @@ export function SchedulePage() {
       await work();
       setNotice(done);
       setAdding(false);
+      setEditing(null);
       await load();
     } catch (problem) {
       setError(failure(problem));
@@ -87,6 +91,27 @@ export function SchedulePage() {
       times,
     }), 'Protocolo criado.');
   };
+
+  const saveEdit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!editing) {
+      return;
+    }
+    const data = new FormData(event.currentTarget);
+    const times = [data.get('first'), data.get('second')]
+      .map((value) => String(value ?? '').trim())
+      .filter((value) => value !== '');
+    const id = editing.id;
+    void run(() => api.editProtocol(token, id, {
+      itemId: editing.itemId,
+      doseMg: Number(String(data.get('dose') ?? '').replace(',', '.')),
+      frequency: editWeekly ? 'weekly' : 'daily',
+      weekday: editWeekly ? Number(data.get('weekday')) : null,
+      times,
+    }), 'Protocolo atualizado.');
+  };
+
+  const linkable = items.filter((item) => item.state === 'in_use');
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
@@ -112,15 +137,25 @@ export function SchedulePage() {
             <TBody>
               {(protocols ?? []).map((protocol) => {
                 const [variant, label] = stateBadge[protocol.state];
+                const linked = items.find((item) => item.id === protocol.itemId);
                 return (
                   <TR key={protocol.id} data-testid="protocol-row">
-                    <TD className="font-medium">{protocol.name}</TD>
-                    <TD><Badge variant={variant}>{label}</Badge></TD>
-                    <TD className="font-mono tabular-nums">{mg(protocol.doseMg)}</TD>
+                    <TD>
+                      <p className="font-medium">{protocol.name}</p>
+                      <p className="text-xs text-subtle">{protocol.memberEmail ?? '—'}{linked?.batch ? ` · Lote ${linked.batch}` : ''}</p>
+                    </TD>
+                    <TD>
+                      <span className="flex flex-wrap gap-1.5">
+                        <Badge variant={variant}>{label}</Badge>
+                        {protocol.kind === 'ad-hoc' ? <Badge variant="outline">Avulso</Badge> : null}
+                      </span>
+                    </TD>
+                    <TD className="font-mono tabular-nums">{protocol.doseMg === null ? '—' : mg(protocol.doseMg)}</TD>
                     <TD>{protocol.frequency === 'daily' ? 'Diária' : `Semanal · ${weekdays[protocol.weekday ?? 0]}`}</TD>
-                    <TD className="font-mono tabular-nums">{protocol.times.join(' · ')}</TD>
+                    <TD className="font-mono tabular-nums">{protocol.times.join(' · ') || '—'}</TD>
                     <TD className="text-right">
                       <div className="flex justify-end gap-1.5">
+                        {protocol.state !== 'completed' ? <Button size="sm" variant="secondary" onClick={() => { setEditing(protocol); setEditWeekly(protocol.frequency === 'weekly'); setError(null); }}><Pencil /> Editar</Button> : null}
                         {protocol.state === 'active' ? <Button size="sm" variant="secondary" onClick={() => { void run(() => api.protocolState(token, protocol.id, 'pause'), 'Protocolo pausado.'); }}><Pause /> Pausar</Button> : null}
                         {protocol.state === 'paused' ? <Button size="sm" variant="secondary" onClick={() => { void run(() => api.protocolState(token, protocol.id, 'resume'), 'Protocolo retomado.'); }}><Play /> Retomar</Button> : null}
                         {protocol.state !== 'completed' ? <Button size="sm" variant="ghost" onClick={() => { void run(() => api.protocolState(token, protocol.id, 'complete'), 'Protocolo concluído.'); }}><Check /> Concluir</Button> : null}
@@ -139,7 +174,7 @@ export function SchedulePage() {
           <Field label="Item em uso">{(id) => (
             <Select id={id} name="item" required defaultValue="">
               <option value="" disabled>Escolha</option>
-              {items.map((item) => <option key={item.id} value={item.id}>{item.productName}{item.batch ? ` · Lote ${item.batch}` : ''}</option>)}
+              {linkable.map((item) => <option key={item.id} value={item.id}>{item.productName}{item.batch ? ` · Lote ${item.batch}` : ''}</option>)}
             </Select>
           )}
           </Field>
@@ -170,6 +205,39 @@ export function SchedulePage() {
             <Button type="submit">Salvar protocolo</Button>
           </div>
         </form>
+      </Dialog>
+
+      <Dialog open={editing !== null} onClose={() => setEditing(null)} title="Editar protocolo" description="Apagar o segundo horário deixa só o primeiro.">
+        {editing ? (
+          <form key={editing.id} onSubmit={saveEdit} className="space-y-4">
+            <Field label="Dose (mg)">{(id) => <Input id={id} name="dose" inputMode="decimal" pattern="[0-9]+([.,][0-9]+)?" autoComplete="off" required defaultValue={editing.doseMg ?? ''} />}</Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Frequência">{(id) => (
+                <Select id={id} value={editWeekly ? 'weekly' : 'daily'} onChange={(event) => setEditWeekly(event.target.value === 'weekly')}>
+                  <option value="daily">Diária</option>
+                  <option value="weekly">Semanal</option>
+                </Select>
+              )}
+              </Field>
+              {editWeekly ? (
+                <Field label="Dia da semana">{(id) => (
+                  <Select id={id} name="weekday" defaultValue={String(editing.weekday ?? 1)}>
+                    {weekdays.map((name, index) => <option key={name} value={index}>{name}</option>)}
+                  </Select>
+                )}
+                </Field>
+              ) : null}
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Horário">{(id) => <Input id={id} name="first" type="time" required defaultValue={editing.times[0] ?? '08:00'} />}</Field>
+              <Field label="Segundo horário" hint="Vazio remove o segundo horário.">{(id) => <Input id={id} name="second" type="time" defaultValue={editing.times[1] ?? ''} />}</Field>
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="ghost" onClick={() => setEditing(null)}>Cancelar</Button>
+              <Button type="submit">Salvar alterações</Button>
+            </div>
+          </form>
+        ) : null}
       </Dialog>
     </div>
   );

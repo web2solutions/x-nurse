@@ -84,12 +84,19 @@ export default class Container {
     );
     const gate = new CustomerGate(sessions, readAccess);
     const inventoryStore = new PostgresInventoryStore(this.sequelize);
+    const scheduleStore = new PostgresScheduleStore(this.sequelize);
     const inventory = new InventoryController(
-      new InventoryKeeper(inventoryStore, catalogStore.publicView(), clock, ports.ids),
+      new InventoryKeeper(
+        inventoryStore,
+        catalogStore.publicView(),
+        clock,
+        ports.ids,
+        scheduleStore,
+      ),
       gate,
     );
     const schedule = new ScheduleController(
-      new DoseSchedule(new PostgresScheduleStore(this.sequelize), inventoryStore, clock, ports.ids),
+      new DoseSchedule(scheduleStore, inventoryStore, clock, ports.ids),
       gate,
     );
     const audit = new AuditController(
@@ -130,10 +137,13 @@ export default class Container {
       .add('POST', inventoryPaths.finish, (request) => inventory.finish(request))
       .add('GET', schedulePaths.protocols, (request) => schedule.protocols(request))
       .add('POST', schedulePaths.protocols, (request) => schedule.create(request))
+      .add('PATCH', schedulePaths.protocol, (request) => schedule.edit(request))
       .add('POST', schedulePaths.pause, (request) => schedule.setState(request, 'pause'))
       .add('POST', schedulePaths.resume, (request) => schedule.setState(request, 'resume'))
       .add('POST', schedulePaths.complete, (request) => schedule.setState(request, 'complete'))
       .add('GET', schedulePaths.today, (request) => schedule.today(request))
+      .add('POST', schedulePaths.batch, (request) => schedule.batch(request))
+      .add('PATCH', schedulePaths.dose, (request) => schedule.editDose(request))
       .add('POST', schedulePaths.confirm, (request) => schedule.decide(request, 'confirm'))
       .add('POST', schedulePaths.reject, (request) => schedule.decide(request, 'reject'))
       .add('POST', schedulePaths.undo, (request) => schedule.decide(request, 'undo'))

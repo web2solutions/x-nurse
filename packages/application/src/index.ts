@@ -57,6 +57,6 @@ export type {
   NewProtocolInput, ScheduleRefusal, ScheduleResult,
 } from './dose-schedule';
 export type {
-  DoseDecision, DoseRecord, DoseState, Frequency, PlannedDose, ProtocolRecord, ProtocolState,
-  ScheduleStore,
+  BatchWrite, DoseDecision, DoseRecord, DoseState, Frequency, PlannedDose, ProtocolPatch,
+  ProtocolRecord, ProtocolState, ScheduleStore,
 } from './schedule-ports';

@@ -155,6 +155,7 @@ export {
   recordItemCycle,
   resumeProtocol,
   saveTimes,
+  suggestedDoseMg,
 } from './protocol-life';
 export type { ListedCycle, ProtocolRow, ProtocolState } from './protocol-life';
 

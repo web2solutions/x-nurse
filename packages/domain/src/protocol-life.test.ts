@@ -4,6 +4,7 @@ import {
   recordItemCycle,
   resumeProtocol,
   saveTimes,
+  suggestedDoseMg,
 } from './protocol-life';
 
 describe('protocol life', () => {
@@ -20,6 +21,10 @@ describe('protocol life', () => {
     });
     expect(completeProtocol('2026-11-29').state).toBe('completed');
     expect(saveTimes(['08:00', '20:00'], '20:00')).toEqual(['08:00']);
+    expect(suggestedDoseMg(null)).toBeNull();
+    expect(suggestedDoseMg('nope')).toBeNull();
+    expect(suggestedDoseMg('0,5 mg')).toBe(0.5);
+    expect(suggestedDoseMg('250 mcg')).toBe(0.25);
     expect(recordItemCycle(null, {
       substanceId: 'sema',
       memberId: 'member-1',
