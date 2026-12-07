@@ -8,6 +8,7 @@ import {
   Badge, Button, Card, CardContent, CardHeader, CardTitle, Input, Label, PageHeader, Select,
 } from '@x-nurse/ui';
 import { api } from '../api';
+import { Skeleton } from '../skeletons';
 import { kg, useToken } from './training-hooks';
 
 const kindLabels: Record<(typeof trainingSetKinds)[number], string> = {
@@ -284,7 +285,12 @@ export function TrainingSessionPage() {
       <Card>
         <CardHeader><CardTitle>Séries registradas</CardTitle></CardHeader>
         <CardContent>
-          {data?.sets.length ? (
+          {session.isPending ? (
+            <div role="status" aria-label="Carregando séries…" className="space-y-2">
+              <span className="sr-only">Carregando séries…</span>
+              {[0, 1].map((i) => <Skeleton key={i} className="h-10 w-full" />)}
+            </div>
+          ) : data?.sets.length ? (
             <ul className="space-y-2">
               {data.sets.map((set) => (
                 <li

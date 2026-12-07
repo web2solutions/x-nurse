@@ -6,6 +6,7 @@ import {
   Badge, Button, Card, CardContent, CardHeader, CardTitle, Input, Label, PageHeader,
 } from '@x-nurse/ui';
 import { api } from '../api';
+import { Skeleton } from '../skeletons';
 import { useToken } from './training-hooks';
 
 const statusLabels: Record<Follow['status'], string> = {
@@ -147,7 +148,12 @@ export function TrainingSocialPage() {
       <Card>
         <CardHeader><CardTitle>Pedidos e seguidores</CardTitle></CardHeader>
         <CardContent className="space-y-2">
-          {incoming.length ? (
+          {follows.isPending ? (
+            <div role="status" aria-label="Carregando seguidores…" className="space-y-2">
+              <span className="sr-only">Carregando seguidores…</span>
+              {[0, 1].map((i) => <Skeleton key={i} className="h-10 w-full" />)}
+            </div>
+          ) : incoming.length ? (
             <ul className="space-y-2">
               {incoming.map((follow) => (
                 <li
@@ -209,7 +215,12 @@ export function TrainingSocialPage() {
       <Card>
         <CardHeader><CardTitle>Você segue</CardTitle></CardHeader>
         <CardContent className="space-y-2">
-          {outgoing.length ? (
+          {follows.isPending ? (
+            <div role="status" aria-label="Carregando quem você segue…" className="space-y-2">
+              <span className="sr-only">Carregando quem você segue…</span>
+              {[0, 1].map((i) => <Skeleton key={i} className="h-10 w-full" />)}
+            </div>
+          ) : outgoing.length ? (
             <ul className="space-y-2">
               {outgoing.map((follow) => (
                 <li

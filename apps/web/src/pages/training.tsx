@@ -1,10 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
-import { Dumbbell, Play } from 'lucide-react';
+import { Play } from 'lucide-react';
 import {
-  Badge, Button, Card, CardContent, CardHeader, CardTitle, EmptyState, PageHeader,
+  Badge, Button, Card, CardContent, CardHeader, CardTitle, PageHeader,
 } from '@x-nurse/ui';
 import { api } from '../api';
+import { ListEmpty } from '../empty';
+import { Skeleton } from '../skeletons';
 import { useToken } from './training-hooks';
 
 /** Training home (007): program catalog, member routines, and session entry points. */
@@ -45,7 +47,12 @@ export function TrainingPage() {
 
       <section aria-label="Programas" className="space-y-3">
         <h2 className="text-lg font-semibold">Programas</h2>
-        {programs.data?.length ? (
+        {programs.isPending ? (
+          <div role="status" aria-label="Carregando programas…" className="grid gap-3 md:grid-cols-2">
+            <span className="sr-only">Carregando programas…</span>
+            {[0, 1].map((i) => <Skeleton key={i} className="h-44 rounded-xl" />)}
+          </div>
+        ) : programs.data?.length ? (
           <div className="grid gap-3 md:grid-cols-2">
             {programs.data.map((program) => (
               <Card key={program.id} data-testid={`program-${program.id}`}>
@@ -73,10 +80,11 @@ export function TrainingPage() {
             ))}
           </div>
         ) : (
-          <EmptyState
-            icon={<Dumbbell />}
+          <ListEmpty
+            testId="empty-programs"
+            variant="treino"
             title="Nenhum programa publicado"
-            description="Quando a equipe publicar programas, eles aparecem aqui."
+            description="Quando a equipe publicar programas, eles aparecem aqui com os dias e exercícios de cada um."
           />
         )}
       </section>
@@ -88,7 +96,12 @@ export function TrainingPage() {
             Nova rotina
           </Button>
         </div>
-        {routines.data?.length ? (
+        {routines.isPending ? (
+          <div role="status" aria-label="Carregando rotinas…" className="grid gap-3 md:grid-cols-2">
+            <span className="sr-only">Carregando rotinas…</span>
+            {[0, 1].map((i) => <Skeleton key={i} className="h-32 rounded-xl" />)}
+          </div>
+        ) : routines.data?.length ? (
           <ul className="grid gap-3 md:grid-cols-2">
             {routines.data.map((routine) => (
               <li key={routine.id}>
@@ -108,10 +121,11 @@ export function TrainingPage() {
             ))}
           </ul>
         ) : (
-          <EmptyState
-            icon={<Dumbbell />}
+          <ListEmpty
+            testId="empty-routines"
+            variant="treino"
             title="Nenhuma rotina ainda"
-            description="Comece por um programa do catálogo ou monte a sua."
+            description="Comece por um programa do catálogo ou monte a sua. As rotinas aparecem aqui com os dias de treino."
           />
         )}
       </section>

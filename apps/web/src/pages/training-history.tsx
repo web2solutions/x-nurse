@@ -4,6 +4,8 @@ import {
   Table, TBody, TD, TH, THead, TR,
 } from '@x-nurse/ui';
 import { api } from '../api';
+import { ListEmpty } from '../empty';
+import { Skeleton } from '../skeletons';
 import { kg, useToken } from './training-hooks';
 
 /** History screen (007): past sessions, weekly volume per muscle, and labeled records. */
@@ -32,7 +34,12 @@ export function TrainingHistoryPage() {
       <Card>
         <CardHeader><CardTitle>Recordes por exercício</CardTitle></CardHeader>
         <CardContent>
-          {records.data?.length ? (
+          {records.isPending ? (
+            <div role="status" aria-label="Carregando recordes…" className="space-y-2">
+              <span className="sr-only">Carregando recordes…</span>
+              {[0, 1, 2].map((i) => <Skeleton key={i} className="h-8 w-full" />)}
+            </div>
+          ) : records.data?.length ? (
             <Table>
               <THead>
                 <TR>
@@ -66,7 +73,12 @@ export function TrainingHistoryPage() {
       <Card>
         <CardHeader><CardTitle>Volume da semana</CardTitle></CardHeader>
         <CardContent className="flex flex-wrap gap-2">
-          {volume.data?.length ? volume.data.map((row) => (
+          {volume.isPending ? (
+            <div role="status" aria-label="Carregando volume…" className="flex flex-wrap gap-2">
+              <span className="sr-only">Carregando volume…</span>
+              {[0, 1, 2].map((i) => <Skeleton key={i} className="h-8 w-36 rounded-full" />)}
+            </div>
+          ) : volume.data?.length ? volume.data.map((row) => (
             <Badge key={row.muscle} variant="default" data-testid={`volume-${row.muscle}`}>
               {row.muscle} · {row.workSets} séries de trabalho
             </Badge>
@@ -77,7 +89,12 @@ export function TrainingHistoryPage() {
       <Card>
         <CardHeader><CardTitle>Sessões</CardTitle></CardHeader>
         <CardContent>
-          {history.data?.length ? (
+          {history.isPending ? (
+            <div role="status" aria-label="Carregando sessões…" className="space-y-2">
+              <span className="sr-only">Carregando sessões…</span>
+              {[0, 1, 2].map((i) => <Skeleton key={i} className="h-16 w-full" />)}
+            </div>
+          ) : history.data?.length ? (
             <ul className="space-y-2">
               {history.data.map((session) => (
                 <li
@@ -94,7 +111,14 @@ export function TrainingHistoryPage() {
                 </li>
               ))}
             </ul>
-          ) : <p className="text-sm text-subtle">Nenhuma sessão registrada.</p>}
+          ) : (
+            <ListEmpty
+              testId="empty-sessions"
+              variant="treino"
+              title="Nenhuma sessão registrada"
+              description="Conclua uma sessão e ela aparece aqui com dia, rotina e séries registradas."
+            />
+          )}
         </CardContent>
       </Card>
     </div>
