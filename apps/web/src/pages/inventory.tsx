@@ -25,6 +25,7 @@ const stateBadge: Record<ItemState, readonly ['default' | 'secondary' | 'danger'
 };
 
 const refusals: Record<string, string> = {
+  owner_only: 'Somente o dono do grupo gerencia esta área. Suas doses ficam em Hoje.',
   product_missing: 'Escolha um produto publicado no catálogo.',
   quantity_invalid: 'Informe quantidades maiores que zero.',
   not_sealed: 'Este item já foi aberto.',

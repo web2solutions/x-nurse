@@ -20,8 +20,14 @@ const home: CustomerContext = {
   groupId: '11111111-1111-4111-8111-111111111111',
   timeZone: 'America/Sao_Paulo',
   confirmationMode: 'manual',
+  memberId: '00000000-0000-4000-8000-0000000000b1',
+  role: 'owner',
 };
-const other: CustomerContext = { ...home, groupId: '22222222-2222-4222-8222-222222222222' };
+const other: CustomerContext = {
+  ...home,
+  groupId: '22222222-2222-4222-8222-222222222222',
+  memberId: '00000000-0000-4000-8000-0000000000b2',
+};
 
 describe('inventory on Postgres (XNU-81, 001/FR-007..FR-009, FR-020, FR-046)', () => {
   let database: Sequelize;
@@ -31,6 +37,15 @@ describe('inventory on Postgres (XNU-81, 001/FR-007..FR-009, FR-020, FR-046)', (
   beforeEach(async () => {
     database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);
+    // The group and owner member rows sign-up writes, inserted by the migration owner (0011).
+    await [home, other].reduce(async (previous, customer) => {
+      await previous;
+      await database.query(
+        `INSERT INTO groups (id, group_id, time_zone) VALUES (:groupId, :groupId, :timeZone);
+         INSERT INTO members (id, group_id, name, role) VALUES (:memberId, :groupId, 'casa', 'owner')`,
+        { replacements: customer },
+      );
+    }, Promise.resolve());
     // 02:30 UTC is still the previous day in São Paulo: the local day must win.
     now = new Date('2026-12-08T02:30:00Z');
     const catalogStore = new PostgresCatalogStore(database);

@@ -57,7 +57,7 @@ export default class ScheduleController {
   today(request: ApiRequest): Promise<ApiResponse> {
     return this.#gate.run(request, async (customer) => ({
       status: 200, body: await this.#schedule.today(customer),
-    }));
+    }), 'member');
   }
 
   editDose(request: ApiRequest): Promise<ApiResponse> {
@@ -85,7 +85,7 @@ export default class ScheduleController {
   decide(request: ApiRequest, action: 'confirm' | 'reject' | 'undo'): Promise<ApiResponse> {
     return this.#gate.run(request, async (customer) => ScheduleController.#answer(
       await this.#schedule[action](customer, request.params?.id ?? ''),
-    ));
+    ), 'member');
   }
 
   static #answer<T>(result: ScheduleResult<T>, created = 200): ApiResponse {

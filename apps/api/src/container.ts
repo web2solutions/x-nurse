@@ -4,16 +4,17 @@ import {
   AesSecretBox, ApiLogin, ArgonHasher, authorizeAccess, bundledBreachedPasswords,
   createGmailTransport, createSequelize, DatabaseHealth, GmailMailer, HmacAccessIssuer,
   MailpitMailer, PostgresAttemptStore, PostgresAuditStore, PostgresAuthStore, PostgresCatalogStore,
-  PostgresGroupStore, PostgresInventoryStore, PostgresOperatorStore, PostgresScheduleStore,
+  PostgresGroupStore, PostgresInventoryStore, PostgresMemberStore, PostgresOperatorStore,
+  PostgresScheduleStore,
   RandomTokens, SystemClock, UuidSource,
 } from '@x-nurse/adapters';
 import {
   AttemptLimits, AuditQuery, CatalogEditor, CustomerRecovery, CustomerSessions, CustomerSignUp,
-  DoseSchedule, GroupSettingsEditor, InventoryKeeper, OperatorSignIn,
+  DoseSchedule, GroupSettingsEditor, InventoryKeeper, MemberDirectory, OperatorSignIn,
   type AuthPorts,
 } from '@x-nurse/application';
 import {
-  adminAuthPaths, appAuthPaths, auditPaths, catalogPaths, groupPaths, inventoryPaths,
+  adminAuthPaths, appAuthPaths, auditPaths, catalogPaths, groupPaths, inventoryPaths, memberPaths,
   schedulePaths, trainingPaths,
 } from '@x-nurse/contracts';
 import type { Sequelize } from 'sequelize';
@@ -24,6 +25,7 @@ import AuditController from './audit-controller';
 import AuthController from './auth-controller';
 import CatalogController from './catalog-controller';
 import GroupController from './group-controller';
+import MemberController from './member-controller';
 import HealthController from './health-controller';
 import CustomerGate from './customer-gate';
 import InventoryController from './inventory-controller';
@@ -108,8 +110,12 @@ export default class Container {
       ),
       gate,
     );
-    const schedule = new ScheduleController(
-      new DoseSchedule(scheduleStore, inventoryStore, clock, ports.ids),
+    const doseSchedule = new DoseSchedule(scheduleStore, inventoryStore, clock, ports.ids);
+    const schedule = new ScheduleController(doseSchedule, gate);
+    const memberStore = new PostgresMemberStore(this.sequelize);
+    const members = new MemberController(
+      new MemberDirectory(memberStore, memberStore, ports.tokens, clock, ports.ids),
+      doseSchedule,
       gate,
     );
     const group = new GroupController(
@@ -182,6 +188,12 @@ export default class Container {
       .add('POST', schedulePaths.undo, (request) => schedule.decide(request, 'undo'))
       .add('GET', groupPaths.settings, (request) => group.read(request))
       .add('PUT', groupPaths.settings, (request) => group.change(request))
+      .add('GET', memberPaths.members, (request) => members.list(request))
+      .add('POST', memberPaths.members, (request) => members.add(request))
+      .add('PUT', memberPaths.member, (request) => members.change(request))
+      .add('POST', memberPaths.invitation, (request) => members.invite(request))
+      .add('POST', memberPaths.accept, (request) => members.accept(request))
+      .add('PUT', memberPaths.protocolMember, (request) => members.assign(request))
       .add('GET', auditPaths.adminAudit, (request) => audit.entries(request))
       .add('GET', auditPaths.adminAuditExport, (request) => audit.export(request))
       .add('GET', trainingPaths.memberPrograms, (request) => training.programs(request))

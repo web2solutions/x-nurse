@@ -9,6 +9,7 @@ import { useSession } from '../session';
 const failure = (error: unknown) => {
   const code = error instanceof ApiFailure ? error.code : '';
   if (code === 'validation_failed') return 'Revise o nome (até 80 caracteres) e o fuso horário.';
+  if (code === 'owner_only') return 'Somente o dono do grupo muda as configurações.';
   if (code === 'unauthorized') return 'Sua sessão terminou. Entre de novo.';
   return 'Não foi possível concluir. Tente de novo.';
 };

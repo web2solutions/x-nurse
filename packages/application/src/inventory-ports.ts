@@ -1,5 +1,5 @@
 import type { ProductRecord } from './catalog-ports';
-import type { ConfirmationMode } from './ports';
+import type { ConfirmationMode, MemberRole } from './ports';
 
 /** Ports of the customer's inventory (XNU-81, 001/FR-007 to FR-009, FR-020, FR-046). */
 
@@ -10,6 +10,10 @@ export type CustomerContext = {
   /** The group's time zone; every local day reads it (001/NFR-003). */
   timeZone: string;
   confirmationMode: ConfirmationMode;
+  /** The caller's member in the group (decision 0011). */
+  memberId: string;
+  /** Only the owner administers the group; any other member reads and decides their own doses. */
+  role: MemberRole;
 };
 
 export type ItemState = 'arriving' | 'sealed' | 'in_use' | 'empty' | 'discarded';

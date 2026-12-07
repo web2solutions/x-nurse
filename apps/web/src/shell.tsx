@@ -20,7 +20,7 @@ const track: NavItem[] = [
   { href: '/pedidos', label: 'Pedidos e gastos', icon: <Receipt />, poc: true },
 ];
 const account: NavItem[] = [
-  { href: '/grupo', label: 'Grupo e membros', icon: <Users />, poc: true },
+  { href: '/grupo', label: 'Grupo e membros', icon: <Users /> },
   { href: '/compartilhar', label: 'Compartilhar', icon: <Share2 />, poc: true },
   { href: '/configuracoes', label: 'Configurações', icon: <Settings /> },
 ];

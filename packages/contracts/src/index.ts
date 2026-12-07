@@ -86,6 +86,11 @@ export type { InventoryItem, ItemState, NewItem } from './inventory';
 export { groupPaths, groupSettingsSchema } from './group';
 export type { GroupSettings } from './group';
 export {
+  acceptInvitationSchema, assignMemberSchema, invitationSchema, memberInputSchema,
+  memberListSchema, memberPaths, memberRoleSchema, memberSchema,
+} from './members';
+export type { Invitation, Member, MemberInput } from './members';
+export {
   batchResultSchema,
   batchSchema,
   doseSchema,

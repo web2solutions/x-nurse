@@ -81,6 +81,7 @@ export function TodayPage() {
   const [doses, setDoses] = useState<Dose[] | null>(null);
   const [earlier, setEarlier] = useState<Dose[]>([]);
   const [items, setItems] = useState<InventoryItem[]>([]);
+  const [owner, setOwner] = useState(false);
   const [editing, setEditing] = useState<Dose | null>(null);
   const [batching, setBatching] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -88,11 +89,19 @@ export function TodayPage() {
 
   const load = useCallback(async () => {
     try {
-      const [today, stock] = await Promise.all([api.today(token), api.inventory(token, false)]);
+      // A linked member sees only their own doses; the stock stays with the owner (decision 0011).
+      const [today, stock] = await Promise.all([
+        api.today(token),
+        api.inventory(token, false).catch((problem: unknown) => {
+          if (problem instanceof ApiFailure && problem.code === 'owner_only') return null;
+          throw problem;
+        }),
+      ]);
       setDay(today.day);
       setDoses(today.doses);
       setEarlier(today.earlier);
-      setItems(stock);
+      setOwner(stock !== null);
+      setItems(stock ?? []);
     } catch (problem) {
       setError(failure(problem));
     }
@@ -160,12 +169,12 @@ export function TodayPage() {
         eyebrow={day ? longDay(day) : 'Carregando…'}
         title="Hoje"
         description={doses ? `${taken} de ${list.length} doses feitas hoje no grupo.` : 'Carregando…'}
-        actions={(
+        actions={owner ? (
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => { setBatching(true); setError(null); }}><Syringe /> Confirmar lote</Button>
             <Link to="/estoque" className={buttonVariants({ variant: 'outline' })}><Syringe /> Uso avulso</Link>
           </div>
-        )}
+        ) : undefined}
       />
       {error ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
       {notice ? <p role="status" className="rounded-lg border border-success/30 bg-success/10 p-3 text-sm text-success">{notice}</p> : null}
@@ -199,7 +208,7 @@ export function TodayPage() {
                     dose={dose}
                     when={`às ${dose.dueTime}`}
                     decide={decide}
-                    edit={() => { setEditing(dose); setError(null); }}
+                    edit={owner ? () => { setEditing(dose); setError(null); } : undefined}
                   />
                 ))}
               </ol>

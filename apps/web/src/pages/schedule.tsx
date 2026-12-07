@@ -7,7 +7,7 @@ import {
   TR, Table,
 } from '@x-nurse/ui';
 import {
-  ApiFailure, type InventoryItem, type Protocol,
+  ApiFailure, type InventoryItem, type Member, type Protocol,
 } from '@x-nurse/contracts';
 import { api } from '../api';
 import { useSession } from '../session';
@@ -23,6 +23,7 @@ const stateBadge = {
 } as const;
 
 const refusals: Record<string, string> = {
+  owner_only: 'Somente o dono do grupo gerencia esta área. Suas doses ficam em Hoje.',
   item_not_linkable: 'Escolha um item em uso e dentro da validade.',
   dose_invalid: 'Informe uma dose maior que zero.',
   times_invalid: 'Informe um ou dois horários válidos.',
@@ -44,6 +45,7 @@ export function SchedulePage() {
   const token = state.status === 'signed_in' ? state.session.accessToken : '';
   const [protocols, setProtocols] = useState<Protocol[] | null>(null);
   const [items, setItems] = useState<InventoryItem[]>([]);
+  const [members, setMembers] = useState<Member[]>([]);
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Protocol | null>(null);
   const [weekly, setWeekly] = useState(false);
@@ -53,9 +55,12 @@ export function SchedulePage() {
 
   const load = useCallback(async () => {
     try {
-      const [list, stock] = await Promise.all([api.protocols(token), api.inventory(token, false)]);
+      const [list, stock, people] = await Promise.all([
+        api.protocols(token), api.inventory(token, false), api.members(token),
+      ]);
       setProtocols(list);
       setItems(stock);
+      setMembers(people.filter((member) => member.active));
     } catch (problem) {
       setError(failure(problem));
     }
@@ -143,6 +148,20 @@ export function SchedulePage() {
                     <TD>
                       <p className="font-medium">{protocol.name}</p>
                       <p className="text-xs text-subtle">{protocol.memberEmail ?? '—'}{linked?.batch ? ` · Lote ${linked.batch}` : ''}</p>
+                      {members.length > 1 && protocol.state !== 'completed' ? (
+                        <Select
+                          aria-label={`Membro de ${protocol.name}`}
+                          className="mt-1 h-8 max-w-48 text-xs"
+                          value={protocol.memberId ?? ''}
+                          onChange={(event) => {
+                            const memberId = event.currentTarget.value;
+                            void run(() => api.assignMember(token, protocol.id, memberId), 'Membro do protocolo atualizado.');
+                          }}
+                        >
+                          {protocol.memberId === null ? <option value="">Sem membro</option> : null}
+                          {members.map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}
+                        </Select>
+                      ) : null}
                     </TD>
                     <TD>
                       <span className="flex flex-wrap gap-1.5">

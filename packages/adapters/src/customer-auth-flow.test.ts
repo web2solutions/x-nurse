@@ -320,6 +320,7 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
     await expect(broken.createAccount({
       id: '11111111-1111-4111-8111-111111111111',
       groupId: '11111111-1111-4111-8111-111111111112',
+      memberId: '11111111-1111-4111-8111-111111111113',
       email: 'x@example.com',
       timeZone: 'UTC',
       passwordHash: 'h',

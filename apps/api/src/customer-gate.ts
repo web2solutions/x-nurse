@@ -16,15 +16,26 @@ export default class CustomerGate {
     this.#readAccess = readAccess;
   }
 
-  /** Runs the work for the signed-in customer, or answers 401 unauthorized. */
+  /**
+   * Runs the work for the signed-in customer, or answers 401 unauthorized. A route is for the
+   * group's owner unless it opens itself to `member`; any other member gets 403 owner_only
+   * (decision 0011).
+   */
   async run(
     request: ApiRequest,
     work: (customer: CustomerContext) => Promise<ApiResponse>,
+    access: 'owner' | 'member' = 'owner',
   ): Promise<ApiResponse> {
     const header = request.headers.authorization ?? '';
     const accountId = header.startsWith('Bearer ') ? this.#readAccess(header.slice(7)) : null;
     const customer = accountId ? await this.#sessions.customer(accountId) : null;
-    return customer ? work(customer) : { status: 401, body: { code: 'unauthorized', fields: [] } };
+    if (!customer) {
+      return { status: 401, body: { code: 'unauthorized', fields: [] } };
+    }
+    if (access === 'owner' && customer.role !== 'owner') {
+      return { status: 403, body: { code: 'owner_only', fields: [] } };
+    }
+    return work(customer);
   }
 
   /** The distinct field paths of a validation failure. */

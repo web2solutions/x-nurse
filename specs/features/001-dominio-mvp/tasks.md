@@ -93,7 +93,7 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/web`, and the
 | T-112 | Schedule in the group's time zone, confirm, edit, reject, undo, ad-hoc, and batch | FR-018, FR-019, FR-020, AC-018.1, AC-018.2, AC-019.1, AC-019.2, AC-020.1, AC-020.2 | T-012, T-111 | Playwright e2e and API tests of AC-018.1, AC-018.2, AC-019.1, AC-019.2, AC-020.1, AC-020.2 |
 | T-113 | Adherence, site suggestion, initial list and additions, map, and sequence | FR-021, FR-022, FR-044, AC-021.1, AC-022.1, AC-044.1 | T-013, T-112 | Playwright e2e and API tests of AC-021.1, AC-022.1, AC-044.1 |
 | T-114 | Routine windows and combined injection with site and note | FR-038, FR-039, AC-038.1, AC-039.1 | T-014, T-112 | Playwright e2e and API tests of AC-038.1, AC-039.1 |
-| T-115 | Day's weight and front, side, and back photos | FR-023, AC-023.1, AC-023.2 | T-015, T-106 | Playwright e2e and API tests of AC-023.1, AC-023.2 |
+| T-115 | Day's weight and front, side, and back photos; a linked member reaches only their own progress (FR-004, decision 0011) | FR-023, FR-004, AC-023.1, AC-023.2 | T-015, T-106 | Playwright e2e and API tests of AC-023.1, AC-023.2, and of a linked member refused another member's progress |
 | T-116 | Simulator with no dose recommendation | FR-024, FR-031, AC-024.1, AC-024.2, AC-031.1 | T-016, 002/T-121 | Playwright e2e and API tests of AC-024.1, AC-024.2, AC-031.1 |
 | T-117 | Feed and alert preference | FR-025, FR-047, AC-025.1, AC-047.1 | T-017, 002/T-119 | Playwright e2e and API tests of AC-025.1, AC-047.1 |
 | T-118 | Proposal from text and from a label photo, saved only on confirmation | FR-026, FR-027, NFR-004, AC-026.1, AC-027.1 | T-018, 002/T-121 | Playwright e2e and API tests of AC-026.1, AC-027.1 |
@@ -120,7 +120,7 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/web`, and the
 - [ ] T-103
 - [ ] T-104
 - [x] T-105 (XNU-81: group name, time zone, and confirmation mode on the group; assume mode closes earlier days' pending doses when the schedule is read, decision 0010; a decision is written only over the state it expects, so concurrent reads never deduct twice; e2e `e2e/group-settings.spec.ts` AC-003.1, AC-003.2)
-- [ ] T-106
+- [x] T-106 (XNU-56, decision 0011: members with roles, owner-only group admin, single-use 7-day invitation stored as a hash, accept moves an empty account into the group, a linked member sees and decides only the doses of their own cycles; e2e `e2e/members.spec.ts` AC-004.1, PGlite `member-flow.test.ts` and `schedule-flow.test.ts`. "Their own progress" applies when progress exists: T-115 filters progress by the same member rule)
 - [ ] T-107
 - [ ] T-108 (partial, XNU-81: add, reconstitute, open a ready item, finish to the archive, remaining derived from entries; e2e `e2e/inventory.spec.ts` AC-007.1, AC-008.1, AC-009.1, AC-046.1, PGlite AC-008.2. Edit, duplicate (AC-009.2), and discard open)
 - [ ] T-109

@@ -118,10 +118,10 @@ export default class InventoryKeeper {
       }
     }
     const decision = recordItemCycle(
-      open ? { substanceId: product.id, memberId: customer.accountId } : null,
+      open ? { substanceId: product.id, memberId: customer.memberId } : null,
       {
         substanceId: product.id,
-        memberId: customer.accountId,
+        memberId: customer.memberId,
         linkedProtocolId: linkedId,
         suggestedDose: product.facts.commonDose ?? '',
       },
@@ -164,7 +164,7 @@ export default class InventoryKeeper {
         state: 'active',
         startedOn: today,
         endedOn: null,
-        memberId: customer.accountId,
+        memberId: customer.memberId,
         memberEmail: null,
         kind: 'ad-hoc',
       });

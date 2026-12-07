@@ -25,7 +25,7 @@ export type ProtocolRecord = {
   endedOn: string | null;
   /** The member the cycle belongs to (FR-013, FR-014). */
   memberId: string | null;
-  /** The member's account e-mail, when the account row is visible. */
+  /** The member's account e-mail, or the member's name while no account is linked. */
   memberEmail: string | null;
   kind: ProtocolKind;
 };
@@ -49,9 +49,13 @@ export type DoseRecord = {
   note: string | null;
   /** Set when a retroactive batch confirmed this dose, so undoing removes every entry. */
   batchId: string | null;
+  /** The member of the dose's cycle (decision 0011); a linked member sees only their own. */
+  memberId: string | null;
 };
 
-export type PlannedDose = Omit<DoseRecord, 'state' | 'usageLogId' | 'origin' | 'note' | 'batchId'>;
+export type PlannedDose = Omit<
+DoseRecord, 'state' | 'usageLogId' | 'origin' | 'note' | 'batchId' | 'memberId'
+>;
 
 export type DoseDecision = {
   state: DoseState;
@@ -98,6 +102,8 @@ export interface ScheduleStore {
   linkItem(groupId: string, protocolId: string, itemId: string): Promise<boolean>;
   /** Replaces dose, frequency, and times. A completed protocol is left unchanged. */
   updateProtocol(groupId: string, id: string, patch: ProtocolPatch): Promise<boolean>;
+  /** Gives the cycle to a member of the same group; false when either is not found. */
+  assignMember(groupId: string, id: string, memberId: string): Promise<boolean>;
   /** The time zone stored on the group, or null when the column is empty. */
   groupTimeZone(groupId: string): Promise<string | null>;
   setProtocolState(

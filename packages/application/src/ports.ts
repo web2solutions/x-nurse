@@ -4,6 +4,8 @@ import type { BreachedPasswords, OperationalLog } from '@x-nurse/domain';
 /** How the group records a scheduled dose nobody acted on (001/FR-003). */
 export type ConfirmationMode = 'manual' | 'assume';
 
+export type MemberRole = 'owner' | 'dependent' | 'partner' | 'child';
+
 export type AccountRecord = {
   id: string;
   groupId: string;
@@ -13,11 +15,16 @@ export type AccountRecord = {
   confirmationMode: ConfirmationMode;
   emailConfirmedAt: Date | null;
   passwordHash: string | null;
+  /** The account's member in its group (decision 0011); null only for a row written by hand. */
+  memberId: string | null;
+  memberRole: MemberRole | null;
 };
 
 export type NewAccount = {
   id: string;
   groupId: string;
+  /** The owner member that sign-up creates for the new group (decision 0011). */
+  memberId: string;
   email: string;
   timeZone: string;
   passwordHash: string;
