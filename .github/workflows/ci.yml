@@ -107,6 +107,9 @@ jobs:
       MAIL_FROM: no-reply@x-nurse.local
       # CI-only key (32 bytes of 0x01); never used outside the CI database.
       OPERATOR_SECRET_KEY: AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=
+      # Same deny-list as the checks job: `pnpm import:programs` (007/T-107) fails
+      # closed without it, which turns every e2e spec that imports programs red.
+      NAME_GUARD_PATTERNS: ${{ secrets.NAME_GUARD_PATTERNS }}
       JOB_SECRET: ci-only-job-secret-not-a-real-secret-0000000000
       API_LOG_FILE: api-requests.log
     steps:
