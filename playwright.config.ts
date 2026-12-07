@@ -14,6 +14,12 @@ const env = {
   API_ORIGIN: origins.api,
   APP_ORIGIN: origins.web,
   ALLOWED_ORIGINS: [origins.web, origins.backoffice, origins.site].join(','),
+  // XNU-93: an automated suite exceeds the human-scale per-address mail budgets from the
+  // single loopback address on the shared database (20 recovery mails / 15 min / address,
+  // 002/FR-021). The e2e API raises ONLY the mail budgets (sign_up, confirm, recovery) 50x;
+  // the limiter mechanism stays real and the sign-in, follow_request and comment budgets
+  // keep production values, so the suite still proves the limiter (007/AC-008.9, AC-008.12).
+  ATTEMPT_LIMIT_SCALE: '50',
 } as Record<string, string>;
 
 // End-to-end proof of AGENTS.md section 9: real screen, real API, real Postgres.
