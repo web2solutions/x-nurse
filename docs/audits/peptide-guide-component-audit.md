@@ -162,6 +162,18 @@ inspected on six; the remaining site was inspected at combination-list level.
 This is a partial review: responsive, keyboard, error, and interaction states remain open.
 Reference identities and proprietary material are not reproduced here.
 
+A mobile pass of one reference catalog and product view confirmed that search reduced the
+result count and a guide tab switched its content and selected state. The catalog's long,
+wrapping category list occupied nearly the first screen, with repeated category labels and
+mixed-language names; prioritize discoverable results and consistent labels when improving
+the existing 005/FR-002 filter. On the detail page, several sharing actions and comparison
+links appeared before the guide content, delaying reading on a narrow screen. Keep the
+existing comparison and sharing capabilities while reviewing their hierarchy, without
+duplicating them. Conflicting storage durations appeared in different sections of the same
+reference; retain discrepancies and their context for independent validation rather than
+silently choosing a figure. This is one mobile reference pass, not a complete responsive
+audit of every source.
+
 | Observed pattern | Existing product or specification | Audit implication |
 | --- | --- | --- |
 | Product identity, concise properties, and evidence summary | Current product page already has identity, facts, evidence and safety badges; 005/FR-003 requires broader data. | Improve the existing presentation and source context; do not add a second identity or facts component. |
