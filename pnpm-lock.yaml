@@ -104,9 +104,6 @@ importers:
       '@x-nurse/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@x-nurse/fixtures':
-        specifier: workspace:*
-        version: link:../../packages/fixtures
       '@x-nurse/ui':
         specifier: workspace:*
         version: link:../../packages/ui

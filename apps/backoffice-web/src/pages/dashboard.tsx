@@ -1,53 +1,153 @@
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { AlertTriangle, CheckCircle2, Package, UserPlus, Users, XCircle } from 'lucide-react';
-import { Badge, Card, CardContent, CardHeader, CardTitle, PageHeader, StatCard, TBody, TD, TH, THead, TR, Table, buttonVariants } from '@x-nurse/ui';
-import { audit } from '@x-nurse/fixtures';
+import {
+  AlertTriangle, Package, UserPlus, Users, XCircle,
+} from 'lucide-react';
+import {
+  Badge, Card, CardContent, CardHeader, CardTitle, PageHeader, StatCard, TBody, TD, TH, THead, TR, Table, buttonVariants,
+} from '@x-nurse/ui';
+import {
+  ApiFailure, type AdminDashboard, type AuditEntry, type AuditPage,
+} from '@x-nurse/contracts';
+import { api } from '../api';
+import { useOfficeSession } from '../session';
 
-const bars = [38, 52, 47, 61, 58, 72, 66, 80, 77, 91, 86, 98, 104, 112];
+/** A not-yet-delivered block says so instead of showing a live affordance that does nothing. */
+function SoonNote({ children }: { children: ReactNode }) {
+  return (
+    <p className="rounded-lg border border-dashed border-border bg-surface px-3 py-2 text-xs text-muted">{children}</p>
+  );
+}
 
+function chartLabel(series: { day: string; count: number }[]): string {
+  const first = series[0]?.day ?? '';
+  const last = series[series.length - 1]?.day ?? '';
+  return `${first.slice(8, 10)}/${first.slice(5, 7)}–${last.slice(8, 10)}/${last.slice(5, 7)}`;
+}
+
+function DayChart({ title, series }: { title: string; series: { day: string; count: number }[] }) {
+  const max = Math.max(1, ...series.map((point) => point.count));
+  return (
+    <Card>
+      <CardHeader><CardTitle>{title}</CardTitle></CardHeader>
+      <CardContent>
+        <div className="flex h-48 items-end gap-1.5" role="img" aria-label={`${title}, ${chartLabel(series)}`}>
+          {series.map((point) => (
+            <div
+              key={point.day}
+              className="flex-1 rounded-t bg-primary/70 transition-colors hover:bg-primary"
+              style={{ height: `${(point.count / max) * 100}%` }}
+              title={`${point.day}: ${point.count}`}
+            />
+          ))}
+        </div>
+        <div className="mt-2 flex justify-between font-mono text-[10px] text-subtle">
+          <span>{chartLabel(series).split('–')[0]}</span>
+          <span>{chartLabel(series).split('–')[1]}</span>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+const actionNames: Record<string, string> = {
+  operator_sign_in: 'Entrou no backoffice',
+  operator_sign_out: 'Saiu do backoffice',
+  operator_second_factor_enrolled: 'Ativou o segundo fator',
+  'catalog:read': 'Leu o catálogo',
+  'catalog:write': 'Alterou o catálogo',
+  'audit:read-all': 'Consultou a auditoria',
+  'audit:read-own': 'Consultou a própria auditoria',
+  'accounts:read': 'Consultou as contas',
+  'dashboard:read': 'Abriu o painel',
+};
+
+/**
+ * The aggregate home dashboard (003/FR-021, AC-021.1): numbers and day series only — no
+ * customer name, e-mail, or health datum. Scheduled-work health stays a declared gap until
+ * the jobs of 003/T-116 exist.
+ */
 export function DashboardPage() {
-  const max = Math.max(...bars);
+  const { session } = useOfficeSession();
+  const [dashboard, setDashboard] = useState<AdminDashboard | null>(null);
+  const [activity, setActivity] = useState<AuditPage | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    if (!session) {
+      return;
+    }
+    try {
+      const [numbers, recent] = await Promise.all([
+        api.adminDashboard(session.token),
+        api.adminAudit(session.token, { page: 1, pageSize: 4 }),
+      ]);
+      setDashboard(numbers);
+      setActivity(recent);
+      setError(null);
+    } catch (failure) {
+      const code = failure instanceof ApiFailure ? failure.code : 'unexpected';
+      setError(code === 'session_ended' ? 'Sua sessão terminou. Entre de novo.' : 'Não foi possível carregar o painel. Tente de novo.');
+    }
+  }, [session]);
+
+  useEffect(() => { void load(); }, [load]);
+
   return (
     <div className="mx-auto max-w-7xl space-y-8">
-      <PageHeader title="Painel" description="Últimos 14 dias · atualizado há 2 min" />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Contas ativas" value="1.284" hint="+112 em 14 dias" icon={<Users />} />
-        <StatCard label="Novos cadastros" value="112" hint="8 por dia em média" icon={<UserPlus />} tone="success" />
-        <StatCard label="Produtos publicados" value="302" hint="4 rascunhos" icon={<Package />} tone="accent" />
-        <StatCard label="Exclusões pendentes" value="3" hint="Prazo legal: 30 dias" icon={<AlertTriangle />} tone="danger" />
+      <PageHeader title="Painel" description={dashboard ? `Últimos 14 dias · ${dashboard.accounts} contas no total` : 'Carregando…'} />
+      {error ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <StatCard label="Contas" value={dashboard?.accounts ?? '—'} icon={<Users />} />
+        <StatCard label="Grupos" value={dashboard?.groups ?? '—'} icon={<UserPlus />} tone="success" />
+        <StatCard label="Ativas nos últimos 30 dias" value={dashboard?.activeAccounts ?? '—'} icon={<Users />} />
+        <StatCard label="Itens registrados" value={dashboard?.items ?? '—'} icon={<Package />} tone="accent" />
+        <StatCard label="Protocolos ativos" value={dashboard?.activeProtocols ?? '—'} icon={<Package />} />
+        <StatCard
+          label="Exclusões pendentes"
+          value="—"
+          hint="O agendamento de exclusão chega em 003/T-111"
+          icon={<AlertTriangle />}
+          tone="danger"
+        />
       </div>
+      {dashboard ? (
+        <div className="grid gap-6 lg:grid-cols-2">
+          <DayChart title="Cadastros por dia" series={dashboard.signUpsPerDay} />
+          <DayChart title="Doses confirmadas por dia" series={dashboard.confirmedDosesPerDay} />
+        </div>
+      ) : null}
       <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
         <Card>
-          <CardHeader><CardTitle>Cadastros por dia</CardTitle></CardHeader>
-          <CardContent>
-            <div className="flex h-48 items-end gap-1.5" role="img" aria-label="Cadastros por dia, de 38 a 112, crescendo">
-              {bars.map((b, i) => (
-                // eslint-disable-next-line react/no-array-index-key
-                <div key={i} className="flex-1 rounded-t bg-primary/70 transition-colors hover:bg-primary" style={{ height: `${(b / max) * 100}%` }} title={`${b}`} />
+          <CardHeader className="flex-row items-center justify-between"><CardTitle>Atividade recente</CardTitle><Link to="/auditoria" className={buttonVariants({ variant: 'link', size: 'sm' })}>Ver auditoria</Link></CardHeader>
+          <Table>
+            <THead><TR><TH>Quando</TH><TH>Operador</TH><TH>Ação</TH><TH>Alvo</TH></TR></THead>
+            <TBody>
+              {(activity?.entries ?? []).map((entry: AuditEntry) => (
+                <TR key={entry.id}>
+                  <TD className="font-mono text-xs text-muted">{new Date(entry.at).toLocaleString('pt-BR')}</TD>
+                  <TD>{entry.operatorEmail ?? entry.operatorId} <Badge variant="secondary">{entry.roles.join(', ')}</Badge></TD>
+                  <TD>{actionNames[entry.action] ?? entry.action}</TD>
+                  <TD className="text-muted">{entry.target}</TD>
+                </TR>
               ))}
-            </div>
-            <div className="mt-2 flex justify-between font-mono text-[10px] text-subtle"><span>23/11</span><span>06/12</span></div>
-          </CardContent>
+            </TBody>
+          </Table>
         </Card>
         <Card>
-          <CardHeader><CardTitle>Jobs</CardTitle></CardHeader>
+          <CardHeader><CardTitle>Trabalhos agendados</CardTitle></CardHeader>
           <CardContent className="space-y-2.5 text-sm">
-            {[['Agenda de doses', 'ok', 'há 3 min'], ['Janela de confirmação', 'ok', 'há 3 min'], ['Validade e estoque baixo', 'ok', 'há 1 h'], ['Câmbio PTAX', 'fail', 'há 12 min'], ['Push', 'ok', 'há 1 min']].map(([n, s, t]) => (
-              <div key={n} className="flex items-center gap-2">
-                {s === 'ok' ? <CheckCircle2 className="size-4 text-success" aria-label="ok" /> : <XCircle className="size-4 text-danger" aria-label="falhou" />}
-                <span className="flex-1">{n}</span><span className="text-xs text-subtle">{t}</span>
-              </div>
-            ))}
+            <div className="flex items-center gap-2">
+              <XCircle className="size-4 text-subtle" aria-hidden />
+              <span className="flex-1 text-muted">Sem monitoramento nesta versão</span>
+            </div>
+            <SoonNote>
+              O estado dos trabalhos agendados (agenda de doses, validade, câmbio, push) chega com
+              o jobs em 003/T-116 — nada aqui é simulado.
+            </SoonNote>
           </CardContent>
         </Card>
       </div>
-      <Card>
-        <CardHeader className="flex-row items-center justify-between"><CardTitle>Atividade recente</CardTitle><Link to="/auditoria" className={buttonVariants({ variant: 'link', size: 'sm' })}>Ver auditoria</Link></CardHeader>
-        <Table>
-          <THead><TR><TH>Quando</TH><TH>Operador</TH><TH>Ação</TH><TH>Alvo</TH></TR></THead>
-          <TBody>{audit.slice(0, 4).map((a) => <TR key={a.id}><TD className="font-mono text-xs text-muted">{a.at}</TD><TD>{a.operator} <Badge variant="secondary">{a.role}</Badge></TD><TD>{a.action}</TD><TD className="text-muted">{a.target}</TD></TR>)}</TBody>
-        </Table>
-      </Card>
     </div>
   );
 }

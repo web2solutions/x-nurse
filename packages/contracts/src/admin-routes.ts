@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { CompleteRoute } from './openapi';
 import { apiErrorSchema } from './parse-body';
 import { auditExportSchema, auditPageSchema } from './audit';
+import { adminAccountSearchSchema, adminDashboardSchema } from './backoffice';
 
 const error = apiErrorSchema;
 
@@ -28,8 +29,8 @@ export const adminRoutes: readonly CompleteRoute[] = [
   {
     method: 'get',
     path: '/v1/admin/accounts',
-    input: z.object({ query: z.string().optional() }),
-    output: z.object({ accounts: z.array(z.object({ id: z.string() })) }),
+    input: z.object({ q: z.string().optional() }),
+    output: adminAccountSearchSchema,
     error,
   },
   {
@@ -64,7 +65,7 @@ export const adminRoutes: readonly CompleteRoute[] = [
     method: 'get',
     path: '/v1/admin/dashboard',
     input: z.object({}),
-    output: z.object({ accounts: z.number(), groups: z.number() }),
+    output: adminDashboardSchema,
     error,
   },
 ];
