@@ -1,0 +1,16 @@
+{
+  "name": "@x-nurse/seed",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@x-nurse/adapters": "workspace:*",
+    "@x-nurse/application": "workspace:*"
+  },
+  "devDependencies": {
+    "vitest": "5.1.2"
+  }
+}
