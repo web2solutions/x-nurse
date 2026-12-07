@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useId, useState } from 'react';
 import {
   Download, Eye, EyeOff, Mail, Search, ShieldAlert, Trash2, Users, X,
 } from 'lucide-react';
@@ -12,13 +12,21 @@ const status = {
 } as const;
 
 /**
- * A control the current delivery cannot answer for stays disabled with the reason on hover,
- * never a live affordance that silently does nothing.
+ * A control the current delivery cannot answer for stays disabled, never a live affordance that
+ * silently does nothing. The reason rides on hover via title and on focus via aria-describedby:
+ * the wrapper is tabbable so keyboard and screen-reader operators hear why it is disabled.
  */
 function Soon({ reason, children, className }: { reason: string; children: ReactNode; className?: string }) {
+  const descriptionId = useId();
   return (
-    <span title={`Disponível em breve: ${reason}`} className={cn('inline-flex cursor-not-allowed', className)}>
+    <span
+      title={`Disponível em breve: ${reason}`}
+      tabIndex={0}
+      aria-describedby={descriptionId}
+      className={cn('inline-flex cursor-not-allowed rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary', className)}
+    >
       {children}
+      <span id={descriptionId} className="sr-only">{`Disponível em breve: ${reason}.`}</span>
     </span>
   );
 }

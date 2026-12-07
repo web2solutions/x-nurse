@@ -1,9 +1,9 @@
 import {
-  createContext, type ReactNode, useContext, useMemo, useState,
+  createContext, type ReactNode, useContext, useEffect, useMemo, useState,
 } from 'react';
 import { Navigate, Outlet } from 'react-router';
 import type { AdminSession } from '@x-nurse/contracts';
-import { api } from './api';
+import { api, onApiActivity } from './api';
 
 /** The server ends an operator session after 30 minutes without action (003/FR-002). */
 export const SESSION_LIFETIME_MS = 30 * 60 * 1000;
@@ -27,6 +27,11 @@ const Context = createContext<OfficeSession | null>(null);
 export function OfficeSessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<AdminSession | null>(null);
   const [expiresAt, setExpiresAt] = useState<number | null>(null);
+  // Every accepted API answer, not only adminMe, proves action: the server just slid the
+  // 30-minute window forward, so the countdown follows the real expiry (003/FR-002).
+  useEffect(() => onApiActivity(() => {
+    setExpiresAt((current) => (current === null ? null : Date.now() + SESSION_LIFETIME_MS));
+  }), []);
   const value = useMemo<OfficeSession>(() => ({
     session,
     expiresAt,
@@ -47,8 +52,6 @@ export function OfficeSessionProvider({ children }: { children: ReactNode }) {
       }
       try {
         await api.adminMe(session.token);
-        // A accepted call proves action: the server just slid the 30-minute window forward.
-        setExpiresAt(Date.now() + SESSION_LIFETIME_MS);
         return true;
       } catch {
         setSession(null);
