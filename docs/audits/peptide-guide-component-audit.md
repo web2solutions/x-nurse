@@ -181,6 +181,12 @@ the reader's current context, rather than duplicating an index at the end. Sourc
 and promotional personal recommendations are not independently validated by this layout
 inspection and are not requirements for this product.
 
+A third mobile product view grouped identity, evidence context and reference count near the
+top, but packed many actions into the same card and used low-contrast secondary text. Keep
+the existing evidence and actions discoverable, give reading and primary actions a clear
+order, and verify contrast and keyboard access. This is an interface observation, not a
+clinical validation of the information displayed.
+
 | Observed pattern | Existing product or specification | Audit implication |
 | --- | --- | --- |
 | Product identity, concise properties, and evidence summary | Current product page already has identity, facts, evidence and safety badges; 005/FR-003 requires broader data. | Improve the existing presentation and source context; do not add a second identity or facts component. |
