@@ -22,9 +22,12 @@ export default class ApiServer {
 
   readonly #allowedOrigins: ReadonlySet<string>;
 
-  constructor(router: Router, allowedOrigins: readonly string[]) {
+  readonly #log: ((line: string) => void) | undefined;
+
+  constructor(router: Router, allowedOrigins: readonly string[], log?: (line: string) => void) {
     this.#router = router;
     this.#allowedOrigins = new Set(allowedOrigins);
+    this.#log = log;
   }
 
   create(): Server {
@@ -74,6 +77,9 @@ export default class ApiServer {
       ...(request.socket.remoteAddress ? { remoteAddress: request.socket.remoteAddress } : {}),
     });
     ApiServer.#send(response, answer, cors);
+    // Method, path, and status only: the body (loads, reps, rest, plates) is never logged
+    // and the query string, which can carry an exercise name, stays out too (007/FR-011).
+    this.#log?.(`${request.method ?? 'GET'} ${url.pathname} ${answer.status}`);
   }
 
   #cors(request: IncomingMessage): Record<string, string> {

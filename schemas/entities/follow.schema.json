@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/follow.schema.json",
+  "title": "Follow",
+  "description": "One member follows another. Starts pending from the author's code; never to oneself.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "follow",
+    "source": "007-weight-training §8",
+    "area": "sharing"
+  },
+  "x-relations": [
+    {
+      "name": "follower",
+      "target": "member",
+      "cardinality": "exactly-one",
+      "rule": "Member who asked to follow"
+    },
+    {
+      "name": "author",
+      "target": "member",
+      "cardinality": "exactly-one",
+      "rule": "Member whose posts would be seen"
+    }
+  ],
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "accepted",
+        "rejected",
+        "revoked",
+        "withdrawn"
+      ],
+      "description": "Pending, accepted, rejected, revoked, or withdrawn. Only accepted sees posts",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Pending, accepted, rejected, revoked, or withdrawn. Only accepted sees posts"
+      }
+    },
+    "blockedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Blocked at. A rejected or revoked account stays blocked on every code until the author lifts the block",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Blocked at. A rejected or revoked account stays blocked on every code until the author lifts the block"
+      }
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Requested at",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Requested at"
+      }
+    }
+  },
+  "required": [
+    "status",
+    "createdAt"
+  ]
+}

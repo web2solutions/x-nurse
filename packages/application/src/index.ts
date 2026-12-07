@@ -37,6 +37,10 @@ export { default as CatalogEditor } from './catalog-editor';
 export type {
   CatalogResult, Denied, OperatorContext,
 } from './catalog-editor';
+export { auditRowCap, default as AuditQuery } from './audit-query';
+export type {
+  AuditEntriesPage, AuditEntryRecord, AuditFilter, AuditQueryResult, AuditSearch, AuditStore,
+} from './audit-query';
 export type {
   CatalogStore, CategoryRecord, Lifecycle, ProductDraft, ProductFacts, ProductRecord, ProductType,
   PublicCatalogStore, SaveOutcome,
@@ -57,6 +61,89 @@ export type {
   NewProtocolInput, ScheduleRefusal, ScheduleResult,
 } from './dose-schedule';
 export type {
-  DoseDecision, DoseOrigin, DoseRecord, DoseState, Frequency, PlannedDose, ProtocolRecord,
-  ProtocolState, ScheduleStore,
+  BatchWrite, DecideOutcome, DoseDecision, DoseOrigin, DoseRecord, DoseState, Frequency,
+  PlannedDose, ProtocolPatch, ProtocolRecord, ProtocolState, ScheduleStore,
 } from './schedule-ports';
+export { default as LogDiaryEntry } from './log-diary-entry';
+export type { DiaryEntryStore, DiaryFoodReader, LogResult } from './log-diary-entry';
+export { default as ManageFoodCatalog } from './manage-food-catalog';
+export type {
+  CatalogActor, CatalogWriteResult, FoodCatalogStore, FoodDraft,
+} from './manage-food-catalog';
+export { default as ShowPublicFood } from './show-public-food';
+export type { LaunchSwitchPort, PublicFoodReader } from './show-public-food';
+export { default as BackofficeFoodEditor } from './backoffice-food-editor';
+export type {
+  BackofficeFoodStore, EditorWriteResult, ProvenanceField, ProvenanceResult,
+} from './backoffice-food-editor';
+export { default as ImportFoodsFromFile } from './import-foods-from-file';
+export { default as InvalidSnapshotFile } from './invalid-snapshot-file';
+export { default as MissingSnapshotFile } from './missing-snapshot-file';
+export type {
+  FoodImportStore, ImportOutcome, SnapshotFilePort,
+} from './import-foods-from-file';
+export { default as StartProgram, routineDays } from './start-program';
+export type { CatalogView, RoutineResult } from './start-program';
+export type {
+  CommentRecord,
+  DayInput,
+  ExerciseRecord,
+  ExerciseStore,
+  FeedStore,
+  FollowRecord,
+  FollowStatus,
+  LaunchRecord,
+  LaunchStore,
+  LineInput,
+  PlateBreakdown,
+  PostLine,
+  PostRecord,
+  ProgramRecord,
+  ProgramStore,
+  ReactionRecord,
+  RoutineDay,
+  RoutineLine,
+  RoutineRecord,
+  RoutineStore,
+  TrainingSessionRecord,
+  SessionStore,
+  SetKind,
+  SetRecord,
+  StoredDay,
+  StoredLine,
+  TrainingPreferencesRecord,
+  TrainingPreferencesStore,
+  WeightStore,
+} from './training-ports';
+export { setKinds } from './training-ports';
+export { default as TrainingSessions } from './training-sessions';
+export type {
+  LocalDay, SessionResult, SetInput, SetResult,
+} from './training-sessions';
+export { default as TrainingInsights } from './training-insights';
+export type { PreviousSetView, RecordView } from './training-insights';
+export { default as SuggestionBox, defaultLoadStepKg } from './suggestion-box';
+export type { SuggestionView } from './suggestion-box';
+export { default as TrainingPreferences, defaultPreferences } from './training-preferences';
+export type { PreferencesResult } from './training-preferences';
+export { default as TrainingWeight } from './training-weight';
+export type { WeightResult } from './training-weight';
+export { default as TrainingFeed, escapeText } from './training-feed';
+export type {
+  CommentResult, CommentView, FollowResult, PostResult, PostView,
+} from './training-feed';
+export { default as PublicTrainingPages } from './public-training-pages';
+export type {
+  ExercisePageView, LabeledValue, PageResult, ProgramPageView,
+} from './public-training-pages';
+export { default as LaunchSwitch } from './launch-switch';
+export type { LaunchAuditRow, OperatorVerifier } from './launch-switch';
+export { default as ProgramImporter } from './program-importer';
+export type {
+  ChangeSet, ChangeSetDay, ChangeSetExercise, ChangeSetRow, ImportReport, ImportResult, NameGuard,
+} from './program-importer';
+export { default as TrainingPrivacy } from './training-privacy';
+export type { TrainingExport } from './training-privacy';
+export { default as BackofficeTraining, confirmableProgramFields } from './backoffice-training';
+export type { BackofficeResult } from './backoffice-training';
+export { default as localDayIn } from './member-local-day';

@@ -28,6 +28,54 @@ export async function withGroup<T>(
   });
 }
 
+/**
+ * Runs work as app_customer scoped to one account (007/plan section 6): sets app.account_id
+ * and the account's app.group_id in the same transaction, so the account policies and the
+ * group-scoped share policy apply together.
+ */
+export async function withAccount<T>(
+  sequelize: Sequelize,
+  accountId: string,
+  work: (transaction: Transaction) => Promise<T>,
+): Promise<T> {
+  assertUuid(accountId, 'Account id');
+  return sequelize.transaction(async (transaction) => {
+    // The app_api login itself has no rights on accounts, so the group lookup runs as
+    // app_auth, the one role that reads that table, before the customer role takes over.
+    await sequelize.query('SET LOCAL ROLE app_auth', { transaction });
+    await sequelize.query(
+      `SELECT set_config('app.account_id', :accountId, true),
+              set_config('app.group_id',
+                (SELECT group_id::text FROM accounts WHERE id = :accountId), true)`,
+      { replacements: { accountId }, transaction },
+    );
+    await sequelize.query('SET LOCAL ROLE app_customer', { transaction });
+    return work(transaction);
+  });
+}
+
+/**
+ * The group's time zone for the member's account (007/FR-012, 001/NFR-003), read as
+ * app_auth; UTC when the account or its group is gone. The group zone governs the
+ * session day and weight row (postgres-schedule-store does the same), never the
+ * account's sign-up device zone.
+ */
+export async function accountTimeZone(sequelize: Sequelize, accountId: string): Promise<string> {
+  assertUuid(accountId, 'Account id');
+  return sequelize.transaction(async (transaction) => {
+    await sequelize.query('SET LOCAL ROLE app_auth', { transaction });
+    const [rows] = await sequelize.query(
+      `SELECT g.time_zone
+         FROM accounts a
+         JOIN groups g ON g.id = a.group_id
+        WHERE a.id = :accountId`,
+      { replacements: { accountId }, transaction },
+    );
+    const row = (rows as { time_zone: string }[])[0];
+    return row?.time_zone ?? 'UTC';
+  });
+}
+
 export async function findInventoryItem(
   sequelize: Sequelize,
   groupId: string,

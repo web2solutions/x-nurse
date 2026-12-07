@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import LocalCalendar from './local-calendar';
 
-describe('LocalCalendar (001/NFR-003, decision 0009)', () => {
+describe('LocalCalendar (001/NFR-003, decision 0010)', () => {
   it('reads the local day on both sides of UTC midnight', () => {
     const instant = new Date('2026-12-06T23:30:00Z');
     expect(new LocalCalendar('Pacific/Kiritimati').dayOf(instant)).toBe('2026-12-07');

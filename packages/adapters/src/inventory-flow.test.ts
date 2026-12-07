@@ -9,6 +9,7 @@ import { dryRunDatabase } from './dry-run-database';
 import { migrateUp, migrationsDirectory } from './migrate';
 import PostgresCatalogStore from './postgres-catalog-store';
 import PostgresInventoryStore from './postgres-inventory-store';
+import PostgresScheduleStore from './postgres-schedule-store';
 import UuidSource from './uuid-source';
 
 const editor: OperatorContext = {
@@ -62,11 +63,13 @@ describe('inventory on Postgres (XNU-81, 001/FR-007..FR-009, FR-020, FR-046)', (
     if (product.status !== 'ok') throw new Error('expected a product');
     await catalog.publish(editor, product.value.id);
     await catalog.create(editor, { ...draft, slug: 'draft-only' });
+    const inventoryStore = new PostgresInventoryStore(database);
     inventory = new InventoryKeeper(
-      new PostgresInventoryStore(database),
+      inventoryStore,
       catalogStore.publicView(),
       { now: () => now },
       new UuidSource(),
+      new PostgresScheduleStore(database),
     );
   }, 60_000);
 
@@ -173,8 +176,14 @@ describe('inventory on Postgres (XNU-81, 001/FR-007..FR-009, FR-020, FR-046)', (
     if (added.status !== 'ok') throw new Error('expected an item');
     await expect(inventory.reconstitute(home, added.value.id, { volumeMl: 1 }))
       .resolves.toEqual({ status: 'refused', code: 'reconstitution_not_needed' });
+    const [cycles] = await database.query(
+      'SELECT id FROM protocols WHERE group_id = :groupId',
+      { replacements: { groupId: home.groupId } },
+    ) as [{ id: string }[], unknown];
+    const protocolId = cycles[0]?.id;
+    if (!protocolId) throw new Error('expected a cycle');
     const needs = await inventory.add(home, {
-      productSlug: 'bpc-157', quantityMode: 'mass', totalMg: 5, needsReconstitution: true,
+      productSlug: 'bpc-157', quantityMode: 'mass', totalMg: 5, needsReconstitution: true, protocolId,
     });
     if (needs.status !== 'ok') throw new Error('expected an item');
     await expect(inventory.open(home, needs.value.id)).resolves.toEqual({ status: 'refused', code: 'reconstitution_needed' });

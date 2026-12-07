@@ -9,7 +9,7 @@ export type GroupSettingsResult =
 
 /**
  * Reads and changes the group's name, time zone, and confirmation mode (001/FR-003, NFR-003,
- * decision 0009). Until members exist (001/FR-004) the signed-in account is the group's owner.
+ * decision 0010). Until members exist (001/FR-004) the signed-in account is the group's owner.
  */
 export default class GroupSettingsEditor {
   readonly #store: GroupStore;

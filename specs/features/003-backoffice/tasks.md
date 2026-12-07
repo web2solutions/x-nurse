@@ -112,7 +112,7 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/backoffice-we
 - [ ] T-112
 - [ ] T-113
 - [ ] T-114
-- [ ] T-115
+- [x] T-115 (XNU-83: audit query filters, pagination, detail and CSV export on Postgres; `e2e/audit.spec.ts` AC-018.1 and §6.1 read-own)
 - [ ] T-116
 - [ ] T-117
 - [ ] T-118

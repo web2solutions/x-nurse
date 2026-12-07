@@ -15,7 +15,7 @@ const home: CustomerContext = {
 };
 const other: CustomerContext = { ...home, groupId: '22222222-2222-4222-8222-222222222222' };
 
-describe('group settings on Postgres (XNU-81, 001/FR-003, decision 0009)', () => {
+describe('group settings on Postgres (XNU-81, 001/FR-003, decision 0010)', () => {
   let database: Sequelize;
   let editor: GroupSettingsEditor;
 

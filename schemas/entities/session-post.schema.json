@@ -1,0 +1,140 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/session-post.schema.json",
+  "title": "Session post",
+  "description": "One completed session the author published. No load, rest, plates, RPE, meal, or measurement.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "session-post",
+    "source": "007-weight-training §8",
+    "area": "sharing"
+  },
+  "x-relations": [
+    {
+      "name": "session",
+      "target": "training-session",
+      "cardinality": "exactly-one",
+      "rule": "Completed session behind the post"
+    },
+    {
+      "name": "author",
+      "target": "member",
+      "cardinality": "exactly-one",
+      "rule": "Member who published"
+    }
+  ],
+  "properties": {
+    "localDay": {
+      "type": "string",
+      "format": "date",
+      "description": "Local date of the session",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Local date of the session"
+      }
+    },
+    "routineTitle": {
+      "type": "string",
+      "maxLength": 120,
+      "description": "Routine title when the session has one",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Routine title when the session has one"
+      }
+    },
+    "lines": {
+      "type": "array",
+      "description": "One line per exercise: name, set count, and reps. Never a load",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "One line per exercise: name, set count, and reps. Never a load"
+      },
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "description": "One exercise of the post",
+        "x-field": {
+          "obligation": "required",
+          "persistence": "stored",
+          "rule": "One exercise of the post"
+        },
+        "properties": {
+          "exerciseName": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Exercise name",
+            "x-field": {
+              "obligation": "required",
+              "persistence": "stored",
+              "rule": "Exercise name"
+            }
+          },
+          "setCount": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Set count",
+            "x-field": {
+              "obligation": "required",
+              "persistence": "stored",
+              "rule": "Set count"
+            }
+          },
+          "reps": {
+            "type": "array",
+            "description": "Reps of each set, no load",
+            "x-field": {
+              "obligation": "required",
+              "persistence": "stored",
+              "rule": "Reps of each set, no load"
+            },
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "description": "Reps of one set",
+              "x-field": {
+                "obligation": "required",
+                "persistence": "stored",
+                "rule": "Reps of one set"
+              }
+            }
+          }
+        },
+        "required": [
+          "exerciseName",
+          "setCount",
+          "reps"
+        ]
+      }
+    },
+    "publishedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Published at. Publishing is off unless the member turns it on for that session",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Published at. Publishing is off unless the member turns it on for that session"
+      }
+    },
+    "withdrawnAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Withdrawn at. The post leaves with its comments and reactions",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Withdrawn at. The post leaves with its comments and reactions"
+      }
+    }
+  },
+  "required": [
+    "localDay",
+    "lines",
+    "publishedAt"
+  ]
+}

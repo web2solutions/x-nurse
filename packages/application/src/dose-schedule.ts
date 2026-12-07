@@ -1,8 +1,8 @@
-import { LocalCalendar } from '@x-nurse/domain';
+import { LocalCalendar, logRetroactiveBatch } from '@x-nurse/domain';
 import type { CustomerContext, InventoryStore } from './inventory-ports';
 import type { Clock, IdSource } from './ports';
 import type {
-  DoseRecord, Frequency, ProtocolRecord, ProtocolState, ScheduleStore,
+  DecideOutcome, DoseRecord, Frequency, ProtocolRecord, ProtocolState, ScheduleStore,
 } from './schedule-ports';
 
 export type ScheduleRefusal =
@@ -12,8 +12,10 @@ export type ScheduleRefusal =
   | 'dose_invalid'
   | 'cycle_open'
   | 'state_unchanged'
+  | 'not_editable'
   | 'not_pending'
   | 'not_decided'
+  | 'not_in_use'
   | 'amount_over_remaining';
 
 export type ScheduleResult<T> =
@@ -66,41 +68,79 @@ export default class DoseSchedule {
     customer: CustomerContext,
     input: NewProtocolInput,
   ): Promise<ScheduleResult<ProtocolRecord>> {
-    const today = this.#today(customer);
+    const today = await this.#today(customer);
     const item = await this.#inventory.item(customer.groupId, input.itemId);
     const linkable = item?.state === 'in_use' && item.productId !== null
       && (item.expiresOn === null || item.expiresOn >= today);
     if (!item || !linkable) {
       return refused('item_not_linkable');
     }
-    if (!(input.doseMg > 0)) {
-      return refused('dose_invalid');
-    }
-    const times = [...new Set(input.times)];
-    if (times.length < 1 || times.length > 2 || !times.every((time) => timePattern.test(time))) {
-      return refused('times_invalid');
-    }
-    const weekday = input.weekday ?? null;
-    if (input.frequency === 'weekly' && weekday === null) {
-      return refused('weekday_required');
+    const checked = DoseSchedule.#scheduleInput(input);
+    if (checked.status !== 'ok') {
+      return checked;
     }
     const row: ProtocolRecord = {
       id: this.#ids.next(),
       productId: item.productId!,
       itemId: item.id,
       name: item.productName,
-      doseMg: input.doseMg,
-      frequency: input.frequency,
-      weekday: input.frequency === 'weekly' ? weekday : null,
-      times: times.sort(),
+      doseMg: checked.value.doseMg,
+      frequency: checked.value.frequency,
+      weekday: checked.value.weekday,
+      times: checked.value.times,
       state: 'active',
       startedOn: today,
       endedOn: null,
+      memberId: null,
+      memberEmail: null,
+      kind: 'explicit',
     };
-    if (await this.#store.insertProtocol(customer.groupId, row) === 'cycle_open') {
+    if (await this.#store.insertProtocol(customer.groupId, {
+      ...row,
+      memberId: customer.accountId,
+      memberEmail: null,
+      kind: 'explicit',
+    }) === 'cycle_open') {
       return refused('cycle_open');
     }
-    return { status: 'ok', value: row };
+    return {
+      status: 'ok',
+      value: {
+        ...row,
+        memberId: customer.accountId,
+        memberEmail: null,
+        kind: 'explicit',
+      },
+    };
+  }
+
+  /**
+   * Replaces the dose, frequency, and times of an open protocol (FR-010, AC-011.2). Pending doses
+   * from today on are dropped so the schedule regenerates from the saved times (FR-018).
+   */
+  async edit(
+    customer: CustomerContext,
+    id: string,
+    input: NewProtocolInput,
+  ): Promise<ScheduleResult<ProtocolRecord>> {
+    const protocol = await this.#store.protocol(customer.groupId, id);
+    if (!protocol) {
+      return { status: 'not_found' };
+    }
+    if (protocol.state === 'completed') {
+      return refused('not_editable');
+    }
+    const checked = DoseSchedule.#scheduleInput(input);
+    if (checked.status !== 'ok') {
+      return checked;
+    }
+    const saved = await this.#store.updateProtocol(customer.groupId, id, checked.value);
+    if (!saved) {
+      return refused('not_editable');
+    }
+    await this.#store.dropPending(customer.groupId, id, await this.#today(customer));
+    const next = await this.#store.protocol(customer.groupId, id);
+    return next ? { status: 'ok', value: next } : { status: 'not_found' };
   }
 
   /**
@@ -124,7 +164,7 @@ export default class DoseSchedule {
     if (!allowed) {
       return refused('state_unchanged');
     }
-    const today = this.#today(customer);
+    const today = await this.#today(customer);
     const endedOn = state === 'completed' ? today : null;
     await this.#store.setProtocolState(customer.groupId, id, state, endedOn);
     if (state !== 'active') {
@@ -135,18 +175,20 @@ export default class DoseSchedule {
 
   /**
    * Plans and lists the doses of the customer's local day (AC-018.1, AC-018.2). In assume mode it
-   * first closes the pending doses of earlier days (AC-003.2, decision 0009); `earlier` lists the
+   * first closes the pending doses of earlier days (AC-003.2, decision 0010); `earlier` lists the
    * doses closed that way in the last week, so the person can still undo them.
    */
   async today(customer: CustomerContext): Promise<{
     day: string; doses: DoseRecord[]; earlier: DoseRecord[];
   }> {
-    const day = this.#today(customer);
+    const day = await this.#today(customer);
     if (customer.confirmationMode === 'assume') {
       await this.#close(customer.groupId, day);
     }
     const protocols = (await this.#store.protocols(customer.groupId)).filter((protocol) => (
       protocol.state === 'active'
+      && protocol.doseMg !== null
+      && protocol.times.length > 0
       && protocol.startedOn <= day
       && (protocol.frequency === 'daily' || protocol.weekday === weekdayOf(day))
     ));
@@ -163,7 +205,7 @@ export default class DoseSchedule {
         name: protocol.name,
         dueOn: day,
         dueTime: time,
-        doseMg: protocol.doseMg,
+        doseMg: protocol.doseMg ?? 0,
       }))));
     return {
       day,
@@ -189,10 +231,10 @@ export default class DoseSchedule {
     const entry = {
       id: this.#ids.next(), itemId: dose.itemId, quantityMg: dose.doseMg, kind: 'dose', at: now,
     } as const;
-    const saved = await this.#store.decide(customer.groupId, id, {
+    const outcome = await this.#store.decide(customer.groupId, id, {
       state: 'taken', decidedAt: now, origin: 'manual', entry,
     });
-    return saved ? this.#found(customer, id) : refused('amount_over_remaining');
+    return this.#decided(customer, id, outcome, 'not_pending');
   }
 
   /** Rejects a pending dose; the inventory does not change (AC-019.2). */
@@ -204,10 +246,10 @@ export default class DoseSchedule {
     if (dose.state !== 'pending') {
       return refused('not_pending');
     }
-    await this.#store.decide(customer.groupId, id, {
+    const outcome = await this.#store.decide(customer.groupId, id, {
       state: 'rejected', decidedAt: this.#clock.now(), origin: null,
     });
-    return this.#found(customer, id);
+    return this.#decided(customer, id, outcome, 'not_pending');
   }
 
   /** Returns a taken or rejected dose to pending; a confirmation's entry is removed. */
@@ -219,13 +261,14 @@ export default class DoseSchedule {
     if (dose.state === 'pending') {
       return refused('not_decided');
     }
-    await this.#store.decide(customer.groupId, id, {
+    const outcome = await this.#store.decide(customer.groupId, id, {
       state: 'pending',
       decidedAt: null,
       origin: null,
       ...(dose.usageLogId ? { removeEntryId: dose.usageLogId } : {}),
+      ...(dose.batchId ? { removeBatchId: dose.batchId } : {}),
     });
-    return this.#found(customer, id);
+    return this.#decided(customer, id, outcome, 'not_decided');
   }
 
   /**
@@ -253,12 +296,140 @@ export default class DoseSchedule {
     }, Promise.resolve());
   }
 
+  /** Replaces the quantity and note of a pending dose (FR-019). Inventory does not change. */
+  async editDose(
+    customer: CustomerContext,
+    id: string,
+    input: { doseMg: number; note?: string | null | undefined },
+  ): Promise<ScheduleResult<DoseRecord>> {
+    const dose = await this.#store.dose(customer.groupId, id);
+    if (!dose) {
+      return { status: 'not_found' };
+    }
+    if (dose.state !== 'pending') {
+      return refused('not_pending');
+    }
+    if (!(input.doseMg > 0)) {
+      return refused('dose_invalid');
+    }
+    const item = await this.#inventory.item(customer.groupId, dose.itemId);
+    if (!item || input.doseMg > item.remainingMg) {
+      return refused('amount_over_remaining');
+    }
+    const note = input.note === undefined ? dose.note : (input.note?.trim() || null);
+    const saved = await this.#store.updateDose(customer.groupId, id, input.doseMg, note);
+    return saved ? this.#found(customer, id) : refused('not_pending');
+  }
+
+  /**
+   * Logs retroactive amounts and, when their sum equals a pending dose of that item today,
+   * marks that dose confirmed without a second deduction (FR-020, AC-020.2).
+   */
+  async recordBatch(
+    customer: CustomerContext,
+    input: { itemId: string; amountsMg: number[] },
+  ): Promise<ScheduleResult<{ deductedMg: number; confirmed: boolean }>> {
+    if (input.amountsMg.length < 2 || input.amountsMg.some((amount) => !(amount > 0))) {
+      return refused('dose_invalid');
+    }
+    const item = await this.#inventory.item(customer.groupId, input.itemId);
+    if (!item) {
+      return { status: 'not_found' };
+    }
+    if (item.state !== 'in_use') {
+      return refused('not_in_use');
+    }
+    const sum = input.amountsMg.reduce((total, amount) => total + amount, 0);
+    if (sum > item.remainingMg) {
+      return refused('amount_over_remaining');
+    }
+    const { doses } = await this.today(customer);
+    const pending = doses.filter((dose) => dose.itemId === input.itemId && dose.state === 'pending');
+    const covered = pending.find((dose) => (
+      logRetroactiveBatch(item.remainingMg, input.amountsMg, dose.doseMg).today === 'confirmed'
+    ));
+    const now = this.#clock.now();
+    const batchId = this.#ids.next();
+    const saved = await this.#store.recordBatch(customer.groupId, {
+      entries: input.amountsMg.map((quantityMg) => ({
+        id: this.#ids.next(),
+        itemId: input.itemId,
+        quantityMg,
+        batchId,
+        at: now,
+      })),
+      confirmDoseIds: covered ? [covered.id] : [],
+      decidedAt: now,
+    });
+    if (!saved) {
+      return refused('amount_over_remaining');
+    }
+    return { status: 'ok', value: { deductedMg: sum, confirmed: covered !== undefined } };
+  }
+
+  /** Maps a store outcome: a dose another request decided first is refused, not overwritten. */
+  #decided(
+    customer: CustomerContext,
+    id: string,
+    outcome: DecideOutcome,
+    staleCode: 'not_pending' | 'not_decided',
+  ): Promise<ScheduleResult<DoseRecord>> | ScheduleResult<DoseRecord> {
+    if (outcome === 'over_remaining') {
+      return refused('amount_over_remaining');
+    }
+    if (outcome === 'stale') {
+      return refused(staleCode);
+    }
+    return this.#found(customer, id);
+  }
+
   async #found(customer: CustomerContext, id: string): Promise<ScheduleResult<DoseRecord>> {
     const dose = await this.#store.dose(customer.groupId, id);
     return dose ? { status: 'ok', value: dose } : { status: 'not_found' };
   }
 
-  #today(customer: CustomerContext): string {
-    return new LocalCalendar(customer.timeZone).dayOf(this.#clock.now());
+  async #today(customer: CustomerContext): Promise<string> {
+    const stored = await this.#store.groupTimeZone(customer.groupId);
+    const calendar = new LocalCalendar(DoseSchedule.#zone(stored, customer.timeZone));
+    return calendar.dayOf(this.#clock.now());
+  }
+
+  /** A stored zone the runtime cannot use falls back to the account zone. */
+  static #zone(stored: string | null, fallback: string): string {
+    const candidate = stored && stored.length > 0 ? stored : fallback;
+    try {
+      Intl.DateTimeFormat('en-US', { timeZone: candidate });
+      return candidate;
+    } catch {
+      return fallback;
+    }
+  }
+
+  static #scheduleInput(input: NewProtocolInput): ScheduleResult<{
+    doseMg: number;
+    frequency: Frequency;
+    weekday: number | null;
+    times: string[];
+  }> {
+    if (!(input.doseMg > 0)) {
+      return refused('dose_invalid');
+    }
+    const times = [...new Set(input.times)];
+    if (times.length < 1 || times.length > 2 || !times.every((time) => timePattern.test(time))) {
+      return refused('times_invalid');
+    }
+    const weekday = input.weekday ?? null;
+    if (input.frequency === 'weekly' && weekday === null) {
+      return refused('weekday_required');
+    }
+    return {
+      status: 'ok',
+      value: {
+        doseMg: input.doseMg,
+        frequency: input.frequency,
+        weekday: input.frequency === 'weekly' ? weekday : null,
+        times: times.sort(),
+      },
+    };
   }
 }

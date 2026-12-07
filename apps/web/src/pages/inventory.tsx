@@ -1,16 +1,17 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import {
-  Archive, Droplets, PackageOpen, Plus, Syringe,
+  Archive, Droplets, Plus, Syringe,
 } from 'lucide-react';
 import {
-  Badge, Button, Card, Dialog, EmptyState, Field, Input, PageHeader, Progress, Select, TBody, TD,
+  Badge, Button, Card, Dialog, Field, Input, PageHeader, Progress, Select, TBody, TD,
   TH, THead, TR, Table, Tabs,
 } from '@x-nurse/ui';
 import {
-  ApiFailure, type InventoryItem, type ItemState, type Product,
+  ApiFailure, type InventoryItem, type ItemState, type Product, type Protocol,
 } from '@x-nurse/contracts';
 import { api } from '../api';
 import { useSession } from '../session';
+import { ListEmpty } from '../empty';
 
 type View = 'active' | 'archive';
 type Action = { kind: 'reconstitute' | 'use'; item: InventoryItem } | null;
@@ -32,6 +33,8 @@ const refusals: Record<string, string> = {
   not_in_use: 'Abra ou reconstitua o item antes de registrar uso.',
   amount_over_remaining: 'A quantidade passa do que resta no item.',
   already_finished: 'Este item já foi finalizado.',
+  cycle_open: 'Já existe um protocolo aberto para este produto. Escolha-o para ligar o item.',
+  protocol_mismatch: 'O protocolo escolhido é de outro produto.',
   validation_failed: 'Revise os campos.',
   unauthorized: 'Sua sessão terminou. Entre de novo.',
 };
@@ -57,6 +60,7 @@ export function InventoryPage() {
   const [view, setView] = useState<View>('active');
   const [items, setItems] = useState<InventoryItem[] | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
+  const [protocols, setProtocols] = useState<Protocol[]>([]);
   const [adding, setAdding] = useState(false);
   const [liquid, setLiquid] = useState(false);
   const [action, setAction] = useState<Action>(null);
@@ -102,6 +106,7 @@ export function InventoryPage() {
       volumeMl: liquid ? numberOf(data, 'volume') : null,
       needsReconstitution: !liquid && data.get('needsReconstitution') === 'on',
       batch: String(data.get('batch') ?? '') || null,
+      protocolId: String(data.get('protocol') ?? '') || null,
     }), 'Item adicionado ao estoque.');
   };
 
@@ -128,14 +133,19 @@ export function InventoryPage() {
       <PageHeader
         title="Estoque"
         description={items ? `${items.length} ${items.length === 1 ? 'item' : 'itens'} ${view === 'archive' ? 'no arquivo' : 'ativos'}` : 'Carregando…'}
-        actions={<Button onClick={() => { setAdding(true); setError(null); }}><Plus /> Adicionar item</Button>}
+        actions={<Button onClick={() => { setAdding(true); setError(null); void api.protocols(token).then(setProtocols, () => setProtocols([])); }}><Plus /> Adicionar item</Button>}
       />
       <Tabs<View> label="Ver estoque" value={view} onChange={setView} tabs={[{ id: 'active', label: 'Ativos' }, { id: 'archive', label: 'Arquivo' }]} />
       {error ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
       {notice ? <p role="status" className="rounded-lg border border-success/30 bg-success/10 p-3 text-sm text-success">{notice}</p> : null}
 
       {items && items.length === 0 ? (
-        <EmptyState icon={<PackageOpen />} title={view === 'archive' ? 'Arquivo vazio' : 'Nenhum item'} description={view === 'archive' ? 'Itens finalizados aparecem aqui.' : 'Adicione o primeiro frasco ou pote.'} />
+        <ListEmpty
+          testId="empty-inventory"
+          variant="estoque"
+          title={view === 'archive' ? 'Arquivo vazio' : 'Nenhum item'}
+          description={view === 'archive' ? 'Itens finalizados aparecem aqui.' : 'Adicione o primeiro frasco ou pote. Ele entra lacrado e o restante vem dos registros de uso.'}
+        />
       ) : (
         <Card>
           <Table>
@@ -200,6 +210,15 @@ export function InventoryPage() {
             </>
           )}
           <Field label="Lote">{(id) => <Input id={id} name="batch" maxLength={80} />}</Field>
+          <Field label="Protocolo" hint="Vazio cria um ciclo avulso para você. Escolher um protocolo aberto liga o item sem criar outro ciclo.">{(id) => (
+            <Select id={id} name="protocol" defaultValue="">
+              <option value="">Nenhum — criar ciclo</option>
+              {protocols.filter((protocol) => protocol.state !== 'completed').map((protocol) => (
+                <option key={protocol.id} value={protocol.id}>{protocol.name}</option>
+              ))}
+            </Select>
+          )}
+          </Field>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={() => setAdding(false)}>Cancelar</Button>
             <Button type="submit">Salvar item</Button>

@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/training-preferences.schema.json",
+  "title": "Training preferences",
+  "description": "One per member: the bar weight, the load step, the owner share flag, and the current follow code.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "training-preferences",
+    "source": "007-weight-training §8",
+    "area": "progress"
+  },
+  "x-relations": [
+    {
+      "name": "member",
+      "target": "member",
+      "cardinality": "exactly-one",
+      "rule": "Member who owns the preferences"
+    }
+  ],
+  "properties": {
+    "barKg": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000,
+      "description": "Bar weight, starts at 10 kg, 0 to 1000 kg",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Bar weight, starts at 10 kg, 0 to 1000 kg",
+        "unit": "kg"
+      }
+    },
+    "loadStepKg": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Load step, starts at 2.5 kg, must be greater than 0",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Load step, starts at 2.5 kg, must be greater than 0",
+        "unit": "kg"
+      }
+    },
+    "shareWithOwner": {
+      "type": "boolean",
+      "description": "Share sessions with the group owner. Default off; only the member turns it on",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Share sessions with the group owner. Default off; only the member turns it on"
+      }
+    },
+    "followCode": {
+      "type": "string",
+      "maxLength": 120,
+      "description": "Current follow code the author shares. Issuing a new one invalidates the earlier ones",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Current follow code the author shares. Issuing a new one invalidates the earlier ones"
+      }
+    }
+  },
+  "required": [
+    "barKg",
+    "loadStepKg",
+    "shareWithOwner"
+  ]
+}

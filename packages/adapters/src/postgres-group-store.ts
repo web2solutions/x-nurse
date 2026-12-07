@@ -9,7 +9,7 @@ type GroupRow = {
 };
 
 /**
- * The group's settings on Postgres (001/FR-003, decision 0009). Every statement runs as
+ * The group's settings on Postgres (001/FR-003, decision 0010). Every statement runs as
  * app_customer with the caller's group set, so row-level security limits it to that group.
  */
 export default class PostgresGroupStore implements GroupStore {

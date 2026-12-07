@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/program-day.schema.json",
+  "title": "Program day",
+  "description": "One ordered day of a program. A day with no exercises is rejected on import.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "program-day",
+    "source": "007-weight-training §8",
+    "area": "catalog"
+  },
+  "x-relations": [
+    {
+      "name": "program",
+      "target": "program",
+      "cardinality": "exactly-one",
+      "rule": "Program"
+    }
+  ],
+  "properties": {
+    "label": {
+      "type": "string",
+      "maxLength": 120,
+      "description": "Day label, at most 120 characters",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Day label, at most 120 characters"
+      }
+    },
+    "position": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Order inside the program",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Order inside the program"
+      }
+    }
+  },
+  "required": [
+    "label",
+    "position"
+  ]
+}

@@ -1,0 +1,214 @@
+import { describe, expect, it } from 'vitest';
+
+import FoodImporter, { type SnapshotFoodRow } from './food-importer';
+
+function row(patch: Partial<SnapshotFoodRow>): SnapshotFoodRow {
+  return {
+    sourceId: 'row-1',
+    namePt: 'Arroz branco',
+    nameEn: 'White rice',
+    category: 'Grãos',
+    servingUnit: null,
+    servingSizeGrams: null,
+    nutrients: {
+      calories: 130, protein: 2.7, carbohydrate: 28, fat: 0.3,
+    },
+    ...patch,
+  };
+}
+
+describe('FoodImporter (008/FR-011, T-019)', () => {
+  it('AC-011.1: identical twins collapse into one food with both source ids and English names', () => {
+    const plan = FoodImporter.plan([
+      row({ sourceId: 'a', nameEn: 'White rice' }),
+      row({ sourceId: 'b', namePt: 'ARROZ  Branco', nameEn: 'Rice, white' }),
+    ], []);
+    expect(plan.upserts).toHaveLength(1);
+    const [food] = plan.upserts;
+    expect(food?.sourceIds).toEqual(['a', 'b']);
+    expect(food?.nameEn).toBe('White rice');
+    expect(food?.aliases).toEqual(['Rice, white']);
+    expect(plan.report.collapsedTwins).toEqual([{ key: 'a', mergedSourceIds: ['a', 'b'] }]);
+  });
+
+  it('normalizes case, whitespace, and hyphens for the twin check', () => {
+    expect(FoodImporter.normalizeName('  Arroz-Branco ')).toBe(FoodImporter.normalizeName('arroz  branco'));
+    const plan = FoodImporter.plan([
+      row({ sourceId: 'a', namePt: 'Arroz-branco' }),
+      row({ sourceId: 'b', namePt: 'arroz branco' }),
+    ], []);
+    expect(plan.upserts).toHaveLength(1);
+  });
+
+  it('AC-011.2: same name with different nutrients stays as two flagged foods', () => {
+    const plan = FoodImporter.plan([
+      row({ sourceId: 'a', nutrients: { calories: 130, protein: 2.7 } }),
+      row({ sourceId: 'b', nutrients: { calories: 130, protein: 3.1 } }),
+    ], []);
+    expect(plan.upserts).toHaveLength(2);
+    plan.upserts.forEach((food) => {
+      expect(food.flags).toContain('duplicate-name');
+    });
+    expect(plan.report.nameConflicts).toHaveLength(1);
+    expect(plan.report.nameConflicts[0]?.keys).toEqual(['a', 'b']);
+  });
+
+  it('twins compare null equal to null', () => {
+    const plan = FoodImporter.plan([
+      row({ sourceId: 'a', nutrients: { calories: 130, iron: null } }),
+      row({ sourceId: 'b', nutrients: { calories: 130 } }),
+    ], []);
+    expect(plan.upserts).toHaveLength(1);
+    const different = FoodImporter.plan([
+      row({ sourceId: 'a', nutrients: { calories: 130, iron: null } }),
+      row({ sourceId: 'b', nutrients: { calories: 130, iron: 0 } }),
+    ], []);
+    expect(different.upserts).toHaveLength(2);
+  });
+
+  it('AC-011.3: an empty serving becomes working g/100 marked default; the snapshot stays empty', () => {
+    const plan = FoodImporter.plan([row({})], []);
+    const [food] = plan.upserts;
+    expect(food?.servingUnit).toBe('g');
+    expect(food?.servingSizeGrams).toBe(100);
+    expect(food?.servingMarkedDefault).toBe(true);
+    expect(food?.snapshotServingUnit).toBeNull();
+    expect(food?.snapshotServingSizeGrams).toBeNull();
+  });
+
+  it('a measured serving is kept on both the snapshot and the working values', () => {
+    const plan = FoodImporter.plan([row({ servingUnit: 'scoop', servingSizeGrams: 30 })], []);
+    const [food] = plan.upserts;
+    expect(food?.servingUnit).toBe('scoop');
+    expect(food?.servingSizeGrams).toBe(30);
+    expect(food?.servingMarkedDefault).toBe(false);
+    expect(food?.snapshotServingUnit).toBe('scoop');
+  });
+
+  it('AC-011.4: a calorie mismatch is imported, flagged, and left on the original numbers', () => {
+    const plan = FoodImporter.plan([row({
+      nutrients: {
+        calories: 500, protein: 2.7, carbohydrate: 28, fat: 0.3,
+      },
+    })], []);
+    const [food] = plan.upserts;
+    expect(food?.flags).toContain('calorie-mismatch');
+    expect(food?.working.calories).toBe(500);
+    expect(plan.report.calorieMismatches).toHaveLength(1);
+    const within = FoodImporter.plan([row({
+      nutrients: {
+        calories: 130, protein: 2.7, carbohydrate: 28, fat: 0.3,
+      },
+    })], []);
+    expect(within.upserts[0]?.flags).not.toContain('calorie-mismatch');
+  });
+
+  it('calories of 0 mismatch when the macro energy is more than 30 kcal', () => {
+    const plan = FoodImporter.plan([row({
+      nutrients: {
+        calories: 0, protein: 20, carbohydrate: 0, fat: 0,
+      },
+    })], []);
+    expect(plan.upserts[0]?.flags).toContain('calorie-mismatch');
+    const quiet = FoodImporter.plan([row({
+      nutrients: {
+        calories: 0, protein: 0, carbohydrate: 0, fat: 0,
+      },
+    })], []);
+    expect(quiet.upserts[0]?.flags).not.toContain('calorie-mismatch');
+  });
+
+  it('AC-011.5: a negative nutrient is cleared on working, marked as a gap, kept on the snapshot', () => {
+    const plan = FoodImporter.plan([row({ nutrients: { calories: 130, iron: -2 } })], []);
+    const [food] = plan.upserts;
+    expect(food?.working.iron).toBeNull();
+    expect(food?.gaps).toContain('iron');
+    expect(food?.snapshot.iron).toBe(-2);
+    expect(plan.report.negativeGaps).toEqual([{ sourceId: 'row-1', nutrient: 'iron', value: -2 }]);
+  });
+
+  it('AC-001.2/AC-001.3: the import keeps a zero and a null as they are', () => {
+    const plan = FoodImporter.plan([
+      row({ nutrients: { calories: 130, vitaminC: 0, iron: null } }),
+    ], []);
+    expect(plan.upserts[0]?.working.vitaminC).toBe(0);
+    expect(plan.upserts[0]?.working.iron).toBeNull();
+  });
+
+  it('AC-011.6: a later import refreshes the snapshot but never replaces a confirmed value', () => {
+    const first = FoodImporter.plan([row({
+      sourceId: 'a', nutrients: { calories: 130, protein: 2.7 },
+    })], []);
+    const existing = [{
+      ...first.upserts[0]!,
+      confirmedFields: ['protein'],
+      working: { calories: 130, protein: 5 },
+    }];
+    const second = FoodImporter.plan([row({
+      sourceId: 'a', nutrients: { calories: 140, protein: 3.3 },
+    })], existing);
+    const [food] = second.upserts;
+    expect(food?.key).toBe(first.upserts[0]?.key);
+    expect(food?.working.protein).toBe(5);
+    expect(food?.working.calories).toBe(140);
+    expect(food?.snapshot.protein).toBe(3.3);
+  });
+
+  it('a confirmed serving survives the next import', () => {
+    const first = FoodImporter.plan([row({ sourceId: 'a' })], []);
+    const existing = [{
+      ...first.upserts[0]!,
+      confirmedFields: ['serving'],
+      servingUnit: 'unit' as const,
+      servingSizeGrams: 45,
+      servingMarkedDefault: false,
+    }];
+    const second = FoodImporter.plan([row({ sourceId: 'a', servingUnit: 'scoop', servingSizeGrams: 30 })], existing);
+    expect(second.upserts[0]?.servingUnit).toBe('unit');
+    expect(second.upserts[0]?.servingSizeGrams).toBe(45);
+    expect(second.upserts[0]?.snapshotServingUnit).toBe('scoop');
+  });
+
+  it('AC-011.7: an unknown category is stored as Outros and flagged', () => {
+    const plan = FoodImporter.plan([row({ category: 'Snacks' })], []);
+    const [food] = plan.upserts;
+    expect(food?.category).toBe('Outros');
+    expect(food?.flags).toContain('unknown-category');
+    expect(plan.report.unknownCategories).toEqual([{ sourceId: 'row-1', category: 'Snacks' }]);
+  });
+
+  it('upserts by the source row id, not by name', () => {
+    const first = FoodImporter.plan([row({ sourceId: 'a', namePt: 'Arroz branco' })], []);
+    const second = FoodImporter.plan([row({ sourceId: 'a', namePt: 'Arroz branco cozido' })], first.upserts.map((f) => ({ ...f, confirmedFields: [] })));
+    expect(second.upserts).toHaveLength(1);
+    expect(second.upserts[0]?.key).toBe(first.upserts[0]?.key);
+  });
+
+  it('AC-011.5: a refresh clears a new negative on working and reports the gap', () => {
+    const first = FoodImporter.plan([row({ sourceId: 'a' })], []);
+    const existing = [{ ...first.upserts[0]!, confirmedFields: [] }];
+    const second = FoodImporter.plan([row({
+      sourceId: 'a', nutrients: { calories: 130, iron: -3 },
+    })], existing);
+    expect(second.upserts[0]?.working.iron).toBeNull();
+    expect(second.upserts[0]?.gaps).toContain('iron');
+    expect(second.report.negativeGaps).toEqual([{ sourceId: 'a', nutrient: 'iron', value: -3 }]);
+  });
+
+  it('a refresh with an unknown category stores Outros and flags it again', () => {
+    const first = FoodImporter.plan([row({ sourceId: 'a' })], []);
+    const existing = [{ ...first.upserts[0]!, confirmedFields: [] }];
+    const second = FoodImporter.plan([row({ sourceId: 'a', category: 'Snacks' })], existing);
+    expect(second.upserts[0]?.category).toBe('Outros');
+    expect(second.upserts[0]?.flags).toContain('unknown-category');
+  });
+
+  it('a row without calories runs no calorie check', () => {
+    const plan = FoodImporter.plan([row({
+      nutrients: { protein: 20, carbohydrate: 0, fat: 0 },
+    })], []);
+    expect(plan.upserts[0]?.flags).not.toContain('calorie-mismatch');
+    expect(plan.report.calorieMismatches).toEqual([]);
+    expect(FoodImporter.failsCalorieCheck({ calories: null, protein: 20 })).toBe(false);
+  });
+});

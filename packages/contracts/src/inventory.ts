@@ -18,6 +18,8 @@ export const newItemSchema = z.object({
   needsReconstitution: z.boolean(),
   nickname: note,
   batch: note,
+  protocolId: z.string().min(1).max(64).nullable()
+    .optional(),
 });
 
 export const reconstituteSchema = z.object({ volumeMl: amount, day: day.nullable().optional() });

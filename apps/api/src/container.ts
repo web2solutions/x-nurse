@@ -1,22 +1,27 @@
+import { randomBytes } from 'node:crypto';
+import { appendFileSync } from 'node:fs';
 import {
-  AesSecretBox, ApiLogin, ArgonHasher, authorizeAccess, createSequelize, DatabaseHealth,
+  AesSecretBox, ApiLogin, ArgonHasher, authorizeAccess, bundledBreachedPasswords, createSequelize,
+  DatabaseHealth,
   HmacAccessIssuer,
-  MailpitMailer, PostgresAttemptStore, PostgresAuthStore, PostgresCatalogStore,
+  MailpitMailer, PostgresAttemptStore, PostgresAuditStore, PostgresAuthStore, PostgresCatalogStore,
   PostgresGroupStore, PostgresInventoryStore, PostgresOperatorStore, PostgresScheduleStore,
   RandomTokens, SystemClock, UuidSource,
 } from '@x-nurse/adapters';
 import {
-  AttemptLimits, CatalogEditor, CustomerRecovery, CustomerSessions, CustomerSignUp, DoseSchedule,
-  GroupSettingsEditor, InventoryKeeper, OperatorSignIn,
+  AttemptLimits, AuditQuery, CatalogEditor, CustomerRecovery, CustomerSessions, CustomerSignUp,
+  DoseSchedule, GroupSettingsEditor, InventoryKeeper, OperatorSignIn,
   type AuthPorts,
 } from '@x-nurse/application';
 import {
-  adminAuthPaths, appAuthPaths, catalogPaths, groupPaths, inventoryPaths, schedulePaths,
+  adminAuthPaths, appAuthPaths, auditPaths, catalogPaths, groupPaths, inventoryPaths,
+  schedulePaths, trainingPaths,
 } from '@x-nurse/contracts';
 import type { Sequelize } from 'sequelize';
 import ApiConfig, { type Env } from './api-config';
 import ApiServer from './api-server';
 import AdminAuthController from './admin-auth-controller';
+import AuditController from './audit-controller';
 import AuthController from './auth-controller';
 import CatalogController from './catalog-controller';
 import GroupController from './group-controller';
@@ -25,6 +30,7 @@ import CustomerGate from './customer-gate';
 import InventoryController from './inventory-controller';
 import ScheduleController from './schedule-controller';
 import Router from './router';
+import TrainingController from './training-controller';
 
 export type OpenDatabase = (url: string) => Sequelize;
 
@@ -58,6 +64,7 @@ export default class Container {
       },
       // Operational records (002/FR-032) go to the process log as JSON; no secrets inside.
       logs: { write: (record) => process.stderr.write(`${JSON.stringify(record)}\n`) },
+      breached: bundledBreachedPasswords(),
     };
     const limits = new AttemptLimits(new PostgresAttemptStore(this.sequelize), clock);
     const signUp = new CustomerSignUp(ports);
@@ -68,8 +75,9 @@ export default class Container {
       return result.status === 'authorized' ? result.accountId : null;
     };
     const auth = new AuthController(signUp, sessions, recovery, readAccess, limits);
+    const operatorStore = new PostgresOperatorStore(this.sequelize);
     const operators = new OperatorSignIn({
-      store: new PostgresOperatorStore(this.sequelize),
+      store: operatorStore,
       box: new AesSecretBox(config.operatorSecretKey),
       clock,
       hasher: ports.hasher,
@@ -84,18 +92,45 @@ export default class Container {
     );
     const gate = new CustomerGate(sessions, readAccess);
     const inventoryStore = new PostgresInventoryStore(this.sequelize);
+    const scheduleStore = new PostgresScheduleStore(this.sequelize);
     const inventory = new InventoryController(
-      new InventoryKeeper(inventoryStore, catalogStore.publicView(), clock, ports.ids),
+      new InventoryKeeper(
+        inventoryStore,
+        catalogStore.publicView(),
+        clock,
+        ports.ids,
+        scheduleStore,
+      ),
       gate,
     );
     const schedule = new ScheduleController(
-      new DoseSchedule(new PostgresScheduleStore(this.sequelize), inventoryStore, clock, ports.ids),
+      new DoseSchedule(scheduleStore, inventoryStore, clock, ports.ids),
       gate,
     );
     const group = new GroupController(
       new GroupSettingsEditor(new PostgresGroupStore(this.sequelize)),
       gate,
     );
+    const audit = new AuditController(
+      new AuditQuery(new PostgresAuditStore(this.sequelize), clock),
+      operators,
+    );
+    const training = new TrainingController({
+      sequelize: this.sequelize,
+      clock,
+      ids: ports.ids,
+      accountOf: (token) => {
+        const result = authorizeAccess(token, 'app', config.accessTokenSecret, clock.now());
+        return result.status === 'authorized' ? result.accountId : null;
+      },
+      operators,
+      attempts: limits,
+      operatorStore,
+      hasher: ports.hasher,
+      audit: (row) => catalogStore.audit(row),
+      jobSecret: config.jobSecret,
+      newFollowCode: () => randomBytes(6).toString('base64url'),
+    });
     this.router = new Router()
       .add('GET', '/v1/health', () => health.get())
       .add('POST', appAuthPaths.signUp, (request) => auth.signUp(request))
@@ -130,15 +165,73 @@ export default class Container {
       .add('POST', inventoryPaths.finish, (request) => inventory.finish(request))
       .add('GET', schedulePaths.protocols, (request) => schedule.protocols(request))
       .add('POST', schedulePaths.protocols, (request) => schedule.create(request))
+      .add('PATCH', schedulePaths.protocol, (request) => schedule.edit(request))
       .add('POST', schedulePaths.pause, (request) => schedule.setState(request, 'pause'))
       .add('POST', schedulePaths.resume, (request) => schedule.setState(request, 'resume'))
       .add('POST', schedulePaths.complete, (request) => schedule.setState(request, 'complete'))
       .add('GET', schedulePaths.today, (request) => schedule.today(request))
+      .add('POST', schedulePaths.batch, (request) => schedule.batch(request))
+      .add('PATCH', schedulePaths.dose, (request) => schedule.editDose(request))
       .add('POST', schedulePaths.confirm, (request) => schedule.decide(request, 'confirm'))
       .add('POST', schedulePaths.reject, (request) => schedule.decide(request, 'reject'))
       .add('POST', schedulePaths.undo, (request) => schedule.decide(request, 'undo'))
       .add('GET', groupPaths.settings, (request) => group.read(request))
-      .add('PUT', groupPaths.settings, (request) => group.change(request));
+      .add('PUT', groupPaths.settings, (request) => group.change(request))
+      .add('GET', auditPaths.adminAudit, (request) => audit.entries(request))
+      .add('GET', auditPaths.adminAuditExport, (request) => audit.export(request))
+      .add('GET', trainingPaths.memberPrograms, (request) => training.programs(request))
+      .add('POST', trainingPaths.memberStartProgram, (request) => training.startProgram(request))
+      .add('GET', trainingPaths.memberRoutines, (request) => training.routines(request))
+      .add('POST', trainingPaths.memberRoutines, (request) => training.createRoutine(request))
+      .add('GET', trainingPaths.memberRoutine, (request) => training.routine(request))
+      .add('PUT', trainingPaths.memberRoutine, (request) => training.updateRoutine(request))
+      .add('POST', trainingPaths.memberSessions, (request) => training.openSession(request))
+      .add('GET', trainingPaths.memberSession, (request) => training.session(request))
+      .add('POST', trainingPaths.memberSessionSets, (request) => training.logSet(request))
+      .add('POST', trainingPaths.memberSessionComplete, (request) => training.completeSession(request))
+      .add('GET', trainingPaths.memberSessionSuggestions, (request) => training.suggestions(request))
+      .add('POST', trainingPaths.memberSuggestionAccept, (request) => training.acceptSuggestion(request))
+      .add('POST', trainingPaths.memberSuggestionDismiss, (request) => training.dismissSuggestion(request))
+      .add('GET', trainingPaths.memberHistory, (request) => training.history(request))
+      .add('GET', trainingPaths.memberVolume, (request) => training.volume(request))
+      .add('GET', trainingPaths.memberRecords, (request) => training.records(request))
+      .add('GET', trainingPaths.memberPreviousSet, (request) => training.previousSet(request))
+      .add('GET', trainingPaths.memberPreferences, (request) => training.preferences(request))
+      .add('PUT', trainingPaths.memberPreferences, (request) => training.updatePreferences(request))
+      .add('GET', trainingPaths.memberPlates, (request) => training.plates(request))
+      .add('POST', trainingPaths.memberWeight, (request) => training.logWeight(request))
+      .add('POST', trainingPaths.memberFollowCode, (request) => training.issueFollowCode(request))
+      .add('GET', trainingPaths.memberFollows, (request) => training.follows(request))
+      .add('POST', trainingPaths.memberFollowRequests, (request) => training.requestFollow(request))
+      .add('POST', trainingPaths.memberFollowAnswer, (request) => training.answerFollow(request))
+      .add('POST', trainingPaths.memberFollowRevoke, (request) => training.revokeFollower(request))
+      .add('POST', trainingPaths.memberFollowWithdraw, (request) => training.withdrawFollow(request))
+      .add('POST', trainingPaths.memberFollowLiftBlock, (request) => training.liftFollowBlock(request))
+      .add('POST', trainingPaths.memberPosts, (request) => training.publishPost(request))
+      .add('GET', trainingPaths.memberPost, (request) => training.post(request))
+      .add('POST', trainingPaths.memberPostWithdraw, (request) => training.withdrawPost(request))
+      .add('POST', trainingPaths.memberPostComments, (request) => training.comment(request))
+      .add('DELETE', trainingPaths.memberComment, (request) => training.deleteComment(request))
+      .add('PUT', trainingPaths.memberPostReaction, (request) => training.react(request))
+      .add('GET', trainingPaths.memberFeed, (request) => training.feed(request))
+      .add('GET', trainingPaths.memberShare, (request) => training.share(request))
+      .add('PUT', trainingPaths.memberShare, (request) => training.updateShare(request))
+      .add('GET', trainingPaths.memberSharedSessions, (request) => training.sharedSessions(request))
+      .add('GET', trainingPaths.memberExport, (request) => training.exportData(request))
+      .add('DELETE', trainingPaths.memberData, (request) => training.deleteData(request))
+      .add('GET', trainingPaths.adminPrograms, (request) => training.adminPrograms(request))
+      .add('GET', trainingPaths.adminExercises, (request) => training.adminExercises(request))
+      .add('PUT', trainingPaths.adminProgram, (request) => training.adminEditProgram(request))
+      .add('POST', trainingPaths.adminProgramRetire, (request) => training.adminRetireProgram(request))
+      .add('POST', trainingPaths.adminProgramConfirm, (request) => training.adminConfirmProgram(request))
+      .add('PUT', trainingPaths.adminExercise, (request) => training.adminEditExercise(request))
+      .add('POST', trainingPaths.adminExerciseRetire, (request) => training.adminRetireExercise(request))
+      .add('GET', trainingPaths.adminLaunch, (request) => training.adminLaunch(request))
+      .add('PUT', trainingPaths.adminLaunch, (request) => training.adminChangeLaunch(request))
+      .add('GET', trainingPaths.publicProgram, (request) => training.publicProgram(request))
+      .add('GET', trainingPaths.publicExercise, (request) => training.publicExercise(request))
+      .add('GET', trainingPaths.publicSitemap, () => training.publicSitemap())
+      .add('POST', trainingPaths.jobDrafts, (request) => training.sweepDrafts(request));
   }
 
   /** Fails start-up when the database role could bypass row-level security. */
@@ -147,7 +240,11 @@ export default class Container {
   }
 
   server(): ApiServer {
-    return new ApiServer(this.router, this.config.allowedOrigins);
+    const file = this.config.apiLogFile;
+    const log = file === undefined
+      ? undefined
+      : (line: string) => appendFileSync(file, `${line}\n`);
+    return new ApiServer(this.router, this.config.allowedOrigins, log);
   }
 
   async close(): Promise<void> {

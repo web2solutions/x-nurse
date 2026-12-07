@@ -11,6 +11,7 @@ const env = {
   APP_ORIGIN: 'http://127.0.0.1:5176',
   MAILPIT_URL: 'http://mail.test',
   OPERATOR_SECRET_KEY: Buffer.alloc(32, 3).toString('base64'),
+  JOB_SECRET: 'test-only-job-secret-0123456789abcdef',
 };
 
 function listen(server: Server): Promise<string> {
@@ -64,6 +65,10 @@ describe('schedule routes (XNU-81, 001/FR-010, FR-011, FR-013, FR-018, FR-019)',
     try {
       const ana = await customer('ana@example.com');
       const bia = await customer('bia@example.com');
+      const [zones] = await database.query('SELECT time_zone FROM groups ORDER BY time_zone') as [
+        { time_zone: string }[], unknown,
+      ];
+      expect(zones).toEqual([{ time_zone: 'UTC' }, { time_zone: 'UTC' }]);
       const added = await call('POST', '/v1/app/inventory', ana, {
         productSlug: 'bpc-157', quantityMode: 'mass', totalMg: 10, needsReconstitution: true,
       });
@@ -77,16 +82,26 @@ describe('schedule routes (XNU-81, 001/FR-010, FR-011, FR-013, FR-018, FR-019)',
         .toEqual({ status: 409, body: { code: 'item_not_linkable', fields: [] } });
 
       await call('POST', `/v1/app/inventory/${itemId}/reconstitute`, ana, { volumeMl: 2 });
-      const created = await call('POST', '/v1/app/protocols', ana, daily);
-      expect(created).toMatchObject({ status: 201, body: { state: 'active', times: ['08:00'] } });
-      const protocol = `/v1/app/protocols/${created.body.id as string}`;
+      const listed = await call('GET', '/v1/app/protocols', ana);
+      const protocolId = (listed.body.protocols as { id: string }[])[0]?.id ?? '';
+      const protocol = `/v1/app/protocols/${protocolId}`;
+      expect(await call('PATCH', protocol, ana, { ...daily, doseMg: 0.5 })).toMatchObject({
+        status: 200, body: { state: 'active', times: ['08:00'], kind: 'ad-hoc' },
+      });
       expect((await call('POST', '/v1/app/protocols', ana, daily)).body.code).toBe('cycle_open');
+      expect((await call('PATCH', protocol, ana, { doseMg: 0 })).status).toBe(400);
 
       const today = await call('GET', '/v1/app/today', ana);
       const [dose] = today.body.doses as { id: string }[];
       const doseUrl = `/v1/app/doses/${dose!.id}`;
+      expect((await call('PATCH', doseUrl, ana, { doseMg: 0.5, unit: 'ml' })).status).toBe(400);
+      expect((await call('PATCH', doseUrl, ana, { doseMg: 0.5, unit: 'mg', note: 'ajustada' })).body)
+        .toMatchObject({ doseMg: 0.5, note: 'ajustada', state: 'pending' });
       expect((await call('POST', `${doseUrl}/confirm`, ana)).body).toMatchObject({ state: 'taken' });
       expect((await call('POST', `${doseUrl}/confirm`, ana)).body.code).toBe('not_pending');
+      expect((await call('POST', `${doseUrl}/undo`, ana)).body).toMatchObject({ state: 'pending' });
+      expect((await call('POST', '/v1/app/doses/batch', ana, { itemId, amountsMg: [0.2, 0.3] })).body)
+        .toMatchObject({ deductedMg: 0.5, confirmed: true });
       expect((await call('POST', `${doseUrl}/undo`, ana)).body).toMatchObject({ state: 'pending' });
       expect((await call('POST', `${doseUrl}/undo`, ana)).body.code).toBe('not_decided');
       expect((await call('POST', `${doseUrl}/reject`, ana)).body).toMatchObject({ state: 'rejected' });

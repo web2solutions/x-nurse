@@ -3,7 +3,7 @@ import { groupSettingsSchema } from '@x-nurse/contracts';
 import CustomerGate from './customer-gate';
 import type { ApiRequest, ApiResponse } from './router';
 
-/** The group's settings routes (XNU-81, 001/FR-003, decision 0009). */
+/** The group's settings routes (XNU-81, 001/FR-003, decision 0010). */
 export default class GroupController {
   readonly #editor: GroupSettingsEditor;
 

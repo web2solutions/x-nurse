@@ -1,4 +1,4 @@
-# 0009: Group settings and the assume-taken window
+# 0010: Group settings and the assume-taken window
 
 - **Status:** Accepted
 - **Date:** 2026-12-06

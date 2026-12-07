@@ -11,6 +11,7 @@ const env = {
   APP_ORIGIN: 'http://127.0.0.1:5176',
   MAILPIT_URL: 'http://mail.test',
   OPERATOR_SECRET_KEY: Buffer.alloc(32, 3).toString('base64'),
+  JOB_SECRET: 'test-only-job-secret-0123456789abcdef',
 };
 
 function listen(server: Server): Promise<string> {
@@ -22,7 +23,7 @@ function listen(server: Server): Promise<string> {
   });
 }
 
-describe('group settings routes (XNU-81, 001/FR-003, decision 0009)', () => {
+describe('group settings routes (XNU-81, 001/FR-003, decision 0010)', () => {
   it('seeds the time zone from sign-up and changes only the caller group', async () => {
     const database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);

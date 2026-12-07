@@ -13,7 +13,7 @@ const failure = (error: unknown) => {
   return 'Não foi possível concluir. Tente de novo.';
 };
 
-/** The group's name, time zone, and confirmation mode (001/FR-003, decision 0009). */
+/** The group's name, time zone, and confirmation mode (001/FR-003, decision 0010). */
 export function SettingsPage() {
   const { state } = useSession();
   const token = state.status === 'signed_in' ? state.session.accessToken : '';

@@ -1,0 +1,215 @@
+import { randomUUID } from 'node:crypto';
+import { expect, test, type Page } from '@playwright/test';
+import {
+  createOperator, db, resetAttempts, seedExercise, seedProgram, signInSuperAdminUi, site,
+} from './training-support';
+
+// 007/T-115: the public pages and the launch switch — noindex while off, labeled conflicts,
+// confirmed-only fields while on, and the audited super-admin change. Real screens, real API,
+// real Postgres.
+
+async function setLaunch(on: boolean): Promise<void> {
+  const client = await db();
+  try {
+    await client.query('UPDATE product_launch SET launched = $1', [on]);
+  } finally {
+    await client.end();
+  }
+}
+
+test.beforeEach(async () => {
+  const client = await db();
+  try {
+    await resetAttempts(client);
+  } finally {
+    await client.end();
+  }
+  await setLaunch(false);
+});
+
+test.afterAll(async () => {
+  await setLaunch(false);
+});
+
+/** A visitor page without any account, as a stranger's browser would load the site. */
+async function visitor(page: Page, path: string) {
+  const guest = await page.context().browser()!.newPage();
+  const response = await guest.goto(`${site}${path}`);
+  return { guest, response };
+}
+
+test('AC-009.1 launch off: the conflict page is noindex, out of the sitemap, and shows both values labeled', async ({ page }) => {
+  test.setTimeout(120_000);
+  const name = `Supino conf litígio ${randomUUID().slice(0, 8)}`;
+  const client = await db();
+  let normalized = '';
+  try {
+    await client.query(
+      `INSERT INTO library_exercises (id, name, normalized_name, primary_muscle, conflicting_muscle)
+       VALUES ($1, $2, $3, 'peito', 'ombro')`,
+      [randomUUID(), name, name.toLowerCase()],
+    );
+    normalized = name.toLowerCase();
+  } finally {
+    await client.end();
+  }
+
+  const { guest } = await visitor(page, `/exercicios/${encodeURIComponent(normalized)}`);
+  await expect(guest.getByText('peito')).toBeVisible();
+  await expect(guest.getByText('ombro')).toBeVisible();
+  await expect(guest.getByText('conteúdo editorial').first()).toBeVisible();
+  await expect(guest.getByText('em conflito')).toBeVisible();
+  expect(await guest.content()).toContain('noindex');
+  await guest.close();
+
+  const sitemap = await page.request.get(`${site}/sitemap.xml`);
+  expect(await sitemap.text()).not.toContain(`/exercicios/${normalized}`);
+});
+
+test('AC-009.2 the public page body has no source key, no raw page, and no media', async ({ page }) => {
+  test.setTimeout(120_000);
+  const client = await db();
+  let programId = '';
+  try {
+    programId = await seedProgram(client, {
+      title: 'Página limpa',
+      sourceKey: 'e2e-source-key-secreto',
+      days: [{
+        label: 'Dia A',
+        lines: [{
+          exerciseName: 'Supino', setCount: 3, repLow: 6, repHigh: 8,
+        }],
+      }],
+    });
+  } finally {
+    await client.end();
+  }
+
+  const { guest } = await visitor(page, `/programas/${programId}`);
+  await expect(guest.getByRole('heading', { level: 1 })).toHaveText('Página limpa');
+  const body = await guest.content();
+  expect(body).not.toContain('e2e-source-key-secreto');
+  expect(body).not.toContain('sourceKey');
+  expect(body).not.toContain('source_key');
+  expect(await guest.locator('img, video, audio').count()).toBe(0);
+  await guest.close();
+});
+
+test('AC-009.3 launch on: only the confirmed field is present', async ({ page }) => {
+  test.setTimeout(120_000);
+  const client = await db();
+  let programId = '';
+  try {
+    programId = await seedProgram(client, {
+      title: 'Título confirmado',
+      days: [{
+        label: 'Dia oculto',
+        lines: [{
+          exerciseName: 'Supino', setCount: 3, repLow: 6, repHigh: 8,
+        }],
+      }],
+    });
+    await client.query('UPDATE programs SET confirmed_fields = $2 WHERE id = $1', [programId, ['title']]);
+    await setLaunch(true);
+  } finally {
+    await client.end();
+  }
+
+  const { guest } = await visitor(page, `/programas/${programId}`);
+  await expect(guest.getByRole('heading', { level: 1 })).toHaveText('Título confirmado');
+  expect(await guest.content()).not.toContain('Dia oculto');
+  expect(await guest.content()).not.toContain('noindex');
+  await guest.close();
+});
+
+test('AC-009.4 the public page body is the title, the days, the exercises, the counts, the ranges, and the rest', async ({ page }) => {
+  test.setTimeout(120_000);
+  const client = await db();
+  let programId = '';
+  try {
+    programId = await seedProgram(client, {
+      title: 'Estrutura completa',
+      days: [
+        {
+          label: 'Dia puxar',
+          lines: [{
+            exerciseName: 'Puxada alta', setCount: 4, repLow: 8, repHigh: 10, restSeconds: 90,
+          }],
+        },
+        {
+          label: 'Dia empurrar',
+          lines: [{
+            exerciseName: 'Supino reto', setCount: 3, repLow: 6, repHigh: 8,
+          }],
+        },
+      ],
+    });
+  } finally {
+    await client.end();
+  }
+
+  const { guest } = await visitor(page, `/programas/${programId}`);
+  await expect(guest.getByRole('heading', { level: 1 })).toHaveText('Estrutura completa');
+  await expect(guest.getByRole('heading', { name: 'Dia puxar' })).toBeVisible();
+  await expect(guest.getByRole('heading', { name: 'Dia empurrar' })).toBeVisible();
+  await expect(guest.getByText('Puxada alta')).toBeVisible();
+  await expect(guest.getByText('4 séries de 8–10 repetições · descanso 90s')).toBeVisible();
+  await expect(guest.getByText('3 séries de 6–8 repetições')).toBeVisible();
+  await guest.close();
+});
+
+test('AC-009.5 the launch switch needs the current password and the change is audited', async ({ page }) => {
+  test.setTimeout(180_000);
+  const operator = createOperator('super admin');
+  await signInSuperAdminUi(page, operator);
+  await expect(page.getByTestId('launch-state')).toHaveText('fora do ar');
+
+  await page.getByTestId('launch-password').fill('senha errada mas longa');
+  await page.getByTestId('launch-toggle').click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.getByTestId('launch-state')).toHaveText('fora do ar');
+
+  await page.getByTestId('launch-password').fill('operator long password');
+  await page.getByTestId('launch-toggle').click();
+  await expect(page.getByTestId('launch-state')).toHaveText('no ar');
+
+  const client = await db();
+  try {
+    const { rows } = await client.query<{ action: string; email: string; occurred_at: Date }>(
+      `SELECT a.action, o.email, a.occurred_at FROM audit_events a
+       JOIN operators o ON o.id::text = a.operator_id::text
+       WHERE o.email = $1 AND a.action = 'launch:write'
+       ORDER BY a.occurred_at DESC LIMIT 1`,
+      [operator],
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.email).toBe(operator);
+    expect(Date.now() - rows[0]!.occurred_at.getTime()).toBeLessThan(120_000);
+  } finally {
+    await client.end();
+  }
+});
+
+test('AC-009.6 launch off: a visitor without an account sees both conflict values labeled, noindex', async ({ page }) => {
+  test.setTimeout(120_000);
+  const name = `Exercício conflito ${randomUUID().slice(0, 8)}`;
+  const client = await db();
+  try {
+    await seedExercise(client, { name });
+    await client.query(
+      'UPDATE library_exercises SET primary_muscle = $2, conflicting_muscle = $3 WHERE name = $1',
+      [name, 'costas', 'peito'],
+    );
+  } finally {
+    await client.end();
+  }
+
+  const { guest, response } = await visitor(page, `/exercicios/${encodeURIComponent(name.toLowerCase())}`);
+  expect(response?.status()).toBe(200);
+  await expect(guest.getByText('costas')).toBeVisible();
+  await expect(guest.getByText('peito')).toBeVisible();
+  await expect(guest.getByText('em conflito')).toBeVisible();
+  await expect(guest.getByText('conteúdo editorial').first()).toBeVisible();
+  expect(await guest.content()).toContain('noindex');
+  await guest.close();
+});

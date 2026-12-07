@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/food-alias.schema.json",
+  "title": "Food alias",
+  "description": "A second English name kept when two identical rows collapse into one food (008/FR-011).",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "food-alias",
+    "source": "008-nutrition FR-011",
+    "area": "catalog"
+  },
+  "x-relations": [
+    {
+      "name": "food",
+      "target": "food",
+      "cardinality": "exactly-one",
+      "rule": "Food"
+    }
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "English name kept as an alias",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "English name kept as an alias (008/FR-011)"
+      }
+    }
+  },
+  "required": [
+    "name"
+  ]
+}

@@ -1,0 +1,345 @@
+import { type FormEvent, useCallback, useEffect, useState } from 'react';
+import { Archive, Check, Rocket } from 'lucide-react';
+import {
+  Badge, Button, Card, CardContent, CardHeader, CardTitle, Field, Input, PageHeader,
+  TBody, TD, TH, THead, TR, Table,
+} from '@x-nurse/ui';
+import {
+  ApiFailure, type AdminExercise, type AdminProgram,
+} from '@x-nurse/contracts';
+import { api } from '../api';
+import { useOfficeSession } from '../session';
+
+const confirmable = ['title', 'days'] as const;
+
+/** The Portuguese message for a refused training call. */
+function trainingFailure(failure: unknown): string {
+  const code = failure instanceof ApiFailure ? failure.code : 'unexpected';
+  const messages: Record<string, string> = {
+    role_denied: 'Seu papel não permite esta ação.',
+    session_ended: 'Sua sessão terminou. Entre de novo.',
+    validation_failed: 'Revise os campos destacados.',
+    not_found: 'Item não encontrado.',
+    wrong_password: 'Senha incorreta.',
+  };
+  return messages[code] ?? 'Não foi possível concluir. Tente de novo.';
+}
+
+function LaunchSwitchCard({ onError }: { onError: (message: string | null) => void }) {
+  const { session } = useOfficeSession();
+  const [launched, setLaunched] = useState<boolean | null>(null);
+  const [password, setPassword] = useState('');
+
+  const load = useCallback(async () => {
+    if (!session) {
+      return;
+    }
+    try {
+      setLaunched((await api.adminTrainingLaunch(session.token)).launched);
+      onError(null);
+    } catch (failure) {
+      onError(trainingFailure(failure));
+    }
+  }, [session, onError]);
+  useEffect(() => { void load(); }, [load]);
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!session || launched === null) {
+      return;
+    }
+    try {
+      setLaunched((await api.adminChangeTrainingLaunch(session.token, {
+        password,
+        launched: !launched,
+      })).launched);
+      setPassword('');
+      onError(null);
+    } catch (failure) {
+      onError(trainingFailure(failure));
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Páginas públicas de treino</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <p className="mb-3 text-sm">
+          Estado:{' '}
+          <Badge variant={launched ? 'success' : 'secondary'} data-testid="launch-state">
+            {launched === null ? 'carregando…' : launched ? 'no ar' : 'fora do ar'}
+          </Badge>
+        </p>
+        <form onSubmit={submit} className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+          <Field label="Confirme com sua senha de operador" >
+            {(id) => (
+              <Input
+                id={id}
+                name="password"
+                type="password"
+                required
+                data-testid="launch-password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+              />
+            )}
+          </Field>
+          <Button type="submit" variant="secondary" data-testid="launch-toggle" disabled={launched === null}>
+            <Rocket /> {launched ? 'Tirar do ar' : 'Colocar no ar'}
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}
+
+function ProgramRow({ program, onChanged, onError }: {
+  program: AdminProgram;
+  onChanged: () => void;
+  onError: (message: string | null) => void;
+}) {
+  const { session } = useOfficeSession();
+  const [title, setTitle] = useState(program.title);
+  const run = async (action: () => Promise<unknown>) => {
+    try {
+      await action();
+      onError(null);
+      onChanged();
+    } catch (failure) {
+      onError(trainingFailure(failure));
+    }
+  };
+  const toggleField = (field: string, checked: boolean) => {
+    const next = checked
+      ? [...new Set([...program.confirmedFields, field])]
+      : program.confirmedFields.filter((name) => name !== field);
+    void run(() => api.adminConfirmTrainingProgram(session!.token, program.id, next));
+  };
+
+  return (
+    <TR data-testid={`admin-program-${program.id}`}>
+      <TD>
+        <Input
+          aria-label="Título do programa"
+          data-testid={`program-title-${program.id}`}
+          value={title}
+          onChange={(event) => setTitle(event.target.value)}
+        />
+        <p className="mt-1 font-mono text-xs text-subtle">
+          {program.sourceKey} · {program.externalId}
+        </p>
+      </TD>
+      <TD className="text-muted">{program.days.length} dias</TD>
+      <TD>
+        <div className="flex flex-col gap-1 text-xs">
+          {confirmable.map((field) => (
+            <label key={field} className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                data-testid={`confirm-${field}-${program.id}`}
+                checked={program.confirmedFields.includes(field)}
+                onChange={(event) => toggleField(field, event.target.checked)}
+              />
+              {field === 'title' ? 'título confirmado' : 'estrutura confirmada'}
+            </label>
+          ))}
+        </div>
+      </TD>
+      <TD>
+        {program.retiredAt
+          ? <Badge variant="secondary">aposentado</Badge>
+          : <Badge variant="success">ativo</Badge>}
+        {program.operatorEditedAt ? <Badge variant="info">editado</Badge> : null}
+      </TD>
+      <TD>
+        <div className="flex gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            data-testid={`save-program-${program.id}`}
+            disabled={title === program.title || !title.trim() || program.retiredAt !== null}
+            onClick={() => void run(() => api.adminEditTrainingProgram(session!.token, program.id, { title }))}
+          >
+            <Check /> Salvar
+          </Button>
+          {program.retiredAt === null ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              data-testid={`retire-program-${program.id}`}
+              onClick={() => void run(() => api.adminRetireTrainingProgram(session!.token, program.id))}
+            >
+              <Archive /> Aposentar
+            </Button>
+          ) : null}
+        </div>
+      </TD>
+    </TR>
+  );
+}
+
+function ExerciseRow({ exercise, onChanged, onError }: {
+  exercise: AdminExercise;
+  onChanged: () => void;
+  onError: (message: string | null) => void;
+}) {
+  const { session } = useOfficeSession();
+  const [muscle, setMuscle] = useState(exercise.primaryMuscle ?? '');
+  const [equipment, setEquipment] = useState(exercise.equipment ?? '');
+  const run = async (action: () => Promise<unknown>) => {
+    try {
+      await action();
+      onError(null);
+      onChanged();
+    } catch (failure) {
+      onError(trainingFailure(failure));
+    }
+  };
+
+  return (
+    <TR data-testid={`admin-exercise-${exercise.id}`}>
+      <TD>
+        <p className="font-medium">{exercise.name}</p>
+        <p className="font-mono text-xs text-subtle">{exercise.normalizedName}</p>
+      </TD>
+      <TD>
+        <Input
+          aria-label="Músculo principal"
+          data-testid={`muscle-${exercise.id}`}
+          value={muscle}
+          onChange={(event) => setMuscle(event.target.value)}
+        />
+        <div className="mt-1 flex gap-1">
+          {exercise.muscleConfirmed ? <Badge variant="success">confirmado</Badge> : null}
+          {exercise.conflictingMuscle ? (
+            <Badge variant="warning">conflito: {exercise.conflictingMuscle}</Badge>
+          ) : null}
+        </div>
+      </TD>
+      <TD>
+        <Input
+          aria-label="Equipamento"
+          data-testid={`equipment-${exercise.id}`}
+          value={equipment}
+          onChange={(event) => setEquipment(event.target.value)}
+        />
+      </TD>
+      <TD>
+        {exercise.retiredAt
+          ? <Badge variant="secondary">aposentado</Badge>
+          : <Badge variant="success">ativo</Badge>}
+      </TD>
+      <TD>
+        <div className="flex gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            data-testid={`save-exercise-${exercise.id}`}
+            disabled={exercise.retiredAt !== null}
+            onClick={() => void run(() => api.adminEditTrainingExercise(session!.token, exercise.id, {
+              primaryMuscle: muscle.trim() || null,
+              equipment: equipment.trim() || null,
+            }))}
+          >
+            <Check /> Salvar
+          </Button>
+          {exercise.retiredAt === null ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              data-testid={`retire-exercise-${exercise.id}`}
+              onClick={() => void run(() => api.adminRetireTrainingExercise(session!.token, exercise.id))}
+            >
+              <Archive /> Aposentar
+            </Button>
+          ) : null}
+        </div>
+      </TD>
+    </TR>
+  );
+}
+
+/** Training backoffice (007): program/exercise provenance, confirmations, and the launch switch. */
+export function TrainingAdminPage() {
+  const { session } = useOfficeSession();
+  const [programs, setPrograms] = useState<AdminProgram[] | null>(null);
+  const [exercises, setExercises] = useState<AdminExercise[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    if (!session) {
+      return;
+    }
+    try {
+      const [programList, exerciseList] = await Promise.all([
+        api.adminTrainingPrograms(session.token),
+        api.adminTrainingExercises(session.token),
+      ]);
+      setPrograms(programList);
+      setExercises(exerciseList);
+      setError(null);
+    } catch (failure) {
+      setError(trainingFailure(failure));
+    }
+  }, [session]);
+  useEffect(() => { void load(); }, [load]);
+
+  return (
+    <div className="mx-auto max-w-7xl space-y-6">
+      <PageHeader
+        title="Treinos"
+        description="Programas e exercícios importados, confirmação de campos e publicação."
+      />
+      {error ? (
+        <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">
+          {error}
+        </p>
+      ) : null}
+      <LaunchSwitchCard onError={setError} />
+      <Card>
+        <CardHeader><CardTitle>Programas importados</CardTitle></CardHeader>
+        <Table>
+          <THead>
+            <TR><TH>Programa</TH><TH>Estrutura</TH><TH>Confirmações</TH><TH>Estado</TH><TH>Ações</TH></TR>
+          </THead>
+          <TBody>
+            {(programs ?? []).map((program) => (
+              <ProgramRow
+                key={`${program.id}-${program.operatorEditedAt ?? 'base'}-${program.confirmedFields.join()}`}
+                program={program}
+                onChanged={() => { void load(); }}
+                onError={setError}
+              />
+            ))}
+          </TBody>
+        </Table>
+        {programs?.length === 0 ? (
+          <CardContent><p className="text-sm text-subtle">Nenhum programa importado ainda.</p></CardContent>
+        ) : null}
+      </Card>
+      <Card>
+        <CardHeader><CardTitle>Biblioteca de exercícios</CardTitle></CardHeader>
+        <Table>
+          <THead>
+            <TR><TH>Exercício</TH><TH>Músculo principal</TH><TH>Equipamento</TH><TH>Estado</TH><TH>Ações</TH></TR>
+          </THead>
+          <TBody>
+            {(exercises ?? []).map((exercise) => (
+              <ExerciseRow
+                key={`${exercise.id}-${exercise.retiredAt ?? 'ativo'}`}
+                exercise={exercise}
+                onChanged={() => { void load(); }}
+                onError={setError}
+              />
+            ))}
+          </TBody>
+        </Table>
+        {exercises?.length === 0 ? (
+          <CardContent><p className="text-sm text-subtle">Nenhum exercício importado ainda.</p></CardContent>
+        ) : null}
+      </Card>
+    </div>
+  );
+}

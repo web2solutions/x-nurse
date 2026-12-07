@@ -1,5 +1,6 @@
 import type {
-  DoseDecision, DoseRecord, PlannedDose, ProtocolRecord, ProtocolState, ScheduleStore,
+  BatchWrite, DecideOutcome, DoseDecision, DoseRecord, PlannedDose, ProtocolPatch, ProtocolRecord,
+  ProtocolState, ScheduleStore,
 } from '@x-nurse/application';
 import type { Sequelize, Transaction } from 'sequelize';
 import { withGroup } from './group-access';
@@ -10,14 +11,17 @@ type ProtocolRow = {
   product_id: string;
   item_id: string;
   name: string;
-  dose_mg: string | number;
+  dose_mg: string | number | null;
   frequency: ProtocolRecord['frequency'];
   weekday: number | null;
-  first_time: string;
+  first_time: string | null;
   second_time: string | null;
   state: ProtocolState;
   started_on: string;
   ended_on: string | null;
+  member_id: string | null;
+  member_email: string | null;
+  kind: ProtocolRecord['kind'];
 };
 
 type DoseRow = {
@@ -31,17 +35,23 @@ type DoseRow = {
   state: DoseRecord['state'];
   usage_log_id: string | null;
   origin: DoseRecord['origin'];
+  note: string | null;
+  batch_id: string | null;
 };
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 
-const protocolSelect = `SELECT id, product_id, item_id, name, dose_mg, frequency, weekday,
-    first_time, second_time, state, to_char(started_on, 'YYYY-MM-DD') AS started_on,
-    to_char(ended_on, 'YYYY-MM-DD') AS ended_on
-  FROM protocols WHERE product_id IS NOT NULL`;
+const protocolSelect = `SELECT p.id, p.product_id, p.item_id, p.name, p.dose_mg, p.frequency,
+    p.weekday, p.first_time, p.second_time, p.state, p.member_id, p.kind, a.email AS member_email,
+    to_char(p.started_on, 'YYYY-MM-DD') AS started_on,
+    to_char(p.ended_on, 'YYYY-MM-DD') AS ended_on
+  FROM protocols p
+  LEFT JOIN accounts a ON a.id = p.member_id
+  WHERE p.product_id IS NOT NULL`;
 
 const doseSelect = `SELECT d.id, d.protocol_id, d.item_id, p.name,
-    to_char(d.due_on, 'YYYY-MM-DD') AS due_on, d.due_time, d.dose_mg, d.state, d.usage_log_id, d.origin
+    to_char(d.due_on, 'YYYY-MM-DD') AS due_on, d.due_time, d.dose_mg, d.state, d.usage_log_id,
+    d.note, d.batch_id, d.origin
   FROM scheduled_doses d JOIN protocols p ON p.id = d.protocol_id`;
 
 /**
@@ -58,7 +68,7 @@ export default class PostgresScheduleStore implements ScheduleStore {
   async protocols(groupId: string): Promise<ProtocolRecord[]> {
     const rows = await withGroup(this.#sequelize, groupId, (transaction) => this.#query(
       transaction,
-      `${protocolSelect} ORDER BY created_at`,
+      `${protocolSelect} ORDER BY p.created_at`,
       {},
     )) as ProtocolRow[];
     return rows.map((row) => PostgresScheduleStore.#protocol(row));
@@ -70,7 +80,7 @@ export default class PostgresScheduleStore implements ScheduleStore {
     }
     const rows = await withGroup(this.#sequelize, groupId, (transaction) => this.#query(
       transaction,
-      `${protocolSelect} AND id = :id`,
+      `${protocolSelect} AND p.id = :id`,
       { id },
     )) as ProtocolRow[];
     return rows[0] ? PostgresScheduleStore.#protocol(rows[0]) : null;
@@ -81,20 +91,63 @@ export default class PostgresScheduleStore implements ScheduleStore {
       const inserted = await this.#query(
         transaction,
         `INSERT INTO protocols (id, group_id, kind, product_id, item_id, name, dose_mg, frequency,
-           weekday, first_time, second_time, state, started_on)
-         VALUES (:id, :groupId, 'explicit', :productId, :itemId, :name, :doseMg, :frequency,
-           :weekday, :firstTime, :secondTime, :state, :startedOn)
+           weekday, first_time, second_time, state, started_on, member_id)
+         VALUES (:id, :groupId, :kind, :productId, :itemId, :name, :doseMg, :frequency,
+           :weekday, :firstTime, :secondTime, :state, :startedOn, :memberId)
          ON CONFLICT (group_id, product_id) WHERE state <> 'completed' AND product_id IS NOT NULL
          DO NOTHING RETURNING id`,
         {
           ...row,
           groupId,
-          firstTime: row.times[0],
+          firstTime: row.times[0] ?? null,
           secondTime: row.times[1] ?? null,
         },
       );
       return inserted.length === 1 ? 'created' : 'cycle_open';
     });
+  }
+
+  linkItem(groupId: string, protocolId: string, itemId: string): Promise<boolean> {
+    return withGroup(this.#sequelize, groupId, async (transaction) => {
+      const updated = await this.#query(
+        transaction,
+        `UPDATE protocols SET item_id = :itemId
+         WHERE id = :protocolId AND state <> 'completed'
+         RETURNING id`,
+        { protocolId, itemId },
+      );
+      return updated.length === 1;
+    });
+  }
+
+  updateProtocol(groupId: string, id: string, patch: ProtocolPatch): Promise<boolean> {
+    return withGroup(this.#sequelize, groupId, async (transaction) => {
+      const updated = await this.#query(
+        transaction,
+        `UPDATE protocols SET dose_mg = :doseMg, frequency = :frequency, weekday = :weekday,
+           first_time = :firstTime, second_time = :secondTime
+         WHERE id = :id AND state <> 'completed'
+         RETURNING id`,
+        {
+          id,
+          doseMg: patch.doseMg,
+          frequency: patch.frequency,
+          weekday: patch.weekday,
+          firstTime: patch.times[0] ?? null,
+          secondTime: patch.times[1] ?? null,
+        },
+      );
+      return updated.length === 1;
+    });
+  }
+
+  async groupTimeZone(groupId: string): Promise<string | null> {
+    const rows = await withGroup(this.#sequelize, groupId, (transaction) => this.#query(
+      transaction,
+      'SELECT time_zone FROM groups WHERE id = :groupId',
+      { groupId },
+    )) as { time_zone: string | null }[];
+    return rows[0]?.time_zone ?? null;
   }
 
   async setProtocolState(
@@ -181,37 +234,101 @@ export default class PostgresScheduleStore implements ScheduleStore {
     return rows.map((row) => PostgresScheduleStore.#dose(row));
   }
 
-  decide(groupId: string, id: string, decision: DoseDecision): Promise<boolean> {
+  updateDose(groupId: string, id: string, doseMg: number, note: string | null): Promise<boolean> {
+    return withGroup(this.#sequelize, groupId, async (transaction) => {
+      const updated = await this.#query(
+        transaction,
+        `UPDATE scheduled_doses SET dose_mg = :doseMg, note = :note
+         WHERE id = :id AND state = 'pending'
+         RETURNING id`,
+        { id, doseMg, note },
+      );
+      return updated.length === 1;
+    });
+  }
+
+  recordBatch(groupId: string, write: BatchWrite): Promise<boolean> {
     return UsageGuard.within(() => withGroup(this.#sequelize, groupId, async (transaction) => {
-      if (decision.entry) {
+      await write.entries.reduce(async (previous, entry) => {
+        await previous;
         await this.#query(
           transaction,
-          `INSERT INTO usage_logs (id, group_id, item_id, quantity, kind, occurred_at)
-           VALUES (:id, :groupId, :itemId, :quantityMg, :kind, :at)`,
-          { ...decision.entry, groupId },
+          `INSERT INTO usage_logs (id, group_id, item_id, quantity, kind, occurred_at, batch_id)
+           VALUES (:id, :groupId, :itemId, :quantityMg, 'ad_hoc', :at, :batchId)`,
+          { ...entry, groupId },
         );
-      }
-      await this.#query(
-        transaction,
-        `UPDATE scheduled_doses SET state = :state, decided_at = :decidedAt,
-           usage_log_id = :usageLogId, origin = :origin,
-           auto_closed_at = CASE WHEN :autoClosed THEN :decidedAt ELSE auto_closed_at END
-         WHERE id = :id`,
-        {
-          id,
-          state: decision.state,
-          decidedAt: decision.decidedAt,
-          usageLogId: decision.entry?.id ?? null,
-          origin: decision.origin,
-          autoClosed: decision.autoClosed === true,
-        },
-      );
-      if (decision.removeEntryId) {
-        await this.#query(transaction, 'DELETE FROM usage_logs WHERE id = :entryId', {
-          entryId: decision.removeEntryId,
-        });
-      }
+      }, Promise.resolve());
+      await write.confirmDoseIds.reduce(async (previous, doseId) => {
+        await previous;
+        await this.#query(
+          transaction,
+          `UPDATE scheduled_doses SET state = 'taken', decided_at = :decidedAt, batch_id = :batchId
+           WHERE id = :doseId AND state = 'pending'`,
+          { doseId, decidedAt: write.decidedAt, batchId: write.entries[0]?.batchId ?? null },
+        );
+      }, Promise.resolve());
     }));
+  }
+
+  /**
+   * Writes a decision only over the state it expects: a pending dose for confirm, reject, or an
+   * assume-mode close, a decided dose for undo. A dose that changed since it was read (two tabs,
+   * or a close racing a confirmation) is left alone and answers 'stale', so no second usage entry
+   * is written. The row lock of the UPDATE serializes concurrent decisions on one dose.
+   */
+  async decide(groupId: string, id: string, decision: DoseDecision): Promise<DecideOutcome> {
+    let stale = false;
+    const within = await UsageGuard.within(() => withGroup(
+      this.#sequelize,
+      groupId,
+      async (transaction) => {
+        const updated = await this.#query(
+          transaction,
+          `UPDATE scheduled_doses SET state = :state, decided_at = :decidedAt,
+             usage_log_id = :usageLogId, batch_id = :batchId, origin = :origin,
+             auto_closed_at = CASE WHEN :autoClosed THEN :decidedAt ELSE auto_closed_at END
+           WHERE id = :id
+             AND CASE WHEN :state = 'pending' THEN state <> 'pending' ELSE state = 'pending' END
+             AND (NOT :autoClosed OR auto_closed_at IS NULL)
+           RETURNING id`,
+          {
+            id,
+            state: decision.state,
+            decidedAt: decision.decidedAt,
+            usageLogId: decision.entry?.id ?? null,
+            batchId: null,
+            origin: decision.origin,
+            autoClosed: decision.autoClosed === true,
+          },
+        );
+        if (updated.length === 0) {
+          stale = true;
+          return;
+        }
+        if (decision.entry) {
+          await this.#query(
+            transaction,
+            `INSERT INTO usage_logs (id, group_id, item_id, quantity, kind, occurred_at)
+             VALUES (:id, :groupId, :itemId, :quantityMg, :kind, :at)`,
+            { ...decision.entry, groupId },
+          );
+        }
+        if (decision.removeEntryId) {
+          await this.#query(transaction, 'DELETE FROM usage_logs WHERE id = :entryId', {
+            entryId: decision.removeEntryId,
+          });
+        }
+        if (decision.removeBatchId) {
+          await this.#query(transaction, 'DELETE FROM usage_logs WHERE batch_id = :batchId', {
+            batchId: decision.removeBatchId,
+          });
+        }
+      },
+    ));
+    if (!within) {
+      return 'over_remaining';
+    }
+    return stale ? 'stale' : 'saved';
   }
 
   async #query(
@@ -229,13 +346,16 @@ export default class PostgresScheduleStore implements ScheduleStore {
       productId: row.product_id,
       itemId: row.item_id,
       name: row.name,
-      doseMg: Number(row.dose_mg),
+      doseMg: row.dose_mg === null ? null : Number(row.dose_mg),
       frequency: row.frequency,
       weekday: row.weekday,
-      times: row.second_time ? [row.first_time, row.second_time] : [row.first_time],
+      times: [row.first_time, row.second_time].filter((time): time is string => time !== null),
       state: row.state,
       startedOn: row.started_on,
       endedOn: row.ended_on,
+      memberId: row.member_id,
+      memberEmail: row.member_email,
+      kind: row.kind,
     };
   }
 
@@ -251,6 +371,8 @@ export default class PostgresScheduleStore implements ScheduleStore {
       state: row.state,
       usageLogId: row.usage_log_id,
       origin: row.origin,
+      note: row.note,
+      batchId: row.batch_id,
     };
   }
 }

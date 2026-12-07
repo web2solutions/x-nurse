@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** The group's settings (XNU-81, 001/FR-003, NFR-003, decision 0009). */
+/** The group's settings (XNU-81, 001/FR-003, NFR-003, decision 0010). */
 
 export const groupSettingsSchema = z.object({
   name: z.string().max(80),

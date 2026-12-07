@@ -1,6 +1,6 @@
 import type { ConfirmationMode } from './ports';
 
-/** Ports of the group's own settings (XNU-81, 001/FR-003, decision 0009). */
+/** Ports of the group's own settings (XNU-81, 001/FR-003, decision 0010). */
 
 export type GroupSettings = {
   name: string;

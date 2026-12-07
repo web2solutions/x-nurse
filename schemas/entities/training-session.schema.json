@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/training-session.schema.json",
+  "title": "Training session",
+  "description": "Draft or completed session of one member on one local day. A draft older than 24 hours without an update is deleted.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "training-session",
+    "source": "007-weight-training §8",
+    "area": "progress"
+  },
+  "x-relations": [
+    {
+      "name": "member",
+      "target": "member",
+      "cardinality": "exactly-one",
+      "rule": "Member who owns the session"
+    },
+    {
+      "name": "routineDay",
+      "target": "routine-day",
+      "cardinality": "zero-or-one",
+      "rule": "Routine day the session started from, when any"
+    }
+  ],
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "completed"
+      ],
+      "description": "Draft or completed. A draft is excluded from history, volume, records, suggestions, and the feed",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Draft or completed. A draft is excluded from history, volume, records, suggestions, and the feed"
+      }
+    },
+    "localDay": {
+      "type": "string",
+      "format": "date",
+      "description": "Local day in the group's time zone, not the UTC date",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Local day in the group's time zone, not the UTC date"
+      }
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Last update. The draft job deletes drafts older than 24 hours",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Last update. The draft job deletes drafts older than 24 hours"
+      }
+    },
+    "completedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Completed at. Completion with no sets is refused",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Completed at. Completion with no sets is refused"
+      }
+    }
+  },
+  "required": [
+    "status",
+    "localDay",
+    "updatedAt"
+  ]
+}

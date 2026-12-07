@@ -76,6 +76,31 @@ const expectedIds = [
   'idempotency-key',
   'reveal',
   'deletion-request',
+  // 008/T-037: nutrition entities of spec 008.
+  'food',
+  'food-source-id',
+  'food-alias',
+  'food-nutrient',
+  'food-confirmation',
+  'nutrient-estimate',
+  'diary-entry',
+  'nutrition-settings',
+  'measurement',
+  // 007/T-029: training entities of spec 007, written before any training row is persisted.
+  'program',
+  'program-day',
+  'program-exercise',
+  'routine',
+  'routine-day',
+  'routine-exercise',
+  'training-session',
+  'training-set',
+  'training-preferences',
+  'follow',
+  'session-post',
+  'session-comment',
+  'session-reaction',
+  'product-launch',
 ];
 
 const excludedIds = [
@@ -89,6 +114,11 @@ const excludedIds = [
   'role',
   'feedback-state',
   'catalog-version',
+  // 007/T-029: derived training values are queries, never stored entities (007/plan §4).
+  'personal-record',
+  'muscle-volume',
+  'epley-estimate',
+  'plate-breakdown',
 ];
 
 function filesUnder(directory: string): string[] {

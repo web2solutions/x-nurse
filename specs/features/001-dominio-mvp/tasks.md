@@ -119,14 +119,14 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/web`, and the
 - [ ] T-102
 - [ ] T-103
 - [ ] T-104
-- [ ] T-105 (XNU-81: group name, time zone, and confirmation mode on the group; assume mode closes earlier days' pending doses when the schedule is read, decision 0009; e2e `e2e/group-settings.spec.ts` AC-003.1, AC-003.2)
+- [x] T-105 (XNU-81: group name, time zone, and confirmation mode on the group; assume mode closes earlier days' pending doses when the schedule is read, decision 0010; a decision is written only over the state it expects, so concurrent reads never deduct twice; e2e `e2e/group-settings.spec.ts` AC-003.1, AC-003.2)
 - [ ] T-106
 - [ ] T-107
 - [ ] T-108 (partial, XNU-81: add, reconstitute, open a ready item, finish to the archive, remaining derived from entries; e2e `e2e/inventory.spec.ts` AC-007.1, AC-008.1, AC-009.1, AC-046.1, PGlite AC-008.2. Edit, duplicate (AC-009.2), and discard open)
 - [ ] T-109
-- [ ] T-110 (partial, XNU-81: daily and weekly protocols linked to an in-use item, weekly needs a day, one open cycle per product, pause, resume, and complete; e2e `e2e/schedule.spec.ts` AC-010.1, AC-011.1, AC-013.1, PGlite and API tests AC-010.2, AC-012.1. Edit, phases (AC-011.2), and per-member cycles (AC-014.x) open)
+- [ ] T-110 (partial, XNU-81: daily and weekly protocols linked to an in-use item, weekly needs a day, one open cycle per product, pause, resume, and complete; e2e `e2e/schedule.spec.ts` AC-010.1, AC-011.1, AC-011.2, AC-013.1, AC-014.1, AC-014.2, PGlite and API tests AC-010.2, AC-012.1. Protocol edit saves dose and times, including dropping the second time. An item saved with no protocol opens one ad-hoc cycle for that member; linking the item to the open protocol does not open a second cycle. Other frequencies, draft, and delete remain open)
 - [ ] T-111
-- [ ] T-112 (partial, XNU-81: ad-hoc use lowers the derived remaining, e2e AC-020.1; the day's doses in the account time zone, confirm deducts, undo restores, reject does not deduct, e2e `e2e/schedule.spec.ts` AC-018.1, AC-019.1, AC-019.2, PGlite AC-018.2. Edit a dose, batch, and the group time zone column open)
+- [ ] T-112 (partial, XNU-81: ad-hoc use lowers the derived remaining, e2e AC-020.1; confirm deducts, undo restores, reject does not deduct, e2e `e2e/schedule.spec.ts` AC-018.1, AC-019.1, AC-019.2, AC-020.2. A pending dose's quantity and note can be edited. A retroactive batch deducts the sum and confirms today's dose when the sum matches it. The schedule day is read from `groups.time_zone`, written at sign-up. PGlite AC-018.2. Assume-taken closing at the end of the local day landed with T-105, decision 0010; routine windows (FR-038) remain open)
 - [ ] T-113
 - [ ] T-114
 - [ ] T-115

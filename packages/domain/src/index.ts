@@ -155,6 +155,7 @@ export {
   recordItemCycle,
   resumeProtocol,
   saveTimes,
+  suggestedDoseMg,
 } from './protocol-life';
 export type { ListedCycle, ProtocolRow, ProtocolState } from './protocol-life';
 
@@ -187,7 +188,88 @@ export { default as LocaleNegotiator } from './locale-negotiator';
 export type { SiteLocale } from './locale-negotiator';
 export { default as ComparisonPair } from './comparison-pair';
 export { default as PasswordPolicy } from './password-policy';
+export { default as BreachedPasswords } from './breached-passwords';
+export type { Sha1Hex } from './breached-passwords';
 export { default as OperatorPolicy } from './operator-policy';
 export { default as TotpVerifier } from './totp';
 export { default as CatalogPublication, catalogLanguages, productTextKinds } from './catalog-publication';
+export { default as ProgramRules } from './training-program';
+export { default as SetRules } from './training-set';
+export { default as ExerciseName } from './exercise-name';
+export { default as Epley } from './epley';
+export { default as MuscleVolume } from './muscle-volume';
+export { default as PersonalRecord } from './personal-record';
+export { default as PreviousSet } from './previous-set';
+export type { PersonalRecordRow, RecordSession, RecordSet } from './training-records';
+export { default as LoadSuggestion } from './load-suggestion';
+export { default as Plates } from './plates';
+export type { PlateBreakdownValue } from './plates';
+export { default as LogRedaction } from './log-redaction';
 export type { CatalogLanguage, ProductTextKind, ProductTexts } from './catalog-publication';
+
+export {
+  default as Food,
+  aminoAcidKeys,
+  foodCategories,
+  foodFlags,
+  macroNutrientKeys,
+  mineralKeys,
+  nutrientKeys,
+  servingUnits,
+  vitaminKeys,
+} from './food';
+export type {
+  FoodCategory, FoodFlag, FoodProps, NutrientKey, NutrientValues, ServingUnit,
+} from './food';
+export {
+  default as Portion, OUNCE_GRAMS, POUND_GRAMS, portionUnits,
+} from './portion';
+export type { PortionResult, PortionUnit, ServingInfo } from './portion';
+export { default as Rounding } from './rounding';
+export { default as DiaryEntry, detailNutrientKeys } from './diary-entry';
+export type { DiaryEntryProps } from './diary-entry';
+export { default as MifflinStJeor } from './mifflin-st-jeor';
+export type {
+  BiologicalSex, MifflinInput, MifflinMissing, MifflinResult,
+} from './mifflin-st-jeor';
+export {
+  default as ActivityFactor, activityFactorDefaults, profileActivities,
+} from './activity-factor';
+export type { FactorEdit, FactorSettings, ProfileActivity } from './activity-factor';
+export { default as DailyTarget, goalPresets, nutritionGoals } from './daily-target';
+export type { NutritionGoal, TargetResult, TargetSettings } from './daily-target';
+export { default as BodyFatReport } from './body-fat';
+export { default as NavyBodyFat } from './navy-body-fat';
+export { default as DeurenbergBodyFat } from './deurenberg-body-fat';
+export { default as JacksonPollockBodyFat } from './jackson-pollock-body-fat';
+export {
+  default as BodyFatGuard, bodyFatFormulaLabels,
+} from './body-fat-inputs';
+export type {
+  BodyFatFormula, BodyFatInputs, BodyFatResult,
+} from './body-fat-inputs';
+export {
+  default as Measurement, circumferenceFields, measurementFields, skinfoldFields,
+} from './measurement';
+export type {
+  MeasurementField, MeasurementPatch, MeasurementSave,
+} from './measurement';
+export { default as FoodImporter } from './food-importer';
+export type {
+  ExistingFoodState,
+  ImportedFoodDraft,
+  ImportPlan,
+  ImportReport,
+  SnapshotFoodRow,
+} from './food-importer';
+export { default as NutrientEstimate } from './nutrient-estimate';
+export type { EstimateSubmit, NutrientEstimateRecord } from './nutrient-estimate';
+export { default as PublicFoodPage } from './public-food-page';
+export type {
+  PublicFoodField, PublicFoodPageModel, PublicFoodValue, PublicFoodValueKind,
+} from './public-food-page';
+export { default as GroupClock } from './group-clock';
+export { default as DiaryAccessPolicy } from './diary-access';
+export type { NutritionReader, NutritionTarget } from './diary-access';
+export { default as NutritionLogRedactor } from './nutrition-audit';
+export { default as MemberPortability, nutritionMemberCollections } from './member-portability';

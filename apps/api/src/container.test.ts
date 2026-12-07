@@ -12,6 +12,7 @@ const env = {
   APP_ORIGIN: 'http://127.0.0.1:5176',
   MAILPIT_URL: 'http://mail.test',
   OPERATOR_SECRET_KEY: Buffer.alloc(32, 3).toString('base64'),
+  JOB_SECRET: 'test-only-job-secret-0123456789abcdef',
 };
 
 /** RFC 6238 code for a base32 secret, as an authenticator app computes it. */
@@ -225,6 +226,54 @@ describe('api composition root', () => {
     }
   });
 
+  it('refuses an 11-character and a breached password, accepts 128 characters (002/AC-027.1)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    const sent: string[] = [];
+    const container = new Container(env, () => database, async (_url, init) => {
+      sent.push(String(init.body));
+      return new Response('{}', { status: 200 });
+    });
+    const server = container.server().create();
+    const base = await listen(server);
+    const post = (path: string, body: unknown, headers: Record<string, string> = {}) => fetch(`${base}${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...headers },
+      body: JSON.stringify(body),
+    });
+    try {
+      // 'qwerty123456' has 12 characters, so the length rule passes and the refusal can only
+      // come from the offline breached list shipped with the API (002/FR-027).
+      const short = await post('/v1/app/auth/sign-up', { email: 'duda@example.com', password: 'onlyeleven1', timeZone: 'UTC' });
+      expect(short.status).toBe(400);
+      expect(await short.json()).toEqual({ code: 'validation_failed', fields: ['password'] });
+      const breached = await post('/v1/app/auth/sign-up', { email: 'duda@example.com', password: 'qwerty123456', timeZone: 'UTC' });
+      expect(breached.status).toBe(400);
+      expect(await breached.json()).toEqual({ code: 'password_breached', fields: ['password'] });
+      expect(sent).toHaveLength(0);
+      expect((await post('/v1/app/auth/sign-in', { email: 'duda@example.com', password: 'qwerty123456' })).status).toBe(401);
+
+      // 128 characters pass unchanged (002/FR-027: never truncated).
+      const credentials = { email: 'duda@example.com', password: 'a'.repeat(128) };
+      expect((await post('/v1/app/auth/sign-up', { ...credentials, timeZone: 'UTC' })).status).toBe(202);
+      const confirmation = /\/confirmar#([\w-]+)/u.exec(JSON.parse(sent[0]!).Text as string);
+      expect((await post('/v1/app/auth/confirm', { token: confirmation![1] })).status).toBe(200);
+
+      // The recovery reset applies the same refusal and spends no token.
+      expect((await post('/v1/app/auth/forgot-password', { email: credentials.email })).status).toBe(202);
+      const recovery = /\/recuperar-senha#([\w-]+)/u.exec(JSON.parse(sent[1]!).Text as string);
+      const token = recovery![1]!;
+      const refused = await post('/v1/app/auth/reset-password', { token, password: 'qwerty123456' });
+      expect(refused.status).toBe(400);
+      expect(await refused.json()).toEqual({ code: 'password_breached', fields: ['password'] });
+      const reset = await post('/v1/app/auth/reset-password', { token, password: 'a brand new passphrase' });
+      expect(reset.status).toBe(200);
+    } finally {
+      await new Promise((resolve) => { server.close(resolve); });
+      await container.close();
+    }
+  });
+
   it('answers the same 202 for known and unknown addresses under a mail outage (002/FR-004)', async () => {
     const database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);
@@ -251,6 +300,37 @@ describe('api composition root', () => {
       const answers = await Promise.all([known.json(), unknown.json()]);
       expect([known.status, unknown.status]).toEqual([202, 202]);
       expect(answers).toEqual([{ status: 'recovery_sent' }, { status: 'recovery_sent' }]);
+    } finally {
+      await new Promise((resolve) => { server.close(resolve); });
+      await container.close();
+    }
+  });
+
+  it('answers sign-up the same 202 under a mail outage (002/FR-004, no oracle)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    // Every confirmation send fails; other mail still "works".
+    const container = new Container(env, () => database, async (_url, init) => (
+      String(init.body).includes('Confirme seu e-mail')
+        ? new Response('down', { status: 500 })
+        : new Response('{}', { status: 200 })
+    ));
+    const server = container.server().create();
+    const base = await listen(server);
+    const post = (path: string, body: unknown) => fetch(`${base}${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    try {
+      const credentials = { email: 'duda@example.com', password: 'correct horse battery' };
+      // A new address under the outage: created, mail lost, still the same 202.
+      expect((await post('/v1/app/auth/sign-up', { ...credentials, timeZone: 'UTC' })).status).toBe(202);
+      // A taken address is indistinguishable from the new one.
+      expect((await post('/v1/app/auth/sign-up', { ...credentials, timeZone: 'UTC' })).status).toBe(202);
+      // Sign-in of the unconfirmed account resends the confirmation; the answer stays the
+      // confirmation_required 403, never a mail-outage 500 that confirms the password.
+      expect((await post('/v1/app/auth/sign-in', credentials)).status).toBe(403);
     } finally {
       await new Promise((resolve) => { server.close(resolve); });
       await container.close();
@@ -452,6 +532,81 @@ describe('api composition root', () => {
         "SELECT count(*)::int AS n FROM audit_events WHERE action LIKE 'catalog:%' AND result = 'rejected'",
       );
       expect(rows).toEqual([{ n: 2 }]);
+    } finally {
+      await new Promise((resolve) => { server.close(resolve); });
+      await container.close();
+    }
+  });
+
+  it('serves the audit trail scoped by role, filtered, paginated, and exported (003/FR-018, AC-018.1)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    const hash = await hashPassword('operator long password');
+    await database.query(
+      `INSERT INTO operators (id, email, password_hash, roles) VALUES
+       ('00000000-0000-4000-8000-0000000000d1', 'root@example.com', :hash, ARRAY['super admin']),
+       ('00000000-0000-4000-8000-0000000000d2', 'editor@example.com', :hash, ARRAY['catalog editor'])`,
+      { replacements: { hash } },
+    );
+    const container = new Container(env, () => database);
+    const server = container.server().create();
+    const base = await listen(server);
+    const call = (method: string, path: string, token?: string, body?: unknown) => fetch(`${base}${path}`, {
+      method,
+      headers: {
+        'content-type': 'application/json',
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+    try {
+      const editorAnswer = await call('POST', '/v1/admin/auth/sign-in', undefined, {
+        email: 'editor@example.com', password: 'operator long password',
+      });
+      const editor = (await editorAnswer.json() as { token: string }).token;
+      expect((await call('GET', '/v1/admin/catalog/categories', editor)).status).toBe(200);
+
+      const enrollAnswer = await call('POST', '/v1/admin/auth/sign-in', undefined, {
+        email: 'root@example.com', password: 'operator long password',
+      });
+      const enroll = await enrollAnswer.json() as { ticket: string; secret: string };
+      const enrolled = await call('POST', '/v1/admin/auth/enroll', undefined, {
+        ticket: enroll.ticket, code: totp(enroll.secret, new Date()),
+      });
+      const admin = (await enrolled.json() as { token: string }).token;
+
+      expect((await call('GET', '/v1/admin/audit')).status).toBe(401);
+      expect((await call('GET', '/v1/admin/audit?from=nope', admin)).status).toBe(400);
+      expect((await call('GET', '/v1/admin/audit?page=0', admin)).status).toBe(400);
+
+      // AC-018.1: filtering by one operator shows only that operator's actions.
+      const filtered = await (await call('GET', '/v1/admin/audit?operator=editor%40', admin))
+        .json() as { total: number; entries: { operatorEmail: string; action: string }[] };
+      expect(filtered.total).toBeGreaterThanOrEqual(2);
+      expect(filtered.entries.every((row) => row.operatorEmail === 'editor@example.com')).toBe(true);
+      expect(filtered.entries.some((row) => row.action === 'catalog:read')).toBe(true);
+
+      // A non-admin reads only its own rows, whatever operator filter it sends (§6.1).
+      const own = await (await call('GET', '/v1/admin/audit?operator=root', editor))
+        .json() as { entries: { operatorEmail: string }[] };
+      expect(own.entries.length).toBeGreaterThan(0);
+      expect(own.entries.every((row) => row.operatorEmail === 'editor@example.com')).toBe(true);
+
+      const byAction = await (await call('GET', '/v1/admin/audit?action=catalog', admin))
+        .json() as { entries: { action: string }[] };
+      expect(byAction.entries.length).toBeGreaterThan(0);
+      expect(byAction.entries.every((row) => row.action.includes('catalog'))).toBe(true);
+
+      const page = await (await call('GET', '/v1/admin/audit?page=2&pageSize=1', admin))
+        .json() as { page: number; pageSize: number; total: number; entries: unknown[] };
+      expect(page).toMatchObject({ page: 2, pageSize: 1 });
+      expect(page.entries).toHaveLength(1);
+      expect(page.total).toBeGreaterThanOrEqual(2);
+
+      const exported = await (await call('GET', '/v1/admin/audit/export?operator=editor%40', admin))
+        .json() as { csv: string };
+      expect(exported.csv.startsWith('quando,operador,papeis,acao,alvo,resultado,origem,correlacao\n')).toBe(true);
+      expect(exported.csv).toContain('editor@example.com');
     } finally {
       await new Promise((resolve) => { server.close(resolve); });
       await container.close();

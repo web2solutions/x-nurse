@@ -23,7 +23,7 @@ type SessionRow = {
   revoked_at: Date | null;
 };
 
-// The time zone and mode come from the group (decision 0009); the account's own time_zone is the
+// The time zone and mode come from the group (decision 0010); the account's own time_zone is the
 // device's at sign-up, which seeds the group.
 const accountColumns = `a.id, a.group_id, a.email, g.time_zone, g.confirmation_mode,
     a.email_confirmed_at, c.password_hash
@@ -47,7 +47,11 @@ export default class PostgresAuthStore implements AuthStore {
     try {
       await this.#asAuth(async (transaction) => {
         const values: Record<string, unknown> = { ...account, ...PostgresAuthStore.#token(token) };
-        await this.#run(transaction, 'INSERT INTO groups (id, group_id, time_zone) VALUES (:groupId, :groupId, :timeZone)', values);
+        await this.#run(
+          transaction,
+          'INSERT INTO groups (id, group_id, time_zone) VALUES (:groupId, :groupId, :timeZone)',
+          values,
+        );
         await this.#run(
           transaction,
           `INSERT INTO accounts (id, group_id, email, time_zone)

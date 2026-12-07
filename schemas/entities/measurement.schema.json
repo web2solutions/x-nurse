@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/measurement.schema.json",
+  "title": "Measurement",
+  "description": "One row per member per local day: waist, neck, hip, and the seven skinfold sites. Not a second weight table (008/FR-009).",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "measurement",
+    "source": "008-nutrition FR-009, §8",
+    "area": "progress"
+  },
+  "x-relations": [
+    {
+      "name": "member",
+      "target": "member",
+      "cardinality": "exactly-one",
+      "rule": "Member. One row per member and local day"
+    }
+  ],
+  "properties": {
+    "localDay": {
+      "type": "string",
+      "format": "date",
+      "description": "Local day. One row per member and day",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Local day. One row per member and day (008/FR-009)",
+        "unique": "One row per member and local day"
+      }
+    },
+    "waistCm": {
+      "type": ["number", "null"],
+      "description": "Waist circumference. Greater than 0 and at most 300",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Waist circumference. Greater than 0 and at most 300 (008/FR-009)",
+        "unit": "cm"
+      }
+    },
+    "neckCm": {
+      "type": ["number", "null"],
+      "description": "Neck circumference. Greater than 0 and at most 300",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Neck circumference. Greater than 0 and at most 300 (008/FR-009)",
+        "unit": "cm"
+      }
+    },
+    "hipCm": {
+      "type": ["number", "null"],
+      "description": "Hip circumference. Greater than 0 and at most 300",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Hip circumference. Greater than 0 and at most 300 (008/FR-009)",
+        "unit": "cm"
+      }
+    },
+    "chestMm": {
+      "type": ["number", "null"],
+      "description": "Chest skinfold. Greater than 0 and at most 100",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Chest skinfold. Greater than 0 and at most 100 (008/FR-009)",
+        "unit": "mm"
+      }
+    },
+    "midaxillaryMm": {
+      "type": ["number", "null"],
+      "description": "Midaxillary skinfold. Greater than 0 and at most 100",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Midaxillary skinfold. Greater than 0 and at most 100 (008/FR-009)",
+        "unit": "mm"
+      }
+    },
+    "tricepsMm": {
+      "type": ["number", "null"],
+      "description": "Triceps skinfold. Greater than 0 and at most 100",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Triceps skinfold. Greater than 0 and at most 100 (008/FR-009)",
+        "unit": "mm"
+      }
+    },
+    "subscapularMm": {
+      "type": ["number", "null"],
+      "description": "Subscapular skinfold. Greater than 0 and at most 100",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Subscapular skinfold. Greater than 0 and at most 100 (008/FR-009)",
+        "unit": "mm"
+      }
+    },
+    "abdomenMm": {
+      "type": ["number", "null"],
+      "description": "Abdomen skinfold. Greater than 0 and at most 100",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Abdomen skinfold. Greater than 0 and at most 100 (008/FR-009)",
+        "unit": "mm"
+      }
+    },
+    "suprailiacMm": {
+      "type": ["number", "null"],
+      "description": "Suprailiac skinfold. Greater than 0 and at most 100",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Suprailiac skinfold. Greater than 0 and at most 100 (008/FR-009)",
+        "unit": "mm"
+      }
+    },
+    "thighMm": {
+      "type": ["number", "null"],
+      "description": "Thigh skinfold. Greater than 0 and at most 100",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Thigh skinfold. Greater than 0 and at most 100 (008/FR-009)",
+        "unit": "mm"
+      }
+    }
+  },
+  "required": [
+    "localDay"
+  ]
+}
