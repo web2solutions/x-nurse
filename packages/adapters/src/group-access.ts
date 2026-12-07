@@ -54,13 +54,21 @@ export async function withAccount<T>(
   });
 }
 
-/** The member's sign-up time zone, read as app_auth; UTC when the account is gone. */
+/**
+ * The group's time zone for the member's account (007/FR-012, 001/NFR-003), read as
+ * app_auth; UTC when the account or its group is gone. The group zone governs the
+ * session day and weight row (postgres-schedule-store does the same), never the
+ * account's sign-up device zone.
+ */
 export async function accountTimeZone(sequelize: Sequelize, accountId: string): Promise<string> {
   assertUuid(accountId, 'Account id');
   return sequelize.transaction(async (transaction) => {
     await sequelize.query('SET LOCAL ROLE app_auth', { transaction });
     const [rows] = await sequelize.query(
-      'SELECT time_zone FROM accounts WHERE id = :accountId',
+      `SELECT g.time_zone
+         FROM accounts a
+         JOIN groups g ON g.id = a.group_id
+        WHERE a.id = :accountId`,
       { replacements: { accountId }, transaction },
     );
     const row = (rows as { time_zone: string }[])[0];

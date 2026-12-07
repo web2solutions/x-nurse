@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { dryRunDatabase } from './dry-run-database';
-import { findInventoryItem, withGroup } from './group-access';
+import { accountTimeZone, findInventoryItem, withGroup } from './group-access';
 import { migrateDown, migrateUp } from './migrate';
 
 const migrationsDirectory = new URL('../migrations/', import.meta.url);
 const groupA = '11111111-1111-4111-8111-111111111111';
 const groupB = '22222222-2222-4222-8222-222222222222';
 const itemA = '33333333-3333-4333-8333-333333333333';
+const memberA = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
 describe('group row-level security', () => {
   it('returns not found when another group asks for the item', async () => {
@@ -36,6 +37,33 @@ describe('group row-level security', () => {
 
       await expect(withGroup(sequelize, 'not-a-uuid', async () => undefined))
         .rejects.toThrow('Group id must be a UUID');
+      await migrateDown(sequelize, migrationsDirectory);
+    } finally {
+      await sequelize.close();
+    }
+  });
+});
+
+describe('accountTimeZone (007/FR-012, 001/NFR-003)', () => {
+  it('resolves the group time zone, not the account sign-up device zone', async () => {
+    const sequelize = await dryRunDatabase();
+    try {
+      await migrateUp(sequelize, migrationsDirectory);
+      await sequelize.query(
+        'INSERT INTO groups (id, group_id, time_zone) VALUES (:groupA, :groupA, :groupZone)',
+        { replacements: { groupA, groupZone: 'America/New_York' } },
+      );
+      await sequelize.query(
+        `INSERT INTO accounts (id, group_id, email, time_zone, email_confirmed_at)
+         VALUES (:memberA, :groupA, 'a@example.com', 'America/Sao_Paulo', now())`,
+        { replacements: { memberA, groupA } },
+      );
+
+      await expect(accountTimeZone(sequelize, memberA)).resolves.toBe('America/New_York');
+      await expect(
+        accountTimeZone(sequelize, '99999999-9999-4999-8999-999999999999'),
+      ).resolves.toBe('UTC');
+      await expect(accountTimeZone(sequelize, 'not-a-uuid')).rejects.toThrow('Account id must be a UUID');
       await migrateDown(sequelize, migrationsDirectory);
     } finally {
       await sequelize.close();
