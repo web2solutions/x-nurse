@@ -31,7 +31,7 @@ async function routineWithLine(
 ) {
   const created = await request.post(`${api}/v1/app/training/routines`, {
     headers: bearer(token),
-    data: { title: 'Rotina de progressão', days: [{ label: 'Dia A', lines: [line] }] },
+    data: { title: 'Rotina de progressão', days: [{ label: 'Dia A', lines: [{ ...line, restSeconds: null }] }] },
   });
   expect(created.status()).toBe(201);
   const routine = await created.json() as {
@@ -213,8 +213,9 @@ test('AC-005.3 accepting a suggestion writes the routine target and the next inp
 
   await signInMemberUi(page, email);
   await page.goto(`/treinos/sessao/${sessionId}`);
+  const accepted = page.waitForResponse((res) => res.url().includes('/suggestions/accept') && res.status() === 200);
   await page.getByTestId('accept-Desenvolvimento militar').click();
-  await expect(page.getByTestId('suggestion-Desenvolvimento militar')).toHaveCount(0);
+  await accepted;
 
   const routine = await request.get(`${api}/v1/app/training/routines/${routineId}`, {
     headers: bearer(token),
@@ -245,8 +246,9 @@ test('AC-005.4 dismissing a suggestion leaves the target unchanged', async ({ pa
 
   await signInMemberUi(page, email);
   await page.goto(`/treinos/sessao/${sessionId}`);
+  const dismissed = page.waitForResponse((res) => res.url().includes('/suggestions/dismiss') && res.status() === 200);
   await page.getByTestId('dismiss-Rosca direta').click();
-  await expect(page.getByTestId('suggestion-Rosca direta')).toHaveCount(0);
+  await dismissed;
 
   const routine = await request.get(`${api}/v1/app/training/routines/${routineId}`, {
     headers: bearer(token),

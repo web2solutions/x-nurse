@@ -61,7 +61,7 @@ export default class BackofficeTraining {
     if (!await this.#allowed(operator, 'programs', 'catalog:read')) {
       return { status: 'denied' };
     }
-    return ok(await this.#programs.listCatalog());
+    return ok(await this.#programs.listForBackoffice());
   }
 
   /** The exercise library, for the backoffice list (FR-013). */

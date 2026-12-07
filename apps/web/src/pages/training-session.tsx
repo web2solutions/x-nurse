@@ -128,6 +128,7 @@ export function TrainingSessionPage() {
       ...(rpe !== '' ? { rpe: Number(rpe) } : {}),
       ...(rest !== '' ? { restSeconds: Number(rest) } : {}),
       ...(superset.trim() !== '' ? { supersetGroup: superset.trim() } : {}),
+      ...(plates.data ? { plates: plates.data } : {}),
     };
     logSet.mutate(input, {
       onSuccess: () => {

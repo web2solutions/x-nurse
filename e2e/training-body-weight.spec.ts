@@ -25,7 +25,7 @@ test('AC-007.1 AC-007.2 logging 82 kg then 81 kg keeps one row for the local day
       'SELECT weight_kg::text FROM weight_records WHERE account_id = $1 AND local_day = $2',
       [id, localDay],
     );
-    expect(first.rows).toEqual([{ weight_kg: '82.000' }]);
+    expect(first.rows).toEqual([{ weight_kg: '82.00' }]);
 
     await page.getByTestId('weight-kg').fill('81');
     await page.getByTestId('save-weight').click();
@@ -35,7 +35,7 @@ test('AC-007.1 AC-007.2 logging 82 kg then 81 kg keeps one row for the local day
       'SELECT weight_kg::text FROM weight_records WHERE account_id = $1 AND local_day = $2',
       [id, localDay],
     );
-    expect(second.rows).toEqual([{ weight_kg: '81.000' }]);
+    expect(second.rows).toEqual([{ weight_kg: '81.00' }]);
 
     await resetAttempts(client);
   } finally {

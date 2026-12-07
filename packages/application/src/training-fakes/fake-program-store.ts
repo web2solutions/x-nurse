@@ -29,6 +29,10 @@ export default class FakeProgramStore implements ProgramStore {
       .map(copy);
   }
 
+  async listForBackoffice(): Promise<ProgramRecord[]> {
+    return [...this.#programs.values()].map(copy);
+  }
+
   async find(id: string): Promise<ProgramRecord | null> {
     const found = this.#programs.get(id);
     return found ? copy(found) : null;

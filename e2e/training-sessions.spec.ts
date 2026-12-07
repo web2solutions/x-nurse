@@ -69,21 +69,21 @@ test('AC-003.2 RPE 0 or 11, a load above 1000 kg, or reps above 100 are refused'
   await page.getByTestId('set-reps').fill('6');
   await page.getByTestId('set-rpe').fill('0');
   await page.getByTestId('log-set').click();
-  await expect(page.getByRole('alert')).toContainText('Série recusada');
+  await expect(page.getByRole('alert').filter({ hasText: 'Série recusada' })).toBeVisible();
 
   await page.getByTestId('set-rpe').fill('11');
   await page.getByTestId('log-set').click();
-  await expect(page.getByRole('alert')).toContainText('Série recusada');
+  await expect(page.getByRole('alert').filter({ hasText: 'Série recusada' })).toBeVisible();
 
   await page.getByTestId('set-rpe').fill('');
   await page.getByTestId('set-load').fill('1001');
   await page.getByTestId('log-set').click();
-  await expect(page.getByRole('alert')).toContainText('Série recusada');
+  await expect(page.getByRole('alert').filter({ hasText: 'Série recusada' })).toBeVisible();
 
   await page.getByTestId('set-load').fill('100');
   await page.getByTestId('set-reps').fill('101');
   await page.getByTestId('log-set').click();
-  await expect(page.getByRole('alert')).toContainText('Série recusada');
+  await expect(page.getByRole('alert').filter({ hasText: 'Série recusada' })).toBeVisible();
   await expect(page.getByText('Nenhuma série ainda.')).toBeVisible();
 });
 
@@ -177,6 +177,7 @@ test('AC-006.2 the bar of 15 kg and step of 5 kg are stored on the server', asyn
   const token = await memberToken(request, email);
   await signInMemberUi(page, email);
   await page.goto('/treinos/ajustes');
+  await expect(page.getByTestId('bar-kg')).toHaveValue('10');
   await page.getByTestId('bar-kg').fill('15');
   await page.getByTestId('load-step').fill('5');
   await page.getByTestId('save-preferences').click();
@@ -202,7 +203,7 @@ test('AC-006.3 a rest timer stopped at 90 seconds stores 90 and a reload shows 9
   await page.getByTestId('set-load').fill('60');
   await page.getByTestId('set-reps').fill('10');
   await page.getByTestId('rest-start').click();
-  await page.clock.tick(90_000);
+  await page.clock.runFor(90_000);
   await expect(page.getByTestId('rest-elapsed')).toHaveText('90s');
   await page.getByTestId('rest-stop').click();
   await expect(page.getByTestId('set-rest')).toHaveValue('90');

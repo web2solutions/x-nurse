@@ -116,6 +116,10 @@ describe('BackofficeTraining (007/T-023, T-024, FR-013)', () => {
     if (retired.status !== 'ok') throw new Error('expected the retire');
     expect(retired.value.retiredAt).toEqual(fixedClock.now());
     await expect(use.programStore.listCatalog()).resolves.toEqual([]);
+    // The backoffice review list keeps the retired row, labeled by its retiredAt stamp.
+    const review = await use.service.programs(editor);
+    if (review.status !== 'ok') throw new Error('expected the backoffice list');
+    expect(review.value).toHaveLength(1);
   });
 
   it('denies the operator any member session read (AC-013.3)', async () => {

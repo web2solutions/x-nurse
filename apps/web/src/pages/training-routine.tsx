@@ -25,7 +25,8 @@ export function TrainingRoutinePage() {
     queryFn: () => api.trainingRoutine(token, id),
     enabled: !isNew,
   });
-  const [draft, setDraft] = useState<RoutineInput>({ title: '', days: [] });
+  // A new routine starts with one blank day and one blank line, ready to fill in.
+  const [draft, setDraft] = useState<RoutineInput>({ title: '', days: [{ label: '', lines: [blankLine()] }] });
 
   useEffect(() => {
     if (existing.data) {

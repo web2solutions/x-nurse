@@ -60,6 +60,16 @@ export default class PostgresProgramStore implements ProgramStore {
     ));
   }
 
+  async listForBackoffice(): Promise<ProgramRecord[]> {
+    // The backoffice reviews retired programs too, so this reads as the operator role, whose
+    // policy sees every row; the member catalog above stays filtered by its own policy.
+    return this.#as('app_operator', (transaction) => this.#programs(
+      transaction,
+      'ORDER BY title',
+      {},
+    ));
+  }
+
   async find(id: string): Promise<ProgramRecord | null> {
     const found = await this.#as('app_operator', (transaction) => this.#programs(
       transaction,

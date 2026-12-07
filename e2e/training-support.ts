@@ -1,15 +1,16 @@
-import { execFileSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { createHmac, randomUUID } from 'node:crypto';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
 import pg from 'pg';
 
 // Shared helpers of the 007 end-to-end specs: real screens, real API, real Postgres.
 
-export const api = 'http://127.0.0.1:8788';
-export const backoffice = 'http://127.0.0.1:5177';
+export const api = `http://127.0.0.1:${process.env.E2E_API_PORT ?? '8788'}`;
+export const backoffice = `http://127.0.0.1:${process.env.E2E_BACKOFFICE_PORT ?? '5177'}`;
 export const site = `http://127.0.0.1:${process.env.E2E_SITE_PORT ?? '3100'}`;
 export const mailpit = process.env.MAILPIT_URL ?? 'http://127.0.0.1:8025';
 export const memberPassword = 'uma frase longa e segura';
@@ -46,7 +47,7 @@ export async function signUpMember(
   const up = await request.post(`${api}/v1/app/auth/sign-up`, {
     data: { email, password: memberPassword, timeZone },
   });
-  expect(up.status()).toBe(200);
+  expect(up.status()).toBe(202);
   let token = '';
   await expect.poll(async () => {
     const search = await request.get(`${mailpit}/api/v1/search`, { params: { query: `to:${email}` } });
@@ -112,15 +113,28 @@ export async function shareGroup(
 
 export function createOperator(roles: string): string {
   const email = `e2e-training-${randomUUID()}@example.test`;
-  execFileSync('pnpm', ['--filter', '@x-nurse/adapters', 'operator:create'], {
-    env: {
-      ...process.env,
-      OPERATOR_EMAIL: email,
-      OPERATOR_PASSWORD: operatorPassword,
-      OPERATOR_ROLES: roles,
+  const created = spawnSync(
+    process.execPath,
+    [
+      '--env-file-if-exists=.env',
+      '--experimental-strip-types',
+      '--import',
+      './tools/node-ts/register.mjs',
+      'packages/adapters/src/operator-cli.ts',
+    ],
+    {
+      cwd: fileURLToPath(new URL('..', import.meta.url)),
+      env: {
+        ...process.env,
+        OPERATOR_EMAIL: email,
+        OPERATOR_PASSWORD: operatorPassword,
+        OPERATOR_ROLES: roles,
+      },
+      stdio: 'pipe',
+      encoding: 'utf8',
     },
-    stdio: 'pipe',
-  });
+  );
+  expect(created.status, created.stderr ?? '').toBe(0);
   return email;
 }
 
@@ -209,19 +223,23 @@ export async function seedProgram(
   return id;
 }
 
-/** Inserts a library exercise; the muscle is what a work set snapshots for the volume. */
+/** Inserts a library exercise; the muscle is what a work set snapshots for the volume. The
+ * shared database keeps earlier runs, so an existing row with the same name answers its id. */
 export async function seedExercise(
   client: Db,
   exercise: { name: string; muscle?: string | null; confirmed?: boolean },
 ): Promise<string> {
   const id = randomUUID();
   const normalized = exercise.name.trim().toLowerCase().replace(/-/gu, ' ').replace(/\s+/gu, ' ');
-  await client.query(
+  const { rows } = await client.query<{ id: string }>(
     `INSERT INTO library_exercises (id, name, normalized_name, primary_muscle, muscle_confirmed)
-     VALUES ($1, $2, $3, $4, $5)`,
+     VALUES ($1, $2, $3, $4, $5)
+     ON CONFLICT (normalized_name) DO UPDATE SET
+       primary_muscle = EXCLUDED.primary_muscle, muscle_confirmed = EXCLUDED.muscle_confirmed
+     RETURNING id`,
     [id, exercise.name, normalized, exercise.muscle ?? null, exercise.confirmed ?? false],
   );
-  return id;
+  return rows[0]!.id;
 }
 
 /** Runs the draft-sweep job through its route, as the scheduler does (007/AC-003.5). */
@@ -280,16 +298,24 @@ export function changeSetFile(programs: unknown[]): string {
   return file;
 }
 
-/** Runs the real import command against the real database; answers the process output. */
+/** Runs the real import command against the real database; answers both output streams — the
+ * CLI writes its summary to stderr. Node is invoked directly because the pnpm shim swallows
+ * piped output. */
 export function importPrograms(file: string, extraEnv: Record<string, string> = {}): string {
-  try {
-    return execFileSync(
-      'pnpm',
-      ['--filter', '@x-nurse/adapters', 'import:programs', file],
-      { env: { ...process.env, ...extraEnv }, stdio: 'pipe', encoding: 'utf8' },
-    );
-  } catch (failure) {
-    const error = failure as { stdout?: string; stderr?: string; status?: number };
-    return `${error.stdout ?? ''}${error.stderr ?? ''}exit:${error.status ?? '?'}`;
-  }
+  const root = fileURLToPath(new URL('..', import.meta.url));
+  const result = spawnSync(
+    process.execPath,
+    [
+      '--env-file-if-exists=.env',
+      '--experimental-strip-types',
+      '--import',
+      './tools/node-ts/register.mjs',
+      'packages/adapters/src/import-programs-cli.ts',
+      file,
+    ],
+    {
+      cwd: root, env: { ...process.env, ...extraEnv }, stdio: 'pipe', encoding: 'utf8',
+    },
+  );
+  return `${result.stdout ?? ''}${result.stderr ?? ''}exit:${result.status ?? '?'}`;
 }

@@ -125,6 +125,8 @@ describe('training stores on Postgres (007/T-102, FR-001..FR-008, FR-011)', () =
     });
     await store.retire(id('1'), now);
     await expect(store.listCatalog()).resolves.toEqual([]);
+    // The backoffice review list keeps the retired row (AC-013.2); the member catalog hides it.
+    await expect(store.listForBackoffice()).resolves.toHaveLength(1);
   });
 
   it('saves a routine with days and lines and writes the target load', async () => {

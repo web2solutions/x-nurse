@@ -216,12 +216,13 @@ test('AC-002.3 a routine built without a program is saved with the entered days'
   await page.getByTestId('routine-title').fill('Minha rotina livre');
   await page.getByTestId('day-0-label').fill('Dia de perna');
   const line = page.getByTestId('day-0-line-0');
-  await line.getByLabel('Exercício').fill('Agachamento búlgaro');
+  await line.getByRole('textbox', { name: 'Exercício' }).fill('Agachamento búlgaro');
   await line.getByLabel('Séries').fill('4');
   await line.getByLabel('Repetições mínimas').fill('6');
   await line.getByLabel('Repetições máximas').fill('10');
   await page.getByTestId('add-day').click();
   await page.getByTestId('day-1-label').fill('Dia de empurrar');
+  await page.getByTestId('day-1-line-0').getByRole('textbox', { name: 'Exercício' }).fill('Supino reto');
   await page.getByTestId('save-routine').click();
   await expect(page).toHaveURL(/\/treinos$/u);
 

@@ -150,8 +150,8 @@ test('AC-009.4 the public page body is the title, the days, the exercises, the c
 
   const { guest } = await visitor(page, `/programas/${programId}`);
   await expect(guest.getByRole('heading', { level: 1 })).toHaveText('Estrutura completa');
-  await expect(guest.getByText('Dia puxar')).toBeVisible();
-  await expect(guest.getByText('Dia empurrar')).toBeVisible();
+  await expect(guest.getByRole('heading', { name: 'Dia puxar' })).toBeVisible();
+  await expect(guest.getByRole('heading', { name: 'Dia empurrar' })).toBeVisible();
   await expect(guest.getByText('Puxada alta')).toBeVisible();
   await expect(guest.getByText('4 séries de 8–10 repetições · descanso 90s')).toBeVisible();
   await expect(guest.getByText('3 séries de 6–8 repetições')).toBeVisible();
@@ -177,7 +177,7 @@ test('AC-009.5 the launch switch needs the current password and the change is au
   try {
     const { rows } = await client.query<{ action: string; email: string; occurred_at: Date }>(
       `SELECT a.action, o.email, a.occurred_at FROM audit_events a
-       JOIN operators o ON o.id = a.operator_id
+       JOIN operators o ON o.id::text = a.operator_id::text
        WHERE o.email = $1 AND a.action = 'launch:write'
        ORDER BY a.occurred_at DESC LIMIT 1`,
       [operator],

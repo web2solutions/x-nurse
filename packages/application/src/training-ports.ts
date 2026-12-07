@@ -43,6 +43,8 @@ export type RoutineRecord = {
 /** The shared program catalog. The member view never carries the source identifiers. */
 export interface ProgramStore {
   listCatalog(): Promise<ProgramRecord[]>;
+  /** The whole catalog, retired rows included, for the backoffice review list. */
+  listForBackoffice(): Promise<ProgramRecord[]>;
   find(id: string): Promise<ProgramRecord | null>;
   findBySource(sourceKey: string, externalId: string): Promise<ProgramRecord | null>;
   save(program: ProgramRecord): Promise<void>;
