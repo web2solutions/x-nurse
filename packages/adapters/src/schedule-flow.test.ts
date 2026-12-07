@@ -1,5 +1,6 @@
 import {
-  CatalogEditor, DoseSchedule, InventoryKeeper, type CustomerContext, type OperatorContext,
+  CatalogEditor, DoseSchedule, InventoryKeeper, type CustomerContext, type DecideOutcome,
+  type OperatorContext,
 } from '@x-nurse/application';
 import type { Sequelize } from 'sequelize';
 import {
@@ -218,6 +219,31 @@ describe('protocols and doses on Postgres (XNU-81, 001/FR-010..FR-013, FR-018, F
     await expect(store.decide(home.groupId, dose!.id, undo)).resolves.toBe('saved');
     await expect(store.decide(home.groupId, dose!.id, undo)).resolves.toBe('stale');
     expect(await remaining(itemId)).toBe(10);
+  });
+
+  it('decision 0010 refuses a confirm or undo that another request decided first', async () => {
+    const itemId = await vial('bpc-157');
+    await openCycle(itemId, ['07:00']);
+    const [dose] = (await schedule.today(home)).doses;
+    const outcomes: DecideOutcome[] = [];
+    // The dose reads as it did before the other request committed; the store answers its outcome.
+    const racingStore = new PostgresScheduleStore(database);
+    racingStore.decide = async () => outcomes.shift() ?? 'saved';
+    const racing = new DoseSchedule(
+      racingStore,
+      new PostgresInventoryStore(database),
+      { now: () => now },
+      new UuidSource(),
+    );
+    outcomes.push('stale', 'over_remaining', 'stale');
+    await expect(racing.confirm(home, dose!.id))
+      .resolves.toEqual({ status: 'refused', code: 'not_pending' });
+    await expect(racing.confirm(home, dose!.id))
+      .resolves.toEqual({ status: 'refused', code: 'amount_over_remaining' });
+    await expect(schedule.confirm(home, dose!.id)).resolves.toMatchObject({ status: 'ok' });
+    await expect(racing.undo(home, dose!.id))
+      .resolves.toEqual({ status: 'refused', code: 'not_decided' });
+    expect(await remaining(itemId)).toBe(9.5);
   });
 
   it('AC-011.1 AC-013.1 AC-012.1 refuses a weekly protocol without a day, a second open cycle, and a sealed item', async () => {
