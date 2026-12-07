@@ -179,6 +179,20 @@ describe('nutrition stores on Postgres (008/T-102, FR-001..FR-016)', () => {
     expect(after!.snapshotValue('protein')).toBe(9.9);
   });
 
+  it('reports negative snapshot values as gaps and reads multi-flag rows back (008/AC-011.4)', async () => {
+    const imports = new PostgresFoodImportStore(database);
+    await imports.apply(FoodImporter.plan(snapshotRows(), []));
+    await database.query(
+      "UPDATE food_nutrients SET snapshot = -5 WHERE nutrient = 'calories'",
+    );
+    await database.query(
+      "UPDATE foods SET flags = '{\"twin\",\"flagged\"}'",
+    );
+    const existing = await imports.existingFoods();
+    expect(existing.flatMap((state) => state.gaps)).toContain('calories');
+    expect(existing.flatMap((state) => state.flags)).toEqual(['twin', 'flagged']);
+  });
+
   it('rolls the whole import back when one row fails (006/FR-021)', async () => {
     const imports = new PostgresFoodImportStore(database);
     const plan = FoodImporter.plan(snapshotRows(), []);
