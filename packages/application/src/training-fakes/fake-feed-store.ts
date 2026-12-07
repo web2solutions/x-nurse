@@ -34,6 +34,12 @@ export default class FakeFeedStore implements FeedStore {
       .map(copy);
   }
 
+  async followsOfMember(memberId: string): Promise<FollowRecord[]> {
+    return [...this.#follows.values()]
+      .filter((follow) => follow.authorId === memberId || follow.followerId === memberId)
+      .map(copy);
+  }
+
   async post(id: string): Promise<PostRecord | null> {
     const found = this.#posts.get(id);
     return found ? copy(found) : null;

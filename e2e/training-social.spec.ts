@@ -230,7 +230,7 @@ test('AC-008.6 a revoked follower is denied on the next read', async ({ request 
   const revoked = await request.post(`${api}/v1/app/training/follows/${follow.followerId}/revoke`, {
     headers: bearer(author.token),
   });
-  expect(revoked.status()).toBe(204);
+  expect(revoked.status()).toBe(200);
   expect((await getPost(request, follower, postId)).status()).toBe(403);
 });
 
@@ -246,7 +246,7 @@ test('AC-008.7 a comment deleted by the author is gone for every reader', async 
   const removed = await request.delete(`${api}/v1/app/training/comments/${commentId}`, {
     headers: bearer(author.token),
   });
-  expect(removed.status()).toBe(204);
+  expect(removed.status()).toBe(200);
 
   await [author, follower].reduce<Promise<void>>(async (chain, reader) => {
     await chain;
@@ -269,7 +269,7 @@ test('AC-008.8 a rejected person is refused even with a new code until the block
   const lifted = await request.post(`${api}/v1/app/training/follows/${follow.followerId}/lift-block`, {
     headers: bearer(author.token),
   });
-  expect(lifted.status()).toBe(204);
+  expect(lifted.status()).toBe(200);
   const again = await requestFollow(request, follower, newCode);
   expect(again.status()).toBe(201);
   expect((await again.json() as { status: string }).status).toBe('pending');

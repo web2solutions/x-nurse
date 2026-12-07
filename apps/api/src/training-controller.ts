@@ -313,7 +313,7 @@ export default class TrainingController {
 
   async follows(request: ApiRequest): Promise<ApiResponse> {
     return this.#member(request, async (memberId) => ok({
-      follows: (await this.#feedUseCase(memberId).followsOf(memberId))
+      follows: (await this.#feedUseCase(memberId).followsOfMember(memberId))
         .map(TrainingController.#follow),
     }));
   }

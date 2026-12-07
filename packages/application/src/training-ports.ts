@@ -184,7 +184,10 @@ export type ReactionRecord = {
 export interface FeedStore {
   follow(authorId: string, followerId: string): Promise<FollowRecord | null>;
   saveFollow(follow: FollowRecord): Promise<void>;
+  /** The rows where the account is the author; answering and revoking use this view. */
   followsOf(authorId: string): Promise<FollowRecord[]>;
+  /** The rows where the account is author or follower; the member's list and export. */
+  followsOfMember(memberId: string): Promise<FollowRecord[]>;
   post(id: string): Promise<PostRecord | null>;
   postBySession(sessionId: string): Promise<PostRecord | null>;
   postsOf(authorId: string): Promise<PostRecord[]>;

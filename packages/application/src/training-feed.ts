@@ -181,6 +181,11 @@ export default class TrainingFeed {
     return this.#feed.followsOf(authorId);
   }
 
+  /** Both directions of the member's follow rows, for the social screen and the export. */
+  async followsOfMember(memberId: string): Promise<FollowRecord[]> {
+    return this.#feed.followsOfMember(memberId);
+  }
+
   /** Publishes one completed session, without the health numbers (AC-008.1). */
   async publish(
     memberId: string,

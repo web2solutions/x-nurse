@@ -340,8 +340,8 @@ export const trainingPaths = {
   jobDrafts: '/v1/jobs/training-drafts',
 } as const;
 
-/** Fills `:name` segments of a training path. */
+/** Fills `:name` segments of a training path; parameter names may be camelCase. */
 export const trainingPath = (path: string, params: Record<string, string>): string => path.replace(
-  /:([a-z]+)/gu,
+  /:([a-zA-Z]+)/gu,
   (_, name: string) => encodeURIComponent(params[name] ?? ''),
 );

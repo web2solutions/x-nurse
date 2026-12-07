@@ -219,6 +219,9 @@ describe('training stores on Postgres (007/T-102, FR-001..FR-008, FR-011)', () =
     await feedB.saveFollow(follow);
     await expect(feedB.follow(memberA, memberB)).resolves.toMatchObject({ status: 'accepted' });
     await expect(feedA.followsOf(memberA)).resolves.toHaveLength(1);
+    // The member list covers both directions: the follower sees the same row as the author.
+    await expect(feedB.followsOfMember(memberB)).resolves.toHaveLength(1);
+    await expect(feedB.followsOf(memberB)).resolves.toEqual([]);
 
     const post: PostRecord = {
       id: id('31'),

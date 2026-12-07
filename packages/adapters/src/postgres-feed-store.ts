@@ -102,6 +102,16 @@ export default class PostgresFeedStore implements FeedStore {
     return rows.map(PostgresFeedStore.#follow);
   }
 
+  async followsOfMember(memberId: string): Promise<FollowRecord[]> {
+    const rows = await this.#scoped(memberId, (transaction) => this.#query(
+      transaction,
+      `SELECT ${followColumns} FROM follows
+       WHERE author_id = :memberId OR follower_id = :memberId ORDER BY created_at`,
+      { memberId },
+    )) as unknown as FollowRow[];
+    return rows.map(PostgresFeedStore.#follow);
+  }
+
   async post(id: string): Promise<PostRecord | null> {
     const rows = await this.#scoped(null, (transaction) => this.#query(
       transaction,

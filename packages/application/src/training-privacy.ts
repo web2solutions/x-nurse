@@ -97,7 +97,7 @@ export default class TrainingPrivacy {
       routines: await this.#routines.list(memberId),
       sessions: await this.#sessions.allSessions(memberId),
       preferences: await this.#preferences.read(memberId),
-      follows: await this.#feed.followsOf(memberId),
+      follows: await this.#feed.followsOfMember(memberId),
       posts: await this.#feed.postsOf(memberId),
     };
   }

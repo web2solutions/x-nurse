@@ -262,6 +262,20 @@ describe('TrainingFeed (007/T-013, FR-008)', () => {
     await expect(use.service.followsOf(author)).resolves.toEqual([]);
   });
 
+  it('lists both directions for the member, author-only for answers (AC-008.1)', async () => {
+    const use = useCase();
+    const code = await use.service.issueCode(author);
+    const requested = await use.service.request(follower, code);
+    if (requested.status !== 'ok') throw new Error('expected a follow');
+    await use.service.answer(author, requested.value.id, 'accepted');
+    const authorRows = await use.service.followsOfMember(author);
+    const followerRows = await use.service.followsOfMember(follower);
+    expect(authorRows).toHaveLength(1);
+    expect(followerRows).toHaveLength(1);
+    expect(followerRows[0]).toMatchObject({ authorId: author, followerId: follower, status: 'accepted' });
+    await expect(use.service.followsOf(follower)).resolves.toEqual([]);
+  });
+
   it('accepts the current code after the block is lifted and refuses the earlier code (AC-008.13)', async () => {
     const use = useCase();
     const firstCode = await use.service.issueCode(author);

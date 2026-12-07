@@ -125,3 +125,13 @@ describe('api client', () => {
     expect((calls[3]!.init!.headers as Record<string, string>).authorization).toBe('Bearer t');
   });
 });
+
+describe('trainingPath', () => {
+  it('fills camelCase parameters and encodes the value', async () => {
+    const { trainingPath, trainingPaths } = await import('./training');
+    expect(trainingPath(trainingPaths.memberFeed, { authorId: 'a b/c' }))
+      .toBe('/v1/app/training/feed/a%20b%2Fc');
+    expect(trainingPath(trainingPaths.memberPost, { id: 'p-1' }))
+      .toBe('/v1/app/training/posts/p-1');
+  });
+});
