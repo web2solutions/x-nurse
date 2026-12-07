@@ -7,11 +7,12 @@ import { fileURLToPath } from 'node:url';
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
 import pg from 'pg';
 
+import { origins } from './origins';
+
 // Shared helpers of the 007 end-to-end specs: real screens, real API, real Postgres.
 
-export const api = `http://127.0.0.1:${process.env.E2E_API_PORT ?? '8788'}`;
-export const backoffice = `http://127.0.0.1:${process.env.E2E_BACKOFFICE_PORT ?? '5177'}`;
-export const site = `http://127.0.0.1:${process.env.E2E_SITE_PORT ?? '3100'}`;
+const { api, backoffice, site } = origins;
+export { api, backoffice, site };
 export const mailpit = process.env.MAILPIT_URL ?? 'http://127.0.0.1:8025';
 export const memberPassword = 'uma frase longa e segura';
 export const operatorPassword = 'operator long password';

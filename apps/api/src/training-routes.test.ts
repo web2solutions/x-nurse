@@ -565,4 +565,160 @@ describe('training routes (007/T-103)', () => {
       await stopRig(rig);
     }
   }, 120_000);
+
+  it('maps validation failures and the remaining edge branches to status codes', async () => {
+    const rig = await startRig();
+    await seedCatalog(rig.database);
+    const call = callerOf(rig.base);
+    const hash = await hashPassword('operator long password');
+    await rig.database.query(
+      `INSERT INTO operators (id, email, password_hash, roles) VALUES
+       ('00000000-0000-4000-8000-000000000711', 'editor@example.com', :hash, ARRAY['catalog editor'])`,
+      { replacements: { hash } },
+    );
+    try {
+      const ana = await member(call, rig.sent, 'ana@example.com');
+      const bia = await member(call, rig.sent, 'bia@example.com');
+      const plan = {
+        title: 'Casa',
+        days: [{
+          label: 'A',
+          lines: [{
+            exerciseName: 'Supino', setCount: 3, repLow: 6, repHigh: 8, restSeconds: 90,
+          }],
+        }],
+      };
+      const routine = await (await call('POST', '/v1/app/training/routines', ana, plan))
+        .json() as { id: string };
+
+      // Routine update: bad body, bad rep range, unknown id, and the happy path.
+      expect((await call('PUT', `/v1/app/training/routines/${routine.id}`, ana, {})).status).toBe(400);
+      const badLine = { ...plan.days[0]!, lines: [{ ...plan.days[0]!.lines[0]!, repLow: 12 }] };
+      const badRange = { ...plan, days: [badLine] };
+      expect((await call('PUT', `/v1/app/training/routines/${routine.id}`, ana, badRange)).status)
+        .toBe(400);
+      expect((await call(
+        'PUT',
+        '/v1/app/training/routines/00000000-0000-4000-8000-0000000000aa',
+        ana,
+        plan,
+      )).status).toBe(404);
+      expect((await call('PUT', `/v1/app/training/routines/${routine.id}`, ana, plan)).status).toBe(200);
+
+      // Sessions and sets: bad bodies, an empty draft, a bad load, unknown sessions.
+      expect((await call('POST', '/v1/app/training/sessions', ana, { routineDayId: 42 })).status)
+        .toBe(400);
+      const draft = await (await call('POST', '/v1/app/training/sessions', ana, {}))
+        .json() as { id: string };
+      expect((await call('POST', `/v1/app/training/sessions/${draft.id}/complete`, ana, {})).status)
+        .toBe(400);
+      expect((await call('POST', `/v1/app/training/sessions/${draft.id}/sets`, ana, {
+        exerciseName: '', loadKg: 60, reps: 5, kind: 'work',
+      })).status).toBe(400);
+      expect((await call('POST', `/v1/app/training/sessions/${draft.id}/sets`, ana, {
+        exerciseName: 'Supino', loadKg: 60.1234, reps: 5, kind: 'work',
+      })).status).toBe(400);
+      expect((await call(
+        'POST',
+        '/v1/app/training/sessions/00000000-0000-4000-8000-0000000000aa/sets',
+        ana,
+        {
+          exerciseName: 'Supino', loadKg: 60, reps: 5, kind: 'work',
+        },
+      )).status).toBe(404);
+      expect((await call('POST', `/v1/app/training/sessions/${draft.id}/suggestions/accept`, ana, {}))
+        .status).toBe(400);
+      expect((await call('POST', `/v1/app/training/sessions/${draft.id}/suggestions/dismiss`, ana, {}))
+        .status).toBe(400);
+
+      // Follows: bad bodies, the withdraw both ways, and the request rate limit.
+      expect((await call('POST', '/v1/app/training/follows/requests', ana, {})).status).toBe(400);
+      expect((await call('POST', '/v1/app/training/follows/x/answer', ana, {})).status).toBe(400);
+      const anaId = (await (await call('GET', '/v1/app/training/preferences', ana))
+        .json() as { memberId: string }).memberId;
+      const { code } = (await (await call('POST', '/v1/app/training/follows/code', ana, {}))
+        .json() as { code: string });
+      expect((await call('POST', '/v1/app/training/follows/requests', bia, { code })).status).toBe(201);
+      expect((await call('POST', `/v1/app/training/follows/${anaId}/withdraw`, bia, {})).status).toBe(200);
+      expect((await call('POST', `/v1/app/training/follows/${anaId}/withdraw`, bia, {})).status).toBe(404);
+      const caio = await member(call, rig.sent, 'caio@example.com');
+      for (let attempt = 0; attempt < 20; attempt += 1) {
+        // eslint-disable-next-line no-await-in-loop
+        expect((await call('POST', '/v1/app/training/follows/requests', caio, { code: 'nope' })).status)
+          .toBe(403);
+      }
+      expect((await call('POST', '/v1/app/training/follows/requests', caio, { code: 'nope' })).status)
+        .toBe(429);
+
+      // Posts: bad body, unknown session, and a bad reaction body.
+      expect((await call('POST', '/v1/app/training/posts', ana, {})).status).toBe(400);
+      expect((await call('POST', '/v1/app/training/posts', ana, {
+        sessionId: '00000000-0000-4000-8000-0000000000aa',
+      })).status).toBe(404);
+      expect((await call('PUT', '/v1/app/training/posts/nope/reaction', ana, {})).status).toBe(400);
+
+      // Share: bad body, then the same-group reads behind the flag.
+      expect((await call('PUT', '/v1/app/training/share', ana, {})).status).toBe(400);
+      expect((await call('GET', `/v1/app/training/shared/${anaId}/sessions`, ana)).status).toBe(403);
+      expect((await call(
+        'GET',
+        '/v1/app/training/shared/00000000-0000-4000-8000-0000000000ff/sessions',
+        ana,
+      )).status).toBe(403);
+      expect((await call('PUT', '/v1/app/training/share', ana, { shareWithOwner: true })).status).toBe(200);
+      const shared = await call('GET', `/v1/app/training/shared/${anaId}/sessions`, ana);
+      expect(shared.status).toBe(200);
+      const sharedBody = await shared.json() as { sessions: { id: string; status: string }[] };
+      expect(sharedBody.sessions.map((session) => session.id)).toEqual([draft.id]);
+      expect(sharedBody.sessions[0]?.status).toBe('draft');
+
+      // Backoffice: bad bodies, the exercise retire both ways, and the launch read.
+      const signIn = await call('POST', '/v1/admin/auth/sign-in', undefined, {
+        email: 'editor@example.com', password: 'operator long password',
+      });
+      const editor = (await signIn.json() as { token: string }).token;
+      expect((await call('POST', `/v1/admin/training/programs/${PROGRAM_ID}/confirm`, editor, {}))
+        .status).toBe(400);
+      expect((await call('PUT', `/v1/admin/training/exercises/${EXERCISE_ID}`, editor, { name: '' }))
+        .status).toBe(400);
+      expect((await call(
+        'POST',
+        '/v1/admin/training/exercises/00000000-0000-4000-8000-000000000704/retire',
+        editor,
+        {},
+      )).status).toBe(200);
+      expect((await call(
+        'POST',
+        '/v1/admin/training/exercises/00000000-0000-4000-8000-0000000000aa/retire',
+        editor,
+        {},
+      )).status).toBe(404);
+      expect((await call('PUT', '/v1/admin/training/launch', editor, {})).status).toBe(400);
+      expect(await (await call('GET', '/v1/admin/training/launch', editor)).json())
+        .toEqual({ launched: false });
+    } finally {
+      await stopRig(rig);
+    }
+  }, 120_000);
+
+  it('writes the request log to the configured file', async () => {
+    const logFile = `/tmp/x-nurse-route-test-${process.pid}.log`;
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    const container = new Container(
+      { ...env, API_LOG_FILE: logFile },
+      () => database,
+      async () => new Response('{}', { status: 200 }),
+    );
+    const server = container.server().create();
+    const base = await listen(server);
+    try {
+      expect((await fetch(`${base}/v1/health`)).status).toBe(200);
+      const { readFileSync } = await import('node:fs');
+      expect(readFileSync(logFile, 'utf8')).toContain('GET /v1/health 200');
+    } finally {
+      await new Promise<void>((resolve) => { server.close(() => resolve()); });
+      await container.close();
+    }
+  });
 });
