@@ -135,3 +135,297 @@ describe('trainingPath', () => {
       .toBe('/v1/app/training/posts/p-1');
   });
 });
+
+describe('training api client (007)', () => {
+  const line = {
+    exerciseName: 'Supino', setCount: 3, repLow: 6, repHigh: 10, restSeconds: 90,
+  };
+  const routine = {
+    id: 'r1',
+    memberId: 'm1',
+    title: 'T',
+    createdAt: '2026-12-07T00:00:00.000Z',
+    days: [{ id: 'd1', label: 'A', lines: [{ id: 'l1', ...line, targetLoadKg: null }] }],
+  };
+  const session = {
+    id: 's1',
+    memberId: 'm1',
+    status: 'draft',
+    localDay: '2026-12-07',
+    routineId: null,
+    routineDayId: null,
+    routineTitle: null,
+    updatedAt: '2026-12-07T00:00:00.000Z',
+    completedAt: null,
+    sets: [],
+  };
+  const setRecord = {
+    id: 'st1',
+    sessionId: 's1',
+    position: 1,
+    exerciseName: 'Supino',
+    primaryMuscle: 'peito',
+    loadKg: 60,
+    reps: 8,
+    kind: 'work',
+    rpe: null,
+    supersetGroup: null,
+    restSeconds: null,
+    plates: null,
+  };
+  const preferences = {
+    memberId: 'm1', barKg: 20, loadStepKg: 2.5, shareWithOwner: false, followCode: null,
+  };
+  const follow = {
+    id: 'f1',
+    authorId: 'a1',
+    followerId: 'm1',
+    status: 'accepted',
+    blockedAt: null,
+    createdAt: '2026-12-07T00:00:00.000Z',
+  };
+  const post = {
+    id: 'p1',
+    authorId: 'a1',
+    sessionId: 's1',
+    localDay: '2026-12-07',
+    routineTitle: null,
+    lines: [{ exerciseName: 'Supino', setCount: 3, reps: [8, 8, 8] }],
+    publishedAt: '2026-12-07T00:00:00.000Z',
+    withdrawnAt: null,
+  };
+  const comment = {
+    id: 'c1',
+    postId: 'p1',
+    authorId: 'a1',
+    body: 'bom',
+    html: 'bom',
+    createdAt: '2026-12-07T00:00:00.000Z',
+  };
+  const adminProgram = {
+    id: 'pr1',
+    title: 'P',
+    sourceKey: 'src',
+    externalId: 'x1',
+    retiredAt: null,
+    operatorEditedAt: null,
+    confirmedFields: [],
+    days: [{ id: 'd1', label: 'A', lines: [{ id: 'l1', ...line }] }],
+  };
+  const adminExercise = {
+    id: 'e1',
+    name: 'Supino',
+    normalizedName: 'supino',
+    primaryMuscle: 'peito',
+    muscleConfirmed: true,
+    conflictingMuscle: null,
+    equipment: 'barra',
+    retiredAt: null,
+  };
+
+  it('calls every member, operator, and public training route with the contract shape', async () => {
+    const calls: { url: string; method: string }[] = [];
+    const replies: [number, unknown][] = [
+      [200, { programs: [{ id: 'pr1', title: 'P', days: [{ label: 'A', lines: [line] }] }] }],
+      [201, routine],
+      [200, { routines: [routine] }],
+      [201, routine],
+      [200, routine],
+      [200, routine],
+      [201, session],
+      [200, session],
+      [201, setRecord],
+      [200, session],
+      [200, { sessions: [session] }],
+      [200, { volume: [{ muscle: 'peito', workSets: 3 }] }],
+      [200, {
+        records: [{
+          exerciseName: 'Supino', bestLoadKg: 60, bestRepsAtBestLoad: 8, bestEstimateKg: null, label: 'estimated',
+        }],
+      }],
+      [200, {
+        previous: {
+          loadKg: 60, reps: 8, kind: 'work', label: 'history',
+        },
+      }],
+      [200, { previous: null }],
+      [200, {
+        suggestions: [{
+          exerciseName: 'Supino', lineId: 'l1', suggestedLoadKg: 60, label: 'suggestion',
+        }],
+      }],
+      [200, { lineId: 'l1', targetLoadKg: 60 }],
+      [200, {}],
+      [200, preferences],
+      [200, preferences],
+      [200, { plates: { barKg: 20, platesKg: [20], remainderKg: 0 } }],
+      [201, { localDay: '2026-12-07', weightKg: 82 }],
+      [201, { code: 'ABC123' }],
+      [200, { follows: [follow] }],
+      [201, follow],
+      [200, follow],
+      [200, {}],
+      [200, {}],
+      [200, {}],
+      [201, post],
+      [200, { posts: [post] }],
+      [200, { post, comments: [comment], reacted: false }],
+      [200, {}],
+      [201, comment],
+      [200, {}],
+      [200, {}],
+      [200, { shareWithOwner: false }],
+      [200, { shareWithOwner: true }],
+      [200, { sessions: [session] }],
+      [200, {
+        routines: [routine], sessions: [session], preferences, follows: [follow], posts: [post],
+      }],
+      [204, null],
+      [200, { programs: [adminProgram] }],
+      [200, { exercises: [adminExercise] }],
+      [200, adminProgram],
+      [200, adminProgram],
+      [200, adminProgram],
+      [200, adminExercise],
+      [200, adminExercise],
+      [200, { launched: false }],
+      [200, { launched: true }],
+      [200, { robots: 'index', values: [{ field: 'goal', label: 'working', value: 'x' }], structure: [{ label: 'A', lines: [line] }] }],
+      [404, { code: 'not_found', fields: [] }],
+      [200, { robots: 'noindex', values: [{ field: 'muscle', label: 'default', value: 'peito' }] }],
+      [404, { code: 'not_found', fields: [] }],
+      [200, { entries: ['/programas/pr1'] }],
+    ];
+    const client = new ApiClient('http://api.test', async (url, init) => {
+      calls.push({ url: String(url), method: String(init?.method ?? 'GET') });
+      const [status, body] = replies.shift()!;
+      return new Response(body === null ? null : JSON.stringify(body), { status });
+    });
+
+    await expect(client.trainingPrograms('t')).resolves.toHaveLength(1);
+    await expect(client.startProgram('t', 'pr1')).resolves.toMatchObject({ id: 'r1' });
+    await expect(client.trainingRoutines('t')).resolves.toHaveLength(1);
+    await expect(client.createRoutine('t', { title: 'T', days: [{ label: 'A', lines: [line] }] }))
+      .resolves.toMatchObject({ id: 'r1' });
+    await expect(client.trainingRoutine('t', 'r1')).resolves.toMatchObject({ id: 'r1' });
+    await expect(client.updateRoutine('t', 'r1', { title: 'T', days: [{ label: 'A', lines: [line] }] }))
+      .resolves.toMatchObject({ id: 'r1' });
+    await expect(client.openTrainingSession('t')).resolves.toMatchObject({ id: 's1' });
+    await expect(client.trainingSession('t', 's1')).resolves.toMatchObject({ id: 's1' });
+    await expect(client.logTrainingSet('t', 's1', {
+      exerciseName: 'Supino', loadKg: 60, reps: 8, kind: 'work',
+    })).resolves.toMatchObject({ id: 'st1' });
+    await expect(client.completeTrainingSession('t', 's1')).resolves.toMatchObject({ id: 's1' });
+    await expect(client.trainingHistory('t')).resolves.toHaveLength(1);
+    await expect(client.trainingVolume('t')).resolves.toEqual([{ muscle: 'peito', workSets: 3 }]);
+    await expect(client.trainingRecords('t')).resolves.toHaveLength(1);
+    await expect(client.previousSet('t', 'Supino')).resolves.toMatchObject({ loadKg: 60, label: 'history' });
+    await expect(client.previousSet('t', 'Agachamento')).resolves.toBeNull();
+    await expect(client.trainingSuggestions('t', 's1')).resolves.toHaveLength(1);
+    await expect(client.acceptSuggestion('t', 's1', 'Supino'))
+      .resolves.toEqual({ lineId: 'l1', targetLoadKg: 60 });
+    await client.dismissSuggestion('t', 's1', 'Supino');
+    await expect(client.trainingPreferences('t')).resolves.toMatchObject({ barKg: 20 });
+    await expect(client.updateTrainingPreferences('t', { barKg: 20 }))
+      .resolves.toMatchObject({ barKg: 20 });
+    await expect(client.trainingPlates('t', 60)).resolves.toEqual({ barKg: 20, platesKg: [20], remainderKg: 0 });
+    await expect(client.logTrainingWeight('t', 82))
+      .resolves.toEqual({ localDay: '2026-12-07', weightKg: 82 });
+    await expect(client.issueFollowCode('t')).resolves.toBe('ABC123');
+    await expect(client.trainingFollows('t')).resolves.toHaveLength(1);
+    await expect(client.requestFollow('t', 'ABC123')).resolves.toMatchObject({ id: 'f1' });
+    await expect(client.answerFollow('t', 'f1', 'accepted')).resolves.toMatchObject({ id: 'f1' });
+    await client.revokeFollower('t', 'f1');
+    await client.withdrawFollow('t', 'a1');
+    await client.liftFollowBlock('t', 'f1');
+    await expect(client.publishTrainingPost('t', 's1')).resolves.toMatchObject({ id: 'p1' });
+    await expect(client.trainingFeed('t', 'a1')).resolves.toHaveLength(1);
+    await expect(client.trainingPost('t', 'p1')).resolves.toMatchObject({ reacted: false });
+    await client.withdrawTrainingPost('t', 'p1');
+    await expect(client.commentTrainingPost('t', 'p1', 'bom')).resolves.toMatchObject({ id: 'c1' });
+    await client.deleteTrainingComment('t', 'c1');
+    await client.reactToPost('t', 'p1', 'gostei');
+    await expect(client.trainingShare('t')).resolves.toEqual({ shareWithOwner: false });
+    await expect(client.updateTrainingShare('t', true)).resolves.toEqual({ shareWithOwner: true });
+    await expect(client.sharedMemberSessions('t', 'm1')).resolves.toHaveLength(1);
+    await expect(client.exportTraining('t')).resolves.toMatchObject({ preferences: { barKg: 20 } });
+    await client.deleteTrainingData('t');
+    await expect(client.adminTrainingPrograms('t')).resolves.toHaveLength(1);
+    await expect(client.adminTrainingExercises('t')).resolves.toHaveLength(1);
+    await expect(client.adminEditTrainingProgram('t', 'pr1', { title: 'P2' }))
+      .resolves.toMatchObject({ id: 'pr1' });
+    await expect(client.adminRetireTrainingProgram('t', 'pr1')).resolves.toMatchObject({ id: 'pr1' });
+    await expect(client.adminConfirmTrainingProgram('t', 'pr1', ['title']))
+      .resolves.toMatchObject({ id: 'pr1' });
+    await expect(client.adminEditTrainingExercise('t', 'e1', { name: 'Supino reto' }))
+      .resolves.toMatchObject({ id: 'e1' });
+    await expect(client.adminRetireTrainingExercise('t', 'e1')).resolves.toMatchObject({ id: 'e1' });
+    await expect(client.adminTrainingLaunch('t')).resolves.toEqual({ launched: false });
+    await expect(client.adminChangeTrainingLaunch('t', { password: 'p', launched: true }))
+      .resolves.toEqual({ launched: true });
+    await expect(client.publicProgramPage('pr1')).resolves.toMatchObject({ robots: 'index' });
+    await expect(client.publicProgramPage('gone')).resolves.toBeNull();
+    await expect(client.publicExercisePage('Supino')).resolves.toMatchObject({ robots: 'noindex' });
+    await expect(client.publicExercisePage('gone')).resolves.toBeNull();
+    await expect(client.publicTrainingSitemap()).resolves.toEqual(['/programas/pr1']);
+
+    expect(calls).toEqual([
+      { url: 'http://api.test/v1/app/training/programs', method: 'GET' },
+      { url: 'http://api.test/v1/app/training/programs/pr1/start', method: 'POST' },
+      { url: 'http://api.test/v1/app/training/routines', method: 'GET' },
+      { url: 'http://api.test/v1/app/training/routines', method: 'POST' },
+      { url: 'http://api.test/v1/app/training/routines/r1', method: 'GET' },
+      { url: 'http://api.test/v1/app/training/routines/r1', method: 'PUT' },
+      { url: 'http://api.test/v1/app/training/sessions', method: 'POST' },
+      { url: 'http://api.test/v1/app/training/sessions/s1', method: 'GET' },
+      { url: 'http://api.test/v1/app/training/sessions/s1/sets', method: 'POST' },
+      { url: 'http://api.test/v1/app/training/sessions/s1/complete', method: 'POST' },
+      { url: 'http://api.test/v1/app/training/history', method: 'GET' },
+      { url: 'http://api.test/v1/app/training/volume', method: 'GET' },
+      { url: 'http://api.test/v1/app/training/records', method: 'GET' },
+      { url: 'http://api.test/v1/app/training/previous-set?exercise=Supino', method: 'GET' },
+      { url: 'http://api.test/v1/app/training/previous-set?exercise=Agachamento', method: 'GET' },
+      { url: 'http://api.test/v1/app/training/sessions/s1/suggestions', method: 'GET' },
+      { url: 'http://api.test/v1/app/training/sessions/s1/suggestions/accept', method: 'POST' },
+      { url: 'http://api.test/v1/app/training/sessions/s1/suggestions/dismiss', method: 'POST' },
+      { url: 'http://api.test/v1/app/training/preferences', method: 'GET' },
+      { url: 'http://api.test/v1/app/training/preferences', method: 'PUT' },
+      { url: 'http://api.test/v1/app/training/plates?loadKg=60', method: 'GET' },
+      { url: 'http://api.test/v1/app/training/weight', method: 'POST' },
+      { url: 'http://api.test/v1/app/training/follows/code', method: 'POST' },
+      { url: 'http://api.test/v1/app/training/follows', method: 'GET' },
+      { url: 'http://api.test/v1/app/training/follows/requests', method: 'POST' },
+      { url: 'http://api.test/v1/app/training/follows/f1/answer', method: 'POST' },
+      { url: 'http://api.test/v1/app/training/follows/f1/revoke', method: 'POST' },
+      { url: 'http://api.test/v1/app/training/follows/a1/withdraw', method: 'POST' },
+      { url: 'http://api.test/v1/app/training/follows/f1/lift-block', method: 'POST' },
+      { url: 'http://api.test/v1/app/training/posts', method: 'POST' },
+      { url: 'http://api.test/v1/app/training/feed/a1', method: 'GET' },
+      { url: 'http://api.test/v1/app/training/posts/p1', method: 'GET' },
+      { url: 'http://api.test/v1/app/training/posts/p1/withdraw', method: 'POST' },
+      { url: 'http://api.test/v1/app/training/posts/p1/comments', method: 'POST' },
+      { url: 'http://api.test/v1/app/training/comments/c1', method: 'DELETE' },
+      { url: 'http://api.test/v1/app/training/posts/p1/reaction', method: 'PUT' },
+      { url: 'http://api.test/v1/app/training/share', method: 'GET' },
+      { url: 'http://api.test/v1/app/training/share', method: 'PUT' },
+      { url: 'http://api.test/v1/app/training/shared/m1/sessions', method: 'GET' },
+      { url: 'http://api.test/v1/app/training/export', method: 'GET' },
+      { url: 'http://api.test/v1/app/training/data', method: 'DELETE' },
+      { url: 'http://api.test/v1/admin/training/programs', method: 'GET' },
+      { url: 'http://api.test/v1/admin/training/exercises', method: 'GET' },
+      { url: 'http://api.test/v1/admin/training/programs/pr1', method: 'PUT' },
+      { url: 'http://api.test/v1/admin/training/programs/pr1/retire', method: 'POST' },
+      { url: 'http://api.test/v1/admin/training/programs/pr1/confirm', method: 'POST' },
+      { url: 'http://api.test/v1/admin/training/exercises/e1', method: 'PUT' },
+      { url: 'http://api.test/v1/admin/training/exercises/e1/retire', method: 'POST' },
+      { url: 'http://api.test/v1/admin/training/launch', method: 'GET' },
+      { url: 'http://api.test/v1/admin/training/launch', method: 'PUT' },
+      { url: 'http://api.test/v1/public/programas/pr1', method: 'GET' },
+      { url: 'http://api.test/v1/public/programas/gone', method: 'GET' },
+      { url: 'http://api.test/v1/public/exercicios/Supino', method: 'GET' },
+      { url: 'http://api.test/v1/public/exercicios/gone', method: 'GET' },
+      { url: 'http://api.test/v1/public/training/sitemap', method: 'GET' },
+    ]);
+    expect(replies).toHaveLength(0);
+  });
+});

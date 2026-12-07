@@ -236,4 +236,41 @@ describe('ProgramImporter (007/T-017, FR-010)', () => {
       .resolves.toEqual({ status: 'denied' });
     await expect(store.listCatalog()).resolves.toEqual([]);
   });
+
+  it('names the first invalid field of a malformed row (007/FR-010)', async () => {
+    const { importer } = useCase();
+    const base = row();
+    const day = base.days[0]!;
+    const exercise = day.exercises[0]!;
+    const cases: [Record<string, unknown>, string][] = [
+      [{ ...base, sourceKey: '' }, 'sourceKey'],
+      [{ ...base, externalId: ' ' }, 'externalId'],
+      [{ ...base, days: [] }, 'days'],
+      [{ ...base, days: [{ ...day, extra: true }] }, 'extra'],
+      [{ ...base, days: [{ ...day, label: '' }] }, 'label'],
+      [{ ...base, days: [{ ...day, exercises: [{ ...exercise, bogus: 1 }] }] }, 'bogus'],
+      [{ ...base, days: [{ ...day, exercises: [{ ...exercise, sets: 0 }] }] }, 'sets'],
+      [{ ...base, days: [{ ...day, exercises: [{ ...exercise, rest: -1 }] }] }, 'rest'],
+    ];
+    await cases.reduce<Promise<unknown>>(
+      (chain, [badRow, field]) => chain.then(async () => {
+        const result = await importer.apply({ programs: [badRow as typeof base] });
+        expect(result).toMatchObject({ status: 'ok', report: { rejected: [{ field, reason: 'invalid' }] } });
+      }),
+      Promise.resolve(),
+    );
+  });
+
+  it('reports nothing when a retire row matches no live program', async () => {
+    const { importer } = useCase();
+    const result = await importer.apply({
+      programs: [{ kind: 'retire' as const, sourceKey: 'source-a', externalId: 'ext-1' }],
+    });
+    expect(result).toMatchObject({
+      status: 'ok',
+      report: {
+        applied: 0, updated: 0, retired: 0, skipped: [], rejected: [],
+      },
+    });
+  });
 });

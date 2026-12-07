@@ -13,8 +13,12 @@ test('AC-007.1 AC-007.2 logging 82 kg then 81 kg keeps one row for the local day
   await signInMemberUi(page, email);
   await page.goto('/treinos/ajustes');
 
+  const firstSaved = page.waitForResponse(
+    (res) => res.url().includes('/v1/app/training/weight') && res.status() === 201,
+  );
   await page.getByTestId('weight-kg').fill('82');
   await page.getByTestId('save-weight').click();
+  await firstSaved;
   await expect(page.getByRole('status')).toContainText('Peso registrado');
 
   const client = await db();
@@ -27,8 +31,12 @@ test('AC-007.1 AC-007.2 logging 82 kg then 81 kg keeps one row for the local day
     );
     expect(first.rows).toEqual([{ weight_kg: '82.00' }]);
 
+    const secondSaved = page.waitForResponse(
+      (res) => res.url().includes('/v1/app/training/weight') && res.status() === 201,
+    );
     await page.getByTestId('weight-kg').fill('81');
     await page.getByTestId('save-weight').click();
+    await secondSaved;
     await expect(page.getByRole('status')).toContainText('Peso registrado');
 
     const second = await client.query<{ weight_kg: string }>(

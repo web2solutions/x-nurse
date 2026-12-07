@@ -183,5 +183,27 @@ describe('BackofficeTraining (007/T-023, T-024, FR-013)', () => {
       .resolves.toEqual({ status: 'invalid', fields: ['days'] });
     await expect(use.service.editExercise(editor, exercise().id, { name: '  ' }))
       .resolves.toEqual({ status: 'invalid', fields: ['name'] });
+    await expect(use.service.editProgram(editor, program().id, { title: '  ' }))
+      .resolves.toEqual({ status: 'invalid', fields: ['title'] });
+  });
+
+  it('answers denied or not_found on every remaining gate and lookup (007/FR-013)', async () => {
+    const use = useCase();
+    const missing = '00000000-0000-4000-8000-0000000000ff';
+    await expect(use.service.exercises(support)).resolves.toEqual({ status: 'denied' });
+    await expect(use.service.retireProgram(support, program().id))
+      .resolves.toEqual({ status: 'denied' });
+    await expect(use.service.confirmProgramFields(support, program().id, ['title']))
+      .resolves.toEqual({ status: 'denied' });
+    await expect(use.service.editExercise(support, exercise().id, { name: 'X' }))
+      .resolves.toEqual({ status: 'denied' });
+    await expect(use.service.retireExercise(support, exercise().id))
+      .resolves.toEqual({ status: 'denied' });
+    await expect(use.service.retireProgram(editor, missing))
+      .resolves.toEqual({ status: 'not_found' });
+    await expect(use.service.confirmProgramFields(editor, missing, ['title']))
+      .resolves.toEqual({ status: 'not_found' });
+    await expect(use.service.editExercise(editor, missing, { name: 'X' }))
+      .resolves.toEqual({ status: 'not_found' });
   });
 });

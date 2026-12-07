@@ -14,6 +14,8 @@ test('a customer signs up, confirms by e-mail, signs in, stays signed in, and si
   await expect(page).toHaveURL(/\/entrar$/u);
 
   await page.getByRole('link', { name: 'Criar conta grátis' }).click();
+  await expect(page).toHaveURL(/\/criar-conta$/u);
+  await expect(page.getByRole('heading', { name: 'Criar conta' })).toBeVisible();
   await page.getByLabel('E-mail').fill(email);
   await page.getByLabel('Senha', { exact: true }).fill(password);
   await page.getByRole('checkbox').check();

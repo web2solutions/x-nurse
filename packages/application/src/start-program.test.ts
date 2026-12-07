@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import StartProgram from './start-program';
+import StartProgram, { routineDays } from './start-program';
 import {
   FakeProgramStore, FakeRoutineStore, fixedClock, fixedIds,
 } from './training-fakes';
@@ -270,5 +270,30 @@ describe('StartProgram (007/T-001, FR-001, FR-002)', () => {
     if (first.status !== 'ok' || second.status !== 'ok') throw new Error('expected routines');
     expect(first.value.id).not.toBe(second.value.id);
     await expect(start.routines(member)).resolves.toHaveLength(1);
+  });
+
+  it('refuses an edit whose rep range breaks the rules and exposes the stored days', async () => {
+    const { start } = useCase();
+    const built = await start.build(member, {
+      title: 'Plan',
+      days: [{
+        label: 'A',
+        lines: [{
+          exerciseName: 'Row', setCount: 3, repLow: 6, repHigh: 8, restSeconds: null,
+        }],
+      }],
+    });
+    if (built.status !== 'ok') throw new Error('expected a routine');
+    const edited = await start.edit(member, built.value.id, {
+      title: 'Plan',
+      days: [{
+        label: 'A',
+        lines: [{
+          exerciseName: 'Row', setCount: 3, repLow: 12, repHigh: 8, restSeconds: null,
+        }],
+      }],
+    });
+    expect(edited).toEqual({ status: 'invalid', fields: ['repLow', 'repHigh'] });
+    expect(routineDays(built.value).map((day) => day.label)).toEqual(['A']);
   });
 });

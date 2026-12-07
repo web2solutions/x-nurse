@@ -107,6 +107,7 @@ export {
 export type {
   AuditEntry, AuditFilterInput, AuditPage,
 } from './audit';
+export {
   adminExerciseListSchema,
   adminExerciseSchema,
   adminProgramListSchema,

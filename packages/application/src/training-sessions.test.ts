@@ -195,4 +195,19 @@ describe('TrainingSessions (007/T-003, FR-003)', () => {
     const history = await logger.history(member);
     expect(history.map((session) => session.id)).toEqual([done.id]);
   });
+
+  it('answers ok when a completed session is completed again', async () => {
+    const { logger } = useCase();
+    const draft = await openDraft(logger);
+    await logger.logSet(member, draft.id, {
+      exerciseName: 'Squat', loadKg: 100, reps: 6, kind: 'work',
+    });
+    const first = await logger.complete(member, draft.id);
+    const second = await logger.complete(member, draft.id);
+    expect(first.status).toBe('ok');
+    expect(second.status).toBe('ok');
+    if (first.status === 'ok' && second.status === 'ok') {
+      expect(second.value.completedAt).toEqual(first.value.completedAt);
+    }
+  });
 });

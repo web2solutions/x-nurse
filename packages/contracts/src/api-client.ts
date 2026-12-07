@@ -67,6 +67,7 @@ import {
   type Protocol,
   type Today,
 } from './schedule';
+import {
   adminExerciseListSchema,
   adminExerciseSchema,
   adminProgramListSchema,
@@ -385,6 +386,8 @@ export default class ApiClient {
   ): Promise<InventoryItem> {
     const url = catalogPath(path, { id });
     return inventoryItemSchema.parse(await this.#post(url, body, ApiClient.#bearer(token)));
+  }
+
   async trainingPrograms(token: string): Promise<CatalogProgram[]> {
     const body = await this.#get(trainingPaths.memberPrograms, token);
     return catalogListSchema.parse(body).programs;

@@ -316,4 +316,25 @@ describe('TrainingFeed (007/T-013, FR-008)', () => {
     await expect(use.service.feed(author, author)).resolves.toEqual({ status: 'ok', value: [] });
     await expect(use.feed.comments(published.value.id)).resolves.toEqual([]);
   });
+
+  it('answers not_found or denied for unknown follows, comments, and posts', async () => {
+    const use = useCase();
+    const missing = '00000000-0000-4000-8000-0000000000ff';
+    await expect(use.service.answer(author, missing, 'accepted'))
+      .resolves.toEqual({ status: 'not_found' });
+    await expect(use.service.revoke(author, missing)).resolves.toEqual({ status: 'not_found' });
+    await expect(use.service.withdraw(follower, missing)).resolves.toEqual({ status: 'not_found' });
+    await expect(use.service.liftBlock(author, missing)).resolves.toEqual({ status: 'not_found' });
+    await expect(use.service.deleteComment(author, missing)).resolves.toEqual({ status: 'denied' });
+    await expect(use.service.react(follower, missing, 'clap')).resolves.toEqual({ status: 'denied' });
+  });
+
+  it('denies a reaction from an account that does not follow the author', async () => {
+    const use = useCase();
+    const sessionId = await completedSession(use);
+    const published = await use.service.publish(author, sessionId);
+    if (published.status !== 'ok') throw new Error('expected a post');
+    await expect(use.service.react(stranger, published.value.id, 'clap'))
+      .resolves.toEqual({ status: 'denied' });
+  });
 });

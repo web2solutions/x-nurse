@@ -110,6 +110,15 @@ describe('SuggestionBox (007/T-007, FR-005)', () => {
     expect(next.value.sets).toEqual([]);
   });
 
+  it('answers not_found when the routine line vanished before the accept', async () => {
+    const use = useCase();
+    await use.routines.save(routine());
+    const sessionId = await completeWithSets(use, [{ loadKg: 100, reps: 8 }]);
+    await use.routines.deleteAll(member);
+    await expect(use.box.accept(member, sessionId, 'Squat'))
+      .resolves.toEqual({ status: 'not_found' });
+  });
+
   it('dismissing leaves the target load unchanged (AC-005.4)', async () => {
     const use = useCase();
     await use.routines.save(routine());

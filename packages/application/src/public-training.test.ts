@@ -137,6 +137,25 @@ describe('PublicTrainingPages (007/T-015, FR-009)', () => {
     expect(page.value.values).toContainEqual({ field: 'title', label: 'working', value: 'Starter Strength' });
   });
 
+  it('indexes the exercise page once launched with a confirmed muscle (FR-009)', async () => {
+    const { launch, pages } = useCase(
+      [program()],
+      [exercise({ muscleConfirmed: true, conflictingMuscle: null })],
+    );
+    await launch.write({ launched: true, changedAt: new Date('2026-12-07T10:00:00Z') });
+    const page = await pages.exercisePage('squat');
+    expect(page).toEqual({
+      status: 'ok',
+      value: {
+        robots: 'index',
+        values: [
+          { field: 'name', label: 'working', value: 'Squat' },
+          { field: 'primaryMuscle', label: 'working', value: 'quadriceps' },
+        ],
+      },
+    });
+  });
+
   it('lists only pages with a confirmed field in the sitemap once launched (AC-009.3)', async () => {
     const { launch, pages } = useCase([program({ confirmedFields: ['title', 'days'] })], [exercise({ muscleConfirmed: true })]);
     await launch.write({ launched: true, changedAt: new Date('2026-12-07T10:00:00Z') });
