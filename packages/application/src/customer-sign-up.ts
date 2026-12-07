@@ -1,4 +1,4 @@
-import { PasswordPolicy } from '@x-nurse/domain';
+import { PasswordPolicy, writeOperationalLog } from '@x-nurse/domain';
 import type { AuthPorts, EmailToken } from './ports';
 
 export type SignUpInput = { email: string; password: string; timeZone: string };
@@ -22,7 +22,9 @@ export default class CustomerSignUp {
 
   /**
    * The answer is the same whether or not the address already has an account, so sign-up does
-   * not reveal who is a customer.
+   * not reveal who is a customer. A mail outage is logged, never surfaced: a 500 for a created
+   * account while a taken address still gets its 202 would reveal which addresses are
+   * registered — an enumeration oracle (002/FR-004).
    */
   async register(input: SignUpInput): Promise<SignUpResult> {
     const email = input.email.trim().toLowerCase();
@@ -44,7 +46,11 @@ export default class CustomerSignUp {
       passwordHash: await hasher.hash(input.password),
     }, record);
     if (created === 'created') {
-      await this.#ports.mailer.sendConfirmation(email, this.#ports.links.confirmation(token));
+      try {
+        await this.#ports.mailer.sendConfirmation(email, this.#ports.links.confirmation(token));
+      } catch {
+        this.#log('confirmation mail delivery failed');
+      }
     }
     return { status: 'confirmation_required' };
   }
@@ -60,11 +66,27 @@ export default class CustomerSignUp {
     return confirmed ? 'confirmed' : 'rejected';
   }
 
-  /** Sends a fresh confirmation link to an account that is not confirmed yet. */
+  /**
+   * Sends a fresh confirmation link to an account that is not confirmed yet. The caller (sign-in)
+   * answers the same whether the address exists or not; a mail outage is logged, never surfaced,
+   * so a lost confirmation mail never becomes a 500 that confirms the password (002/FR-004).
+   */
   async resend(accountId: string, email: string): Promise<void> {
     const { token, record } = this.#newToken();
     await this.#ports.store.saveEmailToken(accountId, record);
-    await this.#ports.mailer.sendConfirmation(email, this.#ports.links.confirmation(token));
+    try {
+      await this.#ports.mailer.sendConfirmation(email, this.#ports.links.confirmation(token));
+    } catch {
+      this.#log('confirmation mail delivery failed', accountId);
+    }
+  }
+
+  #log(message: string, accountId?: string): void {
+    this.#ports.logs.write(writeOperationalLog({
+      correlationId: this.#ports.ids.next(),
+      message,
+      fields: { ...(accountId ? { accountId } : {}), useCase: 'customer-sign-up' },
+    }));
   }
 
   #newToken(): { token: string; record: EmailToken } {
