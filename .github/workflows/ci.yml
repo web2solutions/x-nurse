@@ -111,7 +111,9 @@ jobs:
       # closed without it, which turns every e2e spec that imports programs red.
       NAME_GUARD_PATTERNS: ${{ secrets.NAME_GUARD_PATTERNS }}
       JOB_SECRET: ci-only-job-secret-not-a-real-secret-0000000000
-      API_LOG_FILE: api-requests.log
+      # Absolute: the Playwright runner and the spawned API resolve a relative path
+      # against different working directories (repo root vs apps/api).
+      API_LOG_FILE: ${{ github.workspace }}/api-requests.log
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
