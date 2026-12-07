@@ -226,6 +226,54 @@ describe('api composition root', () => {
     }
   });
 
+  it('refuses an 11-character and a breached password, accepts 128 characters (002/AC-027.1)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    const sent: string[] = [];
+    const container = new Container(env, () => database, async (_url, init) => {
+      sent.push(String(init.body));
+      return new Response('{}', { status: 200 });
+    });
+    const server = container.server().create();
+    const base = await listen(server);
+    const post = (path: string, body: unknown, headers: Record<string, string> = {}) => fetch(`${base}${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...headers },
+      body: JSON.stringify(body),
+    });
+    try {
+      // 'qwerty123456' has 12 characters, so the length rule passes and the refusal can only
+      // come from the offline breached list shipped with the API (002/FR-027).
+      const short = await post('/v1/app/auth/sign-up', { email: 'duda@example.com', password: 'onlyeleven1', timeZone: 'UTC' });
+      expect(short.status).toBe(400);
+      expect(await short.json()).toEqual({ code: 'validation_failed', fields: ['password'] });
+      const breached = await post('/v1/app/auth/sign-up', { email: 'duda@example.com', password: 'qwerty123456', timeZone: 'UTC' });
+      expect(breached.status).toBe(400);
+      expect(await breached.json()).toEqual({ code: 'password_breached', fields: ['password'] });
+      expect(sent).toHaveLength(0);
+      expect((await post('/v1/app/auth/sign-in', { email: 'duda@example.com', password: 'qwerty123456' })).status).toBe(401);
+
+      // 128 characters pass unchanged (002/FR-027: never truncated).
+      const credentials = { email: 'duda@example.com', password: 'a'.repeat(128) };
+      expect((await post('/v1/app/auth/sign-up', { ...credentials, timeZone: 'UTC' })).status).toBe(202);
+      const confirmation = /\/confirmar#([\w-]+)/u.exec(JSON.parse(sent[0]!).Text as string);
+      expect((await post('/v1/app/auth/confirm', { token: confirmation![1] })).status).toBe(200);
+
+      // The recovery reset applies the same refusal and spends no token.
+      expect((await post('/v1/app/auth/forgot-password', { email: credentials.email })).status).toBe(202);
+      const recovery = /\/recuperar-senha#([\w-]+)/u.exec(JSON.parse(sent[1]!).Text as string);
+      const token = recovery![1]!;
+      const refused = await post('/v1/app/auth/reset-password', { token, password: 'qwerty123456' });
+      expect(refused.status).toBe(400);
+      expect(await refused.json()).toEqual({ code: 'password_breached', fields: ['password'] });
+      const reset = await post('/v1/app/auth/reset-password', { token, password: 'a brand new passphrase' });
+      expect(reset.status).toBe(200);
+    } finally {
+      await new Promise((resolve) => { server.close(resolve); });
+      await container.close();
+    }
+  });
+
   it('answers the same 202 for known and unknown addresses under a mail outage (002/FR-004)', async () => {
     const database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);

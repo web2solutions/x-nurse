@@ -6,6 +6,11 @@
   "packages/adapters/src/audit-log.ts": [
     "insertAuditEvent"
   ],
+  "packages/adapters/src/breached-passwords.ts": [
+    "sha1Hex",
+    "loadBreachedPasswords",
+    "bundledBreachedPasswords"
+  ],
   "packages/adapters/src/dry-run-database.ts": [
     "splitSql",
     "dryRunDatabase"

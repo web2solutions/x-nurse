@@ -4,6 +4,7 @@ import type { AuthPorts, EmailToken } from './ports';
 export type ResetResult =
   | { status: 'reset' }
   | { status: 'invalid'; fields: string[] }
+  | { status: 'breached' }
   | { status: 'invalid_token' };
 
 /**
@@ -56,6 +57,9 @@ export default class CustomerRecovery {
     }
     if (!this.#passwords.accepts(input.password)) {
       return { status: 'invalid', fields: ['password'] };
+    }
+    if (this.#ports.breached.isBreached(input.password)) {
+      return { status: 'breached' };
     }
     const account = await this.#ports.store.resetPassword(
       this.#ports.tokens.hash(input.token),

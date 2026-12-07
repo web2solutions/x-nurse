@@ -9,6 +9,7 @@ import {
 import HmacAccessIssuer from './access-issuer';
 import { authorizeAccess } from './access-token';
 import ArgonHasher from './argon-hasher';
+import { bundledBreachedPasswords } from './breached-passwords';
 import { dryRunDatabase } from './dry-run-database';
 import { migrateUp, migrationsDirectory } from './migrate';
 import PostgresAuthStore from './postgres-auth-store';
@@ -58,6 +59,7 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
         recovery: (token) => `http://app.test/recuperar-senha#${token}`,
       },
       logs: { write: (record) => { logs.push(record); } },
+      breached: bundledBreachedPasswords(),
     };
     signUp = new CustomerSignUp(ports);
     sessions = new CustomerSessions(ports, signUp);
@@ -161,6 +163,29 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
     }, signUp);
     await expect(racing.renew(first.refreshToken, 'ua')).resolves.toEqual({ status: 'reused' });
     await expect(sessions.renew(first.refreshToken, 'ua')).resolves.toEqual({ status: 'rejected' });
+  });
+
+  it('refuses breached passwords at sign-up and recovery and keeps the account unchanged (002/FR-027, AC-027.1)', async () => {
+    // 'qwerty123456' has 12 characters, so the length rule passes and the refusal can only
+    // come from the offline breached list shipped with the API.
+    await expect(signUp.register({ email: 'ana@example.com', password: 'qwerty123456', timeZone: 'America/Sao_Paulo' }))
+      .resolves.toEqual({ status: 'breached' });
+    expect(mail).toHaveLength(0);
+    await expect(sessions.signIn({ email: 'ana@example.com', password: 'qwerty123456', userAgent: 'ua' }))
+      .resolves.toEqual({ status: 'rejected' });
+
+    await register();
+    await signUp.confirm(tokenFrom(mail[0]!.link));
+    await recovery.request('ana@example.com');
+    const token = tokenFrom(mail[1]!.link);
+    await expect(recovery.reset({ token, password: 'qwerty123456' })).resolves.toEqual({ status: 'breached' });
+    // The refused reset changed nothing: the token is still valid for its single use and the
+    // old password still signs in.
+    expect(notices).toEqual([]);
+    const signed = await sessions.signIn({ email: 'ana@example.com', password: 'correct horse battery', userAgent: 'ua' });
+    expect(signed.status).toBe('signed_in');
+    await expect(recovery.reset({ token, password: 'a brand new passphrase' })).resolves.toEqual({ status: 'reset' });
+    expect(notices).toEqual(['ana@example.com']);
   });
 
   it('recovers the password once, ends every session, and sends the notice (002/FR-004, FR-028, FR-030)', async () => {
