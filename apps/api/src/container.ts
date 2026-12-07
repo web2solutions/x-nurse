@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { appendFileSync } from 'node:fs';
 import {
   AesSecretBox, ApiLogin, ArgonHasher, authorizeAccess, createSequelize, DatabaseHealth,
   HmacAccessIssuer,
@@ -230,7 +231,11 @@ export default class Container {
   }
 
   server(): ApiServer {
-    return new ApiServer(this.router, this.config.allowedOrigins);
+    const file = this.config.apiLogFile;
+    const log = file === undefined
+      ? undefined
+      : (line: string) => appendFileSync(file, `${line}\n`);
+    return new ApiServer(this.router, this.config.allowedOrigins, log);
   }
 
   async close(): Promise<void> {

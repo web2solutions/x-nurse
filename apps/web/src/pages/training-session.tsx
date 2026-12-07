@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useParams } from 'react-router';
-import { Check, Share2, X } from 'lucide-react';
+import { Check, Share2, Timer, X } from 'lucide-react';
 import type { SetInput } from '@x-nurse/contracts';
 import { trainingSetKinds } from '@x-nurse/contracts';
 import {
@@ -17,6 +17,46 @@ const kindLabels: Record<(typeof trainingSetKinds)[number], string> = {
   failure: 'Falha',
 };
 
+/** Rest timer (007/AC-006.3): stopping it fills the rest field with the elapsed seconds. */
+function RestTimer({ onStop }: { onStop: (seconds: number) => void }) {
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  const [elapsed, setElapsed] = useState(0);
+  useEffect(() => {
+    if (startedAt === null) {
+      return undefined;
+    }
+    const tick = window.setInterval(() => {
+      setElapsed(Math.round((Date.now() - startedAt) / 1000));
+    }, 500);
+    return () => window.clearInterval(tick);
+  }, [startedAt]);
+
+  if (startedAt === null) {
+    return (
+      <Button variant="outline" size="sm" data-testid="rest-start" onClick={() => {
+        setStartedAt(Date.now());
+        setElapsed(0);
+      }}
+      >
+        <Timer /> Iniciar descanso
+      </Button>
+    );
+  }
+  return (
+    <span className="flex items-center gap-2">
+      <span className="font-mono text-sm tabular-nums" data-testid="rest-elapsed">{elapsed}s</span>
+      <Button variant="outline" size="sm" data-testid="rest-stop" onClick={() => {
+        const seconds = Math.round((Date.now() - startedAt) / 1000);
+        setStartedAt(null);
+        onStop(seconds);
+      }}
+      >
+        Parar
+      </Button>
+    </span>
+  );
+}
+
 /** Session screen (007): log sets with the previous-set hint and plate math, then complete. */
 export function TrainingSessionPage() {
   const token = useToken();
@@ -31,6 +71,8 @@ export function TrainingSessionPage() {
   const [reps, setReps] = useState('');
   const [kind, setKind] = useState<SetInput['kind']>('work');
   const [rpe, setRpe] = useState('');
+  const [rest, setRest] = useState('');
+  const [superset, setSuperset] = useState('');
 
   const previous = useQuery({
     queryKey: ['training-previous', token, exerciseName.trim()],
@@ -84,6 +126,8 @@ export function TrainingSessionPage() {
       reps: Number(reps),
       kind,
       ...(rpe !== '' ? { rpe: Number(rpe) } : {}),
+      ...(rest !== '' ? { restSeconds: Number(rest) } : {}),
+      ...(superset.trim() !== '' ? { supersetGroup: superset.trim() } : {}),
     };
     logSet.mutate(input, {
       onSuccess: () => {
@@ -167,6 +211,32 @@ export function TrainingSessionPage() {
                 </Select>
               </div>
             </div>
+            <div className="grid gap-2 md:grid-cols-[1fr_1fr_auto]">
+              <div>
+                <Label htmlFor="set-rest">Descanso (s)</Label>
+                <Input
+                  id="set-rest"
+                  data-testid="set-rest"
+                  type="number"
+                  min={0}
+                  value={rest}
+                  onChange={(event) => setRest(event.target.value)}
+                />
+              </div>
+              <div>
+                <Label htmlFor="set-superset">Bi-set (opcional)</Label>
+                <Input
+                  id="set-superset"
+                  data-testid="set-superset"
+                  value={superset}
+                  placeholder="Ex.: A1"
+                  onChange={(event) => setSuperset(event.target.value)}
+                />
+              </div>
+              <div className="flex items-end">
+                <RestTimer onStop={(seconds) => setRest(String(seconds))} />
+              </div>
+            </div>
             <div className="grid gap-2 md:grid-cols-[1fr_3fr]">
               <div>
                 <Label htmlFor="set-rpe">RPE (opcional)</Label>
@@ -225,6 +295,12 @@ export function TrainingSessionPage() {
                   <span className="font-mono tabular-nums">{kg(set.loadKg)} × {set.reps}</span>
                   <Badge variant="default">{kindLabels[set.kind]}</Badge>
                   {set.rpe !== null ? <Badge variant="info">RPE {set.rpe}</Badge> : null}
+                  {set.restSeconds !== null ? (
+                    <Badge variant="secondary" data-testid={`set-${set.position}-rest`}>
+                      descanso {set.restSeconds}s
+                    </Badge>
+                  ) : null}
+                  {set.supersetGroup !== null ? <Badge variant="outline">bi-set {set.supersetGroup}</Badge> : null}
                 </li>
               ))}
             </ul>

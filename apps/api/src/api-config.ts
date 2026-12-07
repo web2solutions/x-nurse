@@ -25,6 +25,12 @@ export default class ApiConfig {
   /** Shared secret of the /v1/jobs/* routes (002/plan); never a member or operator token. */
   readonly jobSecret: string;
 
+  /**
+   * Where the request log is appended when set. A line is the method, the path, and the
+   * status — never a body value like a load, a repetition count, a rest, or plates (007/FR-011).
+   */
+  readonly apiLogFile: string | undefined;
+
   constructor(env: Env) {
     const databaseUrl = env.DATABASE_URL?.trim();
     if (!databaseUrl) {
@@ -62,6 +68,7 @@ export default class ApiConfig {
     }
     this.operatorSecretKey = operatorKey;
     this.jobSecret = jobSecret;
+    this.apiLogFile = env.API_LOG_FILE?.trim() || undefined;
     this.accessTokenSecret = secret;
     this.appOrigin = appOrigin;
     this.mailpitUrl = env.MAILPIT_URL;
