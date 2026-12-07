@@ -1,0 +1,194 @@
+import { expect, test } from '@playwright/test';
+import {
+  api, bearer, createOperator, db, foodSnapshotFile, importFoods, member, operatorToken,
+  resetAttempts, seedFood, signInCatalogEditorUi,
+} from './nutrition-support';
+
+// 008/T-114: operator estimates, confirmations, and food creation on the backoffice.
+// Real screens, real API, real Postgres.
+
+test.beforeEach(async () => {
+  const client = await db();
+  try {
+    await resetAttempts(client);
+  } finally {
+    await client.end();
+  }
+});
+
+test('AC-012.1 a folate estimate inside the bounds waits apart until the operator accepts it', async ({ page }) => {
+  test.setTimeout(120_000);
+  const client = await db();
+  let foodId = '';
+  try {
+    foodId = await seedFood(client, {
+      namePt: 'Folato e2e',
+      category: 'Vegetais',
+      // Macro energy 40+40+90 = 170 kcal matches the declared calories, so the
+      // vitamin estimate passes the calorie check of 008/FR-012.
+      nutrients: {
+        calories: 170, protein: 10, carbohydrate: 10, fat: 10, vitaminB9: null,
+      },
+    });
+  } finally {
+    await client.end();
+  }
+  const email = createOperator('catalog editor');
+  await signInCatalogEditorUi(page, email);
+
+  await page.getByTestId(`provenance-${foodId}`).click();
+  await expect(page.getByTestId(`estimate-submit-${foodId}`)).toBeVisible();
+  await page.getByTestId(`estimate-nutrient-${foodId}`).selectOption('vitaminB9');
+  await page.getByTestId(`estimate-value-${foodId}`).fill('200');
+  await page.getByTestId(`estimate-min-${foodId}`).fill('100');
+  await page.getByTestId(`estimate-max-${foodId}`).fill('300');
+  await page.getByTestId(`estimate-submit-${foodId}`).click();
+  await expect(page.getByTestId('estimate-vitaminB9')).toContainText('pendente');
+  // The working value stays null while the estimate is pending (008/FR-012).
+  const pending = await db();
+  try {
+    const nutrient = await pending.query<{ working: string | null }>(
+      "SELECT working::text FROM food_nutrients WHERE food_id = $1 AND nutrient = 'vitaminB9'",
+      [foodId],
+    );
+    expect(nutrient.rows[0]!.working).toBeNull();
+  } finally {
+    await pending.end();
+  }
+
+  await page.getByTestId('estimate-accept-vitaminB9').click();
+  await expect(page.getByTestId('prov-field-vitaminB9')).toContainText('200');
+});
+
+test('AC-012.2 an estimate outside the bounds, or failing the calorie check, is refused', async ({ page }) => {
+  test.setTimeout(120_000);
+  const client = await db();
+  let foodId = '';
+  try {
+    foodId = await seedFood(client, {
+      namePt: 'Estimativa e2e',
+      category: 'Outros',
+      // Macro energy 4*10 + 4*10 + 9*10 = 170 kcal; a 900 estimate fails the check.
+      nutrients: {
+        calories: null, protein: 10, carbohydrate: 10, fat: 10,
+      },
+    });
+  } finally {
+    await client.end();
+  }
+  const email = createOperator('catalog editor');
+  await signInCatalogEditorUi(page, email);
+
+  await page.getByTestId(`provenance-${foodId}`).click();
+  await expect(page.getByTestId(`estimate-submit-${foodId}`)).toBeVisible();
+
+  await page.getByTestId(`estimate-nutrient-${foodId}`).selectOption('vitaminB9');
+  await page.getByTestId(`estimate-value-${foodId}`).fill('500');
+  await page.getByTestId(`estimate-min-${foodId}`).fill('100');
+  await page.getByTestId(`estimate-max-${foodId}`).fill('300');
+  await page.getByTestId(`estimate-submit-${foodId}`).click();
+  await expect(page.getByTestId('nutrition-admin-error')).toBeVisible();
+  await expect(page.getByTestId('estimate-vitaminB9')).toHaveCount(0);
+
+  await page.getByTestId(`estimate-nutrient-${foodId}`).selectOption('calories');
+  await page.getByTestId(`estimate-value-${foodId}`).fill('900');
+  await page.getByTestId(`estimate-min-${foodId}`).fill('800');
+  await page.getByTestId(`estimate-max-${foodId}`).fill('1000');
+  await page.getByTestId(`estimate-submit-${foodId}`).click();
+  await expect(page.getByTestId('nutrition-admin-error')).toBeVisible();
+  await expect(page.getByTestId('estimate-calories')).toHaveCount(0);
+});
+
+test('AC-013.1 a signed-in member cannot create a shared food', async ({ request }) => {
+  test.setTimeout(120_000);
+  const a = await member(request, 'nocreate');
+  const attempt = await request.post(`${api}/v1/admin/nutrition/foods`, {
+    headers: bearer(a.token),
+    data: {
+      namePt: 'Alimento do membro',
+      nameEn: null,
+      category: 'Outros',
+      servingUnit: 'g',
+      servingSizeGrams: 100,
+      nutrients: { calories: 10 },
+    },
+  });
+  expect(attempt.status()).toBeGreaterThanOrEqual(400);
+  expect(attempt.status()).toBeLessThan(500);
+
+  const client = await db();
+  try {
+    const { rows } = await client.query<{ n: number }>(
+      'SELECT count(*)::int AS n FROM foods WHERE name_pt = $1',
+      ['Alimento do membro'],
+    );
+    expect(rows[0]!.n).toBe(0);
+  } finally {
+    await client.end();
+  }
+});
+
+test('AC-016.1 both calorie values are visible; confirming keeps the value through an import', async ({ page }) => {
+  test.setTimeout(120_000);
+  const sourceId = `conflict-${Date.now()}`;
+  const client = await db();
+  let foodId = '';
+  try {
+    // An imported food whose working calories diverged from the snapshot (008/AC-016.1).
+    foodId = await seedFood(client, {
+      namePt: 'Conflito e2e',
+      category: 'Outros',
+      sourceId,
+      nutrients: { calories: 200 },
+      snapshot: { calories: 100 },
+    });
+  } finally {
+    await client.end();
+  }
+  const email = createOperator('catalog editor');
+  await signInCatalogEditorUi(page, email);
+
+  await page.getByTestId(`provenance-${foodId}`).click();
+  const row = page.getByTestId('prov-field-calories');
+  await expect(row).toContainText('200');
+  await expect(row).toContainText('100');
+  await expect(row).toContainText('em conflito');
+
+  await page.getByTestId(`confirm-field-${foodId}`).selectOption('calories');
+  await page.getByTestId(`confirm-chosen-${foodId}`).selectOption('working');
+  await page.getByTestId(`confirm-save-${foodId}`).click();
+  await expect(row).toContainText('confirmado');
+
+  // A later import with yet another snapshot value keeps the confirmed working value.
+  expect(importFoods(foodSnapshotFile([{
+    sourceId,
+    namePt: 'Conflito e2e',
+    nameEn: null,
+    category: 'Outros',
+    servingUnit: 'g',
+    servingSizeGrams: 100,
+    nutrients: { calories: 300 },
+  }]))).toContain('"upserts":1');
+
+  const check = await db();
+  try {
+    const nutrient = await check.query<{ snapshot: string; working: string }>(
+      "SELECT snapshot::text, working::text FROM food_nutrients WHERE food_id = $1 AND nutrient = 'calories'",
+      [foodId],
+    );
+    expect(Number(nutrient.rows[0]!.working)).toBe(200);
+    expect(Number(nutrient.rows[0]!.snapshot)).toBe(300);
+  } finally {
+    await check.end();
+  }
+});
+
+test('AC-016.2 a catalog editor is denied the member diary', async ({ request }) => {
+  test.setTimeout(120_000);
+  const email = createOperator('catalog editor');
+  const token = await operatorToken(request, email);
+  const denied = await request.get(`${api}/v1/app/nutrition/diary`, { headers: bearer(token) });
+  expect(denied.status()).toBe(401);
+  const body = await denied.text();
+  expect(body).not.toContain('entries');
+});

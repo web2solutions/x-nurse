@@ -150,6 +150,13 @@ export function NutritionPage() {
                     proteína {(entry.nutrients.protein ?? 0).toFixed(1)} g ·
                     {' '}{(entry.nutrients.calories ?? 0).toFixed(0)} kcal
                   </span>
+                  <span className="text-xs text-subtle" data-testid={`diary-detail-${entry.id}`}>
+                    {Object.entries(entry.nutrients)
+                      .filter(([key, value]) => value !== null
+                        && !['calories', 'protein', 'carbohydrate', 'fat'].includes(key))
+                      .map(([key, value]) => `${key} ${value!.toFixed(1)} g`)
+                      .join(' · ') || '—'}
+                  </span>
                   <Input
                     data-testid={`diary-grams-${entry.id}`}
                     className="w-24"

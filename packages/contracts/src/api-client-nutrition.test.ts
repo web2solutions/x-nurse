@@ -1,0 +1,207 @@
+import { describe, expect, it } from 'vitest';
+import ApiClient from './api-client';
+
+const food = {
+  id: 'f1',
+  namePt: 'Arroz',
+  nameEn: null,
+  category: 'Grãos',
+  retired: false,
+  flags: [],
+  servingUnit: 'g',
+  servingSizeGrams: 100,
+  servingMarkedDefault: false,
+  snapshotServingUnit: 'g',
+  snapshotServingSizeGrams: 100,
+  confirmedFields: ['calories'],
+  snapshot: { calories: 100 },
+  working: { calories: 100 },
+};
+
+const entry = {
+  id: 'e1',
+  foodId: 'f1',
+  foodName: 'Arroz',
+  grams: 100,
+  nutrients: { calories: 100, protein: 2 },
+};
+
+const settings = {
+  factor: 1.2,
+  factorEdited: false,
+  goal: 'maintain',
+  adjustmentKcal: 0,
+  proteinRatePerKg: 1.8,
+  fatShare: 0.25,
+};
+
+const profile = {
+  biologicalSex: 'male' as const,
+  birthDay: '1996-01-01',
+  heightCm: 180,
+  activity: 'moderate' as const,
+};
+
+type Call = { url: string; method: string; auth: string | null; body: unknown };
+
+/** A client whose fetch records each call and answers from the queue. */
+function client(answers: [number, unknown][]) {
+  const calls: Call[] = [];
+  const api = new ApiClient('http://api.test', async (url, init) => {
+    const headers = new Headers(init?.headers);
+    calls.push({
+      url,
+      method: init?.method ?? 'GET',
+      auth: headers.get('authorization'),
+      body: init?.body ? JSON.parse(String(init.body)) : null,
+    });
+    const [status, body] = answers.shift()!;
+    return new Response(status === 204 ? null : JSON.stringify(body), { status });
+  });
+  return { api, calls };
+}
+
+describe('api client nutrition calls (008/T-103)', () => {
+  it('sends the member token to the diary, settings, profile, and measurement routes', async () => {
+    const { api, calls } = client([
+      [200, { foods: [food] }],
+      [200, { localDay: '2026-12-07', entries: [entry] }],
+      [200, { localDay: '2026-12-07', entries: [] }],
+      [201, entry],
+      [200, entry],
+      [204, null],
+      [200, { localDay: '2026-12-06', entries: [entry] }],
+      [200, {
+        settings, profile, weightKg: 80, basalRate: 1780, missing: [], target: null,
+      }],
+      [200, settings],
+      [200, settings],
+      [200, profile],
+      [200, profile],
+      [200, { localDay: '2026-12-07', values: {}, manualBodyFatPercent: null }],
+      [200, { localDay: '2026-12-06', values: {}, manualBodyFatPercent: null }],
+      [200, { localDay: '2026-12-07', values: {}, manualBodyFatPercent: null }],
+      [200, { results: [{ formula: 'manual', percent: 18, leanMassKg: null }] }],
+      [200, { diary: [], settings, measurements: [] }],
+      [204, null],
+    ]);
+
+    expect(await api.nutritionFoods('tok', 'arro')).toEqual([food]);
+    expect((await api.nutritionDiary('tok'))[0]).toEqual(entry);
+    expect(await api.nutritionDiary('tok', '2026-12-07')).toEqual([]);
+    expect(await api.logDiaryEntry('tok', { foodId: 'f1', quantity: 100, unit: 'g' })).toEqual(entry);
+    expect(await api.editDiaryEntry('tok', 'e1', 50)).toEqual(entry);
+    await api.deleteDiaryEntry('tok', 'e1');
+    expect(await api.nutritionSharedDiary('tok', 'm2', '2026-12-06')).toEqual([entry]);
+    expect((await api.nutritionTarget('tok')).basalRate).toBe(1780);
+    expect((await api.nutritionSettings('tok')).factor).toBe(1.2);
+    expect((await api.updateNutritionSettings('tok', { factor: 1.6 })).factor).toBe(1.2);
+    expect((await api.nutritionProfile('tok')).heightCm).toBe(180);
+    expect((await api.updateNutritionProfile('tok', profile)).biologicalSex).toBe('male');
+    expect((await api.nutritionMeasurement('tok')).localDay).toBe('2026-12-07');
+    expect((await api.nutritionMeasurement('tok', '2026-12-06')).localDay).toBe('2026-12-06');
+    expect((await api.saveNutritionMeasurement('tok', { values: {} })).localDay).toBe('2026-12-07');
+    expect((await api.nutritionBodyFat('tok'))[0]!.formula).toBe('manual');
+    expect((await api.nutritionExport('tok')).settings?.factor).toBe(1.2);
+    await api.deleteNutritionData('tok');
+
+    expect(calls[0]).toMatchObject({
+      url: 'http://api.test/v1/app/nutrition/foods?q=arro', method: 'GET', auth: 'Bearer tok',
+    });
+    expect(calls[1]!.url).toBe('http://api.test/v1/app/nutrition/diary');
+    expect(calls[2]!.url).toBe('http://api.test/v1/app/nutrition/diary?day=2026-12-07');
+    expect(calls[3]).toMatchObject({
+      url: 'http://api.test/v1/app/nutrition/diary',
+      method: 'POST',
+      body: { foodId: 'f1', quantity: 100, unit: 'g' },
+    });
+    expect(calls[4]).toMatchObject({
+      url: 'http://api.test/v1/app/nutrition/diary/e1', method: 'PATCH', body: { grams: 50 },
+    });
+    expect(calls[5]!.method).toBe('DELETE');
+    expect(calls[6]!.url).toBe('http://api.test/v1/app/nutrition/shared/m2/diary?day=2026-12-06');
+    expect(calls[9]!.method).toBe('PUT');
+    expect(calls[11]!.method).toBe('PUT');
+    expect(calls[13]!.url).toBe('http://api.test/v1/app/nutrition/measurements?day=2026-12-06');
+    expect(calls[14]!.method).toBe('PUT');
+    expect(calls[17]!.method).toBe('DELETE');
+  });
+
+  it('sends the operator token to the admin food routes', async () => {
+    const { api, calls } = client([
+      [200, { foods: [food] }],
+      [201, food],
+      [200, food],
+      [200, food],
+      [200, {
+        fields: [{
+          field: 'calories', working: 100, snapshot: 90, confirmed: true, conflict: false, gap: false,
+        }],
+        flags: [],
+        estimates: [],
+        servingMarkedDefault: false,
+      }],
+      [200, food],
+      [200, food],
+      [200, food],
+    ]);
+
+    expect(await api.adminNutritionFoods('adm')).toEqual([food]);
+    expect(await api.adminCreateFood('adm', {
+      namePt: 'Arroz',
+      nameEn: null,
+      category: 'Grãos',
+      servingUnit: 'g',
+      servingSizeGrams: 100,
+      nutrients: { calories: 100 },
+    })).toEqual(food);
+    expect(await api.adminEditFood('adm', 'f1', { namePt: 'Arroz novo' })).toEqual(food);
+    expect(await api.adminRetireFood('adm', 'f1')).toEqual(food);
+    expect((await api.adminFoodProvenance('adm', 'f1')).fields).toHaveLength(1);
+    expect(await api.adminConfirmFoodField('adm', 'f1', { field: 'calories', chosen: 'working' })).toEqual(food);
+    expect(await api.adminSubmitFoodEstimate('adm', 'f1', {
+      nutrient: 'vitaminB9', value: 200, minimum: 100, maximum: 300,
+    })).toEqual(food);
+    expect(await api.adminAcceptFoodEstimate('adm', 'f1', 'vitaminB9')).toEqual(food);
+
+    expect(calls[0]).toMatchObject({
+      url: 'http://api.test/v1/admin/nutrition/foods', auth: 'Bearer adm',
+    });
+    expect(calls[1]!.method).toBe('POST');
+    expect(calls[2]!.method).toBe('PUT');
+    expect(calls[3]!.url).toBe('http://api.test/v1/admin/nutrition/foods/f1/retire');
+    expect(calls[4]!.url).toBe('http://api.test/v1/admin/nutrition/foods/f1/provenance');
+    expect(calls[5]!.url).toBe('http://api.test/v1/admin/nutrition/foods/f1/confirm');
+    expect(calls[6]!.url).toBe('http://api.test/v1/admin/nutrition/foods/f1/estimates');
+    expect(calls[7]!.url).toBe('http://api.test/v1/admin/nutrition/foods/f1/estimates/vitaminB9/accept');
+  });
+
+  it('reads the public food page, answers null on 404, and lists the sitemap', async () => {
+    const page = {
+      noindex: false,
+      listed: true,
+      namePt: 'Arroz',
+      nameEn: null,
+      nameGaps: [],
+      category: 'Grãos',
+      fields: [{
+        field: 'calories',
+        values: [{ kind: 'confirmed', value: 100 }],
+        gap: false,
+        conflict: false,
+      }],
+    };
+    const { api, calls } = client([
+      [200, page],
+      [404, { code: 'not_found', fields: [] }],
+      [200, { entries: ['/alimentos/f1'] }],
+    ]);
+
+    expect((await api.publicFoodPage('f1'))?.namePt).toBe('Arroz');
+    expect(await api.publicFoodPage('f2')).toBeNull();
+    expect(await api.publicNutritionSitemap()).toEqual(['/alimentos/f1']);
+    expect(calls[0]!.url).toBe('http://api.test/v1/public/alimentos/f1');
+    expect(calls[0]!.auth).toBeNull();
+    expect(calls[2]!.url).toBe('http://api.test/v1/public/nutrition/sitemap');
+  });
+});

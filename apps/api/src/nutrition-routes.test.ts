@@ -621,4 +621,71 @@ describe('nutrition routes (008/T-103)', () => {
       await stopRig(rig);
     }
   }, 120_000);
+
+  it('covers the refused, invalid, and denied paths of the remaining routes', async () => {
+    const rig = await startRig();
+    const call = callerOf(rig.base);
+    try {
+      const token = await member(call, rig.sent, 'lara@example.com');
+      const { editor, finance } = await seedOperators(rig.database, call);
+      const foodId = await seedFood(rig.database);
+
+      // A scoop on a food whose serving is still the marked default refuses instead
+      // of inventing grams (008/FR-002).
+      const defaultFood = new PostgresFoodStore(rig.database);
+      const defaultId = defaultFood.nextId();
+      await defaultFood.save(new Food({
+        id: defaultId,
+        namePt: 'Porção padrão',
+        nameEn: null,
+        category: 'Outros',
+        retired: false,
+        flags: [],
+        servingUnit: 'g',
+        servingSizeGrams: 100,
+        servingMarkedDefault: true,
+        snapshotServingUnit: null,
+        snapshotServingSizeGrams: null,
+        confirmedFields: [],
+        snapshot: { calories: 10 },
+        working: { calories: 10 },
+      }));
+      const refused = await call('POST', '/v1/app/nutrition/diary', token, {
+        foodId: defaultId, quantity: 1, unit: 'scoop',
+      });
+      expect(refused.status).toBe(400);
+
+      // A malformed id never reaches the store (008/FR-010).
+      expect((await call('DELETE', '/v1/app/nutrition/diary/nope', token)).status).toBe(404);
+
+      // The profile reads back what was saved (008/FR-005).
+      expect((await call('PUT', '/v1/app/nutrition/profile', token, {
+        biologicalSex: 'female', birthDay: '1996-01-15', heightCm: 165, activity: 'active',
+      })).status).toBe(200);
+      const profile = await call('GET', '/v1/app/nutrition/profile', token);
+      expect(await profile.json()).toMatchObject({ biologicalSex: 'female', heightCm: 165 });
+
+      // Each macro key of the settings patch saves on its own (008/FR-007).
+      expect((await call('PUT', '/v1/app/nutrition/settings', token, { fatShare: 0.3 })).status)
+        .toBe(200);
+
+      // A non-catalog operator is denied the provenance view (008/FR-016).
+      expect((await call('GET', `/v1/admin/nutrition/foods/${foodId}/provenance`, finance)).status)
+        .toBe(403);
+
+      // Bad bodies and bad keys refuse before any use case runs.
+      expect((await call('POST', `/v1/admin/nutrition/foods/${foodId}/confirm`, editor, {})).status)
+        .toBe(400);
+      expect((await call('POST', `/v1/admin/nutrition/foods/${foodId}/estimates`, editor, {})).status)
+        .toBe(400);
+      expect((await call(
+        'POST',
+        `/v1/admin/nutrition/foods/${foodId}/estimates/nope/accept`,
+        editor,
+        {},
+      )).status).toBe(400);
+    } finally {
+      await stopRig(rig);
+    }
+  }, 120_000);
 });
