@@ -1,7 +1,9 @@
 import type {
   CustomerContext, InventoryKeeper, InventoryRecord, InventoryResult,
 } from '@x-nurse/application';
-import { newItemSchema, reconstituteSchema, useSchema } from '@x-nurse/contracts';
+import {
+  editItemSchema, newItemSchema, reconstituteSchema, useSchema,
+} from '@x-nurse/contracts';
 import type { z } from 'zod';
 import CustomerGate from './customer-gate';
 import type { ApiRequest, ApiResponse } from './router';
@@ -61,6 +63,18 @@ export default class InventoryController {
   finish(request: ApiRequest): Promise<ApiResponse> {
     return this.#customer(request, async (customer) => InventoryController.#answer(
       await this.#inventory.finish(customer, InventoryController.#id(request)),
+    ));
+  }
+
+  edit(request: ApiRequest): Promise<ApiResponse> {
+    return this.#parsed(request, editItemSchema.safeParse(request.body), (customer, input) => (
+      this.#inventory.edit(customer, InventoryController.#id(request), input)
+    ));
+  }
+
+  discard(request: ApiRequest): Promise<ApiResponse> {
+    return this.#customer(request, async (customer) => InventoryController.#answer(
+      await this.#inventory.discard(customer, InventoryController.#id(request)),
     ));
   }
 

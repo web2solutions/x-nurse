@@ -136,6 +136,30 @@ describe('inventory on Postgres (XNU-81, 001/FR-007..FR-009, FR-020, FR-046)', (
     expect(entries).toEqual([{ n: 3 }]);
   });
 
+  it('FR-009 edits the nickname and batch, then discards the item into the archive with its history', async () => {
+    const added = await inventory.add(home, {
+      productSlug: 'bpc-157', quantityMode: 'mass', totalMg: 10, needsReconstitution: true,
+    });
+    if (added.status !== 'ok') throw new Error('expected an item');
+    const { id } = added.value;
+    await inventory.reconstitute(home, id, { volumeMl: 2 });
+    await inventory.use(home, id, 1);
+    await expect(inventory.edit(home, id, { nickname: '  Frasco A ', batch: ' ' }))
+      .resolves.toMatchObject({ value: { nickname: 'Frasco A', batch: null, remainingMg: 9 } });
+    await expect(inventory.edit(other, id, { nickname: 'x' })).resolves.toEqual({ status: 'not_found' });
+    await expect(inventory.discard(other, id)).resolves.toEqual({ status: 'not_found' });
+
+    await expect(inventory.discard(home, id))
+      .resolves.toMatchObject({ value: { state: 'discarded', finishedAt: now, remainingMg: 9 } });
+    await expect(inventory.list(home, false)).resolves.toEqual([]);
+    await expect(inventory.list(home, true)).resolves.toMatchObject([{ id, state: 'discarded' }]);
+    await expect(inventory.discard(home, id)).resolves.toEqual({ status: 'refused', code: 'already_finished' });
+    await expect(inventory.edit(home, id, { batch: 'L1' }))
+      .resolves.toEqual({ status: 'refused', code: 'already_finished' });
+    const [entries] = await database.query('SELECT count(*)::int AS n FROM usage_logs');
+    expect(entries).toEqual([{ n: 2 }]);
+  });
+
   it('AC-046.1 the database refuses an entry that passes the total, even from a stale read', async () => {
     const added = await inventory.add(home, {
       productSlug: 'bpc-157', quantityMode: 'mass', totalMg: 10, needsReconstitution: true,

@@ -53,6 +53,7 @@ import {
   inventoryListSchema,
   inventoryPaths,
   type InventoryItem,
+  type ItemEdit,
   type NewItem,
 } from './inventory';
 import { groupPaths, groupSettingsSchema, type GroupSettings } from './group';
@@ -330,6 +331,16 @@ export default class ApiClient {
 
   async finishItem(token: string, id: string): Promise<InventoryItem> {
     return this.#itemAction(token, inventoryPaths.finish, id, {});
+  }
+
+  async editItem(token: string, id: string, input: ItemEdit): Promise<InventoryItem> {
+    const path = catalogPath(inventoryPaths.item, { id });
+    const body = await this.#post(path, input, ApiClient.#bearer(token), 'PATCH');
+    return inventoryItemSchema.parse(body);
+  }
+
+  async discardItem(token: string, id: string): Promise<InventoryItem> {
+    return this.#itemAction(token, inventoryPaths.discard, id, {});
   }
 
   async protocols(token: string): Promise<Protocol[]> {

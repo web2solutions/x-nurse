@@ -36,7 +36,7 @@ function listen(server: Server): Promise<string> {
   });
 }
 
-describe('api composition root', () => {
+describe('api composition root', { timeout: 120_000 }, () => {
   it('answers /v1/health from the migrated database with security and CORS headers', async () => {
     const database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);

@@ -2,6 +2,7 @@ import type { Server } from 'node:http';
 import { describe, expect, it } from 'vitest';
 import { migrateUp, migrationsDirectory } from '@x-nurse/adapters';
 import { dryRunDatabase } from '@x-nurse/adapters/testing';
+import { ApiClient } from '@x-nurse/contracts';
 import Container from './container';
 
 const env = {
@@ -43,6 +44,7 @@ describe('inventory routes (XNU-81, 001/FR-007..FR-009, FR-020, FR-046)', () => 
     });
     const server = container.server().create();
     const base = await listen(server);
+    const api = new ApiClient(base, fetch);
     const call = (method: string, path: string, token?: string, body?: unknown) => fetch(`${base}${path}`, {
       method,
       headers: {
@@ -84,7 +86,13 @@ describe('inventory routes (XNU-81, 001/FR-007..FR-009, FR-020, FR-046)', () => 
       expect(await (await call('POST', `${item}/use`, ana, { amountMg: 0.5 })).json())
         .toMatchObject({ remainingMg: 9.5 });
 
+      expect((await call('PATCH', item, ana, { batch: 'x'.repeat(81) })).status).toBe(400);
+      expect(await api.editItem(ana, id, { nickname: 'Frasco A', batch: 'L1' }))
+        .toMatchObject({ nickname: 'Frasco A', batch: 'L1', remainingMg: 9.5 });
+
       // Another group never sees or changes the item.
+      expect((await call('PATCH', item, bia, { batch: 'L2' })).status).toBe(404);
+      expect((await call('POST', `${item}/discard`, bia)).status).toBe(404);
       expect(await (await call('GET', '/v1/app/inventory', bia)).json()).toEqual({ items: [] });
       expect((await call('POST', `${item}/finish`, bia)).status).toBe(404);
 
@@ -92,6 +100,8 @@ describe('inventory routes (XNU-81, 001/FR-007..FR-009, FR-020, FR-046)', () => 
       expect(await (await call('GET', '/v1/app/inventory', ana)).json()).toEqual({ items: [] });
       expect(await (await call('GET', '/v1/app/inventory/archive', ana)).json())
         .toMatchObject({ items: [{ id, remainingMg: 9.5, finishedAt: expect.any(String) }] });
+      await expect(api.discardItem(ana, id)).rejects.toMatchObject({ code: 'already_finished' });
+      expect((await call('PATCH', item, ana, { batch: 'L3' })).status).toBe(409);
     } finally {
       await new Promise((resolve) => { server.close(resolve); });
       await container.close();

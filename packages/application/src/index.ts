@@ -51,7 +51,8 @@ export type {
   InventoryRefusal, InventoryResult, NewItemInput,
 } from './inventory-keeper';
 export type {
-  CustomerContext, InventoryRecord, InventoryStore, ItemChange, ItemState, NewInventoryRow,
+  CustomerContext, InventoryRecord, InventoryStore, ItemChange, ItemLabel, ItemState,
+  NewInventoryRow,
   PublishedProducts, QuantityMode, UsageEntry,
 } from './inventory-ports';
 export { default as GroupSettingsEditor } from './group-settings-editor';

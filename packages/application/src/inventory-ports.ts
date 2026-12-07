@@ -70,7 +70,11 @@ export interface InventoryStore {
    * nothing, when the entries would pass the item's total.
    */
   change(groupId: string, id: string, change: ItemChange, entries: UsageEntry[]): Promise<boolean>;
+  /** Saves the item's nickname and batch (FR-009); quantities follow the entries only. */
+  label(groupId: string, id: string, label: ItemLabel): Promise<void>;
 }
+
+export type ItemLabel = { nickname: string | null; batch: string | null };
 
 /** The published product a new item points to. */
 export interface PublishedProducts {

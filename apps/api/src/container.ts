@@ -178,6 +178,8 @@ export default class Container {
       .add('POST', inventoryPaths.open, (request) => inventory.open(request))
       .add('POST', inventoryPaths.use, (request) => inventory.use(request))
       .add('POST', inventoryPaths.finish, (request) => inventory.finish(request))
+      .add('PATCH', inventoryPaths.item, (request) => inventory.edit(request))
+      .add('POST', inventoryPaths.discard, (request) => inventory.discard(request))
       .add('GET', schedulePaths.protocols, (request) => schedule.protocols(request))
       .add('POST', schedulePaths.protocols, (request) => schedule.create(request))
       .add('PATCH', schedulePaths.protocol, (request) => schedule.edit(request))

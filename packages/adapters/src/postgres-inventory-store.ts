@@ -1,5 +1,6 @@
 import type {
-  InventoryRecord, InventoryStore, ItemChange, ItemState, NewInventoryRow, QuantityMode, UsageEntry,
+  InventoryRecord, InventoryStore, ItemChange, ItemLabel, ItemState, NewInventoryRow, QuantityMode,
+  UsageEntry,
 } from '@x-nurse/application';
 import type { Sequelize, Transaction } from 'sequelize';
 import { withGroup } from './group-access';
@@ -126,6 +127,14 @@ export default class PostgresInventoryStore implements InventoryStore {
         );
       }, Promise.resolve());
     }));
+  }
+
+  async label(groupId: string, id: string, label: ItemLabel): Promise<void> {
+    await withGroup(this.#sequelize, groupId, (transaction) => this.#query(
+      transaction,
+      'UPDATE inventory_items SET nickname = :nickname, batch = :batch WHERE id = :id',
+      { id, ...label },
+    ));
   }
 
   async #query(

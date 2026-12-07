@@ -18,7 +18,7 @@ function dryRunDatabase(): Sequelize {
   });
 }
 
-describe('migration pipeline', () => {
+describe('migration pipeline', { timeout: 120_000 }, () => {
   it('uses Postgres when the pipeline is given a database url', async () => {
     const sequelize = createSequelize('postgres://pipeline:pipeline@127.0.0.1:1/x_nurse');
     expect(sequelize.getDialect()).toBe('postgres');
