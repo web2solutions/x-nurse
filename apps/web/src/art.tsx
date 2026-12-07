@@ -4,7 +4,9 @@ import { cn } from '@x-nurse/ui';
 /**
  * Inline SVG art and data visualization for the customer app (009/FR-009).
  * Everything is hand-drawn against the shared "Laboratório escuro" tokens:
- * dark surfaces, electric-blue strokes, amber accents. No external assets.
+ * dark surfaces, electric-blue strokes. Amber is reserved for transient
+ * warnings (--color-warning); accent is the second blue, used here only as
+ * decorative contrast, never as a warning cue. No external assets.
  */
 
 // The adherence sparkline returns with the real adherence API slice; the POC series
@@ -70,7 +72,7 @@ export function NotFoundArt({ className }: { className?: string }) {
   );
 }
 
-export type EmptyArtVariant = 'doses' | 'agenda' | 'estoque' | 'busca';
+export type EmptyArtVariant = 'doses' | 'agenda' | 'estoque' | 'busca' | 'treino';
 
 /** Small spot illustration for empty lists; one composition per domain. */
 export function EmptyArt({ variant, className }: { variant: EmptyArtVariant; className?: string }) {
@@ -79,6 +81,7 @@ export function EmptyArt({ variant, className }: { variant: EmptyArtVariant; cla
     agenda: 'Ilustração de um calendário vazio',
     estoque: 'Ilustração de frascos em uma bandeja',
     busca: 'Ilustração de uma lupa sem resultados',
+    treino: 'Ilustração de um halter em um banco de treino',
   };
   return (
     <ArtFrame label={labels[variant]} className={className}>
@@ -138,6 +141,27 @@ export function EmptyArt({ variant, className }: { variant: EmptyArtVariant; cla
             <circle cx="184" cy="72" r="2" />
             <circle cx="168" cy="96" r="2" />
           </g>
+        </g>
+      ) : null}
+      {variant === 'treino' ? (
+        <g>
+          <rect x="52" y="40" width="136" height="88" rx="12" className="fill-surface stroke-border" strokeWidth="2" />
+          {/* diagonal dumbbell: handle plus plate pairs at each end */}
+          <path d="M82 98 L158 70" className="stroke-primary" strokeWidth="4" strokeLinecap="round" fill="none" />
+          <g className="fill-primary/25 stroke-primary" strokeWidth="2">
+            <circle cx="74" cy="102" r="9" />
+            <circle cx="89" cy="94" r="6" />
+            <circle cx="166" cy="66" r="9" />
+            <circle cx="151" cy="74" r="6" />
+          </g>
+          {/* repetition marks under the dumbbell, like set counters */}
+          <g className="stroke-subtle" strokeWidth="2" strokeLinecap="round" fill="none">
+            <path d="M92 112 h10" />
+            <path d="M108 112 h10" />
+            <path d="M124 112 h10" />
+          </g>
+          <circle cx="60" cy="54" r="2" className="fill-accent" />
+          <circle cx="182" cy="112" r="2" className="fill-accent" />
         </g>
       ) : null}
     </ArtFrame>
