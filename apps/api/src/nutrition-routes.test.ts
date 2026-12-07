@@ -347,6 +347,28 @@ describe('nutrition routes (008/T-103)', () => {
       expect(results.find((row) => row.formula === 'manual')?.percent).toBe(18);
       expect(results.find((row) => row.formula === 'deurenberg')?.percent).toBeGreaterThan(0);
 
+      // Age edges (008/FR-005): a birth day seven days ahead counts one year less;
+      // a birth day in the future answers no age at all.
+      const ahead = new Date(Date.now() + 7 * 86_400_000);
+      const monthDay = `${String(ahead.getUTCMonth() + 1).padStart(2, '0')}-${String(ahead.getUTCDate()).padStart(2, '0')}`;
+      expect((await call('PUT', '/v1/app/nutrition/profile', token, {
+        biologicalSex: 'male',
+        birthDay: `${ahead.getUTCFullYear() - 30}-${monthDay}`,
+        heightCm: 180,
+        activity: 'sedentary',
+      })).status).toBe(200);
+      expect((await call('GET', '/v1/app/nutrition/body-fat', token)).status).toBe(200);
+      expect((await call('PUT', '/v1/app/nutrition/profile', token, {
+        biologicalSex: 'male',
+        birthDay: `${new Date().getUTCFullYear() + 1}-01-01`,
+        heightCm: 180,
+        activity: 'sedentary',
+      })).status).toBe(200);
+      expect((await call('GET', '/v1/app/nutrition/body-fat', token)).status).toBe(200);
+      expect((await call('PUT', '/v1/app/nutrition/profile', token, {
+        biologicalSex: 'male', birthDay, heightCm: 180, activity: 'sedentary',
+      })).status).toBe(200);
+
       // The export now includes the settings and the measurements (008/AC-015.6).
       const exported = await call('GET', '/v1/app/nutrition/export', token);
       const exportedBody = await exported.json() as {

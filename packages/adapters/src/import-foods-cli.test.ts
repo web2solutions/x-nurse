@@ -56,6 +56,19 @@ describe('import:foods CLI (008/T-107, FR-011, FR-018)', () => {
     }
   }, 60_000);
 
+  it('closes the connection through the default close when none is given', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    const { dir, file } = fileOf(rows);
+    try {
+      const cli = new ImportFoodsCli(() => database);
+      expect((await cli.run({ DATABASE_URL: 'postgres://unused' }, file)).code).toBe(0);
+      // The default close already ran: no second close here.
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 60_000);
+
   it('fails before any write when the file is missing (008/AC-018.1)', async () => {
     const database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);

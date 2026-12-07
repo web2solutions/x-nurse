@@ -204,4 +204,13 @@ describe('api client nutrition calls (008/T-103)', () => {
     expect(calls[0]!.auth).toBeNull();
     expect(calls[2]!.url).toBe('http://api.test/v1/public/nutrition/sitemap');
   });
+
+  it('rethrows non-404 failures of the public page readers', async () => {
+    const api = new ApiClient('http://api.test', async () => {
+      throw new TypeError('offline');
+    });
+    await expect(api.publicProgramPage('p1')).rejects.toThrow('offline');
+    await expect(api.publicExercisePage('squat')).rejects.toThrow('offline');
+    await expect(api.publicFoodPage('f1')).rejects.toThrow('offline');
+  });
 });
