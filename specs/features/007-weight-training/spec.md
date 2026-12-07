@@ -218,3 +218,4 @@ The load step starts at 2.5 kg so the accepted suggestion has one defined increa
 | 2026-12-06 | Rejection is blocked the same way as revocation. Lifting the block accepts only the current code. Schema files come before every task that stores a training row. | Eduardo Almeida |
 | 2026-12-06 | NFR-007: every acceptance criterion is proven by a Playwright test through the real screen, API, and Postgres, as AGENTS.md section 9 requires. | Eduardo Almeida |
 | 2026-12-06 | Approved by the owner | Eduardo Almeida |
+| 2026-12-07 | Done: PR #35 merged as cef180b; every acceptance criterion is green on main through Playwright against Postgres (T-110..T-117 checked, NFR-007 added to the Phase B covers). | Eduardo Almeida |
