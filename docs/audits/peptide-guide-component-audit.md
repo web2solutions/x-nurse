@@ -90,6 +90,24 @@ duplicating an existing issue before assigning the fix. The session's suggested 
 also had a disabled accept action without a visible explanation; reconcile its actual
 preconditions with 007/FR-005 and XNU-102 before proposing a change.
 
+After a non-clinical test product was published in the isolated catalog, a customer added
+an inventory item, reconstituted it, edited its automatically created cycle, confirmed the
+resulting scheduled dose and undid that confirmation. The UI then showed the initial stock
+quantity again. A duplicate cycle attempt was rejected with an explanation. This observation
+is not a substitute for the required automated real-stack test or a check of all lifecycle
+and failure states.
+
+The routine editor saved and reopened an isolated test routine. Its four numeric fields for
+sets, minimum and maximum repetitions, and rest expose accessible names but have no visible
+labels in the observed desktop layout. XNU-106 tracks persistent visible labels and units,
+including narrow screens, without removing the accessible names.
+
+On Chrome with a 390 × 844 viewport override, the rendered document viewport was 375 px
+wide. With one scheduled test dose, Today had a 384 px document scroll width and visible
+horizontal scrolling; XNU-107 tracks the responsive fix. The narrow routine editor kept
+the page within the viewport but confirmed the missing visible labels recorded in XNU-106.
+These checks cover only those two mobile states; they do not complete responsive review.
+
 ## Current public site: first pass
 
 With an empty isolated published catalog, the peptide catalog offered an "explore peptides"
@@ -110,6 +128,24 @@ reproduced in the detail. Missing fields in this sparse test record cannot estab
 the full guide is available. The operator dashboard on that build showed fixture metrics;
 XNU-94 has since landed and the `3022c63` dashboard reads the API, so revalidate rather than
 reporting the old dashboard as a current defect.
+
+## Backoffice on the newer integration
+
+After migrating the isolated database, an operator authenticated with a second factor on
+`3022c63`. The dashboard showed aggregate counts consistent with the isolated account and
+its audit feed included actions performed during this audit. It presented unavailable jobs
+as unavailable, rather than the old fixture statuses. Its explanatory copy exposed internal
+task IDs; replace those with operator-facing language through the existing backoffice task.
+Chart accessibility still needs an equivalent textual or tabular representation, as raised in
+the review of the originating change.
+
+The account list returned the created test account; searching for a nonexistent address
+returned a clear empty message, but the result range read `1–0 de 0`. Correct the range for
+zero results under the existing accounts task. The audit page displayed actual operator
+events, and its detail control opened an event with action, result and provenance. The
+training administration page showed that public pages are offline and both imported lists
+are empty; its publish control was not activated. This pass does not cover every role,
+mobile layout, error condition, export, pagination, or populated training content.
 
 ## External guide comparison
 
