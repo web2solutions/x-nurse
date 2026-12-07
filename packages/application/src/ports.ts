@@ -1,5 +1,5 @@
 /** Ports of the customer auth use cases (S1). Adapters implement them; tests use the real ones. */
-import type { OperationalLog } from '@x-nurse/domain';
+import type { BreachedPasswords, OperationalLog } from '@x-nurse/domain';
 
 export type AccountRecord = {
   id: string;
@@ -108,4 +108,6 @@ export type AuthPorts = {
   mailer: AuthMailer;
   links: Links;
   logs: OperationalLogSink;
+  /** Offline refusal list of 002/FR-027; the password never leaves the server. */
+  breached: BreachedPasswords;
 };

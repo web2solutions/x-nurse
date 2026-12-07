@@ -188,6 +188,8 @@ export { default as LocaleNegotiator } from './locale-negotiator';
 export type { SiteLocale } from './locale-negotiator';
 export { default as ComparisonPair } from './comparison-pair';
 export { default as PasswordPolicy } from './password-policy';
+export { default as BreachedPasswords } from './breached-passwords';
+export type { Sha1Hex } from './breached-passwords';
 export { default as OperatorPolicy } from './operator-policy';
 export { default as TotpVerifier } from './totp';
 export { default as CatalogPublication, catalogLanguages, productTextKinds } from './catalog-publication';

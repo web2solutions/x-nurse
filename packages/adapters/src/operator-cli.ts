@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { operatorRoles, PasswordPolicy } from '@x-nurse/domain';
 import type { Sequelize } from 'sequelize';
+import { bundledBreachedPasswords } from './breached-passwords';
 import { createSequelize } from './migrate';
 import { hashPassword } from './passwords';
 
@@ -16,6 +17,8 @@ export default class OperatorCli {
   readonly #open: (url: string) => Sequelize;
 
   readonly #passwords = new PasswordPolicy();
+
+  readonly #breached = bundledBreachedPasswords();
 
   constructor(open: (url: string) => Sequelize) {
     this.#open = open;
@@ -34,6 +37,9 @@ export default class OperatorCli {
     }
     if (!this.#passwords.accepts(password)) {
       throw new Error('OPERATOR_PASSWORD must have 12 to 128 characters.');
+    }
+    if (this.#breached.isBreached(password)) {
+      throw new Error('OPERATOR_PASSWORD is on the list of breached passwords.');
     }
     const known = operatorRoles as readonly string[];
     if (roles.length === 0 || !roles.every((role) => known.includes(role))) {

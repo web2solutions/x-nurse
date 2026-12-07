@@ -6,6 +6,31 @@ import { confirmationLink } from './support';
 // the session across a reload through the HttpOnly renewal cookie, and signs out. Real screen,
 // real API, real Postgres; nothing is stubbed.
 
+test('AC-027.1 a breached password is refused on the real sign-up screen', async ({ page, request }) => {
+  // 'qwerty123456' has 12 characters: the browser length check passes, so the refusal comes
+  // from the offline breached list behind the real API (002/FR-027).
+  const email = `e2e-${randomUUID()}@example.test`;
+  await page.goto('/criar-conta');
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Senha', { exact: true }).fill('qwerty123456');
+  // 002/FR-027: the form shows a strength indicator while the person types.
+  await expect(page.getByText('Força da senha: Boa')).toBeVisible();
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Criar conta' }).click();
+  await expect(page.getByRole('alert')).toContainText('Esta senha é muito comum');
+
+  // The refusal created no account and sent no confirmation mail.
+  const mailpit = process.env.MAILPIT_URL ?? 'http://127.0.0.1:8025';
+  const search = await request.get(`${mailpit}/api/v1/search`, { params: { query: `to:${email}` } });
+  const { messages } = await search.json() as { messages: unknown[] };
+  expect(messages).toHaveLength(0);
+  await page.goto('/entrar');
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Senha', { exact: true }).fill('qwerty123456');
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page.getByRole('alert')).toContainText('E-mail ou senha incorretos');
+});
+
 test('a customer signs up, confirms by e-mail, signs in, stays signed in, and signs out', async ({ page, request }) => {
   const email = `e2e-${randomUUID()}@example.test`;
   const password = 'uma frase longa e segura';
@@ -14,6 +39,9 @@ test('a customer signs up, confirms by e-mail, signs in, stays signed in, and si
   await expect(page).toHaveURL(/\/entrar$/u);
 
   await page.getByRole('link', { name: 'Criar conta grátis' }).click();
+  // React Router commits the address before swapping the page; the heading wait pins the new
+  // form to the DOM. Waiting on the URL alone lets the fills land on the still-mounted
+  // /entrar fields, which are then unmounted and the submit dies on HTML5 validation.
   await expect(page).toHaveURL(/\/criar-conta$/u);
   await expect(page.getByRole('heading', { name: 'Criar conta' })).toBeVisible();
   await page.getByLabel('E-mail').fill(email);

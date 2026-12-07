@@ -62,9 +62,13 @@ export default class AuthController {
       return rateLimited;
     }
     const result = await this.#signUp.register(input);
-    return result.status === 'invalid'
-      ? fail(400, 'validation_failed', result.fields)
-      : { status: 202, body: { status: 'confirmation_required' } };
+    if (result.status === 'invalid') {
+      return fail(400, 'validation_failed', result.fields);
+    }
+    if (result.status === 'breached') {
+      return fail(400, 'password_breached', ['password']);
+    }
+    return { status: 202, body: { status: 'confirmation_required' } };
   }
 
   async confirm(request: ApiRequest): Promise<ApiResponse> {
@@ -125,6 +129,9 @@ export default class AuthController {
     const result = await this.#recovery.reset(input);
     if (result.status === 'invalid') {
       return fail(400, 'validation_failed', result.fields);
+    }
+    if (result.status === 'breached') {
+      return fail(400, 'password_breached', ['password']);
     }
     return result.status === 'reset'
       ? { status: 200, body: { status: 'reset' } }

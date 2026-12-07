@@ -3,7 +3,7 @@ import {
 } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { CalendarCheck, Eye, EyeOff, Loader2, MailCheck, Package, ShieldCheck } from 'lucide-react';
-import { AuthLayout, Button, Field, Input, Logo } from '@x-nurse/ui';
+import { AuthLayout, Button, Field, Input, Logo, Progress } from '@x-nurse/ui';
 import { ApiFailure } from '@x-nurse/contracts';
 import { api } from '../api';
 import { BrandArt } from '../art';
@@ -41,7 +41,7 @@ function Password({
 }: {
   id: string;
   autoComplete: string;
-} & Pick<InputHTMLAttributes<HTMLInputElement>, 'aria-describedby' | 'aria-invalid'>) {
+} & Pick<InputHTMLAttributes<HTMLInputElement>, 'aria-describedby' | 'aria-invalid' | 'onChange'>) {
   const [show, setShow] = useState(false);
   return (
     <div className="relative">
@@ -80,6 +80,31 @@ function Notice({ tone, title, children }: { tone: 'success' | 'danger'; title: 
     <div role={tone === 'danger' ? 'alert' : 'status'} className={`rounded-lg border p-4 text-sm ${color}`}>
       <p className="flex items-center gap-2 font-medium"><MailCheck className="size-4" aria-hidden />{title}</p>
       {children ? <p className="mt-1 text-muted">{children}</p> : null}
+    </div>
+  );
+}
+
+/**
+ * Live strength indicator of 002/FR-027. Length is the only signal — the spec sets no
+ * composition rules — so the meter mirrors the field hint "frases longas são mais fortes".
+ * It informs while the person types and never blocks submission.
+ */
+function passwordStrength(password: string): { label: string; tone: 'danger' | 'accent' | 'success'; value: number } {
+  const length = [...password].length;
+  if (length < 12) return { label: 'Fraca', tone: 'danger', value: 33 };
+  if (length < 20) return { label: 'Boa', tone: 'accent', value: 66 };
+  return { label: 'Forte', tone: 'success', value: 100 };
+}
+
+function PasswordStrengthMeter({ password }: { password: string }) {
+  if (password.length === 0) {
+    return null;
+  }
+  const strength = passwordStrength(password);
+  return (
+    <div aria-live="polite">
+      <Progress value={strength.value} tone={strength.tone} label="Força da senha" />
+      <p className="mt-1 text-xs text-muted">Força da senha: {strength.label}</p>
     </div>
   );
 }
@@ -129,6 +154,7 @@ export function SignUpPage() {
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [password, setPassword] = useState('');
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setBusy(true);
@@ -142,10 +168,14 @@ export function SignUpPage() {
       setSent(true);
     } catch (failure) {
       const fields = failure instanceof ApiFailure ? failure.fields : [];
-      const limited = failure instanceof ApiFailure && failure.code === 'rate_limited';
-      setError(limited ? 'Muitas tentativas. Aguarde 15 minutos e tente de novo.' : fields.includes('password')
-        ? 'A senha precisa ter de 12 a 128 caracteres.'
-        : fields.includes('email') ? 'Informe um e-mail válido.' : 'Não foi possível criar a conta. Tente de novo.');
+      const code = failure instanceof ApiFailure ? failure.code : '';
+      const limited = code === 'rate_limited';
+      const breached = code === 'password_breached';
+      setError(limited ? 'Muitas tentativas. Aguarde 15 minutos e tente de novo.' : breached
+        ? 'Esta senha é muito comum. Escolha uma frase longa e única.'
+        : fields.includes('password')
+          ? 'A senha precisa ter de 12 a 128 caracteres.'
+          : fields.includes('email') ? 'Informe um e-mail válido.' : 'Não foi possível criar a conta. Tente de novo.');
     } finally {
       setBusy(false);
     }
@@ -157,7 +187,8 @@ export function SignUpPage() {
       ) : (
         <form onSubmit={submit} className="space-y-4">
           <Field label="E-mail">{(id) => <Input id={id} name="email" type="email" autoComplete="email" required maxLength={254} />}</Field>
-          <Field label="Senha" hint="De 12 a 128 caracteres. Frases longas são mais fortes.">{(id) => <Password id={id} autoComplete="new-password" />}</Field>
+          <Field label="Senha" hint="De 12 a 128 caracteres. Frases longas são mais fortes.">{(id) => <Password id={id} autoComplete="new-password" onChange={(e) => setPassword(e.currentTarget.value)} />}</Field>
+          <PasswordStrengthMeter password={password} />
           <label className="flex items-start gap-2 text-sm text-muted">
             <input type="checkbox" required className="mt-0.5 size-4 accent-[var(--color-primary)]" />
             <span>Li e aceito os termos e a política de privacidade.</span>
@@ -219,6 +250,7 @@ export function ResetPasswordPage() {
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [password, setPassword] = useState('');
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setBusy(true);
@@ -231,6 +263,8 @@ export function ResetPasswordPage() {
         setError('invalid_token');
       } else if (failure instanceof ApiFailure && failure.code === 'rate_limited') {
         setError('Muitas tentativas. Aguarde 15 minutos e tente de novo.');
+      } else if (failure instanceof ApiFailure && failure.code === 'password_breached') {
+        setError('Esta senha é muito comum. Escolha uma frase longa e única.');
       } else if (failure instanceof ApiFailure && failure.fields.includes('password')) {
         setError('A senha precisa ter de 12 a 128 caracteres.');
       } else {
@@ -246,7 +280,8 @@ export function ResetPasswordPage() {
         <Notice tone="success" title="Senha alterada">Suas sessões anteriores terminaram. Entre com a nova senha.</Notice>
       ) : (
         <form onSubmit={submit} className="space-y-4">
-          <Field label="Nova senha" hint="De 12 a 128 caracteres. Frases longas são mais fortes.">{(id) => <Password id={id} autoComplete="new-password" />}</Field>
+          <Field label="Nova senha" hint="De 12 a 128 caracteres. Frases longas são mais fortes.">{(id) => <Password id={id} autoComplete="new-password" onChange={(e) => setPassword(e.currentTarget.value)} />}</Field>
+          <PasswordStrengthMeter password={password} />
           {error === 'invalid_token' ? (
             <Notice tone="danger" title="Link inválido ou expirado">Peça um novo link em <Link to="/esqueci-a-senha" className="underline">recuperar senha</Link>.</Notice>
           ) : null}

@@ -1,8 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import { appendFileSync } from 'node:fs';
 import {
-  AesSecretBox, ApiLogin, ArgonHasher, authorizeAccess, createGmailTransport, createSequelize,
-  DatabaseHealth, GmailMailer, HmacAccessIssuer,
+  AesSecretBox, ApiLogin, ArgonHasher, authorizeAccess, bundledBreachedPasswords,
+  createGmailTransport, createSequelize, DatabaseHealth, GmailMailer, HmacAccessIssuer,
   MailpitMailer, PostgresAttemptStore, PostgresAuditStore, PostgresAuthStore, PostgresCatalogStore,
   PostgresInventoryStore, PostgresOperatorStore, PostgresScheduleStore, RandomTokens, SystemClock,
   UuidSource,
@@ -68,6 +68,7 @@ export default class Container {
       },
       // Operational records (002/FR-032) go to the process log as JSON; no secrets inside.
       logs: { write: (record) => process.stderr.write(`${JSON.stringify(record)}\n`) },
+      breached: bundledBreachedPasswords(),
     };
     const limits = new AttemptLimits(new PostgresAttemptStore(this.sequelize), clock);
     const signUp = new CustomerSignUp(ports);
