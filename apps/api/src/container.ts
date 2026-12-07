@@ -1,8 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import { appendFileSync } from 'node:fs';
 import {
-  AesSecretBox, ApiLogin, ArgonHasher, authorizeAccess, createSequelize, DatabaseHealth,
-  HmacAccessIssuer,
+  AesSecretBox, ApiLogin, ArgonHasher, authorizeAccess, createGmailTransport, createSequelize,
+  DatabaseHealth, GmailMailer, HmacAccessIssuer,
   MailpitMailer, PostgresAttemptStore, PostgresAuditStore, PostgresAuthStore, PostgresCatalogStore,
   PostgresInventoryStore, PostgresOperatorStore, PostgresScheduleStore, RandomTokens, SystemClock,
   UuidSource,
@@ -48,6 +48,12 @@ export default class Container {
     const { config } = this;
     const health = new HealthController(new DatabaseHealth(this.sequelize));
     const clock = new SystemClock();
+    const mailer = config.mail.mode === 'gmail'
+      ? new GmailMailer(
+        config.mail.from,
+        createGmailTransport(config.mail.user, config.mail.appPassword),
+      )
+      : new MailpitMailer(config.mail.url, config.mail.from, fetchImpl);
     const ports: AuthPorts = {
       store: new PostgresAuthStore(this.sequelize),
       clock,
@@ -55,7 +61,7 @@ export default class Container {
       hasher: new ArgonHasher(),
       tokens: new RandomTokens(),
       access: new HmacAccessIssuer(config.accessTokenSecret, 'app'),
-      mailer: new MailpitMailer(config.mailpitUrl, config.mailFrom, fetchImpl),
+      mailer,
       links: {
         confirmation: (token) => `${config.appOrigin}/confirmar#${token}`,
         recovery: (token) => `${config.appOrigin}/recuperar-senha#${token}`,

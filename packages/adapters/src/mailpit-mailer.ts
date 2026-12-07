@@ -1,4 +1,6 @@
 import type { AuthMailer } from '@x-nurse/application';
+import { confirmationMessage, passwordChangedNoticeMessage, recoveryMessage } from './auth-mail-messages';
+import type { AuthMailMessage } from './auth-mail-messages';
 
 export type HttpPost = (url: string, init: RequestInit) => Promise<Response>;
 
@@ -20,37 +22,27 @@ export default class MailpitMailer implements AuthMailer {
   }
 
   async sendConfirmation(to: string, link: string): Promise<void> {
-    await this.#send(to, 'Confirme seu e-mail', `Abra este link para confirmar seu e-mail no x-nurse:
-
-${link}
-
-O link vale por 24 horas.`);
+    await this.#send(to, confirmationMessage(link));
   }
 
   async sendRecovery(to: string, link: string): Promise<void> {
-    await this.#send(to, 'Recupere sua senha', `Abra este link para definir uma nova senha no x-nurse:
-
-${link}
-
-O link vale por 1 hora e só pode ser usado uma vez. Se você não pediu a troca, ignore este e-mail.`);
+    await this.#send(to, recoveryMessage(link));
   }
 
   /** The notice of 002/FR-028: it carries no secret and no link that signs anyone in. */
   async sendPasswordChangedNotice(to: string): Promise<void> {
-    await this.#send(to, 'Sua senha mudou', `A senha da sua conta x-nurse foi alterada e todas as sessões anteriores terminaram.
-
-Se não foi você, peça uma nova recuperação de senha imediatamente e avise o suporte.`);
+    await this.#send(to, passwordChangedNoticeMessage());
   }
 
-  async #send(to: string, subject: string, text: string): Promise<void> {
+  async #send(to: string, message: AuthMailMessage): Promise<void> {
     const response = await this.#post(this.#endpoint, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
         From: { Email: this.#from, Name: 'x-nurse' },
         To: [{ Email: to }],
-        Subject: subject,
-        Text: text,
+        Subject: message.subject,
+        Text: message.text,
       }),
     });
     if (!response.ok) {

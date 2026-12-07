@@ -24,7 +24,7 @@ describe('api config', () => {
       port: 9000,
       allowedOrigins: ['http://a.test', 'http://b.test'],
       appOrigin: 'http://127.0.0.1:5176',
-      mailFrom: 'no-reply@x-nurse.local',
+      mail: { mode: 'mailpit', url: 'http://mail.test', from: 'no-reply@x-nurse.local' },
     });
     expect(new ApiConfig({ ...auth, DATABASE_URL: 'postgres://x' })).toMatchObject({
       host: '127.0.0.1',
@@ -39,10 +39,28 @@ describe('api config', () => {
     expect(() => new ApiConfig({ DATABASE_URL: 'x', ALLOWED_ORIGINS: '*' })).toThrow('wildcard');
     expect(() => new ApiConfig({ ...auth, DATABASE_URL: 'x', ACCESS_TOKEN_SECRET: 'short' })).toThrow('ACCESS_TOKEN_SECRET');
     expect(() => new ApiConfig({ ...auth, DATABASE_URL: 'x', APP_ORIGIN: 'nope' })).toThrow('APP_ORIGIN');
-    expect(() => new ApiConfig({ ...auth, DATABASE_URL: 'x', APP_ENV: 'production' })).toThrow('refuses to start in production');
     expect(() => new ApiConfig({ ...auth, DATABASE_URL: 'x', MAILPIT_URL: '' })).toThrow('MAILPIT_URL');
     expect(() => new ApiConfig({ ...auth, DATABASE_URL: 'x', OPERATOR_SECRET_KEY: 'c2hvcnQ=' }))
       .toThrow('OPERATOR_SECRET_KEY');
     expect(() => new ApiConfig({ ...auth, DATABASE_URL: 'x', JOB_SECRET: 'short' })).toThrow('JOB_SECRET');
+  });
+
+  it('wires Gmail in production and refuses anything less than an app password', () => {
+    const production = { ...auth, DATABASE_URL: 'postgres://x', APP_ENV: 'production' };
+    const gmail = { GMAIL_USER: 'ops.xnurse@gmail.com', GMAIL_APP_PASSWORD: 'abcd efgh ijkl mnop' };
+    expect(() => new ApiConfig(production)).toThrow('GMAIL_USER');
+    expect(() => new ApiConfig({ ...production, GMAIL_USER: 'ops@x-nurse.app' })).toThrow('GMAIL_USER');
+    expect(() => new ApiConfig({ ...production, ...gmail, GMAIL_APP_PASSWORD: 'short' })).toThrow('GMAIL_APP_PASSWORD');
+    expect(new ApiConfig({ ...production, ...gmail })).toMatchObject({
+      mail: {
+        mode: 'gmail',
+        user: 'ops.xnurse@gmail.com',
+        appPassword: 'abcdefghijklmnop',
+        from: 'ops.xnurse@gmail.com',
+      },
+    });
+    expect(new ApiConfig({ ...production, ...gmail, MAIL_FROM: 'no-reply@x-nurse.app' }))
+      .toMatchObject({ mail: { mode: 'gmail', from: 'no-reply@x-nurse.app' } });
+    expect(() => new ApiConfig({ ...production, ...gmail, MAIL_FROM: 'nope' })).toThrow('MAIL_FROM');
   });
 });
