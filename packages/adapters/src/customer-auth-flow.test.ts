@@ -232,6 +232,37 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
     expect(signed.status).toBe('signed_in');
   });
 
+  it('keeps the sign-up and resend answers unchanged under a mail outage (002/FR-004, no oracle)', async () => {
+    await register();
+    const failingMailer = {
+      sendConfirmation: async () => { throw new Error('mail down'); },
+      sendRecovery: async () => { throw new Error('mail down'); },
+      sendPasswordChangedNotice: async () => { throw new Error('mail down'); },
+    };
+    const failing = new CustomerSignUp({ ...ports, mailer: failingMailer });
+    // A new address under the outage: the account is created, the mail is lost, the answer is
+    // the same, and only the failure is logged — no e-mail in the log.
+    await expect(failing.register({
+      email: 'new@example.com', password: 'correct horse battery', timeZone: 'America/Sao_Paulo',
+    })).resolves.toEqual({ status: 'confirmation_required' });
+    expect(logs).toHaveLength(1);
+    expect(logs[0]).toMatchObject({ message: 'confirmation mail delivery failed' });
+    expect(JSON.stringify(logs)).not.toContain('new@example.com');
+    // A taken address answers identically and logs nothing new.
+    await expect(failing.register({
+      email: 'ana@example.com', password: 'correct horse battery', timeZone: 'America/Sao_Paulo',
+    })).resolves.toEqual({ status: 'confirmation_required' });
+    expect(logs).toHaveLength(1);
+    // Sign-in of an unconfirmed account resends the confirmation; the lost mail is logged and
+    // the answer stays confirmation_required — never a 500 that confirms the password.
+    const failingSessions = new CustomerSessions({ ...ports, mailer: failingMailer }, failing);
+    await expect(failingSessions.signIn({
+      email: 'ana@example.com', password: 'correct horse battery', userAgent: 'ua',
+    })).resolves.toEqual({ status: 'confirmation_required' });
+    expect(logs).toHaveLength(2);
+    expect(logs[1]).toMatchObject({ message: 'confirmation mail delivery failed' });
+  });
+
   it('refuses an expired recovery token and keeps the old password', async () => {
     await register();
     await signUp.confirm(tokenFrom(mail[0]!.link));

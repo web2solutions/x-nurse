@@ -258,6 +258,37 @@ describe('api composition root', () => {
     }
   });
 
+  it('answers sign-up the same 202 under a mail outage (002/FR-004, no oracle)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    // Every confirmation send fails; other mail still "works".
+    const container = new Container(env, () => database, async (_url, init) => (
+      String(init.body).includes('Confirme seu e-mail')
+        ? new Response('down', { status: 500 })
+        : new Response('{}', { status: 200 })
+    ));
+    const server = container.server().create();
+    const base = await listen(server);
+    const post = (path: string, body: unknown) => fetch(`${base}${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    try {
+      const credentials = { email: 'duda@example.com', password: 'correct horse battery' };
+      // A new address under the outage: created, mail lost, still the same 202.
+      expect((await post('/v1/app/auth/sign-up', { ...credentials, timeZone: 'UTC' })).status).toBe(202);
+      // A taken address is indistinguishable from the new one.
+      expect((await post('/v1/app/auth/sign-up', { ...credentials, timeZone: 'UTC' })).status).toBe(202);
+      // Sign-in of the unconfirmed account resends the confirmation; the answer stays the
+      // confirmation_required 403, never a mail-outage 500 that confirms the password.
+      expect((await post('/v1/app/auth/sign-in', credentials)).status).toBe(403);
+    } finally {
+      await new Promise((resolve) => { server.close(resolve); });
+      await container.close();
+    }
+  });
+
   it('runs operator sign-in with a second factor and bearer sessions (003/FR-002)', async () => {
     const database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);
