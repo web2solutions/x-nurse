@@ -35,6 +35,7 @@ export { default as PostgresAttemptStore } from './postgres-attempt-store';
 export { default as PostgresCatalogStore } from './postgres-catalog-store';
 export { default as PostgresInventoryStore } from './postgres-inventory-store';
 export { default as PostgresGroupStore } from './postgres-group-store';
+export { default as PostgresProfileStore } from './postgres-profile-store';
 export { default as PostgresMemberStore } from './postgres-member-store';
 export { default as PostgresScheduleStore } from './postgres-schedule-store';
 export { default as PostgresAuditStore } from './postgres-audit-store';

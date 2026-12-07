@@ -57,6 +57,7 @@ import {
   type NewItem,
 } from './inventory';
 import { groupPaths, groupSettingsSchema, type GroupSettings } from './group';
+import { profilePaths, profileSchema, type Profile } from './profile';
 import {
   invitationSchema, memberListSchema, memberPaths, memberSchema, type Invitation, type Member,
   type MemberInput,
@@ -384,6 +385,16 @@ export default class ApiClient {
   async saveGroupSettings(token: string, input: GroupSettings): Promise<GroupSettings> {
     const body = await this.#post(groupPaths.settings, input, ApiClient.#bearer(token), 'PUT');
     return groupSettingsSchema.parse(body);
+  }
+
+  /** The signed-in member's own profile (001/FR-002, decision 0012). */
+  async profile(token: string): Promise<Profile> {
+    return profileSchema.parse(await this.#get(profilePaths.profile, token));
+  }
+
+  async saveProfile(token: string, input: Profile): Promise<Profile> {
+    const body = await this.#post(profilePaths.profile, input, ApiClient.#bearer(token), 'PUT');
+    return profileSchema.parse(body);
   }
 
   async members(token: string): Promise<Member[]> {

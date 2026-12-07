@@ -6,6 +6,7 @@ const auth = {
   APP_ORIGIN: 'http://127.0.0.1:5176/ignored',
   MAILPIT_URL: 'http://mail.test',
   OPERATOR_SECRET_KEY: Buffer.alloc(32, 1).toString('base64'),
+  HEALTH_DATA_KEY: Buffer.alloc(32, 9).toString('base64'),
   JOB_SECRET: 'test-only-job-secret-0123456789abcdef',
 };
 
@@ -42,6 +43,8 @@ describe('api config', () => {
     expect(() => new ApiConfig({ ...auth, DATABASE_URL: 'x', MAILPIT_URL: '' })).toThrow('MAILPIT_URL');
     expect(() => new ApiConfig({ ...auth, DATABASE_URL: 'x', OPERATOR_SECRET_KEY: 'c2hvcnQ=' }))
       .toThrow('OPERATOR_SECRET_KEY');
+    expect(() => new ApiConfig({ ...auth, DATABASE_URL: 'x', HEALTH_DATA_KEY: undefined }))
+      .toThrow('HEALTH_DATA_KEY');
     expect(() => new ApiConfig({ ...auth, DATABASE_URL: 'x', JOB_SECRET: 'short' })).toThrow('JOB_SECRET');
   });
 

@@ -107,6 +107,8 @@ jobs:
       MAIL_FROM: no-reply@x-nurse.local
       # CI-only key (32 bytes of 0x01); never used outside the CI database.
       OPERATOR_SECRET_KEY: AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=
+      # CI-only key (32 bytes of 0x02) that seals the health profile fields (decision 0012).
+      HEALTH_DATA_KEY: AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=
       # Same deny-list as the checks job: `pnpm import:programs` (007/T-107) fails
       # closed without it, which turns every e2e spec that imports programs red.
       NAME_GUARD_PATTERNS: ${{ secrets.NAME_GUARD_PATTERNS }}

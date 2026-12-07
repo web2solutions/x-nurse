@@ -2,18 +2,23 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://x-nurse.local/schemas/profile.schema.json",
   "title": "Profile",
-  "description": "Body and health notes. Spec 001 does not name which record owns the profile.",
+  "description": "Body and health notes of one member. Decision 0012: the display name is the member's name; weight, height, biological sex, date of birth, goals, and health notes are sealed at rest.",
   "type": "object",
   "additionalProperties": false,
   "x-entity": {
     "id": "profile",
     "source": "001-dominio-mvp §8",
     "area": "identity",
-    "gaps": [
-      "Spec 001 does not name the account or member this profile belongs to."
-    ]
+    "gaps": []
   },
-  "x-relations": [],
+  "x-relations": [
+    {
+      "name": "member",
+      "target": "member",
+      "cardinality": "exactly-one",
+      "rule": "One profile per member (decision 0012)"
+    }
+  ],
   "properties": {
     "displayName": {
       "type": "string",
@@ -22,7 +27,9 @@
         "obligation": "required",
         "persistence": "stored",
         "rule": "Display name. Name required"
-      }
+      },
+      "maxLength": 80,
+      "minLength": 1
     },
     "contactEmail": {
       "type": "string",
@@ -32,7 +39,8 @@
         "obligation": "unspecified",
         "persistence": "stored",
         "rule": "Contact e-mail"
-      }
+      },
+      "maxLength": 254
     },
     "mobilePhone": {
       "type": "string",
@@ -41,7 +49,8 @@
         "obligation": "unspecified",
         "persistence": "stored",
         "rule": "Mobile phone"
-      }
+      },
+      "maxLength": 30
     },
     "weightKg": {
       "type": "number",
@@ -52,7 +61,8 @@
         "persistence": "stored",
         "rule": "Weight (kg). Weight at most 700",
         "unit": "kg"
-      }
+      },
+      "exclusiveMinimum": 0
     },
     "heightCm": {
       "type": "number",
@@ -62,7 +72,9 @@
         "persistence": "stored",
         "rule": "Height (cm)",
         "unit": "cm"
-      }
+      },
+      "exclusiveMinimum": 0,
+      "maximum": 300
     },
     "biologicalSex": {
       "type": "string",
@@ -106,7 +118,7 @@
     "trainingType": {
       "type": "string",
       "enum": [
-        "weight training",
+        "weight_training",
         "cardio",
         "mixed",
         "none"

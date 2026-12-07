@@ -1,10 +1,16 @@
-import { existsSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
+import { appendFileSync, existsSync } from 'node:fs';
 import { defineConfig, devices } from '@playwright/test';
 import { origins, ports } from './e2e/origins';
 
 // Local runs read the same .env as `pnpm dev`; values already set (CI) win.
 if (existsSync('.env')) {
   process.loadEnvFile('.env');
+  // Decision 0012: a .env made before HEALTH_DATA_KEY existed gets one, as `pnpm dev` does.
+  if (!process.env.HEALTH_DATA_KEY) {
+    process.env.HEALTH_DATA_KEY = randomBytes(32).toString('base64');
+    appendFileSync('.env', `\nHEALTH_DATA_KEY=${process.env.HEALTH_DATA_KEY}\n`);
+  }
 }
 
 // Every server gets the ports from e2e/origins.ts, and the API trusts exactly those origins.

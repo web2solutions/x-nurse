@@ -35,6 +35,12 @@ export default class ApiConfig {
   /** Base64 AES-256 key that seals operator second-factor secrets. */
   readonly operatorSecretKey: string;
 
+  /**
+   * Base64 AES-256 master key that wraps each profile's data key; the health profile fields are
+   * sealed with it at rest (001/NFR-001, decision 0012). Losing it makes them unreadable.
+   */
+  readonly healthDataKey: string;
+
   /** Shared secret of the /v1/jobs/* routes (002/plan); never a member or operator token. */
   readonly jobSecret: string;
 
@@ -96,6 +102,11 @@ export default class ApiConfig {
     if (Buffer.from(operatorKey, 'base64').length !== 32) {
       throw new Error('OPERATOR_SECRET_KEY is required: 32 random bytes, base64 encoded.');
     }
+    const healthKey = env.HEALTH_DATA_KEY ?? '';
+    if (Buffer.from(healthKey, 'base64').length !== 32) {
+      throw new Error('HEALTH_DATA_KEY is required: 32 random bytes, base64 encoded. Run pnpm dev to add one to .env.');
+    }
+    this.healthDataKey = healthKey;
     const jobSecret = env.JOB_SECRET ?? '';
     if (jobSecret.length < 32) {
       throw new Error('JOB_SECRET is required, at least 32 characters; pg_cron sends it to /v1/jobs/*.');

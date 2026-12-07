@@ -1,0 +1,155 @@
+import { type FormEvent, useEffect, useState } from 'react';
+import {
+  Button, Card, CardContent, CardHeader, CardTitle, Field, Input, PageHeader, Select, Textarea,
+} from '@x-nurse/ui';
+import { ApiFailure, type Profile } from '@x-nurse/contracts';
+import { api } from '../api';
+import { useSession } from '../session';
+
+const fieldLabels: Record<string, string> = {
+  name: 'nome (1 a 80 caracteres)',
+  contactEmail: 'e-mail de contato',
+  mobilePhone: 'celular (até 30 caracteres)',
+  weightKg: 'peso (acima de 0 e até 700 kg)',
+  heightCm: 'altura (acima de 0 e até 300 cm)',
+  dateOfBirth: 'data de nascimento (não pode ser futura)',
+  goals: 'objetivos (até 500 caracteres)',
+  healthNotes: 'observações de saúde (até 1000 caracteres)',
+};
+
+const failure = (error: unknown) => {
+  if (error instanceof ApiFailure && error.code === 'validation_failed') {
+    const named = error.fields.map((field) => fieldLabels[field]).filter(Boolean);
+    return named.length > 0 ? `Revise: ${named.join('; ')}.` : 'Revise os campos do perfil.';
+  }
+  if (error instanceof ApiFailure && error.code === 'unauthorized') return 'Sua sessão terminou. Entre de novo.';
+  return 'Não foi possível concluir. Tente de novo.';
+};
+
+const decimal = { inputMode: 'decimal', pattern: '[0-9]+([.,][0-9]+)?', autoComplete: 'off' } as const;
+
+/** A decimal typed with a comma or a point; empty is no value. */
+const number = (data: FormData, name: string) => {
+  const raw = String(data.get(name) ?? '').replace(',', '.').trim();
+  return raw === '' ? null : Number(raw);
+};
+
+const text = (data: FormData, name: string) => String(data.get(name) ?? '');
+
+/** Empty select or input is no value. */
+const choice = <T extends string>(data: FormData, name: string) => (text(data, name) || null) as T | null;
+
+/**
+ * The signed-in member's own profile (XNU-98, 001/FR-002, AC-002.1, decision 0012). Weight,
+ * height, sex, birth date, goals, and health notes are sealed by the API before they are stored.
+ */
+export function ProfilePage() {
+  const { state } = useSession();
+  const token = state.status === 'signed_in' ? state.session.accessToken : '';
+  const [saved, setSaved] = useState<Profile | null>(null);
+  const [goals, setGoals] = useState('');
+  const [notes, setNotes] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    let current = true;
+    api.profile(token).then((profile) => {
+      if (current) {
+        setSaved(profile);
+        setGoals(profile.goals);
+        setNotes(profile.healthNotes);
+      }
+    }, (problem: unknown) => { if (current) setError(failure(problem)); });
+    return () => { current = false; };
+  }, [token]);
+
+  const save = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    setError(null);
+    setNotice(null);
+    api.saveProfile(token, {
+      name: text(data, 'name'),
+      contactEmail: text(data, 'contactEmail') || null,
+      mobilePhone: text(data, 'mobilePhone') || null,
+      weightKg: number(data, 'weightKg'),
+      heightCm: number(data, 'heightCm'),
+      biologicalSex: choice<NonNullable<Profile['biologicalSex']>>(data, 'biologicalSex'),
+      dateOfBirth: text(data, 'dateOfBirth') || null,
+      activityLevel: choice<NonNullable<Profile['activityLevel']>>(data, 'activityLevel'),
+      trainingType: choice<NonNullable<Profile['trainingType']>>(data, 'trainingType'),
+      goals,
+      healthNotes: notes,
+    }).then((profile) => {
+      setSaved(profile);
+      setNotice('Perfil salvo.');
+    }, (problem: unknown) => setError(failure(problem)));
+  };
+
+  const shown = (value: number | null) => value?.toLocaleString('pt-BR') ?? '';
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-6">
+      <PageHeader title="Meu perfil" description="Seus dados pessoais e de saúde. Peso, altura, sexo, nascimento, objetivos e observações ficam cifrados." />
+      {error ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
+      {notice ? <p role="status" className="rounded-lg border border-success/30 bg-success/10 p-3 text-sm text-success">{notice}</p> : null}
+      {saved ? (
+        <form onSubmit={save} className="space-y-6">
+          <Card>
+            <CardHeader><CardTitle>Contato</CardTitle></CardHeader>
+            <CardContent className="grid gap-4 sm:grid-cols-2">
+              <Field label="Nome de exibição">{(id) => <Input id={id} name="name" maxLength={80} required defaultValue={saved.name} />}</Field>
+              <Field label="E-mail de contato">{(id) => <Input id={id} name="contactEmail" type="email" maxLength={254} defaultValue={saved.contactEmail ?? ''} />}</Field>
+              <Field label="Celular">{(id) => <Input id={id} name="mobilePhone" type="tel" maxLength={30} defaultValue={saved.mobilePhone ?? ''} />}</Field>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader><CardTitle>Saúde</CardTitle></CardHeader>
+            <CardContent className="grid gap-4 sm:grid-cols-2">
+              <Field label="Peso (kg)">{(id) => <Input id={id} name="weightKg" {...decimal} defaultValue={shown(saved.weightKg)} />}</Field>
+              <Field label="Altura (cm)">{(id) => <Input id={id} name="heightCm" {...decimal} defaultValue={shown(saved.heightCm)} />}</Field>
+              <Field label="Sexo biológico">{(id) => (
+                <Select id={id} name="biologicalSex" defaultValue={saved.biologicalSex ?? ''}>
+                  <option value="">Não informado</option>
+                  <option value="female">Feminino</option>
+                  <option value="male">Masculino</option>
+                  <option value="other">Outro</option>
+                </Select>
+              )}
+              </Field>
+              <Field label="Data de nascimento">{(id) => <Input id={id} name="dateOfBirth" type="date" defaultValue={saved.dateOfBirth ?? ''} />}</Field>
+              <Field label="Nível de atividade">{(id) => (
+                <Select id={id} name="activityLevel" defaultValue={saved.activityLevel ?? ''}>
+                  <option value="">Não informado</option>
+                  <option value="sedentary">Sedentário</option>
+                  <option value="moderate">Moderado</option>
+                  <option value="active">Ativo</option>
+                  <option value="athlete">Atleta</option>
+                </Select>
+              )}
+              </Field>
+              <Field label="Tipo de treino">{(id) => (
+                <Select id={id} name="trainingType" defaultValue={saved.trainingType ?? ''}>
+                  <option value="">Não informado</option>
+                  <option value="weight_training">Musculação</option>
+                  <option value="cardio">Cardio</option>
+                  <option value="mixed">Misto</option>
+                  <option value="none">Nenhum</option>
+                </Select>
+              )}
+              </Field>
+              <div className="sm:col-span-2">
+                <Field label="Objetivos" hint={`${goals.length}/500`}>{(id) => <Textarea id={id} rows={3} value={goals} onChange={(event) => setGoals(event.target.value)} />}</Field>
+              </div>
+              <div className="sm:col-span-2">
+                <Field label="Observações de saúde" hint={`${notes.length}/1000`}>{(id) => <Textarea id={id} rows={4} value={notes} onChange={(event) => setNotes(event.target.value)} />}</Field>
+              </div>
+            </CardContent>
+          </Card>
+          <div className="flex justify-end"><Button type="submit">Salvar perfil</Button></div>
+        </form>
+      ) : null}
+    </div>
+  );
+}

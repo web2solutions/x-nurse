@@ -58,6 +58,11 @@ export type {
 export { default as GroupSettingsEditor } from './group-settings-editor';
 export type { GroupSettingsResult } from './group-settings-editor';
 export type { GroupSettings, GroupStore } from './group-ports';
+export { default as ProfileBook } from './profile-book';
+export type { ProfileResult } from './profile-book';
+export type {
+  ActivityLevel, BiologicalSex, Profile, ProfileStore, TrainingType,
+} from './profile-ports';
 export { default as MemberDirectory } from './member-directory';
 export type { MemberInput, MemberResult } from './member-directory';
 export type {

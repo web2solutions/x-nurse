@@ -5,17 +5,17 @@ import {
   createGmailTransport, createSequelize, DatabaseHealth, GmailMailer, HmacAccessIssuer,
   MailpitMailer, PostgresAttemptStore, PostgresAuditStore, PostgresAuthStore, PostgresCatalogStore,
   PostgresGroupStore, PostgresInventoryStore, PostgresMemberStore, PostgresOperatorStore,
-  PostgresScheduleStore,
+  PostgresProfileStore, PostgresScheduleStore,
   RandomTokens, SystemClock, UuidSource,
 } from '@x-nurse/adapters';
 import {
   AttemptLimits, AuditQuery, CatalogEditor, CustomerRecovery, CustomerSessions, CustomerSignUp,
-  DoseSchedule, GroupSettingsEditor, InventoryKeeper, MemberDirectory, OperatorSignIn,
+  DoseSchedule, GroupSettingsEditor, InventoryKeeper, MemberDirectory, OperatorSignIn, ProfileBook,
   type AuthPorts,
 } from '@x-nurse/application';
 import {
   adminAuthPaths, appAuthPaths, auditPaths, catalogPaths, groupPaths, inventoryPaths, memberPaths,
-  schedulePaths, trainingPaths,
+  profilePaths, schedulePaths, trainingPaths,
 } from '@x-nurse/contracts';
 import type { Sequelize } from 'sequelize';
 import ApiConfig, { type Env } from './api-config';
@@ -26,6 +26,7 @@ import AuthController from './auth-controller';
 import CatalogController from './catalog-controller';
 import GroupController from './group-controller';
 import MemberController from './member-controller';
+import ProfileController from './profile-controller';
 import HealthController from './health-controller';
 import CustomerGate from './customer-gate';
 import InventoryController from './inventory-controller';
@@ -126,6 +127,13 @@ export default class Container {
       new GroupSettingsEditor(new PostgresGroupStore(this.sequelize)),
       gate,
     );
+    const profile = new ProfileController(
+      new ProfileBook(
+        new PostgresProfileStore(this.sequelize, Buffer.from(config.healthDataKey, 'base64')),
+        clock,
+      ),
+      gate,
+    );
     const audit = new AuditController(
       new AuditQuery(new PostgresAuditStore(this.sequelize), clock),
       operators,
@@ -194,6 +202,8 @@ export default class Container {
       .add('POST', schedulePaths.undo, (request) => schedule.decide(request, 'undo'))
       .add('GET', groupPaths.settings, (request) => group.read(request))
       .add('PUT', groupPaths.settings, (request) => group.change(request))
+      .add('GET', profilePaths.profile, (request) => profile.read(request))
+      .add('PUT', profilePaths.profile, (request) => profile.save(request))
       .add('GET', memberPaths.members, (request) => members.list(request))
       .add('POST', memberPaths.members, (request) => members.add(request))
       .add('PUT', memberPaths.member, (request) => members.change(request))

@@ -9,6 +9,7 @@ import { SchedulePage } from './pages/schedule';
 import { InventoryPage } from './pages/inventory';
 import { SettingsPage } from './pages/settings';
 import { MembersPage } from './pages/members';
+import { ProfilePage } from './pages/profile';
 import { InvitationPage } from './pages/invitation';
 import { ComingSoon, NotFound } from './pages/coming-soon';
 
@@ -63,6 +64,7 @@ export function App() {
         <Route path="/estoque" element={<InventoryPage />} />
         <Route path="/configuracoes" element={<SettingsPage />} />
         <Route path="/grupo" element={<MembersPage />} />
+        <Route path="/perfil" element={<ProfilePage />} />
         <Route path="/convite/:token" element={<InvitationPage />} />
         {Object.entries(comingSoonRoutes).map(([path, copy]) => (
           <Route key={path} path={path} element={<ComingSoon title={copy.title} description={copy.description} />} />
