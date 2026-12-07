@@ -190,7 +190,8 @@ describe('BackofficeTraining (007/T-023, T-024, FR-013)', () => {
   it('answers denied or not_found on every remaining gate and lookup (007/FR-013)', async () => {
     const use = useCase();
     const missing = '00000000-0000-4000-8000-0000000000ff';
-    await expect(use.service.exercises(support)).resolves.toEqual({ status: 'denied' });
+    const outsider: OperatorContext = { ...editor, roles: ['affiliate finance'] };
+    await expect(use.service.exercises(outsider)).resolves.toEqual({ status: 'denied' });
     await expect(use.service.retireProgram(support, program().id))
       .resolves.toEqual({ status: 'denied' });
     await expect(use.service.confirmProgramFields(support, program().id, ['title']))
