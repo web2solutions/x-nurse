@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, Dumbbell } from 'lucide-react';
-import { Badge, Card, CardContent, CardHeader, CardTitle, Disclaimer } from '@x-nurse/ui';
+import { ArrowLeft, Dumbbell, ListChecks } from 'lucide-react';
+import { Badge, Card, CardContent, CardHeader, CardTitle } from '@x-nurse/ui';
 import type { ProgramPage } from '@x-nurse/contracts';
 import { catalog } from '../lib/catalog';
+import { ArtPanel, StructureArt, TrainingGlyph } from './illustrations';
 
 type LabeledValue = ProgramPage['values'][number];
 
@@ -26,10 +27,11 @@ const fieldText: Record<string, string> = {
 
 function ValueList({ values }: { values: LabeledValue[] }) {
   return (
-    <dl className="grid gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-2">
+    // auto-fit: cells tile the strip to the values that exist, never a stretched empty track.
+    <dl data-testid="value-list" className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-px overflow-hidden rounded-xl border border-border bg-border">
       {values.map((value, at) => (
         <div key={`${value.field}-${at}`} className="bg-card p-4">
-          <dt className="flex items-center gap-2 text-xs text-subtle">
+          <dt className="flex flex-wrap items-center gap-2 text-xs text-muted">
             {fieldText[value.field] ?? value.field}
             <Badge variant={value.label === 'conflict' ? 'warning' : 'outline'}>
               {labelText[value.label]}
@@ -44,7 +46,16 @@ function ValueList({ values }: { values: LabeledValue[] }) {
 
 function Structure({ structure }: { structure: ProgramPage['structure'] }) {
   if (structure.length === 0) {
-    return null;
+    // Graceful degradation: a designed placeholder instead of a silent gap (007/FR-009).
+    return (
+      <section data-testid="estrutura-vazia" className="mt-10 flex flex-col items-center rounded-2xl border border-dashed border-border px-6 py-12 text-center">
+        <StructureArt className="w-56 opacity-80" />
+        <h2 className="mt-6 flex items-center gap-2 text-lg font-semibold"><ListChecks className="size-5 text-primary" aria-hidden /> Estrutura em preparação</h2>
+        <p className="mt-2 max-w-md text-sm text-muted">
+          Os dias e exercícios deste programa estão sendo revisados pela curadoria antes de entrar no ar.
+        </p>
+      </section>
+    );
   }
   return (
     <section className="mt-10 space-y-4">
@@ -52,7 +63,9 @@ function Structure({ structure }: { structure: ProgramPage['structure'] }) {
       <div className="grid gap-4 md:grid-cols-2">
         {structure.map((day) => (
           <Card key={day.label}>
-            <CardHeader><CardTitle>{day.label}</CardTitle></CardHeader>
+            <CardHeader>
+              <div className="flex items-center gap-2"><Dumbbell className="size-4 text-primary" aria-hidden /><CardTitle>{day.label}</CardTitle></div>
+            </CardHeader>
             <CardContent>
               <ul className="space-y-2 text-sm">
                 {day.lines.map((line, at) => (
@@ -73,6 +86,21 @@ function Structure({ structure }: { structure: ProgramPage['structure'] }) {
   );
 }
 
+/** Header block with the deterministic training glyph, shared by both public training pages. */
+function TrainingHeader({ badge, title, seed }: { badge: string; title: string; seed: string }) {
+  return (
+    <header className="grid items-center gap-6 border-b border-border pb-8 lg:grid-cols-[1fr_auto]">
+      <div className="min-w-0">
+        <Badge variant="outline"><Dumbbell className="size-3.5" aria-hidden /> {badge}</Badge>
+        <h1 className="mt-4 break-words text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1>
+      </div>
+      <div className="hidden lg:block">
+        <ArtPanel className="w-40"><TrainingGlyph seed={seed} className="mx-auto size-20" /></ArtPanel>
+      </div>
+    </header>
+  );
+}
+
 /** Public program page, read from the API on every request (007/FR-009). */
 export async function TrainingProgramPage({ id }: { id: string }) {
   const page = await catalog.publicProgramPage(id);
@@ -81,20 +109,16 @@ export async function TrainingProgramPage({ id }: { id: string }) {
   }
   const title = page.values.find((value) => value.field === 'title')?.value ?? 'Programa de treino';
   return (
-    <main className="mx-auto max-w-5xl px-4 py-8 lg:px-8">
+    <main className="mx-auto w-full max-w-5xl px-4 py-8 lg:px-8">
       <nav aria-label="Trilha" className="mb-6 text-sm text-muted">
         <Link href="/" className="inline-flex items-center gap-1 hover:text-foreground">
           <ArrowLeft className="size-4" aria-hidden />Início
         </Link>
       </nav>
-      <header className="border-b border-border pb-8">
-        <Badge variant="outline"><Dumbbell className="size-3.5" aria-hidden /> Programa de treino</Badge>
-        <h1 className="mt-4 text-4xl font-semibold tracking-tight">{title}</h1>
-      </header>
+      <TrainingHeader badge="Programa de treino" title={title} seed={id} />
       <div className="mt-8 space-y-8">
         <ValueList values={page.values} />
         <Structure structure={page.structure} />
-        <Disclaimer />
       </div>
     </main>
   );
@@ -119,19 +143,15 @@ export async function TrainingExercisePage({ name }: { name: string }) {
   }
   const title = page.values.find((value) => value.field === 'name')?.value ?? name;
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8 lg:px-8">
+    <main className="mx-auto w-full max-w-3xl px-4 py-8 lg:px-8">
       <nav aria-label="Trilha" className="mb-6 text-sm text-muted">
         <Link href="/" className="inline-flex items-center gap-1 hover:text-foreground">
           <ArrowLeft className="size-4" aria-hidden />Início
         </Link>
       </nav>
-      <header className="border-b border-border pb-8">
-        <Badge variant="outline"><Dumbbell className="size-3.5" aria-hidden /> Exercício</Badge>
-        <h1 className="mt-4 text-4xl font-semibold tracking-tight">{title}</h1>
-      </header>
+      <TrainingHeader badge="Exercício" title={title} seed={title} />
       <div className="mt-8 space-y-8">
         <ValueList values={page.values} />
-        <Disclaimer />
       </div>
     </main>
   );

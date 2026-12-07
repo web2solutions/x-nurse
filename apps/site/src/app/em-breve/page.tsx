@@ -11,6 +11,8 @@ const areas: Record<string, string> = {
   noticias: 'Notícias',
   sobre: 'Sobre',
   afiliados: 'Afiliados',
+  exercicios: 'Exercícios',
+  programas: 'Programas',
 };
 
 /** Designed coming-soon page (005/FR-002): honest placeholder, visually distinct from the 404. */

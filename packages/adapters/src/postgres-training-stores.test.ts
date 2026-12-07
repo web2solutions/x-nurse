@@ -129,6 +129,14 @@ describe('training stores on Postgres (007/T-102, FR-001..FR-008, FR-011)', () =
     await expect(store.listForBackoffice()).resolves.toHaveLength(1);
   });
 
+  it('reads a program that has no days yet (007/FR-009 regression: empty IN list)', async () => {
+    const store = new PostgresProgramStore(database);
+    await store.save({
+      ...program(), id: id('4'), externalId: 'p-2', days: [],
+    });
+    await expect(store.find(id('4'))).resolves.toMatchObject({ title: 'Base strength', days: [] });
+  });
+
   it('saves a routine with days and lines and writes the target load', async () => {
     const store = new PostgresRoutineStore(database);
     await store.save(routine());

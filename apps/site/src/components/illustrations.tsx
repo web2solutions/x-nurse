@@ -182,6 +182,61 @@ export function NotFoundArt({ className }: ArtProps) {
   );
 }
 
+/** Deterministic training glyph: barbell, dumbbell, or kettlebell picked from the name/id seed. */
+export function TrainingGlyph({ seed, className }: { seed: string; className?: string }) {
+  let hash = 0;
+  for (const ch of seed) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+  const variant = hash % 3;
+  return (
+    <Svg viewBox="0 0 64 64" className={className}>
+      {variant === 0 ? (
+        <g strokeWidth="2.5" className="stroke-primary" strokeLinecap="round">
+          <path d="M10 32h44" />
+          <rect x="14" y="20" width="8" height="24" rx="2" className="fill-primary/15" />
+          <rect x="42" y="20" width="8" height="24" rx="2" className="fill-primary/15" />
+          <rect x="6" y="24" width="6" height="16" rx="2" className="fill-primary/25" />
+          <rect x="52" y="24" width="6" height="16" rx="2" className="fill-primary/25" />
+        </g>
+      ) : variant === 1 ? (
+        <g strokeWidth="2.5" className="stroke-primary" strokeLinecap="round">
+          <path d="M22 40l20-16" />
+          <rect x="12" y="36" width="12" height="16" rx="3" transform="rotate(-45 18 44)" className="fill-primary/15" />
+          <rect x="40" y="12" width="12" height="16" rx="3" transform="rotate(-45 46 20)" className="fill-primary/25" />
+        </g>
+      ) : (
+        <g strokeWidth="2.5" className="stroke-primary">
+          <path d="M24 22a8 8 0 0 1 16 0" strokeLinecap="round" />
+          <path d="M24 22h16l4 10a14 14 0 0 1-28 0l4-10z" className="fill-primary/10" />
+          <path d="M20 40a12 12 0 0 0 24 0" className="stroke-primary/50" strokeLinecap="round" />
+        </g>
+      )}
+    </Svg>
+  );
+}
+
+/** Empty structure: a barbell resting on a rack with a clock. */
+export function StructureArt({ className }: ArtProps) {
+  return (
+    <Svg viewBox="0 0 240 180" className={className}>
+      <ellipse cx="120" cy="160" rx="72" ry="8" className="fill-elevated" />
+      <g strokeWidth="2.5" className="stroke-primary/80" strokeLinecap="round">
+        <path d="M60 128h120" className="stroke-primary/40" />
+        <path d="M70 128v14M170 128v14" />
+        <path d="M46 92h148" />
+        <rect x="56" y="76" width="14" height="32" rx="3" className="fill-primary/15" />
+        <rect x="170" y="76" width="14" height="32" rx="3" className="fill-primary/15" />
+        <rect x="40" y="82" width="10" height="20" rx="3" className="fill-primary/25" />
+        <rect x="190" y="82" width="10" height="20" rx="3" className="fill-primary/25" />
+      </g>
+      <g strokeWidth="2.5" className="stroke-primary">
+        <circle cx="186" cy="42" r="18" className="fill-card" />
+        <path d="M186 32v10l7 5" strokeLinecap="round" strokeLinejoin="round" />
+      </g>
+      <path d="M52 40l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" className="fill-primary/40" />
+    </Svg>
+  );
+}
+
 /** Framed art panel used by empty/coming-soon/404 states. */
 export function ArtPanel({ className, children }: ArtProps & { children: ReactNode }) {
   return (
