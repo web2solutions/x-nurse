@@ -1,0 +1,27 @@
+/**
+ * Message bodies of the account mails, shared by every transport (Mailpit, Gmail) so the
+ * copy cannot diverge. PT-BR, no secrets; the FR-028 notice has no sign-in link.
+ */
+export type AuthMailMessage = { subject: string; text: string };
+
+export function confirmationMessage(link: string): AuthMailMessage {
+  return {
+    subject: 'Confirme seu e-mail',
+    text: `Abra este link para confirmar seu e-mail no x-nurse:\n\n${link}\n\nO link vale por 24 horas.`,
+  };
+}
+
+export function recoveryMessage(link: string): AuthMailMessage {
+  return {
+    subject: 'Recupere sua senha',
+    text: `Abra este link para definir uma nova senha no x-nurse:\n\n${link}\n\nO link vale por 1 hora e só pode ser usado uma vez. Se você não pediu a troca, ignore este e-mail.`,
+  };
+}
+
+/** The notice of 002/FR-028: it carries no secret and no link that signs anyone in. */
+export function passwordChangedNoticeMessage(): AuthMailMessage {
+  return {
+    subject: 'Sua senha mudou',
+    text: 'A senha da sua conta x-nurse foi alterada e todas as sessões anteriores terminaram.\n\nSe não foi você, peça uma nova recuperação de senha imediatamente e avise o suporte.',
+  };
+}

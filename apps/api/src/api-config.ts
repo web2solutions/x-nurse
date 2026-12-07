@@ -15,9 +15,13 @@ export default class ApiConfig {
   /** Origin of the customer web app; e-mail links point to it. */
   readonly appOrigin: string;
 
-  readonly mailpitUrl: string;
-
-  readonly mailFrom: string;
+  /**
+   * Account mail: Gmail SMTP in production (002/FR-028), Mailpit in local and CI.
+   * The union narrows so the container never mixes the two transports.
+   */
+  readonly mail:
+  | { readonly mode: 'gmail'; readonly user: string; readonly appPassword: string; readonly from: string }
+  | { readonly mode: 'mailpit'; readonly url: string; readonly from: string };
 
   /** Base64 AES-256 key that seals operator second-factor secrets. */
   readonly operatorSecretKey: string;
@@ -52,11 +56,32 @@ export default class ApiConfig {
     if (appOrigin === 'null') {
       throw new Error('APP_ORIGIN must be the origin of the customer web app.');
     }
-    if (env.APP_ENV === 'production' || env.NODE_ENV === 'production') {
-      throw new Error('Production mail (Gmail, 002/FR-028) is not wired yet; the API refuses to start in production.');
-    }
-    if (!env.MAILPIT_URL) {
-      throw new Error('MAILPIT_URL is required: local and CI mail goes to Mailpit (docker-compose.yml).');
+    const isProduction = env.APP_ENV === 'production' || env.NODE_ENV === 'production';
+    if (isProduction) {
+      const user = env.GMAIL_USER?.trim() ?? '';
+      if (!/^[^\s@]+@gmail\.com$/u.test(user)) {
+        throw new Error('GMAIL_USER must be the full @gmail.com address that sends production mail (002/FR-028).');
+      }
+      const appPassword = env.GMAIL_APP_PASSWORD?.replace(/\s/gu, '') ?? '';
+      if (appPassword.length !== 16) {
+        throw new Error('GMAIL_APP_PASSWORD must be a 16-character Gmail app password; the account password is never accepted.');
+      }
+      const from = env.MAIL_FROM?.trim() || user;
+      if (!from.includes('@')) {
+        throw new Error('MAIL_FROM must be an e-mail address.');
+      }
+      this.mail = Object.freeze({
+        mode: 'gmail', user, appPassword, from,
+      });
+    } else {
+      if (!env.MAILPIT_URL) {
+        throw new Error('MAILPIT_URL is required: local and CI mail goes to Mailpit (docker-compose.yml).');
+      }
+      this.mail = Object.freeze({
+        mode: 'mailpit',
+        url: env.MAILPIT_URL,
+        from: env.MAIL_FROM ?? 'no-reply@x-nurse.local',
+      });
     }
     const operatorKey = env.OPERATOR_SECRET_KEY ?? '';
     if (Buffer.from(operatorKey, 'base64').length !== 32) {
@@ -71,8 +96,6 @@ export default class ApiConfig {
     this.apiLogFile = env.API_LOG_FILE?.trim() || undefined;
     this.accessTokenSecret = secret;
     this.appOrigin = appOrigin;
-    this.mailpitUrl = env.MAILPIT_URL;
-    this.mailFrom = env.MAIL_FROM ?? 'no-reply@x-nurse.local';
     this.databaseUrl = databaseUrl;
     this.host = env.API_HOST?.trim() || '127.0.0.1';
     this.port = port;
