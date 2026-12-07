@@ -34,10 +34,14 @@ export type ImportOutcome = {
  * an outside source and never calls a model to fill a food.
  */
 export default class ImportFoodsFromFile {
-  constructor(
-    private readonly file: SnapshotFilePort,
-    private readonly store: FoodImportStore,
-  ) {}
+  private readonly file: SnapshotFilePort;
+
+  private readonly store: FoodImportStore;
+
+  constructor(file: SnapshotFilePort, store: FoodImportStore) {
+    this.file = file;
+    this.store = store;
+  }
 
   async run(path: string): Promise<ImportOutcome> {
     let text: string;

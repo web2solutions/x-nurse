@@ -50,7 +50,11 @@ export type EditorWriteResult =
  * member's diary here.
  */
 export default class BackofficeFoodEditor {
-  constructor(private readonly store: BackofficeFoodStore) {}
+  private readonly store: BackofficeFoodStore;
+
+  constructor(store: BackofficeFoodStore) {
+    this.store = store;
+  }
 
   async provenance(actor: CatalogActor, foodId: string): Promise<ProvenanceResult> {
     if (actor.kind !== 'operator') {

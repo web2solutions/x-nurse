@@ -35,7 +35,11 @@ export type CatalogWriteResult =
  * values equal to the given nutrients and no confirmed field.
  */
 export default class ManageFoodCatalog {
-  constructor(private readonly store: FoodCatalogStore) {}
+  private readonly store: FoodCatalogStore;
+
+  constructor(store: FoodCatalogStore) {
+    this.store = store;
+  }
 
   async create(actor: CatalogActor, draft: FoodDraft): Promise<CatalogWriteResult> {
     if (actor.kind !== 'operator') {

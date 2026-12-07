@@ -29,13 +29,19 @@ export type MeasurementSave =
  * changes nothing. Empty fields stay empty.
  */
 export default class Measurement {
+  readonly memberId: string;
+
+  readonly localDay: string;
+
   readonly #values: Readonly<Record<MeasurementField, number | null>>;
 
   private constructor(
-    readonly memberId: string,
-    readonly localDay: string,
+    memberId: string,
+    localDay: string,
     values: Readonly<Record<MeasurementField, number | null>>,
   ) {
+    this.memberId = memberId;
+    this.localDay = localDay;
     this.#values = values;
   }
 

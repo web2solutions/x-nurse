@@ -24,10 +24,14 @@ export type LogResult =
  * supplement catalog, so saving such a line creates no link of any kind.
  */
 export default class LogDiaryEntry {
-  constructor(
-    private readonly foods: DiaryFoodReader,
-    private readonly diary: DiaryEntryStore,
-  ) {}
+  private readonly foods: DiaryFoodReader;
+
+  private readonly diary: DiaryEntryStore;
+
+  constructor(foods: DiaryFoodReader, diary: DiaryEntryStore) {
+    this.foods = foods;
+    this.diary = diary;
+  }
 
   async log(input: {
     memberId: string;

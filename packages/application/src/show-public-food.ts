@@ -24,10 +24,14 @@ export interface LaunchSwitchPort {
  * value labeled by kind.
  */
 export default class ShowPublicFood {
-  constructor(
-    private readonly foods: PublicFoodReader,
-    private readonly launchSwitch: LaunchSwitchPort,
-  ) {}
+  private readonly foods: PublicFoodReader;
+
+  private readonly launchSwitch: LaunchSwitchPort;
+
+  constructor(foods: PublicFoodReader, launchSwitch: LaunchSwitchPort) {
+    this.foods = foods;
+    this.launchSwitch = launchSwitch;
+  }
 
   async show(foodId: string): Promise<PublicFoodPageModel> {
     const food = await this.foods.findById(foodId);
