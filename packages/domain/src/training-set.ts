@@ -20,8 +20,8 @@ export default class SetRules {
     loadKg: number;
     reps: number;
     kind: string;
-    rpe?: number | null;
-    restSeconds?: number | null;
+    rpe?: number | null | undefined;
+    restSeconds?: number | null | undefined;
   }): string[] {
     const fields: string[] = [];
     const name = set.exerciseName.trim();

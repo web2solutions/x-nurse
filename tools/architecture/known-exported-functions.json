@@ -27,10 +27,14 @@
   "packages/adapters/src/group-access.ts": [
     "withGroup",
     "withAccount",
+    "accountTimeZone",
     "findInventoryItem"
   ],
   "packages/adapters/src/idempotency-store.ts": [
     "createIdempotencyStore"
+  ],
+  "packages/adapters/src/import-programs-cli.ts": [
+    "loadGuard"
   ],
   "packages/adapters/src/migrate-cli.ts": [
     "runMigrateCli"
@@ -52,6 +56,9 @@
   ],
   "packages/adapters/src/unit-of-work.ts": [
     "createUnitOfWork"
+  ],
+  "packages/application/src/member-local-day.ts": [
+    "localDayIn"
   ],
   "packages/application/src/start-program.ts": [
     "routineDays"

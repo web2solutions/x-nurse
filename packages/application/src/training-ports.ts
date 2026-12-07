@@ -47,7 +47,11 @@ export interface ProgramStore {
   findBySource(sourceKey: string, externalId: string): Promise<ProgramRecord | null>;
   save(program: ProgramRecord): Promise<void>;
   retire(id: string, at: Date): Promise<void>;
-  edit(id: string, patch: { title?: string; days?: DayInput[] }, at: Date): Promise<void>;
+  edit(
+    id: string,
+    patch: { title?: string | undefined; days?: DayInput[] | undefined },
+    at: Date,
+  ): Promise<void>;
 }
 
 export interface RoutineStore {

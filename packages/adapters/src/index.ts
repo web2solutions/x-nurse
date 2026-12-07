@@ -1,7 +1,9 @@
 export {
   createSequelize, migrateDown, migrateUp, migrationsDirectory,
 } from './migrate';
-export { findInventoryItem, withAccount, withGroup } from './group-access';
+export {
+  accountTimeZone, findInventoryItem, withAccount, withGroup,
+} from './group-access';
 export type { GroupLookup } from './group-access';
 export { hashPassword, verifyPassword } from './passwords';
 export { authorizeAccess, signAccessToken } from './access-token';
@@ -37,3 +39,5 @@ export { default as PostgresSessionStore } from './postgres-session-store';
 export { default as PostgresPreferencesStore } from './postgres-preferences-store';
 export { default as PostgresWeightStore } from './postgres-weight-store';
 export { default as PostgresFeedStore } from './postgres-feed-store';
+export { default as PostgresJobRuns } from './postgres-job-runs';
+export type { JobRunRow } from './postgres-job-runs';

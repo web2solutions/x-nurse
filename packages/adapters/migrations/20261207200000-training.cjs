@@ -255,6 +255,7 @@ const statements = [
   'CREATE POLICY launch_read ON product_launch FOR SELECT TO app_customer, app_public USING (true)',
   'CREATE POLICY scheduled_runs_operator ON scheduled_runs TO app_operator USING (true) WITH CHECK (true)',
   'CREATE POLICY scheduled_runs_customer ON scheduled_runs FOR INSERT TO app_customer WITH CHECK (true)',
+  'CREATE POLICY scheduled_runs_job ON scheduled_runs TO app_job USING (true) WITH CHECK (true)',
 
   // Row-level security: member rows by account.
   ...memberTables.flatMap((table) => [

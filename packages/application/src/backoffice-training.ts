@@ -56,11 +56,27 @@ export default class BackofficeTraining {
     this.#gate = new OperatorGate(audit);
   }
 
+  /** The shared program catalog with provenance, for the backoffice list (FR-013). */
+  async programs(operator: OperatorContext): Promise<BackofficeResult<ProgramRecord[]>> {
+    if (!await this.#allowed(operator, 'programs', 'catalog:read')) {
+      return { status: 'denied' };
+    }
+    return ok(await this.#programs.listCatalog());
+  }
+
+  /** The exercise library, for the backoffice list (FR-013). */
+  async exercises(operator: OperatorContext): Promise<BackofficeResult<ExerciseRecord[]>> {
+    if (!await this.#allowed(operator, 'exercises', 'catalog:read')) {
+      return { status: 'denied' };
+    }
+    return ok(await this.#exercises.listLibrary());
+  }
+
   /** Edits the title or the structure; the stamp makes the next import skip it (AC-013.1). */
   async editProgram(
     operator: OperatorContext,
     id: string,
-    patch: { title?: string; days?: DayInput[] },
+    patch: { title?: string | undefined; days?: DayInput[] | undefined },
   ): Promise<BackofficeResult<ProgramRecord>> {
     if (!await this.#allowed(operator, `program:${id}`)) {
       return { status: 'denied' };
@@ -127,7 +143,11 @@ export default class BackofficeTraining {
   async editExercise(
     operator: OperatorContext,
     id: string,
-    patch: { name?: string; primaryMuscle?: string | null; equipment?: string | null },
+    patch: {
+      name?: string | undefined;
+      primaryMuscle?: string | null | undefined;
+      equipment?: string | null | undefined;
+    },
   ): Promise<BackofficeResult<ExerciseRecord>> {
     if (!await this.#allowed(operator, `exercise:${id}`)) {
       return { status: 'denied' };
@@ -177,7 +197,10 @@ export default class BackofficeTraining {
     return { status: 'denied' };
   }
 
-  static #programPatchFields(patch: { title?: string; days?: DayInput[] }): string[] {
+  static #programPatchFields(patch: {
+    title?: string | undefined;
+    days?: DayInput[] | undefined;
+  }): string[] {
     if (patch.title !== undefined && patch.title.trim().length === 0) {
       return ['title'];
     }
@@ -187,7 +210,7 @@ export default class BackofficeTraining {
     return [];
   }
 
-  static #exercisePatchFields(patch: { name?: string }): string[] {
+  static #exercisePatchFields(patch: { name?: string | undefined }): string[] {
     const name = patch.name?.trim();
     if (name !== undefined && (name.length === 0 || name.length > ProgramRules.nameMax)) {
       return ['name'];
@@ -195,12 +218,16 @@ export default class BackofficeTraining {
     return [];
   }
 
-  async #allowed(operator: OperatorContext, target: string): Promise<boolean> {
+  async #allowed(
+    operator: OperatorContext,
+    target: string,
+    action: 'catalog:write' | 'catalog:read' = 'catalog:write',
+  ): Promise<boolean> {
     const result = await this.#gate.authorize({
       operatorId: operator.operatorId,
       roles: operator.roles as OperatorRole[],
       active: true,
-      action: 'catalog:write',
+      action,
       target,
       from: operator.origin,
       at: this.#clock.now(),

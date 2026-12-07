@@ -15,10 +15,10 @@ export type SetInput = {
   loadKg: number;
   reps: number;
   kind: SetKind;
-  rpe?: number | null;
-  supersetGroup?: string | null;
-  restSeconds?: number | null;
-  plates?: SetRecord['plates'];
+  rpe?: number | null | undefined;
+  supersetGroup?: string | null | undefined;
+  restSeconds?: number | null | undefined;
+  plates?: SetRecord['plates'] | undefined;
 };
 
 export type SessionResult =
@@ -76,7 +76,10 @@ export default class TrainingSessions {
   }
 
   /** Opens a draft, from a routine day or free (007/FR-003, scenario 2). */
-  async openDraft(memberId: string, input: { routineDayId?: string }): Promise<SessionResult> {
+  async openDraft(
+    memberId: string,
+    input: { routineDayId?: string | undefined },
+  ): Promise<SessionResult> {
     const now = this.#clock.now();
     let routineId: string | null = null;
     let routineTitle: string | null = null;

@@ -107,6 +107,7 @@ jobs:
       MAIL_FROM: no-reply@x-nurse.local
       # CI-only key (32 bytes of 0x01); never used outside the CI database.
       OPERATOR_SECRET_KEY: AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=
+      JOB_SECRET: ci-only-job-secret-not-a-real-secret-0000000000
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 

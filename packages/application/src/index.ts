@@ -142,3 +142,4 @@ export { default as TrainingPrivacy } from './training-privacy';
 export type { TrainingExport } from './training-privacy';
 export { default as BackofficeTraining, confirmableProgramFields } from './backoffice-training';
 export type { BackofficeResult } from './backoffice-training';
+export { default as localDayIn } from './member-local-day';

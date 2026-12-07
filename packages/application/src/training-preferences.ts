@@ -32,7 +32,7 @@ export default class TrainingPreferences {
 
   async update(
     memberId: string,
-    patch: { barKg?: number; loadStepKg?: number },
+    patch: { barKg?: number | undefined; loadStepKg?: number | undefined },
   ): Promise<PreferencesResult> {
     const current = await this.read(memberId);
     const fields: string[] = [];

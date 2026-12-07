@@ -1,4 +1,6 @@
+import { randomUUID } from 'node:crypto';
 import type { LaunchRecord, LaunchStore } from '@x-nurse/application';
+import { sanitizeAuditEvent } from '@x-nurse/domain';
 import type { Sequelize, Transaction } from 'sequelize';
 
 /** The single launch-switch row; everyone reads it, only the operator path writes it. */
@@ -7,6 +9,39 @@ export default class PostgresLaunchStore implements LaunchStore {
 
   constructor(sequelize: Sequelize) {
     this.#sequelize = sequelize;
+  }
+
+  /** The audit record of a launch change: who changed it and when (007/FR-009). */
+  async audit(row: {
+    operatorId: string;
+    roles: string[];
+    action: string;
+    at: Date;
+    origin: string;
+  }): Promise<void> {
+    const event = sanitizeAuditEvent({
+      id: randomUUID(),
+      operatorId: row.operatorId,
+      roles: row.roles,
+      action: row.action,
+      target: 'product_launch',
+      before: null,
+      after: null,
+      at: row.at,
+      from: row.origin,
+      result: 'allowed',
+      correlationId: randomUUID(),
+    });
+    await this.#sequelize.transaction(async (transaction: Transaction) => {
+      await this.#sequelize.query('SET LOCAL ROLE app_operator', { transaction });
+      await this.#sequelize.query(
+        `INSERT INTO audit_events (id, operator_id, roles, action, target, before_values,
+           after_values, occurred_at, origin, result, correlation_id)
+         VALUES (:id, :operatorId, :roles, :action, :target, NULL, NULL, :at, :from, :result,
+           :correlationId)`,
+        { replacements: { ...event, roles: JSON.stringify(event.roles) }, transaction },
+      );
+    });
   }
 
   async read(): Promise<LaunchRecord | null> {

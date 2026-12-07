@@ -40,6 +40,9 @@ export async function withAccount<T>(
 ): Promise<T> {
   assertUuid(accountId, 'Account id');
   return sequelize.transaction(async (transaction) => {
+    // The app_api login itself has no rights on accounts, so the group lookup runs as
+    // app_auth, the one role that reads that table, before the customer role takes over.
+    await sequelize.query('SET LOCAL ROLE app_auth', { transaction });
     await sequelize.query(
       `SELECT set_config('app.account_id', :accountId, true),
               set_config('app.group_id',
@@ -48,6 +51,20 @@ export async function withAccount<T>(
     );
     await sequelize.query('SET LOCAL ROLE app_customer', { transaction });
     return work(transaction);
+  });
+}
+
+/** The member's sign-up time zone, read as app_auth; UTC when the account is gone. */
+export async function accountTimeZone(sequelize: Sequelize, accountId: string): Promise<string> {
+  assertUuid(accountId, 'Account id');
+  return sequelize.transaction(async (transaction) => {
+    await sequelize.query('SET LOCAL ROLE app_auth', { transaction });
+    const [rows] = await sequelize.query(
+      'SELECT time_zone FROM accounts WHERE id = :accountId',
+      { replacements: { accountId }, transaction },
+    );
+    const row = (rows as { time_zone: string }[])[0];
+    return row?.time_zone ?? 'UTC';
   });
 }
 
