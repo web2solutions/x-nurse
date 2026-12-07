@@ -7,12 +7,15 @@ export type Frequency = 'daily' | 'weekly';
 
 export type ProtocolState = 'draft' | 'active' | 'paused' | 'completed';
 
+export type ProtocolKind = 'explicit' | 'ad-hoc';
+
 export type ProtocolRecord = {
   id: string;
   productId: string;
   itemId: string;
   name: string;
-  doseMg: number;
+  /** Null until the catalog suggested a dose or the person set one (FR-014). */
+  doseMg: number | null;
   frequency: Frequency;
   /** 0 is Sunday; required for weekly protocols (FR-011). */
   weekday: number | null;
@@ -20,6 +23,11 @@ export type ProtocolRecord = {
   state: ProtocolState;
   startedOn: string;
   endedOn: string | null;
+  /** The member the cycle belongs to (FR-013, FR-014). */
+  memberId: string | null;
+  /** The member's account e-mail, when the account row is visible. */
+  memberEmail: string | null;
+  kind: ProtocolKind;
 };
 
 export type DoseState = 'pending' | 'taken' | 'rejected';
@@ -34,9 +42,12 @@ export type DoseRecord = {
   doseMg: number;
   state: DoseState;
   usageLogId: string | null;
+  note: string | null;
+  /** Set when a retroactive batch confirmed this dose, so undoing removes every entry. */
+  batchId: string | null;
 };
 
-export type PlannedDose = Omit<DoseRecord, 'state' | 'usageLogId'>;
+export type PlannedDose = Omit<DoseRecord, 'state' | 'usageLogId' | 'note' | 'batchId'>;
 
 export type DoseDecision = {
   state: DoseState;
@@ -45,6 +56,28 @@ export type DoseDecision = {
   entry?: UsageEntry;
   /** The usage entry an undo removes. */
   removeEntryId?: string;
+  /** Every entry of a batch an undo removes. */
+  removeBatchId?: string;
+};
+
+export type ProtocolPatch = {
+  doseMg: number;
+  frequency: Frequency;
+  weekday: number | null;
+  times: string[];
+};
+
+export type BatchWrite = {
+  entries: {
+    id: string;
+    itemId: string;
+    quantityMg: number;
+    batchId: string;
+    at: Date;
+  }[];
+  /** Pending doses whose amount the batch sum covers (AC-020.2). */
+  confirmDoseIds: string[];
+  decidedAt: Date;
 };
 
 export interface ScheduleStore {
@@ -52,6 +85,12 @@ export interface ScheduleStore {
   protocol(groupId: string, id: string): Promise<ProtocolRecord | null>;
   /** 'cycle_open' when the group already has a non-completed protocol of the product (FR-013). */
   insertProtocol(groupId: string, row: ProtocolRecord): Promise<'created' | 'cycle_open'>;
+  /** Points an open protocol at an item of the same product (AC-014.2). */
+  linkItem(groupId: string, protocolId: string, itemId: string): Promise<boolean>;
+  /** Replaces dose, frequency, and times. A completed protocol is left unchanged. */
+  updateProtocol(groupId: string, id: string, patch: ProtocolPatch): Promise<boolean>;
+  /** The time zone stored on the group, or null when the column is empty. */
+  groupTimeZone(groupId: string): Promise<string | null>;
   setProtocolState(
     groupId: string,
     id: string,
@@ -64,6 +103,13 @@ export interface ScheduleStore {
   plan(groupId: string, doses: PlannedDose[]): Promise<void>;
   doses(groupId: string, day: string): Promise<DoseRecord[]>;
   dose(groupId: string, id: string): Promise<DoseRecord | null>;
+  /** Replaces the quantity and note of a pending dose. A decided dose is left unchanged. */
+  updateDose(groupId: string, id: string, doseMg: number, note: string | null): Promise<boolean>;
+  /**
+   * Writes the batch entries and marks the covered doses taken, in one transaction.
+   * Answers false, and saves nothing, when the entries would pass the item's total.
+   */
+  recordBatch(groupId: string, write: BatchWrite): Promise<boolean>;
   /** Answers false, and saves nothing, when the decision's entry would pass the item's total. */
   decide(groupId: string, id: string, decision: DoseDecision): Promise<boolean>;
 }

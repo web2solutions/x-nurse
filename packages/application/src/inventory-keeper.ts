@@ -1,10 +1,11 @@
 import {
-  LocalCalendar, liquidTotal, openReadyItem, reconstituteVial,
+  LocalCalendar, liquidTotal, openReadyItem, reconstituteVial, recordItemCycle, suggestedDoseMg,
 } from '@x-nurse/domain';
 import type {
   CustomerContext, InventoryRecord, InventoryStore, PublishedProducts, QuantityMode,
 } from './inventory-ports';
 import type { Clock, IdSource } from './ports';
+import type { ScheduleStore } from './schedule-ports';
 
 export type InventoryRefusal =
   | 'product_missing'
@@ -14,7 +15,9 @@ export type InventoryRefusal =
   | 'reconstitution_needed'
   | 'not_in_use'
   | 'amount_over_remaining'
-  | 'already_finished';
+  | 'already_finished'
+  | 'cycle_open'
+  | 'protocol_mismatch';
 
 export type InventoryResult<T> =
   | { status: 'ok'; value: T }
@@ -30,6 +33,8 @@ export type NewItemInput = {
   needsReconstitution: boolean;
   nickname?: string | null | undefined;
   batch?: string | null | undefined;
+  /** An open protocol of the same product. Omitted, a new ad-hoc cycle is created (FR-014). */
+  protocolId?: string | null | undefined;
 };
 
 const refused = (code: InventoryRefusal) => ({ status: 'refused', code }) as const;
@@ -58,11 +63,20 @@ export default class InventoryKeeper {
 
   readonly #ids: IdSource;
 
-  constructor(store: InventoryStore, products: PublishedProducts, clock: Clock, ids: IdSource) {
+  readonly #cycles: ScheduleStore;
+
+  constructor(
+    store: InventoryStore,
+    products: PublishedProducts,
+    clock: Clock,
+    ids: IdSource,
+    cycles: ScheduleStore,
+  ) {
     this.#store = store;
     this.#products = products;
     this.#clock = clock;
     this.#ids = ids;
+    this.#cycles = cycles;
   }
 
   list(customer: CustomerContext, archived: boolean): Promise<InventoryRecord[]> {
@@ -89,6 +103,32 @@ export default class InventoryKeeper {
       ? liquidTotal(input.concentrationMgPerMl!, input.volumeMl!).total
       : input.totalMg!;
     const today = this.#today(customer);
+    const open = (await this.#cycles.protocols(customer.groupId)).find((protocol) => (
+      protocol.productId === product.id && protocol.state !== 'completed'
+    ));
+    const linkedId = input.protocolId ?? null;
+    if (linkedId) {
+      const target = await this.#cycles.protocol(customer.groupId, linkedId);
+      const sameProduct = target?.productId === product.id && target.state !== 'completed';
+      if (!target) {
+        return { status: 'not_found' };
+      }
+      if (!sameProduct) {
+        return refused('protocol_mismatch');
+      }
+    }
+    const decision = recordItemCycle(
+      open ? { substanceId: product.id, memberId: customer.accountId } : null,
+      {
+        substanceId: product.id,
+        memberId: customer.accountId,
+        linkedProtocolId: linkedId,
+        suggestedDose: product.facts.commonDose ?? '',
+      },
+    );
+    if (decision.code) {
+      return refused('cycle_open');
+    }
     const sealedDays = product.facts.sealedShelfDays;
     const id = this.#ids.next();
     await this.#store.insert(customer.groupId, {
@@ -108,6 +148,27 @@ export default class InventoryKeeper {
       batch: input.batch?.trim() || null,
       createdAt: this.#clock.now(),
     });
+    if (decision.linked) {
+      await this.#cycles.linkItem(customer.groupId, decision.linked, id);
+    } else if (decision.listed) {
+      const doseMg = suggestedDoseMg(decision.dose);
+      await this.#cycles.insertProtocol(customer.groupId, {
+        id: this.#ids.next(),
+        productId: product.id,
+        itemId: id,
+        name: product.name,
+        doseMg,
+        frequency: 'daily',
+        weekday: null,
+        times: doseMg === null ? [] : ['08:00'],
+        state: 'active',
+        startedOn: today,
+        endedOn: null,
+        memberId: customer.accountId,
+        memberEmail: null,
+        kind: 'ad-hoc',
+      });
+    }
     return this.#found(customer, id);
   }
 

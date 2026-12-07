@@ -84,7 +84,10 @@ export {
 } from './inventory';
 export type { InventoryItem, ItemState, NewItem } from './inventory';
 export {
+  batchResultSchema,
+  batchSchema,
   doseSchema,
+  editDoseSchema,
   newProtocolSchema,
   protocolListSchema,
   protocolSchema,

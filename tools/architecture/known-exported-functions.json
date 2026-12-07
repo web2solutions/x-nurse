@@ -122,6 +122,7 @@
     "completeProtocol",
     "resumeProtocol",
     "saveTimes",
+    "suggestedDoseMg",
     "recordItemCycle"
   ],
   "packages/domain/src/public-feed.ts": [

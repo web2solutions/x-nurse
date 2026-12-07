@@ -48,6 +48,7 @@ import {
   type NewItem,
 } from './inventory';
 import {
+  batchResultSchema,
   doseSchema,
   protocolListSchema,
   protocolSchema,
@@ -254,6 +255,11 @@ export default class ApiClient {
     return protocolSchema.parse(body);
   }
 
+  async editProtocol(token: string, id: string, input: NewProtocol): Promise<Protocol> {
+    const path = catalogPath(schedulePaths.protocol, { id });
+    return protocolSchema.parse(await this.#post(path, input, ApiClient.#bearer(token), 'PATCH'));
+  }
+
   /** Pauses, resumes, or completes a protocol. */
   async protocolState(
     token: string,
@@ -272,6 +278,23 @@ export default class ApiClient {
   async decideDose(token: string, id: string, action: 'confirm' | 'reject' | 'undo'): Promise<Dose> {
     const path = catalogPath(schedulePaths[action], { id });
     return doseSchema.parse(await this.#post(path, {}, ApiClient.#bearer(token)));
+  }
+
+  async editDose(
+    token: string,
+    id: string,
+    input: { doseMg: number; unit: 'mg'; note?: string | null },
+  ): Promise<Dose> {
+    const path = catalogPath(schedulePaths.dose, { id });
+    return doseSchema.parse(await this.#post(path, input, ApiClient.#bearer(token), 'PATCH'));
+  }
+
+  async recordBatch(
+    token: string,
+    input: { itemId: string; amountsMg: number[] },
+  ): Promise<{ deductedMg: number; confirmed: boolean }> {
+    const body = await this.#post(schedulePaths.batch, input, ApiClient.#bearer(token));
+    return batchResultSchema.parse(body);
   }
 
   async #itemAction(

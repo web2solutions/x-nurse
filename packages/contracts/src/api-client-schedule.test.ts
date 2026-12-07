@@ -13,6 +13,9 @@ const protocol = {
   state: 'active',
   startedOn: '2026-12-07',
   endedOn: null,
+  memberId: null,
+  memberEmail: null,
+  kind: 'explicit',
 };
 
 const dose = {
@@ -25,14 +28,16 @@ const dose = {
   doseMg: 0.25,
   state: 'pending',
   usageLogId: null,
+  note: null,
 };
 
 describe('api client schedule calls (XNU-81)', () => {
   it('sends the customer token to every protocol and dose route', async () => {
     const calls: { url: string; method: string; auth: string | null }[] = [];
     const answers: unknown[] = [
-      { protocols: [protocol] }, protocol, protocol, protocol, protocol,
-      { day: '2026-12-07', doses: [dose] }, dose, dose, dose,
+      { protocols: [protocol] }, protocol, protocol, protocol, protocol, protocol,
+      { day: '2026-12-07', doses: [dose] }, dose, dose, dose, dose,
+      { deductedMg: 0.5, confirmed: true },
     ];
     const api = new ApiClient('http://api.test', async (url, init) => {
       calls.push({
@@ -46,6 +51,9 @@ describe('api client schedule calls (XNU-81)', () => {
     await api.addProtocol('t', {
       itemId: 'i1', doseMg: 0.25, frequency: 'daily', times: ['08:00'],
     });
+    await api.editProtocol('t', 'p1', {
+      itemId: 'i1', doseMg: 0.25, frequency: 'daily', times: ['08:00'],
+    });
     await api.protocolState('t', 'p1', 'pause');
     await api.protocolState('t', 'p1', 'resume');
     await api.protocolState('t', 'p1', 'complete');
@@ -53,9 +61,13 @@ describe('api client schedule calls (XNU-81)', () => {
     await api.decideDose('t', 'd1', 'confirm');
     await api.decideDose('t', 'd1', 'reject');
     await expect(api.decideDose('t', 'd1', 'undo')).resolves.toMatchObject({ id: 'd1' });
+    await api.editDose('t', 'd1', { doseMg: 0.5, unit: 'mg', note: 'ajustada' });
+    await expect(api.recordBatch('t', { itemId: 'i1', amountsMg: [0.2, 0.3] }))
+      .resolves.toEqual({ deductedMg: 0.5, confirmed: true });
     expect(calls.map(({ method, url }) => `${method} ${url}`)).toEqual([
       'GET /v1/app/protocols',
       'POST /v1/app/protocols',
+      'PATCH /v1/app/protocols/p1',
       'POST /v1/app/protocols/p1/pause',
       'POST /v1/app/protocols/p1/resume',
       'POST /v1/app/protocols/p1/complete',
@@ -63,6 +75,8 @@ describe('api client schedule calls (XNU-81)', () => {
       'POST /v1/app/doses/d1/confirm',
       'POST /v1/app/doses/d1/reject',
       'POST /v1/app/doses/d1/undo',
+      'PATCH /v1/app/doses/d1',
+      'POST /v1/app/doses/batch',
     ]);
     expect(calls.every((call) => call.auth === 'Bearer t')).toBe(true);
   });

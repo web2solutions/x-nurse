@@ -76,9 +76,16 @@ describe('protocols and doses on Postgres (XNU-81, 001/FR-010..FR-013, FR-018, F
       await catalog.publish(editor, product.value.id);
     }, Promise.resolve());
     const inventoryStore = new PostgresInventoryStore(database);
+    const scheduleStore = new PostgresScheduleStore(database);
     const ids = new UuidSource();
-    inventory = new InventoryKeeper(inventoryStore, catalogStore.publicView(), clock, ids);
-    schedule = new DoseSchedule(new PostgresScheduleStore(database), inventoryStore, clock, ids);
+    inventory = new InventoryKeeper(
+      inventoryStore,
+      catalogStore.publicView(),
+      clock,
+      ids,
+      scheduleStore,
+    );
+    schedule = new DoseSchedule(scheduleStore, inventoryStore, clock, ids);
   }, 60_000);
 
   afterEach(async () => {
@@ -87,7 +94,9 @@ describe('protocols and doses on Postgres (XNU-81, 001/FR-010..FR-013, FR-018, F
 
   it('AC-018.1 AC-019.1 AC-019.2 plans today in the local day, confirms, rejects, and undoes', async () => {
     const itemId = await vial('bpc-157');
-    const created = await schedule.create(home, {
+    const [existing] = await schedule.protocols(home);
+    if (!existing) throw new Error('expected a cycle');
+    const created = await schedule.edit(home, existing.id, {
       itemId, doseMg: 0.5, frequency: 'daily', times: ['21:00', '08:00', '08:00'],
     });
     expect(created).toMatchObject({ status: 'ok', value: { times: ['08:00', '21:00'], startedOn: '2026-12-07' } });
@@ -115,6 +124,9 @@ describe('protocols and doses on Postgres (XNU-81, 001/FR-010..FR-013, FR-018, F
     await expect(schedule.confirm(other, morning!.id)).resolves.toEqual({ status: 'not_found' });
     await expect(schedule.reject(other, morning!.id)).resolves.toEqual({ status: 'not_found' });
     await expect(schedule.undo(other, 'not-a-uuid')).resolves.toEqual({ status: 'not_found' });
+    await inventory.use(home, itemId, 9.6);
+    if (!night) throw new Error('expected the night dose');
+    await expect(schedule.confirm(home, night.id)).resolves.toEqual({ status: 'refused', code: 'amount_over_remaining' });
   });
 
   it('AC-011.1 AC-013.1 AC-012.1 refuses a weekly protocol without a day, a second open cycle, and a sealed item', async () => {
@@ -127,21 +139,32 @@ describe('protocols and doses on Postgres (XNU-81, 001/FR-010..FR-013, FR-018, F
     })).resolves.toEqual({ status: 'refused', code: 'item_not_linkable' });
 
     const itemId = await vial('bpc-157');
+    const protocols = await schedule.protocols(home);
+    const existing = protocols.find((protocol) => protocol.itemId === itemId);
+    if (!existing) throw new Error('expected a cycle');
     const base = { itemId, doseMg: 0.5, times: ['08:00'] };
-    await expect(schedule.create(home, { ...base, frequency: 'weekly' }))
+    await expect(schedule.edit(home, existing.id, { ...base, frequency: 'weekly' }))
       .resolves.toEqual({ status: 'refused', code: 'weekday_required' });
-    await expect(schedule.create(home, { ...base, frequency: 'daily', times: ['8h'] }))
+    await expect(schedule.edit(home, existing.id, { ...base, frequency: 'daily', times: ['8h'] }))
       .resolves.toEqual({ status: 'refused', code: 'times_invalid' });
-    await expect(schedule.create(home, { ...base, frequency: 'daily', doseMg: 0 }))
+    await expect(schedule.edit(home, existing.id, { ...base, frequency: 'daily', doseMg: 0 }))
       .resolves.toEqual({ status: 'refused', code: 'dose_invalid' });
 
     // Weekly on Tuesday: nothing on Monday the 7th.
-    const weekly = await schedule.create(home, { ...base, frequency: 'weekly', weekday: 2 });
+    const weekly = await schedule.edit(
+      home,
+      existing.id,
+      { ...base, frequency: 'weekly', weekday: 2 },
+    );
     expect(weekly).toMatchObject({ status: 'ok', value: { weekday: 2 } });
     await expect(schedule.today(home)).resolves.toMatchObject({ doses: [] });
+    await expect(schedule.create(home, { ...base, frequency: 'daily', times: ['8h'] }))
+      .resolves.toEqual({ status: 'refused', code: 'times_invalid' });
     await expect(schedule.create(home, { ...base, frequency: 'daily' }))
       .resolves.toEqual({ status: 'refused', code: 'cycle_open' });
-    await expect(schedule.protocols(home)).resolves.toHaveLength(1);
+    const open = await schedule.protocols(home);
+    expect(open.filter((protocol) => protocol.itemId === itemId)).toHaveLength(1);
+    expect(open).toHaveLength(2);
 
     now = new Date('2026-12-08T12:00:00Z');
     await expect(schedule.today(home)).resolves.toMatchObject({ day: '2026-12-08', doses: [{ dueTime: '08:00' }] });
@@ -149,7 +172,9 @@ describe('protocols and doses on Postgres (XNU-81, 001/FR-010..FR-013, FR-018, F
 
   it('AC-010.1 AC-010.2 AC-018.2 pauses, resumes, completes, and plans nothing for a finished item', async () => {
     const itemId = await vial('bpc-157');
-    const created = await schedule.create(home, {
+    const [existing] = await schedule.protocols(home);
+    if (!existing) throw new Error('expected a cycle');
+    const created = await schedule.edit(home, existing.id, {
       itemId, doseMg: 0.5, frequency: 'daily', times: ['08:00'],
     });
     if (created.status !== 'ok') throw new Error('expected a protocol');
@@ -174,5 +199,98 @@ describe('protocols and doses on Postgres (XNU-81, 001/FR-010..FR-013, FR-018, F
     expect(again.status).toBe('ok');
     await inventory.finish(home, itemId);
     await expect(schedule.today(home)).resolves.toMatchObject({ doses: [] });
+    await expect(schedule.edit(home, id, {
+      itemId, doseMg: 0.5, frequency: 'daily', times: ['08:00'],
+    })).resolves.toEqual({ status: 'refused', code: 'not_editable' });
+  });
+
+  it('AC-011.2 AC-014.1 AC-014.2 AC-019 edits times and a dose, and links a second item to the one cycle', async () => {
+    const first = await inventory.add(home, {
+      productSlug: 'bpc-157', quantityMode: 'mass', totalMg: 10, needsReconstitution: true, batch: 'L-1',
+    });
+    if (first.status !== 'ok') throw new Error('expected an item');
+    const [cycle] = await schedule.protocols(home);
+    if (!cycle) throw new Error('expected a cycle');
+    expect(cycle).toMatchObject({ kind: 'ad-hoc', memberId: home.accountId, itemId: first.value.id });
+    await expect(inventory.add(home, {
+      productSlug: 'bpc-157', quantityMode: 'mass', totalMg: 5, needsReconstitution: false,
+    })).resolves.toEqual({ status: 'refused', code: 'cycle_open' });
+    await expect(inventory.list(home, false)).resolves.toHaveLength(1);
+
+    const second = await inventory.add(home, {
+      productSlug: 'bpc-157',
+      quantityMode: 'mass',
+      totalMg: 5,
+      needsReconstitution: false,
+      protocolId: cycle.id,
+      batch: 'L-2',
+    });
+    if (second.status !== 'ok') throw new Error('expected the linked item');
+    const listed = await schedule.protocols(home);
+    expect(listed).toHaveLength(1);
+    expect(listed[0]).toMatchObject({ id: cycle.id, itemId: second.value.id });
+    await expect(schedule.edit(home, 'not-a-uuid', {
+      itemId: second.value.id, doseMg: 1, frequency: 'daily', times: ['08:00'],
+    })).resolves.toEqual({ status: 'not_found' });
+
+    await inventory.open(home, second.value.id);
+    const edited = await schedule.edit(home, cycle.id, {
+      itemId: second.value.id, doseMg: 0.5, frequency: 'daily', times: ['08:00', '20:00'],
+    });
+    expect(edited).toMatchObject({ status: 'ok', value: { times: ['08:00', '20:00'] } });
+    const oneTime = await schedule.edit(home, cycle.id, {
+      itemId: second.value.id, doseMg: 0.5, frequency: 'daily', times: ['08:00'],
+    });
+    expect(oneTime).toMatchObject({ status: 'ok', value: { times: ['08:00'] } });
+
+    const { doses } = await schedule.today(home);
+    const dose = doses[0];
+    if (!dose) throw new Error('expected a dose');
+    await expect(schedule.editDose(home, 'not-a-uuid', { doseMg: 1 })).resolves.toEqual({ status: 'not_found' });
+    await expect(schedule.editDose(home, dose.id, { doseMg: 1, note: ' ajustada ' }))
+      .resolves.toMatchObject({ value: { doseMg: 1, note: 'ajustada', state: 'pending' } });
+    await expect(schedule.editDose(home, dose.id, { doseMg: 0 })).resolves.toEqual({ status: 'refused', code: 'dose_invalid' });
+    await expect(schedule.editDose(home, dose.id, { doseMg: 50 })).resolves.toEqual({ status: 'refused', code: 'amount_over_remaining' });
+    await expect(schedule.recordBatch(home, { itemId: second.value.id, amountsMg: [0.2] }))
+      .resolves.toEqual({ status: 'refused', code: 'dose_invalid' });
+    await expect(schedule.recordBatch(home, { itemId: 'not-a-uuid', amountsMg: [0.2, 0.3] }))
+      .resolves.toEqual({ status: 'not_found' });
+    await expect(schedule.recordBatch(home, { itemId: first.value.id, amountsMg: [0.2, 0.3] }))
+      .resolves.toEqual({ status: 'refused', code: 'not_in_use' });
+    await expect(schedule.recordBatch(home, { itemId: second.value.id, amountsMg: [4, 2] }))
+      .resolves.toEqual({ status: 'refused', code: 'amount_over_remaining' });
+
+    // A batch that does not add up to the dose still deducts, and leaves the dose pending.
+    await expect(schedule.recordBatch(home, { itemId: second.value.id, amountsMg: [0.1, 0.1] }))
+      .resolves.toMatchObject({ value: { deductedMg: 0.2, confirmed: false } });
+    await expect(schedule.today(home)).resolves.toMatchObject({ doses: [{ id: dose.id, state: 'pending' }] });
+
+    await schedule.editDose(home, dose.id, { doseMg: 0.5, note: 'ajustada' });
+    await expect(schedule.recordBatch(home, { itemId: second.value.id, amountsMg: [0.2, 0.3] }))
+      .resolves.toMatchObject({ value: { deductedMg: 0.5, confirmed: true } });
+    await expect(schedule.today(home)).resolves.toMatchObject({ doses: [{ state: 'taken' }] });
+    const stock = await inventory.list(home, false);
+    expect(stock.find((item) => item.id === second.value.id)?.remainingMg).toBe(4.3);
+    await schedule.undo(home, dose.id);
+    const restored = await inventory.list(home, false);
+    expect(restored.find((item) => item.id === second.value.id)?.remainingMg).toBe(4.8);
+    await expect(schedule.today(home)).resolves.toMatchObject({ doses: [{ state: 'pending' }] });
+    await schedule.confirm(home, dose.id);
+    await expect(schedule.editDose(home, dose.id, { doseMg: 0.5 })).resolves.toEqual({ status: 'refused', code: 'not_pending' });
+  });
+
+  it('reads the group time zone column, and ignores a zone the runtime cannot use', async () => {
+    await expect(schedule.today(home)).resolves.toMatchObject({ day: '2026-12-07' });
+    await database.query(
+      'INSERT INTO groups (id, group_id, time_zone) VALUES (:id, :id, :zone)',
+      { replacements: { id: home.groupId, zone: 'Not/AZone' } },
+    );
+    await expect(schedule.today(home)).resolves.toMatchObject({ day: '2026-12-07' });
+    await database.query(
+      'UPDATE groups SET time_zone = :zone WHERE id = :id',
+      { replacements: { id: home.groupId, zone: 'UTC' } },
+    );
+    // 02:30 UTC is already the 8th, while the account zone is still the 7th in São Paulo.
+    await expect(schedule.today(home)).resolves.toMatchObject({ day: '2026-12-08' });
   });
 });

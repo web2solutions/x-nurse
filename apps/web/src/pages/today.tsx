@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import {
-  AlertTriangle, Check, Clock, Package, RotateCcw, Syringe, X,
+  AlertTriangle, Check, Clock, Package, Pencil, RotateCcw, Syringe, X,
 } from 'lucide-react';
 import {
-  Badge, Button, Card, CardContent, CardHeader, CardTitle, EmptyState, PageHeader, Progress, StatCard,
-  buttonVariants, cn,
+  Badge, Button, Card, CardContent, CardHeader, CardTitle, Dialog, EmptyState, Field, Input, PageHeader,
+  Progress, Select, StatCard, buttonVariants, cn,
 } from '@x-nurse/ui';
 import {
   ApiFailure, type Dose, type InventoryItem,
@@ -22,6 +22,8 @@ const doseBadge = {
 const refusals: Record<string, string> = {
   not_pending: 'Esta dose já foi decidida.',
   not_decided: 'Esta dose ainda está pendente.',
+  not_in_use: 'Abra o item antes de registrar o lote.',
+  dose_invalid: 'Informe quantidades maiores que zero.',
   amount_over_remaining: 'O item não tem o suficiente para esta dose.',
   unauthorized: 'Sua sessão terminou. Entre de novo.',
 };
@@ -41,7 +43,10 @@ export function TodayPage() {
   const [day, setDay] = useState<string | null>(null);
   const [doses, setDoses] = useState<Dose[] | null>(null);
   const [items, setItems] = useState<InventoryItem[]>([]);
+  const [editing, setEditing] = useState<Dose | null>(null);
+  const [batching, setBatching] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -58,6 +63,7 @@ export function TodayPage() {
 
   const decide = async (dose: Dose, action: 'confirm' | 'reject' | 'undo') => {
     setError(null);
+    setNotice(null);
     try {
       await api.decideDose(token, dose.id, action);
       await load();
@@ -65,6 +71,45 @@ export function TodayPage() {
       setError(failure(problem));
     }
   };
+
+  const saveDose = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!editing) {
+      return;
+    }
+    const data = new FormData(event.currentTarget);
+    const id = editing.id;
+    setError(null);
+    setNotice(null);
+    void api.editDose(token, id, {
+      doseMg: Number(String(data.get('dose') ?? '').replace(',', '.')),
+      unit: 'mg',
+      note: String(data.get('note') ?? '') || null,
+    }).then(async () => {
+      setEditing(null);
+      setNotice('Dose atualizada.');
+      await load();
+    }, (problem: unknown) => setError(failure(problem)));
+  };
+
+  const saveBatch = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const amounts = [data.get('first'), data.get('second')]
+      .map((value) => Number(String(value ?? '').replace(',', '.')));
+    setError(null);
+    setNotice(null);
+    void api.recordBatch(token, {
+      itemId: String(data.get('item') ?? ''),
+      amountsMg: amounts,
+    }).then(async (result) => {
+      setBatching(false);
+      setNotice(result.confirmed ? 'Lote registrado e a dose de hoje confirmada.' : 'Lote registrado.');
+      await load();
+    }, (problem: unknown) => setError(failure(problem)));
+  };
+
+  const inUse = items.filter((item) => item.state === 'in_use');
 
   const list = doses ?? [];
   const taken = list.filter((dose) => dose.state === 'taken').length;
@@ -76,9 +121,15 @@ export function TodayPage() {
         eyebrow={day ? longDay(day) : 'Carregando…'}
         title="Hoje"
         description={doses ? `${taken} de ${list.length} doses feitas hoje no grupo.` : 'Carregando…'}
-        actions={<Link to="/estoque" className={buttonVariants({ variant: 'outline' })}><Syringe /> Uso avulso</Link>}
+        actions={(
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={() => { setBatching(true); setError(null); }}><Syringe /> Confirmar lote</Button>
+            <Link to="/estoque" className={buttonVariants({ variant: 'outline' })}><Syringe /> Uso avulso</Link>
+          </div>
+        )}
       />
       {error ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
+      {notice ? <p role="status" className="rounded-lg border border-success/30 bg-success/10 p-3 text-sm text-success">{notice}</p> : null}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4">
         <StatCard label="Doses hoje" value={`${taken}/${list.length}`} icon={<Syringe />} />
@@ -106,11 +157,12 @@ export function TodayPage() {
                       </span>
                       <div className="min-w-0 flex-1">
                         <p className="flex flex-wrap items-center gap-2 font-medium">{dose.name}<Badge variant={variant}>{label}</Badge></p>
-                        <p className="mt-0.5 font-mono text-xs text-muted tabular-nums">{mg(dose.doseMg)}</p>
+                        <p className="mt-0.5 font-mono text-xs text-muted tabular-nums">{mg(dose.doseMg)}{dose.note ? ` · ${dose.note}` : ''}</p>
                       </div>
                       <div className="flex gap-2">
                         {dose.state === 'pending' ? (
                           <>
+                            <Button size="sm" variant="outline" onClick={() => { setEditing(dose); setError(null); }} aria-label={`Editar ${dose.name} às ${dose.dueTime}`}><Pencil /> Editar</Button>
                             <Button size="sm" variant="outline" onClick={() => { void decide(dose, 'reject'); }} aria-label={`Rejeitar ${dose.name} às ${dose.dueTime}`}><X /> Rejeitar</Button>
                             <Button size="sm" onClick={() => { void decide(dose, 'confirm'); }} aria-label={`Confirmar ${dose.name} às ${dose.dueTime}`}><Check /> Confirmar</Button>
                           </>
@@ -144,6 +196,40 @@ export function TodayPage() {
           </CardContent>
         </Card>
       </div>
+
+      <Dialog open={editing !== null} onClose={() => setEditing(null)} title="Editar dose" description="A quantidade e a nota valem para esta dose pendente. A unidade do estoque é mg.">
+        {editing ? (
+          <form key={editing.id} onSubmit={saveDose} className="space-y-4">
+            <Field label="Dose (mg)">{(id) => <Input id={id} name="dose" inputMode="decimal" pattern="[0-9]+([.,][0-9]+)?" autoComplete="off" required defaultValue={String(editing.doseMg)} />}</Field>
+            <Field label="Unidade">{(id) => <Input id={id} name="unit" defaultValue="mg" readOnly />}</Field>
+            <Field label="Nota">{(id) => <Input id={id} name="note" maxLength={280} defaultValue={editing.note ?? ''} />}</Field>
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="ghost" onClick={() => setEditing(null)}>Cancelar</Button>
+              <Button type="submit">Salvar dose</Button>
+            </div>
+          </form>
+        ) : null}
+      </Dialog>
+
+      <Dialog open={batching} onClose={() => setBatching(false)} title="Lote retroativo" description="A soma é descontada do estoque. Se ela fecha a dose de hoje, essa dose fica confirmada.">
+        <form onSubmit={saveBatch} className="space-y-4">
+          <Field label="Item em uso">{(id) => (
+            <Select id={id} name="item" required defaultValue="">
+              <option value="" disabled>Escolha</option>
+              {inUse.map((item) => <option key={item.id} value={item.id}>{item.productName}</option>)}
+            </Select>
+          )}
+          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Primeira quantidade (mg)">{(id) => <Input id={id} name="first" inputMode="decimal" pattern="[0-9]+([.,][0-9]+)?" required />}</Field>
+            <Field label="Segunda quantidade (mg)">{(id) => <Input id={id} name="second" inputMode="decimal" pattern="[0-9]+([.,][0-9]+)?" required />}</Field>
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="ghost" onClick={() => setBatching(false)}>Cancelar</Button>
+            <Button type="submit">Registrar lote</Button>
+          </div>
+        </form>
+      </Dialog>
     </div>
   );
 }

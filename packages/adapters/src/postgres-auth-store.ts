@@ -42,7 +42,11 @@ export default class PostgresAuthStore implements AuthStore {
     try {
       await this.#asAuth(async (transaction) => {
         const values: Record<string, unknown> = { ...account, ...PostgresAuthStore.#token(token) };
-        await this.#run(transaction, 'INSERT INTO groups (id, group_id) VALUES (:groupId, :groupId)', values);
+        await this.#run(
+          transaction,
+          'INSERT INTO groups (id, group_id, time_zone) VALUES (:groupId, :groupId, :timeZone)',
+          values,
+        );
         await this.#run(
           transaction,
           `INSERT INTO accounts (id, group_id, email, time_zone)
