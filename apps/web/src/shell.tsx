@@ -1,6 +1,7 @@
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import {
-  CalendarDays, ClipboardList, FlaskConical, Home, LineChart, LogOut, Package, Receipt, Settings, Share2, Users,
+  CalendarDays, ClipboardList, Dumbbell, FlaskConical, Home, LineChart, LogOut, Package, Receipt, Settings,
+  Share2, Users,
 } from 'lucide-react';
 import { AppShell, Avatar, Button, Logo, type NavItem } from '@x-nurse/ui';
 import { RouterLink } from './router-link';
@@ -10,6 +11,7 @@ const main: NavItem[] = [
   { href: '/hoje', label: 'Hoje', icon: <Home /> },
   { href: '/agenda', label: 'Agenda', icon: <CalendarDays /> },
   { href: '/estoque', label: 'Estoque', icon: <Package /> },
+  { href: '/treinos', label: 'Treinos', icon: <Dumbbell /> },
   { href: '/protocolos', label: 'Protocolos', icon: <ClipboardList />, poc: true },
 ];
 const track: NavItem[] = [
@@ -49,7 +51,7 @@ export function CustomerShell() {
       Link={RouterLink}
       brand={<Logo />}
       nav={[{ items: main }, { title: 'Acompanhar', items: track }, { title: 'Conta', items: account }]}
-      mobileNav={[main[0]!, main[1]!, main[2]!, main[3]!]}
+      mobileNav={[main[0]!, main[1]!, main[3]!, main[4]!]}
       footer={(
         <div className="flex items-center gap-3 rounded-lg px-2 py-2">
           <Avatar name={email} />

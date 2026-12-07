@@ -22,6 +22,15 @@ export default class ApiConfig {
   /** Base64 AES-256 key that seals operator second-factor secrets. */
   readonly operatorSecretKey: string;
 
+  /** Shared secret of the /v1/jobs/* routes (002/plan); never a member or operator token. */
+  readonly jobSecret: string;
+
+  /**
+   * Where the request log is appended when set. A line is the method, the path, and the
+   * status — never a body value like a load, a repetition count, a rest, or plates (007/FR-011).
+   */
+  readonly apiLogFile: string | undefined;
+
   constructor(env: Env) {
     const databaseUrl = env.DATABASE_URL?.trim();
     if (!databaseUrl) {
@@ -53,7 +62,13 @@ export default class ApiConfig {
     if (Buffer.from(operatorKey, 'base64').length !== 32) {
       throw new Error('OPERATOR_SECRET_KEY is required: 32 random bytes, base64 encoded.');
     }
+    const jobSecret = env.JOB_SECRET ?? '';
+    if (jobSecret.length < 32) {
+      throw new Error('JOB_SECRET is required, at least 32 characters; pg_cron sends it to /v1/jobs/*.');
+    }
     this.operatorSecretKey = operatorKey;
+    this.jobSecret = jobSecret;
+    this.apiLogFile = env.API_LOG_FILE?.trim() || undefined;
     this.accessTokenSecret = secret;
     this.appOrigin = appOrigin;
     this.mailpitUrl = env.MAILPIT_URL;

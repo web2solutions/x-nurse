@@ -26,10 +26,15 @@
   ],
   "packages/adapters/src/group-access.ts": [
     "withGroup",
+    "withAccount",
+    "accountTimeZone",
     "findInventoryItem"
   ],
   "packages/adapters/src/idempotency-store.ts": [
     "createIdempotencyStore"
+  ],
+  "packages/adapters/src/import-programs-cli.ts": [
+    "loadGuard"
   ],
   "packages/adapters/src/migrate-cli.ts": [
     "runMigrateCli"
@@ -51,6 +56,22 @@
   ],
   "packages/adapters/src/unit-of-work.ts": [
     "createUnitOfWork"
+  ],
+  "packages/application/src/member-local-day.ts": [
+    "localDayIn"
+  ],
+  "packages/application/src/start-program.ts": [
+    "routineDays"
+  ],
+  "packages/application/src/training-fakes/helpers.ts": [
+    "fixedIds",
+    "copy"
+  ],
+  "packages/application/src/training-feed.ts": [
+    "escapeText"
+  ],
+  "packages/application/src/training-preferences.ts": [
+    "defaultPreferences"
   ],
   "packages/domain/src/affiliate.ts": [
     "commissionOnSignup",
@@ -166,6 +187,9 @@
   ],
   "packages/domain/src/stock-alerts.ts": [
     "planAlerts"
+  ],
+  "packages/domain/src/training-records.ts": [
+    "completedSessions"
   ],
   "packages/domain/src/unit-of-work.ts": [
     "confirmDose",

@@ -67,6 +67,65 @@ import {
   type Protocol,
   type Today,
 } from './schedule';
+import {
+  adminExerciseListSchema,
+  adminExerciseSchema,
+  adminProgramListSchema,
+  adminProgramSchema,
+  catalogListSchema,
+  exercisePageSchema,
+  followCodeSchema,
+  followListSchema,
+  followSchema,
+  historySchema,
+  launchSchema,
+  platesSchema,
+  postListSchema,
+  postSchema,
+  postViewSchema,
+  commentViewSchema,
+  preferencesSchema,
+  previousSetSchema,
+  programPageSchema,
+  recordsSchema,
+  routineListSchema,
+  routineSchema,
+  sessionSchema,
+  setRecordSchema,
+  shareSchema,
+  sitemapSchema,
+  suggestionAcceptSchema,
+  suggestionsSchema,
+  trainingExportSchema,
+  trainingPath,
+  trainingPaths,
+  volumeSchema,
+  weightResultSchema,
+  type AdminExercise,
+  type AdminProgram,
+  type CatalogProgram,
+  type ExercisePage,
+  type ExercisePatch,
+  type Follow,
+  type LaunchInput,
+  type OpenDraftInput,
+  type PlateBreakdownView,
+  type PreferencesInput,
+  type ProgramPage,
+  type ProgramPatch,
+  type RecordViewRow,
+  type Routine,
+  type RoutineInput,
+  type SetInput,
+  type Suggestion,
+  type TrainingComment,
+  type TrainingExportView,
+  type TrainingPost,
+  type TrainingPostView,
+  type TrainingPreferencesView,
+  type TrainingSession,
+  type TrainingSetRecord,
+} from './training';
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
@@ -327,6 +386,345 @@ export default class ApiClient {
   ): Promise<InventoryItem> {
     const url = catalogPath(path, { id });
     return inventoryItemSchema.parse(await this.#post(url, body, ApiClient.#bearer(token)));
+  }
+
+  async trainingPrograms(token: string): Promise<CatalogProgram[]> {
+    const body = await this.#get(trainingPaths.memberPrograms, token);
+    return catalogListSchema.parse(body).programs;
+  }
+
+  async startProgram(token: string, programId: string): Promise<Routine> {
+    const path = trainingPath(trainingPaths.memberStartProgram, { id: programId });
+    return routineSchema.parse(await this.#post(path, {}, ApiClient.#bearer(token)));
+  }
+
+  async trainingRoutines(token: string): Promise<Routine[]> {
+    const body = await this.#get(trainingPaths.memberRoutines, token);
+    return routineListSchema.parse(body).routines;
+  }
+
+  async createRoutine(token: string, input: RoutineInput): Promise<Routine> {
+    const body = await this.#post(trainingPaths.memberRoutines, input, ApiClient.#bearer(token));
+    return routineSchema.parse(body);
+  }
+
+  async trainingRoutine(token: string, id: string): Promise<Routine> {
+    const path = trainingPath(trainingPaths.memberRoutine, { id });
+    return routineSchema.parse(await this.#get(path, token));
+  }
+
+  async updateRoutine(token: string, id: string, input: RoutineInput): Promise<Routine> {
+    const path = trainingPath(trainingPaths.memberRoutine, { id });
+    const body = await this.#post(path, input, ApiClient.#bearer(token), 'PUT');
+    return routineSchema.parse(body);
+  }
+
+  async openTrainingSession(token: string, input: OpenDraftInput = {}): Promise<TrainingSession> {
+    const body = await this.#post(trainingPaths.memberSessions, input, ApiClient.#bearer(token));
+    return sessionSchema.parse(body);
+  }
+
+  async trainingSession(token: string, id: string): Promise<TrainingSession> {
+    const path = trainingPath(trainingPaths.memberSession, { id });
+    return sessionSchema.parse(await this.#get(path, token));
+  }
+
+  async logTrainingSet(
+    token: string,
+    sessionId: string,
+    input: SetInput,
+  ): Promise<TrainingSetRecord> {
+    const path = trainingPath(trainingPaths.memberSessionSets, { id: sessionId });
+    return setRecordSchema.parse(await this.#post(path, input, ApiClient.#bearer(token)));
+  }
+
+  async completeTrainingSession(token: string, sessionId: string): Promise<TrainingSession> {
+    const path = trainingPath(trainingPaths.memberSessionComplete, { id: sessionId });
+    return sessionSchema.parse(await this.#post(path, {}, ApiClient.#bearer(token)));
+  }
+
+  async trainingHistory(token: string): Promise<TrainingSession[]> {
+    const body = await this.#get(trainingPaths.memberHistory, token);
+    return historySchema.parse(body).sessions;
+  }
+
+  async trainingVolume(token: string): Promise<{ muscle: string; workSets: number }[]> {
+    const body = await this.#get(trainingPaths.memberVolume, token);
+    return volumeSchema.parse(body).volume;
+  }
+
+  async trainingRecords(token: string): Promise<RecordViewRow[]> {
+    const body = await this.#get(trainingPaths.memberRecords, token);
+    return recordsSchema.parse(body).records;
+  }
+
+  /** The member's latest completed set for the exercise, or null; labeled history. */
+  async previousSet(
+    token: string,
+    exerciseName: string,
+  ): Promise<{ loadKg: number; reps: number; kind: string; label: 'history' } | null> {
+    const query = new URLSearchParams({ exercise: exerciseName }).toString();
+    const body = await this.#get(`${trainingPaths.memberPreviousSet}?${query}`, token);
+    return previousSetSchema.parse(body).previous;
+  }
+
+  async trainingSuggestions(token: string, sessionId: string): Promise<Suggestion[]> {
+    const path = trainingPath(trainingPaths.memberSessionSuggestions, { id: sessionId });
+    return suggestionsSchema.parse(await this.#get(path, token)).suggestions;
+  }
+
+  async acceptSuggestion(
+    token: string,
+    sessionId: string,
+    exerciseName: string,
+  ): Promise<{ lineId: string; targetLoadKg: number }> {
+    const path = trainingPath(trainingPaths.memberSuggestionAccept, { id: sessionId });
+    const body = await this.#post(path, { exerciseName }, ApiClient.#bearer(token));
+    return suggestionAcceptSchema.parse(body);
+  }
+
+  async dismissSuggestion(token: string, sessionId: string, exerciseName: string): Promise<void> {
+    const path = trainingPath(trainingPaths.memberSuggestionDismiss, { id: sessionId });
+    await this.#post(path, { exerciseName }, ApiClient.#bearer(token));
+  }
+
+  async trainingPreferences(token: string): Promise<TrainingPreferencesView> {
+    const body = await this.#get(trainingPaths.memberPreferences, token);
+    return preferencesSchema.parse(body);
+  }
+
+  async updateTrainingPreferences(
+    token: string,
+    input: PreferencesInput,
+  ): Promise<TrainingPreferencesView> {
+    const body = await this.#post(
+      trainingPaths.memberPreferences,
+      input,
+      ApiClient.#bearer(token),
+      'PUT',
+    );
+    return preferencesSchema.parse(body);
+  }
+
+  /** The plate breakdown for a load on the member's bar; null when the load is invalid. */
+  async trainingPlates(token: string, loadKg: number): Promise<PlateBreakdownView | null> {
+    const body = await this.#get(`${trainingPaths.memberPlates}?loadKg=${loadKg}`, token);
+    return platesSchema.parse(body).plates;
+  }
+
+  async logTrainingWeight(
+    token: string,
+    weightKg: number,
+  ): Promise<{ localDay: string; weightKg: number }> {
+    const body = await this.#post(
+      trainingPaths.memberWeight,
+      { weightKg },
+      ApiClient.#bearer(token),
+    );
+    return weightResultSchema.parse(body);
+  }
+
+  /** Issues a new follow code; earlier codes stop working. */
+  async issueFollowCode(token: string): Promise<string> {
+    const body = await this.#post(trainingPaths.memberFollowCode, {}, ApiClient.#bearer(token));
+    return followCodeSchema.parse(body).code;
+  }
+
+  async trainingFollows(token: string): Promise<Follow[]> {
+    const body = await this.#get(trainingPaths.memberFollows, token);
+    return followListSchema.parse(body).follows;
+  }
+
+  async requestFollow(token: string, code: string): Promise<Follow> {
+    const body = await this.#post(
+      trainingPaths.memberFollowRequests,
+      { code },
+      ApiClient.#bearer(token),
+    );
+    return followSchema.parse(body);
+  }
+
+  async answerFollow(token: string, followId: string, verdict: 'accepted' | 'rejected'): Promise<Follow> {
+    const path = trainingPath(trainingPaths.memberFollowAnswer, { id: followId });
+    return followSchema.parse(await this.#post(path, { verdict }, ApiClient.#bearer(token)));
+  }
+
+  async revokeFollower(token: string, followerId: string): Promise<void> {
+    const path = trainingPath(trainingPaths.memberFollowRevoke, { id: followerId });
+    await this.#post(path, {}, ApiClient.#bearer(token));
+  }
+
+  async withdrawFollow(token: string, authorId: string): Promise<void> {
+    const path = trainingPath(trainingPaths.memberFollowWithdraw, { id: authorId });
+    await this.#post(path, {}, ApiClient.#bearer(token));
+  }
+
+  async liftFollowBlock(token: string, followerId: string): Promise<void> {
+    const path = trainingPath(trainingPaths.memberFollowLiftBlock, { id: followerId });
+    await this.#post(path, {}, ApiClient.#bearer(token));
+  }
+
+  async publishTrainingPost(token: string, sessionId: string): Promise<TrainingPost> {
+    const body = await this.#post(
+      trainingPaths.memberPosts,
+      { sessionId },
+      ApiClient.#bearer(token),
+    );
+    return postSchema.parse(body);
+  }
+
+  async trainingFeed(token: string, authorId: string): Promise<TrainingPost[]> {
+    const path = trainingPath(trainingPaths.memberFeed, { authorId });
+    return postListSchema.parse(await this.#get(path, token)).posts;
+  }
+
+  async trainingPost(token: string, postId: string): Promise<TrainingPostView> {
+    const path = trainingPath(trainingPaths.memberPost, { id: postId });
+    return postViewSchema.parse(await this.#get(path, token));
+  }
+
+  async withdrawTrainingPost(token: string, postId: string): Promise<void> {
+    const path = trainingPath(trainingPaths.memberPostWithdraw, { id: postId });
+    await this.#post(path, {}, ApiClient.#bearer(token));
+  }
+
+  async commentTrainingPost(token: string, postId: string, body: string): Promise<TrainingComment> {
+    const path = trainingPath(trainingPaths.memberPostComments, { id: postId });
+    return commentViewSchema.parse(await this.#post(path, { body }, ApiClient.#bearer(token)));
+  }
+
+  async deleteTrainingComment(token: string, commentId: string): Promise<void> {
+    const path = trainingPath(trainingPaths.memberComment, { id: commentId });
+    await this.#post(path, {}, ApiClient.#bearer(token), 'DELETE');
+  }
+
+  async reactToPost(token: string, postId: string, kind: string): Promise<void> {
+    const path = trainingPath(trainingPaths.memberPostReaction, { id: postId });
+    await this.#post(path, { kind }, ApiClient.#bearer(token), 'PUT');
+  }
+
+  async trainingShare(token: string): Promise<{ shareWithOwner: boolean }> {
+    return shareSchema.parse(await this.#get(trainingPaths.memberShare, token));
+  }
+
+  async updateTrainingShare(
+    token: string,
+    shareWithOwner: boolean,
+  ): Promise<{ shareWithOwner: boolean }> {
+    const body = await this.#post(
+      trainingPaths.memberShare,
+      { shareWithOwner },
+      ApiClient.#bearer(token),
+      'PUT',
+    );
+    return shareSchema.parse(body);
+  }
+
+  /** Sessions of a same-group member who turned the share on; 403 while the share is off. */
+  async sharedMemberSessions(token: string, memberId: string): Promise<TrainingSession[]> {
+    const path = trainingPath(trainingPaths.memberSharedSessions, { id: memberId });
+    return historySchema.parse(await this.#get(path, token)).sessions;
+  }
+
+  async exportTraining(token: string): Promise<TrainingExportView> {
+    return trainingExportSchema.parse(await this.#get(trainingPaths.memberExport, token));
+  }
+
+  async deleteTrainingData(token: string): Promise<void> {
+    await this.#post(trainingPaths.memberData, {}, ApiClient.#bearer(token), 'DELETE');
+  }
+
+  async adminTrainingPrograms(token: string): Promise<AdminProgram[]> {
+    const body = await this.#get(trainingPaths.adminPrograms, token);
+    return adminProgramListSchema.parse(body).programs;
+  }
+
+  async adminTrainingExercises(token: string): Promise<AdminExercise[]> {
+    const body = await this.#get(trainingPaths.adminExercises, token);
+    return adminExerciseListSchema.parse(body).exercises;
+  }
+
+  async adminEditTrainingProgram(
+    token: string,
+    id: string,
+    patch: ProgramPatch,
+  ): Promise<AdminProgram> {
+    const path = trainingPath(trainingPaths.adminProgram, { id });
+    const body = await this.#post(path, patch, ApiClient.#bearer(token), 'PUT');
+    return adminProgramSchema.parse(body);
+  }
+
+  async adminRetireTrainingProgram(token: string, id: string): Promise<AdminProgram> {
+    const path = trainingPath(trainingPaths.adminProgramRetire, { id });
+    return adminProgramSchema.parse(await this.#post(path, {}, ApiClient.#bearer(token)));
+  }
+
+  async adminConfirmTrainingProgram(
+    token: string,
+    id: string,
+    fields: string[],
+  ): Promise<AdminProgram> {
+    const path = trainingPath(trainingPaths.adminProgramConfirm, { id });
+    const body = await this.#post(path, { fields }, ApiClient.#bearer(token));
+    return adminProgramSchema.parse(body);
+  }
+
+  async adminEditTrainingExercise(
+    token: string,
+    id: string,
+    patch: ExercisePatch,
+  ): Promise<AdminExercise> {
+    const path = trainingPath(trainingPaths.adminExercise, { id });
+    const body = await this.#post(path, patch, ApiClient.#bearer(token), 'PUT');
+    return adminExerciseSchema.parse(body);
+  }
+
+  async adminRetireTrainingExercise(token: string, id: string): Promise<AdminExercise> {
+    const path = trainingPath(trainingPaths.adminExerciseRetire, { id });
+    return adminExerciseSchema.parse(await this.#post(path, {}, ApiClient.#bearer(token)));
+  }
+
+  async adminTrainingLaunch(token: string): Promise<{ launched: boolean }> {
+    return launchSchema.parse(await this.#get(trainingPaths.adminLaunch, token));
+  }
+
+  async adminChangeTrainingLaunch(
+    token: string,
+    input: LaunchInput,
+  ): Promise<{ launched: boolean }> {
+    const body = await this.#post(trainingPaths.adminLaunch, input, ApiClient.#bearer(token), 'PUT');
+    return launchSchema.parse(body);
+  }
+
+  /** A public program page with its robots directive, or null when it is not found. */
+  async publicProgramPage(id: string): Promise<ProgramPage | null> {
+    try {
+      const body = await this.#get(trainingPath(trainingPaths.publicProgram, { id }));
+      return programPageSchema.parse(body);
+    } catch (failure) {
+      if (failure instanceof ApiFailure && failure.status === 404) {
+        return null;
+      }
+      throw failure;
+    }
+  }
+
+  /** A public exercise page with its robots directive, or null when it is not found. */
+  async publicExercisePage(name: string): Promise<ExercisePage | null> {
+    try {
+      const body = await this.#get(trainingPath(trainingPaths.publicExercise, { name }));
+      return exercisePageSchema.parse(body);
+    } catch (failure) {
+      if (failure instanceof ApiFailure && failure.status === 404) {
+        return null;
+      }
+      throw failure;
+    }
+  }
+
+  /** The training paths the sitemap may list; empty while the launch switch is off. */
+  async publicTrainingSitemap(): Promise<string[]> {
+    return sitemapSchema.parse(await this.#get(trainingPaths.publicSitemap)).entries;
   }
 
   #get(path: string, token?: string): Promise<unknown> {

@@ -1,0 +1,188 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/training-set.schema.json",
+  "title": "Training set",
+  "description": "One ordered set of a session exercise. The exercise name and the primary muscle are snapshots.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "training-set",
+    "source": "007-weight-training §8",
+    "area": "progress"
+  },
+  "x-relations": [
+    {
+      "name": "session",
+      "target": "training-session",
+      "cardinality": "exactly-one",
+      "rule": "Training session"
+    }
+  ],
+  "properties": {
+    "position": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Order inside the session",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Order inside the session"
+      }
+    },
+    "exerciseName": {
+      "type": "string",
+      "maxLength": 120,
+      "description": "Snapshotted exercise name",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Snapshotted exercise name"
+      }
+    },
+    "primaryMuscle": {
+      "type": "string",
+      "maxLength": 120,
+      "description": "Snapshotted primary muscle. Empty keeps the set out of the volume chart",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Snapshotted primary muscle. Empty keeps the set out of the volume chart"
+      }
+    },
+    "loadKg": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000,
+      "description": "Load in kilograms, 0 to 1000 inclusive, at most three decimal places",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Load in kilograms, 0 to 1000 inclusive, at most three decimal places",
+        "unit": "kg"
+      }
+    },
+    "reps": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Reps, integer 0 to 100",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Reps, integer 0 to 100"
+      }
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "work",
+        "warm-up",
+        "drop",
+        "failure"
+      ],
+      "description": "Work, warm-up, drop, or failure",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Work, warm-up, drop, or failure"
+      }
+    },
+    "rpe": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "description": "Optional RPE, integer 1 to 10",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Optional RPE, integer 1 to 10"
+      }
+    },
+    "supersetGroup": {
+      "type": "string",
+      "maxLength": 40,
+      "description": "Superset group when sets are grouped",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Superset group when sets are grouped"
+      }
+    },
+    "restSeconds": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 86400,
+      "description": "Rest the member measured, whole seconds 0 to 86400. Empty when the timer was not used",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Rest the member measured, whole seconds 0 to 86400. Empty when the timer was not used"
+      }
+    },
+    "plateBreakdown": {
+      "type": "object",
+      "description": "Plate breakdown the member applied. Empty when the calculator was not used",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Plate breakdown the member applied. Empty when the calculator was not used"
+      },
+      "properties": {
+        "barKg": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000,
+          "description": "Bar weight in kilograms",
+          "x-field": {
+            "obligation": "required",
+            "persistence": "stored",
+            "rule": "Bar weight in kilograms",
+            "unit": "kg"
+          }
+        },
+        "platesKg": {
+          "type": "array",
+          "description": "Plates on one side, heaviest first. Both sides use the same list",
+          "x-field": {
+            "obligation": "required",
+            "persistence": "stored",
+            "rule": "Plates on one side, heaviest first. Both sides use the same list"
+          },
+          "items": {
+            "type": "number",
+            "description": "One plate in kilograms",
+            "x-field": {
+              "obligation": "required",
+              "persistence": "stored",
+              "rule": "One plate in kilograms",
+              "unit": "kg"
+            }
+          }
+        },
+        "remainderKg": {
+          "type": "number",
+          "minimum": 0,
+          "description": "What no plate covers: under 1.25 kg per side, or the whole difference when it cannot split",
+          "x-field": {
+            "obligation": "required",
+            "persistence": "stored",
+            "rule": "What no plate covers: under 1.25 kg per side, or the whole difference when it cannot split",
+            "unit": "kg"
+          }
+        }
+      },
+      "required": [
+        "barKg",
+        "platesKg",
+        "remainderKg"
+      ]
+    }
+  },
+  "required": [
+    "position",
+    "exerciseName",
+    "loadKg",
+    "reps",
+    "kind"
+  ]
+}

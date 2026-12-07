@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/session-reaction.schema.json",
+  "title": "Session reaction",
+  "description": "At most one reaction per follower and post. No response carries a count or a ranking.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "session-reaction",
+    "source": "007-weight-training §8",
+    "area": "sharing"
+  },
+  "x-relations": [
+    {
+      "name": "post",
+      "target": "session-post",
+      "cardinality": "exactly-one",
+      "rule": "Post the reaction is on"
+    },
+    {
+      "name": "member",
+      "target": "member",
+      "cardinality": "exactly-one",
+      "rule": "Follower who reacted"
+    }
+  ],
+  "properties": {
+    "kind": {
+      "type": "string",
+      "maxLength": 40,
+      "description": "Reaction kind",
+      "x-field": {
+        "obligation": "unspecified",
+        "persistence": "stored",
+        "rule": "Reaction kind"
+      }
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Reacted at",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Reacted at"
+      }
+    }
+  },
+  "required": [
+    "createdAt"
+  ]
+}

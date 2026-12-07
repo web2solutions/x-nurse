@@ -11,6 +11,7 @@ const env = {
   APP_ORIGIN: 'http://127.0.0.1:5176',
   MAILPIT_URL: 'http://mail.test',
   OPERATOR_SECRET_KEY: Buffer.alloc(32, 3).toString('base64'),
+  JOB_SECRET: 'test-only-job-secret-0123456789abcdef',
 };
 
 function listen(server: Server): Promise<string> {

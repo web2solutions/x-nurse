@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/routine.schema.json",
+  "title": "Routine",
+  "description": "A member's detached copy of a program, or their own plan. It keeps no link to the catalog.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "routine",
+    "source": "007-weight-training §8",
+    "area": "protocol"
+  },
+  "x-relations": [
+    {
+      "name": "member",
+      "target": "member",
+      "cardinality": "exactly-one",
+      "rule": "Member who owns the routine"
+    }
+  ],
+  "properties": {
+    "title": {
+      "type": "string",
+      "maxLength": 120,
+      "description": "Title, copied from the program or entered by the member",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Title, copied from the program or entered by the member"
+      }
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Created at",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Created at"
+      }
+    }
+  },
+  "required": [
+    "title",
+    "createdAt"
+  ]
+}

@@ -19,7 +19,8 @@
     "guard": "node --experimental-strip-types tools/name-guard/src/cli.ts",
     "dev": "node tools/dev/dev.mjs",
     "e2e": "playwright test",
-    "operator:create": "pnpm --filter @x-nurse/adapters operator:create"
+    "operator:create": "pnpm --filter @x-nurse/adapters operator:create",
+    "import:programs": "pnpm --filter @x-nurse/adapters import:programs"
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",

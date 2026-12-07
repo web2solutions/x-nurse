@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/program.schema.json",
+  "title": "Program",
+  "description": "Shared training template. A retired program is hidden; a started copy never changes.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "program",
+    "source": "007-weight-training §8",
+    "area": "catalog"
+  },
+  "x-relations": [],
+  "properties": {
+    "title": {
+      "type": "string",
+      "maxLength": 120,
+      "description": "Title, at most 120 characters",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Title, at most 120 characters"
+      }
+    },
+    "sourceKey": {
+      "type": "string",
+      "maxLength": 120,
+      "description": "Opaque source key. Never shown on the public page",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Opaque source key. Never shown on the public page",
+        "unique": "With the external id, one program per source row"
+      }
+    },
+    "externalId": {
+      "type": "string",
+      "maxLength": 120,
+      "description": "External id inside that source. Never shown on the public page",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "External id inside that source. Never shown on the public page",
+        "unique": "With the source key, one program per source row"
+      }
+    },
+    "retiredAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Retired at. Hidden from the catalog and the public page while set",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Retired at. Hidden from the catalog and the public page while set"
+      }
+    },
+    "operatorEditedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Operator edited at. The next import skips this program",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Operator edited at. The next import skips this program"
+      }
+    }
+  },
+  "required": [
+    "title",
+    "sourceKey",
+    "externalId"
+  ]
+}

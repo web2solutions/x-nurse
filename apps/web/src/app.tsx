@@ -44,6 +44,12 @@ export const comingSoonRoutes: Record<string, { title: string; description: stri
     description: 'Estamos preparando esta área. Em breve você ajusta conta, notificações e preferências do grupo por aqui.',
   },
 };
+import { TrainingPage } from './pages/training';
+import { TrainingRoutinePage } from './pages/training-routine';
+import { TrainingSessionPage } from './pages/training-session';
+import { TrainingHistoryPage } from './pages/training-history';
+import { TrainingSocialPage } from './pages/training-social';
+import { TrainingSettingsPage } from './pages/training-settings';
 
 export function App() {
   return (
@@ -63,6 +69,12 @@ export function App() {
         {Object.entries(comingSoonRoutes).map(([path, copy]) => (
           <Route key={path} path={path} element={<ComingSoon title={copy.title} description={copy.description} />} />
         ))}
+        <Route path="/treinos" element={<TrainingPage />} />
+        <Route path="/treinos/rotinas/:id" element={<TrainingRoutinePage />} />
+        <Route path="/treinos/sessao/:id" element={<TrainingSessionPage />} />
+        <Route path="/treinos/historico" element={<TrainingHistoryPage />} />
+        <Route path="/treinos/social" element={<TrainingSocialPage />} />
+        <Route path="/treinos/ajustes" element={<TrainingSettingsPage />} />
         <Route path="*" element={<NotFound />} />
       </Route>
       </Route>
