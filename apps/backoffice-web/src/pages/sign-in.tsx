@@ -17,10 +17,10 @@ type Step =
 
 const value = (form: HTMLFormElement, name: string) => String(new FormData(form).get(name) ?? '');
 
-/** Brand illustration for the sign-in panel: a live pulse in the approved electric blues. */
+/** Decorative security motif for the sign-in panel. */
 function BrandArt() {
   return (
-    <svg viewBox="0 0 480 260" className="w-full max-w-lg" role="img" aria-label="Pulso de operação do x-nurse em azul elétrico">
+    <svg viewBox="0 0 480 260" className="w-full max-w-lg" aria-hidden="true" focusable="false">
       <defs>
         <linearGradient id="pulse" x1="0" y1="0" x2="1" y2="0">
           <stop offset="0" stopColor="#60a5fa" />
@@ -36,20 +36,10 @@ function BrandArt() {
         <line key={y} x1="24" y1={y} x2="456" y2={y} stroke="#22304d" strokeOpacity="0.5" strokeDasharray="2 6" />
       ))}
       <ellipse cx="240" cy="132" rx="180" ry="70" fill="url(#halo)" />
-      <path
-        d="M24 132 h96 l18 -44 26 88 20 -64 14 20 h84 l16 -32 22 56 16 -24 h96"
-        fill="none"
-        stroke="url(#pulse)"
-        strokeWidth="3"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="240" cy="132" r="5" fill="#38bdf8" />
-      <circle cx="240" cy="132" r="11" fill="none" stroke="#38bdf8" strokeOpacity="0.4" />
-      <text x="24" y="34" fill="#7d92ac" fontFamily="JetBrains Mono, monospace" fontSize="11" letterSpacing="2">OPERAÇÃO · TEMPO REAL</text>
-      <text x="24" y="238" fill="#7d92ac" fontFamily="JetBrains Mono, monospace" fontSize="11">auditoria em cada ação</text>
-      <circle cx="436" cy="28" r="4" fill="#34d399" />
-      <text x="404" y="32" fill="#7d92ac" fontFamily="JetBrains Mono, monospace" fontSize="11" textAnchor="end">online</text>
+      <path d="M240 54 l65 24 v42 c0 44 -27 68 -65 85 -38 -17 -65 -41 -65 -85 V78 z" fill="#0e1729" stroke="url(#pulse)" strokeWidth="3" strokeLinejoin="round" />
+      <path d="M213 127 l18 18 38 -42" fill="none" stroke="url(#pulse)" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M56 132 h82 M342 132 h82 M104 82 h38 M338 182 h38" fill="none" stroke="#60a5fa" strokeOpacity="0.35" strokeWidth="2" />
+      <g fill="#60a5fa" fillOpacity="0.6"><circle cx="56" cy="132" r="4" /><circle cx="424" cy="132" r="4" /><circle cx="104" cy="82" r="3" /><circle cx="376" cy="182" r="3" /></g>
     </svg>
   );
 }

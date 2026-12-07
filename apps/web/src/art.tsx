@@ -168,15 +168,11 @@ export function EmptyArt({ variant, className }: { variant: EmptyArtVariant; cla
   );
 }
 
-/** Large brand composition for the public split screens: vial, molecule bonds, and a live chart card. */
+/** Decorative brand composition for the authentication screens. */
 export function BrandArt({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 440 360" role="img" aria-label="Composição da marca: frasco, moléculas e gráfico de aderência" className={cn('h-auto w-full', className)}>
+    <svg viewBox="0 0 440 360" aria-hidden="true" focusable="false" className={cn('h-auto w-full', className)}>
       <defs>
-        <linearGradient id="brand-fill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" className="[stop-color:var(--color-primary)]" stopOpacity="0.3" />
-          <stop offset="100%" className="[stop-color:var(--color-primary)]" stopOpacity="0" />
-        </linearGradient>
         <radialGradient id="brand-glow" cx="0.5" cy="0.4" r="0.7">
           <stop offset="0%" className="[stop-color:var(--color-primary)]" stopOpacity="0.16" />
           <stop offset="100%" className="[stop-color:var(--color-primary)]" stopOpacity="0" />
@@ -208,33 +204,26 @@ export function BrandArt({ className }: { className?: string }) {
         <circle cx="220" cy="146" r="1.8" className="fill-primary/70" />
         <path d="M206 84 h8 M206 96 h8 M206 108 h8" className="stroke-subtle" strokeWidth="2" strokeLinecap="round" />
       </g>
-      {/* adherence chart card */}
+      {/* Abstract molecular motif: no invented measurements or medical identity. */}
       <g>
         <rect x="252" y="120" width="150" height="104" rx="12" className="fill-card stroke-border" strokeWidth="1.5" />
-        <text x="266" y="142" className="fill-subtle" fontSize="10" fontFamily="var(--font-sans)" letterSpacing="1">ADERÊNCIA</text>
-        <text x="266" y="164" className="fill-foreground" fontSize="20" fontWeight="700" fontFamily="var(--font-mono)">94%</text>
-        <polygon points="266,208 288,196 310,200 332,184 354,188 386,172 386,214 266,214" fill="url(#brand-fill)" />
-        <polyline points="266,208 288,196 310,200 332,184 354,188 386,172" fill="none" className="stroke-primary" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
-        <circle cx="386" cy="172" r="3.5" className="fill-primary" />
+        <path d="M280 178 L304 154 L330 172 L359 149 L378 177 L352 195 L330 172 L304 194 L280 178" fill="none" className="stroke-primary/50" strokeWidth="2" />
+        <g className="fill-primary">
+          <circle cx="280" cy="178" r="4" /><circle cx="304" cy="154" r="5" />
+          <circle cx="330" cy="172" r="7" /><circle cx="359" cy="149" r="4" />
+          <circle cx="378" cy="177" r="5" /><circle cx="352" cy="195" r="4" />
+          <circle cx="304" cy="194" r="4" />
+        </g>
       </g>
-      {/* dose checklist card */}
+      {/* A calendar motif without dates, doses, or completion states. */}
       <g>
         <rect x="40" y="200" width="168" height="112" rx="12" className="fill-card stroke-border" strokeWidth="1.5" />
-        <text x="54" y="222" className="fill-subtle" fontSize="10" fontFamily="var(--font-sans)" letterSpacing="1">DOSES DE HOJE</text>
-        <g>
-          <circle cx="62" cy="242" r="7" className="fill-success/15 stroke-success" strokeWidth="1.5" />
-          <path d="M58.5 242 l2.5 2.5 4.5 -5" fill="none" className="stroke-success" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-          <rect x="76" y="238" width="88" height="8" rx="4" className="fill-elevated" />
-        </g>
-        <g>
-          <circle cx="62" cy="266" r="7" className="fill-success/15 stroke-success" strokeWidth="1.5" />
-          <path d="M58.5 266 l2.5 2.5 4.5 -5" fill="none" className="stroke-success" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-          <rect x="76" y="262" width="64" height="8" rx="4" className="fill-elevated" />
-        </g>
-        <g>
-          <circle cx="62" cy="290" r="7" className="fill-accent/15 stroke-accent" strokeWidth="1.5" />
-          <circle cx="62" cy="290" r="2" className="fill-accent" />
-          <rect x="76" y="286" width="76" height="8" rx="4" className="fill-elevated" />
+        <rect x="78" y="220" width="92" height="70" rx="9" className="fill-surface stroke-primary/50" strokeWidth="2" />
+        <path d="M78 240 h92 M99 214 v12 M149 214 v12" className="stroke-primary" strokeWidth="2" strokeLinecap="round" />
+        <g className="fill-elevated">
+          <rect x="91" y="251" width="14" height="10" rx="3" /><rect x="117" y="251" width="14" height="10" rx="3" />
+          <rect x="143" y="251" width="14" height="10" rx="3" /><rect x="91" y="270" width="14" height="10" rx="3" />
+          <rect x="117" y="270" width="14" height="10" rx="3" /><rect x="143" y="270" width="14" height="10" rx="3" />
         </g>
       </g>
       {/* accent syringe */}

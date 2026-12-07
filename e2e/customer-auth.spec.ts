@@ -38,6 +38,10 @@ test('a customer signs up, confirms by e-mail, signs in, stays signed in, and si
   await page.goto('/hoje');
   await expect(page).toHaveURL(/\/entrar$/u);
 
+  // 009/FR-009, AC-009.2: decorative artwork must not imply real adherence or doses.
+  await expect(page.getByText('94%', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('DOSES DE HOJE', { exact: true })).toHaveCount(0);
+
   await page.getByRole('link', { name: 'Criar conta grátis' }).click();
   // React Router commits the address before swapping the page; the heading wait pins the new
   // form to the DOM. Waiting on the URL alone lets the fills land on the still-mounted
