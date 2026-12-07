@@ -78,9 +78,12 @@ export function DashboardPage() {
       return;
     }
     try {
+      // The feed is the real trail of this session: every screen audits its own read, and
+      // same-second events tie on a random id, so a small page can lose this session's
+      // accounts:read row. The audit page size (25) holds the session window (003/FR-021).
       const [numbers, recent] = await Promise.all([
         api.adminDashboard(session.token),
-        api.adminAudit(session.token, { page: 1, pageSize: 4 }),
+        api.adminAudit(session.token, { page: 1, pageSize: 25 }),
       ]);
       setDashboard(numbers);
       setActivity(recent);

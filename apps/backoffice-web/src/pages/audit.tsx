@@ -23,6 +23,8 @@ const actionNames: Record<string, string> = {
   'catalog:write': 'Alterou o catálogo',
   'audit:read-all': 'Consultou a auditoria',
   'audit:read-own': 'Consultou a própria auditoria',
+  'accounts:read': 'Consultou as contas',
+  'dashboard:read': 'Abriu o painel',
 };
 
 const roleNames: Record<string, string> = {

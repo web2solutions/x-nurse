@@ -51,7 +51,9 @@ test('support searches a real account and the dashboard shows aggregates only (X
   // FR-011: the Contas screen answers from the API, with the pending status of the new account.
   await page.getByRole('link', { name: 'Contas', exact: true }).click();
   await expect(page).toHaveURL(/\/contas$/u);
-  await expect(page.getByText(/^\d+ contas$/u)).toBeVisible();
+  // The total comes from the real search response and pluralizes: a fresh e2e database
+  // holds exactly this test's account, so the honest label is "1 conta" (singular).
+  await expect(page.getByText(/^\d+ conta(s)?$/u)).toBeVisible();
   await page.getByLabel('Buscar contas').fill(customerEmail);
   await page.getByRole('button', { name: 'Buscar' }).click();
   const row = page.getByRole('row', { name: new RegExp(customerEmail.replace('@', '@')) });
