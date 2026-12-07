@@ -60,7 +60,7 @@ function SessionChip() {
       )}
     >
       <Timer className="size-3.5" aria-hidden />
-      <span className="sr-only">Tempo restante da sessão: </span>
+      <span className="sr-only">Tempo restante da sessão (termina após 30 minutos sem atividade): </span>
       {formatRemaining(remaining)}
     </span>
   );
