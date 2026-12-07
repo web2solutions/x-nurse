@@ -167,7 +167,7 @@ Each task delivers persistence, the `/v1` API, and the tests named in Verificati
 - [ ] T-133
 - [ ] T-134
 - [ ] T-135
-- [ ] T-136 (delivered in PR for XNU-89: offline breached list refused at sign-up, recovery reset, and operator provisioning, live strength indicator on the forms, container API test of AC-027.1 and Playwright e2e; box checks when the CI e2e job is green)
+- [x] T-136 (PR #34, XNU-89: offline breached list refused at sign-up, recovery reset, and operator provisioning, live strength indicator on the forms, container API test of AC-027.1 and Playwright e2e; CI checks and e2e green)
 - [ ] T-137
 - [ ] T-138
 - [ ] T-139
