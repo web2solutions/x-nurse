@@ -63,6 +63,8 @@ const fromTextArray = (value: string[] | string): string[] => {
   return inner.split(',').map((field) => field.replace(/^"|"$/gu, ''));
 };
 
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
+
 const nullableNumber = (value: string | null): number | null => (
   value === null ? null : Number(value)
 );
@@ -216,6 +218,9 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
   }
 
   async #find(id: string, role: 'app_customer' | 'app_operator' | 'app_public'): Promise<Food | null> {
+    if (!uuidPattern.test(id)) {
+      return null;
+    }
     const found = await this.#as(role, async (transaction) => {
       const rows = await this.#query(
         transaction,
