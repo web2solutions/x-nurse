@@ -4,6 +4,7 @@ import {
 import { Navigate, Outlet, useLocation } from 'react-router';
 import type { SessionResponse, SignInRequest } from '@x-nurse/contracts';
 import { api } from './api';
+import { PageSkeleton } from './skeletons';
 
 type SessionState =
   | { status: 'checking' }
@@ -78,7 +79,7 @@ export function RequireSession() {
   const { state } = useSession();
   const { pathname } = useLocation();
   if (state.status === 'checking') {
-    return <p role="status" className="p-8 text-center text-sm text-subtle">Carregando…</p>;
+    return <PageSkeleton />;
   }
   if (state.status === 'signed_out') {
     return <Navigate to="/entrar" replace state={{ from: pathname }} />;

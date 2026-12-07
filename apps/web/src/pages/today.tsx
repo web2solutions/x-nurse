@@ -4,7 +4,7 @@ import {
   AlertTriangle, Check, Clock, Package, RotateCcw, Syringe, X,
 } from 'lucide-react';
 import {
-  Badge, Button, Card, CardContent, CardHeader, CardTitle, EmptyState, PageHeader, Progress, StatCard,
+  Badge, Button, Card, CardContent, CardHeader, CardTitle, PageHeader, Progress, StatCard,
   buttonVariants, cn,
 } from '@x-nurse/ui';
 import {
@@ -12,6 +12,7 @@ import {
 } from '@x-nurse/contracts';
 import { api } from '../api';
 import { useSession } from '../session';
+import { ListEmpty } from '../empty';
 
 const doseBadge = {
   pending: ['outline', 'Pendente'],
@@ -94,7 +95,13 @@ export function TodayPage() {
           </CardHeader>
           <CardContent>
             {doses && list.length === 0 ? (
-              <EmptyState icon={<Clock />} title="Nenhuma dose hoje" description="Doses aparecem para protocolos ativos com item em uso." />
+              <ListEmpty
+                testId="empty-doses"
+                variant="doses"
+                title="Nenhuma dose hoje"
+                description="Doses aparecem para protocolos ativos com item em uso. Crie um protocolo na agenda para começar."
+                action={<Link to="/agenda" className={buttonVariants({ variant: 'outline', size: 'sm' })}>Ver protocolos</Link>}
+              />
             ) : (
               <ol className="space-y-3">
                 {list.map((dose) => {
@@ -127,7 +134,7 @@ export function TodayPage() {
         </Card>
 
         <Card>
-          <CardHeader><CardTitle className="flex items-center gap-2"><AlertTriangle className="size-4 text-accent" aria-hidden />Alertas de estoque</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="flex items-center gap-2"><AlertTriangle className="size-4 text-warning" aria-hidden />Alertas de estoque</CardTitle></CardHeader>
           <CardContent className="space-y-4">
             {low.length === 0 ? <p className="text-sm text-subtle">Nenhum item abaixo de 25%.</p> : null}
             {low.map((item) => {
