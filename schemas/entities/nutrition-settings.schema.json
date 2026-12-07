@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/nutrition-settings.schema.json",
+  "title": "Nutrition settings",
+  "description": "One record per member: the activity factor, the goal, and the goal numbers the member can edit (008/FR-006, FR-007).",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "nutrition-settings",
+    "source": "008-nutrition FR-006, FR-007, §8",
+    "area": "progress"
+  },
+  "x-relations": [
+    {
+      "name": "member",
+      "target": "member",
+      "cardinality": "exactly-one",
+      "rule": "Member. One record per member"
+    }
+  ],
+  "properties": {
+    "activityFactor": {
+      "type": "number",
+      "description": "Greater than 0 and at most 2.5. Follows the profile until the member edits it",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Greater than 0 and at most 2.5. Follows the profile until the member edits it (008/FR-006)"
+      }
+    },
+    "factorEdited": {
+      "type": "boolean",
+      "description": "True once the member edited the factor; a later profile change then keeps it",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "True once the member edited the factor; a later profile change then keeps it (008/FR-006)"
+      }
+    },
+    "goal": {
+      "type": "string",
+      "enum": ["lose-fat", "maintain", "gain-muscle"],
+      "description": "The nutrition goal, separate from the free-text profile goals",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "The nutrition goal, separate from the free-text profile goals (008/FR-007)"
+      }
+    },
+    "adjustmentKcal": {
+      "type": "number",
+      "description": "Day calorie adjustment of the goal, editable",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Day calorie adjustment of the goal, editable (008/FR-007)",
+        "unit": "kcal"
+      }
+    },
+    "proteinRatePerKg": {
+      "type": "number",
+      "description": "Protein grams per kilogram of body weight, editable",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Protein grams per kilogram of body weight, editable (008/FR-007)"
+      }
+    },
+    "fatShare": {
+      "type": "number",
+      "description": "Fat share of the day calories, editable",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Fat share of the day calories, editable (008/FR-007)"
+      }
+    }
+  },
+  "required": [
+    "activityFactor",
+    "factorEdited",
+    "goal",
+    "adjustmentKcal",
+    "proteinRatePerKg",
+    "fatShare"
+  ]
+}

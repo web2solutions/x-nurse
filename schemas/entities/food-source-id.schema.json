@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/food-source-id.schema.json",
+  "title": "Food source id",
+  "description": "One stable snapshot row id that resolves to a food. Collapsing twins keeps every source id (008/FR-011).",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "food-source-id",
+    "source": "008-nutrition FR-011",
+    "area": "catalog"
+  },
+  "x-relations": [
+    {
+      "name": "food",
+      "target": "food",
+      "cardinality": "exactly-one",
+      "rule": "Food"
+    }
+  ],
+  "properties": {
+    "sourceRowId": {
+      "type": "string",
+      "description": "Stable id of the snapshot row. The import upserts by this id, not by name",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Stable id of the snapshot row. The import upserts by this id, not by name (008/FR-011)",
+        "unique": "One food per source row id"
+      }
+    }
+  },
+  "required": [
+    "sourceRowId"
+  ]
+}

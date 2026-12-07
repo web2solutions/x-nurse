@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/diary-entry.schema.json",
+  "title": "Diary entry",
+  "description": "One logged meal: the food, the grams, and the nutrients scaled from the working per-100 g values at save time (008/FR-003).",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "diary-entry",
+    "source": "008-nutrition FR-003, FR-015",
+    "area": "progress"
+  },
+  "x-relations": [
+    {
+      "name": "member",
+      "target": "member",
+      "cardinality": "exactly-one",
+      "rule": "Member. Only that member reads and writes the entry (008/FR-015)"
+    },
+    {
+      "name": "food",
+      "target": "food",
+      "cardinality": "exactly-one",
+      "rule": "Food. A later catalog edit does not change the entry (008/FR-003)"
+    }
+  ],
+  "properties": {
+    "localDay": {
+      "type": "string",
+      "format": "date",
+      "description": "The member's local day, decided by the group time zone",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "The member's local day, decided by the group time zone (008/FR-003, FR-015)"
+      }
+    },
+    "grams": {
+      "type": "number",
+      "description": "Eaten quantity in grams, at most three decimal places",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Eaten quantity in grams, at most three decimal places (008/FR-002)",
+        "unit": "g"
+      }
+    },
+    "nutrients": {
+      "type": "object",
+      "description": "Scaled nutrient snapshot taken at save time. Amino acids and collagen are detail, not added to protein",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Scaled nutrient snapshot taken at save time. Amino acids and collagen are detail, not added to protein (008/FR-003, FR-004)"
+      }
+    }
+  },
+  "required": [
+    "localDay",
+    "grams",
+    "nutrients"
+  ]
+}

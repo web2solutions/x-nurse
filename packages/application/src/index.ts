@@ -60,3 +60,21 @@ export type {
   BatchWrite, DoseDecision, DoseRecord, DoseState, Frequency, PlannedDose, ProtocolPatch,
   ProtocolRecord, ProtocolState, ScheduleStore,
 } from './schedule-ports';
+export { default as LogDiaryEntry } from './log-diary-entry';
+export type { DiaryEntryStore, DiaryFoodReader, LogResult } from './log-diary-entry';
+export { default as ManageFoodCatalog } from './manage-food-catalog';
+export type {
+  CatalogActor, CatalogWriteResult, FoodCatalogStore, FoodDraft,
+} from './manage-food-catalog';
+export { default as ShowPublicFood } from './show-public-food';
+export type { LaunchSwitchPort, PublicFoodReader } from './show-public-food';
+export { default as BackofficeFoodEditor } from './backoffice-food-editor';
+export type {
+  BackofficeFoodStore, EditorWriteResult, ProvenanceField, ProvenanceResult,
+} from './backoffice-food-editor';
+export { default as ImportFoodsFromFile } from './import-foods-from-file';
+export { default as InvalidSnapshotFile } from './invalid-snapshot-file';
+export { default as MissingSnapshotFile } from './missing-snapshot-file';
+export type {
+  FoodImportStore, ImportOutcome, SnapshotFilePort,
+} from './import-foods-from-file';

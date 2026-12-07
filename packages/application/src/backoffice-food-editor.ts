@@ -1,0 +1,156 @@
+import {
+  Food,
+  nutrientKeys,
+  NutrientEstimate,
+  type FoodFlag,
+  type NutrientEstimateRecord,
+  type NutrientKey,
+} from '@x-nurse/domain';
+import type { CatalogActor } from './manage-food-catalog';
+
+/** Backoffice store of the shared food catalog (008/FR-016). */
+export interface BackofficeFoodStore {
+  findById(id: string): Promise<Food | null>;
+  save(food: Food): Promise<void>;
+  pendingEstimates(foodId: string): Promise<NutrientEstimateRecord[]>;
+  saveEstimate(foodId: string, estimate: NutrientEstimateRecord): Promise<void>;
+}
+
+/** One field of the provenance view (003/FR-031): every contributing value, labeled. */
+export type ProvenanceField = {
+  readonly field: string;
+  readonly working: number | null;
+  readonly snapshot: number | null;
+  readonly confirmed: boolean;
+  readonly conflict: boolean;
+  readonly gap: boolean;
+};
+
+export type ProvenanceResult =
+  | {
+    readonly status: 'ok';
+    readonly fields: readonly ProvenanceField[];
+    readonly flags: readonly FoodFlag[];
+    readonly estimates: readonly NutrientEstimateRecord[];
+    readonly servingMarkedDefault: boolean;
+  }
+  | { readonly status: 'denied' }
+  | { readonly status: 'not_found' };
+
+export type EditorWriteResult =
+  | { readonly status: 'ok'; readonly food: Food }
+  | { readonly status: 'denied' }
+  | { readonly status: 'not_found' }
+  | { readonly status: 'refused'; readonly reason: string };
+
+/**
+ * The backoffice food editor of 008/FR-012 and FR-016 (T-030): provenance,
+ * conflicts, gaps, estimates, and confirmation. Confirming a value sets the
+ * working value and survives the next import. An operator never reaches a
+ * member's diary here.
+ */
+export default class BackofficeFoodEditor {
+  private readonly store: BackofficeFoodStore;
+
+  constructor(store: BackofficeFoodStore) {
+    this.store = store;
+  }
+
+  async provenance(actor: CatalogActor, foodId: string): Promise<ProvenanceResult> {
+    if (actor.kind !== 'operator') {
+      return { status: 'denied' };
+    }
+    const food = await this.store.findById(foodId);
+    if (food === null) {
+      return { status: 'not_found' };
+    }
+    const fields = nutrientKeys
+      .filter((key) => food.workingValue(key) !== null || food.snapshotValue(key) !== null)
+      .map((key) => {
+        const working = food.workingValue(key);
+        const snapshot = food.snapshotValue(key);
+        return {
+          field: key as string,
+          working,
+          snapshot,
+          confirmed: food.isConfirmed(key),
+          conflict: working !== null && snapshot !== null && working !== snapshot,
+          gap: working === null && snapshot !== null,
+        };
+      });
+    return {
+      status: 'ok',
+      fields,
+      flags: food.flags,
+      estimates: await this.store.pendingEstimates(foodId),
+      servingMarkedDefault: food.servingMarkedDefault,
+    };
+  }
+
+  /** Confirming a value sets the working value; a later import does not replace it (008/FR-016). */
+  async confirm(
+    actor: CatalogActor,
+    foodId: string,
+    field: NutrientKey,
+    chosen: 'working' | 'snapshot',
+  ): Promise<EditorWriteResult> {
+    if (actor.kind !== 'operator') {
+      return { status: 'denied' };
+    }
+    const food = await this.store.findById(foodId);
+    if (food === null) {
+      return { status: 'not_found' };
+    }
+    const value = chosen === 'working' ? food.workingValue(field) : food.snapshotValue(field);
+    const confirmed = food.withWorkingValue(field, value).withConfirmedField(field);
+    await this.store.save(confirmed);
+    return { status: 'ok', food: confirmed };
+  }
+
+  async submitEstimate(
+    actor: CatalogActor,
+    foodId: string,
+    input: { nutrient: NutrientKey; value: number; minimum: number; maximum: number },
+  ): Promise<EditorWriteResult> {
+    if (actor.kind !== 'operator') {
+      return { status: 'denied' };
+    }
+    const food = await this.store.findById(foodId);
+    if (food === null) {
+      return { status: 'not_found' };
+    }
+    const submitted = NutrientEstimate.submit(food, input);
+    if (!submitted.ok) {
+      return { status: 'refused', reason: submitted.reason };
+    }
+    await this.store.saveEstimate(foodId, submitted.estimate);
+    return { status: 'ok', food };
+  }
+
+  /**
+   * Accepting copies the estimate to the working value; the diary then picks
+   * it up (008/FR-012).
+   */
+  async acceptEstimate(
+    actor: CatalogActor,
+    foodId: string,
+    nutrient: NutrientKey,
+  ): Promise<EditorWriteResult> {
+    if (actor.kind !== 'operator') {
+      return { status: 'denied' };
+    }
+    const food = await this.store.findById(foodId);
+    if (food === null) {
+      return { status: 'not_found' };
+    }
+    const pending = (await this.store.pendingEstimates(foodId))
+      .find((entry) => entry.nutrient === nutrient);
+    if (!pending) {
+      return { status: 'not_found' };
+    }
+    const accepted = NutrientEstimate.accept(food, pending);
+    await this.store.save(accepted);
+    await this.store.saveEstimate(foodId, { ...pending, state: 'accepted' });
+    return { status: 'ok', food: accepted };
+  }
+}

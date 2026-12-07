@@ -1,0 +1,166 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/food.schema.json",
+  "title": "Food",
+  "description": "Shared catalog row of 008/FR-001. Nutrients live in Food nutrient as snapshot and working values; source ids, aliases, confirmations, and estimates are separate entities.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "food",
+    "source": "008-nutrition FR-001, FR-011, FR-013, §8",
+    "area": "catalog"
+  },
+  "x-relations": [
+    {
+      "name": "sourceIds",
+      "target": "food-source-id",
+      "cardinality": "one-or-more",
+      "rule": "Every source id a food keeps (008/FR-011)"
+    },
+    {
+      "name": "aliases",
+      "target": "food-alias",
+      "cardinality": "many",
+      "rule": "Extra English names kept when twins collapse (008/FR-011)"
+    },
+    {
+      "name": "nutrients",
+      "target": "food-nutrient",
+      "cardinality": "many",
+      "rule": "Snapshot and working nutrient rows (008/FR-011)"
+    },
+    {
+      "name": "confirmations",
+      "target": "food-confirmation",
+      "cardinality": "many",
+      "rule": "Operator confirmations per field (008/FR-016)"
+    },
+    {
+      "name": "estimates",
+      "target": "nutrient-estimate",
+      "cardinality": "many",
+      "rule": "Operator estimates kept apart until accepted (008/FR-012)"
+    }
+  ],
+  "properties": {
+    "namePt": {
+      "type": ["string", "null"],
+      "description": "Portuguese name. May be absent; absence is a gap, not a translation",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Portuguese name. May be absent; absence is a gap, not a translation"
+      }
+    },
+    "nameEn": {
+      "type": ["string", "null"],
+      "description": "English name. May be absent; absence is a gap, not a translation",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "English name. May be absent; absence is a gap, not a translation"
+      }
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "Carnes",
+        "Laticínios",
+        "Grãos",
+        "Frutas",
+        "Vegetais",
+        "Leguminosas",
+        "Oleaginosas",
+        "Óleos e Gorduras",
+        "Bebidas",
+        "Doces",
+        "Frutos do Mar",
+        "Outros",
+        "Suplementos"
+      ],
+      "description": "One of the thirteen FR-001 categories. An unknown import category becomes Outros and is flagged",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "One of the thirteen FR-001 categories. An unknown import category becomes Outros and is flagged"
+      }
+    },
+    "servingUnit": {
+      "type": ["string", "null"],
+      "enum": ["g", "scoop", "unit", null],
+      "description": "Working serving unit",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Working serving unit (008/FR-001)"
+      }
+    },
+    "servingSizeGrams": {
+      "type": ["number", "null"],
+      "description": "Working serving size in grams",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Working serving size in grams (008/FR-001)",
+        "unit": "g"
+      }
+    },
+    "servingMarkedDefault": {
+      "type": "boolean",
+      "description": "True when the working serving is the 100 g default the import set, not a measured portion",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "True when the working serving is the 100 g default the import set, not a measured portion (008/FR-011)"
+      }
+    },
+    "snapshotServingUnit": {
+      "type": ["string", "null"],
+      "enum": ["g", "scoop", "unit", null],
+      "description": "Serving unit as imported. Stays empty when the import applies the default",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Serving unit as imported. Stays empty when the import applies the default (008/FR-011)"
+      }
+    },
+    "snapshotServingSizeGrams": {
+      "type": ["number", "null"],
+      "description": "Serving size as imported. Stays empty when the import applies the default",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Serving size as imported. Stays empty when the import applies the default (008/FR-011)",
+        "unit": "g"
+      }
+    },
+    "retired": {
+      "type": "boolean",
+      "description": "A retired food cannot be logged; meals already saved still open",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "A retired food cannot be logged; meals already saved still open (008/FR-013, §10)"
+      }
+    },
+    "flags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["calorie-mismatch", "unknown-category", "duplicate-name"]
+      },
+      "description": "Import flags of 008/FR-011: calorie check failed, unknown category stored as Outros, same name with different nutrients kept separate",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Import flags of 008/FR-011: calorie check failed, unknown category stored as Outros, same name with different nutrients kept separate"
+      }
+    }
+  },
+  "required": [
+    "category",
+    "servingMarkedDefault",
+    "retired",
+    "flags"
+  ]
+}
