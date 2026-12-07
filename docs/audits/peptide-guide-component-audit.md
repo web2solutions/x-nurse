@@ -174,6 +174,13 @@ reference; retain discrepancies and their context for independent validation rat
 silently choosing a figure. This is one mobile reference pass, not a complete responsive
 audit of every source.
 
+A second mobile reference product view began directly with the article but placed its
+section index near the end of the long page (approximately 10,933 px into a 12,645 px page
+at an 844 px viewport). The existing guide navigation in 009 should remain available near
+the reader's current context, rather than duplicating an index at the end. Source claims
+and promotional personal recommendations are not independently validated by this layout
+inspection and are not requirements for this product.
+
 | Observed pattern | Existing product or specification | Audit implication |
 | --- | --- | --- |
 | Product identity, concise properties, and evidence summary | Current product page already has identity, facts, evidence and safety badges; 005/FR-003 requires broader data. | Improve the existing presentation and source context; do not add a second identity or facts component. |
