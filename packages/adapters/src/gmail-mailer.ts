@@ -1,31 +1,53 @@
-import type { AuthDeps } from '@x-nurse/domain';
+import type { AuthMailer } from '@x-nurse/application';
+import type { Transporter } from 'nodemailer';
+import nodemailer from 'nodemailer';
+import { confirmationMessage, passwordChangedNoticeMessage, recoveryMessage } from './auth-mail-messages';
 
-export type OutboundMail = {
-  from: string;
-  to: string;
-  subject: string;
-  text: string;
-};
+/** The one nodemailer surface this mailer needs; tests inject a fake. */
+export interface SmtpTransport {
+  sendMail(message: { from: string; to: string; subject: string; text: string }): Promise<unknown>;
+}
 
-export function createGmailMailer(
-  user: string,
-  send: (message: OutboundMail) => Promise<void>,
-): AuthDeps['mailer'] {
-  if (!user.includes('@')) {
-    throw new Error('Gmail account is required');
+/**
+ * Sends account mail through Gmail SMTP, the production transport of 002/FR-028.
+ * The transport is injected so tests stay offline; the container passes a real one.
+ */
+export default class GmailMailer implements AuthMailer {
+  readonly #from: string;
+
+  readonly #transport: SmtpTransport;
+
+  constructor(from: string, transport: SmtpTransport) {
+    if (!from.includes('@')) {
+      throw new Error('A from address is required');
+    }
+    this.#from = from;
+    this.#transport = transport;
   }
-  return {
-    sendConfirmation: (to, link) => send({
-      from: user,
-      to,
-      subject: 'Confirm your email',
-      text: link,
-    }),
-    sendRecovery: (to, link) => send({
-      from: user,
-      to,
-      subject: 'Reset your password',
-      text: link,
-    }),
-  };
+
+  async sendConfirmation(to: string, link: string): Promise<void> {
+    await this.#send(to, confirmationMessage(link));
+  }
+
+  async sendRecovery(to: string, link: string): Promise<void> {
+    await this.#send(to, recoveryMessage(link));
+  }
+
+  async sendPasswordChangedNotice(to: string): Promise<void> {
+    await this.#send(to, passwordChangedNoticeMessage());
+  }
+
+  async #send(to: string, message: { subject: string; text: string }): Promise<void> {
+    await this.#transport.sendMail({ from: this.#from, to, ...message });
+  }
+}
+
+/** Real Gmail transport: TLS on 465 with an app password; the account password is never used. */
+export function createGmailTransport(user: string, appPassword: string): Transporter {
+  return nodemailer.createTransport({
+    host: 'smtp.gmail.com',
+    port: 465,
+    secure: true,
+    auth: { user, pass: appPassword },
+  });
 }

@@ -70,6 +70,26 @@ describe('api composition root', () => {
     }
   });
 
+  it('wires the Gmail transport when production mail is configured', async () => {
+    const database = await dryRunDatabase();
+    const container = new Container({
+      ...env,
+      APP_ENV: 'production',
+      GMAIL_USER: 'ops.xnurse@gmail.com',
+      GMAIL_APP_PASSWORD: 'abcdefghijklmnop',
+    }, () => database);
+    try {
+      expect(container.config.mail).toEqual({
+        mode: 'gmail',
+        user: 'ops.xnurse@gmail.com',
+        appPassword: 'abcdefghijklmnop',
+        from: 'ops.xnurse@gmail.com',
+      });
+    } finally {
+      await container.close();
+    }
+  });
+
   it('reports 503 when the database is gone, and 404, 405, 400, 413 for bad requests', async () => {
     const database = await dryRunDatabase();
     const container = new Container(env, () => database);

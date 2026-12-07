@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { createGmailMailer } from './gmail-mailer';
+import { confirmationMessage, recoveryMessage } from './auth-mail-messages';
+import GmailMailer from './gmail-mailer';
 import { verifyGoogleIdToken } from './google-id-token';
 
 describe('Gmail and Google', () => {
   it('sends recovery from the Gmail account', async () => {
-    const sent: { from: string; text: string }[] = [];
-    const mailer = createGmailMailer('owner@gmail.com', async (message) => {
-      sent.push(message);
+    const sent: { from: string; to: string; subject: string; text: string }[] = [];
+    const mailer = new GmailMailer('owner@gmail.com', {
+      sendMail: async (message) => {
+        sent.push(message);
+      },
     });
 
     await mailer.sendConfirmation('person@example.com', 'https://app.example/confirm?token=abc');
@@ -15,18 +18,16 @@ describe('Gmail and Google', () => {
     expect(sent).toEqual([{
       from: 'owner@gmail.com',
       to: 'person@example.com',
-      subject: 'Confirm your email',
-      text: 'https://app.example/confirm?token=abc',
+      ...confirmationMessage('https://app.example/confirm?token=abc'),
     }, {
       from: 'owner@gmail.com',
       to: 'person@example.com',
-      subject: 'Reset your password',
-      text: 'https://app.example/recover?token=abc',
+      ...recoveryMessage('https://app.example/recover?token=abc'),
     }]);
   });
 
-  it('refuses to build a mailer without a Gmail account', () => {
-    expect(() => createGmailMailer('', async () => undefined)).toThrow('Gmail account is required');
+  it('refuses to build a mailer without a from address', () => {
+    expect(() => new GmailMailer('', { sendMail: async () => undefined })).toThrow('from address');
   });
 
   it('accepts a Google token only for this client', async () => {

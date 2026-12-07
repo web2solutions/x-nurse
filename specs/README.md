@@ -78,7 +78,7 @@ Only `Approved` (or later) specs may be implemented.
 | 004 | Data model canvas | Done | Eduardo Almeida |
 | 005 | Public website | Approved | Eduardo Almeida |
 | 006 | Seed and catalog import | Approved | Eduardo Almeida |
-| 007 | Weight training | Approved | Eduardo Almeida |
+| 007 | Weight training | Done | Eduardo Almeida |
 | 008 | Nutrition | Approved | Eduardo Almeida |
 | 009 | Interface experience across product surfaces | Implementing | Eduardo Almeida |
 
@@ -94,6 +94,7 @@ Only `Approved` (or later) specs may be implemented.
 | 0006 | Customer session lifetime | Accepted |
 | 0007 | x-coach name and domain extension | Accepted |
 | 0008 | Shared interface composition | Accepted |
+| 0009 | Production mail through Gmail SMTP | Proposed |
 | 0010 | Group settings and the assume-taken window | Accepted |
 
 ## Security

@@ -6,6 +6,11 @@
   "packages/adapters/src/audit-log.ts": [
     "insertAuditEvent"
   ],
+  "packages/adapters/src/auth-mail-messages.ts": [
+    "confirmationMessage",
+    "recoveryMessage",
+    "passwordChangedNoticeMessage"
+  ],
   "packages/adapters/src/breached-passwords.ts": [
     "sha1Hex",
     "loadBreachedPasswords",
@@ -24,7 +29,7 @@
     "readFileGrant"
   ],
   "packages/adapters/src/gmail-mailer.ts": [
-    "createGmailMailer"
+    "createGmailTransport"
   ],
   "packages/adapters/src/google-id-token.ts": [
     "verifyGoogleIdToken"
