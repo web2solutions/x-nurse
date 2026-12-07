@@ -41,6 +41,33 @@ The existing product was also inspected in an isolated environment with real API
 - After the audit, create the complete page-by-page image set and component redesign plan;
   obtain owner approval before further implementation.
 
+## Access screens: preliminary observation
+
+On 2026-12-07, the customer sign-in and recovery screens and the operator sign-in screen
+were viewed in a local checkout that was behind `origin/main`. The customer sign-in showed
+an unavailable server, so authenticated flows were not validated in that environment.
+The operator sign-in displayed an illustration labeled as live and online. Inspection of
+`origin/main` confirmed those labels are static SVG text, not live service status. XNU-97
+already tracks removal of the misleading status; keep the approved visual identity without
+presenting decorative art as operational telemetry. Reinspect both screens and all their
+states on the current integration build before closing the audit.
+
+## Earlier cross-application visual audit
+
+An earlier local audit dated 2026-12-06 contains desktop and mobile screenshots and
+page critiques for the public site, customer app, and operator entry. It belongs to another
+agent's untracked `audit-visual/` directory in the primary checkout; do not modify or move
+it. It is historical evidence rather than proof of the current integration state. The
+operator's protected pages were inspected only in source code because operator
+authentication was unavailable. Some customer and site screenshots used test data.
+Preserve these distinctions when updating the current-state inventory.
+
+Themes to verify include navigation to unfinished routes, misleading sample metrics,
+empty-state clarity, small-screen table behavior, long guide readability, and missing
+evidence on product detail. Existing issues and later changes may already address individual
+examples; verify against current code, Linear and real screens before filing a new issue.
+Do not treat the earlier report's approval, scope, or delivery claims as current.
+
 ## External guide comparison
 
 Seven reference sites were opened on 2026-12-07. Individual product views were visually
@@ -63,3 +90,10 @@ Reference review identified potential usability problems as well: lengthy paragr
 ambiguous evidence labels, unrelated promotional prompts and obstructive floating elements.
 The design review must improve reading hierarchy and context while preserving the existing
 product's features; sources and clinical claims require independent validation.
+
+The combination page also presents apparently duplicate variants, mixed-language storage
+text, and differing figures across its overview, phases, and charts. The audit must verify
+whether figures describe individual ingredients or their combined quantity and retain their
+original context. The design should surface unresolved discrepancies rather than reconcile
+them by assumption; clinical validation and the governing specification must precede any
+general recommendation.
