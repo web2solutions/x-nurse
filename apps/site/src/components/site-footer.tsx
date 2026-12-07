@@ -24,6 +24,15 @@ const cols: { title: string; links: FooterLink[] }[] = [
     ],
   },
   {
+    title: 'Treino',
+    links: [
+      // 007/FR-009: the public exercise and program pages exist pre-launch (noindex), but there
+      // is no catalog landing yet, so the sections are badged like the other coming pages.
+      { label: 'Exercícios', href: '/em-breve?de=exercicios', soon: true },
+      { label: 'Programas', href: '/em-breve?de=programas', soon: true },
+    ],
+  },
+  {
     title: 'x-nurse',
     links: [
       { label: 'Sobre', href: '/em-breve?de=sobre', soon: true },
@@ -55,7 +64,7 @@ function HealthNotice() {
 export function SiteFooter() {
   return (
     <footer className="mt-16 border-t border-border bg-surface">
-      <div className="mx-auto grid max-w-7xl grid-cols-2 gap-8 px-4 py-10 lg:grid-cols-[1.4fr_repeat(3,1fr)] lg:gap-10 lg:py-12 lg:px-8">
+      <div className="mx-auto grid max-w-7xl grid-cols-2 gap-8 px-4 py-10 lg:grid-cols-[1.2fr_repeat(4,1fr)] lg:gap-10 lg:py-12 lg:px-8">
         <div className="col-span-2 space-y-3 lg:col-span-1">
           <Logo />
           <p className="max-w-xs text-sm text-muted">Estoque, reconstituição, protocolos e doses em um só lugar, para você e seu grupo. Gratuito.</p>

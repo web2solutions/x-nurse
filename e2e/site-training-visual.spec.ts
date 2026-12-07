@@ -1,0 +1,136 @@
+import { randomUUID } from 'node:crypto';
+import { expect, test } from '@playwright/test';
+import {
+  db, resetAttempts, seedExercise, seedProgram, site,
+} from './training-support';
+
+// Training pages visual wave: glyphs, auto-fit value strip, honest footer entries, and the
+// single footer health notice — on top of the launch-switch behavior covered by
+// training-public.spec.ts (007/FR-009). Real screens, real API, real Postgres.
+
+async function setLaunch(on: boolean): Promise<void> {
+  const client = await db();
+  try {
+    await client.query('UPDATE product_launch SET launched = $1', [on]);
+  } finally {
+    await client.end();
+  }
+}
+
+test.beforeEach(async () => {
+  const client = await db();
+  try {
+    await resetAttempts(client);
+  } finally {
+    await client.end();
+  }
+  await setLaunch(false);
+});
+
+test.afterAll(async () => {
+  await setLaunch(false);
+});
+
+test('the footer lists the training sections honestly as Em breve', async ({ page }) => {
+  await page.goto(`${site}/`);
+  const footer = page.locator('footer');
+  await expect(footer.getByRole('link', { name: 'Exercícios' })).toBeVisible();
+  await expect(footer.getByRole('link', { name: 'Programas' })).toBeVisible();
+  await expect(footer.getByText('Em breve')).toHaveCount(7);
+
+  const response = await page.goto(`${site}/em-breve?de=exercicios`);
+  expect(response?.status()).toBeLessThan(400);
+  await expect(page.getByRole('heading', { name: 'Exercícios está a caminho' })).toBeVisible();
+  await page.goto(`${site}/em-breve?de=programas`);
+  await expect(page.getByRole('heading', { name: 'Programas está a caminho' })).toBeVisible();
+});
+
+test('the exercise page renders its glyph, labeled values, and a single health notice', async ({ page }) => {
+  test.setTimeout(120_000);
+  const name = `E2E Visual ${randomUUID().slice(0, 8)}`;
+  const client = await db();
+  try {
+    await seedExercise(client, { name });
+    await client.query(
+      'UPDATE library_exercises SET primary_muscle = $2, conflicting_muscle = $3 WHERE name = $1',
+      [name, 'costas', 'peito'],
+    );
+  } finally {
+    await client.end();
+  }
+
+  const normalized = name.toLowerCase().replace(/-/gu, ' ').replace(/\s+/gu, ' ');
+  const response = await page.goto(`${site}/exercicios/${encodeURIComponent(normalized)}`);
+  expect(response?.status()).toBe(200);
+  await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+  await expect(page.getByText('em conflito')).toBeVisible();
+
+  // The value strip tiles to its cells with no stretched empty track.
+  const strip = page.getByTestId('value-list');
+  await expect(strip).toBeVisible();
+  const metrics = await strip.evaluate((dl) => {
+    const cells = [...dl.children].map((cell) => cell.getBoundingClientRect().width);
+    return {
+      covered: cells.reduce((sum, width) => sum + width, 0),
+      stripWidth: dl.getBoundingClientRect().width,
+    };
+  });
+  expect(metrics.covered / metrics.stripWidth).toBeGreaterThan(0.98);
+
+  // The footer carries the only health notice; the page body does not duplicate it.
+  await expect(page.locator('footer').getByText('não prescreve nem substitui orientação médica')).toHaveCount(1);
+  await expect(page.locator('main').getByText('não prescreve nem substitui orientação médica')).toHaveCount(0);
+});
+
+test('the program page shows structure cards and a designed placeholder without them', async ({ page }) => {
+  test.setTimeout(120_000);
+  const client = await db();
+  let withDays = '';
+  let empty = '';
+  try {
+    withDays = await seedProgram(client, {
+      title: `Visual completo ${randomUUID().slice(0, 8)}`,
+      days: [{
+        label: 'Dia A',
+        lines: [{
+          exerciseName: 'Supino', setCount: 3, repLow: 6, repHigh: 8,
+        }],
+      }],
+    });
+    empty = await seedProgram(client, {
+      title: `Visual vazio ${randomUUID().slice(0, 8)}`,
+      days: [],
+    });
+  } finally {
+    await client.end();
+  }
+
+  await page.goto(`${site}/programas/${withDays}`);
+  await expect(page.getByRole('heading', { name: 'Dia A' })).toBeVisible();
+  await expect(page.getByText('3 séries de 6–8 repetições')).toBeVisible();
+  await expect(page.getByTestId('estrutura-vazia')).toHaveCount(0);
+
+  await page.goto(`${site}/programas/${empty}`);
+  await expect(page.getByTestId('estrutura-vazia')).toBeVisible();
+  await expect(page.getByText('Estrutura em preparação')).toBeVisible();
+});
+
+test('the exercise page fits a 390px viewport without horizontal overflow', async ({ page }) => {
+  test.setTimeout(120_000);
+  const name = `E2E Mobile Nome Comprido ${randomUUID().slice(0, 8)}`;
+  const client = await db();
+  try {
+    await seedExercise(client, { name, muscle: 'peito' });
+  } finally {
+    await client.end();
+  }
+  const normalized = name.toLowerCase().replace(/-/gu, ' ').replace(/\s+/gu, ' ');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${site}/exercicios/${encodeURIComponent(normalized)}`);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  const dimensions = await page.evaluate(() => ({
+    documentWidth: document.documentElement.scrollWidth,
+    viewportWidth: document.documentElement.clientWidth,
+  }));
+  expect(dimensions.documentWidth).toBeLessThanOrEqual(dimensions.viewportWidth);
+});

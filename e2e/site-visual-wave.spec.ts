@@ -1,11 +1,14 @@
 import { expect, test } from '@playwright/test';
+import { origins } from './origins';
 
 // Visual wave (audit 2026-12-06): honest navigation, legal pages, no duplicated disclaimer,
 // designed empty states, and the electric-blue action hierarchy on the public site.
 
-const site = `http://127.0.0.1:${process.env.E2E_SITE_PORT ?? '3100'}`;
+const { site } = origins;
 
 test('every header and footer destination answers without the old 404 copy', async ({ page }) => {
+  // The dev server compiles each route on first visit; the footer link tour needs room.
+  test.setTimeout(120_000);
   await page.goto(`${site}/`);
   const hrefs = await page.locator('header nav a, footer a[href^="/"]').evaluateAll(
     (anchors) => [...new Set(anchors.map((a) => (a as HTMLAnchorElement).getAttribute('href') ?? ''))].filter(Boolean),

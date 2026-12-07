@@ -208,14 +208,17 @@ export default class PostgresProgramStore implements ProgramStore {
       'SELECT id, program_id, position, label FROM program_days WHERE program_id IN (:ids) ORDER BY position',
       { ids: rows.map((row) => row.id) },
     ) as unknown as DayRow[];
-    const lines = await this.#query(
-      transaction,
-      `SELECT id, day_id, position, exercise_name, set_count, rep_low, rep_high, rest_seconds
-       FROM program_exercises
-       WHERE day_id IN (:dayIds)
-       ORDER BY position`,
-      { dayIds: days.map((day) => day.id) },
-    ) as unknown as LineRow[];
+    // An empty IN list is invalid SQL; a program without days has no lines either.
+    const lines = days.length === 0
+      ? []
+      : await this.#query(
+        transaction,
+        `SELECT id, day_id, position, exercise_name, set_count, rep_low, rep_high, rest_seconds
+         FROM program_exercises
+         WHERE day_id IN (:dayIds)
+         ORDER BY position`,
+        { dayIds: days.map((day) => day.id) },
+      ) as unknown as LineRow[];
     return rows.map((row) => PostgresProgramStore.#record(row, days, lines));
   }
 
