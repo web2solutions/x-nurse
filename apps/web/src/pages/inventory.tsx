@@ -284,7 +284,7 @@ export function InventoryPage() {
           )}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={() => setAction(null)}>Cancelar</Button>
-            <Button type="submit" variant={action?.kind === 'discard' ? 'danger' : undefined}>{action ? actionButtons[action.kind] : ''}</Button>
+            <Button type="submit" variant={action?.kind === 'discard' ? 'destructive' : undefined}>{action ? actionButtons[action.kind] : ''}</Button>
           </div>
         </form>
       </Dialog>
