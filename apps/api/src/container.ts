@@ -1,22 +1,23 @@
 import {
   AesSecretBox, ApiLogin, ArgonHasher, authorizeAccess, createSequelize, DatabaseHealth,
   HmacAccessIssuer,
-  MailpitMailer, PostgresAttemptStore, PostgresAuthStore, PostgresCatalogStore,
+  MailpitMailer, PostgresAttemptStore, PostgresAuditStore, PostgresAuthStore, PostgresCatalogStore,
   PostgresInventoryStore, PostgresOperatorStore, PostgresScheduleStore, RandomTokens, SystemClock,
   UuidSource,
 } from '@x-nurse/adapters';
 import {
-  AttemptLimits, CatalogEditor, CustomerRecovery, CustomerSessions, CustomerSignUp, DoseSchedule,
-  InventoryKeeper, OperatorSignIn,
+  AttemptLimits, AuditQuery, CatalogEditor, CustomerRecovery, CustomerSessions, CustomerSignUp,
+  DoseSchedule, InventoryKeeper, OperatorSignIn,
   type AuthPorts,
 } from '@x-nurse/application';
 import {
-  adminAuthPaths, appAuthPaths, catalogPaths, inventoryPaths, schedulePaths,
+  adminAuthPaths, appAuthPaths, auditPaths, catalogPaths, inventoryPaths, schedulePaths,
 } from '@x-nurse/contracts';
 import type { Sequelize } from 'sequelize';
 import ApiConfig, { type Env } from './api-config';
 import ApiServer from './api-server';
 import AdminAuthController from './admin-auth-controller';
+import AuditController from './audit-controller';
 import AuthController from './auth-controller';
 import CatalogController from './catalog-controller';
 import HealthController from './health-controller';
@@ -91,6 +92,10 @@ export default class Container {
       new DoseSchedule(new PostgresScheduleStore(this.sequelize), inventoryStore, clock, ports.ids),
       gate,
     );
+    const audit = new AuditController(
+      new AuditQuery(new PostgresAuditStore(this.sequelize), clock),
+      operators,
+    );
     this.router = new Router()
       .add('GET', '/v1/health', () => health.get())
       .add('POST', appAuthPaths.signUp, (request) => auth.signUp(request))
@@ -131,7 +136,9 @@ export default class Container {
       .add('GET', schedulePaths.today, (request) => schedule.today(request))
       .add('POST', schedulePaths.confirm, (request) => schedule.decide(request, 'confirm'))
       .add('POST', schedulePaths.reject, (request) => schedule.decide(request, 'reject'))
-      .add('POST', schedulePaths.undo, (request) => schedule.decide(request, 'undo'));
+      .add('POST', schedulePaths.undo, (request) => schedule.decide(request, 'undo'))
+      .add('GET', auditPaths.adminAudit, (request) => audit.entries(request))
+      .add('GET', auditPaths.adminAuditExport, (request) => audit.export(request));
   }
 
   /** Fails start-up when the database role could bypass row-level security. */

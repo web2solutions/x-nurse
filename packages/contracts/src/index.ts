@@ -94,3 +94,13 @@ export {
 export type {
   Dose, NewProtocol, Protocol, Today,
 } from './schedule';
+export {
+  auditEntrySchema,
+  auditExportSchema,
+  auditPageSchema,
+  auditPaths,
+  auditQuery,
+} from './audit';
+export type {
+  AuditEntry, AuditFilterInput, AuditPage,
+} from './audit';
