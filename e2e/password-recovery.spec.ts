@@ -62,7 +62,10 @@ test('a customer recovers the password by e-mail and every old session ends', as
   // Ask for the recovery link from the sign-in screen.
   await page.goto('/entrar');
   await page.getByRole('link', { name: 'Esqueci minha senha' }).click();
+  // Same React Router race as the sign-up test: the address commits before the DOM swap, so
+  // pin the new page's heading before filling.
   await expect(page).toHaveURL(/\/esqueci-a-senha$/u);
+  await expect(page.getByRole('heading', { name: 'Recuperar senha' })).toBeVisible();
   await page.getByLabel('E-mail').fill(email);
   await page.getByRole('button', { name: 'Enviar link' }).click();
   await expect(page.getByText('Verifique seu e-mail')).toBeVisible();

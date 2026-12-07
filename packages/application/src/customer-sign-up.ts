@@ -5,7 +5,8 @@ export type SignUpInput = { email: string; password: string; timeZone: string };
 
 export type SignUpResult =
   | { status: 'confirmation_required' }
-  | { status: 'invalid'; fields: string[] };
+  | { status: 'invalid'; fields: string[] }
+  | { status: 'breached' };
 
 const tokenMs = 24 * 60 * 60 * 1000;
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;
@@ -33,6 +34,9 @@ export default class CustomerSignUp {
     ];
     if (fields.length > 0) {
       return { status: 'invalid', fields };
+    }
+    if (this.#ports.breached.isBreached(input.password)) {
+      return { status: 'breached' };
     }
     const { store, ids, hasher } = this.#ports;
     const { token, record } = this.#newToken();
