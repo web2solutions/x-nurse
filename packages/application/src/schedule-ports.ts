@@ -32,6 +32,9 @@ export type ProtocolRecord = {
 
 export type DoseState = 'pending' | 'taken' | 'rejected';
 
+/** Who took a dose: the person, or assume mode at the end of its window (decision 0010). */
+export type DoseOrigin = 'manual' | 'automatic';
+
 export type DoseRecord = {
   id: string;
   protocolId: string;
@@ -42,16 +45,20 @@ export type DoseRecord = {
   doseMg: number;
   state: DoseState;
   usageLogId: string | null;
+  origin: DoseOrigin | null;
   note: string | null;
   /** Set when a retroactive batch confirmed this dose, so undoing removes every entry. */
   batchId: string | null;
 };
 
-export type PlannedDose = Omit<DoseRecord, 'state' | 'usageLogId' | 'note' | 'batchId'>;
+export type PlannedDose = Omit<DoseRecord, 'state' | 'usageLogId' | 'origin' | 'note' | 'batchId'>;
 
 export type DoseDecision = {
   state: DoseState;
   decidedAt: Date | null;
+  origin: DoseOrigin | null;
+  /** Marks the dose as closed by assume mode, once; an undone dose never closes again. */
+  autoClosed?: boolean;
   /** The usage entry a confirmation writes. */
   entry?: UsageEntry;
   /** The usage entry an undo removes. */
@@ -59,6 +66,8 @@ export type DoseDecision = {
   /** Every entry of a batch an undo removes. */
   removeBatchId?: string;
 };
+
+export type DecideOutcome = 'saved' | 'over_remaining' | 'stale';
 
 export type ProtocolPatch = {
   doseMg: number;
@@ -103,6 +112,10 @@ export interface ScheduleStore {
   plan(groupId: string, doses: PlannedDose[]): Promise<void>;
   doses(groupId: string, day: string): Promise<DoseRecord[]>;
   dose(groupId: string, id: string): Promise<DoseRecord | null>;
+  /** Pending doses due before the day that assume mode never closed (decision 0010). */
+  closable(groupId: string, beforeDay: string): Promise<DoseRecord[]>;
+  /** Doses assume mode closed, due from `fromDay` up to the day before `beforeDay`. */
+  assumed(groupId: string, fromDay: string, beforeDay: string): Promise<DoseRecord[]>;
   /** Replaces the quantity and note of a pending dose. A decided dose is left unchanged. */
   updateDose(groupId: string, id: string, doseMg: number, note: string | null): Promise<boolean>;
   /**
@@ -110,6 +123,9 @@ export interface ScheduleStore {
    * Answers false, and saves nothing, when the entries would pass the item's total.
    */
   recordBatch(groupId: string, write: BatchWrite): Promise<boolean>;
-  /** Answers false, and saves nothing, when the decision's entry would pass the item's total. */
-  decide(groupId: string, id: string, decision: DoseDecision): Promise<boolean>;
+  /**
+   * 'over_remaining' saves nothing when the decision's entry would pass the item's total;
+   * 'stale' saves nothing when the dose is no longer in the state the decision expects.
+   */
+  decide(groupId: string, id: string, decision: DoseDecision): Promise<DecideOutcome>;
 }

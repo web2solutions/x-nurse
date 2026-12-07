@@ -37,7 +37,7 @@ Map, site sequence, news, and the three photo angles are not locked. There is no
 | --- | --- | --- |
 | FR-001 | Identity slice: e-mail and password, Google, sign out | e2e of sign-in and sign-out |
 | FR-002 | Profile slice, 500 and 1000 limits | form unit test and e2e of saving |
-| FR-003 | Group slice: device time zone, manual or assume mode | e2e of both modes |
+| FR-003 | Group slice: name, time zone seeded from the device, manual or assume mode on the group; assume closes a pending dose at the end of its local day when the schedule is read (decision 0010) | e2e of both modes |
 | FR-004 | Group slice: members, single-use invitation, linked member limited to their own doses and progress | e2e of invitation and of linked member |
 | FR-005 | Catalog slice reading only what is published | e2e of search and product sheet |
 | FR-006 | Household compounded-product form | e2e |

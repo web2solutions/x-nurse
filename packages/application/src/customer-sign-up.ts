@@ -1,4 +1,4 @@
-import { PasswordPolicy, writeOperationalLog } from '@x-nurse/domain';
+import { LocalCalendar, PasswordPolicy, writeOperationalLog } from '@x-nurse/domain';
 import type { AuthPorts, EmailToken } from './ports';
 
 export type SignUpInput = { email: string; password: string; timeZone: string };
@@ -32,7 +32,7 @@ export default class CustomerSignUp {
     const fields = [
       ...(emailPattern.test(email) && email.length <= 254 ? [] : ['email']),
       ...(this.#passwords.accepts(input.password) ? [] : ['password']),
-      ...(CustomerSignUp.#validZone(input.timeZone) ? [] : ['timeZone']),
+      ...(LocalCalendar.knows(input.timeZone) ? [] : ['timeZone']),
     ];
     if (fields.length > 0) {
       return { status: 'invalid', fields };
@@ -103,13 +103,5 @@ export default class CustomerSignUp {
         expiresAt: new Date(this.#ports.clock.now().getTime() + tokenMs),
       },
     };
-  }
-
-  static #validZone(zone: string): boolean {
-    try {
-      return zone.length > 0 && new Intl.DateTimeFormat('en', { timeZone: zone }).resolvedOptions().timeZone.length > 0;
-    } catch {
-      return false;
-    }
   }
 }

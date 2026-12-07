@@ -7,6 +7,7 @@ import { RequireSession, SessionProvider } from './session';
 import { TodayPage } from './pages/today';
 import { SchedulePage } from './pages/schedule';
 import { InventoryPage } from './pages/inventory';
+import { SettingsPage } from './pages/settings';
 import { ComingSoon, NotFound } from './pages/coming-soon';
 
 /**
@@ -39,10 +40,6 @@ export const comingSoonRoutes: Record<string, { title: string; description: stri
     title: 'Compartilhar',
     description: 'Estamos preparando esta área. Em breve você compartilha agenda e protocolos com quem cuida de você, com controle total.',
   },
-  '/configuracoes': {
-    title: 'Configurações',
-    description: 'Estamos preparando esta área. Em breve você ajusta conta, notificações e preferências do grupo por aqui.',
-  },
 };
 import { TrainingPage } from './pages/training';
 import { TrainingRoutinePage } from './pages/training-routine';
@@ -66,6 +63,7 @@ export function App() {
         <Route path="/hoje" element={<TodayPage />} />
         <Route path="/agenda" element={<SchedulePage />} />
         <Route path="/estoque" element={<InventoryPage />} />
+        <Route path="/configuracoes" element={<SettingsPage />} />
         {Object.entries(comingSoonRoutes).map(([path, copy]) => (
           <Route key={path} path={path} element={<ComingSoon title={copy.title} description={copy.description} />} />
         ))}

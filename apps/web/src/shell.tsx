@@ -22,7 +22,7 @@ const track: NavItem[] = [
 const account: NavItem[] = [
   { href: '/grupo', label: 'Grupo e membros', icon: <Users />, poc: true },
   { href: '/compartilhar', label: 'Compartilhar', icon: <Share2 />, poc: true },
-  { href: '/configuracoes', label: 'Configurações', icon: <Settings />, poc: true },
+  { href: '/configuracoes', label: 'Configurações', icon: <Settings /> },
 ];
 
 function screenTitle(pathname: string): string {

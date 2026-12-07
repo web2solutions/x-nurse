@@ -8,6 +8,7 @@ type AccountRow = {
   group_id: string;
   email: string;
   time_zone: string;
+  confirmation_mode: AccountRecord['confirmationMode'];
   email_confirmed_at: Date | null;
   password_hash: string | null;
 };
@@ -22,8 +23,12 @@ type SessionRow = {
   revoked_at: Date | null;
 };
 
-const accountColumns = `a.id, a.group_id, a.email, a.time_zone, a.email_confirmed_at, c.password_hash
-  FROM accounts a LEFT JOIN account_credentials c ON c.account_id = a.id`;
+// The time zone and mode come from the group (decision 0010); the account's own time_zone is the
+// device's at sign-up, which seeds the group.
+const accountColumns = `a.id, a.group_id, a.email, g.time_zone, g.confirmation_mode,
+    a.email_confirmed_at, c.password_hash
+  FROM accounts a JOIN groups g ON g.id = a.group_id
+  LEFT JOIN account_credentials c ON c.account_id = a.id`;
 
 const sessionColumns = 'id, account_id, family_id, signed_in_at, last_used_at, replaced_at, revoked_at';
 
@@ -216,6 +221,7 @@ export default class PostgresAuthStore implements AuthStore {
       groupId: row.group_id,
       email: row.email,
       timeZone: row.time_zone,
+      confirmationMode: row.confirmation_mode,
       emailConfirmedAt: row.email_confirmed_at ? new Date(row.email_confirmed_at) : null,
       passwordHash: row.password_hash,
     };

@@ -95,6 +95,7 @@ Only `Approved` (or later) specs may be implemented.
 | 0007 | x-coach name and domain extension | Accepted |
 | 0008 | Shared interface composition | Accepted |
 | 0009 | Production mail through Gmail SMTP | Proposed |
+| 0010 | Group settings and the assume-taken window | Accepted |
 
 ## Security
 

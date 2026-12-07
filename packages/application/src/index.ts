@@ -8,6 +8,7 @@ export type {
   AccessIssuer,
   AccountRecord,
   AuthMailer,
+  ConfirmationMode,
   AuthPorts,
   AuthStore,
   Clock,
@@ -52,13 +53,16 @@ export type {
   CustomerContext, InventoryRecord, InventoryStore, ItemChange, ItemState, NewInventoryRow,
   PublishedProducts, QuantityMode, UsageEntry,
 } from './inventory-ports';
+export { default as GroupSettingsEditor } from './group-settings-editor';
+export type { GroupSettingsResult } from './group-settings-editor';
+export type { GroupSettings, GroupStore } from './group-ports';
 export { default as DoseSchedule } from './dose-schedule';
 export type {
   NewProtocolInput, ScheduleRefusal, ScheduleResult,
 } from './dose-schedule';
 export type {
-  BatchWrite, DoseDecision, DoseRecord, DoseState, Frequency, PlannedDose, ProtocolPatch,
-  ProtocolRecord, ProtocolState, ScheduleStore,
+  BatchWrite, DecideOutcome, DoseDecision, DoseOrigin, DoseRecord, DoseState, Frequency,
+  PlannedDose, ProtocolPatch, ProtocolRecord, ProtocolState, ScheduleStore,
 } from './schedule-ports';
 export { default as LogDiaryEntry } from './log-diary-entry';
 export type { DiaryEntryStore, DiaryFoodReader, LogResult } from './log-diary-entry';

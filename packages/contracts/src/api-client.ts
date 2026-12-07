@@ -55,6 +55,7 @@ import {
   type InventoryItem,
   type NewItem,
 } from './inventory';
+import { groupPaths, groupSettingsSchema, type GroupSettings } from './group';
 import {
   batchResultSchema,
   doseSchema,
@@ -359,6 +360,15 @@ export default class ApiClient {
   async decideDose(token: string, id: string, action: 'confirm' | 'reject' | 'undo'): Promise<Dose> {
     const path = catalogPath(schedulePaths[action], { id });
     return doseSchema.parse(await this.#post(path, {}, ApiClient.#bearer(token)));
+  }
+
+  async groupSettings(token: string): Promise<GroupSettings> {
+    return groupSettingsSchema.parse(await this.#get(groupPaths.settings, token));
+  }
+
+  async saveGroupSettings(token: string, input: GroupSettings): Promise<GroupSettings> {
+    const body = await this.#post(groupPaths.settings, input, ApiClient.#bearer(token), 'PUT');
+    return groupSettingsSchema.parse(body);
   }
 
   async editDose(

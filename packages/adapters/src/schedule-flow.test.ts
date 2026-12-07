@@ -1,5 +1,6 @@
 import {
-  CatalogEditor, DoseSchedule, InventoryKeeper, type CustomerContext, type OperatorContext,
+  CatalogEditor, DoseSchedule, InventoryKeeper, type CustomerContext, type DecideOutcome,
+  type OperatorContext,
 } from '@x-nurse/application';
 import type { Sequelize } from 'sequelize';
 import {
@@ -19,6 +20,7 @@ const home: CustomerContext = {
   accountId: '00000000-0000-4000-8000-00000000000a',
   groupId: '11111111-1111-4111-8111-111111111111',
   timeZone: 'America/Sao_Paulo',
+  confirmationMode: 'manual',
 };
 const other: CustomerContext = { ...home, groupId: '22222222-2222-4222-8222-222222222222' };
 
@@ -37,6 +39,20 @@ describe('protocols and doses on Postgres (XNU-81, 001/FR-010..FR-013, FR-018, F
     await inventory.reconstitute(home, added.value.id, { volumeMl: 2 });
     return added.value.id;
   };
+
+  /** Sets the dose and times of the cycle that adding the in-use item opened. */
+  const openCycle = async (itemId: string, times: string[]) => {
+    const found = (await schedule.protocols(home)).find((protocol) => protocol.itemId === itemId);
+    if (!found) throw new Error('expected a cycle');
+    const edited = await schedule.edit(home, found.id, {
+      itemId, doseMg: 0.5, frequency: 'daily', times,
+    });
+    if (edited.status !== 'ok') throw new Error('expected an edited cycle');
+  };
+
+  const remaining = async (id: string) => (
+    (await inventory.list(home, false)).find((item) => item.id === id)?.remainingMg
+  );
 
   beforeEach(async () => {
     database = await dryRunDatabase();
@@ -127,6 +143,107 @@ describe('protocols and doses on Postgres (XNU-81, 001/FR-010..FR-013, FR-018, F
     await inventory.use(home, itemId, 9.6);
     if (!night) throw new Error('expected the night dose');
     await expect(schedule.confirm(home, night.id)).resolves.toEqual({ status: 'refused', code: 'amount_over_remaining' });
+  });
+
+  it('AC-003.1 AC-003.2 keeps doses pending in manual mode and closes earlier days in assume mode', async () => {
+    const assume: CustomerContext = { ...home, confirmationMode: 'assume' };
+    const itemId = await vial('bpc-157');
+    const lowId = await vial('tb-500');
+    await openCycle(itemId, ['08:00', '21:00']);
+    await openCycle(lowId, ['08:00']);
+    await inventory.use(home, lowId, 9.8);
+    // A dose of the current day never closes, even in assume mode.
+    await expect(schedule.today(assume)).resolves.toMatchObject({ earlier: [] });
+    await expect(schedule.today(assume)).resolves.toMatchObject({
+      doses: [{ state: 'pending' }, { state: 'pending' }, { state: 'pending' }],
+    });
+
+    // The next local day: manual mode leaves yesterday's doses and the stock alone.
+    now = new Date('2026-12-09T02:30:00Z');
+    const manual = await schedule.today(home);
+    expect(manual).toMatchObject({ day: '2026-12-08', earlier: [] });
+    expect(await remaining(itemId)).toBe(10);
+
+    // Assume mode takes them; the dose that passes the remaining stays pending.
+    const closed = await schedule.today(assume);
+    const closedRows = closed.earlier
+      .map((dose) => [dose.name, dose.dueTime, dose.state, dose.origin]);
+    expect(closedRows).toEqual([
+      ['BPC-157', '08:00', 'taken', 'automatic'],
+      ['BPC-157', '21:00', 'taken', 'automatic'],
+    ]);
+    expect(await remaining(itemId)).toBe(9);
+    expect(await remaining(lowId)).toBeCloseTo(0.2, 9);
+
+    // Undo restores the dose and the stock, and the dose never closes again.
+    const [morning] = closed.earlier;
+    await expect(schedule.undo(home, morning!.id)).resolves.toMatchObject({
+      value: { state: 'pending', origin: null },
+    });
+    const again = await schedule.today(assume);
+    expect(again.earlier.map((dose) => [dose.dueTime, dose.state])).toEqual([['08:00', 'pending'], ['21:00', 'taken']]);
+    expect(await remaining(itemId)).toBe(9.5);
+    await expect(schedule.confirm(home, morning!.id)).resolves.toMatchObject({
+      value: { state: 'taken', origin: 'manual' },
+    });
+  });
+
+  it('decision 0010 writes a decision only over the state it expects, so a race never deducts twice', async () => {
+    const store = new PostgresScheduleStore(database);
+    const itemId = await vial('bpc-157');
+    await openCycle(itemId, ['07:00']);
+    const [dose] = (await schedule.today(home)).doses;
+    const entry = (id: string) => ({
+      id, itemId, quantityMg: 0.5, kind: 'dose', at: now,
+    } as const);
+    const taken = {
+      state: 'taken', decidedAt: now, origin: 'manual', entry: entry('aaaaaaaa-0000-4000-8000-000000000001'),
+    } as const;
+    await expect(store.decide(home.groupId, dose!.id, taken)).resolves.toBe('saved');
+    // A second request read the dose as pending before the first committed: it is refused.
+    await expect(store.decide(home.groupId, dose!.id, {
+      ...taken, entry: entry('aaaaaaaa-0000-4000-8000-000000000002'),
+    })).resolves.toBe('stale');
+    await expect(store.decide(home.groupId, dose!.id, {
+      state: 'taken',
+      decidedAt: now,
+      origin: 'automatic',
+      autoClosed: true,
+      entry: entry('aaaaaaaa-0000-4000-8000-000000000003'),
+    })).resolves.toBe('stale');
+    expect(await remaining(itemId)).toBe(9.5);
+
+    const undo = {
+      state: 'pending', decidedAt: null, origin: null, removeEntryId: 'aaaaaaaa-0000-4000-8000-000000000001',
+    } as const;
+    await expect(store.decide(home.groupId, dose!.id, undo)).resolves.toBe('saved');
+    await expect(store.decide(home.groupId, dose!.id, undo)).resolves.toBe('stale');
+    expect(await remaining(itemId)).toBe(10);
+  });
+
+  it('decision 0010 refuses a confirm or undo that another request decided first', async () => {
+    const itemId = await vial('bpc-157');
+    await openCycle(itemId, ['07:00']);
+    const [dose] = (await schedule.today(home)).doses;
+    const outcomes: DecideOutcome[] = [];
+    // The dose reads as it did before the other request committed; the store answers its outcome.
+    const racingStore = new PostgresScheduleStore(database);
+    racingStore.decide = async () => outcomes.shift() ?? 'saved';
+    const racing = new DoseSchedule(
+      racingStore,
+      new PostgresInventoryStore(database),
+      { now: () => now },
+      new UuidSource(),
+    );
+    outcomes.push('stale', 'over_remaining', 'stale');
+    await expect(racing.confirm(home, dose!.id))
+      .resolves.toEqual({ status: 'refused', code: 'not_pending' });
+    await expect(racing.confirm(home, dose!.id))
+      .resolves.toEqual({ status: 'refused', code: 'amount_over_remaining' });
+    await expect(schedule.confirm(home, dose!.id)).resolves.toMatchObject({ status: 'ok' });
+    await expect(racing.undo(home, dose!.id))
+      .resolves.toEqual({ status: 'refused', code: 'not_decided' });
+    expect(await remaining(itemId)).toBe(9.5);
   });
 
   it('AC-011.1 AC-013.1 AC-012.1 refuses a weekly protocol without a day, a second open cycle, and a sealed item', async () => {

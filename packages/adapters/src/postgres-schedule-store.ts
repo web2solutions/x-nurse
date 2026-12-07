@@ -1,5 +1,5 @@
 import type {
-  BatchWrite, DoseDecision, DoseRecord, PlannedDose, ProtocolPatch, ProtocolRecord,
+  BatchWrite, DecideOutcome, DoseDecision, DoseRecord, PlannedDose, ProtocolPatch, ProtocolRecord,
   ProtocolState, ScheduleStore,
 } from '@x-nurse/application';
 import type { Sequelize, Transaction } from 'sequelize';
@@ -34,6 +34,7 @@ type DoseRow = {
   dose_mg: string | number;
   state: DoseRecord['state'];
   usage_log_id: string | null;
+  origin: DoseRecord['origin'];
   note: string | null;
   batch_id: string | null;
 };
@@ -50,7 +51,7 @@ const protocolSelect = `SELECT p.id, p.product_id, p.item_id, p.name, p.dose_mg,
 
 const doseSelect = `SELECT d.id, d.protocol_id, d.item_id, p.name,
     to_char(d.due_on, 'YYYY-MM-DD') AS due_on, d.due_time, d.dose_mg, d.state, d.usage_log_id,
-    d.note, d.batch_id
+    d.note, d.batch_id, d.origin
   FROM scheduled_doses d JOIN protocols p ON p.id = d.protocol_id`;
 
 /**
@@ -211,6 +212,28 @@ export default class PostgresScheduleStore implements ScheduleStore {
     return rows[0] ? PostgresScheduleStore.#dose(rows[0]) : null;
   }
 
+  async closable(groupId: string, beforeDay: string): Promise<DoseRecord[]> {
+    const rows = await withGroup(this.#sequelize, groupId, (transaction) => this.#query(
+      transaction,
+      `${doseSelect} WHERE d.state = 'pending' AND d.auto_closed_at IS NULL
+         AND d.due_on < CAST(:beforeDay AS date)
+       ORDER BY d.due_on, d.due_time, p.name`,
+      { beforeDay },
+    )) as DoseRow[];
+    return rows.map((row) => PostgresScheduleStore.#dose(row));
+  }
+
+  async assumed(groupId: string, fromDay: string, beforeDay: string): Promise<DoseRecord[]> {
+    const rows = await withGroup(this.#sequelize, groupId, (transaction) => this.#query(
+      transaction,
+      `${doseSelect} WHERE d.auto_closed_at IS NOT NULL
+         AND d.due_on >= CAST(:fromDay AS date) AND d.due_on < CAST(:beforeDay AS date)
+       ORDER BY d.due_on DESC, d.due_time, p.name`,
+      { fromDay, beforeDay },
+    )) as DoseRow[];
+    return rows.map((row) => PostgresScheduleStore.#dose(row));
+  }
+
   updateDose(groupId: string, id: string, doseMg: number, note: string | null): Promise<boolean> {
     return withGroup(this.#sequelize, groupId, async (transaction) => {
       const updated = await this.#query(
@@ -247,40 +270,65 @@ export default class PostgresScheduleStore implements ScheduleStore {
     }));
   }
 
-  decide(groupId: string, id: string, decision: DoseDecision): Promise<boolean> {
-    return UsageGuard.within(() => withGroup(this.#sequelize, groupId, async (transaction) => {
-      if (decision.entry) {
-        await this.#query(
+  /**
+   * Writes a decision only over the state it expects: a pending dose for confirm, reject, or an
+   * assume-mode close, a decided dose for undo. A dose that changed since it was read (two tabs,
+   * or a close racing a confirmation) is left alone and answers 'stale', so no second usage entry
+   * is written. The row lock of the UPDATE serializes concurrent decisions on one dose.
+   */
+  async decide(groupId: string, id: string, decision: DoseDecision): Promise<DecideOutcome> {
+    let stale = false;
+    const within = await UsageGuard.within(() => withGroup(
+      this.#sequelize,
+      groupId,
+      async (transaction) => {
+        const updated = await this.#query(
           transaction,
-          `INSERT INTO usage_logs (id, group_id, item_id, quantity, kind, occurred_at)
-           VALUES (:id, :groupId, :itemId, :quantityMg, :kind, :at)`,
-          { ...decision.entry, groupId },
+          `UPDATE scheduled_doses SET state = :state, decided_at = :decidedAt,
+             usage_log_id = :usageLogId, batch_id = :batchId, origin = :origin,
+             auto_closed_at = CASE WHEN :autoClosed THEN :decidedAt ELSE auto_closed_at END
+           WHERE id = :id
+             AND CASE WHEN :state = 'pending' THEN state <> 'pending' ELSE state = 'pending' END
+             AND (NOT :autoClosed OR auto_closed_at IS NULL)
+           RETURNING id`,
+          {
+            id,
+            state: decision.state,
+            decidedAt: decision.decidedAt,
+            usageLogId: decision.entry?.id ?? null,
+            batchId: null,
+            origin: decision.origin,
+            autoClosed: decision.autoClosed === true,
+          },
         );
-      }
-      await this.#query(
-        transaction,
-        `UPDATE scheduled_doses SET state = :state, decided_at = :decidedAt,
-           usage_log_id = :usageLogId, batch_id = :batchId
-         WHERE id = :id`,
-        {
-          id,
-          state: decision.state,
-          decidedAt: decision.decidedAt,
-          usageLogId: decision.entry?.id ?? null,
-          batchId: null,
-        },
-      );
-      if (decision.removeEntryId) {
-        await this.#query(transaction, 'DELETE FROM usage_logs WHERE id = :entryId', {
-          entryId: decision.removeEntryId,
-        });
-      }
-      if (decision.removeBatchId) {
-        await this.#query(transaction, 'DELETE FROM usage_logs WHERE batch_id = :batchId', {
-          batchId: decision.removeBatchId,
-        });
-      }
-    }));
+        if (updated.length === 0) {
+          stale = true;
+          return;
+        }
+        if (decision.entry) {
+          await this.#query(
+            transaction,
+            `INSERT INTO usage_logs (id, group_id, item_id, quantity, kind, occurred_at)
+             VALUES (:id, :groupId, :itemId, :quantityMg, :kind, :at)`,
+            { ...decision.entry, groupId },
+          );
+        }
+        if (decision.removeEntryId) {
+          await this.#query(transaction, 'DELETE FROM usage_logs WHERE id = :entryId', {
+            entryId: decision.removeEntryId,
+          });
+        }
+        if (decision.removeBatchId) {
+          await this.#query(transaction, 'DELETE FROM usage_logs WHERE batch_id = :batchId', {
+            batchId: decision.removeBatchId,
+          });
+        }
+      },
+    ));
+    if (!within) {
+      return 'over_remaining';
+    }
+    return stale ? 'stale' : 'saved';
   }
 
   async #query(
@@ -322,6 +370,7 @@ export default class PostgresScheduleStore implements ScheduleStore {
       doseMg: Number(row.dose_mg),
       state: row.state,
       usageLogId: row.usage_log_id,
+      origin: row.origin,
       note: row.note,
       batchId: row.batch_id,
     };

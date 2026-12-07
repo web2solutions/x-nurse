@@ -28,6 +28,7 @@ const dose = {
   doseMg: 0.25,
   state: 'pending',
   usageLogId: null,
+  origin: null,
   note: null,
 };
 
@@ -36,7 +37,7 @@ describe('api client schedule calls (XNU-81)', () => {
     const calls: { url: string; method: string; auth: string | null }[] = [];
     const answers: unknown[] = [
       { protocols: [protocol] }, protocol, protocol, protocol, protocol, protocol,
-      { day: '2026-12-07', doses: [dose] }, dose, dose, dose, dose,
+      { day: '2026-12-07', doses: [dose], earlier: [] }, dose, dose, dose, dose,
       { deductedMg: 0.5, confirmed: true },
     ];
     const api = new ApiClient('http://api.test', async (url, init) => {

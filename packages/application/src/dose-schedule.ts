@@ -2,7 +2,7 @@ import { LocalCalendar, logRetroactiveBatch } from '@x-nurse/domain';
 import type { CustomerContext, InventoryStore } from './inventory-ports';
 import type { Clock, IdSource } from './ports';
 import type {
-  DoseRecord, Frequency, ProtocolRecord, ProtocolState, ScheduleStore,
+  DecideOutcome, DoseRecord, Frequency, ProtocolRecord, ProtocolState, ScheduleStore,
 } from './schedule-ports';
 
 export type ScheduleRefusal =
@@ -173,9 +173,18 @@ export default class DoseSchedule {
     return { status: 'ok', value: { ...protocol, state, endedOn } };
   }
 
-  /** Plans and lists the doses of the customer's local day (AC-018.1, AC-018.2). */
-  async today(customer: CustomerContext): Promise<{ day: string; doses: DoseRecord[] }> {
+  /**
+   * Plans and lists the doses of the customer's local day (AC-018.1, AC-018.2). In assume mode it
+   * first closes the pending doses of earlier days (AC-003.2, decision 0010); `earlier` lists the
+   * doses closed that way in the last week, so the person can still undo them.
+   */
+  async today(customer: CustomerContext): Promise<{
+    day: string; doses: DoseRecord[]; earlier: DoseRecord[];
+  }> {
     const day = await this.#today(customer);
+    if (customer.confirmationMode === 'assume') {
+      await this.#close(customer.groupId, day);
+    }
     const protocols = (await this.#store.protocols(customer.groupId)).filter((protocol) => (
       protocol.state === 'active'
       && protocol.doseMg !== null
@@ -198,7 +207,11 @@ export default class DoseSchedule {
         dueTime: time,
         doseMg: protocol.doseMg ?? 0,
       }))));
-    return { day, doses: await this.#store.doses(customer.groupId, day) };
+    return {
+      day,
+      doses: await this.#store.doses(customer.groupId, day),
+      earlier: await this.#store.assumed(customer.groupId, LocalCalendar.shift(day, -7), day),
+    };
   }
 
   /** Confirms a pending dose: taken, and a usage entry lowers the remaining (AC-019.1). */
@@ -218,10 +231,10 @@ export default class DoseSchedule {
     const entry = {
       id: this.#ids.next(), itemId: dose.itemId, quantityMg: dose.doseMg, kind: 'dose', at: now,
     } as const;
-    const saved = await this.#store.decide(customer.groupId, id, {
-      state: 'taken', decidedAt: now, entry,
+    const outcome = await this.#store.decide(customer.groupId, id, {
+      state: 'taken', decidedAt: now, origin: 'manual', entry,
     });
-    return saved ? this.#found(customer, id) : refused('amount_over_remaining');
+    return this.#decided(customer, id, outcome, 'not_pending');
   }
 
   /** Rejects a pending dose; the inventory does not change (AC-019.2). */
@@ -233,8 +246,10 @@ export default class DoseSchedule {
     if (dose.state !== 'pending') {
       return refused('not_pending');
     }
-    await this.#store.decide(customer.groupId, id, { state: 'rejected', decidedAt: this.#clock.now() });
-    return this.#found(customer, id);
+    const outcome = await this.#store.decide(customer.groupId, id, {
+      state: 'rejected', decidedAt: this.#clock.now(), origin: null,
+    });
+    return this.#decided(customer, id, outcome, 'not_pending');
   }
 
   /** Returns a taken or rejected dose to pending; a confirmation's entry is removed. */
@@ -246,13 +261,39 @@ export default class DoseSchedule {
     if (dose.state === 'pending') {
       return refused('not_decided');
     }
-    await this.#store.decide(customer.groupId, id, {
+    const outcome = await this.#store.decide(customer.groupId, id, {
       state: 'pending',
       decidedAt: null,
+      origin: null,
       ...(dose.usageLogId ? { removeEntryId: dose.usageLogId } : {}),
       ...(dose.batchId ? { removeBatchId: dose.batchId } : {}),
     });
-    return this.#found(customer, id);
+    return this.#decided(customer, id, outcome, 'not_decided');
+  }
+
+  /**
+   * Takes each pending dose of an earlier day, as a confirmation would. A dose whose amount
+   * passes the item's remaining stays pending, so the person decides it.
+   */
+  async #close(groupId: string, day: string): Promise<void> {
+    const doses = await this.#store.closable(groupId, day);
+    await doses.reduce(async (previous, dose) => {
+      await previous;
+      const item = await this.#inventory.item(groupId, dose.itemId);
+      if (!item || dose.doseMg > item.remainingMg) {
+        return;
+      }
+      const now = this.#clock.now();
+      await this.#store.decide(groupId, dose.id, {
+        state: 'taken',
+        decidedAt: now,
+        origin: 'automatic',
+        autoClosed: true,
+        entry: {
+          id: this.#ids.next(), itemId: dose.itemId, quantityMg: dose.doseMg, kind: 'dose', at: now,
+        },
+      });
+    }, Promise.resolve());
   }
 
   /** Replaces the quantity and note of a pending dose (FR-019). Inventory does not change. */
@@ -324,6 +365,22 @@ export default class DoseSchedule {
       return refused('amount_over_remaining');
     }
     return { status: 'ok', value: { deductedMg: sum, confirmed: covered !== undefined } };
+  }
+
+  /** Maps a store outcome: a dose another request decided first is refused, not overwritten. */
+  #decided(
+    customer: CustomerContext,
+    id: string,
+    outcome: DecideOutcome,
+    staleCode: 'not_pending' | 'not_decided',
+  ): Promise<ScheduleResult<DoseRecord>> | ScheduleResult<DoseRecord> {
+    if (outcome === 'over_remaining') {
+      return refused('amount_over_remaining');
+    }
+    if (outcome === 'stale') {
+      return refused(staleCode);
+    }
+    return this.#found(customer, id);
   }
 
   async #found(customer: CustomerContext, id: string): Promise<ScheduleResult<DoseRecord>> {

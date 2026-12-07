@@ -1,11 +1,16 @@
 /** Ports of the customer auth use cases (S1). Adapters implement them; tests use the real ones. */
 import type { BreachedPasswords, OperationalLog } from '@x-nurse/domain';
 
+/** How the group records a scheduled dose nobody acted on (001/FR-003). */
+export type ConfirmationMode = 'manual' | 'assume';
+
 export type AccountRecord = {
   id: string;
   groupId: string;
   email: string;
+  /** The group's time zone and mode (decision 0010), not the device's at sign-up. */
   timeZone: string;
+  confirmationMode: ConfirmationMode;
   emailConfirmedAt: Date | null;
   passwordHash: string | null;
 };

@@ -59,10 +59,14 @@ export const doseSchema = z.object({
   doseMg: z.number(),
   state: z.enum(['pending', 'taken', 'rejected']),
   usageLogId: z.string().nullable(),
+  origin: z.enum(['manual', 'automatic']).nullable(),
   note: z.string().nullable(),
 });
 
-export const todaySchema = z.object({ day, doses: z.array(doseSchema) });
+/** `earlier` lists the doses assume mode closed in the last week (decision 0010). */
+export const todaySchema = z.object({
+  day, doses: z.array(doseSchema), earlier: z.array(doseSchema),
+});
 
 export type NewProtocol = z.input<typeof newProtocolSchema>;
 export type Protocol = z.infer<typeof protocolSchema>;

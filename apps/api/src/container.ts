@@ -4,17 +4,17 @@ import {
   AesSecretBox, ApiLogin, ArgonHasher, authorizeAccess, bundledBreachedPasswords,
   createGmailTransport, createSequelize, DatabaseHealth, GmailMailer, HmacAccessIssuer,
   MailpitMailer, PostgresAttemptStore, PostgresAuditStore, PostgresAuthStore, PostgresCatalogStore,
-  PostgresInventoryStore, PostgresOperatorStore, PostgresScheduleStore, RandomTokens, SystemClock,
-  UuidSource,
+  PostgresGroupStore, PostgresInventoryStore, PostgresOperatorStore, PostgresScheduleStore,
+  RandomTokens, SystemClock, UuidSource,
 } from '@x-nurse/adapters';
 import {
   AttemptLimits, AuditQuery, CatalogEditor, CustomerRecovery, CustomerSessions, CustomerSignUp,
-  DoseSchedule, InventoryKeeper, OperatorSignIn,
+  DoseSchedule, GroupSettingsEditor, InventoryKeeper, OperatorSignIn,
   type AuthPorts,
 } from '@x-nurse/application';
 import {
-  adminAuthPaths, appAuthPaths, auditPaths, catalogPaths, inventoryPaths, schedulePaths,
-  trainingPaths,
+  adminAuthPaths, appAuthPaths, auditPaths, catalogPaths, groupPaths, inventoryPaths,
+  schedulePaths, trainingPaths,
 } from '@x-nurse/contracts';
 import type { Sequelize } from 'sequelize';
 import ApiConfig, { type Env } from './api-config';
@@ -23,6 +23,7 @@ import AdminAuthController from './admin-auth-controller';
 import AuditController from './audit-controller';
 import AuthController from './auth-controller';
 import CatalogController from './catalog-controller';
+import GroupController from './group-controller';
 import HealthController from './health-controller';
 import CustomerGate from './customer-gate';
 import InventoryController from './inventory-controller';
@@ -111,6 +112,10 @@ export default class Container {
       new DoseSchedule(scheduleStore, inventoryStore, clock, ports.ids),
       gate,
     );
+    const group = new GroupController(
+      new GroupSettingsEditor(new PostgresGroupStore(this.sequelize)),
+      gate,
+    );
     const audit = new AuditController(
       new AuditQuery(new PostgresAuditStore(this.sequelize), clock),
       operators,
@@ -175,6 +180,8 @@ export default class Container {
       .add('POST', schedulePaths.confirm, (request) => schedule.decide(request, 'confirm'))
       .add('POST', schedulePaths.reject, (request) => schedule.decide(request, 'reject'))
       .add('POST', schedulePaths.undo, (request) => schedule.decide(request, 'undo'))
+      .add('GET', groupPaths.settings, (request) => group.read(request))
+      .add('PUT', groupPaths.settings, (request) => group.change(request))
       .add('GET', auditPaths.adminAudit, (request) => audit.entries(request))
       .add('GET', auditPaths.adminAuditExport, (request) => audit.export(request))
       .add('GET', trainingPaths.memberPrograms, (request) => training.programs(request))
