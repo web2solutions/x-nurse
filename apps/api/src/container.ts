@@ -3,19 +3,20 @@ import { appendFileSync } from 'node:fs';
 import {
   AesSecretBox, ApiLogin, ArgonHasher, authorizeAccess, bundledBreachedPasswords,
   createGmailTransport, createSequelize, DatabaseHealth, GmailMailer, HmacAccessIssuer,
-  MailpitMailer, PostgresAttemptStore, PostgresAuditStore, PostgresAuthStore, PostgresCatalogStore,
-  PostgresGroupStore, PostgresInventoryStore, PostgresMemberStore, PostgresOperatorStore,
-  PostgresScheduleStore,
-  RandomTokens, SystemClock, UuidSource,
+  MailpitMailer, PostgresAttemptStore, PostgresAuditStore, PostgresAuthStore,
+  PostgresBackofficeReadStore, PostgresCatalogStore, PostgresGroupStore, PostgresInventoryStore,
+  PostgresMemberStore, PostgresOperatorStore,
+  PostgresScheduleStore, RandomTokens, SystemClock, UuidSource,
 } from '@x-nurse/adapters';
 import {
-  AttemptLimits, AuditQuery, CatalogEditor, CustomerRecovery, CustomerSessions, CustomerSignUp,
-  DoseSchedule, GroupSettingsEditor, InventoryKeeper, MemberDirectory, OperatorSignIn,
+  AccountSearch, AttemptLimits, AuditQuery, CatalogEditor, CustomerRecovery, CustomerSessions,
+  CustomerSignUp, DashboardSummary, DoseSchedule, GroupSettingsEditor, InventoryKeeper,
+  MemberDirectory, OperatorSignIn,
   type AuthPorts,
 } from '@x-nurse/application';
 import {
-  adminAuthPaths, appAuthPaths, auditPaths, catalogPaths, groupPaths, inventoryPaths, memberPaths,
-  schedulePaths, trainingPaths,
+  adminAuthPaths, appAuthPaths, auditPaths, backofficePaths, catalogPaths, groupPaths,
+  inventoryPaths, memberPaths, schedulePaths, trainingPaths,
 } from '@x-nurse/contracts';
 import type { Sequelize } from 'sequelize';
 import ApiConfig, { type Env } from './api-config';
@@ -23,6 +24,7 @@ import ApiServer from './api-server';
 import AdminAuthController from './admin-auth-controller';
 import AuditController from './audit-controller';
 import AuthController from './auth-controller';
+import BackofficeReadsController from './backoffice-reads-controller';
 import CatalogController from './catalog-controller';
 import GroupController from './group-controller';
 import MemberController from './member-controller';
@@ -130,6 +132,12 @@ export default class Container {
       new AuditQuery(new PostgresAuditStore(this.sequelize), clock),
       operators,
     );
+    const readsStore = new PostgresBackofficeReadStore(this.sequelize);
+    const reads = new BackofficeReadsController(
+      new AccountSearch(readsStore, (row) => readsStore.audit(row), clock),
+      new DashboardSummary(readsStore, (row) => readsStore.audit(row), clock),
+      operators,
+    );
     const training = new TrainingController({
       sequelize: this.sequelize,
       clock,
@@ -202,6 +210,8 @@ export default class Container {
       .add('PUT', memberPaths.protocolMember, (request) => members.assign(request))
       .add('GET', auditPaths.adminAudit, (request) => audit.entries(request))
       .add('GET', auditPaths.adminAuditExport, (request) => audit.export(request))
+      .add('GET', backofficePaths.adminAccounts, (request) => reads.accounts(request))
+      .add('GET', backofficePaths.adminDashboard, (request) => reads.dashboard(request))
       .add('GET', trainingPaths.memberPrograms, (request) => training.programs(request))
       .add('POST', trainingPaths.memberStartProgram, (request) => training.startProgram(request))
       .add('GET', trainingPaths.memberRoutines, (request) => training.routines(request))

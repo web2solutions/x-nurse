@@ -53,7 +53,9 @@ async function signInSuperAdmin(page: Page, email: string) {
 /** Every row of the audit table shows this operator e-mail. */
 async function expectOnlyOperator(page: Page, email: string) {
   const rows = page.getByRole('row').filter({ hasText: '@' });
-  await expect(rows.first()).toBeVisible();
+  // The rows are the real filtered response; a busy runner can keep it slow, so the
+  // data-dependent waits get a wider budget than the suite-wide 15s.
+  await expect(rows.first()).toBeVisible({ timeout: 30_000 });
   const texts = await rows.allTextContents();
   expect(texts.length).toBeGreaterThan(0);
   expect(texts.every((text) => text.includes(email))).toBe(true);
@@ -66,6 +68,10 @@ test('AC-018.1 the super admin filters the audit by one operator and only that o
   await expect(page).toHaveURL(/\/painel$/u);
   await page.getByRole('link', { name: 'Catálogo' }).first().click();
   await expect(page).toHaveURL(/\/catalogo$/u);
+  // The read must land before the sign-out: the catalog screen fetches on mount, and a
+  // session ended mid-flight answers 401 without auditing a catalog:read row — on a loaded
+  // runner the sign-out otherwise wins the race and the trail below stays empty.
+  await expect(page.getByText(/^\d+ produtos neste filtro$/u)).toBeVisible();
   await page.getByRole('button', { name: 'Sair' }).click();
   await expect(page).toHaveURL(/\/entrar$/u);
 

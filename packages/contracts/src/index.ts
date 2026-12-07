@@ -118,6 +118,16 @@ export type {
   AuditEntry, AuditFilterInput, AuditPage,
 } from './audit';
 export {
+  adminAccountSchema,
+  adminAccountSearchSchema,
+  adminDashboardSchema,
+  backofficePaths,
+  dayCountSchema,
+} from './backoffice';
+export type {
+  AdminAccount, AdminAccountSearch, AdminDashboard, DayCount,
+} from './backoffice';
+export {
   adminExerciseListSchema,
   adminExerciseSchema,
   adminProgramListSchema,

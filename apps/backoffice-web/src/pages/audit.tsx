@@ -1,5 +1,5 @@
 import {
-  type FormEvent, useCallback, useEffect, useState,
+  type FormEvent, useCallback, useEffect, useRef, useState,
 } from 'react';
 import { ChevronLeft, ChevronRight, Download, Filter, ScrollText } from 'lucide-react';
 import {
@@ -23,6 +23,8 @@ const actionNames: Record<string, string> = {
   'catalog:write': 'Alterou o catálogo',
   'audit:read-all': 'Consultou a auditoria',
   'audit:read-own': 'Consultou a própria auditoria',
+  'accounts:read': 'Consultou as contas',
+  'dashboard:read': 'Abriu o painel',
 };
 
 const roleNames: Record<string, string> = {
@@ -88,16 +90,26 @@ export function AuditPage() {
   const [error, setError] = useState<string | null>(null);
   const [detail, setDetail] = useState<AuditEntry | null>(null);
   const [exporting, setExporting] = useState(false);
+  // A filter change fires a new request while the previous one may still be in flight; only the
+  // latest answer may reach the table, or an unfiltered page overwrites the filtered one
+  // (AC-018.1: only the filtered operator appears).
+  const requestSeq = useRef(0);
 
   const load = useCallback(async () => {
     if (!session) {
       return;
     }
+    const seq = ++requestSeq.current;
     try {
-      setResult(await api.adminAudit(session.token, { ...applied, page, pageSize }));
-      setError(null);
+      const answer = await api.adminAudit(session.token, { ...applied, page, pageSize });
+      if (seq === requestSeq.current) {
+        setResult(answer);
+        setError(null);
+      }
     } catch (failure) {
-      setError(auditFailure(failure));
+      if (seq === requestSeq.current) {
+        setError(auditFailure(failure));
+      }
     }
   }, [session, applied, page]);
 

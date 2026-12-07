@@ -154,3 +154,15 @@ export type { TrainingExport } from './training-privacy';
 export { default as BackofficeTraining, confirmableProgramFields } from './backoffice-training';
 export type { BackofficeResult } from './backoffice-training';
 export { default as localDayIn } from './member-local-day';
+export { default as AccountSearch } from './account-search';
+export { accountQueryMaxLength, accountSearchPageSize } from './account-search';
+export type { AccountSearchResult } from './account-search';
+export { default as DashboardSummary } from './dashboard-summary';
+export { dashboardSeriesDays } from './dashboard-summary';
+export type { DashboardResult } from './dashboard-summary';
+export type {
+  AccountSummary,
+  BackofficeReadStore,
+  DashboardNumbers,
+  DayCount,
+} from './backoffice-reads';
