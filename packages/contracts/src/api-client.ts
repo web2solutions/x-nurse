@@ -845,12 +845,13 @@ export default class ApiClient {
 
   /** Member food search by name or alias (008/FR-013, T-104). */
   async nutritionFoods(token: string, query: string): Promise<FoodView[]> {
-    const url = `${nutritionPaths.memberFoods}?query=${encodeURIComponent(query)}`;
+    const url = `${nutritionPaths.memberFoods}?q=${encodeURIComponent(query)}`;
     return foodListSchema.parse(await this.#get(url, token)).foods;
   }
 
-  async nutritionDiary(token: string, day: string): Promise<DiaryEntryView[]> {
-    const url = `${nutritionPaths.memberDiary}?day=${encodeURIComponent(day)}`;
+  async nutritionDiary(token: string, day?: string): Promise<DiaryEntryView[]> {
+    const suffix = day === undefined ? '' : `?day=${encodeURIComponent(day)}`;
+    const url = `${nutritionPaths.memberDiary}${suffix}`;
     return diaryListSchema.parse(await this.#get(url, token)).entries;
   }
 
@@ -903,8 +904,9 @@ export default class ApiClient {
     return profileViewSchema.parse(body);
   }
 
-  async nutritionMeasurement(token: string, day: string): Promise<MeasurementView> {
-    const url = `${nutritionPaths.memberMeasurements}?day=${encodeURIComponent(day)}`;
+  async nutritionMeasurement(token: string, day?: string): Promise<MeasurementView> {
+    const suffix = day === undefined ? '' : `?day=${encodeURIComponent(day)}`;
+    const url = `${nutritionPaths.memberMeasurements}${suffix}`;
     return measurementViewSchema.parse(await this.#get(url, token));
   }
 

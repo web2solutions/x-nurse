@@ -45,6 +45,10 @@ import { TrainingSessionPage } from './pages/training-session';
 import { TrainingHistoryPage } from './pages/training-history';
 import { TrainingSocialPage } from './pages/training-social';
 import { TrainingSettingsPage } from './pages/training-settings';
+import { NutritionPage } from './pages/nutrition';
+import { NutritionTargetPage } from './pages/nutrition-target';
+import { NutritionSettingsPage } from './pages/nutrition-settings';
+import { NutritionMeasurementsPage } from './pages/nutrition-measurements';
 
 export function App() {
   return (
@@ -73,6 +77,10 @@ export function App() {
         <Route path="/treinos/historico" element={<TrainingHistoryPage />} />
         <Route path="/treinos/social" element={<TrainingSocialPage />} />
         <Route path="/treinos/ajustes" element={<TrainingSettingsPage />} />
+        <Route path="/nutricao" element={<NutritionPage />} />
+        <Route path="/nutricao/meta" element={<NutritionTargetPage />} />
+        <Route path="/nutricao/ajustes" element={<NutritionSettingsPage />} />
+        <Route path="/nutricao/medidas" element={<NutritionMeasurementsPage />} />
         <Route path="*" element={<NotFound />} />
       </Route>
       </Route>
