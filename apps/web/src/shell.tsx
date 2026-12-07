@@ -1,6 +1,7 @@
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import {
-  CalendarDays, ClipboardList, FlaskConical, Home, LineChart, LogOut, Package, Receipt, Settings, Share2, Users,
+  CalendarDays, ClipboardList, Dumbbell, FlaskConical, Home, LineChart, LogOut, Package, Receipt, Settings,
+  Share2, Users,
 } from 'lucide-react';
 import { AppShell, Avatar, Button, Logo, type NavItem } from '@x-nurse/ui';
 import { RouterLink } from './router-link';
@@ -10,6 +11,7 @@ const main: NavItem[] = [
   { href: '/hoje', label: 'Hoje', icon: <Home /> },
   { href: '/agenda', label: 'Agenda', icon: <CalendarDays /> },
   { href: '/estoque', label: 'Estoque', icon: <Package /> },
+  { href: '/treinos', label: 'Treinos', icon: <Dumbbell /> },
   { href: '/protocolos', label: 'Protocolos', icon: <ClipboardList />, poc: true },
 ];
 const track: NavItem[] = [

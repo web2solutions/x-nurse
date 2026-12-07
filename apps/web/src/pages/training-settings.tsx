@@ -1,0 +1,200 @@
+import { useEffect, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Download, Trash2 } from 'lucide-react';
+import {
+  Button, Card, CardContent, CardHeader, CardTitle, Input, Label, PageHeader,
+} from '@x-nurse/ui';
+import { api } from '../api';
+import { kg, useToken } from './training-hooks';
+
+/** Training settings (007): bar and step, body-weight log, owner share, export, and erasure. */
+export function TrainingSettingsPage() {
+  const token = useToken();
+  const queryClient = useQueryClient();
+  const preferences = useQuery({
+    queryKey: ['training-preferences', token],
+    queryFn: () => api.trainingPreferences(token),
+  });
+  const share = useQuery({
+    queryKey: ['training-share', token],
+    queryFn: () => api.trainingShare(token),
+  });
+  const [barKg, setBarKg] = useState('');
+  const [loadStepKg, setLoadStepKg] = useState('');
+  const [weightKg, setWeightKg] = useState('');
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  useEffect(() => {
+    if (preferences.data) {
+      setBarKg(String(preferences.data.barKg));
+      setLoadStepKg(String(preferences.data.loadStepKg));
+    }
+  }, [preferences.data]);
+
+  const invalidate = async () => {
+    await queryClient.invalidateQueries({ queryKey: ['training-preferences', token] });
+    await queryClient.invalidateQueries({ queryKey: ['training-share', token] });
+  };
+  const savePreferences = useMutation({
+    mutationFn: () => api.updateTrainingPreferences(token, {
+      barKg: Number(barKg),
+      loadStepKg: Number(loadStepKg),
+    }),
+    onSuccess: invalidate,
+  });
+  const saveWeight = useMutation({
+    mutationFn: () => api.logTrainingWeight(token, Number(weightKg)),
+    onSuccess: () => setWeightKg(''),
+  });
+  const saveShare = useMutation({
+    mutationFn: (shareWithOwner: boolean) => api.updateTrainingShare(token, shareWithOwner),
+    onSuccess: invalidate,
+  });
+  const erase = useMutation({
+    mutationFn: () => api.deleteTrainingData(token),
+    onSuccess: async () => {
+      setConfirmDelete(false);
+      await queryClient.invalidateQueries();
+    },
+  });
+  const download = async () => {
+    const data = await api.exportTraining(token);
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = 'treinos.json';
+    anchor.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-6">
+      <PageHeader
+        title="Ajustes de treino"
+        description="Barra, incremento, peso corporal e privacidade dos seus dados de treino."
+      />
+
+      <Card>
+        <CardHeader><CardTitle>Barra e incremento</CardTitle></CardHeader>
+        <CardContent className="space-y-3">
+          <div className="grid gap-2 md:grid-cols-2">
+            <div>
+              <Label htmlFor="bar-kg">Peso da barra (kg)</Label>
+              <Input
+                id="bar-kg"
+                data-testid="bar-kg"
+                type="number"
+                min={0}
+                value={barKg}
+                onChange={(event) => setBarKg(event.target.value)}
+              />
+            </div>
+            <div>
+              <Label htmlFor="load-step">Incremento (kg)</Label>
+              <Input
+                id="load-step"
+                data-testid="load-step"
+                type="number"
+                min={0}
+                value={loadStepKg}
+                onChange={(event) => setLoadStepKg(event.target.value)}
+              />
+            </div>
+          </div>
+          <Button
+            data-testid="save-preferences"
+            disabled={savePreferences.isPending}
+            onClick={() => savePreferences.mutate()}
+          >
+            Salvar ajustes
+          </Button>
+          {savePreferences.isSuccess ? <p role="status" className="text-sm text-success">Ajustes salvos.</p> : null}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader><CardTitle>Peso corporal</CardTitle></CardHeader>
+        <CardContent className="space-y-3">
+          <div>
+            <Label htmlFor="weight-kg">Peso de hoje (kg)</Label>
+            <Input
+              id="weight-kg"
+              data-testid="weight-kg"
+              type="number"
+              min={1}
+              value={weightKg}
+              onChange={(event) => setWeightKg(event.target.value)}
+            />
+          </div>
+          <Button
+            data-testid="save-weight"
+            disabled={!Number(weightKg) || saveWeight.isPending}
+            onClick={() => saveWeight.mutate()}
+          >
+            Registrar peso
+          </Button>
+          {saveWeight.isSuccess ? <p role="status" className="text-sm text-success">Peso registrado.</p> : null}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader><CardTitle>Compartilhamento com o grupo</CardTitle></CardHeader>
+        <CardContent className="space-y-3">
+          <p className="text-sm text-subtle">
+            Quando ativo, o responsável pelo grupo pode ver suas sessões de treino.
+          </p>
+          <Button
+            variant="outline"
+            data-testid="toggle-share"
+            disabled={saveShare.isPending || !share.data}
+            onClick={() => saveShare.mutate(!share.data?.shareWithOwner)}
+          >
+            {share.data?.shareWithOwner ? 'Desativar compartilhamento' : 'Ativar compartilhamento'}
+          </Button>
+          <p className="text-sm" data-testid="share-state">
+            Estado atual: {share.data?.shareWithOwner ? 'ativo' : 'desativado'}
+          </p>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader><CardTitle>Seus dados</CardTitle></CardHeader>
+        <CardContent className="space-y-3">
+          <Button variant="outline" data-testid="export-training" onClick={() => { void download(); }}>
+            <Download /> Exportar treinos (JSON)
+          </Button>
+          {confirmDelete ? (
+            <div className="space-y-2 rounded-lg border border-danger/40 p-3">
+              <p className="text-sm">
+                Apagar rotinas, sessões, publicações e registros de peso? Esta ação não tem volta.
+              </p>
+              <div className="flex gap-2">
+                <Button
+                  variant="destructive"
+                  data-testid="confirm-delete-training"
+                  disabled={erase.isPending}
+                  onClick={() => erase.mutate()}
+                >
+                  <Trash2 /> Apagar tudo
+                </Button>
+                <Button variant="ghost" onClick={() => setConfirmDelete(false)}>Cancelar</Button>
+              </div>
+            </div>
+          ) : (
+            <Button variant="ghost" data-testid="delete-training" onClick={() => setConfirmDelete(true)}>
+              <Trash2 /> Apagar meus dados de treino
+            </Button>
+          )}
+          {erase.isSuccess ? <p role="status" className="text-sm text-success">Dados de treino apagados.</p> : null}
+        </CardContent>
+      </Card>
+
+      {preferences.data ? (
+        <p className="text-xs text-subtle">
+          Barra atual {kg(preferences.data.barKg)} · incremento {kg(preferences.data.loadStepKg)}
+        </p>
+      ) : null}
+    </div>
+  );
+}
