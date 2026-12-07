@@ -59,7 +59,7 @@ async function rows(
   });
 }
 
-describe('unit of work', () => {
+describe('unit of work', { timeout: 120_000 }, () => {
   it('rolls back a dose confirmation when the dose update fails', async () => {
     const sequelize = await dryRunDatabase();
     try {

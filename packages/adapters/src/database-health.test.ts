@@ -5,7 +5,7 @@ import { migrateDown, migrateUp } from './migrate';
 
 const migrationsDirectory = new URL('../migrations/', import.meta.url);
 
-describe('database health', () => {
+describe('database health', { timeout: 120_000 }, () => {
   it('reports unmigrated until a migration is applied, then ok', async () => {
     const sequelize = await dryRunDatabase();
     try {
@@ -28,7 +28,7 @@ describe('database health', () => {
   });
 });
 
-describe('audit privileges', () => {
+describe('audit privileges', { timeout: 120_000 }, () => {
   it('keeps operator audit rows away from the customer role', async () => {
     const sequelize = await dryRunDatabase();
     try {

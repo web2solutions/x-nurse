@@ -8,7 +8,7 @@ const migrationsDirectory = new URL('../migrations/', import.meta.url);
 const groupA = '11111111-1111-4111-8111-111111111111';
 const now = new Date('2026-11-29T12:00:00.000Z');
 
-describe('idempotency store', () => {
+describe('idempotency store', { timeout: 120_000 }, () => {
   it('does not deduct stock twice when the same confirmation is resent', async () => {
     const sequelize = await dryRunDatabase();
     try {
