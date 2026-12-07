@@ -65,7 +65,11 @@ export default class Container {
       logs: { write: (record) => process.stderr.write(`${JSON.stringify(record)}\n`) },
       breached: bundledBreachedPasswords(),
     };
-    const limits = new AttemptLimits(new PostgresAttemptStore(this.sequelize), clock);
+    const limits = new AttemptLimits(
+      new PostgresAttemptStore(this.sequelize),
+      clock,
+      config.attemptLimitScale,
+    );
     const signUp = new CustomerSignUp(ports);
     const sessions = new CustomerSessions(ports, signUp);
     const recovery = new CustomerRecovery(ports);

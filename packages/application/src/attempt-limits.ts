@@ -50,9 +50,19 @@ export default class AttemptLimits {
 
   readonly #clock: Clock;
 
-  constructor(store: AttemptStore, clock: Clock) {
+  /**
+   * Multiplier of the per-address budgets (002/FR-021), default 1 — production behavior. The
+   * e2e suite is an automated client that legitimately exceeds a human-scale budget from the
+   * single loopback address on the shared development database (XNU-93), so the e2e stack
+   * raises the budgets through ATTEMPT_LIMIT_SCALE while the limiter mechanism stays real.
+   * Account budgets (failed sign-ins) are never scaled.
+   */
+  readonly #addressScale: number;
+
+  constructor(store: AttemptStore, clock: Clock, addressScale = 1) {
     this.#store = store;
     this.#clock = clock;
+    this.#addressScale = addressScale;
   }
 
   /** False when the address or the account is over its limit; then nothing else may run. */
@@ -63,7 +73,10 @@ export default class AttemptLimits {
     if (accountRule && await this.#store.reached([accountRule], since)) {
       return false;
     }
-    return this.#store.take([{ key: `${action}:address:${address}`, limit: addressLimits[action] }], since, now);
+    return this.#store.take([{
+      key: `${action}:address:${address}`,
+      limit: addressLimits[action] * this.#addressScale,
+    }], since, now);
   }
 
   /** Counts a failed sign-in against the account. */

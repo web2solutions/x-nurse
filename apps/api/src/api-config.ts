@@ -12,6 +12,14 @@ export default class ApiConfig {
 
   readonly accessTokenSecret: string;
 
+  /**
+   * Multiplier of every per-address attempt budget (002/FR-021), default 1. A human client
+   * never sends 20 recovery mails in 15 minutes from one address, but an automated e2e suite
+   * on the shared development database does (XNU-93); the e2e stack raises the budget instead
+   * of weakening the limiter.
+   */
+  readonly attemptLimitScale: number;
+
   /** Origin of the customer web app; e-mail links point to it. */
   readonly appOrigin: string;
 
@@ -68,6 +76,8 @@ export default class ApiConfig {
     }
     this.operatorSecretKey = operatorKey;
     this.jobSecret = jobSecret;
+    const scale = Number(env.ATTEMPT_LIMIT_SCALE ?? '1');
+    this.attemptLimitScale = Number.isInteger(scale) && scale >= 1 ? scale : 1;
     this.apiLogFile = env.API_LOG_FILE?.trim() || undefined;
     this.accessTokenSecret = secret;
     this.appOrigin = appOrigin;
