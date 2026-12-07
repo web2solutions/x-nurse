@@ -1,9 +1,9 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import {
-  Archive, Droplets, PackageOpen, Plus, Syringe,
+  Archive, Droplets, Plus, Syringe,
 } from 'lucide-react';
 import {
-  Badge, Button, Card, Dialog, EmptyState, Field, Input, PageHeader, Progress, Select, TBody, TD,
+  Badge, Button, Card, Dialog, Field, Input, PageHeader, Progress, Select, TBody, TD,
   TH, THead, TR, Table, Tabs,
 } from '@x-nurse/ui';
 import {
@@ -11,6 +11,7 @@ import {
 } from '@x-nurse/contracts';
 import { api } from '../api';
 import { useSession } from '../session';
+import { ListEmpty } from '../empty';
 
 type View = 'active' | 'archive';
 type Action = { kind: 'reconstitute' | 'use'; item: InventoryItem } | null;
@@ -139,7 +140,12 @@ export function InventoryPage() {
       {notice ? <p role="status" className="rounded-lg border border-success/30 bg-success/10 p-3 text-sm text-success">{notice}</p> : null}
 
       {items && items.length === 0 ? (
-        <EmptyState icon={<PackageOpen />} title={view === 'archive' ? 'Arquivo vazio' : 'Nenhum item'} description={view === 'archive' ? 'Itens finalizados aparecem aqui.' : 'Adicione o primeiro frasco ou pote.'} />
+        <ListEmpty
+          testId="empty-inventory"
+          variant="estoque"
+          title={view === 'archive' ? 'Arquivo vazio' : 'Nenhum item'}
+          description={view === 'archive' ? 'Itens finalizados aparecem aqui.' : 'Adicione o primeiro frasco ou pote. Ele entra lacrado e o restante vem dos registros de uso.'}
+        />
       ) : (
         <Card>
           <Table>

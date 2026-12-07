@@ -28,3 +28,4 @@ export { default as PostgresAttemptStore } from './postgres-attempt-store';
 export { default as PostgresCatalogStore } from './postgres-catalog-store';
 export { default as PostgresInventoryStore } from './postgres-inventory-store';
 export { default as PostgresScheduleStore } from './postgres-schedule-store';
+export { default as PostgresAuditStore } from './postgres-audit-store';

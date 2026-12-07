@@ -36,6 +36,10 @@ export { default as CatalogEditor } from './catalog-editor';
 export type {
   CatalogResult, Denied, OperatorContext,
 } from './catalog-editor';
+export { auditRowCap, default as AuditQuery } from './audit-query';
+export type {
+  AuditEntriesPage, AuditEntryRecord, AuditFilter, AuditQueryResult, AuditSearch, AuditStore,
+} from './audit-query';
 export type {
   CatalogStore, CategoryRecord, Lifecycle, ProductDraft, ProductFacts, ProductRecord, ProductType,
   PublicCatalogStore, SaveOutcome,

@@ -96,12 +96,13 @@ test('sign-in brand, honest nav, coming soon vs 404, session chip, and dead cont
   await expect(page.getByRole('button', { name: 'Próxima' })).toBeDisabled();
   await expect(page.getByRole('button', { name: /Ações para/iu })).toHaveCount(0);
 
-  // Audit: filters, apply, and export are honest too.
+  // Audit: the trail is real now (003/FR-018) — filters, apply, and export work, so an honest
+  // page shows them enabled; disabled-with-a-reason would be a lie here.
   await page.getByRole('link', { name: 'Auditoria' }).click();
   await expect(page).toHaveURL(/\/auditoria$/u);
-  await expect(page.getByLabel('De')).toBeDisabled();
-  await expect(page.getByRole('button', { name: 'Aplicar' })).toBeDisabled();
-  await expect(page.getByRole('button', { name: 'Exportar' })).toBeDisabled();
+  await expect(page.getByLabel('De')).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Aplicar' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Exportar' })).toBeEnabled();
 });
 
 test('publishing asks for confirmation, refused fields are highlighted, and unsaved edits block leaving', async ({ page }) => {

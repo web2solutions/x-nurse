@@ -1,9 +1,9 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import {
-  CalendarDays, Check, Pause, Pencil, Play, Plus,
+  Check, Pause, Pencil, Play, Plus,
 } from 'lucide-react';
 import {
-  Badge, Button, Card, Dialog, EmptyState, Field, Input, PageHeader, Select, TBody, TD, TH, THead,
+  Badge, Button, Card, Dialog, Field, Input, PageHeader, Select, TBody, TD, TH, THead,
   TR, Table,
 } from '@x-nurse/ui';
 import {
@@ -11,6 +11,7 @@ import {
 } from '@x-nurse/contracts';
 import { api } from '../api';
 import { useSession } from '../session';
+import { ListEmpty } from '../empty';
 
 const weekdays = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
@@ -123,7 +124,12 @@ export function SchedulePage() {
       {notice ? <p role="status" className="rounded-lg border border-success/30 bg-success/10 p-3 text-sm text-success">{notice}</p> : null}
 
       {protocols && protocols.length === 0 ? (
-        <EmptyState icon={<CalendarDays />} title="Nenhum protocolo" description="Crie um protocolo para um item em uso." />
+        <ListEmpty
+          testId="empty-protocols"
+          variant="agenda"
+          title="Nenhum protocolo"
+          description="Crie um protocolo para um item em uso. As doses do dia passam a aparecer na tela Hoje."
+        />
       ) : (
         <Card>
           <Table>
