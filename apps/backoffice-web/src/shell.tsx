@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import {
-  Activity, BadgeDollarSign, BookOpen, Clock4, Dumbbell, FileText, Gauge, LogOut, MessageSquare, Newspaper, Package, ScrollText, Tags, Timer, UserCog, Users,
+  Activity, Apple, BadgeDollarSign, BookOpen, Clock4, Dumbbell, FileText, Gauge, LogOut, MessageSquare, Newspaper, Package, ScrollText, Tags, Timer, UserCog, Users,
 } from 'lucide-react';
 import { AppShell, Avatar, Button, Logo, cn, type NavItem } from '@x-nurse/ui';
 import { RouterLink } from './router-link';
@@ -17,6 +17,7 @@ const nav: { title?: string; items: NavItem[] }[] = [
   { title: 'Conteúdo', items: [
     { href: '/catalogo', label: 'Catálogo', icon: <Package /> },
     { href: '/treinos', label: 'Treinos', icon: <Dumbbell /> },
+    { href: '/alimentos', label: 'Alimentos', icon: <Apple /> },
     { href: '/categorias', label: 'Categorias', icon: <Tags />, poc: true },
     { href: '/guia', label: 'Guia e glossário', icon: <BookOpen />, poc: true },
     { href: '/noticias', label: 'Notícias', icon: <Newspaper />, poc: true },

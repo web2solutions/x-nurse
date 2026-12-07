@@ -11,6 +11,7 @@ import { ProductEditorPage } from './pages/product-editor';
 import { AuditPage } from './pages/audit';
 import { ComingSoon } from './pages/coming-soon';
 import { TrainingAdminPage } from './pages/training';
+import { NutritionAdminPage } from './pages/nutrition';
 import { OutOfScope } from './pages/out-of-scope';
 
 /** Menu areas marked "em breve" land on the coming-soon page, not on the not-found catch-all. */
@@ -32,6 +33,7 @@ const router = createBrowserRouter([
         { path: '/auditoria', element: <AuditPage /> },
         ...planned.map((path) => ({ path, element: <ComingSoon /> })),
         { path: '/treinos', element: <TrainingAdminPage /> },
+        { path: '/alimentos', element: <NutritionAdminPage /> },
         { path: '*', element: <OutOfScope /> },
       ],
     }],
