@@ -125,11 +125,55 @@
     $$('[data-action="reference"]').forEach((button) => button.addEventListener('click', () => status('Esta referência ainda não foi publicada para o DSIP.')));
   };
 
+  const setupExplorer = (data) => {
+    const canvas = $('#explorerCanvas');
+    if (!canvas) return;
+    const image = $('#explorerImage');
+    const title = $('#explorerStateTitle');
+    const copy = $('#explorerStateCopy');
+    const selection = $('#explorerSelection');
+    const selectionCopy = $('#explorerSelectionCopy');
+    const sequence = data.chemistry.sequence.join(' · ');
+    const setSource = (source) => {
+      $$('[data-explorer-source]').forEach((button) => button.classList.toggle('active', button.dataset.explorerSource === source));
+      if (source === 'sequence') {
+        image.src = 'assets/molecule-map.svg'; image.alt = 'Mapa 2D da sequência publicada do DSIP';
+        title.textContent = 'Sequência publicada'; copy.textContent = `${data.chemistry.sequence.length} resíduos disponíveis no snapshot: ${sequence}.`;
+      } else if (source === '3d') {
+        image.src = 'assets/dsip-pubchem-2d.png'; image.alt = 'Fallback 2D da estrutura publicada do DSIP';
+        title.textContent = '3D ainda não publicado'; copy.textContent = 'Sem coordenadas 3D no contrato atual. O fallback 2D permanece disponível.';
+      } else {
+        image.src = 'assets/dsip-pubchem-2d.png'; image.alt = 'Estrutura 2D publicada do DSIP';
+        title.textContent = 'Estrutura 2D publicada'; copy.textContent = 'A estrutura 2D vem do registro público associado ao snapshot. Nenhuma coordenada 3D foi inventada.';
+      }
+      status(`Fonte da estrutura: ${source === '2d' ? '2D publicada' : source === 'sequence' ? 'sequência' : '3D indisponível'}.`);
+    };
+    $$('[data-explorer-source]').forEach((button) => button.addEventListener('click', () => setSource(button.dataset.explorerSource)));
+    $$('[data-explorer-mode],[data-explorer-layer]').forEach((button) => button.addEventListener('click', () => {
+      const group = button.dataset.explorerMode ? '[data-explorer-mode]' : '[data-explorer-layer]';
+      $$(group).forEach((item) => item.classList.remove('active')); button.classList.add('active');
+      status(`${button.textContent.trim()} selecionado.`);
+    }));
+    $$('[data-explorer-toggle]').forEach((button) => button.addEventListener('click', () => {
+      button.classList.toggle('active'); status(`${button.textContent.trim()} ${button.classList.contains('active') ? 'ativado' : 'desativado'}.`);
+    }));
+    $('[data-explorer-action="center"]')?.addEventListener('click', () => { image.style.transform = ''; status('Estrutura centralizada.'); });
+    $('[data-explorer-action="fullscreen"]')?.addEventListener('click', () => canvas.requestFullscreen?.());
+    image.addEventListener('click', () => { selection.textContent = 'Estrutura 2D selecionada'; selectionCopy.textContent = 'A seleção de átomo e ligação entra quando o viewer Three.js receber coordenadas publicadas.'; });
+    $('[data-explorer-clear]')?.addEventListener('click', () => { selection.textContent = 'Nenhum ponto selecionado'; selectionCopy.textContent = 'Selecione um átomo, ligação ou resíduo para ver os dados publicados.'; });
+    $$('[data-explorer-copy]').forEach((button) => button.addEventListener('click', async () => {
+      const value = button.dataset.explorerCopy === 'formula' ? data.chemistry.formula : sequence;
+      try { if (!navigator.clipboard) throw new Error('clipboard'); await navigator.clipboard.writeText(value || ''); status(`${button.textContent.trim()} copiada.`); } catch { status(`Copie manualmente: ${value}`); }
+    }));
+    setSource('2d');
+  };
+
   const setupD3 = (data) => {
     if (!window.d3 || !$('#d3Molecule')) return;
     const svg = window.d3.select('#d3Molecule');
     const width = 620; const height = 420; const sequence = data.chemistry.sequence;
-    svg.selectAll('*').remove().attr('viewBox', `0 0 ${width} ${height}`);
+    svg.selectAll('*').remove();
+    svg.attr('viewBox', `0 0 ${width} ${height}`);
     const root = svg.append('g');
     const nodes = sequence.map((id, index) => ({ id: `${id}-${index + 1}`, residue: id, x: 60 + index * 62, y: 210 + (index % 2 ? -65 : 65), type: 'resíduo' }));
     const links = nodes.slice(1).map((node, index) => ({ source: nodes[index], target: node }));
@@ -153,7 +197,7 @@
       const response = await fetch('data/dsip-approval-snapshot.json', { cache: 'no-store' });
       const data = await response.json();
       window.dsipSnapshot = data;
-      setupGallery(); setupReconstitution(data); setupDose(data); setupCopy(data); setupD3(data);
+      setupGallery(); setupReconstitution(data); setupDose(data); setupCopy(data); setupExplorer(data); setupD3(data);
       status('POC DSIP carregado. Controles ativos.');
     } catch { status('Não foi possível carregar o DSIP. Tente novamente.'); }
   };
