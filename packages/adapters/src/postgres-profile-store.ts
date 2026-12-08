@@ -1,6 +1,9 @@
+import type { Clock } from '@x-nurse/application';
 import type { BiologicalSex, ProfileActivity } from '@x-nurse/domain';
 import type { Sequelize, Transaction } from 'sequelize';
 import { withAccount } from './group-access';
+import type HealthFieldVault from './health-field-vault';
+import { emptyProfile, ProfileRows } from './profile-health';
 
 /** The profile inputs the target and the body-fat formulas read (008/FR-005, FR-006). */
 export type NutritionProfile = {
@@ -10,81 +13,78 @@ export type NutritionProfile = {
   readonly activity: ProfileActivity | null;
 };
 
-type ProfileRow = {
-  biological_sex: string | null;
-  birth_day: string | Date | null;
-  height_cm: string | null;
-  activity: string | null;
-};
-
-const dayOf = (value: string | Date | null): string | null => {
-  if (value === null) {
-    return null;
-  }
-  return value instanceof Date ? value.toISOString().slice(0, 10) : String(value).slice(0, 10);
-};
-
 /**
- * The minimal spec 001 profile slice nutrition needs (008/T-101): sex, birth day,
- * height, and activity, one row per account. Empty fields stay empty — a missing input
- * makes the target absent instead of inventing a number (008/AC-005.2). The later
- * members/profile work (XNU-56, S4) extends or replaces this table.
+ * The profile inputs nutrition reads (008/T-101, FR-005, FR-006), kept in the member's sealed
+ * 001 profile (decision 0012): sex, birth day, and height are health fields sealed with the
+ * health-field key ring, and activity is the profile's activity level. The account reads and
+ * writes only its own member's profile; an account with no member row reads empty inputs, so a
+ * missing input makes the target absent instead of inventing a number (008/AC-005.2).
  */
 export default class PostgresProfileStore {
   readonly #sequelize: Sequelize;
 
-  constructor(sequelize: Sequelize) {
+  readonly #rows: ProfileRows;
+
+  readonly #clock: Clock;
+
+  constructor(sequelize: Sequelize, vault: HealthFieldVault, clock: Clock) {
     this.#sequelize = sequelize;
+    this.#rows = new ProfileRows(sequelize, vault);
+    this.#clock = clock;
   }
 
   async read(memberId: string): Promise<NutritionProfile> {
-    const rows = await withAccount(this.#sequelize, memberId, (transaction) => this.#query(
-      transaction,
-      `SELECT biological_sex, birth_day, height_cm, activity
-       FROM member_profiles WHERE account_id = :memberId`,
-      { memberId },
-    )) as unknown as ProfileRow[];
-    const row = rows[0];
-    if (!row) {
+    return withAccount(this.#sequelize, memberId, async (transaction) => {
+      const member = await this.#memberOf(transaction, memberId);
+      const stored = member === null ? emptyProfile : await this.#rows.read(transaction, member);
       return {
-        biologicalSex: null, birthDay: null, heightCm: null, activity: null,
+        biologicalSex: stored.health.biologicalSex,
+        birthDay: stored.health.dateOfBirth,
+        heightCm: stored.health.heightCm,
+        activity: stored.activityLevel,
       };
-    }
-    return {
-      biologicalSex: row.biological_sex as BiologicalSex | null,
-      birthDay: dayOf(row.birth_day),
-      heightCm: row.height_cm === null ? null : Number(row.height_cm),
-      activity: row.activity as ProfileActivity | null,
-    };
+    });
   }
 
+  /** Changes only the nutrition inputs; the rest of the 001 profile stays as it was. */
   async save(memberId: string, profile: NutritionProfile): Promise<void> {
-    await withAccount(this.#sequelize, memberId, (transaction) => this.#query(
-      transaction,
-      `INSERT INTO member_profiles (account_id, biological_sex, birth_day, height_cm, activity)
-       VALUES (:memberId, :biologicalSex, :birthDay, :heightCm, :activity)
-       ON CONFLICT (account_id) DO UPDATE SET
-         biological_sex = EXCLUDED.biological_sex,
-         birth_day = EXCLUDED.birth_day,
-         height_cm = EXCLUDED.height_cm,
-         activity = EXCLUDED.activity`,
-      {
-        memberId,
-        biologicalSex: profile.biologicalSex,
-        birthDay: profile.birthDay,
-        heightCm: profile.heightCm,
-        activity: profile.activity,
-      },
-    ));
+    await withAccount(this.#sequelize, memberId, async (transaction) => {
+      const member = await this.#memberOf(transaction, memberId);
+      if (member === null) {
+        return;
+      }
+      const stored = await this.#rows.read(transaction, member);
+      await this.#rows.write(transaction, member, {
+        ...stored,
+        activityLevel: profile.activity,
+        health: {
+          ...stored.health,
+          biologicalSex: profile.biologicalSex,
+          dateOfBirth: profile.birthDay,
+          heightCm: profile.heightCm,
+        },
+      }, this.#clock.now());
+    });
   }
 
-  /** Deletes only this member's row; the group survives (008/AC-015.7). */
+  /** Deletes only this account's profile; the group survives (008/AC-015.7). */
   async purge(memberId: string): Promise<void> {
     await withAccount(this.#sequelize, memberId, (transaction) => this.#query(
       transaction,
-      'DELETE FROM member_profiles WHERE account_id = :memberId',
+      `DELETE FROM profiles WHERE member_id IN (
+         SELECT id FROM members WHERE account_id = :memberId)`,
       { memberId },
     ));
+  }
+
+  /** The member row of the account in its current group, or null without one. */
+  async #memberOf(transaction: Transaction, accountId: string): Promise<string | null> {
+    const rows = await this.#query(
+      transaction,
+      'SELECT id FROM members WHERE account_id = :accountId',
+      { accountId },
+    ) as { id: string }[];
+    return rows[0]?.id ?? null;
   }
 
   async #query(

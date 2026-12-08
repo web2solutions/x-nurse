@@ -1,0 +1,241 @@
+import {
+  type CustomerContext, MemberDirectory, type Profile, ProfileBook,
+} from '@x-nurse/application';
+import type { Sequelize } from 'sequelize';
+import {
+  afterEach, beforeEach, describe, expect, it,
+} from 'vitest';
+import { dryRunDatabase } from './dry-run-database';
+import { withAccount } from './group-access';
+import HealthFieldVault from './health-field-vault';
+import { migrateUp, migrationsDirectory } from './migrate';
+import PostgresAuthStore from './postgres-auth-store';
+import PostgresMemberProfileStore from './postgres-member-profile-store';
+import PostgresMemberStore from './postgres-member-store';
+import PostgresProfileStore from './postgres-profile-store';
+import RandomTokens from './random-tokens';
+import UuidSource from './uuid-source';
+
+const ids = {
+  owner: ['00000000-0000-4000-8000-0000000000c1', '10000000-0000-4000-8000-0000000000c1', '20000000-0000-4000-8000-0000000000c1'],
+  joiner: ['00000000-0000-4000-8000-0000000000c2', '10000000-0000-4000-8000-0000000000c2', '20000000-0000-4000-8000-0000000000c2'],
+} as const;
+
+const firstKey = Buffer.alloc(32, 7);
+const secondKey = Buffer.alloc(32, 8);
+
+const full: Profile = {
+  name: '  Ana Lima ',
+  contactEmail: ' ana@contato.com ',
+  mobilePhone: '+55 11 99999-0000',
+  weightKg: 72.5,
+  heightCm: 168,
+  biologicalSex: 'female',
+  dateOfBirth: '1990-04-30',
+  activityLevel: 'active',
+  trainingType: 'weight_training',
+  goals: 'Ganhar massa magra',
+  healthNotes: 'Alergia a dipirona',
+};
+
+describe('the member profile on Postgres (XNU-98, 001/FR-002, AC-002.1, NFR-001, decision 0012)', () => {
+  let database: Sequelize;
+  let auth: PostgresAuthStore;
+  let book: ProfileBook;
+  let directory: MemberDirectory;
+  let now: Date;
+
+  const account = async (key: keyof typeof ids, email: string): Promise<CustomerContext> => {
+    const [id, groupId, memberId] = ids[key];
+    await auth.createAccount({
+      id, groupId, memberId, email, timeZone: 'America/Sao_Paulo', passwordHash: 'h',
+    }, { hash: `${key}-token`, kind: 'confirmation', expiresAt: now });
+    const found = await auth.findAccountById(id);
+    if (!found?.memberId || !found.memberRole) throw new Error('expected an owner member');
+    return {
+      accountId: id,
+      groupId: found.groupId,
+      timeZone: found.timeZone,
+      confirmationMode: found.confirmationMode,
+      memberId: found.memberId,
+      role: found.memberRole,
+    };
+  };
+
+  beforeEach(async () => {
+    database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    now = new Date('2026-12-07T12:00:00Z');
+    auth = new PostgresAuthStore(database);
+    const clock = { now: () => now };
+    book = new ProfileBook(
+      new PostgresMemberProfileStore(database, new HealthFieldVault({ k1: firstKey })),
+      clock,
+    );
+    const members = new PostgresMemberStore(database);
+    directory = new MemberDirectory(members, members, new RandomTokens(), clock, new UuidSource());
+  }, 60_000);
+
+  afterEach(async () => {
+    await database.close();
+  });
+
+  it('AC-002.1 NFR-001 saves the profile, reads it back, and keeps health fields sealed', async () => {
+    const ana = await account('owner', 'ana@example.com');
+    await expect(book.read(ana)).resolves.toEqual({
+      status: 'ok',
+      value: {
+        name: 'ana',
+        contactEmail: null,
+        mobilePhone: null,
+        weightKg: null,
+        heightCm: null,
+        biologicalSex: null,
+        dateOfBirth: null,
+        activityLevel: null,
+        trainingType: null,
+        goals: '',
+        healthNotes: '',
+      },
+    });
+    const expected = {
+      ...full, name: 'Ana Lima', contactEmail: 'ana@contato.com',
+    };
+    await expect(book.save(ana, full)).resolves.toEqual({ status: 'ok', value: expected });
+    await expect(book.read(ana)).resolves.toEqual({ status: 'ok', value: expected });
+    await expect(directory.members(ana)).resolves.toMatchObject([{ name: 'Ana Lima' }]);
+
+    // The table holds ciphertext for the health fields, never the values.
+    const [rows] = await database.query('SELECT sealed FROM profiles');
+    const [row] = rows as { sealed: string }[];
+    expect(row!.sealed).toMatch(/^v1\.k1\./u);
+    expect(row!.sealed).not.toMatch(/72\.5|168|female|1990|massa|dipirona/u);
+
+    // After a key rotation the old value still opens, and the next save seals with the new key.
+    const ring = new HealthFieldVault({ k1: firstKey, k2: secondKey });
+    const rotated = new ProfileBook(
+      new PostgresMemberProfileStore(database, ring),
+      { now: () => now },
+    );
+    await expect(rotated.read(ana)).resolves.toEqual({ status: 'ok', value: expected });
+    const cleared = {
+      ...expected, weightKg: null, dateOfBirth: null, healthNotes: '', mobilePhone: ' ',
+    };
+    await expect(rotated.save(ana, cleared)).resolves.toMatchObject({ status: 'ok' });
+    const [again] = await database.query('SELECT sealed FROM profiles');
+    expect((again as { sealed: string }[])[0]!.sealed).toMatch(/^v1\.k2\./u);
+    await expect(rotated.read(ana)).resolves.toMatchObject({
+      value: {
+        weightKg: null, dateOfBirth: null, healthNotes: '', mobilePhone: null, heightCm: 168,
+      },
+    });
+    // A ring without the key that sealed the value fails closed instead of reading garbage.
+    const lost = new ProfileBook(
+      new PostgresMemberProfileStore(database, new HealthFieldVault({ k1: firstKey })),
+      { now: () => now },
+    );
+    await expect(lost.read(ana)).rejects.toThrow('not in the ring');
+  });
+
+  it('nutrition reads and writes the same sealed profile and keeps the rest (decision 0012)', async () => {
+    const ana = await account('owner', 'ana@example.com');
+    await book.save(ana, full);
+    const nutrition = new PostgresProfileStore(
+      database,
+      new HealthFieldVault({ k1: firstKey }),
+      { now: () => now },
+    );
+    await expect(nutrition.read(ana.accountId)).resolves.toEqual({
+      biologicalSex: 'female', birthDay: '1990-04-30', heightCm: 168, activity: 'active',
+    });
+    await nutrition.save(ana.accountId, {
+      biologicalSex: 'other', birthDay: '1991-05-01', heightCm: 170, activity: 'athlete',
+    });
+    await expect(book.read(ana)).resolves.toEqual({
+      status: 'ok',
+      value: {
+        ...full,
+        name: 'Ana Lima',
+        contactEmail: 'ana@contato.com',
+        biologicalSex: 'other',
+        dateOfBirth: '1991-05-01',
+        heightCm: 170,
+        activityLevel: 'athlete',
+      },
+    });
+  });
+
+  it('AC-002.1 NFR-005 refuses every out-of-range field and stores nothing', async () => {
+    const ana = await account('owner', 'ana@example.com');
+    await expect(book.save(ana, {
+      ...full,
+      name: ' ',
+      contactEmail: 'not-an-address',
+      mobilePhone: '9'.repeat(31),
+      weightKg: 700.1,
+      heightCm: 0,
+      dateOfBirth: '2026-12-08',
+      goals: 'g'.repeat(501),
+      healthNotes: 'n'.repeat(1001),
+    })).resolves.toEqual({
+      status: 'invalid',
+      fields: ['name', 'contactEmail', 'mobilePhone', 'weightKg', 'heightCm', 'dateOfBirth', 'goals', 'healthNotes'],
+    });
+    await expect(book.save(ana, { ...full, dateOfBirth: '1990-02-30' }))
+      .resolves.toEqual({ status: 'invalid', fields: ['dateOfBirth'] });
+    await expect(book.save(ana, { ...full, dateOfBirth: '1899-12-31', weightKg: Number.NaN }))
+      .resolves.toEqual({ status: 'invalid', fields: ['weightKg', 'dateOfBirth'] });
+    const [rows] = await database.query('SELECT 1 FROM profiles');
+    expect(rows).toHaveLength(0);
+
+    // The limits themselves are accepted; today in the group's zone is a valid birth day.
+    await expect(book.save(ana, {
+      ...full, weightKg: 700, heightCm: 300, dateOfBirth: '2026-12-07', goals: 'g'.repeat(500), healthNotes: 'n'.repeat(1000),
+    })).resolves.toMatchObject({ status: 'ok' });
+  });
+
+  it('keeps each group to its own profiles and moves the profile with an accepted invitation', async () => {
+    const ana = await account('owner', 'ana@example.com');
+    const bia = await account('joiner', 'bia@example.com');
+    await book.save(bia, { ...full, name: 'Bia', goals: 'Correr 10 km' });
+
+    // Another group's member, or an id that is not a member, reads and saves nothing.
+    const stranger = { ...ana, memberId: bia.memberId };
+    await expect(book.read(stranger)).resolves.toEqual({ status: 'not_found' });
+    await expect(book.save(stranger, full)).resolves.toEqual({ status: 'not_found' });
+    await expect(book.read({ ...ana, memberId: 'missing' })).resolves.toEqual({ status: 'not_found' });
+    await expect(book.save({ ...ana, memberId: 'missing' }, full)).resolves.toEqual({ status: 'not_found' });
+
+    const added = await directory.add(ana, { name: 'Theo', role: 'dependent' });
+    if (added.status !== 'ok') throw new Error('expected a member');
+    const invitation = await directory.invite(ana, added.value.id);
+    if (invitation.status !== 'ok') throw new Error('expected an invitation');
+    await expect(directory.accept(bia.accountId, invitation.value.token))
+      .resolves.toEqual({ status: 'ok', value: null });
+
+    // The profile now belongs to Theo in Ana's group; the member keeps the name Ana gave.
+    const theo = { ...bia, groupId: ana.groupId, memberId: added.value.id };
+    await expect(book.read(theo)).resolves.toMatchObject({
+      value: { name: 'Theo', goals: 'Correr 10 km', weightKg: 72.5 },
+    });
+    const [rows] = await database.query('SELECT member_id, group_id FROM profiles');
+    expect(rows).toEqual([{ member_id: added.value.id, group_id: ana.groupId }]);
+    // The profile is private to its account: Ana, owner of the same group, reads no row.
+    await expect(withAccount(database, ana.accountId, async (transaction) => {
+      const [visible] = await database.query('SELECT member_id FROM profiles', { transaction });
+      return visible;
+    })).resolves.toEqual([]);
+  });
+
+  it('an invitation accepted by an account without a profile leaves the member as it was', async () => {
+    const ana = await account('owner', 'ana@example.com');
+    const bia = await account('joiner', 'bia@example.com');
+    const added = await directory.add(ana, { name: 'Theo', role: 'dependent' });
+    if (added.status !== 'ok') throw new Error('expected a member');
+    const invitation = await directory.invite(ana, added.value.id);
+    if (invitation.status !== 'ok') throw new Error('expected an invitation');
+    await directory.accept(bia.accountId, invitation.value.token);
+    await expect(book.read({ ...bia, groupId: ana.groupId, memberId: added.value.id }))
+      .resolves.toMatchObject({ value: { name: 'Theo', goals: '', weightKg: null } });
+  });
+});

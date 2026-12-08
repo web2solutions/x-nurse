@@ -9,6 +9,8 @@ import {
   type SnapshotFoodRow,
 } from '@x-nurse/domain';
 import { dryRunDatabase } from './dry-run-database';
+import { withAccount } from './group-access';
+import HealthFieldVault from './health-field-vault';
 import { migrateUp, migrationsDirectory } from './migrate';
 import PostgresDiaryStore from './postgres-diary-store';
 import PostgresFoodImportStore from './postgres-food-import-store';
@@ -88,6 +90,17 @@ describe('nutrition stores on Postgres (008/T-102, FR-001..FR-016)', () => {
          (:memberA, :groupA, 'a@example.com', 'America/Sao_Paulo', now()),
          (:memberB, :groupA, 'b@example.com', 'America/Sao_Paulo', now())`,
       { replacements: { memberA, memberB, groupA } },
+    );
+    // Each account is a member of its group: the profile inputs live on that member's sealed
+    // profile (decision 0012).
+    await database.query(
+      `INSERT INTO members (id, group_id, name, role, account_id)
+       VALUES (:rowA, :groupA, 'A', 'owner', :memberA), (:rowB, :groupA, 'B', 'partner', :memberB)`,
+      {
+        replacements: {
+          rowA: id('a1'), rowB: id('b1'), groupA, memberA, memberB,
+        },
+      },
     );
   }, 60_000);
 
@@ -333,8 +346,9 @@ describe('nutrition stores on Postgres (008/T-102, FR-001..FR-016)', () => {
     await expect(measurements.exportRows(memberB)).resolves.toEqual([]);
   });
 
-  it('saves and reads the profile inputs and purges them', async () => {
-    const profiles = new PostgresProfileStore(database);
+  it('saves and reads the profile inputs sealed, keeps them private, and purges them', async () => {
+    const vault = new HealthFieldVault({ k1: Buffer.alloc(32, 3) });
+    const profiles = new PostgresProfileStore(database, vault, { now: () => new Date('2026-12-07T10:00:00Z') });
     await expect(profiles.read(memberA)).resolves.toEqual({
       biologicalSex: null, birthDay: null, heightCm: null, activity: null,
     });
@@ -346,6 +360,28 @@ describe('nutrition stores on Postgres (008/T-102, FR-001..FR-016)', () => {
     });
     await expect(profiles.read(memberA)).resolves.toEqual({
       biologicalSex: 'male', birthDay: '1996-01-15', heightCm: 180, activity: 'sedentary',
+    });
+    // Sex, birth day, and height are ciphertext at rest (001/NFR-001); activity is plain.
+    const [stored] = await database.query('SELECT activity_level, sealed FROM profiles');
+    const [row] = stored as { activity_level: string; sealed: string }[];
+    expect(row!.activity_level).toBe('sedentary');
+    expect(row!.sealed).toMatch(/^v1\.k1\./u);
+    expect(row!.sealed).not.toMatch(/male|1996|180/u);
+    // Member B of the same group reads neither the inputs nor the row (008/FR-015 pattern).
+    await expect(profiles.read(memberB)).resolves.toEqual({
+      biologicalSex: null, birthDay: null, heightCm: null, activity: null,
+    });
+    await expect(withAccount(database, memberB, async (transaction) => {
+      const [rows] = await database.query('SELECT member_id FROM profiles', { transaction });
+      return rows;
+    })).resolves.toEqual([]);
+    // An account without a member row reads empty inputs and saves nothing.
+    await database.query('DELETE FROM members WHERE account_id = :memberB', { replacements: { memberB } });
+    await profiles.save(memberB, {
+      biologicalSex: 'female', birthDay: null, heightCm: 160, activity: null,
+    });
+    await expect(profiles.read(memberB)).resolves.toEqual({
+      biologicalSex: null, birthDay: null, heightCm: null, activity: null,
     });
     await profiles.purge(memberA);
     await expect(profiles.read(memberA)).resolves.toEqual({
