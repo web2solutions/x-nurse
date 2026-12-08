@@ -28,7 +28,8 @@ const refusals: Record<string, string> = {
   item_not_linkable: 'Escolha um item em uso e dentro da validade.',
   dose_invalid: 'Informe uma dose maior que zero.',
   times_invalid: 'Informe um ou dois horários válidos.',
-  weekday_required: 'Escolha o dia da semana.',
+  weekday_required: 'Escolha os dias da semana que essa frequência pede.',
+  interval_required: 'Informe o intervalo em dias, de 1 para cima.',
   cycle_open: 'Já existe um protocolo aberto para este produto.',
   state_unchanged: 'O protocolo já está neste estado.',
   not_editable: 'Um protocolo concluído não volta a ser editado.',
@@ -37,6 +38,61 @@ const refusals: Record<string, string> = {
 };
 
 const failure = (error: unknown) => refusals[error instanceof ApiFailure ? error.code : ''] ?? 'Não foi possível concluir. Tente de novo.';
+
+const frequencyOptions = [
+  ['daily', 'Diária'],
+  ['twice_a_day', 'Duas vezes ao dia'],
+  ['2_per_week', '2 vezes por semana'],
+  ['3_per_week', '3 vezes por semana'],
+  ['4_per_week', '4 vezes por semana'],
+  ['5_per_week', '5 vezes por semana'],
+  ['6_per_week', '6 vezes por semana'],
+  ['weekly', 'Semanal'],
+  ['every_two_weeks', 'A cada duas semanas'],
+  ['alternate_days', 'Dias alternados'],
+  ['every_n_days', 'A cada N dias'],
+  ['as_needed', 'Quando necessário'],
+] as const;
+
+type FrequencyName = (typeof frequencyOptions)[number][0];
+
+const weekdayFrequency = (frequency: string) => frequency === 'weekly'
+  || frequency === 'every_two_weeks'
+  || /^[2-6]_per_week$/u.test(frequency);
+
+const requiredWeekdays = (frequency: string) => {
+  const count = /^([2-6])_per_week$/u.exec(frequency);
+  return count?.[1] ? Number(count[1]) : 1;
+};
+
+const frequencyLabel = (protocol: Protocol) => {
+  const found = frequencyOptions.find(([value]) => value === protocol.frequency);
+  const name = found ? found[1] : protocol.frequency;
+  const days = protocol.weekdays.map((day) => weekdays[day] ?? '').filter((day) => day !== '');
+  if (days.length > 0) {
+    return `${name} · ${days.join(', ')}`;
+  }
+  if (protocol.intervalDays !== null) {
+    return `${name} · ${protocol.intervalDays} dias`;
+  }
+  return name;
+};
+
+const scheduleBody = (data: FormData, frequency: FrequencyName, draft: boolean) => {
+  const times = [data.get('first'), data.get('second')]
+    .map((value) => String(value ?? '').trim())
+    .filter((value) => value !== '');
+  const chosen = data.getAll('weekday').map((value) => Number(value));
+  const interval = Number(data.get('interval'));
+  return {
+    frequency,
+    times,
+    weekdays: weekdayFrequency(frequency) ? chosen : [],
+    weekday: weekdayFrequency(frequency) ? (chosen[0] ?? null) : null,
+    intervalDays: frequency === 'every_n_days' && Number.isInteger(interval) ? interval : null,
+    ...(draft ? { state: 'draft' as const } : {}),
+  };
+};
 
 const localDate = (day: string) => day.split('-').reverse().join('/');
 
@@ -52,8 +108,8 @@ export function SchedulePage() {
   const [members, setMembers] = useState<Member[]>([]);
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Protocol | null>(null);
-  const [weekly, setWeekly] = useState(false);
-  const [editWeekly, setEditWeekly] = useState(false);
+  const [frequency, setFrequency] = useState<FrequencyName>('daily');
+  const [editFrequency, setEditFrequency] = useState<FrequencyName>('daily');
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -89,16 +145,12 @@ export function SchedulePage() {
   const add = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const times = [data.get('first'), data.get('second')]
-      .map((value) => String(value ?? '').trim())
-      .filter((value) => value !== '');
+    const body = scheduleBody(data, frequency, data.get('intent') === 'draft');
     void run(() => api.addProtocol(token, {
       itemId: String(data.get('item') ?? ''),
       doseMg: Number(String(data.get('dose') ?? '').replace(',', '.')),
-      frequency: weekly ? 'weekly' : 'daily',
-      weekday: weekly ? Number(data.get('weekday')) : null,
-      times,
-    }), 'Protocolo criado.');
+      ...body,
+    }), body.state === 'draft' ? 'Rascunho salvo.' : 'Protocolo criado.');
   };
 
   const saveEdit = (event: FormEvent<HTMLFormElement>) => {
@@ -107,16 +159,12 @@ export function SchedulePage() {
       return;
     }
     const data = new FormData(event.currentTarget);
-    const times = [data.get('first'), data.get('second')]
-      .map((value) => String(value ?? '').trim())
-      .filter((value) => value !== '');
+    const body = scheduleBody(data, editFrequency, false);
     const id = editing.id;
     void run(() => api.editProtocol(token, id, {
       itemId: editing.itemId,
       doseMg: Number(String(data.get('dose') ?? '').replace(',', '.')),
-      frequency: editWeekly ? 'weekly' : 'daily',
-      weekday: editWeekly ? Number(data.get('weekday')) : null,
-      times,
+      ...body,
     }), 'Protocolo atualizado.');
   };
 
@@ -175,14 +223,17 @@ export function SchedulePage() {
                       {protocol.endedOn ? <p className="mt-1 text-xs text-subtle" data-testid="ended-on">Encerrado em {localDate(protocol.endedOn)}</p> : null}
                     </TD>
                     <TD className="font-mono tabular-nums">{protocol.doseMg === null ? '—' : mg(protocol.doseMg)}</TD>
-                    <TD>{protocol.frequency === 'daily' ? 'Diária' : `Semanal · ${weekdays[protocol.weekday ?? 0]}`}</TD>
+                    <TD>{frequencyLabel(protocol)}</TD>
                     <TD className="font-mono tabular-nums">{protocol.times.join(' · ') || '—'}</TD>
                     <TD className="text-right">
                       <div className="flex justify-end gap-1.5">
-                        {protocol.state !== 'completed' ? <Button size="sm" variant="secondary" onClick={() => { setEditing(protocol); setEditWeekly(protocol.frequency === 'weekly'); setError(null); }}><Pencil /> Editar</Button> : null}
+                        {protocol.state !== 'completed' ? <Button size="sm" variant="secondary" onClick={() => { setEditing(protocol); setEditFrequency(protocol.frequency); setError(null); }}><Pencil /> Editar</Button> : null}
+                        {protocol.state === 'draft' ? <Button size="sm" variant="secondary" onClick={() => { void run(() => api.protocolState(token, protocol.id, 'resume'), 'Protocolo ativado.'); }}><Play /> Ativar</Button> : null}
                         {protocol.state === 'active' ? <Button size="sm" variant="secondary" onClick={() => { void run(() => api.protocolState(token, protocol.id, 'pause'), 'Protocolo pausado.'); }}><Pause /> Pausar</Button> : null}
                         {protocol.state === 'paused' ? <Button size="sm" variant="secondary" onClick={() => { void run(() => api.protocolState(token, protocol.id, 'resume'), 'Protocolo retomado.'); }}><Play /> Retomar</Button> : null}
-                        {protocol.state !== 'completed' ? <Button size="sm" variant="ghost" onClick={() => { void run(() => api.protocolState(token, protocol.id, 'complete'), 'Protocolo concluído.'); }}><Check /> Concluir</Button> : null}
+                        {protocol.state === 'active' || protocol.state === 'paused' ? <Button size="sm" variant="ghost" onClick={() => { void run(() => api.protocolState(token, protocol.id, 'complete'), 'Protocolo concluído.'); }}><Check /> Concluir</Button> : null}
+                        {protocol.state === 'completed' ? <Button size="sm" variant="secondary" onClick={() => { void run(() => api.reuseProtocol(token, protocol.id), 'Rascunho criado a partir do protocolo concluído.'); }}>Reutilizar</Button> : null}
+                        <Button size="sm" variant="ghost" onClick={() => { void run(async () => { await api.deleteProtocol(token, protocol.id); return protocol; }, 'Protocolo excluído.'); }}>Excluir</Button>
                       </div>
                     </TD>
                   </TR>
@@ -219,28 +270,34 @@ export function SchedulePage() {
           <Field label="Dose (mg)">{(id) => <Input id={id} name="dose" inputMode="decimal" pattern="[0-9]+([.,][0-9]+)?" autoComplete="off" required />}</Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Frequência">{(id) => (
-              <Select id={id} value={weekly ? 'weekly' : 'daily'} onChange={(event) => setWeekly(event.target.value === 'weekly')}>
-                <option value="daily">Diária</option>
-                <option value="weekly">Semanal</option>
+              <Select id={id} value={frequency} onChange={(event) => setFrequency(event.target.value as FrequencyName)}>
+                {frequencyOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </Select>
             )}
             </Field>
-            {weekly ? (
-              <Field label="Dia da semana">{(id) => (
-                <Select id={id} name="weekday" defaultValue="1">
-                  {weekdays.map((name, index) => <option key={name} value={index}>{name}</option>)}
-                </Select>
-              )}
-              </Field>
+            {weekdayFrequency(frequency) ? (
+              <fieldset className="space-y-2">
+                <legend className="text-sm font-medium">Dias ({requiredWeekdays(frequency)})</legend>
+                {weekdays.map((name, index) => (
+                  <label key={name} className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" name="weekday" value={index} />
+                    {name}
+                  </label>
+                ))}
+              </fieldset>
+            ) : null}
+            {frequency === 'every_n_days' ? (
+              <Field label="Intervalo (dias)">{(id) => <Input id={id} name="interval" type="number" min={1} required defaultValue="2" />}</Field>
             ) : null}
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Horário">{(id) => <Input id={id} name="first" type="time" required defaultValue="08:00" />}</Field>
-            <Field label="Segundo horário" hint="Opcional.">{(id) => <Input id={id} name="second" type="time" />}</Field>
+            <Field label="Horário">{(id) => <Input id={id} name="first" type="time" required={frequency !== 'as_needed'} defaultValue="08:00" />}</Field>
+            <Field label="Segundo horário" hint={frequency === 'twice_a_day' ? 'Obrigatório nessa frequência.' : 'Opcional.'}>{() => <Input name="second" type="time" required={frequency === 'twice_a_day'} />}</Field>
           </div>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={() => setAdding(false)}>Cancelar</Button>
-            <Button type="submit">Salvar protocolo</Button>
+            <Button type="submit" name="intent" value="draft" variant="secondary">Salvar como rascunho</Button>
+            <Button type="submit" name="intent" value="active">Salvar protocolo</Button>
           </div>
         </form>
         )}
@@ -252,19 +309,24 @@ export function SchedulePage() {
             <Field label="Dose (mg)">{(id) => <Input id={id} name="dose" inputMode="decimal" pattern="[0-9]+([.,][0-9]+)?" autoComplete="off" required defaultValue={editing.doseMg ?? ''} />}</Field>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Frequência">{(id) => (
-                <Select id={id} value={editWeekly ? 'weekly' : 'daily'} onChange={(event) => setEditWeekly(event.target.value === 'weekly')}>
-                  <option value="daily">Diária</option>
-                  <option value="weekly">Semanal</option>
+                <Select id={id} value={editFrequency} onChange={(event) => setEditFrequency(event.target.value as FrequencyName)}>
+                  {frequencyOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                 </Select>
               )}
               </Field>
-              {editWeekly ? (
-                <Field label="Dia da semana">{(id) => (
-                  <Select id={id} name="weekday" defaultValue={String(editing.weekday ?? 1)}>
-                    {weekdays.map((name, index) => <option key={name} value={index}>{name}</option>)}
-                  </Select>
-                )}
-                </Field>
+              {weekdayFrequency(editFrequency) ? (
+                <fieldset className="space-y-2">
+                  <legend className="text-sm font-medium">Dias ({requiredWeekdays(editFrequency)})</legend>
+                  {weekdays.map((name, index) => (
+                    <label key={name} className="flex items-center gap-2 text-sm">
+                      <input type="checkbox" name="weekday" value={index} defaultChecked={editing.weekdays.includes(index)} />
+                      {name}
+                    </label>
+                  ))}
+                </fieldset>
+              ) : null}
+              {editFrequency === 'every_n_days' ? (
+                <Field label="Intervalo (dias)">{(id) => <Input id={id} name="interval" type="number" min={1} required defaultValue={editing.intervalDays ?? 2} />}</Field>
               ) : null}
             </div>
             <div className="grid grid-cols-2 gap-3">

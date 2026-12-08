@@ -206,6 +206,15 @@ export default class PostgresFeedStore implements FeedStore {
     ));
   }
 
+  async reactionCount(postId: string): Promise<number> {
+    const rows = await this.#scoped(null, (transaction) => this.#query(
+      transaction,
+      'SELECT count(*)::int AS total FROM session_reactions WHERE post_id = :postId',
+      { postId },
+    )) as unknown as { total: number }[];
+    return rows[0]?.total ?? 0;
+  }
+
   async reaction(postId: string, memberId: string): Promise<ReactionRecord | null> {
     const rows = await this.#scoped(memberId, (transaction) => this.#query(
       transaction,

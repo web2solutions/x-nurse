@@ -33,9 +33,10 @@ function workSetsName(
 }
 
 /**
- * Suggestions after a completed session (007/FR-005): one per exercise with a work set,
- * computed from that session only. Accepting writes the routine line's target; dismissing and
- * completing never do. A free session can be dismissed but not accepted into a routine.
+ * Suggestions after a completed session (007/FR-005, XNU-130). One per exercise with a
+ * work set, computed from that member's session only. Completing applies each suggestion
+ * that has a routine line; there is no separate accept step. Epley is not this number.
+ * A free session has no line, so nothing is written. Dismissing does not write a target.
  */
 export default class SuggestionBox {
   readonly #sessions: SessionStore;
@@ -86,7 +87,22 @@ export default class SuggestionBox {
     });
   }
 
-  /** Accepting writes the suggestion as the routine line's target load (AC-005.3). */
+  /**
+   * Writes every suggestion that the member's history supports onto the routine line
+   * (XNU-130). A line the history does not support is absent, so nothing is invented.
+   */
+  async apply(memberId: string, sessionId: string): Promise<SuggestionView[]> {
+    const suggestions = await this.forSession(memberId, sessionId);
+    await suggestions.reduce(async (previous, suggestion) => {
+      await previous;
+      if (suggestion.lineId !== null) {
+        await this.#routines.setTargetLoad(memberId, suggestion.lineId, suggestion.suggestedLoadKg);
+      }
+    }, Promise.resolve());
+    return suggestions;
+  }
+
+  /** Accepting writes the same target apply already writes. An older client stays valid. */
   async accept(
     memberId: string,
     sessionId: string,

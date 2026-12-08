@@ -199,3 +199,20 @@ export type {
   SettingsOutcome,
   TargetComputation,
 } from './nutrition-member';
+export {
+  CloseAccount,
+  ExerciseVideo,
+  MemberWriting,
+  RecordCitations,
+  SaveCycleEstimate,
+  TrainingRank,
+  default as OperatorPermission,
+} from './coach-scope';
+export type {
+  AccountDirectory,
+  MemberPost,
+  RankRow,
+  StoredEstimate,
+  VideoRecord,
+  VideoState,
+} from './coach-scope';

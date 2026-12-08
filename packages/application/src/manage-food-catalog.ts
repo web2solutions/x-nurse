@@ -90,6 +90,52 @@ export default class ManageFoodCatalog {
     return { status: 'ok', food: edited };
   }
 
+  /**
+   * The operator records the calorie number they accept (008/FR-011, XNU-117).
+   * The imported snapshot stays, and the mismatch flag stays visible.
+   * The import never calls this.
+   */
+  async acceptCalories(
+    actor: CatalogActor,
+    id: string,
+    calories: number,
+  ): Promise<CatalogWriteResult> {
+    if (actor.kind !== 'operator') {
+      return { status: 'denied' };
+    }
+    if (!Number.isFinite(calories) || calories < 0) {
+      return { status: 'refused', reason: 'calorie-invalid' };
+    }
+    const food = await this.store.findById(id);
+    if (food === null) {
+      return { status: 'not_found' };
+    }
+    const corrected = food.withWorkingValue('calories', calories).withConfirmedField('calories');
+    await this.store.save(corrected);
+    return { status: 'ok', food: corrected };
+  }
+
+  /** Stores the product id the food row already carries. Null clears it. No id is guessed. */
+  async setCatalogProduct(
+    actor: CatalogActor,
+    id: string,
+    productId: string | null,
+  ): Promise<CatalogWriteResult> {
+    if (actor.kind !== 'operator') {
+      return { status: 'denied' };
+    }
+    if (productId !== null && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(productId)) {
+      return { status: 'refused', reason: 'product-invalid' };
+    }
+    const food = await this.store.findById(id);
+    if (food === null) {
+      return { status: 'not_found' };
+    }
+    const linked = new Food({ ...food.props(), catalogProductId: productId });
+    await this.store.save(linked);
+    return { status: 'ok', food: linked };
+  }
+
   async retire(actor: CatalogActor, id: string): Promise<CatalogWriteResult> {
     if (actor.kind !== 'operator') {
       return { status: 'denied' };

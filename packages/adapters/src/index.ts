@@ -60,5 +60,6 @@ export type { NutritionSettingsRecord } from './postgres-nutrition-settings-stor
 export { default as PostgresMeasurementStore } from './postgres-measurement-store';
 export type { MeasurementDayRecord, MeasurementRecord } from './postgres-measurement-store';
 export { default as PostgresProfileStore } from './postgres-profile-store';
+export { default as PostgresCoachStore } from './postgres-coach-store';
 export type { NutritionProfile } from './postgres-profile-store';
 export { default as ImportFoodsCli } from './import-foods-cli';

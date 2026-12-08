@@ -15,6 +15,8 @@ type ProtocolRow = {
   dose_mg: string | number | null;
   frequency: ProtocolRecord['frequency'];
   weekday: number | null;
+  weekdays: string | null;
+  interval_days: number | null;
   first_time: string | null;
   second_time: string | null;
   state: ProtocolState;
@@ -44,7 +46,7 @@ type DoseRow = {
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 
 const protocolSelect = `SELECT p.id, p.product_id, p.item_id, p.name, p.dose_mg, p.frequency,
-    p.weekday, p.first_time, p.second_time, p.state, p.member_id, p.kind,
+    p.weekday, p.weekdays, p.interval_days, p.first_time, p.second_time, p.state, p.member_id, p.kind,
     COALESCE(a.email, mb.name) AS member_email,
     to_char(p.started_on, 'YYYY-MM-DD') AS started_on,
     to_char(p.ended_on, 'YYYY-MM-DD') AS ended_on
@@ -100,14 +102,15 @@ export default class PostgresScheduleStore implements ScheduleStore {
       const inserted = await this.#query(
         transaction,
         `INSERT INTO protocols (id, group_id, kind, product_id, item_id, name, dose_mg, frequency,
-           weekday, first_time, second_time, state, started_on, member_id)
+           weekday, weekdays, interval_days, first_time, second_time, state, started_on, member_id)
          VALUES (:id, :groupId, :kind, :productId, :itemId, :name, :doseMg, :frequency,
-           :weekday, :firstTime, :secondTime, :state, :startedOn, :memberId)
+           :weekday, :weekdaysText, :intervalDays, :firstTime, :secondTime, :state, :startedOn, :memberId)
          ON CONFLICT (group_id, product_id) WHERE state <> 'completed' AND product_id IS NOT NULL
          DO NOTHING RETURNING id`,
         {
           ...row,
           groupId,
+          weekdaysText: row.weekdays.join(','),
           firstTime: row.times[0] ?? null,
           secondTime: row.times[1] ?? null,
         },
@@ -134,6 +137,7 @@ export default class PostgresScheduleStore implements ScheduleStore {
       const updated = await this.#query(
         transaction,
         `UPDATE protocols SET dose_mg = :doseMg, frequency = :frequency, weekday = :weekday,
+           weekdays = :weekdaysText, interval_days = :intervalDays,
            first_time = :firstTime, second_time = :secondTime
          WHERE id = :id AND state <> 'completed'
          RETURNING id`,
@@ -142,6 +146,8 @@ export default class PostgresScheduleStore implements ScheduleStore {
           doseMg: patch.doseMg,
           frequency: patch.frequency,
           weekday: patch.weekday,
+          weekdaysText: patch.weekdays.join(','),
+          intervalDays: patch.intervalDays,
           firstTime: patch.times[0] ?? null,
           secondTime: patch.times[1] ?? null,
         },
@@ -186,6 +192,20 @@ export default class PostgresScheduleStore implements ScheduleStore {
       'UPDATE protocols SET state = :state, ended_on = CAST(:endedOn AS date) WHERE id = :id',
       { id, state, endedOn },
     ));
+  }
+
+  deleteProtocol(groupId: string, id: string): Promise<boolean> {
+    if (!uuid.test(id)) {
+      return Promise.resolve(false);
+    }
+    return withGroup(this.#sequelize, groupId, async (transaction) => {
+      const removed = await this.#query(
+        transaction,
+        'DELETE FROM protocols WHERE id = :id RETURNING id',
+        { id },
+      );
+      return removed.length === 1;
+    });
   }
 
   async dropPending(groupId: string, protocolId: string, fromDay: string): Promise<void> {
@@ -374,6 +394,8 @@ export default class PostgresScheduleStore implements ScheduleStore {
       doseMg: row.dose_mg === null ? null : Number(row.dose_mg),
       frequency: row.frequency,
       weekday: row.weekday,
+      weekdays: PostgresScheduleStore.#weekdays(row),
+      intervalDays: row.interval_days,
       times: [row.first_time, row.second_time].filter((time): time is string => time !== null),
       state: row.state,
       startedOn: row.started_on,
@@ -382,6 +404,20 @@ export default class PostgresScheduleStore implements ScheduleStore {
       memberEmail: row.member_email,
       kind: row.kind,
     };
+  }
+
+  static #weekdays(row: ProtocolRow): number[] {
+    const parsed = (row.weekdays ?? '').split(',').flatMap((part) => {
+      if (part === '') {
+        return [];
+      }
+      const day = Number(part);
+      return Number.isInteger(day) && day >= 0 && day <= 6 ? [day] : [];
+    });
+    if (parsed.length > 0) {
+      return parsed;
+    }
+    return row.weekday === null ? [] : [row.weekday];
   }
 
   #dose(row: DoseRow): DoseRecord {

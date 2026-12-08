@@ -1,9 +1,10 @@
+import type { ProtocolFrequency } from '@x-nurse/domain';
 import type { UsageEntry } from './inventory-ports';
 
-/** Ports of protocols and the dose schedule (XNU-81, 001/FR-010, FR-011, FR-013, FR-018, FR-019).
+/** Ports of protocols and the dose schedule (XNU-81, XNU-116, XNU-119, 001/FR-010, FR-011).
  */
 
-export type Frequency = 'daily' | 'weekly';
+export type Frequency = ProtocolFrequency;
 
 export type ProtocolState = 'draft' | 'active' | 'paused' | 'completed';
 
@@ -17,8 +18,12 @@ export type ProtocolRecord = {
   /** Null until the catalog suggested a dose or the person set one (FR-014). */
   doseMg: number | null;
   frequency: Frequency;
-  /** 0 is Sunday; required for weekly protocols (FR-011). */
+  /** 0 is Sunday. The first weekday, kept for the weekly column. */
   weekday: number | null;
+  /** Every weekday the frequency requires (FR-011). Empty when it requires none. */
+  weekdays: number[];
+  /** Set only for every N days. */
+  intervalDays: number | null;
   times: string[];
   state: ProtocolState;
   startedOn: string;
@@ -77,6 +82,8 @@ export type ProtocolPatch = {
   doseMg: number;
   frequency: Frequency;
   weekday: number | null;
+  weekdays: number[];
+  intervalDays: number | null;
   times: string[];
 };
 
@@ -112,6 +119,8 @@ export interface ScheduleStore {
     state: ProtocolState,
     endedOn: string | null,
   ): Promise<void>;
+  /** Removes the protocol and its doses (FR-010). False when the row is not in the group. */
+  deleteProtocol(groupId: string, id: string): Promise<boolean>;
   /** Removes the protocol's pending doses on or after the day. */
   dropPending(groupId: string, protocolId: string, fromDay: string): Promise<void>;
   /** Inserts doses that are not planned yet; an existing slot is kept as it is. */

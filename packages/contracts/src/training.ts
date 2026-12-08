@@ -205,6 +205,7 @@ export const postViewSchema = z.object({
   post: postSchema,
   comments: z.array(commentViewSchema),
   reacted: z.boolean(),
+  reactionCount: z.number().int().nonnegative(),
 });
 
 export const shareSchema = z.object({ shareWithOwner: z.boolean() });

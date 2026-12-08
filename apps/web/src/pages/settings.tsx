@@ -1,4 +1,5 @@
 import { type FormEvent, useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router';
 import {
   Button, Card, CardContent, CardHeader, CardTitle, Field, Input, PageHeader, Select,
 } from '@x-nurse/ui';
@@ -16,7 +17,8 @@ const failure = (error: unknown) => {
 
 /** The group's name, time zone, and confirmation mode (001/FR-003, decision 0010). */
 export function SettingsPage() {
-  const { state } = useSession();
+  const { state, signOut } = useSession();
+  const navigate = useNavigate();
   const token = state.status === 'signed_in' ? state.session.accessToken : '';
   const [saved, setSaved] = useState<GroupSettings | null>(null);
   const [mode, setMode] = useState<GroupSettings['confirmationMode']>('manual');
@@ -91,6 +93,24 @@ export function SettingsPage() {
           </CardContent>
         </Card>
       ) : null}
+      <Card>
+        <CardHeader><CardTitle>Encerrar a conta</CardTitle></CardHeader>
+        <CardContent className="space-y-3 text-sm">
+          <p>Apaga a conta, o treino e a nutrição no servidor. Se outra conta permanecer no grupo, o grupo passa para a conta mais antiga. Se esta for a única, o grupo sai junto.</p>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => {
+              void api.closeAccount(token).then(async () => {
+                await signOut();
+                await navigate('/entrar');
+              }, (problem: unknown) => setError(failure(problem)));
+            }}
+          >
+            Encerrar conta
+          </Button>
+        </CardContent>
+      </Card>
     </div>
   );
 }

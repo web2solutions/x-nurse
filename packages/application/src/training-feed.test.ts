@@ -156,8 +156,7 @@ describe('TrainingFeed (007/T-013, FR-008)', () => {
     const read = await use.service.post(follower, published.value.id);
     if (read.status !== 'ok') throw new Error('expected the post');
     expect(read.value.reacted).toBe(true);
-    expect(JSON.stringify(read.value)).not.toContain('count');
-    expect(JSON.stringify(read.value)).not.toContain('"3"');
+    expect(read.value.reactionCount).toBe(3);
     const authorRead = await use.service.post(author, published.value.id);
     if (authorRead.status !== 'ok') throw new Error('expected the post');
     expect(authorRead.value.reacted).toBe(true);
@@ -168,8 +167,16 @@ describe('TrainingFeed (007/T-013, FR-008)', () => {
     expect(again.value.reacted).toBe(true);
   });
 
-  it('has no leaderboard and no ranking (AC-008.5)', async () => {
-    await expect(TrainingFeed.leaderboard()).resolves.toEqual({ status: 'not_found' });
+  it('counts reactions from the stored rows (XNU-129)', async () => {
+    const use = useCase();
+    const sessionId = await completedSession(use);
+    const published = await use.service.publish(author, sessionId);
+    if (published.status !== 'ok') throw new Error('expected a post');
+    await acceptedFollow(use);
+    await use.service.react(follower, published.value.id, 'clap');
+    const read = await use.service.post(author, published.value.id);
+    if (read.status !== 'ok') throw new Error('expected the post');
+    expect(read.value.reactionCount).toBe(1);
   });
 
   it('revokes a follower and denies the next read (AC-008.6)', async () => {

@@ -37,6 +37,7 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
   if (p.facts.safetyGrade) evidence.push(['Grau de segurança', p.facts.safetyGrade, gradeVariant(p.facts.safetyGrade)]);
   if (p.facts.regulatoryStatus) evidence.push(['Situação regulatória', p.facts.regulatoryStatus, 'secondary']);
   const related = siblings.filter((x) => x.categoryId === p.categoryId && x.id !== p.id).slice(0, 3);
+  const citations = await catalog.publicCitations(p.id);
   const jsonLd = { '@context': 'https://schema.org', '@type': 'Drug', name: p.name, description: summary };
   return (
     <main className="mx-auto w-full max-w-7xl px-4 py-8 lg:px-8">
@@ -83,6 +84,25 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
               {description.split(/\n{2,}/u).map((paragraph) => <p key={paragraph} className="mb-3 whitespace-pre-line text-muted">{paragraph}</p>)}
             </section>
           ) : null}
+
+          <section id="citacoes" className="scroll-mt-24">
+            <h2 className="mb-3 text-xl font-semibold">Citações</h2>
+            {citations.length === 0 ? (
+              <p className="text-sm text-muted">Nenhuma citação foi trazida para este composto. O catálogo não inventa uma.</p>
+            ) : (
+              <ul className="space-y-3">
+                {citations.map((citation) => (
+                  <li key={`${citation.chemicalKey}-${citation.publicId ?? citation.fact}`} className="rounded-xl border border-border bg-card p-4 text-sm">
+                    <p className="font-medium">{citation.title || citation.chemicalKey}</p>
+                    <p className="text-muted">
+                      {[citation.journal, citation.year, citation.publicId].filter((part) => part !== null && part !== '').join(' · ')}
+                    </p>
+                    {citation.labeledCommunity ? <p>Relato da comunidade. Não é um artigo científico.</p> : null}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
 
           {evidence.length ? (
             <section id="evidencia" className="scroll-mt-24">

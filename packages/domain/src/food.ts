@@ -114,6 +114,8 @@ export type FoodProps = {
   readonly confirmedFields: readonly string[];
   readonly snapshot: NutrientValues;
   readonly working: NutrientValues;
+  /** Set only when the food row itself names a catalog product. Never guessed. */
+  readonly catalogProductId?: string | null;
 };
 
 export default class Food {
@@ -145,6 +147,8 @@ export default class Food {
 
   readonly #working: NutrientValues;
 
+  readonly catalogProductId: string | null;
+
   constructor(props: FoodProps) {
     if (!foodCategories.includes(props.category)) {
       throw new Error(`unknown food category: ${String(props.category)}`);
@@ -167,6 +171,7 @@ export default class Food {
     this.#confirmedFields = [...props.confirmedFields];
     this.#snapshot = { ...props.snapshot };
     this.#working = { ...props.working };
+    this.catalogProductId = props.catalogProductId ?? null;
   }
 
   static assertNutrients(values: Readonly<Record<string, unknown>>): void {
@@ -223,6 +228,7 @@ export default class Food {
       confirmedFields: [...this.#confirmedFields],
       snapshot: { ...this.#snapshot },
       working: { ...this.#working },
+      catalogProductId: this.catalogProductId,
     };
   }
 

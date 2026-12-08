@@ -75,6 +75,32 @@ describe('ManageFoodCatalog (008/FR-013, T-023)', () => {
     expect(await catalog.retire(operator, 'gone')).toEqual({ status: 'not_found' });
   });
 
+  it('XNU-117 the operator accepts a calorie correction and the snapshot stays', async () => {
+    const store = memoryStore();
+    const catalog = new ManageFoodCatalog(store);
+    const created = await catalog.create(operator, {
+      ...draft(),
+      nutrients: {
+        calories: 10, protein: 20, carbohydrate: 0, fat: 0,
+      },
+    });
+    if (created.status !== 'ok') {
+      throw new Error('expected a food');
+    }
+    const { id } = created.food;
+    const flagged = new Food({ ...created.food.props(), flags: ['calorie-mismatch'] });
+    await store.save(flagged);
+    expect(await catalog.acceptCalories(member, id, 80)).toEqual({ status: 'denied' });
+    const accepted = await catalog.acceptCalories(operator, id, 80);
+    expect(accepted.status).toBe('ok');
+    const saved = store.foods.get(id);
+    expect(saved?.workingValue('calories')).toBe(80);
+    expect(saved?.snapshotValue('calories')).toBe(10);
+    expect(saved?.flags).toContain('calorie-mismatch');
+    expect(saved?.isConfirmed('calories')).toBe(true);
+    expect(await catalog.acceptCalories(operator, id, -1)).toMatchObject({ status: 'refused' });
+  });
+
   it('a created food keeps the FR-001 shape: no invented nutrient, zero and null kept', async () => {
     const store = memoryStore();
     const created = await new ManageFoodCatalog(store).create(operator, {

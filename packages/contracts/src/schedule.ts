@@ -1,18 +1,38 @@
 import { z } from 'zod';
 
-/** Protocol and dose contracts (XNU-81, 001/FR-010, FR-011, FR-013, FR-018, FR-019). */
+/** Protocol and dose contracts (XNU-81, XNU-116, XNU-119, 001/FR-010, FR-011). */
 
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/u);
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/u);
+const frequency = z.enum([
+  'daily',
+  'twice_a_day',
+  'weekly',
+  'every_two_weeks',
+  'alternate_days',
+  'every_n_days',
+  'as_needed',
+  '2_per_week',
+  '3_per_week',
+  '4_per_week',
+  '5_per_week',
+  '6_per_week',
+]);
+const weekdays = z.array(z.number().int().min(0).max(6)).max(6);
 
 export const newProtocolSchema = z.object({
   itemId: z.string().min(1).max(64),
   doseMg: z.number().positive().max(1_000_000),
-  frequency: z.enum(['daily', 'weekly']),
+  frequency,
   weekday: z.number().int().min(0).max(6)
     .nullable()
     .optional(),
-  times: z.array(time).min(1).max(2),
+  weekdays: weekdays.optional(),
+  intervalDays: z.number().int().min(1).max(366)
+    .nullable()
+    .optional(),
+  times: z.array(time).max(2),
+  state: z.enum(['draft', 'active']).optional(),
 });
 
 export const protocolSchema = z.object({
@@ -21,8 +41,10 @@ export const protocolSchema = z.object({
   itemId: z.string(),
   name: z.string(),
   doseMg: z.number().nullable(),
-  frequency: z.enum(['daily', 'weekly']),
+  frequency,
   weekday: z.number().nullable(),
+  weekdays: weekdays.default([]),
+  intervalDays: z.number().int().nullable().default(null),
   times: z.array(time),
   state: z.enum(['draft', 'active', 'paused', 'completed']),
   startedOn: day,
@@ -79,6 +101,7 @@ export const schedulePaths = {
   pause: '/v1/app/protocols/:id/pause',
   resume: '/v1/app/protocols/:id/resume',
   complete: '/v1/app/protocols/:id/complete',
+  reuse: '/v1/app/protocols/:id/reuse',
   today: '/v1/app/today',
   dose: '/v1/app/doses/:id',
   confirm: '/v1/app/doses/:id/confirm',

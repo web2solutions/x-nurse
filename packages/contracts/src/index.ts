@@ -280,3 +280,15 @@ export type {
   SettingsView,
   TargetView,
 } from './nutrition';
+export {
+  citationListSchema,
+  citationViewSchema,
+  coachPaths,
+  cycleEstimateResponseSchema,
+  memberPostListSchema,
+  memberPostSchema,
+  rankListSchema,
+  rankRowSchema,
+  videoStateSchema,
+} from './coach';
+export type { MemberPostView, RankRow, VideoState } from './coach';

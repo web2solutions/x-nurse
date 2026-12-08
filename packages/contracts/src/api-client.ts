@@ -82,6 +82,18 @@ import {
   type Today,
 } from './schedule';
 import {
+  citationListSchema,
+  coachPaths,
+  cycleEstimateResponseSchema,
+  memberPostListSchema,
+  memberPostSchema,
+  rankListSchema,
+  videoStateSchema,
+  type MemberPostView,
+  type RankRow,
+  type VideoState,
+} from './coach';
+import {
   adminExerciseListSchema,
   adminExerciseSchema,
   adminProgramListSchema,
@@ -425,6 +437,16 @@ export default class ApiClient {
     action: 'pause' | 'resume' | 'complete',
   ): Promise<Protocol> {
     const path = catalogPath(schedulePaths[action], { id });
+    return protocolSchema.parse(await this.#post(path, {}, ApiClient.#bearer(token)));
+  }
+
+  async deleteProtocol(token: string, id: string): Promise<void> {
+    const path = catalogPath(schedulePaths.protocol, { id });
+    await this.#post(path, {}, ApiClient.#bearer(token), 'DELETE');
+  }
+
+  async reuseProtocol(token: string, id: string): Promise<Protocol> {
+    const path = catalogPath(schedulePaths.reuse, { id });
     return protocolSchema.parse(await this.#post(path, {}, ApiClient.#bearer(token)));
   }
 
@@ -1015,6 +1037,80 @@ export default class ApiClient {
   async publicNutritionSitemap(): Promise<string[]> {
     const url = nutritionPaths.publicNutritionSitemap;
     return nutritionSitemapSchema.parse(await this.#get(url)).entries;
+  }
+
+  async trainingRank(token: string): Promise<RankRow[]> {
+    return rankListSchema.parse(await this.#get(coachPaths.rank, token)).rows;
+  }
+
+  async cycleEstimate(token: string, input: {
+    doseText?: string | null;
+    frequencyText?: string | null;
+    durationText?: string | null;
+    vialText?: string | null;
+    reconstitutedText?: string | null;
+    priceUsd?: number | null;
+    secondPriceUsd?: number | null;
+    compoundName?: string | null;
+    productId?: string | null;
+  }): Promise<unknown> {
+    const body = await this.#post(coachPaths.cycleEstimate, input, ApiClient.#bearer(token));
+    return cycleEstimateResponseSchema.parse(body);
+  }
+
+  async adminProductCitations(token: string, id: string) {
+    const path = catalogPath(coachPaths.citations, { id });
+    return citationListSchema.parse(await this.#get(path, token)).citations;
+  }
+
+  async publicCitations(id: string): Promise<{
+    chemicalKey: string;
+    citationClass: string;
+    title: string;
+    journal: string | null;
+    year: number | null;
+    publicId: string | null;
+    fact: string;
+    labeledCommunity: boolean;
+  }[]> {
+    const path = catalogPath(coachPaths.publicCitations, { id });
+    return citationListSchema.parse(await this.#get(path)).citations;
+  }
+
+  async publicExerciseVideo(name: string): Promise<VideoState | null> {
+    try {
+      const path = catalogPath(coachPaths.publicExerciseVideo, { name: encodeURIComponent(name) });
+      return videoStateSchema.parse(await this.#get(path));
+    } catch (failure) {
+      if (failure instanceof ApiFailure && failure.status === 404) {
+        return null;
+      }
+      throw failure;
+    }
+  }
+
+  async memberPosts(token: string, area: 'looksmaxxing' | 'blog'): Promise<MemberPostView[]> {
+    const url = `${coachPaths.posts}?area=${area}`;
+    return memberPostListSchema.parse(await this.#get(url, token)).posts;
+  }
+
+  async writeMemberPost(
+    token: string,
+    input: { area: 'looksmaxxing' | 'blog'; title: string; body: string },
+  ): Promise<MemberPostView> {
+    const body = await this.#post(coachPaths.posts, input, ApiClient.#bearer(token));
+    return memberPostSchema.parse(body);
+  }
+
+  async closeAccount(token: string): Promise<{
+    deletedGroup: boolean;
+    ownerAccountId: string | null;
+  }> {
+    const body = await this.#post(coachPaths.account, {}, ApiClient.#bearer(token), 'DELETE');
+    return z.object({
+      deletedGroup: z.boolean(),
+      ownerAccountId: z.string().nullable(),
+    }).parse(body);
   }
 
   #get(path: string, token?: string): Promise<unknown> {

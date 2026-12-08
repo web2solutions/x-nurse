@@ -269,7 +269,9 @@ describe('training api client (007)', () => {
       [200, {}],
       [201, post],
       [200, { posts: [post] }],
-      [200, { post, comments: [comment], reacted: false }],
+      [200, {
+        post, comments: [comment], reacted: false, reactionCount: 1,
+      }],
       [200, {}],
       [201, comment],
       [200, {}],

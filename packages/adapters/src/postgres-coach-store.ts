@@ -1,0 +1,364 @@
+import { randomUUID } from 'node:crypto';
+import {
+  deleteAccount, ExerciseName, type OwnedMember, type StoredCitation,
+} from '@x-nurse/domain';
+import type {
+  MemberPost, RankRow, StoredEstimate, VideoRecord, VideoState,
+} from '@x-nurse/application';
+import type { Sequelize, Transaction } from 'sequelize';
+import { withAccount, withGroup } from './group-access';
+
+type QueryRow = Record<string, unknown>;
+
+/** Server rows for the x-coach items the owner pulled into this cut. */
+export default class PostgresCoachStore {
+  readonly #sequelize: Sequelize;
+
+  constructor(sequelize: Sequelize) {
+    this.#sequelize = sequelize;
+  }
+
+  async rows(): Promise<RankRow[]> {
+    const [listed] = await this.#sequelize.query(
+      `SELECT account_id, display_name, completed_sessions, reaction_count
+       FROM training_public_rank()`,
+    );
+    return (listed as QueryRow[]).map((row) => ({
+      accountId: String(row.account_id),
+      displayName: String(row.display_name),
+      completedSessions: Number(row.completed_sessions),
+      reactionCount: Number(row.reaction_count),
+    }));
+  }
+
+  async saveEstimate(row: StoredEstimate): Promise<void> {
+    await withAccount(this.#sequelize, row.accountId, (transaction) => this.#query(
+      transaction,
+      `INSERT INTO member_cycle_estimates (
+         id, account_id, product_id, amount_mg, vials, cost_usd, price_used,
+         high_amount_mg, high_vials, high_cost_usd, high_price_used, notice
+       ) VALUES (
+         :id, :accountId, :productId, :lowAmountMg, :lowVials, :lowCostUsd, :lowPriceUsed,
+         :highAmountMg, :highVials, :highCostUsd, :highPriceUsed, :notice
+       )`,
+      { id: randomUUID(), ...row },
+    ));
+  }
+
+  async saveCitation(productId: string, citation: StoredCitation): Promise<void> {
+    await this.#asOperator((transaction) => this.#query(
+      transaction,
+      `INSERT INTO product_citations (
+         id, product_id, chemical_key, citation_class, title, journal, year, public_id, fact, pubchem_cid
+       ) VALUES (
+         :id, :productId, :chemicalKey, :citationClass, :title, :journal, :year, :publicId, :fact, :pubchemCid
+       )`,
+      {
+        id: randomUUID(),
+        productId,
+        chemicalKey: citation.chemicalKey,
+        citationClass: citation.citationClass,
+        title: citation.title,
+        journal: citation.journal,
+        year: citation.year,
+        publicId: citation.publicId,
+        fact: citation.fact,
+        pubchemCid: citation.pubchemCid,
+      },
+    ));
+  }
+
+  listCitationsForMember(accountId: string, productId: string): Promise<StoredCitation[]> {
+    return withAccount(
+      this.#sequelize,
+      accountId,
+      (transaction) => this.#citationRows(transaction, productId),
+    );
+  }
+
+  listCitations(productId: string): Promise<StoredCitation[]> {
+    return this.#asOperator((transaction) => this.#citationRows(transaction, productId));
+  }
+
+  async #citationRows(transaction: Transaction, productId: string): Promise<StoredCitation[]> {
+    const listed = await this.#query(
+      transaction,
+      `SELECT chemical_key, citation_class, title, journal, year, public_id, fact, pubchem_cid
+       FROM product_citations WHERE product_id = :productId ORDER BY created_at`,
+      { productId },
+    );
+    return (listed as QueryRow[]).map((row) => ({
+      chemicalKey: String(row.chemical_key),
+      citationClass: row.citation_class as StoredCitation['citationClass'],
+      title: String(row.title),
+      journal: row.journal === null ? null : String(row.journal),
+      year: row.year === null ? null : Number(row.year),
+      publicId: row.public_id === null ? null : String(row.public_id),
+      fact: String(row.fact),
+      pubchemCid: row.pubchem_cid === null ? null : String(row.pubchem_cid),
+      labeledCommunity: row.citation_class === 'community',
+    }));
+  }
+
+  async videoByName(name: string): Promise<VideoState | null> {
+    const [listed] = await this.#sequelize.query(
+      'SELECT id FROM library_exercises WHERE normalized_name = :name',
+      { replacements: { name: ExerciseName.normalize(name) } },
+    );
+    const row = (listed as QueryRow[])[0];
+    if (!row) {
+      return null;
+    }
+    const video = await this.find(String(row.id));
+    if (video === null) {
+      return { available: false, reason: 'no-rights-cleared-file' };
+    }
+    return { available: true, contentType: video.contentType, byteLength: video.byteLength };
+  }
+
+  async listPublicCitations(productId: string): Promise<StoredCitation[]> {
+    return this.#sequelize.transaction(async (transaction) => {
+      await this.#sequelize.query('SET LOCAL ROLE app_public', { transaction });
+      return this.#citationRows(transaction, productId);
+    });
+  }
+
+  async find(exerciseId: string): Promise<VideoRecord | null> {
+    const [listed] = await this.#sequelize.query(
+      `SELECT content_type, byte_length, sha256, body
+       FROM exercise_videos WHERE exercise_id = :exerciseId`,
+      { replacements: { exerciseId } },
+    );
+    const row = (listed as QueryRow[])[0];
+    if (!row) {
+      return null;
+    }
+    const body = row.body instanceof Uint8Array
+      ? row.body
+      : new Uint8Array(row.body as ArrayBuffer);
+    const contentType = row.content_type === 'video/mp4' ? 'video/mp4' : 'video/webm';
+    return {
+      contentType,
+      byteLength: Number(row.byte_length),
+      sha256: String(row.sha256),
+      body,
+    };
+  }
+
+  async saveVideo(exerciseId: string, video: VideoRecord): Promise<void> {
+    await this.#asOperator((transaction) => this.#query(
+      transaction,
+      `INSERT INTO exercise_videos (exercise_id, content_type, byte_length, sha256, body)
+       VALUES (:exerciseId, :contentType, :byteLength, :sha256, decode(:body, 'hex'))
+       ON CONFLICT (exercise_id) DO UPDATE SET
+         content_type = EXCLUDED.content_type,
+         byte_length = EXCLUDED.byte_length,
+         sha256 = EXCLUDED.sha256,
+         body = EXCLUDED.body,
+         stored_at = now()`,
+      {
+        exerciseId,
+        contentType: video.contentType,
+        byteLength: video.byteLength,
+        sha256: video.sha256,
+        body: Buffer.from(video.body).toString('hex'),
+      },
+    ));
+  }
+
+  postId(): string {
+    this.#sequelize.getDialect();
+    return randomUUID();
+  }
+
+  async savePost(post: MemberPost): Promise<void> {
+    await withAccount(this.#sequelize, post.accountId, (transaction) => this.#query(
+      transaction,
+      `INSERT INTO member_posts (id, account_id, area, title, body, created_at)
+       VALUES (:id, :accountId, :area, :title, :body, :createdAt)`,
+      post,
+    ));
+  }
+
+  async listPosts(area: MemberPost['area']): Promise<MemberPost[]> {
+    const [listed] = await this.#sequelize.query(
+      `SELECT id, account_id, area, title, body, created_at
+       FROM member_posts WHERE area = :area ORDER BY created_at`,
+      { replacements: { area } },
+    );
+    return (listed as QueryRow[]).map((row) => ({
+      id: String(row.id),
+      accountId: String(row.account_id),
+      area: row.area === 'blog' ? 'blog' : 'looksmaxxing',
+      title: String(row.title),
+      body: String(row.body),
+      createdAt: new Date(String(row.created_at)),
+    }));
+  }
+
+  async membersOfAccount(
+    accountId: string,
+  ): Promise<{ groupId: string; members: OwnedMember[] } | null> {
+    const [accounts] = await this.#sequelize.query(
+      'SELECT group_id FROM accounts WHERE id = :accountId',
+      { replacements: { accountId } },
+    );
+    const group = (accounts as QueryRow[])[0];
+    if (!group) {
+      return null;
+    }
+    const groupId = String(group.group_id);
+    const members = await withGroup(
+      this.#sequelize,
+      groupId,
+      (transaction) => this.#members(transaction, groupId),
+    );
+    return { groupId, members };
+  }
+
+  async apply(input: {
+    groupId: string;
+    accountId: string;
+    ownerAccountId: string | null;
+    deletedGroup: boolean;
+    actorId: string;
+  }): Promise<'ok' | 'conflict'> {
+    return withGroup(this.#sequelize, input.groupId, async (transaction) => {
+      await this.#query(transaction, 'SELECT id FROM groups WHERE id = :groupId FOR UPDATE', {
+        groupId: input.groupId,
+      });
+      const members = await this.#members(transaction, input.groupId);
+      const decision = deleteAccount({ accountId: input.accountId, members, files: [] });
+      const sameGroup = decision.deletedGroup === input.deletedGroup;
+      const sameOwner = decision.ownerId === input.ownerAccountId;
+      if (!sameGroup || !sameOwner) {
+        return 'conflict';
+      }
+      if (decision.deletedGroup) {
+        await this.#removeGroup(transaction, input.groupId, input.accountId);
+      } else if (decision.ownerId !== null) {
+        await this.#handOver(transaction, input.groupId, input.accountId, decision.ownerId);
+      }
+      await this.#audit(transaction, input.actorId, input.accountId, decision.deletedGroup);
+      return 'ok';
+    });
+  }
+
+  async #members(transaction: Transaction, groupId: string): Promise<OwnedMember[]> {
+    const rows = await this.#query(
+      transaction,
+      `SELECT id, account_id, created_at FROM members
+       WHERE group_id = :groupId AND account_id IS NOT NULL`,
+      { groupId },
+    );
+    return (rows as QueryRow[]).map((row) => ({
+      memberId: String(row.id),
+      accountId: String(row.account_id),
+      createdAt: new Date(String(row.created_at)),
+    }));
+  }
+
+  async #handOver(
+    transaction: Transaction,
+    groupId: string,
+    accountId: string,
+    ownerAccountId: string,
+  ): Promise<void> {
+    await this.#query(
+      transaction,
+      'UPDATE members SET role = \'partner\' WHERE group_id = :groupId AND role = \'owner\'',
+      { groupId },
+    );
+    await this.#query(
+      transaction,
+      `UPDATE members SET role = 'owner'
+       WHERE group_id = :groupId AND account_id = :ownerAccountId`,
+      { groupId, ownerAccountId },
+    );
+    await this.#query(
+      transaction,
+      `UPDATE protocols SET member_id = (
+         SELECT id FROM members WHERE group_id = :groupId AND account_id = :ownerAccountId
+       ) WHERE group_id = :groupId AND member_id = (
+         SELECT id FROM members WHERE group_id = :groupId AND account_id = :accountId
+       )`,
+      { groupId, ownerAccountId, accountId },
+    );
+    await this.#query(
+      transaction,
+      'DELETE FROM members WHERE group_id = :groupId AND account_id = :accountId',
+      { groupId, accountId },
+    );
+    await this.#query(
+      transaction,
+      'DELETE FROM accounts WHERE id = :accountId AND group_id = :groupId',
+      { accountId, groupId },
+    );
+  }
+
+  async #removeGroup(transaction: Transaction, groupId: string, accountId: string): Promise<void> {
+    const tables = ['inventory_items', 'orders', 'usage_logs'];
+    await this.#query(
+      transaction,
+      `DELETE FROM scheduled_doses WHERE protocol_id IN (
+         SELECT id FROM protocols WHERE group_id = :groupId
+       )`,
+      { groupId },
+    );
+    await this.#query(transaction, 'DELETE FROM protocols WHERE group_id = :groupId', { groupId });
+    await tables.reduce(async (previous, table) => {
+      await previous;
+      await this.#query(transaction, `DELETE FROM ${table} WHERE group_id = :groupId`, { groupId });
+    }, Promise.resolve());
+    await this.#query(transaction, 'DELETE FROM invitations WHERE group_id = :groupId', { groupId });
+    await this.#query(transaction, 'DELETE FROM members WHERE group_id = :groupId', { groupId });
+    await this.#query(
+      transaction,
+      'DELETE FROM accounts WHERE id = :accountId AND group_id = :groupId',
+      { accountId, groupId },
+    );
+    await this.#query(transaction, 'DELETE FROM groups WHERE id = :groupId', { groupId });
+  }
+
+  async #audit(
+    transaction: Transaction,
+    actorId: string,
+    accountId: string,
+    deletedGroup: boolean,
+  ): Promise<void> {
+    const id = randomUUID();
+    await this.#query(
+      transaction,
+      `INSERT INTO audit_events (
+         id, operator_id, roles, action, target, before_values, after_values,
+         occurred_at, origin, result, correlation_id
+       ) VALUES (
+         :id, :actorId, :roles, 'account-closed', :accountId, NULL, :after,
+         now(), 'api', 'allowed', :id
+       )`,
+      {
+        id,
+        actorId,
+        accountId,
+        roles: JSON.stringify(['account']),
+        after: JSON.stringify({ deletedGroup: String(deletedGroup), files: 'none-stored' }),
+      },
+    );
+  }
+
+  async #asOperator<T>(work: (transaction: Transaction) => Promise<T>): Promise<T> {
+    return this.#sequelize.transaction(async (transaction) => {
+      await this.#sequelize.query('SET LOCAL ROLE app_operator', { transaction });
+      return work(transaction);
+    });
+  }
+
+  async #query(
+    transaction: Transaction,
+    sql: string,
+    replacements: Record<string, unknown>,
+  ): Promise<unknown[]> {
+    const [rows] = await this.#sequelize.query(sql, { replacements, transaction });
+    return rows as unknown[];
+  }
+}

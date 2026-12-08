@@ -160,6 +160,8 @@ export default class InventoryKeeper {
         doseMg,
         frequency: 'daily',
         weekday: null,
+        weekdays: [],
+        intervalDays: null,
         times: doseMg === null ? [] : ['08:00'],
         state: 'active',
         startedOn: today,

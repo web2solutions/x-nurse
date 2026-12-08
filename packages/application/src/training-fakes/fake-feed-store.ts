@@ -79,6 +79,10 @@ export default class FakeFeedStore implements FeedStore {
     this.#comments.delete(id);
   }
 
+  async reactionCount(postId: string): Promise<number> {
+    return [...this.#reactions.values()].filter((reaction) => reaction.postId === postId).length;
+  }
+
   async reaction(postId: string, memberId: string): Promise<ReactionRecord | null> {
     const found = [...this.#reactions.values()].find(
       (reaction) => reaction.postId === postId && reaction.memberId === memberId,

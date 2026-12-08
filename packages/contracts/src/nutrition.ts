@@ -270,6 +270,8 @@ export const nutritionPaths = {
   memberData: '/v1/app/nutrition/data',
   adminFoods: '/v1/admin/nutrition/foods',
   adminFood: '/v1/admin/nutrition/foods/:id',
+  adminFoodCalories: '/v1/admin/nutrition/foods/:id/calories',
+  adminFoodCatalog: '/v1/admin/nutrition/foods/:id/catalog-product',
   adminFoodRetire: '/v1/admin/nutrition/foods/:id/retire',
   adminFoodConfirm: '/v1/admin/nutrition/foods/:id/confirm',
   adminFoodProvenance: '/v1/admin/nutrition/foods/:id/provenance',

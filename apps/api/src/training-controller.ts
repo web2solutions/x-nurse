@@ -195,9 +195,14 @@ export default class TrainingController {
   }
 
   async completeSession(request: ApiRequest): Promise<ApiResponse> {
-    return this.#member(request, async (memberId) => TrainingController.#sessionResult(
-      await (await this.#sessions(memberId)).complete(memberId, request.params?.id ?? ''),
-    ));
+    return this.#member(request, async (memberId) => {
+      const sessionId = request.params?.id ?? '';
+      const result = await (await this.#sessions(memberId)).complete(memberId, sessionId);
+      if (result.status === 'ok') {
+        await this.#suggestionBox(memberId).apply(memberId, sessionId);
+      }
+      return TrainingController.#sessionResult(result);
+    });
   }
 
   async history(request: ApiRequest): Promise<ApiResponse> {
@@ -873,11 +878,13 @@ export default class TrainingController {
     post: PostRecord;
     comments: (CommentRecord & { html: string })[];
     reacted: boolean;
+    reactionCount: number;
   }): unknown {
     return {
       post: TrainingController.#post(view.post),
       comments: view.comments.map(TrainingController.#comment),
       reacted: view.reacted,
+      reactionCount: view.reactionCount,
     };
   }
 

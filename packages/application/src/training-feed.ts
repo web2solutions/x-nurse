@@ -24,6 +24,7 @@ export type PostView = {
   post: PostRecord;
   comments: CommentView[];
   reacted: boolean;
+  reactionCount: number;
 };
 
 export type PostResult =
@@ -243,7 +244,7 @@ export default class TrainingFeed {
     return { status: 'ok', value: await this.#feed.postsOf(authorId) };
   }
 
-  /** One post with its comments and whether the caller reacted; never a count (AC-008.4). */
+  /** One post, its comments, the caller's reaction, and the stored count (XNU-129). */
   async post(memberId: string, postId: string): Promise<PostResult> {
     const post = await this.#feed.post(postId);
     if (!post || post.withdrawnAt !== null) {
@@ -260,6 +261,7 @@ export default class TrainingFeed {
         post,
         comments: comments.map((comment) => ({ ...comment, html: escapeText(comment.body) })),
         reacted: reaction !== null,
+        reactionCount: await this.#feed.reactionCount(postId),
       },
     };
   }
@@ -325,10 +327,7 @@ export default class TrainingFeed {
     return { status: 'ok' };
   }
 
-  /** There is no leaderboard and no ranking count (AC-008.5). */
-  static async leaderboard(): Promise<{ status: 'not_found' }> {
-    return { status: 'not_found' };
-  }
+  /** Ranking is TrainingRank. This feed still has no member search. */
 
   /** There is no member search; a code the author shares is the only way in (AC-008.11). */
   static async searchMembers(): Promise<{ status: 'not_found' }> {

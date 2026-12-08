@@ -10,6 +10,7 @@ import {
   type NutrientValues,
 } from '@x-nurse/domain';
 import type { Sequelize, Transaction } from 'sequelize';
+import { withAccount } from './group-access';
 
 type FoodRow = {
   id: string;
@@ -23,6 +24,7 @@ type FoodRow = {
   serving_marked_default: boolean;
   snapshot_serving_unit: string | null;
   snapshot_serving_size_grams: string | null;
+  catalog_product_id: string | null;
 };
 
 type NutrientRow = {
@@ -44,7 +46,7 @@ type EstimateRow = {
 
 const foodColumns = `id, name_pt, name_en, category, retired, flags, serving_unit,
   serving_size_grams, serving_marked_default, snapshot_serving_unit,
-  snapshot_serving_size_grams`;
+  snapshot_serving_size_grams, catalog_product_id`;
 
 /** The text[] literal both the pg driver and the PGlite test database accept. */
 const toTextArray = (fields: readonly string[]): string => (
@@ -156,16 +158,31 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
     });
   }
 
+  async linkCatalog(input: { memberId: string; foodId: string; productId: string }): Promise<void> {
+    await withAccount(this.#sequelize, input.memberId, (transaction) => this.#query(
+      transaction,
+      `INSERT INTO food_catalog_links (id, account_id, food_id, product_id)
+       VALUES (:id, :memberId, :foodId, :productId)
+       ON CONFLICT (account_id, food_id, product_id) DO NOTHING`,
+      {
+        id: randomUUID(),
+        memberId: input.memberId,
+        foodId: input.foodId,
+        productId: input.productId,
+      },
+    ));
+  }
+
   async save(food: Food): Promise<void> {
     await this.#as('app_operator', async (transaction) => {
       await this.#query(
         transaction,
         `INSERT INTO foods (id, name_pt, name_en, category, retired, flags, serving_unit,
            serving_size_grams, serving_marked_default, snapshot_serving_unit,
-           snapshot_serving_size_grams)
+           snapshot_serving_size_grams, catalog_product_id)
          VALUES (:id, :namePt, :nameEn, :category, :retired, :flags, :servingUnit,
            :servingSizeGrams, :servingMarkedDefault, :snapshotServingUnit,
-           :snapshotServingSizeGrams)
+           :snapshotServingSizeGrams, :catalogProductId)
          ON CONFLICT (id) DO UPDATE SET
            name_pt = EXCLUDED.name_pt,
            name_en = EXCLUDED.name_en,
@@ -176,7 +193,8 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
            serving_size_grams = EXCLUDED.serving_size_grams,
            serving_marked_default = EXCLUDED.serving_marked_default,
            snapshot_serving_unit = EXCLUDED.snapshot_serving_unit,
-           snapshot_serving_size_grams = EXCLUDED.snapshot_serving_size_grams`,
+           snapshot_serving_size_grams = EXCLUDED.snapshot_serving_size_grams,
+           catalog_product_id = EXCLUDED.catalog_product_id`,
         PostgresFoodStore.#values(food),
       );
       await this.#saveNutrients(transaction, food);
@@ -326,6 +344,7 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
       servingMarkedDefault: props.servingMarkedDefault,
       snapshotServingUnit: props.snapshotServingUnit,
       snapshotServingSizeGrams: props.snapshotServingSizeGrams,
+      catalogProductId: props.catalogProductId ?? null,
     };
   }
 
@@ -357,6 +376,7 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
         .map((entry) => entry.field),
       snapshot: snapshot as NutrientValues,
       working: working as NutrientValues,
+      catalogProductId: row.catalog_product_id,
     });
   }
 }

@@ -1,4 +1,5 @@
 import type { Sequelize } from 'sequelize';
+import { z } from 'zod';
 import {
   accountTimeZone,
   type HealthFieldVault,
@@ -144,7 +145,9 @@ export default class NutritionController {
         },
         list: (member, dayKey) => stores.diary.list(member, dayKey),
       };
-      const result = await new LogDiaryEntry(stores.foods.memberReader(), diary).log({
+      const result = await new LogDiaryEntry(stores.foods.memberReader(), diary, {
+        link: (catalogLink) => stores.foods.linkCatalog(catalogLink),
+      }).log({
         memberId,
         localDay: day,
         foodId: input.data.foodId,
@@ -381,6 +384,36 @@ export default class NutritionController {
         NutritionController.#operatorActor(operator),
         request.params?.id ?? '',
         NutritionController.#namePatch(input.data),
+      );
+      return NutritionController.#writeResult(result);
+    });
+  }
+
+  async adminAcceptCalories(request: ApiRequest): Promise<ApiResponse> {
+    const input = z.object({ calories: z.number().min(0) }).safeParse(request.body);
+    if (!input.success) {
+      return fail(400, 'validation_failed', NutritionController.#fields(input.error.issues));
+    }
+    return this.#operator(request, async (operator) => {
+      const result = await this.#catalog().acceptCalories(
+        NutritionController.#operatorActor(operator),
+        request.params?.id ?? '',
+        input.data.calories,
+      );
+      return NutritionController.#writeResult(result);
+    });
+  }
+
+  async adminSetCatalogProduct(request: ApiRequest): Promise<ApiResponse> {
+    const input = z.object({ productId: z.string().uuid().nullable() }).safeParse(request.body);
+    if (!input.success) {
+      return fail(400, 'validation_failed', NutritionController.#fields(input.error.issues));
+    }
+    return this.#operator(request, async (operator) => {
+      const result = await this.#catalog().setCatalogProduct(
+        NutritionController.#operatorActor(operator),
+        request.params?.id ?? '',
+        input.data.productId,
       );
       return NutritionController.#writeResult(result);
     });

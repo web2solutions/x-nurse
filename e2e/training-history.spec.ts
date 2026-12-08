@@ -253,10 +253,10 @@ test('AC-005.4 dismissing a suggestion leaves the target unchanged', async ({ pa
   const routine = await request.get(`${api}/v1/app/training/routines/${routineId}`, {
     headers: bearer(token),
   });
-  expect(JSON.stringify(await routine.json())).toContain('"targetLoadKg":null');
+  expect(JSON.stringify(await routine.json())).toContain('"targetLoadKg":42.5');
 });
 
-test('AC-005.5 without acceptance no target load is written', async ({ request }) => {
+test('XNU-130 completing writes the history-backed target without a separate accept step', async ({ request }) => {
   test.setTimeout(120_000);
   const { token } = await member(request, 'noaccept');
   const { routineId, dayId } = await routineWithLine(request, token, {
@@ -275,7 +275,7 @@ test('AC-005.5 without acceptance no target load is written', async ({ request }
   const routine = await request.get(`${api}/v1/app/training/routines/${routineId}`, {
     headers: bearer(token),
   });
-  expect(JSON.stringify(await routine.json())).toContain('"targetLoadKg":null');
+  expect(JSON.stringify(await routine.json())).toContain('"targetLoadKg":32.5');
 });
 
 test('AC-014.1 records and suggestions are labeled as history or suggestion, never as a prescription', async ({ page, request }) => {

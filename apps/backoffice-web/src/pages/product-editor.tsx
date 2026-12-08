@@ -98,6 +98,7 @@ export function ProductEditorPage() {
   const go = useNavigate();
   const { session } = useOfficeSession();
   const [product, setProduct] = useState<Product | null>(null);
+  const [citations, setCitations] = useState<Awaited<ReturnType<typeof api.adminProductCitations>>>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [message, setMessage] = useState<{ tone: 'danger' | 'success'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -123,6 +124,7 @@ export function ProductEditorPage() {
       void api.adminProduct(session.token, id).then(setProduct, (failure: unknown) => {
         setMessage({ tone: 'danger', text: catalogFailure(failure) });
       });
+      void api.adminProductCitations(session.token, id).then(setCitations, () => setCitations([]));
     }
   }, [session, id, creating]);
 
@@ -271,6 +273,24 @@ export function ProductEditorPage() {
         </Card>
         <Button type="submit" variant="secondary" disabled={busy}><Save /> Salvar rascunho</Button>
       </form>
+      {creating ? null : (
+        <Card>
+          <CardHeader><CardTitle>Citações</CardTitle></CardHeader>
+          <CardContent className="space-y-2 text-sm">
+            {citations.length === 0 ? (
+              <p>Nenhuma citação neste composto. Uma linha sem chave química não é gravada, e o catálogo não inventa uma.</p>
+            ) : citations.map((citation) => (
+              <p key={`${citation.chemicalKey}-${citation.publicId ?? citation.fact}`}>
+                {citation.title || citation.chemicalKey}
+                {citation.journal ? ` · ${citation.journal}` : ''}
+                {citation.year !== null ? ` · ${citation.year}` : ''}
+                {citation.publicId ? ` · ${citation.publicId}` : ''}
+                {citation.labeledCommunity ? ' · Relato da comunidade, não é artigo.' : ''}
+              </p>
+            ))}
+          </CardContent>
+        </Card>
+      )}
 
       <Dialog
         open={confirmPublish}

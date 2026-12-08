@@ -1,4 +1,4 @@
-import { LocalCalendar, logRetroactiveBatch } from '@x-nurse/domain';
+import { LocalCalendar, ProtocolCalendar, logRetroactiveBatch } from '@x-nurse/domain';
 import type { CustomerContext, InventoryStore } from './inventory-ports';
 import type { Clock, IdSource } from './ports';
 import type {
@@ -8,6 +8,7 @@ import type {
 export type ScheduleRefusal =
   | 'item_not_linkable'
   | 'weekday_required'
+  | 'interval_required'
   | 'times_invalid'
   | 'dose_invalid'
   | 'cycle_open'
@@ -28,15 +29,13 @@ export type NewProtocolInput = {
   doseMg: number;
   frequency: Frequency;
   weekday?: number | null | undefined;
+  weekdays?: number[] | undefined;
+  intervalDays?: number | null | undefined;
   times: string[];
+  state?: 'draft' | 'active' | undefined;
 };
 
 const refused = (code: ScheduleRefusal) => ({ status: 'refused', code }) as const;
-
-const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/u;
-
-/** The weekday (0 is Sunday) of a YYYY-MM-DD day. */
-const weekdayOf = (day: string): number => new Date(`${day}T00:00:00Z`).getUTCDay();
 
 /**
  * Protocols and the day's doses (001/FR-010, FR-011, FR-013, FR-018, FR-019). A day's dose exists
@@ -87,8 +86,10 @@ export default class DoseSchedule {
       doseMg: checked.value.doseMg,
       frequency: checked.value.frequency,
       weekday: checked.value.weekday,
+      weekdays: checked.value.weekdays,
+      intervalDays: checked.value.intervalDays,
       times: checked.value.times,
-      state: 'active',
+      state: input.state === 'draft' ? 'draft' : 'active',
       startedOn: today,
       endedOn: null,
       memberId: null,
@@ -173,9 +174,9 @@ export default class DoseSchedule {
       return { status: 'not_found' };
     }
     const allowed = {
-      active: protocol.state === 'paused',
+      active: protocol.state === 'paused' || protocol.state === 'draft',
       paused: protocol.state === 'active',
-      completed: protocol.state !== 'completed',
+      completed: protocol.state !== 'completed' && protocol.state !== 'draft',
     }[state];
     if (!allowed) {
       return refused('state_unchanged');
@@ -187,6 +188,43 @@ export default class DoseSchedule {
       await this.#store.dropPending(customer.groupId, id, today);
     }
     return { status: 'ok', value: { ...protocol, state, endedOn } };
+  }
+
+  /** Deletes a protocol and its doses (001/FR-010, XNU-119). */
+  async remove(customer: CustomerContext, id: string): Promise<ScheduleResult<{ id: string }>> {
+    const protocol = await this.#store.protocol(customer.groupId, id);
+    if (!protocol) {
+      return { status: 'not_found' };
+    }
+    const removed = await this.#store.deleteProtocol(customer.groupId, id);
+    return removed ? { status: 'ok', value: { id } } : { status: 'not_found' };
+  }
+
+  /**
+   * Copies a completed protocol into a new draft (001/FR-010). An open cycle of the
+   * same product is refused, so the copy never becomes a second open cycle.
+   */
+  async reuse(customer: CustomerContext, id: string): Promise<ScheduleResult<ProtocolRecord>> {
+    const protocol = await this.#store.protocol(customer.groupId, id);
+    if (!protocol) {
+      return { status: 'not_found' };
+    }
+    if (protocol.state !== 'completed') {
+      return refused('cycle_open');
+    }
+    const today = await this.#today(customer);
+    const row: ProtocolRecord = {
+      ...protocol,
+      id: this.#ids.next(),
+      state: 'draft',
+      startedOn: today,
+      endedOn: null,
+      kind: 'explicit',
+    };
+    if (await this.#store.insertProtocol(customer.groupId, row) === 'cycle_open') {
+      return refused('cycle_open');
+    }
+    return { status: 'ok', value: row };
   }
 
   /**
@@ -205,8 +243,13 @@ export default class DoseSchedule {
       protocol.state === 'active'
       && protocol.doseMg !== null
       && protocol.times.length > 0
-      && protocol.startedOn <= day
-      && (protocol.frequency === 'daily' || protocol.weekday === weekdayOf(day))
+      && ProtocolCalendar.due({
+        frequency: protocol.frequency,
+        startedOn: protocol.startedOn,
+        day,
+        weekdays: DoseSchedule.#dueWeekdays(protocol),
+        intervalDays: protocol.intervalDays,
+      })
     ));
     const items = await this.#inventory.items(customer.groupId, false);
     const usable = new Set(items
@@ -436,30 +479,47 @@ export default class DoseSchedule {
     }
   }
 
+  static #dueWeekdays(protocol: ProtocolRecord): number[] {
+    if (protocol.weekdays.length > 0) {
+      return protocol.weekdays;
+    }
+    if (protocol.weekday === null) {
+      return [];
+    }
+    return [protocol.weekday];
+  }
+
   static #scheduleInput(input: NewProtocolInput): ScheduleResult<{
     doseMg: number;
     frequency: Frequency;
     weekday: number | null;
+    weekdays: number[];
+    intervalDays: number | null;
     times: string[];
   }> {
-    if (!(input.doseMg > 0)) {
-      return refused('dose_invalid');
+    const weekdays = input.weekdays ?? (input.weekday === null || input.weekday === undefined
+      ? []
+      : [input.weekday]);
+    const checked = ProtocolCalendar.check({
+      doseMg: input.doseMg,
+      frequency: input.frequency,
+      weekdays,
+      intervalDays: input.intervalDays ?? null,
+      times: input.times,
+    });
+    if (checked.status === 'refused') {
+      return refused(checked.code);
     }
-    const times = [...new Set(input.times)];
-    if (times.length < 1 || times.length > 2 || !times.every((time) => timePattern.test(time))) {
-      return refused('times_invalid');
-    }
-    const weekday = input.weekday ?? null;
-    if (input.frequency === 'weekly' && weekday === null) {
-      return refused('weekday_required');
-    }
+    const first = checked.value.weekdays[0] ?? null;
     return {
       status: 'ok',
       value: {
-        doseMg: input.doseMg,
-        frequency: input.frequency,
-        weekday: input.frequency === 'weekly' ? weekday : null,
-        times: times.sort(),
+        doseMg: checked.value.doseMg,
+        frequency: checked.value.frequency,
+        weekday: first,
+        weekdays: checked.value.weekdays,
+        intervalDays: checked.value.intervalDays,
+        times: checked.value.times,
       },
     };
   }

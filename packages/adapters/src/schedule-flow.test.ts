@@ -473,4 +473,53 @@ describe('protocols and doses on Postgres (XNU-81, 001/FR-010..FR-013, FR-018, F
     // 02:30 UTC is already the 8th, while the account zone is still the 7th in São Paulo.
     await expect(schedule.today(home)).resolves.toMatchObject({ day: '2026-12-08' });
   });
+
+  it('saves a draft, activates it, reuses only a completed protocol, and schedules the new frequencies (XNU-116, XNU-119)', async () => {
+    const itemId = await vial('bpc-157');
+    const opened = (await schedule.protocols(home)).find((protocol) => protocol.itemId === itemId);
+    if (!opened) throw new Error('expected the opened cycle');
+    await schedule.remove(home, opened.id);
+    const draft = await schedule.create(home, {
+      itemId, doseMg: 0.25, frequency: 'daily', times: ['08:00'], state: 'draft',
+    });
+    expect(draft.status).toBe('ok');
+    if (draft.status !== 'ok') return;
+    await expect(schedule.today(home)).resolves.toMatchObject({ doses: [] });
+    const active = await schedule.setState(home, draft.value.id, 'active');
+    expect(active.status).toBe('ok');
+    const openReuse = await schedule.reuse(home, draft.value.id);
+    expect(openReuse).toMatchObject({ status: 'refused', code: 'cycle_open' });
+    await schedule.setState(home, draft.value.id, 'completed');
+    const copy = await schedule.reuse(home, draft.value.id);
+    expect(copy.status).toBe('ok');
+    if (copy.status !== 'ok') return;
+    expect(copy.value.state).toBe('draft');
+    await expect(schedule.remove(home, copy.value.id)).resolves.toMatchObject({ status: 'ok' });
+
+    const otherItem = await vial('tb-500');
+    const openedOther = (await schedule.protocols(home))
+      .find((protocol) => protocol.itemId === otherItem);
+    if (!openedOther) throw new Error('expected the opened cycle');
+    await schedule.remove(home, openedOther.id);
+    const missingDays = await schedule.create(home, {
+      itemId: otherItem, doseMg: 0.25, frequency: '3_per_week', times: ['08:00'], weekdays: [1],
+    });
+    expect(missingDays).toMatchObject({ status: 'refused', code: 'weekday_required' });
+    const three = await schedule.create(home, {
+      itemId: otherItem,
+      doseMg: 0.25,
+      frequency: '3_per_week',
+      times: ['08:00'],
+      weekdays: [1, 3, 5],
+    });
+    expect(three.status).toBe('ok');
+    const oneTime = await schedule.create(home, {
+      itemId: otherItem, doseMg: 0.25, frequency: 'twice_a_day', times: ['08:00'],
+    });
+    expect(oneTime).toMatchObject({ status: 'refused', code: 'times_invalid' });
+    const noInterval = await schedule.create(home, {
+      itemId: otherItem, doseMg: 0.25, frequency: 'every_n_days', times: ['08:00'], intervalDays: null,
+    });
+    expect(noInterval).toMatchObject({ status: 'refused', code: 'interval_required' });
+  });
 });

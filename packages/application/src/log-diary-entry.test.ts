@@ -82,6 +82,32 @@ describe('LogDiaryEntry (008/FR-010, T-017)', () => {
     expect(LogDiaryEntry.length).toBeLessThanOrEqual(3);
   });
 
+  it('XNU-131 links a Suplementos row only when that row names a product', async () => {
+    const named = new Food({
+      ...suplemento().props(),
+      catalogProductId: '00000000-0000-4000-8000-0000000000c1',
+    });
+    const links: { productId: string }[] = [];
+    const writer = {
+      async link(input: { memberId: string; foodId: string; productId: string }) {
+        links.push({ productId: input.productId });
+      },
+    };
+    const namedLog = new LogDiaryEntry(recordingFoods(named), recordingDiary(), writer);
+    const namedResult = await namedLog.log({
+      memberId: 'member-1', localDay: '2026-12-06', foodId: 'food-sup', quantity: 1, unit: 'scoop',
+    });
+    expect(namedResult.status).toBe('ok');
+    expect(links).toEqual([{ productId: '00000000-0000-4000-8000-0000000000c1' }]);
+    const silent: { productId: string }[] = [];
+    await new LogDiaryEntry(recordingFoods(suplemento()), recordingDiary(), {
+      async link(input: { productId: string }) { silent.push({ productId: input.productId }); },
+    }).log({
+      memberId: 'member-1', localDay: '2026-12-06', foodId: 'food-sup', quantity: 1, unit: 'scoop',
+    });
+    expect(silent).toEqual([]);
+  });
+
   it('a missing food is not found and nothing is written', async () => {
     const foods = recordingFoods(null);
     const diary = recordingDiary();
