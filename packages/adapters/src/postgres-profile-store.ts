@@ -1,131 +1,98 @@
-import type { Profile, ProfileStore } from '@x-nurse/application';
-import type { Sequelize } from 'sequelize';
-import {
-  type Envelope, type HealthField, openHealth, sealHealth,
-} from './envelope';
-import { withGroup } from './group-access';
+import type { Clock } from '@x-nurse/application';
+import type { BiologicalSex, ProfileActivity } from '@x-nurse/domain';
+import type { Sequelize, Transaction } from 'sequelize';
+import { withAccount } from './group-access';
+import type HealthFieldVault from './health-field-vault';
+import { emptyProfile, ProfileRows } from './profile-health';
 
-type ProfileRow = {
-  name: string;
-  contact_email: string | null;
-  mobile_phone: string | null;
-  activity_level: Profile['activityLevel'];
-  training_type: Profile['trainingType'];
-  wrapped_key: string | null;
-  sealed: Envelope['fields'] | null;
+/** The profile inputs the target and the body-fat formulas read (008/FR-005, FR-006). */
+export type NutritionProfile = {
+  readonly biologicalSex: BiologicalSex | null;
+  readonly birthDay: string | null;
+  readonly heightCm: number | null;
+  readonly activity: ProfileActivity | null;
 };
 
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
-
 /**
- * The member's profile on Postgres (XNU-98, 001/FR-002, NFR-001, decision 0012). Weight, height,
- * biological sex, date of birth, goals, and health notes are sealed with the envelope before
- * they are written, so the table holds only ciphertext for them. Every statement runs as
- * app_customer under the group policy.
+ * The profile inputs nutrition reads (008/T-101, FR-005, FR-006), kept in the member's sealed
+ * 001 profile (decision 0012): sex, birth day, and height are health fields sealed with the
+ * health-field key ring, and activity is the profile's activity level. The account reads and
+ * writes only its own member's profile; an account with no member row reads empty inputs, so a
+ * missing input makes the target absent instead of inventing a number (008/AC-005.2).
  */
-export default class PostgresProfileStore implements ProfileStore {
+export default class PostgresProfileStore {
   readonly #sequelize: Sequelize;
 
-  readonly #key: Buffer;
+  readonly #rows: ProfileRows;
 
-  /** `healthKey` is the HEALTH_DATA_KEY master key, 32 bytes. */
-  constructor(sequelize: Sequelize, healthKey: Buffer) {
+  readonly #clock: Clock;
+
+  constructor(sequelize: Sequelize, vault: HealthFieldVault, clock: Clock) {
     this.#sequelize = sequelize;
-    this.#key = healthKey;
+    this.#rows = new ProfileRows(sequelize, vault);
+    this.#clock = clock;
   }
 
-  async profile(groupId: string, memberId: string): Promise<Profile | null> {
-    if (!uuid.test(memberId)) {
-      return null;
-    }
-    const rows = await withGroup(this.#sequelize, groupId, async (transaction) => {
-      const [found] = await this.#sequelize.query(
-        `SELECT m.name, p.contact_email, p.mobile_phone, p.activity_level, p.training_type,
-           p.wrapped_key, p.sealed
-         FROM members m LEFT JOIN profiles p ON p.member_id = m.id
-         WHERE m.id = :memberId`,
-        { replacements: { memberId }, transaction },
-      );
-      return found as ProfileRow[];
+  async read(memberId: string): Promise<NutritionProfile> {
+    return withAccount(this.#sequelize, memberId, async (transaction) => {
+      const member = await this.#memberOf(transaction, memberId);
+      const stored = member === null ? emptyProfile : await this.#rows.read(transaction, member);
+      return {
+        biologicalSex: stored.health.biologicalSex,
+        birthDay: stored.health.dateOfBirth,
+        heightCm: stored.health.heightCm,
+        activity: stored.activityLevel,
+      };
     });
-    const row = rows[0];
-    if (!row) {
-      return null;
-    }
-    const health = row.wrapped_key && row.sealed
-      ? openHealth({ wrappedKey: row.wrapped_key, fields: row.sealed }, this.#key)
-      : {};
-    const number = (value: string | undefined) => (value === undefined ? null : Number(value));
-    return {
-      name: row.name,
-      contactEmail: row.contact_email,
-      mobilePhone: row.mobile_phone,
-      weightKg: number(health.weight),
-      heightCm: number(health.height),
-      biologicalSex: (health.biologicalSex ?? null) as Profile['biologicalSex'],
-      dateOfBirth: health.dateOfBirth ?? null,
-      activityLevel: row.activity_level,
-      trainingType: row.training_type,
-      goals: health.goals ?? '',
-      healthNotes: health.healthNotes ?? '',
-    };
   }
 
-  async save(groupId: string, memberId: string, profile: Profile, at: Date): Promise<boolean> {
-    if (!uuid.test(memberId)) {
-      return false;
-    }
-    return withGroup(this.#sequelize, groupId, async (transaction) => {
-      const [, renamed] = await this.#sequelize.query(
-        'UPDATE members SET name = :name WHERE id = :memberId',
-        { replacements: { name: profile.name, memberId }, transaction },
-      );
-      if (((renamed as { rowCount?: number } | undefined)?.rowCount ?? 0) === 0) {
-        return false;
+  /** Changes only the nutrition inputs; the rest of the 001 profile stays as it was. */
+  async save(memberId: string, profile: NutritionProfile): Promise<void> {
+    await withAccount(this.#sequelize, memberId, async (transaction) => {
+      const member = await this.#memberOf(transaction, memberId);
+      if (member === null) {
+        return;
       }
-      const [existing] = await this.#sequelize.query(
-        'SELECT wrapped_key FROM profiles WHERE member_id = :memberId',
-        { replacements: { memberId }, transaction },
-      ) as [{ wrapped_key: string }[], unknown];
-      // A field the member left empty is not sealed at all, so it reads back as null.
-      const given = Object.entries({
-        weight: profile.weightKg,
-        height: profile.heightCm,
-        biologicalSex: profile.biologicalSex,
-        dateOfBirth: profile.dateOfBirth,
-        goals: profile.goals,
-        healthNotes: profile.healthNotes,
-      }).filter((entry): entry is [HealthField, string | number] => entry[1] !== null);
-      const envelope = sealHealth(
-        Object.fromEntries(given.map(([name, value]) => [name, String(value)])),
-        this.#key,
-        existing[0]?.wrapped_key,
-      );
-      await this.#sequelize.query(
-        `INSERT INTO profiles (member_id, group_id, contact_email, mobile_phone, activity_level,
-           training_type, wrapped_key, sealed, updated_at)
-         VALUES (:memberId, :groupId, :contactEmail, :mobilePhone, :activityLevel, :trainingType,
-           :wrappedKey, CAST(:sealed AS jsonb), :at)
-         ON CONFLICT (member_id) DO UPDATE SET contact_email = EXCLUDED.contact_email,
-           mobile_phone = EXCLUDED.mobile_phone, activity_level = EXCLUDED.activity_level,
-           training_type = EXCLUDED.training_type, wrapped_key = EXCLUDED.wrapped_key,
-           sealed = EXCLUDED.sealed, updated_at = EXCLUDED.updated_at`,
-        {
-          replacements: {
-            memberId,
-            groupId,
-            contactEmail: profile.contactEmail,
-            mobilePhone: profile.mobilePhone,
-            activityLevel: profile.activityLevel,
-            trainingType: profile.trainingType,
-            wrappedKey: envelope.wrappedKey,
-            sealed: JSON.stringify(envelope.fields),
-            at,
-          },
-          transaction,
+      const stored = await this.#rows.read(transaction, member);
+      await this.#rows.write(transaction, member, {
+        ...stored,
+        activityLevel: profile.activity,
+        health: {
+          ...stored.health,
+          biologicalSex: profile.biologicalSex,
+          dateOfBirth: profile.birthDay,
+          heightCm: profile.heightCm,
         },
-      );
-      return true;
+      }, this.#clock.now());
     });
+  }
+
+  /** Deletes only this account's profile; the group survives (008/AC-015.7). */
+  async purge(memberId: string): Promise<void> {
+    await withAccount(this.#sequelize, memberId, (transaction) => this.#query(
+      transaction,
+      `DELETE FROM profiles WHERE member_id IN (
+         SELECT id FROM members WHERE account_id = :memberId)`,
+      { memberId },
+    ));
+  }
+
+  /** The member row of the account in its current group, or null without one. */
+  async #memberOf(transaction: Transaction, accountId: string): Promise<string | null> {
+    const rows = await this.#query(
+      transaction,
+      'SELECT id FROM members WHERE account_id = :accountId',
+      { accountId },
+    ) as { id: string }[];
+    return rows[0]?.id ?? null;
+  }
+
+  async #query(
+    transaction: Transaction,
+    sql: string,
+    replacements: Record<string, unknown>,
+  ): Promise<unknown[]> {
+    const [rows] = await this.#sequelize.query(sql, { replacements, transaction });
+    return rows as unknown[];
   }
 }

@@ -1,18 +1,50 @@
-// T-104 (XNU-98, 001/FR-002, AC-002.1, NFR-001, decision 0012): one profile per member. The
-// health fields (weight, height, biological sex, date of birth, goals, health notes) are sealed
-// by the API with the envelope before they reach this table; `sealed` holds only ciphertext and
-// `wrapped_key` the profile's data key wrapped by HEALTH_DATA_KEY. The display name stays on
-// members.name. Profiles sit behind the same group row-level security as members.
+// T-104 (XNU-98, 001/FR-002, AC-002.1, NFR-001, decision 0012): one profile per
+// member, and the one place the profile's health fields live. Weight, height, biological sex,
+// date of birth, goals, and health notes are sealed together by the API with the health-field
+// key ring (HEALTH_FIELD_KEYS, HealthFieldVault, 002/T-114) before they reach `sealed`; the
+// master keys never reach the database. The display name stays on members.name.
+//
+// Rows are private to the member's own account, as member_profiles was (008/FR-015 pattern):
+// the policy needs the group and an account that owns the member, so another member of the
+// same group reads nothing, not even ciphertext.
+//
+// Nutrition read sex, birth day, height, and activity from the plaintext member_profiles table
+// (008/T-101). It now reads them from this sealed profile, so member_profiles is dropped. Its
+// rows are pre-launch development data; SQL cannot seal them because the keys never reach the
+// database, so the cutover drops them rather than carry plaintext health data along. The down
+// migration recreates the empty member_profiles table with its account policy.
+//
 // accept_invitation is replaced so that an account's profile moves with it to the member it
 // becomes, before the old group's members are deleted (decision 0011).
 
-const groupPolicy = (table) => [
-  `GRANT SELECT, INSERT, UPDATE, DELETE ON ${table} TO app_customer`,
-  `ALTER TABLE ${table} ENABLE ROW LEVEL SECURITY`,
-  `ALTER TABLE ${table} FORCE ROW LEVEL SECURITY`,
-  `CREATE POLICY ${table}_group ON ${table}
-     USING (group_id = NULLIF(current_setting('app.group_id', true), '')::uuid)
-     WITH CHECK (group_id = NULLIF(current_setting('app.group_id', true), '')::uuid)`,
+const accountScope = "NULLIF(current_setting('app.account_id', true), '')::uuid";
+const groupScope = "NULLIF(current_setting('app.group_id', true), '')::uuid";
+
+const ownPolicy = [
+  'GRANT SELECT, INSERT, UPDATE, DELETE ON profiles TO app_customer',
+  'ALTER TABLE profiles ENABLE ROW LEVEL SECURITY',
+  'ALTER TABLE profiles FORCE ROW LEVEL SECURITY',
+  `CREATE POLICY profiles_own ON profiles TO app_customer
+     USING (group_id = ${groupScope} AND EXISTS (
+       SELECT 1 FROM members m WHERE m.id = profiles.member_id AND m.account_id = ${accountScope}))
+     WITH CHECK (group_id = ${groupScope} AND EXISTS (
+       SELECT 1 FROM members m WHERE m.id = profiles.member_id AND m.account_id = ${accountScope}))`,
+];
+
+/** The nutrition slice this migration replaces, recreated empty by the down migration. */
+const memberProfiles = [
+  `CREATE TABLE member_profiles (
+     account_id uuid PRIMARY KEY REFERENCES accounts (id) ON DELETE CASCADE,
+     biological_sex text CHECK (biological_sex IN ('male', 'female', 'other')),
+     birth_day date,
+     height_cm numeric(6,2) CHECK (height_cm > 0 AND height_cm <= 300),
+     activity text CHECK (activity IN ('sedentary', 'moderate', 'active', 'athlete'))
+   )`,
+  'GRANT SELECT, INSERT, UPDATE, DELETE ON member_profiles TO app_customer',
+  'ALTER TABLE member_profiles ENABLE ROW LEVEL SECURITY',
+  'ALTER TABLE member_profiles FORCE ROW LEVEL SECURITY',
+  `CREATE POLICY member_profiles_account ON member_profiles TO app_customer
+     USING (account_id = ${accountScope}) WITH CHECK (account_id = ${accountScope})`,
 ];
 
 /** The function body; `moveProfile` adds the profile move of this migration. */
@@ -69,17 +101,18 @@ const statements = [
      mobile_phone text CHECK (char_length(mobile_phone) <= 30),
      activity_level text CHECK (activity_level IN ('sedentary', 'moderate', 'active', 'athlete')),
      training_type text CHECK (training_type IN ('weight_training', 'cardio', 'mixed', 'none')),
-     wrapped_key text NOT NULL,
-     sealed jsonb NOT NULL,
+     sealed text,
      updated_at timestamptz NOT NULL
    )`,
-  ...groupPolicy('profiles'),
+  ...ownPolicy,
   acceptInvitation(true),
+  'DROP TABLE member_profiles',
 ];
 
 const undo = [
   acceptInvitation(false),
   'DROP TABLE profiles',
+  ...memberProfiles,
 ];
 
 async function run(context, list) {

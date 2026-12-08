@@ -6,8 +6,11 @@ import {
   afterEach, beforeEach, describe, expect, it,
 } from 'vitest';
 import { dryRunDatabase } from './dry-run-database';
+import { withAccount } from './group-access';
+import HealthFieldVault from './health-field-vault';
 import { migrateUp, migrationsDirectory } from './migrate';
 import PostgresAuthStore from './postgres-auth-store';
+import PostgresMemberProfileStore from './postgres-member-profile-store';
 import PostgresMemberStore from './postgres-member-store';
 import PostgresProfileStore from './postgres-profile-store';
 import RandomTokens from './random-tokens';
@@ -18,7 +21,8 @@ const ids = {
   joiner: ['00000000-0000-4000-8000-0000000000c2', '10000000-0000-4000-8000-0000000000c2', '20000000-0000-4000-8000-0000000000c2'],
 } as const;
 
-const healthKey = Buffer.alloc(32, 7);
+const firstKey = Buffer.alloc(32, 7);
+const secondKey = Buffer.alloc(32, 8);
 
 const full: Profile = {
   name: '  Ana Lima ',
@@ -64,7 +68,10 @@ describe('the member profile on Postgres (XNU-98, 001/FR-002, AC-002.1, NFR-001,
     now = new Date('2026-12-07T12:00:00Z');
     auth = new PostgresAuthStore(database);
     const clock = { now: () => now };
-    book = new ProfileBook(new PostgresProfileStore(database, healthKey), clock);
+    book = new ProfileBook(
+      new PostgresMemberProfileStore(database, new HealthFieldVault({ k1: firstKey })),
+      clock,
+    );
     const members = new PostgresMemberStore(database);
     directory = new MemberDirectory(members, members, new RandomTokens(), clock, new UuidSource());
   }, 60_000);
@@ -99,20 +106,61 @@ describe('the member profile on Postgres (XNU-98, 001/FR-002, AC-002.1, NFR-001,
     await expect(directory.members(ana)).resolves.toMatchObject([{ name: 'Ana Lima' }]);
 
     // The table holds ciphertext for the health fields, never the values.
-    const [rows] = await database.query('SELECT wrapped_key, sealed::text AS sealed FROM profiles');
-    const [row] = rows as { wrapped_key: string; sealed: string }[];
+    const [rows] = await database.query('SELECT sealed FROM profiles');
+    const [row] = rows as { sealed: string }[];
+    expect(row!.sealed).toMatch(/^v1\.k1\./u);
     expect(row!.sealed).not.toMatch(/72\.5|168|female|1990|massa|dipirona/u);
 
-    // A later save keeps the profile's data key and clears what the member emptied.
+    // After a key rotation the old value still opens, and the next save seals with the new key.
+    const ring = new HealthFieldVault({ k1: firstKey, k2: secondKey });
+    const rotated = new ProfileBook(
+      new PostgresMemberProfileStore(database, ring),
+      { now: () => now },
+    );
+    await expect(rotated.read(ana)).resolves.toEqual({ status: 'ok', value: expected });
     const cleared = {
       ...expected, weightKg: null, dateOfBirth: null, healthNotes: '', mobilePhone: ' ',
     };
-    await expect(book.save(ana, cleared)).resolves.toMatchObject({ status: 'ok' });
-    const [again] = await database.query('SELECT wrapped_key FROM profiles');
-    expect((again as { wrapped_key: string }[])[0]!.wrapped_key).toBe(row!.wrapped_key);
-    await expect(book.read(ana)).resolves.toMatchObject({
+    await expect(rotated.save(ana, cleared)).resolves.toMatchObject({ status: 'ok' });
+    const [again] = await database.query('SELECT sealed FROM profiles');
+    expect((again as { sealed: string }[])[0]!.sealed).toMatch(/^v1\.k2\./u);
+    await expect(rotated.read(ana)).resolves.toMatchObject({
       value: {
         weightKg: null, dateOfBirth: null, healthNotes: '', mobilePhone: null, heightCm: 168,
+      },
+    });
+    // A ring without the key that sealed the value fails closed instead of reading garbage.
+    const lost = new ProfileBook(
+      new PostgresMemberProfileStore(database, new HealthFieldVault({ k1: firstKey })),
+      { now: () => now },
+    );
+    await expect(lost.read(ana)).rejects.toThrow('not in the ring');
+  });
+
+  it('nutrition reads and writes the same sealed profile and keeps the rest (decision 0012)', async () => {
+    const ana = await account('owner', 'ana@example.com');
+    await book.save(ana, full);
+    const nutrition = new PostgresProfileStore(
+      database,
+      new HealthFieldVault({ k1: firstKey }),
+      { now: () => now },
+    );
+    await expect(nutrition.read(ana.accountId)).resolves.toEqual({
+      biologicalSex: 'female', birthDay: '1990-04-30', heightCm: 168, activity: 'active',
+    });
+    await nutrition.save(ana.accountId, {
+      biologicalSex: 'other', birthDay: '1991-05-01', heightCm: 170, activity: 'athlete',
+    });
+    await expect(book.read(ana)).resolves.toEqual({
+      status: 'ok',
+      value: {
+        ...full,
+        name: 'Ana Lima',
+        contactEmail: 'ana@contato.com',
+        biologicalSex: 'other',
+        dateOfBirth: '1991-05-01',
+        heightCm: 170,
+        activityLevel: 'athlete',
       },
     });
   });
@@ -172,6 +220,11 @@ describe('the member profile on Postgres (XNU-98, 001/FR-002, AC-002.1, NFR-001,
     });
     const [rows] = await database.query('SELECT member_id, group_id FROM profiles');
     expect(rows).toEqual([{ member_id: added.value.id, group_id: ana.groupId }]);
+    // The profile is private to its account: Ana, owner of the same group, reads no row.
+    await expect(withAccount(database, ana.accountId, async (transaction) => {
+      const [visible] = await database.query('SELECT member_id FROM profiles', { transaction });
+      return visible;
+    })).resolves.toEqual([]);
   });
 
   it('an invitation accepted by an account without a profile leaves the member as it was', async () => {

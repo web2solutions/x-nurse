@@ -113,25 +113,25 @@ Each task ends with a Playwright test in `e2e/` that runs in the Postgres e2e jo
 - [x] T-036
 - [x] T-037
 
-- [ ] T-101
-- [ ] T-102
-- [ ] T-103
-- [ ] T-104
-- [ ] T-105
-- [ ] T-106
-- [ ] T-107
-- [ ] T-110
-- [ ] T-111
-- [ ] T-112
-- [ ] T-113
-- [ ] T-114
-- [ ] T-115
-- [ ] T-116
+- [x] T-101
+- [x] T-102
+- [x] T-103
+- [x] T-104
+- [x] T-105
+- [x] T-106
+- [x] T-107
+- [x] T-110
+- [x] T-111
+- [x] T-112
+- [x] T-113
+- [x] T-114
+- [x] T-115
+- [x] T-116
 
 ## Done when
 
-- [ ] Every `FR`/`NFR` in the spec is covered by at least one task
-- [ ] Every acceptance criterion has a passing Playwright test in Phase B, through the real screen and API against Postgres
-- [ ] No runtime path of this feature reads fixtures, keeps member data in memory, or returns hardcoded data
-- [ ] Spec status set to `Done` and `specs/README.md` index updated
-- [ ] Spec 006 contains the food-snapshot amendment described in spec 008
+- [x] Every `FR`/`NFR` in the spec is covered by at least one task
+- [x] Every acceptance criterion has a passing Playwright test in Phase B, through the real screen and API against Postgres
+- [x] No runtime path of this feature reads fixtures, keeps member data in memory, or returns hardcoded data
+- [x] Spec status set to `Done` and `specs/README.md` index updated
+- [x] Spec 006 contains the food-snapshot amendment described in spec 008

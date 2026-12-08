@@ -140,6 +140,42 @@ import {
   type TrainingSession,
   type TrainingSetRecord,
 } from './training';
+import {
+  adminFoodListSchema,
+  bodyFatViewSchema,
+  diaryEntryViewSchema,
+  diaryListSchema,
+  foodListSchema,
+  foodPageSchema,
+  foodViewSchema,
+  measurementViewSchema,
+  nutritionExportSchema,
+  nutritionPath,
+  nutritionPaths,
+  nutritionSitemapSchema,
+  profileViewSchema,
+  provenanceSchema,
+  settingsViewSchema,
+  targetViewSchema,
+  type BodyFatResultView,
+  type ConfirmFoodFieldInput,
+  type DiaryEntryView,
+  type DiaryLogInput,
+  type EstimateInput,
+  type FoodDraftInput,
+  type FoodPage,
+  type FoodPatchInput,
+  type FoodView,
+  type MeasurementSaveInput,
+  type MeasurementView,
+  type NutritionExportView,
+  type ProfileInput,
+  type ProfileView,
+  type ProvenanceView,
+  type SettingsPatchInput,
+  type SettingsView,
+  type TargetView,
+} from './nutrition';
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
@@ -814,6 +850,171 @@ export default class ApiClient {
   /** The training paths the sitemap may list; empty while the launch switch is off. */
   async publicTrainingSitemap(): Promise<string[]> {
     return sitemapSchema.parse(await this.#get(trainingPaths.publicSitemap)).entries;
+  }
+
+  // Nutrition routes (008): member diary, target, settings, measurements, and profile.
+
+  /** Member food search by name or alias (008/FR-013, T-104). */
+  async nutritionFoods(token: string, query: string): Promise<FoodView[]> {
+    const url = `${nutritionPaths.memberFoods}?q=${encodeURIComponent(query)}`;
+    return foodListSchema.parse(await this.#get(url, token)).foods;
+  }
+
+  async nutritionDiary(token: string, day?: string): Promise<DiaryEntryView[]> {
+    const suffix = day === undefined ? '' : `?day=${encodeURIComponent(day)}`;
+    const url = `${nutritionPaths.memberDiary}${suffix}`;
+    return diaryListSchema.parse(await this.#get(url, token)).entries;
+  }
+
+  async logDiaryEntry(token: string, input: DiaryLogInput): Promise<DiaryEntryView> {
+    const body = await this.#post(nutritionPaths.memberDiary, input, ApiClient.#bearer(token));
+    return diaryEntryViewSchema.parse(body);
+  }
+
+  async editDiaryEntry(token: string, id: string, grams: number): Promise<DiaryEntryView> {
+    const path = nutritionPath(nutritionPaths.memberDiaryEntry, { id });
+    const body = await this.#post(path, { grams }, ApiClient.#bearer(token), 'PATCH');
+    return diaryEntryViewSchema.parse(body);
+  }
+
+  async deleteDiaryEntry(token: string, id: string): Promise<void> {
+    const path = nutritionPath(nutritionPaths.memberDiaryEntry, { id });
+    await this.#post(path, {}, ApiClient.#bearer(token), 'DELETE');
+  }
+
+  /** The owner diary read of 008/FR-015, denied while the share flag is off. */
+  async nutritionSharedDiary(
+    token: string,
+    memberId: string,
+    day: string,
+  ): Promise<DiaryEntryView[]> {
+    const path = nutritionPath(nutritionPaths.memberSharedDiary, { id: memberId });
+    const url = `${path}?day=${encodeURIComponent(day)}`;
+    return diaryListSchema.parse(await this.#get(url, token)).entries;
+  }
+
+  async nutritionTarget(token: string): Promise<TargetView> {
+    return targetViewSchema.parse(await this.#get(nutritionPaths.memberTarget, token));
+  }
+
+  async nutritionSettings(token: string): Promise<SettingsView> {
+    return settingsViewSchema.parse(await this.#get(nutritionPaths.memberSettings, token));
+  }
+
+  async updateNutritionSettings(token: string, patch: SettingsPatchInput): Promise<SettingsView> {
+    const body = await this.#post(nutritionPaths.memberSettings, patch, ApiClient.#bearer(token), 'PUT');
+    return settingsViewSchema.parse(body);
+  }
+
+  async nutritionProfile(token: string): Promise<ProfileView> {
+    return profileViewSchema.parse(await this.#get(nutritionPaths.memberProfile, token));
+  }
+
+  async updateNutritionProfile(token: string, input: ProfileInput): Promise<ProfileView> {
+    const body = await this.#post(nutritionPaths.memberProfile, input, ApiClient.#bearer(token), 'PUT');
+    return profileViewSchema.parse(body);
+  }
+
+  async nutritionMeasurement(token: string, day?: string): Promise<MeasurementView> {
+    const suffix = day === undefined ? '' : `?day=${encodeURIComponent(day)}`;
+    const url = `${nutritionPaths.memberMeasurements}${suffix}`;
+    return measurementViewSchema.parse(await this.#get(url, token));
+  }
+
+  async saveNutritionMeasurement(
+    token: string,
+    input: MeasurementSaveInput,
+  ): Promise<MeasurementView> {
+    const body = await this.#post(nutritionPaths.memberMeasurements, input, ApiClient.#bearer(token), 'PUT');
+    return measurementViewSchema.parse(body);
+  }
+
+  async nutritionBodyFat(token: string): Promise<BodyFatResultView[]> {
+    const body = await this.#get(nutritionPaths.memberBodyFat, token);
+    return bodyFatViewSchema.parse(body).results;
+  }
+
+  async nutritionExport(token: string): Promise<NutritionExportView> {
+    return nutritionExportSchema.parse(await this.#get(nutritionPaths.memberExport, token));
+  }
+
+  /** Purges only this member's nutrition rows; the group survives (008/AC-015.7). */
+  async deleteNutritionData(token: string): Promise<void> {
+    await this.#post(nutritionPaths.memberData, {}, ApiClient.#bearer(token), 'DELETE');
+  }
+
+  // Nutrition operator routes: catalog editing, provenance, estimates (008/FR-016).
+
+  async adminNutritionFoods(token: string): Promise<FoodView[]> {
+    return adminFoodListSchema.parse(await this.#get(nutritionPaths.adminFoods, token)).foods;
+  }
+
+  async adminCreateFood(token: string, draft: FoodDraftInput): Promise<FoodView> {
+    const body = await this.#post(nutritionPaths.adminFoods, draft, ApiClient.#bearer(token));
+    return foodViewSchema.parse(body);
+  }
+
+  async adminEditFood(token: string, id: string, patch: FoodPatchInput): Promise<FoodView> {
+    const path = nutritionPath(nutritionPaths.adminFood, { id });
+    const body = await this.#post(path, patch, ApiClient.#bearer(token), 'PUT');
+    return foodViewSchema.parse(body);
+  }
+
+  async adminRetireFood(token: string, id: string): Promise<FoodView> {
+    const path = nutritionPath(nutritionPaths.adminFoodRetire, { id });
+    const body = await this.#post(path, {}, ApiClient.#bearer(token));
+    return foodViewSchema.parse(body);
+  }
+
+  /** The provenance view of 003/FR-031: every contributing value, labeled. */
+  async adminFoodProvenance(token: string, id: string): Promise<ProvenanceView> {
+    const path = nutritionPath(nutritionPaths.adminFoodProvenance, { id });
+    return provenanceSchema.parse(await this.#get(path, token));
+  }
+
+  async adminConfirmFoodField(
+    token: string,
+    id: string,
+    input: ConfirmFoodFieldInput,
+  ): Promise<FoodView> {
+    const path = nutritionPath(nutritionPaths.adminFoodConfirm, { id });
+    const body = await this.#post(path, input, ApiClient.#bearer(token));
+    return foodViewSchema.parse(body);
+  }
+
+  async adminSubmitFoodEstimate(
+    token: string,
+    id: string,
+    input: EstimateInput,
+  ): Promise<FoodView> {
+    const path = nutritionPath(nutritionPaths.adminFoodEstimates, { id });
+    const body = await this.#post(path, input, ApiClient.#bearer(token));
+    return foodViewSchema.parse(body);
+  }
+
+  async adminAcceptFoodEstimate(token: string, id: string, nutrient: string): Promise<FoodView> {
+    const path = nutritionPath(nutritionPaths.adminFoodEstimateAccept, { id, nutrient });
+    const body = await this.#post(path, {}, ApiClient.#bearer(token));
+    return foodViewSchema.parse(body);
+  }
+
+  /** A public food page with its indexing state, or null when it is not found. */
+  async publicFoodPage(id: string): Promise<FoodPage | null> {
+    try {
+      const body = await this.#get(nutritionPath(nutritionPaths.publicFood, { id }));
+      return foodPageSchema.parse(body);
+    } catch (failure) {
+      if (failure instanceof ApiFailure && failure.status === 404) {
+        return null;
+      }
+      throw failure;
+    }
+  }
+
+  /** The food paths the sitemap may list; empty while the launch switch is off. */
+  async publicNutritionSitemap(): Promise<string[]> {
+    const url = nutritionPaths.publicNutritionSitemap;
+    return nutritionSitemapSchema.parse(await this.#get(url)).entries;
   }
 
   #get(path: string, token?: string): Promise<unknown> {

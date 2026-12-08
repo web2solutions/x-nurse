@@ -171,3 +171,31 @@ export type {
   DashboardNumbers,
   DayCount,
 } from './backoffice-reads';
+
+export {
+  diaryEntryLoggedLine,
+  diaryOwnerReadAllowed,
+  diaryWriteAllowed,
+  Food,
+  measurementSavedLine,
+  default as NutritionMember,
+  nutritionNutrientKey,
+} from './nutrition-member';
+export type {
+  MeasurementPatch,
+  MeasurementRecordView,
+  MeasurementSaveOutcome,
+  MeasurementSaveValues,
+  NutrientKey,
+  NutritionGoal,
+  NutritionMeasurementPort,
+  NutritionProfilePort,
+  NutritionProfileView,
+  NutritionSettingsPatch,
+  NutritionSettingsPort,
+  NutritionSettingsRecord,
+  NutritionSettingsView,
+  NutritionWeightPort,
+  SettingsOutcome,
+  TargetComputation,
+} from './nutrition-member';

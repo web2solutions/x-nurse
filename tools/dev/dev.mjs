@@ -16,24 +16,18 @@ function step(command, args) {
   }
 }
 
-// A new .env gets its own random keys, so no two machines share an operator or health key.
-const generated = () => randomBytes(32).toString('base64');
+// A new .env gets its own random keys, so no two machines share an operator or health-field key.
 if (!existsSync(`${root}.env`)) {
   const example = readFileSync(`${root}.env.example`, 'utf8');
-  writeFileSync(`${root}.env`, example.replace(/^OPERATOR_SECRET_KEY=$/mu, `OPERATOR_SECRET_KEY=${generated()}`), {
+  const key = randomBytes(32).toString('base64');
+  const healthKey = randomBytes(32).toString('base64');
+  const env = example
+    .replace(/^OPERATOR_SECRET_KEY=$/mu, `OPERATOR_SECRET_KEY=${key}`)
+    .replace(/^HEALTH_FIELD_KEYS=$/mu, `HEALTH_FIELD_KEYS=k1:${healthKey}`);
+  writeFileSync(`${root}.env`, env, {
     mode: 0o600,
   });
-  process.stdout.write('dev: created .env from .env.example with a new OPERATOR_SECRET_KEY\n');
-}
-
-// Decision 0012: a .env made before HEALTH_DATA_KEY existed gets one, so the API still starts.
-const local = readFileSync(`${root}.env`, 'utf8');
-if (!/^HEALTH_DATA_KEY=\S+$/mu.test(local)) {
-  const line = `HEALTH_DATA_KEY=${generated()}`;
-  writeFileSync(`${root}.env`, /^HEALTH_DATA_KEY=$/mu.test(local)
-    ? local.replace(/^HEALTH_DATA_KEY=$/mu, line)
-    : `${local.replace(/\n?$/u, '\n')}${line}\n`, { mode: 0o600 });
-  process.stdout.write('dev: added a new HEALTH_DATA_KEY to .env\n');
+  process.stdout.write('dev: created .env from .env.example with new OPERATOR_SECRET_KEY and HEALTH_FIELD_KEYS\n');
 }
 
 step('docker', ['compose', 'up', '-d', '--wait']);

@@ -34,7 +34,7 @@ export default class ProfileBook {
   }
 
   async read(customer: CustomerContext): Promise<ProfileResult> {
-    const profile = await this.#store.profile(customer.groupId, customer.memberId);
+    const profile = await this.#store.profile(customer.accountId, customer.memberId);
     return profile ? { status: 'ok', value: profile } : { status: 'not_found' };
   }
 
@@ -65,7 +65,7 @@ export default class ProfileBook {
       return { status: 'invalid', fields };
     }
     const at = this.#clock.now();
-    const saved = await this.#store.save(customer.groupId, customer.memberId, profile, at);
+    const saved = await this.#store.save(customer.accountId, customer.memberId, profile, at);
     return saved ? { status: 'ok', value: profile } : { status: 'not_found' };
   }
 }

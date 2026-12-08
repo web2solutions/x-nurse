@@ -25,9 +25,9 @@ export type Profile = {
 export interface ProfileStore {
   /**
    * The member's profile; a member who never saved one reads as their name with empty fields.
-   * Null when the member is not in the group.
+   * Null when the member does not belong to the account. The account scopes the row policy.
    */
-  profile(groupId: string, memberId: string): Promise<Profile | null>;
+  profile(accountId: string, memberId: string): Promise<Profile | null>;
   /** Saves the profile and the member's name in one transaction; false when the member is gone. */
-  save(groupId: string, memberId: string, profile: Profile, at: Date): Promise<boolean>;
+  save(accountId: string, memberId: string, profile: Profile, at: Date): Promise<boolean>;
 }

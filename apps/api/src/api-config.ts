@@ -36,10 +36,11 @@ export default class ApiConfig {
   readonly operatorSecretKey: string;
 
   /**
-   * Base64 AES-256 master key that wraps each profile's data key; the health profile fields are
-   * sealed with it at rest (001/NFR-001, decision 0012). Losing it makes them unreadable.
+   * Master keys of the health-field envelope (002/T-114): comma-separated `keyId:base64(32
+   * bytes)`; the last listed id seals new values and earlier ids keep opening old ones (ASVS
+   * 6.2.4). Keys live in the host secret store, never in the database (ASVS 6.4.2).
    */
-  readonly healthDataKey: string;
+  readonly healthFieldKeys: Readonly<Record<string, Buffer>>;
 
   /** Shared secret of the /v1/jobs/* routes (002/plan); never a member or operator token. */
   readonly jobSecret: string;
@@ -102,17 +103,13 @@ export default class ApiConfig {
     if (Buffer.from(operatorKey, 'base64').length !== 32) {
       throw new Error('OPERATOR_SECRET_KEY is required: 32 random bytes, base64 encoded.');
     }
-    const healthKey = env.HEALTH_DATA_KEY ?? '';
-    if (Buffer.from(healthKey, 'base64').length !== 32) {
-      throw new Error('HEALTH_DATA_KEY is required: 32 random bytes, base64 encoded. Run pnpm dev to add one to .env.');
-    }
-    this.healthDataKey = healthKey;
     const jobSecret = env.JOB_SECRET ?? '';
     if (jobSecret.length < 32) {
       throw new Error('JOB_SECRET is required, at least 32 characters; pg_cron sends it to /v1/jobs/*.');
     }
     this.operatorSecretKey = operatorKey;
     this.jobSecret = jobSecret;
+    this.healthFieldKeys = ApiConfig.#parseHealthFieldKeys(env.HEALTH_FIELD_KEYS ?? '');
     const scale = Number(env.ATTEMPT_LIMIT_SCALE ?? '1');
     this.attemptLimitScale = Number.isInteger(scale) && scale >= 1 ? scale : 1;
     this.apiLogFile = env.API_LOG_FILE?.trim() || undefined;
@@ -122,5 +119,28 @@ export default class ApiConfig {
     this.host = env.API_HOST?.trim() || '127.0.0.1';
     this.port = port;
     this.allowedOrigins = Object.freeze(origins.filter((origin) => origin !== ''));
+  }
+
+  static #parseHealthFieldKeys(raw: string): Readonly<Record<string, Buffer>> {
+    const text = raw.trim();
+    if (!text) {
+      throw new Error('HEALTH_FIELD_KEYS is required: comma-separated keyId:base64(32 bytes); '
+        + 'generate one with node -e "console.log(require(\'node:crypto\').randomBytes(32).toString(\'base64\'))".');
+    }
+    const keys: Record<string, Buffer> = {};
+    text.split(',').forEach((entry) => {
+      const separator = entry.lastIndexOf(':');
+      const id = entry.slice(0, separator).trim();
+      const encoded = entry.slice(separator + 1).trim();
+      const key = Buffer.from(encoded, 'base64');
+      if (!/^[a-z0-9][a-z0-9_-]{0,31}$/u.test(id)) {
+        throw new Error('HEALTH_FIELD_KEYS ids are alphanumeric, at most 32 characters.');
+      }
+      if (key.length !== 32 || keys[id] !== undefined) {
+        throw new Error(`HEALTH_FIELD_KEYS entry "${id}" must be a unique 32-byte base64 key.`);
+      }
+      keys[id] = key;
+    });
+    return Object.freeze(keys);
   }
 }

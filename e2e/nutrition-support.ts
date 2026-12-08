@@ -1,0 +1,239 @@
+import { spawnSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { expect, type APIRequestContext, type Page } from '@playwright/test';
+
+import {
+  api, backoffice, bearer, db, memberToken, newEmail, signUpMember, site,
+} from './training-support';
+
+// Shared helpers of the 008 end-to-end specs: food seeds, the import CLI, operator tokens.
+
+export {
+  api, backoffice, bearer, db, memberToken, newEmail, signUpMember, site,
+};
+export {
+  accountId, resetAttempts, shareGroup, createOperator, signInMemberUi,
+} from './training-support';
+export type { Db } from './training-support';
+
+export type Member = { email: string; token: string };
+
+/** A confirmed member with its bearer token. */
+export async function member(request: APIRequestContext, tag: string): Promise<Member> {
+  const email = newEmail(tag);
+  await signUpMember(request, email);
+  return { email, token: await memberToken(request, email) };
+}
+
+/** Writes the profile inputs the target and body-fat formulas read (008/FR-005). */
+export async function setProfile(
+  request: APIRequestContext,
+  token: string,
+  profile: {
+    biologicalSex?: 'male' | 'female' | 'other' | null;
+    birthDay?: string | null;
+    heightCm?: number | null;
+    activity?: 'sedentary' | 'moderate' | 'active' | 'athlete' | null;
+  },
+): Promise<void> {
+  const res = await request.put(`${api}/v1/app/nutrition/profile`, {
+    headers: bearer(token),
+    data: {
+      biologicalSex: profile.biologicalSex ?? null,
+      birthDay: profile.birthDay ?? null,
+      heightCm: profile.heightCm ?? null,
+      activity: profile.activity ?? null,
+    },
+  });
+  expect(res.status()).toBe(200);
+}
+
+/** Logs a body weight through the training route (007), which the target reads. */
+export async function logWeight(
+  request: APIRequestContext,
+  token: string,
+  weightKg: number,
+): Promise<void> {
+  const res = await request.post(`${api}/v1/app/training/weight`, {
+    headers: bearer(token),
+    data: { weightKg },
+  });
+  expect(res.status()).toBe(201);
+}
+
+/** Patches the nutrition settings through the member route. */
+export async function patchSettings(
+  request: APIRequestContext,
+  token: string,
+  patch: Record<string, unknown>,
+): Promise<number> {
+  const res = await request.put(`${api}/v1/app/nutrition/settings`, {
+    headers: bearer(token),
+    data: patch,
+  });
+  return res.status();
+}
+
+export type SeedFoodInput = {
+  namePt?: string | null;
+  nameEn?: string | null;
+  category?: string;
+  servingUnit?: 'g' | 'scoop' | 'unit';
+  servingSizeGrams?: number;
+  servingMarkedDefault?: boolean;
+  flags?: string[];
+  retired?: boolean;
+  /** Working nutrients; the snapshot starts as the same values unless given. */
+  nutrients?: Record<string, number | null>;
+  snapshot?: Record<string, number | null>;
+  sourceId?: string;
+  confirmedFields?: string[];
+};
+
+/** Inserts a shared food with its nutrient rows, as an import would; answers the food id. */
+export async function seedFood(
+  client: import('./training-support').Db,
+  food: SeedFoodInput,
+): Promise<string> {
+  const id = randomUUID();
+  await client.query(
+    `INSERT INTO foods
+       (id, name_pt, name_en, category, retired, flags, serving_unit, serving_size_grams,
+        serving_marked_default, snapshot_serving_unit, snapshot_serving_size_grams)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+    [
+      id,
+      food.namePt ?? null,
+      food.nameEn ?? null,
+      food.category ?? 'Outros',
+      food.retired ?? false,
+      food.flags ?? [],
+      food.servingUnit ?? 'g',
+      food.servingSizeGrams ?? 100,
+      food.servingMarkedDefault ?? false,
+      food.servingUnit ?? 'g',
+      food.servingSizeGrams ?? 100,
+    ],
+  );
+  if (food.sourceId) {
+    await client.query(
+      'INSERT INTO food_source_ids (source_id, food_id) VALUES ($1, $2)',
+      [food.sourceId, id],
+    );
+  }
+  const working = food.nutrients ?? {};
+  const snapshot = food.snapshot ?? working;
+  await Object.keys({ ...snapshot, ...working }).reduce<Promise<unknown>>(
+    async (chain, nutrient) => {
+      await chain;
+      return client.query(
+        'INSERT INTO food_nutrients (food_id, nutrient, snapshot, working) VALUES ($1, $2, $3, $4)',
+        [
+          id,
+          nutrient,
+          snapshot[nutrient] ?? null,
+          working[nutrient] ?? null,
+        ],
+      );
+    },
+    Promise.resolve(),
+  );
+  await (food.confirmedFields ?? []).reduce<Promise<unknown>>(async (chain, field) => {
+    await chain;
+    return client.query(
+      'INSERT INTO food_confirmations (food_id, field) VALUES ($1, $2)',
+      [id, field],
+    );
+  }, Promise.resolve());
+  return id;
+}
+
+/** Logs a diary meal through the member route; answers the entry id. */
+export async function logMeal(
+  request: APIRequestContext,
+  token: string,
+  foodId: string,
+  quantity: number,
+  unit: 'g' | 'oz' | 'lb' | 'scoop' | 'unit',
+): Promise<string> {
+  const res = await request.post(`${api}/v1/app/nutrition/diary`, {
+    headers: bearer(token),
+    data: { foodId, quantity, unit },
+  });
+  expect(res.status()).toBe(201);
+  const body = await res.json() as { id: string };
+  return body.id;
+}
+
+/** The bearer token of an operator signed in through the admin route (003/FR-002). */
+export async function operatorToken(request: APIRequestContext, email: string): Promise<string> {
+  const res = await request.post(`${api}/v1/admin/auth/sign-in`, {
+    data: { email, password: 'operator long password' },
+  });
+  expect(res.status()).toBe(200);
+  const body = await res.json() as { status: string; token?: string };
+  expect(body.status).toBe('signed_in');
+  return body.token!;
+}
+
+/** Opens the member nutrition area from the shell, crossing the real navigation. */
+export async function openNutrition(page: Page): Promise<void> {
+  await page.getByRole('link', { name: 'Nutrição' }).first().click();
+  await expect(page).toHaveURL(/\/nutricao$/u);
+}
+
+/** Signs a catalog editor in on the backoffice and opens the food screen (008/T-105). */
+export async function signInCatalogEditorUi(page: Page, email: string): Promise<void> {
+  await page.goto(`${backoffice}/entrar`);
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Senha').fill('operator long password');
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await expect(page).toHaveURL(/\/painel$/u);
+  await page.getByRole('link', { name: 'Alimentos' }).first().click();
+  await expect(page).toHaveURL(/\/alimentos$/u);
+}
+
+/** Writes a food snapshot file to a temp dir and answers its path (008/FR-018). */
+export function foodSnapshotFile(rows: unknown[]): string {
+  const dir = mkdtempSync(join(tmpdir(), 'xn-foods-'));
+  const file = join(dir, 'snapshot.json');
+  writeFileSync(file, JSON.stringify(rows));
+  return file;
+}
+
+/** Runs the real food import command; answers both streams plus the exit code. The summary
+ * JSON goes to stderr, as the program import does. */
+export function importFoods(file: string, extraEnv: Record<string, string> = {}): string {
+  const root = fileURLToPath(new URL('..', import.meta.url));
+  const result = spawnSync(
+    process.execPath,
+    [
+      '--env-file-if-exists=.env',
+      '--experimental-strip-types',
+      '--import',
+      './tools/node-ts/register.mjs',
+      'packages/adapters/src/import-foods-cli.ts',
+      file,
+    ],
+    {
+      cwd: root, env: { ...process.env, ...extraEnv }, stdio: 'pipe', encoding: 'utf8',
+    },
+  );
+  return `${result.stdout ?? ''}${result.stderr ?? ''}exit:${result.status ?? '?'}`;
+}
+
+/** Reads the current nutrition local day in a time zone, as the server computes it. */
+export function localDayIn(timeZone: string, at = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(at);
+  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? '';
+  return `${get('year')}-${get('month')}-${get('day')}`;
+}

@@ -1,0 +1,84 @@
+import type { Profile, ProfileStore } from '@x-nurse/application';
+import type { Sequelize } from 'sequelize';
+import { withAccount } from './group-access';
+import type HealthFieldVault from './health-field-vault';
+import { ProfileRows } from './profile-health';
+
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
+
+/**
+ * The member's profile on Postgres (XNU-98, 001/FR-002, NFR-001, decisions 0012 and 0013).
+ * Weight, height, biological sex, date of birth, goals, and health notes are sealed with the
+ * health-field key ring before they are written. Every statement runs as app_customer under
+ * the account's own policy, so the member reads and writes only the profile of their account.
+ */
+export default class PostgresMemberProfileStore implements ProfileStore {
+  readonly #sequelize: Sequelize;
+
+  readonly #rows: ProfileRows;
+
+  constructor(sequelize: Sequelize, vault: HealthFieldVault) {
+    this.#sequelize = sequelize;
+    this.#rows = new ProfileRows(sequelize, vault);
+  }
+
+  async profile(accountId: string, memberId: string): Promise<Profile | null> {
+    if (!uuid.test(memberId)) {
+      return null;
+    }
+    return withAccount(this.#sequelize, accountId, async (transaction) => {
+      const [members] = await this.#sequelize.query(
+        'SELECT name FROM members WHERE id = :memberId AND account_id = :accountId',
+        { replacements: { memberId, accountId }, transaction },
+      ) as [{ name: string }[], unknown];
+      const member = members[0];
+      if (!member) {
+        return null;
+      }
+      const stored = await this.#rows.read(transaction, memberId);
+      return {
+        name: member.name,
+        contactEmail: stored.contactEmail,
+        mobilePhone: stored.mobilePhone,
+        weightKg: stored.health.weightKg,
+        heightCm: stored.health.heightCm,
+        biologicalSex: stored.health.biologicalSex,
+        dateOfBirth: stored.health.dateOfBirth,
+        activityLevel: stored.activityLevel,
+        trainingType: stored.trainingType,
+        goals: stored.health.goals ?? '',
+        healthNotes: stored.health.healthNotes ?? '',
+      };
+    });
+  }
+
+  async save(accountId: string, memberId: string, profile: Profile, at: Date): Promise<boolean> {
+    if (!uuid.test(memberId)) {
+      return false;
+    }
+    return withAccount(this.#sequelize, accountId, async (transaction) => {
+      const [, renamed] = await this.#sequelize.query(
+        'UPDATE members SET name = :name WHERE id = :memberId AND account_id = :accountId',
+        { replacements: { name: profile.name, memberId, accountId }, transaction },
+      );
+      if (((renamed as { rowCount?: number } | undefined)?.rowCount ?? 0) === 0) {
+        return false;
+      }
+      await this.#rows.write(transaction, memberId, {
+        contactEmail: profile.contactEmail,
+        mobilePhone: profile.mobilePhone,
+        activityLevel: profile.activityLevel,
+        trainingType: profile.trainingType,
+        health: {
+          weightKg: profile.weightKg,
+          heightCm: profile.heightCm,
+          biologicalSex: profile.biologicalSex,
+          dateOfBirth: profile.dateOfBirth,
+          goals: profile.goals,
+          healthNotes: profile.healthNotes,
+        },
+      }, at);
+      return true;
+    });
+  }
+}

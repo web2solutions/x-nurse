@@ -79,7 +79,7 @@ Only `Approved` (or later) specs may be implemented.
 | 005 | Public website | Approved | Eduardo Almeida |
 | 006 | Seed and catalog import | Approved | Eduardo Almeida |
 | 007 | Weight training | Done | Eduardo Almeida |
-| 008 | Nutrition | Approved | Eduardo Almeida |
+| 008 | Nutrition | Done | Eduardo Almeida |
 | 009 | Interface experience across product surfaces | Implementing | Eduardo Almeida |
 
 ## Decisions

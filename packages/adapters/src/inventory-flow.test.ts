@@ -6,6 +6,7 @@ import {
   afterEach, beforeEach, describe, expect, it,
 } from 'vitest';
 import { dryRunDatabase } from './dry-run-database';
+import HealthFieldVault from './health-field-vault';
 import { migrateUp, migrationsDirectory } from './migrate';
 import PostgresCatalogStore from './postgres-catalog-store';
 import PostgresInventoryStore from './postgres-inventory-store';
@@ -28,6 +29,8 @@ const other: CustomerContext = {
   groupId: '22222222-2222-4222-8222-222222222222',
   memberId: '00000000-0000-4000-8000-0000000000b2',
 };
+
+const vault = () => new HealthFieldVault({ k1: Buffer.alloc(32, 9) });
 
 describe('inventory on Postgres (XNU-81, 001/FR-007..FR-009, FR-020, FR-046)', () => {
   let database: Sequelize;
@@ -84,7 +87,7 @@ describe('inventory on Postgres (XNU-81, 001/FR-007..FR-009, FR-020, FR-046)', (
       catalogStore.publicView(),
       { now: () => now },
       new UuidSource(),
-      new PostgresScheduleStore(database),
+      new PostgresScheduleStore(database, vault()),
     );
   }, 60_000);
 

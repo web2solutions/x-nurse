@@ -1,0 +1,165 @@
+import { expect, test } from '@playwright/test';
+import {
+  api, bearer, db, logWeight, member, openNutrition, patchSettings, resetAttempts,
+  setProfile, signInMemberUi,
+} from './nutrition-support';
+
+// 008/T-111: the daily target, the factor, the goal presets, and the notice labels.
+// Real screens, real API, real Postgres.
+
+test.beforeEach(async () => {
+  const client = await db();
+  try {
+    await resetAttempts(client);
+  } finally {
+    await client.end();
+  }
+});
+
+const thirtyYearsAgo = () => {
+  // Three days of slack: the browser clock and the group time zone can disagree
+  // by one day around midnight, and the birthday must read as passed either way.
+  const date = new Date(Date.now() - 3 * 86_400_000);
+  date.setFullYear(date.getFullYear() - 30);
+  return date.toISOString().slice(0, 10);
+};
+
+/** The male of AC-005.1: 30 years, 180 cm, 80 kg. */
+async function ac0051Male(request: import('@playwright/test').APIRequestContext, tag: string) {
+  const a = await member(request, tag);
+  await setProfile(request, a.token, {
+    biologicalSex: 'male', birthDay: thirtyYearsAgo(), heightCm: 180,
+  });
+  await logWeight(request, a.token, 80);
+  return a;
+}
+
+test('AC-005.1 the male of 30 years, 180 cm, and 80 kg has a basal rate of 1780.0', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const a = await ac0051Male(request, 'basal');
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  await page.getByTestId('nutrition-nav-meta').click();
+  await expect(page.getByTestId('nutrition-basal')).toContainText('1780.0 kcal');
+});
+
+test('AC-005.2 sex other or a missing weight shows no calories and names the missing input', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const other = await member(request, 'other');
+  await setProfile(request, other.token, {
+    biologicalSex: 'other', birthDay: thirtyYearsAgo(), heightCm: 180,
+  });
+  await logWeight(request, other.token, 80);
+  const target = await request.get(`${api}/v1/app/nutrition/target`, { headers: bearer(other.token) });
+  const body = await target.json() as { target: unknown; missing: string[] };
+  expect(body.target).toBeNull();
+  expect(body.missing).toContain('biologicalSex');
+
+  const noWeight = await member(request, 'noweight');
+  await setProfile(request, noWeight.token, {
+    biologicalSex: 'male', birthDay: thirtyYearsAgo(), heightCm: 180,
+  });
+  await signInMemberUi(page, noWeight.email);
+  await openNutrition(page);
+  await page.getByTestId('nutrition-nav-meta').click();
+  await expect(page.getByText(/Complete:/u)).toContainText('peso');
+  await expect(page.getByTestId('nutrition-basal')).toHaveCount(0);
+});
+
+test('AC-006.1 the athlete profile starts from the factor 1.9', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const a = await member(request, 'athlete');
+  await setProfile(request, a.token, { activity: 'athlete' });
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  await page.getByTestId('nutrition-nav-ajustes').click();
+  await expect(page.getByTestId('settings-factor')).toHaveValue('1.9');
+});
+
+test('AC-006.2 an edited factor stays when the profile activity changes', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const a = await member(request, 'factor');
+  expect(await patchSettings(request, a.token, { factor: 1.6 })).toBe(200);
+
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  await page.getByTestId('nutrition-nav-ajustes').click();
+  await page.getByTestId('settings-activity').selectOption('active');
+  await expect(page.getByTestId('settings-factor')).toHaveValue('1.6');
+});
+
+test('AC-006.3 a factor of 0 or 3 is refused and the activity enum keeps exactly four values', async ({ request }) => {
+  test.setTimeout(120_000);
+  const a = await member(request, 'badfactor');
+  expect(await patchSettings(request, a.token, { factor: 0 })).toBe(400);
+  expect(await patchSettings(request, a.token, { factor: 3 })).toBe(400);
+
+  const invalid = await request.put(`${api}/v1/app/nutrition/profile`, {
+    headers: bearer(a.token),
+    data: {
+      biologicalSex: null, birthDay: null, heightCm: null, activity: 'super',
+    },
+  });
+  expect(invalid.status()).toBe(400);
+  const profile = await request.get(`${api}/v1/app/nutrition/profile`, { headers: bearer(a.token) });
+  const body = await profile.json() as { activity: string | null };
+  expect(body.activity).toBeNull();
+});
+
+test('AC-007.1 lose-fat defaults compute 1636 kcal with macros 176.0/45.4/130.8', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const a = await ac0051Male(request, 'losefat');
+  expect(await patchSettings(request, a.token, { factor: 1.2 })).toBe(200);
+  expect(await patchSettings(request, a.token, { goal: 'lose-fat' })).toBe(200);
+
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  await page.getByTestId('nutrition-nav-meta').click();
+  const macros = page.getByTestId('nutrition-target-macros');
+  await expect(macros).toContainText('1636 kcal por dia');
+  await expect(macros).toContainText('Proteína 176.0 g');
+  await expect(macros).toContainText('Gordura 45.4 g');
+  await expect(macros).toContainText('Carboidrato 130.8 g');
+  await expect(page.getByTestId('nutrition-inconsistent')).toHaveCount(0);
+});
+
+test('AC-007.2 a fat share that makes carbohydrate energy negative zeroes the carbohydrate', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const a = await ac0051Male(request, 'fatshare');
+  expect(await patchSettings(request, a.token, { factor: 1.2 })).toBe(200);
+  expect(await patchSettings(request, a.token, { goal: 'lose-fat' })).toBe(200);
+  expect(await patchSettings(request, a.token, { fatShare: 1 })).toBe(200);
+
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  await page.getByTestId('nutrition-nav-meta').click();
+  const macros = page.getByTestId('nutrition-target-macros');
+  await expect(macros).toContainText('Carboidrato 0.0 g');
+  await expect(page.getByTestId('nutrition-inconsistent')).toBeVisible();
+});
+
+test('AC-007.3 an edited adjustment remains while the goal is unchanged', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const a = await member(request, 'adjust');
+  expect(await patchSettings(request, a.token, { adjustmentKcal: -300 })).toBe(200);
+
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  await page.getByTestId('nutrition-nav-ajustes').click();
+  await expect(page.getByTestId('settings-adjustment')).toHaveValue('-300');
+  const settings = await request.get(`${api}/v1/app/nutrition/settings`, { headers: bearer(a.token) });
+  const body = await settings.json() as { adjustmentKcal: number; goal: string };
+  expect(body.adjustmentKcal).toBe(-300);
+});
+
+test('AC-017.1 the target and the body fat screens label the numbers as calculations', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const a = await ac0051Male(request, 'notice');
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  await page.getByTestId('nutrition-nav-meta').click();
+  await expect(page.getByText('Calculado a partir das suas medidas e configurações')).toBeVisible();
+  await expect(page.getByText(/cálculo informativo/u)).toBeVisible();
+  await page.getByTestId('nutrition-nav-medidas').click();
+  await expect(page.getByText('Calculado a partir das suas medidas e configurações')).toBeVisible();
+});
