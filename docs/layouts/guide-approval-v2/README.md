@@ -1,6 +1,6 @@
 # Guia de produto — referência visual v2
 
-Status: proposta visual aguardando aprovação. Nenhum código de runtime foi alterado.
+Status: proposta visual + POC navegável aguardando aprovação. Nenhum código de runtime foi alterado.
 
 ## Identidade visual
 
@@ -16,6 +16,12 @@ encontrados na auditoria privada do guia de produto: mídia e zoom, fatos, naveg
 seções, resumo, comparação de fases, estrutura molecular, propriedades, segurança,
 preparo, materiais, técnica, rotação, calculadora, ciclo, pesquisa, armazenamento,
 combinações, FAQ, referências e aviso informativo.
+
+O topo usa três cartões visuais de leitura rápida (estrutura, preparo e limites), além da
+galeria editorial. O script `guide-poc.js` ativa a troca de mídias, zoom em modal,
+reconstituição DSIP, calculadora de dose, seleção D3 por sequência do snapshot, cópia e
+estados de referência. É referência funcional para aprovação; não é camada de produção nem
+grava dados no catálogo.
 
 ## Regras de preservação
 
