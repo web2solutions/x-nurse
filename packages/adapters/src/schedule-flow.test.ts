@@ -38,6 +38,7 @@ describe('protocols and doses on Postgres (XNU-81, 001/FR-010..FR-013, FR-018, F
   let database: Sequelize;
   let inventory: InventoryKeeper;
   let schedule: DoseSchedule;
+  let scheduleStore: PostgresScheduleStore;
   let now: Date;
 
   /** A reconstituted 10 mg vial of a published product, in use. */
@@ -111,7 +112,7 @@ describe('protocols and doses on Postgres (XNU-81, 001/FR-010..FR-013, FR-018, F
       await catalog.publish(editor, product.value.id);
     }, Promise.resolve());
     const inventoryStore = new PostgresInventoryStore(database);
-    const scheduleStore = new PostgresScheduleStore(database, vault());
+    scheduleStore = new PostgresScheduleStore(database, vault());
     const ids = new UuidSource();
     inventory = new InventoryKeeper(
       inventoryStore,
@@ -457,6 +458,33 @@ describe('protocols and doses on Postgres (XNU-81, 001/FR-010..FR-013, FR-018, F
     await expect(schedule.today(home)).resolves.toMatchObject({ doses: [{ state: 'pending' }] });
     await schedule.confirm(home, dose.id);
     await expect(schedule.editDose(home, dose.id, { doseMg: 0.5 })).resolves.toEqual({ status: 'refused', code: 'not_pending' });
+  });
+
+  it('rolls a batch back when its covered dose is no longer pending (001/AC-020.2, XNU-110)', async () => {
+    const itemId = await vial('tb-500');
+    await openCycle(itemId, ['08:00']);
+    const { doses } = await schedule.today(home);
+    const dose = doses[0];
+    if (!dose) throw new Error('expected a dose');
+    await expect(schedule.confirm(home, dose.id)).resolves.toMatchObject({ status: 'ok' });
+    const before = await remaining(itemId);
+
+    const batchId = new UuidSource().next();
+    const outcome = await scheduleStore.recordBatch(home.groupId, {
+      entries: [0.2, 0.3].map((quantityMg) => ({
+        id: new UuidSource().next(),
+        itemId,
+        quantityMg,
+        batchId,
+        at: now,
+      })),
+      confirmDoseIds: [dose.id],
+      decidedAt: now,
+    });
+
+    expect(outcome).toBe('stale');
+    expect(await remaining(itemId)).toBe(before);
+    await expect(schedule.today(home)).resolves.toMatchObject({ doses: [{ state: 'taken' }] });
   });
 
   it('reads the group time zone column, and ignores a zone the runtime cannot use', async () => {
