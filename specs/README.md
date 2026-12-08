@@ -76,7 +76,7 @@ Only `Approved` (or later) specs may be implemented.
 | 002 | Platform backend | Implementing | Eduardo Almeida |
 | 003 | Backoffice (product management) | Implementing | Eduardo Almeida |
 | 004 | Data model canvas | Done | Eduardo Almeida |
-| 005 | Public website | Approved | Eduardo Almeida |
+| 005 | Public website | In Review (amendment: FR-026 clinical recommendations) | Eduardo Almeida |
 | 006 | Seed and catalog import | Approved | Eduardo Almeida |
 | 007 | Weight training | Done | Eduardo Almeida |
 | 008 | Nutrition | Done | Eduardo Almeida |
