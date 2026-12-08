@@ -1,7 +1,7 @@
 # Component inventory for interface implementation
 
 > **Integration update, 2026-12-08:** The tables below are a historical inventory, not a
-> current delivery report. On `origin/main` at `1df53e8`, customer training, nutrition and
+> current delivery report. On `origin/main` at `480d2e2`, customer training, nutrition and
 > profile routes, the backoffice food editor, and public food, exercise and program routes
 > exist. Customer inventory and schedules, public catalog reads, and backoffice dashboard
 > and audit also have real-stack integrations. Availability of a route does not establish
