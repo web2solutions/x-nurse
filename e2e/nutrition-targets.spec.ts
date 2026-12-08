@@ -163,3 +163,37 @@ test('AC-017.1 the target and the body fat screens label the numbers as calculat
   await page.getByTestId('nutrition-nav-medidas').click();
   await expect(page.getByText('Calculado a partir das suas medidas e configurações')).toBeVisible();
 });
+
+// XNU-121 / 009/NFR-002: the adjustments profile summary translates every stored sex
+// value to the interface label and falls back to a dash when absent; the stored enum
+// and its API representation stay unchanged.
+test('NFR-002 the adjustments profile summary translates the stored sex value', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const a = await member(request, 'sexlabel');
+  await setProfile(request, a.token, { biologicalSex: 'male' });
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+
+  const sexSummary = page.locator('section[aria-label="Perfil"] span').first();
+  await page.getByTestId('nutrition-nav-ajustes').click();
+  await expect(sexSummary).toHaveText('Sexo: Masculino');
+
+  await setProfile(request, a.token, { biologicalSex: 'female' });
+  await page.reload();
+  await page.getByTestId('nutrition-nav-ajustes').click();
+  await expect(sexSummary).toHaveText('Sexo: Feminino');
+
+  await setProfile(request, a.token, { biologicalSex: 'other' });
+  await page.reload();
+  await page.getByTestId('nutrition-nav-ajustes').click();
+  await expect(sexSummary).toHaveText('Sexo: Outro');
+
+  await setProfile(request, a.token, { biologicalSex: null });
+  await page.reload();
+  await page.getByTestId('nutrition-nav-ajustes').click();
+  await expect(sexSummary).toHaveText('Sexo: —');
+
+  const stored = await request.get(`${api}/v1/app/nutrition/profile`, { headers: bearer(a.token) });
+  const body = await stored.json() as { biologicalSex: string | null };
+  expect(body.biologicalSex).toBeNull();
+});
