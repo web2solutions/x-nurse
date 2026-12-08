@@ -56,7 +56,7 @@ function DoseRow({
         <p className="flex flex-wrap items-center gap-2 font-medium">{dose.name}<Badge variant={variant}>{label}</Badge></p>
         <p className="mt-0.5 font-mono text-xs text-muted tabular-nums">{mg(dose.doseMg)}{dose.note ? ` · ${dose.note}` : ''}</p>
       </div>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {dose.state === 'pending' ? (
           <>
             {edit ? <Button size="sm" variant="outline" onClick={edit} aria-label={`Editar ${name}`}><Pencil /> Editar</Button> : null}
@@ -172,7 +172,7 @@ export function TodayPage() {
         title="Hoje"
         description={doses ? `${taken} de ${list.length} doses feitas hoje no grupo.` : 'Carregando…'}
         actions={owner ? (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={() => { setBatching(true); setError(null); }}><Syringe /> Confirmar lote</Button>
             <Link to="/estoque" className={buttonVariants({ variant: 'outline' })}><Syringe /> Uso avulso</Link>
           </div>
@@ -187,7 +187,8 @@ export function TodayPage() {
         <StatCard label="Próxima dose" value={next ? next.dueTime : '—'} hint={next ? `${next.name} · ${mg(next.doseMg)}` : 'Nada pendente'} icon={<Clock />} />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
+      {/* minmax(0, 1fr): no column grows past the screen to fit wide content (XNU-107). */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <Card>
           <CardHeader className="flex-row items-center justify-between">
             <CardTitle>Doses de hoje</CardTitle>
