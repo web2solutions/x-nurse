@@ -32,6 +32,7 @@ export { default as GmailMailer, createGmailTransport } from './gmail-mailer';
 export type { SmtpTransport } from './gmail-mailer';
 export { default as PostgresOperatorStore } from './postgres-operator-store';
 export { default as AesSecretBox } from './aes-secret-box';
+export { default as nodeHmacSha1 } from './node-hmac-sha1';
 export { default as PostgresAttemptStore } from './postgres-attempt-store';
 export { default as PostgresCatalogStore } from './postgres-catalog-store';
 export { default as PostgresInventoryStore } from './postgres-inventory-store';

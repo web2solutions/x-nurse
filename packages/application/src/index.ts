@@ -28,7 +28,7 @@ export type {
   OperatorSession, OperatorSignInPorts, OperatorSignInResult,
 } from './operator-sign-in';
 export type {
-  OperatorAudit, OperatorRecord, OperatorSessionRecord, OperatorStore, SecretBox,
+  HmacSha1, OperatorAudit, OperatorRecord, OperatorSessionRecord, OperatorStore, SecretBox,
 } from './operator-ports';
 export { default as AttemptLimits } from './attempt-limits';
 export type {

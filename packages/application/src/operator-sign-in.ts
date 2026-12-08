@@ -1,4 +1,4 @@
-import { OperatorPolicy, TotpVerifier } from '@x-nurse/domain';
+import { OperatorPolicy, TotpVerifier, type HmacSha1 } from '@x-nurse/domain';
 import type { OperatorRecord, OperatorStore, SecretBox } from './operator-ports';
 import type { Clock, PasswordHasher, TokenCodec } from './ports';
 
@@ -8,6 +8,8 @@ export type OperatorSignInPorts = {
   clock: Clock;
   hasher: PasswordHasher;
   tokens: TokenCodec;
+  /** node:crypto in the API (ASVS 6.2.2); the domain holds no cryptographic code. */
+  hmacSha1: HmacSha1;
 };
 
 export type OperatorSession = { status: 'signed_in'; token: string; email: string; roles: string[] };
@@ -30,12 +32,13 @@ export default class OperatorSignIn {
 
   readonly #policy = new OperatorPolicy();
 
-  readonly #totp = new TotpVerifier();
+  readonly #totp: TotpVerifier;
 
   #decoy: Promise<string> | null = null;
 
   constructor(ports: OperatorSignInPorts) {
     this.#ports = ports;
+    this.#totp = new TotpVerifier(ports.hmacSha1);
   }
 
   async signIn(input: {
@@ -55,7 +58,7 @@ export default class OperatorSignIn {
         return { status: 'code_required' };
       }
       const secret = this.#ports.box.open(operator.totpSecretSealed);
-      const step = this.#totp.matchingStep(secret, input.code, this.#ports.clock.now());
+      const step = await this.#totp.matchingStep(secret, input.code, this.#ports.clock.now());
       if (step === null || !await store.useStep(operator.id, step)) {
         return this.#refuse(operator, input.origin);
       }
@@ -80,7 +83,7 @@ export default class OperatorSignIn {
       return { status: 'rejected' };
     }
     const secret = box.open(operator.pendingSecretSealed);
-    const step = this.#totp.matchingStep(secret, input.code, now);
+    const step = await this.#totp.matchingStep(secret, input.code, now);
     if (step === null) {
       return this.#refuse(operator, input.origin);
     }

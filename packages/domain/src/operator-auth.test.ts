@@ -6,7 +6,14 @@ import {
   type OperatorDeps,
   type OperatorStore,
 } from './operator-auth';
-import TotpVerifier from './totp';
+import TotpVerifier, { type HmacSha1 } from './totp';
+
+/** Web Crypto HMAC-SHA-1: a vetted implementation for the tests; the API passes node:crypto. */
+const hmacSha1: HmacSha1 = async (key, message) => {
+  const { subtle } = globalThis.crypto;
+  const imported = await subtle.importKey('raw', key, { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
+  return new Uint8Array(await subtle.sign('HMAC', imported, message));
+};
 
 class MemoryOperators implements OperatorStore {
   accounts: OperatorAccount[] = [];
@@ -39,6 +46,7 @@ function createDeps(now = new Date('2026-11-29T12:00:00.000Z')): OperatorDeps & 
     clock: { now: () => now },
     verifyPassword: async (passwordHash, password) => passwordHash === `hash:${password}`,
     signAccess: (operatorId) => `admin.${operatorId}`,
+    hmacSha1,
   };
 }
 
@@ -79,7 +87,7 @@ describe('operator sign-in', () => {
       password: 'secret',
     })).resolves.toEqual({ status: 'totp_required' });
 
-    const code = new TotpVerifier().code(enabled.secret, now);
+    const code = await new TotpVerifier(hmacSha1).code(enabled.secret, now);
     const signedIn = await signInOperator(deps, {
       email: 'ops@example.com',
       password: 'secret',

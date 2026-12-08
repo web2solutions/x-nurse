@@ -95,7 +95,7 @@ closes only when every row here is closed or N/A (see G-11).
 | 2.7.3 | Out-of-band code used once | Planned | Token marked used in the same transaction | 002/T-107 |
 | 2.7.6 | Out-of-band code from a secure random source | Planned | `crypto.randomBytes` | 002/T-107 |
 | 2.8.1 | Time-based codes have a defined lifetime | In place | TOTP 30-second step | `totp.ts` tests |
-| 2.8.3 | Approved TOTP algorithms | In place | HMAC per RFC 6238 | `totp.ts` tests |
+| 2.8.3 | Approved TOTP algorithms | In place | HMAC-SHA-1 per RFC 6238, from `node:crypto` in the API (XNU-76) | `totp.test.ts` (RFC 6238 vectors), `node-hmac-sha1.test.ts` |
 | 2.8.4 | Time-based code used only once | Planned | 002/FR-005, 003/FR-002 (G-10) | 002/T-108, 003/T-128 |
 | 2.8.5 | Reuse of a code is logged and notified | Planned | 002/FR-005, 003/FR-002 (G-10) | 002/T-108, 003/T-128 |
 | 2.8.6 | Factor can be revoked | Planned | Super admin resets the factor | 003/T-105 |
@@ -172,10 +172,10 @@ closes only when every row here is closed or N/A (see G-11).
 | 6.1.1 | Regulated private data encrypted at rest | Planned | Health fields encrypted by the application | 002/T-114, 002 NFR-001 |
 | 6.1.2 | Regulated health data encrypted at rest | Planned | Same | 002/T-114 |
 | 6.2.1 | Cryptographic modules fail securely | In place | AES-256-GCM; tamper fails decryption | `envelope.test.ts` |
-| 6.2.2 | Vetted algorithms and libraries | In place | Node `crypto`, `argon2` | Code review |
+| 6.2.2 | Vetted algorithms and libraries | In place | Node `crypto`, `argon2`. TOTP takes its HMAC through the `HmacSha1` port: `node:crypto` `createHmac('sha1')` in the API, Web Crypto in a browser; the hand-written SHA-1 is removed (XNU-76) | `node-hmac-sha1.test.ts` (RFC 2202), code review |
 | 6.2.3 | Safe modes and padding | In place | GCM with random 96-bit nonce | `envelope.test.ts` |
 | 6.2.4 | Algorithms and keys can be replaced | Planned | Today the ciphertext holds nonce, tag, and data only; a key and algorithm identifier is added to each stored value so keys can rotate | 002/T-114 |
-| 6.2.5 | No insecure algorithms | In place | No MD5, SHA-1, ECB | Code review |
+| 6.2.5 | No insecure algorithms | In place | No MD5, ECB, or bare SHA-1. HMAC-SHA-1 serves only TOTP, as RFC 6238 and authenticator apps require | Code review |
 | 6.2.6 | Nonces not reused | In place | Random nonce per encryption | `envelope.test.ts` |
 | 6.3.1 | Secure random numbers | Planned | `crypto.randomBytes` and `randomUUID` only | Code review |
 | 6.3.2 | GUIDs are version 4 | Planned | `randomUUID` | Code review |
