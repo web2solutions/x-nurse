@@ -24,6 +24,11 @@ async function setLaunch(launched: boolean): Promise<void> {
   }
 }
 
+// The launch switch is shared state: leave it off, as every other suite expects to find it.
+test.afterAll(async () => {
+  await setLaunch(false);
+});
+
 test('AC-014.1 launch off: the page is noindex, the sitemap omits it, the portion says default', async ({ request }) => {
   test.setTimeout(120_000);
   await setLaunch(false);
