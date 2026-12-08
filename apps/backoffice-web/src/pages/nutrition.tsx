@@ -166,7 +166,13 @@ function ProvenancePanel({ food, onChanged, onError }: {
   if (!provenance) {
     return <p className="text-sm text-subtle">Carregando proveniência…</p>;
   }
-  const conflicted = provenance.fields.filter((entry) => entry.conflict);
+  // XNU-127 (003/FR-031, 008/FR-014): confirmation is explicit, never automatic, and not
+  // limited to conflicts — every present, still unconfirmed value is offered, so a manually
+  // created food can become publishable. Gap fields (no working value) stay out: FR-012
+  // fills a null only by a typed number or an accepted estimate.
+  const confirmable = provenance.fields.filter(
+    (entry) => entry.working !== null && !entry.confirmed,
+  );
 
   return (
     <div className="space-y-4" data-testid={`provenance-panel-${food.id}`}>
@@ -200,7 +206,7 @@ function ProvenancePanel({ food, onChanged, onError }: {
               required
             >
               <option value="">Escolha o campo…</option>
-              {conflicted.map((entry) => (
+              {confirmable.map((entry) => (
                 <option key={entry.field} value={entry.field}>{entry.field}</option>
               ))}
             </Select>

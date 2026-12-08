@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import {
   api, bearer, createOperator, db, foodSnapshotFile, importFoods, member, operatorToken,
-  resetAttempts, seedFood, signInCatalogEditorUi,
+  resetAttempts, seedFood, signInCatalogEditorUi, site,
 } from './nutrition-support';
 
 // 008/T-114: operator estimates, confirmations, and food creation on the backoffice.
@@ -180,6 +180,88 @@ test('AC-016.1 both calorie values are visible; confirming keeps the value throu
     expect(Number(nutrient.rows[0]!.snapshot)).toBe(300);
   } finally {
     await check.end();
+  }
+});
+
+// XNU-127 (003/FR-031, 008/FR-014): confirmation is not limited to conflicts.
+test('XNU-127 a non-conflicted value confirms and publishes', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const email = createOperator('catalog editor');
+  await signInCatalogEditorUi(page, email);
+
+  // Create the food through the real editor UI, with nutrients and no conflict.
+  const name = `Confirmação direta e2e ${Date.now()}`;
+  await page.getByTestId('create-name-pt').fill(name);
+  await page.getByTestId('create-serving-size').fill('100');
+  await page.getByTestId('create-nutrient-calories').fill('170');
+  await page.getByTestId('create-nutrient-protein').fill('10');
+  const created = page.waitForResponse(
+    (res) => res.url().includes('/admin/nutrition/foods')
+      && res.request().method() === 'POST'
+      && res.ok(),
+  );
+  await page.getByTestId('create-submit').click();
+  await created;
+
+  const client = await db();
+  let foodId = '';
+  let launched = false;
+  try {
+    const { rows } = await client.query<{ id: string }>(
+      'SELECT id FROM foods WHERE name_pt = $1',
+      [name],
+    );
+    expect(rows).toHaveLength(1);
+    foodId = rows[0]!.id;
+    const launch = await client.query<{ launched: boolean }>('SELECT launched FROM product_launch');
+    launched = launch.rows[0]?.launched ?? false;
+  } finally {
+    await client.end();
+  }
+
+  await expect(page.getByTestId(`food-row-${foodId}`)).toBeVisible();
+  await page.getByTestId(`provenance-${foodId}`).click();
+  await expect(page.getByTestId('prov-field-protein')).toBeVisible();
+  await expect(page.getByTestId('prov-field-protein')).not.toContainText('em conflito');
+  // The non-conflicted field is offered for confirmation (was: only conflicts, XNU-127).
+  await page.getByTestId(`confirm-field-${foodId}`).selectOption('protein');
+  await page.getByTestId(`confirm-chosen-${foodId}`).selectOption('working');
+  const confirmed = page.waitForResponse(
+    (res) => res.url().includes('/confirm') && res.status() === 200,
+  );
+  await page.getByTestId(`confirm-save-${foodId}`).click();
+  await confirmed;
+  // The list reload remounts the row (its key carries the confirmed fields), closing the
+  // panel; reopen it and the badge is there.
+  await expect(page.getByTestId(`provenance-panel-${foodId}`)).toHaveCount(0);
+  await page.getByTestId(`provenance-${foodId}`).click();
+  await expect(page.getByTestId('prov-field-protein')).toContainText('confirmado');
+
+  // Persistence in Postgres.
+  const check = await db();
+  try {
+    const { rows } = await check.query<{ field: string }>(
+      'SELECT field FROM food_confirmations WHERE food_id = $1',
+      [foodId],
+    );
+    expect(rows.map((row) => row.field)).toContain('protein');
+  } finally {
+    await check.end();
+  }
+
+  // Publication rule (008/FR-014): with the launch switch on, the confirmed value shows and
+  // the still unconfirmed calorie is omitted.
+  const launchClient = await db();
+  try {
+    await launchClient.query('UPDATE product_launch SET launched = true');
+    const res = await request.get(`${site}/alimentos/${foodId}`);
+    expect(res.status()).toBe(200);
+    const html = await res.text();
+    expect(html).toContain('Proteína');
+    expect(html).not.toContain('Calorias');
+  } finally {
+    await launchClient.query('UPDATE product_launch SET launched = $1', [launched]);
+    await launchClient.end();
   }
 });
 
