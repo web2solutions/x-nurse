@@ -65,6 +65,7 @@ export function NutritionPage() {
   const entries = diary.data ?? [];
   const proteinTotal = entries.reduce((total, entry) => total + (entry.nutrients.protein ?? 0), 0);
   const calorieTotal = entries.reduce((total, entry) => total + (entry.nutrients.calories ?? 0), 0);
+  const failed = log.isError || edit.isError || remove.isError;
 
   return (
     <div className="mx-auto max-w-6xl space-y-8">
@@ -76,16 +77,23 @@ export function NutritionPage() {
 
       <section aria-label="Registrar refeição" className="space-y-3">
         <h2 className="text-lg font-semibold">Registrar refeição</h2>
+        {failed ? (
+          <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">
+            Não foi possível salvar a refeição. Tente de novo.
+          </p>
+        ) : null}
         <Card>
           <CardContent className="grid gap-3 pt-4 md:grid-cols-4">
             <Input
               data-testid="nutrition-food-search"
+              aria-label="Buscar alimento"
               placeholder="Buscar alimento"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
             <Select
               data-testid="nutrition-food-select"
+              aria-label="Alimento"
               value={foodId}
               onChange={(event) => setFoodId(event.target.value)}
             >
@@ -97,6 +105,7 @@ export function NutritionPage() {
             <div className="flex gap-2">
               <Input
                 data-testid="nutrition-quantity"
+                aria-label="Quantidade"
                 type="number"
                 min="0"
                 value={quantity}
@@ -104,6 +113,7 @@ export function NutritionPage() {
               />
               <Select
                 data-testid="nutrition-unit"
+                aria-label="Unidade"
                 value={unit}
                 onChange={(event) => setUnit(event.target.value as typeof unit)}
               >
@@ -159,6 +169,7 @@ export function NutritionPage() {
                   </span>
                   <Input
                     data-testid={`diary-grams-${entry.id}`}
+                    aria-label={`Gramas de ${entry.foodName ?? 'alimento'}`}
                     className="w-24"
                     type="number"
                     min="0"

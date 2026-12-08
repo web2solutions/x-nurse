@@ -1,0 +1,84 @@
+import { expect, test, type Page } from '@playwright/test';
+import {
+  createOperator, db, logMeal, member, resetAttempts, seedFood, signInCatalogEditorUi,
+  signInMemberUi, site,
+} from './nutrition-support';
+
+// 008/T-035 (NFR-004): the automated half of the WCAG 2.1 AA check of the nutrition screens —
+// every form control has an accessible name, every button has one, and each screen has one
+// top-level heading. Covers the member screens (diary, target, measurements, settings), the
+// backoffice food editor including the provenance panel, and the public site food page. The
+// manual half is the review note in the spec folder.
+
+const memberScreens = [
+  '/nutricao',
+  '/nutricao/meta',
+  '/nutricao/medidas',
+  '/nutricao/ajustes',
+];
+
+async function assertChrome(page: Page) {
+  await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+  const unnamedControls = await page.$$eval(
+    'input:not([type="hidden"]), select, textarea',
+    (nodes) => nodes.filter((node) => {
+      const el = node as HTMLInputElement;
+      const byLabel = el.id !== '' && document.querySelector(`label[for="${el.id}"]`) !== null;
+      const byAria = (el.getAttribute('aria-label') ?? '').trim() !== '';
+      const wrapped = el.closest('label') !== null;
+      return !byLabel && !byAria && !wrapped;
+    }).length,
+  );
+  expect(unnamedControls).toBe(0);
+  const unnamedButtons = await page.$$eval(
+    'button',
+    (nodes) => nodes.filter((node) => {
+      const el = node as HTMLButtonElement;
+      const named = el.textContent?.trim() !== '' || (el.getAttribute('aria-label') ?? '').trim() !== '';
+      return !named;
+    }).length,
+  );
+  expect(unnamedButtons).toBe(0);
+}
+
+async function checkChrome(page: Page, path: string) {
+  await page.goto(path);
+  await assertChrome(page);
+}
+
+test('WCAG automated check of the nutrition screens', async ({ page, request }) => {
+  test.setTimeout(240_000);
+  const client = await db();
+  let foodId = '';
+  try {
+    await resetAttempts(client);
+    foodId = await seedFood(client, {
+      namePt: 'Acessibilidade e2e',
+      category: 'Outros',
+      nutrients: { calories: 100, protein: 10 },
+      confirmedFields: ['calories', 'protein'],
+    });
+  } finally {
+    await client.end();
+  }
+  const { email, token } = await member(request, 'a11y');
+  // One diary entry, so the per-entry grams control renders on the diary screen.
+  await logMeal(request, token, foodId, 100, 'g');
+
+  await signInMemberUi(page, email);
+  await memberScreens.reduce<Promise<void>>(async (chain, path) => {
+    await chain;
+    await checkChrome(page, path);
+  }, Promise.resolve());
+
+  // The backoffice food editor, with the provenance panel open so its controls are checked.
+  const operator = createOperator('catalog editor');
+  await signInCatalogEditorUi(page, operator);
+  await assertChrome(page);
+  await page.getByTestId(`provenance-${foodId}`).click();
+  await expect(page.getByTestId(`provenance-panel-${foodId}`)).toBeVisible();
+  await assertChrome(page);
+
+  // The public food page on the site.
+  await checkChrome(page, `${site}/alimentos/${foodId}`);
+});
