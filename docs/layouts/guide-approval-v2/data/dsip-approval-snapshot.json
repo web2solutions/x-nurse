@@ -28,6 +28,14 @@
     "structureFormat": "2D publicada; 3D sem registro",
     "structureSource": "PubChem CID 68816",
     "structureCid": 68816,
+    "canonicalSmiles": "CC(C(=O)NCC(=O)NCC(=O)NC(CC(=O)O)C(=O)NC(C)C(=O)NC(CO)C(=O)NCC(=O)NC(CCC(=O)O)C(=O)O)NC(=O)C(CC1=CNC2=CC=CC=C21)N",
+    "calculated3d": {
+      "status": "preview",
+      "experimental": false,
+      "label": "Modelo 3D calculado",
+      "source": "SDF gerado a partir do SMILES canônico pelo NCI Cactus",
+      "coordinateStatus": "preview geométrico; coordenadas experimentais não publicadas"
+    },
     "sequence": ["Trp", "Ala", "Gly", "Gly", "Asp", "Ala", "Ser", "Gly", "Glu"]
   },
   "guide": {

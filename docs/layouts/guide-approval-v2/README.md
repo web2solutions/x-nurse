@@ -20,15 +20,17 @@ combinações, FAQ, referências e aviso informativo.
 O topo usa três cartões visuais de leitura rápida (estrutura, preparo e limites), além da
 galeria editorial. O script `guide-poc.mjs` ativa a troca de mídias, zoom em modal,
 reconstituição DSIP, calculadora de dose, seleção D3 por sequência do snapshot, cópia e
-estados de referência. É referência funcional para aprovação; não é camada de produção nem
-grava dados no catálogo.
+estados de referência. O explorador carrega Three.js/WebGL, lê o SDF derivado do SMILES do
+snapshot e mantém o rótulo de preview geométrico não experimental. É referência funcional
+para aprovação; não é camada de produção nem grava dados no catálogo.
 
 Após a auditoria do explorador molecular, a hierarquia foi corrigida: o explorador agora é
 o primeiro bloco útil da ficha, com viewport amplo, toolbar persistente, fontes 2D/sequência/3D,
 painel contextual, legenda e atalhos. O contrato de produção deve usar Three.js/WebGL para o
 viewport 3D; D3 fica reservado a sequência, gráficos e relações. No DSIP, a estrutura 2D
-publicada é exibida e o estado 3D permanece explícito como indisponível até existirem
-coordenadas publicadas.
+publicada fica disponível como fonte autoritativa, enquanto o modelo 3D calculado abre por
+padrão com sua limitação explícita. O modo 3D publicado permanece separado até existirem
+coordenadas verificadas.
 
 ## Regras de preservação
 
@@ -80,20 +82,20 @@ coordenadas publicadas.
 - O conteúdo da referência serve apenas como benchmark de interação; o copy final deve
   seguir os contratos e fontes aprovados do x-nurse.
 
-## Viewer molecular D3
+## Viewer molecular Three.js/WebGL + D3
 
-O painel de estrutura usa D3 como camada de interação e composição visual. A proposta
-separa três níveis: (1) mapa de ligações e resíduos para navegação rápida, (2) detalhe de
+O painel de estrutura usa Three.js/WebGL como viewport molecular e D3 como camada de
+interação e composição dos mapas 2D e gráficos. A proposta separa três níveis: (1) mapa de
+ligações e resíduos para navegação rápida, (2) detalhe de
 átomo/ligação com coordenadas, elemento, carga, distância e descrição publicada, e (3)
 ficha textual completa com sequência, fórmula, massa, CAS, versão da estrutura e origem.
 
 Controles previstos: zoom, pan, centralizar, selecionar, medir, mostrar/ocultar hidrogênio,
 átomos, ligações, rótulos, FPS e tela cheia. Cada seleção atualiza um painel de detalhes;
 medidas exibem unidade; a tabela acessível replica nós e ligações; Tab/Enter/Esc substituem
-gestos de arraste. Quando o contrato não traz coordenadas ou descrição, o painel informa
-“estrutura indisponível” e mantém os metadados disponíveis, sem desenhar uma molécula
-inventada. D3 governa o SVG 2D e overlays; o botão 3D mostra estado indisponível até que
-o contrato publique coordenadas/mesh reais e uma camada WebGL seja aprovada.
+gestos de arraste. O DSIP usa um SDF gerado a partir do SMILES para o preview calculado, com
+profundidade visual identificada como não experimental. D3 governa o SVG 2D, sequência e
+overlays; o modo 3D publicado continua bloqueado até que o contrato traga coordenadas verificadas.
 
 Abra `guide-board.html` para revisar a proposta navegável.
 
@@ -110,4 +112,7 @@ uma única região dona; os demais blocos apontam para ela ou mostram estado ind
 Mídia aprovada para avaliação: `assets/molecule-hero-v2.png`. É uma ilustração editorial
 gerada para o protótipo, sem rótulos e sem pretensão de representar a estrutura real de um
 produto. A estrutura DSIP usada no explorador é `assets/dsip-pubchem-2d.png`, uma imagem 2D
-publicada para o CID 68816; o viewer 3D não deve renderizar até haver coordenadas publicadas.
+publicada para o CID 68816. O botão **3D calculado** usa o SDF derivado do SMILES por uma
+fonte química identificada, com uma pequena profundidade visual de preview para leitura
+espacial. O rótulo informa que não é estrutura experimental; o modo 3D publicado só entra
+quando coordenadas verificadas estiverem disponíveis.

@@ -1,7 +1,7 @@
 # Guide widget coverage and deduplication
 
-Visual audit for the v2 approval board. This is a design reference only; no runtime
-behavior is implemented here.
+Visual audit for the v2 approval board. This is a design reference; production runtime
+behavior still requires an approved implementation slice and real end-to-end coverage.
 
 | Domain | Existing x-nurse capability | Benchmark capability | Single v2 home | Duplication rule |
 | --- | --- | --- | --- | --- |
@@ -23,7 +23,8 @@ behavior is implemented here.
 ## Required states
 
 Every new widget distinguishes loading, empty, unavailable, malformed data, denied access,
-validation, failure and success where applicable. Zero is not treated as missing. Missing
-chemical coordinates show the Three.js/WebGL explorer when published; D3 is reserved for
-sequence and relationship graphics. Without coordinates, the board shows the published 2D
-structure and an explicit unavailable 3D state, never an invented molecule.
+validation, failure and success where applicable. Zero is not treated as missing. The DSIP
+explorer opens a Three.js/WebGL preview derived from the identified SMILES/SDF source and
+labels it as calculated, non-experimental geometry; the published 2D structure remains a
+separate source. D3 is reserved for sequence and relationship graphics. Published 3D stays
+disabled until verified coordinates exist; no preview is presented as experimental evidence.

@@ -129,43 +129,98 @@
     const canvas = $('#explorerCanvas');
     if (!canvas) return;
     const image = $('#explorerImage');
+    const threeCanvas = $('#explorerThreeCanvas');
     const title = $('#explorerStateTitle');
     const copy = $('#explorerStateCopy');
     const selection = $('#explorerSelection');
     const selectionCopy = $('#explorerSelectionCopy');
+    const fpsEl = $('#explorerFps');
     const sequence = data.chemistry.sequence.join(' · ');
+    let threeState = null;
+    let mode = 'select';
+    let measureFirst = null;
+    const parseSdf = (source) => {
+      const lines = source.split(/\r?\n/);
+      const counts = lines[3] || '';
+      const atomCount = Number.parseInt(counts.slice(0, 3), 10);
+      const bondCount = Number.parseInt(counts.slice(3, 6), 10);
+      if (!Number.isFinite(atomCount) || !Number.isFinite(bondCount)) throw new Error('SDF counts');
+      const atoms = lines.slice(4, 4 + atomCount).map((line, index) => ({
+        index,
+        x: Number(line.slice(0, 10)), y: Number(line.slice(10, 20)), z: Number(line.slice(20, 30)),
+        element: line.slice(31, 34).trim() || 'C'
+      }));
+      const bonds = lines.slice(4 + atomCount, 4 + atomCount + bondCount).map((line) => ({
+        a: Number(line.slice(0, 3)) - 1, b: Number(line.slice(3, 6)) - 1, order: Number(line.slice(6, 9)) || 1
+      }));
+      return { atoms, bonds };
+    };
+    const initThree = async () => {
+      if (threeState || !threeCanvas) return threeState;
+      try {
+        const [THREE, controlsModule, sdfResponse] = await Promise.all([
+          import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'),
+          import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js'),
+          fetch('assets/dsip-cactus-3d.sdf', { cache: 'force-cache' })
+        ]);
+        if (!sdfResponse.ok) throw new Error('SDF unavailable');
+        const { OrbitControls } = controlsModule;
+        const model = parseSdf(await sdfResponse.text());
+        const renderer = new THREE.WebGLRenderer({ canvas: threeCanvas, alpha: true, antialias: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(34, 1, .1, 100);
+        camera.position.set(0, 0, 8.8);
+        scene.add(new THREE.AmbientLight(0xbfd7ff, 1.6));
+        const key = new THREE.DirectionalLight(0xffffff, 2.6); key.position.set(2, 4, 5); scene.add(key);
+        const rim = new THREE.PointLight(0x38bdf8, 4, 12); rim.position.set(-3, 1, 3); scene.add(rim);
+        const group = new THREE.Group(); scene.add(group);
+        const atoms = new THREE.Group(); const bonds = new THREE.Group(); group.add(bonds, atoms);
+        const palette = { C: 0xb9c8da, O: 0xfb7185, N: 0x60a5fa, H: 0xcbd5e1 };
+        const minX = Math.min(...model.atoms.map((atom) => atom.x)); const maxX = Math.max(...model.atoms.map((atom) => atom.x));
+        const minY = Math.min(...model.atoms.map((atom) => atom.y)); const maxY = Math.max(...model.atoms.map((atom) => atom.y));
+        const scale = 4.4 / Math.max(maxX - minX, maxY - minY, 1);
+        const centerX = (minX + maxX) / 2; const centerY = (minY + maxY) / 2;
+        const vectors = model.atoms.map((atom) => ({ ...atom, vector: new THREE.Vector3((atom.x - centerX) * scale, (centerY - atom.y) * scale, atom.z * scale + Math.sin(atom.index * .73) * .14) }));
+        const spheres = vectors.map(({ element, vector, index }) => { const material = new THREE.MeshStandardMaterial({ color: palette[element] || palette.C, roughness: .3, metalness: .08 }); const mesh = new THREE.Mesh(new THREE.SphereGeometry(element === 'H' ? .09 : .18, 16, 12), material); mesh.position.copy(vector); mesh.userData = { element, index }; atoms.add(mesh); return mesh; });
+        model.bonds.forEach(({ a, b, order }) => { const start = vectors[a]?.vector; const end = vectors[b]?.vector; if (!start || !end) return; const direction = new THREE.Vector3().subVectors(end, start); const mesh = new THREE.Mesh(new THREE.CylinderGeometry(.035 + (order > 1 ? .012 : 0), .035 + (order > 1 ? .012 : 0), direction.length(), 8), new THREE.MeshStandardMaterial({ color: 0x9cb0ca, transparent: true, opacity: .78 })); mesh.position.copy(start).add(end).multiplyScalar(.5); mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize()); bonds.add(mesh); });
+        const controls = new OrbitControls(camera, threeCanvas); controls.enableDamping = true; controls.enablePan = true; controls.autoRotate = false; controls.autoRotateSpeed = 1.1;
+        const raycaster = new THREE.Raycaster(); const pointer = new THREE.Vector2(); let selectedMesh = null; let frames = 0; let lastFps = performance.now();
+        const resize = () => { const width = threeCanvas.clientWidth || 1; const height = threeCanvas.clientHeight || 1; renderer.setSize(width, height, false); camera.aspect = width / height; camera.updateProjectionMatrix(); };
+        const clearHighlight = () => { if (selectedMesh) { selectedMesh.material.emissive.set(0x000000); selectedMesh.material.emissiveIntensity = 0; selectedMesh = null; } };
+        const selectAtom = (mesh) => {
+          if (mode === 'measure') {
+            if (!measureFirst) { measureFirst = mesh; selection.textContent = `${mesh.userData.element} · ponto 1`; selectionCopy.textContent = 'Selecione um segundo átomo para calcular a distância do preview.'; return; }
+            const distance = measureFirst.position.distanceTo(mesh.position); selection.textContent = `${measureFirst.userData.element} → ${mesh.userData.element}`; selectionCopy.textContent = `Distância do preview: ${distance.toFixed(2)} Å. Não é uma medida experimental.`; measureFirst = null; return;
+          }
+          clearHighlight(); selectedMesh = mesh; mesh.material.emissive = new THREE.Color(0x4265f9); mesh.material.emissiveIntensity = .75; selection.textContent = `${mesh.userData.element} · átomo ${mesh.userData.index + 1}`; selectionCopy.textContent = 'Elemento selecionado no modelo calculado. A composição vem do SDF derivado do SMILES do snapshot.';
+        };
+        threeCanvas.addEventListener('pointerdown', (event) => { const rect = threeCanvas.getBoundingClientRect(); pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1; pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1; raycaster.setFromCamera(pointer, camera); const hit = raycaster.intersectObjects(spheres)[0]; if (hit) selectAtom(hit.object); });
+        let animation; const frame = () => { controls.update(); renderer.render(scene, camera); frames += 1; const now = performance.now(); if (fpsEl && now - lastFps > 500) { fpsEl.textContent = `${Math.round(frames * 1000 / (now - lastFps))} FPS`; frames = 0; lastFps = now; } animation = requestAnimationFrame(frame); }; frame();
+        threeState = { THREE, renderer, camera, atoms, bonds, controls, spheres, resize, clearHighlight, animation, setLayer: (layer) => { atoms.visible = layer !== 'bonds'; bonds.visible = layer !== 'atoms'; }, setHydrogen: (hidden) => spheres.forEach((mesh) => { if (mesh.userData.element === 'H') mesh.visible = !hidden; }), center: () => { controls.reset(); camera.position.set(0, 0, 8.8); controls.target.set(0, 0, 0); }, spin: (enabled) => { controls.autoRotate = enabled; } };
+        resize(); return threeState;
+      } catch { status('Modelo 3D calculado indisponível neste navegador; a estrutura 2D publicada continua disponível.'); return null; }
+    };
+    const showThree = async () => { const viewer = await initThree(); if (viewer) { image.hidden = true; threeCanvas.hidden = false; title.textContent = 'Modelo 3D calculado'; copy.textContent = 'Preview espacial derivado do SDF do snapshot. Não representa coordenadas experimentais publicadas.'; viewer.resize(); } };
+    const hideThree = () => { image.hidden = false; threeCanvas.hidden = true; };
     const setSource = (source) => {
       $$('[data-explorer-source]').forEach((button) => button.classList.toggle('active', button.dataset.explorerSource === source));
-      if (source === 'sequence') {
-        image.src = 'assets/molecule-map.svg'; image.alt = 'Mapa 2D da sequência publicada do DSIP';
-        title.textContent = 'Sequência publicada'; copy.textContent = `${data.chemistry.sequence.length} resíduos disponíveis no snapshot: ${sequence}.`;
-      } else if (source === '3d') {
-        image.src = 'assets/dsip-pubchem-2d.png'; image.alt = 'Fallback 2D da estrutura publicada do DSIP';
-        title.textContent = '3D ainda não publicado'; copy.textContent = 'Sem coordenadas 3D no contrato atual. O fallback 2D permanece disponível.';
-      } else {
-        image.src = 'assets/dsip-pubchem-2d.png'; image.alt = 'Estrutura 2D publicada do DSIP';
-        title.textContent = 'Estrutura 2D publicada'; copy.textContent = 'A estrutura 2D vem do registro público associado ao snapshot. Nenhuma coordenada 3D foi inventada.';
-      }
-      status(`Fonte da estrutura: ${source === '2d' ? '2D publicada' : source === 'sequence' ? 'sequência' : '3D indisponível'}.`);
+      if (source === 'sequence') { hideThree(); image.src = 'assets/molecule-map.svg'; image.alt = 'Mapa 2D da sequência publicada do DSIP'; title.textContent = 'Sequência publicada'; copy.textContent = `${data.chemistry.sequence.length} resíduos disponíveis no snapshot: ${sequence}.`; }
+      else if (source === '3d') { image.src = 'assets/dsip-model-3d.svg'; image.alt = 'Modelo 3D calculado do DSIP, sem coordenadas experimentais publicadas'; showThree(); title.textContent = 'Modelo 3D calculado'; copy.textContent = 'Preview espacial derivado do SDF do snapshot. Não representa coordenadas experimentais publicadas.'; }
+      else { hideThree(); image.src = 'assets/dsip-pubchem-2d.png'; image.alt = 'Estrutura 2D publicada do DSIP'; title.textContent = 'Estrutura 2D publicada'; copy.textContent = 'A estrutura 2D vem do registro público associado ao snapshot. Nenhuma coordenada 3D publicada foi encontrada.'; }
+      status(`Fonte da estrutura: ${source === '2d' ? '2D publicada' : source === 'sequence' ? 'sequência publicada' : 'modelo 3D calculado'}.`);
     };
     $$('[data-explorer-source]').forEach((button) => button.addEventListener('click', () => setSource(button.dataset.explorerSource)));
-    $$('[data-explorer-mode],[data-explorer-layer]').forEach((button) => button.addEventListener('click', () => {
-      const group = button.dataset.explorerMode ? '[data-explorer-mode]' : '[data-explorer-layer]';
-      $$(group).forEach((item) => item.classList.remove('active')); button.classList.add('active');
-      status(`${button.textContent.trim()} selecionado.`);
-    }));
-    $$('[data-explorer-toggle]').forEach((button) => button.addEventListener('click', () => {
-      button.classList.toggle('active'); status(`${button.textContent.trim()} ${button.classList.contains('active') ? 'ativado' : 'desativado'}.`);
-    }));
-    $('[data-explorer-action="center"]')?.addEventListener('click', () => { image.style.transform = ''; status('Estrutura centralizada.'); });
+    $$('[data-explorer-mode],[data-explorer-layer]').forEach((button) => button.addEventListener('click', async () => { const group = button.dataset.explorerMode ? '[data-explorer-mode]' : '[data-explorer-layer]'; $$(group).forEach((item) => item.classList.remove('active')); button.classList.add('active'); if (button.dataset.explorerMode) { mode = button.dataset.explorerMode; measureFirst = null; } else { (await initThree())?.setLayer(button.dataset.explorerLayer); } status(`${button.textContent.trim()} selecionado.`); }));
+    $$('[data-explorer-toggle]').forEach((button) => button.addEventListener('click', async () => { const active = button.classList.toggle('active'); if (button.dataset.explorerToggle === 'hydrogen') (await initThree())?.setHydrogen(active); if (button.dataset.explorerToggle === 'fps' && fpsEl) fpsEl.hidden = !active; status(`${button.textContent.trim()} ${active ? 'ativado' : 'desativado'}.`); }));
+    $('[data-explorer-action="center"]')?.addEventListener('click', async () => { image.style.transform = ''; (await initThree())?.center(); status('Estrutura centralizada.'); });
+    $('[data-explorer-action="spin"]')?.addEventListener('click', async () => { const active = image.classList.toggle('explorer-spin'); (await initThree())?.spin(active); status(active ? 'Rotação automática ativada.' : 'Rotação automática pausada.'); });
     $('[data-explorer-action="fullscreen"]')?.addEventListener('click', () => canvas.requestFullscreen?.());
-    image.addEventListener('click', () => { selection.textContent = 'Estrutura 2D selecionada'; selectionCopy.textContent = 'A seleção de átomo e ligação entra quando o viewer Three.js receber coordenadas publicadas.'; });
-    $('[data-explorer-clear]')?.addEventListener('click', () => { selection.textContent = 'Nenhum ponto selecionado'; selectionCopy.textContent = 'Selecione um átomo, ligação ou resíduo para ver os dados publicados.'; });
-    $$('[data-explorer-copy]').forEach((button) => button.addEventListener('click', async () => {
-      const value = button.dataset.explorerCopy === 'formula' ? data.chemistry.formula : sequence;
-      try { if (!navigator.clipboard) throw new Error('clipboard'); await navigator.clipboard.writeText(value || ''); status(`${button.textContent.trim()} copiada.`); } catch { status(`Copie manualmente: ${value}`); }
-    }));
-    setSource('2d');
+    image.addEventListener('click', () => { selection.textContent = 'Estrutura 2D selecionada'; selectionCopy.textContent = 'A seleção detalhada de átomos está disponível no modelo 3D calculado.'; });
+    $('[data-explorer-clear]')?.addEventListener('click', async () => { (await initThree())?.clearHighlight(); measureFirst = null; selection.textContent = 'Nenhum ponto selecionado'; selectionCopy.textContent = 'Selecione um átomo, ligação ou resíduo para ver os dados publicados.'; });
+    $$('[data-explorer-copy]').forEach((button) => button.addEventListener('click', async () => { const value = button.dataset.explorerCopy === 'formula' ? data.chemistry.formula : sequence; try { if (!navigator.clipboard) throw new Error('clipboard'); await navigator.clipboard.writeText(value || ''); status(`${button.textContent.trim()} copiada.`); } catch { status(`Copie manualmente: ${value}`); } }));
+    $('#explorerFormula').textContent = data.chemistry.formula;
+    setSource('3d');
   };
 
   const setupD3 = (data) => {

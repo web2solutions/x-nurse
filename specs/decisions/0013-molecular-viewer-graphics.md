@@ -23,8 +23,10 @@ hide-hydrogen, FPS, center, fullscreen, keyboard navigation and 2D/table fallbac
 Use D3 for data graphics whose purpose is relationships or change over time: sequence and
 residue maps, evidence and mechanism graphs, dose/cycle plots, timelines and combination
 networks. Both layers consume the same published structure/data model and synchronize the
-selected item and provenance. No layer invents coordinates; unavailable 3D remains an
-explicit state while 2D, sequence and text stay usable.
+selected item and provenance. A product may show a clearly labeled calculated preview when
+an identified SMILES/SDF source can be resolved, but that preview must never be described as
+experimental coordinates. Published 3D remains a separate state while 2D, sequence and text
+stay usable.
 
 ## Consequences
 
@@ -32,7 +34,8 @@ explicit state while 2D, sequence and text stay usable.
   3D responsibility.
 - D3 remains valuable for explanatory graphics and accessible table alternatives.
 - The API/catalog must publish structure sources, format, coordinates when available, atom
-  and bond metadata, and descriptions before enabling 3D.
+  and bond metadata, and descriptions. A calculated preview must include its generator/source
+  and non-experimental status before enabling the preview tab.
 - Production implementation stays behind an approved feature spec and real API/Postgres
   Playwright coverage; the current board is only a navigable reference.
 
@@ -42,4 +45,4 @@ explicit state while 2D, sequence and text stay usable.
 | --- | --- |
 | D3 as the molecule viewer | Strong for 2D data graphics, but not a 3D renderer or camera/raycaster layer |
 | Three.js for every chart | Adds a 3D interaction burden to timelines, evidence and networks |
-| Invent a 3D DSIP model for the preview | Violates provenance; current DSIP snapshot has 2D structure only |
+| Present a calculated DSIP preview as experimental | Violates provenance; preview source and non-experimental status must remain visible |
