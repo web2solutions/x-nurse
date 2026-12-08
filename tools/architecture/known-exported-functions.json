@@ -21,6 +21,8 @@
     "dryRunDatabase"
   ],
   "packages/adapters/src/envelope.ts": [
+    "sealBytes",
+    "openBytes",
     "sealHealth",
     "openHealth"
   ],

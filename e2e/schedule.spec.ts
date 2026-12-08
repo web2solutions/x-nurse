@@ -1,8 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
+import pg from 'pg';
 import { publishProduct, signUpCustomer } from './support';
 
 // S3 schedule remainder (001/T-110, T-112): protocol edit, the second time of day, the ad-hoc
 // cycle for the member, dose edit, and a retroactive batch. Real screens, real API, real Postgres.
+// The dose note is also the proof of 002/T-114 (XNU-95): sealed at rest, opened for the reader.
 
 const addLiquid = async (
   page: Page,
@@ -93,6 +95,27 @@ test('AC-011.2 AC-018.1 AC-019.1 AC-019.2 AC-020.2 a protocol drives the day and
   await page.getByLabel('Nota').fill('ajustada');
   await page.getByRole('button', { name: 'Salvar dose' }).click();
   await expect(dose).toContainText('ajustada');
+
+  // 002/T-114 (XNU-95): the column holds the envelope, never the plaintext note; the authorized
+  // reader still sees the plaintext after a reload.
+  const owner = new pg.Client({ connectionString: process.env.MIGRATION_DATABASE_URL });
+  await owner.connect();
+  try {
+    const found = await owner.query(
+      `SELECT d.note FROM scheduled_doses d
+       JOIN protocols p ON p.id = d.protocol_id
+       WHERE p.name = $1 LIMIT 1`,
+      [product.name],
+    );
+    const stored = (found.rows[0] as { note: string | null } | undefined)?.note ?? null;
+    expect(stored).toMatch(/^v1\./u);
+    expect(stored).not.toContain('ajustada');
+  } finally {
+    await owner.end();
+  }
+  await page.reload();
+  await expect(page.getByTestId('dose-row').filter({ hasText: product.name }))
+    .toContainText('ajustada');
   await dose.getByRole('button', { name: /^Confirmar/u }).click();
   await page.getByRole('link', { name: 'Estoque' }).first().click();
   await expect(item.getByTestId('remaining')).toHaveText('9 mg de 10 mg');

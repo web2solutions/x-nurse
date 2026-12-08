@@ -15,6 +15,7 @@ export { createUnitOfWork } from './unit-of-work';
 export { insertAuditEvent } from './audit-log';
 export { openHealth, sealHealth } from './envelope';
 export { healthFieldNames } from './envelope';
+export { default as HealthFieldVault } from './health-field-vault';
 export { readFileGrant, signFileGrant } from './file-grant';
 export { default as DatabaseHealth } from './database-health';
 export type { DatabaseStatus } from './database-health';
