@@ -7,6 +7,10 @@ governing specifications remain authoritative for behavior, content, privacy, an
 
 ## Scope and evidence
 
+Owner clarification on 2026-12-08: examine peptide-guide widgets in reference applications
+in depth; inspect their other pages only as far as needed to inform the layout and design
+system. Continue mapping existing x-nurse components and states before producing layouts.
+
 On 2026-12-07, four reference product pages were inspected: three single compounds and one
 blend. The guide's rendered desktop page, section navigation, FAQ category filter, and blend
 molecular selector were observed. The reference's commerce and health content does not add
@@ -224,3 +228,86 @@ the two modes explain their consequences. Changing the test group's name produce
 confirmation and the value remained after a page reload. The long time-zone selector should
 be assessed for discoverability and keyboard use. Automated end-to-end coverage is separate
 from this manual observation. Privacy-page claims remain subject to XNU-108.
+
+## Nutrition: integrated application, 2026-12-08
+
+The audited integration was `origin/main` at `1df53e8`; the API, interface and migrated
+Postgres used an isolated local database. Nutrition now contains a diary, target,
+measurements and settings; the member profile is a separate screen. Manual observations:
+
+- The empty diary explains how to add a first meal. With a clearly designated test food
+  seeded only in the isolated database, searching, selecting and registering 100 g worked;
+  editing to 150 g updated the displayed calories and protein. This is not an automated
+  end-to-end test. The initial no-result search did not explain why selection was empty.
+- The target initially requested profile information. Saving the profile's test weight did
+  not satisfy it; logging a weight under training settings did, after which the target
+  appeared. XNU-120 tracks the distinction, discoverability and reconciliation of the two
+  weight inputs. The calculated values are test data, not clinical recommendations.
+- Saving a manual body-fat value displayed the result; after a weight was logged and the
+  page reopened, the manual value persisted and additional calculated information appeared.
+  The form presents many measurements in one list without explaining the measurement
+  methods at the point of entry. Design should group and explain existing methods without
+  removing fields, and preserve explicit units.
+- The diary controls, measurement inputs and several settings controls lacked accessible
+  names in the observed accessibility tree. The three macro settings also lacked visible
+  labels and units. XNU-101 records these findings for the existing accessibility work.
+  The settings profile summary also exposed an internal English sex value in Portuguese UI;
+  localize the presentation while preserving the stored value.
+- At a requested 390 × 844 viewport the diary stacked its fields and its saved-entry
+  controls were reachable after scrolling above the fixed bottom navigation. The
+  measurements form stacked into a long single column. This is a limited responsive pass,
+  not proof of keyboard, screen-reader, all-device or all-state coverage.
+
+The backoffice food editor was exercised using an isolated catalog-editor account: creating
+a test food through the form populated the catalog, and expanding provenance displayed the
+working values and initial snapshot. The screen presented manually created values as
+“imported”; the origin must be represented from actual provenance, not inferred from the
+presence of a snapshot (XNU-123). XNU-121 covers localization of internal nutrient identifiers
+and appropriate units. Attempting an estimate for an already populated nutrient produced a
+generic error even though the domain correctly rejects it; XNU-124 tracks actionable feedback.
+A separate estimate for a missing nutrient appeared pending and then accepted after the
+operator action. Additional editing, confirmation, error and responsive states remain.
+
+Public food page: when the shared launch switch was on, the test food had no confirmed
+fields and returned 404 as required by 008/FR-014. With the switch off, the same page opened
+and declared `noindex`, showing names, category, fields and provenance labels. It displayed
+raw internal names (`nameEn`, `serving`) and nutrient values without visible units; XNU-121
+tracks localized labels and units. The switch is presented as applying to public training
+pages, although the approved specification also shares it with food; its scope should be
+explained before activation (XNU-125). Check the confirmed published state and responsive
+behavior.
+
+Remaining: inspect additional error, editing, privacy, keyboard and responsive states.
+Recheck the integration head before drawing so that another agent's newer work is not omitted.
+
+## Additional guide-widget review
+
+Reference observations include image galleries, molecular component selection, evidence
+and safety summaries, contextual section navigation, preparation calculators, research
+charts, related items and filtered questions. These observations do not prove every widget
+is implemented in x-nurse. Improve existing identity, evidence, comparison, FAQ and
+calculator requirements in place. The observed molecular selector did not expose a selected
+state in the accessibility tree; any future equivalent needs semantic selection, keyboard
+support, a text alternative and verified structural data. Three-dimensional and reading-mode
+controls remain unapproved candidates rather than implemented requirements. Evidence and
+safety classifications currently appear both in the product header and a later card: retain
+the information while avoiding repetition or using the later section for explanation.
+
+| Guide family | Existing or specified purpose | States and design acceptance |
+| --- | --- | --- |
+| Identity and media | Breadcrumb, title, summary, classifications and inventory action exist; 005/FR-003 defines additional product facts. | Published, missing image or summary, image failure, draft and archive. Preserve identity and accessible alternative text; do not imply a molecular structure from an illustration. |
+| Facts and classifications | Available facts and evidence/safety/regulatory grades already appear. | Missing facts are omitted; labels, units and evidence context remain clear. Avoid repeating the same grade without additional explanation. |
+| Section navigation and content | 005/FR-003 describes mechanism, use, preparation, risks, interactions, storage, FAQ and other published sections. | One contextual index only for available sections; long content remains readable on mobile and usable by keyboard. Current detailed section navigation has not been verified as implemented. |
+| Blend, related products and comparison | 005/FR-004, FR-007 and FR-008 cover component links and comparison; related cards exist. | Show known quantities per component and do not invent missing values; distinguish empty pairs, invalid selections and unavailable products. |
+| Reconstitution calculator | Existing compact calculator uses mass and diluent inputs; 005 covers additional calculators. | Show units and text results for valid inputs; explain empty, zero and negative inputs without displaying a misleading result. XNU-54 records the observed zero case. Never copy a cited dose into an input. |
+| Safety, FAQ and references | Existing evidence/safety summary and 005/FR-025 classified citations; FAQ is specified where present. | Distinguish scientific publication, community report, missing information and conflict; retain the informational notice and usable question states. Clinical guidance requires XNU-104 resolution. |
+| Molecular content | Sequence and structural data are modeled; a three-dimensional widget is not established by the approved site spec. | Treat as a candidate only. Any future implementation needs verified identity, component selection, loading/error states, keyboard access and a textual alternative. |
+
+## Data model canvas
+
+The current canvas rendered 82 entities, 135 relationships and 28 recorded gaps, with area
+shortcuts, zoom controls, a text filter, cards and a details panel. Filtering reduced the
+cards; an unmatched term showed an explicit empty state. Clicking a card opened its fields
+and relationships. The filter lacked an accessible label; the observed clickable card was
+an unfocusable article without an interactive descendant. XNU-126 tracks keyboard selection
+and the filter name while preserving pan, zoom and drag behavior.

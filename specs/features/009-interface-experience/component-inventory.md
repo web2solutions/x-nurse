@@ -1,5 +1,15 @@
 # Component inventory for interface implementation
 
+> **Integration update, 2026-12-08:** The tables below are a historical inventory, not a
+> current delivery report. On `origin/main` at `1df53e8`, customer training, nutrition and
+> profile routes, the backoffice food editor, and public food, exercise and program routes
+> exist. Customer inventory and schedules, public catalog reads, and backoffice dashboard
+> and audit also have real-stack integrations. Availability of a route does not establish
+> completion of every requirement or state. Consult Linear for current ownership and
+> `docs/audits/peptide-guide-component-audit.md` for observed behavior and remaining gaps.
+> The older statements below about these routes being absent or entirely fixture-backed
+> describe the earlier snapshot and must not be used to overwrite integrated work.
+
 This inventory compares the shared UI on `codex/ui-ux-spec` with
 the page families in 009/FR-012. It records implementation work, not a second backlog.
 Linear owns work assignment and the governing specs own behavior. Current proof-of-concept
