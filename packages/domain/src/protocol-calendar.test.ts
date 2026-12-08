@@ -20,7 +20,7 @@ describe('ProtocolCalendar (001/FR-011, XNU-116)', () => {
     expect(ProtocolCalendar.check({
       ...base, frequency: 'as_needed', times: ['08:00', '12:00', '20:00'],
     })).toMatchObject({ status: 'refused', code: 'times_invalid' });
-    expect(ProtocolCalendar.check({ ...base, doseMg: 0 })).toMatchObject({
+    expect(ProtocolCalendar.check({ ...base, frequency: 'daily', doseMg: 0 })).toMatchObject({
       status: 'refused', code: 'dose_invalid',
     });
   });
