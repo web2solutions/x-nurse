@@ -30,18 +30,21 @@ combinações, FAQ, referências e aviso informativo.
 | Região | Componentes e propósito | Estados obrigatórios |
 | --- | --- | --- |
 | Hero | mídia editorial enxuta (ilustração molecular, mapa estrutural e diagrama), zoom, breadcrumb, identidade, badges, ação de estoque | carregando, imagem ausente, indisponível |
-| Resumo | fatos, índice sticky, explicação leiga, comparação de fases | vazio, dado ausente |
+| Resumo | fatos, índice sticky, explicação leiga, comparação de fases, bullets de contexto | vazio, dado ausente |
+| Descrição | abas visão geral/descrição completa, glossário relacionado | vazio, tradução ausente |
 | Estrutura | viewer D3 2D + camada 3D opcional, zoom/pan, seleção de átomos e ligações, medir, camadas, sequência, propriedades, legenda, texto explicativo | viewer indisponível, foco/teclado, dado molecular ausente |
+| Ficha química | identificadores, formato, concentração, dose máxima, frequência, rotas, validade, base e exemplo de seringa | campo ausente, relatório de dado |
 | Segurança | limites, sinais de atenção, nível de evidência, aviso geral | sem dados, falha de fonte |
 | Preparo | diluição, seringa U-100, materiais, passo a passo, modo guiado | zero, negativo, inválido, sucesso |
 | Técnica | três passos ilustrados, mapa corporal, rotação de locais | sem histórico, local selecionado |
-| Dose | diluições, unidades, fases, slider, seringa, resultado textual | validação, zero, erro, cálculo local |
-| Ciclo | timeline, fases, rota, duração, custo apenas se publicado | sem fases, sem valor |
-| Pesquisa | mecanismos, gráfico temporal, benefícios e limitações | sem evidência, tabela alternativa |
-| Armazenar | temperatura, prazo, luz, descarte | prazo ausente, alerta |
+| Dose | diluições, unidades, fases, slider, seringa, resultado textual, espectro, objetivos, rota, horário e titulação | validação, zero, erro, cálculo local |
+| Ciclo | timeline, fases, rota, duração, estimativa de quantidade/frascos/custo de referência | sem fases, sem valor |
+| Pesquisa | mecanismos, gráfico temporal, benefícios, consenso, limitações e timeline de expectativa | sem evidência, tabela alternativa |
+| Contexto clínico geral | interações, horário alimentar, consenso e nota de evidência | sem publicação, limite de interpretação |
+| Armazenar | temperatura, prazo selado/pós-preparo, luz, validade, descarte | prazo ausente, alerta |
 | Combinações | filtros, mapa de relações, cards relacionados | nenhum resultado, filtro ativo |
-| FAQ | filtros, accordion, copiar link | vazio, falha |
-| Rodapé | referências, glossário, aviso informativo, links públicos | referências ausentes |
+| FAQ | filtros, accordion, copiar link por tema | vazio, falha |
+| Rodapé | referências, glossário, aviso informativo, links públicos e classes de fonte | referências ausentes |
 
 ## Critérios de revisão
 
@@ -67,6 +70,9 @@ inventada. D3 governa o SVG 2D e overlays; o botão 3D mostra estado indisponív
 o contrato publique coordenadas/mesh reais e uma camada WebGL seja aprovada.
 
 Abra `guide-board.html` para revisar a proposta navegável.
+
+Consulte `coverage-matrix.md` para a matriz de cobertura e deduplicação. Cada widget tem
+uma única região dona; os demais blocos apontam para ela ou mostram estado indisponível.
 
 Mídia aprovada para avaliação: `assets/molecule-hero-v2.png`. É uma ilustração editorial
 gerada para o protótipo, sem rótulos e sem pretensão de representar a estrutura real de um
