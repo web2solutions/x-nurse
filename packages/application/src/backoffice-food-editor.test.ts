@@ -27,10 +27,15 @@ function makeFood(patch: Partial<FoodProps>): Food {
 
 type MemoryStore = BackofficeFoodStore & { current(): Food | null };
 
-function memoryStore(initial: Food | null): MemoryStore {
-  const state: { food: Food | null; estimates: NutrientEstimateRecord[] } = {
+function memoryStore(initial: Food | null, sourceIds: string[] = []): MemoryStore {
+  const state: {
+    food: Food | null;
+    estimates: NutrientEstimateRecord[];
+    sourceIds: string[];
+  } = {
     food: initial,
     estimates: [],
+    sourceIds,
   };
   return {
     current: () => state.food,
@@ -49,6 +54,9 @@ function memoryStore(initial: Food | null): MemoryStore {
         ...state.estimates.filter((entry) => entry.nutrient !== estimate.nutrient),
         estimate,
       ];
+    },
+    async sourceIds(foodId: string) {
+      return foodId === 'food-1' ? state.sourceIds : [];
     },
   };
 }
@@ -145,6 +153,17 @@ describe('BackofficeFoodEditor (008/FR-012, FR-016, T-029)', () => {
     expect(iron?.gap).toBe(true);
     expect(iron?.snapshot).toBe(-2);
     expect(iron?.working).toBeNull();
+  });
+
+  it('the provenance origin is real evidence: manual without source ids, imported with them (XNU-123)', async () => {
+    const manual = await new BackofficeFoodEditor(memoryStore(makeFood({})))
+      .provenance(operator, 'food-1');
+    expect(manual).toMatchObject({ status: 'ok', origin: 'manual' });
+
+    const imported = await new BackofficeFoodEditor(
+      memoryStore(makeFood({}), ['row-7']),
+    ).provenance(operator, 'food-1');
+    expect(imported).toMatchObject({ status: 'ok', origin: 'imported' });
   });
 
   it('estimate writes on a missing food or without a pending estimate are not found', async () => {

@@ -14,6 +14,8 @@ export interface BackofficeFoodStore {
   save(food: Food): Promise<void>;
   pendingEstimates(foodId: string): Promise<NutrientEstimateRecord[]>;
   saveEstimate(foodId: string, estimate: NutrientEstimateRecord): Promise<void>;
+  /** The import source ids of a food; empty when the food was created manually (XNU-123). */
+  sourceIds(foodId: string): Promise<readonly string[]>;
 }
 
 /** One field of the provenance view (003/FR-031): every contributing value, labeled. */
@@ -33,6 +35,12 @@ export type ProvenanceResult =
     readonly flags: readonly FoodFlag[];
     readonly estimates: readonly NutrientEstimateRecord[];
     readonly servingMarkedDefault: boolean;
+    /**
+     * Real origin evidence (XNU-123): 'imported' when the food carries at least
+     * one import source id, 'manual' when an operator created it by hand. The
+     * UI never infers origin from snapshot existence.
+     */
+    readonly origin: 'manual' | 'imported';
   }
   | { readonly status: 'denied' }
   | { readonly status: 'not_found' };
@@ -78,12 +86,14 @@ export default class BackofficeFoodEditor {
           gap: working === null && snapshot !== null,
         };
       });
+    const sourceIds = await this.store.sourceIds(foodId);
     return {
       status: 'ok',
       fields,
       flags: food.flags,
       estimates: await this.store.pendingEstimates(foodId),
       servingMarkedDefault: food.servingMarkedDefault,
+      origin: sourceIds.length > 0 ? 'imported' : 'manual',
     };
   }
 

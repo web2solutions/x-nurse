@@ -413,6 +413,7 @@ export default class NutritionController {
         flags: result.flags,
         estimates: result.estimates,
         servingMarkedDefault: result.servingMarkedDefault,
+        origin: result.origin,
       });
     });
   }

@@ -140,6 +140,7 @@ describe('api client nutrition calls (008/T-103)', () => {
         flags: [],
         estimates: [],
         servingMarkedDefault: false,
+        origin: 'imported',
       }],
       [200, food],
       [200, food],

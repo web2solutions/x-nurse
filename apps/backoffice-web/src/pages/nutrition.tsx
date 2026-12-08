@@ -51,13 +51,15 @@ function nutritionFailure(failure: unknown): string {
   return messages[code] ?? 'Não foi possível concluir. Tente de novo.';
 }
 
-/** The provenance state badges of one field (003/FR-031). */
-function fieldBadges(field: ProvenanceView['fields'][number]) {
+/** The provenance state badges of one field (003/FR-031). The imported badge needs the
+ * food-level origin evidence: a manual creation never carries it, no matter what the
+ * snapshot column holds (XNU-123). */
+function fieldBadges(field: ProvenanceView['fields'][number], origin: ProvenanceView['origin']) {
   const badges = [];
   if (field.working !== null) {
     badges.push(<Badge key="working" variant="info">valor de trabalho</Badge>);
   }
-  if (field.snapshot !== null) {
+  if (origin === 'imported' && field.snapshot !== null) {
     badges.push(<Badge key="snapshot" variant="secondary">importado</Badge>);
   }
   if (field.confirmed) {
@@ -190,7 +192,16 @@ function ProvenancePanel({ food, onChanged, onError }: {
 
   return (
     <div className="space-y-4" data-testid={`provenance-panel-${food.id}`}>
-      <div className="flex flex-wrap gap-1">
+      <div className="flex flex-wrap gap-1" data-testid={`provenance-flags-${food.id}`}>
+        {provenance.origin === 'manual' ? (
+          <Badge variant="secondary" data-testid={`provenance-origin-manual-${food.id}`}>
+            criado manualmente
+          </Badge>
+        ) : (
+          <Badge variant="info" data-testid={`provenance-origin-imported-${food.id}`}>
+            importado
+          </Badge>
+        )}
         {provenance.flags.map((flag) => <Badge key={flag} variant="warning">{flag}</Badge>)}
         {provenance.servingMarkedDefault ? <Badge variant="info">porção padrão marcada</Badge> : null}
       </div>
@@ -204,7 +215,7 @@ function ProvenancePanel({ food, onChanged, onError }: {
               <TD>{entry.field}</TD>
               <TD>{entry.working ?? '—'}</TD>
               <TD>{entry.snapshot ?? '—'}</TD>
-              <TD><div className="flex flex-wrap gap-1">{fieldBadges(entry)}</div></TD>
+              <TD><div className="flex flex-wrap gap-1">{fieldBadges(entry, provenance.origin)}</div></TD>
             </TR>
           ))}
         </TBody>

@@ -197,7 +197,11 @@ test('AC-016.1 both calorie values are visible; confirming keeps the value throu
   await page.getByTestId(`confirm-field-${foodId}`).selectOption('calories');
   await page.getByTestId(`confirm-chosen-${foodId}`).selectOption('working');
   await page.getByTestId(`confirm-save-${foodId}`).click();
-  await expect(row).toContainText('confirmado');
+  // The list reload remounts the row (its key carries the confirmed fields), closing
+  // the panel; reopen it and the badge is there (same remount as the XNU-127 test).
+  await expect(page.getByTestId(`provenance-panel-${foodId}`)).toHaveCount(0);
+  await page.getByTestId(`provenance-${foodId}`).click();
+  await expect(page.getByTestId('prov-field-calories')).toContainText('confirmado');
 
   // A later import with yet another snapshot value keeps the confirmed working value.
   expect(importFoods(foodSnapshotFile([{
@@ -313,4 +317,85 @@ test('AC-016.2 a catalog editor is denied the member diary', async ({ request })
   expect(denied.status()).toBe(401);
   const body = await denied.text();
   expect(body).not.toContain('entries');
+});
+
+// XNU-123: the provenance screen differentiates manual creation from import with real
+// evidence (food_source_ids), never inferring origin from snapshot existence.
+test('XNU-123 a manually created food shows manual origin and no imported badge; an imported food shows real import evidence', async ({ page }) => {
+  test.setTimeout(120_000);
+  const name = `Proveniência manual ${Date.now()}`;
+  const importedName = `Proveniência importada ${Date.now()}`;
+  const sourceId = `prov-${Date.now()}`;
+  const client = await db();
+  let importedId = '';
+  try {
+    importedId = await seedFood(client, {
+      namePt: importedName,
+      category: 'Outros',
+      sourceId,
+      nutrients: { calories: 200 },
+      snapshot: { calories: 100 },
+    });
+  } finally {
+    await client.end();
+  }
+  const email = createOperator('catalog editor');
+  await signInCatalogEditorUi(page, email);
+
+  // Create a food by hand through the real backoffice form (008/FR-013).
+  await page.getByTestId('create-name-pt').fill(name);
+  await page.getByTestId('create-category').selectOption('Outros');
+  await page.getByTestId('create-serving-unit').selectOption('g');
+  await page.getByTestId('create-serving-size').fill('100');
+  await page.getByTestId('create-nutrient-calories').fill('88');
+  await page.getByTestId('create-nutrient-protein').fill('9');
+  await page.getByTestId('create-nutrient-carbohydrate').fill('0');
+  await page.getByTestId('create-nutrient-fat').fill('3');
+  const created = page.waitForResponse(
+    (res) => res.url().includes('/admin/nutrition/foods')
+      && res.request().method() === 'POST'
+      && res.ok(),
+  );
+  await page.getByTestId('create-submit').click();
+  await created;
+
+  const client2 = await db();
+  let foodId = '';
+  try {
+    const { rows } = await client2.query<{ id: string }>(
+      'SELECT id FROM foods WHERE name_pt = $1 ORDER BY created_at DESC LIMIT 1',
+      [name],
+    );
+    foodId = rows[0]!.id;
+    // Real Postgres evidence: no import ever touched this row (XNU-123).
+    const source = await client2.query(
+      'SELECT count(*)::int AS n FROM food_source_ids WHERE food_id = $1',
+      [foodId],
+    );
+    expect(source.rows[0]!.n).toBe(0);
+    const snapshot = await client2.query<{ snapshot: string | null }>(
+      "SELECT snapshot::text FROM food_nutrients WHERE food_id = $1 AND nutrient = 'calories'",
+      [foodId],
+    );
+    expect(snapshot.rows[0]!.snapshot).toBeNull();
+  } finally {
+    await client2.end();
+  }
+
+  await expect(page.getByTestId(`food-row-${foodId}`)).toBeVisible();
+  await page.getByTestId(`provenance-${foodId}`).click();
+  await expect(page.getByTestId(`provenance-origin-manual-${foodId}`))
+    .toContainText('criado manualmente');
+  await expect(page.getByTestId(`provenance-origin-imported-${foodId}`)).toHaveCount(0);
+  const caloriesRow = page.getByTestId('prov-field-calories');
+  await expect(caloriesRow).toContainText('88');
+  await expect(caloriesRow).toContainText('valor de trabalho');
+  await expect(caloriesRow).not.toContainText('importado');
+
+  // The imported food carries the source id as real evidence and keeps the badge.
+  await page.getByTestId(`provenance-${importedId}`).click();
+  const importedPanel = page.getByTestId(`provenance-panel-${importedId}`);
+  await expect(importedPanel.getByTestId(`provenance-origin-imported-${importedId}`))
+    .toContainText('importado');
+  await expect(importedPanel.getByTestId('prov-field-calories')).toContainText('importado');
 });
