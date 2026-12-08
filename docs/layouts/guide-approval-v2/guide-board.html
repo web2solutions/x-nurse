@@ -19,6 +19,12 @@
     h1,h2,h3,.brand,.eyebrow,.btn,.tab,.phase{font-family:var(--display-font)}
     .btn:hover,.btn:focus-visible{background:var(--blue-strong)}
     .eyebrow{letter-spacing:.12em}
+    body{overflow-x:hidden}
+    .section-nav .wrap{flex-wrap:wrap;overflow:visible;scrollbar-width:none}
+    .section-nav .wrap::-webkit-scrollbar,.thumbs::-webkit-scrollbar,.d3-table::-webkit-scrollbar{display:none}
+    .thumbs,.d3-table{scrollbar-width:none}
+    @media(max-width:900px){.section-nav .wrap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}.section-nav .tab{text-align:center}}
+    @media(max-width:520px){.section-nav .wrap{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.section-nav .tab{font-size:10px;padding:7px 6px}}
   </style>
 </head>
 <body>
