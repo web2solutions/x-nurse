@@ -1,4 +1,5 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router';
 import {
   Check, Pause, Pencil, Play, Plus,
 } from 'lucide-react';
@@ -45,6 +46,7 @@ const mg = (value: number) => `${value.toLocaleString('pt-BR', { maximumFraction
 export function SchedulePage() {
   const { state } = useSession();
   const token = state.status === 'signed_in' ? state.session.accessToken : '';
+  const navigate = useNavigate();
   const [protocols, setProtocols] = useState<Protocol[] | null>(null);
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
@@ -192,6 +194,20 @@ export function SchedulePage() {
       )}
 
       <Dialog open={adding} onClose={() => setAdding(false)} title="Novo protocolo" description="Um protocolo liga um item em uso a uma dose e a horários.">
+        {linkable.length === 0 ? (
+          <div data-testid="no-item-in-use" className="space-y-3 text-sm">
+            <h3 className="font-semibold">Nenhum item em uso</h3>
+            <p className="text-muted">
+              {items.length === 0
+                ? 'Um protocolo precisa de um item do estoque aberto ou reconstituído. O estoque do grupo ainda está vazio: adicione um item primeiro.'
+                : 'Um protocolo precisa de um item do estoque aberto ou reconstituído. Abra ou reconstitua um item no estoque para ligá-lo a um protocolo.'}
+            </p>
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="ghost" onClick={() => setAdding(false)}>Fechar</Button>
+              <Button type="button" onClick={() => navigate('/estoque')}>Ir para o estoque</Button>
+            </div>
+          </div>
+        ) : (
         <form onSubmit={add} className="space-y-4">
           <Field label="Item em uso">{(id) => (
             <Select id={id} name="item" required defaultValue="">
@@ -227,6 +243,7 @@ export function SchedulePage() {
             <Button type="submit">Salvar protocolo</Button>
           </div>
         </form>
+        )}
       </Dialog>
 
       <Dialog open={editing !== null} onClose={() => setEditing(null)} title="Editar protocolo" description="Apagar o segundo horário deixa só o primeiro.">
