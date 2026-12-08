@@ -1,0 +1,54 @@
+{
+  "checkedAt": "2026-12-08",
+  "target": "dsip",
+  "integritySource": "database-api",
+  "sources": {
+    "xNurse": "GET http://127.0.0.1:8788/v1/public/catalog/products?type=peptide",
+    "xSynthGuide": "POST https://x-synth.com/api/shopGuideIndex",
+    "xSynthFullGuide": "POST https://x-synth.com/api/getPeptideGuides"
+  },
+  "setComparison": {
+    "xNursePeptides": 171,
+    "xSynthGuideRecords": 98,
+    "slugMatches": 0,
+    "xNurseE2eRecords": 171,
+    "status": "divergent"
+  },
+  "product": {
+    "xSynth": {
+      "id": "12c792f8-e44c-4374-b389-a26cf0e788d2",
+      "slug": "dsip",
+      "name": "DSIP",
+      "type": "peptide",
+      "published": true,
+      "vialSize": "5 mg",
+      "commonDose": "100 mcg",
+      "route": "subcutaneous",
+      "halfLife": "15 minutes",
+      "storage": "2–8 °C",
+      "safetyGrade": "B",
+      "regulatory": "Not FDA-approved",
+      "summaryPt": "Peptídeo endógeno de 9 aminoácidos produzido pelo hipotálamo, capaz de induzir sono delta de ondas lentas e normalizar padrões de sono.",
+      "formula": "C35H48N10O15",
+      "molarMass": 848.8,
+      "cas": "62568-57-4",
+      "sequence": "Trp-Ala-Gly-Gly-Asp-Ala-Ser-Gly-Glu",
+      "pubChemCid": 68816
+    },
+    "xNurse": null,
+    "status": "missing",
+    "fieldComparison": {
+      "facts": "missing",
+      "summary": "missing",
+      "chemistry": "not_comparable_schema_gap",
+      "guide": "not_comparable_schema_gap"
+    }
+  },
+  "writes": [],
+  "mitigation": [
+    "Do not publish DSIP until the approved XNU-49 importer runs against a controlled snapshot/export.",
+    "Do not expose the 171 E2E records as public catalog data.",
+    "Extend the approved catalog/guide model before publishing chemistry and guide fields."
+  ],
+  "report": "docs/audits/xsynth-db-comparison-dsip-2026-12-08.md"
+}
