@@ -13,6 +13,9 @@ combinações, FAQ, referências e aviso informativo.
 
 - `Visão geral`, evidência, segurança, ficha em preparação, calculadora de reconstituição,
   CTA de estoque e cards relacionados continuam existindo.
+- O produto não é uma loja: não há preço, checkout, compra, estoque comercial ou galeria
+  de frascos. A mídia serve à compreensão editorial e pode ter apenas uma ilustração
+  principal quando o catálogo não publicar outras.
 - Quando o contrato atual não fornece um dado, o layout mostra **Indisponível** ou **Em
   preparação**; nunca cria valor fictício.
 - Doses e recomendações são orientação geral e não prescritiva. O guia nunca preenche uma
@@ -26,9 +29,9 @@ combinações, FAQ, referências e aviso informativo.
 
 | Região | Componentes e propósito | Estados obrigatórios |
 | --- | --- | --- |
-| Hero | galeria de 10 mídias, zoom, breadcrumb, identidade, badges, ação de estoque | carregando, imagem ausente, indisponível |
+| Hero | mídia editorial enxuta (ilustração molecular, mapa estrutural e diagrama), zoom, breadcrumb, identidade, badges, ação de estoque | carregando, imagem ausente, indisponível |
 | Resumo | fatos, índice sticky, explicação leiga, comparação de fases | vazio, dado ausente |
-| Estrutura | viewer 3D/2D, sequência, propriedades, legenda, texto explicativo | viewer indisponível, foco/teclado |
+| Estrutura | viewer D3 2D + camada 3D opcional, zoom/pan, seleção de átomos e ligações, medir, camadas, sequência, propriedades, legenda, texto explicativo | viewer indisponível, foco/teclado, dado molecular ausente |
 | Segurança | limites, sinais de atenção, nível de evidência, aviso geral | sem dados, falha de fonte |
 | Preparo | diluição, seringa U-100, materiais, passo a passo, modo guiado | zero, negativo, inválido, sucesso |
 | Técnica | três passos ilustrados, mapa corporal, rotação de locais | sem histórico, local selecionado |
@@ -48,4 +51,23 @@ combinações, FAQ, referências e aviso informativo.
 - O conteúdo da referência serve apenas como benchmark de interação; o copy final deve
   seguir os contratos e fontes aprovados do x-nurse.
 
+## Viewer molecular D3
+
+O painel de estrutura usa D3 como camada de interação e composição visual. A proposta
+separa três níveis: (1) mapa de ligações e resíduos para navegação rápida, (2) detalhe de
+átomo/ligação com coordenadas, elemento, carga, distância e descrição publicada, e (3)
+ficha textual completa com sequência, fórmula, massa, CAS, versão da estrutura e origem.
+
+Controles previstos: zoom, pan, centralizar, selecionar, medir, mostrar/ocultar hidrogênio,
+átomos, ligações, rótulos, FPS e tela cheia. Cada seleção atualiza um painel de detalhes;
+medidas exibem unidade; a tabela acessível replica nós e ligações; Tab/Enter/Esc substituem
+gestos de arraste. Quando o contrato não traz coordenadas ou descrição, o painel informa
+“estrutura indisponível” e mantém os metadados disponíveis, sem desenhar uma molécula
+inventada. D3 governa o SVG 2D e overlays; o botão 3D mostra estado indisponível até que
+o contrato publique coordenadas/mesh reais e uma camada WebGL seja aprovada.
+
 Abra `guide-board.html` para revisar a proposta navegável.
+
+Mídia aprovada para avaliação: `assets/molecule-hero-v2.png`. É uma ilustração editorial
+gerada para o protótipo, sem rótulos e sem pretensão de representar a estrutura real de um
+produto. A versão de produção só usa imagem autorizada ou o mapa D3 dos dados publicados.
