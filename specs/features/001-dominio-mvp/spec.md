@@ -3,7 +3,7 @@
 - **Status:** Implementing
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-11-28
-- **Last updated:** 2026-12-06
+- **Last updated:** 2026-12-08
 - **Related:** [0001 — platform](../../decisions/0001-plataforma.md)
 
 The MVP delivers the domain already mapped: a person organizes, for themselves and for their group, the inventory, reconstitution, protocols, dose schedule, and usage log of self-administered substances (peptides, steroids, SARMs, supplements, and supplies). The product records and calculates. It does not prescribe and does not give medical advice.
@@ -239,7 +239,7 @@ Each entity below is the MVP data contract. An attribute marked **open** was not
 | Attribute | Rule |
 | --- | --- |
 | Identifier, name, owner | Name required |
-| Time zone | Default open; the person chooses |
+| Time zone | The device's zone at account creation; the person can change it |
 | Confirmation mode | Manual or assume taken |
 | When the schedule was generated | Derived from the last generation |
 | Group invitation code | Optional |
@@ -322,7 +322,7 @@ A fact about the item, plus a usage log entry with zero quantity.
 
 ### Order
 
-Paid screen not opened. Only the attributes below are defined.
+Only the attributes below are defined.
 
 | Attribute | Rule |
 | --- | --- |
