@@ -26,6 +26,11 @@ const env = {
 // Locally `pnpm dev` (or these web servers) must run against the Docker database, migrated with
 // `pnpm db:migrate` after each new migration;
 // CI starts Postgres as a service, migrates, and lets Playwright start the servers.
+// Constitution XII: unit and integration suites (vitest) run locally on PGlite. This harness
+// stays on real Postgres even locally because PGlite is in-process and single-connection: the
+// API below starts as its own child process and the specs seed and verify over TCP with
+// MIGRATION_DATABASE_URL, so one PGlite instance cannot serve both sides. Local runs isolate
+// themselves on the shared container with E2E_PORT_OFFSET (e2e/origins.ts) instead.
 export default defineConfig({
   testDir: 'e2e',
   // The empty-catalog suite needs a database with no published product: `pnpm e2e:empty-catalog`.
