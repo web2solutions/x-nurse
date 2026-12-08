@@ -379,8 +379,11 @@ export default class DoseSchedule {
       confirmDoseIds: covered ? [covered.id] : [],
       decidedAt: now,
     });
-    if (!saved) {
+    if (saved === 'over_remaining') {
       return refused('amount_over_remaining');
+    }
+    if (saved === 'stale') {
+      return refused('not_pending');
     }
     return { status: 'ok', value: { deductedMg: sum, confirmed: covered !== undefined } };
   }

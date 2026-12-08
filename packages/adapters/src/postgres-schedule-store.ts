@@ -272,27 +272,56 @@ export default class PostgresScheduleStore implements ScheduleStore {
     });
   }
 
-  recordBatch(groupId: string, write: BatchWrite): Promise<boolean> {
-    return UsageGuard.within(() => withGroup(this.#sequelize, groupId, async (transaction) => {
-      await write.entries.reduce(async (previous, entry) => {
-        await previous;
-        await this.#query(
-          transaction,
-          `INSERT INTO usage_logs (id, group_id, item_id, quantity, kind, occurred_at, batch_id)
-           VALUES (:id, :groupId, :itemId, :quantityMg, 'ad_hoc', :at, :batchId)`,
-          { ...entry, groupId },
-        );
-      }, Promise.resolve());
-      await write.confirmDoseIds.reduce(async (previous, doseId) => {
-        await previous;
-        await this.#query(
-          transaction,
-          `UPDATE scheduled_doses SET state = 'taken', decided_at = :decidedAt, batch_id = :batchId
-           WHERE id = :doseId AND state = 'pending'`,
-          { doseId, decidedAt: write.decidedAt, batchId: write.entries[0]?.batchId ?? null },
-        );
-      }, Promise.resolve());
-    }));
+  /**
+   * Claims the covered doses before writing entries: the UPDATE that expects 'pending'
+   * serializes against a concurrent confirm, assume-close, or second batch on the same
+   * dose (its row lock holds to commit), and a claim that no longer matches throws, so
+   * the whole batch — claims included — rolls back as 'stale' and the sum is never
+   * deducted twice for one dose (001/AC-020.2). The entries insert then runs under the
+   * item lock of the usage_within_total trigger; a refusal there rolls everything back
+   * as 'over_remaining'.
+   */
+  async recordBatch(groupId: string, write: BatchWrite): Promise<DecideOutcome> {
+    const doseIds = [...new Set(write.confirmDoseIds)];
+    let stale = false;
+    let within: boolean;
+    try {
+      const work = withGroup(
+        this.#sequelize,
+        groupId,
+        async (transaction) => {
+          if (doseIds.length > 0) {
+            const claimed = await this.#query(
+              transaction,
+              `UPDATE scheduled_doses SET state = 'taken', decided_at = :decidedAt, batch_id = :batchId
+               WHERE id IN (:doseIds) AND state = 'pending'
+               RETURNING id`,
+              { doseIds, decidedAt: write.decidedAt, batchId: write.entries[0]?.batchId ?? null },
+            );
+            if (claimed.length !== doseIds.length) {
+              stale = true;
+              throw new Error('stale_batch_claim');
+            }
+          }
+          await write.entries.reduce(async (previous, entry) => {
+            await previous;
+            await this.#query(
+              transaction,
+              `INSERT INTO usage_logs (id, group_id, item_id, quantity, kind, occurred_at, batch_id)
+               VALUES (:id, :groupId, :itemId, :quantityMg, 'ad_hoc', :at, :batchId)`,
+              { ...entry, groupId },
+            );
+          }, Promise.resolve());
+        },
+      );
+      within = await UsageGuard.within(() => work);
+    } catch (error) {
+      if (!stale || (error as Error).message !== 'stale_batch_claim') {
+        throw error;
+      }
+      return 'stale';
+    }
+    return within ? 'saved' : 'over_remaining';
   }
 
   /**
