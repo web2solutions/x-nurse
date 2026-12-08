@@ -10,10 +10,8 @@ module.exports = {
     'coverage/',
     'node_modules/',
     '*.cjs',
-    // Layout POC apps and shared React UI: linted by their own config once React lint rules land (M1).
+    // Layout POC app and shared React UI: linted by their own config once React lint rules land (M1).
     'apps/site/',
-    'apps/web/',
-    'apps/backoffice-web/',
     'packages/ui/src/components/',
     'packages/ui/src/index.tsx',
     // Deliberate layer violations that prove the architecture test fails (XNU-37).
@@ -28,6 +26,8 @@ module.exports = {
         'apps/client/vite.config.ts',
         'apps/backoffice/vite.config.ts',
         'apps/model/vite.config.ts',
+        'apps/web/vite.config.ts',
+        'apps/backoffice-web/vite.config.ts',
         '**/*.test.ts',
         'tools/**',
       ],

@@ -12,7 +12,9 @@ import { cn } from '@x-nurse/ui';
 // The adherence sparkline returns with the real adherence API slice; the POC series
 // was removed in the merge with the schedule/inventory APIs (constitution: no fakes).
 
-function ArtFrame({ className, children, label }: { className?: string; children: ReactNode; label: string }) {
+function ArtFrame({
+  className, children, label,
+}: { className?: string; children: ReactNode; label: string }) {
   return (
     <svg viewBox="0 0 240 160" role="img" aria-label={label} className={cn('h-auto w-full', className)}>
       {children}
@@ -168,7 +170,8 @@ export function EmptyArt({ variant, className }: { variant: EmptyArtVariant; cla
   );
 }
 
-/** Large brand composition for the public split screens: vial, molecule bonds, and a live chart card. */
+/** Large brand composition for the public split screens: vial, molecule bonds, and a
+ * live chart card. */
 export function BrandArt({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 440 360" role="img" aria-label="Composição da marca: frasco, moléculas e gráfico de aderência" className={cn('h-auto w-full', className)}>

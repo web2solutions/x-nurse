@@ -1,4 +1,6 @@
-import { type FormEvent, useCallback, useEffect, useState } from 'react';
+import {
+  type FormEvent, useCallback, useEffect, useState,
+} from 'react';
 import { Link } from 'react-router';
 import { PackageOpen, Plus } from 'lucide-react';
 import {
@@ -117,11 +119,15 @@ export function CatalogPage() {
       <div className="flex flex-wrap gap-2">
         <Select aria-label="Tipo" className="w-44" value={type} onChange={(event) => setType(event.target.value as ProductType | '')}>
           <option value="">Todos os tipos</option>
-          {Object.entries(typeNames).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          {Object.entries(typeNames).map(([value, label]) => (
+            <option key={value} value={value}>{label}</option>
+          ))}
         </Select>
         <Select aria-label="Status" className="w-44" value={lifecycle} onChange={(event) => setLifecycle(event.target.value as Lifecycle | '')}>
           <option value="">Todos os status</option>
-          {Object.entries(productStatus).map(([value, [, label]]) => <option key={value} value={value}>{label}</option>)}
+          {Object.entries(productStatus).map(([value, [, label]]) => (
+            <option key={value} value={value}>{label}</option>
+          ))}
         </Select>
       </div>
       {products && products.length === 0 ? (
@@ -134,7 +140,16 @@ export function CatalogPage() {
       ) : (
         <Card>
           <Table>
-            <THead><TR><TH>Produto</TH><TH>Tipo</TH><TH>Categoria</TH><TH>Evidência</TH><TH>Status</TH><TH>Atualizado</TH></TR></THead>
+            <THead>
+              <TR>
+                <TH>Produto</TH>
+                <TH>Tipo</TH>
+                <TH>Categoria</TH>
+                <TH>Evidência</TH>
+                <TH>Status</TH>
+                <TH>Atualizado</TH>
+              </TR>
+            </THead>
             <TBody>
               {(products ?? []).map((product) => {
                 const [variant, label] = productStatus[product.lifecycle];

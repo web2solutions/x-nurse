@@ -37,7 +37,9 @@ const number = (data: FormData, name: string) => {
 const text = (data: FormData, name: string) => String(data.get(name) ?? '');
 
 /** Empty select or input is no value. */
-const choice = <T extends string>(data: FormData, name: string) => (text(data, name) || null) as T | null;
+const choice = <T extends string>(data: FormData, name: string) => (
+  (text(data, name) || null) as T | null
+);
 
 /**
  * The signed-in member's own profile (XNU-98, 001/FR-002, AC-002.1, decision 0012). Weight,

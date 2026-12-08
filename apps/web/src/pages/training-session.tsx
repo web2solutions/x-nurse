@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useParams } from 'react-router';
-import { Check, Share2, Timer, X } from 'lucide-react';
+import {
+  Check, Share2, Timer, X,
+} from 'lucide-react';
 import type { SetInput } from '@x-nurse/contracts';
 import { trainingSetKinds } from '@x-nurse/contracts';
 import {
@@ -119,7 +121,7 @@ export function TrainingSessionPage() {
     },
   });
 
-  const data = session.data;
+  const { data } = session;
   const submitSet = () => {
     const input: SetInput = {
       exerciseName: exerciseName.trim(),
@@ -136,6 +138,42 @@ export function TrainingSessionPage() {
         setReps('');
       },
     });
+  };
+
+  const setsList = () => {
+    if (session.isPending) {
+      return (
+        <div role="status" aria-label="Carregando séries…" className="space-y-2">
+          <span className="sr-only">Carregando séries…</span>
+          {[0, 1].map((i) => <Skeleton key={i} className="h-10 w-full" />)}
+        </div>
+      );
+    }
+    if (data?.sets.length) {
+      return (
+        <ul className="space-y-2">
+          {data.sets.map((set) => (
+            <li
+              key={set.id}
+              data-testid={`set-${set.position}`}
+              className="flex flex-wrap items-center gap-2 rounded-lg border border-border p-2.5 text-sm"
+            >
+              <span className="font-medium">{set.exerciseName}</span>
+              <span className="font-mono tabular-nums">{kg(set.loadKg)} × {set.reps}</span>
+              <Badge variant="default">{kindLabels[set.kind]}</Badge>
+              {set.rpe !== null ? <Badge variant="info">RPE {set.rpe}</Badge> : null}
+              {set.restSeconds !== null ? (
+                <Badge variant="secondary" data-testid={`set-${set.position}-rest`}>
+                  descanso {set.restSeconds}s
+                </Badge>
+              ) : null}
+              {set.supersetGroup !== null ? <Badge variant="outline">bi-set {set.supersetGroup}</Badge> : null}
+            </li>
+          ))}
+        </ul>
+      );
+    }
+    return <p className="text-sm text-subtle">Nenhuma série ainda.</p>;
   };
 
   return (
@@ -272,7 +310,9 @@ export function TrainingSessionPage() {
             </div>
             <Button
               data-testid="log-set"
-              disabled={!exerciseName.trim() || !(loadNumber >= 0) || !Number(reps) || logSet.isPending}
+              disabled={
+                !exerciseName.trim() || !(loadNumber >= 0) || !Number(reps) || logSet.isPending
+              }
               onClick={submitSet}
             >
               Registrar série
@@ -285,33 +325,7 @@ export function TrainingSessionPage() {
       <Card>
         <CardHeader><CardTitle>Séries registradas</CardTitle></CardHeader>
         <CardContent>
-          {session.isPending ? (
-            <div role="status" aria-label="Carregando séries…" className="space-y-2">
-              <span className="sr-only">Carregando séries…</span>
-              {[0, 1].map((i) => <Skeleton key={i} className="h-10 w-full" />)}
-            </div>
-          ) : data?.sets.length ? (
-            <ul className="space-y-2">
-              {data.sets.map((set) => (
-                <li
-                  key={set.id}
-                  data-testid={`set-${set.position}`}
-                  className="flex flex-wrap items-center gap-2 rounded-lg border border-border p-2.5 text-sm"
-                >
-                  <span className="font-medium">{set.exerciseName}</span>
-                  <span className="font-mono tabular-nums">{kg(set.loadKg)} × {set.reps}</span>
-                  <Badge variant="default">{kindLabels[set.kind]}</Badge>
-                  {set.rpe !== null ? <Badge variant="info">RPE {set.rpe}</Badge> : null}
-                  {set.restSeconds !== null ? (
-                    <Badge variant="secondary" data-testid={`set-${set.position}-rest`}>
-                      descanso {set.restSeconds}s
-                    </Badge>
-                  ) : null}
-                  {set.supersetGroup !== null ? <Badge variant="outline">bi-set {set.supersetGroup}</Badge> : null}
-                </li>
-              ))}
-            </ul>
-          ) : <p className="text-sm text-subtle">Nenhuma série ainda.</p>}
+          {setsList()}
         </CardContent>
       </Card>
 

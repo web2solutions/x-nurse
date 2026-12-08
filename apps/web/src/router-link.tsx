@@ -15,7 +15,9 @@ const PENDING_ROUTES = new Set([
  * stay clickable (they lead to a designed coming-soon page) but announce themselves as
  * pending through aria-disabled and consistent dimming in styles.css.
  */
-export function RouterLink({ href, className, children, ...rest }: { href: string; className?: string; children: ReactNode; 'aria-current'?: 'page' }) {
+export function RouterLink({
+  href, className, children, ...rest
+}: { href: string; className?: string; children: ReactNode; 'aria-current'?: 'page' }) {
   return (
     <Link
       to={href}

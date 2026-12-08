@@ -1,4 +1,6 @@
-import { type FormEvent, useCallback, useEffect, useState } from 'react';
+import {
+  type FormEvent, useCallback, useEffect, useState,
+} from 'react';
 import { Archive, Check, Rocket } from 'lucide-react';
 import {
   Badge, Button, Card, CardContent, CardHeader, CardTitle, Field, Input, PageHeader,
@@ -11,6 +13,14 @@ import { api } from '../api';
 import { useOfficeSession } from '../session';
 
 const confirmable = ['title', 'days'] as const;
+
+/** The Portuguese badge label for the public training launch state. */
+function launchLabel(launched: boolean | null): string {
+  if (launched === null) {
+    return 'carregando…';
+  }
+  return launched ? 'no ar' : 'fora do ar';
+}
 
 /** The Portuguese message for a refused training call. */
 function trainingFailure(failure: unknown): string {
@@ -69,7 +79,7 @@ function LaunchSwitchCard({ onError }: { onError: (message: string | null) => vo
         <p className="mb-3 text-sm">
           Estado:{' '}
           <Badge variant={launched ? 'success' : 'secondary'} data-testid="launch-state">
-            {launched === null ? 'carregando…' : launched ? 'no ar' : 'fora do ar'}
+            {launchLabel(launched)}
           </Badge>
         </p>
         <form onSubmit={submit} className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
@@ -160,7 +170,9 @@ function ProgramRow({ program, onChanged, onError }: {
             variant="outline"
             data-testid={`save-program-${program.id}`}
             disabled={title === program.title || !title.trim() || program.retiredAt !== null}
-            onClick={() => void run(() => api.adminEditTrainingProgram(session!.token, program.id, { title }))}
+            onClick={() => void run(
+              () => api.adminEditTrainingProgram(session!.token, program.id, { title }),
+            )}
           >
             <Check /> Salvar
           </Button>
@@ -169,7 +181,9 @@ function ProgramRow({ program, onChanged, onError }: {
               size="sm"
               variant="ghost"
               data-testid={`retire-program-${program.id}`}
-              onClick={() => void run(() => api.adminRetireTrainingProgram(session!.token, program.id))}
+              onClick={() => void run(
+                () => api.adminRetireTrainingProgram(session!.token, program.id),
+              )}
             >
               <Archive /> Aposentar
             </Button>
@@ -238,10 +252,14 @@ function ExerciseRow({ exercise, onChanged, onError }: {
             variant="outline"
             data-testid={`save-exercise-${exercise.id}`}
             disabled={exercise.retiredAt !== null}
-            onClick={() => void run(() => api.adminEditTrainingExercise(session!.token, exercise.id, {
-              primaryMuscle: muscle.trim() || null,
-              equipment: equipment.trim() || null,
-            }))}
+            onClick={() => void run(() => api.adminEditTrainingExercise(
+              session!.token,
+              exercise.id,
+              {
+                primaryMuscle: muscle.trim() || null,
+                equipment: equipment.trim() || null,
+              },
+            ))}
           >
             <Check /> Salvar
           </Button>
@@ -250,7 +268,9 @@ function ExerciseRow({ exercise, onChanged, onError }: {
               size="sm"
               variant="ghost"
               data-testid={`retire-exercise-${exercise.id}`}
-              onClick={() => void run(() => api.adminRetireTrainingExercise(session!.token, exercise.id))}
+              onClick={() => void run(
+                () => api.adminRetireTrainingExercise(session!.token, exercise.id),
+              )}
             >
               <Archive /> Aposentar
             </Button>
@@ -302,7 +322,13 @@ export function TrainingAdminPage() {
         <CardHeader><CardTitle>Programas importados</CardTitle></CardHeader>
         <Table>
           <THead>
-            <TR><TH>Programa</TH><TH>Estrutura</TH><TH>Confirmações</TH><TH>Estado</TH><TH>Ações</TH></TR>
+            <TR>
+              <TH>Programa</TH>
+              <TH>Estrutura</TH>
+              <TH>Confirmações</TH>
+              <TH>Estado</TH>
+              <TH>Ações</TH>
+            </TR>
           </THead>
           <TBody>
             {(programs ?? []).map((program) => (
@@ -323,7 +349,13 @@ export function TrainingAdminPage() {
         <CardHeader><CardTitle>Biblioteca de exercícios</CardTitle></CardHeader>
         <Table>
           <THead>
-            <TR><TH>Exercício</TH><TH>Músculo principal</TH><TH>Equipamento</TH><TH>Estado</TH><TH>Ações</TH></TR>
+            <TR>
+              <TH>Exercício</TH>
+              <TH>Músculo principal</TH>
+              <TH>Equipamento</TH>
+              <TH>Estado</TH>
+              <TH>Ações</TH>
+            </TR>
           </THead>
           <TBody>
             {(exercises ?? []).map((exercise) => (

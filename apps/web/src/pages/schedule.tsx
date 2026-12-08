@@ -1,4 +1,6 @@
-import { type FormEvent, useCallback, useEffect, useState } from 'react';
+import {
+  type FormEvent, useCallback, useEffect, useState,
+} from 'react';
 import { useNavigate } from 'react-router';
 import {
   Check, Pause, Pencil, Play, Plus,
@@ -110,7 +112,7 @@ export function SchedulePage() {
     const times = [data.get('first'), data.get('second')]
       .map((value) => String(value ?? '').trim())
       .filter((value) => value !== '');
-    const id = editing.id;
+    const { id } = editing;
     void run(() => api.editProtocol(token, id, {
       itemId: editing.itemId,
       doseMg: Number(String(data.get('dose') ?? '').replace(',', '.')),
@@ -127,7 +129,11 @@ export function SchedulePage() {
       <PageHeader
         title="Agenda"
         description="Protocolos do grupo. As doses do dia vêm dos protocolos ativos."
-        actions={<Button onClick={() => { setAdding(true); setError(null); }}><Plus /> Novo protocolo</Button>}
+        actions={(
+          <Button onClick={() => { setAdding(true); setError(null); }}>
+            <Plus /> Novo protocolo
+          </Button>
+        )}
       />
       {error ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
       {notice ? <p role="status" className="rounded-lg border border-success/30 bg-success/10 p-3 text-sm text-success">{notice}</p> : null}
@@ -163,7 +169,9 @@ export function SchedulePage() {
                           }}
                         >
                           {protocol.memberId === null ? <option value="">Sem membro</option> : null}
-                          {members.map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}
+                          {members.map((member) => (
+                            <option key={member.id} value={member.id}>{member.name}</option>
+                          ))}
                         </Select>
                       ) : null}
                     </TD>
@@ -261,7 +269,9 @@ export function SchedulePage() {
               {editWeekly ? (
                 <Field label="Dia da semana">{(id) => (
                   <Select id={id} name="weekday" defaultValue={String(editing.weekday ?? 1)}>
-                    {weekdays.map((name, index) => <option key={name} value={index}>{name}</option>)}
+                    {weekdays.map((name, index) => (
+                      <option key={name} value={index}>{name}</option>
+                    ))}
                   </Select>
                 )}
                 </Field>

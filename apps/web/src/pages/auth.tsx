@@ -2,15 +2,20 @@ import {
   type FormEvent, type InputHTMLAttributes, type ReactNode, useEffect, useRef, useState,
 } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { CalendarCheck, Eye, EyeOff, Loader2, MailCheck, Package, ShieldCheck } from 'lucide-react';
-import { AuthLayout, Button, Field, Input, Logo, Progress } from '@x-nurse/ui';
+import {
+  CalendarCheck, Eye, EyeOff, Loader2, MailCheck, Package, ShieldCheck,
+} from 'lucide-react';
+import {
+  AuthLayout, Button, Field, Input, Logo, Progress,
+} from '@x-nurse/ui';
 import { ApiFailure } from '@x-nurse/contracts';
 import { api } from '../api';
 import { BrandArt } from '../art';
 import { useSession } from '../session';
 import { SystemStatus } from '../system-status';
 
-/** Brand block of the split auth screen: logo plus the lab composition that fills the left panel. */
+/** Brand block of the split auth screen: logo plus the lab composition that fills the
+ * left panel. */
 function AuthBrand() {
   return (
     <>
@@ -63,7 +68,9 @@ function Password({
   );
 }
 
-function Shell({ title, description, children, footer }: { title: string; description: string; children: ReactNode; footer: ReactNode }) {
+function Shell({
+  title, description, children, footer,
+}: { title: string; description: string; children: ReactNode; footer: ReactNode }) {
   return (
     <AuthLayout brand={<AuthBrand />} aside={<Aside />}>
       <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
@@ -90,7 +97,7 @@ function Notice({ tone, title, children }: { tone: 'success' | 'danger'; title: 
  * It informs while the person types and never blocks submission.
  */
 function passwordStrength(password: string): { label: string; tone: 'danger' | 'accent' | 'success'; value: number } {
-  const length = [...password].length;
+  const { length } = [...password];
   if (length < 12) return { label: 'Fraca', tone: 'danger', value: 33 };
   if (length < 20) return { label: 'Boa', tone: 'accent', value: 66 };
   return { label: 'Forte', tone: 'success', value: 100 };
@@ -169,13 +176,17 @@ export function SignUpPage() {
     } catch (failure) {
       const fields = failure instanceof ApiFailure ? failure.fields : [];
       const code = failure instanceof ApiFailure ? failure.code : '';
-      const limited = code === 'rate_limited';
-      const breached = code === 'password_breached';
-      setError(limited ? 'Muitas tentativas. Aguarde 15 minutos e tente de novo.' : breached
-        ? 'Esta senha é muito comum. Escolha uma frase longa e única.'
-        : fields.includes('password')
-          ? 'A senha precisa ter de 12 a 128 caracteres.'
-          : fields.includes('email') ? 'Informe um e-mail válido.' : 'Não foi possível criar a conta. Tente de novo.');
+      let message = 'Não foi possível criar a conta. Tente de novo.';
+      if (code === 'rate_limited') {
+        message = 'Muitas tentativas. Aguarde 15 minutos e tente de novo.';
+      } else if (code === 'password_breached') {
+        message = 'Esta senha é muito comum. Escolha uma frase longa e única.';
+      } else if (fields.includes('password')) {
+        message = 'A senha precisa ter de 12 a 128 caracteres.';
+      } else if (fields.includes('email')) {
+        message = 'Informe um e-mail válido.';
+      }
+      setError(message);
     } finally {
       setBusy(false);
     }
@@ -293,7 +304,8 @@ export function ResetPasswordPage() {
   );
 }
 
-/** Opens the link from the confirmation e-mail. The token travels in the fragment, never to a server log. */
+/** Opens the link from the confirmation e-mail. The token travels in the fragment,
+ * never to a server log. */
 export function ConfirmPage() {
   const [result, setResult] = useState<'checking' | 'confirmed' | 'rejected' | 'limited'>('checking');
   const started = useRef(false);
