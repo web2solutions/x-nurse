@@ -109,30 +109,6 @@ export function HeroArt({ className }: ArtProps) {
   );
 }
 
-/** Empty catalog: an open flask with a magnifier and sparkles. */
-export function EmptyCatalogArt({ className }: ArtProps) {
-  return (
-    <Svg viewBox="0 0 240 180" className={className}>
-      <ellipse cx="120" cy="158" rx="72" ry="8" className="fill-elevated" />
-      <g strokeWidth="2.5" className="stroke-primary/80">
-        <path d="M104 28h32" strokeLinecap="round" />
-        <path d="M108 28v34l-26 52a16 16 0 0 0 14 24h48a16 16 0 0 0 14-24l-26-52V28" className="fill-primary/5" />
-        <path d="M90 108h60" className="stroke-primary/40" />
-        <path d="M90 108l-8 16a16 16 0 0 0 14 24h48a16 16 0 0 0 14-24l-8-16" className="fill-primary/15 stroke-none" />
-      </g>
-      <circle cx="106" cy="122" r="3" className="fill-primary/60" />
-      <circle cx="128" cy="130" r="2" className="fill-primary/50" />
-      <g strokeWidth="2.5" className="stroke-muted">
-        <circle cx="176" cy="52" r="18" className="fill-card" />
-        <path d="M189 65l14 14" strokeLinecap="round" />
-      </g>
-      <path d="M176 44v16M168 52h16" className="stroke-muted" strokeWidth="2" strokeLinecap="round" />
-      <path d="M52 40l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" className="fill-primary/40" />
-      <path d="M198 110l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" className="fill-primary/30" />
-    </Svg>
-  );
-}
-
 /** Coming soon: a flask on a stand with a clock. */
 export function ComingSoonArt({ className }: ArtProps) {
   return (
