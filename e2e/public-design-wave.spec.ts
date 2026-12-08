@@ -71,6 +71,12 @@ test('each public page family exposes its visual contract at desktop and mobile 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${site}/`);
   await expect(page.locator('[data-design="public-home-hero"]')).toHaveCount(1);
+  const typography = await page.locator('h1').evaluate((heading) => ({
+    family: getComputedStyle(heading).fontFamily,
+    loaded: document.fonts.check('700 48px Orbitron'),
+  }));
+  expect(typography.family).toContain('Orbitron');
+  expect(typography.loaded).toBe(true);
   const dimensions = await page.evaluate(() => ({
     documentWidth: document.documentElement.scrollWidth,
     viewportWidth: document.documentElement.clientWidth,

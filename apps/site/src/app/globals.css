@@ -13,11 +13,11 @@
 /* Public visual wave — additive composition for every existing public route.
  * Runtime data, links, and feature behavior remain owned by the page components. */
 @layer components {
-  .public-site h1, .public-site h2, .public-site h3 { font-family: "Orbitron", "Space Grotesk", var(--font-sans); letter-spacing: -.035em; }
+  .public-site h1, .public-site h2, .public-site h3 { font-family: var(--font-display, "Orbitron", var(--font-sans)); font-weight: 700; letter-spacing: -.025em; text-wrap: balance; }
   .public-site main a:not([class*="bg-"]):not([class*="border-"]):hover { color: var(--color-primary); }
   .public-site input::placeholder { color: var(--color-subtle); }
-  .public-display { font-family: "Orbitron", "Space Grotesk", var(--font-sans); letter-spacing: -0.045em; }
-  .public-kicker { color: var(--color-accent); font-size: 0.68rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+  .public-display { font-family: var(--font-display, "Orbitron", var(--font-sans)); font-weight: 700; letter-spacing: -0.035em; text-wrap: balance; }
+  .public-kicker { color: var(--color-accent); font-family: var(--font-display, "Orbitron", var(--font-sans)); font-size: 0.62rem; font-weight: 700; letter-spacing: .14em; line-height: 1.35; text-transform: uppercase; }
   .public-hero {
     position: relative;
     isolation: isolate;
@@ -53,6 +53,10 @@
   .public-divider { border-color: color-mix(in srgb, var(--color-border) 80%, transparent); }
   .public-reading { max-width: 70ch; font-size: .95rem; line-height: 1.8; }
   .public-reading p { color: var(--color-muted); }
-  .public-reading h2, .public-reading h3 { font-family: "Orbitron", "Space Grotesk", var(--font-sans); letter-spacing: -.035em; }
+  .public-reading h2, .public-reading h3 { font-family: var(--font-display, "Orbitron", var(--font-sans)); letter-spacing: -.025em; }
+  .public-site nav, .public-site button, .public-site input, .public-site summary { letter-spacing: .005em; }
+  .public-site h1 { line-height: 1.08; }
+  .public-site h2 { line-height: 1.14; }
+  .public-site h3 { line-height: 1.2; }
   @media (prefers-reduced-motion: reduce) { .public-surface-hover { transition: none; } .public-surface-hover:hover { transform: none; } }
 }
