@@ -118,9 +118,10 @@ function cardMarkup(item: Placed, selected: string | null, dragging: boolean): s
     pills.push(`<span data-pill="gaps">${countLabel(gaps.length, 'lacuna', 'lacunas')}</span>`);
   }
   const selectedAttr = selected === marker.id ? ' data-selected="true"' : '';
+  const pressedAttr = selected === marker.id ? 'true' : 'false';
   const draggingAttr = dragging ? ' data-dragging="true"' : '';
   const names = fields.map((field) => fieldNameMarkup(field)).join('');
-  return `<article data-entity="${escapeHtml(marker.id)}" data-drag="${escapeHtml(marker.id)}" data-area="${escapeHtml(marker.area)}"${selectedAttr}${draggingAttr} style="left:${Math.round(item.x)}px;top:${Math.round(item.y)}px;width:${cardWidth}px;min-height:${Math.round(item.height)}px">`
+  return `<article data-entity="${escapeHtml(marker.id)}" data-drag="${escapeHtml(marker.id)}" data-area="${escapeHtml(marker.area)}" tabindex="0" role="button" aria-pressed="${pressedAttr}" aria-label="Abrir detalhes de ${escapeHtml(entity.title)}"${selectedAttr}${draggingAttr} style="left:${Math.round(item.x)}px;top:${Math.round(item.y)}px;width:${cardWidth}px;min-height:${Math.round(item.height)}px">`
     + `<header><h2>${escapeHtml(entity.title)}</h2><p data-source>${escapeHtml(marker.source)}</p>${flagMarkup(entity)}</header>`
     + `<p data-summary>${escapeHtml(entity.description)}</p>`
     + `<p data-badges data-gap-count="${gaps.length}" data-relation-count="${entity['x-relations'].length}">${pills.join('')}</p>`
@@ -148,7 +149,7 @@ function laneMarkup(placed: readonly Placed[]): string {
 function detailMarkup(state: BoardState): string {
   const entity = visibleEntities(state).find((item) => item['x-entity'].id === state.selected);
   if (!entity) {
-    return '<aside data-detail><p data-detail-empty>Clique um cartão para ler campos, regras e lacunas.</p></aside>';
+    return '<aside data-detail><p data-detail-empty>Clique ou pressione Enter em um cartão para ler campos, regras e lacunas.</p></aside>';
   }
   const marker = entity['x-entity'];
   const gaps = marker.gaps ?? [];
@@ -189,7 +190,7 @@ export function renderBoard(state: BoardState): string {
   const cards = placed.map((item) => (
     cardMarkup(item, state.selected, state.dragging === item.entity['x-entity'].id)
   )).join('');
-  const empty = placed.length === 0 ? '<p data-empty>Nenhuma entidade corresponde ao filtro.</p>' : '';
+  const empty = placed.length === 0 ? '<p data-empty role="status">Nenhuma entidade corresponde ao filtro.</p>' : '';
   const relationCount = state.catalog.entities.reduce((sum, entity) => sum + entity['x-relations'].length, 0);
   const gapCount = state.catalog.entities.reduce((sum, entity) => sum + (entity['x-entity'].gaps?.length ?? 0), 0);
   const excluded: readonly (readonly [string, string])[] = [
@@ -221,7 +222,7 @@ export function renderBoard(state: BoardState): string {
     '<h1>Modelo de dados</h1>',
     `<p data-counts>${state.catalog.entities.length} entidades · ${relationCount} relações · ${gapCount} lacunas</p>`,
     `<p data-read-at>Lido em ${escapeHtml(state.catalog.readAt)}</p>`,
-    `<input data-filter value="${escapeHtml(state.filter)}" placeholder="Filtrar por entidade ou campo" />`,
+    `<input data-filter type="search" aria-label="Filtrar por entidade ou campo" value="${escapeHtml(state.filter)}" placeholder="Filtrar por entidade ou campo" />`,
     '<div data-zoom>',
     '<button type="button" data-act="zoom-in">Aumentar</button>',
     '<button type="button" data-act="zoom-out">Diminuir</button>',

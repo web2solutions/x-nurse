@@ -148,6 +148,14 @@
         cursor: grab;
       }
       article:hover { box-shadow: 0 14px 28px rgba(40, 30, 10, 0.12); }
+      article:focus-visible {
+        outline: 3px solid #9a3412;
+        outline-offset: 2px;
+      }
+      button:focus-visible, input:focus-visible {
+        outline: 2px solid #3d5a80;
+        outline-offset: 2px;
+      }
       article[data-dragging="true"] {
         z-index: 4;
         cursor: grabbing;

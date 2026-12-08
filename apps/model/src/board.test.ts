@@ -67,6 +67,30 @@ function scaleOf(html: string): number {
   return Number(match?.[1]);
 }
 
+function a11yHarness() {
+  const root = harness();
+  const combined = Object.assign(root, {
+    focused: null as string | null,
+    caret: -1,
+    activeElement: null as { getAttribute(name: string): string | null } | null,
+    querySelector(selector: string) {
+      const marker = selector.replace('[', '').replace(']', '');
+      if (!combined.innerHTML.includes(marker)) {
+        return null;
+      }
+      return {
+        focus() {
+          combined.focused = selector;
+        },
+        setSelectionRange(start: number) {
+          combined.caret = start;
+        },
+      };
+    },
+  });
+  return combined;
+}
+
 describe('canvas interaction', () => {
   it('filters, pans, zooms, and moves a card', () => {
     const start = initialState(catalog());
@@ -198,5 +222,38 @@ describe('canvas interaction', () => {
       },
     });
     expect(prevented).toBe(1);
+  });
+
+  it('selects cards from the keyboard and keeps focus across re-renders', () => {
+    const root = a11yHarness();
+    bindBoard(root, catalog());
+    root.fire('keydown', { key: 'Enter', target: { closest: closest({ '[data-entity]': 'account' }) } });
+    expect(root.innerHTML).toContain('data-detail-entity="account"');
+    expect(root.innerHTML).toContain('aria-pressed="true"');
+    let prevented = 0;
+    root.fire('keydown', {
+      key: ' ',
+      target: { closest: closest({ '[data-entity]': 'group' }) },
+      preventDefault() {
+        prevented += 1;
+      },
+    });
+    expect(prevented).toBe(1);
+    expect(root.innerHTML).toContain('data-detail-entity="group"');
+    const parked = root.innerHTML;
+    root.fire('keydown', { key: 'a', target: { closest: closest({ '[data-entity]': 'group' }) } });
+    expect(root.innerHTML).toBe(parked);
+    root.fire('keydown', { key: 'Enter', target: null });
+    expect(root.innerHTML).toBe(parked);
+    root.activeElement = { getAttribute: (name: string) => (name === 'data-entity' ? 'group' : null) };
+    root.fire('input', { target: { value: 'group' } });
+    expect(root.focused).toBe('[data-entity="group"]');
+    root.fire('input', { target: { value: 'account' } });
+    expect(root.focused).toBe('[data-entity="group"]');
+    expect(root.innerHTML).not.toContain('data-entity="group" data-drag');
+    root.activeElement = { getAttribute: (name: string) => (name === 'data-filter' ? '' : null) };
+    root.fire('input', { target: { value: 'acco' } });
+    expect(root.focused).toBe('[data-filter]');
+    expect(root.caret).toBe(Number.MAX_SAFE_INTEGER);
   });
 });
