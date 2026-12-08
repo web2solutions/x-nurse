@@ -134,10 +134,12 @@ export interface ScheduleStore {
   /** Replaces the quantity and note of a pending dose. A decided dose is left unchanged. */
   updateDose(groupId: string, id: string, doseMg: number, note: string | null): Promise<boolean>;
   /**
-   * Writes the batch entries and marks the covered doses taken, in one transaction.
-   * Answers false, and saves nothing, when the entries would pass the item's total.
+   * Claims the covered doses and writes the batch entries in one transaction.
+   * 'over_remaining' saves nothing when the entries would pass the item's total;
+   * 'stale' saves nothing when a covered dose is no longer pending (a concurrent
+   * confirm, close, or batch claimed it first), so the sum is never deducted twice.
    */
-  recordBatch(groupId: string, write: BatchWrite): Promise<boolean>;
+  recordBatch(groupId: string, write: BatchWrite): Promise<DecideOutcome>;
   /**
    * 'over_remaining' saves nothing when the decision's entry would pass the item's total;
    * 'stale' saves nothing when the dose is no longer in the state the decision expects.

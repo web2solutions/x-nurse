@@ -72,7 +72,7 @@ Only `Approved` (or later) specs may be implemented.
 
 | ID | Feature | Status | Owner |
 | --- | --- | --- | --- |
-| 001 | Domínio do MVP | Implementing | Eduardo Almeida |
+| 001 | MVP domain | Implementing | Eduardo Almeida |
 | 002 | Platform backend | Implementing | Eduardo Almeida |
 | 003 | Backoffice (product management) | Implementing | Eduardo Almeida |
 | 004 | Data model canvas | Done | Eduardo Almeida |
@@ -98,6 +98,7 @@ Only `Approved` (or later) specs may be implemented.
 | 0010 | Group settings and the assume-taken window | Accepted |
 | 0011 | Members, the single-use invitation, and what a linked member sees | Accepted |
 | 0012 | The profile belongs to the member, and its health fields are sealed | Accepted |
+| 0013 | x-coach scope map | Accepted |
 | 0014 | Six deferred x-coach items pulled into the product | Accepted |
 
 ## Security

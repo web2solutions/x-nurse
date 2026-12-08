@@ -63,13 +63,15 @@ export function createOperator(roles: string): string {
 }
 
 /**
- * Publishes a peptide through the admin API as a catalog editor. The catalog screens have their
- * own end-to-end test; other tests only need a published product.
+ * Publishes a product (a peptide unless told otherwise) through the admin API as a catalog
+ * editor. The catalog screens have their own end-to-end test; other tests only need a published
+ * product. `archive` takes it off the public catalog again through the same API.
  */
 export async function publishProduct(
   request: APIRequestContext,
   facts: { sealedShelfDays: number | null; reconstitutedShelfDays: number | null },
-): Promise<{ slug: string; name: string }> {
+  type: 'peptide' | 'supplement' = 'peptide',
+): Promise<{ slug: string; name: string; archive: () => Promise<void> }> {
   const suffix = randomUUID().slice(0, 8);
   const json = { 'content-type': 'application/json' };
   const signIn = await request.post(`${api}/v1/admin/auth/sign-in`, {
@@ -93,7 +95,7 @@ export async function publishProduct(
     data: {
       slug,
       name,
-      type: 'peptide',
+      type,
       categoryId,
       facts: {
         evidenceGrade: null,
@@ -114,5 +116,9 @@ export async function publishProduct(
   const { id } = await created.json() as { id: string };
   const published = await request.post(`${api}/v1/admin/catalog/products/${id}/publish`, { headers, data: {} });
   expect(published.status()).toBe(200);
-  return { slug, name };
+  const archive = async () => {
+    const archived = await request.post(`${api}/v1/admin/catalog/products/${id}/archive`, { headers, data: {} });
+    expect(archived.status(), await archived.text()).toBe(200);
+  };
+  return { slug, name, archive };
 }

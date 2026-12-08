@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { buttonVariants } from '@x-nurse/ui';
 import { ArtPanel, ComingSoonArt } from '../../components/illustrations';
+import { publishedSections } from '../../lib/catalog';
 
 export const metadata: Metadata = { title: 'Em breve', robots: { index: false } };
 
@@ -19,6 +20,8 @@ const areas: Record<string, string> = {
 export default async function Page({ searchParams }: { searchParams: Promise<{ de?: string }> }) {
   const { de } = await searchParams;
   const area = de ? areas[de] : undefined;
+  // Offer the first catalog that has a published item; an empty catalog is a 404 (005/FR-002).
+  const catalog = (await publishedSections())[0];
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center px-4 py-16 text-center sm:py-24">
       <ArtPanel><ComingSoonArt className="h-auto w-full" /></ArtPanel>
@@ -27,10 +30,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
         {area ? `${area} está a caminho` : 'Esta página está a caminho'}
       </h1>
       <p className="mt-3 max-w-md text-muted">
-        Estamos preparando este conteúdo com o mesmo cuidado do catálogo. Enquanto isso, explore os peptídeos publicados ou use as calculadoras — gratuitas e sem cadastro.
+        Estamos preparando este conteúdo com o mesmo cuidado do catálogo. Enquanto isso, explore o catálogo publicado ou use as calculadoras — gratuitas e sem cadastro.
       </p>
       <div className="mt-6 flex flex-wrap justify-center gap-3">
-        <Link href="/peptideos" className={buttonVariants()}>Explorar peptídeos</Link>
+        {catalog ? <Link href={catalog.href} className={buttonVariants()}>Explorar {catalog.label.toLowerCase()}</Link> : null}
         <Link href="/calculadoras" className={buttonVariants({ variant: 'outline' })}>Abrir calculadoras</Link>
       </div>
     </main>

@@ -109,7 +109,7 @@ Each task ends with a Playwright test in `e2e/` that runs in the Postgres e2e jo
 - [x] T-032
 - [x] T-033
 - [x] T-034
-- [ ] T-035
+- [x] T-035
 - [x] T-036
 - [x] T-037
 

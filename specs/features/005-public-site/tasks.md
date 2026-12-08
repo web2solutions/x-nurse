@@ -116,8 +116,17 @@ Visual/UX fixes inside the approved scope; no new functional requirements.
 - [x] Single health notice per page, in the footer; in-body copies removed (FR-021)
 - [x] Product page: fact strip uses auto-fit (no stretched empty cell); sections render only when data exists, with a designed placeholder otherwise (FR-003, AC-003.1)
 - [x] Inline-SVG illustration system (hero, product glyphs, empty states, coming soon, 404)
-- [x] Supplements empty catalog: illustrated state with CTA; hero badge hides zero counts
+- [x] ~~Supplements empty catalog: illustrated state with CTA~~ — reversed by XNU-99: FR-002 and AC-002.4 require an empty catalog to be not-found. The hero badge still hides zero counts
 - [x] Hero primary action unified to the electric-blue hierarchy; accent variant no longer used on the site
 - [x] Home FAQ section with structured data
 - [x] Calculadoras: "Em breve" badges instead of "Fora da POC"; syringe ruler enlarged on mobile; disclaimer deduplicated
 - [x] Mobile: solid header background (blur smeared the logo), category pills break at word boundaries, secondary text contrast raised from text-subtle to text-muted
+
+## Empty catalogs and the honest home (2026-12-08, XNU-99)
+
+Corrections inside the approved scope; no new functional requirements.
+
+- [x] A catalog list with no published item returns not-found and is left out of the header, the footer, the sitemap, the 404 page, and the coming-soon page. The links are built per request from the public catalog API; when the API cannot be reached, no catalog is linked (FR-002, AC-002.4). Proven by `e2e/site-empty-catalog.spec.ts` through the real site, API, and Postgres: empty, then published, then archived again.
+- [x] The home hero no longer shows an invented household, doses, or stock figures; a three-step "Como funciona" panel replaces it. The catalog section is labelled "Publicados no catálogo" instead of claiming a ranking, lists only products a catalog page lists, and category links go to the catalog of their products (FR-001).
+- [ ] T-008 and T-009 stay open: AC-001.1 and AC-002.1 to AC-002.3 still need their own e2e.
+

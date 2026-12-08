@@ -24,3 +24,26 @@ export function categoryName(categories: Category[], id: string): string {
 }
 
 export type { Category, Product, ProductType };
+
+/** A public catalog list page: peptides and supplements each have their own (005/FR-002). */
+export type CatalogSection = { type: 'peptide' | 'supplement'; href: string; label: string };
+
+const sections: CatalogSection[] = [
+  { type: 'peptide', href: '/peptideos', label: 'Peptídeos' },
+  { type: 'supplement', href: '/suplementos', label: 'Suplementos' },
+];
+
+/** The catalog section a product type lists under, or undefined when no public page lists it. */
+export function sectionOf(type: ProductType): CatalogSection | undefined {
+  return sections.find((section) => section.type === type);
+}
+
+/**
+ * The catalog sections that have at least one published item, read from the API (005/FR-002,
+ * AC-002.4). Only these are linked from the navigation, the footer, and the sitemap. When the API
+ * cannot be reached the answer is no section: the site never links a page it cannot vouch for.
+ */
+export async function publishedSections(): Promise<CatalogSection[]> {
+  const products = await catalog.publicProducts().catch(() => [] as Product[]);
+  return sections.filter((section) => products.some((p) => p.type === section.type));
+}

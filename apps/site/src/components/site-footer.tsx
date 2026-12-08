@@ -5,16 +5,9 @@ import { Logo } from '@x-nurse/ui';
 type FooterLink = { label: string; href: string; soon?: boolean };
 
 // 005/FR-002 and the visual audit: links whose pages do not exist yet are badged "Em breve" and
-// lead to the coming-soon page instead of a 404. Legal pages exist (005/FR-015).
-const cols: { title: string; links: FooterLink[] }[] = [
-  {
-    title: 'Catálogo',
-    links: [
-      { label: 'Peptídeos', href: '/peptideos' },
-      { label: 'Suplementos', href: '/suplementos' },
-      { label: 'Calculadoras', href: '/calculadoras' },
-    ],
-  },
+// lead to the coming-soon page instead of a 404. Legal pages exist (005/FR-015). The catalog
+// column is built per request from the catalogs that have a published item.
+const fixedCols: { title: string; links: FooterLink[] }[] = [
   {
     title: 'Aprender',
     links: [
@@ -61,7 +54,8 @@ function HealthNotice() {
   );
 }
 
-export function SiteFooter() {
+export function SiteFooter({ catalogs }: { catalogs: FooterLink[] }) {
+  const cols = [{ title: 'Catálogo', links: [...catalogs, { label: 'Calculadoras', href: '/calculadoras' }] }, ...fixedCols];
   return (
     <footer className="mt-16 border-t border-border bg-surface">
       <div className="mx-auto grid max-w-7xl grid-cols-2 gap-8 px-4 py-10 lg:grid-cols-[1.2fr_repeat(4,1fr)] lg:gap-10 lg:py-12 lg:px-8">
