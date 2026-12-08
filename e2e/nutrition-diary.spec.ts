@@ -190,3 +190,76 @@ test('AC-010.1 logging a Suplementos food creates no stock movement, dose, or co
     await check.end();
   }
 });
+
+// 009/FR-008, XNU-122: the diary food search distinguishes loading, no-result, and failure.
+test('009/FR-008 the diary food search communicates loading, no-result, and failure states', async ({ page }) => {
+  test.setTimeout(120_000);
+  const client = await db();
+  try {
+    await resetAttempts(client);
+  } finally {
+    await client.end();
+  }
+  const a = await member(page.request, 'states');
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+
+  // No-result: a real query the catalog cannot match names the state and the next action.
+  const nonsense = `zzzz sem resultado ${Date.now()}`;
+  await page.getByTestId('nutrition-food-search').fill(nonsense);
+  await expect(page.getByTestId('nutrition-food-search-empty')).toContainText(
+    `Nenhum alimento encontrado para “${nonsense}”`,
+  );
+  await expect(page.getByTestId('nutrition-food-search-empty')).toContainText('Novos alimentos entram no catálogo pela equipe');
+  await expect(page.getByTestId('nutrition-food-select').locator('option')).toHaveCount(1);
+  await expect(page.getByTestId('nutrition-log')).toBeDisabled();
+
+  // Loading: the real network is only slowed, and the status shows while the answer travels.
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Network.emulateNetworkConditions', {
+    offline: false,
+    latency: 1_500,
+    downloadThroughput: -1,
+    uploadThroughput: -1,
+  });
+  try {
+    await page.getByTestId('nutrition-food-search').fill('arroz');
+    await expect(page.getByTestId('nutrition-food-search-loading')).toBeVisible();
+  } finally {
+    await cdp.send('Network.emulateNetworkConditions', {
+      offline: false,
+      latency: 0,
+      downloadThroughput: -1,
+      uploadThroughput: -1,
+    });
+  }
+  await expect(page.getByTestId('nutrition-food-search-loading')).toBeHidden();
+
+  // Failure: fail the request at the network level while the browser stays online —
+  // no canned answer is substituted, and the recovery below is answered by the real
+  // API. A fresh term is required: the earlier no-result answer is cached under
+  // `nonsense` and would not refetch. (context.setOffline is not used on purpose:
+  // with the browser offline the query client pauses retries and the search would
+  // never settle as a failure.)
+  const offlineQuery = `${nonsense} falha`;
+  let failFoodSearch = true;
+  await page.route('**/v1/app/nutrition/foods?**', async (route) => {
+    if (failFoodSearch) await route.abort('connectionrefused');
+    else await route.continue();
+  });
+  try {
+    await page.getByTestId('nutrition-food-search').fill(offlineQuery);
+    await expect(page.getByTestId('nutrition-food-search-error')).toContainText(
+      'Não foi possível buscar alimentos',
+    );
+    await expect(page.getByTestId('nutrition-food-search-error')).toBeVisible();
+  } finally {
+    failFoodSearch = false;
+  }
+  await page.getByTestId('nutrition-food-search-error').getByRole('button', { name: 'Tentar de novo' }).click();
+  await expect(page.getByTestId('nutrition-food-search-error')).toBeHidden();
+  await expect(page.getByTestId('nutrition-food-search-empty')).toContainText(
+    `Nenhum alimento encontrado para “${offlineQuery}”`,
+  );
+  await page.unrouteAll();
+});
