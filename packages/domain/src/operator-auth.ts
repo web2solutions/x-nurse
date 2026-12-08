@@ -1,6 +1,4 @@
-import TotpVerifier from './totp';
-
-const totp = new TotpVerifier();
+import TotpVerifier, { type HmacSha1 } from './totp';
 
 export type OperatorAccount = {
   id: string;
@@ -21,6 +19,7 @@ export type OperatorDeps = {
   clock: { now(): Date };
   verifyPassword(passwordHash: string, password: string): Promise<boolean>;
   signAccess(operatorId: string, expiresAt: Date): string;
+  hmacSha1: HmacSha1;
 };
 
 const accessTtlMs = 15 * 60 * 1000;
@@ -50,7 +49,8 @@ export async function signInOperator(
     if (!input.totpCode) {
       return { status: 'totp_required' };
     }
-    if (!totp.matches(operator.totpSecret, input.totpCode, deps.clock.now())) {
+    const totp = new TotpVerifier(deps.hmacSha1);
+    if (!await totp.matches(operator.totpSecret, input.totpCode, deps.clock.now())) {
       return { status: 'rejected' };
     }
   }

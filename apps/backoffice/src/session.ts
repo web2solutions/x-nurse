@@ -1,6 +1,13 @@
-import { enableOperatorTotp, signInOperator } from '@x-nurse/domain';
+import { enableOperatorTotp, signInOperator, type HmacSha1 } from '@x-nurse/domain';
 
 const idleMs = 30 * 60 * 1000;
+
+/** Web Crypto HMAC-SHA-1 of the browser: second-factor codes use no hand-written crypto. */
+const webCryptoHmacSha1: HmacSha1 = async (key, message) => {
+  const { subtle } = globalThis.crypto;
+  const imported = await subtle.importKey('raw', key, { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
+  return new Uint8Array(await subtle.sign('HMAC', imported, message));
+};
 
 type OperatorRecord = {
   id: string;
@@ -48,6 +55,7 @@ export function createOperatorDesk(clock: DeskClock) {
     signAccess: (operatorId: string, expiresAt: Date) => (
       `admin.${operatorId}.${expiresAt.getTime()}`
     ),
+    hmacSha1: webCryptoHmacSha1,
   };
 
   return {

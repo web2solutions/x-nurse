@@ -27,7 +27,7 @@ uses the real UI, API, and Postgres, per AGENTS.md section 9. No runtime fixture
 - [x] T-002
 - [x] T-003
 - [ ] T-004
-- [ ] T-005 — partial: the add-item and new-protocol forms state their missing prerequisite (no published product; no item in use) with a next step and no submit (XNU-102, `e2e/form-prerequisites.spec.ts`; the no-published-product state runs on the isolated empty catalog database in `e2e/empty-catalog/empty-catalog.spec.ts`, XNU-112).
+- [ ] T-005 — partial: the add-item and new-protocol forms state their missing prerequisite (no published product; no item in use) with a next step and no submit (XNU-102, `e2e/form-prerequisites.spec.ts`; the no-published-product state runs on the isolated empty catalog database in `e2e/empty-catalog/empty-catalog.spec.ts`, XNU-112). The Today screen fits a 375 px phone with no horizontal scroll, empty and with a dose, every action on screen (XNU-107, `e2e/today-mobile.spec.ts`).
 - [ ] T-006
 - [ ] T-007
 - [ ] T-008

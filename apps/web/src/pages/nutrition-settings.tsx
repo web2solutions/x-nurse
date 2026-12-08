@@ -15,6 +15,13 @@ const goalLabels: Record<NutritionGoal, string> = {
   'gain-muscle': 'Ganhar músculo',
 };
 
+/** Stored enum to interface label (009/NFR-002, XNU-121): the API keeps male/female/other. */
+const sexLabels: Record<NonNullable<ProfileInput['biologicalSex']>, string> = {
+  male: 'Masculino',
+  female: 'Feminino',
+  other: 'Outro',
+};
+
 /** The nutrition settings (008/FR-006, FR-007): the factor, the goal presets, and the
  * individual macro inputs. Each save sends only its own key. */
 export function NutritionSettingsPage() {
@@ -184,7 +191,7 @@ export function NutritionSettingsPage() {
             <CardTitle>Perfil</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-wrap items-center gap-3 text-sm">
-            <span>{`Sexo: ${profile.data?.biologicalSex ?? '—'}`}</span>
+            <span>{`Sexo: ${profile.data?.biologicalSex ? sexLabels[profile.data.biologicalSex] : '—'}`}</span>
             <span>{`Altura: ${profile.data?.heightCm ?? '—'} cm`}</span>
             <Select
               data-testid="settings-activity"

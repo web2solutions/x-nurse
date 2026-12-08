@@ -4,7 +4,7 @@ import {
   AesSecretBox, ApiLogin, ArgonHasher, authorizeAccess, bundledBreachedPasswords,
   createGmailTransport, createSequelize, DatabaseHealth, GmailMailer, HealthFieldVault,
   HmacAccessIssuer,
-  MailpitMailer, PostgresAttemptStore, PostgresAuditStore, PostgresAuthStore,
+  MailpitMailer, nodeHmacSha1, PostgresAttemptStore, PostgresAuditStore, PostgresAuthStore,
   PostgresBackofficeReadStore, PostgresCatalogStore, PostgresGroupStore, PostgresInventoryStore,
   PostgresMemberProfileStore, PostgresMemberStore, PostgresOperatorStore,
   PostgresScheduleStore, RandomTokens, SystemClock, UuidSource,
@@ -100,6 +100,7 @@ export default class Container {
       clock,
       hasher: ports.hasher,
       tokens: ports.tokens,
+      hmacSha1: nodeHmacSha1,
     });
     const admin = new AdminAuthController(operators, limits);
     const catalogStore = new PostgresCatalogStore(this.sequelize);
