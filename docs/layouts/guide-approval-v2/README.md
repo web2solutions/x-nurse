@@ -18,10 +18,17 @@ preparo, materiais, técnica, rotação, calculadora, ciclo, pesquisa, armazenam
 combinações, FAQ, referências e aviso informativo.
 
 O topo usa três cartões visuais de leitura rápida (estrutura, preparo e limites), além da
-galeria editorial. O script `guide-poc.js` ativa a troca de mídias, zoom em modal,
+galeria editorial. O script `guide-poc.mjs` ativa a troca de mídias, zoom em modal,
 reconstituição DSIP, calculadora de dose, seleção D3 por sequência do snapshot, cópia e
 estados de referência. É referência funcional para aprovação; não é camada de produção nem
 grava dados no catálogo.
+
+Após a auditoria do explorador molecular, a hierarquia foi corrigida: o explorador agora é
+o primeiro bloco útil da ficha, com viewport amplo, toolbar persistente, fontes 2D/sequência/3D,
+painel contextual, legenda e atalhos. O contrato de produção deve usar Three.js/WebGL para o
+viewport 3D; D3 fica reservado a sequência, gráficos e relações. No DSIP, a estrutura 2D
+publicada é exibida e o estado 3D permanece explícito como indisponível até existirem
+coordenadas publicadas.
 
 ## Regras de preservação
 
@@ -32,6 +39,9 @@ grava dados no catálogo.
   principal quando o catálogo não publicar outras.
 - Quando o contrato atual não fornece um dado, o layout mostra **Indisponível** ou **Em
   preparação**; nunca cria valor fictício.
+- Metadados sem utilidade para a decisão do leitor (por exemplo, formato técnico da
+  estrutura) continuam disponíveis em **Detalhes técnicos**, mas não ocupam a primeira
+  leitura do guia.
 - Doses e recomendações são orientação geral e não prescritiva. O guia nunca preenche uma
   dose pessoal automaticamente.
 - Imagens abstratas são identificadas como ilustração. Um desenho não declara identidade
@@ -99,4 +109,5 @@ uma única região dona; os demais blocos apontam para ela ou mostram estado ind
 
 Mídia aprovada para avaliação: `assets/molecule-hero-v2.png`. É uma ilustração editorial
 gerada para o protótipo, sem rótulos e sem pretensão de representar a estrutura real de um
-produto. A versão de produção só usa imagem autorizada ou o mapa D3 dos dados publicados.
+produto. A estrutura DSIP usada no explorador é `assets/dsip-pubchem-2d.png`, uma imagem 2D
+publicada para o CID 68816; o viewer 3D não deve renderizar até haver coordenadas publicadas.

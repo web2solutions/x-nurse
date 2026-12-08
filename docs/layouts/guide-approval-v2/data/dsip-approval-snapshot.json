@@ -1,7 +1,7 @@
 {
   "slug": "dsip",
   "name": "DSIP",
-  "sourceLabel": "Snapshot de aprovação",
+  "sourceLabel": "Snapshot de aprovação + estrutura 2D publicada",
   "catalogStatus": "Ainda não publicado no catálogo atual",
   "facts": {
     "halfLife": null,
@@ -24,8 +24,10 @@
   "chemistry": {
     "molarMass": "848,80 g/mol",
     "cas": "62568-57-4",
-    "formula": null,
-    "structureFormat": "3D",
+    "formula": "C35H48N10O15",
+    "structureFormat": "2D publicada; 3D sem registro",
+    "structureSource": "PubChem CID 68816",
+    "structureCid": 68816,
     "sequence": ["Trp", "Ala", "Gly", "Gly", "Asp", "Ala", "Ser", "Gly", "Glu"]
   },
   "guide": {
