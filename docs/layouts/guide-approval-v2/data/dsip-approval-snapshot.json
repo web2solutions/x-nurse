@@ -1,0 +1,32 @@
+{
+  "slug": "dsip",
+  "name": "DSIP",
+  "sourceLabel": "Snapshot de aprovação",
+  "catalogStatus": "Ainda não publicado no catálogo atual",
+  "facts": {
+    "halfLife": null,
+    "presentation": "Frasco de 10 mg",
+    "commonDose": "100 mcg",
+    "frequency": "Diário",
+    "route": "Subcutânea",
+    "storage": "2–8 °C",
+    "sealedShelfLife": "24 meses",
+    "reconstitutedShelfLife": "30 dias"
+  },
+  "reconstitution": {
+    "vialMass": "10 mg",
+    "diluentVolume": "2 mL",
+    "concentration": "5 mg/mL"
+  },
+  "chemistry": {
+    "molarMass": "848,80 g/mol",
+    "cas": "62568-57-4",
+    "formula": null,
+    "structureFormat": "3D",
+    "sequence": ["Trp", "Ala", "Gly", "Gly", "Asp", "Ala", "Ser", "Gly", "Glu"]
+  },
+  "guide": {
+    "summary": "Ficha informativa do DSIP com dados de apresentação, preparo, estrutura e armazenamento.",
+    "description": "Use este exemplo para revisar a organização da informação. Campos sem valor continuam visíveis como ausência de dado."
+  }
+}

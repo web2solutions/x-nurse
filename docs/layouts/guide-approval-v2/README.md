@@ -79,6 +79,13 @@ o contrato publique coordenadas/mesh reais e uma camada WebGL seja aprovada.
 
 Abra `guide-board.html` para revisar a proposta navegável.
 
+## Exemplo DSIP
+
+O board carrega `data/dsip-approval-snapshot.json` para mostrar o DSIP com valores reais
+observados na auditoria visual. O arquivo é um snapshot de aprovação, não uma publicação do
+catálogo: o endpoint atual ainda retorna produto não encontrado para esse slug. O estado é
+mostrado no topo do board; campos não observados continuam como **Sem dado publicado**.
+
 Consulte `coverage-matrix.md` para a matriz de cobertura e deduplicação. Cada widget tem
 uma única região dona; os demais blocos apontam para ela ou mostram estado indisponível.
 
