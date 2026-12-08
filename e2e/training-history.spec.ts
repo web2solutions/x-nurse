@@ -228,33 +228,36 @@ test('AC-005.3 accepting a suggestion writes the routine target and the next inp
   await expect(page.getByTestId('set-reps')).toHaveValue('');
 });
 
-test('AC-005.4 dismissing a suggestion leaves the target unchanged', async ({ page, request }) => {
-  test.setTimeout(120_000);
-  const { email, token } = await member(request, 'dismiss');
-  const { routineId, dayId } = await routineWithLine(request, token, {
-    exerciseName: 'Rosca direta', setCount: 3, repLow: 6, repHigh: 8,
-  });
-  const draft = await request.post(`${api}/v1/app/training/sessions`, {
-    headers: bearer(token),
-    data: { routineDayId: dayId },
-  });
-  const sessionId = (await draft.json() as { id: string }).id;
-  await logSet(request, token, sessionId, {
-    exerciseName: 'Rosca direta', loadKg: 40, reps: 8, kind: 'work',
-  });
-  await completeSession(request, token, sessionId);
+test(
+  'AC-005.4 dismissing a suggestion does not erase the target complete already wrote',
+  async ({ page, request }) => {
+    test.setTimeout(120_000);
+    const { email, token } = await member(request, 'dismiss');
+    const { routineId, dayId } = await routineWithLine(request, token, {
+      exerciseName: 'Rosca direta', setCount: 3, repLow: 6, repHigh: 8,
+    });
+    const draft = await request.post(`${api}/v1/app/training/sessions`, {
+      headers: bearer(token),
+      data: { routineDayId: dayId },
+    });
+    const sessionId = (await draft.json() as { id: string }).id;
+    await logSet(request, token, sessionId, {
+      exerciseName: 'Rosca direta', loadKg: 40, reps: 8, kind: 'work',
+    });
+    await completeSession(request, token, sessionId);
 
-  await signInMemberUi(page, email);
-  await page.goto(`/treinos/sessao/${sessionId}`);
-  const dismissed = page.waitForResponse((res) => res.url().includes('/suggestions/dismiss') && res.status() === 200);
-  await page.getByTestId('dismiss-Rosca direta').click();
-  await dismissed;
+    await signInMemberUi(page, email);
+    await page.goto(`/treinos/sessao/${sessionId}`);
+    const dismissed = page.waitForResponse((res) => res.url().includes('/suggestions/dismiss') && res.status() === 200);
+    await page.getByTestId('dismiss-Rosca direta').click();
+    await dismissed;
 
-  const routine = await request.get(`${api}/v1/app/training/routines/${routineId}`, {
-    headers: bearer(token),
-  });
-  expect(JSON.stringify(await routine.json())).toContain('"targetLoadKg":42.5');
-});
+    const routine = await request.get(`${api}/v1/app/training/routines/${routineId}`, {
+      headers: bearer(token),
+    });
+    expect(JSON.stringify(await routine.json())).toContain('"targetLoadKg":42.5');
+  },
+);
 
 test('XNU-130 completing writes the history-backed target without a separate accept step', async ({ request }) => {
   test.setTimeout(120_000);
