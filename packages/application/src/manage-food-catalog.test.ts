@@ -99,6 +99,23 @@ describe('ManageFoodCatalog (008/FR-013, T-023)', () => {
     expect(saved?.flags).toContain('calorie-mismatch');
     expect(saved?.isConfirmed('calories')).toBe(true);
     expect(await catalog.acceptCalories(operator, id, -1)).toMatchObject({ status: 'refused' });
+    expect(await catalog.acceptCalories(operator, 'gone', 80)).toEqual({ status: 'not_found' });
+    const productId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+    expect(await catalog.setCatalogProduct(member, id, productId)).toEqual({ status: 'denied' });
+    expect(await catalog.setCatalogProduct(operator, id, 'not-a-uuid')).toMatchObject({
+      status: 'refused', reason: 'product-invalid',
+    });
+    expect(await catalog.setCatalogProduct(operator, 'gone', productId)).toEqual({ status: 'not_found' });
+    const linked = await catalog.setCatalogProduct(operator, id, productId);
+    expect(linked.status).toBe('ok');
+    if (linked.status === 'ok') {
+      expect(linked.food.catalogProductId).toBe(productId);
+    }
+    const cleared = await catalog.setCatalogProduct(operator, id, null);
+    expect(cleared.status).toBe('ok');
+    if (cleared.status === 'ok') {
+      expect(cleared.food.catalogProductId).toBeNull();
+    }
   });
 
   it('a created food keeps the FR-001 shape: no invented nutrient, zero and null kept', async () => {

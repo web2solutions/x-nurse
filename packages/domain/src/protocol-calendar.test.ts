@@ -10,6 +10,21 @@ const base = {
 };
 
 describe('ProtocolCalendar (001/FR-011, XNU-116)', () => {
+  it('recognises a frequency and refuses one that is not in the set', () => {
+    expect(ProtocolCalendar.isFrequency('daily')).toBe(true);
+    expect(ProtocolCalendar.isFrequency('hourly')).toBe(false);
+    expect(ProtocolCalendar.check({ ...base, frequency: 'hourly' })).toMatchObject({
+      status: 'refused', code: 'times_invalid',
+    });
+    expect(ProtocolCalendar.check({ ...base, frequency: 'as_needed', times: [] }).status).toBe('ok');
+    expect(ProtocolCalendar.check({
+      ...base, frequency: 'as_needed', times: ['08:00', '12:00', '20:00'],
+    })).toMatchObject({ status: 'refused', code: 'times_invalid' });
+    expect(ProtocolCalendar.check({ ...base, doseMg: 0 })).toMatchObject({
+      status: 'refused', code: 'dose_invalid',
+    });
+  });
+
   it('AC-011.1 refuses weekly, every two weeks, and N per week without the weekdays', () => {
     expect(ProtocolCalendar.check({ ...base, frequency: 'weekly' }).status).toBe('refused');
     expect(ProtocolCalendar.check({ ...base, frequency: 'every_two_weeks' })).toMatchObject({

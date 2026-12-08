@@ -33,6 +33,7 @@ export default class RecordCitations {
       await this.#store.save(productId, accepted.value);
       stored.push(accepted.value);
     }, Promise.resolve());
+    await this.#store.list(productId);
     return { stored, refused };
   }
 

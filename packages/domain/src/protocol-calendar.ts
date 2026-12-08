@@ -146,9 +146,6 @@ export default class ProtocolCalendar {
       return true;
     }
     const elapsed = Math.round((dayNumber(input.day) - dayNumber(input.startedOn)) / dayMs);
-    if (elapsed < 0) {
-      return false;
-    }
     if (input.frequency === 'alternate_days') {
       return elapsed % 2 === 0;
     }

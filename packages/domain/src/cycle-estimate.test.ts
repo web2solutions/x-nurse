@@ -94,6 +94,63 @@ describe('CycleEstimate (001/FR-050, XNU-114)', () => {
     })).toEqual({ status: 'refused', reason: 'too-many-vials' });
   });
 
+  it('names the other omissions and converts grams, micrograms, and the remaining frequencies', () => {
+    expect(CycleEstimate.estimate({ ...fixture, doseText: '' })).toMatchObject({
+      status: 'omitted', reason: 'missing-dose',
+    });
+    expect(CycleEstimate.estimate({ ...fixture, doseText: 'a pinch' })).toMatchObject({
+      status: 'omitted', reason: 'unparsed-dose',
+    });
+    expect(CycleEstimate.estimate({ ...fixture, frequencyText: null })).toMatchObject({
+      status: 'omitted', reason: 'unparsed-frequency',
+    });
+    expect(CycleEstimate.estimate({ ...fixture, durationText: '0 days' })).toMatchObject({
+      status: 'omitted', reason: 'missing-duration',
+    });
+    expect(CycleEstimate.estimate({ ...fixture, priceUsd: 50.001 })).toMatchObject({
+      status: 'omitted', reason: 'missing-price',
+    });
+    expect(CycleEstimate.estimate({ ...fixture, vialText: '0 mg' })).toMatchObject({
+      status: 'omitted', reason: 'missing-vial',
+    });
+    expect(CycleEstimate.estimate({ ...fixture, vialText: '0.0001 mg' })).toMatchObject({
+      status: 'omitted', reason: 'missing-vial',
+    });
+    expect(CycleEstimate.estimate({
+      ...fixture, doseText: '0.5 mg', durationText: '1 day',
+    })).toMatchObject({ status: 'estimated', value: { low: { amountMg: '0.5', vials: 1 } } });
+    expect(CycleEstimate.estimate({
+      ...fixture, doseText: '0.001 g', durationText: '1 day', vialText: '10000 mcg',
+    })).toMatchObject({ status: 'estimated', value: { low: { amountMg: '1', vials: 1 } } });
+    expect(CycleEstimate.estimate({
+      ...fixture, doseText: '600 IU', compoundName: 'Oxytocin', durationText: '1 day', vialText: '0.01 g',
+    })).toMatchObject({ status: 'estimated', value: { low: { amountMg: '1', vials: 1 } } });
+    expect(CycleEstimate.estimate({
+      ...fixture, doseText: '3 IU', compoundName: 'HGH 191', durationText: '1 day', vialText: '1 mg',
+    })).toMatchObject({ status: 'estimated', value: { low: { amountMg: '1' } } });
+    expect(CycleEstimate.estimate({
+      ...fixture, frequencyText: '3 times per week', durationText: '7 days',
+    })).toMatchObject({ status: 'estimated', value: { low: { amountMg: '1.5' } } });
+    expect(CycleEstimate.estimate({
+      ...fixture, frequencyText: 'diária', durationText: '1-2 semanas',
+    })).toMatchObject({ status: 'estimated', value: { low: { amountMg: '3.5' }, high: { amountMg: '7' } } });
+    expect(CycleEstimate.estimate({ ...fixture, durationText: 'soon' })).toMatchObject({
+      status: 'omitted', reason: 'missing-duration',
+    });
+    expect(CycleEstimate.estimate({ ...fixture, durationText: '2-1 days' })).toMatchObject({
+      status: 'estimated', value: { low: { amountMg: '0.5' }, high: { amountMg: '1' } },
+    });
+    expect(CycleEstimate.estimate({ ...fixture, doseText: '0 mg' })).toMatchObject({
+      status: 'omitted', reason: 'unparsed-dose',
+    });
+    expect(CycleEstimate.estimate({ ...fixture, vialText: '10 IU' })).toMatchObject({
+      status: 'omitted', reason: 'missing-vial',
+    });
+    expect(CycleEstimate.estimate({ ...fixture, secondPriceUsd: 80 })).toMatchObject({
+      status: 'estimated', value: { low: { priceUsed: 'primary' } },
+    });
+  });
+
   it('counts every other day as one half and twice a week as two sevenths', () => {
     const other = CycleEstimate.estimate({ ...fixture, frequencyText: 'every other day' });
     expect(other).toMatchObject({ status: 'estimated', value: { low: { amountMg: '7', vials: 1 } } });

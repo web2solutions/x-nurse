@@ -101,6 +101,7 @@ describe('schedule routes (XNU-81, 001/FR-010, FR-011, FR-013, FR-018, FR-019)',
       expect((await call('POST', `${doseUrl}/confirm`, ana)).body).toMatchObject({ state: 'taken' });
       expect((await call('POST', `${doseUrl}/confirm`, ana)).body.code).toBe('not_pending');
       expect((await call('POST', `${doseUrl}/undo`, ana)).body).toMatchObject({ state: 'pending' });
+      expect((await call('POST', '/v1/app/doses/batch', ana, {})).status).toBe(400);
       expect((await call('POST', '/v1/app/doses/batch', ana, { itemId, amountsMg: [0.2, 0.3] })).body)
         .toMatchObject({ deductedMg: 0.5, confirmed: true });
       expect((await call('POST', `${doseUrl}/undo`, ana)).body).toMatchObject({ state: 'pending' });
@@ -118,6 +119,10 @@ describe('schedule routes (XNU-81, 001/FR-010, FR-011, FR-013, FR-018, FR-019)',
       expect((await call('POST', `${protocol}/resume`, ana)).body).toMatchObject({ state: 'active' });
       expect((await call('POST', `${protocol}/complete`, ana)).body)
         .toMatchObject({ state: 'completed', endedOn: expect.any(String) });
+      const reused = await call('POST', `${protocol}/reuse`, ana);
+      expect(reused.status).toBe(201);
+      const copyId = (reused.body as { id?: string }).id ?? '';
+      expect((await call('DELETE', `/v1/app/protocols/${copyId}`, ana)).status).toBe(200);
     } finally {
       await new Promise((resolve) => { server.close(resolve); });
       await container.close();

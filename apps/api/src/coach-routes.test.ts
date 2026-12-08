@@ -1,3 +1,4 @@
+import { createHash, createHmac } from 'node:crypto';
 import type { Server } from 'node:http';
 import { describe, expect, it } from 'vitest';
 import {
@@ -31,6 +32,26 @@ function listen(server: Server): Promise<string> {
 }
 
 type Caller = (method: string, path: string, token?: string, body?: unknown) => Promise<Response>;
+
+function totp(secret: string, at: Date): string {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const bits = [...secret].map((char) => alphabet.indexOf(char).toString(2).padStart(5, '0')).join('');
+  const bytes = bits.match(/.{8}/gu);
+  if (!bytes) {
+    throw new Error('expected a totp secret');
+  }
+  const key = Buffer.from(bytes.map((byte) => Number.parseInt(byte, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(at.getTime() / 30_000)));
+  const digest = createHmac('sha1', key).update(counter).digest();
+  const last = digest[digest.length - 1];
+  if (last === undefined) {
+    throw new Error('expected a digest');
+  }
+  const offset = last % 16;
+  const code = (digest.readUInt32BE(offset) % 0x80000000) % 1_000_000;
+  return String(code).padStart(6, '0');
+}
 
 async function member(call: Caller, sent: string[], email: string): Promise<string> {
   const before = sent.length;
@@ -161,6 +182,123 @@ describe('coach routes', () => {
       );
       const history = await call('GET', '/v1/app/training/history', secondBody.accessToken);
       expect(await history.text()).toContain(sessionId);
+
+      expect((await call('POST', '/v1/app/cycle-estimate', token, { priceUsd: '50' })).status).toBe(400);
+      expect((await call('GET', '/v1/app/training/rank')).status).toBe(401);
+      expect((await call('POST', '/v1/app/posts', token, { area: 'blog', title: '', body: 'x' })).status)
+        .toBe(400);
+      expect((await call('POST', '/v1/app/posts', token, { area: 'nope' })).status).toBe(400);
+      const blog = await call('GET', '/v1/app/posts?area=blog', token);
+      expect(blog.status).toBe(200);
+
+      if (!editor.token) throw new Error('expected an editor token');
+      const productId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+      const categoryId = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+      const exerciseId = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+      await database.query(
+        `INSERT INTO product_categories (id, slug, name_en, name_pt)
+         VALUES (:id, 'pep', 'Peptides', 'Peptídeos')`,
+        { replacements: { id: categoryId } },
+      );
+      await database.query(
+        `INSERT INTO products (id, slug, name, type, category_id, lifecycle)
+         VALUES (:id, 'sample', 'Sample', 'peptide', :categoryId, 'published')`,
+        { replacements: { id: productId, categoryId } },
+      );
+      await database.query(
+        `INSERT INTO library_exercises (id, name, normalized_name)
+         VALUES (:id, 'Agachamento', 'agachamento')`,
+        { replacements: { id: exerciseId } },
+      );
+      expect((await call('POST', `/v1/admin/products/${productId}/citations`, editor.token, {})).status)
+        .toBe(400);
+      expect((await call('GET', `/v1/admin/products/${productId}/citations`)).status).toBe(401);
+      const recorded = await call('POST', `/v1/admin/products/${productId}/citations`, editor.token, {
+        citations: [
+          {
+            chemicalKey: null,
+            citationClass: 'pubmed',
+            title: '',
+            year: null,
+            journal: null,
+            publicId: null,
+            fact: 'measured',
+            pubchemCid: null,
+          },
+          {
+            chemicalKey: 'CID-9',
+            citationClass: 'community',
+            title: 'Nota',
+            year: null,
+            journal: null,
+            publicId: null,
+            fact: 'a report',
+            pubchemCid: null,
+          },
+        ],
+      });
+      expect(recorded.status).toBe(200);
+      const memberCitations = await call('GET', `/v1/app/products/${productId}/citations`, token);
+      expect(memberCitations.status).toBe(200);
+      const publicCitations = await call('GET', `/v1/public/products/${productId}/citations`);
+      expect(await publicCitations.json()).toMatchObject({
+        citations: [{ chemicalKey: 'CID-9', labeledCommunity: true }],
+      });
+      const listedCitations = await call('GET', `/v1/admin/products/${productId}/citations`, editor.token);
+      expect(listedCitations.status).toBe(200);
+
+      const videoBytes = Buffer.from([1]);
+      const videoHash = createHash('sha256').update(videoBytes).digest('hex');
+      expect((await call('POST', `/v1/admin/exercises/${exerciseId}/video`, editor.token, {})).status)
+        .toBe(400);
+      const mismatch = await call('POST', `/v1/admin/exercises/${exerciseId}/video`, editor.token, {
+        contentType: 'video/webm', sha256: 'ab'.repeat(32), bodyBase64: videoBytes.toString('base64'),
+      });
+      expect(mismatch.status).toBe(400);
+      const storedVideo = await call('POST', `/v1/admin/exercises/${exerciseId}/video`, editor.token, {
+        contentType: 'video/webm', sha256: videoHash, bodyBase64: videoBytes.toString('base64'),
+      });
+      expect(storedVideo.status).toBe(201);
+      expect((await call('GET', `/v1/app/exercises/${exerciseId}/video`, token)).status).toBe(200);
+      const published = await call('GET', '/v1/public/exercises/agachamento/video');
+      expect(published.status).toBe(200);
+
+      const missingFood = '00000000-0000-4000-8000-000000000099';
+      expect((await call('POST', `/v1/admin/nutrition/foods/${foodId}/calories`, editor.token, { calories: -1 })).status).toBe(400);
+      expect((await call('POST', `/v1/admin/nutrition/foods/${missingFood}/calories`, editor.token, { calories: 80 })).status).toBe(404);
+      expect((await call('POST', `/v1/admin/nutrition/foods/${foodId}/calories`, editor.token, { calories: 80 })).status).toBe(200);
+      expect((await call('PUT', `/v1/admin/nutrition/foods/${foodId}/catalog-product`, editor.token, { productId: 'nope' })).status).toBe(400);
+      expect((await call('PUT', `/v1/admin/nutrition/foods/${foodId}/catalog-product`, editor.token, {
+        productId,
+      })).status).toBe(200);
+      expect((await call('POST', '/v1/app/nutrition/diary', token, {
+        foodId, quantity: 1, unit: 'scoop',
+      })).status).toBe(201);
+      expect((await call('PUT', `/v1/admin/nutrition/foods/${foodId}/catalog-product`, editor.token, {
+        productId: null,
+      })).status).toBe(200);
+
+      const supportId = '00000000-0000-4000-8000-000000000722';
+      await database.query(
+        `INSERT INTO operators (id, email, password_hash, roles)
+         VALUES (:id, 'agent@example.com', :hash, ARRAY['support'])`,
+        { replacements: { id: supportId, hash } },
+      );
+      expect((await call('DELETE', `/v1/admin/accounts/${account}`)).status).toBe(401);
+      expect((await call('DELETE', `/v1/admin/accounts/${account}`, editor.token)).status).toBe(403);
+      const enrollAnswer = await call('POST', '/v1/admin/auth/sign-in', undefined, {
+        email: 'agent@example.com', password: 'operator long password',
+      });
+      const enroll = await enrollAnswer.json() as { ticket?: string; secret?: string };
+      if (!enroll.ticket || !enroll.secret) throw new Error('expected a support enrollment');
+      const enrolled = await call('POST', '/v1/admin/auth/enroll', undefined, {
+        ticket: enroll.ticket, code: totp(enroll.secret, new Date()),
+      });
+      const support = await enrolled.json() as { token?: string };
+      if (!support.token) throw new Error('expected a support token');
+      const missingAccount = '00000000-0000-4000-8000-000000000098';
+      expect((await call('DELETE', `/v1/admin/accounts/${missingAccount}`, support.token)).status)
+        .toBe(404);
 
       const closed = await call('DELETE', '/v1/app/account', token);
       expect(closed.status).toBe(200);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CitationDraft, OwnedMember } from '@x-nurse/domain';
-import {
+import OperatorPermission, {
   CloseAccount,
   ExerciseVideo,
   MemberWriting,
@@ -83,6 +83,29 @@ describe('x-coach pulled-in scope', () => {
     expect(result.refused).toEqual([{ reason: 'missing-chemical-key' }]);
     expect(stored).toHaveLength(1);
     expect(result.stored[0]?.labeledCommunity).toBe(true);
+    const emptyFact = await citations.record('product-1', [{
+      chemicalKey: 'CID-2',
+      citationClass: 'publication',
+      title: '',
+      year: null,
+      journal: null,
+      publicId: null,
+      fact: '   ',
+      pubchemCid: null,
+    }]);
+    expect(emptyFact.refused).toEqual([{ reason: 'empty-fact' }]);
+    const incomplete = await citations.record('product-1', [{
+      chemicalKey: 'CID-3',
+      citationClass: 'publication',
+      title: 'A paper',
+      year: null,
+      journal: 'A journal',
+      publicId: 'pmid',
+      fact: 'a measured fact',
+      pubchemCid: null,
+    }]);
+    expect(incomplete.refused).toEqual([{ reason: 'incomplete-publication' }]);
+    await expect(citations.list('product-1')).resolves.toEqual([]);
   });
 
   it('XNU-128 reports the missing file and refuses a hash that does not match the bytes', async () => {
@@ -99,6 +122,9 @@ describe('x-coach pulled-in scope', () => {
     expect(await library.store('squat', {
       contentType: 'video/webm', byteLength: 1, sha256: hash, body,
     })).toEqual({ status: 'ok' });
+    expect(await library.store('squat', {
+      contentType: 'video/webm', byteLength: 0, sha256: hash, body: new Uint8Array(),
+    })).toEqual({ status: 'refused', reason: 'empty' });
     expect(await library.store('squat', {
       contentType: 'video/webm', byteLength: 1, sha256: hash, body: new Uint8Array([2]),
     })).toEqual({ status: 'refused', reason: 'hash' });
@@ -151,5 +177,25 @@ describe('x-coach pulled-in scope', () => {
       deletedGroup: true,
       ownerAccountId: null,
     });
+    const missing: AccountDirectory = {
+      membersOfAccount: async () => null,
+      apply: async () => 'ok',
+    };
+    await expect(new CloseAccount(missing).close('gone', 'gone')).resolves.toEqual({
+      status: 'not_found',
+    });
+    const raced: AccountDirectory = {
+      membersOfAccount: async () => ({ groupId: 'group-1', members: [newer] }),
+      apply: async () => 'conflict',
+    };
+    await expect(new CloseAccount(raced).close('new', 'new')).resolves.toEqual({
+      status: 'refused', reason: 'conflict',
+    });
+  });
+
+  it('lets a catalog editor write the catalog and refuses an unknown role', () => {
+    expect(OperatorPermission.allows(['catalog editor'], 'catalog:write')).toBe(true);
+    expect(OperatorPermission.allows(['support'], 'deletion:write')).toBe(true);
+    expect(OperatorPermission.allows(['visitor'], 'catalog:write')).toBe(false);
   });
 });

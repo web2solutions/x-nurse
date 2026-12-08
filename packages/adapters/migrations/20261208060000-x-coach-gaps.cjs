@@ -79,8 +79,15 @@ const statements = [
   'GRANT SELECT ON product_citations TO app_customer, app_public',
   'ALTER TABLE product_citations ENABLE ROW LEVEL SECURITY',
   'CREATE POLICY product_citations_operator ON product_citations TO app_operator USING (true) WITH CHECK (true)',
+  `CREATE FUNCTION product_is_published(product uuid) RETURNS boolean
+     LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+       SELECT EXISTS (
+         SELECT 1 FROM products WHERE id = product AND lifecycle = 'published'
+       )
+     $$`,
+  'GRANT EXECUTE ON FUNCTION product_is_published(uuid) TO app_customer, app_public',
   `CREATE POLICY product_citations_read ON product_citations FOR SELECT TO app_customer, app_public
-     USING (EXISTS (SELECT 1 FROM products p WHERE p.id = product_id AND p.lifecycle = 'published'))`,
+     USING (product_is_published(product_id))`,
 
   `CREATE TABLE exercise_videos (
      exercise_id uuid PRIMARY KEY REFERENCES library_exercises (id) ON DELETE CASCADE,
@@ -151,6 +158,7 @@ const undo = [
   'DROP TABLE IF EXISTS member_posts',
   'DROP TABLE IF EXISTS exercise_videos',
   'DROP TABLE IF EXISTS product_citations',
+  'DROP FUNCTION IF EXISTS product_is_published(uuid)',
   'DROP TABLE IF EXISTS member_cycle_estimates',
   'DROP TABLE IF EXISTS food_catalog_links',
   'ALTER TABLE foods DROP COLUMN IF EXISTS catalog_product_id',

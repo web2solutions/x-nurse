@@ -430,4 +430,75 @@ describe('training api client (007)', () => {
     ]);
     expect(replies).toHaveLength(0);
   });
+
+  it('calls the coach routes the owner pulled into scope', async () => {
+    const protocol = {
+      id: 'p1',
+      productId: 'c1',
+      itemId: 'i1',
+      name: 'A',
+      doseMg: 1,
+      frequency: 'daily',
+      weekday: null,
+      times: ['08:00'],
+      state: 'draft',
+      startedOn: '2026-12-08',
+      endedOn: null,
+      memberId: null,
+      memberEmail: null,
+      kind: 'explicit',
+    };
+    const memberPost = {
+      id: 'post-1',
+      area: 'blog',
+      title: 'Nota',
+      body: 'Texto',
+      createdAt: '2026-12-08T00:00:00.000Z',
+    };
+    const answers: [number, unknown][] = [
+      [200, null],
+      [200, protocol],
+      [200, {
+        rows: [{
+          accountId: 'a', displayName: 'Ana', completedSessions: 1, reactionCount: 0,
+        }],
+      }],
+      [200, { status: 'omitted', reason: 'missing-price' }],
+      [200, { citations: [] }],
+      [200, { citations: [] }],
+      [404, { code: 'not_found', fields: [] }],
+      [500, { code: 'unexpected', fields: [] }],
+      [200, { posts: [memberPost] }],
+      [201, memberPost],
+      [200, { deletedGroup: true, ownerAccountId: null }],
+    ];
+    const client = new ApiClient('http://api.test', async () => {
+      const next = answers.shift();
+      if (!next) throw new Error('unexpected call');
+      const [status, body] = next;
+      return new Response(body === null ? '' : JSON.stringify(body), { status });
+    });
+    await client.deleteProtocol('token', 'p1');
+    await expect(client.reuseProtocol('token', 'p1')).resolves.toMatchObject({ id: 'p1' });
+    await expect(client.trainingRank('token')).resolves.toEqual([
+      {
+        accountId: 'a', displayName: 'Ana', completedSessions: 1, reactionCount: 0,
+      },
+    ]);
+    await expect(client.cycleEstimate('token', { doseText: null })).resolves.toMatchObject({
+      status: 'omitted',
+    });
+    await expect(client.adminProductCitations('token', 'c1')).resolves.toEqual([]);
+    await expect(client.publicCitations('c1')).resolves.toEqual([]);
+    await expect(client.publicExerciseVideo('agachamento')).resolves.toBeNull();
+    await expect(client.publicExerciseVideo('agachamento')).rejects.toThrow('API answered 500');
+    await expect(client.memberPosts('token', 'blog')).resolves.toEqual([memberPost]);
+    await expect(client.writeMemberPost('token', {
+      area: 'blog', title: 'Nota', body: 'Texto',
+    })).resolves.toEqual(memberPost);
+    await expect(client.closeAccount('token')).resolves.toEqual({
+      deletedGroup: true, ownerAccountId: null,
+    });
+    expect(answers).toHaveLength(0);
+  });
 });

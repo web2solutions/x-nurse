@@ -125,7 +125,7 @@ export default class CycleEstimate {
     }
     const times = CycleEstimate.#timesPerDay(input.frequencyText);
     if (times === null) {
-      return { status: 'omitted', reason: input.frequencyText ? 'unparsed-frequency' : 'unparsed-frequency' };
+      return { status: 'omitted', reason: 'unparsed-frequency' };
     }
     const vial = CycleEstimate.#vialMg(input.vialText, input.reconstitutedText);
     if (vial === null) {
@@ -140,33 +140,32 @@ export default class CycleEstimate {
     if (!(vialMcg > 0)) {
       return { status: 'omitted', reason: 'missing-vial' };
     }
-    const ends = (['low', 'high'] as const).map((side) => {
+    const endFor = (side: 'low' | 'high'): { amount: number; vials: number } => {
       const amount = CycleEstimate.#amountMcg(dose[side], times, days[side]);
-      const vials = Math.ceil(amount / vialMcg);
-      return { side, amount, vials };
-    });
-    if (ends.some((end) => end.vials > VIAL_CAP)) {
+      return { amount, vials: Math.ceil(amount / vialMcg) };
+    };
+    const lowEnd = endFor('low');
+    const highEnd = endFor('high');
+    if (lowEnd.vials > VIAL_CAP || highEnd.vials > VIAL_CAP) {
       return { status: 'refused', reason: 'too-many-vials' };
     }
-    const priced = ends.map((end) => {
+    const priceEnd = (end: { amount: number; vials: number }): CycleEnd => {
       const useSecond = end.vials >= BULK_VIALS && second !== null && second < price;
       const unit = useSecond ? second : price;
       return {
         amountMg: milligrams(end.amount),
         vials: end.vials,
         costUsd: money(end.vials * unit),
-        priceUsed: useSecond ? 'second' as const : 'primary' as const,
+        priceUsed: useSecond ? 'second' : 'primary',
       };
-    });
-    const low = priced[0];
-    const high = priced[1];
-    if (!low || !high) {
-      return { status: 'omitted', reason: 'missing-dose' };
-    }
+    };
     return {
       status: 'estimated',
       value: {
-        label: 'estimate', notice: 'not-an-offer-or-member-dose', low, high,
+        label: 'estimate',
+        notice: 'not-an-offer-or-member-dose',
+        low: priceEnd(lowEnd),
+        high: priceEnd(highEnd),
       },
     };
   }

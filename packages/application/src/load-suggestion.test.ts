@@ -186,6 +186,14 @@ describe('SuggestionBox (007/T-007, FR-005)', () => {
     await expect(use.box.forSession(member, opened.value.id)).resolves.toEqual([]);
   });
 
+  it('refuses accept when the routine line was removed (XNU-130)', async () => {
+    const use = useCase();
+    await use.routines.save(routine());
+    const sessionId = await completeWithSets(use, [{ loadKg: 40, reps: 8 }]);
+    await use.routines.deleteAll(member);
+    await expect(use.box.accept(member, sessionId, 'Squat')).resolves.toEqual({ status: 'not_found' });
+  });
+
   it('reads no suggestion from another member’s session or a draft (FR-005)', async () => {
     const use = useCase();
     await use.routines.save(routine());

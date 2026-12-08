@@ -40,12 +40,9 @@ export default class ExerciseVideo {
   async store(
     exerciseId: string,
     video: VideoRecord,
-  ): Promise<{ status: 'ok' } | { status: 'refused'; reason: 'empty' | 'type' | 'hash' }> {
+  ): Promise<{ status: 'ok' } | { status: 'refused'; reason: 'empty' | 'hash' }> {
     if (video.body.byteLength === 0 || video.byteLength !== video.body.byteLength) {
       return { status: 'refused', reason: 'empty' };
-    }
-    if (video.contentType !== 'video/mp4' && video.contentType !== 'video/webm') {
-      return { status: 'refused', reason: 'type' };
     }
     const digest = this.#digest(video.body);
     if (!/^[0-9a-f]{64}$/u.test(video.sha256) || digest !== video.sha256) {
