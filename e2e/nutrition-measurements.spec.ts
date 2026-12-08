@@ -16,7 +16,9 @@ test.beforeEach(async () => {
 });
 
 const thirtyYearsAgo = () => {
-  const date = new Date();
+  // Three days of slack: the browser clock and the group time zone can disagree
+  // by one day around midnight, and the birthday must read as passed either way.
+  const date = new Date(Date.now() - 3 * 86_400_000);
   date.setFullYear(date.getFullYear() - 30);
   return date.toISOString().slice(0, 10);
 };
