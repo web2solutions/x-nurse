@@ -96,7 +96,9 @@ not a finished task.
 - [ ] T-033
 - [ ] T-034
 - [ ] T-035
-- [ ] T-036
+- [x] T-036 (XNU-86: `e2e/site-publish.spec.ts` with tests titled `AC-019.1 …` and
+  `AC-023.1 …`, green in the CI e2e job; the proof moved out of `catalog-publish.spec.ts`,
+  which keeps the role-gate test)
 - [ ] T-037
 
 ## Done when
