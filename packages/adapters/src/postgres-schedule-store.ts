@@ -3,6 +3,7 @@ import type {
   ProtocolState, ScheduleStore,
 } from '@x-nurse/application';
 import type { Sequelize, Transaction } from 'sequelize';
+import HealthFieldVault from './health-field-vault';
 import { withGroup } from './group-access';
 import UsageGuard from './usage-guard';
 
@@ -59,13 +60,18 @@ const doseSelect = `SELECT d.id, d.protocol_id, d.item_id, p.name,
 
 /**
  * Protocols and scheduled doses on Postgres. Every statement runs as app_customer with the
- * caller's group set; a confirmation and its usage entry commit in one transaction.
+ * caller's group set; a confirmation and its usage entry commit in one transaction. The free-text
+ * dose note is a health field: sealed before it is written and opened after it is read
+ * (002/T-114, 002/NFR-001); the column never holds plaintext.
  */
 export default class PostgresScheduleStore implements ScheduleStore {
   readonly #sequelize: Sequelize;
 
-  constructor(sequelize: Sequelize) {
+  readonly #vault: HealthFieldVault;
+
+  constructor(sequelize: Sequelize, vault: HealthFieldVault) {
     this.#sequelize = sequelize;
+    this.#vault = vault;
   }
 
   async protocols(groupId: string): Promise<ProtocolRecord[]> {
@@ -216,7 +222,7 @@ export default class PostgresScheduleStore implements ScheduleStore {
       `${doseSelect} WHERE d.due_on = CAST(:day AS date) ORDER BY d.due_time, p.name`,
       { day },
     )) as DoseRow[];
-    return rows.map((row) => PostgresScheduleStore.#dose(row));
+    return rows.map((row) => this.#dose(row));
   }
 
   async dose(groupId: string, id: string): Promise<DoseRecord | null> {
@@ -228,7 +234,7 @@ export default class PostgresScheduleStore implements ScheduleStore {
       `${doseSelect} WHERE d.id = :id`,
       { id },
     )) as DoseRow[];
-    return rows[0] ? PostgresScheduleStore.#dose(rows[0]) : null;
+    return rows[0] ? this.#dose(rows[0]) : null;
   }
 
   async closable(groupId: string, beforeDay: string): Promise<DoseRecord[]> {
@@ -239,7 +245,7 @@ export default class PostgresScheduleStore implements ScheduleStore {
        ORDER BY d.due_on, d.due_time, p.name`,
       { beforeDay },
     )) as DoseRow[];
-    return rows.map((row) => PostgresScheduleStore.#dose(row));
+    return rows.map((row) => this.#dose(row));
   }
 
   async assumed(groupId: string, fromDay: string, beforeDay: string): Promise<DoseRecord[]> {
@@ -250,7 +256,7 @@ export default class PostgresScheduleStore implements ScheduleStore {
        ORDER BY d.due_on DESC, d.due_time, p.name`,
       { fromDay, beforeDay },
     )) as DoseRow[];
-    return rows.map((row) => PostgresScheduleStore.#dose(row));
+    return rows.map((row) => this.#dose(row));
   }
 
   updateDose(groupId: string, id: string, doseMg: number, note: string | null): Promise<boolean> {
@@ -260,7 +266,7 @@ export default class PostgresScheduleStore implements ScheduleStore {
         `UPDATE scheduled_doses SET dose_mg = :doseMg, note = :note
          WHERE id = :id AND state = 'pending'
          RETURNING id`,
-        { id, doseMg, note },
+        { id, doseMg, note: note === null ? null : this.#vault.seal(note) },
       );
       return updated.length === 1;
     });
@@ -378,7 +384,7 @@ export default class PostgresScheduleStore implements ScheduleStore {
     };
   }
 
-  static #dose(row: DoseRow): DoseRecord {
+  #dose(row: DoseRow): DoseRecord {
     return {
       id: row.id,
       protocolId: row.protocol_id,
@@ -390,7 +396,9 @@ export default class PostgresScheduleStore implements ScheduleStore {
       state: row.state,
       usageLogId: row.usage_log_id,
       origin: row.origin,
-      note: row.note,
+      // A non-null column always carries the sealed envelope; anything else is data corruption
+      // and fails closed instead of surfacing bytes the caller must never see (002/T-114).
+      note: row.note === null ? null : this.#vault.open(row.note),
       batchId: row.batch_id,
       memberId: row.member_id,
     };

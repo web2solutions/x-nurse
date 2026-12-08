@@ -28,7 +28,8 @@ export type Envelope = {
   fields: Partial<Record<HealthField, string>>;
 };
 
-function sealBytes(key: Buffer, plaintext: Buffer): string {
+/** Seals bytes with AES-256-GCM; the output carries iv, tag, and data (base64url). */
+export function sealBytes(key: Buffer, plaintext: Buffer): string {
   const iv = randomBytes(ivLength);
   const cipher = createCipheriv('aes-256-gcm', key, iv);
   const data = Buffer.concat([cipher.update(plaintext), cipher.final()]);
@@ -36,7 +37,7 @@ function sealBytes(key: Buffer, plaintext: Buffer): string {
   return Buffer.concat([iv, tag, data]).toString('base64url');
 }
 
-function openBytes(key: Buffer, sealed: string): Buffer {
+export function openBytes(key: Buffer, sealed: string): Buffer {
   const bytes = Buffer.from(sealed, 'base64url');
   const iv = bytes.subarray(0, ivLength);
   const tag = bytes.subarray(ivLength, ivLength + tagLength);

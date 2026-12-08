@@ -2,7 +2,8 @@ import { randomBytes } from 'node:crypto';
 import { appendFileSync } from 'node:fs';
 import {
   AesSecretBox, ApiLogin, ArgonHasher, authorizeAccess, bundledBreachedPasswords,
-  createGmailTransport, createSequelize, DatabaseHealth, GmailMailer, HmacAccessIssuer,
+  createGmailTransport, createSequelize, DatabaseHealth, GmailMailer, HealthFieldVault,
+  HmacAccessIssuer,
   MailpitMailer, PostgresAttemptStore, PostgresAuditStore, PostgresAuthStore,
   PostgresBackofficeReadStore, PostgresCatalogStore, PostgresGroupStore, PostgresInventoryStore,
   PostgresMemberStore, PostgresOperatorStore,
@@ -106,7 +107,10 @@ export default class Container {
     );
     const gate = new CustomerGate(sessions, readAccess);
     const inventoryStore = new PostgresInventoryStore(this.sequelize);
-    const scheduleStore = new PostgresScheduleStore(this.sequelize);
+    const scheduleStore = new PostgresScheduleStore(
+      this.sequelize,
+      new HealthFieldVault(config.healthFieldKeys),
+    );
     const inventory = new InventoryController(
       new InventoryKeeper(
         inventoryStore,

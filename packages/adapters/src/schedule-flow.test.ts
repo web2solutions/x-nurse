@@ -7,6 +7,8 @@ import {
   afterEach, beforeEach, describe, expect, it,
 } from 'vitest';
 import { dryRunDatabase } from './dry-run-database';
+import { withGroup } from './group-access';
+import HealthFieldVault from './health-field-vault';
 import { migrateUp, migrationsDirectory } from './migrate';
 import PostgresCatalogStore from './postgres-catalog-store';
 import PostgresInventoryStore from './postgres-inventory-store';
@@ -29,6 +31,8 @@ const other: CustomerContext = {
   groupId: '22222222-2222-4222-8222-222222222222',
   memberId: '00000000-0000-4000-8000-0000000000b2',
 };
+
+const vault = () => new HealthFieldVault({ k1: Buffer.alloc(32, 9) });
 
 describe('protocols and doses on Postgres (XNU-81, 001/FR-010..FR-013, FR-018, FR-019)', () => {
   let database: Sequelize;
@@ -107,7 +111,7 @@ describe('protocols and doses on Postgres (XNU-81, 001/FR-010..FR-013, FR-018, F
       await catalog.publish(editor, product.value.id);
     }, Promise.resolve());
     const inventoryStore = new PostgresInventoryStore(database);
-    const scheduleStore = new PostgresScheduleStore(database);
+    const scheduleStore = new PostgresScheduleStore(database, vault());
     const ids = new UuidSource();
     inventory = new InventoryKeeper(
       inventoryStore,
@@ -204,7 +208,7 @@ describe('protocols and doses on Postgres (XNU-81, 001/FR-010..FR-013, FR-018, F
   });
 
   it('decision 0010 writes a decision only over the state it expects, so a race never deducts twice', async () => {
-    const store = new PostgresScheduleStore(database);
+    const store = new PostgresScheduleStore(database, vault());
     const itemId = await vial('bpc-157');
     await openCycle(itemId, ['07:00']);
     const [dose] = (await schedule.today(home)).doses;
@@ -242,7 +246,7 @@ describe('protocols and doses on Postgres (XNU-81, 001/FR-010..FR-013, FR-018, F
     const [dose] = (await schedule.today(home)).doses;
     const outcomes: DecideOutcome[] = [];
     // The dose reads as it did before the other request committed; the store answers its outcome.
-    const racingStore = new PostgresScheduleStore(database);
+    const racingStore = new PostgresScheduleStore(database, vault());
     racingStore.decide = async () => outcomes.shift() ?? 'saved';
     const racing = new DoseSchedule(
       racingStore,
@@ -414,6 +418,17 @@ describe('protocols and doses on Postgres (XNU-81, 001/FR-010..FR-013, FR-018, F
     await expect(schedule.editDose(home, 'not-a-uuid', { doseMg: 1 })).resolves.toEqual({ status: 'not_found' });
     await expect(schedule.editDose(home, dose.id, { doseMg: 1, note: ' ajustada ' }))
       .resolves.toMatchObject({ value: { doseMg: 1, note: 'ajustada', state: 'pending' } });
+    // 002/T-114 (XNU-95): the column holds the envelope, never the plaintext note.
+    const sealedRows = await withGroup(database, home.groupId, async (transaction) => {
+      const [found] = await database.query(
+        'SELECT note FROM scheduled_doses WHERE id = :id',
+        { replacements: { id: dose.id }, transaction },
+      );
+      return found as { note: string | null }[];
+    });
+    const stored = sealedRows[0]?.note;
+    expect(stored).toMatch(/^v1\./u);
+    expect(stored).not.toContain('ajustada');
     await expect(schedule.editDose(home, dose.id, { doseMg: 0 })).resolves.toEqual({ status: 'refused', code: 'dose_invalid' });
     await expect(schedule.editDose(home, dose.id, { doseMg: 50 })).resolves.toEqual({ status: 'refused', code: 'amount_over_remaining' });
     await expect(schedule.recordBatch(home, { itemId: second.value.id, amountsMg: [0.2] }))
