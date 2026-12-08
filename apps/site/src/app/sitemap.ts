@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next';
-import { catalog } from '../lib/catalog';
+import { catalog, publishedSections } from '../lib/catalog';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://127.0.0.1:3100';
 
@@ -12,7 +12,9 @@ export const dynamic = 'force-dynamic';
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const training = await catalog.publicTrainingSitemap().catch(() => []);
   const nutrition = await catalog.publicNutritionSitemap().catch(() => []);
-  const fixed = ['/', '/peptideos', '/suplementos', '/calculadoras'];
+  // 005/FR-002: a catalog list with no published item is left out of the page list.
+  const catalogs = (await publishedSections()).map((section) => section.href);
+  const fixed = ['/', ...catalogs, '/calculadoras'];
   return [...fixed, ...training, ...nutrition].map((path) => ({
     url: `${SITE_URL}${path}`,
     lastModified: new Date(),

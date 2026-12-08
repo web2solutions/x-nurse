@@ -7,16 +7,17 @@ import { Menu, Search, X } from 'lucide-react';
 import { Button, Logo, buttonVariants, cn } from '@x-nurse/ui';
 import { APP_URL } from '../lib/urls';
 
-// 005/FR-002: sections without published content stay out of the navigation until they exist.
-const links = [
-  { href: '/peptideos', label: 'Peptídeos' },
-  { href: '/suplementos', label: 'Suplementos' },
-  { href: '/calculadoras', label: 'Calculadoras' },
-];
+type NavLink = { href: string; label: string };
 
-export function SiteHeader() {
+/**
+ * 005/FR-002: the server passes only the catalogs that have a published item, so a section
+ * without published content stays out of the navigation until it exists.
+ */
+export function SiteHeader({ catalogs }: { catalogs: NavLink[] }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
+  const links = [...catalogs, { href: '/calculadoras', label: 'Calculadoras' }];
+  const search = catalogs[0]?.href;
   return (
     // Solid background: a translucent blurred header smears the logo over scrolled content.
     <header className="sticky top-0 z-40 border-b border-border bg-background">
@@ -34,7 +35,7 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-2">
-          <Link href="/peptideos" aria-label="Buscar no catálogo" className={buttonVariants({ variant: 'ghost', size: 'icon' })}><Search /></Link>
+          {search ? <Link href={search} aria-label="Buscar no catálogo" className={buttonVariants({ variant: 'ghost', size: 'icon' })}><Search /></Link> : null}
           <a href={`${APP_URL}/entrar`} className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'hidden md:inline-flex')}>Entrar</a>
           <a href={`${APP_URL}/criar-conta`} className={buttonVariants({ size: 'sm' })}>Criar conta grátis</a>
           <Button variant="ghost" size="icon" className="lg:hidden" aria-label={open ? 'Fechar menu' : 'Abrir menu'} onClick={() => setOpen(!open)}>

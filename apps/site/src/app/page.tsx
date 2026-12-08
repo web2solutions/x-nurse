@@ -4,7 +4,7 @@ import { Badge, buttonVariants, cn } from '@x-nurse/ui';
 import { ProductCard } from '../components/product-card';
 import { Faq } from '../components/faq';
 import { HeroArt } from '../components/illustrations';
-import { catalog, categoryName } from '../lib/catalog';
+import { catalog, categoryName, publishedSections, sectionOf } from '../lib/catalog';
 import { APP_URL } from '../lib/urls';
 
 const features = [
@@ -16,20 +16,35 @@ const features = [
 
 const categoryIcons = [Beaker, Dna, Droplets, FlaskConical, Atom, Pill];
 
+// The hero panel explains the app in three steps. It shows no product, dose, stock figure, or
+// person: those would be invented data on a public page (009/FR-008, XNU-99).
+const steps = [
+  { icon: <Package />, title: 'Registre o estoque', text: 'Cada frasco com lote, validade e reconstituição.' },
+  { icon: <CalendarCheck />, title: 'Monte o protocolo', text: 'O app gera a agenda a partir das suas regras.' },
+  { icon: <ShieldCheck />, title: 'Confirme cada dose', text: 'O estoque desconta sozinho, com histórico.' },
+];
+
 export const dynamic = 'force-dynamic';
 
 export default async function Home() {
-  const [products, categories] = await Promise.all([catalog.publicProducts(), catalog.publicCategories()]);
+  const [all, categories, sections] = await Promise.all([catalog.publicProducts(), catalog.publicCategories(), publishedSections()]);
+  // Only products a public catalog page lists are shown or counted here (005/FR-002).
+  const products = all.filter((p) => sectionOf(p.type));
   const featured = products.slice(0, 6);
-  const peptides = products.filter((p) => p.type !== 'supplement').length;
+  const peptides = products.filter((p) => p.type === 'peptide').length;
   const supplements = products.length - peptides;
+  const search = sections[0]?.href;
   // Never announce an empty shelf: a zero count hides its part of the badge.
   const tally = [
     peptides ? `${peptides} ${peptides === 1 ? 'peptídeo' : 'peptídeos'}` : '',
     supplements ? `${supplements} ${supplements === 1 ? 'suplemento' : 'suplementos'}` : '',
   ].filter(Boolean).join(' · ');
   const counts = new Map<string, number>();
-  products.forEach((p) => counts.set(p.categoryId, (counts.get(p.categoryId) ?? 0) + 1));
+  const homes = new Map<string, string>();
+  products.forEach((p) => {
+    counts.set(p.categoryId, (counts.get(p.categoryId) ?? 0) + 1);
+    if (!homes.has(p.categoryId)) homes.set(p.categoryId, sectionOf(p.type)!.href);
+  });
   const listed = categories.filter((c) => counts.has(c.id));
   return (
     <main>
@@ -45,38 +60,32 @@ export default async function Home() {
             <p className="mt-6 max-w-xl text-lg text-muted">
               Consulte o catálogo, calcule a reconstituição e organize estoque, protocolos e doses do seu grupo. Grátis, em português e inglês.
             </p>
-            <form action="/peptideos" className="mt-8 flex max-w-xl gap-2" role="search">
-              <label htmlFor="q" className="sr-only">Buscar no catálogo</label>
-              <div className="relative flex-1">
-                <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-                <input id="q" name="q" placeholder="Buscar BPC-157, semaglutida, creatina…" className="h-12 w-full rounded-lg border border-input bg-surface pl-10 pr-3 text-sm placeholder:text-muted" />
-              </div>
-              <button type="submit" className={buttonVariants({ size: 'lg' })}>Buscar</button>
-            </form>
+            {search ? (
+              <form action={search} className="mt-8 flex max-w-xl gap-2" role="search">
+                <label htmlFor="q" className="sr-only">Buscar no catálogo</label>
+                <div className="relative flex-1">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
+                  <input id="q" name="q" placeholder="Buscar BPC-157, semaglutida, creatina…" className="h-12 w-full rounded-lg border border-input bg-surface pl-10 pr-3 text-sm placeholder:text-muted" />
+                </div>
+                <button type="submit" className={buttonVariants({ size: 'lg' })}>Buscar</button>
+              </form>
+            ) : null}
             <div className="mt-6 flex flex-wrap gap-3 text-sm">
               <a href={`${APP_URL}/criar-conta`} className={buttonVariants({ size: 'lg' })}>Começar grátis <ArrowRight /></a>
               <Link href="/calculadoras" className={buttonVariants({ variant: 'outline', size: 'lg' })}>Abrir calculadoras</Link>
             </div>
           </div>
-          <div className="glow relative rounded-2xl border border-border bg-card p-5" aria-label="Prévia do app">
-            <div className="flex items-center justify-between">
-              <p className="text-sm font-medium">Hoje · Casa Ribeiro</p>
-              <Badge variant="warning">1 atrasada</Badge>
-            </div>
-            <ul className="mt-4 space-y-2">
-              {[['07:30', 'BPC-157', '250 mcg · 5 UI', 'success'], ['12:00', 'Ipamorelina', '200 mcg · 4 UI', 'warning'], ['21:30', 'Ipamorelina', '200 mcg · 4 UI', 'secondary']].map(([t, n, d, v]) => (
-                <li key={t} className="flex items-center gap-3 rounded-lg border border-border bg-surface p-3">
-                  <span className="font-mono text-sm text-muted tabular-nums">{t}</span>
-                  <div className="flex-1"><p className="text-sm font-medium">{n}</p><p className="text-xs text-muted">{d}</p></div>
-                  <Badge variant={v as 'success'}>{v === 'success' ? 'Feita' : v === 'warning' ? 'Atrasada' : 'Pendente'}</Badge>
+          <div className="glow relative rounded-2xl border border-border bg-card p-5" aria-label="Como funciona">
+            <p className="text-sm font-medium">Como funciona</p>
+            <ol className="mt-4 space-y-2">
+              {steps.map((step, i) => (
+                <li key={step.title} className="flex items-center gap-3 rounded-lg border border-border bg-surface p-3">
+                  <span className="font-mono text-sm text-muted tabular-nums" aria-hidden>{i + 1}</span>
+                  <span className="inline-flex rounded-lg bg-primary/10 p-2 text-primary [&_svg]:size-4" aria-hidden>{step.icon}</span>
+                  <div className="flex-1"><p className="text-sm font-medium">{step.title}</p><p className="text-xs text-muted">{step.text}</p></div>
                 </li>
               ))}
-            </ul>
-            <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-              {[['62%', 'BPC-157'], ['4 d', 'Ipamorelina'], ['206 d', 'Semaglutida']].map(([v, l]) => (
-                <div key={l} className="rounded-lg bg-elevated p-2.5"><p className="font-mono text-lg font-semibold tabular-nums">{v}</p><p className="text-[11px] text-muted">{l}</p></div>
-              ))}
-            </div>
+            </ol>
           </div>
         </div>
       </section>
@@ -95,18 +104,20 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 lg:px-8">
-        <div className="flex items-end justify-between">
-          <div>
-            <p className="text-xs font-medium uppercase tracking-wider text-primary">Catálogo</p>
-            <h2 className="mt-1 text-2xl font-semibold tracking-tight">Mais consultados</h2>
+      {featured.length ? (
+        <section className="mx-auto max-w-7xl px-4 lg:px-8">
+          <div className="flex items-end justify-between">
+            <div>
+              <p className="text-xs font-medium uppercase tracking-wider text-primary">Catálogo</p>
+              <h2 className="mt-1 text-2xl font-semibold tracking-tight">Publicados no catálogo</h2>
+            </div>
+            {search ? <Link href={search} className={buttonVariants({ variant: 'link' })}>Ver todos <ArrowRight /></Link> : null}
           </div>
-          <Link href="/peptideos" className={buttonVariants({ variant: 'link' })}>Ver todos <ArrowRight /></Link>
-        </div>
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {featured.map((p) => <ProductCard key={p.id} p={p} category={categoryName(categories, p.categoryId)} />)}
-        </div>
-      </section>
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {featured.map((p) => <ProductCard key={p.id} p={p} category={categoryName(categories, p.categoryId)} />)}
+          </div>
+        </section>
+      ) : null}
 
       {listed.length ? (
         <section className="mx-auto mt-16 max-w-7xl px-4 lg:mt-20 lg:px-8">
@@ -115,7 +126,7 @@ export default async function Home() {
             {listed.map((c, i) => {
               const Icon = categoryIcons[i % categoryIcons.length]!;
               return (
-                <Link key={c.id} href={`/peptideos?categoria=${c.slug}`} className="flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-3.5 text-sm hover:border-primary/40">
+                <Link key={c.id} href={`${homes.get(c.id)}?categoria=${c.slug}`} className="flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-3.5 text-sm hover:border-primary/40">
                   <Icon className="size-4 shrink-0 text-primary" aria-hidden />
                   <span className="min-w-0 flex-1 break-words leading-snug">{c.namePt}</span>
                   <span className="shrink-0 font-mono text-xs text-muted">{counts.get(c.id)}</span>

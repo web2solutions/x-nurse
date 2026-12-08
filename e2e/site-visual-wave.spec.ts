@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { origins } from './origins';
+import { publishProduct } from './support';
 
 // Visual wave (audit 2026-12-06): honest navigation, legal pages, no duplicated disclaimer,
 // designed empty states, and the electric-blue action hierarchy on the public site.
@@ -35,7 +36,9 @@ test('terms and privacy exist as marked preliminary drafts', async ({ page }) =>
   await expect(page.locator('main').getByText('não usa cookies')).toBeVisible();
 });
 
-test('coming-soon pages are designed and distinct from the 404', async ({ page }) => {
+test('coming-soon pages are designed and distinct from the 404', async ({ page, request }) => {
+  // The coming-soon page offers the first catalog with a published item (005/FR-002).
+  await publishProduct(request, { sealedShelfDays: null, reconstitutedShelfDays: null });
   await page.goto(`${site}/em-breve?de=guia`);
   await expect(page.getByRole('heading', { name: 'Guia está a caminho' })).toBeVisible();
   await expect(page.getByText('Erro 404')).toHaveCount(0);
@@ -47,7 +50,8 @@ test('coming-soon pages are designed and distinct from the 404', async ({ page }
   await expect(page.getByRole('search')).toBeVisible();
 });
 
-test('the health notice lives once in the footer and never duplicates in the page body', async ({ page }) => {
+test('the health notice lives once in the footer and never duplicates in the page body', async ({ page, request }) => {
+  await publishProduct(request, { sealedShelfDays: null, reconstitutedShelfDays: null });
   await ['/', '/calculadoras', '/peptideos'].reduce(async (previous, path) => {
     await previous;
     await page.goto(`${site}${path}`);
@@ -71,14 +75,10 @@ test('the hero never announces an empty shelf and the primary action is electric
   await expect(cta).toHaveCSS('background-color', 'rgb(96, 165, 250)');
 });
 
-test('an empty catalog is an illustrated state with a CTA, not a search error', async ({ page }) => {
-  await page.goto(`${site}/suplementos`);
-  const empty = page.getByText('Nenhum suplemento publicado ainda');
-  if ((await page.locator('main a[href^="/suplementos/"]').count()) === 0) {
-    await expect(empty).toBeVisible();
-    await expect(page.getByText('Tente outro nome')).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Explorar peptídeos' })).toBeVisible();
-  }
+// An empty catalog is a 404 (005/FR-002, AC-002.4), proven in site-empty-catalog.spec.ts. A
+// search that matches nothing in a published catalog is a designed state, not an error.
+test('a search with no match is a designed state with a way back', async ({ page, request }) => {
+  await publishProduct(request, { sealedShelfDays: null, reconstitutedShelfDays: null });
   await page.goto(`${site}/peptideos?q=zzz-sem-resultado`);
   await expect(page.getByText('Nada encontrado')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Limpar filtros' })).toBeVisible();
