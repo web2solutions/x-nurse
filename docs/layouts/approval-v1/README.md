@@ -1,6 +1,6 @@
-# Layout approval v1
+# Layout approval v1 (superseded for guide)
 
-Status: waiting for owner approval. These are image references only; they do not alter runtime code.
+Status: rejected for the peptide guide by the owner; retained for audit history. The guide reference is superseded by `../guide-approval-v2/`. These are image references only; they do not alter runtime code.
 
 ## Scope
 
