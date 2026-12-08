@@ -1,0 +1,91 @@
+import { randomUUID } from 'node:crypto';
+import { expect, test, type Page } from '@playwright/test';
+import { origins } from './origins';
+import { createOperator, operatorPassword } from './support';
+
+// 005/T-036 (XNU-86): an operator publishes a product in the backoffice and the public site
+// shows it on the next load (AC-019.1); a product missing its English summary is refused and
+// the refusal names the field (AC-023.1). Real screens, real API, real Postgres. The proof
+// lived in catalog-publish.spec.ts (XNU-80); T-036 names this file and these test titles.
+
+const { backoffice, site } = origins;
+
+/** Signs in a catalog editor and lands on the catalog screen. */
+async function signIn(page: Page, email: string) {
+  await page.goto(`${backoffice}/entrar`);
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Senha').fill(operatorPassword);
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await expect(page).toHaveURL(/\/painel$/u);
+  await page.getByRole('link', { name: 'Catálogo' }).first().click();
+  await expect(page).toHaveURL(/\/catalogo$/u);
+}
+
+/** Creates the category the product needs and fills the new-product form up to the summaries. */
+async function startProduct(page: Page, suffix: string) {
+  await page.getByLabel('Nome da categoria (PT)').fill(`Recuperação ${suffix}`);
+  await page.getByLabel('Nome da categoria (EN)').fill(`Recovery ${suffix}`);
+  await page.getByLabel('Slug da categoria').fill(`recuperacao-${suffix}`);
+  await page.getByRole('button', { name: 'Criar categoria' }).click();
+  // The empty state adds a second "Novo produto" link on a fresh CI database.
+  await page.getByRole('link', { name: 'Novo produto' }).first().click();
+  await page.getByLabel('Nome', { exact: true }).fill(`E2E Peptide ${suffix}`);
+  await page.getByLabel('Slug', { exact: true }).fill(`e2e-peptide-${suffix}`);
+  await page.getByLabel('Categoria').selectOption({ label: `Recuperação ${suffix}` });
+  await page.getByLabel('Meia-vida').fill('4 horas');
+}
+
+test('AC-023.1 publishing refuses a product missing its English summary and names the field', async ({ page }) => {
+  test.setTimeout(120_000);
+  const suffix = randomUUID().slice(0, 8);
+  await signIn(page, createOperator('catalog editor'));
+  await startProduct(page, suffix);
+
+  await page.getByLabel('Resumo (PT)').fill('Resumo publicado pelo teste.');
+  await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+  await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
+  await expect(page.getByTestId('product-status')).toHaveText('Rascunho');
+
+  // Publishing is a public impact action: it asks for confirmation first (009/FR-008).
+  await page.getByRole('button', { name: 'Publicar' }).click();
+  await expect(page.getByRole('dialog', { name: 'Publicar no catálogo público?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Publicar no site' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Não publicado' }))
+    .toHaveText('Não publicado. Faltam: resumo em inglês.');
+  await expect(page.getByTestId('product-status')).toHaveText('Rascunho');
+});
+
+test('AC-019.1 an operator publishes a product and the site shows it on the next load', async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  const suffix = randomUUID().slice(0, 8);
+  const slug = `e2e-peptide-${suffix}`;
+  const name = `E2E Peptide ${suffix}`;
+  await signIn(page, createOperator('catalog editor'));
+  await startProduct(page, suffix);
+
+  await page.getByLabel('Resumo (PT)').fill('Resumo publicado pelo teste.');
+  await page.getByLabel('Resumo (EN)').fill('Summary published by the test.');
+  await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+  await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
+  await expect(page.getByTestId('product-status')).toHaveText('Rascunho');
+
+  // A draft is not public.
+  const visitor = await browser.newPage();
+  const draft = await visitor.goto(`${site}/peptideos/${slug}`);
+  expect(draft?.status()).toBe(404);
+
+  await page.getByRole('button', { name: 'Publicar' }).click();
+  await page.getByRole('button', { name: 'Publicar no site' }).click();
+  await expect(page.getByRole('status'))
+    .toHaveText('Produto publicado. O site já mostra esta versão.');
+  await expect(page.getByTestId('product-status')).toHaveText('Publicado');
+
+  await visitor.goto(`${site}/peptideos/${slug}`);
+  await expect(visitor.getByRole('heading', { level: 1 })).toHaveText(name);
+  await expect(visitor.getByTestId('product-summary')).toHaveText('Resumo publicado pelo teste.');
+  await expect(visitor.getByText('4 horas')).toBeVisible();
+
+  await visitor.goto(`${site}/peptideos?q=${encodeURIComponent(name)}`);
+  await expect(visitor.getByRole('link', { name: new RegExp(name, 'u') })).toBeVisible();
+  await visitor.close();
+});

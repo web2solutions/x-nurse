@@ -8,7 +8,7 @@ import { origins } from './origins';
 
 export const { api } = origins;
 const mailpit = process.env.MAILPIT_URL ?? 'http://127.0.0.1:8025';
-const operatorPassword = 'operator long password';
+export const operatorPassword = 'operator long password';
 
 /** The confirmation link from the real e-mail Mailpit received. */
 export async function confirmationLink(request: APIRequestContext, email: string): Promise<string> {
