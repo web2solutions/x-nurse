@@ -59,9 +59,21 @@ const statements = [
   'GRANT INSERT ON audit_events TO app_auth',
 ];
 
+// Roles are cluster-wide, not per-database: a second database on the same server (the
+// isolated e2e databases of XNU-135) already has them. Create only when missing.
+async function roleExists(context, role) {
+  const [rows] = await context.sequelize.query(
+    'SELECT 1 FROM pg_roles WHERE rolname = :role',
+    { replacements: { role } },
+  );
+  return rows.length > 0;
+}
+
 module.exports = {
   async up({ context }) {
-    await statements.reduce(async (previous, sql) => {
+    const [createRole, ...rest] = statements;
+    const batch = (await roleExists(context, 'app_auth')) ? rest : [createRole, ...rest];
+    await batch.reduce(async (previous, sql) => {
       await previous;
       await context.sequelize.query(sql);
     }, Promise.resolve());

@@ -378,11 +378,23 @@ const dropOrder = [
   'programs',
 ];
 
+// Roles are cluster-wide, not per-database: a second database on the same server (the
+// isolated e2e databases of XNU-135) already has them. Create only when missing.
+async function roleExists(context, role) {
+  const [rows] = await context.sequelize.query(
+    'SELECT 1 FROM pg_roles WHERE rolname = :role',
+    { replacements: { role } },
+  );
+  return rows.length > 0;
+}
+
 module.exports = {
   async up({ context }) {
-    await context.sequelize.query(
-      'CREATE ROLE app_job NOLOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS',
-    );
+    if (!(await roleExists(context, 'app_job'))) {
+      await context.sequelize.query(
+        'CREATE ROLE app_job NOLOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS',
+      );
+    }
     await context.sequelize.query('GRANT app_job TO app_api WITH INHERIT FALSE');
     await statements.reduce(async (previous, sql) => {
       await previous;

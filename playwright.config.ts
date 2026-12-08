@@ -7,6 +7,19 @@ if (existsSync('.env')) {
   process.loadEnvFile('.env');
 }
 
+// XNU-135: a local run writes its seeds into its own database, xnurse_e2e_<E2E_PORT_OFFSET>,
+// created and migrated by tools/e2e/local-database.mjs (`pnpm e2e`). Refuse a direct
+// `playwright test` pointed anywhere else, so e2e data can never leak into the shared
+// development database again. CI is exempt: its Postgres service is dedicated to the job.
+if (!process.env.CI) {
+  const database = new URL(process.env.MIGRATION_DATABASE_URL ?? 'postgres://invalid.invalid/').pathname.slice(1);
+  if (!/^xnurse_e2e_\d+$/u.test(database)) {
+    throw new Error(
+      `Refusing to run the e2e suites against the shared database "${database}"; use \`pnpm e2e\` (XNU-135).`,
+    );
+  }
+}
+
 // Every server gets the ports from e2e/origins.ts, and the API trusts exactly those origins.
 const env = {
   ...process.env,
@@ -30,7 +43,8 @@ const env = {
 // stays on real Postgres even locally because PGlite is in-process and single-connection: the
 // API below starts as its own child process and the specs seed and verify over TCP with
 // MIGRATION_DATABASE_URL, so one PGlite instance cannot serve both sides. Local runs isolate
-// themselves on the shared container with E2E_PORT_OFFSET (e2e/origins.ts) instead.
+// themselves on the shared container with E2E_PORT_OFFSET (e2e/origins.ts) and with a database
+// of their own, xnurse_e2e_<offset> (XNU-135, tools/e2e/local-database.mjs).
 export default defineConfig({
   testDir: 'e2e',
   // The empty-catalog suite needs a database with no published product: `pnpm e2e:empty-catalog`.
@@ -47,34 +61,38 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  // Never reuse a running server, not even locally (XNU-135): a server left over from another
+  // checkout or an interrupted run can serve another database or another tree, and the suite
+  // would prove nothing. An occupied port fails fast instead of being silently reused.
   webServer: [
     {
       command: 'pnpm --filter @x-nurse/api start',
       url: `${origins.api}/v1/health`,
       env,
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: false,
       timeout: 60_000,
     },
     {
       command: `pnpm --filter @x-nurse/web exec vite --host 127.0.0.1 --port ${ports.web} --strictPort`,
       url: origins.web,
       env,
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: false,
       timeout: 60_000,
     },
     {
       command: `pnpm --filter @x-nurse/backoffice-web exec vite --host 127.0.0.1 --port ${ports.backoffice} --strictPort`,
       url: origins.backoffice,
       env,
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: false,
       timeout: 60_000,
     },
     {
       command: `pnpm --filter @x-nurse/site exec next dev --hostname 127.0.0.1 --port ${ports.site}`,
       url: `${origins.site}/calculadoras`,
       env,
-      reuseExistingServer: !process.env.CI,
-      timeout: 120_000,
+      reuseExistingServer: false,
+      // A cold Next compile on a busy machine can take more than two minutes.
+      timeout: 180_000,
     },
   ],
 });
