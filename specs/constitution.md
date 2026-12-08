@@ -75,6 +75,20 @@ at the ports of the hexagonal architecture; layering is checked by an automated 
 Every change follows OWASP recommendations where they apply. OWASP ASVS 4.0 level 2 is the
 security checklist and the OWASP Top 10 is the minimum. Decision 0005 records the details.
 
+## XII. Local tests run on PGlite
+
+Local test runs, by a developer or an agent, use PGlite, an in-process PostgreSQL
+engine, for unit and integration suites. The shared Postgres container is reserved
+for CI/CD: continuous integration runs every gate, including the end-to-end tests,
+against real Postgres, and green CI stays the merge gate. Local end-to-end runs
+prefer PGlite where the harness supports it; otherwise they use isolated ports on
+the shared container. PGlite is a real PostgreSQL engine, not a fake or a stub;
+this principle changes where local runs execute, never what the product proves.
+
+The reasons are speed, isolation, and an end to shared-database flakes and
+collisions recorded when several agents tested against one container, such as the
+`auth_attempts` sign-in-limit flake and the `food_source_ids_pkey` collision.
+
 ## Amendments
 
 | Date | Change | Approved by |
@@ -83,3 +97,4 @@ security checklist and the OWASP Top 10 is the minimum. Decision 0005 records th
 | 2026-12-06 | Principle X: Linear team XNU is the source of truth for project tasks | Eduardo Almeida |
 | 2026-12-06 | Principle XI: object-oriented, SOLID code outside React components and OWASP ASVS level 2 | Eduardo Almeida |
 | 2026-12-06 | Whole constitution approved, with principles X and XI (XNU-8) | Eduardo Almeida |
+| 2026-12-08 | Principle XII: local test runs use PGlite; CI/CD keeps the real-Postgres gate | Eduardo Almeida |
