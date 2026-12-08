@@ -100,6 +100,7 @@ Only `Approved` (or later) specs may be implemented.
 | 0012 | The profile belongs to the member, and its health fields are sealed | Accepted |
 | 0013 | x-coach scope map | Accepted |
 | 0014 | Six deferred x-coach items pulled into the product | Accepted |
+| 0014 | Molecular viewer and data graphics | Proposed |
 
 ## Security
 
