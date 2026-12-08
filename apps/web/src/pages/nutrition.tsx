@@ -133,6 +133,24 @@ export function NutritionPage() {
             >
               Registrar
             </Button>
+            {query.length > 0 && foods.isPending ? (
+              <p role="status" data-testid="nutrition-food-search-loading" className="text-sm text-muted md:col-span-4">
+                Buscando alimentos…
+              </p>
+            ) : null}
+            {query.length > 0 && foods.isError ? (
+              <div role="alert" data-testid="nutrition-food-search-error" className="flex flex-wrap items-center gap-2 rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger md:col-span-4">
+                <p>Não foi possível buscar alimentos. Verifique a conexão e tente de novo.</p>
+                <Button size="sm" variant="outline" onClick={() => { void foods.refetch(); }}>
+                  Tentar de novo
+                </Button>
+              </div>
+            ) : null}
+            {query.length > 0 && !foods.isPending && !foods.isError && foods.data?.length === 0 ? (
+              <p data-testid="nutrition-food-search-empty" className="text-sm text-muted md:col-span-4">
+                {`Nenhum alimento encontrado para “${query}”. Confira a escrita ou tente outro termo. Novos alimentos entram no catálogo pela equipe.`}
+              </p>
+            ) : null}
           </CardContent>
         </Card>
       </section>
