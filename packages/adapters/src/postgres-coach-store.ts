@@ -101,19 +101,27 @@ export default class PostgresCoachStore {
   }
 
   async videoByName(name: string): Promise<VideoState | null> {
-    const [listed] = await this.#sequelize.query(
-      'SELECT id FROM library_exercises WHERE normalized_name = :name',
-      { replacements: { name: ExerciseName.normalize(name) } },
-    );
-    const row = (listed as QueryRow[])[0];
-    if (!row) {
-      return null;
-    }
-    const video = await this.find(String(row.id));
-    if (video === null) {
-      return { available: false, reason: 'no-rights-cleared-file' };
-    }
-    return { available: true, contentType: video.contentType, byteLength: video.byteLength };
+    return this.#sequelize.transaction(async (transaction) => {
+      await this.#sequelize.query('SET LOCAL ROLE app_public', { transaction });
+      const [listed] = await this.#sequelize.query(
+        'SELECT id FROM library_exercises WHERE normalized_name = :name',
+        { replacements: { name: ExerciseName.normalize(name) }, transaction },
+      );
+      const row = (listed as QueryRow[])[0];
+      if (!row) {
+        return null;
+      }
+      const [videos] = await this.#sequelize.query(
+        'SELECT content_type, byte_length FROM exercise_videos WHERE exercise_id = :exerciseId',
+        { replacements: { exerciseId: String(row.id) }, transaction },
+      );
+      const video = (videos as QueryRow[])[0];
+      if (!video) {
+        return { available: false, reason: 'no-rights-cleared-file' };
+      }
+      const contentType = video.content_type === 'video/mp4' ? 'video/mp4' : 'video/webm';
+      return { available: true, contentType, byteLength: Number(video.byte_length) };
+    });
   }
 
   async listPublicCitations(productId: string): Promise<StoredCitation[]> {
@@ -181,33 +189,40 @@ export default class PostgresCoachStore {
   }
 
   async listPosts(area: MemberPost['area']): Promise<MemberPost[]> {
-    const [listed] = await this.#sequelize.query(
-      `SELECT id, account_id, area, title, body, created_at
-       FROM member_posts WHERE area = :area ORDER BY created_at`,
-      { replacements: { area } },
-    );
-    return (listed as QueryRow[]).map((row) => ({
-      id: String(row.id),
-      accountId: String(row.account_id),
-      area: row.area === 'blog' ? 'blog' : 'looksmaxxing',
-      title: String(row.title),
-      body: String(row.body),
-      createdAt: new Date(String(row.created_at)),
-    }));
+    return this.#sequelize.transaction(async (transaction) => {
+      await this.#sequelize.query('SET LOCAL ROLE app_customer', { transaction });
+      const [listed] = await this.#sequelize.query(
+        `SELECT id, account_id, area, title, body, created_at
+         FROM member_posts WHERE area = :area ORDER BY created_at`,
+        { replacements: { area }, transaction },
+      );
+      return (listed as QueryRow[]).map((row) => ({
+        id: String(row.id),
+        accountId: String(row.account_id),
+        area: row.area === 'blog' ? 'blog' : 'looksmaxxing',
+        title: String(row.title),
+        body: String(row.body),
+        createdAt: new Date(String(row.created_at)),
+      }));
+    });
   }
 
   async membersOfAccount(
     accountId: string,
   ): Promise<{ groupId: string; members: OwnedMember[] } | null> {
-    const [accounts] = await this.#sequelize.query(
-      'SELECT group_id FROM accounts WHERE id = :accountId',
-      { replacements: { accountId } },
-    );
-    const group = (accounts as QueryRow[])[0];
-    if (!group) {
+    const groupId = await this.#sequelize.transaction(async (transaction) => {
+      // app_api cannot read accounts. app_auth can, which is how sign-in finds the group.
+      await this.#sequelize.query('SET LOCAL ROLE app_auth', { transaction });
+      const [accounts] = await this.#sequelize.query(
+        'SELECT group_id FROM accounts WHERE id = :accountId',
+        { replacements: { accountId }, transaction },
+      );
+      const group = (accounts as QueryRow[])[0];
+      return group ? String(group.group_id) : null;
+    });
+    if (groupId === null) {
       return null;
     }
-    const groupId = String(group.group_id);
     const members = await withGroup(
       this.#sequelize,
       groupId,

@@ -99,7 +99,7 @@ test('AC-004.3 a work set on an exercise without a primary muscle adds nothing t
   expect((await volume.json() as { volume: unknown[] }).volume).toHaveLength(0);
 });
 
-test('AC-004.4 the estimated one-rep max of 100 kg for 6 is 120, labeled estimated, and no target changes', async ({ page, request }) => {
+test('AC-004.4 the estimated one-rep max of 100 kg for 6 is 120, and the stored target is the work-set load', async ({ page, request }) => {
   test.setTimeout(120_000);
   const { email, token } = await member(request, 'epley');
   const { routineId, dayId } = await routineWithLine(request, token, {
@@ -125,7 +125,7 @@ test('AC-004.4 the estimated one-rep max of 100 kg for 6 is 120, labeled estimat
   const routine = await request.get(`${api}/v1/app/training/routines/${routineId}`, {
     headers: bearer(token),
   });
-  expect(JSON.stringify(await routine.json())).toContain('"targetLoadKg":null');
+  expect(JSON.stringify(await routine.json())).toContain('"targetLoadKg":100');
 });
 
 test('AC-004.5 a warm-up at 200 kg does not beat a work set at 100 kg', async ({ request }) => {

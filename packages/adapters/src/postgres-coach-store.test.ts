@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import type { Sequelize } from 'sequelize';
 import { describe, expect, it } from 'vitest';
 import { CloseAccount, SaveCycleEstimate } from '@x-nurse/application';
+import { deleteAccount } from '@x-nurse/domain';
 import { dryRunDatabase } from './dry-run-database';
 import { migrateUp, migrationsDirectory } from './migrate';
 import PostgresCoachStore from './postgres-coach-store';
@@ -123,5 +124,39 @@ describe('coach rows on Postgres (XNU-114, XNU-115, XNU-118, XNU-128, XNU-129, X
       { replacements: { older } },
     );
     expect(owner).toEqual([{ role: 'owner' }]);
+  });
+
+  it('the later close loses when both plans were taken before either commit (XNU-118)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    await seed(database);
+    const store = new PostgresCoachStore(database);
+    const loaded = await store.membersOfAccount(newer);
+    if (!loaded) {
+      throw new Error('expected the group');
+    }
+    const closingNewer = deleteAccount({ accountId: newer, members: loaded.members, files: [] });
+    const closingOlder = deleteAccount({ accountId: older, members: loaded.members, files: [] });
+    const plan = (
+      accountId: string,
+      decision: { ownerId: string | null; deletedGroup: boolean },
+    ) => store.apply({
+      groupId: loaded.groupId,
+      accountId,
+      ownerAccountId: decision.ownerId,
+      deletedGroup: decision.deletedGroup,
+      actorId: accountId,
+    });
+    // Both plans are taken before either close. The second apply is the loser of that
+    // race: the lock recomputes the membership and refuses the stale plan.
+    const winner = await plan(newer, closingNewer);
+    const loser = await plan(older, closingOlder);
+    expect(winner).toBe('ok');
+    expect(loser).toBe('conflict');
+    const [accounts] = await database.query(
+      'SELECT id FROM accounts WHERE group_id = :groupId',
+      { replacements: { groupId } },
+    );
+    expect(accounts).toHaveLength(1);
   });
 });
