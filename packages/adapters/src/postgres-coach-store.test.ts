@@ -91,6 +91,7 @@ describe('coach rows on Postgres (XNU-114, XNU-115, XNU-118, XNU-128, XNU-129, X
       available: false,
       reason: 'no-rights-cleared-file',
     });
+    await expect(store.find(exerciseId)).resolves.toBeNull();
     const body = new Uint8Array([1]);
     const sha256 = createHash('sha256').update(body).digest('hex');
     await store.saveVideo(exerciseId, {
