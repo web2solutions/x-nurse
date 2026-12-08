@@ -50,8 +50,7 @@ export function TrainingSocialPage() {
     },
   });
   const answer = useMutation({
-    mutationFn: ({ followId, verdict }: { followId: string; verdict: 'accepted' | 'rejected' }) =>
-      api.answerFollow(token, followId, verdict),
+    mutationFn: ({ followId, verdict }: { followId: string; verdict: 'accepted' | 'rejected' }) => api.answerFollow(token, followId, verdict),
     onSuccess: refreshFollows,
   });
   const revoke = useMutation({
@@ -95,7 +94,124 @@ export function TrainingSocialPage() {
   const myId = preferences.data?.memberId;
   const incoming = follows.data?.filter((follow) => follow.authorId === myId) ?? [];
   const outgoing = follows.data?.filter((follow) => follow.followerId === myId) ?? [];
-  const feedable = outgoing.filter((follow) => follow.status === 'accepted');
+
+  const incomingList = () => {
+    if (follows.isPending) {
+      return (
+        <div role="status" aria-label="Carregando seguidores…" className="space-y-2">
+          <span className="sr-only">Carregando seguidores…</span>
+          {[0, 1].map((i) => <Skeleton key={i} className="h-10 w-full" />)}
+        </div>
+      );
+    }
+    if (incoming.length) {
+      return (
+        <ul className="space-y-2">
+          {incoming.map((follow) => (
+            <li
+              key={follow.id}
+              data-testid={`incoming-${follow.followerId}`}
+              className="flex flex-wrap items-center gap-2 rounded-lg border border-border p-2.5 text-sm"
+            >
+              <span className="flex-1 font-mono text-xs">{follow.followerId}</span>
+              <Badge variant={follow.blockedAt ? 'danger' : 'default'}>
+                {follow.blockedAt ? 'bloqueado' : statusLabels[follow.status]}
+              </Badge>
+              {follow.status === 'pending' ? (
+                <>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    data-testid={`accept-follow-${follow.followerId}`}
+                    onClick={() => answer.mutate({ followId: follow.id, verdict: 'accepted' })}
+                  >
+                    Aceitar
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    data-testid={`reject-follow-${follow.followerId}`}
+                    onClick={() => answer.mutate({ followId: follow.id, verdict: 'rejected' })}
+                  >
+                    Recusar
+                  </Button>
+                </>
+              ) : null}
+              {follow.status === 'accepted' && !follow.blockedAt ? (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  data-testid={`revoke-${follow.followerId}`}
+                  onClick={() => revoke.mutate(follow.followerId)}
+                >
+                  Revogar
+                </Button>
+              ) : null}
+              {follow.blockedAt ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  data-testid={`lift-block-${follow.followerId}`}
+                  onClick={() => liftBlock.mutate(follow.followerId)}
+                >
+                  Desbloquear
+                </Button>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      );
+    }
+    return <p className="text-sm text-subtle">Ninguém te segue ainda.</p>;
+  };
+
+  const outgoingList = () => {
+    if (follows.isPending) {
+      return (
+        <div role="status" aria-label="Carregando quem você segue…" className="space-y-2">
+          <span className="sr-only">Carregando quem você segue…</span>
+          {[0, 1].map((i) => <Skeleton key={i} className="h-10 w-full" />)}
+        </div>
+      );
+    }
+    if (outgoing.length) {
+      return (
+        <ul className="space-y-2">
+          {outgoing.map((follow) => (
+            <li
+              key={follow.id}
+              data-testid={`outgoing-${follow.authorId}`}
+              className="flex flex-wrap items-center gap-2 rounded-lg border border-border p-2.5 text-sm"
+            >
+              <span className="flex-1 font-mono text-xs">{follow.authorId}</span>
+              <Badge variant="default">{statusLabels[follow.status]}</Badge>
+              {follow.status === 'accepted' ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  data-testid={`feed-${follow.authorId}`}
+                  onClick={() => setAuthorId(follow.authorId)}
+                >
+                  Ver mural
+                </Button>
+              ) : null}
+              {follow.status === 'accepted' || follow.status === 'pending' ? (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  data-testid={`withdraw-${follow.authorId}`}
+                  onClick={() => withdraw.mutate(follow.authorId)}
+                >
+                  Deixar de seguir
+                </Button>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      );
+    }
+    return <p className="text-sm text-subtle">Você ainda não segue ninguém.</p>;
+  };
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
@@ -148,112 +264,14 @@ export function TrainingSocialPage() {
       <Card>
         <CardHeader><CardTitle>Pedidos e seguidores</CardTitle></CardHeader>
         <CardContent className="space-y-2">
-          {follows.isPending ? (
-            <div role="status" aria-label="Carregando seguidores…" className="space-y-2">
-              <span className="sr-only">Carregando seguidores…</span>
-              {[0, 1].map((i) => <Skeleton key={i} className="h-10 w-full" />)}
-            </div>
-          ) : incoming.length ? (
-            <ul className="space-y-2">
-              {incoming.map((follow) => (
-                <li
-                  key={follow.id}
-                  data-testid={`incoming-${follow.followerId}`}
-                  className="flex flex-wrap items-center gap-2 rounded-lg border border-border p-2.5 text-sm"
-                >
-                  <span className="flex-1 font-mono text-xs">{follow.followerId}</span>
-                  <Badge variant={follow.blockedAt ? 'danger' : 'default'}>
-                    {follow.blockedAt ? 'bloqueado' : statusLabels[follow.status]}
-                  </Badge>
-                  {follow.status === 'pending' ? (
-                    <>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        data-testid={`accept-follow-${follow.followerId}`}
-                        onClick={() => answer.mutate({ followId: follow.id, verdict: 'accepted' })}
-                      >
-                        Aceitar
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        data-testid={`reject-follow-${follow.followerId}`}
-                        onClick={() => answer.mutate({ followId: follow.id, verdict: 'rejected' })}
-                      >
-                        Recusar
-                      </Button>
-                    </>
-                  ) : null}
-                  {follow.status === 'accepted' && !follow.blockedAt ? (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      data-testid={`revoke-${follow.followerId}`}
-                      onClick={() => revoke.mutate(follow.followerId)}
-                    >
-                      Revogar
-                    </Button>
-                  ) : null}
-                  {follow.blockedAt ? (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      data-testid={`lift-block-${follow.followerId}`}
-                      onClick={() => liftBlock.mutate(follow.followerId)}
-                    >
-                      Desbloquear
-                    </Button>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          ) : <p className="text-sm text-subtle">Ninguém te segue ainda.</p>}
+          {incomingList()}
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader><CardTitle>Você segue</CardTitle></CardHeader>
         <CardContent className="space-y-2">
-          {follows.isPending ? (
-            <div role="status" aria-label="Carregando quem você segue…" className="space-y-2">
-              <span className="sr-only">Carregando quem você segue…</span>
-              {[0, 1].map((i) => <Skeleton key={i} className="h-10 w-full" />)}
-            </div>
-          ) : outgoing.length ? (
-            <ul className="space-y-2">
-              {outgoing.map((follow) => (
-                <li
-                  key={follow.id}
-                  data-testid={`outgoing-${follow.authorId}`}
-                  className="flex flex-wrap items-center gap-2 rounded-lg border border-border p-2.5 text-sm"
-                >
-                  <span className="flex-1 font-mono text-xs">{follow.authorId}</span>
-                  <Badge variant="default">{statusLabels[follow.status]}</Badge>
-                  {follow.status === 'accepted' ? (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      data-testid={`feed-${follow.authorId}`}
-                      onClick={() => setAuthorId(follow.authorId)}
-                    >
-                      Ver mural
-                    </Button>
-                  ) : null}
-                  {follow.status === 'accepted' || follow.status === 'pending' ? (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      data-testid={`withdraw-${follow.authorId}`}
-                      onClick={() => withdraw.mutate(follow.authorId)}
-                    >
-                      Deixar de seguir
-                    </Button>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          ) : <p className="text-sm text-subtle">Você ainda não segue ninguém.</p>}
+          {outgoingList()}
         </CardContent>
       </Card>
 

@@ -17,9 +17,9 @@ export function onApiActivity(listener: ActivityListener): () => void {
 export const api = new ApiClient('', async (input, init) => {
   const answer = await fetch(input, init);
   if (answer.ok) {
-    for (const listener of listeners) {
+    listeners.forEach((listener) => {
       listener();
-    }
+    });
   }
   return answer;
 });

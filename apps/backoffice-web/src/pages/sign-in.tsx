@@ -69,7 +69,9 @@ export function OfficeSignIn() {
     } else if (result.status === 'code_required') {
       setStep({ kind: 'code', email, password });
     } else {
-      setStep({ kind: 'enroll', ticket: result.ticket, secret: result.secret, uri: result.uri });
+      setStep({
+        kind: 'enroll', ticket: result.ticket, secret: result.secret, uri: result.uri,
+      });
     }
   };
 

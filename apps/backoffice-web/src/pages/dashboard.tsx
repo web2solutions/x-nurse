@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import {
+  useCallback, useEffect, useState, type ReactNode,
+} from 'react';
 import { Link } from 'react-router';
 import {
   AlertTriangle, Package, UserPlus, Users, XCircle,
 } from 'lucide-react';
 import {
-  Badge, Card, CardContent, CardHeader, CardTitle, PageHeader, StatCard, TBody, TD, TH, THead, TR, Table, buttonVariants,
+  Badge, Card, CardContent, CardHeader, CardTitle, PageHeader, StatCard, TBody, TD, TH, THead, TR,
+  Table, buttonVariants,
 } from '@x-nurse/ui';
 import {
   ApiFailure, type AdminDashboard, type AuditEntry, type AuditPage,
@@ -29,7 +32,9 @@ function dayLabel(day: string): string {
   return `${day.slice(8, 10)}/${day.slice(5, 7)}/${day.slice(0, 4)}`;
 }
 
-function DayChart({ title, unit, series }: { title: string; unit: string; series: { day: string; count: number }[] }) {
+function DayChart({
+  title, unit, series,
+}: { title: string; unit: string; series: { day: string; count: number }[] }) {
   const max = Math.max(1, ...series.map((point) => point.count));
   return (
     <Card>

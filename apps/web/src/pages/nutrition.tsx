@@ -54,7 +54,9 @@ export function NutritionPage() {
     onSuccess: invalidate,
   });
   const edit = useMutation({
-    mutationFn: ({ id, grams }: { id: string; grams: number }) => api.editDiaryEntry(token, id, grams),
+    mutationFn: ({ id, grams }: { id: string; grams: number }) => (
+      api.editDiaryEntry(token, id, grams)
+    ),
     onSuccess: invalidate,
   });
   const remove = useMutation({
@@ -99,7 +101,9 @@ export function NutritionPage() {
             >
               <option value="">Escolha o alimento</option>
               {(foods.data ?? []).map((food) => (
-                <option key={food.id} value={food.id}>{food.namePt ?? food.nameEn ?? food.id}</option>
+                <option key={food.id} value={food.id}>
+                  {food.namePt ?? food.nameEn ?? food.id}
+                </option>
               ))}
             </Select>
             <div className="flex gap-2">

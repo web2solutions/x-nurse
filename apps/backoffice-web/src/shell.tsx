@@ -1,34 +1,64 @@
 import { useEffect, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import {
-  Activity, Apple, BadgeDollarSign, BookOpen, Clock4, Dumbbell, FileText, Gauge, LogOut, MessageSquare, Newspaper, Package, ScrollText, Tags, Timer, UserCog, Users,
+  Activity, Apple, BadgeDollarSign, BookOpen, Clock4, Dumbbell, FileText, Gauge, LogOut,
+  MessageSquare, Newspaper, Package, ScrollText, Tags, Timer, UserCog, Users,
 } from 'lucide-react';
-import { AppShell, Avatar, Button, Logo, cn, type NavItem } from '@x-nurse/ui';
+import {
+  AppShell, Avatar, Button, Logo, cn, type NavItem,
+} from '@x-nurse/ui';
 import { RouterLink } from './router-link';
 import { useOfficeSession } from './session';
 
 const nav: { title?: string; items: NavItem[] }[] = [
   { items: [{ href: '/painel', label: 'Painel', icon: <Gauge /> }] },
-  { title: 'Clientes', items: [
-    { href: '/contas', label: 'Contas', icon: <Users /> },
-    { href: '/feedback', label: 'Feedback', icon: <MessageSquare />, poc: true },
-    { href: '/afiliados', label: 'Afiliados e pagamentos', icon: <BadgeDollarSign />, poc: true },
-  ] },
-  { title: 'Conteúdo', items: [
-    { href: '/catalogo', label: 'Catálogo', icon: <Package /> },
-    { href: '/treinos', label: 'Treinos', icon: <Dumbbell /> },
-    { href: '/alimentos', label: 'Alimentos', icon: <Apple /> },
-    { href: '/categorias', label: 'Categorias', icon: <Tags />, poc: true },
-    { href: '/guia', label: 'Guia e glossário', icon: <BookOpen />, poc: true },
-    { href: '/noticias', label: 'Notícias', icon: <Newspaper />, poc: true },
-    { href: '/termos', label: 'Termos legais', icon: <FileText />, poc: true },
-  ] },
-  { title: 'Operação', items: [
-    { href: '/auditoria', label: 'Auditoria', icon: <ScrollText /> },
-    { href: '/jobs', label: 'Jobs', icon: <Clock4 />, poc: true },
-    { href: '/cambio', label: 'Câmbio', icon: <Activity />, poc: true },
-    { href: '/operadores', label: 'Operadores', icon: <UserCog />, poc: true },
-  ] },
+  {
+    title: 'Clientes',
+    items: [
+      { href: '/contas', label: 'Contas', icon: <Users /> },
+      {
+        href: '/feedback', label: 'Feedback', icon: <MessageSquare />, poc: true,
+      },
+      {
+        href: '/afiliados', label: 'Afiliados e pagamentos', icon: <BadgeDollarSign />, poc: true,
+      },
+    ],
+  },
+  {
+    title: 'Conteúdo',
+    items: [
+      { href: '/catalogo', label: 'Catálogo', icon: <Package /> },
+      { href: '/treinos', label: 'Treinos', icon: <Dumbbell /> },
+      { href: '/alimentos', label: 'Alimentos', icon: <Apple /> },
+      {
+        href: '/categorias', label: 'Categorias', icon: <Tags />, poc: true,
+      },
+      {
+        href: '/guia', label: 'Guia e glossário', icon: <BookOpen />, poc: true,
+      },
+      {
+        href: '/noticias', label: 'Notícias', icon: <Newspaper />, poc: true,
+      },
+      {
+        href: '/termos', label: 'Termos legais', icon: <FileText />, poc: true,
+      },
+    ],
+  },
+  {
+    title: 'Operação',
+    items: [
+      { href: '/auditoria', label: 'Auditoria', icon: <ScrollText /> },
+      {
+        href: '/jobs', label: 'Jobs', icon: <Clock4 />, poc: true,
+      },
+      {
+        href: '/cambio', label: 'Câmbio', icon: <Activity />, poc: true,
+      },
+      {
+        href: '/operadores', label: 'Operadores', icon: <UserCog />, poc: true,
+      },
+    ],
+  },
 ];
 
 const WARN_WITHIN_MS = 5 * 60 * 1000;

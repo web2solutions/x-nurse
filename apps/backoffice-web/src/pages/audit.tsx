@@ -1,7 +1,9 @@
 import {
   type FormEvent, useCallback, useEffect, useRef, useState,
 } from 'react';
-import { ChevronLeft, ChevronRight, Download, Filter, ScrollText } from 'lucide-react';
+import {
+  ChevronLeft, ChevronRight, Download, Filter, ScrollText,
+} from 'lucide-react';
 import {
   Badge, Button, Card, Dialog, EmptyState, Field, Input, PageHeader, TBody, TD, TH, THead, TR,
   Table,
@@ -99,7 +101,8 @@ export function AuditPage() {
     if (!session) {
       return;
     }
-    const seq = ++requestSeq.current;
+    const seq = requestSeq.current + 1;
+    requestSeq.current = seq;
     try {
       const answer = await api.adminAudit(session.token, { ...applied, page, pageSize });
       if (seq === requestSeq.current) {

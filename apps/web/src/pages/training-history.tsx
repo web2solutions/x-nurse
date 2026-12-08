@@ -24,6 +24,106 @@ export function TrainingHistoryPage() {
     queryFn: () => api.trainingRecords(token),
   });
 
+  const recordsList = () => {
+    if (records.isPending) {
+      return (
+        <div role="status" aria-label="Carregando recordes…" className="space-y-2">
+          <span className="sr-only">Carregando recordes…</span>
+          {[0, 1, 2].map((i) => <Skeleton key={i} className="h-8 w-full" />)}
+        </div>
+      );
+    }
+    if (records.data?.length) {
+      return (
+        <Table>
+          <THead>
+            <TR>
+              <TH>Exercício</TH>
+              <TH>Melhor carga</TH>
+              <TH>Repetições</TH>
+              <TH>Estimativa de 1RM</TH>
+            </TR>
+          </THead>
+          <TBody>
+            {records.data.map((record) => (
+              <TR key={record.exerciseName} data-testid={`record-${record.exerciseName}`}>
+                <TD>{record.exerciseName}</TD>
+                <TD className="font-mono tabular-nums">{kg(record.bestLoadKg)}</TD>
+                <TD className="font-mono tabular-nums">{record.bestRepsAtBestLoad}</TD>
+                <TD>
+                  {record.bestEstimateKg !== null ? (
+                    <span className="font-mono tabular-nums">
+                      {kg(record.bestEstimateKg)} <Badge variant="info">estimativa</Badge>
+                    </span>
+                  ) : '—'}
+                </TD>
+              </TR>
+            ))}
+          </TBody>
+        </Table>
+      );
+    }
+    return <p className="text-sm text-subtle">Sem recordes ainda — conclua uma sessão.</p>;
+  };
+
+  const volumeBadges = () => {
+    if (volume.isPending) {
+      return (
+        <div role="status" aria-label="Carregando volume…" className="flex flex-wrap gap-2">
+          <span className="sr-only">Carregando volume…</span>
+          {[0, 1, 2].map((i) => <Skeleton key={i} className="h-8 w-36 rounded-full" />)}
+        </div>
+      );
+    }
+    if (volume.data?.length) {
+      return volume.data.map((row) => (
+        <Badge key={row.muscle} variant="default" data-testid={`volume-${row.muscle}`}>
+          {row.muscle} · {row.workSets} séries de trabalho
+        </Badge>
+      ));
+    }
+    return <p className="text-sm text-subtle">Nenhuma série de trabalho na semana.</p>;
+  };
+
+  const historyList = () => {
+    if (history.isPending) {
+      return (
+        <div role="status" aria-label="Carregando sessões…" className="space-y-2">
+          <span className="sr-only">Carregando sessões…</span>
+          {[0, 1, 2].map((i) => <Skeleton key={i} className="h-16 w-full" />)}
+        </div>
+      );
+    }
+    if (history.data?.length) {
+      return (
+        <ul className="space-y-2">
+          {history.data.map((session) => (
+            <li
+              key={session.id}
+              data-testid={`history-${session.id}`}
+              className="rounded-lg border border-border p-3 text-sm"
+            >
+              <p className="font-medium">
+                {session.localDay} · {session.routineTitle ?? 'Sessão livre'}
+              </p>
+              <p className="text-subtle">
+                {session.sets.length} séries · {session.status === 'completed' ? 'concluída' : 'rascunho'}
+              </p>
+            </li>
+          ))}
+        </ul>
+      );
+    }
+    return (
+      <ListEmpty
+        testId="empty-sessions"
+        variant="treino"
+        title="Nenhuma sessão registrada"
+        description="Conclua uma sessão e ela aparece aqui com dia, rotina e séries registradas."
+      />
+    );
+  };
+
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <PageHeader
@@ -34,91 +134,21 @@ export function TrainingHistoryPage() {
       <Card>
         <CardHeader><CardTitle>Recordes por exercício</CardTitle></CardHeader>
         <CardContent>
-          {records.isPending ? (
-            <div role="status" aria-label="Carregando recordes…" className="space-y-2">
-              <span className="sr-only">Carregando recordes…</span>
-              {[0, 1, 2].map((i) => <Skeleton key={i} className="h-8 w-full" />)}
-            </div>
-          ) : records.data?.length ? (
-            <Table>
-              <THead>
-                <TR>
-                  <TH>Exercício</TH>
-                  <TH>Melhor carga</TH>
-                  <TH>Repetições</TH>
-                  <TH>Estimativa de 1RM</TH>
-                </TR>
-              </THead>
-              <TBody>
-                {records.data.map((record) => (
-                  <TR key={record.exerciseName} data-testid={`record-${record.exerciseName}`}>
-                    <TD>{record.exerciseName}</TD>
-                    <TD className="font-mono tabular-nums">{kg(record.bestLoadKg)}</TD>
-                    <TD className="font-mono tabular-nums">{record.bestRepsAtBestLoad}</TD>
-                    <TD>
-                      {record.bestEstimateKg !== null ? (
-                        <span className="font-mono tabular-nums">
-                          {kg(record.bestEstimateKg)} <Badge variant="info">estimativa</Badge>
-                        </span>
-                      ) : '—'}
-                    </TD>
-                  </TR>
-                ))}
-              </TBody>
-            </Table>
-          ) : <p className="text-sm text-subtle">Sem recordes ainda — conclua uma sessão.</p>}
+          {recordsList()}
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader><CardTitle>Volume da semana</CardTitle></CardHeader>
         <CardContent className="flex flex-wrap gap-2">
-          {volume.isPending ? (
-            <div role="status" aria-label="Carregando volume…" className="flex flex-wrap gap-2">
-              <span className="sr-only">Carregando volume…</span>
-              {[0, 1, 2].map((i) => <Skeleton key={i} className="h-8 w-36 rounded-full" />)}
-            </div>
-          ) : volume.data?.length ? volume.data.map((row) => (
-            <Badge key={row.muscle} variant="default" data-testid={`volume-${row.muscle}`}>
-              {row.muscle} · {row.workSets} séries de trabalho
-            </Badge>
-          )) : <p className="text-sm text-subtle">Nenhuma série de trabalho na semana.</p>}
+          {volumeBadges()}
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader><CardTitle>Sessões</CardTitle></CardHeader>
         <CardContent>
-          {history.isPending ? (
-            <div role="status" aria-label="Carregando sessões…" className="space-y-2">
-              <span className="sr-only">Carregando sessões…</span>
-              {[0, 1, 2].map((i) => <Skeleton key={i} className="h-16 w-full" />)}
-            </div>
-          ) : history.data?.length ? (
-            <ul className="space-y-2">
-              {history.data.map((session) => (
-                <li
-                  key={session.id}
-                  data-testid={`history-${session.id}`}
-                  className="rounded-lg border border-border p-3 text-sm"
-                >
-                  <p className="font-medium">
-                    {session.localDay} · {session.routineTitle ?? 'Sessão livre'}
-                  </p>
-                  <p className="text-subtle">
-                    {session.sets.length} séries · {session.status === 'completed' ? 'concluída' : 'rascunho'}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <ListEmpty
-              testId="empty-sessions"
-              variant="treino"
-              title="Nenhuma sessão registrada"
-              description="Conclua uma sessão e ela aparece aqui com dia, rotina e séries registradas."
-            />
-          )}
+          {historyList()}
         </CardContent>
       </Card>
     </div>
