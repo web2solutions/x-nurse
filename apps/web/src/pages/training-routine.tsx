@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router';
 import { Plus, Trash2 } from 'lucide-react';
@@ -8,6 +8,16 @@ import {
 } from '@x-nurse/ui';
 import { api } from '../api';
 import { kg, useToken } from './training-hooks';
+
+/** A routine line control with a visible label above it (XNU-106, 007/NFR-004). */
+function LineField({ id, label, children }: { id: string; label: string; children: ReactNode }) {
+  return (
+    <div className="space-y-1">
+      <Label htmlFor={id} className="text-xs text-muted">{label}</Label>
+      {children}
+    </div>
+  );
+}
 
 const blankLine = (): LineInput => ({
   exerciseName: '', setCount: 3, repLow: 8, repHigh: 12, restSeconds: 90,
@@ -147,56 +157,67 @@ export function TrainingRoutinePage() {
                 data-testid={`day-${dayIndex}-line-${lineIndex}`}
                 className="grid gap-2 rounded-lg border border-border p-3 md:grid-cols-[2fr_repeat(4,1fr)_auto]"
               >
-                <Input
-                  aria-label="Exercício"
-                  value={line.exerciseName}
-                  placeholder="Exercício"
-                  onChange={(event) => patchLine(
-                    dayIndex,
-                    lineIndex,
-                    { exerciseName: event.target.value },
-                  )}
-                />
-                <Input
-                  aria-label="Séries"
-                  type="number"
-                  min={1}
-                  value={line.setCount}
-                  onChange={(event) => patchLine(dayIndex, lineIndex, {
-                    setCount: numberOr(event.target.value, line.setCount),
-                  })}
-                />
-                <Input
-                  aria-label="Repetições mínimas"
-                  type="number"
-                  min={1}
-                  value={line.repLow}
-                  onChange={(event) => patchLine(dayIndex, lineIndex, {
-                    repLow: numberOr(event.target.value, line.repLow),
-                  })}
-                />
-                <Input
-                  aria-label="Repetições máximas"
-                  type="number"
-                  min={1}
-                  value={line.repHigh}
-                  onChange={(event) => patchLine(dayIndex, lineIndex, {
-                    repHigh: numberOr(event.target.value, line.repHigh),
-                  })}
-                />
-                <Input
-                  aria-label="Descanso em segundos"
-                  type="number"
-                  min={0}
-                  value={line.restSeconds ?? ''}
-                  placeholder="Descanso (s)"
-                  onChange={(event) => patchLine(dayIndex, lineIndex, {
-                    restSeconds: event.target.value === '' ? null : numberOr(event.target.value, 0),
-                  })}
-                />
+                <LineField id={`line-${dayIndex}-${lineIndex}-exercise`} label="Exercício">
+                  <Input
+                    id={`line-${dayIndex}-${lineIndex}-exercise`}
+                    value={line.exerciseName}
+                    placeholder="Exercício"
+                    onChange={(event) => patchLine(
+                      dayIndex,
+                      lineIndex,
+                      { exerciseName: event.target.value },
+                    )}
+                  />
+                </LineField>
+                <LineField id={`line-${dayIndex}-${lineIndex}-sets`} label="Séries">
+                  <Input
+                    id={`line-${dayIndex}-${lineIndex}-sets`}
+                    type="number"
+                    min={1}
+                    value={line.setCount}
+                    onChange={(event) => patchLine(dayIndex, lineIndex, {
+                      setCount: numberOr(event.target.value, line.setCount),
+                    })}
+                  />
+                </LineField>
+                <LineField id={`line-${dayIndex}-${lineIndex}-rep-low`} label="Repetições mínimas">
+                  <Input
+                    id={`line-${dayIndex}-${lineIndex}-rep-low`}
+                    type="number"
+                    min={1}
+                    value={line.repLow}
+                    onChange={(event) => patchLine(dayIndex, lineIndex, {
+                      repLow: numberOr(event.target.value, line.repLow),
+                    })}
+                  />
+                </LineField>
+                <LineField id={`line-${dayIndex}-${lineIndex}-rep-high`} label="Repetições máximas">
+                  <Input
+                    id={`line-${dayIndex}-${lineIndex}-rep-high`}
+                    type="number"
+                    min={1}
+                    value={line.repHigh}
+                    onChange={(event) => patchLine(dayIndex, lineIndex, {
+                      repHigh: numberOr(event.target.value, line.repHigh),
+                    })}
+                  />
+                </LineField>
+                <LineField id={`line-${dayIndex}-${lineIndex}-rest`} label="Descanso em segundos">
+                  <Input
+                    id={`line-${dayIndex}-${lineIndex}-rest`}
+                    type="number"
+                    min={0}
+                    value={line.restSeconds ?? ''}
+                    placeholder="Descanso (s)"
+                    onChange={(event) => patchLine(dayIndex, lineIndex, {
+                      restSeconds: event.target.value === '' ? null : numberOr(event.target.value, 0),
+                    })}
+                  />
+                </LineField>
                 <Button
                   variant="ghost"
                   size="icon"
+                  className="self-end"
                   aria-label="Remover exercício"
                   onClick={() => patchDay(dayIndex, {
                     lines: day.lines.filter((_, at) => at !== lineIndex),
