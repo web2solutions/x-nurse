@@ -1,9 +1,9 @@
 # Spec 005: Public website
 
-- **Status:** Approved
+- **Status:** In Review
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-06
-- **Last updated:** 2026-12-06
+- **Last updated:** 2026-12-08
 - **Related:** [decision 0005](../../decisions/0005-web-platform-and-code-standard.md), [spec 001](../001-dominio-mvp/spec.md) (catalog, calculators, news, protocol link, affiliate, public calendar), [spec 003](../003-backoffice/spec.md) (content editing), spec 006 (seed and catalog import)
 
 ## 1. Problem
@@ -27,7 +27,7 @@ A public website that search engines can index, with the catalog, product pages,
 
 - Signing in, creating an account, or any signed-in feature on this site. They live in the customer app (spec 001).
 - Selling, prices, carts, checkout, or supplier links. The product is free and does not sell substances.
-- Personalized advice or prescription. Content is informational (constitution VI).
+- Personalized advice or prescription addressed to one person. Content is informational (constitution VI). General clinical recommendations sourced from identified scientific publications are in scope (FR-026); advice that tells a specific visitor what to take or dose is not.
 - Comments, ratings, or any content written by visitors.
 - Editing content. Operators edit it in the backoffice (spec 003).
 
@@ -87,9 +87,10 @@ A public website that search engines can index, with the catalog, product pages,
 | FR-018 | The site publishes a list of every indexable page for search engines and a robots policy. Protocol links, affiliate landings, and preview pages are not indexable. | Must |
 | FR-019 | A product, article, term, or news item changed and published in the backoffice appears on the site immediately: the backoffice confirms the publication only after the site has refreshed every affected page and the page list, so the next load after the confirmation shows the change. An unpublished or archived item disappears the same way. If the site does not confirm within 10 seconds, the item stays published, the operator sees that the site update is pending, and the refresh is retried until it succeeds; every page also refreshes itself at most 60 seconds after a missed refresh. | Must |
 | FR-020 | When a product's address changes, its former addresses redirect permanently to the new one. | Must |
-| FR-021 | Catalog, product, comparison, guide, and calculator pages show a fixed notice that the content is informational and not a usage recommendation (001/FR-031). No page turns a described dose range into a dose for the visitor. | Must |
+| FR-021 | Catalog, product, comparison, guide, and calculator pages show a fixed notice that the content is informational and not a usage recommendation (001/FR-031). No page turns a described dose range into a dose for the visitor. Guide content may still present general clinical recommendations under FR-026; what stays prohibited is turning content into a personal usage recommendation, instruction, or dose for the visitor. | Must |
 | FR-022 | An address that does not exist shows a not-found page with a search and links to the catalogs. | Must |
 | FR-025 | The product page's references follow 001/FR-051. A scientific publication keeps its title, journal, year, and public identifier even when it agrees with another citation. A community report is labeled community and is not labeled as a scientific publication. No reference peptide app is named. A cited dose is not copied into a visitor's data and is not a calculator input. Food, library-exercise, and program pages are specified by specs 007 and 008. They stay out of this spec's sitemap and send `noindex` until the launch switch of 007/FR-009 is on, and after that only a page with a confirmed field is listed. | Must |
+| FR-026 | Peptide guide content — the guide sections of a product page (FR-003) and guide articles (FR-009) — may present general clinical recommendations. A recommendation must be linked to a stored scientific publication and is shown with that publication's title, journal, year, and public identifier, reusing the citation components of 001/FR-051. No commercial source, other guide, or reference app is ever named in or around a recommendation. Each recommendation states the evidence context reported by its source — the studied population and the kind of evidence — and asserts nothing beyond it. Recommendations are phrased as what studies report, never as an instruction or a dose addressed to the visitor; the fixed notice of FR-021 stays visible, and no recommendation prefills a calculator field, a form, or any visitor data. Publishing is refused while a recommendation has no linked stored publication, and the refusal names the missing link. | Must |
 
 ### Acceptance criteria
 
@@ -123,6 +124,12 @@ A public website that search engines can index, with the catalog, product pages,
 - **AC-025.1** — Given a product with an agreeing paper and a community citation, when a visitor opens the page, then the paper shows its title, journal, year, and public identifier, and the community citation is labeled community and not as a scientific publication.
 - **AC-025.2** — Given a citation from a reference peptide app, when the page is rendered, then that app's name and address are absent.
 - **AC-025.3** — Given the launch switch off, when the sitemap is read, then it includes no food, exercise, or program page from specs 007 and 008.
+- **AC-026.1** — Given a published product guide section or guide article with a recommendation linked to a stored scientific publication, when a visitor reads the recommendation, then it shows the publication's title, journal, year, and public identifier.
+- **AC-026.2** — Given guide content carrying a recommendation, when the page is rendered, then no commercial source, other guide, or reference app is named in or around the recommendation.
+- **AC-026.3** — Given a guide page that shows recommendations, when it is shown, then the fixed informational notice of FR-021 is visible and no recommendation is phrased as an instruction or a dose addressed to the visitor.
+- **AC-026.4** — Given an operator attempts to publish content whose recommendation has no linked stored publication, when publishing is attempted, then it is refused and the refusal names the missing link.
+- **AC-026.5** — Given a recommendation whose source reports a studied population, when it is shown, then the recommendation text states that population and the kind of evidence as reported by the source.
+- **AC-026.6** — Given any page that shows a recommendation, when it renders, then no calculator field, form, or personal record is prefilled from the recommendation.
 
 ## 7. Non-functional requirements
 
@@ -166,6 +173,8 @@ A public website that search engines can index, with the catalog, product pages,
 - The content service is unavailable: already generated pages keep being served; new pages show a temporary error page.
 - A calculator receives zero, negative, or empty values: it shows no result and explains what is missing, without an error dialog.
 - A protocol link token is malformed: same page as a revoked link.
+- A recommendation whose linked publication is missing or archived cannot be published; the refusal names the missing link (AC-026.4).
+- A publication linked from a recommendation keeps its title, journal, year, and public identifier even when it agrees with another citation, the same rule the references section follows (001/FR-051).
 
 ## 11. Open questions
 
@@ -181,6 +190,12 @@ Settled by the owner on 2026-12-06:
 - Initial content: glossary terms seeded from the x-synth catalog vocabulary as drafts (006/FR-019); the guide and the news start empty and stay hidden until they have published items (FR-002).
 - Curated suggested pairs, up to six per category (FR-008); English paths in both languages (FR-016); stricter performance and search targets (NFR-002, NFR-003).
 
+Defaults chosen by the drafting agent on 2026-12-08, reversible by the owner before this amendment is approved (AGENTS.md section 7):
+
+- Recommendations live only in peptide guide content: the guide sections of a product page (FR-003) and guide articles (FR-009). Catalog lists, comparison pages, glossary, and calculator pages carry none.
+- "Kind of evidence" is stated in the source's own terms as stored with the citation; the spec does not invent a numeric evidence grade for recommendations.
+- Spec 009 needs no change: 009/FR-010 keeps prohibiting a personal prescribed dose or an automatic clinical action, which FR-026 does not introduce.
+
 ## 12. Changelog
 
 | Date | Change | Author |
@@ -192,3 +207,4 @@ Settled by the owner on 2026-12-06:
 | 2026-12-06 | Owner: guide articles use their own guide categories (XNU-35 gaps) | Eduardo Almeida |
 | 2026-12-06 | Accepted decision 0007: product citations follow 001/FR-051, and food, exercise, and program pages stay out of the sitemap until launch (FR-025) | Eduardo Almeida |
 | 2026-12-06 | Owner: NFR-010, every acceptance criterion is proven end to end against the real API and Postgres (AGENTS.md section 9) | Eduardo Almeida |
+| 2026-12-08 | Amendment (XNU-104, owner decision 2026-12-07): general clinical recommendations allowed in peptide guide content under new FR-026 with AC-026.1 to AC-026.6; FR-021 clarified; non-goal on personalized advice narrowed; status back to In Review for owner approval | Kimi for Eduardo Almeida |
