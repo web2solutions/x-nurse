@@ -3,7 +3,10 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     passWithNoTests: true,
-    testTimeout: 30000,
+    // A test or hook that boots PGlite and replays every migration takes over 30 s when the
+    // machine is shared with other checkouts' suites; the pre-push run failed on that alone.
+    testTimeout: 120_000,
+    hookTimeout: 120_000,
     // Each database test boots PGlite and replays every migration; on a shared machine more
     // workers than this starve each other past the timeout.
     maxWorkers: 4,

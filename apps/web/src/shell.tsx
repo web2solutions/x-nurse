@@ -2,7 +2,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router';
 import {
   Apple,
   CalendarDays, ClipboardList, Dumbbell, FlaskConical, Home, LineChart, LogOut, Package, Receipt, Settings,
-  Share2, Users,
+  Share2, UserRound, Users,
 } from 'lucide-react';
 import { AppShell, Avatar, Button, Logo, type NavItem } from '@x-nurse/ui';
 import { RouterLink } from './router-link';
@@ -22,6 +22,7 @@ const track: NavItem[] = [
   { href: '/pedidos', label: 'Pedidos e gastos', icon: <Receipt />, poc: true },
 ];
 const account: NavItem[] = [
+  { href: '/perfil', label: 'Meu perfil', icon: <UserRound /> },
   { href: '/grupo', label: 'Grupo e membros', icon: <Users /> },
   { href: '/compartilhar', label: 'Compartilhar', icon: <Share2 />, poc: true },
   { href: '/configuracoes', label: 'Configurações', icon: <Settings /> },

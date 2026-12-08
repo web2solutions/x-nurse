@@ -102,6 +102,9 @@ export function AccountsPage() {
   const accounts = result?.accounts ?? [];
   const shown = result === null ? 'Carregando…'
     : `${result.total} ${result.total === 1 ? 'conta' : 'contas'}${applied === '' ? '' : ` para “${applied}”`}`;
+  // A zero-result search has no row interval at all: the owner audit caught a "1–0 de 0"
+  // footer here (XNU-66), so the range is only rendered once at least one row exists.
+  const range = result !== null && result.total > 0 ? `1–${accounts.length} de ${result.total}` : null;
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
@@ -160,7 +163,7 @@ export function AccountsPage() {
             </TBody>
           </Table>
           <div className="flex items-center justify-between border-t border-border px-4 py-3 text-xs text-muted">
-            <span>{result === null ? '—' : `1–${accounts.length} de ${result.total}`}</span>
+            <span>{result === null ? '—' : range ?? ''}</span>
             <div className="flex gap-1">
               <Soon reason="a paginação de contas"><Button size="sm" variant="outline" disabled tabIndex={-1}>Anterior</Button></Soon>
               <Soon reason="a paginação de contas"><Button size="sm" variant="outline" disabled tabIndex={-1}>Próxima</Button></Soon>

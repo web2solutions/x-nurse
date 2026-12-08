@@ -1,6 +1,7 @@
 import type { Sequelize } from 'sequelize';
 import {
   accountTimeZone,
+  type HealthFieldVault,
   PostgresDiaryStore,
   PostgresFoodStore,
   PostgresLaunchStore,
@@ -71,6 +72,8 @@ const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}
 export type NutritionControllerDeps = {
   sequelize: Sequelize;
   clock: Clock;
+  /** Seals the profile's health fields the nutrition inputs live in (decision 0012). */
+  vault: HealthFieldVault;
   accountOf: (token: string) => string | null;
   operators: OperatorSignIn;
   logs: { write(record: Record<string, string>): void };
@@ -498,7 +501,7 @@ export default class NutritionController {
       diary: new PostgresDiaryStore(sequelize),
       settings: new PostgresNutritionSettingsStore(sequelize),
       measurements: new PostgresMeasurementStore(sequelize),
-      profiles: new PostgresProfileStore(sequelize),
+      profiles: new PostgresProfileStore(sequelize, this.#deps.vault, this.#deps.clock),
       weights: new PostgresWeightStore(sequelize),
       preferences: new PostgresPreferencesStore(sequelize),
       launch: new PostgresLaunchStore(sequelize),

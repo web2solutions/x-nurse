@@ -69,11 +69,6 @@ async function seedMemberRows(database: Sequelize): Promise<void> {
        VALUES (:account, '2026-12-07', 84.5)`,
       { replacements: { account: memberA }, transaction },
     );
-    await database.query(
-      `INSERT INTO member_profiles (account_id, biological_sex, birth_day, height_cm, activity)
-       VALUES (:account, 'male', '1996-01-15', 180, 'sedentary')`,
-      { replacements: { account: memberA }, transaction },
-    );
   });
 }
 
@@ -92,7 +87,9 @@ describe('nutrition migration (008/T-101, FR-015, NFR-001)', () => {
 
   it('hides member A rows from member B under the account policy', async () => {
     await seedMemberRows(database);
-    const tables = ['diary_entries', 'nutrition_settings', 'measurements', 'member_profiles'];
+    // The profile inputs moved to the sealed, account-private profiles table (decision 0012);
+    // profile-flow.test.ts proves its isolation.
+    const tables = ['diary_entries', 'nutrition_settings', 'measurements'];
     await tables.reduce(async (previous, table) => {
       await previous;
       const visibleToA = await withAccount(database, memberA, (transaction) => rows(database, transaction, `SELECT account_id FROM ${table}`));

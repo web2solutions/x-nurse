@@ -2,21 +2,22 @@ import { randomBytes } from 'node:crypto';
 import { appendFileSync } from 'node:fs';
 import {
   AesSecretBox, ApiLogin, ArgonHasher, authorizeAccess, bundledBreachedPasswords,
-  createGmailTransport, createSequelize, DatabaseHealth, GmailMailer, HmacAccessIssuer,
+  createGmailTransport, createSequelize, DatabaseHealth, GmailMailer, HealthFieldVault,
+  HmacAccessIssuer,
   MailpitMailer, PostgresAttemptStore, PostgresAuditStore, PostgresAuthStore,
   PostgresBackofficeReadStore, PostgresCatalogStore, PostgresGroupStore, PostgresInventoryStore,
-  PostgresMemberStore, PostgresOperatorStore,
+  PostgresMemberProfileStore, PostgresMemberStore, PostgresOperatorStore,
   PostgresScheduleStore, RandomTokens, SystemClock, UuidSource,
 } from '@x-nurse/adapters';
 import {
   AccountSearch, AttemptLimits, AuditQuery, CatalogEditor, CustomerRecovery, CustomerSessions,
   CustomerSignUp, DashboardSummary, DoseSchedule, GroupSettingsEditor, InventoryKeeper,
-  MemberDirectory, OperatorSignIn,
+  MemberDirectory, OperatorSignIn, ProfileBook,
   type AuthPorts,
 } from '@x-nurse/application';
 import {
   adminAuthPaths, appAuthPaths, auditPaths, backofficePaths, catalogPaths, groupPaths,
-  inventoryPaths, memberPaths, nutritionPaths, schedulePaths, trainingPaths,
+  inventoryPaths, memberPaths, nutritionPaths, profilePaths, schedulePaths, trainingPaths,
 } from '@x-nurse/contracts';
 import type { Sequelize } from 'sequelize';
 import ApiConfig, { type Env } from './api-config';
@@ -28,6 +29,7 @@ import BackofficeReadsController from './backoffice-reads-controller';
 import CatalogController from './catalog-controller';
 import GroupController from './group-controller';
 import MemberController from './member-controller';
+import ProfileController from './profile-controller';
 import HealthController from './health-controller';
 import CustomerGate from './customer-gate';
 import InventoryController from './inventory-controller';
@@ -106,7 +108,9 @@ export default class Container {
     );
     const gate = new CustomerGate(sessions, readAccess);
     const inventoryStore = new PostgresInventoryStore(this.sequelize);
-    const scheduleStore = new PostgresScheduleStore(this.sequelize);
+    // One health-field key ring seals every health field at rest (002/T-114, decision 0012).
+    const vault = new HealthFieldVault(config.healthFieldKeys);
+    const scheduleStore = new PostgresScheduleStore(this.sequelize, vault);
     const inventory = new InventoryController(
       new InventoryKeeper(
         inventoryStore,
@@ -127,6 +131,13 @@ export default class Container {
     );
     const group = new GroupController(
       new GroupSettingsEditor(new PostgresGroupStore(this.sequelize)),
+      gate,
+    );
+    const profile = new ProfileController(
+      new ProfileBook(
+        new PostgresMemberProfileStore(this.sequelize, vault),
+        clock,
+      ),
       gate,
     );
     const audit = new AuditController(
@@ -158,6 +169,7 @@ export default class Container {
     const nutrition = new NutritionController({
       sequelize: this.sequelize,
       clock,
+      vault,
       accountOf: (token) => {
         const result = authorizeAccess(token, 'app', config.accessTokenSecret, clock.now());
         return result.status === 'authorized' ? result.accountId : null;
@@ -214,6 +226,8 @@ export default class Container {
       .add('POST', schedulePaths.undo, (request) => schedule.decide(request, 'undo'))
       .add('GET', groupPaths.settings, (request) => group.read(request))
       .add('PUT', groupPaths.settings, (request) => group.change(request))
+      .add('GET', profilePaths.profile, (request) => profile.read(request))
+      .add('PUT', profilePaths.profile, (request) => profile.save(request))
       .add('GET', memberPaths.members, (request) => members.list(request))
       .add('POST', memberPaths.members, (request) => members.add(request))
       .add('PUT', memberPaths.member, (request) => members.change(request))

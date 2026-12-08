@@ -87,6 +87,8 @@ export type {
   InventoryItem, ItemEdit, ItemState, NewItem,
 } from './inventory';
 export { groupPaths, groupSettingsSchema } from './group';
+export { profilePaths, profileSchema } from './profile';
+export type { Profile } from './profile';
 export type { GroupSettings } from './group';
 export {
   acceptInvitationSchema, assignMemberSchema, invitationSchema, memberInputSchema,

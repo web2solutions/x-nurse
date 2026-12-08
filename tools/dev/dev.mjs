@@ -16,14 +16,18 @@ function step(command, args) {
   }
 }
 
-// A new .env gets its own random keys, so no two machines share an operator key.
+// A new .env gets its own random keys, so no two machines share an operator or health-field key.
 if (!existsSync(`${root}.env`)) {
   const example = readFileSync(`${root}.env.example`, 'utf8');
   const key = randomBytes(32).toString('base64');
-  writeFileSync(`${root}.env`, example.replace(/^OPERATOR_SECRET_KEY=$/mu, `OPERATOR_SECRET_KEY=${key}`), {
+  const healthKey = randomBytes(32).toString('base64');
+  const env = example
+    .replace(/^OPERATOR_SECRET_KEY=$/mu, `OPERATOR_SECRET_KEY=${key}`)
+    .replace(/^HEALTH_FIELD_KEYS=$/mu, `HEALTH_FIELD_KEYS=k1:${healthKey}`);
+  writeFileSync(`${root}.env`, env, {
     mode: 0o600,
   });
-  process.stdout.write('dev: created .env from .env.example with a new OPERATOR_SECRET_KEY\n');
+  process.stdout.write('dev: created .env from .env.example with new OPERATOR_SECRET_KEY and HEALTH_FIELD_KEYS\n');
 }
 
 step('docker', ['compose', 'up', '-d', '--wait']);
