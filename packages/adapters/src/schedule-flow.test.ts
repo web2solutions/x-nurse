@@ -485,6 +485,18 @@ describe('protocols and doses on Postgres (XNU-81, 001/FR-010..FR-013, FR-018, F
     expect(outcome).toBe('stale');
     expect(await remaining(itemId)).toBe(before);
     await expect(schedule.today(home)).resolves.toMatchObject({ doses: [{ state: 'taken' }] });
+
+    // The use case maps a stale claim to refused not_pending, mirroring decide().
+    const realRecordBatch = scheduleStore.recordBatch.bind(scheduleStore);
+    scheduleStore.recordBatch = () => Promise.resolve('stale');
+    try {
+      await expect(
+        schedule.recordBatch(home, { itemId, amountsMg: [0.2, 0.3] }),
+      ).resolves.toEqual({ status: 'refused', code: 'not_pending' });
+    } finally {
+      scheduleStore.recordBatch = realRecordBatch;
+    }
+    expect(await remaining(itemId)).toBe(before);
   });
 
   it('reads the group time zone column, and ignores a zone the runtime cannot use', async () => {
