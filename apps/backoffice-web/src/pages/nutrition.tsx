@@ -25,17 +25,28 @@ const estimateNutrients = [
 
 const draftNutrients = ['calories', 'protein', 'carbohydrate', 'fat'] as const;
 
+/** The Portuguese message for a refused estimate, keyed by the domain reason (008/FR-012). */
+function refusalMessage(reason: string | undefined): string {
+  const messages: Record<string, string> = {
+    'not-a-gap': 'Este nutriente já tem valor. Estimativas servem apenas para dados ausentes.',
+    negative: 'A estimativa não pode ser negativa.',
+    'outside-bounds': 'A estimativa está fora dos limites enviados.',
+    'calorie-mismatch': 'A estimativa não passa na checagem de calorias.',
+  };
+  return messages[reason ?? ''] ?? 'Não foi possível concluir. Tente de novo.';
+}
+
 /** The Portuguese message for a refused nutrition admin call. */
 function nutritionFailure(failure: unknown): string {
   const code = failure instanceof ApiFailure ? failure.code : 'unexpected';
+  if (code === 'refused') {
+    return refusalMessage(failure instanceof ApiFailure ? failure.fields[0] : undefined);
+  }
   const messages: Record<string, string> = {
     role_denied: 'Seu papel não permite esta ação.',
     session_ended: 'Sua sessão terminou. Entre de novo.',
     validation_failed: 'Revise os campos destacados.',
     not_found: 'Alimento não encontrado.',
-    estimate_out_of_bounds: 'A estimativa está fora dos limites enviados.',
-    calorie_check_failed: 'A estimativa não passa na checagem de calorias.',
-    conflict_unresolved: 'Resolva o conflito antes de confirmar.',
   };
   return messages[code] ?? 'Não foi possível concluir. Tente de novo.';
 }
@@ -117,6 +128,7 @@ function ProvenancePanel({ food, onChanged, onError }: {
   const [value, setValue] = useState('');
   const [minimum, setMinimum] = useState('');
   const [maximum, setMaximum] = useState('');
+  const [estimateError, setEstimateError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!session) {
@@ -145,6 +157,7 @@ function ProvenancePanel({ food, onChanged, onError }: {
 
   const submitEstimate = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    setEstimateError(null);
     try {
       await api.adminSubmitFoodEstimate(session!.token, food.id, {
         nutrient,
@@ -159,7 +172,8 @@ function ProvenancePanel({ food, onChanged, onError }: {
       await load();
       onChanged();
     } catch (failure) {
-      onError(nutritionFailure(failure));
+      // The refusal explanation stays next to the estimate form (009/FR-008).
+      setEstimateError(nutritionFailure(failure));
     }
   };
 
@@ -279,6 +293,15 @@ function ProvenancePanel({ food, onChanged, onError }: {
           <Plus /> Enviar estimativa
         </Button>
       </form>
+      {estimateError ? (
+        <p
+          role="alert"
+          data-testid={`estimate-error-${food.id}`}
+          className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger"
+        >
+          {estimateError}
+        </p>
+      ) : null}
       {provenance.estimates.length > 0 ? (
         <Table>
           <THead>

@@ -87,7 +87,9 @@ test('AC-012.2 an estimate outside the bounds, or failing the calorie check, is 
   await page.getByTestId(`estimate-min-${foodId}`).fill('100');
   await page.getByTestId(`estimate-max-${foodId}`).fill('300');
   await page.getByTestId(`estimate-submit-${foodId}`).click();
-  await expect(page.getByTestId('nutrition-admin-error')).toBeVisible();
+  await expect(page.getByTestId(`estimate-error-${foodId}`)).toContainText(
+    'A estimativa está fora dos limites enviados.',
+  );
   await expect(page.getByTestId('estimate-vitaminB9')).toHaveCount(0);
 
   await page.getByTestId(`estimate-nutrient-${foodId}`).selectOption('calories');
@@ -95,8 +97,46 @@ test('AC-012.2 an estimate outside the bounds, or failing the calorie check, is 
   await page.getByTestId(`estimate-min-${foodId}`).fill('800');
   await page.getByTestId(`estimate-max-${foodId}`).fill('1000');
   await page.getByTestId(`estimate-submit-${foodId}`).click();
-  await expect(page.getByTestId('nutrition-admin-error')).toBeVisible();
+  await expect(page.getByTestId(`estimate-error-${foodId}`)).toContainText(
+    'A estimativa não passa na checagem de calorias.',
+  );
   await expect(page.getByTestId('estimate-calories')).toHaveCount(0);
+});
+
+test('AC-012.2 an estimate for a nutrient that already has a value is refused and explained', async ({ page }) => {
+  test.setTimeout(120_000);
+  const client = await db();
+  let foodId = '';
+  try {
+    foodId = await seedFood(client, {
+      namePt: 'Nutriente cheio e2e',
+      category: 'Outros',
+      // Macro energy matches the declared calories; the refusal comes from the
+      // nutrient already having a working value, not from the bounds or the check.
+      nutrients: {
+        calories: 110, protein: 10, carbohydrate: 10, fat: 10,
+      },
+    });
+  } finally {
+    await client.end();
+  }
+  const email = createOperator('catalog editor');
+  await signInCatalogEditorUi(page, email);
+
+  await page.getByTestId(`provenance-${foodId}`).click();
+  await expect(page.getByTestId(`estimate-submit-${foodId}`)).toBeVisible();
+  await page.getByTestId(`estimate-nutrient-${foodId}`).selectOption('calories');
+  await page.getByTestId(`estimate-value-${foodId}`).fill('110');
+  await page.getByTestId(`estimate-min-${foodId}`).fill('90');
+  await page.getByTestId(`estimate-max-${foodId}`).fill('130');
+  await page.getByTestId(`estimate-submit-${foodId}`).click();
+  // The refusal is explained next to the form: estimates are only for missing data (008/FR-012).
+  await expect(page.getByTestId(`estimate-error-${foodId}`)).toContainText(
+    'Estimativas servem apenas para dados ausentes.',
+  );
+  await expect(page.getByTestId('estimate-calories')).toHaveCount(0);
+  // The working value is untouched by the refused estimate.
+  await expect(page.getByTestId('prov-field-calories')).toContainText('110');
 });
 
 test('AC-013.1 a signed-in member cannot create a shared food', async ({ request }) => {
