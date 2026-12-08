@@ -80,6 +80,21 @@ test('support searches a real account and the dashboard shows aggregates only (X
   await expect(page.getByText(customerEmail)).toHaveCount(0);
 });
 
+test('an accounts search without a result omits the row range (XNU-66)', async ({ page }) => {
+  test.setTimeout(120_000);
+  await signInSupport(page, createOperator('support'));
+
+  await page.getByRole('link', { name: 'Contas', exact: true }).click();
+  await expect(page).toHaveURL(/\/contas$/u);
+  await page.getByLabel('Buscar contas').fill(`e2e-missing-${randomUUID()}@example.test`);
+  await page.getByRole('button', { name: 'Buscar' }).click();
+
+  // The empty state is explicit and the footer shows no invented interval: the owner audit
+  // caught a "1–0 de 0" range on this exact state (XNU-66).
+  await expect(page.getByText('Nenhuma conta encontrada para esta busca.')).toBeVisible();
+  await expect(page.getByText(/^1–0 de 0$/u)).toHaveCount(0);
+});
+
 test('the accounts read is denied for a catalog editor before any row is read (003 §6.1)', async ({ request }) => {
   test.setTimeout(120_000);
   const signIn = await request.post(`${api}/v1/admin/auth/sign-in`, {
