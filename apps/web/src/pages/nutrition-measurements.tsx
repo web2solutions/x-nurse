@@ -72,8 +72,13 @@ export function NutritionMeasurementsPage() {
             <CardTitle>Medidas do dia</CardTitle>
           </CardHeader>
           <CardContent className="grid gap-3 md:grid-cols-3">
+            {save.isError ? (
+              <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger md:col-span-3">
+                Não foi possível salvar as medidas. Tente de novo.
+              </p>
+            ) : null}
             {fieldLabels.map(([field, label]) => (
-              <div key={field} className="space-y-1">
+              <label key={field} className="block space-y-1">
                 <span className="text-xs text-subtle">{label}</span>
                 <Input
                   data-testid={`measurement-${field}`}
@@ -86,9 +91,9 @@ export function NutritionMeasurementsPage() {
                     [field]: event.target.value,
                   })}
                 />
-              </div>
+              </label>
             ))}
-            <div className="space-y-1">
+            <label className="block space-y-1">
               <span className="text-xs text-subtle">Gordura manual (%)</span>
               <Input
                 data-testid="measurement-manual"
@@ -99,7 +104,7 @@ export function NutritionMeasurementsPage() {
                 value={manual || String(measurement.data?.manualBodyFatPercent ?? '')}
                 onChange={(event) => setManual(event.target.value)}
               />
-            </div>
+            </label>
             <Button
               data-testid="measurement-save"
               disabled={save.isPending}

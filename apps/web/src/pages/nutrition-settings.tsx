@@ -66,6 +66,12 @@ export function NutritionSettingsPage() {
       />
       <NutritionNav />
 
+      {patch.isError || saveProfile.isError ? (
+        <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">
+          Não foi possível salvar o ajuste. Tente de novo.
+        </p>
+      ) : null}
+
       <section aria-label="Fator de atividade" className="space-y-3">
         <Card>
           <CardHeader>
@@ -74,6 +80,7 @@ export function NutritionSettingsPage() {
           <CardContent className="flex flex-wrap items-center gap-3">
             <Input
               data-testid="settings-factor"
+              aria-label="Fator de atividade"
               className="w-28"
               type="number"
               min="0"
@@ -102,6 +109,7 @@ export function NutritionSettingsPage() {
           <CardContent className="flex flex-wrap items-center gap-3">
             <Select
               data-testid="settings-goal"
+              aria-label="Meta"
               value={goal}
               onChange={(event) => setGoal(event.target.value as NutritionGoal)}
             >
@@ -132,6 +140,7 @@ export function NutritionSettingsPage() {
             <Input
               data-testid="settings-adjustment"
               type="number"
+              aria-label="Ajuste de calorias (kcal)"
               placeholder="Ajuste kcal"
               value={adjustment || String(view?.adjustmentKcal ?? '')}
               onChange={(event) => setAdjustment(event.target.value)}
@@ -140,6 +149,7 @@ export function NutritionSettingsPage() {
               data-testid="settings-protein-rate"
               type="number"
               step="0.1"
+              aria-label="Proteína por kg de peso (g/kg)"
               placeholder="Proteína por kg"
               value={proteinRate || String(view?.proteinRatePerKg ?? '')}
               onChange={(event) => setProteinRate(event.target.value)}
@@ -148,6 +158,7 @@ export function NutritionSettingsPage() {
               data-testid="settings-fat-share"
               type="number"
               step="0.01"
+              aria-label="Parte de gordura"
               placeholder="Parte de gordura"
               value={fatShare || String(view?.fatShare ?? '')}
               onChange={(event) => setFatShare(event.target.value)}
@@ -177,6 +188,7 @@ export function NutritionSettingsPage() {
             <span>{`Altura: ${profile.data?.heightCm ?? '—'} cm`}</span>
             <Select
               data-testid="settings-activity"
+              aria-label="Nível de atividade"
               value={profile.data?.activity ?? ''}
               onChange={(event) => changeActivity(
                 event.target.value === ''
