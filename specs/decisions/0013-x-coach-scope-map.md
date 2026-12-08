@@ -21,8 +21,9 @@ Um handler enlatado ou falso não conta como feito. Onde o comportamento vive nu
 
 | Facto | Valor |
 | --- | --- |
-| Commit | `3fbd9419f7b63cd1c13739dab6fb5c665a6fd25e` (`origin/main`) |
+| Commit | `1df53e8fc6dab1cd90511e941f266d3fbaaddd70` (`origin/main`) |
 | PR 49 | Merged. Decisão 0012, perfil do membro com campos de saúde selados. Por isso este mapa é 0013. |
+| PR 54 | Merged. Dá uma chave de saúde ao teste das rotas de nutrição. Não fecha nenhum item aberto deste mapa. |
 | PR 37 | Merged em 2026-12-07. Título: fecho documental da spec 007. Commit de merge `bc981f66916194beb08b4571e016b37ea7f6c597`. Não substitui a leitura do código. |
 | PR 44 | Merged em 2026-12-07. Pesquisa real de contas e painel agregado. |
 | PR 45 | Commit `53955d9` é ancestral de `origin/main`. |
