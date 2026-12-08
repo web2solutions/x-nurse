@@ -33,12 +33,12 @@ export function Faq() {
       {/* eslint-disable-next-line react/no-danger */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</gu, '\\u003c') }} />
       <div className="max-w-2xl">
-        <p className="text-xs font-medium uppercase tracking-wider text-primary">Perguntas frequentes</p>
-        <h2 id="faq-titulo" className="mt-1 text-2xl font-semibold tracking-tight">Antes de começar</h2>
+        <p className="public-kicker">Perguntas frequentes</p>
+        <h2 id="faq-titulo" className="public-display mt-1 text-2xl font-semibold tracking-tight">Antes de começar</h2>
       </div>
       <div className="mt-6 grid gap-3 lg:grid-cols-2">
         {items.map((i) => (
-          <details key={i.q} className="group rounded-xl border border-border bg-card p-4 open:border-primary/30">
+          <details key={i.q} className="public-surface-hover group rounded-xl border border-border bg-card p-4 open:border-primary/30">
             <summary className="cursor-pointer list-none text-sm font-medium marker:hidden [&::-webkit-details-marker]:hidden">
               <span className="flex items-center justify-between gap-3">
                 {i.q}

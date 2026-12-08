@@ -13,10 +13,12 @@ export function ProductCard({ p, category }: { p: Product; category: string }) {
   ];
   const shownFacts = facts.filter(([, , value]) => value);
   return (
-    <Link href={productHref(p)} className="group flex flex-col overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-primary/40 hover:bg-elevated/40">
-      <div className="relative flex h-24 items-center justify-center border-b border-border bg-surface">
+    <Link href={productHref(p)} className="public-surface-hover group flex flex-col overflow-hidden rounded-2xl border border-border bg-card transition-colors hover:bg-elevated/40" data-design="product-card">
+      <div className="relative flex h-32 items-center justify-center border-b border-border bg-surface">
         <div className="bg-grid absolute inset-0 opacity-30" aria-hidden />
-        <ProductGlyph seed={p.slug} className="relative size-14 transition-transform group-hover:scale-105" />
+        <div className="relative grid size-20 place-items-center rounded-2xl border border-primary/25 bg-primary/10 transition-transform group-hover:scale-105">
+          <ProductGlyph seed={p.slug} className="size-14" />
+        </div>
         {p.facts.evidenceGrade ? (
           <Badge variant={gradeVariant(p.facts.evidenceGrade)} className="absolute right-3 top-3">Evidência {p.facts.evidenceGrade}</Badge>
         ) : null}
@@ -25,7 +27,7 @@ export function ProductCard({ p, category }: { p: Product; category: string }) {
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-xs text-muted">{category}</p>
-            <h3 className="mt-1 text-lg font-semibold tracking-tight group-hover:text-primary">{p.name}</h3>
+            <h3 className="public-display mt-1 text-lg font-semibold tracking-tight group-hover:text-primary">{p.name}</h3>
           </div>
           <ArrowUpRight className="size-4 shrink-0 text-muted transition-colors group-hover:text-primary" aria-hidden />
         </div>

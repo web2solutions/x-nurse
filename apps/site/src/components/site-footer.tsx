@@ -57,10 +57,11 @@ function HealthNotice() {
 export function SiteFooter({ catalogs }: { catalogs: FooterLink[] }) {
   const cols = [{ title: 'Catálogo', links: [...catalogs, { label: 'Calculadoras', href: '/calculadoras' }] }, ...fixedCols];
   return (
-    <footer className="mt-16 border-t border-border bg-surface">
-      <div className="mx-auto grid max-w-7xl grid-cols-2 gap-8 px-4 py-10 lg:grid-cols-[1.2fr_repeat(4,1fr)] lg:gap-10 lg:py-12 lg:px-8">
+    <footer className="relative mt-20 border-t border-border bg-surface" data-design="public-footer">
+      <div className="pointer-events-none absolute inset-0 bg-grid opacity-20" aria-hidden />
+      <div className="relative mx-auto grid max-w-7xl grid-cols-2 gap-8 px-4 py-10 lg:grid-cols-[1.2fr_repeat(4,1fr)] lg:gap-10 lg:py-14 lg:px-8">
         <div className="col-span-2 space-y-3 lg:col-span-1">
-          <Logo />
+          <Logo className="public-display" />
           <p className="max-w-xs text-sm text-muted">Estoque, reconstituição, protocolos e doses em um só lugar, para você e seu grupo. Gratuito.</p>
         </div>
         {cols.map((c) => (

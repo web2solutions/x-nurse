@@ -17,7 +17,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const catalogs = (await publishedSections()).map(({ href, label }) => ({ href, label }));
   return (
     <html lang="pt-BR">
-      <body className="flex min-h-dvh flex-col">
+      <body className="public-site flex min-h-dvh flex-col">
         <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground">Pular para o conteúdo</a>
         <SiteHeader catalogs={catalogs} />
         <div id="conteudo" className="flex flex-1 flex-col">{children}</div>

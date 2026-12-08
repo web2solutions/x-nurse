@@ -20,15 +20,15 @@ export function SiteHeader({ catalogs }: { catalogs: NavLink[] }) {
   const search = catalogs[0]?.href;
   return (
     // Solid background: a translucent blurred header smears the logo over scrolled content.
-    <header className="sticky top-0 z-40 border-b border-border bg-background">
+    <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur-xl" data-design="public-shell">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-4 lg:px-8">
-        <Link href="/" aria-label="x-nurse, início"><Logo /></Link>
+        <Link href="/" aria-label="x-nurse, início"><Logo className="public-display" /></Link>
         <nav aria-label="Principal" className="hidden flex-1 items-center gap-1 lg:flex">
           {links.map((l) => (
             <Link
               key={l.href}
               href={l.href}
-              className={cn('rounded-lg px-3 py-2 text-sm transition-colors', path.startsWith(l.href) ? 'text-primary' : 'text-muted hover:text-foreground')}
+              className={cn('rounded-lg px-3 py-2 text-sm transition-colors', path.startsWith(l.href) ? 'bg-primary/10 text-primary' : 'text-muted hover:bg-elevated/60 hover:text-foreground')}
             >
               {l.label}
             </Link>

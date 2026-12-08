@@ -40,7 +40,7 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
   const citations = await catalog.publicCitations(p.id);
   const jsonLd = { '@context': 'https://schema.org', '@type': 'Drug', name: p.name, description: summary };
   return (
-    <main className="mx-auto w-full max-w-7xl px-4 py-8 lg:px-8">
+    <main className="mx-auto w-full max-w-7xl px-4 py-8 lg:px-8" data-design="public-product">
       {/* eslint-disable-next-line react/no-danger */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</gu, '\\u003c') }} />
       <nav aria-label="Trilha" className="mb-6 flex items-center gap-2 text-sm text-muted">
@@ -48,27 +48,29 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
         <span aria-hidden>/</span><span>{categoryName(categories, p.categoryId)}</span>
       </nav>
 
-      <header className="grid gap-6 border-b border-border pb-8 lg:grid-cols-[1fr_auto] lg:items-end">
-        <div>
+      <header className="public-hero grid gap-8 p-6 sm:p-8 lg:grid-cols-[1fr_260px] lg:items-center">
+        <div className="relative z-10">
+          <p className="public-kicker">Ficha pública · {categoryName(categories, p.categoryId)}</p>
           <div className="flex flex-wrap gap-1.5">
             {p.facts.evidenceGrade ? <Badge variant={gradeVariant(p.facts.evidenceGrade)}>Evidência {p.facts.evidenceGrade}</Badge> : null}
             {p.facts.safetyGrade ? <Badge variant={gradeVariant(p.facts.safetyGrade)}>Segurança {p.facts.safetyGrade}</Badge> : null}
             {p.facts.regulatoryStatus ? <Badge variant="secondary">{p.facts.regulatoryStatus}</Badge> : null}
             {p.facts.needsRefrigeration ? <Badge variant="outline">Refrigerar</Badge> : null}
           </div>
-          <h1 className="mt-4 text-4xl font-semibold tracking-tight">{p.name}</h1>
+          <h1 className="public-display mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">{p.name}</h1>
           {summary ? <p className="mt-4 max-w-2xl text-lg text-muted" data-testid="product-summary">{summary}</p> : null}
         </div>
-        <div className="flex gap-2">
+        <div className="relative z-10 flex flex-col items-center gap-4 lg:items-stretch">
+          <div className="rounded-2xl border border-primary/25 bg-primary/10 p-5"><MoleculeArt className="mx-auto w-44" /><p className="mt-2 text-center text-xs text-muted">Ilustração editorial da estrutura</p></div>
           <a href={`${APP_URL}/estoque?adicionar=${encodeURIComponent(p.slug)}`} className={buttonVariants({ size: 'lg' })}><Plus /> Adicionar ao meu estoque</a>
         </div>
       </header>
 
       {facts.length ? (
         // auto-fit: the strip sizes to the facts that exist and never renders a stretched empty cell.
-        <dl className="mt-8 grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-px overflow-hidden rounded-xl border border-border bg-border">
+        <dl className="public-surface mt-8 grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-px overflow-hidden border border-border bg-border">
           {facts.map(([icon, label, value]) => (
-            <div key={label} className="bg-card p-4">
+            <div key={label} className="bg-card/95 p-4">
               <dt className="flex items-center gap-1.5 text-xs text-muted [&_svg]:size-3.5">{icon}{label}</dt>
               <dd className="mt-1 text-sm font-medium">{value}</dd>
             </div>
@@ -77,10 +79,10 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
       ) : null}
 
       <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_340px]">
-        <article className="min-w-0 space-y-10 text-[15px] leading-relaxed">
+        <article className="public-reading min-w-0 space-y-10">
           {description ? (
             <section id="visao-geral" className="scroll-mt-24">
-              <h2 className="mb-3 text-xl font-semibold">Visão geral</h2>
+              <h2 className="public-display mb-3 text-xl font-semibold">Visão geral</h2>
               {description.split(/\n{2,}/u).map((paragraph) => <p key={paragraph} className="mb-3 whitespace-pre-line text-muted">{paragraph}</p>)}
             </section>
           ) : null}
@@ -106,7 +108,7 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
 
           {evidence.length ? (
             <section id="evidencia" className="scroll-mt-24">
-              <h2 className="mb-3 text-xl font-semibold">Evidência e segurança</h2>
+              <h2 className="public-display mb-3 text-xl font-semibold">Evidência e segurança</h2>
               <dl className="grid gap-3 sm:grid-cols-3">
                 {evidence.map(([label, value, variant]) => (
                   <div key={label} className="rounded-xl border border-border bg-card p-4">

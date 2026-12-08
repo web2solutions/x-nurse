@@ -72,15 +72,15 @@ export async function NutritionFoodPage({ id }: { id: string }) {
   }
   const title = page.namePt ?? page.nameEn ?? 'Alimento';
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8 lg:px-8">
+    <main className="mx-auto max-w-3xl px-4 py-8 lg:px-8" data-design="public-nutrition">
       <nav aria-label="Trilha" className="mb-6 text-sm text-muted">
         <Link href="/" className="inline-flex items-center gap-1 hover:text-foreground">
           <ArrowLeft className="size-4" aria-hidden />Início
         </Link>
       </nav>
-      <header className="border-b border-border pb-8">
+      <header className="public-hero border-b border-border p-6 pb-8 sm:p-8">
         <Badge variant="outline"><Apple className="size-3.5" aria-hidden /> {page.category}</Badge>
-        <h1 className="mt-4 text-4xl font-semibold tracking-tight">{title}</h1>
+        <h1 className="public-display mt-4 text-4xl font-semibold tracking-tight">{title}</h1>
         {page.namePt !== null && page.nameEn !== null ? (
           <p className="mt-2 text-sm text-muted">{page.nameEn}</p>
         ) : null}
@@ -91,7 +91,7 @@ export async function NutritionFoodPage({ id }: { id: string }) {
         </div>
       </header>
       <div className="mt-8 space-y-8">
-        <Card>
+        <Card className="public-surface">
           <CardContent className="p-0">
             <dl className="grid gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-2">
               {page.fields.map((field) => <FieldRow key={field.field} field={field} />)}

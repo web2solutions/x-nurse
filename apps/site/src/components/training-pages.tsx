@@ -92,7 +92,7 @@ function TrainingHeader({ badge, title, seed }: { badge: string; title: string; 
     <header className="grid items-center gap-6 border-b border-border pb-8 lg:grid-cols-[1fr_auto]">
       <div className="min-w-0">
         <Badge variant="outline"><Dumbbell className="size-3.5" aria-hidden /> {badge}</Badge>
-        <h1 className="mt-4 break-words text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1>
+        <h1 className="public-display mt-4 break-words text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1>
       </div>
       <div className="hidden lg:block">
         <ArtPanel className="w-40"><TrainingGlyph seed={seed} className="mx-auto size-20" /></ArtPanel>
@@ -109,7 +109,7 @@ export async function TrainingProgramPage({ id }: { id: string }) {
   }
   const title = page.values.find((value) => value.field === 'title')?.value ?? 'Programa de treino';
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-8 lg:px-8">
+    <main className="mx-auto w-full max-w-5xl px-4 py-8 lg:px-8" data-design="public-training">
       <nav aria-label="Trilha" className="mb-6 text-sm text-muted">
         <Link href="/" className="inline-flex items-center gap-1 hover:text-foreground">
           <ArrowLeft className="size-4" aria-hidden />Início
@@ -143,7 +143,7 @@ export async function TrainingExercisePage({ name }: { name: string }) {
   }
   const title = page.values.find((value) => value.field === 'name')?.value ?? name;
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-8 lg:px-8">
+    <main className="mx-auto w-full max-w-3xl px-4 py-8 lg:px-8" data-design="public-training">
       <nav aria-label="Trilha" className="mb-6 text-sm text-muted">
         <Link href="/" className="inline-flex items-center gap-1 hover:text-foreground">
           <ArrowLeft className="size-4" aria-hidden />Início

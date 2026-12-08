@@ -48,13 +48,14 @@ export default async function Home() {
   const listed = categories.filter((c) => counts.has(c.id));
   return (
     <main>
-      <section className="relative overflow-hidden border-b border-border">
+      <section className="relative overflow-hidden border-b border-border py-1" data-design="public-home-hero">
         <div className="bg-grid absolute inset-0 opacity-60 [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]" aria-hidden />
         <HeroArt className="pointer-events-none absolute -right-24 top-1/2 hidden w-[520px] -translate-y-1/2 opacity-70 lg:block" />
         <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:py-20 lg:grid-cols-[1.1fr_1fr] lg:px-8 lg:py-28">
           <div>
             {tally ? <Badge className="mb-5"><FlaskConical className="size-3" aria-hidden /> {tally}</Badge> : null}
-            <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl">
+            <p className="public-kicker mb-3">Catálogo público · dados editoriais</p>
+            <h1 className="public-display text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl">
               Seu protocolo,<br /><span className="text-primary">medido com precisão.</span>
             </h1>
             <p className="mt-6 max-w-xl text-lg text-muted">
@@ -75,7 +76,7 @@ export default async function Home() {
               <Link href="/calculadoras" className={buttonVariants({ variant: 'outline', size: 'lg' })}>Abrir calculadoras</Link>
             </div>
           </div>
-          <div className="glow relative rounded-2xl border border-border bg-card p-5" aria-label="Como funciona">
+          <div className="public-hero public-grid-lines relative rounded-2xl p-6 sm:p-7" aria-label="Como funciona">
             <p className="text-sm font-medium">Como funciona</p>
             <ol className="mt-4 space-y-2">
               {steps.map((step, i) => (
@@ -108,8 +109,8 @@ export default async function Home() {
         <section className="mx-auto max-w-7xl px-4 lg:px-8">
           <div className="flex items-end justify-between">
             <div>
-              <p className="text-xs font-medium uppercase tracking-wider text-primary">Catálogo</p>
-              <h2 className="mt-1 text-2xl font-semibold tracking-tight">Publicados no catálogo</h2>
+              <p className="public-kicker">Catálogo</p>
+              <h2 className="public-display mt-1 text-2xl font-semibold tracking-tight">Publicados no catálogo</h2>
             </div>
             {search ? <Link href={search} className={buttonVariants({ variant: 'link' })}>Ver todos <ArrowRight /></Link> : null}
           </div>
