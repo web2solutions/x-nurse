@@ -60,7 +60,8 @@ export function InventoryPage() {
   const token = state.status === 'signed_in' ? state.session.accessToken : '';
   const [view, setView] = useState<View>('active');
   const [items, setItems] = useState<InventoryItem[] | null>(null);
-  const [products, setProducts] = useState<Product[]>([]);
+  /** Published catalog products; null while loading, 'failed' when the read failed (FR-008). */
+  const [products, setProducts] = useState<Product[] | null | 'failed'>(null);
   const [protocols, setProtocols] = useState<Protocol[]>([]);
   const [adding, setAdding] = useState(false);
   /** The item being duplicated: the add form opens pre-filled and saves only on confirm (FR-009). */
@@ -80,9 +81,12 @@ export function InventoryPage() {
   }, [token, view]);
 
   useEffect(() => { void load(); }, [load]);
-  useEffect(() => {
-    void api.publicProducts().then(setProducts, () => setProducts([]));
+  const loadProducts = useCallback(() => {
+    setProducts(null);
+    void api.publicProducts().then(setProducts, () => setProducts('failed'));
   }, []);
+
+  useEffect(() => { loadProducts(); }, [loadProducts]);
 
   const run = async (work: () => Promise<InventoryItem>, done: string) => {
     setError(null);
@@ -147,7 +151,8 @@ export function InventoryPage() {
   };
 
   const target = action?.item;
-  const draftSlug = draft ? products.find((product) => product.id === draft.productId)?.slug ?? '' : '';
+  const catalog = Array.isArray(products) ? products : [];
+  const draftSlug = draft ? catalog.find((product) => product.id === draft.productId)?.slug ?? '' : '';
   const actionTitles = {
     use: `Registrar uso de ${target?.productName ?? ''}`,
     reconstitute: `Reconstituir ${target?.productName ?? ''}`,
@@ -215,11 +220,28 @@ export function InventoryPage() {
       )}
 
       <Dialog open={adding} onClose={() => setAdding(false)} title={draft ? 'Duplicar item' : 'Adicionar item'} description={draft ? 'Rascunho preenchido a partir do item. Nada é salvo até você confirmar.' : 'O item entra lacrado. O restante vem dos registros de uso.'}>
+        {products === null ? (
+          <p role="status" className="text-sm text-muted">Carregando produtos do catálogo…</p>
+        ) : null}
+        {products === 'failed' ? (
+          <div role="alert" className="space-y-3 rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">
+            <p>Não foi possível carregar os produtos do catálogo. Nada foi salvo.</p>
+            <Button type="button" size="sm" variant="secondary" onClick={loadProducts}>Tentar de novo</Button>
+          </div>
+        ) : null}
+        {Array.isArray(products) && products.length === 0 ? (
+          <div data-testid="no-published-products" className="space-y-3 text-sm">
+            <h3 className="font-semibold">Nenhum produto publicado no catálogo</h3>
+            <p className="text-muted">Todo item do estoque aponta para um produto do catálogo. Ainda não há nenhum publicado, então não dá para adicionar itens agora. Assim que a equipe publicar um produto, ele aparece aqui.</p>
+            <div className="flex justify-end"><Button type="button" variant="ghost" onClick={() => setAdding(false)}>Fechar</Button></div>
+          </div>
+        ) : null}
+        {catalog.length > 0 ? (
         <form key={draft?.id ?? 'new'} onSubmit={add} className="space-y-4">
           <Field label="Produto">{(id) => (
             <Select id={id} name="product" required defaultValue={draftSlug}>
               <option value="" disabled>Escolha</option>
-              {products.map((product) => <option key={product.id} value={product.slug}>{product.name}</option>)}
+              {catalog.map((product) => <option key={product.id} value={product.slug}>{product.name}</option>)}
             </Select>
           )}
           </Field>
@@ -257,6 +279,7 @@ export function InventoryPage() {
             <Button type="submit">Salvar item</Button>
           </div>
         </form>
+        ) : null}
       </Dialog>
 
       <Dialog open={action !== null} onClose={() => setAction(null)} title={action ? actionTitles[action.kind] : ''} description={target ? `Restam ${mg(target.remainingMg)}` : ''}>
