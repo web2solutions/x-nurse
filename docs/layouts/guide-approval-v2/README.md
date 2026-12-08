@@ -57,6 +57,8 @@ combinações, FAQ, referências e aviso informativo.
 ## Critérios de revisão
 
 - 1440, 1024 e 390 px sem overflow; foco visível e ordem de teclado lógica.
+- O índice de seções quebra em linhas; não cria barra horizontal. Thumbnails e tabelas usam
+  rolagem por gesto sem barra visível.
 - Contraste WCAG 2.1 AA; texto alternativo e fallback textual para cada ilustração/gráfico.
 - Ações equivalentes usam o mesmo rótulo e tratamento visual.
 - O conteúdo da referência serve apenas como benchmark de interação; o copy final deve
