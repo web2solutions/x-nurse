@@ -231,8 +231,11 @@ from this manual observation. Privacy-page claims remain subject to XNU-108.
 
 ## Nutrition: integrated application, 2026-12-08
 
-The audited integration was `origin/main` at `1df53e8`; the API, interface and migrated
-Postgres used an isolated local database. Nutrition now contains a diary, target,
+The audited integration was `origin/main` at `480d2e2` (rebased from the prior audit head
+`1df53e8`); the API, interface and migrated Postgres used an isolated local database.
+The latest integration also includes the XNU-102 prerequisite messages for inventory and
+schedule forms; those two empty-prerequisite paths should be treated as mitigated, while
+the remaining states below stay open. Nutrition now contains a diary, target,
 measurements and settings; the member profile is a separate screen. Manual observations:
 
 - The empty diary explains how to add a first meal. With a clearly designated test food
