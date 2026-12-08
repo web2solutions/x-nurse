@@ -1,0 +1,91 @@
+import { expect, test, type Page } from '@playwright/test';
+import { origins } from '../origins';
+import { publishProduct, signUpCustomer } from '../support';
+
+// XNU-112: the empty-catalog states, proven on the isolated database of
+// `pnpm e2e:empty-catalog`, where no suite publishes a product. Real screens, real API,
+// real Postgres. The site test publishes one supplement and archives it again, so the
+// database is back to no published product when it ends.
+
+const { api, site } = origins;
+const noShelf = { sealedShelfDays: null, reconstitutedShelfDays: null };
+
+async function catalogLinks(page: Page): Promise<string[]> {
+  return page.locator('header nav a, footer a').evaluateAll(
+    (anchors) => anchors.map((a) => (a as HTMLAnchorElement).getAttribute('href') ?? ''),
+  );
+}
+
+async function sitemapPaths(page: Page): Promise<string[]> {
+  const response = await page.request.get(`${site}/sitemap.xml`);
+  expect(response.status()).toBe(200);
+  const xml = await response.text();
+  return [...xml.matchAll(/<loc>([^<]+)<\/loc>/gu)].map((match) => new URL(match[1]!).pathname);
+}
+
+async function expectHidden(page: Page, path: '/peptideos' | '/suplementos') {
+  await page.goto(`${site}/`);
+  expect(await catalogLinks(page)).not.toContain(path);
+  expect(await sitemapPaths(page)).not.toContain(path);
+  const response = await page.goto(`${site}${path}`);
+  expect(response?.status()).toBe(404);
+  await expect(page.getByRole('heading', { name: 'Página não encontrada' })).toBeVisible();
+  // The 404 page offers only catalogs that exist.
+  await expect(page.locator(`main a[href="${path}"]`)).toHaveCount(0);
+}
+
+async function expectNoCatalog(page: Page) {
+  await expectHidden(page, '/peptideos');
+  await expectHidden(page, '/suplementos');
+}
+
+test.beforeEach(async ({ request }) => {
+  const response = await request.get(`${api}/v1/public/catalog/products`);
+  expect(response.status()).toBe(200);
+  const { products } = await response.json() as { products: unknown[] };
+  expect(products, 'the isolated catalog database must have no published product').toEqual([]);
+});
+
+test('XNU-102 add item explains that no product is published yet', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  await signUpCustomer(page, request);
+  await page.getByRole('link', { name: 'Estoque' }).first().click();
+  await page.getByRole('button', { name: 'Adicionar item' }).click();
+  const empty = page.getByTestId('no-published-products');
+  await expect(empty.getByRole('heading', { name: 'Nenhum produto publicado no catálogo' })).toBeVisible();
+  await expect(empty).toContainText('Assim que a equipe publicar um produto, ele aparece aqui.');
+  // No impossible submission: neither the product field nor the save button is offered.
+  await expect(page.getByLabel('Produto')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Salvar item' })).toHaveCount(0);
+  await empty.getByRole('button', { name: 'Fechar' }).click();
+  await expect(empty).toHaveCount(0);
+});
+
+test('AC-002.4 with nothing published the site lists no catalog until an item is', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  await expectNoCatalog(page);
+  // The home offers no catalog search and no published section while nothing is published.
+  await page.goto(`${site}/`);
+  const main = page.locator('main');
+  await expect(main.getByRole('search')).toHaveCount(0);
+  await expect(main.getByRole('heading', { name: 'Publicados no catálogo' })).toHaveCount(0);
+  await expect(main.getByLabel('Como funciona')).toBeVisible();
+
+  const supplement = await publishProduct(request, noShelf, 'supplement');
+  try {
+    await page.goto(`${site}/`);
+    await expect(page.locator('header nav').getByRole('link', { name: 'Suplementos' })).toBeVisible();
+    expect(await catalogLinks(page)).toContain('/suplementos');
+    expect(await sitemapPaths(page)).toContain('/suplementos');
+    await expect(page.locator('main').getByRole('search')).toBeVisible();
+    const listed = await page.goto(`${site}/suplementos`);
+    expect(listed?.status()).toBe(200);
+    await expect(page.getByRole('link', { name: new RegExp(supplement.name, 'u') })).toBeVisible();
+    // A catalog stays hidden until an item of its own type is published.
+    await expectHidden(page, '/peptideos');
+  } finally {
+    await supplement.archive();
+  }
+
+  await expectNoCatalog(page);
+});
