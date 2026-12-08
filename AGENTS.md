@@ -103,7 +103,7 @@ Several agents work on this project at the same time. They coordinate through Li
 
 The owner decided on 2026-12-06 that the product must be real. A demo, a stub, or a mock-up never counts as delivered work.
 
-- **Definition of done.** A task is done only when a Playwright test passes that drives the real screen, which calls the real API, which reads and writes real Postgres. That test covers the task's acceptance criterion. A domain rule with a unit test is a step toward a task, never a finished task.
+- **Definition of done.** A task is done only when a Playwright test passes that drives the real screen, which calls the real API, which reads and writes real Postgres. That test covers the task's acceptance criterion. A domain rule with a unit test is a step toward a task, never a finished task. Locally the suites run on PGlite, an in-process PostgreSQL engine (constitution principle XII); the real-Postgres run happens in CI/CD and remains the merge gate.
 - **No fakes in runtime code.** Runtime code in `apps/*` and `packages/*` must not:
   - return hardcoded data from a route;
   - read `@x-nurse/fixtures`;

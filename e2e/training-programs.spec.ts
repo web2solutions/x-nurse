@@ -12,6 +12,8 @@ test.beforeEach(async () => {
   const client = await db();
   try {
     await resetAttempts(client);
+    // AC-001.1 reads the public page before launch; another suite may have left launch on.
+    await client.query('UPDATE product_launch SET launched = false');
   } finally {
     await client.end();
   }
