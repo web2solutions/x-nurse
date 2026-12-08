@@ -226,6 +226,7 @@ export const provenanceSchema = z.object({
   flags: z.array(z.string()),
   estimates: z.array(estimateViewSchema),
   servingMarkedDefault: z.boolean(),
+  origin: z.enum(['manual', 'imported']),
 });
 
 export const adminFoodListSchema = z.object({ foods: z.array(foodViewSchema) });

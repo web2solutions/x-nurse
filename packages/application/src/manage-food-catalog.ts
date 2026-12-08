@@ -32,7 +32,9 @@ export type CatalogWriteResult =
 /**
  * Shared-food writes (008/FR-013, T-024). A customer never creates, edits, or
  * retires a shared food; an operator does. A created food starts with working
- * values equal to the given nutrients and no confirmed field.
+ * values equal to the given nutrients and no confirmed field. The snapshot
+ * stays empty: it holds the imported numbers of 008/FR-011, and a manual
+ * creation is not an import (XNU-123).
  */
 export default class ManageFoodCatalog {
   private readonly store: FoodCatalogStore;
@@ -56,10 +58,10 @@ export default class ManageFoodCatalog {
         servingUnit: draft.servingUnit,
         servingSizeGrams: draft.servingSizeGrams,
         servingMarkedDefault: false,
-        snapshotServingUnit: draft.servingUnit,
-        snapshotServingSizeGrams: draft.servingSizeGrams,
+        snapshotServingUnit: null,
+        snapshotServingSizeGrams: null,
         confirmedFields: [],
-        snapshot: draft.nutrients,
+        snapshot: {},
         working: draft.nutrients,
       });
       await this.store.save(food);

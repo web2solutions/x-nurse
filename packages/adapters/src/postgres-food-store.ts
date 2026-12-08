@@ -110,6 +110,18 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
     return this.#estimates(foodId, 'app_operator');
   }
 
+  /** The import source ids of a food; empty when an operator created it by hand (XNU-123). */
+  async sourceIds(foodId: string): Promise<readonly string[]> {
+    return this.#as('app_operator', async (transaction) => {
+      const rows = await this.#query(
+        transaction,
+        'SELECT source_id FROM food_source_ids WHERE food_id = :foodId',
+        { foodId },
+      ) as unknown as { source_id: string }[];
+      return rows.map((row) => row.source_id);
+    });
+  }
+
   /** The backoffice list, retired rows included (008/FR-016). */
   async listForBackoffice(): Promise<Food[]> {
     return this.#as('app_operator', async (transaction) => {

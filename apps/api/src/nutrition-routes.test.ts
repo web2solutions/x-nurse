@@ -538,11 +538,16 @@ describe('nutrition routes (008/T-103)', () => {
       const provenanceBody = await provenance.json() as {
         fields: { field: string; working: number; snapshot: number; confirmed: boolean }[];
         estimates: unknown[];
+        origin: string;
       };
       expect(provenanceBody.fields.map((field) => field.field)).toEqual([
         'calories', 'protein', 'carbohydrate', 'fat',
       ]);
       expect(provenanceBody.fields[0]).toMatchObject({ working: 130, confirmed: false });
+      // Created by hand through the admin route: no import evidence, so the
+      // provenance view says manual and carries no snapshot numbers (XNU-123).
+      expect(provenanceBody.origin).toBe('manual');
+      expect(provenanceBody.fields.every((entry) => entry.snapshot === null)).toBe(true);
 
       expect((await call('POST', `/v1/admin/nutrition/foods/${food.id}/confirm`, editor, {
         field: 'nope', chosen: 'working',

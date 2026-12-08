@@ -56,6 +56,10 @@ describe('ManageFoodCatalog (008/FR-013, T-023)', () => {
     const food = created.status === 'ok' ? created.food : null;
     expect(food?.workingValue('protein')).toBe(31);
     expect(food?.category).toBe('Carnes');
+    // A manual creation is not an import: the snapshot of 008/FR-011 stays empty
+    // and the provenance screen has no imported numbers to show (XNU-123).
+    expect(food?.snapshotValue('calories')).toBeNull();
+    expect(food?.snapshot()).toEqual({});
     const edited = await catalog.edit(operator, food?.id ?? '', { nameEn: 'Chicken breast, raw' });
     expect(edited.status).toBe('ok');
     expect(store.foods.get(food?.id ?? '')?.nameEn).toBe('Chicken breast, raw');
