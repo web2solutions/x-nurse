@@ -209,3 +209,18 @@ whether figures describe individual ingredients or their combined quantity and r
 original context. The design should surface unresolved discrepancies rather than reconcile
 them by assumption; clinical validation and the governing specification must precede any
 general recommendation.
+
+## Group and account settings: additional manual pass
+
+On the isolated application, adding a dependent showed the member's role, account status
+and optional notes. The invite action generated a one-use link and explained its seven-day
+validity. The current presentation exposed the link in a field without an explicit copy
+action; the redesign should make copying and confirmation accessible, while preserving the
+existing flow. Acceptance, expiration and reuse states still need inspection. No invite
+token should be retained in audit material.
+
+The group settings screen identifies the group name, time zone and dose-confirmation mode;
+the two modes explain their consequences. Changing the test group's name produced a saved
+confirmation and the value remained after a page reload. The long time-zone selector should
+be assessed for discoverability and keyboard use. Automated end-to-end coverage is separate
+from this manual observation. Privacy-page claims remain subject to XNU-108.
