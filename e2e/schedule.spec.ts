@@ -219,7 +219,7 @@ test('AC-010.1 AC-013.1 a completed cycle keeps its end day, and a product gets 
     await dialog.getByLabel('Item em uso').selectOption({ label: `${product.name} · Lote L-1` });
     await dialog.getByLabel('Dose (mg)').fill('0,5');
     await dialog.getByLabel('Frequência').selectOption('weekly');
-    await dialog.getByLabel('Dia da semana').selectOption('3');
+    await dialog.getByRole('checkbox', { name: 'Quarta' }).check();
     await page.getByRole('button', { name: 'Salvar protocolo' }).click();
   };
   await create();
