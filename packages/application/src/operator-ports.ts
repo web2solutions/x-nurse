@@ -1,5 +1,7 @@
 /** Ports of operator sign-in (S1 part 2, 003/FR-002). */
 
+export type { HmacSha1 } from '@x-nurse/domain';
+
 export type OperatorRecord = {
   id: string;
   email: string;

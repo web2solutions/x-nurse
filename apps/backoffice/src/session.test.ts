@@ -1,3 +1,4 @@
+import { TotpVerifier } from '@x-nurse/domain';
 import { describe, expect, it } from 'vitest';
 import { createOperatorDesk, idleLimitMs } from './session';
 
@@ -28,5 +29,20 @@ describe('operator session', () => {
     expect(enabled.status).toBe('enabled');
     await desk.signIn('ops@example.com', 'secret');
     expect(desk.screen()).toBe('totp');
+    if (enabled.status !== 'enabled') {
+      throw new Error('expected the second factor to turn on');
+    }
+
+    // The code is checked with Web Crypto HMAC-SHA-1, not hand-written crypto (XNU-76).
+    const webHmac = async (key: Uint8Array<ArrayBuffer>, message: Uint8Array<ArrayBuffer>) => {
+      const { subtle } = globalThis.crypto;
+      const imported = await subtle.importKey('raw', key, { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
+      return new Uint8Array(await subtle.sign('HMAC', imported, message));
+    };
+    const code = await new TotpVerifier(webHmac).code(enabled.secret, now);
+    await desk.signIn('ops@example.com', 'secret', code === '000000' ? '000001' : '000000');
+    expect(desk.screen()).toBe('sign-in');
+    await desk.signIn('ops@example.com', 'secret', code);
+    expect(desk.screen()).toBe('home');
   });
 });

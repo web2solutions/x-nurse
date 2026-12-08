@@ -5,6 +5,7 @@ import {
   afterEach, beforeEach, describe, expect, it,
 } from 'vitest';
 import AesSecretBox from './aes-secret-box';
+import nodeHmacSha1 from './node-hmac-sha1';
 import ArgonHasher from './argon-hasher';
 import { dryRunDatabase } from './dry-run-database';
 import { migrateUp, migrationsDirectory } from './migrate';
@@ -21,7 +22,7 @@ describe('operator sign-in on Postgres (S1, 003/FR-002, AC-002.1..AC-002.4)', ()
   let now: Date;
   let signIn: OperatorSignIn;
   let ports: OperatorSignInPorts;
-  const totp = new TotpVerifier();
+  const totp = new TotpVerifier(nodeHmacSha1);
 
   /** The owner tool, run against the test database without closing it. */
   const create = (email: string, roles: string) => new OperatorCli(
@@ -50,6 +51,7 @@ describe('operator sign-in on Postgres (S1, 003/FR-002, AC-002.1..AC-002.4)', ()
       clock: { now: () => now },
       hasher: new ArgonHasher(),
       tokens: new RandomTokens(),
+      hmacSha1: nodeHmacSha1,
     };
     signIn = new OperatorSignIn(ports);
   }, 60_000);
@@ -70,20 +72,20 @@ describe('operator sign-in on Postgres (S1, 003/FR-002, AC-002.1..AC-002.4)', ()
     await expect(signIn.enroll({ ticket: first.ticket, code: '000000', origin: 'o1' }))
       .resolves.toEqual({ status: 'rejected' });
     const enrolled = await signIn.enroll({
-      ticket: first.ticket, code: totp.code(first.secret, now), origin: 'o1',
+      ticket: first.ticket, code: await totp.code(first.secret, now), origin: 'o1',
     });
     expect(enrolled).toMatchObject({ status: 'signed_in', email: 'root@example.com' });
-    await expect(signIn.enroll({ ticket: first.ticket, code: totp.code(first.secret, now), origin: 'o1' }))
+    await expect(signIn.enroll({ ticket: first.ticket, code: await totp.code(first.secret, now), origin: 'o1' }))
       .resolves.toEqual({ status: 'rejected' });
 
     await expect(signIn.signIn({ email: 'root@example.com', password, origin: 'o2' }))
       .resolves.toEqual({ status: 'code_required' });
     await expect(signIn.signIn({
-      email: 'root@example.com', password, code: totp.code(first.secret, now), origin: 'o2',
+      email: 'root@example.com', password, code: await totp.code(first.secret, now), origin: 'o2',
     })).resolves.toEqual({ status: 'rejected' });
 
     now = new Date(now.getTime() + minute);
-    const code = totp.code(first.secret, now);
+    const code = await totp.code(first.secret, now);
     const second = await signIn.signIn({
       email: 'root@example.com', password, code, origin: 'o3',
     });
@@ -116,7 +118,7 @@ describe('operator sign-in on Postgres (S1, 003/FR-002, AC-002.1..AC-002.4)', ()
     const pending = await signIn.signIn({ email: 'support@example.com', password, origin: 'o' });
     if (pending.status !== 'enroll') throw new Error('expected enrollment');
     now = new Date(now.getTime() + 11 * minute);
-    await expect(signIn.enroll({ ticket: pending.ticket, code: totp.code(pending.secret, now), origin: 'o' }))
+    await expect(signIn.enroll({ ticket: pending.ticket, code: await totp.code(pending.secret, now), origin: 'o' }))
       .resolves.toEqual({ status: 'rejected' });
     await expect(signIn.enroll({ ticket: 'unknown', code: '123456', origin: 'o' }))
       .resolves.toEqual({ status: 'rejected' });

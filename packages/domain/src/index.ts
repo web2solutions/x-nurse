@@ -192,6 +192,7 @@ export { default as BreachedPasswords } from './breached-passwords';
 export type { Sha1Hex } from './breached-passwords';
 export { default as OperatorPolicy } from './operator-policy';
 export { default as TotpVerifier } from './totp';
+export type { HmacSha1 } from './totp';
 export { default as CatalogPublication, catalogLanguages, productTextKinds } from './catalog-publication';
 export { default as ProgramRules } from './training-program';
 export { default as SetRules } from './training-set';
