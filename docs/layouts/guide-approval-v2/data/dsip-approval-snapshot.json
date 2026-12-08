@@ -11,7 +11,10 @@
     "route": "Subcutânea",
     "storage": "2–8 °C",
     "sealedShelfLife": "24 meses",
-    "reconstitutedShelfLife": "30 dias"
+    "reconstitutedShelfLife": "30 dias",
+    "evidence": "Ensaios controlados em pessoas",
+    "safety": "B",
+    "regulatory": "Material de pesquisa"
   },
   "reconstitution": {
     "vialMass": "10 mg",
