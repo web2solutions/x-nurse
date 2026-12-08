@@ -9,6 +9,7 @@ export type PointTarget = {
 
 export type BoardEvent = {
   target: PointTarget | null;
+  key?: string;
   movementX?: number;
   movementY?: number;
   deltaY?: number;
@@ -19,6 +20,11 @@ export type BoardEvent = {
 
 export type BoardRoot = {
   innerHTML: string;
+  activeElement?: { getAttribute(name: string): string | null } | null;
+  querySelector?(selector: string): {
+    focus?(): void;
+    setSelectionRange?(start: number, end: number): void;
+  } | null;
   addEventListener(type: string, listener: (event: BoardEvent) => void): void;
 };
 
@@ -45,11 +51,36 @@ export function bindBoard(root: BoardRoot, catalog: Catalog, viewportWidth = 128
   let suppressClick = false;
   const paint = (): void => {
     const view = root;
+    const active = view.activeElement ?? null;
+    const focusedEntity = active?.getAttribute('data-entity') ?? null;
+    const focusedFilter = active !== null && active.getAttribute('data-filter') !== null;
     view.innerHTML = renderBoard(state);
+    if (focusedEntity !== null) {
+      view.querySelector?.(`[data-entity="${focusedEntity}"]`)?.focus?.();
+      return;
+    }
+    if (focusedFilter) {
+      const input = view.querySelector?.('[data-filter]');
+      input?.focus?.();
+      input?.setSelectionRange?.(Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER);
+    }
   };
   paint();
   root.addEventListener('input', (event) => {
     state = reduce(state, { type: 'filter', query: event.target?.value ?? '' });
+    paint();
+  });
+  root.addEventListener('keydown', (event) => {
+    const key = event.key ?? '';
+    if (key !== 'Enter' && key !== ' ') {
+      return;
+    }
+    const entity = event.target?.closest?.('[data-entity]')?.getAttribute('data-entity') ?? null;
+    if (!entity) {
+      return;
+    }
+    event.preventDefault?.();
+    state = reduce(state, { type: 'select', id: entity });
     paint();
   });
   root.addEventListener('click', (event) => {

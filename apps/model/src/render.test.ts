@@ -130,4 +130,20 @@ describe('data model canvas', () => {
     expect(html).toContain('broken &lt;file&gt;');
     expect(escapeHtml('"&<>')).toBe('&quot;&amp;&lt;&gt;');
   });
+
+  it('names the filter, exposes cards as buttons, and announces the empty state', () => {
+    const html = renderBoard(state);
+    expect(html).toContain('<input data-filter type="search" aria-label="Filtrar por entidade ou campo"');
+    const accountEntity = catalog.entities.find((item) => item['x-entity'].id === 'account');
+    const account = article(html, 'account');
+    expect(account).toContain('role="button"');
+    expect(account).toContain('tabindex="0"');
+    expect(account).toContain('aria-pressed="false"');
+    expect(account).toContain(`aria-label="Abrir detalhes de ${accountEntity?.title}"`);
+    expect(html).toContain('Clique ou pressione Enter em um cartão');
+    const selected = renderBoard(reduce(state, { type: 'select', id: 'account' }));
+    expect(article(selected, 'account')).toContain('aria-pressed="true"');
+    const none = renderBoard(reduce(state, { type: 'filter', query: 'campo-inexistente-xyz' }));
+    expect(none).toContain('data-empty role="status"');
+  });
 });
