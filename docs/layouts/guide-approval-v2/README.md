@@ -2,6 +2,14 @@
 
 Status: proposta visual aguardando aprovação. Nenhum código de runtime foi alterado.
 
+## Identidade visual
+
+- Fonte de destaque: Orbitron para marca, títulos, eyebrow e controles de ação.
+- Texto corrido: Inter. Medidas, fórmulas, CAS e unidades: JetBrains Mono.
+- Paleta oficial: fundo `#0b1220`, surface `#0e1729`, card `#111b30`, elevado `#172340`,
+  borda `#22304d`, azul primário `#60a5fa`, hover `#4594ff` e accent `#38bdf8`.
+- Artefatos públicos usam somente linguagem neutra; não exibem vínculo nominal externo.
+
 Esta proposta supersede o guia de `approval-v1`, rejeitado por ser raso. O v2 preserva
 as capacidades atuais do x-nurse e cobre, como referência de interação, todos os módulos
 encontrados na auditoria privada do guia de produto: mídia e zoom, fatos, navegação por
