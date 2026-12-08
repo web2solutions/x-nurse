@@ -1,0 +1,132 @@
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  Button, Card, CardContent, CardHeader, CardTitle, Input, PageHeader,
+} from '@x-nurse/ui';
+import { api } from '../api';
+import {
+  bodyFatRow, formulaLabels, NutritionNav, nutritionNotice, useToken,
+} from './nutrition-hooks';
+
+const fieldLabels = [
+  ['waistCm', 'Cintura (cm)'],
+  ['neckCm', 'Pescoço (cm)'],
+  ['hipCm', 'Quadril (cm)'],
+  ['chestMm', 'Peitoral (mm)'],
+  ['midaxillaryMm', 'Axilar média (mm)'],
+  ['tricepsMm', 'Tríceps (mm)'],
+  ['subscapularMm', 'Subescapular (mm)'],
+  ['abdomenMm', 'Abdominal (mm)'],
+  ['suprailiacMm', 'Supra-ilíaca (mm)'],
+  ['thighMm', 'Coxa (mm)'],
+] as const;
+
+/** Measurements and body fat (008/FR-009, FR-008): one row per day, empty fields stay
+ * empty, and every formula labeled with the lean mass when the weight exists. */
+export function NutritionMeasurementsPage() {
+  const token = useToken();
+  const queryClient = useQueryClient();
+  const measurement = useQuery({
+    queryKey: ['nutrition-measurement', token],
+    queryFn: () => api.nutritionMeasurement(token),
+  });
+  const bodyFat = useQuery({
+    queryKey: ['nutrition-body-fat', token],
+    queryFn: () => api.nutritionBodyFat(token),
+  });
+  const [values, setValues] = useState<Record<string, string>>({});
+  const [manual, setManual] = useState('');
+  const save = useMutation({
+    mutationFn: () => {
+      const patch: Record<string, number | null> = {};
+      fieldLabels.forEach(([field]) => {
+        const raw = values[field];
+        if (raw !== undefined && raw !== '') {
+          patch[field] = Number(raw);
+        }
+      });
+      return api.saveNutritionMeasurement(token, {
+        values: patch,
+        manualBodyFatPercent: manual === '' ? null : Number(manual),
+      });
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['nutrition-measurement', token] });
+      await queryClient.invalidateQueries({ queryKey: ['nutrition-body-fat', token] });
+    },
+  });
+  const stored = measurement.data?.values ?? {};
+  const results = bodyFat.data ?? [];
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-8">
+      <PageHeader
+        title="Medidas e gordura corporal"
+        description={`${nutritionNotice.label}. ${nutritionNotice.notice}`}
+      />
+      <NutritionNav />
+
+      <section aria-label="Medidas do dia" className="space-y-3">
+        <Card>
+          <CardHeader>
+            <CardTitle>Medidas do dia</CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-3 md:grid-cols-3">
+            {fieldLabels.map(([field, label]) => (
+              <div key={field} className="space-y-1">
+                <span className="text-xs text-subtle">{label}</span>
+                <Input
+                  data-testid={`measurement-${field}`}
+                  type="number"
+                  min="0"
+                  step="0.1"
+                  value={values[field] ?? String(stored[field] ?? '')}
+                  onChange={(event) => setValues({
+                    ...values,
+                    [field]: event.target.value,
+                  })}
+                />
+              </div>
+            ))}
+            <div className="space-y-1">
+              <span className="text-xs text-subtle">Gordura manual (%)</span>
+              <Input
+                data-testid="measurement-manual"
+                type="number"
+                min="0"
+                max="100"
+                step="0.1"
+                value={manual || String(measurement.data?.manualBodyFatPercent ?? '')}
+                onChange={(event) => setManual(event.target.value)}
+              />
+            </div>
+            <Button
+              data-testid="measurement-save"
+              disabled={save.isPending}
+              onClick={() => save.mutate()}
+            >
+              Salvar medidas
+            </Button>
+          </CardContent>
+        </Card>
+      </section>
+
+      <section aria-label="Gordura corporal" className="space-y-3">
+        <Card>
+          <CardHeader>
+            <CardTitle>Gordura corporal</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-1 text-sm" data-testid="body-fat-results">
+            {results.length === 0 ? (
+              <p className="text-subtle">Complete as medidas para ver os resultados.</p>
+            ) : results.map((result) => (
+              <p key={result.formula} data-testid={`body-fat-${result.formula}`}>
+                {`${formulaLabels[result.formula] ?? result.formula}: ${bodyFatRow(result)}`}
+              </p>
+            ))}
+          </CardContent>
+        </Card>
+      </section>
+    </div>
+  );
+}

@@ -70,6 +70,13 @@
   "packages/application/src/member-local-day.ts": [
     "localDayIn"
   ],
+  "packages/application/src/nutrition-member.ts": [
+    "diaryWriteAllowed",
+    "diaryOwnerReadAllowed",
+    "nutritionNutrientKey",
+    "diaryEntryLoggedLine",
+    "measurementSavedLine"
+  ],
   "packages/application/src/start-program.ts": [
     "routineDays"
   ],

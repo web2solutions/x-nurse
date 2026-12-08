@@ -16,7 +16,7 @@ import {
 } from '@x-nurse/application';
 import {
   adminAuthPaths, appAuthPaths, auditPaths, backofficePaths, catalogPaths, groupPaths,
-  inventoryPaths, memberPaths, schedulePaths, trainingPaths,
+  inventoryPaths, memberPaths, nutritionPaths, schedulePaths, trainingPaths,
 } from '@x-nurse/contracts';
 import type { Sequelize } from 'sequelize';
 import ApiConfig, { type Env } from './api-config';
@@ -31,6 +31,7 @@ import MemberController from './member-controller';
 import HealthController from './health-controller';
 import CustomerGate from './customer-gate';
 import InventoryController from './inventory-controller';
+import NutritionController from './nutrition-controller';
 import ScheduleController from './schedule-controller';
 import Router from './router';
 import TrainingController from './training-controller';
@@ -154,6 +155,17 @@ export default class Container {
       jobSecret: config.jobSecret,
       newFollowCode: () => randomBytes(6).toString('base64url'),
     });
+    const nutrition = new NutritionController({
+      sequelize: this.sequelize,
+      clock,
+      accountOf: (token) => {
+        const result = authorizeAccess(token, 'app', config.accessTokenSecret, clock.now());
+        return result.status === 'authorized' ? result.accountId : null;
+      },
+      operators,
+      // The redacted nutrition lines (008/FR-015) go to the process log as JSON.
+      logs: { write: (record) => process.stderr.write(`${JSON.stringify(record)}\n`) },
+    });
     this.router = new Router()
       .add('GET', '/v1/health', () => health.get())
       .add('POST', appAuthPaths.signUp, (request) => auth.signUp(request))
@@ -264,7 +276,33 @@ export default class Container {
       .add('GET', trainingPaths.publicProgram, (request) => training.publicProgram(request))
       .add('GET', trainingPaths.publicExercise, (request) => training.publicExercise(request))
       .add('GET', trainingPaths.publicSitemap, () => training.publicSitemap())
-      .add('POST', trainingPaths.jobDrafts, (request) => training.sweepDrafts(request));
+      .add('POST', trainingPaths.jobDrafts, (request) => training.sweepDrafts(request))
+      .add('GET', nutritionPaths.memberFoods, (request) => nutrition.foods(request))
+      .add('GET', nutritionPaths.memberDiary, (request) => nutrition.diary(request))
+      .add('POST', nutritionPaths.memberDiary, (request) => nutrition.logDiary(request))
+      .add('PATCH', nutritionPaths.memberDiaryEntry, (request) => nutrition.editDiaryEntry(request))
+      .add('DELETE', nutritionPaths.memberDiaryEntry, (request) => nutrition.deleteDiaryEntry(request))
+      .add('GET', nutritionPaths.memberSharedDiary, (request) => nutrition.sharedDiary(request))
+      .add('GET', nutritionPaths.memberTarget, (request) => nutrition.target(request))
+      .add('GET', nutritionPaths.memberSettings, (request) => nutrition.settings(request))
+      .add('PUT', nutritionPaths.memberSettings, (request) => nutrition.updateSettings(request))
+      .add('GET', nutritionPaths.memberProfile, (request) => nutrition.profile(request))
+      .add('PUT', nutritionPaths.memberProfile, (request) => nutrition.updateProfile(request))
+      .add('GET', nutritionPaths.memberMeasurements, (request) => nutrition.measurements(request))
+      .add('PUT', nutritionPaths.memberMeasurements, (request) => nutrition.saveMeasurement(request))
+      .add('GET', nutritionPaths.memberBodyFat, (request) => nutrition.bodyFat(request))
+      .add('GET', nutritionPaths.memberExport, (request) => nutrition.exportData(request))
+      .add('DELETE', nutritionPaths.memberData, (request) => nutrition.deleteData(request))
+      .add('GET', nutritionPaths.adminFoods, (request) => nutrition.adminFoods(request))
+      .add('POST', nutritionPaths.adminFoods, (request) => nutrition.adminCreateFood(request))
+      .add('PUT', nutritionPaths.adminFood, (request) => nutrition.adminEditFood(request))
+      .add('POST', nutritionPaths.adminFoodRetire, (request) => nutrition.adminRetireFood(request))
+      .add('GET', nutritionPaths.adminFoodProvenance, (request) => nutrition.adminFoodProvenance(request))
+      .add('POST', nutritionPaths.adminFoodConfirm, (request) => nutrition.adminConfirmFood(request))
+      .add('POST', nutritionPaths.adminFoodEstimates, (request) => nutrition.adminSubmitEstimate(request))
+      .add('POST', nutritionPaths.adminFoodEstimateAccept, (request) => nutrition.adminAcceptEstimate(request))
+      .add('GET', nutritionPaths.publicFood, (request) => nutrition.publicFood(request))
+      .add('GET', nutritionPaths.publicNutritionSitemap, () => nutrition.publicSitemap());
   }
 
   /** Fails start-up when the database role could bypass row-level security. */

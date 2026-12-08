@@ -11,8 +11,9 @@ export const dynamic = 'force-dynamic';
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const training = await catalog.publicTrainingSitemap().catch(() => []);
+  const nutrition = await catalog.publicNutritionSitemap().catch(() => []);
   const fixed = ['/', '/peptideos', '/suplementos', '/calculadoras'];
-  return [...fixed, ...training].map((path) => ({
+  return [...fixed, ...training, ...nutrition].map((path) => ({
     url: `${SITE_URL}${path}`,
     lastModified: new Date(),
   }));

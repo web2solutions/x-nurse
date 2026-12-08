@@ -1,0 +1,201 @@
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Apple, Trash2 } from 'lucide-react';
+import {
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  EmptyState,
+  Input,
+  PageHeader,
+  Select,
+} from '@x-nurse/ui';
+import { api } from '../api';
+import { NutritionNav, nutritionNotice, useToken } from './nutrition-hooks';
+
+const units = ['g', 'oz', 'lb', 'scoop', 'unit'] as const;
+
+const unitLabels: Record<(typeof units)[number], string> = {
+  g: 'g',
+  oz: 'oz',
+  lb: 'lb',
+  scoop: 'scoop',
+  unit: 'unidade',
+};
+
+/** The member diary (008/FR-003): search, log, edit grams, delete, and the day totals. */
+export function NutritionPage() {
+  const token = useToken();
+  const queryClient = useQueryClient();
+  const [query, setQuery] = useState('');
+  const [foodId, setFoodId] = useState('');
+  const [quantity, setQuantity] = useState('100');
+  const [unit, setUnit] = useState<(typeof units)[number]>('g');
+  const [editing, setEditing] = useState<Record<string, string>>({});
+
+  const foods = useQuery({
+    queryKey: ['nutrition-foods', token, query],
+    queryFn: () => api.nutritionFoods(token, query),
+    enabled: query.length > 0,
+  });
+  const diary = useQuery({
+    queryKey: ['nutrition-diary', token],
+    queryFn: () => api.nutritionDiary(token),
+  });
+  const invalidate = async () => queryClient.invalidateQueries({ queryKey: ['nutrition-diary', token] });
+  const log = useMutation({
+    mutationFn: () => api.logDiaryEntry(token, {
+      foodId,
+      quantity: Number(quantity),
+      unit,
+    }),
+    onSuccess: invalidate,
+  });
+  const edit = useMutation({
+    mutationFn: ({ id, grams }: { id: string; grams: number }) => api.editDiaryEntry(token, id, grams),
+    onSuccess: invalidate,
+  });
+  const remove = useMutation({
+    mutationFn: (id: string) => api.deleteDiaryEntry(token, id),
+    onSuccess: invalidate,
+  });
+
+  const entries = diary.data ?? [];
+  const proteinTotal = entries.reduce((total, entry) => total + (entry.nutrients.protein ?? 0), 0);
+  const calorieTotal = entries.reduce((total, entry) => total + (entry.nutrients.calories ?? 0), 0);
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-8">
+      <PageHeader
+        title="Nutrição"
+        description={`${nutritionNotice.label}. ${nutritionNotice.notice}`}
+      />
+      <NutritionNav />
+
+      <section aria-label="Registrar refeição" className="space-y-3">
+        <h2 className="text-lg font-semibold">Registrar refeição</h2>
+        <Card>
+          <CardContent className="grid gap-3 pt-4 md:grid-cols-4">
+            <Input
+              data-testid="nutrition-food-search"
+              placeholder="Buscar alimento"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+            <Select
+              data-testid="nutrition-food-select"
+              value={foodId}
+              onChange={(event) => setFoodId(event.target.value)}
+            >
+              <option value="">Escolha o alimento</option>
+              {(foods.data ?? []).map((food) => (
+                <option key={food.id} value={food.id}>{food.namePt ?? food.nameEn ?? food.id}</option>
+              ))}
+            </Select>
+            <div className="flex gap-2">
+              <Input
+                data-testid="nutrition-quantity"
+                type="number"
+                min="0"
+                value={quantity}
+                onChange={(event) => setQuantity(event.target.value)}
+              />
+              <Select
+                data-testid="nutrition-unit"
+                value={unit}
+                onChange={(event) => setUnit(event.target.value as typeof unit)}
+              >
+                {units.map((option) => (
+                  <option key={option} value={option}>{unitLabels[option]}</option>
+                ))}
+              </Select>
+            </div>
+            <Button
+              data-testid="nutrition-log"
+              disabled={foodId === '' || Number(quantity) <= 0 || log.isPending}
+              onClick={() => log.mutate()}
+            >
+              Registrar
+            </Button>
+          </CardContent>
+        </Card>
+      </section>
+
+      <section aria-label="Diário do dia" className="space-y-3">
+        <h2 className="text-lg font-semibold">Diário do dia</h2>
+        {entries.length === 0 ? (
+          <EmptyState
+            icon={<Apple />}
+            title="Nenhuma refeição registrada"
+            description="Busque um alimento acima e registre a primeira refeição do dia."
+          />
+        ) : (
+          <Card>
+            <CardHeader>
+              <CardTitle data-testid="nutrition-totals">
+                {`Proteína ${proteinTotal.toFixed(1)} g · ${calorieTotal.toFixed(0)} kcal`}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              {entries.map((entry) => (
+                <div
+                  key={entry.id}
+                  data-testid={`diary-entry-${entry.id}`}
+                  className="flex flex-wrap items-center gap-3 rounded-lg border border-border px-3 py-2 text-sm"
+                >
+                  <span className="min-w-40 font-medium">{entry.foodName ?? 'Alimento indisponível'}</span>
+                  <span className="text-subtle">
+                    proteína {(entry.nutrients.protein ?? 0).toFixed(1)} g ·
+                    {' '}{(entry.nutrients.calories ?? 0).toFixed(0)} kcal
+                  </span>
+                  <span className="text-xs text-subtle" data-testid={`diary-detail-${entry.id}`}>
+                    {Object.entries(entry.nutrients)
+                      .filter(([key, value]) => value !== null
+                        && !['calories', 'protein', 'carbohydrate', 'fat'].includes(key))
+                      .map(([key, value]) => `${key} ${value!.toFixed(1)} g`)
+                      .join(' · ') || '—'}
+                  </span>
+                  <Input
+                    data-testid={`diary-grams-${entry.id}`}
+                    className="w-24"
+                    type="number"
+                    min="0"
+                    value={editing[entry.id] ?? String(entry.grams)}
+                    onChange={(event) => setEditing({
+                      ...editing,
+                      [entry.id]: event.target.value,
+                    })}
+                  />
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    data-testid={`diary-save-${entry.id}`}
+                    disabled={edit.isPending}
+                    onClick={() => edit.mutate({
+                      id: entry.id,
+                      grams: Number(editing[entry.id] ?? entry.grams),
+                    })}
+                  >
+                    Salvar
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label="Excluir"
+                    data-testid={`diary-delete-${entry.id}`}
+                    disabled={remove.isPending}
+                    onClick={() => remove.mutate(entry.id)}
+                  >
+                    <Trash2 />
+                  </Button>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        )}
+      </section>
+    </div>
+  );
+}

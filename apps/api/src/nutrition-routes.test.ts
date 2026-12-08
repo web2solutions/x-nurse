@@ -1,0 +1,713 @@
+import type { Server } from 'node:http';
+import { describe, expect, it } from 'vitest';
+import {
+  hashPassword, migrateUp, migrationsDirectory,
+  PostgresFoodStore, PostgresWeightStore,
+} from '@x-nurse/adapters';
+import { dryRunDatabase } from '@x-nurse/adapters/testing';
+import { Food } from '@x-nurse/application';
+import type { Sequelize } from 'sequelize';
+import Container from './container';
+
+const env = {
+  DATABASE_URL: 'postgres://unused',
+  ALLOWED_ORIGINS: 'http://127.0.0.1:5176',
+  ACCESS_TOKEN_SECRET: 'test-only-access-secret-0123456789abcdef',
+  APP_ORIGIN: 'http://127.0.0.1:5176',
+  MAILPIT_URL: 'http://mail.test',
+  OPERATOR_SECRET_KEY: Buffer.alloc(32, 3).toString('base64'),
+  JOB_SECRET: 'test-only-job-secret-0123456789abcdef',
+};
+
+const EDITOR_ID = '00000000-0000-4000-8000-000000000721';
+const FINANCE_ID = '00000000-0000-4000-8000-000000000722';
+const MISSING_ID = '00000000-0000-4000-8000-000000000799';
+
+function listen(server: Server): Promise<string> {
+  return new Promise((resolve) => {
+    server.listen(0, '127.0.0.1', () => {
+      const address = server.address();
+      resolve(`http://127.0.0.1:${typeof address === 'object' && address ? address.port : 0}`);
+    });
+  });
+}
+
+type Rig = {
+  base: string;
+  database: Sequelize;
+  container: Container;
+  server: Server;
+  sent: string[];
+};
+
+async function startRig(): Promise<Rig> {
+  const database = await dryRunDatabase();
+  await migrateUp(database, migrationsDirectory);
+  const sent: string[] = [];
+  const container = new Container(env, () => database, async (_url, init) => {
+    sent.push(String(init.body));
+    return new Response('{}', { status: 200 });
+  });
+  const server = container.server().create();
+  const base = await listen(server);
+  return {
+    base, database, container, server, sent,
+  };
+}
+
+async function stopRig(rig: Rig): Promise<void> {
+  await new Promise((resolve) => { rig.server.close(resolve); });
+  await rig.container.close();
+}
+
+type Caller = (method: string, path: string, token?: string, body?: unknown) => Promise<Response>;
+
+function callerOf(base: string): Caller {
+  return (method, path, token, body) => fetch(`${base}${path}`, {
+    method,
+    headers: {
+      'content-type': 'application/json',
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+}
+
+/** Signs a member up, confirms the e-mail, and returns the access token. */
+async function member(call: Caller, sent: string[], email: string): Promise<string> {
+  const before = sent.length;
+  const credentials = { email, password: 'correct horse battery', timeZone: 'UTC' };
+  expect((await call('POST', '/v1/app/auth/sign-up', undefined, credentials)).status).toBe(202);
+  const link = /confirmar#([\w-]+)/u.exec(JSON.parse(sent[before]!).Text as string);
+  expect((await call('POST', '/v1/app/auth/confirm', undefined, { token: link![1] })).status).toBe(200);
+  const signed = await call('POST', '/v1/app/auth/sign-in', undefined, credentials);
+  return (await signed.json() as { accessToken: string }).accessToken;
+}
+
+/** Decodes the account id of a member access token (test-only helper). */
+function accountId(token: string): string {
+  const payload = JSON.parse(
+    Buffer.from(token.split('.')[1]!, 'base64url').toString('utf8'),
+  ) as { sub: string };
+  return payload.sub;
+}
+
+/** Seeds one shared food with per-100 g values; the id is the answer. */
+async function seedFood(database: Sequelize, confirmedFields: string[] = []): Promise<string> {
+  const foods = new PostgresFoodStore(database);
+  const id = foods.nextId();
+  await foods.save(new Food({
+    id,
+    namePt: 'Arroz branco',
+    nameEn: 'White rice',
+    category: 'Grãos',
+    retired: false,
+    flags: [],
+    servingUnit: 'g',
+    servingSizeGrams: 100,
+    servingMarkedDefault: false,
+    snapshotServingUnit: 'g',
+    snapshotServingSizeGrams: 100,
+    confirmedFields,
+    snapshot: {
+      calories: 130, protein: 5, carbohydrate: 20, fat: 3,
+    },
+    working: {
+      calories: 130, protein: 5, carbohydrate: 20, fat: 3,
+    },
+  }));
+  return id;
+}
+
+/** Seeds one catalog editor and one finance operator; returns their sign-in helper. */
+async function seedOperators(database: Sequelize, call: Caller): Promise<{
+  editor: string;
+  finance: string;
+}> {
+  const hash = await hashPassword('operator long password');
+  await database.query(
+    `INSERT INTO operators (id, email, password_hash, roles) VALUES
+     ('${EDITOR_ID}', 'editor@example.com', :hash, ARRAY['catalog editor']),
+     ('${FINANCE_ID}', 'finance@example.com', :hash, ARRAY['affiliate finance'])`,
+    { replacements: { hash } },
+  );
+  const signIn = async (email: string) => {
+    const answer = await call('POST', '/v1/admin/auth/sign-in', undefined, {
+      email, password: 'operator long password',
+    });
+    return (await answer.json() as { token: string }).token;
+  };
+  return { editor: await signIn('editor@example.com'), finance: await signIn('finance@example.com') };
+}
+
+/** The UTC local day of the rig clock, matching the member's time zone. */
+function today(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+describe('nutrition routes (008/T-103)', () => {
+  it('runs the member flow: search, diary, shared diary, export, and deletion', async () => {
+    const rig = await startRig();
+    const call = callerOf(rig.base);
+    try {
+      const token = await member(call, rig.sent, 'nina@example.com');
+      const other = await member(call, rig.sent, 'other@example.com');
+      const memberId = accountId(token);
+      const foodId = await seedFood(rig.database);
+
+      const found = await call('GET', '/v1/app/nutrition/foods?q=arroz', token);
+      expect(found.status).toBe(200);
+      const { foods } = await found.json() as { foods: Record<string, unknown>[] };
+      expect(foods).toHaveLength(1);
+      expect(foods[0]).toMatchObject({ id: foodId, namePt: 'Arroz branco' });
+
+      // Log 2 oz of the food; the stored grams follow the portion (008/AC-002.1).
+      const logged = await call('POST', '/v1/app/nutrition/diary', token, {
+        foodId, quantity: 2, unit: 'oz',
+      });
+      expect(logged.status).toBe(201);
+      const entry = await logged.json() as {
+        id: string;
+        grams: number;
+        foodName: string | null;
+        nutrients: Record<string, number | null>;
+      };
+      expect(entry.grams).toBeCloseTo(56.699, 3);
+      expect(entry.foodName).toBe('Arroz branco');
+      expect(entry.nutrients.calories).toBeCloseTo(73.7087, 4);
+
+      const diary = await call('GET', '/v1/app/nutrition/diary', token);
+      const diaryBody = await diary.json() as {
+        localDay: string;
+        entries: { id: string; nutrients: Record<string, number | null> }[];
+      };
+      expect(diaryBody.localDay).toBe(today());
+      expect(diaryBody.entries.map((row) => row.id)).toEqual([entry.id]);
+
+      // Naming another member refuses the write (008/AC-015.3).
+      expect((await call('POST', '/v1/app/nutrition/diary', token, {
+        foodId, quantity: 100, unit: 'g', memberId: accountId(other),
+      })).status).toBe(403);
+      expect((await call('POST', '/v1/app/nutrition/diary', token, {
+        foodId, quantity: 100, unit: 'g', memberId,
+      })).status).toBe(201);
+
+      // Editing grams re-scales the stored snapshot by the same ratio.
+      const edited = await call('PATCH', `/v1/app/nutrition/diary/${entry.id}`, token, {
+        grams: 100,
+      });
+      expect(edited.status).toBe(200);
+      expect((await edited.json() as { nutrients: Record<string, number | null> })
+        .nutrients.calories).toBeCloseTo(130, 3);
+      expect((await call('PATCH', `/v1/app/nutrition/diary/${MISSING_ID}`, token, {
+        grams: 50,
+      })).status).toBe(404);
+
+      // The share flag off denies the owner read; the flag on shows the diary.
+      expect((await call('GET', `/v1/app/nutrition/shared/${memberId}/diary`, token)).status)
+        .toBe(403);
+      expect((await call('GET', `/v1/app/nutrition/shared/${MISSING_ID}/diary`, token)).status)
+        .toBe(403);
+      expect((await call('PUT', '/v1/app/training/share', token, { shareWithOwner: true })).status)
+        .toBe(200);
+      const shared = await call('GET', `/v1/app/nutrition/shared/${memberId}/diary`, token);
+      expect(shared.status).toBe(200);
+      expect((await shared.json() as { entries: { id: string }[] }).entries)
+        .toHaveLength(2);
+
+      // Export carries the diary, no stored settings, and no measurements yet.
+      const exported = await call('GET', '/v1/app/nutrition/export', token);
+      const exportedBody = await exported.json() as {
+        diary: { id: string }[];
+        settings: unknown;
+        measurements: unknown[];
+      };
+      expect(exportedBody.diary).toHaveLength(2);
+      expect(exportedBody.settings).toBeNull();
+      expect(exportedBody.measurements).toEqual([]);
+
+      // Deleting one entry removes only it; deleting the member data purges the rest.
+      expect((await call('DELETE', `/v1/app/nutrition/diary/${entry.id}`, token)).status).toBe(204);
+      expect((await call('DELETE', `/v1/app/nutrition/diary/${entry.id}`, token)).status).toBe(404);
+      expect((await call('DELETE', '/v1/app/nutrition/data', token)).status).toBe(204);
+      const afterDelete = await call('GET', '/v1/app/nutrition/diary', token);
+      expect((await afterDelete.json() as { entries: unknown[] }).entries).toEqual([]);
+      const otherDiary = await call('GET', '/v1/app/nutrition/diary', other);
+      expect(otherDiary.status).toBe(200);
+    } finally {
+      await stopRig(rig);
+    }
+  }, 120_000);
+
+  it('computes the target, merges settings, and refuses bad measurements', async () => {
+    const rig = await startRig();
+    const call = callerOf(rig.base);
+    try {
+      const token = await member(call, rig.sent, 'tomas@example.com');
+      const memberId = accountId(token);
+
+      // Missing inputs name themselves instead of inventing a number (008/AC-005.2).
+      const empty = await call('GET', '/v1/app/nutrition/target', token);
+      const emptyTarget = await empty.json() as {
+        basalRate: number | null;
+        missing: string[];
+        target: unknown;
+      };
+      expect(emptyTarget.basalRate).toBeNull();
+      expect(emptyTarget.target).toBeNull();
+      expect(emptyTarget.missing).toEqual(['biologicalSex', 'dateOfBirth', 'height', 'weight']);
+
+      // Profile + an earlier weight record resolve to the Mifflin basal rate (008/AC-005.1).
+      const birthYear = new Date().getUTCFullYear() - 30;
+      const birthDay = `${birthYear}-01-15`;
+      expect((await call('PUT', '/v1/app/nutrition/profile', token, {
+        biologicalSex: 'male', birthDay, heightCm: 180, activity: 'sedentary',
+      })).status).toBe(200);
+      await new PostgresWeightStore(rig.database).upsert(memberId, '2026-12-05', 80, new Date());
+      const resolved = await call('GET', '/v1/app/nutrition/target', token);
+      const targetBody = await resolved.json() as {
+        basalRate: number;
+        settings: { factor: number };
+        target: {
+          dayCalories: number;
+          proteinGrams: number;
+          fatGrams: number;
+          carbohydrateGrams: number;
+          inconsistent: boolean;
+        };
+      };
+      expect(targetBody.basalRate).toBe(1780);
+      expect(targetBody.settings.factor).toBe(1.2);
+      expect(targetBody.target.dayCalories).toBe(2136);
+      expect(targetBody.target.proteinGrams).toBe(144);
+      expect(targetBody.target.fatGrams).toBe(71.2);
+      expect(targetBody.target.carbohydrateGrams).toBe(229.8);
+      expect(targetBody.target.inconsistent).toBe(false);
+
+      // Settings: the factor edit persists, the goal choice resets the preset, and
+      // the individual edit overrides the preset of the same patch (008/AC-006.1).
+      expect((await call('PUT', '/v1/app/nutrition/settings', token, { adjustmentKcal: -100 }))
+        .status).toBe(200);
+      expect((await call('PUT', '/v1/app/nutrition/settings', token, { factor: 3 })).status)
+        .toBe(400);
+      expect((await call('PUT', '/v1/app/nutrition/settings', token, { factor: 1.5 })).status)
+        .toBe(200);
+      const withGoal = await call('PUT', '/v1/app/nutrition/settings', token, {
+        goal: 'lose-fat', proteinRatePerKg: 2.4,
+      });
+      expect(await withGoal.json()).toMatchObject({
+        factor: 1.5,
+        factorEdited: true,
+        goal: 'lose-fat',
+        adjustmentKcal: -500,
+        proteinRatePerKg: 2.4,
+        fatShare: 0.25,
+      });
+      expect((await call('PUT', '/v1/app/nutrition/settings', token, { goal: 'maintain' })).status)
+        .toBe(200);
+      const settingsBody = await (await call('GET', '/v1/app/nutrition/settings', token))
+        .json() as { factor: number; adjustmentKcal: number; proteinRatePerKg: number };
+      expect(settingsBody).toMatchObject({ factor: 1.5, adjustmentKcal: 0, proteinRatePerKg: 1.8 });
+
+      // Measurements: out-of-range values refuse the whole save (008/AC-009.2).
+      const saved = await call('PUT', '/v1/app/nutrition/measurements', token, {
+        values: { waistCm: 84.5, chestMm: 12 },
+        manualBodyFatPercent: 18,
+      });
+      expect(saved.status).toBe(200);
+      expect((await call('PUT', '/v1/app/nutrition/measurements', token, {
+        values: { waistCm: 0 },
+      })).status).toBe(400);
+      expect((await call('PUT', '/v1/app/nutrition/measurements', token, {
+        values: { thighMm: 101 },
+      })).status).toBe(400);
+      const merged = await call('PUT', '/v1/app/nutrition/measurements', token, {
+        values: { thighMm: 20 },
+      });
+      const mergedBody = await merged.json() as {
+        values: Record<string, number | null>;
+        manualBodyFatPercent: number | null;
+      };
+      expect(mergedBody.values.waistCm).toBe(84.5);
+      expect(mergedBody.values.thighMm).toBe(20);
+      expect(mergedBody.manualBodyFatPercent).toBe(18);
+
+      const measurements = await call('GET', '/v1/app/nutrition/measurements', token);
+      expect((await measurements.json() as { values: Record<string, number | null> })
+        .values.waistCm).toBe(84.5);
+
+      // Body fat: every formula whose inputs exist, each labeled (008/AC-008.1).
+      const bodyFat = await call('GET', '/v1/app/nutrition/body-fat', token);
+      const { results } = await bodyFat.json() as {
+        results: { formula: string; percent: number; leanMassKg: number | null }[];
+      };
+      const formulas = results.map((row) => row.formula);
+      expect(formulas).toContain('manual');
+      expect(formulas).toContain('deurenberg');
+      expect(results.find((row) => row.formula === 'manual')?.percent).toBe(18);
+      expect(results.find((row) => row.formula === 'deurenberg')?.percent).toBeGreaterThan(0);
+
+      // Age edges (008/FR-005): a birth day seven days ahead counts one year less;
+      // a birth day in the future answers no age at all.
+      const ahead = new Date(Date.now() + 7 * 86_400_000);
+      const monthDay = `${String(ahead.getUTCMonth() + 1).padStart(2, '0')}-${String(ahead.getUTCDate()).padStart(2, '0')}`;
+      expect((await call('PUT', '/v1/app/nutrition/profile', token, {
+        biologicalSex: 'male',
+        birthDay: `${ahead.getUTCFullYear() - 30}-${monthDay}`,
+        heightCm: 180,
+        activity: 'sedentary',
+      })).status).toBe(200);
+      expect((await call('GET', '/v1/app/nutrition/body-fat', token)).status).toBe(200);
+      expect((await call('PUT', '/v1/app/nutrition/profile', token, {
+        biologicalSex: 'male',
+        birthDay: `${new Date().getUTCFullYear() + 1}-01-01`,
+        heightCm: 180,
+        activity: 'sedentary',
+      })).status).toBe(200);
+      expect((await call('GET', '/v1/app/nutrition/body-fat', token)).status).toBe(200);
+      expect((await call('PUT', '/v1/app/nutrition/profile', token, {
+        biologicalSex: 'male', birthDay, heightCm: 180, activity: 'sedentary',
+      })).status).toBe(200);
+
+      // The export now includes the settings and the measurements (008/AC-015.6).
+      const exported = await call('GET', '/v1/app/nutrition/export', token);
+      const exportedBody = await exported.json() as {
+        settings: { goal: string } | null;
+        measurements: { localDay: string; manualBodyFatPercent: number | null }[];
+      };
+      expect(exportedBody.settings?.goal).toBe('maintain');
+      expect(exportedBody.measurements).toHaveLength(1);
+      expect(exportedBody.measurements[0]?.manualBodyFatPercent).toBe(18);
+    } finally {
+      await stopRig(rig);
+    }
+  }, 120_000);
+
+  it('answers 401 to anonymous calls and 400 to bad bodies on every member route', async () => {
+    const rig = await startRig();
+    const call = callerOf(rig.base);
+    try {
+      const token = await member(call, rig.sent, 'vera@example.com');
+      const routes: [string, string, unknown?][] = [
+        ['GET', '/v1/app/nutrition/foods'],
+        ['GET', '/v1/app/nutrition/diary'],
+        ['POST', '/v1/app/nutrition/diary', { foodId: MISSING_ID, quantity: 1, unit: 'g' }],
+        ['PATCH', `/v1/app/nutrition/diary/${MISSING_ID}`, { grams: 50 }],
+        ['DELETE', `/v1/app/nutrition/diary/${MISSING_ID}`],
+        ['GET', `/v1/app/nutrition/shared/${MISSING_ID}/diary`],
+        ['GET', '/v1/app/nutrition/target'],
+        ['GET', '/v1/app/nutrition/settings'],
+        ['PUT', '/v1/app/nutrition/settings', { factor: 1.5 }],
+        ['GET', '/v1/app/nutrition/profile'],
+        ['PUT', '/v1/app/nutrition/profile', {
+          biologicalSex: 'male', birthDay: '1996-01-15', heightCm: 180, activity: 'sedentary',
+        }],
+        ['GET', '/v1/app/nutrition/measurements'],
+        ['PUT', '/v1/app/nutrition/measurements', { values: { waistCm: 90 } }],
+        ['GET', '/v1/app/nutrition/body-fat'],
+        ['GET', '/v1/app/nutrition/export'],
+        ['DELETE', '/v1/app/nutrition/data'],
+      ];
+      await routes.reduce(async (previous, [method, path, body]) => {
+        await previous;
+        expect((await call(method, path, undefined, body)).status).toBe(401);
+      }, Promise.resolve());
+      const badBodies: [string, string, unknown, string[]][] = [
+        ['POST', '/v1/app/nutrition/diary', { foodId: MISSING_ID }, ['quantity', 'unit']],
+        ['PATCH', `/v1/app/nutrition/diary/${MISSING_ID}`, { grams: 0 }, ['grams']],
+        ['PUT', '/v1/app/nutrition/settings', {}, ['']],
+        ['PUT', '/v1/app/nutrition/settings', { factor: -1 }, ['factor']],
+        ['PUT', '/v1/app/nutrition/profile', { biologicalSex: 'nope' },
+          ['biologicalSex', 'birthDay', 'heightCm', 'activity']],
+        ['PUT', '/v1/app/nutrition/measurements', { manualBodyFatPercent: 10 }, ['values']],
+        ['PUT', '/v1/app/nutrition/measurements', {
+          values: { waistCm: 90 },
+          manualBodyFatPercent: 101,
+        }, ['manualBodyFatPercent']],
+      ];
+      await badBodies.reduce(async (previous, [method, path, body, fields]) => {
+        await previous;
+        const answer = await call(method, path, token, body);
+        expect(answer.status, `${method} ${path}`).toBe(400);
+        expect(await answer.json()).toMatchObject({ code: 'validation_failed', fields });
+      }, Promise.resolve());
+
+      // An operator token never opens a member route (008/AC-016.1).
+      const { editor } = await seedOperators(rig.database, call);
+      expect((await call('GET', '/v1/app/nutrition/diary', editor)).status).toBe(401);
+
+      // Body fat on an empty record shows no formula at all.
+      const bodyFat = await call('GET', '/v1/app/nutrition/body-fat', token);
+      expect(await bodyFat.json()).toEqual({ results: [] });
+
+      // An empty measurement day answers the ten fields, all empty.
+      const measurements = await call('GET', '/v1/app/nutrition/measurements', token);
+      const view = await measurements.json() as {
+        values: Record<string, number | null>;
+        manualBodyFatPercent: number | null;
+      };
+      expect(Object.values(view.values)).toHaveLength(10);
+      expect(Object.values(view.values).every((value) => value === null)).toBe(true);
+      expect(view.manualBodyFatPercent).toBeNull();
+
+      // An unknown or malformed food id answers 404, never a crash (008/FR-010).
+      expect((await call('POST', '/v1/app/nutrition/diary', token, {
+        foodId: MISSING_ID, quantity: 100, unit: 'g',
+      })).status).toBe(404);
+      expect((await call('POST', '/v1/app/nutrition/diary', token, {
+        foodId: 'nope', quantity: 100, unit: 'g',
+      })).status).toBe(404);
+      expect((await call('PATCH', '/v1/app/nutrition/diary/nope', token, { grams: 50 })).status)
+        .toBe(404);
+      expect((await call('GET', '/v1/app/nutrition/shared/nope/diary', token)).status).toBe(403);
+    } finally {
+      await stopRig(rig);
+    }
+  }, 120_000);
+
+  it('runs the catalog routes behind the catalog-editor role', async () => {
+    const rig = await startRig();
+    const call = callerOf(rig.base);
+    try {
+      const token = await member(call, rig.sent, 'yuri@example.com');
+      const { editor, finance } = await seedOperators(rig.database, call);
+
+      expect((await call('GET', '/v1/admin/nutrition/foods')).status).toBe(401);
+      expect((await call('GET', '/v1/admin/nutrition/foods', token)).status).toBe(401);
+      expect((await call('GET', '/v1/admin/nutrition/foods', finance)).status).toBe(403);
+      const emptyList = await call('GET', '/v1/admin/nutrition/foods', editor);
+      expect(await emptyList.json()).toEqual({ foods: [] });
+
+      // A food without either name refuses at the schema (008/FR-013).
+      expect((await call('POST', '/v1/admin/nutrition/foods', editor, {
+        namePt: null, nameEn: null, category: 'Grãos', nutrients: {},
+      })).status).toBe(400);
+      expect((await call('POST', '/v1/admin/nutrition/foods', finance, {
+        namePt: 'Arroz',
+        nameEn: null,
+        category: 'Grãos',
+        servingUnit: null,
+        servingSizeGrams: null,
+        nutrients: { calories: 130 },
+      })).status).toBe(403);
+      const created = await call('POST', '/v1/admin/nutrition/foods', editor, {
+        namePt: 'Arroz',
+        nameEn: null,
+        category: 'Grãos',
+        servingUnit: 'g',
+        servingSizeGrams: 100,
+        nutrients: {
+          calories: 130, protein: 5, carbohydrate: 20, fat: 3,
+        },
+      });
+      expect(created.status).toBe(201);
+      const food = await created.json() as { id: string; working: Record<string, number> };
+      expect(food.working.calories).toBe(130);
+
+      // Editing names; a missing food answers 404 everywhere.
+      expect((await call('PUT', `/v1/admin/nutrition/foods/${food.id}`, editor, {})).status)
+        .toBe(400);
+      const renamed = await call('PUT', `/v1/admin/nutrition/foods/${food.id}`, editor, {
+        namePt: 'Arroz branco', nameEn: 'White rice',
+      });
+      expect(await renamed.json()).toMatchObject({ namePt: 'Arroz branco', nameEn: 'White rice' });
+      expect((await call('PUT', `/v1/admin/nutrition/foods/${MISSING_ID}`, editor, {
+        namePt: 'Nada',
+      })).status).toBe(404);
+      expect((await call('POST', `/v1/admin/nutrition/foods/${MISSING_ID}/retire`, editor, {}))
+        .status).toBe(404);
+      expect((await call('GET', `/v1/admin/nutrition/foods/${MISSING_ID}/provenance`, editor))
+        .status).toBe(404);
+      expect((await call('POST', `/v1/admin/nutrition/foods/${MISSING_ID}/confirm`, editor, {
+        field: 'calories', chosen: 'working',
+      })).status).toBe(404);
+      expect((await call('POST', `/v1/admin/nutrition/foods/${MISSING_ID}/estimates`, editor, {
+        nutrient: 'calories', value: 100, minimum: 90, maximum: 110,
+      })).status).toBe(404);
+      expect((await call(
+        'POST',
+        `/v1/admin/nutrition/foods/${MISSING_ID}/estimates/calories/accept`,
+        editor,
+        {},
+      )).status).toBe(404);
+
+      // Provenance labels every field; confirmation survives; an out-of-range
+      // estimate refuses; accepting copies the value to the working value (008/FR-012).
+      const provenance = await call('GET', `/v1/admin/nutrition/foods/${food.id}/provenance`, editor);
+      const provenanceBody = await provenance.json() as {
+        fields: { field: string; working: number; snapshot: number; confirmed: boolean }[];
+        estimates: unknown[];
+      };
+      expect(provenanceBody.fields.map((field) => field.field)).toEqual([
+        'calories', 'protein', 'carbohydrate', 'fat',
+      ]);
+      expect(provenanceBody.fields[0]).toMatchObject({ working: 130, confirmed: false });
+
+      expect((await call('POST', `/v1/admin/nutrition/foods/${food.id}/confirm`, editor, {
+        field: 'nope', chosen: 'working',
+      })).status).toBe(400);
+      const confirmed = await call('POST', `/v1/admin/nutrition/foods/${food.id}/confirm`, editor, {
+        field: 'calories', chosen: 'working',
+      });
+      expect((await confirmed.json() as { confirmedFields: string[] }).confirmedFields)
+        .toEqual(['calories']);
+
+      expect((await call('POST', `/v1/admin/nutrition/foods/${food.id}/estimates`, editor, {
+        nutrient: 'nope', value: 1, minimum: 1, maximum: 1,
+      })).status).toBe(400);
+      expect((await call('POST', `/v1/admin/nutrition/foods/${food.id}/estimates`, editor, {
+        nutrient: 'protein', value: 30, minimum: 1, maximum: 5,
+      })).status).toBe(400);
+      const submitted = await call('POST', `/v1/admin/nutrition/foods/${food.id}/estimates`, editor, {
+        nutrient: 'vitaminC', value: 2, minimum: 1, maximum: 3,
+      });
+      expect(submitted.status).toBe(200);
+      expect((await call(
+        'POST',
+        `/v1/admin/nutrition/foods/${food.id}/estimates/vitaminA/accept`,
+        editor,
+        {},
+      )).status).toBe(404);
+      const accepted = await call(
+        'POST',
+        `/v1/admin/nutrition/foods/${food.id}/estimates/vitaminC/accept`,
+        editor,
+        {},
+      );
+      expect((await accepted.json() as { working: Record<string, number | null> })
+        .working.vitaminC).toBe(2);
+
+      // The meal logged before the retire stays in the diary, but its name no
+      // longer resolves (008/FR-010); a retired food refuses a new log (008/FR-013).
+      const meal = await call('POST', '/v1/app/nutrition/diary', token, {
+        foodId: food.id, quantity: 100, unit: 'g',
+      });
+      expect(meal.status).toBe(201);
+
+      // Retiring hides the food from the member search (008/AC-013.1).
+      expect((await call('POST', `/v1/admin/nutrition/foods/${food.id}/retire`, editor, {})).status)
+        .toBe(200);
+      const search = await call('GET', '/v1/app/nutrition/foods?q=arroz', token);
+      expect(await search.json()).toEqual({ foods: [] });
+      expect((await call('POST', '/v1/app/nutrition/diary', token, {
+        foodId: food.id, quantity: 100, unit: 'g',
+      })).status).toBe(404);
+
+      const diary = await call('GET', '/v1/app/nutrition/diary', token);
+      expect((await diary.json() as { entries: { foodName: string | null }[] })
+        .entries[0]?.foodName).toBeNull();
+    } finally {
+      await stopRig(rig);
+    }
+  }, 120_000);
+
+  it('serves the public food page with robots and the sitemap follows the switch', async () => {
+    const rig = await startRig();
+    const call = callerOf(rig.base);
+    try {
+      const foodId = await seedFood(rig.database);
+      const page = await call('GET', `/v1/public/alimentos/${foodId}`);
+      expect(page.status).toBe(200);
+      const pageBody = await page.json() as {
+        noindex: boolean;
+        listed: boolean;
+        namePt: string;
+        fields: { field: string; values: { kind: string; value: number }[] }[];
+      };
+      expect(pageBody.noindex).toBe(true);
+      expect(pageBody.listed).toBe(false);
+      expect(pageBody.namePt).toBe('Arroz branco');
+      expect(JSON.stringify(pageBody)).not.toContain('source');
+      expect((await call('GET', `/v1/public/alimentos/${MISSING_ID}`)).status).toBe(404);
+      expect(await (await call('GET', '/v1/public/nutrition/sitemap')).json())
+        .toEqual({ entries: [] });
+
+      // After launch only a confirmed field shows; without one the page is not found.
+      await rig.database.query(
+        'UPDATE product_launch SET launched = true, changed_at = now() WHERE id = true',
+      );
+      expect((await call('GET', `/v1/public/alimentos/${foodId}`)).status).toBe(404);
+      const confirmedId = await seedFood(rig.database, ['calories']);
+      const shown = await call('GET', `/v1/public/alimentos/${confirmedId}`);
+      const shownBody = await shown.json() as {
+        noindex: boolean;
+        listed: boolean;
+        fields: { field: string }[];
+      };
+      expect(shownBody.noindex).toBe(false);
+      expect(shownBody.listed).toBe(true);
+      expect(shownBody.fields.map((field) => field.field)).toEqual(['calories']);
+      const sitemap = await call('GET', '/v1/public/nutrition/sitemap');
+      expect(await sitemap.json()).toEqual({ entries: [`/alimentos/${confirmedId}`] });
+    } finally {
+      await stopRig(rig);
+    }
+  }, 120_000);
+
+  it('covers the refused, invalid, and denied paths of the remaining routes', async () => {
+    const rig = await startRig();
+    const call = callerOf(rig.base);
+    try {
+      const token = await member(call, rig.sent, 'lara@example.com');
+      const { editor, finance } = await seedOperators(rig.database, call);
+      const foodId = await seedFood(rig.database);
+
+      // A scoop on a food whose serving is still the marked default refuses instead
+      // of inventing grams (008/FR-002).
+      const defaultFood = new PostgresFoodStore(rig.database);
+      const defaultId = defaultFood.nextId();
+      await defaultFood.save(new Food({
+        id: defaultId,
+        namePt: 'Porção padrão',
+        nameEn: null,
+        category: 'Outros',
+        retired: false,
+        flags: [],
+        servingUnit: 'g',
+        servingSizeGrams: 100,
+        servingMarkedDefault: true,
+        snapshotServingUnit: null,
+        snapshotServingSizeGrams: null,
+        confirmedFields: [],
+        snapshot: { calories: 10 },
+        working: { calories: 10 },
+      }));
+      const refused = await call('POST', '/v1/app/nutrition/diary', token, {
+        foodId: defaultId, quantity: 1, unit: 'scoop',
+      });
+      expect(refused.status).toBe(400);
+
+      // A malformed id never reaches the store (008/FR-010).
+      expect((await call('DELETE', '/v1/app/nutrition/diary/nope', token)).status).toBe(404);
+
+      // The profile reads back what was saved (008/FR-005).
+      expect((await call('PUT', '/v1/app/nutrition/profile', token, {
+        biologicalSex: 'female', birthDay: '1996-01-15', heightCm: 165, activity: 'active',
+      })).status).toBe(200);
+      const profile = await call('GET', '/v1/app/nutrition/profile', token);
+      expect(await profile.json()).toMatchObject({ biologicalSex: 'female', heightCm: 165 });
+
+      // Each macro key of the settings patch saves on its own (008/FR-007).
+      expect((await call('PUT', '/v1/app/nutrition/settings', token, { fatShare: 0.3 })).status)
+        .toBe(200);
+
+      // A non-catalog operator is denied the provenance view (008/FR-016).
+      expect((await call('GET', `/v1/admin/nutrition/foods/${foodId}/provenance`, finance)).status)
+        .toBe(403);
+
+      // Bad bodies and bad keys refuse before any use case runs.
+      expect((await call('POST', `/v1/admin/nutrition/foods/${foodId}/confirm`, editor, {})).status)
+        .toBe(400);
+      expect((await call('POST', `/v1/admin/nutrition/foods/${foodId}/estimates`, editor, {})).status)
+        .toBe(400);
+      expect((await call(
+        'POST',
+        `/v1/admin/nutrition/foods/${foodId}/estimates/nope/accept`,
+        editor,
+        {},
+      )).status).toBe(400);
+    } finally {
+      await stopRig(rig);
+    }
+  }, 120_000);
+});

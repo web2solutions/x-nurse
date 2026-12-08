@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { DayInput, ProgramRecord, ProgramStore } from '@x-nurse/application';
 import type { Sequelize, Transaction } from 'sequelize';
 
@@ -124,11 +125,11 @@ export default class PostgresProgramStore implements ProgramStore {
         );
       }
       if (patch.days !== undefined) {
-        const days = patch.days.map((day, dayIndex) => ({
-          id: `${id}-d${dayIndex}`,
+        const days = patch.days.map((day) => ({
+          id: randomUUID(),
           label: day.label,
-          lines: day.lines.map((line, lineIndex) => ({
-            id: `${id}-d${dayIndex}-l${lineIndex}`,
+          lines: day.lines.map((line) => ({
+            id: randomUUID(),
             ...line,
           })),
         }));

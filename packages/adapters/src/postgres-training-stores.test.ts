@@ -123,6 +123,18 @@ describe('training stores on Postgres (007/T-102, FR-001..FR-008, FR-011)', () =
     await expect(store.find(id('1'))).resolves.toMatchObject({
       title: 'Edited', operatorEditedAt: now,
     });
+    // A days patch replaces the program days (007/AC-003.1).
+    await store.edit(id('1'), {
+      days: [{
+        label: 'B',
+        lines: [{
+          exerciseName: 'Row', setCount: 3, repLow: 8, repHigh: 10, restSeconds: 90,
+        }],
+      }],
+    }, now);
+    await expect(store.find(id('1'))).resolves.toMatchObject({
+      days: [{ label: 'B', lines: [{ exerciseName: 'Row', setCount: 3 }] }],
+    });
     await store.retire(id('1'), now);
     await expect(store.listCatalog()).resolves.toEqual([]);
     // The backoffice review list keeps the retired row (AC-013.2); the member catalog hides it.

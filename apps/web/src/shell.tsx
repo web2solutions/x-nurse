@@ -1,5 +1,6 @@
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import {
+  Apple,
   CalendarDays, ClipboardList, Dumbbell, FlaskConical, Home, LineChart, LogOut, Package, Receipt, Settings,
   Share2, Users,
 } from 'lucide-react';
@@ -13,6 +14,7 @@ const main: NavItem[] = [
   { href: '/estoque', label: 'Estoque', icon: <Package /> },
   { href: '/treinos', label: 'Treinos', icon: <Dumbbell /> },
   { href: '/protocolos', label: 'Protocolos', icon: <ClipboardList />, poc: true },
+  { href: '/nutricao', label: 'Nutrição', icon: <Apple /> },
 ];
 const track: NavItem[] = [
   { href: '/progresso', label: 'Progresso', icon: <LineChart />, poc: true },

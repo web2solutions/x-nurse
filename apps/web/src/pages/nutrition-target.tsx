@@ -1,0 +1,70 @@
+import { useQuery } from '@tanstack/react-query';
+import { Scale } from 'lucide-react';
+import {
+  Card, CardContent, CardHeader, CardTitle, EmptyState, PageHeader,
+} from '@x-nurse/ui';
+import { api } from '../api';
+import {
+  missingLabels, NutritionNav, nutritionNotice, useToken,
+} from './nutrition-hooks';
+
+/** The computed daily target (008/FR-005, FR-007): the basal rate, the macros, and the
+ * missing inputs named when the target is absent. */
+export function NutritionTargetPage() {
+  const token = useToken();
+  const target = useQuery({
+    queryKey: ['nutrition-target', token],
+    queryFn: () => api.nutritionTarget(token),
+  });
+  const view = target.data;
+  const macros = view?.target ?? null;
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-8">
+      <PageHeader
+        title="Meta diária"
+        description={`${nutritionNotice.label}. ${nutritionNotice.notice}`}
+      />
+      <NutritionNav />
+
+      {macros === null ? (
+        <EmptyState
+          icon={<Scale />}
+          title="Meta ainda indisponível"
+          description={view === undefined || view.missing.length === 0
+            ? 'Carregando os dados da meta.'
+            : `Complete: ${view.missing.map((key) => missingLabels[key] ?? key).join(', ')}.`}
+        />
+      ) : (
+        <div className="grid gap-3 md:grid-cols-2">
+          <Card>
+            <CardHeader>
+              <CardTitle>Taxa basal</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p data-testid="nutrition-basal" className="text-2xl font-semibold">
+                {view?.basalRate?.toFixed(1)} kcal
+              </p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Meta do dia</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-1 text-sm" data-testid="nutrition-target-macros">
+              <p>{`${macros.dayCalories} kcal por dia`}</p>
+              <p>{`Proteína ${macros.proteinGrams.toFixed(1)} g`}</p>
+              <p>{`Gordura ${macros.fatGrams.toFixed(1)} g`}</p>
+              <p>{`Carboidrato ${macros.carbohydrateGrams.toFixed(1)} g`}</p>
+              {macros.inconsistent && (
+                <p className="text-warning" data-testid="nutrition-inconsistent">
+                  Os macros passam das calorias do dia; o carboidrato ficou em zero.
+                </p>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -33,6 +33,20 @@ export default class PostgresWeightStore implements WeightStore {
     return row ? Number(row.weight_kg) : null;
   }
 
+  /** The weight of the local day, else the latest earlier record (008/FR-005). */
+  async latestUpTo(memberId: string, localDay: string): Promise<number | null> {
+    const rows = await withAccount(this.#sequelize, memberId, (transaction) => this.#query(
+      transaction,
+      `SELECT weight_kg FROM weight_records
+       WHERE account_id = :memberId AND local_day <= :localDay
+       ORDER BY local_day DESC
+       LIMIT 1`,
+      { memberId, localDay },
+    )) as unknown as { weight_kg: string }[];
+    const row = rows[0];
+    return row ? Number(row.weight_kg) : null;
+  }
+
   async #query(
     transaction: Transaction,
     sql: string,
