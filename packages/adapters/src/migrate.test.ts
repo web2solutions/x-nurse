@@ -1,5 +1,3 @@
-import { newDb } from 'pg-mem';
-import { Sequelize } from 'sequelize';
 import {
   describe, expect, it,
 } from 'vitest';
@@ -9,15 +7,6 @@ import { runMigrateCli } from './migrate-cli';
 
 const sampleDirectory = new URL('../migrations-sample/', import.meta.url);
 
-function dryRunDatabase(): Sequelize {
-  const database = newDb();
-  return new Sequelize('postgres://dry-run:dry-run@127.0.0.1:5432/dry_run', {
-    dialect: 'postgres',
-    dialectModule: database.adapters.createPg(),
-    logging: false,
-  });
-}
-
 describe('migration pipeline', { timeout: 120_000 }, () => {
   it('uses Postgres when the pipeline is given a database url', async () => {
     const sequelize = createSequelize('postgres://pipeline:pipeline@127.0.0.1:1/x_nurse');
@@ -26,7 +15,7 @@ describe('migration pipeline', { timeout: 120_000 }, () => {
   });
 
   it('applies and rolls back the sample migration', async () => {
-    const sequelize = dryRunDatabase();
+    const sequelize = await pgliteDatabase();
     const probe = 'migration_probe';
     try {
       await migrateUp(sequelize, sampleDirectory);
