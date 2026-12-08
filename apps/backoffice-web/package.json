@@ -9,7 +9,6 @@
   },
   "dependencies": {
     "@x-nurse/contracts": "workspace:*",
-    "@x-nurse/fixtures": "workspace:*",
     "@x-nurse/ui": "workspace:*",
     "lucide-react": "1.88.0",
     "react": "19.3.1",

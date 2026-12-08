@@ -39,6 +39,7 @@ export { default as PostgresProfileStore } from './postgres-profile-store';
 export { default as PostgresMemberStore } from './postgres-member-store';
 export { default as PostgresScheduleStore } from './postgres-schedule-store';
 export { default as PostgresAuditStore } from './postgres-audit-store';
+export { default as PostgresBackofficeReadStore } from './postgres-backoffice-read-store';
 export { default as PostgresProgramStore } from './postgres-program-store';
 export { default as PostgresExerciseStore } from './postgres-exercise-store';
 export { default as PostgresLaunchStore } from './postgres-launch-store';

@@ -24,6 +24,13 @@ import {
   type AdminSignInRequest,
   type AdminSignInResponse,
 } from './admin-auth';
+import {
+  adminAccountSearchSchema,
+  adminDashboardSchema,
+  backofficePaths,
+  type AdminAccountSearch,
+  type AdminDashboard,
+} from './backoffice';
 import ApiFailure from './api-failure';
 import {
   auditExportSchema,
@@ -280,6 +287,23 @@ export default class ApiClient {
     const query = auditQuery(filter);
     const path = query === '' ? auditPaths.adminAuditExport : `${auditPaths.adminAuditExport}?${query}`;
     return auditExportSchema.parse(await this.#get(path, token)).csv;
+  }
+
+  /**
+   * Account search for support (003/FR-011): e-mail or identifier, health data never in the
+   * answer. An empty query lists the newest accounts.
+   */
+  async adminAccounts(token: string, query = ''): Promise<AdminAccountSearch> {
+    const trimmed = query.trim();
+    const path = trimmed === ''
+      ? backofficePaths.adminAccounts
+      : `${backofficePaths.adminAccounts}?q=${encodeURIComponent(trimmed)}`;
+    return adminAccountSearchSchema.parse(await this.#get(path, token));
+  }
+
+  /** The aggregate home dashboard (003/FR-021); no name, e-mail, or health data. */
+  async adminDashboard(token: string): Promise<AdminDashboard> {
+    return adminDashboardSchema.parse(await this.#get(backofficePaths.adminDashboard, token));
   }
 
   async publicProducts(type?: ProductType): Promise<Product[]> {

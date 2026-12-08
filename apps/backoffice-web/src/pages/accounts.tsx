@@ -1,15 +1,20 @@
-import { type ReactNode, useId, useState } from 'react';
+import { type FormEvent, type ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react';
 import {
-  Download, Eye, EyeOff, Mail, Search, ShieldAlert, Trash2, Users, X,
+  Download, Eye, Mail, Search, ShieldAlert, Trash2, Users, X,
 } from 'lucide-react';
 import {
-  Avatar, Badge, Button, Card, Dialog, Field, Input, PageHeader, Select, Separator, TBody, TD, TH, THead, TR, Table, TableEmpty, Textarea, cn,
+  Avatar, Badge, Button, Card, Input, PageHeader, Select, Separator, TBody, TD, TH, THead, TR, Table, TableEmpty, cn,
 } from '@x-nurse/ui';
-import { accounts, type Account } from '@x-nurse/fixtures';
+import { ApiFailure, type AdminAccount, type AdminAccountSearch } from '@x-nurse/contracts';
+import { api } from '../api';
+import { useOfficeSession } from '../session';
 
-const status = {
-  active: ['success', 'Ativa'], pending: ['warning', 'Verificação pendente'], deletion: ['danger', 'Exclusão agendada'], locked: ['secondary', 'Bloqueada'],
-} as const;
+type BadgeVariant = 'success' | 'warning';
+
+const status: Record<AdminAccount['status'], [BadgeVariant, string]> = {
+  active: ['success', 'Ativa'],
+  pending: ['warning', 'Verificação pendente'],
+};
 
 /**
  * A control the current delivery cannot answer for stays disabled, never a live affordance that
@@ -31,35 +36,98 @@ function Soon({ reason, children, className }: { reason: string; children: React
   );
 }
 
+/** The Portuguese message for a refused accounts call. */
+export function accountsFailure(failure: unknown): string {
+  const code = failure instanceof ApiFailure ? failure.code : 'unexpected';
+  const messages: Record<string, string> = {
+    role_denied: 'Seu papel não permite consultar contas.',
+    session_ended: 'Sua sessão terminou. Entre de novo.',
+    validation_failed: 'Revise a busca destacada.',
+  };
+  return messages[code] ?? 'Não foi possível concluir. Tente de novo.';
+}
+
+function shortId(id: string): string {
+  return id.slice(0, 8);
+}
+
+function formatDay(value: string): string {
+  return new Date(`${value.slice(0, 10)}T00:00:00`).toLocaleDateString('pt-BR');
+}
+
+function formatAccess(value: string | null): string {
+  return value === null ? '—' : new Date(value).toLocaleString('pt-BR');
+}
+
 export function AccountsPage() {
-  const [selected, setSelected] = useState<Account | null>(accounts[0] ?? null);
-  const [reveal, setReveal] = useState(false);
-  const [revealed, setRevealed] = useState(false);
+  const { session } = useOfficeSession();
+  const [typed, setTyped] = useState('');
+  const [applied, setApplied] = useState('');
+  const [result, setResult] = useState<AdminAccountSearch | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [selected, setSelected] = useState<AdminAccount | null>(null);
+  // A new search fires while the previous one may still be in flight; only the latest answer
+  // may reach the table, so a stale page cannot overwrite the current query (003/FR-011).
+  const requestSeq = useRef(0);
+
+  const load = useCallback(async () => {
+    if (!session) {
+      return;
+    }
+    const seq = ++requestSeq.current;
+    try {
+      const found = await api.adminAccounts(session.token, applied);
+      if (seq !== requestSeq.current) {
+        return;
+      }
+      setResult(found);
+      setSelected((current) => (
+        current ? found.accounts.find((account) => account.id === current.id) ?? null : current
+      ));
+      setError(null);
+    } catch (failure) {
+      if (seq === requestSeq.current) {
+        setError(accountsFailure(failure));
+      }
+    }
+  }, [session, applied]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const search = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setApplied(typed.trim());
+  };
+
+  const accounts = result?.accounts ?? [];
+  const shown = result === null ? 'Carregando…'
+    : `${result.total} ${result.total === 1 ? 'conta' : 'contas'}${applied === '' ? '' : ` para “${applied}”`}`;
+
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       <PageHeader
         title="Contas"
-        description="1.284 contas · 3 com exclusão agendada"
+        description={shown}
         actions={(
           <Soon reason="a exportação de contas">
             <Button variant="outline" disabled tabIndex={-1}><Download /> Exportar CSV</Button>
           </Soon>
         )}
       />
-      <div className="flex flex-wrap gap-2">
-        <Soon reason="a busca de contas" className="min-w-64 flex-1">
-          <div className="relative w-full">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle" aria-hidden />
-            <Input aria-label="Buscar contas" placeholder="Nome, e-mail ou ID" className="pl-9" disabled tabIndex={-1} />
-          </div>
-        </Soon>
+      {error ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
+      <form onSubmit={search} className="flex flex-wrap gap-2">
+        <div className="relative min-w-64 flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle" aria-hidden />
+          <Input aria-label="Buscar contas" placeholder="E-mail ou identificador" className="pl-9" value={typed} onChange={(event) => setTyped(event.target.value)} />
+        </div>
+        <Button type="submit" variant="secondary">Buscar</Button>
         <Soon reason="o filtro por status">
-          <Select aria-label="Status" className="w-48" defaultValue="" disabled tabIndex={-1}><option value="">Todos os status</option><option>Ativa</option><option>Verificação pendente</option><option>Exclusão agendada</option><option>Bloqueada</option></Select>
+          <Select aria-label="Status" className="w-48" defaultValue="" disabled tabIndex={-1}><option value="">Todos os status</option><option>Ativa</option><option>Verificação pendente</option></Select>
         </Soon>
         <Soon reason="o filtro por afiliado">
           <Select aria-label="Afiliado" className="w-40" defaultValue="" disabled tabIndex={-1}><option value="">Afiliado: todos</option><option>Sim</option><option>Não</option></Select>
         </Soon>
-      </div>
+      </form>
 
       <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
         <Card>
@@ -67,32 +135,32 @@ export function AccountsPage() {
             <THead><TR><TH>Conta</TH><TH>Grupo</TH><TH>Status</TH><TH>Criada</TH><TH>Último acesso</TH></TR></THead>
             <TBody>
               {accounts.length === 0 ? (
-                <TableEmpty colSpan={5} icon={<Users />} title="Nenhuma conta" description="Nenhuma conta encontrada." />
-              ) : accounts.map((a) => {
-                const [v, l] = status[a.status];
+                <TableEmpty colSpan={5} icon={<Users />} title="Nenhuma conta" description={result === null ? 'Carregando…' : 'Nenhuma conta encontrada para esta busca.'} />
+              ) : accounts.map((account) => {
+                const [variant, label] = status[account.status];
                 return (
                   <TR
-                    key={a.id}
-                    className={cn('cursor-pointer', selected?.id === a.id && 'bg-primary/15 hover:bg-primary/20')}
-                    onClick={() => { setSelected(a); setRevealed(false); }}
+                    key={account.id}
+                    className={cn('cursor-pointer', selected?.id === account.id && 'bg-primary/15 hover:bg-primary/20')}
+                    onClick={() => setSelected(account)}
                   >
                     <TD>
                       <div className="flex items-center gap-3">
-                        <Avatar name={a.name} />
-                        <div><p className="font-medium">{a.name}{a.affiliate ? <Badge variant="info" className="ml-2">Afiliado</Badge> : null}</p><p className="font-mono text-xs text-subtle">{a.email}</p></div>
+                        <Avatar name={account.email} />
+                        <div><p className="font-medium">{account.email}</p><p className="font-mono text-xs text-subtle">ID {shortId(account.id)}</p></div>
                       </div>
                     </TD>
-                    <TD><p>{a.group}</p><p className="text-xs text-subtle">{a.members} membros</p></TD>
-                    <TD><Badge variant={v}>{l}</Badge></TD>
-                    <TD className="tabular-nums text-muted">{a.created}</TD>
-                    <TD className="text-muted">{a.lastSeen}</TD>
+                    <TD><p>Grupo {shortId(account.groupId)}</p><p className="text-xs text-subtle">{account.members} {account.members === 1 ? 'membro' : 'membros'}</p></TD>
+                    <TD><Badge variant={variant}>{label}</Badge></TD>
+                    <TD className="tabular-nums text-muted">{formatDay(account.createdAt)}</TD>
+                    <TD className="text-muted">{formatAccess(account.lastAccess)}</TD>
                   </TR>
                 );
               })}
             </TBody>
           </Table>
           <div className="flex items-center justify-between border-t border-border px-4 py-3 text-xs text-muted">
-            <span>1–6 de 1.284</span>
+            <span>{result === null ? '—' : `1–${accounts.length} de ${result.total}`}</span>
             <div className="flex gap-1">
               <Soon reason="a paginação de contas"><Button size="sm" variant="outline" disabled tabIndex={-1}>Anterior</Button></Soon>
               <Soon reason="a paginação de contas"><Button size="sm" variant="outline" disabled tabIndex={-1}>Próxima</Button></Soon>
@@ -103,57 +171,38 @@ export function AccountsPage() {
         {selected ? (
           <Card className="h-fit xl:sticky xl:top-24">
             <div className="flex items-start justify-between p-5">
-              <div className="flex items-center gap-3"><Avatar name={selected.name} className="size-11 text-sm" /><div><p className="font-semibold">{selected.name}</p><p className="font-mono text-xs text-subtle">ID {selected.id}-7f3c</p></div></div>
+              <div className="flex items-center gap-3"><Avatar name={selected.email} className="size-11 text-sm" /><div><p className="font-semibold">{selected.email}</p><p className="font-mono text-xs text-subtle">ID {shortId(selected.id)}</p></div></div>
               <Button variant="ghost" size="icon" aria-label="Fechar detalhe" onClick={() => setSelected(null)}><X /></Button>
             </div>
             <Separator />
             <dl className="grid grid-cols-2 gap-4 p-5 text-sm">
               <div><dt className="text-xs text-subtle">E-mail</dt><dd className="font-mono text-xs">{selected.email}</dd></div>
-              <div><dt className="text-xs text-subtle">Grupo</dt><dd>{selected.group}</dd></div>
-              <div><dt className="text-xs text-subtle">Idioma</dt><dd>Português</dd></div>
-              <div><dt className="text-xs text-subtle">Fuso</dt><dd>America/Sao_Paulo</dd></div>
+              <div><dt className="text-xs text-subtle">Grupo</dt><dd>Grupo {shortId(selected.groupId)} · {selected.members} {selected.members === 1 ? 'membro' : 'membros'}</dd></div>
+              <div><dt className="text-xs text-subtle">Fuso</dt><dd>{selected.groupTimeZone ?? '—'}</dd></div>
+              <div><dt className="text-xs text-subtle">Cadastrada em</dt><dd>{formatDay(selected.createdAt)}</dd></div>
+              <div><dt className="text-xs text-subtle">Último acesso</dt><dd>{formatAccess(selected.lastAccess)}</dd></div>
+              <div><dt className="text-xs text-subtle">Itens · protocolos</dt><dd>{selected.items} · {selected.protocols}</dd></div>
             </dl>
             <Separator />
             <div className="space-y-3 p-5">
               <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-subtle"><ShieldAlert className="size-3.5 text-accent" aria-hidden />Dados de saúde (cifrados)</p>
-              {[['Peso', '72,4 kg'], ['Altura', '1,68 m'], ['Último exame', 'Hemograma · 02/11']].map(([k, val]) => (
-                <div key={k} className="flex items-center justify-between rounded-lg border border-border bg-surface px-3 py-2 text-sm">
-                  <span className="text-muted">{k}</span>
-                  <span className={cn('font-mono', !revealed && 'select-none tracking-widest text-subtle')}>{revealed ? val : '••••••'}</span>
-                </div>
-              ))}
-              {revealed ? (
-                <p className="text-xs text-warning">Revelado por 15 min · registrado na auditoria</p>
-              ) : (
-                <Button variant="outline" size="sm" className="w-full" onClick={() => setReveal(true)}><Eye /> Revelar com motivo</Button>
-              )}
+              <p className="text-xs text-muted">Os valores de saúde desta conta não saem do cofre sem uma justificativa registrada; a revelação auditada chega em 003/T-110.</p>
+              <Soon reason="a revelação justificada e auditada de dados de saúde (003/T-110)" className="w-full">
+                <Button variant="outline" size="sm" className="w-full" disabled tabIndex={-1}><Eye /> Revelar com motivo</Button>
+              </Soon>
             </div>
             <Separator />
             <div className="flex flex-wrap gap-2 p-5">
-              <Soon reason="o reenvio de verificação">
+              <Soon reason="o reenvio de verificação (003/T-112)">
                 <Button variant="secondary" size="sm" disabled tabIndex={-1}><Mail /> Reenviar verificação</Button>
               </Soon>
-              <Soon reason="o agendamento de exclusão">
+              <Soon reason="o agendamento de exclusão (003/T-111)">
                 <Button variant="destructive" size="sm" disabled tabIndex={-1}><Trash2 /> Agendar exclusão</Button>
               </Soon>
-              {revealed ? <Button variant="ghost" size="sm" onClick={() => setRevealed(false)}><EyeOff /> Ocultar</Button> : null}
             </div>
           </Card>
         ) : null}
       </div>
-
-      <Dialog
-        open={reveal}
-        onClose={() => setReveal(false)}
-        title="Revelar dados de saúde"
-        description="O acesso fica registrado com seu nome, horário e motivo, e expira em 15 minutos."
-        footer={<><Button variant="ghost" onClick={() => setReveal(false)}>Cancelar</Button><Button variant="accent" onClick={() => { setReveal(false); setRevealed(true); }}><Eye /> Revelar</Button></>}
-      >
-        <div className="space-y-4">
-          <Field label="Motivo">{(id) => <Select id={id}><option>Chamado de suporte</option><option>Pedido do titular</option><option>Investigação de incidente</option></Select>}</Field>
-          <Field label="Referência e detalhes" hint="Ex.: número do chamado.">{(id) => <Textarea id={id} placeholder="Chamado #1182 — cliente pediu correção do peso" />}</Field>
-        </div>
-      </Dialog>
     </div>
   );
 }

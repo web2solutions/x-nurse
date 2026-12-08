@@ -104,7 +104,7 @@ describe('api composition root', { timeout: 120_000 }, () => {
         status: 'degraded',
         database: 'unavailable',
       });
-      expect((await fetch(`${base}/v1/admin/accounts`)).status).toBe(404);
+      expect((await fetch(`${base}/v1/admin/unknown`)).status).toBe(404);
       expect((await fetch(`${base}/v1/health`, { method: 'DELETE' })).status).toBe(405);
       const broken = await fetch(`${base}/v1/health`, { method: 'POST', body: '{nope' });
       expect(broken.status).toBe(400);
@@ -628,6 +628,118 @@ describe('api composition root', { timeout: 120_000 }, () => {
         .json() as { csv: string };
       expect(exported.csv.startsWith('quando,operador,papeis,acao,alvo,resultado,origem,correlacao\n')).toBe(true);
       expect(exported.csv).toContain('editor@example.com');
+    } finally {
+      await new Promise((resolve) => { server.close(resolve); });
+      await container.close();
+    }
+  });
+
+  it('serves the support account search and aggregate dashboard on Postgres (003/FR-011, FR-021, XNU-94)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    const hash = await hashPassword('operator long password');
+    await database.query(
+      `INSERT INTO operators (id, email, password_hash, roles) VALUES
+       ('00000000-0000-4000-8000-0000000000e1', 'agent@example.com', :hash, ARRAY['support']),
+       ('00000000-0000-4000-8000-0000000000e2', 'editor@example.com', :hash, ARRAY['catalog editor'])`,
+      { replacements: { hash } },
+    );
+    await database.query(
+      `INSERT INTO groups (id, group_id, time_zone) VALUES
+       ('00000000-0000-4000-8000-0000000000f1', '00000000-0000-4000-8000-0000000000f1', 'UTC')`,
+    );
+    await database.query(
+      `INSERT INTO accounts (id, group_id, email, time_zone, created_at) VALUES
+       ('00000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-0000000000f1',
+        'ana@example.com', 'UTC', now()),
+       ('00000000-0000-4000-8000-0000000000a2', '00000000-0000-4000-8000-0000000000f1',
+        'bia@example.com', 'UTC', now())`,
+    );
+    const container = new Container(env, () => database);
+    const server = container.server().create();
+    const base = await listen(server);
+    const call = (method: string, path: string, token?: string, body?: unknown) => fetch(`${base}${path}`, {
+      method,
+      headers: {
+        'content-type': 'application/json',
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+    try {
+      const editorAnswer = await call('POST', '/v1/admin/auth/sign-in', undefined, {
+        email: 'editor@example.com', password: 'operator long password',
+      });
+      const editor = (await editorAnswer.json() as { token: string }).token;
+
+      const enrollAnswer = await call('POST', '/v1/admin/auth/sign-in', undefined, {
+        email: 'agent@example.com', password: 'operator long password',
+      });
+      const enroll = await enrollAnswer.json() as { ticket: string; secret: string };
+      const enrolled = await call('POST', '/v1/admin/auth/enroll', undefined, {
+        ticket: enroll.ticket, code: totp(enroll.secret, new Date()),
+      });
+      const support = (await enrolled.json() as { token: string }).token;
+
+      // FR-011: support and super admin read accounts; other roles are denied before any read.
+      expect((await call('GET', '/v1/admin/accounts')).status).toBe(401);
+      expect((await call('GET', '/v1/admin/accounts', editor)).status).toBe(403);
+      expect((await call('GET', `/v1/admin/accounts?q=${'x'.repeat(121)}`, support)).status)
+        .toBe(400);
+
+      const found = await (await call('GET', '/v1/admin/accounts?q=ana%40example.com', support))
+        .json() as {
+        total: number;
+        accounts: {
+          email: string;
+          status: string;
+          members: number;
+          items: number;
+          protocols: number;
+          lastAccess: string | null;
+        }[];
+      };
+      expect(found.total).toBe(1);
+      expect(found.accounts[0]).toMatchObject({
+        email: 'ana@example.com',
+        status: 'pending',
+        members: 2,
+        items: 0,
+        protocols: 0,
+        lastAccess: null,
+      });
+
+      const listed = await (await call('GET', '/v1/admin/accounts', support))
+        .json() as { total: number };
+      expect(listed.total).toBe(2);
+
+      // A user-typed LIKE wildcard matches literally, never as "any characters".
+      const wildcard = await (await call(
+        'GET',
+        `/v1/admin/accounts?q=${encodeURIComponent('%')}`,
+        support,
+      )).json() as { total: number };
+      expect(wildcard.total).toBe(0);
+
+      // FR-021: every role reads the aggregate dashboard; no personal datum appears in it.
+      const dashboard = await (await call('GET', '/v1/admin/dashboard', editor))
+        .json() as Record<string, unknown>;
+      expect(dashboard.accounts).toBeGreaterThanOrEqual(2);
+      expect(dashboard.groups).toBeGreaterThanOrEqual(1);
+      expect(dashboard.signUpsPerDay).toHaveLength(14);
+      expect(dashboard.confirmedDosesPerDay).toHaveLength(14);
+      expect('email' in dashboard).toBe(false);
+
+      // The role gate audited both the denied editor read and the allowed support reads.
+      const [attempts] = await database.query(
+        `SELECT action, result FROM audit_events
+         WHERE action IN ('accounts:read', 'dashboard:read') ORDER BY occurred_at`,
+      );
+      const rows = attempts as { action: string; result: string }[];
+      expect(rows.some((row) => row.action === 'accounts:read' && row.result === 'rejected'))
+        .toBe(true);
+      expect(rows.some((row) => row.action === 'accounts:read' && row.result === 'allowed'))
+        .toBe(true);
     } finally {
       await new Promise((resolve) => { server.close(resolve); });
       await container.close();

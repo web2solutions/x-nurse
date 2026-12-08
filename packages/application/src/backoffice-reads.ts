@@ -1,0 +1,49 @@
+import type { AuditRow } from '@x-nurse/domain';
+
+/**
+ * Shared types of the support reads (003/FR-011, FR-021; XNU-94). The search answer carries
+ * identifiers and group counts only — health data stays behind the justified, audited reveal
+ * of FR-012 — and the dashboard aggregates contain no personal datum at all.
+ */
+
+/** One account as support may see it (003/FR-011, AC-011.1): identifiers and group counts,
+ * never health rows — the health reveal is a separate, justified, audited action (FR-012). */
+export type AccountSummary = {
+  id: string;
+  email: string;
+  groupId: string;
+  groupTimeZone: string | null;
+  /** Accounts in the same group; one account is one member of the group (001 §3). */
+  members: number;
+  items: number;
+  protocols: number;
+  status: 'active' | 'pending';
+  createdAt: Date;
+  lastAccess: Date | null;
+};
+
+/** One day of a dashboard series (003/FR-021); `day` is a YYYY-MM-DD calendar day. */
+export type DayCount = { day: string; count: number };
+
+/** The aggregate numbers of the home dashboard (003/FR-021): no name, e-mail, or health data. */
+export type DashboardNumbers = {
+  accounts: number;
+  groups: number;
+  /** Accounts whose last session touch lies within the last 30 days. */
+  activeAccounts: number;
+  items: number;
+  activeProtocols: number;
+  publishedProducts: number;
+  signUpsPerDay: DayCount[];
+  confirmedDosesPerDay: DayCount[];
+};
+
+/** The reads behind the support screens (003/FR-011, FR-021), always as the operator role. */
+export interface BackofficeReadStore {
+  searchAccounts(
+    query: string,
+    limit: number,
+  ): Promise<{ accounts: AccountSummary[]; total: number }>;
+  dashboard(): Promise<DashboardNumbers>;
+  audit(row: AuditRow): Promise<void>;
+}

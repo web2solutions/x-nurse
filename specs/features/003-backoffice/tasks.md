@@ -106,7 +106,7 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/backoffice-we
 - [ ] T-106
 - [ ] T-107 (partial, XNU-80: list, draft, bilingual publish rule, archive on Postgres with e2e; version restore, every product type form, and import edit marks open)
 - [ ] T-108
-- [ ] T-109
+- [ ] T-109 (partial, XNU-94: search by e-mail or identifier on the real API and the real screen, health data absent from the answer, denied roles audited before any read; `e2e/backoffice-real-reads.spec.ts`; reveal, deletion, resend, filters, export, and pagination stay open)
 - [ ] T-110
 - [ ] T-111
 - [ ] T-112
@@ -114,7 +114,7 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/backoffice-we
 - [ ] T-114
 - [x] T-115 (XNU-83: audit query filters, pagination, detail and CSV export on Postgres; `e2e/audit.spec.ts` AC-018.1 and §6.1 read-own)
 - [ ] T-116
-- [ ] T-117
+- [ ] T-117 (partial, XNU-94: aggregate cards and the 14-day series on the real API with no personal data (AC-021.1); `e2e/backoffice-real-reads.spec.ts`; scheduled-work health stays open for T-116)
 - [ ] T-118
 - [ ] T-119
 - [ ] T-120

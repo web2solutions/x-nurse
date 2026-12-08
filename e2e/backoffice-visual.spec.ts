@@ -87,10 +87,11 @@ test('sign-in brand, honest nav, coming soon vs 404, session chip, and dead cont
   await expect(page.getByRole('heading', { name: 'Página não encontrada' })).toBeVisible();
   await expect(page.getByTestId('coming-soon')).toHaveCount(0);
 
-  // Accounts: search, filters, export, and pagination are disabled with a reason, not dead.
+  // Accounts: the search is real now (003/FR-011, XNU-94); the controls the current delivery
+  // cannot answer for stay disabled with a reason, not dead.
   await page.getByRole('link', { name: 'Contas' }).click();
   await expect(page).toHaveURL(/\/contas$/u);
-  await expect(page.getByLabel('Buscar contas')).toBeDisabled();
+  await expect(page.getByLabel('Buscar contas')).toBeEnabled();
   await expect(page.getByLabel('Status')).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Exportar CSV' })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Próxima' })).toBeDisabled();
