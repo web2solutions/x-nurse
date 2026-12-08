@@ -69,11 +69,41 @@ test('support searches a real account and the dashboard shows aggregates only (X
 
   // AC-021.1: the dashboard shows aggregates and no customer datum at all. The operator
   // session lives in memory only (003/FR-002), so we navigate in the app, never by reload.
+  // AC-009.1 (009/FR-009): each chart is decorative (aria-hidden bars) and carries a real
+  // table alternative naming the measure and its unit, with every date and its real count,
+  // zeros included. Counts are structural (digits), not exact values: parallel e2e suites
+  // share this Postgres and keep creating accounts, so an exact per-day count would race.
   await page.getByRole('link', { name: 'Painel', exact: true }).click();
   await expect(page).toHaveURL(/\/painel$/u);
-  await expect(page.getByText('Cadastros por dia')).toBeVisible();
-  await expect(page.getByRole('img', { name: /Cadastros por dia/u }).locator('> div')).toHaveCount(14);
-  await expect(page.getByRole('img', { name: /Doses confirmadas por dia/u }).locator('> div')).toHaveCount(14);
+  await expect(page.getByRole('heading', { name: 'Cadastros por dia' })).toBeVisible();
+  // The visual bars are not a graphic anymore: no role=img leaks the title or duplicates
+  // the table caption for assistive technology.
+  await expect(page.getByRole('img', { name: /por dia/u })).toHaveCount(0);
+  const charts = [
+    { title: 'Cadastros por dia', unit: /unidade: contagem de contas criadas/u },
+    { title: 'Doses confirmadas por dia', unit: /unidade: contagem de doses tomadas/u },
+  ];
+  await Promise.all(charts.map(async (chart) => {
+    const table = page.getByRole('table', { name: new RegExp(chart.title, 'u') });
+    await expect(table).toBeAttached();
+    await expect(table).toContainText(chart.unit);
+    await expect(table.getByRole('columnheader', { name: 'Data' })).toBeAttached();
+    await expect(table.getByRole('columnheader', { name: 'Quantidade' })).toBeAttached();
+    // The series spans the last 14 days: one header row plus 14 date rows, zeros included.
+    await expect(table.getByRole('row')).toHaveCount(15);
+    await expect(table.getByRole('cell', { name: /^\d+$/u })).toHaveCount(14);
+    // Zero is rendered as a real 0 (a day without events stays in the table as 0), which
+    // is exactly what distinguishes an absent day from a silent gap on the bars.
+    await expect(table.getByRole('cell', { name: '0', exact: true }).first()).toBeAttached();
+  }));
+  // This very test signed a real account up through the real API moments ago, so today's
+  // row shows at least 1 signup — the counts come from Postgres, not from the fixture era.
+  const today = `${String(new Date().getUTCDate()).padStart(2, '0')}/${String(new Date().getUTCMonth() + 1).padStart(2, '0')}/${new Date().getUTCFullYear()}`;
+  const todayRow = page
+    .getByRole('table', { name: /Cadastros por dia/u })
+    .getByRole('row', { name: new RegExp(`^${today} `, 'u') });
+  await expect(todayRow.getByRole('cell', { name: /^\d+$/u })).toBeAttached();
+  await expect(todayRow.getByRole('cell', { name: /^\d+$/u })).not.toHaveText('0');
   await expect(page.getByText('Atividade recente')).toBeVisible();
   // The feed is the real audit trail of this very session: the accounts read above is in it.
   await expect(page.getByRole('cell', { name: 'Consultou as contas' }).first()).toBeVisible();

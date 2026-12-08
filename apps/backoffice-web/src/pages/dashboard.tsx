@@ -25,13 +25,21 @@ function chartLabel(series: { day: string; count: number }[]): string {
   return `${first.slice(8, 10)}/${first.slice(5, 7)}–${last.slice(8, 10)}/${last.slice(5, 7)}`;
 }
 
-function DayChart({ title, series }: { title: string; series: { day: string; count: number }[] }) {
+function dayLabel(day: string): string {
+  return `${day.slice(8, 10)}/${day.slice(5, 7)}/${day.slice(0, 4)}`;
+}
+
+function DayChart({ title, unit, series }: { title: string; unit: string; series: { day: string; count: number }[] }) {
   const max = Math.max(1, ...series.map((point) => point.count));
   return (
     <Card>
       <CardHeader><CardTitle>{title}</CardTitle></CardHeader>
       <CardContent>
-        <div className="flex h-48 items-end gap-1.5" role="img" aria-label={`${title}, ${chartLabel(series)}`}>
+        {/* The bars expose each count only in a hover title, so the visual chart is decorative
+            (aria-hidden) and never enters the accessibility tree; the visually hidden table
+            below is the readable alternative with the measure, its unit, and every real
+            count, zeros included (009/FR-009, AC-009.1). */}
+        <div className="flex h-48 items-end gap-1.5" aria-hidden="true">
           {series.map((point) => (
             <div
               key={point.day}
@@ -45,6 +53,20 @@ function DayChart({ title, series }: { title: string; series: { day: string; cou
           <span>{chartLabel(series).split('–')[0]}</span>
           <span>{chartLabel(series).split('–')[1]}</span>
         </div>
+        <table className="sr-only">
+          <caption>{`${title} (unidade: ${unit})`}</caption>
+          <thead>
+            <tr><th scope="col">Data</th><th scope="col">Quantidade</th></tr>
+          </thead>
+          <tbody>
+            {series.map((point) => (
+              <tr key={point.day}>
+                <th scope="row">{dayLabel(point.day)}</th>
+                <td>{point.count}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </CardContent>
     </Card>
   );
@@ -116,8 +138,8 @@ export function DashboardPage() {
       </div>
       {dashboard ? (
         <div className="grid gap-6 lg:grid-cols-2">
-          <DayChart title="Cadastros por dia" series={dashboard.signUpsPerDay} />
-          <DayChart title="Doses confirmadas por dia" series={dashboard.confirmedDosesPerDay} />
+          <DayChart title="Cadastros por dia" unit="contagem de contas criadas" series={dashboard.signUpsPerDay} />
+          <DayChart title="Doses confirmadas por dia" unit="contagem de doses tomadas" series={dashboard.confirmedDosesPerDay} />
         </div>
       ) : null}
       <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
