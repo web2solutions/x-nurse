@@ -1,4 +1,6 @@
-import { type FormEvent, useCallback, useEffect, useState } from 'react';
+import {
+  type FormEvent, useCallback, useEffect, useState,
+} from 'react';
 import { Link } from 'react-router';
 import {
   AlertTriangle, Check, Clock, Package, Pencil, RotateCcw, Syringe, X,
@@ -126,7 +128,7 @@ export function TodayPage() {
       return;
     }
     const data = new FormData(event.currentTarget);
-    const id = editing.id;
+    const { id } = editing;
     setError(null);
     setNotice(null);
     void api.editDose(token, id, {
@@ -263,7 +265,9 @@ export function TodayPage() {
           <Field label="Item em uso">{(id) => (
             <Select id={id} name="item" required defaultValue="">
               <option value="" disabled>Escolha</option>
-              {inUse.map((item) => <option key={item.id} value={item.id}>{item.productName}</option>)}
+              {inUse.map((item) => (
+                <option key={item.id} value={item.id}>{item.productName}</option>
+              ))}
             </Select>
           )}
           </Field>

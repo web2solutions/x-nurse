@@ -1,4 +1,6 @@
-import { type FormEvent, useEffect, useMemo, useState } from 'react';
+import {
+  type FormEvent, useEffect, useMemo, useState,
+} from 'react';
 import { useNavigate } from 'react-router';
 import {
   Button, Card, CardContent, CardHeader, CardTitle, Field, Input, PageHeader, Select,
@@ -96,7 +98,11 @@ export function SettingsPage() {
       <Card>
         <CardHeader><CardTitle>Encerrar a conta</CardTitle></CardHeader>
         <CardContent className="space-y-3 text-sm">
-          <p>Apaga a conta, o treino e a nutrição no servidor. Se outra conta permanecer no grupo, o grupo passa para a conta mais antiga. Se esta for a única, o grupo sai junto.</p>
+          <p>
+            Apaga a conta, o treino e a nutrição no servidor. Se outra conta
+            permanecer no grupo, o grupo passa para a conta mais antiga. Se esta
+            for a única, o grupo sai junto.
+          </p>
           <Button
             type="button"
             variant="secondary"

@@ -1,4 +1,6 @@
-import { type FormEvent, useCallback, useEffect, useState } from 'react';
+import {
+  type FormEvent, useCallback, useEffect, useState,
+} from 'react';
 import {
   Archive, Copy, Droplets, Pencil, Plus, Syringe, Trash2,
 } from 'lucide-react';
@@ -64,7 +66,8 @@ export function InventoryPage() {
   const [products, setProducts] = useState<Product[] | null | 'failed'>(null);
   const [protocols, setProtocols] = useState<Protocol[]>([]);
   const [adding, setAdding] = useState(false);
-  /** The item being duplicated: the add form opens pre-filled and saves only on confirm (FR-009). */
+  /** The item being duplicated: the add form opens pre-filled and saves only on
+   * confirm (FR-009). */
   const [draft, setDraft] = useState<InventoryItem | null>(null);
   const [liquid, setLiquid] = useState(false);
   const [action, setAction] = useState<Action>(null);
@@ -162,6 +165,32 @@ export function InventoryPage() {
   const actionButtons = {
     use: 'Registrar uso', reconstitute: 'Confirmar reconstituição', edit: 'Salvar alterações', discard: 'Descartar item',
   };
+  const actionForm = () => {
+    if (action?.kind === 'edit') {
+      return (
+        <>
+          <Field label="Apelido">{(id) => <Input id={id} name="nickname" maxLength={80} defaultValue={target?.nickname ?? ''} />}</Field>
+          <Field label="Lote">{(id) => <Input id={id} name="batch" maxLength={80} defaultValue={target?.batch ?? ''} />}</Field>
+          <p className="text-xs text-subtle">As quantidades não mudam aqui: o restante vem dos registros de uso. Um item lançado errado se descarta e se lança de novo.</p>
+        </>
+      );
+    }
+    if (action?.kind === 'discard') {
+      return <p className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">O item sai do estoque e vai para o arquivo. Não dá para desfazer. O histórico de uso fica guardado.</p>;
+    }
+    if (action?.kind === 'use') {
+      return <Field label="Quantidade usada (mg)">{(id) => <Input id={id} name="amount" {...decimal} required />}</Field>;
+    }
+    return (
+      <>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Volume do diluente (ml)">{(id) => <Input id={id} name="volume" {...decimal} required value={volume} onChange={(event) => setVolume(event.target.value)} />}</Field>
+          <Field label="Data da reconstituição" hint="Vazio usa hoje.">{(id) => <Input id={id} name="day" type="date" />}</Field>
+        </div>
+        <p className="rounded-lg border border-border bg-surface p-3 text-sm">Concentração: <span className="font-mono text-primary tabular-nums">{target && Number(volume.replace(',', '.')) > 0 ? `${(target.totalMg / Number(volume.replace(',', '.'))).toLocaleString('pt-BR', { maximumFractionDigits: 3 })} mg/ml` : '—'}</span></p>
+      </>
+    );
+  };
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <PageHeader
@@ -183,11 +212,22 @@ export function InventoryPage() {
       ) : (
         <Card>
           <Table>
-            <THead><TR><TH>Produto</TH><TH>Estado</TH><TH className="w-56">Restante</TH><TH>Concentração</TH><TH>Validade</TH><TH className="text-right">Ações</TH></TR></THead>
+            <THead>
+              <TR>
+                <TH>Produto</TH>
+                <TH>Estado</TH>
+                <TH className="w-56">Restante</TH>
+                <TH>Concentração</TH>
+                <TH>Validade</TH>
+                <TH className="text-right">Ações</TH>
+              </TR>
+            </THead>
             <TBody>
               {(items ?? []).map((item) => {
                 const [variant, label] = stateBadge[item.state];
-                const percent = item.totalMg > 0 ? Math.round((item.remainingMg / item.totalMg) * 100) : 0;
+                const percent = item.totalMg > 0
+                  ? Math.round((item.remainingMg / item.totalMg) * 100)
+                  : 0;
                 return (
                   <TR key={item.id} data-testid="inventory-row">
                     <TD><p className="font-medium">{item.productName}</p><p className="font-mono text-xs text-subtle">{[item.nickname, item.batch ? `Lote ${item.batch}` : null].filter(Boolean).join(' · ') || '—'}</p></TD>
@@ -241,7 +281,9 @@ export function InventoryPage() {
           <Field label="Produto">{(id) => (
             <Select id={id} name="product" required defaultValue={draftSlug}>
               <option value="" disabled>Escolha</option>
-              {catalog.map((product) => <option key={product.id} value={product.slug}>{product.name}</option>)}
+              {catalog.map((product) => (
+                <option key={product.id} value={product.slug}>{product.name}</option>
+              ))}
             </Select>
           )}
           </Field>
@@ -284,27 +326,7 @@ export function InventoryPage() {
 
       <Dialog open={action !== null} onClose={() => setAction(null)} title={action ? actionTitles[action.kind] : ''} description={target ? `Restam ${mg(target.remainingMg)}` : ''}>
         <form key={action ? `${action.kind}-${action.item.id}` : 'none'} onSubmit={act} className="space-y-4">
-          {action?.kind === 'edit' ? (
-            <>
-              <Field label="Apelido">{(id) => <Input id={id} name="nickname" maxLength={80} defaultValue={target?.nickname ?? ''} />}</Field>
-              <Field label="Lote">{(id) => <Input id={id} name="batch" maxLength={80} defaultValue={target?.batch ?? ''} />}</Field>
-              <p className="text-xs text-subtle">As quantidades não mudam aqui: o restante vem dos registros de uso. Um item lançado errado se descarta e se lança de novo.</p>
-            </>
-          ) : null}
-          {action?.kind === 'discard' ? (
-            <p className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">O item sai do estoque e vai para o arquivo. Não dá para desfazer. O histórico de uso fica guardado.</p>
-          ) : null}
-          {action?.kind === 'edit' || action?.kind === 'discard' ? null : action?.kind === 'use' ? (
-            <Field label="Quantidade usada (mg)">{(id) => <Input id={id} name="amount" {...decimal} required />}</Field>
-          ) : (
-            <>
-              <div className="grid grid-cols-2 gap-3">
-                <Field label="Volume do diluente (ml)">{(id) => <Input id={id} name="volume" {...decimal} required value={volume} onChange={(event) => setVolume(event.target.value)} />}</Field>
-                <Field label="Data da reconstituição" hint="Vazio usa hoje.">{(id) => <Input id={id} name="day" type="date" />}</Field>
-              </div>
-              <p className="rounded-lg border border-border bg-surface p-3 text-sm">Concentração: <span className="font-mono text-primary tabular-nums">{target && Number(volume.replace(',', '.')) > 0 ? `${(target.totalMg / Number(volume.replace(',', '.'))).toLocaleString('pt-BR', { maximumFractionDigits: 3 })} mg/ml` : '—'}</span></p>
-            </>
-          )}
+          {actionForm()}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={() => setAction(null)}>Cancelar</Button>
             <Button type="submit" variant={action?.kind === 'discard' ? 'destructive' : undefined}>{action ? actionButtons[action.kind] : ''}</Button>

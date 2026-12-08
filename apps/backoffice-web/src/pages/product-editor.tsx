@@ -8,7 +8,8 @@ import {
   Archive, ArrowLeft, Save, Send,
 } from 'lucide-react';
 import {
-  Badge, Button, Card, CardContent, CardHeader, CardTitle, Dialog, Field, Input, PageHeader, Select, Textarea,
+  Badge, Button, Card, CardContent, CardHeader, CardTitle, Dialog, Field, Input, PageHeader, Select,
+  Textarea,
 } from '@x-nurse/ui';
 import {
   ApiFailure, productTypes, type Category, type Product, type ProductInput, type ProductType,
@@ -98,14 +99,17 @@ export function ProductEditorPage() {
   const go = useNavigate();
   const { session } = useOfficeSession();
   const [product, setProduct] = useState<Product | null>(null);
-  const [citations, setCitations] = useState<Awaited<ReturnType<typeof api.adminProductCitations>>>([]);
+  const [citations, setCitations] = useState<
+  Awaited<ReturnType<typeof api.adminProductCitations>>
+  >([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [message, setMessage] = useState<{ tone: 'danger' | 'success'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmPublish, setConfirmPublish] = useState(false);
   const [invalid, setInvalid] = useState<string[]>([]);
   const [failureCode, setFailureCode] = useState<string | null>(null);
-  // The ref decides at navigation time (state lags one render and would block the post-save redirect).
+  // The ref decides at navigation time (state lags one render and would block the
+  // post-save redirect).
   const dirtyRef = useRef(false);
   const [dirty, setDirtyState] = useState(false);
   const setDirty = (value: boolean) => {
@@ -179,7 +183,9 @@ export function ProductEditorPage() {
     event.preventDefault();
     const input = read(event.currentTarget);
     void run(
-      () => (product ? api.adminUpdateProduct(session!.token, product.id, input) : api.adminCreateProduct(session!.token, input)),
+      () => (product
+        ? api.adminUpdateProduct(session!.token, product.id, input)
+        : api.adminCreateProduct(session!.token, input)),
       'Rascunho salvo.',
     );
   };
@@ -203,7 +209,9 @@ export function ProductEditorPage() {
           <>
             {status ? <Badge variant={status[0]} className="self-center" data-testid="product-status">{status[1]}</Badge> : null}
             <Button variant="outline" disabled={busy || product.lifecycle === 'archived'} onClick={() => { void run(() => api.adminArchive(session!.token, product.id), 'Produto arquivado.'); }}><Archive /> Arquivar</Button>
-            <Button disabled={busy} onClick={() => setConfirmPublish(true)}><Send /> Publicar</Button>
+            <Button disabled={busy} onClick={() => setConfirmPublish(true)}>
+              <Send /> Publicar
+            </Button>
           </>
         ) : null}
       />
@@ -223,14 +231,18 @@ export function ProductEditorPage() {
             <Field label="Slug" hint="Letras minúsculas, números e hífens." error={fieldError('slug', invalid, failureCode)}>{(fieldId) => <Input id={fieldId} name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" className="font-mono" defaultValue={product?.slug} />}</Field>
             <Field label="Tipo" error={fieldError('type', invalid, failureCode)}>{(fieldId) => (
               <Select id={fieldId} name="type" defaultValue={product?.type ?? 'peptide'}>
-                {productTypes.map((type) => <option key={type} value={type}>{typeNames[type]}</option>)}
+                {productTypes.map((type) => (
+                  <option key={type} value={type}>{typeNames[type]}</option>
+                ))}
               </Select>
             )}
             </Field>
             <Field label="Categoria" error={fieldError('categoryId', invalid, failureCode)}>{(fieldId) => (
               <Select id={fieldId} name="categoryId" required defaultValue={product?.categoryId ?? ''}>
                 <option value="" disabled>Escolha</option>
-                {categories.map((category) => <option key={category.id} value={category.id}>{category.namePt}</option>)}
+                {categories.map((category) => (
+                  <option key={category.id} value={category.id}>{category.namePt}</option>
+                ))}
               </Select>
             )}
             </Field>
@@ -278,7 +290,10 @@ export function ProductEditorPage() {
           <CardHeader><CardTitle>Citações</CardTitle></CardHeader>
           <CardContent className="space-y-2 text-sm">
             {citations.length === 0 ? (
-              <p>Nenhuma citação neste composto. Uma linha sem chave química não é gravada, e o catálogo não inventa uma.</p>
+              <p>
+                Nenhuma citação neste composto. Uma linha sem chave química
+                não é gravada, e o catálogo não inventa uma.
+              </p>
             ) : citations.map((citation) => (
               <p key={`${citation.chemicalKey}-${citation.publicId ?? citation.fact}`}>
                 {citation.title || citation.chemicalKey}

@@ -1,5 +1,7 @@
 import { type FormEvent, useState } from 'react';
-import { Button, Card, CardContent, CardHeader, CardTitle, Field, Input, PageHeader } from '@x-nurse/ui';
+import {
+  Button, Card, CardContent, CardHeader, CardTitle, Field, Input, PageHeader,
+} from '@x-nurse/ui';
 import { api } from '../api';
 import { useSession } from '../session';
 
@@ -43,27 +45,17 @@ export function EstimatePage() {
         secondPriceUsd: second === '' ? null : Number(second.replace(',', '.')),
         compoundName: String(data.get('compound') ?? '') || null,
       });
-      if (typeof result === 'object' && result !== null && 'status' in result) {
-        const row = result as { status: string; reason?: string; notice?: string; low?: { amountMg: string; vials: number; costUsd: string }; high?: { amountMg: string; vials: number; costUsd: string } };
-        if (row.status === 'estimated' && row.low && row.high && row.notice) {
-          setShown({
-            kind: 'estimated',
-            notice: row.notice,
-            low: `${row.low.amountMg} mg · ${row.low.vials} frascos · ${row.low.costUsd} USD`,
-            high: `${row.high.amountMg} mg · ${row.high.vials} frascos · ${row.high.costUsd} USD`,
-          });
-          return;
-        }
-        if (row.status === 'omitted' && row.reason) {
-          setShown({ kind: 'omitted', reason: reasons[row.reason] ?? row.reason });
-          return;
-        }
-        if (row.status === 'refused' && row.reason) {
-          setShown({ kind: 'refused', reason: reasons[row.reason] ?? row.reason });
-          return;
-        }
+      if (result.status === 'estimated') {
+        setShown({
+          kind: 'estimated',
+          notice: result.notice,
+          low: `${result.low.amountMg} mg · ${result.low.vials} frascos · ${result.low.costUsd} USD`,
+          high: `${result.high.amountMg} mg · ${result.high.vials} frascos · ${result.high.costUsd} USD`,
+        });
+        return;
       }
-      setError('A resposta não pôde ser lida.');
+      const reason = reasons[result.reason] ?? result.reason;
+      setShown({ kind: result.status, reason });
     } catch {
       setError('Não foi possível calcular.');
     }

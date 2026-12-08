@@ -1,9 +1,12 @@
-import { type FormEvent, type ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react';
+import {
+  type FormEvent, type ReactNode, useCallback, useEffect, useId, useRef, useState,
+} from 'react';
 import {
   Download, Eye, Mail, Search, ShieldAlert, Trash2, Users, X,
 } from 'lucide-react';
 import {
-  Avatar, Badge, Button, Card, Input, PageHeader, Select, Separator, TBody, TD, TH, THead, TR, Table, TableEmpty, cn,
+  Avatar, Badge, Button, Card, Input, PageHeader, Select, Separator, TBody, TD, TH, THead, TR,
+  Table, TableEmpty, cn,
 } from '@x-nurse/ui';
 import { ApiFailure, type AdminAccount, type AdminAccountSearch } from '@x-nurse/contracts';
 import { api } from '../api';
@@ -21,7 +24,9 @@ const status: Record<AdminAccount['status'], [BadgeVariant, string]> = {
  * silently does nothing. The reason rides on hover via title and on focus via aria-describedby:
  * the wrapper is tabbable so keyboard and screen-reader operators hear why it is disabled.
  */
-function Soon({ reason, children, className }: { reason: string; children: ReactNode; className?: string }) {
+function Soon({
+  reason, children, className,
+}: { reason: string; children: ReactNode; className?: string }) {
   const descriptionId = useId();
   return (
     <span
@@ -74,7 +79,8 @@ export function AccountsPage() {
     if (!session) {
       return;
     }
-    const seq = ++requestSeq.current;
+    const seq = requestSeq.current + 1;
+    requestSeq.current = seq;
     try {
       const found = await api.adminAccounts(session.token, applied);
       if (seq !== requestSeq.current) {
@@ -135,7 +141,15 @@ export function AccountsPage() {
       <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
         <Card>
           <Table>
-            <THead><TR><TH>Conta</TH><TH>Grupo</TH><TH>Status</TH><TH>Criada</TH><TH>Último acesso</TH></TR></THead>
+            <THead>
+              <TR>
+                <TH>Conta</TH>
+                <TH>Grupo</TH>
+                <TH>Status</TH>
+                <TH>Criada</TH>
+                <TH>Último acesso</TH>
+              </TR>
+            </THead>
             <TBody>
               {accounts.length === 0 ? (
                 <TableEmpty colSpan={5} icon={<Users />} title="Nenhuma conta" description={result === null ? 'Carregando…' : 'Nenhuma conta encontrada para esta busca.'} />

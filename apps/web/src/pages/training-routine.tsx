@@ -65,10 +65,14 @@ export function TrainingRoutinePage() {
   const patchLine = (dayIndex: number, lineIndex: number, patch: Partial<LineInput>) => {
     setDraft((current) => ({
       ...current,
-      days: current.days.map((day, at) => (at === dayIndex ? {
-        ...day,
-        lines: day.lines.map((line, lineAt) => (lineAt === lineIndex ? { ...line, ...patch } : line)),
-      } : day)),
+      days: current.days.map((day, at) => (at === dayIndex
+        ? {
+          ...day,
+          lines: day.lines.map((line, lineAt) => (
+            lineAt === lineIndex ? { ...line, ...patch } : line
+          )),
+        }
+        : day)),
     }));
   };
   const numberOr = (raw: string, fallback: number): number => {
@@ -147,7 +151,11 @@ export function TrainingRoutinePage() {
                   aria-label="Exercício"
                   value={line.exerciseName}
                   placeholder="Exercício"
-                  onChange={(event) => patchLine(dayIndex, lineIndex, { exerciseName: event.target.value })}
+                  onChange={(event) => patchLine(
+                    dayIndex,
+                    lineIndex,
+                    { exerciseName: event.target.value },
+                  )}
                 />
                 <Input
                   aria-label="Séries"
@@ -224,9 +232,9 @@ export function TrainingRoutinePage() {
       {existing.data?.days.some((day) => day.lines.some((line) => line.targetLoadKg !== null)) ? (
         <p className="text-xs text-subtle">
           Cargas-alvo atuais: {existing.data.days.flatMap((day) => day.lines)
-            .filter((line) => line.targetLoadKg !== null)
-            .map((line) => `${line.exerciseName} ${kg(line.targetLoadKg ?? 0)}`)
-            .join(' · ')}
+          .filter((line) => line.targetLoadKg !== null)
+          .map((line) => `${line.exerciseName} ${kg(line.targetLoadKg ?? 0)}`)
+          .join(' · ')}
         </p>
       ) : null}
     </div>

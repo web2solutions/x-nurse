@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { Trophy } from 'lucide-react';
-import { Card, EmptyState, PageHeader, TBody, TD, TH, THead, TR, Table } from '@x-nurse/ui';
+import {
+  Card, EmptyState, PageHeader, TBody, TD, TH, THead, TR, Table,
+} from '@x-nurse/ui';
 import { api } from '../api';
 import { useSession } from '../session';
 

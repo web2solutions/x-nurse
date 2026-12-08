@@ -1,7 +1,9 @@
 import { type FormEvent, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { NotebookPen } from 'lucide-react';
-import { Button, Card, CardContent, CardHeader, CardTitle, EmptyState, Field, Input, PageHeader, Textarea } from '@x-nurse/ui';
+import {
+  Button, Card, CardContent, CardHeader, CardTitle, EmptyState, Field, Input, PageHeader, Textarea,
+} from '@x-nurse/ui';
 import { api } from '../api';
 import { useSession } from '../session';
 
@@ -16,7 +18,10 @@ export function WritingPage({ area }: { area: 'looksmaxxing' | 'blog' }) {
     queryFn: () => api.memberPosts(token, area),
   });
   const write = useMutation({
-    mutationFn: (input: { title: string; body: string }) => api.writeMemberPost(token, { area, ...input }),
+    mutationFn: (input: { title: string; body: string }) => api.writeMemberPost(
+      token,
+      { area, ...input },
+    ),
     onSuccess: async () => {
       setError(null);
       await queryClient.invalidateQueries({ queryKey: ['member-posts', token, area] });

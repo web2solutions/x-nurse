@@ -1,10 +1,13 @@
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import {
   Apple,
-  CalendarDays, ClipboardList, Dumbbell, FlaskConical, Home, LineChart, LogOut, Newspaper, Package, Receipt, Settings, Sparkles, Trophy,
+  CalendarDays, ClipboardList, Dumbbell, FlaskConical, Home, LineChart, LogOut,
+  Newspaper, Package, Receipt, Settings, Sparkles, Trophy,
   Share2, UserRound, Users,
 } from 'lucide-react';
-import { AppShell, Avatar, Button, Logo, type NavItem } from '@x-nurse/ui';
+import {
+  AppShell, Avatar, Button, Logo, type NavItem,
+} from '@x-nurse/ui';
 import { RouterLink } from './router-link';
 import { useSession } from './session';
 
@@ -13,7 +16,9 @@ const main: NavItem[] = [
   { href: '/agenda', label: 'Agenda', icon: <CalendarDays /> },
   { href: '/estoque', label: 'Estoque', icon: <Package /> },
   { href: '/treinos', label: 'Treinos', icon: <Dumbbell /> },
-  { href: '/protocolos', label: 'Protocolos', icon: <ClipboardList />, poc: true },
+  {
+    href: '/protocolos', label: 'Protocolos', icon: <ClipboardList />, poc: true,
+  },
   { href: '/nutricao', label: 'Nutrição', icon: <Apple /> },
   { href: '/estimativa', label: 'Estimativa', icon: <FlaskConical /> },
   { href: '/aparencia', label: 'Aparência', icon: <Sparkles /> },
@@ -21,14 +26,22 @@ const main: NavItem[] = [
 ];
 const track: NavItem[] = [
   { href: '/treinos/ranking', label: 'Ranking', icon: <Trophy /> },
-  { href: '/progresso', label: 'Progresso', icon: <LineChart />, poc: true },
-  { href: '/exames', label: 'Exames', icon: <FlaskConical />, poc: true },
-  { href: '/pedidos', label: 'Pedidos e gastos', icon: <Receipt />, poc: true },
+  {
+    href: '/progresso', label: 'Progresso', icon: <LineChart />, poc: true,
+  },
+  {
+    href: '/exames', label: 'Exames', icon: <FlaskConical />, poc: true,
+  },
+  {
+    href: '/pedidos', label: 'Pedidos e gastos', icon: <Receipt />, poc: true,
+  },
 ];
 const account: NavItem[] = [
   { href: '/perfil', label: 'Meu perfil', icon: <UserRound /> },
   { href: '/grupo', label: 'Grupo e membros', icon: <Users /> },
-  { href: '/compartilhar', label: 'Compartilhar', icon: <Share2 />, poc: true },
+  {
+    href: '/compartilhar', label: 'Compartilhar', icon: <Share2 />, poc: true,
+  },
   { href: '/configuracoes', label: 'Configurações', icon: <Settings /> },
 ];
 
@@ -37,7 +50,8 @@ function screenTitle(pathname: string): string {
   return item?.label ?? '';
 }
 
-/** Sticky header content: brand mark on mobile and screen title everywhere. Group context returns with the real group API (XNU-56); no placeholder identity in the topbar. */
+/** Sticky header content: brand mark on mobile and screen title everywhere. Group context
+ * returns with the real group API (XNU-56); no placeholder identity in the topbar. */
 function Topbar({ pathname }: { pathname: string }) {
   return (
     <>
@@ -63,12 +77,20 @@ export function CustomerShell() {
         <div className="flex items-center gap-3 rounded-lg px-2 py-2">
           <Avatar name={email} />
           <span className="min-w-0 flex-1 truncate text-sm font-medium" data-testid="signed-in-email" title={email}>{email}</span>
-          <Button variant="ghost" size="icon" aria-label="Sair" onClick={() => { void signOut().then(() => go('/entrar', { replace: true })); }}><LogOut /></Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Sair"
+            onClick={() => { void signOut().then(() => go('/entrar', { replace: true })); }}
+          >
+            <LogOut />
+          </Button>
         </div>
       )}
       topbar={<Topbar pathname={pathname} />}
     >
-      {/* key remounts on navigation; the transition is transform/opacity only, so no layout shift */}
+      {/* key remounts on navigation; the transition is transform/opacity only,
+          so no layout shift */}
       <div key={pathname} className="route-enter">
         <Outlet />
       </div>

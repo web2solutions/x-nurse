@@ -1,4 +1,6 @@
-import { type FormEvent, useCallback, useEffect, useState } from 'react';
+import {
+  type FormEvent, useCallback, useEffect, useState,
+} from 'react';
 import { useNavigate } from 'react-router';
 import {
   Check, Pause, Pencil, Play, Plus,
@@ -160,7 +162,7 @@ export function SchedulePage() {
     }
     const data = new FormData(event.currentTarget);
     const body = scheduleBody(data, editFrequency, false);
-    const id = editing.id;
+    const { id } = editing;
     void run(() => api.editProtocol(token, id, {
       itemId: editing.itemId,
       doseMg: Number(String(data.get('dose') ?? '').replace(',', '.')),
@@ -175,7 +177,11 @@ export function SchedulePage() {
       <PageHeader
         title="Agenda"
         description="Protocolos do grupo. As doses do dia vêm dos protocolos ativos."
-        actions={<Button onClick={() => { setAdding(true); setError(null); }}><Plus /> Novo protocolo</Button>}
+        actions={(
+          <Button onClick={() => { setAdding(true); setError(null); }}>
+            <Plus /> Novo protocolo
+          </Button>
+        )}
       />
       {error ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
       {notice ? <p role="status" className="rounded-lg border border-success/30 bg-success/10 p-3 text-sm text-success">{notice}</p> : null}
@@ -211,7 +217,9 @@ export function SchedulePage() {
                           }}
                         >
                           {protocol.memberId === null ? <option value="">Sem membro</option> : null}
-                          {members.map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}
+                          {members.map((member) => (
+                            <option key={member.id} value={member.id}>{member.name}</option>
+                          ))}
                         </Select>
                       ) : null}
                     </TD>
@@ -270,8 +278,14 @@ export function SchedulePage() {
           <Field label="Dose (mg)">{(id) => <Input id={id} name="dose" inputMode="decimal" pattern="[0-9]+([.,][0-9]+)?" autoComplete="off" required />}</Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Frequência">{(id) => (
-              <Select id={id} value={frequency} onChange={(event) => setFrequency(event.target.value as FrequencyName)}>
-                {frequencyOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              <Select
+                id={id}
+                value={frequency}
+                onChange={(event) => setFrequency(event.target.value as FrequencyName)}
+              >
+                {frequencyOptions.map(([value, label]) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
               </Select>
             )}
             </Field>
@@ -309,8 +323,14 @@ export function SchedulePage() {
             <Field label="Dose (mg)">{(id) => <Input id={id} name="dose" inputMode="decimal" pattern="[0-9]+([.,][0-9]+)?" autoComplete="off" required defaultValue={editing.doseMg ?? ''} />}</Field>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Frequência">{(id) => (
-                <Select id={id} value={editFrequency} onChange={(event) => setEditFrequency(event.target.value as FrequencyName)}>
-                  {frequencyOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                <Select
+                  id={id}
+                  value={editFrequency}
+                  onChange={(event) => setEditFrequency(event.target.value as FrequencyName)}
+                >
+                  {frequencyOptions.map(([value, label]) => (
+                    <option key={value} value={value}>{label}</option>
+                  ))}
                 </Select>
               )}
               </Field>

@@ -1,4 +1,6 @@
-import { type FormEvent, useCallback, useEffect, useState } from 'react';
+import {
+  type FormEvent, useCallback, useEffect, useState,
+} from 'react';
 import { Archive, Check, Plus } from 'lucide-react';
 import {
   Badge, Button, Card, CardContent, CardHeader, CardTitle, Field, Input, PageHeader,
@@ -59,7 +61,9 @@ function fieldBadges(field: ProvenanceView['fields'][number]) {
   return badges;
 }
 
-function EstimateRow({ estimate, foodId, onChanged, onError }: {
+function EstimateRow({
+  estimate, foodId, onChanged, onError,
+}: {
   estimate: EstimateView;
   foodId: string;
   onChanged: () => void;
@@ -348,7 +352,7 @@ function FoodRow({ food, onChanged, onError }: {
               size="sm"
               variant="outline"
               data-testid={`save-food-${food.id}`}
-              disabled={food.retired || !namePt.trim() && !nameEn.trim()}
+              disabled={food.retired || (!namePt.trim() && !nameEn.trim())}
               onClick={() => void run(() => api.adminEditFood(session!.token, food.id, {
                 namePt: namePt.trim() || null,
                 nameEn: nameEn.trim() || null,
@@ -403,12 +407,12 @@ function CreateFoodCard({ onChanged, onError }: {
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const values: Record<string, number | null> = {};
-    for (const key of draftNutrients) {
+    draftNutrients.forEach((key) => {
       const raw = nutrients[key] ?? '';
       if (raw.trim() !== '') {
         values[key] = Number(raw);
       }
-    }
+    });
     try {
       await api.adminCreateFood(session!.token, {
         namePt: namePt.trim() || null,

@@ -12,6 +12,19 @@ import { MembersPage } from './pages/members';
 import { ProfilePage } from './pages/profile';
 import { InvitationPage } from './pages/invitation';
 import { ComingSoon, NotFound } from './pages/coming-soon';
+import { TrainingPage } from './pages/training';
+import { TrainingRoutinePage } from './pages/training-routine';
+import { TrainingSessionPage } from './pages/training-session';
+import { TrainingHistoryPage } from './pages/training-history';
+import { TrainingSocialPage } from './pages/training-social';
+import { TrainingSettingsPage } from './pages/training-settings';
+import { NutritionPage } from './pages/nutrition';
+import { NutritionTargetPage } from './pages/nutrition-target';
+import { NutritionSettingsPage } from './pages/nutrition-settings';
+import { NutritionMeasurementsPage } from './pages/nutrition-measurements';
+import { RankingPage } from './pages/ranking';
+import { WritingPage } from './pages/writing';
+import { EstimatePage } from './pages/estimate';
 
 /**
  * Planned routes that are not built yet. Each gets a designed coming-soon page with
@@ -40,19 +53,6 @@ export const comingSoonRoutes: Record<string, { title: string; description: stri
     description: 'Estamos preparando esta área. Em breve você compartilha agenda e protocolos com quem cuida de você, com controle total.',
   },
 };
-import { TrainingPage } from './pages/training';
-import { TrainingRoutinePage } from './pages/training-routine';
-import { TrainingSessionPage } from './pages/training-session';
-import { TrainingHistoryPage } from './pages/training-history';
-import { TrainingSocialPage } from './pages/training-social';
-import { TrainingSettingsPage } from './pages/training-settings';
-import { NutritionPage } from './pages/nutrition';
-import { NutritionTargetPage } from './pages/nutrition-target';
-import { NutritionSettingsPage } from './pages/nutrition-settings';
-import { NutritionMeasurementsPage } from './pages/nutrition-measurements';
-import { RankingPage } from './pages/ranking';
-import { WritingPage } from './pages/writing';
-import { EstimatePage } from './pages/estimate';
 
 export function App() {
   return (
@@ -74,7 +74,11 @@ export function App() {
         <Route path="/perfil" element={<ProfilePage />} />
         <Route path="/convite/:token" element={<InvitationPage />} />
         {Object.entries(comingSoonRoutes).map(([path, copy]) => (
-          <Route key={path} path={path} element={<ComingSoon title={copy.title} description={copy.description} />} />
+          <Route
+            key={path}
+            path={path}
+            element={<ComingSoon title={copy.title} description={copy.description} />}
+          />
         ))}
         <Route path="/treinos" element={<TrainingPage />} />
         <Route path="/treinos/rotinas/:id" element={<TrainingRoutinePage />} />
