@@ -66,6 +66,23 @@ test('AC-005.2 sex other or a missing weight shows no calories and names the mis
   await expect(page.getByTestId('nutrition-basal')).toHaveCount(0);
 });
 
+test('AC-005.3 a missing weight names the weight and points to the training adjustments entry', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const noWeight = await member(request, 'weightpointer');
+  await setProfile(request, noWeight.token, {
+    biologicalSex: 'male', birthDay: thirtyYearsAgo(), heightCm: 180,
+  });
+  await signInMemberUi(page, noWeight.email);
+  await openNutrition(page);
+  await page.getByTestId('nutrition-nav-meta').click();
+  const pointer = page.getByTestId('nutrition-missing-weight-link');
+  await expect(pointer).toBeVisible();
+  await expect(pointer).toContainText('Treinos › Ajustes');
+  await pointer.click();
+  await expect(page).toHaveURL(/\/treinos\/ajustes$/u);
+  await expect(page.getByTestId('weight-kg')).toBeVisible();
+});
+
 test('AC-006.1 the athlete profile starts from the factor 1.9', async ({ page, request }) => {
   test.setTimeout(120_000);
   const a = await member(request, 'athlete');

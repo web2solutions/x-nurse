@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { Scale } from 'lucide-react';
+import { Link } from 'react-router';
 import {
-  Card, CardContent, CardHeader, CardTitle, EmptyState, PageHeader,
+  Card, CardContent, CardHeader, CardTitle, EmptyState, PageHeader, buttonVariants,
 } from '@x-nurse/ui';
 import { api } from '../api';
 import {
@@ -18,6 +19,8 @@ export function NutritionTargetPage() {
   });
   const view = target.data;
   const macros = view?.target ?? null;
+  const missing = view?.missing ?? [];
+  const missingWeight = missing.includes('weight');
 
   return (
     <div className="mx-auto max-w-6xl space-y-8">
@@ -31,9 +34,21 @@ export function NutritionTargetPage() {
         <EmptyState
           icon={<Scale />}
           title="Meta ainda indisponível"
-          description={view === undefined || view.missing.length === 0
+          description={view === undefined || missing.length === 0
             ? 'Carregando os dados da meta.'
-            : `Complete: ${view.missing.map((key) => missingLabels[key] ?? key).join(', ')}.`}
+            : `Complete: ${missing.map((key) => missingLabels[key] ?? key).join(', ')}.${
+              missingWeight
+                ? ' A meta usa o peso registrado por dia, em «Peso de hoje».'
+                : ''}`}
+          action={missingWeight ? (
+            <Link
+              to="/treinos/ajustes"
+              data-testid="nutrition-missing-weight-link"
+              className={buttonVariants({ variant: 'outline', size: 'sm' })}
+            >
+              Registrar peso em Treinos › Ajustes
+            </Link>
+          ) : undefined}
         />
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
