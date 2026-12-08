@@ -22,6 +22,29 @@ function launchLabel(launched: boolean | null): string {
   return launched ? 'no ar' : 'fora do ar';
 }
 
+/** The Portuguese explanation of what the public launch switch governs (XNU-125). */
+const launchScope = 'Este interruptor é o lançamento público das páginas de exercícios e programas de treino e das fichas de alimentos: um único controle para os dois domínios.';
+
+/** The Portuguese description of the current public launch effects (XNU-125). */
+function launchEffects(launched: boolean | null): string {
+  if (launched === null) {
+    return '';
+  }
+  return launched
+    ? 'No ar: cada página pública mostra apenas os campos confirmados pelo operador. Exercício, programa ou alimento sem nenhum campo confirmado não é encontrado nem listado; as páginas confirmadas podem ser indexadas.'
+    : 'Fora do ar: as páginas públicas de treino e de alimentos abrem sem login, com noindex, fora do mapa do site, e cada valor aparece identificado (confirmado, estimativa, conflito, lacuna e outros).';
+}
+
+/** The Portuguese consequence of pressing the toggle, stated before confirmation (XNU-125). */
+function launchConfirmHint(launched: boolean | null): string {
+  if (launched === null) {
+    return '';
+  }
+  return launched
+    ? 'Ao tirar do ar, treinos e alimentos voltam a abrir sem login com noindex e todos os valores identificados.'
+    : 'Ao colocar no ar, treinos e alimentos passam a exibir somente os campos confirmados; página sem nenhum campo confirmado deixa de existir para o visitante.';
+}
+
 /** The Portuguese message for a refused training call. */
 function trainingFailure(failure: unknown): string {
   const code = failure instanceof ApiFailure ? failure.code : 'unexpected';
@@ -73,14 +96,25 @@ function LaunchSwitchCard({ onError }: { onError: (message: string | null) => vo
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Páginas públicas de treino</CardTitle>
+        <CardTitle>Lançamento público</CardTitle>
       </CardHeader>
       <CardContent>
+        <p className="mb-3 text-sm" data-testid="launch-scope">
+          {launchScope}
+        </p>
         <p className="mb-3 text-sm">
           Estado:{' '}
           <Badge variant={launched ? 'success' : 'secondary'} data-testid="launch-state">
             {launchLabel(launched)}
           </Badge>
+        </p>
+        {launched !== null && (
+          <p className="mb-3 text-sm" data-testid="launch-effects">
+            {launchEffects(launched)}
+          </p>
+        )}
+        <p className="mb-3 text-sm" data-testid="launch-confirm-hint">
+          {launchConfirmHint(launched)}
         </p>
         <form onSubmit={submit} className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
           <Field label="Confirme com sua senha de operador" >
