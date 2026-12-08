@@ -11,6 +11,7 @@
     "apps/web/vite.config.ts",
     "apps/backoffice-web/vite.config.ts",
     "playwright.config.ts",
+    "playwright.empty-catalog.config.ts",
     "e2e/**/*.ts"
   ],
   "exclude": ["apps/site"]

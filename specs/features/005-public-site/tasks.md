@@ -128,7 +128,7 @@ Visual/UX fixes inside the approved scope; no new functional requirements.
 
 Corrections inside the approved scope; no new functional requirements.
 
-- [x] A catalog list with no published item returns not-found and is left out of the header, the footer, the sitemap, the 404 page, and the coming-soon page. The links are built per request from the public catalog API; when the API cannot be reached, no catalog is linked (FR-002, AC-002.4). Proven by `e2e/site-empty-catalog.spec.ts` through the real site, API, and Postgres: empty, then published, then archived again.
+- [x] A catalog list with no published item returns not-found and is left out of the header, the footer, the sitemap, the 404 page, and the coming-soon page. The links are built per request from the public catalog API; when the API cannot be reached, no catalog is linked (FR-002, AC-002.4). Proven by `e2e/empty-catalog/empty-catalog.spec.ts` (`pnpm e2e:empty-catalog`, XNU-112) through the real site, API, and an isolated Postgres where nothing is published: both catalogs empty, then a supplement published, then archived again.
 - [x] The home hero no longer shows an invented household, doses, or stock figures; a three-step "Como funciona" panel replaces it. The catalog section is labelled "Publicados no catálogo" instead of claiming a ranking, lists only products a catalog page lists, and category links go to the catalog of their products (FR-001).
 - [ ] T-008 and T-009 stay open: AC-001.1 and AC-002.1 to AC-002.3 still need their own e2e.
 
