@@ -28,6 +28,8 @@ const env = {
 // CI starts Postgres as a service, migrates, and lets Playwright start the servers.
 export default defineConfig({
   testDir: 'e2e',
+  // The empty-catalog suite needs a database with no published product: `pnpm e2e:empty-catalog`.
+  testIgnore: 'empty-catalog/**',
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,

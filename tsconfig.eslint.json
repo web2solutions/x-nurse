@@ -9,6 +9,7 @@
     "apps/backoffice/vite.config.ts",
     "apps/model/vite.config.ts",
     "playwright.config.ts",
+    "playwright.empty-catalog.config.ts",
     "e2e/**/*.ts"
   ]
 }

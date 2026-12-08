@@ -24,6 +24,7 @@ module.exports = {
       devDependencies: [
         'vitest.config.ts',
         'playwright.config.ts',
+        'playwright.empty-catalog.config.ts',
         'e2e/**',
         'apps/client/vite.config.ts',
         'apps/backoffice/vite.config.ts',

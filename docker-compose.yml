@@ -18,6 +18,25 @@ services:
       timeout: 3s
       retries: 30
 
+  # Isolated database of the empty-catalog suite (XNU-112, `pnpm e2e:empty-catalog`). It lives in
+  # memory, so every start is a fresh cluster with no published product.
+  postgres-empty-catalog:
+    profiles: ['empty-catalog']
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: xnurse
+      POSTGRES_PASSWORD: xnurse-local
+      POSTGRES_DB: xnurse
+    ports:
+      - '127.0.0.1:${EMPTY_CATALOG_DB_PORT:-54369}:5432'
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U xnurse -d xnurse']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
   # Local and CI mail server: the API delivers confirmation mail here, never to a real inbox.
   # Web UI and API on http://127.0.0.1:8025.
   mailpit:
