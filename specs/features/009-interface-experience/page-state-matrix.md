@@ -56,8 +56,8 @@ matrix does not add requirements or replace acceptance criteria in the governing
 
 ## Training and nutrition
 
-The current integration branch must first contain the owner-approved 007 and 008 changes and
-their named S1–S3 and job prerequisites. This matrix describes those accepted specifications,
+The integration branch now contains the owner-approved 007 and 008 changes (verified on
+2026-12-08 at `1df53e8`); outstanding work and dependencies remain tracked in Linear. This matrix describes those accepted specifications,
 not permission to bypass their delivery order.
 
 | Page or flow | Components and purpose | Domain states and acceptance trace |
