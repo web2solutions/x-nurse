@@ -190,6 +190,31 @@ test('AC-009.5 the launch switch needs the current password and the change is au
   }
 });
 
+test('XNU-125 the launch switch explains it governs training and food pages and the effects of each state', async ({ page }) => {
+  test.setTimeout(180_000);
+  const operator = createOperator('super admin');
+  await signInSuperAdminUi(page, operator);
+  await expect(page.getByTestId('launch-state')).toHaveText('fora do ar');
+
+  await expect(page.getByTestId('launch-scope')).toContainText('exercícios e programas de treino');
+  await expect(page.getByTestId('launch-scope')).toContainText('fichas de alimentos');
+  await expect(page.getByTestId('launch-effects')).toContainText('noindex');
+  await expect(page.getByTestId('launch-effects')).toContainText('treino e de alimentos');
+  await expect(page.getByTestId('launch-confirm-hint')).toContainText('somente os campos confirmados');
+
+  await page.getByTestId('launch-password').fill('operator long password');
+  await page.getByTestId('launch-toggle').click();
+  await expect(page.getByTestId('launch-state')).toHaveText('no ar');
+
+  await expect(page.getByTestId('launch-effects')).toContainText('apenas os campos confirmados');
+  await expect(page.getByTestId('launch-effects')).toContainText('não é encontrado nem listado');
+  await expect(page.getByTestId('launch-confirm-hint')).toContainText('noindex');
+
+  await page.getByTestId('launch-password').fill('operator long password');
+  await page.getByTestId('launch-toggle').click();
+  await expect(page.getByTestId('launch-state')).toHaveText('fora do ar');
+});
+
 test('AC-009.6 launch off: a visitor without an account sees both conflict values labeled, noindex', async ({ page }) => {
   test.setTimeout(120_000);
   const name = `Exercício conflito ${randomUUID().slice(0, 8)}`;
