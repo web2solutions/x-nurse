@@ -45,11 +45,11 @@ test('the DSIP guide answers the public API with the source facts', async ({ req
 
 test('the DSIP page renders the imported guide on the real site', async ({ page }) => {
   await page.goto(`${origins.site}/peptideos/dsip`);
-  await expect(page.getByRole('heading', { name: 'DSIP' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'DSIP', exact: true })).toBeVisible();
   await expect(page.getByText('Indutor do sono delta').first()).toBeVisible();
-  const guide = page.getByTestId('peptide-guide');
-  await expect(guide).toBeVisible();
-  await expect(page.getByTestId('guide-text-summary')).toBeVisible();
+  const summary = page.getByTestId('product-summary');
+  await expect(summary).toBeVisible();
+  await expect(summary).not.toBeEmpty();
 });
 
 test('the import landed in Postgres, not in a runtime fake', async () => {
