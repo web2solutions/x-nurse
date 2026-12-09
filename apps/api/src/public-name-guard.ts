@@ -37,10 +37,16 @@ export default class PublicNameGuard {
     if (dedicatedInline !== undefined) {
       inline = dedicatedInline;
       file = dedicatedFile ?? defaultDedicatedFile;
-    } else if (dedicatedFile !== undefined || dedicatedExists) {
+    } else if (dedicatedFile !== undefined) {
       file = dedicatedFile ?? defaultDedicatedFile;
-    } else {
+    } else if (env.NAME_GUARD_PATTERNS !== undefined) {
       inline = env.NAME_GUARD_PATTERNS;
+      file = env.NAME_GUARD_FILE ?? path.join(home, '.config/x-nurse/name-guard');
+    } else if (env.NAME_GUARD_FILE !== undefined) {
+      file = env.NAME_GUARD_FILE;
+    } else if (dedicatedExists) {
+      file = defaultDedicatedFile;
+    } else {
       file = env.NAME_GUARD_FILE ?? path.join(home, '.config/x-nurse/name-guard');
     }
     let raw: string[] | null = null;

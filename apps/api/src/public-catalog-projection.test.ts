@@ -249,9 +249,13 @@ describe('005/FR-025, 009/FR-001: public catalog identity projection', () => {
     writeFileSync(dedicated, 'public-marker\n');
     writeFileSync(custom, 'custom-marker\n');
     try {
-      const defaultPublic = PublicNameGuard.load({ NAME_GUARD_PATTERNS: 'generic-marker' }, home);
+      const defaultPublic = PublicNameGuard.load({}, home);
       expect(defaultPublic?.matches('public-marker')).toBe(true);
       expect(defaultPublic?.matches('generic-marker')).toBe(false);
+
+      const callerOverride = PublicNameGuard.load({ NAME_GUARD_PATTERNS: 'generic-marker' }, home);
+      expect(callerOverride?.matches('generic-marker')).toBe(true);
+      expect(callerOverride?.matches('public-marker')).toBe(false);
 
       const explicitPublic = PublicNameGuard.load({ PUBLIC_NAME_GUARD_FILE: custom }, home);
       expect(explicitPublic?.matches('custom-marker')).toBe(true);
