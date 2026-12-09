@@ -92,7 +92,10 @@ test('AC-019.1 an operator publishes a product and the site shows it on the next
     scalars: {},
     texts: {
       summary: { pt: 'Resumo anterior do registro importado.', en: 'Earlier imported summary.' },
-      description: { pt: 'Contexto complementar do registro.', en: 'Additional record context.' },
+      description: {
+        pt: '[Descrição editorial atualizada.](https://doi.org/10.0000/record)',
+        en: 'Additional record context.',
+      },
     },
     reconstitution: null,
     protocolTiers: null,
@@ -105,7 +108,7 @@ test('AC-019.1 an operator publishes a product and the site shows it on the next
     await client.query('UPDATE products SET guide=$1::jsonb WHERE slug=$2', [JSON.stringify(imported), slug]);
     await page.getByLabel('Resumo (PT)').fill('Resumo revisto pelo editor.');
     await page.getByLabel('Resumo (EN)').fill('Summary revised by the editor.');
-    await page.getByLabel('Descrição (PT)').fill('Descrição editorial atualizada.');
+    await page.getByLabel('Descrição (PT)').fill('[Descrição editorial atualizada.](https://doi.org/10.0000/editor)');
     await page.getByLabel('Descrição (EN)').fill('Updated editorial description.');
     await page.getByRole('button', { name: 'Salvar rascunho' }).click();
     await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
@@ -119,6 +122,9 @@ test('AC-019.1 an operator publishes a product and the site shows it on the next
     await expect(visitor.locator('#visao-geral')).toContainText('Descrição editorial atualizada.');
     await visitor.getByText('Resumo do registro', { exact: true }).click();
     await expect(visitor.locator('#visao-geral')).toContainText('Resumo anterior do registro importado.');
+    await visitor.getByText('Descrição do registro', { exact: true }).click();
+    await expect(visitor.locator('#visao-geral a[href="https://doi.org/10.0000/record"]')).toBeVisible();
+    await expect(visitor.locator('#visao-geral a[href="https://doi.org/10.0000/editor"]')).toBeVisible();
     const persisted = await client.query<{ guide: unknown }>('SELECT guide FROM products WHERE slug=$1', [slug]);
     expect(persisted.rows[0]?.guide).toEqual(imported);
   } finally { await client.end(); }

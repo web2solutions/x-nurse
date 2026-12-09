@@ -112,7 +112,9 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
     ...(view.text('description') && view.text('description') !== description
       ? [{ title: 'Descrição do registro', content: view.text('description') }] : []),
   ].filter(({ content }) => {
-    const key = PublishedText.plain(content);
+    // Equal link labels can refer to different papers. Keep their source identities.
+    const key = /(?:https?:\/\/|mailto:)/iu.test(content)
+      ? content.trim() : PublishedText.plain(content);
     if (!key || overviewSeen.has(key)) return false;
     overviewSeen.add(key);
     return true;
