@@ -48,6 +48,19 @@ export default class ScheduleController {
     });
   }
 
+  remove(request: ApiRequest): Promise<ApiResponse> {
+    return this.#gate.run(request, async (customer) => ScheduleController.#answer(
+      await this.#schedule.remove(customer, request.params?.id ?? ''),
+    ));
+  }
+
+  reuse(request: ApiRequest): Promise<ApiResponse> {
+    return this.#gate.run(request, async (customer) => ScheduleController.#answer(
+      await this.#schedule.reuse(customer, request.params?.id ?? ''),
+      201,
+    ));
+  }
+
   setState(request: ApiRequest, action: keyof typeof protocolStates): Promise<ApiResponse> {
     return this.#gate.run(request, async (customer) => ScheduleController.#answer(
       await this.#schedule.setState(customer, request.params?.id ?? '', protocolStates[action]),

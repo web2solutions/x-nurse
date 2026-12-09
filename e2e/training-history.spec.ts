@@ -99,7 +99,7 @@ test('AC-004.3 a work set on an exercise without a primary muscle adds nothing t
   expect((await volume.json() as { volume: unknown[] }).volume).toHaveLength(0);
 });
 
-test('AC-004.4 the estimated one-rep max of 100 kg for 6 is 120, labeled estimated, and no target changes', async ({ page, request }) => {
+test('AC-004.4 the estimated one-rep max of 100 kg for 6 is 120, and the stored target is the work-set load', async ({ page, request }) => {
   test.setTimeout(120_000);
   const { email, token } = await member(request, 'epley');
   const { routineId, dayId } = await routineWithLine(request, token, {
@@ -125,7 +125,7 @@ test('AC-004.4 the estimated one-rep max of 100 kg for 6 is 120, labeled estimat
   const routine = await request.get(`${api}/v1/app/training/routines/${routineId}`, {
     headers: bearer(token),
   });
-  expect(JSON.stringify(await routine.json())).toContain('"targetLoadKg":null');
+  expect(JSON.stringify(await routine.json())).toContain('"targetLoadKg":100');
 });
 
 test('AC-004.5 a warm-up at 200 kg does not beat a work set at 100 kg', async ({ request }) => {
@@ -228,35 +228,38 @@ test('AC-005.3 accepting a suggestion writes the routine target and the next inp
   await expect(page.getByTestId('set-reps')).toHaveValue('');
 });
 
-test('AC-005.4 dismissing a suggestion leaves the target unchanged', async ({ page, request }) => {
-  test.setTimeout(120_000);
-  const { email, token } = await member(request, 'dismiss');
-  const { routineId, dayId } = await routineWithLine(request, token, {
-    exerciseName: 'Rosca direta', setCount: 3, repLow: 6, repHigh: 8,
-  });
-  const draft = await request.post(`${api}/v1/app/training/sessions`, {
-    headers: bearer(token),
-    data: { routineDayId: dayId },
-  });
-  const sessionId = (await draft.json() as { id: string }).id;
-  await logSet(request, token, sessionId, {
-    exerciseName: 'Rosca direta', loadKg: 40, reps: 8, kind: 'work',
-  });
-  await completeSession(request, token, sessionId);
+test(
+  'AC-005.4 dismissing a suggestion does not erase the target complete already wrote',
+  async ({ page, request }) => {
+    test.setTimeout(120_000);
+    const { email, token } = await member(request, 'dismiss');
+    const { routineId, dayId } = await routineWithLine(request, token, {
+      exerciseName: 'Rosca direta', setCount: 3, repLow: 6, repHigh: 8,
+    });
+    const draft = await request.post(`${api}/v1/app/training/sessions`, {
+      headers: bearer(token),
+      data: { routineDayId: dayId },
+    });
+    const sessionId = (await draft.json() as { id: string }).id;
+    await logSet(request, token, sessionId, {
+      exerciseName: 'Rosca direta', loadKg: 40, reps: 8, kind: 'work',
+    });
+    await completeSession(request, token, sessionId);
 
-  await signInMemberUi(page, email);
-  await page.goto(`/treinos/sessao/${sessionId}`);
-  const dismissed = page.waitForResponse((res) => res.url().includes('/suggestions/dismiss') && res.status() === 200);
-  await page.getByTestId('dismiss-Rosca direta').click();
-  await dismissed;
+    await signInMemberUi(page, email);
+    await page.goto(`/treinos/sessao/${sessionId}`);
+    const dismissed = page.waitForResponse((res) => res.url().includes('/suggestions/dismiss') && res.status() === 200);
+    await page.getByTestId('dismiss-Rosca direta').click();
+    await dismissed;
 
-  const routine = await request.get(`${api}/v1/app/training/routines/${routineId}`, {
-    headers: bearer(token),
-  });
-  expect(JSON.stringify(await routine.json())).toContain('"targetLoadKg":null');
-});
+    const routine = await request.get(`${api}/v1/app/training/routines/${routineId}`, {
+      headers: bearer(token),
+    });
+    expect(JSON.stringify(await routine.json())).toContain('"targetLoadKg":42.5');
+  },
+);
 
-test('AC-005.5 without acceptance no target load is written', async ({ request }) => {
+test('XNU-130 completing writes the history-backed target without a separate accept step', async ({ request }) => {
   test.setTimeout(120_000);
   const { token } = await member(request, 'noaccept');
   const { routineId, dayId } = await routineWithLine(request, token, {
@@ -275,7 +278,7 @@ test('AC-005.5 without acceptance no target load is written', async ({ request }
   const routine = await request.get(`${api}/v1/app/training/routines/${routineId}`, {
     headers: bearer(token),
   });
-  expect(JSON.stringify(await routine.json())).toContain('"targetLoadKg":null');
+  expect(JSON.stringify(await routine.json())).toContain('"targetLoadKg":32.5');
 });
 
 test('AC-014.1 records and suggestions are labeled as history or suggestion, never as a prescription', async ({ page, request }) => {

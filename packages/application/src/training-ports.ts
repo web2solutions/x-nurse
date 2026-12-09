@@ -197,6 +197,8 @@ export interface FeedStore {
   saveComment(comment: CommentRecord): Promise<void>;
   deleteComment(id: string): Promise<void>;
   reaction(postId: string, memberId: string): Promise<ReactionRecord | null>;
+  /** How many reaction rows the post has. The number is the row count. */
+  reactionCount(postId: string): Promise<number>;
   saveReaction(reaction: ReactionRecord): Promise<void>;
   deleteReaction(postId: string, memberId: string): Promise<void>;
   deleteReactionsOf(postId: string): Promise<void>;

@@ -3,10 +3,12 @@
 - **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-06
-- **Last updated:** 2026-12-07
+- **Last updated:** 2026-12-08
 - **Related:** decision 0007, 001-dominio-mvp, 002-backend-plataforma, 003-backoffice, 005-public-site, 008-nutrition
 
 Weight training for x-coach. Decision 0007 is accepted. The owner approved this spec on 2026-12-06. Linear tracks the work (label "007 Weight training"). Implementation follows the prerequisites in plan §10.
+
+Amendment 2026-12-08, decision 0014. Completing a session writes the history-backed load suggestion without a separate accept step. Epley still does not set the next load. A post includes the reaction count of its stored rows. A ranking of completed sessions and reactions exists. An exercise video is a server row; the page states when no rights-cleared file is stored. Diary and training stay server records.
 
 ## 1. Problem
 
@@ -103,7 +105,7 @@ A signed-in member needs routines, sessions, and history for weight training, pl
 - **AC-005.2** — Given one work set below the high end, when the session is completed, then the suggestion equals that session's highest work-set load.
 - **AC-005.3** — Given a suggestion, when the member accepts it, then the routine line's target load is the suggestion and the next session's set inputs are empty.
 - **AC-005.4** — Given a suggestion, when the member dismisses it, then the target load is unchanged.
-- **AC-005.5** — Given a completed session, when the member does not accept, then no target load is written.
+- **AC-005.5** — Reversed by decision 0014. Given a completed session whose history supports a load, when the member does not press accept, then that load is already the target. A session with no work set writes no target. Dismiss does not erase the target the completion wrote.
 - **AC-006.1** — Given a member's first training use, when preferences are read, then the bar is 10 kg and the step is 2.5 kg.
 - **AC-006.2** — Given those preferences, when the member sets the bar to 15 kg and the step to 5 kg, then both are stored on the server.
 - **AC-006.3** — Given a running rest timer, when the member stops it at 90 seconds, then the set stores 90 and a reload shows 90.
@@ -114,8 +116,8 @@ A signed-in member needs routines, sessions, and history for weight training, pl
 - **AC-008.1** — Given a completed session, when the member has not published it, then followers see no post. When they publish it, then the post has the exercise names, the set count, and the reps, and it has no load, rest, plates, RPE, meal, or measurement.
 - **AC-008.2** — Given a pending follow, when that person opens the author's feed, then they are denied. When the author accepts, then the post opens.
 - **AC-008.3** — Given a comment of 281 characters or a comment with an attachment, when it is sent, then it is refused. Given a 20-character comment, when an accepted follower opens the post, then they see the text. A non-follower is denied.
-- **AC-008.4** — Given three reactions, when the author or a follower reads the post, then the response says only whether the caller reacted and includes no count.
-- **AC-008.5** — Given any member, when they request a leaderboard or a ranking, then the product has no such result.
+- **AC-008.4** — Reversed by decision 0014. Given three reactions, when the author or a follower reads the post, then the response says whether the caller reacted and the count is 3.
+- **AC-008.5** — Reversed by decision 0014. Given completed sessions and reactions, when a member opens the ranking, then each row is the stored session count and the stored reaction count.
 - **AC-008.6** — Given an accepted follower, when the author revokes them, then the next read of the post is denied.
 - **AC-008.7** — Given a comment by a follower, when the author deletes it, then the comment is gone for every reader.
 - **AC-008.8** — Given a rejected or revoked person, when they request again with any code, including a new code the author issued for other people, then the request is refused until the author lifts the block for that account. Issuing a new code invalidates the earlier ones.

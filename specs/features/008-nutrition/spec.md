@@ -3,12 +3,14 @@
 - **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-06
-- **Last updated:** 2026-12-06
+- **Last updated:** 2026-12-08
 - **Related:** decision 0007, 001-dominio-mvp, 002-backend-plataforma, 003-backoffice, 006-seed-and-catalog-import, 007-weight-training
 
 Nutrition for x-coach: a shared food catalog, a computed daily target, a diary, and body measurements. Decision 0007 is accepted. The owner approved this spec on 2026-12-06. Linear tracks the work (label "008 Nutrition"). Implementation follows the prerequisites in plan §10.
 
 Approving this spec adds the food-snapshot import to spec 006. Until that approval, spec 006 does not read the food table and the running product does not connect to x-synth.
+
+Amendment 2026-12-08, decision 0014. Logging a Suplementos food creates a catalog link only when that food row already carries a product id. A row that does not name a product still creates no link. The import still does not invent a calorie correction; the operator records the number they accept, and the snapshot stays.
 
 ## 1. Problem
 
@@ -109,7 +111,7 @@ A member needs a food diary and a daily target computed from their own measureme
 - **AC-008.4** — Given two formulas with results and a weight, when the screen is read, then each result and each lean mass is labeled with its formula and neither is marked as the true one.
 - **AC-009.1** — Given waist and chest on a local day, when the member saves thigh the same day, then one measurement row holds all three.
 - **AC-009.2** — Given a skinfold of 0 or 101 mm, when the member saves, then it is refused.
-- **AC-010.1** — Given a food in Suplementos, when the member logs it, then the diary has the nutrients and no stock movement, dose, or compound link is created.
+- **AC-010.1** — Given a food in Suplementos, when the member logs it, then the diary has the nutrients and no stock movement or dose is created. A catalog link is created only when the food row already names a product. No product is guessed.
 - **AC-011.1** — Given two source ids with the same Portuguese name and the same numbers and two English names, when the import runs, then one food remains, both ids resolve to it, and both English names are kept.
 - **AC-011.2** — Given the same Portuguese name and different protein, when the import runs, then two foods remain and the pair is flagged.
 - **AC-011.3** — Given an empty serving, when the import runs, then the working unit is `g` and the working size is 100, marked default, and the snapshot serving stays empty.

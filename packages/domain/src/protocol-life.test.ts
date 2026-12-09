@@ -23,6 +23,7 @@ describe('protocol life', () => {
     expect(saveTimes(['08:00', '20:00'], '20:00')).toEqual(['08:00']);
     expect(suggestedDoseMg(null)).toBeNull();
     expect(suggestedDoseMg('nope')).toBeNull();
+    expect(suggestedDoseMg('0 mg')).toBeNull();
     expect(suggestedDoseMg('0,5 mg')).toBe(0.5);
     expect(suggestedDoseMg('250 mcg')).toBe(0.25);
     expect(recordItemCycle(null, {

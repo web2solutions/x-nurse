@@ -128,10 +128,26 @@ describe('SuggestionBox (007/T-007, FR-005)', () => {
     expect(reopened?.days[0]?.lines[0]?.targetLoadKg).toBeNull();
   });
 
-  it('writes no target when the member completes and does not accept (AC-005.5)', async () => {
+  it('applying on completion writes the history-backed target without a separate accept (XNU-130)', async () => {
     const use = useCase();
     await use.routines.save(routine());
-    await completeWithSets(use, [{ loadKg: 100, reps: 8 }]);
+    const sessionId = await completeWithSets(use, [{ loadKg: 100, reps: 8 }]);
+    await use.box.apply(member, sessionId);
+    const reopened = await use.routines.find(member, '00000000-0000-4000-8000-0000000000b1');
+    expect(reopened?.days[0]?.lines[0]?.targetLoadKg).toBe(102.5);
+  });
+
+  it('does not invent a target when the session has no work set (XNU-130)', async () => {
+    const use = useCase();
+    await use.routines.save(routine());
+    const opened = await use.logger.openDraft(member, { routineDayId: dayId });
+    if (opened.status !== 'ok') throw new Error('expected a draft');
+    await use.logger.logSet(member, opened.value.id, {
+      exerciseName: 'Squat', kind: 'warm-up', loadKg: 20, reps: 5,
+    });
+    await use.logger.complete(member, opened.value.id);
+    const applied = await use.box.apply(member, opened.value.id);
+    expect(applied).toEqual([]);
     const reopened = await use.routines.find(member, '00000000-0000-4000-8000-0000000000b1');
     expect(reopened?.days[0]?.lines[0]?.targetLoadKg).toBeNull();
   });
@@ -168,6 +184,14 @@ describe('SuggestionBox (007/T-007, FR-005)', () => {
     });
     await use.logger.complete(member, opened.value.id);
     await expect(use.box.forSession(member, opened.value.id)).resolves.toEqual([]);
+  });
+
+  it('refuses accept when the routine line was removed (XNU-130)', async () => {
+    const use = useCase();
+    await use.routines.save(routine());
+    const sessionId = await completeWithSets(use, [{ loadKg: 40, reps: 8 }]);
+    await use.routines.deleteAll(member);
+    await expect(use.box.accept(member, sessionId, 'Squat')).resolves.toEqual({ status: 'not_found' });
   });
 
   it('reads no suggestion from another member’s session or a draft (FR-005)', async () => {

@@ -99,6 +99,7 @@ Only `Approved` (or later) specs may be implemented.
 | 0011 | Members, the single-use invitation, and what a linked member sees | Accepted |
 | 0012 | The profile belongs to the member, and its health fields are sealed | Accepted |
 | 0013 | x-coach scope map | Accepted |
+| 0014 | Six deferred x-coach items pulled into the product | Accepted |
 
 ## Security
 

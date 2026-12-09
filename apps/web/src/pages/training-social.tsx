@@ -323,7 +323,7 @@ export function TrainingSocialPage() {
               data-testid="react-like"
               onClick={() => react.mutate()}
             >
-              <Heart /> {post.data.reacted ? 'Curtido' : 'Curtir'}
+              <Heart /> {post.data.reacted ? 'Curtido' : 'Curtir'} · {post.data.reactionCount}
             </Button>
             <ul className="space-y-2">
               {post.data.comments.map((item) => (

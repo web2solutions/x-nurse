@@ -274,3 +274,11 @@ export { default as DiaryAccessPolicy } from './diary-access';
 export type { NutritionReader, NutritionTarget } from './diary-access';
 export { default as NutritionLogRedactor } from './nutrition-audit';
 export { default as MemberPortability, nutritionMemberCollections } from './member-portability';
+export { default as ProtocolCalendar, protocolFrequencies } from './protocol-calendar';
+export type { CheckedSchedule, ProtocolFrequency, ScheduleRefusalCode } from './protocol-calendar';
+export { default as CycleEstimate } from './cycle-estimate';
+export type {
+  CycleEnd, CycleEstimateInput, CycleEstimateResult, CycleEstimateValue, CycleOmitReason,
+} from './cycle-estimate';
+export { default as ProductCitation, citationClasses } from './product-citation';
+export type { CitationClass, CitationDraft, StoredCitation } from './product-citation';

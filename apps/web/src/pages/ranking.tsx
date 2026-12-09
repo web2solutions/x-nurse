@@ -1,0 +1,54 @@
+import { useQuery } from '@tanstack/react-query';
+import { Trophy } from 'lucide-react';
+import {
+  Card, EmptyState, PageHeader, TBody, TD, TH, THead, TR, Table,
+} from '@x-nurse/ui';
+import { api } from '../api';
+import { useSession } from '../session';
+
+/** Public ranking from completed sessions and reactions (XNU-129). */
+export function RankingPage() {
+  const { state } = useSession();
+  const token = state.status === 'signed_in' ? state.session.accessToken : '';
+  const rank = useQuery({
+    queryKey: ['training-rank', token],
+    queryFn: () => api.trainingRank(token),
+  });
+  const rows = rank.data ?? [];
+  return (
+    <div className="mx-auto max-w-3xl space-y-6">
+      <PageHeader
+        title="Ranking"
+        description="Conta sessões concluídas e reações gravadas no servidor. Carga, refeição e medida não entram."
+      />
+      {rows.length === 0 ? (
+        <EmptyState
+          icon={<Trophy />}
+          title="Nenhuma sessão concluída"
+          description="O ranking aparece quando alguém conclui uma sessão ou recebe uma reação. Um zero aqui é a contagem vazia, não um número fixo."
+        />
+      ) : (
+        <Card>
+          <Table>
+            <THead>
+              <TR>
+                <TH>Nome</TH>
+                <TH>Sessões</TH>
+                <TH>Reações</TH>
+              </TR>
+            </THead>
+            <TBody>
+              {rows.map((row) => (
+                <TR key={row.accountId} data-testid="rank-row">
+                  <TD>{row.displayName}</TD>
+                  <TD className="font-mono tabular-nums">{row.completedSessions}</TD>
+                  <TD className="font-mono tabular-nums">{row.reactionCount}</TD>
+                </TR>
+              ))}
+            </TBody>
+          </Table>
+        </Card>
+      )}
+    </div>
+  );
+}

@@ -16,8 +16,9 @@ import {
   type AuthPorts,
 } from '@x-nurse/application';
 import {
-  adminAuthPaths, appAuthPaths, auditPaths, backofficePaths, catalogPaths, groupPaths,
-  inventoryPaths, memberPaths, nutritionPaths, profilePaths, schedulePaths, trainingPaths,
+  adminAuthPaths, appAuthPaths, auditPaths, backofficePaths, catalogPaths,
+  coachPaths, groupPaths, inventoryPaths, memberPaths, nutritionPaths, profilePaths,
+  schedulePaths, trainingPaths,
 } from '@x-nurse/contracts';
 import type { Sequelize } from 'sequelize';
 import ApiConfig, { type Env } from './api-config';
@@ -35,6 +36,7 @@ import CustomerGate from './customer-gate';
 import InventoryController from './inventory-controller';
 import NutritionController from './nutrition-controller';
 import ScheduleController from './schedule-controller';
+import CoachController from './coach-controller';
 import Router from './router';
 import TrainingController from './training-controller';
 
@@ -124,6 +126,7 @@ export default class Container {
     );
     const doseSchedule = new DoseSchedule(scheduleStore, inventoryStore, clock, ports.ids);
     const schedule = new ScheduleController(doseSchedule, gate);
+    const coach = new CoachController({ sequelize: this.sequelize, gate, operators });
     const memberStore = new PostgresMemberStore(this.sequelize);
     const members = new MemberController(
       new MemberDirectory(memberStore, memberStore, ports.tokens, clock, ports.ids),
@@ -219,6 +222,21 @@ export default class Container {
       .add('POST', schedulePaths.pause, (request) => schedule.setState(request, 'pause'))
       .add('POST', schedulePaths.resume, (request) => schedule.setState(request, 'resume'))
       .add('POST', schedulePaths.complete, (request) => schedule.setState(request, 'complete'))
+      .add('DELETE', schedulePaths.protocol, (request) => schedule.remove(request))
+      .add('POST', schedulePaths.reuse, (request) => schedule.reuse(request))
+      .add('GET', coachPaths.rank, (request) => coach.rank(request))
+      .add('POST', coachPaths.cycleEstimate, (request) => coach.cycleEstimate(request))
+      .add('GET', coachPaths.memberCitations, (request) => coach.memberCitations(request))
+      .add('GET', coachPaths.citations, (request) => coach.adminListCitations(request))
+      .add('POST', coachPaths.citations, (request) => coach.adminCitations(request))
+      .add('GET', coachPaths.exerciseVideo, (request) => coach.exerciseVideo(request))
+      .add('GET', coachPaths.publicExerciseVideo, (request) => coach.publicExerciseVideo(request))
+      .add('GET', coachPaths.publicCitations, (request) => coach.publicCitations(request))
+      .add('POST', coachPaths.adminExerciseVideo, (request) => coach.adminExerciseVideo(request))
+      .add('GET', coachPaths.posts, (request) => coach.posts(request))
+      .add('POST', coachPaths.posts, (request) => coach.writePost(request))
+      .add('DELETE', coachPaths.account, (request) => coach.closeAccount(request))
+      .add('DELETE', coachPaths.supportAccount, (request) => coach.supportCloseAccount(request))
       .add('GET', schedulePaths.today, (request) => schedule.today(request))
       .add('POST', schedulePaths.batch, (request) => schedule.batch(request))
       .add('PATCH', schedulePaths.dose, (request) => schedule.editDose(request))
@@ -311,6 +329,8 @@ export default class Container {
       .add('GET', nutritionPaths.adminFoods, (request) => nutrition.adminFoods(request))
       .add('POST', nutritionPaths.adminFoods, (request) => nutrition.adminCreateFood(request))
       .add('PUT', nutritionPaths.adminFood, (request) => nutrition.adminEditFood(request))
+      .add('POST', nutritionPaths.adminFoodCalories, (request) => nutrition.adminAcceptCalories(request))
+      .add('PUT', nutritionPaths.adminFoodCatalog, (request) => nutrition.adminSetCatalogProduct(request))
       .add('POST', nutritionPaths.adminFoodRetire, (request) => nutrition.adminRetireFood(request))
       .add('GET', nutritionPaths.adminFoodProvenance, (request) => nutrition.adminFoodProvenance(request))
       .add('POST', nutritionPaths.adminFoodConfirm, (request) => nutrition.adminConfirmFood(request))

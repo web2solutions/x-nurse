@@ -22,6 +22,9 @@ import { NutritionPage } from './pages/nutrition';
 import { NutritionTargetPage } from './pages/nutrition-target';
 import { NutritionSettingsPage } from './pages/nutrition-settings';
 import { NutritionMeasurementsPage } from './pages/nutrition-measurements';
+import { RankingPage } from './pages/ranking';
+import { WritingPage } from './pages/writing';
+import { EstimatePage } from './pages/estimate';
 
 /**
  * Planned routes that are not built yet. Each gets a designed coming-soon page with
@@ -83,6 +86,10 @@ export function App() {
         <Route path="/treinos/historico" element={<TrainingHistoryPage />} />
         <Route path="/treinos/social" element={<TrainingSocialPage />} />
         <Route path="/treinos/ajustes" element={<TrainingSettingsPage />} />
+        <Route path="/treinos/ranking" element={<RankingPage />} />
+        <Route path="/aparencia" element={<WritingPage area="looksmaxxing" />} />
+        <Route path="/blogs" element={<WritingPage area="blog" />} />
+        <Route path="/estimativa" element={<EstimatePage />} />
         <Route path="/nutricao" element={<NutritionPage />} />
         <Route path="/nutricao/meta" element={<NutritionTargetPage />} />
         <Route path="/nutricao/ajustes" element={<NutritionSettingsPage />} />
