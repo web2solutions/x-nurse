@@ -1,0 +1,29 @@
+import { describe, expect, it } from 'vitest';
+import PublishedText from './published-text';
+
+describe('005/NFR-007: public scientific previews', () => {
+  it('keeps readable scientific text, chemical notation, accents and link labels', () => {
+    expect(PublishedText.plain('<p>Molécula <strong>descrita</strong>: H<sub>2</sub>O &amp; sono.</p>\n\n[Estudo](https://doi.org/10.0000/test)'))
+      .toBe('Molécula descrita: H2O & sono. Estudo');
+  });
+  it('parses markup without executing it or displaying script/style payloads', () => {
+    expect(PublishedText.plain('<script>globalThis.example = true</script><style>body{display:none}</style><p>Texto publicado.</p><img src="https://invalid.invalid/pixel" onerror="run()">'))
+      .toBe('Texto publicado.');
+  });
+  it('retains zero and structured editorial values without raw JSON', () => {
+    expect(PublishedText.plain(JSON.stringify([{ label: 'Quantidade', value: 0 }, null, true])))
+      .toBe('Quantidade 0 true');
+    expect(PublishedText.plain('null')).toBe('');
+  });
+  it('handles quoted text, malformed JSON and literal comparison signs', () => {
+    expect(PublishedText.plain(JSON.stringify('**Água** e observação.'))).toBe('Água e observação.');
+    expect(PublishedText.plain('{"texto":')).toBe('{"texto":');
+    expect(PublishedText.plain('Valor < 2 e > 0.')).toBe('Valor < 2 e > 0.');
+  });
+  it('shortens after decoding markup and keeps an unbroken name useful', () => {
+    expect(PublishedText.short('<p>Primeira frase.</p> Segunda frase.')).toBe('Primeira frase.');
+    expect(PublishedText.short('a'.repeat(250))).toBe(`${'a'.repeat(240)}…`);
+    expect(PublishedText.short('Água e observação')).toBe('Água e observação');
+    expect(PublishedText.short('Palavra '.repeat(50))).toBe(`${'Palavra '.repeat(30).trim()}…`);
+  });
+});

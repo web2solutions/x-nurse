@@ -38,7 +38,7 @@ test('005/AC-003.1, 005/NFR-007, 009/AC-008.1, 009/AC-009.1, 009/AC-017.2: guide
         references: '<ol><li>Artigo de teste. Periódico de teste. 2026. <a href="https://doi.org/10.0000/guide-test">DOI 10.0000/guide-test</a></li></ol>',
       },
       texts: {
-        summary: bilingual('Resumo curto publicado.'),
+        summary: bilingual('<p>Resumo <strong>curto</strong> publicado &amp; legível.</p>\n\n[Estudo do registro](https://doi.org/10.0000/summary).'),
         description: bilingual('## Contexto do registro\n\n**Texto preservado** com informação publicada.'),
         risks: bilingual('<p>Cuidado descrito no registro.</p><script id="guide-sentinel">globalThis.guideSentinel = true</script><img src="https://guide-sentinel.invalid/pixel" onerror="globalThis.guideSentinel = true"><a href="javascript:globalThis.guideSentinel=true">Link inválido</a>'),
         reconstitutionSteps: bilingual(JSON.stringify([{ step: 1, text: 'Conferir o rótulo do registro.' }, { step: 2, text: 'Conferir a informação da segunda etapa.' }])),
@@ -57,6 +57,8 @@ test('005/AC-003.1, 005/NFR-007, 009/AC-008.1, 009/AC-009.1, 009/AC-017.2: guide
     };
     await client.query('UPDATE products SET guide=$1::jsonb WHERE slug=$2', [JSON.stringify(guide), scenario.slug]);
     await page.goto(`${origins.site}/peptideos/${scenario.slug}`);
+    await expect(page.getByTestId('product-summary')).toHaveText('Resumo curto publicado & legível.');
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', 'Resumo curto publicado & legível.');
     await expect(page.getByRole('heading', { name: 'Identidade química', exact: true })).toBeVisible();
     await expect(page.getByText('C35H48N10O15', { exact: true })).toBeVisible();
     await expect(page.getByText('848.8 g/mol', { exact: true })).toBeVisible();

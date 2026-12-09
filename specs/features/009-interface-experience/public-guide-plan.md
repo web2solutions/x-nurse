@@ -57,6 +57,9 @@ App-owned ProductPage fetches published API records and builds localized view da
 widgets in packages/ui/src/components/UI accept display data, never fetch private sources.
 The default locale uses existing PT route behavior. Metadata and existing route IDs remain.
 No raw JSON, SDF, Markdown syntax or private import gap diagnostics appear as final content.
+Short previews and metadata extract readable text from the same Markdown/HTML syntax using
+an inert syntax tree before shortening. They preserve accents, chemical notation and link
+labels; full sanitized rich content remains in its existing disclosure.
 
 ## 6. Security and privacy
 

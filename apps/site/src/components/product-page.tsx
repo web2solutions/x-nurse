@@ -7,7 +7,8 @@ import {
 } from 'lucide-react';
 import {
   Badge, buttonVariants, cn, GuideDisclosure, GuideQuestions, GuideStepper, GuideText,
-  MaterialsGrid, MolecularExplorer, PreparationArt, PublishedRows, StorageWidget, TechniqueWidget,
+  MaterialsGrid, MolecularExplorer, PreparationArt, PublishedRows, PublishedText,
+  StorageWidget, TechniqueWidget,
 } from '@x-nurse/ui';
 import {
   catalog, categoryName, localText, productHref, type Product,
@@ -64,9 +65,7 @@ class GuideView {
   }
 
   static short(raw: string): string {
-    const clean = raw.replace(/[#*_`]/gu, '').replace(/\s+/gu, ' ').trim();
-    const sentence = clean.match(/^.{1,240}?[.!?](?:\s|$)/u)?.[0]?.trim();
-    return sentence || (clean.length > 240 ? `${clean.slice(0, clean.lastIndexOf(' ', 240))}…` : clean);
+    return PublishedText.short(raw);
   }
 }
 
@@ -194,5 +193,5 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
 
 export async function productMeta(slug: string, section: Section) {
   const p = await published(slug, section);
-  return p ? { title: p.name, description: localText(p.texts, 'summary'), alternates: { canonical: productHref(p) } } : {};
+  return p ? { title: p.name, description: PublishedText.short(localText(p.texts, 'summary')), alternates: { canonical: productHref(p) } } : {};
 }
