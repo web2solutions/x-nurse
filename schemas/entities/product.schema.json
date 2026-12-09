@@ -107,11 +107,11 @@
         "supplement",
         "supply"
       ],
-      "description": "Peptide, steroid, SARM, supplement, supply. Imports bring peptide or supplement",
+      "description": "Peptide, steroid, SARM, supplement, supply. Imports bring peptide, steroid, or supplement",
       "x-field": {
         "obligation": "required",
         "persistence": "stored",
-        "rule": "Peptide, steroid, SARM, supplement, supply. Imports bring peptide or supplement"
+        "rule": "Peptide, steroid, SARM, supplement, supply. Imports bring peptide, steroid, or supplement"
       }
     },
     "lifecycle": {
@@ -600,6 +600,177 @@
         "obligation": "unspecified",
         "persistence": "stored",
         "rule": "Where the content came from (006/FR-007)"
+      }
+    },
+    "externalId": {
+      "type": "string",
+      "description": "Stable id from the compound snapshot (006/FR-022)",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Stable id from the compound snapshot. Unique when present (006/FR-022)"
+      }
+    },
+    "doseFrequency": {
+      "type": "string",
+      "description": "Described frequency label. Not a prescribed dose (006/FR-022)",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Described frequency label. Not a prescribed dose (006/FR-022)"
+      }
+    },
+    "cycleMinWeeks": {
+      "type": "integer",
+      "description": "Lower bound of the cycle span described by the source, in weeks (006/FR-022)",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Lower bound of the cycle span described by the source, in weeks (006/FR-022)"
+      }
+    },
+    "cycleMaxWeeks": {
+      "type": "integer",
+      "description": "Upper bound of the cycle span described by the source, in weeks (006/FR-022)",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Upper bound of the cycle span described by the source, in weeks (006/FR-022)"
+      }
+    },
+    "pctRequired": {
+      "type": "boolean",
+      "description": "The source marked a post-cycle step. Not an instruction (006/FR-022)",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "The source marked a post-cycle step. Not an instruction (006/FR-022)"
+      }
+    },
+    "ancillaryRequired": {
+      "type": "boolean",
+      "description": "The source marked an ancillary. Not an instruction (006/FR-022)",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "The source marked an ancillary. Not an instruction (006/FR-022)"
+      }
+    },
+    "weeklyDecayFactor": {
+      "type": "number",
+      "description": "Source decay factor between 0 and 1 (006/FR-022)",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Source decay factor between 0 and 1 (006/FR-022)"
+      }
+    },
+    "maxEfficacyWeeks": {
+      "type": "integer",
+      "description": "Source efficacy horizon in weeks (006/FR-022)",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Source efficacy horizon in weeks (006/FR-022)"
+      }
+    },
+    "muscleGrowthScore": {
+      "type": "integer",
+      "description": "Source score from 0 to 10. Not an evidence grade (006/FR-022)",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Source score from 0 to 10. Not an evidence grade (006/FR-022)"
+      }
+    },
+    "fatLossScore": {
+      "type": "integer",
+      "description": "Source score from 0 to 10. Not an evidence grade (006/FR-022)",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Source score from 0 to 10. Not an evidence grade (006/FR-022)"
+      }
+    },
+    "strengthScore": {
+      "type": "integer",
+      "description": "Source score from 0 to 10. Not an evidence grade (006/FR-022)",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Source score from 0 to 10. Not an evidence grade (006/FR-022)"
+      }
+    },
+    "enduranceScore": {
+      "type": "integer",
+      "description": "Source score from 0 to 10. Not an evidence grade (006/FR-022)",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Source score from 0 to 10. Not an evidence grade (006/FR-022)"
+      }
+    },
+    "recoveryScore": {
+      "type": "integer",
+      "description": "Source score from 0 to 10. Not an evidence grade (006/FR-022)",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Source score from 0 to 10. Not an evidence grade (006/FR-022)"
+      }
+    },
+    "cognitionScore": {
+      "type": "integer",
+      "description": "Source score from 0 to 10. Not an evidence grade (006/FR-022)",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Source score from 0 to 10. Not an evidence grade (006/FR-022)"
+      }
+    },
+    "leanMassGainPerWeekMaleLb": {
+      "type": "number",
+      "description": "Source figure, pounds per week. Not a promise (006/FR-022)",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Source figure, pounds per week. Not a promise (006/FR-022)"
+      }
+    },
+    "leanMassGainPerWeekFemaleLb": {
+      "type": "number",
+      "description": "Source figure, pounds per week. Not a promise (006/FR-022)",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Source figure, pounds per week. Not a promise (006/FR-022)"
+      }
+    },
+    "fatLossPerWeekMaleLb": {
+      "type": "number",
+      "description": "Source figure, pounds per week. Not a promise (006/FR-022)",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Source figure, pounds per week. Not a promise (006/FR-022)"
+      }
+    },
+    "fatLossPerWeekFemaleLb": {
+      "type": "number",
+      "description": "Source figure, pounds per week. Not a promise (006/FR-022)",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Source figure, pounds per week. Not a promise (006/FR-022)"
+      }
+    },
+    "sourceNotes": {
+      "type": "string",
+      "description": "Source prose kept for the operator. Not copied into the public summary (006/FR-022)",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Source prose kept for the operator. The public read does not return it (006/FR-022)"
       }
     },
     "importedAt": {
