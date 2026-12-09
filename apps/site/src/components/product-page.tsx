@@ -144,8 +144,6 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
   const faq = view.text('faq');
   const references = view.scalar('references');
   const materials = view.materials();
-  const vialPresentation = p.facts.vialSize?.match(/^(\d+(?:[.,]\d+)?)\s*mg$/iu);
-  const vialMg = vialPresentation ? Number(vialPresentation[1].replace(',', '.')) : undefined;
   const hasEvidence = !!(p.facts.evidenceGrade || p.facts.safetyGrade
     || p.facts.regulatoryStatus || safety.length || view.scalar('evidenceNote'));
   const hasStorage = !!(storage || p.facts.sealedShelfDays || p.facts.reconstitutedShelfDays
@@ -203,7 +201,7 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
       {p.type === 'peptide' ? <GuideSection id="calculo" eyebrow="Preparo e cálculo" title="Entenda cada etapa" subtitle="As etapas publicadas e uma calculadora independente, com as unidades à vista.">
         {materials.length ? <div className="mb-6"><MaterialsGrid materials={materials} /></div> : null}{!materials.length && view.text('requiredMaterials') ? <div className="mb-6"><GuideDisclosure title="Materiais descritos" content={view.text('requiredMaterials')} /></div> : null}
         {preparation ? <div className="guide-panel mb-6"><GuideStepper content={preparation} label="Etapas publicadas" illustration={<PreparationArt />} /></div> : null}
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,.9fr)]"><div className="guide-panel"><div className="mb-5 flex items-center gap-3"><span className="rounded-xl bg-primary/15 p-3 text-accent"><Syringe className="size-6" aria-hidden /></span><div><h3 className="text-lg font-semibold">Calculadora de reconstituição</h3><p className="mt-1 text-xs text-muted">Seus valores ficam neste navegador.</p></div></div><ReconstitutionCalc vialMg={vialMg} /></div>
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,.9fr)]"><div className="guide-panel"><div className="mb-5 flex items-center gap-3"><span className="rounded-xl bg-primary/15 p-3 text-accent"><Syringe className="size-6" aria-hidden /></span><div><h3 className="text-lg font-semibold">Calculadora de reconstituição</h3><p className="mt-1 text-xs text-muted">Seus valores ficam neste navegador.</p></div></div><ReconstitutionCalc initial={null} /></div>
           <div className="space-y-5">{view.guide?.reconstitution?.length ? <div className="guide-panel"><PublishedRows rows={view.guide.reconstitution} title="Preparo descrito no catálogo" /></div> : <div className="guide-panel"><PreparationArt /><h3 className="mt-4 text-lg font-semibold">Do frasco à escala</h3><p className="mt-3 text-sm leading-relaxed text-muted">A concentração relaciona a massa ao diluente. O desenho da seringa acompanha o volume calculado.</p></div>}{view.guide?.syringe ? <GuideDisclosure title="Exemplo de volume do registro" content={JSON.stringify(view.guide.syringe)} /> : null}<p className="rounded-xl border border-accent/20 bg-accent/5 p-4 text-xs leading-relaxed text-muted">Confira os dados do seu frasco. As doses citadas neste guia não preenchem a calculadora.</p></div>
         </div>
       </GuideSection> : null}
