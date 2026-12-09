@@ -1,0 +1,227 @@
+'use client';
+
+import {
+  useCallback, useEffect, useId, useMemo, useRef, useState,
+} from 'react';
+import { scaleLinear } from 'd3-scale';
+import {
+  Atom, Crosshair, Maximize2, Minimize2, Minus, Plus, RotateCcw, Ruler, X,
+} from 'lucide-react';
+import MolecularStructure from '../../molecular-structure';
+import FocusTrap from '../../focus-trap';
+import type MolecularScene from './molecular-scene';
+import type { MolecularDisplay, MolecularSelection } from './molecular-scene';
+
+const elements: Record<string, { name: string; color: string }> = {
+  C: { name: 'Carbono', color: '#94a3b8' }, H: { name: 'Hidrogênio', color: '#f1f5f9' },
+  N: { name: 'Nitrogênio', color: '#4265f9' }, O: { name: 'Oxigênio', color: '#f43f5e' },
+  S: { name: 'Enxofre', color: '#facc15' }, P: { name: 'Fósforo', color: '#fb923c' },
+};
+
+/** One source, camera and selection owner; equivalent native selectors remain usable without WebGL. */
+export function MolecularExplorer({ name, structure, sequence, calculated }: {
+  name: string; structure: string; sequence?: string; calculated: boolean;
+}) {
+  const uid = useId();
+  const root = useRef<HTMLDivElement>(null);
+  const host = useRef<HTMLDivElement>(null);
+  const controller = useRef<MolecularScene | null>(null);
+  const expandButton = useRef<HTMLButtonElement>(null);
+  const [mode, setMode] = useState<'select' | 'measure'>('select');
+  const [selection, setSelection] = useState<MolecularSelection>(null);
+  const [measured, setMeasured] = useState<number[]>([]);
+  const [style, setStyle] = useState<MolecularDisplay['style']>('both');
+  const [hydrogen, setHydrogen] = useState(true);
+  const [labels, setLabels] = useState(false);
+  const [motion, setMotion] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [fps, setFps] = useState(0);
+  const [showFps, setShowFps] = useState(false);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [retry, setRetry] = useState(0);
+  const [residue, setResidue] = useState<number | null>(null);
+  const parsed = useMemo(() => {
+    try { return { model: MolecularStructure.fromSdf(structure), error: '' }; } catch (error) {
+      return { model: null, error: error instanceof Error ? error.message : 'Estrutura indisponível.' };
+    }
+  }, [structure]);
+  const { model } = parsed;
+  const choose = useCallback((item: MolecularSelection) => {
+    setSelection(item);
+    setResidue(null);
+    if (mode === 'measure' && item?.kind === 'atom') {
+      setMeasured((current) => (current.length === 1 && current[0] !== item.id
+        ? [...current, item.id] : [item.id]));
+    }
+  }, [mode]);
+  const chooseRef = useRef(choose);
+  chooseRef.current = choose;
+  const display = useMemo(() => ({ style, hydrogen, labels, motion, selection, measured }),
+    [style, hydrogen, labels, motion, selection, measured]);
+  const displayRef = useRef(display);
+  displayRef.current = display;
+
+  useEffect(() => {
+    if (!host.current || !model) return undefined;
+    let active = true;
+    const target = host.current;
+    const onError = () => setStatus('error');
+    target.addEventListener('molecular-render-error', onError);
+    setStatus('loading');
+    import('./molecular-scene').then(({ default: Scene }) => {
+      if (!active) return;
+      try {
+        controller.current = new Scene(target, model, displayRef.current,
+          (item) => chooseRef.current(item), setFps);
+        setStatus('ready');
+      } catch { setStatus('error'); }
+    }).catch(() => { if (active) setStatus('error'); });
+    return () => {
+      active = false;
+      target.removeEventListener('molecular-render-error', onError);
+      controller.current?.dispose();
+      controller.current = null;
+    };
+  }, [model, retry]);
+
+  useEffect(() => { controller.current?.update(display); }, [display]);
+  useEffect(() => {
+    const query = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const changed = () => { if (query.matches) setMotion(false); };
+    query.addEventListener('change', changed);
+    return () => query.removeEventListener('change', changed);
+  }, []);
+  useEffect(() => {
+    if (!expanded) return undefined;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const key = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { setExpanded(false); expandButton.current?.focus(); }
+      if (event.key === 'Tab' && root.current) {
+        const items = Array.from(root.current.querySelectorAll<HTMLElement>('button:not(:disabled),select:not(:disabled),input:not(:disabled),summary,a[href],[tabindex="0"]'))
+          .filter((item) => item.getClientRects().length > 0);
+        const first = items[0]; const last = items[items.length - 1];
+        const active = document.activeElement;
+        const place = !root.current.contains(active) ? 'outside' : active === first ? 'first' : active === last ? 'last' : 'inside';
+        const destination = FocusTrap.tabDestination(place, event.shiftKey);
+        if (destination) { event.preventDefault(); (destination === 'first' ? first : last)?.focus(); }
+      }
+    };
+    root.current?.querySelector<HTMLElement>('button')?.focus();
+    document.addEventListener('keydown', key);
+    return () => { document.body.style.overflow = previous; document.removeEventListener('keydown', key); };
+  }, [expanded]);
+
+  const atom = selection?.kind === 'atom' ? model?.atoms.find((a) => a.id === selection.id) : null;
+  const bond = selection?.kind === 'bond' ? model?.bonds.find((b) => b.id === selection.id) : null;
+  const distance = model && measured.length === 2 ? model.distance(measured[0], measured[1]) : null;
+  const residues = sequence?.split(/[-\s]+/u).filter(Boolean) ?? [];
+  const composition = model ? Object.entries(model.atoms.reduce<Record<string, number>>((counts, a) => ({
+    ...counts, [a.element]: (counts[a.element] ?? 0) + 1,
+  }), {})) : [];
+  const scale = scaleLinear().domain([0, model?.atoms.length ?? 1]).range([0, 100]);
+  const clear = () => { setSelection(null); setMeasured([]); setResidue(null); };
+  const toggleExpand = () => {
+    setExpanded((value) => !value);
+    if (expanded) requestAnimationFrame(() => expandButton.current?.focus());
+  };
+  const tool = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-border bg-surface px-3 py-2 text-xs font-medium text-foreground transition hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-40';
+
+  return (
+    <div ref={root} data-testid="molecular-explorer" data-render-state={model ? status : 'invalid'}
+      data-style={style} data-expanded={expanded} role={expanded ? 'dialog' : undefined}
+      aria-modal={expanded || undefined} aria-label={expanded ? `Explorar ${name}` : undefined}
+      className={expanded ? 'fixed inset-0 z-[100] overflow-y-auto bg-background p-4 sm:p-6' : 'min-w-0'}>
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
+        <div><p className="text-xs font-semibold uppercase tracking-widest text-accent">Explore a molécula</p>
+          <h3 className="mt-1 text-xl font-semibold">{name} em 3D</h3>
+          <p className="mt-2 text-sm text-muted">Gire para ver. Selecione para entender.</p></div>
+        <span className="rounded-full border border-accent/30 bg-accent/10 px-3 py-1.5 text-xs text-accent">
+          {calculated ? 'Modelo 3D calculado' : 'Estrutura publicada'}
+        </span>
+      </div>
+
+      <div role="group" aria-label="Ferramentas da molécula" className="flex flex-wrap gap-2 py-4">
+        <button type="button" className={tool} aria-pressed={mode === 'select'} onClick={() => setMode('select')}><Atom className="size-4" aria-hidden />Selecionar</button>
+        <button type="button" className={tool} aria-pressed={mode === 'measure'} disabled={!model} onClick={() => { setMode('measure'); setMeasured([]); }}><Ruler className="size-4" aria-hidden />Medir</button>
+        <label className="sr-only" htmlFor={`${uid}-style`}>Representação</label>
+        <select id={`${uid}-style`} className={tool} value={style} onChange={(e) => setStyle(e.target.value as MolecularDisplay['style'])}>
+          <option value="both">Átomos + ligações</option><option value="atoms">Átomos</option><option value="bonds">Ligações</option>
+        </select>
+        <button type="button" className={tool} aria-pressed={!hydrogen} onClick={() => {
+          setHydrogen((value) => !value); clear();
+        }}>{hydrogen ? 'Ocultar H' : 'Mostrar H'}</button>
+        <button type="button" className={tool} aria-pressed={labels} onClick={() => setLabels((value) => !value)}>Rótulos</button>
+        <button type="button" className={tool} aria-pressed={motion} onClick={() => setMotion((value) => !value)}><RotateCcw className="size-4" aria-hidden />{motion ? 'Pausar giro' : 'Girar'}</button>
+        <button type="button" className={tool} onClick={() => controller.current?.center()} aria-label="Centralizar molécula"><Crosshair className="size-4" /></button>
+        <button type="button" ref={expandButton} className={tool} onClick={toggleExpand} aria-label={expanded ? 'Recolher explorador' : 'Ampliar explorador'}>{expanded ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}</button>
+      </div>
+
+      <div className="grid gap-px overflow-hidden rounded-2xl border border-border bg-border lg:grid-cols-[minmax(0,1fr)_280px]">
+        <div className="relative min-w-0 bg-background">
+          <div ref={host} role="group" tabIndex={0} aria-label="Vista 3D. Setas giram; Shift e setas movem; mais e menos ajustam o zoom."
+            className={expanded ? 'h-[55vh] min-h-80 outline-offset-[-3px] focus-visible:outline-2 focus-visible:outline-accent' : 'h-[360px] sm:h-[470px] outline-offset-[-3px] focus-visible:outline-2 focus-visible:outline-accent'}
+            style={{ background: 'radial-gradient(ellipse at 50% 55%, #20376888, transparent 70%)' }}
+            onKeyDown={(event) => {
+              const directions = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', '+': 'in', '=': 'in', '-': 'out' } as const;
+              const direction = directions[event.key as keyof typeof directions];
+              if (direction) {
+                event.preventDefault();
+                if (event.shiftKey && direction !== 'in' && direction !== 'out') {
+                  controller.current?.pan(direction === 'left' ? -1 : direction === 'right' ? 1 : 0,
+                    direction === 'up' ? 1 : direction === 'down' ? -1 : 0);
+                } else controller.current?.navigate(direction);
+              }
+            }} />
+          {(!model || status !== 'ready') ? <div className="absolute inset-0 flex items-center justify-center p-6 text-center" role="status">
+            <div className="max-w-xs rounded-2xl border border-border bg-card/95 p-6">
+              <Atom className="mx-auto mb-3 size-10 text-accent" aria-hidden />
+              <p className="font-medium">{!model ? parsed.error : status === 'loading' ? 'Preparando a molécula…' : 'A vista 3D não carregou.'}</p>
+              {model && status === 'error' ? <><p className="mt-2 text-sm text-muted">Os átomos, ligações e a sequência continuam disponíveis ao lado.</p><button type="button" className={`${tool} mt-4`} onClick={() => setRetry((value) => value + 1)}>Tentar novamente</button></> : null}
+            </div>
+          </div> : null}
+          {model ? <div className="absolute bottom-4 left-4 right-4 flex flex-wrap items-center justify-between gap-3">
+            <p className="rounded-full bg-background/85 px-3 py-2 text-xs text-muted">{model.atoms.length} átomos · {model.bonds.length} ligações</p>
+            <div className="flex gap-1"><button type="button" className={tool} aria-label="Aproximar molécula" onClick={() => controller.current?.navigate('in')}><Plus className="size-4" /></button><button type="button" className={tool} aria-label="Afastar molécula" onClick={() => controller.current?.navigate('out')}><Minus className="size-4" /></button></div>
+          </div> : null}
+        </div>
+
+        <aside className="min-w-0 space-y-4 bg-card p-5" aria-label="Detalhes da molécula">
+          <div className="flex items-center justify-between gap-2"><h4 className="text-sm font-semibold">{mode === 'measure' ? 'Medir distância' : 'Seleção'}</h4><button type="button" onClick={clear} className="rounded-lg p-2 text-muted hover:text-foreground" aria-label="Limpar seleção"><X className="size-4" /></button></div>
+          <p className="text-xs leading-relaxed text-muted">{mode === 'measure' ? 'Escolha dois átomos. A distância usa as coordenadas do modelo.' : 'Clique em um átomo ou ligação. Você também pode escolher abaixo.'}</p>
+          <div className="space-y-3">
+            <label className="block text-xs text-muted" htmlFor={`${uid}-atom`}>Átomo
+              <select id={`${uid}-atom`} aria-label="Átomo" className={`${tool} mt-1 w-full`} value={atom?.id ?? ''} onChange={(e) => choose(e.target.value ? { kind: 'atom', id: Number(e.target.value) } : null)}>
+                <option value="">Escolher átomo</option>{model?.atoms.filter((a) => hydrogen || a.element !== 'H').map((a) => <option key={a.id} value={a.id}>{a.element} · {a.id} — {elements[a.element]?.name ?? a.element}</option>)}
+              </select>
+            </label>
+            <label className="block text-xs text-muted" htmlFor={`${uid}-bond`}>Ligação
+              <select id={`${uid}-bond`} aria-label="Ligação" className={`${tool} mt-1 w-full`} value={bond?.id ?? ''} onChange={(e) => choose(e.target.value ? { kind: 'bond', id: Number(e.target.value) } : null)}>
+                <option value="">Escolher ligação</option>{model?.bonds.filter((b) => hydrogen || (model.atoms[b.from - 1].element !== 'H' && model.atoms[b.to - 1].element !== 'H')).map((b) => <option key={b.id} value={b.id}>{b.from} ↔ {b.to} · ligação {b.id}</option>)}
+              </select>
+            </label>
+          </div>
+          <div aria-live="polite" aria-atomic="true" className="min-h-24 rounded-xl border border-accent/20 bg-accent/5 p-4 text-sm" data-testid="molecular-inspector">
+            {atom ? <><p className="font-semibold">{elements[atom.element]?.name ?? atom.element} · átomo {atom.id}</p><p className="mt-2 font-mono text-xs text-muted">x {atom.x.toFixed(3)} · y {atom.y.toFixed(3)} · z {atom.z.toFixed(3)} Å</p></> : null}
+            {bond ? <><p className="font-semibold">Ligação {bond.id}</p><p className="mt-2 text-muted">Átomos {bond.from} e {bond.to} · {({ 1: 'simples', 2: 'dupla', 3: 'tripla', 4: 'aromática' } as Record<number, string>)[bond.order]}</p></> : null}
+            {!atom && !bond ? <p className="text-muted">{residue === null ? 'Sua seleção aparece aqui.' : `${residues[residue]} · posição ${residue + 1}. O registro não associa este resíduo a átomos específicos.`}</p> : null}
+            {mode === 'measure' ? <p className="mt-3 border-t border-accent/20 pt-3 font-mono text-accent" data-testid="molecular-distance">{distance === null ? `${measured.length}/2 átomos escolhidos` : `${distance.toFixed(3)} Å`}</p> : null}
+          </div>
+          <details className="text-xs text-muted"><summary className="cursor-pointer py-2 text-foreground">Como explorar</summary><p className="mt-2 leading-relaxed">Arraste para girar. Use dois dedos ou o botão direito para mover. A roda e os botões +/− ajustam o zoom. No teclado, foque a vista: setas giram, Shift + setas movem e +/− ajustam o zoom. Escolha átomos e ligações pelos campos acima. Ligações aromáticas têm um traço contínuo e outro pontilhado.</p></details>
+          <p className="border-t border-border pt-3 text-xs leading-relaxed text-muted">{calculated ? 'Geometria calculada. Não representa uma estrutura experimental nem permite concluir efeitos no organismo.' : 'Geometria do registro publicado. A forma, por si só, não demonstra efeitos no organismo.'}</p>
+          <button type="button" className="text-xs text-muted underline underline-offset-4" aria-pressed={showFps} onClick={() => setShowFps((value) => !value)}>{showFps ? `${fps} FPS · ocultar desempenho` : 'Desempenho da vista'}</button>
+        </aside>
+      </div>
+
+      {residues.length ? <section className="mt-5" aria-label="Sequência de aminoácidos">
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2"><h4 className="text-sm font-medium">Uma cadeia, {residues.length} aminoácidos</h4><span className="text-xs text-muted">Selecione uma posição</span></div>
+        <div className="flex flex-wrap gap-2">{residues.map((value, index) => <button type="button" key={`${index}-${value}`} aria-pressed={residue === index}
+          className="flex min-h-12 items-center gap-2 rounded-xl border border-border bg-surface px-3 text-sm hover:border-accent aria-pressed:border-accent aria-pressed:bg-accent/10"
+          onClick={() => { clear(); setResidue(index); }}><span className="text-[10px] text-muted">{index + 1}</span><span className="font-mono">{value}</span></button>)}</div>
+      </section> : null}
+      {composition.length ? <details className="mt-5 border-t border-border pt-3 text-sm"><summary className="cursor-pointer py-2 font-medium">O que forma esta molécula</summary>
+        <div className="mt-3 space-y-2">{composition.map(([element, count]) => <div key={element} className="grid grid-cols-[90px_1fr_40px] items-center gap-3 text-xs"><span>{elements[element]?.name ?? element}</span><svg viewBox="0 0 100 5" role="img" aria-label={`${count} átomos de ${elements[element]?.name ?? element}`} className="w-full"><rect width="100" height="5" rx="2.5" fill="#243249" /><rect width={scale(count)} height="5" rx="2.5" fill={elements[element]?.color ?? '#c084fc'} /></svg><span className="text-right font-mono">{count}</span></div>)}</div>
+      </details> : null}
+    </div>
+  );
+}

@@ -10,14 +10,19 @@
   "dependencies": {
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
+    "d3-scale": "^4.0.3",
     "lucide-react": "1.88.0",
-    "tailwind-merge": "3.7.3"
+    "react-markdown": "^10.1.0",
+    "tailwind-merge": "3.7.3",
+    "three": "^0.187.0"
   },
   "peerDependencies": {
     "react": "^19"
   },
   "devDependencies": {
+    "@types/d3-scale": "^4.0.9",
     "@types/react": "19.3.3",
+    "@types/three": "^0.187.0",
     "react": "19.3.1",
     "vitest": "5.1.2"
   }

@@ -1,6 +1,6 @@
 # Spec 009 amendment: Molecular exploration in the public guide
 
-- **Status:** Draft; proposed additions, not implementation authorization
+- **Status:** Approved for implementation by Eduardo Almeida on 2026-12-09
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-09
 - **Last updated:** 2026-12-09
@@ -34,7 +34,11 @@ No prescription, personal dose, inference of benefit from shape, replacement imp
 
 ## 6. Functional requirements
 
-Proposed IDs are reserved here; they enter the approved baseline only after owner approval.
+The owner explicitly instructed implementation on 2026-12-09 after the component audit,
+waiving the additional audit and new-image approval stage. Together with the earlier
+explicit requests for the complete molecular explorer and calculated 3D first, this
+authorizes these presentation interactions. It does not approve the clinical amendment.
+These requirements extend the approved [baseline](spec.md).
 
 | ID | Requirement | Priority |
 | --- | --- | --- |
@@ -88,10 +92,13 @@ Malformed/mismatched structure, unsupported format, unknown coordinate unit, dis
 
 ## 11. Open questions and defaults
 
-No additional owner choice is needed to review this draft. Calculated 3D first is the already selected default. Missing validated input disables only the affected operation and preserves available alternatives. Approval of this amendment and ADR 0015 is the implementation gate.
+Calculated 3D first is the owner-selected default. Missing validated input disables only
+the affected operation and preserves available alternatives. Imported geometry is not
+reclassified as experimental. The importer remains owned by its existing agent.
 
 ## 12. Changelog
 
 | Date | Change | Author |
 | --- | --- | --- |
 | 2026-12-09 | Draft testable explorer requirements from the preserved guide direction; no runtime change. | Codex |
+| 2026-12-09 | Owner instructed implementation after the completed audit and waived additional audit/image review; approved the previously requested explorer scope. | Eduardo Almeida |

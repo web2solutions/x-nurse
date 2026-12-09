@@ -4,3 +4,6 @@ export * from './components/primitives';
 export * from './components/layout';
 export * from './components/interactive';
 export * from './components/shell';
+export { MolecularExplorer } from './components/UI/molecular-explorer';
+export { GuideText, GuideDisclosure, GuideStepper, GuideQuestions, GuideDocument } from './components/UI/guide-content';
+export { PreparationArt, MaterialsGrid, StorageWidget, TechniqueWidget, PublishedRows } from './components/UI/guide-visuals';
