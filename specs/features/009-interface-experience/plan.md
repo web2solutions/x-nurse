@@ -102,6 +102,21 @@ Generated or illustrative media never contains actual personal or health data.
 
 ## 9. Rollout
 
+### Public illustration and interaction wave (2026-12-08)
+
+Under 009/FR-003, FR-008, FR-009 and FR-012, enrich existing public routes without
+changing domain contracts. Home uses an accessible feature explorer with conceptual
+diagrams; the calculator diagram derives exclusively from the user's inputs. Catalog
+category distributions use actual published counts. Product and legal reading gain
+section navigation. Nutrition and training visuals use their existing labeled values.
+Unknown values remain absent, invalid calculator inputs suppress results, and native
+disclosures preserve server-rendered content. New page presentation components live in
+`apps/site/src/components/UI/`. Preserve every current action and textual alternative.
+
+Verify calculator arithmetic/invalid states, explorer keyboard controls, anchor links,
+mobile overflow and chart alternatives through browser tests. Run tests against an
+isolated database only; this checkout's old harness must not seed shared Postgres.
+
 No independent schema migration or new feature flag. Roll out each screen with its governing
 domain slice and preserve the existing launch switch for training and nutrition pages. Rollback
 uses the previous frontend deploy; data and contracts remain governed by their original specs.

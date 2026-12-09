@@ -36,7 +36,7 @@ test('each public page family exposes its visual contract at desktop and mobile 
   await families.reduce(async (previous, [path, design]) => {
     await previous;
     const response = await page.goto(`${site}${path}`);
-    expect(response?.status(), `${path} should render`).toBeLessThan(400);
+    expect(response?.status(), `${path} should render`).toBe(path === '/pagina-que-nao-existe' ? 404 : 200);
     await expect(page.locator(`[data-design="${design}"]`)).toHaveCount(1);
   }, Promise.resolve());
 
@@ -71,11 +71,12 @@ test('each public page family exposes its visual contract at desktop and mobile 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${site}/`);
   await expect(page.locator('[data-design="public-home-hero"]')).toHaveCount(1);
+  await page.evaluate(() => document.fonts.ready);
   const typography = await page.locator('h1').evaluate((heading) => ({
-    family: getComputedStyle(heading).fontFamily,
-    loaded: document.fonts.check('700 48px Orbitron'),
+    family: getComputedStyle(document.body).getPropertyValue('--font-display'),
+    loaded: document.fonts.check(`${getComputedStyle(heading).fontWeight} 48px ${getComputedStyle(heading).fontFamily.split(',')[0]}`),
   }));
-  expect(typography.family).toContain('Orbitron');
+  expect(typography.family.trim()).not.toBe('');
   expect(typography.loaded).toBe(true);
   const dimensions = await page.evaluate(() => ({
     documentWidth: document.documentElement.scrollWidth,

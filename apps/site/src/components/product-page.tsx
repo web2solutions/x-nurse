@@ -66,6 +66,13 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
         </div>
       </header>
 
+      <nav aria-label="Nesta ficha" className="mt-6 flex flex-wrap gap-2 text-sm">
+        {description ? <Link href="#visao-geral" className="rounded-full border border-border px-4 py-2 hover:border-primary">Visão geral</Link> : null}
+        {evidence.length ? <Link href="#evidencia" className="rounded-full border border-border px-4 py-2 hover:border-primary">Evidência e segurança</Link> : null}
+        {p.type !== 'supplement' ? <Link href="#calculo" className="rounded-full border border-border px-4 py-2 hover:border-primary">Calcular concentração</Link> : null}
+        {related.length ? <Link href="#relacionados" className="rounded-full border border-border px-4 py-2 hover:border-primary">Na mesma categoria</Link> : null}
+      </nav>
+
       {facts.length ? (
         // auto-fit: the strip sizes to the facts that exist and never renders a stretched empty cell.
         <dl className="public-surface mt-8 grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-px overflow-hidden border border-border bg-border">
@@ -138,7 +145,7 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
 
         <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
           {p.type === 'supplement' ? null : (
-            <Card>
+            <Card id="calculo" className="scroll-mt-24">
               <CardHeader><CardTitle>Calculadora de reconstituição</CardTitle></CardHeader>
               <CardContent><ReconstitutionCalc compact /></CardContent>
             </Card>
@@ -154,7 +161,7 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
       </div>
 
       {related.length ? (
-        <section className="mt-16">
+        <section id="relacionados" className="mt-16 scroll-mt-24">
           <h2 className="mb-4 text-xl font-semibold">Na mesma categoria</h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{related.map((r) => <ProductCard key={r.id} p={r} category={categoryName(categories, r.categoryId)} />)}</div>
         </section>

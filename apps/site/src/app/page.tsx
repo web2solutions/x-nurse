@@ -6,6 +6,7 @@ import { Faq } from '../components/faq';
 import { HeroArt } from '../components/illustrations';
 import { catalog, categoryName, publishedSections, sectionOf } from '../lib/catalog';
 import { APP_URL } from '../lib/urls';
+import { FeatureExplorer } from '../components/UI/feature-explorer';
 
 const features = [
   { icon: <Package />, title: 'Estoque com validade', text: 'Frascos lacrados e reconstituídos, quanto resta e quando vence.' },
@@ -15,14 +16,6 @@ const features = [
 ];
 
 const categoryIcons = [Beaker, Dna, Droplets, FlaskConical, Atom, Pill];
-
-// The hero panel explains the app in three steps. It shows no product, dose, stock figure, or
-// person: those would be invented data on a public page (009/FR-008, XNU-99).
-const steps = [
-  { icon: <Package />, title: 'Registre o estoque', text: 'Cada frasco com lote, validade e reconstituição.' },
-  { icon: <CalendarCheck />, title: 'Monte o protocolo', text: 'O app gera a agenda a partir das suas regras.' },
-  { icon: <ShieldCheck />, title: 'Confirme cada dose', text: 'O estoque desconta sozinho, com histórico.' },
-];
 
 export const dynamic = 'force-dynamic';
 
@@ -76,18 +69,7 @@ export default async function Home() {
               <Link href="/calculadoras" className={buttonVariants({ variant: 'outline', size: 'lg' })}>Abrir calculadoras</Link>
             </div>
           </div>
-          <div className="public-hero public-grid-lines relative rounded-2xl p-6 sm:p-7" aria-label="Como funciona">
-            <p className="text-sm font-medium">Como funciona</p>
-            <ol className="mt-4 space-y-2">
-              {steps.map((step, i) => (
-                <li key={step.title} className="flex items-center gap-3 rounded-lg border border-border bg-surface p-3">
-                  <span className="font-mono text-sm text-muted tabular-nums" aria-hidden>{i + 1}</span>
-                  <span className="inline-flex rounded-lg bg-primary/10 p-2 text-primary [&_svg]:size-4" aria-hidden>{step.icon}</span>
-                  <div className="flex-1"><p className="text-sm font-medium">{step.title}</p><p className="text-xs text-muted">{step.text}</p></div>
-                </li>
-              ))}
-            </ol>
-          </div>
+          <div className="min-w-0"><FeatureExplorer /><p className="mt-3 text-xs text-muted">Conteúdo público, versionado e sem recomendação pessoal</p></div>
         </div>
       </section>
 

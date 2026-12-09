@@ -1,10 +1,11 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, Dumbbell, ListChecks } from 'lucide-react';
-import { Badge, Card, CardContent, CardHeader, CardTitle } from '@x-nurse/ui';
+import { ArrowLeft, ChevronDown, Dumbbell, ListChecks } from 'lucide-react';
+import { Badge } from '@x-nurse/ui';
 import type { ProgramPage } from '@x-nurse/contracts';
 import { catalog } from '../lib/catalog';
-import { ArtPanel, StructureArt, TrainingGlyph } from './illustrations';
+import { StructureArt } from './illustrations';
+import { PublicLearningArt } from './UI/public-learning-art';
 
 type LabeledValue = ProgramPage['values'][number];
 
@@ -59,18 +60,33 @@ function Structure({ structure }: { structure: ProgramPage['structure'] }) {
   }
   return (
     <section className="mt-10 space-y-4">
-      <h2 className="text-xl font-semibold">Estrutura</h2>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div><p className="public-kicker">Organização do programa</p><h2 className="mt-2 text-xl font-semibold">Estrutura</h2></div>
+        <p className="text-sm text-muted">Abra cada dia para explorar os exercícios.</p>
+      </div>
+      <dl className="grid grid-cols-3 gap-3" aria-label="Resumo da estrutura">
+        {[
+          [structure.length, 'dias'],
+          [structure.reduce((sum, day) => sum + day.lines.length, 0), 'exercícios listados'],
+          [structure.reduce((sum, day) => sum + day.lines.reduce((sets, line) => sets + line.setCount, 0), 0), 'séries listadas'],
+        ].map(([value, label]) => (
+          <div key={label} className="public-surface p-4"><dt className="text-xs text-muted">{label}</dt><dd className="mt-2 font-mono text-2xl text-primary tabular-nums">{value}</dd></div>
+        ))}
+      </dl>
       <div className="grid gap-4 md:grid-cols-2">
-        {structure.map((day) => (
-          <Card key={day.label}>
-            <CardHeader>
-              <div className="flex items-center gap-2"><Dumbbell className="size-4 text-primary" aria-hidden /><CardTitle>{day.label}</CardTitle></div>
-            </CardHeader>
-            <CardContent>
+        {structure.map((day, dayAt) => (
+          <details key={`${day.label}-${dayAt}`} open className="public-surface group overflow-hidden">
+            <summary className="flex cursor-pointer list-none items-center gap-3 p-5 marker:hidden [&::-webkit-details-marker]:hidden">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-primary/30 bg-primary/10 font-mono text-sm text-primary">{String(dayAt + 1).padStart(2, '0')}</span>
+              <h3 className="min-w-0 flex-1 break-words text-base">{day.label}</h3>
+              <ChevronDown className="size-4 shrink-0 text-muted group-open:rotate-180" aria-hidden />
+            </summary>
+            <div className="border-t border-border/70 p-5">
               <ul className="space-y-2 text-sm">
                 {day.lines.map((line, at) => (
-                  <li key={`${line.exerciseName}-${at}`} className="rounded-lg border border-border p-2.5">
-                    <p className="font-medium">{line.exerciseName}</p>
+                  <li key={`${line.exerciseName}-${at}`} className="relative rounded-xl border border-border bg-background/40 p-3 pl-11">
+                    <span aria-hidden className="absolute left-3 top-3.5 font-mono text-xs text-primary">{String(at + 1).padStart(2, '0')}</span>
+                    <p className="break-words font-medium">{line.exerciseName}</p>
                     <p className="text-muted">
                       {line.setCount} séries de {line.repLow}–{line.repHigh} repetições
                       {line.restSeconds !== null ? ` · descanso ${line.restSeconds}s` : ''}
@@ -78,8 +94,8 @@ function Structure({ structure }: { structure: ProgramPage['structure'] }) {
                   </li>
                 ))}
               </ul>
-            </CardContent>
-          </Card>
+            </div>
+          </details>
         ))}
       </div>
     </section>
@@ -87,16 +103,14 @@ function Structure({ structure }: { structure: ProgramPage['structure'] }) {
 }
 
 /** Header block with the deterministic training glyph, shared by both public training pages. */
-function TrainingHeader({ badge, title, seed }: { badge: string; title: string; seed: string }) {
+function TrainingHeader({ badge, title }: { badge: string; title: string }) {
   return (
-    <header className="grid items-center gap-6 border-b border-border pb-8 lg:grid-cols-[1fr_auto]">
+    <header className="public-hero grid items-center gap-6 border-b border-border p-6 sm:grid-cols-[1fr_220px] sm:p-8">
       <div className="min-w-0">
         <Badge variant="outline"><Dumbbell className="size-3.5" aria-hidden /> {badge}</Badge>
         <h1 className="public-display mt-4 break-words text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1>
       </div>
-      <div className="hidden lg:block">
-        <ArtPanel className="w-40"><TrainingGlyph seed={seed} className="mx-auto size-20" /></ArtPanel>
-      </div>
+      <div className="mx-auto w-48 sm:w-full"><PublicLearningArt kind="training" /></div>
     </header>
   );
 }
@@ -115,7 +129,7 @@ export async function TrainingProgramPage({ id }: { id: string }) {
           <ArrowLeft className="size-4" aria-hidden />Início
         </Link>
       </nav>
-      <TrainingHeader badge="Programa de treino" title={title} seed={id} />
+      <TrainingHeader badge="Programa de treino" title={title} />
       <div className="mt-8 space-y-8">
         <ValueList values={page.values} />
         <Structure structure={page.structure} />
@@ -149,7 +163,7 @@ export async function TrainingExercisePage({ name }: { name: string }) {
           <ArrowLeft className="size-4" aria-hidden />Início
         </Link>
       </nav>
-      <TrainingHeader badge="Exercício" title={title} seed={title} />
+      <TrainingHeader badge="Exercício" title={title} />
       <div className="mt-8 space-y-8">
         <ValueList values={page.values} />
         <ExerciseVideo name={name} />

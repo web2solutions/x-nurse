@@ -23,6 +23,12 @@ uses the real UI, API, and Postgres, per AGENTS.md section 9. No runtime fixture
 
 ## Progress
 
+Public wave follow-up (T-004/T-007/T-009): implement and verify the home feature explorer,
+input-driven calculator illustration, real category distribution, product/legal section
+navigation, and labeled training/nutrition visuals. Keep these tasks open until the applicable
+real-stack browser proof and owner visual review are complete. Linear XNU-103 tracks ownership;
+PR #75 targets dev on the owner's explicit 2026-12-08 request.
+
 - [x] T-001
 - [x] T-002
 - [x] T-003
