@@ -93,7 +93,14 @@ export default class MolecularScene {
       this.#resize = new ResizeObserver(this.#fit);
       release.push(() => this.#resize.disconnect());
       this.#resize.observe(host);
-      this.#visibility = new IntersectionObserver(([entry]) => { this.#visible = entry.isIntersecting; });
+      this.#visibility = new IntersectionObserver((entries) => {
+        // A delivery can contain both exit and re-entry; the latest observation wins.
+        entries.forEach((entry) => {
+          if (entry.target !== host) return;
+          this.#visible = entry.isIntersecting;
+          if (this.#visible) this.#dirty = true;
+        });
+      });
       release.push(() => this.#visibility.disconnect());
       this.#visibility.observe(host);
       this.center();
