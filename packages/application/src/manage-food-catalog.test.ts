@@ -92,7 +92,12 @@ describe('ManageFoodCatalog (008/FR-013, T-023)', () => {
       throw new Error('expected a food');
     }
     const { id } = created.food;
-    const flagged = new Food({ ...created.food.props(), flags: ['calorie-mismatch'] });
+    // This regression represents an imported row; manual creation above keeps no snapshot.
+    const flagged = new Food({
+      ...created.food.props(),
+      flags: ['calorie-mismatch'],
+      snapshot: created.food.working(),
+    });
     await store.save(flagged);
     expect(await catalog.acceptCalories(member, id, 80)).toEqual({ status: 'denied' });
     const accepted = await catalog.acceptCalories(operator, id, 80);

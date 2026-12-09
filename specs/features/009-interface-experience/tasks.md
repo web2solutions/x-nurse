@@ -39,6 +39,12 @@ inputs, legal anchors and fonts. These test records are not imported launch cont
 full guide and other page families remain open under their existing tasks; this slice does
 not close T-004, T-007 or T-009. XNU-136 adds site TSX lint and site TypeScript to the gates.
 
+Integration mitigation XNU-137 (T-009; 008/FR-011, AC-016.1): the current-base calorie
+correction regression creates a manual food but expects an imported snapshot. Keep the
+manual snapshot-empty rule and every correction assertion; make only the test fixture
+explicitly represent an imported record. Reproduce the focused failure first, then require
+the focused test, full coverage suite and existing real food-provenance UI flow to pass.
+
 - [x] T-001
 - [x] T-002
 - [x] T-003

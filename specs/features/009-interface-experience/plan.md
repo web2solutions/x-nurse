@@ -123,6 +123,12 @@ The e2e harness can select a prebuilt site with `E2E_SITE_PRODUCTION=1` to valid
 production artifact when the development compiler stalls. API, database isolation and
 browser assertions remain identical; build the site before selecting this mode.
 
+XNU-137 mitigates a current-base test conflict between XNU-117 and XNU-123. The calorie
+correction regression must use an explicitly imported snapshot; manually created foods
+still have no imported snapshot. Change only that fixture, retaining every assertion and
+all runtime behavior. Verify the focused regression, complete unit/coverage gate and
+existing real food-provenance browser flow before integration.
+
 No independent schema migration or new feature flag. Roll out each screen with its governing
 domain slice and preserve the existing launch switch for training and nutrition pages. Rollback
 uses the previous frontend deploy; data and contracts remain governed by their original specs.
