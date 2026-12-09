@@ -45,8 +45,12 @@ test('sign-in brand, honest nav, coming soon vs 404, session chip, and dead cont
   const email = createOperator('super admin');
 
   // The brand panel carries the illustration and the restriction note in electric blue.
+  // The illustration is the security motif of the approved visual system: decorative,
+  // hidden from assistive tech, and rendered in the brand panel (009/FR-001).
   await page.goto(`${backoffice}/entrar`);
-  await expect(page.getByRole('img', { name: 'Pulso de operação do x-nurse em azul elétrico' })).toBeVisible();
+  const brandArt = page.locator('svg[aria-hidden="true"]').first();
+  await expect(brandArt).toBeVisible();
+  await expect(brandArt.locator('path').first()).toBeVisible();
   await expect(page.getByText('Acesso restrito a operadores')).toHaveCSS('color', 'rgb(96, 165, 250)');
 
   await signInWithPassword(page, email);
