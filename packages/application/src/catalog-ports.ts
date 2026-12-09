@@ -14,6 +14,63 @@ export type CategoryRecord = {
   color: string | null;
 };
 
+/**
+ * Structured fields the compound import keeps beside the short catalog facts (006/FR-022).
+ * `sourceNotes` is source prose kept for the operator. A public read leaves it null.
+ */
+export type ProductProfile = {
+  synonyms: readonly string[];
+  productClass: string | null;
+  externalId: string | null;
+  doseFrequency: string | null;
+  cycleMinWeeks: number | null;
+  cycleMaxWeeks: number | null;
+  pctRequired: boolean;
+  ancillaryRequired: boolean;
+  weeklyDecayFactor: number | null;
+  maxEfficacyWeeks: number | null;
+  muscleGrowthScore: number | null;
+  fatLossScore: number | null;
+  strengthScore: number | null;
+  enduranceScore: number | null;
+  recoveryScore: number | null;
+  cognitionScore: number | null;
+  leanMassGainPerWeekMaleLb: number | null;
+  leanMassGainPerWeekFemaleLb: number | null;
+  fatLossPerWeekMaleLb: number | null;
+  fatLossPerWeekFemaleLb: number | null;
+  sourceNotes: string | null;
+};
+
+/** A profile with nothing imported. */
+export class CatalogProfile {
+  static blank(): ProductProfile {
+    return {
+      synonyms: [],
+      productClass: null,
+      externalId: null,
+      doseFrequency: null,
+      cycleMinWeeks: null,
+      cycleMaxWeeks: null,
+      pctRequired: false,
+      ancillaryRequired: false,
+      weeklyDecayFactor: null,
+      maxEfficacyWeeks: null,
+      muscleGrowthScore: null,
+      fatLossScore: null,
+      strengthScore: null,
+      enduranceScore: null,
+      recoveryScore: null,
+      cognitionScore: null,
+      leanMassGainPerWeekMaleLb: null,
+      leanMassGainPerWeekFemaleLb: null,
+      fatLossPerWeekMaleLb: null,
+      fatLossPerWeekFemaleLb: null,
+      sourceNotes: null,
+    };
+  }
+}
+
 export type ProductFacts = {
   evidenceGrade: 'A' | 'B' | 'C' | 'D' | null;
   safetyGrade: 'A' | 'B' | 'C' | 'D' | null;
@@ -42,6 +99,9 @@ export type ProductDraft = {
 export type ProductRecord = ProductDraft & {
   id: string;
   lifecycle: Lifecycle;
+  contentOrigin: string;
+  importedAt: Date | null;
+  profile: ProductProfile;
   updatedAt: Date;
   publishedAt: Date | null;
   /** Persisted import document; the HTTP contract validates its public projection. */
@@ -49,6 +109,33 @@ export type ProductRecord = ProductDraft & {
   /** Internal provenance bit used to fail closed before a list summary exposes imported text. */
   hasGuide?: boolean;
 };
+
+/** One peptide, steroid, or supplement the seed is ready to write (006/FR-022, FR-023). */
+export type CatalogSnapshotDraft = {
+  slug: string;
+  name: string;
+  type: 'peptide' | 'steroid' | 'supplement';
+  categorySlug: string;
+  categoryNameEn: string;
+  categoryNamePt: string;
+  halfLife: string | null;
+  primaryRoute: string | null;
+  texts: ProductDraft['texts'];
+  profile: ProductProfile;
+};
+
+export type CatalogSnapshotReport = {
+  created: string[];
+  updated: string[];
+  unchanged: string[];
+  skipped: string[];
+  rejected: { name: string; reason: string }[];
+};
+
+/** Writes the compound snapshot in one transaction. It does not open a network connection. */
+export interface CatalogSnapshotStore {
+  apply(rows: readonly CatalogSnapshotDraft[], at: Date): Promise<CatalogSnapshotReport>;
+}
 
 export type SaveOutcome = 'saved' | 'slug_taken' | 'category_missing' | 'not_found';
 
