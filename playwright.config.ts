@@ -36,6 +36,8 @@ const env = {
   API_PORT: String(ports.api),
   API_ORIGIN: origins.api,
   APP_ORIGIN: origins.web,
+  APP_URL: origins.web,
+  SITE_URL: origins.site,
   ALLOWED_ORIGINS: [origins.web, origins.backoffice, origins.site].join(','),
   // XNU-93: an automated suite exceeds the human-scale per-address mail budgets from the
   // single loopback address on the shared database (20 recovery mails / 15 min / address,
