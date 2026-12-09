@@ -1053,7 +1053,7 @@ export default class ApiClient {
     secondPriceUsd?: number | null;
     compoundName?: string | null;
     productId?: string | null;
-  }): Promise<unknown> {
+  }): Promise<z.infer<typeof cycleEstimateResponseSchema>> {
     const body = await this.#post(coachPaths.cycleEstimate, input, ApiClient.#bearer(token));
     return cycleEstimateResponseSchema.parse(body);
   }

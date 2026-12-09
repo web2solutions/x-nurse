@@ -25,7 +25,8 @@ test('calculator diagram follows inputs and invalid values suppress results', as
   await page.getByText('Entender o cálculo', { exact: true }).click();
   await expect(page.getByText(/0.020 mL/u)).toBeVisible();
   await page.getByLabel('Água (ml)').fill('0');
-  await expect(page.getByRole('status')).toContainText('maiores que zero');
+  // XNU-141, 009/FR-008: exclude framework compilation status outside the calculator page.
+  await expect(page.getByRole('main').getByRole('status')).toContainText('maiores que zero');
   await expect(page.getByText('Volume na escala U-100')).toHaveCount(0);
 });
 
@@ -47,7 +48,7 @@ test('calculator diagram follows inputs and invalid values suppress results', as
     await page.getByLabel('Frasco (mg)').fill(vial);
     await page.getByLabel('Água (ml)').fill(water);
     await page.getByLabel('Dose (mcg)').fill(dose);
-    await expect(page.getByRole('status')).toContainText('precisão do cálculo');
+    await expect(page.getByRole('main').getByRole('status')).toContainText('precisão do cálculo');
     await expect(page.getByText('Volume na escala U-100')).toHaveCount(0);
     await expect(page.getByRole('img', { name: /mg\/mL/u })).toHaveCount(0);
     await expect(page.locator('main')).not.toContainText('Infinity');

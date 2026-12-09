@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import withImportDatabase from './import-database';
 import {
   accountId, api, bearer, changeSetFile, completeSession, db, importPrograms, logSet,
   memberToken, newEmail, openDraft, resetAttempts, signUpMember,
@@ -85,8 +86,11 @@ test('AC-010.2 an operator-edited program is skipped by the next import', async 
   }
 });
 
-test('AC-010.3 a row marked as a logged session is rejected and no session is created', async () => {
+test('007/AC-010.3 a row marked as a logged session is rejected and no session is created', async ({ request }) => {
   test.setTimeout(120_000);
+  const email = newEmail('unrelated-import');
+  await signUpMember(request, email);
+  const token = await memberToken(request, email);
   const row = {
     kind: 'session',
     sourceKey: 'e2e-source',
@@ -99,19 +103,69 @@ test('AC-010.3 a row marked as a logged session is rejected and no session is cr
       }],
     }],
   };
-  const out = importPrograms(changeSetFile([row]));
-  expect(out).toContain('"rejected":1');
-  expect(out).toContain('"applied":0');
+  const shared = await db();
+  let isolatedName = '';
+  try {
+    await withImportDatabase(async (client, env) => {
+      isolatedName = new URL(env.DATABASE_URL).pathname.slice(1);
+      const before = await client.query('SELECT count(*)::int AS n FROM training_sessions');
+      expect(before.rows[0]!.n).toBe(0);
+
+      // XNU-142: another worker may legitimately create a session in the suite database.
+      // Keep that real write inside the observation window; the rejected import alone
+      // targets the disposable database, so unrelated activity cannot falsify its proof.
+      const unrelatedId = await openDraft(request, token);
+      const out = importPrograms(changeSetFile([row]), env);
+      expect(out).toContain('"rejected":1');
+      expect(out).toContain('"applied":0');
+      expect(out).toContain('exit:0');
+      const programs = await client.query(
+        'SELECT id FROM programs WHERE source_key = $1 AND external_id = $2',
+        [row.sourceKey, row.externalId],
+      );
+      expect(programs.rows).toHaveLength(0);
+      const programCount = await client.query('SELECT count(*)::int AS n FROM programs');
+      expect(programCount.rows[0]!.n).toBe(0);
+      const after = await client.query('SELECT count(*)::int AS n FROM training_sessions');
+      expect(after.rows[0]!.n).toBe(0);
+
+      const unrelated = await shared.query('SELECT id FROM training_sessions WHERE id = $1', [unrelatedId]);
+      expect(unrelated.rows).toHaveLength(1);
+    });
+    const removed = await shared.query('SELECT datname FROM pg_database WHERE datname = $1', [isolatedName]);
+    expect(removed.rows).toHaveLength(0);
+  } finally {
+    await shared.end();
+  }
+});
+
+test('007/FR-010 an empty change set creates neither a program nor a session', async () => {
+  test.setTimeout(120_000);
+  await withImportDatabase(async (client, env) => {
+    const out = importPrograms(changeSetFile([]), env);
+    expect(out).toContain('"applied":0');
+    expect(out).toContain('"rejected":0');
+    expect(out).toContain('exit:0');
+    const programs = await client.query('SELECT count(*)::int AS n FROM programs');
+    const sessions = await client.query('SELECT count(*)::int AS n FROM training_sessions');
+    expect(programs.rows[0]!.n).toBe(0);
+    expect(sessions.rows[0]!.n).toBe(0);
+  });
+});
+
+test('XNU-142 the disposable import database is removed when an observation fails', async () => {
+  test.setTimeout(120_000);
+  let isolatedName = '';
+  await expect(withImportDatabase(async (_client, env) => {
+    isolatedName = new URL(env.DATABASE_URL).pathname.slice(1);
+    throw new Error('deliberate observation failure');
+  })).rejects.toThrow('deliberate observation failure');
 
   const client = await db();
   try {
-    const programs = await client.query('SELECT id FROM programs WHERE external_id = $1', [row.externalId]);
-    expect(programs.rows).toHaveLength(0);
-    const sessions = await client.query('SELECT count(*)::int AS n FROM training_sessions');
-    const after = await importPrograms(changeSetFile([]));
-    expect(after).toContain('"applied":0');
-    const again = await client.query('SELECT count(*)::int AS n FROM training_sessions');
-    expect(again.rows[0]!.n).toBe(sessions.rows[0]!.n);
+    expect(isolatedName).toMatch(/^xnurse_e2e_import_[a-f0-9]+$/u);
+    const removed = await client.query('SELECT datname FROM pg_database WHERE datname = $1', [isolatedName]);
+    expect(removed.rows).toHaveLength(0);
   } finally {
     await client.end();
   }

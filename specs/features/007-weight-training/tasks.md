@@ -114,6 +114,13 @@ Each task ends with a Playwright test in `e2e/` that runs in the Postgres e2e jo
 - [x] T-116
 - [x] T-117
 
+XNU-142 maintains T-116's existing 007/AC-010.3 proof: first reproduce the global-count race
+with a real unrelated session, then isolate the rejected CLI import in a uniquely named,
+migrated disposable test database. Keep rejection, no-program and no-session assertions;
+check the empty import separately and verify cleanup. Run the focused acceptance test and
+the training import/session suites with multiple workers against isolated Postgres. This
+is a regression correction, not delivery of a new domain feature.
+
 ## Done when
 
 - [x] Every `FR`/`NFR` in the spec is covered by at least one task
