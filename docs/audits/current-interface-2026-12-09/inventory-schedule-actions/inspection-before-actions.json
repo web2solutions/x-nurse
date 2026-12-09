@@ -1,0 +1,46 @@
+{
+  "dsip": {
+    "file": "inventory-dsip-add-dialog-mobile.jpg",
+    "name": "inventory-dsip-add-dialog",
+    "size": "mobile",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "route": "/estoque",
+    "state": "prefilled",
+    "notes": "DSIP handoff href http://127.0.0.1:5176/estoque?adicionar=dsip; prefilled inventory dialog."
+  },
+  "page": {
+    "label": "inventory-dsip-add-dialog",
+    "route": "/estoque?adicionar=dsip",
+    "headings": [
+      "Estoque",
+      "Nenhum item"
+    ],
+    "buttons": [
+      "",
+      " Adicionar item"
+    ],
+    "links": [
+      "Hoje",
+      "Agenda",
+      "Estoque",
+      "Treinos",
+      "Protocolosem breve",
+      "Nutrição",
+      "Estimativa",
+      "Aparência",
+      "Blogs",
+      "Ranking",
+      "Progressoem breve",
+      "Examesem breve",
+      "Pedidos e gastosem breve",
+      "Meu perfil",
+      "Grupo e membros",
+      "Compartilharem breve",
+      "Configurações"
+    ],
+    "text": "x-nurse\nHoje\nAgenda\nEstoque\nTreinos\nProtocolos\nEM BREVE\nNutrição\nEstimativa\nAparência\nBlogs\n\nACOMPANHAR\n\nRanking\nProgresso\nEM BREVE\nExames\nEM BREVE\nPedidos e gastos\nEM BREVE\n\nCONTA\n\nMeu perfil\nGrupo e membros\nCompartilhar\nEM BREVE\nConfigurações\nI\n[QA actor redacted]\n\nEstoque\n\nEstoque\n\n0 itens ativos\n\nAdicionar item\nAtivos\nArquivo\nNenhum item\n\nAdicione o primeiro frasco ou pote. Ele entra lacrado e o restante vem dos registros de uso."
+  }
+}

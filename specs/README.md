@@ -108,6 +108,7 @@ is a Draft amendment coordinated in XNU-139.
 | 0014 | Six deferred x-coach items pulled into the product | Accepted |
 | 0015 | Molecular viewer and data graphics | Proposed |
 | 0016 | Accepting an invitation serializes and the emptied group is removed | Accepted |
+| 0017 | Official public identity, color and typography (supersedes the old color in 0008 only) | Accepted |
 
 ## Security
 

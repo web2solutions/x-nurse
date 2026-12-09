@@ -1,0 +1,981 @@
+{
+  "type": "current-product-audit",
+  "codeHead": "c7ec441",
+  "api": "http://127.0.0.1:8808",
+  "database": "existing-local-export-import-database",
+  "createdAt": "2026-12-09T05:24:01.601Z",
+  "captures": [
+    {
+      "name": "customer-sign-up-desktop",
+      "path": "/criar-conta",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "file": "customer-sign-up-desktop.jpg"
+    },
+    {
+      "name": "customer-sign-up-confirmation-sent",
+      "path": "/criar-conta",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "file": "customer-sign-up-confirmation-sent.jpg"
+    },
+    {
+      "name": "customer-email-confirmed",
+      "path": "/confirmar",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "file": "customer-email-confirmed.jpg"
+    },
+    {
+      "name": "operator-totp-enrollment-desktop",
+      "path": "/entrar",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "file": "operator-totp-enrollment-desktop.jpg"
+    },
+    {
+      "name": "operator-painel-desktop",
+      "path": "/painel",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "file": "operator-painel-desktop.jpg"
+    },
+    {
+      "name": "operator-painel-tablet",
+      "path": "/painel",
+      "viewport": {
+        "width": 1024,
+        "height": 1000
+      },
+      "file": "operator-painel-tablet.jpg"
+    },
+    {
+      "name": "operator-painel-mobile",
+      "path": "/painel",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "file": "operator-painel-mobile.jpg"
+    },
+    {
+      "name": "operator-contas-desktop",
+      "path": "/contas",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "file": "operator-contas-desktop.jpg"
+    },
+    {
+      "name": "operator-contas-tablet",
+      "path": "/contas",
+      "viewport": {
+        "width": 1024,
+        "height": 1000
+      },
+      "file": "operator-contas-tablet.jpg"
+    },
+    {
+      "name": "operator-contas-mobile",
+      "path": "/contas",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "file": "operator-contas-mobile.jpg"
+    },
+    {
+      "name": "operator-catalogo-desktop",
+      "path": "/catalogo",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "file": "operator-catalogo-desktop.jpg"
+    },
+    {
+      "name": "operator-catalogo-tablet",
+      "path": "/catalogo",
+      "viewport": {
+        "width": 1024,
+        "height": 1000
+      },
+      "file": "operator-catalogo-tablet.jpg"
+    },
+    {
+      "name": "operator-catalogo-mobile",
+      "path": "/catalogo",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "file": "operator-catalogo-mobile.jpg"
+    },
+    {
+      "name": "operator-treinos-desktop",
+      "path": "/treinos",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "file": "operator-treinos-desktop.jpg"
+    },
+    {
+      "name": "operator-treinos-tablet",
+      "path": "/treinos",
+      "viewport": {
+        "width": 1024,
+        "height": 1000
+      },
+      "file": "operator-treinos-tablet.jpg"
+    },
+    {
+      "name": "operator-treinos-mobile",
+      "path": "/treinos",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "file": "operator-treinos-mobile.jpg"
+    },
+    {
+      "name": "operator-alimentos-desktop",
+      "path": "/alimentos",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "file": "operator-alimentos-desktop.jpg"
+    },
+    {
+      "name": "operator-alimentos-tablet",
+      "path": "/alimentos",
+      "viewport": {
+        "width": 1024,
+        "height": 1000
+      },
+      "file": "operator-alimentos-tablet.jpg"
+    },
+    {
+      "name": "operator-alimentos-mobile",
+      "path": "/alimentos",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "file": "operator-alimentos-mobile.jpg"
+    },
+    {
+      "name": "operator-auditoria-desktop",
+      "path": "/auditoria",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "file": "operator-auditoria-desktop.jpg"
+    },
+    {
+      "name": "operator-auditoria-tablet",
+      "path": "/auditoria",
+      "viewport": {
+        "width": 1024,
+        "height": 1000
+      },
+      "file": "operator-auditoria-tablet.jpg"
+    },
+    {
+      "name": "operator-auditoria-mobile",
+      "path": "/auditoria",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "file": "operator-auditoria-mobile.jpg"
+    },
+    {
+      "name": "operator-sign-in-desktop",
+      "path": "/entrar",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "file": "operator-sign-in-desktop.jpg"
+    },
+    {
+      "name": "operator-dashboard-desktop",
+      "path": "/painel",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "file": "operator-dashboard-desktop.jpg"
+    },
+    {
+      "name": "customer-hoje-desktop",
+      "path": "/hoje",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "file": "customer-hoje-desktop.jpg"
+    },
+    {
+      "name": "customer-hoje-tablet",
+      "path": "/hoje",
+      "viewport": {
+        "width": 1024,
+        "height": 1000
+      },
+      "file": "customer-hoje-tablet.jpg"
+    },
+    {
+      "name": "customer-hoje-mobile",
+      "path": "/hoje",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "file": "customer-hoje-mobile.jpg"
+    },
+    {
+      "name": "customer-agenda-desktop",
+      "path": "/agenda",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "file": "customer-agenda-desktop.jpg"
+    },
+    {
+      "name": "customer-agenda-tablet",
+      "path": "/agenda",
+      "viewport": {
+        "width": 1024,
+        "height": 1000
+      },
+      "file": "customer-agenda-tablet.jpg"
+    },
+    {
+      "name": "customer-agenda-mobile",
+      "path": "/agenda",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "file": "customer-agenda-mobile.jpg"
+    },
+    {
+      "name": "customer-estoque-desktop",
+      "path": "/estoque",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "file": "customer-estoque-desktop.jpg"
+    },
+    {
+      "name": "customer-estoque-tablet",
+      "path": "/estoque",
+      "viewport": {
+        "width": 1024,
+        "height": 1000
+      },
+      "file": "customer-estoque-tablet.jpg"
+    },
+    {
+      "name": "customer-estoque-mobile",
+      "path": "/estoque",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "file": "customer-estoque-mobile.jpg"
+    },
+    {
+      "name": "customer-treinos-desktop",
+      "path": "/treinos",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "file": "customer-treinos-desktop.jpg"
+    },
+    {
+      "name": "customer-treinos-tablet",
+      "path": "/treinos",
+      "viewport": {
+        "width": 1024,
+        "height": 1000
+      },
+      "file": "customer-treinos-tablet.jpg"
+    },
+    {
+      "name": "customer-treinos-mobile",
+      "path": "/treinos",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "file": "customer-treinos-mobile.jpg"
+    },
+    {
+      "name": "customer-nutricao-desktop",
+      "path": "/nutricao",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "file": "customer-nutricao-desktop.jpg"
+    },
+    {
+      "name": "customer-nutricao-tablet",
+      "path": "/nutricao",
+      "viewport": {
+        "width": 1024,
+        "height": 1000
+      },
+      "file": "customer-nutricao-tablet.jpg"
+    },
+    {
+      "name": "customer-nutricao-mobile",
+      "path": "/nutricao",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "file": "customer-nutricao-mobile.jpg"
+    },
+    {
+      "name": "customer-estimativa-desktop",
+      "path": "/estimativa",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "file": "customer-estimativa-desktop.jpg"
+    },
+    {
+      "name": "customer-estimativa-tablet",
+      "path": "/estimativa",
+      "viewport": {
+        "width": 1024,
+        "height": 1000
+      },
+      "file": "customer-estimativa-tablet.jpg"
+    },
+    {
+      "name": "customer-estimativa-mobile",
+      "path": "/estimativa",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "file": "customer-estimativa-mobile.jpg"
+    },
+    {
+      "name": "customer-aparencia-desktop",
+      "path": "/aparencia",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "file": "customer-aparencia-desktop.jpg"
+    },
+    {
+      "name": "customer-aparencia-tablet",
+      "path": "/aparencia",
+      "viewport": {
+        "width": 1024,
+        "height": 1000
+      },
+      "file": "customer-aparencia-tablet.jpg"
+    },
+    {
+      "name": "customer-aparencia-mobile",
+      "path": "/aparencia",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "file": "customer-aparencia-mobile.jpg"
+    },
+    {
+      "name": "customer-blogs-desktop",
+      "path": "/blogs",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "file": "customer-blogs-desktop.jpg"
+    },
+    {
+      "name": "customer-blogs-tablet",
+      "path": "/blogs",
+      "viewport": {
+        "width": 1024,
+        "height": 1000
+      },
+      "file": "customer-blogs-tablet.jpg"
+    },
+    {
+      "name": "customer-blogs-mobile",
+      "path": "/blogs",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "file": "customer-blogs-mobile.jpg"
+    },
+    {
+      "name": "customer-treinos-ranking-desktop",
+      "path": "/treinos/ranking",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "file": "customer-treinos-ranking-desktop.jpg"
+    },
+    {
+      "name": "customer-treinos-ranking-tablet",
+      "path": "/treinos/ranking",
+      "viewport": {
+        "width": 1024,
+        "height": 1000
+      },
+      "file": "customer-treinos-ranking-tablet.jpg"
+    },
+    {
+      "name": "customer-treinos-ranking-mobile",
+      "path": "/treinos/ranking",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "file": "customer-treinos-ranking-mobile.jpg"
+    },
+    {
+      "name": "customer-perfil-desktop",
+      "path": "/perfil",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "file": "customer-perfil-desktop.jpg"
+    },
+    {
+      "name": "customer-perfil-tablet",
+      "path": "/perfil",
+      "viewport": {
+        "width": 1024,
+        "height": 1000
+      },
+      "file": "customer-perfil-tablet.jpg"
+    },
+    {
+      "name": "customer-perfil-mobile",
+      "path": "/perfil",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "file": "customer-perfil-mobile.jpg"
+    },
+    {
+      "name": "customer-grupo-desktop",
+      "path": "/grupo",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "file": "customer-grupo-desktop.jpg"
+    },
+    {
+      "name": "customer-grupo-tablet",
+      "path": "/grupo",
+      "viewport": {
+        "width": 1024,
+        "height": 1000
+      },
+      "file": "customer-grupo-tablet.jpg"
+    },
+    {
+      "name": "customer-grupo-mobile",
+      "path": "/grupo",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "file": "customer-grupo-mobile.jpg"
+    },
+    {
+      "name": "customer-configuracoes-desktop",
+      "path": "/configuracoes",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "file": "customer-configuracoes-desktop.jpg"
+    },
+    {
+      "name": "customer-configuracoes-tablet",
+      "path": "/configuracoes",
+      "viewport": {
+        "width": 1024,
+        "height": 1000
+      },
+      "file": "customer-configuracoes-tablet.jpg"
+    },
+    {
+      "name": "customer-configuracoes-mobile",
+      "path": "/configuracoes",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "file": "customer-configuracoes-mobile.jpg"
+    },
+    {
+      "name": "customer-treinos-historico-desktop",
+      "path": "/treinos/historico",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "file": "customer-treinos-historico-desktop.jpg"
+    },
+    {
+      "name": "customer-treinos-historico-tablet",
+      "path": "/treinos/historico",
+      "viewport": {
+        "width": 1024,
+        "height": 1000
+      },
+      "file": "customer-treinos-historico-tablet.jpg"
+    },
+    {
+      "name": "customer-treinos-historico-mobile",
+      "path": "/treinos/historico",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "file": "customer-treinos-historico-mobile.jpg"
+    },
+    {
+      "name": "customer-treinos-social-desktop",
+      "path": "/treinos/social",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "file": "customer-treinos-social-desktop.jpg"
+    },
+    {
+      "name": "customer-treinos-social-tablet",
+      "path": "/treinos/social",
+      "viewport": {
+        "width": 1024,
+        "height": 1000
+      },
+      "file": "customer-treinos-social-tablet.jpg"
+    },
+    {
+      "name": "customer-treinos-social-mobile",
+      "path": "/treinos/social",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "file": "customer-treinos-social-mobile.jpg"
+    },
+    {
+      "name": "customer-treinos-ajustes-desktop",
+      "path": "/treinos/ajustes",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "file": "customer-treinos-ajustes-desktop.jpg"
+    },
+    {
+      "name": "customer-treinos-ajustes-tablet",
+      "path": "/treinos/ajustes",
+      "viewport": {
+        "width": 1024,
+        "height": 1000
+      },
+      "file": "customer-treinos-ajustes-tablet.jpg"
+    },
+    {
+      "name": "customer-treinos-ajustes-mobile",
+      "path": "/treinos/ajustes",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "file": "customer-treinos-ajustes-mobile.jpg"
+    },
+    {
+      "name": "customer-treinos-rotinas-nova-desktop",
+      "path": "/treinos/rotinas/nova",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "file": "customer-treinos-rotinas-nova-desktop.jpg"
+    },
+    {
+      "name": "customer-treinos-rotinas-nova-tablet",
+      "path": "/treinos/rotinas/nova",
+      "viewport": {
+        "width": 1024,
+        "height": 1000
+      },
+      "file": "customer-treinos-rotinas-nova-tablet.jpg"
+    },
+    {
+      "name": "customer-treinos-rotinas-nova-mobile",
+      "path": "/treinos/rotinas/nova",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "file": "customer-treinos-rotinas-nova-mobile.jpg"
+    },
+    {
+      "name": "customer-sign-in-desktop",
+      "path": "/entrar",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "file": "customer-sign-in-desktop.jpg"
+    },
+    {
+      "name": "customer-today-loading-desktop",
+      "path": "/hoje",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "file": "customer-today-loading-desktop.jpg"
+    },
+    {
+      "name": "customer-today-first-use-desktop",
+      "path": "/hoje",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "file": "customer-today-first-use-desktop.jpg"
+    },
+    {
+      "name": "customer-nutricao-meta-desktop",
+      "path": "/nutricao/meta",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "file": "customer-nutricao-meta-desktop.jpg"
+    },
+    {
+      "name": "customer-nutricao-meta-tablet",
+      "path": "/nutricao/meta",
+      "viewport": {
+        "width": 1024,
+        "height": 1000
+      },
+      "file": "customer-nutricao-meta-tablet.jpg"
+    },
+    {
+      "name": "customer-nutricao-meta-mobile",
+      "path": "/nutricao/meta",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "file": "customer-nutricao-meta-mobile.jpg"
+    },
+    {
+      "name": "customer-nutricao-medidas-desktop",
+      "path": "/nutricao/medidas",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "file": "customer-nutricao-medidas-desktop.jpg"
+    },
+    {
+      "name": "customer-nutricao-medidas-tablet",
+      "path": "/nutricao/medidas",
+      "viewport": {
+        "width": 1024,
+        "height": 1000
+      },
+      "file": "customer-nutricao-medidas-tablet.jpg"
+    },
+    {
+      "name": "customer-nutricao-medidas-mobile",
+      "path": "/nutricao/medidas",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "file": "customer-nutricao-medidas-mobile.jpg"
+    },
+    {
+      "name": "customer-nutricao-ajustes-desktop",
+      "path": "/nutricao/ajustes",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "file": "customer-nutricao-ajustes-desktop.jpg"
+    },
+    {
+      "name": "customer-nutricao-ajustes-tablet",
+      "path": "/nutricao/ajustes",
+      "viewport": {
+        "width": 1024,
+        "height": 1000
+      },
+      "file": "customer-nutricao-ajustes-tablet.jpg"
+    },
+    {
+      "name": "customer-nutricao-ajustes-mobile",
+      "path": "/nutricao/ajustes",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "file": "customer-nutricao-ajustes-mobile.jpg"
+    },
+    {
+      "name": "public-home-desktop",
+      "path": "/",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "file": "public-home-desktop.jpg"
+    },
+    {
+      "name": "public-home-tablet",
+      "path": "/",
+      "viewport": {
+        "width": 1024,
+        "height": 1000
+      },
+      "file": "public-home-tablet.jpg"
+    },
+    {
+      "name": "public-home-mobile",
+      "path": "/",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "file": "public-home-mobile.jpg"
+    },
+    {
+      "name": "public-catalog-desktop",
+      "path": "/peptideos",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "file": "public-catalog-desktop.jpg"
+    },
+    {
+      "name": "public-catalog-tablet",
+      "path": "/peptideos",
+      "viewport": {
+        "width": 1024,
+        "height": 1000
+      },
+      "file": "public-catalog-tablet.jpg"
+    },
+    {
+      "name": "public-catalog-mobile",
+      "path": "/peptideos",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "file": "public-catalog-mobile.jpg"
+    },
+    {
+      "name": "public-dsip-desktop",
+      "path": "/peptideos/dsip",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "file": "public-dsip-desktop.jpg"
+    },
+    {
+      "name": "public-dsip-tablet",
+      "path": "/peptideos/dsip",
+      "viewport": {
+        "width": 1024,
+        "height": 1000
+      },
+      "file": "public-dsip-tablet.jpg"
+    },
+    {
+      "name": "public-dsip-mobile",
+      "path": "/peptideos/dsip",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "file": "public-dsip-mobile.jpg"
+    },
+    {
+      "name": "public-calculators-desktop",
+      "path": "/calculadoras",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "file": "public-calculators-desktop.jpg"
+    },
+    {
+      "name": "public-calculators-tablet",
+      "path": "/calculadoras",
+      "viewport": {
+        "width": 1024,
+        "height": 1000
+      },
+      "file": "public-calculators-tablet.jpg"
+    },
+    {
+      "name": "public-calculators-mobile",
+      "path": "/calculadoras",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "file": "public-calculators-mobile.jpg"
+    },
+    {
+      "name": "public-terms-desktop",
+      "path": "/termos",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "file": "public-terms-desktop.jpg"
+    },
+    {
+      "name": "public-terms-tablet",
+      "path": "/termos",
+      "viewport": {
+        "width": 1024,
+        "height": 1000
+      },
+      "file": "public-terms-tablet.jpg"
+    },
+    {
+      "name": "public-terms-mobile",
+      "path": "/termos",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "file": "public-terms-mobile.jpg"
+    },
+    {
+      "name": "public-privacy-desktop",
+      "path": "/privacidade",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "file": "public-privacy-desktop.jpg"
+    },
+    {
+      "name": "public-privacy-tablet",
+      "path": "/privacidade",
+      "viewport": {
+        "width": 1024,
+        "height": 1000
+      },
+      "file": "public-privacy-tablet.jpg"
+    },
+    {
+      "name": "public-privacy-mobile",
+      "path": "/privacidade",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "file": "public-privacy-mobile.jpg"
+    },
+    {
+      "name": "public-unavailable-desktop",
+      "path": "/em-breve",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "file": "public-unavailable-desktop.jpg"
+    },
+    {
+      "name": "public-unavailable-tablet",
+      "path": "/em-breve",
+      "viewport": {
+        "width": 1024,
+        "height": 1000
+      },
+      "file": "public-unavailable-tablet.jpg"
+    },
+    {
+      "name": "public-unavailable-mobile",
+      "path": "/em-breve",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "file": "public-unavailable-mobile.jpg"
+    },
+    {
+      "name": "public-not-found-desktop",
+      "path": "/_audit-missing",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "file": "public-not-found-desktop.jpg"
+    },
+    {
+      "name": "public-not-found-tablet",
+      "path": "/_audit-missing",
+      "viewport": {
+        "width": 1024,
+        "height": 1000
+      },
+      "file": "public-not-found-tablet.jpg"
+    },
+    {
+      "name": "public-not-found-mobile",
+      "path": "/_audit-missing",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "file": "public-not-found-mobile.jpg"
+    }
+  ]
+}

@@ -94,6 +94,33 @@ public copy, responses, assets or this plan.
 
 ## 3. Single ownership of content
 
+### Owner refinement: visual, functional reading (2026-12-09)
+
+The owner explicitly rejects long, tedious guide text and requires functional, rich,
+interactive, well-illustrated widgets. Design the primary reading as a visual tool, with a
+short explanation and an obvious useful action. Preserve the complete existing content in
+contextual details, without duplicating it or making it the default page layout.
+
+| Widget | Primary experience | Complete content remains available through |
+| --- | --- | --- |
+| Molecule | Large real 3D viewport, synchronized sequence, selected-part inspector and compact controls; calculated 3D first | Selected-part details, properties disclosure, source/version and accessible tables within the same workspace |
+| Preparation | Illustrated materials and one step at a time; input-driven concentration and syringe immediately respond together | Expandable step detail, published preparation rows and a single formula explanation |
+| Informational ranges/cycle | Comparable published intervals and actual phase timeline with selected details; exact units alongside the visual | The same data in an accessible table, with route/frequency/source and estimate assumptions; never manufactured chart points |
+| Research | Filterable study/evidence cards explaining what was studied, in whom, what was observed and the limits; mechanism diagram | Full study context and canonical scientific references. A numeric chart requires actual measurements, not decorative waves |
+| Safety/context | Prioritized illustrated care points and topic filters for published risks, contraindications and interactions | Full wording and citation context within each item; no personal health questionnaire or implied permission |
+| Technique | Accessible illustrated body regions and published step selection, with a visible explanation of the selected region | Ordered instructions and relevant limitations; public interaction never records personal history |
+| Storage | Clear sealed/prepared states, an actual temperature range and published handling milestones | Exact shelf-life basis, ranges, conflicting source context and full handling text |
+| Relations/FAQ | Typed relation explorer, meaningful filters and searchable questions with unique links | Full relation explanations and complete answers on demand, without a second copy of the same prose |
+
+Each widget must have a documented purpose, real data, a meaningful interaction, observable
+feedback, a useful illustration/visualization and an equivalent text or table. Use a brief
+headline and one or two short explanatory sentences as the default, rather than a copied
+article. This is a presentation default, not a truncation rule: important safety context
+remains immediately visible when needed. Full original content is never silently shortened
+or removed. Technical implementation labels and repetitive absence cards are not a reading
+experience. Use the existing available data; resolve gaps with its owner rather than adding
+fictional numbers, timelines or polished empty widgets.
+
 Each item below has one full-content owner. A terse hero value, navigation link, or citation
 marker may point to that owner; it must not reproduce its complete prose or another stateful
 tool. Hiding an empty section under `005/AC-003.1` preserves the capability without filling
