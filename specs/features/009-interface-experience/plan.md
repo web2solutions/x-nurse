@@ -3,7 +3,7 @@
 - **Spec:** [spec.md](spec.md) (Approved)
 - **Status:** Approved
 - **Author:** Codex
-- **Last updated:** 2026-12-06
+- **Last updated:** 2026-12-09
 
 ## 1. Constitution check
 
@@ -30,9 +30,9 @@ components under `packages/ui/src/components/UI/`, and preserve compatibility as
 decision 0008. Keep Next.js server-rendered content separate from interactive client components.
 
 Deliver the site, customer, and operator screens incrementally with their existing domain
-tasks, using real API contracts and Postgres data. The training and nutrition slices start only
-after the owner-approved specs from PR 16 are merged and the prerequisites in their plans are
-available. A mobile layout is designed from the same component purposes; a store application
+tasks, using real API contracts and Postgres data. Training and nutrition use the current
+integrated 007/008 baseline and coordinate with their current Linear owners; the historical
+PR 16 prerequisite is satisfied. A mobile layout is designed from the same component purposes; a store application
 is a separate later delivery. The model canvas retains spec 004 behavior.
 
 Generate or select media only when it clarifies a screen; verify rights, actual subject, contrast,
@@ -101,6 +101,20 @@ Generated or illustrative media never contains actual personal or health data.
 [0007](../../decisions/0007-x-coach-domain-extension.md).
 
 ## 9. Rollout
+
+### Current-baseline delivery amendment (2026-12-09)
+
+[The complete delivery plan](../../../docs/plans/design-delivery-2026-12-09/plan.md)
+is a Draft amendment under XNU-139. It reconciles prior approved guide/customer references,
+the integrated product and other agents' current work. Its page/component, widget, data and
+acceptance matrices replace stale delivery assumptions, not approved domain behavior.
+The existing development exporter-generated seeds are the required input; do not create a
+parallel data pipeline. The [molecular-explorer amendment](amendment-molecular-explorer.md)
+is Draft, ADR 0015 is Proposed and clinical XNU-104 remains In Review. Their applicable
+approval gates precede implementation. The approved baseline remains in force.
+
+The current owner instructions restore PRs to `main`, peer review and green latest-head CI,
+then fast-forward `dev`; the historical dev-only integration note below is not current policy.
 
 ### Public illustration and interaction wave (2026-12-08)
 

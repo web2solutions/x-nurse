@@ -82,6 +82,12 @@ Only `Approved` (or later) specs may be implemented.
 | 008 | Nutrition | Done | Eduardo Almeida |
 | 009 | Interface experience across product surfaces | Implementing | Eduardo Almeida |
 
+009 retains its approved baseline. The
+[molecular-explorer amendment](features/009-interface-experience/amendment-molecular-explorer.md)
+is Draft, with proposed FR-013–018; it does not authorize implementation until approved.
+The [current-baseline delivery plan](../docs/plans/design-delivery-2026-12-09/plan.md)
+is a Draft amendment coordinated in XNU-139.
+
 ## Decisions
 
 | ID | Decision | Status |
