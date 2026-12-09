@@ -1,14 +1,12 @@
 import type { Metadata } from 'next';
-import { ComparePage } from '../../../../components/compare-page';
-import { compareSlugs } from '../../../../lib/compare';
+import { ComparePage, compareTitle } from '../../../../components/compare-page';
 
 export const dynamic = 'force-dynamic';
 
 type Props = { params: Promise<{ pair: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const slugs = compareSlugs((await params).pair) ?? [];
-  return { title: `Comparar ${slugs.join(' × ')}` };
+  return { title: await compareTitle((await params).pair) };
 }
 
 export default async function Page({ params }: Props) {
