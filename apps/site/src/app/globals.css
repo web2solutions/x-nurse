@@ -96,3 +96,8 @@
   .public-site [data-design="public-footer"] > .grid > :first-child { grid-column: 1 / -1; }
   .public-site [data-design="public-footer"] li { flex-wrap: wrap; }
 }
+
+/* Home sequence beads (layout v3 H2): each bead pops in once; reduced motion shows them at rest. */
+@keyframes public-bead-in { from { opacity: 0; transform: translateY(6px) scale(0.85); } to { opacity: 1; transform: none; } }
+.public-bead { animation: public-bead-in 420ms cubic-bezier(.2,.8,.2,1) both; }
+@media (prefers-reduced-motion: reduce) { .public-bead { animation: none; } }

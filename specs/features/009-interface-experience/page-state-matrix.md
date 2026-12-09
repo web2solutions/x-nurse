@@ -7,6 +7,12 @@ matrix does not add requirements or replace acceptance criteria in the governing
 
 ## Public site
 
+> **Layout v3 update, 2026-12-09:** The home, catalog, product, comparison, guide, glossary
+> and calculator rows are delivered by the public layout v3 plan
+> (`docs/plans/public-layout-v3-20261209/plan.md`, PRs #99, #100, #103 and the W8 PR). The
+> acceptance traces below are unchanged; the plan records what each row now renders and
+> which items stay open (G11 body map, G20 FAQ chips, G23 compare CTA).
+
 | Page or flow | Components and purpose | Domain states and acceptance trace |
 | --- | --- | --- |
 | Home | Header, locale switch, catalog search, categories, featured cards, app link, footer. | A search opens the peptide catalog filtered by the query; empty content sections are omitted. 005/AC-001.1, AC-002.4. |

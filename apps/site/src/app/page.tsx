@@ -12,6 +12,8 @@ import {
 } from '../lib/catalog';
 import { APP_URL } from '../lib/urls';
 import { FeatureExplorer } from '../components/UI/feature-explorer';
+import { SequenceStrip, ToolsGrid } from '../components/home-blocks';
+import { DoseLab, GoalFinder, type LabVial } from '../components/home-lab';
 
 const features = [
   { icon: <Package />, title: 'Estoque com validade', text: 'Frascos lacrados e reconstituídos, quanto resta e quando vence.' },
@@ -46,6 +48,18 @@ export default async function Home() {
     if (!homes.has(p.categoryId)) homes.set(p.categoryId, sectionOf(p.type)!.href);
   });
   const listed = categories.filter((c) => counts.has(c.id));
+  // H1: only presentations published as a plain "N mg" feed the lab; doses never do.
+  const vials: LabVial[] = products.flatMap((p) => {
+    const match = p.type === 'peptide' ? /^(\d+(?:[.,]\d+)?)\s*mg$/iu.exec(p.facts.vialSize ?? '') : null;
+    return match ? [{ slug: p.slug, name: p.name, mg: Number((match[1] ?? '').replace(',', '.')) }] : [];
+  }).slice(0, 6);
+  const goals = listed.map((c) => ({
+    slug: c.slug,
+    name: c.namePt,
+    href: homes.get(c.id) ?? '/peptideos',
+    total: counts.get(c.id) ?? 0,
+    strong: products.filter((p) => p.categoryId === c.id && p.facts.evidenceGrade === 'A').length,
+  }));
   return (
     <main>
       <section className="relative overflow-hidden border-b border-border py-1" data-design="public-home-hero">
@@ -101,6 +115,13 @@ export default async function Home() {
         </section>
       ) : null}
 
+      <section className="mx-auto max-w-7xl px-4 pt-16 lg:px-8 lg:pt-20" aria-labelledby="laboratorio">
+        <p className="public-kicker">Laboratório</p>
+        <h2 id="laboratorio" className="public-display mt-1 text-2xl font-semibold tracking-tight">Veja a conta da seringa ao vivo</h2>
+        <p className="mt-2 max-w-2xl text-sm text-muted">Mude o frasco, o diluente e a quantidade. Tudo é calculado no seu navegador.</p>
+        <div className="mt-6"><DoseLab vials={vials} /></div>
+      </section>
+
       <section className="mx-auto max-w-7xl px-4 py-16 lg:px-8 lg:py-20">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {features.map((f) => (
@@ -132,6 +153,16 @@ export default async function Home() {
         </section>
       ) : null}
 
+      <SequenceStrip products={products} />
+
+      {goals.length ? (
+        <section className="mx-auto mt-16 max-w-7xl px-4 lg:mt-20 lg:px-8" aria-labelledby="objetivo">
+          <p className="public-kicker">Por objetivo</p>
+          <h2 id="objetivo" className="public-display mt-1 text-2xl font-semibold tracking-tight">O que você procura?</h2>
+          <div className="mt-6"><GoalFinder goals={goals} /></div>
+        </section>
+      ) : null}
+
       {listed.length ? (
         <section className="mx-auto mt-16 max-w-7xl px-4 lg:mt-20 lg:px-8">
           <div className="flex items-end justify-between gap-4">
@@ -155,6 +186,8 @@ export default async function Home() {
           </div>
         </section>
       ) : null}
+
+      <ToolsGrid />
 
       <Faq />
 
