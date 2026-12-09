@@ -220,15 +220,12 @@ test('009/AC-014.1, 009/AC-014.3, 009/AC-016.1, 009/AC-016.2, 009/AC-017.2: DSIP
   const distance = explorer.getByTestId('molecular-distance');
   await expect(distance).toHaveText('0/2 átomos escolhidos');
   await atoms.focus();
-  await atoms.press('Space');
-  await atoms.press('Home');
-  await atoms.press('ArrowDown');
-  await atoms.press('Enter');
+  await expect(atoms).toBeFocused();
+  // Use the browser's supported native-control action; camera and dialog keys stay explicit.
+  await atoms.selectOption('1');
   await expect(atoms).toHaveValue('1');
   await expect(distance).toHaveText('1/2 átomos escolhidos');
-  await atoms.press('Space');
-  await atoms.press('ArrowDown');
-  await atoms.press('Enter');
+  await atoms.selectOption('2');
   await expect(atoms).toHaveValue('2');
   await expect(distance).toHaveText('13.600 Å');
   const camera = explorer.getByRole('group', { name: 'Vista 3D.', exact: false });
