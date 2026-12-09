@@ -41,7 +41,7 @@ test('005/AC-003.1, 005/NFR-007, 009/AC-008.1, 009/AC-009.1, 009/AC-017.2: guide
         summary: bilingual('<p>Resumo <strong>curto</strong> publicado &amp; legível.</p>\n\n[Estudo do registro](https://doi.org/10.0000/summary).'),
         description: bilingual('## Contexto do registro\n\n**Texto preservado** com informação publicada.'),
         risks: bilingual('<p>Cuidado descrito no registro.</p><script id="guide-sentinel">globalThis.guideSentinel = true</script><img src="https://guide-sentinel.invalid/pixel" onerror="globalThis.guideSentinel = true"><a href="javascript:globalThis.guideSentinel=true">Link inválido</a>'),
-        reconstitutionSteps: bilingual(JSON.stringify([{ step: 1, text: 'Conferir o rótulo do registro.' }, { step: 2, text: 'Conferir a informação da segunda etapa.' }])),
+        reconstitutionSteps: bilingual(JSON.stringify([{ step: 1, text: '<p>Conferir o <strong>rótulo</strong> do registro.</p>' }, { step: 2, text: 'Conferir a informação da segunda etapa.' }])),
         requiredMaterials: bilingual(JSON.stringify(['Material publicado A', 'Material publicado B'])),
         faq: bilingual(JSON.stringify([{ q: 'Como consultar o registro?', a: 'Leia o contexto completo.' }, { q: 'Onde encontrar a bibliografia?', a: 'Na seção de citações.' }])),
       },

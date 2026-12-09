@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import rehypeRaw from 'rehype-raw';
 import rehypeSanitize from 'rehype-sanitize';
+import PublishedText from '../../published-text';
 import {
   ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, Search,
 } from 'lucide-react';
@@ -26,11 +27,7 @@ export class GuideDocument {
   }
 
   static plain(raw: string): string {
-    const value = GuideDocument.value(raw);
-    if (typeof value === 'string') return value.replace(/[#*_`]/gu, '').trim();
-    if (Array.isArray(value)) return value.map((item) => GuideDocument.plain(JSON.stringify(item))).join(' ');
-    if (value && typeof value === 'object') return Object.values(value).map((item) => GuideDocument.plain(JSON.stringify(item))).join(' ');
-    return String(value ?? '');
+    return PublishedText.plain(raw);
   }
 
   static steps(raw: string): { title: string; content: string }[] {
@@ -48,10 +45,11 @@ export class GuideDocument {
   }
 
   static stepTitle(content: string, index: number): string {
-    const first = content.split(/[;:(\n]/u)[0].replace(/^[\s\d.)-]+/u, '').trim();
+    const first = PublishedText.plain(content).split(/[;:(]/u)[0].replace(/^[\s\d.)-]+/u, '').trim();
     if (!first) return `Etapa ${index + 1}`;
     if (first.length <= 64) return first;
-    return `${first.slice(0, first.lastIndexOf(' ', 61))}…`;
+    const boundary = first.lastIndexOf(' ', 61);
+    return `${first.slice(0, boundary > 0 ? boundary : 61)}…`;
   }
 }
 
