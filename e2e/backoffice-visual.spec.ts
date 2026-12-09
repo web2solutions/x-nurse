@@ -51,7 +51,7 @@ test('sign-in brand, honest nav, coming soon vs 404, session chip, and dead cont
   const brandArt = page.locator('svg[aria-hidden="true"]').first();
   await expect(brandArt).toBeVisible();
   await expect(brandArt.locator('path').first()).toBeVisible();
-  await expect(page.getByText('Acesso restrito a operadores')).toHaveCSS('color', 'rgb(96, 165, 250)');
+  await expect(page.getByText('Acesso restrito a operadores')).toHaveCSS('color', 'rgb(141, 164, 255)');
 
   await signInWithPassword(page, email);
   await expect(page.getByRole('heading', { name: 'Ative a verificação em duas etapas' })).toBeVisible();

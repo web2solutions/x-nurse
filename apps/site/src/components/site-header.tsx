@@ -5,11 +5,25 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Menu, Search, X } from 'lucide-react';
 import {
-  Button, Logo, buttonVariants, cn,
+  Button, buttonVariants, cn,
 } from '@x-nurse/ui';
 import { APP_URL } from '../lib/urls';
 
 type NavLink = { href: string; label: string };
+
+function Brand() {
+  return (
+    <span className="inline-flex items-center gap-2 whitespace-nowrap">
+      <span className="grid size-8 place-items-center rounded-[10px] border border-primary/50 bg-primary/15 shadow-[0_0_24px_-8px_var(--color-primary)]" aria-hidden>
+        <svg viewBox="0 0 24 24" className="size-5" fill="none">
+          <path d="M7 7l10 10M17 7L7 17" className="stroke-primary" strokeWidth="2.4" strokeLinecap="round" />
+          <circle cx="12" cy="12" r="2" className="fill-accent" />
+        </svg>
+      </span>
+      <span className="public-display text-base font-bold tracking-tight">X-Coach</span>
+    </span>
+  );
+}
 
 /**
  * 005/FR-002: the server passes only the catalogs that have a published item, so a section
@@ -25,7 +39,7 @@ export function SiteHeader({ catalogs }: { catalogs: NavLink[] }) {
     // Solid background: a translucent blurred header smears the logo over scrolled content.
     <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur-xl" data-design="public-shell">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-4 lg:px-8">
-        <Link href="/" aria-label="x-nurse, início"><Logo className="public-display" /></Link>
+        <Link href="/" aria-label="X-Coach, início"><Brand /></Link>
         <nav aria-label="Principal" className="hidden flex-1 items-center gap-1 lg:flex">
           {links.map((l) => (
             <Link

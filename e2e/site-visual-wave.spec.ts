@@ -72,7 +72,7 @@ test('the hero never announces an empty shelf and the primary action is electric
   await expect(page.getByText(/0 suplementos/u)).toHaveCount(0);
   const cta = page.getByRole('link', { name: 'Começar grátis' });
   await expect(cta).toBeVisible();
-  await expect(cta).toHaveCSS('background-color', 'rgb(96, 165, 250)');
+  await expect(cta).toHaveCSS('background-color', 'rgb(66, 101, 249)');
 });
 
 // An empty catalog is a 404 (005/FR-002, AC-002.4), proven in site-empty-catalog.spec.ts. A
@@ -84,30 +84,66 @@ test('a search with no match is a designed state with a way back', async ({ page
   await expect(page.getByRole('link', { name: 'Limpar filtros' })).toBeVisible();
 });
 
-test('the product fact strip sizes to its facts with no stretched empty cell', async ({ page }) => {
-  await page.goto(`${site}/peptideos`);
-  const cardWithFacts = page.locator('main a[href^="/peptideos/"]', { hasText: 'horas' }).first();
-  if ((await cardWithFacts.count()) === 0) {
-    test.skip();
-    return;
+test('the product fact strip sizes to its facts with no stretched empty cell', async ({ page, request }) => {
+  const scenarios: { product: Awaited<ReturnType<typeof publishProduct>>; count: number }[] = [];
+  try {
+    scenarios.push({
+      product: await publishProduct(request, {
+        sealedShelfDays: null, reconstitutedShelfDays: null, halfLife: '4 horas',
+      }),
+      count: 1,
+    });
+    scenarios.push({
+      product: await publishProduct(request, {
+        sealedShelfDays: null,
+        reconstitutedShelfDays: null,
+        halfLife: '4 horas',
+        vialSize: '5 mg',
+        primaryRoute: 'SC',
+        storageTemperature: '2–8°C',
+      }),
+      count: 4,
+    });
+    await scenarios.reduce(async (previous, scenario) => {
+      await previous;
+      await page.goto(`${site}/peptideos?q=${encodeURIComponent(scenario.product.name)}`);
+      await page.getByRole('link', { name: new RegExp(scenario.product.name, 'u') }).click();
+      const strip = page.locator('main > dl').first();
+      await expect(strip).toBeVisible();
+      await [390, 1024, 1440].reduce(async (priorWidth, width) => {
+        await priorWidth;
+        await page.setViewportSize({ width, height: 900 });
+        const metrics = await strip.evaluate((dl) => {
+          const rows: Record<string, number[]> = {};
+          const cells = [...dl.children].map((cell) => {
+            const rect = cell.getBoundingClientRect();
+            const row = String(Math.round(rect.top));
+            rows[row] ??= [];
+            rows[row]!.push(rect.width);
+            return { text: cell.textContent?.trim() ?? '', width: rect.width };
+          });
+          return {
+            cells,
+            rows: Object.values(rows),
+            stripWidth: dl.getBoundingClientRect().width,
+            gap: Number.parseFloat(getComputedStyle(dl).columnGap) || 0,
+          };
+        });
+        expect(metrics.cells).toHaveLength(scenario.count);
+        metrics.rows.forEach((row) => {
+          const covered = row.reduce((sum, cellWidth) => sum + cellWidth, 0)
+            + metrics.gap * (row.length - 1);
+          expect(covered / metrics.stripWidth).toBeGreaterThan(0.98);
+          expect(covered / metrics.stripWidth).toBeLessThanOrEqual(1.01);
+        });
+        metrics.cells.forEach((cell) => {
+          expect(cell.text.length).toBeGreaterThan(0);
+          expect(cell.width).toBeGreaterThan(0);
+          expect(cell.width).toBeLessThanOrEqual(metrics.stripWidth);
+        });
+      }, Promise.resolve());
+    }, Promise.resolve());
+  } finally {
+    await Promise.all(scenarios.map((scenario) => scenario.product.archive()));
   }
-  await cardWithFacts.click();
-  const strip = page.locator('main > dl').first();
-  await expect(strip).toBeVisible();
-  const metrics = await strip.evaluate((dl) => {
-    const cells = [...dl.children].map((cell) => ({
-      text: cell.textContent?.trim() ?? '',
-      width: cell.getBoundingClientRect().width,
-    }));
-    return { cells, stripWidth: dl.getBoundingClientRect().width };
-  });
-  expect(metrics.cells.length).toBeGreaterThan(0);
-  // The fact cells tile the whole strip: no empty track stretches beside them.
-  const covered = metrics.cells.reduce((sum, cell) => sum + cell.width, 0);
-  expect(covered / metrics.stripWidth).toBeGreaterThan(0.98);
-  metrics.cells.forEach((cell) => {
-    expect(cell.text.length).toBeGreaterThan(0);
-    expect(cell.width).toBeGreaterThan(0);
-    expect(cell.width).toBeLessThanOrEqual(metrics.stripWidth);
-  });
 });

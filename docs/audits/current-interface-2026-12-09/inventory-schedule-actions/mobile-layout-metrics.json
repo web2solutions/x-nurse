@@ -1,0 +1,34 @@
+{
+  "servedUiHead": "d6dad093420052c72785ff769efc0aeba410a8e1",
+  "auditWorktreeHead": "c7ec441ad9cfacbcb5ef7e15ab9eeca1d3622a08",
+  "viewport": { "width": 390, "height": 844 },
+  "routes": {
+    "/estoque": {
+      "documentWidth": 390,
+      "bodyWidth": 390,
+      "overflowX": "visible",
+      "visibleActionButtons": ["Adicionar item", "Ativos", "Arquivo"],
+      "finding": "Inventory row actions are outside the viewport and are not exposed in the visible mobile control set."
+    },
+    "/agenda": {
+      "documentWidth": 390,
+      "bodyWidth": 390,
+      "overflowX": "visible",
+      "protocolRowRect": { "left": 17, "right": 825.359375, "width": 808.359375 },
+      "actionButtonRects": {
+        "Editar": { "left": 467.046875, "right": 549.0625 },
+        "Pausar": { "left": 555.0625, "right": 642.578125 },
+        "Concluir": { "left": 648.578125, "right": 744.78125 },
+        "Excluir": { "left": 750.78125, "right": 813.359375 }
+      },
+      "finding": "All protocol mutation controls are positioned beyond the 390 px viewport; no mobile action affordance is visible."
+    },
+    "/hoje": {
+      "documentWidth": 390,
+      "bodyWidth": 390,
+      "overflowX": "visible",
+      "visibleActionButtons": ["Confirmar lote"],
+      "finding": "No dose existed because the QA item remained sealed; confirm/reject/undo could not be exercised without creating an in-use protocol."
+    }
+  }
+}

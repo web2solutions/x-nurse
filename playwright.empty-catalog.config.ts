@@ -13,9 +13,15 @@ const env = {
   API_PORT: String(ports.api),
   API_ORIGIN: origins.api,
   APP_ORIGIN: origins.web,
+  APP_URL: origins.web,
+  SITE_URL: origins.site,
+  NEXT_PUBLIC_APP_URL: origins.web,
+  NEXT_PUBLIC_SITE_URL: origins.site,
   ALLOWED_ORIGINS: [origins.web, origins.site].join(','),
   ATTEMPT_LIMIT_SCALE: '50',
 } as Record<string, string>;
+
+const siteMode = process.env.E2E_SITE_PRODUCTION === '1' ? 'start' : 'dev --webpack';
 
 export default defineConfig({
   testDir: 'e2e/empty-catalog',
@@ -49,9 +55,9 @@ export default defineConfig({
       timeout: 60_000,
     },
     {
-      command: `pnpm --filter @x-nurse/site exec next ${process.env.E2E_SITE_PRODUCTION === '1' ? 'start' : 'dev'} --hostname 127.0.0.1 --port ${ports.site}`,
+      command: `pnpm --filter @x-nurse/site exec next ${siteMode} --hostname 127.0.0.1 --port ${ports.site}`,
       url: `${origins.site}/calculadoras`,
-      env,
+      env: process.env.E2E_SITE_PRODUCTION === '1' ? { ...env, NODE_ENV: 'production' } : env,
       reuseExistingServer: false,
       // A cold Next compile on a busy machine can take more than two minutes.
       timeout: 180_000,

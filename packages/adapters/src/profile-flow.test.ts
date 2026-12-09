@@ -80,7 +80,7 @@ describe('the member profile on Postgres (XNU-98, 001/FR-002, AC-002.1, NFR-001,
     await database.close();
   });
 
-  it('AC-002.1 NFR-001 saves the profile, reads it back, and keeps health fields sealed', async () => {
+  it('001/AC-002.1 001/NFR-001 saves and authenticates the sealed profile (XNU-146)', async () => {
     const ana = await account('owner', 'ana@example.com');
     await expect(book.read(ana)).resolves.toEqual({
       status: 'ok',
@@ -105,11 +105,20 @@ describe('the member profile on Postgres (XNU-98, 001/FR-002, AC-002.1, NFR-001,
     await expect(book.read(ana)).resolves.toEqual({ status: 'ok', value: expected });
     await expect(directory.members(ana)).resolves.toMatchObject([{ name: 'Ana Lima' }]);
 
-    // The table holds ciphertext for the health fields, never the values.
+    // Authenticate the persisted envelope instead of matching random ciphertext substrings.
     const [rows] = await database.query('SELECT sealed FROM profiles');
     const [row] = rows as { sealed: string }[];
-    expect(row!.sealed).toMatch(/^v1\.k1\./u);
-    expect(row!.sealed).not.toMatch(/72\.5|168|female|1990|massa|dipirona/u);
+    expect(row!.sealed).toMatch(/^v1\.k1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/u);
+    const opened = new HealthFieldVault({ k1: firstKey }).open(row!.sealed);
+    expect(JSON.parse(opened)).toEqual({
+      weightKg: 72.5,
+      heightCm: 168,
+      biologicalSex: 'female',
+      dateOfBirth: '1990-04-30',
+      goals: 'Ganhar massa magra',
+      healthNotes: 'Alergia a dipirona',
+    });
+    expect(() => new HealthFieldVault({ k1: secondKey }).open(row!.sealed)).toThrow();
 
     // After a key rotation the old value still opens, and the next save seals with the new key.
     const ring = new HealthFieldVault({ k1: firstKey, k2: secondKey });
