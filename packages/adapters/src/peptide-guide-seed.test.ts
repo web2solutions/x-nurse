@@ -272,11 +272,7 @@ describe('peptide guide seed (XNU-135, 006/FR-003, FR-009)', () => {
         if (sql.includes('AS guide')) {
           return [rows];
         }
-        return [rows.map((row) => {
-          const copy = { ...row };
-          delete copy.guide;
-          return copy;
-        })];
+        return [rows.map((row) => ({ ...row, guide: undefined }))];
       },
     };
     const shown = await new PostgresCatalogStore(sequelize as unknown as Sequelize)
