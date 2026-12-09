@@ -10,10 +10,13 @@
   --color-muted: #94a3b8;
   /* 5.4:1 on --color-card: readable for 12 px meta text (AA). */
   --color-subtle: #7d92ac;
-  /* Electric-blue identity: primary pair pinned by 009/AC-001.1 and AC-002.1. */
-  --color-primary: #60a5fa;
-  --color-primary-strong: #4594ff;
-  --color-primary-foreground: #04111a;
+  /* Decision0017: white on official blue is 4.70:1; hover is 6.61:1. */
+  --color-primary: #4265f9;
+  --color-primary-strong: #2e4cdb;
+  --color-primary-foreground: #ffffff;
+  /* Small text needs a lighter blue: 7.26:1 on card, 6.57:1 on elevated. */
+  --color-primary-text: #8da4ff;
+  --color-focus: #8da4ff;
   /* Accent is the second electric blue (8.7:1 on --color-background); amber moved to --color-warning. */
   --color-accent: #38bdf8;
   --color-accent-foreground: #04111a;
@@ -37,8 +40,20 @@
     -webkit-font-smoothing: antialiased;
   }
   ::selection { background: color-mix(in srgb, var(--color-primary) 35%, transparent); }
-  :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+  :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
   * { border-color: var(--color-border); }
+}
+
+/* Preserve existing text utilities while keeping identity fills unchanged.
+ * Defining @utility text-primary collides with Tailwind's generated color utility;
+ * explicit rules in the same layer cover the variants used by current consumers. */
+@layer utilities {
+  .text-primary { color: var(--color-primary-text); }
+  .focus\:text-primary:focus { color: var(--color-primary-text); }
+  @media (hover: hover) {
+    .hover\:text-primary:hover,
+    .group:hover .group-hover\:text-primary { color: var(--color-primary-text); }
+  }
 }
 
 @utility bg-grid {

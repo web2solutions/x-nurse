@@ -72,7 +72,7 @@ test('the hero never announces an empty shelf and the primary action is electric
   await expect(page.getByText(/0 suplementos/u)).toHaveCount(0);
   const cta = page.getByRole('link', { name: 'Começar grátis' });
   await expect(cta).toBeVisible();
-  await expect(cta).toHaveCSS('background-color', 'rgb(96, 165, 250)');
+  await expect(cta).toHaveCSS('background-color', 'rgb(66, 101, 249)');
 });
 
 // An empty catalog is a 404 (005/FR-002, AC-002.4), proven in site-empty-catalog.spec.ts. A
