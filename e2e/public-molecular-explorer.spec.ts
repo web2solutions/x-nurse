@@ -1,0 +1,172 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { expect, test } from '@playwright/test';
+import { origins } from './origins';
+import { publishProduct } from './support';
+import { db } from './training-support';
+
+// Exported DSIP calculated geometry; only the three descriptive SDF header lines are neutralized.
+// Geometry SHA-256: 42bb7fd85385e3ba78a9d1d0f7c8312408054a458c3ab45c93359a2dc3d70302.
+// The private export lineage remains in XNU-135; no runtime path reads this test fixture.
+const structure = readFileSync(new URL('./fixtures/dsip-calculated.sdf', import.meta.url), 'utf8');
+
+test('009/AC-013.1, 009/AC-014.1, 009/AC-014.2, 009/AC-014.3, 009/AC-015.1, 009/AC-016.1, 009/AC-016.2: persisted DSIP renders and its molecular controls preserve scientific coordinates', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const database = new URL(process.env.MIGRATION_DATABASE_URL ?? 'postgres://invalid.invalid/').pathname;
+  expect(!!process.env.CI || /^\/xnurse_e2e_\d+$/u.test(database), 'Use the isolated pnpm e2e database.').toBe(true);
+  const geometry = `${structure.split('\n').slice(3).join('\n').trimEnd()}\n`;
+  expect(createHash('sha256').update(geometry).digest('hex')).toBe('42bb7fd85385e3ba78a9d1d0f7c8312408054a458c3ab45c93359a2dc3d70302');
+  const scenario = await publishProduct(request, {
+    sealedShelfDays: null, reconstitutedShelfDays: null,
+  });
+  const client = await db();
+  try {
+    await client.query('ALTER TABLE products ADD COLUMN IF NOT EXISTS guide jsonb');
+    const guide = {
+      scalars: {
+        moleculeStructure: structure,
+        moleculeFormat: 'SDF',
+        moleculeSource: 'Generated 3D',
+        aminoAcidSequence: 'Trp-Ala-Gly-Gly-Asp-Ala-Ser-Gly-Glu',
+      },
+      texts: {},
+      reconstitution: null,
+      syringe: null,
+      protocolTiers: null,
+      blendComponents: null,
+      gaps: [],
+    };
+    await client.query('UPDATE products SET guide = $1::jsonb WHERE slug = $2', [JSON.stringify(guide), scenario.slug]);
+    await page.goto(`${origins.site}/peptideos/${scenario.slug}`);
+    const explorer = page.getByTestId('molecular-explorer');
+    await explorer.scrollIntoViewIfNeeded();
+    await expect(explorer).toHaveAttribute('data-render-state', 'ready');
+    await expect(explorer.getByText('Modelo 3D calculado', { exact: true })).toBeVisible();
+    await expect(explorer.getByText('108 átomos · 109 ligações', { exact: true })).toBeVisible();
+    const canvas = explorer.locator('canvas');
+    await expect(canvas).toBeVisible();
+    const atoms = explorer.getByLabel('Átomo', { exact: true });
+    const bonds = explorer.getByLabel('Ligação', { exact: true });
+    await expect(atoms.locator('option')).toHaveCount(109);
+    await expect(bonds.locator('option')).toHaveCount(110);
+    await atoms.selectOption('1');
+    const inspector = explorer.getByTestId('molecular-inspector');
+    await expect(inspector).toContainText('Oxigênio · átomo 1');
+    await expect(inspector).toContainText('x 11.207 · y -4.029 · z -1.495 Å');
+    await bonds.selectOption('1');
+    await expect(inspector).toContainText('Átomos 1 e 32 · dupla');
+    await explorer.getByRole('region', { name: 'Sequência de aminoácidos' }).getByRole('button', { name: /9\s*Glu/u }).click();
+    await expect(inspector).toContainText('Glu · posição 9. O registro não associa este resíduo a átomos específicos.');
+
+    const representation = explorer.getByLabel('Representação', { exact: true });
+    const both = await canvas.screenshot();
+    await representation.selectOption('atoms');
+    await expect(explorer).toHaveAttribute('data-style', 'atoms');
+    await expect.poll(async () => (await canvas.screenshot()).equals(both)).toBe(false);
+    const spheres = await canvas.screenshot();
+    await representation.selectOption('bonds');
+    await expect(explorer).toHaveAttribute('data-style', 'bonds');
+    await expect.poll(async () => (await canvas.screenshot()).equals(spheres)).toBe(false);
+    await representation.selectOption('both');
+    await explorer.getByRole('button', { name: 'Ocultar H', exact: true }).click();
+    await expect(explorer.getByRole('button', { name: 'Mostrar H', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(atoms.locator('option')).toHaveCount(61);
+    await explorer.getByRole('button', { name: 'Mostrar H', exact: true }).click();
+    await expect(atoms.locator('option')).toHaveCount(109);
+    const unlabeled = await canvas.screenshot();
+    await explorer.getByRole('button', { name: 'Rótulos', exact: true }).click();
+    await expect(explorer.getByRole('button', { name: 'Rótulos', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(async () => (await canvas.screenshot()).equals(unlabeled)).toBe(false);
+    await explorer.getByRole('button', { name: 'Rótulos', exact: true }).click();
+    await explorer.getByRole('button', { name: 'Girar', exact: true }).click();
+    const rotating = await canvas.screenshot();
+    await expect.poll(async () => (await canvas.screenshot()).equals(rotating)).toBe(false);
+    await explorer.getByRole('button', { name: 'Pausar giro', exact: true }).click();
+    await expect(explorer.getByRole('button', { name: 'Girar', exact: true })).toHaveAttribute('aria-pressed', 'false');
+
+    await explorer.getByRole('button', { name: 'Medir', exact: true }).click();
+    const distance = explorer.getByTestId('molecular-distance');
+    await expect(distance).toHaveText('0/2 átomos escolhidos');
+    await atoms.focus();
+    await atoms.press('Home');
+    await atoms.press('ArrowDown');
+    await expect(distance).toHaveText('1/2 átomos escolhidos');
+    await atoms.press('ArrowDown');
+    await expect(distance).toHaveText('13.600 Å');
+    const camera = explorer.getByRole('group', { name: 'Vista 3D.', exact: false });
+    const initial = await canvas.screenshot();
+    await camera.focus();
+    await camera.press('ArrowRight');
+    await expect.poll(async () => (await canvas.screenshot()).equals(initial)).toBe(false);
+    await expect(distance).toHaveText('13.600 Å');
+    const rotated = await canvas.screenshot();
+    await explorer.getByRole('button', { name: 'Aproximar molécula', exact: true }).click();
+    await expect.poll(async () => (await canvas.screenshot()).equals(rotated)).toBe(false);
+    await expect(distance).toHaveText('13.600 Å');
+    await explorer.getByRole('button', { name: 'Afastar molécula', exact: true }).click();
+    const beforePan = await canvas.screenshot();
+    const bounds = await canvas.boundingBox();
+    expect(bounds).not.toBeNull();
+    await page.mouse.move(bounds!.x + bounds!.width / 2, bounds!.y + bounds!.height / 2);
+    await page.mouse.down({ button: 'right' });
+    await page.mouse.move(
+      bounds!.x + bounds!.width / 2 + 50,
+      bounds!.y + bounds!.height / 2 + 15,
+      { steps: 5 },
+    );
+    await page.mouse.up({ button: 'right' });
+    await expect.poll(async () => (await canvas.screenshot()).equals(beforePan)).toBe(false);
+    await expect(distance).toHaveText('13.600 Å');
+    await explorer.getByRole('button', { name: 'Centralizar molécula', exact: true }).click();
+    await expect(distance).toHaveText('13.600 Å');
+    await explorer.getByRole('button', { name: 'Limpar seleção', exact: true }).click();
+    await expect(distance).toHaveText('0/2 átomos escolhidos');
+    await explorer.getByRole('button', { name: 'Selecionar', exact: true }).click();
+    await expect(explorer.getByTestId('molecular-distance')).toHaveCount(0);
+
+    const expand = explorer.getByRole('button', { name: 'Ampliar explorador', exact: true });
+    await expand.click();
+    await expect(explorer).toHaveAttribute('role', 'dialog');
+    await expect(explorer).toHaveAttribute('data-expanded', 'true');
+    await page.keyboard.press('Escape');
+    await expect(explorer).toHaveAttribute('data-expanded', 'false');
+    await expect(expand).toBeFocused();
+    await expect(explorer).toHaveAttribute('data-render-state', 'ready');
+    await page.screenshot({ path: test.info().outputPath('dsip-molecular-desktop.png'), fullPage: true });
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await explorer.scrollIntoViewIfNeeded();
+    const fits = await page.evaluate(
+      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+    );
+    expect(fits).toBe(true);
+    await expect(atoms).toBeVisible();
+    await expect(representation).toBeVisible();
+    await page.screenshot({ path: test.info().outputPath('dsip-molecular-mobile.png'), fullPage: true });
+    // Real WebGL context loss; source-backed inspection stays available while the view recovers.
+    const lost = await canvas.evaluate((element) => {
+      const gl = (element as HTMLCanvasElement).getContext('webgl2');
+      const extension = gl?.getExtension('WEBGL_lose_context');
+      if (!extension) return false;
+      extension.loseContext();
+      return true;
+    });
+    expect(lost, 'The real graphics context supports the context-loss recovery proof.').toBe(true);
+    await expect(explorer).toHaveAttribute('data-render-state', 'error');
+    await expect(explorer.getByText('A vista 3D não carregou.', { exact: true })).toBeVisible();
+    await atoms.selectOption('1');
+    await expect(inspector).toContainText('x 11.207 · y -4.029 · z -1.495 Å');
+    await expect(explorer.getByRole('region', { name: 'Sequência de aminoácidos' })).toBeVisible();
+    await explorer.getByRole('button', { name: 'Tentar novamente', exact: true }).click();
+    await expect(explorer).toHaveAttribute('data-render-state', 'ready');
+    await expect(explorer.locator('canvas')).toHaveCount(1);
+    const persisted = await client.query<{ structure: string }>(
+      "SELECT guide->'scalars'->>'moleculeStructure' AS structure FROM products WHERE slug = $1",
+      [scenario.slug],
+    );
+    expect(persisted.rows[0]?.structure).toBe(structure);
+  } finally {
+    await client.end();
+    await scenario.archive();
+  }
+});
