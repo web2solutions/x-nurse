@@ -15,12 +15,22 @@
 
 ## Progress
 
-- [ ] T-020
-- [ ] T-021
-- [ ] T-022
-- [ ] T-023
-- [ ] T-024
+- [x] T-020
+- [x] T-021
+- [x] T-022
+- [x] T-023
+- [x] T-024
 - [ ] T-025
+
+Production-build acceptance on 2026-12-09: 16 Playwright tests passed in 45.5 seconds
+across the seven public-guide/identity/publication files, using the real API and isolated
+Postgres `xnurse_e2e_1121`. Validation head `ab1df099b98ebe9bb26f6a7bce8fa88657277c2b`
+contains the same implemented public slice, including scientific-link identity and the
+operator edit/republish regression. The viewport proofs include actual rendered pixels,
+measured FPS, scroll re-entry, immutable 13.600 Å distance, camera controls and WebGL recovery.
+The current runtime reference manifest contains 24 route/state captures at 390/1024/1440.
+T-025 remains open until latest-head peer review, CI and integration have completed;
+the broader XNU-52 EN/PT/comparison/SEO scope is not closed by these guide-slice checks.
 
 ## Done when
 
