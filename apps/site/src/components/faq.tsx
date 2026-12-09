@@ -1,12 +1,12 @@
 /** Public FAQ (trust layer). Answers repeat only what the site already states elsewhere. */
 const items = [
   {
-    q: 'O x-nurse é grátis?',
+    q: 'O X-Coach é grátis?',
     a: 'Sim. O app e as calculadoras são gratuitos, sem período de teste e sem cartão.',
   },
   {
     q: 'O site recomenda doses ou substâncias?',
-    a: 'Não. Todo o conteúdo é informativo: o x-nurse registra e calcula, mas não prescreve nem substitui orientação médica. Nenhuma faixa de dose do catálogo é uma recomendação de uso.',
+    a: 'Não. Todo o conteúdo é informativo: o X-Coach registra e calcula, mas não prescreve nem substitui orientação médica. Nenhuma faixa de dose do catálogo é uma recomendação de uso.',
   },
   {
     q: 'O que eu digito nas calculadoras é enviado para algum servidor?',
@@ -14,10 +14,10 @@ const items = [
   },
   {
     q: 'Quem vê meus dados de saúde no app?',
-    a: 'Peso, exames e fotos ficam cifrados por grupo. Nem a equipe do x-nurse consegue ver sem um motivo registrado.',
+    a: 'Peso, exames e fotos ficam cifrados por grupo. Nem a equipe do X-Coach consegue ver sem um motivo registrado.',
   },
   {
-    q: 'O x-nurse vende peptídeos ou suplementos?',
+    q: 'O X-Coach vende peptídeos ou suplementos?',
     a: 'Não. O catálogo é apenas uma referência informativa; não há vendas, preços ou links de fornecedores.',
   },
 ];

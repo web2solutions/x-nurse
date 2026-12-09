@@ -13,7 +13,7 @@ const inter = localFont({
     { path: '../assets/fonts/inter-700.ttf', weight: '700', style: 'normal' },
   ],
   display: 'swap',
-  variable: '--font-sans',
+  variable: '--font-inter',
 });
 
 const orbitron = localFont({
@@ -24,11 +24,11 @@ const orbitron = localFont({
     { path: '../assets/fonts/orbitron-800.ttf', weight: '800', style: 'normal' },
   ],
   display: 'swap',
-  variable: '--font-display',
+  variable: '--font-orbitron',
 });
 
 export const metadata: Metadata = {
-  title: { default: 'x-nurse — peptídeos, suplementos e doses organizados', template: '%s · x-nurse' },
+  title: { default: 'x-coach — peptídeos, suplementos e doses organizados', template: '%s · x-coach' },
   description: 'Catálogo informativo de peptídeos e suplementos, calculadoras de reconstituição e um app gratuito para organizar estoque, protocolos e doses.',
 };
 

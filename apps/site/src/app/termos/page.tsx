@@ -8,9 +8,9 @@ export default function Page() {
   return (
     <LegalPage title="Termos de uso">
       <section>
-        <h2>1. O que é o x-nurse</h2>
+        <h2>1. O que é o X-Coach</h2>
         <p>
-          O x-nurse é um serviço gratuito para organizar estoque, reconstituição, protocolos e doses
+          O X-Coach é um serviço gratuito para organizar estoque, reconstituição, protocolos e doses
           de peptídeos e suplementos, para você e para o seu grupo. Este site é a vitrine pública do
           serviço: catálogo informativo, calculadoras e conteúdo de referência.
         </p>
@@ -19,7 +19,7 @@ export default function Page() {
         <h2>2. Conteúdo informativo, não recomendação</h2>
         <p>
           Todo o conteúdo do site — descrições, faixas de dose, meia-vida, reconstituição e
-          resultados de calculadoras — é apenas informativo. O x-nurse não prescreve, não recomenda
+          resultados de calculadoras — é apenas informativo. O X-Coach não prescreve, não recomenda
           o uso de nenhuma substância e não substitui a orientação de um profissional de saúde.
           Nenhuma faixa de dose descrita no catálogo é uma dose sugerida para você.
         </p>

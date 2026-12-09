@@ -1,0 +1,24 @@
+@layer components {
+  .guide-page { min-width: 0; }
+  .guide-page :where(section, article, aside, dl, dd) { min-width: 0; }
+  .guide-panel { min-width: 0; border: 1px solid var(--color-border); border-radius: 1.25rem; background: linear-gradient(140deg, var(--color-card), var(--color-background)); padding: clamp(1.1rem, 2.4vw, 1.75rem); }
+  .guide-workspace button[aria-pressed=true] { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 12%, var(--color-card)); }
+  .guide-workspace canvas { display: block; width: 100%; height: 100%; }
+  .guide-copy { overflow-wrap: anywhere; color: var(--color-muted); font-size: .875rem; line-height: 1.8; }
+  .guide-copy :where(p, ul, ol, blockquote, dl) + :where(p, ul, ol, blockquote, dl) { margin-top: 1rem; }
+  .guide-copy :where(h1,h2,h3,h4) { margin: 1.5rem 0 .65rem; font-family: var(--font-sans); font-size: 1rem; font-weight: 600; color: var(--color-foreground); line-height: 1.5; }
+  .guide-copy :where(h1,h2,h3,h4):first-child { margin-top: 0; }
+  .guide-copy strong { font-weight: 600; color: var(--color-foreground); }
+  .guide-copy ol { list-style: decimal; padding-left: 1.4rem; }
+  .guide-copy ul { list-style: none; }
+  .guide-copy li + li { margin-top: .7rem; }
+  .guide-copy a { color: var(--color-accent); text-decoration: underline; text-underline-offset: 3px; }
+  .guide-page summary::-webkit-details-marker { display: none; }
+  .guide-page :where(button,a,input,select,summary):focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
+  @media (max-width: 640px) {
+    .guide-page h1 { font-size: clamp(1.8rem, 9vw, 3rem); overflow-wrap: anywhere; }
+    .guide-page h2 { font-size: 1.4rem; }
+    .guide-section-index a { flex-grow: 1; justify-content: center; }
+    .guide-workspace { border-radius: 1.1rem; }
+  }
+}

@@ -1,0 +1,176 @@
+{
+  "capturedAt": "2026-12-09T08:36:24.866Z",
+  "sourceCommit": "4453b7fc57684f78e7e0da48859539cd9a15b73e",
+  "site": "http://127.0.0.1:3310",
+  "api": "http://127.0.0.1:8808",
+  "data": "Existing populated Postgres catalog; read-only capture, no reseed or import.",
+  "browserErrors": [],
+  "records": [
+    {
+      "file": "home-1440.jpg",
+      "route": "/",
+      "width": 1440,
+      "status": 200,
+      "overflow": false
+    },
+    {
+      "file": "catalog-1440.jpg",
+      "route": "/peptideos",
+      "width": 1440,
+      "status": 200,
+      "overflow": false
+    },
+    {
+      "file": "dsip-1440.jpg",
+      "route": "/peptideos/dsip",
+      "width": 1440,
+      "status": 200,
+      "overflow": false
+    },
+    {
+      "file": "calculators-1440.jpg",
+      "route": "/calculadoras",
+      "width": 1440,
+      "status": 200,
+      "overflow": false
+    },
+    {
+      "file": "terms-1440.jpg",
+      "route": "/termos",
+      "width": 1440,
+      "status": 200,
+      "overflow": false
+    },
+    {
+      "file": "privacy-1440.jpg",
+      "route": "/privacidade",
+      "width": 1440,
+      "status": 200,
+      "overflow": false
+    },
+    {
+      "file": "coming-soon-1440.jpg",
+      "route": "/em-breve?de=guia",
+      "width": 1440,
+      "status": 200,
+      "overflow": false
+    },
+    {
+      "file": "home-1024.jpg",
+      "route": "/",
+      "width": 1024,
+      "status": 200,
+      "overflow": false
+    },
+    {
+      "file": "catalog-1024.jpg",
+      "route": "/peptideos",
+      "width": 1024,
+      "status": 200,
+      "overflow": false
+    },
+    {
+      "file": "dsip-1024.jpg",
+      "route": "/peptideos/dsip",
+      "width": 1024,
+      "status": 200,
+      "overflow": false
+    },
+    {
+      "file": "calculators-1024.jpg",
+      "route": "/calculadoras",
+      "width": 1024,
+      "status": 200,
+      "overflow": false
+    },
+    {
+      "file": "terms-1024.jpg",
+      "route": "/termos",
+      "width": 1024,
+      "status": 200,
+      "overflow": false
+    },
+    {
+      "file": "privacy-1024.jpg",
+      "route": "/privacidade",
+      "width": 1024,
+      "status": 200,
+      "overflow": false
+    },
+    {
+      "file": "coming-soon-1024.jpg",
+      "route": "/em-breve?de=guia",
+      "width": 1024,
+      "status": 200,
+      "overflow": false
+    },
+    {
+      "file": "home-390.jpg",
+      "route": "/",
+      "width": 390,
+      "status": 200,
+      "overflow": false
+    },
+    {
+      "file": "catalog-390.jpg",
+      "route": "/peptideos",
+      "width": 390,
+      "status": 200,
+      "overflow": false
+    },
+    {
+      "file": "dsip-390.jpg",
+      "route": "/peptideos/dsip",
+      "width": 390,
+      "status": 200,
+      "overflow": false
+    },
+    {
+      "file": "calculators-390.jpg",
+      "route": "/calculadoras",
+      "width": 390,
+      "status": 200,
+      "overflow": false
+    },
+    {
+      "file": "terms-390.jpg",
+      "route": "/termos",
+      "width": 390,
+      "status": 200,
+      "overflow": false
+    },
+    {
+      "file": "privacy-390.jpg",
+      "route": "/privacidade",
+      "width": 390,
+      "status": 200,
+      "overflow": false
+    },
+    {
+      "file": "coming-soon-390.jpg",
+      "route": "/em-breve?de=guia",
+      "width": 390,
+      "status": 200,
+      "overflow": false
+    },
+    {
+      "file": "dsip-explorer-measure.jpg",
+      "route": "/peptideos/dsip#estrutura",
+      "width": 1440,
+      "state": "measurement",
+      "distance": "13.600 Å"
+    },
+    {
+      "file": "dsip-preparation-live.jpg",
+      "route": "/peptideos/dsip#calculo",
+      "width": 1440,
+      "state": "water-1mL"
+    },
+    {
+      "file": "dsip-faq-search.jpg",
+      "route": "/peptideos/dsip#perguntas",
+      "width": 1440,
+      "state": "search"
+    }
+  ]
+}

@@ -109,6 +109,10 @@ domain-specific elements. They do not add a feature to the governing domain spec
 
 ### Acceptance criteria
 
+The approved [molecular-explorer amendment](amendment-molecular-explorer.md) extends this
+baseline with FR-013–018 and their acceptance criteria. The owner authorized implementation
+on 2026-12-09; it introduces no clinical advice or changes to catalog import ownership.
+
 - **AC-001.1** — Given any public or signed-in surface, when it is displayed, then it uses dark surfaces, legible light text, and blue emphasis, with no public ownership attribution.
 - **AC-002.1** — Given the customer app on a narrow viewport, when a person navigates and completes a supported flow, then controls remain reachable and labels remain associated with their controls.
 - **AC-003.1** — Given two pages that offer the same action, when the actions are displayed, then their labels and visual treatment communicate the same purpose.

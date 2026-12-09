@@ -1,8 +1,21 @@
 import Link from 'next/link';
 import { Info } from 'lucide-react';
-import { Logo } from '@x-nurse/ui';
 
 type FooterLink = { label: string; href: string; soon?: boolean };
+
+function Brand() {
+  return (
+    <span className="inline-flex items-center gap-2 whitespace-nowrap">
+      <span className="grid size-8 place-items-center rounded-[10px] border border-primary/50 bg-primary/15" aria-hidden>
+        <svg viewBox="0 0 24 24" className="size-5" fill="none">
+          <path d="M7 7l10 10M17 7L7 17" className="stroke-primary" strokeWidth="2.4" strokeLinecap="round" />
+          <circle cx="12" cy="12" r="2" className="fill-accent" />
+        </svg>
+      </span>
+      <span className="public-display text-base font-bold tracking-tight">X-Coach</span>
+    </span>
+  );
+}
 
 // 005/FR-002 and the visual audit: links whose pages do not exist yet are badged "Em breve" and
 // lead to the coming-soon page instead of a 404. Legal pages exist (005/FR-015). The catalog
@@ -26,7 +39,7 @@ const fixedCols: { title: string; links: FooterLink[] }[] = [
     ],
   },
   {
-    title: 'x-nurse',
+    title: 'X-Coach',
     links: [
       { label: 'Sobre', href: '/em-breve?de=sobre', soon: true },
       { label: 'Afiliados', href: '/em-breve?de=afiliados', soon: true },
@@ -45,7 +58,7 @@ function HealthNotice() {
     <div role="note" className="flex gap-3 rounded-lg border border-accent/25 bg-accent/5 p-4 text-xs leading-relaxed text-muted">
       <Info className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
       <p>
-        <strong className="font-medium text-foreground">Conteúdo informativo.</strong> O x-nurse registra e calcula; não prescreve
+        <strong className="font-medium text-foreground">Conteúdo informativo.</strong> O X-Coach registra e calcula; não prescreve
         nem substitui orientação médica. Nenhuma faixa de dose descrita no catálogo é uma recomendação de uso. Saiba mais nos{' '}
         <Link href="/termos" className="text-primary hover:underline">Termos de uso</Link> e na{' '}
         <Link href="/privacidade" className="text-primary hover:underline">Política de privacidade</Link>.
@@ -61,7 +74,7 @@ export function SiteFooter({ catalogs }: { catalogs: FooterLink[] }) {
       <div className="pointer-events-none absolute inset-0 bg-grid opacity-20" aria-hidden />
       <div className="relative mx-auto grid max-w-7xl grid-cols-2 gap-8 px-4 py-10 lg:grid-cols-[1.2fr_repeat(4,1fr)] lg:gap-10 lg:py-14 lg:px-8">
         <div className="col-span-2 space-y-3 lg:col-span-1">
-          <Logo className="public-display" />
+          <Brand />
           <p className="max-w-xs text-sm text-muted">Estoque, reconstituição, protocolos e doses em um só lugar, para você e seu grupo. Gratuito.</p>
         </div>
         {cols.map((c) => (
@@ -82,7 +95,7 @@ export function SiteFooter({ catalogs }: { catalogs: FooterLink[] }) {
       </div>
       <div className="mx-auto max-w-7xl px-4 pb-8 lg:px-8">
         <HealthNotice />
-        <p className="mt-6 text-xs text-muted">© 2026 x-nurse</p>
+        <p className="mt-6 text-xs text-muted">© 2026 X-Coach</p>
       </div>
     </footer>
   );
