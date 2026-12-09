@@ -19,7 +19,7 @@ import {
 import { dryRunDatabase } from '@x-nurse/adapters/testing';
 import { describe, expect, it } from 'vitest';
 import PeptideCards from './peptide-cards.ts';
-import UsageDemo from './usage-demo.ts';
+import UsageDemo, { requireSeedStep } from './usage-demo.ts';
 
 const key = `k1:${Buffer.alloc(32, 4).toString('base64')}`;
 
@@ -107,6 +107,8 @@ describe('demo accounts (006/FR-023)', () => {
         new Date('2026-12-09T12:00:00Z'),
       );
       await expect(demo.apply(database, null, {})).rejects.toThrow('HEALTH_FIELD_KEYS');
+      await expect(demo.apply(database, null, { HEALTH_FIELD_KEYS: 'k1:short' }))
+        .rejects.toThrow('32 bytes');
       await expect(demo.apply(database, null, { HEALTH_FIELD_KEYS: key })).rejects.toThrow('meal foods');
 
       const { database: stocked, close } = await ready();
@@ -147,6 +149,11 @@ describe('demo accounts (006/FR-023)', () => {
     } finally {
       await database.close();
     }
+  });
+
+  it('stops when a demo step is refused', () => {
+    expect(() => requireSeedStep(false, 'seed: refused')).toThrow('refused');
+    requireSeedStep(true, 'seed: ok');
   });
 
   it('the dev sign-in forms show the same demo account', () => {

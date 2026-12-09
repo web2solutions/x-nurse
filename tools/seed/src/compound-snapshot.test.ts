@@ -69,6 +69,20 @@ describe('compound snapshot (006/FR-022)', () => {
     ]);
   });
 
+  it('rejects a bad slug or category and skips an empty route or frequency', () => {
+    const bad = CompoundSnapshot.load([
+      { ...row, slug: 'Bad Slug' },
+      { ...row, slug: 'ok-slug', categorySlug: 'Not a slug' },
+    ]);
+    expect(bad.rejected.map((item) => item.reason)).toEqual([
+      'the slug is not usable',
+      'the category slug is not usable',
+    ]);
+    const quiet = CompoundSnapshot.load([{ ...row, primaryRoute: null, doseFrequency: null }]);
+    expect(quiet.ready[0]?.texts.summary?.pt).not.toContain('Via descrita');
+    expect(quiet.ready[0]?.texts.summary?.pt).not.toContain('Frequência descrita');
+  });
+
   it('rejects a payload that is not a list', () => {
     expect(CompoundSnapshot.load({ compounds: [] }).rejected[0]?.reason)
       .toBe('the compound snapshot is not a list');

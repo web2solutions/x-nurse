@@ -1,6 +1,8 @@
+import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { PostgresCatalogStore, migrateUp, migrationsDirectory } from '@x-nurse/adapters';
 import { dryRunDatabase } from '@x-nurse/adapters/testing';
 import { describe, expect, it } from 'vitest';
@@ -148,5 +150,46 @@ describe('seed command (006/FR-021, FR-022)', () => {
       rmSync(dir, { recursive: true, force: true });
       await database.close();
     }
+  });
+
+  it('closes the migration connection when a write fails', async () => {
+    const { dir, compounds, foods } = files([compound], [food]);
+    const closed: string[] = [];
+    const database = { close: async () => { closed.push('db'); } };
+    const owner = { close: async () => { closed.push('owner'); } };
+    const opened = [database, owner];
+    let next = 0;
+    try {
+      const cli = new SeedCli(() => {
+        const current = opened[next];
+        next += 1;
+        return current as never;
+      });
+      const result = await cli.run(
+        { DATABASE_URL: 'postgres://one', MIGRATION_DATABASE_URL: 'postgres://two' },
+        compounds,
+        foods,
+      );
+      expect(result.code).toBe(2);
+      expect(closed).toEqual(['owner', 'db']);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('exits before opening a database when DATABASE_URL is absent', () => {
+    const root = fileURLToPath(new URL('../../..', import.meta.url));
+    const result = spawnSync(process.execPath, [
+      '--experimental-strip-types',
+      '--import',
+      './tools/node-ts/register.mjs',
+      'tools/seed/src/seed-cli.ts',
+    ], {
+      cwd: root,
+      env: { ...process.env, DATABASE_URL: '' },
+      encoding: 'utf8',
+    });
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain('DATABASE_URL');
   });
 });

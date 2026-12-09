@@ -184,6 +184,12 @@ const trainingDays = [
   },
 ];
 
+export function requireSeedStep(ok: boolean, message: string): asserts ok {
+  if (!ok) {
+    throw new Error(message);
+  }
+}
+
 const empty: DemoReport = {
   skipped: null, accounts: 0, operator: false, items: 0, routines: 0, meals: 0,
 };
@@ -298,9 +304,7 @@ export default class UsageDemo {
     foods: { id: string; grams: number }[],
   ): Promise<Pick<DemoReport, 'accounts' | 'items' | 'meals' | 'routines'>> {
     const { account, created } = await this.#account(database, person.email);
-    if (!account.memberId) {
-      throw new Error(`seed: ${person.email} has no member.`);
-    }
+    requireSeedStep(account.memberId !== null, `seed: ${person.email} has no member.`);
     const customer: CustomerContext = {
       accountId: account.id,
       groupId: account.groupId,
@@ -349,16 +353,16 @@ export default class UsageDemo {
     const registered = await signUp.register({
       email, password: UsageDemo.password, timeZone: zone,
     });
-    if (registered.status !== 'confirmation_required') {
-      throw new Error(`seed: ${email} was not created (${registered.status}).`);
-    }
-    if (await signUp.confirm(captured) !== 'confirmed') {
-      throw new Error(`seed: ${email} was not confirmed.`);
-    }
+    requireSeedStep(
+      registered.status === 'confirmation_required',
+      `seed: ${email} was not created (${registered.status}).`,
+    );
+    requireSeedStep(
+      await signUp.confirm(captured) === 'confirmed',
+      `seed: ${email} was not confirmed.`,
+    );
     const created = await auth.findAccountByEmail(email);
-    if (!created) {
-      throw new Error(`seed: ${email} disappeared after confirmation.`);
-    }
+    requireSeedStep(created !== null, `seed: ${email} disappeared after confirmation.`);
     return { account: created, created: 1 };
   }
 
@@ -389,15 +393,14 @@ export default class UsageDemo {
         totalMg: item.totalMg,
         needsReconstitution: item.peptide,
       });
-      if (added.status !== 'ok') {
-        throw new Error(`seed: ${item.slug} was not stocked (${added.status}).`);
-      }
+      requireSeedStep(added.status === 'ok', `seed: ${item.slug} was not stocked (${added.status}).`);
       const opened = item.peptide
         ? await inventory.reconstitute(customer, added.value.id, { volumeMl: 2 })
         : await inventory.open(customer, added.value.id);
-      if (opened.status !== 'ok') {
-        throw new Error(`seed: ${item.slug} was not opened (${opened.status}).`);
-      }
+      requireSeedStep(
+        opened.status === 'ok',
+        `seed: ${item.slug} was not opened (${opened.status}).`,
+      );
       addedCount += 1;
     }, Promise.resolve());
     return addedCount;
@@ -425,9 +428,7 @@ export default class UsageDemo {
         activity: person.activity,
       });
       const settings = await nutrition.updateSettings(accountId, { goal: person.goal });
-      if (settings.status !== 'ok') {
-        throw new Error(`seed: ${person.email} nutrition settings were refused.`);
-      }
+      requireSeedStep(settings.status === 'ok', `seed: ${person.email} nutrition settings were refused.`);
       await new PostgresWeightStore(database).upsert(
         accountId,
         UsageDemo.#day(this.#clock.now()),
@@ -452,9 +453,7 @@ export default class UsageDemo {
         quantity: food.grams,
         unit: 'g' as PortionUnit,
       });
-      if (result.status !== 'ok') {
-        throw new Error(`seed: a demo meal was not logged (${result.status}).`);
-      }
+      requireSeedStep(result.status === 'ok', `seed: a demo meal was not logged (${result.status}).`);
       loggedCount += 1;
     }, Promise.resolve());
     return loggedCount;
@@ -476,9 +475,7 @@ export default class UsageDemo {
       return 0;
     }
     const built = await programs.build(accountId, { title, days: trainingDays });
-    if (built.status !== 'ok') {
-      throw new Error(`seed: the training plan was not saved (${built.status}).`);
-    }
+    requireSeedStep(built.status === 'ok', `seed: the training plan was not saved (${built.status}).`);
     return 1;
   }
 
@@ -498,9 +495,10 @@ export default class UsageDemo {
       const separator = entry.lastIndexOf(':');
       const id = entry.slice(0, separator).trim();
       const key = Buffer.from(entry.slice(separator + 1).trim(), 'base64');
-      if (!/^[a-z0-9][a-z0-9_-]{0,31}$/u.test(id) || key.length !== 32 || keys[id]) {
-        throw new Error('seed: HEALTH_FIELD_KEYS must be keyId:base64 of 32 bytes.');
-      }
+      requireSeedStep(
+        /^[a-z0-9][a-z0-9_-]{0,31}$/u.test(id) && key.length === 32 && !keys[id],
+        'seed: HEALTH_FIELD_KEYS must be keyId:base64 of 32 bytes.',
+      );
       keys[id] = key;
     });
     return keys;
