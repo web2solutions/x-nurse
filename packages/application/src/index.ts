@@ -43,9 +43,11 @@ export type {
   AuditEntriesPage, AuditEntryRecord, AuditFilter, AuditQueryResult, AuditSearch, AuditStore,
 } from './audit-query';
 export type {
-  CatalogStore, CategoryRecord, Lifecycle, ProductDraft, ProductFacts, ProductRecord, ProductType,
+  CatalogSnapshotDraft, CatalogSnapshotReport, CatalogSnapshotStore, CatalogStore, CategoryRecord,
+  Lifecycle, ProductDraft, ProductFacts, ProductProfile, ProductRecord, ProductType,
   PublicCatalogStore, SaveOutcome,
 } from './catalog-ports';
+export { CatalogProfile } from './catalog-ports';
 export { default as InventoryKeeper } from './inventory-keeper';
 export type {
   InventoryRefusal, InventoryResult, NewItemInput,

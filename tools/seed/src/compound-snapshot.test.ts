@@ -1,0 +1,122 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { FoodImporter } from '@x-nurse/domain';
+import { describe, expect, it } from 'vitest';
+import CompoundSnapshot from './compound-snapshot.ts';
+
+const compoundsFile = fileURLToPath(new URL('../data/compounds.json', import.meta.url));
+const foodsFile = fileURLToPath(new URL('../data/foods.json', import.meta.url));
+
+const row = {
+  externalId: 'ext-1',
+  slug: 'testosterone',
+  name: 'Testosterone',
+  type: 'steroid',
+  synonyms: ['Test'],
+  productClass: 'Injectable AAS',
+  categorySlug: 'st-injectable-aas',
+  categoryNameEn: 'Injectable AAS',
+  categoryNamePt: 'Injectable AAS',
+  halfLife: '4.5D',
+  primaryRoute: 'IM',
+  doseFrequency: 'twice-weekly',
+  cycleMinWeeks: 12,
+  cycleMaxWeeks: 16,
+  pctRequired: true,
+  ancillaryRequired: true,
+  weeklyDecayFactor: 0.95,
+  maxEfficacyWeeks: 16,
+  muscleGrowthScore: 9,
+  fatLossScore: null,
+  strengthScore: null,
+  enduranceScore: null,
+  recoveryScore: null,
+  cognitionScore: null,
+  leanMassGainPerWeekMaleLb: 1,
+  leanMassGainPerWeekFemaleLb: null,
+  fatLossPerWeekMaleLb: null,
+  fatLossPerWeekFemaleLb: null,
+  sourceNotes: 'UNIQUE-NOTE anastrozole 0.5 mg do not copy',
+};
+
+describe('compound snapshot (006/FR-022)', () => {
+  it('writes a bilingual reference card and does not copy source prose', () => {
+    const loaded = CompoundSnapshot.load([row]);
+    expect(loaded.rejected).toEqual([]);
+    const draft = loaded.ready[0];
+    expect(draft?.type).toBe('steroid');
+    expect(draft?.texts.summary?.pt?.startsWith('Não é prescrição')).toBe(true);
+    expect(draft?.texts.summary?.en?.startsWith('This is not a prescription')).toBe(true);
+    expect(draft?.texts.summary?.pt).toContain('intramuscular');
+    expect(draft?.texts.summary?.pt).toContain('duas vezes por semana');
+    expect(draft?.texts.summary?.pt).not.toContain('UNIQUE-NOTE');
+    expect(draft?.texts.description?.en).not.toContain('anastrozole');
+    expect(draft?.texts.description?.pt).toContain('crescimento 9');
+    expect(draft?.profile.sourceNotes).toContain('UNIQUE-NOTE');
+  });
+
+  it('rejects a record that is not a steroid or a supplement', () => {
+    const loaded = CompoundSnapshot.load([
+      { ...row, type: 'peptide', name: 'Peptide' },
+      { name: '', type: 'steroid', slug: 'x' },
+      'nope',
+    ]);
+    expect(loaded.ready).toEqual([]);
+    expect(loaded.rejected.map((item) => item.reason)).toEqual([
+      'the type is not a steroid or a supplement',
+      'the name is missing',
+      'the record is not an object',
+    ]);
+  });
+
+  it('rejects a bad slug or category and skips an empty route or frequency', () => {
+    const bad = CompoundSnapshot.load([
+      { ...row, slug: 'Bad Slug' },
+      { ...row, slug: 'ok-slug', categorySlug: 'Not a slug' },
+    ]);
+    expect(bad.rejected.map((item) => item.reason)).toEqual([
+      'the slug is not usable',
+      'the category slug is not usable',
+    ]);
+    const quiet = CompoundSnapshot.load([{ ...row, primaryRoute: null, doseFrequency: null }]);
+    expect(quiet.ready[0]?.texts.summary?.pt).not.toContain('Via descrita');
+    expect(quiet.ready[0]?.texts.summary?.pt).not.toContain('Frequência descrita');
+  });
+
+  it('rejects a payload that is not a list', () => {
+    expect(CompoundSnapshot.load({ compounds: [] }).rejected[0]?.reason)
+      .toBe('the compound snapshot is not a list');
+  });
+
+  it('the committed snapshots are the full steroid, supplement, and food catalogs', () => {
+    const compounds = JSON.parse(readFileSync(compoundsFile, 'utf8')) as { type: string; slug: string }[];
+    const loaded = CompoundSnapshot.load(compounds);
+    expect(loaded.rejected).toEqual([]);
+    expect(loaded.ready.filter((item) => item.type === 'steroid')).toHaveLength(20);
+    expect(loaded.ready.filter((item) => item.type === 'supplement')).toHaveLength(51);
+    expect(loaded.ready.some((item) => item.slug === 'testosterone')).toBe(true);
+    const marker = /^\d+[a-zαβ′']*$/iu;
+    loaded.ready.forEach((item) => {
+      expect(item.texts.summary?.pt?.startsWith('Não é prescrição')).toBe(true);
+      expect(item.texts.summary?.pt).not.toContain(item.profile.sourceNotes ?? '___absent___');
+      expect(item.profile.synonyms.some((synonym) => marker.test(synonym))).toBe(false);
+    });
+    expect(loaded.ready.find((item) => item.slug === 'apigenin')?.profile.synonyms).not.toContain("4'");
+    ['anavar', 'testosterone', 'vitamin-c', 'vitamin-e', 'magnesium-taurate'].forEach((slug) => {
+      expect(loaded.ready.some((item) => item.slug === slug)).toBe(true);
+    });
+
+    const foods = JSON.parse(readFileSync(foodsFile, 'utf8')) as {
+      sourceId: string; namePt: string | null; nameEn: string | null; category: string;
+      servingUnit: string | null; servingSizeGrams: number | null;
+      nutrients: Record<string, number | null>;
+    }[];
+    expect(foods).toHaveLength(233);
+    expect(foods.some((food) => food.namePt === 'Bala de Caramelo')).toBe(true);
+    const plan = FoodImporter.plan(foods, []);
+    expect(plan.upserts.length).toBeGreaterThan(200);
+    ['Aveia', 'Filé de Frango', 'Arroz Branco', 'Feijão Carioca', 'Banana'].forEach((name) => {
+      expect(plan.upserts.some((food) => food.namePt === name)).toBe(true);
+    });
+  });
+});

@@ -1,0 +1,168 @@
+import {
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { CatalogProfile, ImportFoodsFromFile, type CatalogSnapshotDraft } from '@x-nurse/application';
+import {
+  ArgonHasher,
+  PostgresAuthStore,
+  PostgresCatalogSnapshotStore,
+  PostgresFoodImportStore,
+  migrateUp,
+  migrationsDirectory,
+} from '@x-nurse/adapters';
+import { dryRunDatabase } from '@x-nurse/adapters/testing';
+import { describe, expect, it } from 'vitest';
+import PeptideCards from './peptide-cards.ts';
+import UsageDemo, { requireSeedStep } from './usage-demo.ts';
+
+const key = `k1:${Buffer.alloc(32, 4).toString('base64')}`;
+
+const extra: CatalogSnapshotDraft[] = [
+  ['anavar', 'Oxandrolone', 'steroid'],
+  ['testosterone', 'Testosterone', 'steroid'],
+  ['vitamin-c', 'Vitamin C', 'supplement'],
+  ['vitamin-e', 'Vitamin E', 'supplement'],
+  ['magnesium-taurate', 'Magnesium Taurate', 'supplement'],
+].map(([slug, name, type]) => ({
+  slug: slug!,
+  name: name!,
+  type: type as 'steroid' | 'supplement',
+  categorySlug: type === 'steroid' ? 'st-oral' : 'su-vitamin',
+  categoryNameEn: 'Demo',
+  categoryNamePt: 'Demo',
+  halfLife: null,
+  primaryRoute: 'Oral',
+  texts: {
+    summary: { pt: `${name} Não é prescrição.`, en: `${name} Not a prescription.` },
+    description: { pt: 'Descrição.', en: 'Description.' },
+  },
+  profile: CatalogProfile.blank(),
+}));
+
+const foods = ['Aveia', 'Filé de Frango', 'Arroz Branco', 'Feijão Carioca', 'Banana'].map((namePt) => ({
+  sourceId: namePt,
+  namePt,
+  nameEn: namePt,
+  category: 'Outros',
+  servingUnit: 'g',
+  servingSizeGrams: 100,
+  nutrients: {
+    calories: 100,
+    protein: 10,
+    carbohydrate: 10,
+    fat: 1,
+  },
+}));
+
+async function ready(): Promise<{
+  close: () => Promise<void>;
+  database: Awaited<ReturnType<typeof dryRunDatabase>>;
+}> {
+  const database = await dryRunDatabase();
+  await migrateUp(database, migrationsDirectory);
+  await new PostgresCatalogSnapshotStore(database).apply(
+    [...PeptideCards.drafts(), ...extra],
+    new Date('2026-12-09T12:00:00Z'),
+  );
+  const dir = mkdtempSync(path.join(tmpdir(), 'xn-demo-'));
+  const file = path.join(dir, 'foods.json');
+  writeFileSync(file, JSON.stringify(foods));
+  await new ImportFoodsFromFile(
+    { read: (target) => readFile(target, 'utf8') },
+    new PostgresFoodImportStore(database),
+  ).run(file);
+  rmSync(dir, { recursive: true, force: true });
+  return { database, close: () => database.close() };
+}
+
+describe('demo accounts (006/FR-023)', () => {
+  it('does nothing in production and refuses a breached password before any write', async () => {
+    const database = await dryRunDatabase();
+    try {
+      const demo = new UsageDemo();
+      await expect(demo.apply(database, null, { APP_ENV: 'production' })).resolves.toMatchObject({
+        skipped: 'production', accounts: 0,
+      });
+      const blocked = new UsageDemo({ isBreached: () => true });
+      await expect(blocked.apply(database, null, {})).rejects.toThrow('breached list');
+    } finally {
+      await database.close();
+    }
+  });
+
+  it('skips until the catalog and the meal foods exist, then stocks five accounts once', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    try {
+      const demo = new UsageDemo();
+      await expect(demo.apply(database, null, {})).resolves.toMatchObject({ skipped: 'catalog' });
+      await new PostgresCatalogSnapshotStore(database).apply(
+        [...PeptideCards.drafts(), ...extra],
+        new Date('2026-12-09T12:00:00Z'),
+      );
+      await expect(demo.apply(database, null, {})).rejects.toThrow('HEALTH_FIELD_KEYS');
+      await expect(demo.apply(database, null, { HEALTH_FIELD_KEYS: 'k1:short' }))
+        .rejects.toThrow('32 bytes');
+      await expect(demo.apply(database, null, { HEALTH_FIELD_KEYS: key })).rejects.toThrow('meal foods');
+
+      const { database: stocked, close } = await ready();
+      try {
+        const env = { HEALTH_FIELD_KEYS: key };
+        const first = await new UsageDemo().apply(stocked, null, env);
+        expect(first).toMatchObject({
+          skipped: null, accounts: 5, operator: false, items: 40, routines: 5, meals: 25,
+        });
+        const withOperator = await new UsageDemo().apply(stocked, stocked, env);
+        expect(withOperator).toMatchObject({
+          accounts: 0, operator: true, items: 0, routines: 0, meals: 0,
+        });
+        const again = await new UsageDemo().apply(stocked, stocked, env);
+        expect(again.accounts).toBe(0);
+        expect(again.items).toBe(0);
+
+        const account = await new PostgresAuthStore(stocked)
+          .findAccountByEmail(UsageDemo.customerEmail);
+        expect(account?.emailConfirmedAt).toBeTruthy();
+        expect(await new ArgonHasher().verify(account?.passwordHash ?? '', UsageDemo.password)).toBe(true);
+        const [counts] = await stocked.query(
+          `SELECT
+             (SELECT count(*)::int FROM accounts) AS accounts,
+             (SELECT count(*)::int FROM inventory_items WHERE state = 'in_use') AS items,
+             (SELECT count(*)::int FROM protocols WHERE state = 'active') AS protocols,
+             (SELECT count(*)::int FROM routines) AS routines,
+             (SELECT count(*)::int FROM diary_entries) AS meals,
+             (SELECT count(*)::int FROM nutrition_settings) AS settings,
+             (SELECT count(*)::int FROM operators) AS operators`,
+        );
+        expect(counts).toEqual([{
+          accounts: 5, items: 40, protocols: 40, routines: 5, meals: 25, settings: 5, operators: 1,
+        }]);
+      } finally {
+        await close();
+      }
+    } finally {
+      await database.close();
+    }
+  });
+
+  it('stops when a demo step is refused', () => {
+    expect(() => requireSeedStep(false, 'seed: refused')).toThrow('refused');
+    requireSeedStep(true, 'seed: ok');
+  });
+
+  it('the dev sign-in forms show the same demo account', () => {
+    const root = new URL('../../..', import.meta.url);
+    const web = readFileSync(new URL('apps/web/src/dev-login.ts', root), 'utf8');
+    const office = readFileSync(new URL('apps/backoffice-web/src/dev-login.ts', root), 'utf8');
+    expect(web).toContain(UsageDemo.customerEmail);
+    expect(web).toContain(UsageDemo.password);
+    expect(office).toContain(UsageDemo.operatorEmail);
+    expect(office).toContain(UsageDemo.password);
+  });
+});

@@ -40,6 +40,40 @@ export const productFactsSchema = z.object({
     .nullable(),
 });
 
+const score = z.number().int().min(0).max(10)
+  .nullable();
+const rate = z.number().min(0).max(100)
+  .nullable();
+
+/** Imported compound fields (006/FR-022). Missing on an old payload becomes the blank profile. */
+export const productProfileSchema = z.object({
+  synonyms: z.array(text(120)).max(40),
+  productClass: optional(160),
+  externalId: optional(80),
+  doseFrequency: optional(80),
+  cycleMinWeeks: z.number().int().min(0).max(520)
+    .nullable(),
+  cycleMaxWeeks: z.number().int().min(0).max(520)
+    .nullable(),
+  pctRequired: z.boolean(),
+  ancillaryRequired: z.boolean(),
+  weeklyDecayFactor: z.number().min(0).max(1)
+    .nullable(),
+  maxEfficacyWeeks: z.number().int().min(0).max(520)
+    .nullable(),
+  muscleGrowthScore: score,
+  fatLossScore: score,
+  strengthScore: score,
+  enduranceScore: score,
+  recoveryScore: score,
+  cognitionScore: score,
+  leanMassGainPerWeekMaleLb: rate,
+  leanMassGainPerWeekFemaleLb: rate,
+  fatLossPerWeekMaleLb: rate,
+  fatLossPerWeekFemaleLb: rate,
+  sourceNotes: optional(8000),
+});
+
 export const productInputSchema = z.object({
   slug,
   name: text(160).min(1),
@@ -53,6 +87,31 @@ export const productSchema = productInputSchema.extend({
   id: z.string(),
   categoryId: z.string().min(1).max(64).nullable(),
   lifecycle: z.enum(lifecycles),
+  contentOrigin: z.string().max(40).default('operator'),
+  importedAt: z.string().nullable().default(null),
+  profile: productProfileSchema.default(() => ({
+    synonyms: [],
+    productClass: null,
+    externalId: null,
+    doseFrequency: null,
+    cycleMinWeeks: null,
+    cycleMaxWeeks: null,
+    pctRequired: false,
+    ancillaryRequired: false,
+    weeklyDecayFactor: null,
+    maxEfficacyWeeks: null,
+    muscleGrowthScore: null,
+    fatLossScore: null,
+    strengthScore: null,
+    enduranceScore: null,
+    recoveryScore: null,
+    cognitionScore: null,
+    leanMassGainPerWeekMaleLb: null,
+    leanMassGainPerWeekFemaleLb: null,
+    fatLossPerWeekMaleLb: null,
+    fatLossPerWeekFemaleLb: null,
+    sourceNotes: null,
+  })),
   updatedAt: z.string(),
   publishedAt: z.string().nullable(),
   guide: peptideGuideSchema.optional(),

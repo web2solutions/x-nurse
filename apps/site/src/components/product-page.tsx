@@ -18,7 +18,7 @@ import { gradeVariant, ProductCard } from './product-card';
 import { APP_URL } from '../lib/urls';
 import './guide.css';
 
-type Section = 'peptideos' | 'suplementos';
+type Section = 'peptideos' | 'esteroides' | 'suplementos';
 type Scalar = string | number | null;
 type Guide = {
   scalars: Record<string, Scalar>;
@@ -98,7 +98,18 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
     catalog.publicCategories(), catalog.publicProducts(p.type), catalog.publicCitations(p.id),
   ]);
   const view = new GuideView(p);
-  const back = section === 'suplementos' ? ['/suplementos', 'Suplementos'] : ['/peptideos', 'Peptídeos'];
+  const backs: Record<Section, [string, string]> = {
+    suplementos: ['/suplementos', 'Suplementos'],
+    esteroides: ['/esteroides', 'Esteroides'],
+    peptideos: ['/peptideos', 'Peptídeos'],
+  };
+  const back = backs[section];
+  const guideKinds: Partial<Record<typeof p.type, string>> = {
+    steroid: 'esteroides',
+    supplement: 'suplementos',
+    peptide: 'peptídeos',
+  };
+  const guideKind = guideKinds[p.type] ?? 'peptídeos';
   const summary = localText(p.texts, 'summary') || view.text('summary');
   const description = localText(p.texts, 'description') || view.text('description');
   const summaryDetails = !!summary && GuideView.short(summary) !== summary;
@@ -152,7 +163,7 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
   ].filter(([, value]) => value);
   const links = [
     [hasOverview ? 'visao-geral' : '', 'Visão geral'], [structure || chemical.length || view.scalar('aminoAcidSequence') ? 'estrutura' : '', 'Molécula'],
-    [hasEvidence ? 'evidencia' : '', 'Evidência e segurança'], [p.type !== 'supplement' ? 'calculo' : '', 'Calcular concentração'],
+    [hasEvidence ? 'evidencia' : '', 'Evidência e segurança'], [p.type === 'peptide' ? 'calculo' : '', 'Calcular concentração'],
     [technique ? 'tecnica' : '', 'Técnica'], [usage.length || view.guide?.protocolTiers?.length ? 'faixas' : '', 'Faixas descritas'],
     [view.text('cycleInfo') || timeline ? 'ciclo' : '', 'Ciclo e pesquisa'], [research.length ? 'pesquisa' : '', 'Pesquisa'],
     [context.length ? 'contexto' : '', 'Interações'], [hasStorage ? 'armazenamento' : '', 'Conservação'],
@@ -166,7 +177,13 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</gu, '\\u003c') }} />
     <nav aria-label="Trilha" className="mb-7 flex flex-wrap items-center gap-2 text-xs text-muted"><Link href={back[0]} className="inline-flex min-h-8 items-center gap-2 hover:text-foreground"><ArrowLeft className="size-3.5" aria-hidden />{back[1]}</Link><span aria-hidden>/</span><span>{categoryName(categories, p.categoryId)}</span><span aria-hidden>/</span><span className="text-foreground">{p.name}</span></nav>
     <header className="public-hero p-6 sm:p-9"><div className="relative z-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-center">
-      <div><p className="public-kicker">Guia de {p.type === 'supplement' ? 'suplementos' : 'peptídeos'} · {categoryName(categories, p.categoryId)}</p><h1 className="public-display mt-4 text-4xl sm:text-6xl">{p.name}</h1>
+      <div><p className="public-kicker">Guia de {guideKind} · {categoryName(categories, p.categoryId)}</p><h1 className="public-display mt-4 text-4xl sm:text-6xl">{p.name}</h1>
+        {p.profile.synonyms.length > 0 ? (
+          <p className="mt-2 text-sm text-muted">Também chamado: {p.profile.synonyms.join(', ')}</p>
+        ) : null}
+        {p.profile.productClass ? (
+          <p className="mt-2 text-sm text-muted">Classe: {p.profile.productClass}</p>
+        ) : null}
         {summary ? <p className="mt-5 max-w-2xl text-base leading-relaxed text-muted sm:text-lg" data-testid="product-summary">{GuideView.short(summary)}</p> : null}
         <div className="mt-5 flex flex-wrap gap-2">{p.facts.evidenceGrade ? <Badge variant={gradeVariant(p.facts.evidenceGrade)}>Evidência {p.facts.evidenceGrade}</Badge> : null}{p.facts.safetyGrade ? <Badge variant={gradeVariant(p.facts.safetyGrade)}>Segurança {p.facts.safetyGrade}</Badge> : null}{p.facts.regulatoryStatus ? <Badge variant="secondary">{p.facts.regulatoryStatus}</Badge> : null}{p.facts.needsRefrigeration ? <Badge variant="outline">Refrigerar</Badge> : null}</div>
       </div>
@@ -183,7 +200,7 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
         {chemical.length ? <dl className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{chemical.map(([label, value]) => <div key={label} className="rounded-xl border border-border bg-card/50 p-4"><dt className="text-xs text-muted">{label}</dt><dd className="mt-2 break-words font-mono text-sm">{value}</dd></div>)}</dl> : null}
       </GuideSection> : null}
       {hasEvidence ? <GuideSection id="evidencia" eyebrow="Antes de qualquer decisão" title="Evidência e segurança" subtitle="O que está descrito no catálogo, com seus riscos e limites."><div className="mb-5 grid gap-3 sm:grid-cols-3">{[['Grau de evidência', p.facts.evidenceGrade], ['Grau de segurança', p.facts.safetyGrade], ['Situação regulatória', p.facts.regulatoryStatus]].filter(([, value]) => value).map(([label, value]) => <div key={label} className="rounded-2xl border border-border bg-card/60 p-5"><p className="text-xs text-muted">{label}</p><p className="mt-2 text-sm font-semibold">{value}</p></div>)}</div>{view.scalar('evidenceNote') ? <p className="mb-5 border-l-2 border-accent pl-4 text-sm leading-relaxed text-muted">{view.scalar('evidenceNote')}</p> : null}<Topics topics={safety} open /></GuideSection> : null}
-      {p.type !== 'supplement' ? <GuideSection id="calculo" eyebrow="Preparo e cálculo" title="Entenda cada etapa" subtitle="As etapas publicadas e uma calculadora independente, com as unidades à vista.">
+      {p.type === 'peptide' ? <GuideSection id="calculo" eyebrow="Preparo e cálculo" title="Entenda cada etapa" subtitle="As etapas publicadas e uma calculadora independente, com as unidades à vista.">
         {materials.length ? <div className="mb-6"><MaterialsGrid materials={materials} /></div> : null}{!materials.length && view.text('requiredMaterials') ? <div className="mb-6"><GuideDisclosure title="Materiais descritos" content={view.text('requiredMaterials')} /></div> : null}
         {preparation ? <div className="guide-panel mb-6"><GuideStepper content={preparation} label="Etapas publicadas" illustration={<PreparationArt />} /></div> : null}
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,.9fr)]"><div className="guide-panel"><div className="mb-5 flex items-center gap-3"><span className="rounded-xl bg-primary/15 p-3 text-accent"><Syringe className="size-6" aria-hidden /></span><div><h3 className="text-lg font-semibold">Calculadora de reconstituição</h3><p className="mt-1 text-xs text-muted">Seus valores ficam neste navegador.</p></div></div><ReconstitutionCalc vialMg={vialMg} /></div>
