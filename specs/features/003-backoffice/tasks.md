@@ -131,6 +131,13 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/backoffice-we
 
 ## Done when
 
+XNU-143 maintains T-102's 003/FR-002 and 003/AC-002.3 proof. Write and reproduce the
+real-stack session feedback-loop regression before stabilizing the provider callbacks.
+Retain route verification and legitimate activity renewal; assert bounded idle requests,
+renewal from an actual catalog action, and server-expired 401/sign-in behavior in
+`e2e/operator-session.spec.ts`. Existing TOTP, reload and sign-out tests remain required.
+This restores approved security behavior and does not add a new UI workflow.
+
 - [ ] Every `FR`/`NFR` in the spec is covered by at least one task
 - [ ] Every acceptance criterion has a passing automated test
 - [ ] Spec status set to `Done` and `specs/README.md` index updated
