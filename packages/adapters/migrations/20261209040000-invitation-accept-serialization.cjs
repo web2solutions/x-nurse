@@ -6,16 +6,20 @@
 //    account's own groups row, so an item, protocol, or member inserted concurrently could
 //    land after the check and stay in a group that ends with no account. accept_invitation
 //    now takes FOR UPDATE on that groups row before the check, and the lock_group_for_insert
-//    trigger (BEFORE INSERT on inventory_items, protocols, and members) refuses a group that
-//    no longer exists and takes FOR SHARE on its row first. A committing accept therefore
-//    deletes the group before the waiting inserter re-checks it (the insert fails), and a
-//    committing inserter is seen by the accept's account_has_data check (the accept refuses).
-//    No interleaving leaves rows in a group that has no account.
+//    trigger (BEFORE INSERT on inventory_items, protocols, and members) takes FOR SHARE on
+//    the groups row first and refuses when the lock finds no row. In READ COMMITTED a FOR
+//    SHARE that waits on a committing accept sees the row deleted after the wait, so the
+//    re-check after the lock (not an EXISTS before it) is what closes the race: the insert
+//    fails on the deleted group, and a committing inserter is seen by the accept's
+//    account_has_data check (the accept refuses). No interleaving leaves rows in a group
+//    that has no account.
 // 2. The emptied group. accept_invitation deletes the groups row once the account, members,
 //    and invitations of the old group are gone and the profile moved; the trigger guarantee
 //    means no new row can reference the deleted group. cleanupEmptyGroups removes group rows
-//    that already have no account (rows emptied before this migration). Both keep the
-//    invariant that no group row exists without an account.
+//    that already have no account and no rows in any group-owned table (rows emptied before
+//    this migration); a leftover group that still holds rows is kept, not deleted out from
+//    under them. Both keep the invariant that no group row exists without an account unless
+//    rows of the old race still reference it.
 
 /** accept_invitation with the XNU-96 lock and the emptied-group delete. */
 const acceptInvitationSerialized = `CREATE OR REPLACE FUNCTION accept_invitation(hash text, account uuid, at timestamptz) RETURNS text
@@ -126,24 +130,35 @@ const lockGroupForInsert = `CREATE FUNCTION lock_group_for_insert() RETURNS trig
    SET search_path = public
    AS $$
    BEGIN
-     IF NOT EXISTS (SELECT 1 FROM groups WHERE id = NEW.group_id) THEN
+     -- Lock first, check after: in READ COMMITTED a FOR SHARE that waits on a committing
+     -- accept sees the row deleted once the wait ends, and the post-lock FOUND is the one
+     -- that reflects the row's final state. An EXISTS before the lock can pass and then
+     -- silently insert into a group that no longer exists.
+     PERFORM 1 FROM groups WHERE id = NEW.group_id FOR SHARE;
+     IF NOT FOUND THEN
        RAISE EXCEPTION 'group % does not exist', NEW.group_id;
      END IF;
-     PERFORM 1 FROM groups WHERE id = NEW.group_id FOR SHARE;
      RETURN NEW;
    END
    $$`;
 
 /**
- * Removes group rows that no account belongs to. Only members, invitations, and profiles
- * reference groups, so the NOT EXISTS clauses both select the leftover rows and keep the
- * delete free of foreign-key violations.
+ * Removes group rows that no account belongs to and that no group-owned table still
+ * references. inventory_items, protocols, usage_logs, scheduled_doses, and orders hold
+ * group_id without a foreign key, so the NOT EXISTS clauses both keep a group that still
+ * has rows (deleting it would orphan them) and keep the delete free of foreign-key
+ * violations for the tables that do reference groups.
  */
 const cleanupEmptyGroups = `DELETE FROM groups g
    WHERE NOT EXISTS (SELECT 1 FROM accounts a WHERE a.group_id = g.id)
      AND NOT EXISTS (SELECT 1 FROM members m WHERE m.group_id = g.id)
      AND NOT EXISTS (SELECT 1 FROM invitations i WHERE i.group_id = g.id)
-     AND NOT EXISTS (SELECT 1 FROM profiles p WHERE p.group_id = g.id)`;
+     AND NOT EXISTS (SELECT 1 FROM profiles p WHERE p.group_id = g.id)
+     AND NOT EXISTS (SELECT 1 FROM inventory_items ii WHERE ii.group_id = g.id)
+     AND NOT EXISTS (SELECT 1 FROM protocols pr WHERE pr.group_id = g.id)
+     AND NOT EXISTS (SELECT 1 FROM usage_logs ul WHERE ul.group_id = g.id)
+     AND NOT EXISTS (SELECT 1 FROM scheduled_doses sd WHERE sd.group_id = g.id)
+     AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.group_id = g.id)`;
 
 const statements = [
   acceptInvitationSerialized,

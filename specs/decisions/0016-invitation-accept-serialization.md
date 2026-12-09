@@ -22,13 +22,17 @@ found two problems with that state:
 1. `accept_invitation` takes `FOR UPDATE` on the accepting account's own `groups` row before
    the `account_has_data` check.
 2. Every insert into `inventory_items`, `protocols`, or `members` fires the
-   `lock_group_for_insert` trigger, which refuses a group that no longer exists and takes
-   `FOR SHARE` on its `groups` row first. A committing accept deletes the group before the
-   waiting insert re-checks it (the insert fails); a committing insert is seen by the accept's
-   check (the accept answers `account_has_data`). No interleaving leaves rows in a group that
-   has no account.
+   `lock_group_for_insert` trigger, which takes `FOR SHARE` on the group's row **first** and
+   refuses the insert when the lock finds no row. In `READ COMMITTED` a lock that waits on a
+   committing accept sees the row deleted once the wait ends, so the re-check after the lock —
+   not an `EXISTS` before it — is what closes the race: a committing accept deletes the group
+   before the waiting insert re-checks it (the insert fails); a committing insert is seen by
+   the accept's `account_has_data` check (the accept refuses). No interleaving leaves rows in
+   a group that has no account.
 3. `accept_invitation` deletes the emptied `groups` row, and the migration removes group rows
-   that already have no account. The invariant is: no group row exists without an account.
+   that already have no account and no rows in any group-owned table. The invariant is: no
+   group row exists without an account, unless rows orphaned by the old race still reference
+   it — those groups are kept, not deleted out from under their rows.
 
 This supersedes decision 0011's sentence "The empty group row stays, holding no rows." 0011
 stays otherwise in force. It is implemented in

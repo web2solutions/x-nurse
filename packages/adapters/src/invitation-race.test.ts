@@ -21,7 +21,9 @@ const { cleanupEmptyGroups } = require('../migrations/20261209040000-invitation-
 // insert commits before the accept (the accept must refuse), and the accept commits before the
 // insert (the insert must fail on the deleted group). The FOR UPDATE/FOR SHARE pair in
 // 20261209040000-invitation-accept-serialization closes the interleaving a single connection
-// cannot run, so no ordering ever leaves rows in a group that has no account.
+// cannot run — the trigger takes FOR SHARE first and re-checks after the wait — so no ordering
+// ever leaves rows in a group that has no account. The waiting interleaving itself is covered
+// against real Postgres by e2e/invitation-race.spec.ts with two connections.
 
 const ids = {
   owner: ['00000000-0000-4000-8000-0000000000b1', '10000000-0000-4000-8000-0000000000b1', '20000000-0000-4000-8000-0000000000b1'],
@@ -175,5 +177,32 @@ describe('invitation accept serialization on Postgres (XNU-96, 001/FR-004, decis
     const [rows] = await database.query('SELECT id FROM groups ORDER BY id');
     expect(rows).toEqual([{ id: owner.oldGroupId }, { id: joiner.oldGroupId }]);
     await expect(groupsWithoutAccount()).resolves.toEqual([]);
+  });
+
+  it('the cleanup keeps a leftover group that still holds items or protocols', async () => {
+    await account('owner', 'dona@example.com');
+    await account('joiner', 'filho@example.com');
+
+    // Groups orphaned by the old race can still hold rows in tables that have no foreign
+    // key to groups; cleanupEmptyGroups must keep those groups, not delete them out from
+    // under their rows.
+    await database.query(
+      'INSERT INTO groups (id, group_id, time_zone) VALUES (:id, :id, \'UTC\')',
+      { replacements: { id: ids.leftover } },
+    );
+    await withGroup(database, ids.leftover, async (transaction) => {
+      await database.query(
+        'INSERT INTO inventory_items (id, group_id) VALUES (:id, :groupId)',
+        { replacements: { id: ids.item, groupId: ids.leftover }, transaction },
+      );
+      await database.query(
+        'INSERT INTO protocols (id, group_id, kind) VALUES (:id, :groupId, \'ad-hoc\')',
+        { replacements: { id: ids.protocol, groupId: ids.leftover }, transaction },
+      );
+    });
+    await database.query(cleanupEmptyGroups);
+
+    const [rows] = await database.query('SELECT id FROM groups ORDER BY id');
+    expect(rows.map((row) => (row as { id: string }).id)).toContain(ids.leftover);
   });
 });
