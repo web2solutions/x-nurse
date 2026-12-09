@@ -246,7 +246,7 @@ describe('peptide guide seed (XNU-135, 006/FR-003, FR-009)', () => {
         id: '00000000-0000-4000-8000-000000000311',
         slug: 'quoted',
         name: 'Quoted',
-        guide: '{"scalars":{"vialSize":"5 mg"},"texts":{},"gaps":[]}',
+        guide: { scalars: { vialSize: '5 mg' }, texts: {}, gaps: [] },
       },
       {
         ...base,
@@ -266,13 +266,17 @@ describe('peptide guide seed (XNU-135, 006/FR-003, FR-009)', () => {
     const sequelize = {
       transaction: async (work: (tx: object) => Promise<unknown>) => work({}),
       query: async (sql: string) => {
-        if (sql.includes('FROM products')) {
-          return [rows];
-        }
-        if (sql.includes('product_texts')) {
+        if (!sql.includes('FROM products')) {
           return [[]];
         }
-        return [];
+        if (sql.includes('AS guide')) {
+          return [rows];
+        }
+        return [rows.map((row) => {
+          const copy = { ...row };
+          delete copy.guide;
+          return copy;
+        })];
       },
     };
     const shown = await new PostgresCatalogStore(sequelize as unknown as Sequelize)
