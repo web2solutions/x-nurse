@@ -1,6 +1,6 @@
 # 0015: Molecular viewer and data graphics
 
-- **Status:** Proposed
+- **Status:** Accepted; implementation authorized by Eduardo Almeida on 2026-12-09
 - **Date:** 2026-12-08
 - **Deciders:** Eduardo Almeida
 - **Related specs:** 006-seed-and-catalog-import, 009-interface-experience

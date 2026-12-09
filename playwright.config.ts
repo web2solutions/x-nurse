@@ -1,11 +1,21 @@
 import { existsSync } from 'node:fs';
+import os from 'node:os';
 import { defineConfig, devices } from '@playwright/test';
 import { origins, ports } from './e2e/origins';
+import PatternSource from './tools/name-guard/src/pattern-source';
 
 // Local runs read the same .env as `pnpm dev`; values already set (CI) win.
 if (existsSync('.env')) {
   process.loadEnvFile('.env');
 }
+
+// Test-only identity proof: retain private CI/local patterns without logging them, and make
+// the fictitious marker available to both browser-test fixtures and the actual API process.
+const blockedMarker = process.env.E2E_PUBLIC_BLOCKED_NAME?.trim() || 'Public Test Publisher';
+const privatePatterns = new PatternSource(process.env, os.homedir()).load() ?? [];
+process.env.NAME_GUARD_PATTERNS = [...new Set([...privatePatterns, blockedMarker]
+  .map((pattern) => pattern.trim()).filter(Boolean))].join('\n');
+process.env.E2E_PUBLIC_BLOCKED_NAME = blockedMarker;
 
 // XNU-135: a local run writes its seeds into its own database, xnurse_e2e_<E2E_PORT_OFFSET>,
 // created and migrated by tools/e2e/local-database.mjs (`pnpm e2e`). Refuse a direct
@@ -26,6 +36,10 @@ const env = {
   API_PORT: String(ports.api),
   API_ORIGIN: origins.api,
   APP_ORIGIN: origins.web,
+  APP_URL: origins.web,
+  SITE_URL: origins.site,
+  NEXT_PUBLIC_APP_URL: origins.web,
+  NEXT_PUBLIC_SITE_URL: origins.site,
   ALLOWED_ORIGINS: [origins.web, origins.backoffice, origins.site].join(','),
   // XNU-93: an automated suite exceeds the human-scale per-address mail budgets from the
   // single loopback address on the shared database (20 recovery mails / 15 min / address,
@@ -35,6 +49,10 @@ const env = {
   ATTEMPT_LIMIT_SCALE: '50',
   GUIDE_SEED: 'off',
 } as Record<string, string>;
+
+// A cached Turbopack development manifest can return 404 before reaching a published route.
+// Webpack keeps development browser proof deterministic; production proof still uses start.
+const siteMode = process.env.E2E_SITE_PRODUCTION === '1' ? 'start' : 'dev --webpack';
 
 // End-to-end proof of AGENTS.md section 9: real screen, real API, real Postgres.
 // Locally `pnpm dev` (or these web servers) must run against the Docker database, migrated with
@@ -88,9 +106,9 @@ export default defineConfig({
       timeout: 60_000,
     },
     {
-      command: `pnpm --filter @x-nurse/site exec next ${process.env.E2E_SITE_PRODUCTION === '1' ? 'start' : 'dev'} --hostname 127.0.0.1 --port ${ports.site}`,
+      command: `pnpm --filter @x-nurse/site exec next ${siteMode} --hostname 127.0.0.1 --port ${ports.site}`,
       url: `${origins.site}/calculadoras`,
-      env,
+      env: process.env.E2E_SITE_PRODUCTION === '1' ? { ...env, NODE_ENV: 'production' } : env,
       reuseExistingServer: false,
       // A cold Next compile on a busy machine can take more than two minutes.
       timeout: 180_000,

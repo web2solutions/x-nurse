@@ -1,5 +1,35 @@
 # Plan 005: Public website
 
+## XNU-52 read-contract restoration
+
+The browser harness always appends a fictitious public-copy deny-list marker to its existing
+private configuration, without logging private values. Both test fixtures and API children
+receive the same marker, so a missing CI marker cannot turn the guide browser proof into an
+early API-only success. Private SDF fixture header lines carry that marker; geometry remains
+unchanged. Development tests use the webpack route compiler after an observed stale development
+manifest returned 404 before calling the published-product API. Production proof remains
+available through `E2E_SITE_PRODUCTION=1` with a build in the test worktree's own Next cache.
+
+The approved baseline 005/FR-003 requires the imported guide sections to reach the product page.
+Read the existing optional `products.guide` JSON document through the catalog port, validate it
+at the HTTP boundary, and extend the existing typed Product response. Retain the established
+scalar, bilingual-text, reconstitution, syringe, protocol-tier and blend-component shapes.
+Allow only the known public content keys; preserve scientific references and existing citation
+endpoints, while excluding importer provenance, unknown keys and internal gap diagnostics.
+The detail response alone includes this document. Lists neither select nor transport guide
+payloads, avoiding repeated molecular/text transfers for navigation, catalogs and related items.
+The public SDF projection removes the non-scientific generator and comment header lines while
+retaining chemical identity, counts and geometry; the stored import remains unchanged.
+An absent column, null document or invalid document leaves the existing product response usable
+without invented guide values. The SQL projection uses `to_jsonb(products)->'guide'`, so this
+read-only change does not require or claim the separately owned import migration.
+
+Verification starts with contract and real-Postgres browser/API regression tests. A test-only
+column fixture represents the independently managed import schema; no runtime schema, seed,
+write path or import pipeline changes belong to this slice. Existing PGlite catalog tests keep
+the legacy schema and verify backwards compatibility. This restores 005/FR-003 and supports
+005/FR-025; it does not implement the pending clinical-recommendation amendment 005/FR-026.
+
 - **Spec:** [spec.md](spec.md) (Approved)
 - **Status:** Approved
 - **Author:** Claude for Eduardo Almeida

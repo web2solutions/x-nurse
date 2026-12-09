@@ -1,5 +1,15 @@
 # Tasks 005: Public website
 
+## XNU-52 optional guide read-contract slice
+
+- [ ] 005/T-010: First write contract and real-browser/API/Postgres checks for optional guide
+  delivery, scientific references, zero versus null, invalid documents, unpublished records
+  and unknown/private key exclusion (005/FR-003, 005/FR-025, 005/NFR-010).
+- [ ] 005/T-011: Read and validate the existing persisted guide without changing import, schema,
+  seed, catalog writes or citation ownership. Keep the legacy no-guide database usable.
+- [ ] Verify focused tests and normal CI. This slice alone does not complete the guide UI,
+  all of 005/T-010 or 005/T-011, or the independently owned importer.
+
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
 - **Last updated:** 2026-12-06

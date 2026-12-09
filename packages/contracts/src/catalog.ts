@@ -1,4 +1,7 @@
 import { z } from 'zod';
+import { peptideGuideSchema } from './peptide-guide';
+
+export { peptideGuideSchema } from './peptide-guide';
 
 /** Catalog contracts (XNU-80): admin editing and public reads. */
 

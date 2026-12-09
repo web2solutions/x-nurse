@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { origins } from './origins';
 import { createOperator, operatorPassword } from './support';
+import { db } from './training-support';
 
 // 005/T-036 (XNU-86): an operator publishes a product in the backoffice and the public site
 // shows it on the next load (AC-019.1); a product missing its English summary is refused and
@@ -85,7 +86,51 @@ test('AC-019.1 an operator publishes a product and the site shows it on the next
   await expect(visitor.getByTestId('product-summary')).toHaveText('Resumo publicado pelo teste.');
   await expect(visitor.getByText('4 horas')).toBeVisible();
 
+  // 005/AC-019.1: imported context must never hide a later real editorial update.
+  const client = await db();
+  const imported = {
+    scalars: {},
+    texts: {
+      summary: { pt: 'Resumo anterior do registro importado.', en: 'Earlier imported summary.' },
+      description: {
+        pt: '[Descrição editorial atualizada.](https://doi.org/10.0000/record)',
+        en: 'Additional record context.',
+      },
+    },
+    reconstitution: null,
+    protocolTiers: null,
+    syringe: null,
+    blendComponents: null,
+    gaps: [],
+  };
+  try {
+    await client.query('ALTER TABLE products ADD COLUMN IF NOT EXISTS guide jsonb');
+    await client.query('UPDATE products SET guide=$1::jsonb WHERE slug=$2', [JSON.stringify(imported), slug]);
+    await page.getByLabel('Resumo (PT)').fill('Resumo revisto pelo editor.');
+    await page.getByLabel('Resumo (EN)').fill('Summary revised by the editor.');
+    await page.getByLabel('Descrição (PT)').fill('[Descrição editorial atualizada.](https://doi.org/10.0000/editor)');
+    await page.getByLabel('Descrição (EN)').fill('Updated editorial description.');
+    await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+    await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
+    await page.getByRole('button', { name: 'Publicar', exact: true }).click();
+    await page.getByRole('button', { name: 'Publicar no site' }).click();
+    await expect(page.getByRole('status')).toHaveText('Produto publicado. O site já mostra esta versão.');
+    await visitor.goto(`${site}/peptideos/${slug}`);
+    await expect(visitor.getByTestId('product-summary')).toHaveText('Resumo revisto pelo editor.');
+    await expect(visitor.locator('meta[name="description"]')).toHaveAttribute('content', 'Resumo revisto pelo editor.');
+    await visitor.getByText('Descrição e contexto', { exact: true }).click();
+    await expect(visitor.locator('#visao-geral')).toContainText('Descrição editorial atualizada.');
+    await visitor.getByText('Resumo do registro', { exact: true }).click();
+    await expect(visitor.locator('#visao-geral')).toContainText('Resumo anterior do registro importado.');
+    await visitor.getByText('Descrição do registro', { exact: true }).click();
+    await expect(visitor.locator('#visao-geral a[href="https://doi.org/10.0000/record"]')).toBeVisible();
+    await expect(visitor.locator('#visao-geral a[href="https://doi.org/10.0000/editor"]')).toBeVisible();
+    const persisted = await client.query<{ guide: unknown }>('SELECT guide FROM products WHERE slug=$1', [slug]);
+    expect(persisted.rows[0]?.guide).toEqual(imported);
+  } finally { await client.end(); }
+
   await visitor.goto(`${site}/peptideos?q=${encodeURIComponent(name)}`);
   await expect(visitor.getByRole('link', { name: new RegExp(name, 'u') })).toBeVisible();
+  await expect(visitor.getByRole('link', { name: new RegExp(name, 'u') })).toContainText('Resumo revisto pelo editor.');
   await visitor.close();
 });

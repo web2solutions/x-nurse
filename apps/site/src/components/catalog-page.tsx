@@ -7,6 +7,7 @@ import {
 import { catalog, categoryName, type ProductType } from '../lib/catalog';
 import { ProductCard } from './product-card';
 import { CatalogMap } from './UI/catalog-map';
+import { MoleculeArt } from './illustrations';
 
 /** The public catalog list, read from the API on every request (005/FR-019). */
 export async function CatalogPage({ type, q, categoria }: {
@@ -37,6 +38,24 @@ export async function CatalogPage({ type, q, categoria }: {
         title={type === 'supplement' ? 'Suplementos' : 'Peptídeos'}
         description={type === 'supplement' ? 'Formas, doses usuais e evidência dos suplementos mais usados.' : 'Dados de referência, meia-vida, reconstituição e evidência de cada peptídeo.'}
       />
+      <section className="public-hero mt-8 grid items-center gap-5 overflow-hidden p-5 sm:p-7 lg:grid-cols-[1fr_240px]" aria-label="Orientação do catálogo">
+        <div className="relative z-10">
+          <p className="public-kicker">Leitura por contexto</p>
+          <h2 className="public-display mt-2 text-xl font-semibold sm:text-2xl">Escolha uma ficha para começar.</h2>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
+            Pesquise pelo nome ou filtre por categoria. Cada resultado leva à ficha completa
+            e mantém os dados publicados separados de qualquer registro pessoal.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2 text-xs text-muted">
+            <span className="rounded-full border border-border bg-background/60 px-3 py-1.5">
+              {products.length} publicados
+            </span>
+            <span className="rounded-full border border-border bg-background/60 px-3 py-1.5">{list.length} neste recorte</span>
+            {selected ? <span className="rounded-full border border-primary/30 bg-primary/10 px-3 py-1.5 text-primary">{selected.namePt}</span> : null}
+          </div>
+        </div>
+        <MoleculeArt className="pointer-events-none hidden w-full opacity-80 lg:block" />
+      </section>
       <CatalogMap
         base={base}
         total={products.length}

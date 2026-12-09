@@ -1,0 +1,19 @@
+{
+  "generatedAt": "2026-12-09",
+  "siteOrigin": "http://127.0.0.1:4300",
+  "stack": "Next.js site with API_ORIGIN=http://127.0.0.1:8808",
+  "routes": [
+    { "path": "/", "viewport": "1440x900", "status": 200, "screenshot": "home-desktop.jpg" },
+    { "path": "/", "viewport": "1024x900", "status": 200, "screenshot": "home-tablet.jpg" },
+    { "path": "/", "viewport": "390x844", "status": 200, "screenshot": "home-mobile.jpg" },
+    { "path": "/peptideos", "viewport": "1440x900", "status": 200, "screenshot": "catalog-desktop.jpg" },
+    { "path": "/peptideos", "viewport": "1024x900", "status": 200, "screenshot": "catalog-tablet.jpg" },
+    { "path": "/peptideos", "viewport": "390x844", "status": 200, "screenshot": "catalog-mobile.jpg" }
+  ],
+  "assertions": [
+    "X-Coach header identity is visible",
+    "Home and catalog render from the public API contract",
+    "No horizontal overflow at 1440px, 1024px or 390px",
+    "Catalog context, category explorer and card actions remain visible"
+  ]
+}

@@ -3,11 +3,12 @@ import type {
   PublicCatalogStore,
 } from '@x-nurse/application';
 import {
-  categoryInputSchema, lifecycles, productInputSchema, productTypes, type Lifecycle,
-  type ProductType,
+  categoryInputSchema, lifecycles, peptideGuideSchema, productInputSchema, productTypes,
+  type Lifecycle, type ProductType,
 } from '@x-nurse/contracts';
 import type { z } from 'zod';
 import { addressOf, type ApiRequest, type ApiResponse } from './router';
+import PublicCatalogProjection from './public-catalog-projection';
 
 const fail = (status: number, code: string, fields: string[] = []): ApiResponse => ({
   status, body: { code, fields },
@@ -26,14 +27,18 @@ export default class CatalogController {
 
   readonly #public: PublicCatalogStore;
 
+  readonly #publicProjection: PublicCatalogProjection;
+
   constructor(
     catalog: CatalogEditor,
     operators: OperatorSignIn,
     publicCatalog: PublicCatalogStore,
+    publicProjection: PublicCatalogProjection,
   ) {
     this.#catalog = catalog;
     this.#operators = operators;
     this.#public = publicCatalog;
+    this.#publicProjection = publicProjection;
   }
 
   async categories(request: ApiRequest): Promise<ApiResponse> {
@@ -64,14 +69,14 @@ export default class CatalogController {
     };
     return this.#operator(request, async (operator) => CatalogController.#answer(
       await this.#catalog.products(operator, filter),
-      (products) => ({ products: products.map((product) => CatalogController.#product(product)) }),
+      (products) => ({ products: products.map(CatalogController.#product) }),
     ));
   }
 
   async product(request: ApiRequest): Promise<ApiResponse> {
     return this.#operator(request, async (operator) => CatalogController.#answer(
       await this.#catalog.product(operator, request.params?.id ?? ''),
-      (product) => CatalogController.#product(product, true),
+      CatalogController.#product,
     ));
   }
 
@@ -82,7 +87,7 @@ export default class CatalogController {
     }
     return this.#operator(request, async (operator) => CatalogController.#answer(
       await this.#catalog.create(operator, CatalogController.#draft(input.data)),
-      (product) => CatalogController.#product(product, true),
+      CatalogController.#product,
       201,
     ));
   }
@@ -98,21 +103,21 @@ export default class CatalogController {
         request.params?.id ?? '',
         CatalogController.#draft(input.data),
       ),
-      (product) => CatalogController.#product(product, true),
+      CatalogController.#product,
     ));
   }
 
   async publish(request: ApiRequest): Promise<ApiResponse> {
     return this.#operator(request, async (operator) => CatalogController.#answer(
       await this.#catalog.publish(operator, request.params?.id ?? ''),
-      (product) => CatalogController.#product(product, true),
+      CatalogController.#product,
     ));
   }
 
   async archive(request: ApiRequest): Promise<ApiResponse> {
     return this.#operator(request, async (operator) => CatalogController.#answer(
       await this.#catalog.archive(operator, request.params?.id ?? ''),
-      (product) => CatalogController.#product(product, true),
+      CatalogController.#product,
     ));
   }
 
@@ -120,13 +125,19 @@ export default class CatalogController {
     const products = await this.#public.publishedProducts(CatalogController.#type(request.query.get('type')));
     return {
       status: 200,
-      body: { products: products.map((item) => CatalogController.#product(item)) },
+      body: {
+        products: products.flatMap((product) => {
+          const projected = this.#publicProjection.summary(product);
+          return projected ? [projected] : [];
+        }),
+      },
     };
   }
 
   async publicProduct(request: ApiRequest): Promise<ApiResponse> {
     const product = await this.#public.publishedProduct(request.params?.slug ?? '');
-    return product ? { status: 200, body: CatalogController.#product(product, true) } : fail(404, 'not_found');
+    const projected = product ? this.#publicProjection.product(product) : null;
+    return projected ? { status: 200, body: projected } : fail(404, 'not_found');
   }
 
   async publicCategories(): Promise<ApiResponse> {
@@ -179,11 +190,24 @@ export default class CatalogController {
     return { ...input, texts };
   }
 
-  static #product(product: ProductRecord, withGuide = false): unknown {
-    const { guide, ...rest } = product;
+  static #product(product: ProductRecord): unknown {
+    const publicGuide = peptideGuideSchema.safeParse(product.guide);
     return {
-      ...rest,
-      ...(withGuide && guide ? { guide } : {}),
+      ...CatalogController.#summary(product),
+      ...(publicGuide.success ? { guide: publicGuide.data } : {}),
+    };
+  }
+
+  static #summary(product: ProductRecord) {
+    return {
+      id: product.id,
+      slug: product.slug,
+      name: product.name,
+      type: product.type,
+      categoryId: product.categoryId,
+      lifecycle: product.lifecycle,
+      facts: product.facts,
+      texts: product.texts,
       updatedAt: product.updatedAt.toISOString(),
       publishedAt: product.publishedAt ? product.publishedAt.toISOString() : null,
     };

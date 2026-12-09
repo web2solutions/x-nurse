@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
+import type { ProductInput } from '@x-nurse/contracts';
 import { origins } from './origins';
 
 // Shared steps of the end-to-end tests. They drive the real API and read real mail; nothing
@@ -69,7 +70,8 @@ export function createOperator(roles: string): string {
  */
 export async function publishProduct(
   request: APIRequestContext,
-  facts: { sealedShelfDays: number | null; reconstitutedShelfDays: number | null },
+  facts: Pick<ProductInput['facts'], 'sealedShelfDays' | 'reconstitutedShelfDays'>
+  & Partial<ProductInput['facts']>,
   type: 'peptide' | 'supplement' = 'peptide',
 ): Promise<{ slug: string; name: string; archive: () => Promise<void> }> {
   const suffix = randomUUID().slice(0, 8);

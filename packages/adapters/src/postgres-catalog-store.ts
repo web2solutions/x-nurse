@@ -13,7 +13,7 @@ type ProductRow = {
   slug: string;
   name: string;
   type: ProductType;
-  category_id: string | null;
+  category_id: string;
   lifecycle: Lifecycle;
   evidence_grade: 'A' | 'B' | 'C' | 'D' | null;
   safety_grade: 'A' | 'B' | 'C' | 'D' | null;
@@ -28,7 +28,8 @@ type ProductRow = {
   reconstituted_shelf_days: number | null;
   updated_at: Date;
   published_at: Date | null;
-  guide: unknown;
+  guide?: unknown;
+  has_guide?: boolean;
 };
 
 type TextRow = { product_id: string; kind: string; language: string; body: string };
@@ -39,7 +40,7 @@ type CategoryRow = {
 
 const productColumns = `id, slug, name, type, category_id, lifecycle, evidence_grade, safety_grade,
   regulatory_status, half_life, vial_size, common_dose, primary_route, storage_temperature,
-  needs_refrigeration, sealed_shelf_days, reconstituted_shelf_days, guide, updated_at, published_at`;
+  needs_refrigeration, sealed_shelf_days, reconstituted_shelf_days, updated_at, published_at`;
 
 type Role = 'app_operator' | 'app_public';
 
@@ -66,6 +67,7 @@ export default class PostgresCatalogStore implements CatalogStore {
         transaction,
         'WHERE slug = :slug',
         { slug },
+        true,
       )))[0] ?? null,
       categories: () => this.#as('app_public', (transaction) => this.#categories(transaction)),
     };
@@ -108,6 +110,7 @@ export default class PostgresCatalogStore implements CatalogStore {
       transaction,
       'WHERE id = :id',
       { id },
+      true,
     ));
     return rows[0] ?? null;
   }
@@ -165,7 +168,7 @@ export default class PostgresCatalogStore implements CatalogStore {
              storage_temperature = :storageTemperature, needs_refrigeration = :needsRefrigeration,
              sealed_shelf_days = :sealedShelfDays,
              reconstituted_shelf_days = :reconstitutedShelfDays,
-             content_origin = 'operator', last_operator_edit_at = :editedAt, updated_at = :editedAt
+             last_operator_edit_at = :editedAt, updated_at = :editedAt
            WHERE id = :id RETURNING id`,
           values,
         );
@@ -223,10 +226,12 @@ export default class PostgresCatalogStore implements CatalogStore {
     transaction: Transaction,
     where: string,
     replacements: Record<string, unknown>,
+    includeGuide = false,
   ): Promise<ProductRecord[]> {
     const rows = await this.#query(
       transaction,
-      `SELECT ${productColumns} FROM products ${where} ORDER BY name`,
+      `SELECT ${productColumns}, to_jsonb(products)->>'guide' IS NOT NULL AS has_guide${includeGuide ? ", to_jsonb(products)->'guide' AS guide" : ''}
+       FROM products ${where} ORDER BY name`,
       replacements,
     ) as ProductRow[];
     if (rows.length === 0) {
@@ -295,27 +300,8 @@ export default class PostgresCatalogStore implements CatalogStore {
       texts: grouped,
       updatedAt: new Date(row.updated_at),
       publishedAt: row.published_at ? new Date(row.published_at) : null,
-      ...PostgresCatalogStore.#guide(row.guide),
+      ...(row.has_guide === true ? { hasGuide: true } : {}),
+      ...(row.guide == null ? {} : { guide: row.guide }),
     };
-  }
-
-  /** A jsonb guide is attached only when the column holds the quoted document. */
-  static #guide(value: unknown): { guide: NonNullable<ProductRecord['guide']> } | Record<string, never> {
-    const parsed = typeof value === 'string' ? PostgresCatalogStore.#json(value) : value;
-    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-      return {};
-    }
-    if (!('scalars' in parsed) || !('texts' in parsed) || !('gaps' in parsed)) {
-      return {};
-    }
-    return { guide: parsed as NonNullable<ProductRecord['guide']> };
-  }
-
-  static #json(value: string): unknown {
-    try {
-      return JSON.parse(value) as unknown;
-    } catch {
-      return null;
-    }
   }
 }

@@ -14,15 +14,15 @@ test('the shared primary action uses the approved blue and a refused sign-in sta
 
   const action = page.getByRole('button', { name: 'Entrar', exact: true });
   await expect(action).toBeVisible();
-  await expect(action).toHaveCSS('background-color', 'rgb(96, 165, 250)');
-  await expect(action).toHaveCSS('color', 'rgb(4, 17, 26)');
+  await expect(action).toHaveCSS('background-color', 'rgb(66, 101, 249)');
+  await expect(action).toHaveCSS('color', 'rgb(255, 255, 255)');
   await action.focus();
   await page.keyboard.press('Tab');
   await page.keyboard.press('Shift+Tab');
   await expect(action).toBeFocused();
   await expect(action).toHaveCSS('outline-style', 'solid');
   await action.hover();
-  await expect(action).toHaveCSS('background-color', 'rgb(69, 148, 255)');
+  await expect(action).toHaveCSS('background-color', 'rgb(46, 76, 219)');
   const contrast = await action.evaluate((element) => {
     const style = getComputedStyle(element);
     const luminance = (color: string) => {

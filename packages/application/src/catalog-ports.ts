@@ -1,4 +1,4 @@
-import type { AuditRow, PeptideGuideDocument, ProductTexts } from '@x-nurse/domain';
+import type { AuditRow, ProductTexts } from '@x-nurse/domain';
 
 /** Ports of the catalog (XNU-80, 003/FR-005 to FR-008, FR-027; 005/FR-019, FR-023). */
 
@@ -39,15 +39,15 @@ export type ProductDraft = {
   texts: ProductTexts;
 };
 
-export type ProductRecord = Omit<ProductDraft, 'categoryId'> & {
+export type ProductRecord = ProductDraft & {
   id: string;
-  /** Null when the guide states no category. The page shows that as a gap. */
-  categoryId: string | null;
   lifecycle: Lifecycle;
   updatedAt: Date;
   publishedAt: Date | null;
-  /** Quoted peptide guide. Absent when this product has none. */
-  guide?: PeptideGuideDocument;
+  /** Persisted import document; the HTTP contract validates its public projection. */
+  guide?: unknown;
+  /** Internal provenance bit used to fail closed before a list summary exposes imported text. */
+  hasGuide?: boolean;
 };
 
 export type SaveOutcome = 'saved' | 'slug_taken' | 'category_missing' | 'not_found';
