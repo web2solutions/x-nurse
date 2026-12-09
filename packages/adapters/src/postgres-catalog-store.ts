@@ -29,6 +29,7 @@ type ProductRow = {
   updated_at: Date;
   published_at: Date | null;
   guide?: unknown;
+  has_guide?: boolean;
 };
 
 type TextRow = { product_id: string; kind: string; language: string; body: string };
@@ -229,7 +230,7 @@ export default class PostgresCatalogStore implements CatalogStore {
   ): Promise<ProductRecord[]> {
     const rows = await this.#query(
       transaction,
-      `SELECT ${productColumns}${includeGuide ? ", to_jsonb(products)->'guide' AS guide" : ''}
+      `SELECT ${productColumns}, to_jsonb(products)->>'guide' IS NOT NULL AS has_guide${includeGuide ? ", to_jsonb(products)->'guide' AS guide" : ''}
        FROM products ${where} ORDER BY name`,
       replacements,
     ) as ProductRow[];
@@ -299,6 +300,7 @@ export default class PostgresCatalogStore implements CatalogStore {
       texts: grouped,
       updatedAt: new Date(row.updated_at),
       publishedAt: row.published_at ? new Date(row.published_at) : null,
+      ...(row.has_guide === true ? { hasGuide: true } : {}),
       ...(row.guide == null ? {} : { guide: row.guide }),
     };
   }

@@ -8,6 +8,7 @@ import {
 } from '@x-nurse/contracts';
 import type { z } from 'zod';
 import { addressOf, type ApiRequest, type ApiResponse } from './router';
+import PublicCatalogProjection from './public-catalog-projection';
 
 const fail = (status: number, code: string, fields: string[] = []): ApiResponse => ({
   status, body: { code, fields },
@@ -26,14 +27,18 @@ export default class CatalogController {
 
   readonly #public: PublicCatalogStore;
 
+  readonly #publicProjection: PublicCatalogProjection;
+
   constructor(
     catalog: CatalogEditor,
     operators: OperatorSignIn,
     publicCatalog: PublicCatalogStore,
+    publicProjection: PublicCatalogProjection,
   ) {
     this.#catalog = catalog;
     this.#operators = operators;
     this.#public = publicCatalog;
+    this.#publicProjection = publicProjection;
   }
 
   async categories(request: ApiRequest): Promise<ApiResponse> {
@@ -118,12 +123,21 @@ export default class CatalogController {
 
   async publicProducts(request: ApiRequest): Promise<ApiResponse> {
     const products = await this.#public.publishedProducts(CatalogController.#type(request.query.get('type')));
-    return { status: 200, body: { products: products.map(CatalogController.#summary) } };
+    return {
+      status: 200,
+      body: {
+        products: products.flatMap((product) => {
+          const projected = this.#publicProjection.summary(product);
+          return projected ? [projected] : [];
+        }),
+      },
+    };
   }
 
   async publicProduct(request: ApiRequest): Promise<ApiResponse> {
     const product = await this.#public.publishedProduct(request.params?.slug ?? '');
-    return product ? { status: 200, body: CatalogController.#product(product) } : fail(404, 'not_found');
+    const projected = product ? this.#publicProjection.product(product) : null;
+    return projected ? { status: 200, body: projected } : fail(404, 'not_found');
   }
 
   async publicCategories(): Promise<ApiResponse> {

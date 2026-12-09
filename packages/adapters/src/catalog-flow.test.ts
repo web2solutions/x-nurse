@@ -115,7 +115,9 @@ describe('catalog on Postgres (XNU-80, 003/FR-005..FR-008, 005/FR-019, FR-023)',
       replacements: { guide: JSON.stringify(guide), id: created.value.id },
     });
     expect((await store.publicView().publishedProduct('guide-read'))?.guide).toEqual(guide);
-    expect((await store.publicView().publishedProducts())[0]).not.toHaveProperty('guide');
+    const listedGuide = (await store.publicView().publishedProducts())[0];
+    expect(listedGuide).toHaveProperty('hasGuide', true);
+    expect(listedGuide).not.toHaveProperty('guide');
     expect((await catalog.update(editor, created.value.id, {
       slug: 'guide-read',
       name: 'Guide preserved',

@@ -39,6 +39,7 @@ import ScheduleController from './schedule-controller';
 import CoachController from './coach-controller';
 import Router from './router';
 import TrainingController from './training-controller';
+import PublicCatalogProjection, { loadPublicNameGuard } from './public-catalog-projection';
 
 export type OpenDatabase = (url: string) => Sequelize;
 
@@ -108,6 +109,7 @@ export default class Container {
       new CatalogEditor(catalogStore, clock, ports.ids),
       operators,
       catalogStore.publicView(),
+      new PublicCatalogProjection(loadPublicNameGuard(env, env.HOME)),
     );
     const gate = new CustomerGate(sessions, readAccess);
     const inventoryStore = new PostgresInventoryStore(this.sequelize);

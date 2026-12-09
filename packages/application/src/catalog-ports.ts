@@ -46,6 +46,8 @@ export type ProductRecord = ProductDraft & {
   publishedAt: Date | null;
   /** Persisted import document; the HTTP contract validates its public projection. */
   guide?: unknown;
+  /** Internal provenance bit used to fail closed before a list summary exposes imported text. */
+  hasGuide?: boolean;
 };
 
 export type SaveOutcome = 'saved' | 'slug_taken' | 'category_missing' | 'not_found';
