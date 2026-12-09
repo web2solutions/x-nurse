@@ -152,6 +152,15 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/web`, and the
 - [ ] T-133
 - [x] T-134
 
+## XNU-146 regression trace
+
+| ID | Task | Covers | Verification |
+| --- | --- | --- | --- |
+| T-135 | Replace probabilistic ciphertext substring checks with authenticated inspection of the persisted profile envelope; retain existing rotation and isolation assertions | FR-002, AC-002.1, NFR-001 | PGlite `packages/adapters/src/profile-flow.test.ts`: exact six-field plaintext after authenticated opening, valid envelope, wrong-key rejection; `health-field-vault.test.ts` remains green. No runtime or randomness changes; latest-head CI remains the merge gate |
+
+This supporting regression does not reopen or independently complete T-104 and
+does not replace its existing real-screen `e2e/profile.spec.ts` acceptance proof.
+
 ## Done when
 
 - [ ] Every `FR`/`NFR` in the spec is covered by at least one task
