@@ -1,4 +1,4 @@
-import type { AuditRow, ProductTexts } from '@x-nurse/domain';
+import type { AuditRow, PeptideGuideDocument, ProductTexts } from '@x-nurse/domain';
 
 /** Ports of the catalog (XNU-80, 003/FR-005 to FR-008, FR-027; 005/FR-019, FR-023). */
 
@@ -44,6 +44,8 @@ export type ProductRecord = ProductDraft & {
   lifecycle: Lifecycle;
   updatedAt: Date;
   publishedAt: Date | null;
+  /** Quoted peptide guide. Absent when this product has none. */
+  guide?: PeptideGuideDocument;
 };
 
 export type SaveOutcome = 'saved' | 'slug_taken' | 'category_missing' | 'not_found';

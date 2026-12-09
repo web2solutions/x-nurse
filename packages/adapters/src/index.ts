@@ -64,3 +64,5 @@ export { default as PostgresProfileStore } from './postgres-profile-store';
 export { default as PostgresCoachStore } from './postgres-coach-store';
 export type { NutritionProfile } from './postgres-profile-store';
 export { default as ImportFoodsCli } from './import-foods-cli';
+export { default as ImportGuidesCli, peptideGuideSeedFile } from './import-guides-cli';
+export { default as PostgresGuideStore } from './postgres-guide-store';

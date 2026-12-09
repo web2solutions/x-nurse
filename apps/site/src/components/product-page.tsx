@@ -10,6 +10,7 @@ import {
 import {
   catalog, categoryName, localText, productHref, type Product,
 } from '../lib/catalog';
+import { PeptideGuideView } from './peptide-guide';
 import { ReconstitutionCalc } from './reconstitution-calc';
 import { gradeVariant, ProductCard } from './product-card';
 import { MoleculeArt } from './illustrations';
@@ -86,14 +87,15 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
       </header>
 
       <nav aria-label="Nesta ficha" className="mt-6 flex flex-wrap gap-2 text-sm">
-        {description ? <Link href="#visao-geral" className="rounded-full border border-border px-4 py-2 hover:border-primary">Visão geral</Link> : null}
-        {evidence.length ? <Link href="#evidencia" className="rounded-full border border-border px-4 py-2 hover:border-primary">Evidência e segurança</Link> : null}
+        {p.guide ? <Link href="#guia" className="rounded-full border border-border px-4 py-2 hover:border-primary">Guia</Link> : null}
+        {!p.guide && description ? <Link href="#visao-geral" className="rounded-full border border-border px-4 py-2 hover:border-primary">Visão geral</Link> : null}
+        {!p.guide && evidence.length ? <Link href="#evidencia" className="rounded-full border border-border px-4 py-2 hover:border-primary">Evidência e segurança</Link> : null}
+        <Link href="#citacoes" className="rounded-full border border-border px-4 py-2 hover:border-primary">Citações</Link>
         {p.type !== 'supplement' ? <Link href="#calculo" className="rounded-full border border-border px-4 py-2 hover:border-primary">Calcular concentração</Link> : null}
         {related.length ? <Link href="#relacionados" className="rounded-full border border-border px-4 py-2 hover:border-primary">Na mesma categoria</Link> : null}
       </nav>
 
-      {facts.length ? (
-        // auto-fit sizes the strip to existing facts, without a stretched empty cell.
+      {!p.guide && facts.length ? (
         <dl className="public-surface mt-8 grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-px overflow-hidden border border-border bg-border">
           {facts.map(([icon, label, value]) => (
             <div key={label} className="bg-card/95 p-4">
@@ -106,7 +108,12 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
 
       <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_340px]">
         <article className="public-reading min-w-0 space-y-10">
-          {description ? (
+          {p.guide ? (
+            <section id="guia" className="scroll-mt-24">
+              <PeptideGuideView guide={p.guide} />
+            </section>
+          ) : null}
+          {!p.guide && description ? (
             <section id="visao-geral" className="scroll-mt-24">
               <h2 className="public-display mb-3 text-xl font-semibold">Visão geral</h2>
               {description.split(/\n{2,}/u).map((paragraph) => <p key={paragraph} className="mb-3 whitespace-pre-line text-muted">{paragraph}</p>)}
@@ -135,7 +142,7 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
             )}
           </section>
 
-          {evidence.length ? (
+          {!p.guide && evidence.length ? (
             <section id="evidencia" className="scroll-mt-24">
               <h2 className="public-display mb-3 text-xl font-semibold">Evidência e segurança</h2>
               <dl className="grid gap-3 sm:grid-cols-3">
@@ -153,8 +160,7 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
             </section>
           ) : null}
 
-          {!description && !evidence.length ? (
-            // Graceful degradation: a designed placeholder instead of a void main column.
+          {!p.guide && !description && !evidence.length ? (
             <section className="flex flex-col items-center rounded-2xl border border-dashed border-border px-6 py-12 text-center">
               <MoleculeArt className="w-56 opacity-80" />
               <h2 className="mt-6 flex items-center gap-2 text-lg font-semibold"><FlaskConical className="size-5 text-primary" aria-hidden /> Ficha em preparação</h2>
@@ -171,7 +177,7 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
           {p.type === 'supplement' ? null : (
             <Card id="calculo" className="scroll-mt-24">
               <CardHeader><CardTitle>Calculadora de reconstituição</CardTitle></CardHeader>
-              <CardContent><ReconstitutionCalc compact /></CardContent>
+              <CardContent><ReconstitutionCalc compact initial={null} /></CardContent>
             </Card>
           )}
           <Card className="border-primary/30 bg-primary/5">

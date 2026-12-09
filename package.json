@@ -23,7 +23,8 @@
     "e2e:empty-catalog": "node tools/e2e/empty-catalog.mjs",
     "operator:create": "pnpm --filter @x-nurse/adapters operator:create",
     "import:programs": "pnpm --filter @x-nurse/adapters import:programs",
-    "import:foods": "pnpm --filter @x-nurse/adapters import:foods"
+    "import:foods": "pnpm --filter @x-nurse/adapters import:foods",
+    "seed": "pnpm --filter @x-nurse/adapters seed:guide"
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",

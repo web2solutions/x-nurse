@@ -64,14 +64,14 @@ export default class CatalogController {
     };
     return this.#operator(request, async (operator) => CatalogController.#answer(
       await this.#catalog.products(operator, filter),
-      (products) => ({ products: products.map(CatalogController.#product) }),
+      (products) => ({ products: products.map((product) => CatalogController.#product(product)) }),
     ));
   }
 
   async product(request: ApiRequest): Promise<ApiResponse> {
     return this.#operator(request, async (operator) => CatalogController.#answer(
       await this.#catalog.product(operator, request.params?.id ?? ''),
-      CatalogController.#product,
+      (product) => CatalogController.#product(product, true),
     ));
   }
 
@@ -82,7 +82,7 @@ export default class CatalogController {
     }
     return this.#operator(request, async (operator) => CatalogController.#answer(
       await this.#catalog.create(operator, CatalogController.#draft(input.data)),
-      CatalogController.#product,
+      (product) => CatalogController.#product(product, true),
       201,
     ));
   }
@@ -98,32 +98,35 @@ export default class CatalogController {
         request.params?.id ?? '',
         CatalogController.#draft(input.data),
       ),
-      CatalogController.#product,
+      (product) => CatalogController.#product(product, true),
     ));
   }
 
   async publish(request: ApiRequest): Promise<ApiResponse> {
     return this.#operator(request, async (operator) => CatalogController.#answer(
       await this.#catalog.publish(operator, request.params?.id ?? ''),
-      CatalogController.#product,
+      (product) => CatalogController.#product(product, true),
     ));
   }
 
   async archive(request: ApiRequest): Promise<ApiResponse> {
     return this.#operator(request, async (operator) => CatalogController.#answer(
       await this.#catalog.archive(operator, request.params?.id ?? ''),
-      CatalogController.#product,
+      (product) => CatalogController.#product(product, true),
     ));
   }
 
   async publicProducts(request: ApiRequest): Promise<ApiResponse> {
     const products = await this.#public.publishedProducts(CatalogController.#type(request.query.get('type')));
-    return { status: 200, body: { products: products.map(CatalogController.#product) } };
+    return {
+      status: 200,
+      body: { products: products.map((item) => CatalogController.#product(item)) },
+    };
   }
 
   async publicProduct(request: ApiRequest): Promise<ApiResponse> {
     const product = await this.#public.publishedProduct(request.params?.slug ?? '');
-    return product ? { status: 200, body: CatalogController.#product(product) } : fail(404, 'not_found');
+    return product ? { status: 200, body: CatalogController.#product(product, true) } : fail(404, 'not_found');
   }
 
   async publicCategories(): Promise<ApiResponse> {
@@ -176,9 +179,11 @@ export default class CatalogController {
     return { ...input, texts };
   }
 
-  static #product(product: ProductRecord): unknown {
+  static #product(product: ProductRecord, withGuide = false): unknown {
+    const { guide, ...rest } = product;
     return {
-      ...product,
+      ...rest,
+      ...(withGuide && guide ? { guide } : {}),
       updatedAt: product.updatedAt.toISOString(),
       publishedAt: product.publishedAt ? product.publishedAt.toISOString() : null,
     };

@@ -46,11 +46,25 @@ export const productInputSchema = z.object({
   texts: z.object({ summary: languages.optional(), description: languages.optional() }),
 });
 
+const guideScalar = z.union([z.string(), z.number(), z.null()]);
+
+/** The quoted peptide guide. Keys stay, including ones this slice does not name (XNU-135). */
+export const peptideGuideSchema = z.object({
+  scalars: z.record(z.string(), guideScalar),
+  texts: z.record(z.string(), z.object({ en: z.string().nullable(), pt: z.string().nullable() })),
+  reconstitution: z.array(z.record(z.string(), guideScalar)).nullable(),
+  syringe: z.record(z.string(), guideScalar).nullable(),
+  protocolTiers: z.array(z.record(z.string(), guideScalar)).nullable(),
+  blendComponents: z.array(z.object({ slug: z.string(), name: z.string() })).nullable(),
+  gaps: z.array(z.string()),
+});
+
 export const productSchema = productInputSchema.extend({
   id: z.string(),
   lifecycle: z.enum(lifecycles),
   updatedAt: z.string(),
   publishedAt: z.string().nullable(),
+  guide: peptideGuideSchema.optional(),
 });
 
 export const productListSchema = z.object({ products: z.array(productSchema) });

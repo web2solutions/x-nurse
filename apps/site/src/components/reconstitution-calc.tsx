@@ -4,13 +4,17 @@ import { useState } from 'react';
 import { Field, Input, cn } from '@x-nurse/ui';
 import { CalculationDiagram } from './UI/calculation-diagram';
 
-/** U-100 syringe math: vial mass, diluent volume, and dose give concentration and units. */
-export function ReconstitutionCalc({ vialMg = 10, compact = false }: {
-  vialMg?: number; compact?: boolean;
+/** U-100 syringe math. A null example leaves the fields empty. */
+export function ReconstitutionCalc({
+  initial = { vialMg: 10, waterMl: 2, doseMcg: 250 },
+  compact = false,
+}: {
+  initial?: { vialMg: number; waterMl: number; doseMcg: number } | null;
+  compact?: boolean;
 }) {
-  const [vial, setVial] = useState(vialMg);
-  const [water, setWater] = useState(2);
-  const [dose, setDose] = useState(250);
+  const [vial, setVial] = useState(initial?.vialMg ?? Number.NaN);
+  const [water, setWater] = useState(initial?.waterMl ?? Number.NaN);
+  const [dose, setDose] = useState(initial?.doseMcg ?? Number.NaN);
   const inputsValid = [vial, water, dose].every((value) => Number.isFinite(value) && value > 0);
   const mgPerMl = inputsValid ? vial / water : 0;
   const volumeMl = mgPerMl > 0 ? dose / 1000 / mgPerMl : 0;
@@ -23,9 +27,9 @@ export function ReconstitutionCalc({ vialMg = 10, compact = false }: {
   return (
     <div className="space-y-4">
       <div className={compact ? 'grid grid-cols-3 gap-2' : 'grid gap-4 sm:grid-cols-3'}>
-        <Field label="Frasco (mg)">{(id) => <Input id={id} type="number" min={0} step="0.5" value={vial} onChange={(e) => setVial(Number(e.target.value))} />}</Field>
-        <Field label="Água (ml)">{(id) => <Input id={id} type="number" min={0} step="0.5" value={water} onChange={(e) => setWater(Number(e.target.value))} />}</Field>
-        <Field label="Dose (mcg)">{(id) => <Input id={id} type="number" min={0} step="10" value={dose} onChange={(e) => setDose(Number(e.target.value))} />}</Field>
+        <Field label="Frasco (mg)">{(id) => <Input id={id} type="number" min={0} step="0.5" value={Number.isFinite(vial) ? vial : ''} onChange={(e) => setVial(e.target.value === '' ? Number.NaN : Number(e.target.value))} />}</Field>
+        <Field label="Água (ml)">{(id) => <Input id={id} type="number" min={0} step="0.5" value={Number.isFinite(water) ? water : ''} onChange={(e) => setWater(e.target.value === '' ? Number.NaN : Number(e.target.value))} />}</Field>
+        <Field label="Dose (mcg)">{(id) => <Input id={id} type="number" min={0} step="10" value={Number.isFinite(dose) ? dose : ''} onChange={(e) => setDose(e.target.value === '' ? Number.NaN : Number(e.target.value))} />}</Field>
       </div>
       {!compact && valid ? (
         <CalculationDiagram mass={vial} water={water} concentration={mgPerMl} />

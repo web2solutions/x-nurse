@@ -28,6 +28,7 @@ type ProductRow = {
   reconstituted_shelf_days: number | null;
   updated_at: Date;
   published_at: Date | null;
+  guide: unknown;
 };
 
 type TextRow = { product_id: string; kind: string; language: string; body: string };
@@ -38,7 +39,7 @@ type CategoryRow = {
 
 const productColumns = `id, slug, name, type, category_id, lifecycle, evidence_grade, safety_grade,
   regulatory_status, half_life, vial_size, common_dose, primary_route, storage_temperature,
-  needs_refrigeration, sealed_shelf_days, reconstituted_shelf_days, updated_at, published_at`;
+  needs_refrigeration, sealed_shelf_days, reconstituted_shelf_days, guide, updated_at, published_at`;
 
 type Role = 'app_operator' | 'app_public';
 
@@ -164,7 +165,7 @@ export default class PostgresCatalogStore implements CatalogStore {
              storage_temperature = :storageTemperature, needs_refrigeration = :needsRefrigeration,
              sealed_shelf_days = :sealedShelfDays,
              reconstituted_shelf_days = :reconstitutedShelfDays,
-             last_operator_edit_at = :editedAt, updated_at = :editedAt
+             content_origin = 'operator', last_operator_edit_at = :editedAt, updated_at = :editedAt
            WHERE id = :id RETURNING id`,
           values,
         );
@@ -294,6 +295,27 @@ export default class PostgresCatalogStore implements CatalogStore {
       texts: grouped,
       updatedAt: new Date(row.updated_at),
       publishedAt: row.published_at ? new Date(row.published_at) : null,
+      ...PostgresCatalogStore.#guide(row.guide),
     };
+  }
+
+  /** A jsonb guide is attached only when the column holds the quoted document. */
+  static #guide(value: unknown): { guide: NonNullable<ProductRecord['guide']> } | Record<string, never> {
+    const parsed = typeof value === 'string' ? PostgresCatalogStore.#json(value) : value;
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+      return {};
+    }
+    if (!('scalars' in parsed) || !('texts' in parsed) || !('gaps' in parsed)) {
+      return {};
+    }
+    return { guide: parsed as NonNullable<ProductRecord['guide']> };
+  }
+
+  static #json(value: string): unknown {
+    try {
+      return JSON.parse(value) as unknown;
+    } catch {
+      return null;
+    }
   }
 }

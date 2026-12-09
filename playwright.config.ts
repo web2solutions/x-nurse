@@ -33,6 +33,7 @@ const env = {
   // the limiter mechanism stays real and the sign-in, follow_request and comment budgets
   // keep production values, so the suite still proves the limiter (007/AC-008.9, AC-008.12).
   ATTEMPT_LIMIT_SCALE: '50',
+  GUIDE_SEED: 'off',
 } as Record<string, string>;
 
 // End-to-end proof of AGENTS.md section 9: real screen, real API, real Postgres.

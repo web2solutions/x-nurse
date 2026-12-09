@@ -64,6 +64,7 @@ export {
   categoryListSchema,
   categorySchema,
   lifecycles,
+  peptideGuideSchema,
   productFactsSchema,
   productInputSchema,
   productListSchema,

@@ -15,6 +15,7 @@ const env = {
   APP_ORIGIN: origins.web,
   ALLOWED_ORIGINS: [origins.web, origins.site].join(','),
   ATTEMPT_LIMIT_SCALE: '50',
+  GUIDE_SEED: 'off',
 } as Record<string, string>;
 
 export default defineConfig({

@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest';
+import GuideImporter, { type GuideSeedRecord, type GuideSeedStore, type GuideWrite } from './guide-importer';
+
+const category = {
+  slug: 'delta-sleep-inducing-compound',
+  nameEn: 'Delta sleep-inducing compound',
+  namePt: 'Indutor do sono delta',
+  color: '#1e40af',
+};
+
+const record: GuideSeedRecord = {
+  slug: 'dsip',
+  name: 'DSIP',
+  published: true,
+  category,
+  scalars: {
+    molarMass: 848.8,
+    vialSize: '5 mg',
+    halfLife: '15 minutes',
+    shelfLife: '24 months',
+    reconstShelfLife: '30 days',
+    storageTemperature: 'Refrigerate 2–8°C',
+    safetyGrade: 'B',
+    evidenceGrade: null,
+  },
+  texts: { summary: { en: 'English summary', pt: 'Resumo' }, description: { en: null, pt: null } },
+  reconstitution: [{ vial: '5 mg', ml: '2', concentration: '2.5 mg/mL' }],
+  syringe: null,
+  protocolTiers: null,
+  blendComponents: [],
+  gaps: ['scalars.evidenceGrade', 'images'],
+};
+
+function importer(store: GuideSeedStore, patterns = ['blocked-name']) {
+  return new GuideImporter(
+    store,
+    { denied: (text) => patterns.some((pattern) => text.toLowerCase().includes(pattern)) },
+    { now: () => new Date('2026-12-08T12:00:00Z') },
+    { next: () => '00000000-0000-4000-8000-000000000135' },
+  );
+}
+
+describe('guide importer (XNU-135, 006/FR-008, FR-009)', () => {
+  it('writes a quoted guide and refuses one without a category', async () => {
+    const written: GuideWrite[] = [];
+    const store: GuideSeedStore = {
+      apply: async (row) => {
+        written.push(row);
+        return 'applied';
+      },
+    };
+    const result = await importer(store).execute({
+      guides: [record, { ...record, slug: 'no-category', category: { ...category, slug: '' } }],
+    });
+    expect(result).toMatchObject({
+      status: 'applied', applied: 1, kept: 0, refused: 1,
+    });
+    expect(written).toHaveLength(1);
+    expect(written[0]?.facts.vialSize).toBe('5 mg');
+    expect(written[0]?.facts.sealedShelfDays).toBeNull();
+    expect(written[0]?.document.scalars.molarMass).toBe(848.8);
+  });
+
+  it('writes nothing when a guarded name is anywhere in the file', async () => {
+    let calls = 0;
+    const store: GuideSeedStore = {
+      apply: async () => {
+        calls += 1;
+        return 'applied';
+      },
+    };
+    const result = await importer(store).execute({
+      guides: [{ ...record, name: 'blocked-name peptide' }],
+    });
+    expect(result.status).toBe('denied');
+    expect(result.field).toBe('guides[0].name');
+    expect(calls).toBe(0);
+  });
+
+  it('counts a row the store keeps', async () => {
+    const store: GuideSeedStore = { apply: async () => 'kept' };
+    const result = await importer(store).execute({ guides: [record] });
+    expect(result).toMatchObject({ applied: 0, kept: 1, refused: 0 });
+  });
+
+  it('refuses a name or a category that does not fit a catalog column', async () => {
+    let calls = 0;
+    const store: GuideSeedStore = {
+      apply: async () => {
+        calls += 1;
+        return 'applied';
+      },
+    };
+    const result = await importer(store).execute({
+      guides: [
+        { ...record, name: 'x'.repeat(161) },
+        { ...record, slug: 'Bad Slug' },
+        { ...record, category: { ...category, nameEn: ' ' } },
+      ],
+    });
+    expect(result.refused).toBe(3);
+    expect(calls).toBe(0);
+  });
+});

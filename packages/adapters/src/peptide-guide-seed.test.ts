@@ -1,0 +1,371 @@
+import {
+  mkdtempSync, readFileSync, rmSync, writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import {
+  CatalogEditor,
+  type GuideWrite,
+  type OperatorContext,
+  type ProductDraft,
+} from '@x-nurse/application';
+import {
+  peptideGuideNumberKeys,
+  peptideGuideStringKeys,
+  peptideGuideTextKeys,
+} from '@x-nurse/domain';
+import { describe, expect, it } from 'vitest';
+import type { Sequelize } from 'sequelize';
+import { dryRunDatabase } from './dry-run-database';
+import ImportGuidesCli, { peptideGuideSeedFile } from './import-guides-cli';
+import { migrateUp, migrationsDirectory } from './migrate';
+import PostgresCatalogStore from './postgres-catalog-store';
+import PostgresGuideStore from './postgres-guide-store';
+import UuidSource from './uuid-source';
+
+const guideCount = 102;
+
+const editor: OperatorContext = {
+  operatorId: '00000000-0000-4000-8000-0000000000e1', roles: ['catalog editor'], origin: 'test',
+};
+
+const facts: ProductDraft['facts'] = {
+  evidenceGrade: 'B',
+  safetyGrade: 'A',
+  regulatoryStatus: null,
+  halfLife: null,
+  vialSize: null,
+  commonDose: null,
+  primaryRoute: null,
+  storageTemperature: null,
+  needsRefrigeration: false,
+  sealedShelfDays: null,
+  reconstitutedShelfDays: null,
+};
+
+const category = {
+  slug: 'delta-sleep-inducing-compound',
+  nameEn: 'Delta sleep-inducing compound',
+  namePt: 'Indutor do sono delta',
+  color: '#1e40af',
+};
+
+function guide(slug: string, name: string, published: boolean, summary = 'Resumo curto') {
+  return {
+    slug,
+    name,
+    published,
+    category,
+    scalars: {
+      molarMass: 848.8,
+      vialSize: '5 mg',
+      halfLife: '15 minutes',
+      shelfLife: '24 months',
+      reconstShelfLife: '30 days',
+      storageTemperature: 'Refrigerate 2–8°C',
+      safetyGrade: 'B',
+      evidenceGrade: null,
+      moleculeStructure: 'ATOM\n$$$$\nEND',
+    },
+    texts: { summary: { en: 'English summary', pt: summary }, description: { en: null, pt: null } },
+    reconstitution: [{ vial: '5 mg', ml: '2', concentration: '2.5 mg/mL' }],
+    syringe: null,
+    protocolTiers: null,
+    blendComponents: [],
+    gaps: ['scalars.evidenceGrade', 'images'],
+  };
+}
+
+function fileOf(contents: unknown): { dir: string; file: string } {
+  const dir = mkdtempSync(path.join(tmpdir(), 'guide-seed-'));
+  const file = path.join(dir, 'peptide-guide.json');
+  writeFileSync(file, JSON.stringify({
+    compounds: [], programs: [], gaps: [], guides: contents,
+  }));
+  return { dir, file };
+}
+
+describe('peptide guide seed (XNU-135, 006/FR-003, FR-009)', () => {
+  it('loads quoted peptides, keeps an operator edit, and does not publish a draft', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    const store = new PostgresCatalogStore(database);
+    const catalog = new CatalogEditor(store, { now: () => new Date('2026-12-08T12:00:00Z') }, new UuidSource());
+    const { id: categoryId } = await catalog.createCategory(editor, category).then((result) => {
+      if (result.status !== 'ok') throw new Error('expected a category');
+      return result.value;
+    });
+    await catalog.create(editor, {
+      slug: 'kept-peptide', name: 'Operator name', type: 'peptide', categoryId, facts, texts: {},
+    });
+    const long = `${'a'.repeat(20_001)}`;
+    const { dir, file } = fileOf([
+      guide('dsip', 'DSIP', true),
+      guide('draft-peptide', 'Draft peptide', false),
+      guide('kept-peptide', 'Seed name', true),
+      guide('long-summary', 'Long', true, long),
+    ]);
+    try {
+      const cli = new ImportGuidesCli(() => database, async () => {});
+      const result = await cli.run(
+        { DATABASE_URL: 'postgres://unused', NAME_GUARD_PATTERNS: 'blocked-name' },
+        file,
+      );
+      expect(result.code).toBe(0);
+      const publicRows = await store.publicView().publishedProducts('peptide');
+      expect(publicRows.map((row) => row.slug).sort()).toEqual(['dsip', 'long-summary']);
+      expect(publicRows.every((row) => !row.name.startsWith('E2E '))).toBe(true);
+      const kept = await store.product((await store.products({ lifecycle: 'draft' }))
+        .find((row) => row.slug === 'kept-peptide')?.id ?? '');
+      expect(kept?.name).toBe('Operator name');
+      const shown = publicRows.find((row) => row.slug === 'dsip');
+      expect(shown?.guide?.scalars.molarMass).toBe(848.8);
+      expect(shown?.guide?.scalars.vialSize).toBe('5 mg');
+      expect(shown?.guide?.scalars.moleculeStructure).toBe('ATOM\n$$$$\nEND');
+      expect(shown?.facts.reconstitutedShelfDays).toBe(30);
+      expect(shown?.facts.sealedShelfDays).toBeNull();
+      const [texts] = await database.query(
+        "SELECT count(*)::int AS n FROM product_texts t JOIN products p ON p.id = t.product_id WHERE p.slug = 'long-summary' AND t.language = 'pt'",
+      );
+      expect(texts).toEqual([{ n: 0 }]);
+      const detail = publicRows.find((row) => row.slug === 'long-summary');
+      expect(detail?.guide?.texts.summary?.pt).toBe(long);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+      await database.close();
+    }
+  }, 60_000);
+
+  it('refuses a guarded name before writing', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    const { dir, file } = fileOf([guide('dsip', 'blocked-name peptide', true)]);
+    try {
+      const cli = new ImportGuidesCli(() => database, async () => {});
+      const result = await cli.run(
+        { DATABASE_URL: 'postgres://unused', NAME_GUARD_PATTERNS: 'blocked-name' },
+        file,
+      );
+      expect(result.code).toBe(2);
+      expect(result.out).toContain('guides[0].name');
+      expect(result.out).not.toContain('peptide');
+      const store = new PostgresCatalogStore(database);
+      expect(await store.publicView().publishedProducts()).toEqual([]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+      await database.close();
+    }
+  }, 60_000);
+
+  it('refuses a seed that is not a guide change set', async () => {
+    const cli = new ImportGuidesCli(() => {
+      throw new Error('the database must not open');
+    });
+    const dir = mkdtempSync(path.join(tmpdir(), 'guide-seed-'));
+    const broken = path.join(dir, 'broken.json');
+    const shape = path.join(dir, 'shape.json');
+    writeFileSync(broken, '{');
+    writeFileSync(shape, '{"compounds":[]}');
+    try {
+      expect((await cli.run(
+        { DATABASE_URL: 'postgres://unused', NAME_GUARD_PATTERNS: 'blocked-name' },
+        broken,
+      )).out).toContain('not a guide change set');
+      expect((await cli.run(
+        { DATABASE_URL: 'postgres://unused', NAME_GUARD_PATTERNS: 'blocked-name' },
+        shape,
+      )).out).toContain('not a guide change set');
+      expect(await ImportGuidesCli.start(['node', 'import-guides-cli.ts'], {})).toBe(2);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('stops when the category insert returns no id', async () => {
+    const sequelize = {
+      transaction: async (work: (tx: object) => Promise<unknown>) => work({}),
+      query: async () => [[]],
+    };
+    const store = new PostgresGuideStore(sequelize as unknown as Sequelize);
+    const row: GuideWrite = {
+      slug: 'dsip',
+      name: 'DSIP',
+      published: true,
+      category,
+      document: {
+        scalars: {},
+        texts: {},
+        reconstitution: null,
+        syringe: null,
+        protocolTiers: null,
+        blendComponents: [],
+        gaps: [],
+      },
+      facts,
+    };
+    await expect(store.apply(row, new Date('2026-12-08T12:00:00Z'), '00000000-0000-4000-8000-000000000135'))
+      .rejects.toThrow('category was not stored');
+  });
+
+  it('reads a quoted guide from text and drops a guide that is not a document', async () => {
+    const base = {
+      type: 'peptide',
+      category_id: '00000000-0000-4000-8000-000000000310',
+      lifecycle: 'published',
+      evidence_grade: null,
+      safety_grade: null,
+      regulatory_status: null,
+      half_life: null,
+      vial_size: null,
+      common_dose: null,
+      primary_route: null,
+      storage_temperature: null,
+      needs_refrigeration: false,
+      sealed_shelf_days: null,
+      reconstituted_shelf_days: null,
+      updated_at: new Date('2026-12-08T12:00:00Z'),
+      published_at: new Date('2026-12-08T12:00:00Z'),
+    };
+    const rows = [
+      {
+        ...base,
+        id: '00000000-0000-4000-8000-000000000311',
+        slug: 'quoted',
+        name: 'Quoted',
+        guide: '{"scalars":{"vialSize":"5 mg"},"texts":{},"gaps":[]}',
+      },
+      {
+        ...base,
+        id: '00000000-0000-4000-8000-000000000312',
+        slug: 'broken',
+        name: 'Broken',
+        guide: '{',
+      },
+      {
+        ...base,
+        id: '00000000-0000-4000-8000-000000000313',
+        slug: 'partial',
+        name: 'Partial',
+        guide: { scalars: {} },
+      },
+    ];
+    const sequelize = {
+      transaction: async (work: (tx: object) => Promise<unknown>) => work({}),
+      query: async (sql: string) => {
+        if (sql.includes('FROM products')) {
+          return [rows];
+        }
+        if (sql.includes('product_texts')) {
+          return [[]];
+        }
+        return [];
+      },
+    };
+    const shown = await new PostgresCatalogStore(sequelize as unknown as Sequelize)
+      .publicView()
+      .publishedProducts('peptide');
+    expect(shown.find((item) => item.slug === 'quoted')?.guide?.scalars.vialSize).toBe('5 mg');
+    expect(shown.find((item) => item.slug === 'broken')?.guide).toBeUndefined();
+    expect(shown.find((item) => item.slug === 'partial')?.guide).toBeUndefined();
+  });
+
+  it('closes the database when the seed has no peptides', async () => {
+    let closed = false;
+    const sequelize = {
+      close: async () => {
+        closed = true;
+      },
+      transaction: async (work: (tx: object) => Promise<unknown>) => work({}),
+      query: async () => [[]],
+    };
+    const { dir, file } = fileOf([]);
+    try {
+      const cli = new ImportGuidesCli(() => sequelize as unknown as Sequelize);
+      const result = await cli.run(
+        { DATABASE_URL: 'postgres://unused', NAME_GUARD_PATTERNS: 'blocked-name' },
+        file,
+      );
+      expect(result.code).toBe(0);
+      expect(closed).toBe(true);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('refuses to start without a database, a deny-list, or a file', async () => {
+    const cli = new ImportGuidesCli(() => {
+      throw new Error('the database must not open');
+    });
+    expect((await cli.run({}, '/missing.json')).out).toContain('DATABASE_URL');
+    expect((await cli.run(
+      { DATABASE_URL: 'postgres://unused', NAME_GUARD_FILE: '/no-such-guard' },
+      '/missing.json',
+    )).out).toContain('blocked-name list');
+    expect((await cli.run(
+      { DATABASE_URL: 'postgres://unused', NAME_GUARD_PATTERNS: 'blocked-name' },
+      '/missing.json',
+    )).out).toContain('missing');
+  });
+
+  it('holds every guide peptide, every field, and is what the public catalog serves', async () => {
+    const raw = JSON.parse(readFileSync(peptideGuideSeedFile, 'utf8')) as {
+      guides: {
+        slug: string;
+        name: string;
+        published: boolean;
+        category: { slug: string };
+        scalars: Record<string, unknown>;
+        texts: Record<string, { en: unknown; pt: unknown }>;
+        gaps: string[];
+      }[];
+    };
+    expect(raw.guides).toHaveLength(guideCount);
+    const slugs = new Set(raw.guides.map((item) => item.slug));
+    expect(slugs.size).toBe(guideCount);
+    expect(slugs.has('dsip')).toBe(true);
+    raw.guides.forEach((item) => {
+      peptideGuideNumberKeys.forEach((key) => {
+        expect(item.scalars, item.slug).toHaveProperty(key);
+      });
+      peptideGuideStringKeys.forEach((key) => {
+        expect(item.scalars, item.slug).toHaveProperty(key);
+      });
+      peptideGuideTextKeys.forEach((key) => {
+        expect(item.texts, item.slug).toHaveProperty(key);
+      });
+      expect(item.name.startsWith('E2E ')).toBe(false);
+      expect(item.slug.startsWith('e2e-')).toBe(false);
+    });
+    const dsip = raw.guides.find((item) => item.slug === 'dsip');
+    expect(typeof dsip?.scalars.molarMass).toBe('number');
+    expect(dsip?.scalars.molarMass).toBe(848.8);
+    expect(typeof dsip?.scalars.pubChemCid).toBe('number');
+    expect(typeof dsip?.scalars.vialSize).toBe('string');
+    const selank = raw.guides.find((item) => item.slug === 'selank');
+    expect(selank?.scalars.peptideClass).toBeNull();
+    expect(selank?.gaps).toContain('conflict.scalars.peptideClass');
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    try {
+      const cli = new ImportGuidesCli(() => database, async () => {});
+      const result = await cli.run(
+        { DATABASE_URL: 'postgres://unused', NAME_GUARD_PATTERNS: 'blocked-name' },
+        peptideGuideSeedFile,
+      );
+      expect(result.code).toBe(0);
+      const store = new PostgresCatalogStore(database);
+      const shown = await store.publicView().publishedProducts('peptide');
+      const expected = raw.guides
+        .filter((item) => item.published && item.category.slug !== '')
+        .map((item) => item.slug)
+        .sort();
+      expect(shown.map((item) => item.slug).sort()).toEqual(expected);
+      expect(shown.every((item) => !item.name.startsWith('E2E '))).toBe(true);
+      const page = shown.find((item) => item.slug === 'dsip');
+      expect(page?.guide?.scalars.molarMass).toBe(848.8);
+      expect(page?.guide?.scalars.vialSize).toBe('5 mg');
+    } finally {
+      await database.close();
+    }
+  }, 120_000);
+});
