@@ -14,6 +14,7 @@ test('005/AC-003.1, 005/NFR-007, 009/AC-008.1, 009/AC-009.1, 009/AC-017.2: guide
     primaryRoute: null,
     storageTemperature: null,
     commonDose: '777 mcg',
+    vialSize: '5 mg',
     sealedShelfDays: null,
     reconstitutedShelfDays: null,
   });
@@ -76,6 +77,7 @@ test('005/AC-003.1, 005/NFR-007, 009/AC-008.1, 009/AC-009.1, 009/AC-017.2: guide
     await expect(steps).toContainText('Conferir a informação da segunda etapa.');
     await expect(page.getByRole('list', { name: 'Materiais descritos' })).toContainText('Material publicado B');
     await expect(page.getByLabel('Dose (mcg)', { exact: true })).toHaveValue('250');
+    await expect(page.getByLabel('Frasco (mg)', { exact: true })).toHaveValue('5');
     const ranges = page.locator('#faixas');
     await ranges.getByRole('button', { name: /Registro B/u }).click();
     await expect(ranges.locator('dl')).toContainText('Semanal');

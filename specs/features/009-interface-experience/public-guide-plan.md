@@ -45,6 +45,12 @@ bridge exposes only the existing published row under its current RLS and validat
 optional shape. Old and sparse records remain compatible. Scientific coordinates remain
 immutable in the parser; render transforms never change measurements.
 
+The local calculator may initialize vial mass from a single explicitly published mg
+presentation. An ambiguous or absent presentation keeps the existing independent example.
+Cited doses and protocol tiers never initialize the dose input. The real browser test uses
+a published 5 mg presentation and a cited 777 mcg dose to prove mass binding and dose
+independence (250 mcg remains the calculator example).
+
 ## 5. Interfaces and contracts
 
 App-owned ProductPage fetches published API records and builds localized view data. Shared
