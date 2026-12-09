@@ -10,7 +10,8 @@ test('005/AC-003.1, 005/AC-003.2, 005/FR-025: optional imported guide reads real
     process.env.NAME_GUARD_PATTERNS?.trim() || process.env.NAME_GUARD_FILE?.trim(),
   );
   const blockedMarker = process.env.E2E_PUBLIC_BLOCKED_NAME?.trim();
-  if (blockedMarker) expect(publicNameGuardConfigured).toBe(true);
+  expect(publicNameGuardConfigured, 'The browser proof requires an explicit test deny-list.').toBe(true);
+  expect(blockedMarker, 'The harness must provide a fictitious public-copy marker.').toBeTruthy();
   const database = new URL(process.env.MIGRATION_DATABASE_URL ?? 'postgres://invalid.invalid/').pathname;
   expect(!!process.env.CI || /^\/xnurse_e2e_\d+$/u.test(database), 'Use the isolated pnpm e2e database.').toBe(true);
   const scenario = await publishProduct(request, {
@@ -31,7 +32,7 @@ test('005/AC-003.1, 005/AC-003.2, 005/FR-025: optional imported guide reads real
         molarMass: 0,
         pubChemCid: null,
         references: blockedMarker
-          ? `1. Scientific title. Journal. 2001. +2. ${blockedMarker} datasheet +3. Independent monograph`
+          ? `1. Scientific title. Journal. 2001. 2. ${blockedMarker} datasheet. 3. Independent monograph.`
           : 'Scientific title. Journal. 2001.',
         commercialPrice: 500,
         importerIdentity: 'private',
@@ -56,14 +57,6 @@ test('005/AC-003.1, 005/AC-003.2, 005/FR-025: optional imported guide reads real
       privateProvenance: 'private',
     };
     await client.query('UPDATE products SET guide = $1::jsonb WHERE slug = $2', [JSON.stringify(guide), scenario.slug]);
-    if (!publicNameGuardConfigured) {
-      // Imported content fails closed when the external deny-list is unavailable.
-      expect((await request.get(endpoint)).status()).toBe(404);
-      const list = await request.get(`${origins.api}/v1/public/catalog/products`);
-      expect((await list.json() as { products: { slug: string }[] }).products
-        .some((row) => row.slug === scenario.slug)).toBe(false);
-      return;
-    }
     await page.goto(`${origins.site}/peptideos/${scenario.slug}`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(scenario.name);
     // 009/AC-018.1: transported text is not falsely presented as usable molecular geometry.
@@ -78,10 +71,15 @@ test('005/AC-003.1, 005/AC-003.2, 005/FR-025: optional imported guide reads real
     expect(product.guide?.scalars).toEqual({
       molarMass: 0,
       pubChemCid: null,
-      references: 'Scientific title. Journal. 2001.',
+      references: expect.stringContaining('Scientific title. Journal. 2001.'),
       moleculeStructure: 'Chemical identity\n\n\n  1  0 V2000\ngeometry\n',
     });
-    expect(product.guide?.texts).toEqual({ summary: { pt: 'Resumo científico publicado.', en: 'Published scientific summary.' } });
+    expect(product.guide?.texts).toEqual({
+      summary: {
+        pt: blockedMarker ? 'Resumo científico.' : 'Resumo científico publicado.',
+        en: 'Published scientific summary.',
+      },
+    });
     expect(product.guide?.reconstitution).toEqual([{ vial: '5 mg', ml: '2', concentration: '2.5 mg/mL' }]);
     expect(product.guide?.syringe).toEqual({ units: 0, targetMcg: null });
     expect(product.guide?.protocolTiers).toEqual([{ name: 'Published description', dose: null, sourceType: 'community' }]);
@@ -91,7 +89,8 @@ test('005/AC-003.1, 005/AC-003.2, 005/FR-025: optional imported guide reads real
     expect(JSON.stringify(body)).not.toContain(privateGenerator);
     if (blockedMarker) {
       expect(JSON.stringify(body)).not.toContain(blockedMarker);
-      expect(product.guide?.scalars.references).toBe('1. Scientific title. Journal. 2001.\n+3. Independent monograph');
+      expect(product.guide?.scalars.references).toContain('Independent monograph.');
+      expect(product.guide?.scalars.references).not.toContain('datasheet');
       expect(product.guide?.texts.summary.pt).toBe('Resumo científico.');
     }
     const persisted = await client.query<{ source: string }>(

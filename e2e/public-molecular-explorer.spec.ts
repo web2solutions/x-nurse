@@ -103,6 +103,9 @@ test('009/AC-013.1, 009/AC-014.2, 009/AC-015.1, 009/AC-018.2: DSIP inspection an
   const {
     explorer, atoms, bonds, inspector, viewport,
   } = molecular;
+  const origin = explorer.locator('details').filter({ hasText: 'Origem do modelo' });
+  await origin.locator('summary').click();
+  await expect(origin).toContainText('Origem registrada: Generated 3D');
   await atoms.selectOption('1');
   await expect(inspector).toContainText('Oxigênio · átomo 1');
   await expect(inspector).toContainText('x 11.207 · y -4.029 · z -1.495 Å');
