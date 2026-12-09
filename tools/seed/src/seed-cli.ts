@@ -120,16 +120,30 @@ export default class SeedCli {
   }
 }
 
+export async function runSeedCommand(
+  argv: readonly string[],
+  env: Record<string, string | undefined>,
+  write: (text: string) => void = (text) => {
+    process.stderr.write(text);
+  },
+): Promise<number> {
+  const { createSequelize } = await import('@x-nurse/adapters');
+  const compounds = argv[2];
+  const foods = argv[3];
+  const result = await new SeedCli(createSequelize).run(
+    env,
+    compounds
+      ? pathToFileURL(compounds.startsWith('/') ? compounds : `${process.cwd()}/${compounds}`)
+      : undefined,
+    foods
+      ? pathToFileURL(foods.startsWith('/') ? foods : `${process.cwd()}/${foods}`)
+      : undefined,
+  );
+  write(result.out);
+  return result.code;
+}
+
 const entry = process.argv[1];
 if (entry && import.meta.url === pathToFileURL(entry).href) {
-  const { createSequelize } = await import('@x-nurse/adapters');
-  const compounds = process.argv[2];
-  const foods = process.argv[3];
-  const result = await new SeedCli(createSequelize).run(
-    process.env,
-    compounds ? pathToFileURL(compounds.startsWith('/') ? compounds : `${process.cwd()}/${compounds}`) : undefined,
-    foods ? pathToFileURL(foods.startsWith('/') ? foods : `${process.cwd()}/${foods}`) : undefined,
-  );
-  process.stderr.write(result.out);
-  process.exitCode = result.code;
+  process.exitCode = await runSeedCommand(process.argv, process.env);
 }

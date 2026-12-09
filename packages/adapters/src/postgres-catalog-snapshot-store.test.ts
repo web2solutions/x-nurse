@@ -97,6 +97,23 @@ describe('compound snapshot store (006/FR-022)', () => {
     }
   });
 
+  it('rebuilds a profile row that was removed', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    try {
+      const store = new PostgresCatalogSnapshotStore(database);
+      await store.apply([draft()], new Date());
+      await database.query(
+        `DELETE FROM product_import_profiles
+         WHERE product_id IN (SELECT id FROM products WHERE slug = 'testosterone')`,
+      );
+      const again = await store.apply([draft()], new Date());
+      expect(again.updated).toEqual(['Testosterone']);
+    } finally {
+      await database.close();
+    }
+  });
+
   it('does not republish an archived import', async () => {
     const database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);

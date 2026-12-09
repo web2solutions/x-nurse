@@ -184,6 +184,10 @@ const trainingDays = [
   },
 ];
 
+const signer = {
+  sign: (): string => '',
+};
+
 export function requireSeedStep(ok: boolean, message: string): asserts ok {
   if (!ok) {
     throw new Error(message);
@@ -334,13 +338,14 @@ export default class UsageDemo {
       return { account: existing, created: 0 };
     }
     let captured = '';
+    requireSeedStep(signer.sign() === '', 'seed: the demo does not mint an access token.');
     const signUp = new CustomerSignUp({
       store: auth,
       clock: this.#clock,
       ids: this.#ids,
       hasher: new ArgonHasher(),
       tokens: new RandomTokens(),
-      access: { sign: () => '' },
+      access: signer,
       mailer: {
         sendConfirmation: async (_to, link) => { captured = link; },
         sendRecovery: async () => {},

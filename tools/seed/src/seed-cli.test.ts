@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { PostgresCatalogStore, migrateUp, migrationsDirectory } from '@x-nurse/adapters';
 import { dryRunDatabase } from '@x-nurse/adapters/testing';
 import { describe, expect, it } from 'vitest';
-import SeedCli from './seed-cli.ts';
+import SeedCli, { runSeedCommand } from './seed-cli.ts';
 
 const compound = {
   externalId: 'ext-1',
@@ -174,6 +174,25 @@ describe('seed command (006/FR-021, FR-022)', () => {
       expect(closed).toEqual(['owner', 'db']);
     } finally {
       rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('reports a missing database before it writes', async () => {
+    const written: string[] = [];
+    const stderr = process.stderr.write.bind(process.stderr);
+    process.stderr.write = ((text: string | Uint8Array) => {
+      written.push(String(text));
+      return true;
+    }) as typeof process.stderr.write;
+    try {
+      const code = await runSeedCommand(
+        ['node', 'seed-cli.ts', 'compounds.json', '/tmp/foods.json'],
+        { DATABASE_URL: '' },
+      );
+      expect(code).toBe(2);
+      expect(written.join('')).toContain('DATABASE_URL');
+    } finally {
+      process.stderr.write = stderr;
     }
   });
 
