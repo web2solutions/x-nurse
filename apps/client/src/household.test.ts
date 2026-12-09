@@ -173,4 +173,70 @@ describe('household screens', () => {
     await session.act('delete-account', { email: person.email });
     expect(session.html()).toContain('deleted');
   });
+
+  it('confirms a dose against sufficient stock and undoes it back to pending', async () => {
+    const session = openHousehold('/home');
+    await session.act('register', person);
+    await session.act('confirm');
+    await session.act('sign-in', person);
+    await session.act('add-item', {
+      name: 'Amp', total: '10', unit: 'mg', volume: '2',
+    });
+    await session.act('add-item', {
+      name: 'Amp2', total: '5', unit: 'mg', volume: '1',
+    });
+    await session.act('go:/home');
+    const confirms = [...session.html().matchAll(/confirm-dose:(dose-\d+)/gu)];
+    expect(confirms.length).toBeGreaterThanOrEqual(2);
+    const doseId = confirms[0]?.[1] ?? '';
+    await session.act(`confirm-dose:${doseId}`);
+    await session.act('go:/feed');
+    expect(session.html()).toContain('dose confirmed');
+    await session.act(`undo-dose:${doseId}`);
+    await session.act('go:/home');
+    expect(session.html()).toContain(`confirm-dose:${doseId}`);
+  });
+
+  it('exercises the form fallbacks and unknown-item branches', async () => {
+    const session = openHousehold('/home');
+    await session.act('share');
+    await session.act('add-item', { name: 'Open', total: '10', volume: '2' });
+    await session.act('add-item', { name: 'Bare' });
+    await session.act('reconstitute:item-999');
+    await session.act('finish:item-999');
+    await session.act('discard:item-999');
+    await session.act('save-protocol', {});
+    await session.act('save-profile', { weight: '80' });
+    await session.act('save-group', {});
+    await session.act('add-progress', {});
+    await session.act('save-compound', {});
+    await session.act('save-compound', { component: 'A' });
+    await session.act('propose', {});
+    await session.act('add-order', {});
+    await session.act('add-lab', {});
+    await session.act('register', { email: 'fallback@example.com', password: householdPassword });
+    expect(session.html()).toContain('Confirm your email');
+    await session.act('confirm');
+    await session.act('sign-in', { email: 'fallback@example.com', password: householdPassword });
+    await session.act('add-member', {});
+    await session.act('go:/members');
+    expect(session.html()).toContain('dependent');
+    await session.act('go:/inventory');
+    expect(session.html()).toContain('5 mg/ml');
+    await session.act('go:/catalog');
+    expect(session.html()).toContain('compound');
+    expect(session.html()).toContain('A');
+    await session.act('go:/feed');
+    expect(session.html()).toContain('protocol started');
+    await session.act('go:/compare');
+    await session.act('compare', { first: 'Nope', second: 'Nada' });
+    expect(session.html()).toContain('not in stock');
+    await session.act('go:/calculator');
+    await session.act('calculate', { total: '10', volume: '2', target: '250' });
+    expect(session.html()).toContain('mg/ml');
+    await session.act('calculate', { total: '0', volume: '0', target: '0' });
+    await session.act('go:/account');
+    await session.act('delete-account', { email: '' });
+    expect(session.html()).toContain('Type the account email.');
+  });
 });

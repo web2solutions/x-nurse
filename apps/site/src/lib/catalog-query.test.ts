@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { Product } from '@x-nurse/contracts';
+import { productSchema, type Product } from '@x-nurse/contracts';
 import {
   applyQuery, facetsOf, halfLifeHours, initialOf, queryHref, readQuery, residueCount, routeLabel,
   searchText,
 } from './catalog-query';
 
-const product = (name: string, overrides: Partial<Product> = {}, facts: Partial<Product['facts']> = {}): Product => ({
+const product = (name: string, overrides: Partial<Product> = {}, facts: Partial<Product['facts']> = {}): Product => productSchema.parse({
   id: name,
   slug: name.toLowerCase().replace(/\W+/gu, '-'),
   name,
@@ -30,7 +30,7 @@ const product = (name: string, overrides: Partial<Product> = {}, facts: Partial<
   updatedAt: '2026-12-09T00:00:00.000Z',
   publishedAt: null,
   ...overrides,
-});
+}) as Product;
 
 const index = (values: Partial<NonNullable<Product['index']>>): NonNullable<Product['index']> => ({
   synonyms: null,

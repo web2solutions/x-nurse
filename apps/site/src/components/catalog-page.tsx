@@ -117,10 +117,34 @@ function ResultsTable({ list, categories, scope }: {
   );
 }
 
+const pages: Partial<Record<ProductType, {
+  base: string; title: string; singular: string; description: string;
+}>> = {
+  peptide: {
+    base: '/peptideos',
+    title: 'Peptídeos',
+    singular: 'peptídeo',
+    description: 'Dados de referência, meia-vida, reconstituição e evidência de cada peptídeo.',
+  },
+  steroid: {
+    base: '/esteroides',
+    title: 'Esteroides',
+    singular: 'esteroide',
+    description: 'Fichas de referência. Meia-vida, via e classe. Não é prescrição nem oferta de dose.',
+  },
+  supplement: {
+    base: '/suplementos',
+    title: 'Suplementos',
+    singular: 'suplemento',
+    description: 'Formas, uso descrito e evidência dos suplementos publicados.',
+  },
+};
+
 /** The public catalog list, read from the API on every request (005/FR-019). */
 export async function CatalogPage({ type, params }: { type: ProductType; params: CatalogParams }) {
-  const base = type === 'supplement' ? '/suplementos' : '/peptideos';
-  const label = type === 'supplement' ? 'suplemento' : 'peptídeo';
+  const page = pages[type];
+  if (!page) notFound();
+  const { base, singular: label } = page;
   const [products, categories] = await Promise.all([
     catalog.publicProducts(type), catalog.publicCategories(),
   ]);
@@ -128,9 +152,14 @@ export async function CatalogPage({ type, params }: { type: ProductType; params:
   if (products.length === 0) notFound();
   const query = readQuery(params);
   const selected = categories.find((c) => c.slug === query.categoria);
-  const list = applyQuery(products, query, selected?.id ?? null, (p) => localText(p.texts, 'summary'));
+  const list = applyQuery(products, query, selected?.id ?? null, (p) => [
+    localText(p.texts, 'summary'), ...p.profile.synonyms,
+  ].join(' '));
   const counts = new Map<string, number>();
-  products.forEach((p) => counts.set(p.categoryId, (counts.get(p.categoryId) ?? 0) + 1));
+  products.forEach((p) => {
+    if (!p.categoryId) return;
+    counts.set(p.categoryId, (counts.get(p.categoryId) ?? 0) + 1);
+  });
   const shown = categories.filter((c) => counts.has(c.id));
   const facets = facetsOf(products);
   const to = (change: Partial<CatalogQuery>) => queryHref(base, query, change);
@@ -146,8 +175,8 @@ export async function CatalogPage({ type, params }: { type: ProductType; params:
     <main className="mx-auto w-full max-w-7xl px-4 py-10 lg:px-8" data-design="public-catalog">
       <PageHeader
         eyebrow="Catálogo"
-        title={type === 'supplement' ? 'Suplementos' : 'Peptídeos'}
-        description={type === 'supplement' ? 'Formas, doses usuais e evidência dos suplementos mais usados.' : 'Dados de referência, meia-vida, reconstituição e evidência de cada peptídeo.'}
+        title={page.title}
+        description={page.description}
       />
       <section className="public-hero mt-8 grid items-center gap-5 overflow-hidden p-5 sm:p-7 lg:grid-cols-[1fr_240px]" aria-label="Orientação do catálogo">
         <div className="relative z-10">
