@@ -19,7 +19,7 @@ export default function Page() {
         <h2>2. Dados da sua conta no app</h2>
         <p>
           Ao criar uma conta no app, você registra estoque, protocolos, doses e, se quiser, dados de
-          saúde como peso e exames. Esses dados ficam cifrados por grupo: nem a equipe do x-nurse
+          saúde como peso e exames. Esses dados ficam cifrados por grupo: nem a equipe do X-Coach
           consegue lê-los sem um motivo registrado.
         </p>
       </section>

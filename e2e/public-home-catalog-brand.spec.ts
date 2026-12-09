@@ -1,0 +1,34 @@
+import { expect, test } from '@playwright/test';
+import { origins } from './origins';
+
+const site = process.env.PUBLIC_VISUAL_SITE ?? origins.site;
+
+test('005/FR-001, 009/FR-001: public shell uses the approved X-Coach identity', async ({ page }) => {
+  await page.goto(site);
+  await expect(page.getByRole('link', { name: 'X-Coach, início' })).toBeVisible();
+  await expect(page.locator('header[data-design="public-shell"]')).toContainText('X-Coach');
+  await expect(page.locator('footer[data-design="public-footer"]')).toContainText('X-Coach');
+  await expect(page.locator('header[data-design="public-shell"]')).not.toContainText('x-nurse');
+});
+
+test('005/FR-002, 009/FR-009: catalog context exposes real result counts and category exploration', async ({ page }) => {
+  const response = await page.goto(`${site}/peptideos`);
+  expect(response?.status()).toBe(200);
+  await expect(page.locator('[data-design="public-catalog"]')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Escolha uma ficha para começar.' })).toBeVisible();
+  await expect(page.getByText(/publicados$/u).first()).toBeVisible();
+  const explorer = page.getByText(/Explore por categoria/u);
+  if (await explorer.count()) {
+    await explorer.click();
+    await expect(page.getByText(/Quantidade de fichas publicadas/u)).toBeVisible();
+  }
+});
+
+test('009/AC-012.1: public utility routes retain recovery and legal hierarchy', async ({ page }) => {
+  await page.goto(`${site}/pagina-que-nao-existe`);
+  await expect(page.locator('[data-design="public-empty"]')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Voltar ao início' })).toBeVisible();
+  await page.goto(`${site}/termos`);
+  await expect(page.locator('[data-design="public-legal"]')).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Seções do documento' })).toBeVisible();
+});
