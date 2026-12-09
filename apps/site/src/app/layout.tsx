@@ -28,8 +28,8 @@ const orbitron = localFont({
 });
 
 export const metadata: Metadata = {
-  title: { default: 'x-coach — peptídeos, suplementos e doses organizados', template: '%s · x-coach' },
-  description: 'Catálogo informativo de peptídeos e suplementos, calculadoras de reconstituição e um app gratuito para organizar estoque, protocolos e doses.',
+  title: { default: 'x-coach — peptídeos, esteroides, suplementos e doses organizados', template: '%s · x-coach' },
+  description: 'Catálogo informativo de peptídeos, esteroides e suplementos, calculadoras de reconstituição e um app gratuito para organizar estoque, protocolos e doses.',
 };
 
 // The navigation depends on what is published right now (005/FR-002), so no page is cached.

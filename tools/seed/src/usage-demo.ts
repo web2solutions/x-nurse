@@ -1,0 +1,508 @@
+import { randomUUID } from 'node:crypto';
+import {
+  CustomerSignUp,
+  InventoryKeeper,
+  LogDiaryEntry,
+  NutritionMember,
+  StartProgram,
+  type AccountRecord,
+  type CustomerContext,
+} from '@x-nurse/application';
+import {
+  ArgonHasher,
+  bundledBreachedPasswords,
+  hashPassword,
+  HealthFieldVault,
+  PostgresAuthStore,
+  PostgresCatalogStore,
+  PostgresDiaryStore,
+  PostgresFoodStore,
+  PostgresInventoryStore,
+  PostgresMeasurementStore,
+  PostgresNutritionSettingsStore,
+  PostgresProfileStore,
+  PostgresProgramStore,
+  PostgresRoutineStore,
+  PostgresScheduleStore,
+  PostgresWeightStore,
+  RandomTokens,
+  SystemClock,
+  UuidSource,
+} from '@x-nurse/adapters';
+import type { NutritionGoal, PortionUnit, ProfileActivity } from '@x-nurse/domain';
+
+type Database = ConstructorParameters<typeof PostgresAuthStore>[0];
+
+type BreachList = { isBreached(password: string): boolean };
+
+export type DemoReport = {
+  skipped: 'production' | 'catalog' | null;
+  accounts: number;
+  operator: boolean;
+  items: number;
+  routines: number;
+  meals: number;
+};
+
+type Person = {
+  email: string;
+  sex: 'male' | 'female';
+  birth: string;
+  height: number;
+  weight: number;
+  activity: ProfileActivity;
+  goal: NutritionGoal;
+  title: string;
+};
+
+const zone = 'America/Sao_Paulo';
+
+const people: readonly Person[] = [
+  {
+    email: 'cliente@x-nurse.test',
+    sex: 'female',
+    birth: '1992-04-03',
+    height: 168,
+    weight: 64,
+    activity: 'moderate',
+    goal: 'lose-fat',
+    title: 'Plano de recomposição',
+  },
+  {
+    email: 'cliente-2@x-nurse.test',
+    sex: 'male',
+    birth: '1988-11-19',
+    height: 178,
+    weight: 82,
+    activity: 'active',
+    goal: 'gain-muscle',
+    title: 'Plano de hipertrofia',
+  },
+  {
+    email: 'cliente-3@x-nurse.test',
+    sex: 'female',
+    birth: '1996-01-28',
+    height: 162,
+    weight: 58,
+    activity: 'moderate',
+    goal: 'maintain',
+    title: 'Plano de base',
+  },
+  {
+    email: 'cliente-4@x-nurse.test',
+    sex: 'male',
+    birth: '1984-07-12',
+    height: 183,
+    weight: 90,
+    activity: 'athlete',
+    goal: 'maintain',
+    title: 'Plano de força',
+  },
+  {
+    email: 'cliente-5@x-nurse.test',
+    sex: 'female',
+    birth: '1990-09-09',
+    height: 170,
+    weight: 70,
+    activity: 'active',
+    goal: 'gain-muscle',
+    title: 'Plano de condicionamento',
+  },
+];
+
+const stock = [
+  { slug: 'bpc-157', peptide: true, totalMg: 5 },
+  { slug: 'tb-500', peptide: true, totalMg: 5 },
+  { slug: 'ipamorelin', peptide: true, totalMg: 5 },
+  { slug: 'anavar', peptide: false, totalMg: 500 },
+  { slug: 'testosterone', peptide: false, totalMg: 1000 },
+  { slug: 'vitamin-c', peptide: false, totalMg: 300 },
+  { slug: 'vitamin-e', peptide: false, totalMg: 200 },
+  { slug: 'magnesium-taurate', peptide: false, totalMg: 300 },
+] as const;
+
+const meals: readonly { name: string; grams: number }[] = [
+  { name: 'Aveia', grams: 40 },
+  { name: 'Filé de Frango', grams: 150 },
+  { name: 'Arroz Branco', grams: 150 },
+  { name: 'Feijão Carioca', grams: 80 },
+  { name: 'Banana', grams: 100 },
+];
+
+const trainingDays = [
+  {
+    label: 'Dia A',
+    lines: [
+      {
+        exerciseName: 'Agachamento',
+        setCount: 4,
+        repLow: 5,
+        repHigh: 8,
+        restSeconds: 120,
+      },
+      {
+        exerciseName: 'Supino reto',
+        setCount: 4,
+        repLow: 6,
+        repHigh: 10,
+        restSeconds: 90,
+      },
+      {
+        exerciseName: 'Remada curvada',
+        setCount: 3,
+        repLow: 8,
+        repHigh: 12,
+        restSeconds: 90,
+      },
+    ],
+  },
+  {
+    label: 'Dia B',
+    lines: [
+      {
+        exerciseName: 'Levantamento terra',
+        setCount: 3,
+        repLow: 5,
+        repHigh: 5,
+        restSeconds: 180,
+      },
+      {
+        exerciseName: 'Desenvolvimento',
+        setCount: 3,
+        repLow: 6,
+        repHigh: 10,
+        restSeconds: 90,
+      },
+      {
+        exerciseName: 'Barra fixa',
+        setCount: 3,
+        repLow: 5,
+        repHigh: 10,
+        restSeconds: 90,
+      },
+    ],
+  },
+];
+
+const empty: DemoReport = {
+  skipped: null, accounts: 0, operator: false, items: 0, routines: 0, meals: 0,
+};
+
+async function catalogReady(database: Database): Promise<boolean> {
+  const catalog = new PostgresCatalogStore(database).publicView();
+  const found = await Promise.all(stock.map((item) => catalog.publishedProduct(item.slug)));
+  return found.every((product) => product !== null);
+}
+
+async function mealFoods(database: Database): Promise<{ id: string; grams: number }[]> {
+  const store = new PostgresFoodStore(database);
+  const rows = await Promise.all(meals.map(async (meal) => {
+    const hits = await store.search(meal.name);
+    const food = hits.find((hit) => hit.namePt === meal.name);
+    return food ? { id: food.id, grams: meal.grams } : null;
+  }));
+  if (rows.some((row) => row === null)) {
+    throw new Error('seed: the demo meal foods are not in the food snapshot.');
+  }
+  return rows as { id: string; grams: number }[];
+}
+
+async function insertOperator(
+  owner: Database,
+  email: string,
+  password: string,
+): Promise<boolean> {
+  const [rows] = await owner.query(
+    'SELECT id FROM operators WHERE email = :email',
+    { replacements: { email } },
+  );
+  if ((rows as { id: string }[]).length > 0) {
+    return true;
+  }
+  await owner.query(
+    `INSERT INTO operators (id, email, password_hash, roles)
+     VALUES (:id, :email, :passwordHash, ARRAY[:roles]::text[])`,
+    {
+      replacements: {
+        id: randomUUID(),
+        email,
+        passwordHash: await hashPassword(password),
+        roles: ['super admin'],
+      },
+    },
+  );
+  return true;
+}
+
+/**
+ * Five local customer accounts and one operator, each customer stocking three peptides,
+ * two steroids, and three supplements, plus a meal day and a training plan (006/FR-023).
+ * Production never creates them. A second run changes nothing.
+ */
+export default class UsageDemo {
+  static readonly password = 'x-nurse-local-seed';
+
+  static readonly customerEmail = people[0]!.email;
+
+  static readonly operatorEmail = 'admin@x-nurse.test';
+
+  readonly #breached: BreachList;
+
+  readonly #clock = new SystemClock();
+
+  readonly #ids = new UuidSource();
+
+  constructor(breached: BreachList = bundledBreachedPasswords()) {
+    this.#breached = breached;
+  }
+
+  async apply(
+    database: Database,
+    owner: Database | null,
+    env: Record<string, string | undefined>,
+  ): Promise<DemoReport> {
+    if (env.APP_ENV === 'production' || env.NODE_ENV === 'production') {
+      return { ...empty, skipped: 'production' };
+    }
+    if (this.#breached.isBreached(UsageDemo.password)) {
+      throw new Error('seed: the local demo password is on the breached list.');
+    }
+    if (!await catalogReady(database)) {
+      return { ...empty, skipped: 'catalog' };
+    }
+    const vault = new HealthFieldVault(UsageDemo.#keys(env.HEALTH_FIELD_KEYS ?? ''));
+    const foods = await mealFoods(database);
+    const report = { ...empty };
+    await people.reduce(async (previous, person) => {
+      await previous;
+      const counts = await this.#person(database, vault, person, foods);
+      report.accounts += counts.accounts;
+      report.items += counts.items;
+      report.meals += counts.meals;
+      report.routines += counts.routines;
+    }, Promise.resolve());
+    if (owner) {
+      report.operator = await insertOperator(
+        owner,
+        UsageDemo.operatorEmail,
+        UsageDemo.password,
+      );
+    }
+    return report;
+  }
+
+  async #person(
+    database: Database,
+    vault: HealthFieldVault,
+    person: Person,
+    foods: { id: string; grams: number }[],
+  ): Promise<Pick<DemoReport, 'accounts' | 'items' | 'meals' | 'routines'>> {
+    const { account, created } = await this.#account(database, person.email);
+    if (!account.memberId) {
+      throw new Error(`seed: ${person.email} has no member.`);
+    }
+    const customer: CustomerContext = {
+      accountId: account.id,
+      groupId: account.groupId,
+      timeZone: account.timeZone,
+      confirmationMode: account.confirmationMode,
+      memberId: account.memberId,
+      role: account.memberRole ?? 'owner',
+    };
+    const items = await this.#stock(database, vault, customer);
+    const loggedMeals = await this.#nutrition(database, vault, account.id, person, foods);
+    const routines = await this.#training(database, account.id, person.title);
+    return {
+      accounts: created,
+      items,
+      meals: loggedMeals,
+      routines,
+    };
+  }
+
+  async #account(
+    database: Database,
+    email: string,
+  ): Promise<{ account: AccountRecord; created: number }> {
+    const auth = new PostgresAuthStore(database);
+    const existing = await auth.findAccountByEmail(email);
+    if (existing?.emailConfirmedAt) {
+      return { account: existing, created: 0 };
+    }
+    let captured = '';
+    const signUp = new CustomerSignUp({
+      store: auth,
+      clock: this.#clock,
+      ids: this.#ids,
+      hasher: new ArgonHasher(),
+      tokens: new RandomTokens(),
+      access: { sign: () => '' },
+      mailer: {
+        sendConfirmation: async (_to, link) => { captured = link; },
+        sendRecovery: async () => {},
+        sendPasswordChangedNotice: async () => {},
+      },
+      links: { confirmation: (token) => token, recovery: (token) => token },
+      logs: { write: () => {} },
+      breached: this.#breached as never,
+    });
+    const registered = await signUp.register({
+      email, password: UsageDemo.password, timeZone: zone,
+    });
+    if (registered.status !== 'confirmation_required') {
+      throw new Error(`seed: ${email} was not created (${registered.status}).`);
+    }
+    if (await signUp.confirm(captured) !== 'confirmed') {
+      throw new Error(`seed: ${email} was not confirmed.`);
+    }
+    const created = await auth.findAccountByEmail(email);
+    if (!created) {
+      throw new Error(`seed: ${email} disappeared after confirmation.`);
+    }
+    return { account: created, created: 1 };
+  }
+
+  async #stock(
+    database: Database,
+    vault: HealthFieldVault,
+    customer: CustomerContext,
+  ): Promise<number> {
+    const catalog = new PostgresCatalogStore(database).publicView();
+    const inventory = new InventoryKeeper(
+      new PostgresInventoryStore(database),
+      { publishedProduct: (slug) => catalog.publishedProduct(slug) },
+      this.#clock,
+      this.#ids,
+      new PostgresScheduleStore(database, vault),
+    );
+    const owned = new Set((await inventory.list(customer, false)).map((item) => item.productId));
+    let addedCount = 0;
+    await stock.reduce(async (previous, item) => {
+      await previous;
+      const product = await catalog.publishedProduct(item.slug);
+      if (product && owned.has(product.id)) {
+        return;
+      }
+      const added = await inventory.add(customer, {
+        productSlug: item.slug,
+        quantityMode: 'mass',
+        totalMg: item.totalMg,
+        needsReconstitution: item.peptide,
+      });
+      if (added.status !== 'ok') {
+        throw new Error(`seed: ${item.slug} was not stocked (${added.status}).`);
+      }
+      const opened = item.peptide
+        ? await inventory.reconstitute(customer, added.value.id, { volumeMl: 2 })
+        : await inventory.open(customer, added.value.id);
+      if (opened.status !== 'ok') {
+        throw new Error(`seed: ${item.slug} was not opened (${opened.status}).`);
+      }
+      addedCount += 1;
+    }, Promise.resolve());
+    return addedCount;
+  }
+
+  async #nutrition(
+    database: Database,
+    vault: HealthFieldVault,
+    accountId: string,
+    person: Person,
+    foods: { id: string; grams: number }[],
+  ): Promise<number> {
+    const nutrition = new NutritionMember({
+      profiles: new PostgresProfileStore(database, vault, this.#clock),
+      settings: new PostgresNutritionSettingsStore(database),
+      measurements: new PostgresMeasurementStore(database),
+      weights: new PostgresWeightStore(database),
+    });
+    const saved = await nutrition.profile(accountId);
+    if (saved.heightCm === null) {
+      await nutrition.saveProfile(accountId, {
+        biologicalSex: person.sex,
+        birthDay: person.birth,
+        heightCm: person.height,
+        activity: person.activity,
+      });
+      const settings = await nutrition.updateSettings(accountId, { goal: person.goal });
+      if (settings.status !== 'ok') {
+        throw new Error(`seed: ${person.email} nutrition settings were refused.`);
+      }
+      await new PostgresWeightStore(database).upsert(
+        accountId,
+        UsageDemo.#day(this.#clock.now()),
+        person.weight,
+        this.#clock.now(),
+      );
+    }
+    const entries = new PostgresDiaryStore(database);
+    const diary = new LogDiaryEntry(new PostgresFoodStore(database).memberReader(), entries);
+    const today = UsageDemo.#day(this.#clock.now());
+    const logged = await entries.list(accountId, today);
+    if (logged.length > 0) {
+      return 0;
+    }
+    let loggedCount = 0;
+    await foods.reduce(async (previous, food) => {
+      await previous;
+      const result = await diary.log({
+        memberId: accountId,
+        localDay: today,
+        foodId: food.id,
+        quantity: food.grams,
+        unit: 'g' as PortionUnit,
+      });
+      if (result.status !== 'ok') {
+        throw new Error(`seed: a demo meal was not logged (${result.status}).`);
+      }
+      loggedCount += 1;
+    }, Promise.resolve());
+    return loggedCount;
+  }
+
+  async #training(
+    database: Database,
+    accountId: string,
+    title: string,
+  ): Promise<number> {
+    const programs = new StartProgram(
+      new PostgresProgramStore(database),
+      new PostgresRoutineStore(database),
+      this.#clock,
+      this.#ids,
+    );
+    const existing = await programs.routines(accountId);
+    if (existing.length > 0) {
+      return 0;
+    }
+    const built = await programs.build(accountId, { title, days: trainingDays });
+    if (built.status !== 'ok') {
+      throw new Error(`seed: the training plan was not saved (${built.status}).`);
+    }
+    return 1;
+  }
+
+  static #day(at: Date): string {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit',
+    }).format(at);
+  }
+
+  static #keys(raw: string): Record<string, Buffer> {
+    const text = raw.trim();
+    if (!text) {
+      throw new Error('seed: HEALTH_FIELD_KEYS is required to seal the demo profiles.');
+    }
+    const keys: Record<string, Buffer> = {};
+    text.split(',').forEach((entry) => {
+      const separator = entry.lastIndexOf(':');
+      const id = entry.slice(0, separator).trim();
+      const key = Buffer.from(entry.slice(separator + 1).trim(), 'base64');
+      if (!/^[a-z0-9][a-z0-9_-]{0,31}$/u.test(id) || key.length !== 32 || keys[id]) {
+        throw new Error('seed: HEALTH_FIELD_KEYS must be keyId:base64 of 32 bytes.');
+      }
+      keys[id] = key;
+    });
+    return keys;
+  }
+}

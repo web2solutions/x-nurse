@@ -1,0 +1,152 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { PostgresCatalogStore, migrateUp, migrationsDirectory } from '@x-nurse/adapters';
+import { dryRunDatabase } from '@x-nurse/adapters/testing';
+import { describe, expect, it } from 'vitest';
+import SeedCli from './seed-cli.ts';
+
+const compound = {
+  externalId: 'ext-1',
+  slug: 'vitamin-e',
+  name: 'Vitamin E',
+  type: 'supplement',
+  synonyms: [],
+  productClass: 'Vitamin',
+  categorySlug: 'su-vitamin',
+  categoryNameEn: 'Vitamin',
+  categoryNamePt: 'Vitamina',
+  halfLife: null,
+  primaryRoute: 'Oral',
+  doseFrequency: 'once-daily',
+  cycleMinWeeks: null,
+  cycleMaxWeeks: null,
+  pctRequired: false,
+  ancillaryRequired: false,
+  weeklyDecayFactor: null,
+  maxEfficacyWeeks: null,
+  muscleGrowthScore: null,
+  fatLossScore: null,
+  strengthScore: null,
+  enduranceScore: null,
+  recoveryScore: null,
+  cognitionScore: null,
+  leanMassGainPerWeekMaleLb: null,
+  leanMassGainPerWeekFemaleLb: null,
+  fatLossPerWeekMaleLb: null,
+  fatLossPerWeekFemaleLb: null,
+  sourceNotes: null,
+};
+
+const food = {
+  sourceId: 'food-1',
+  namePt: 'Arroz branco',
+  nameEn: 'White rice',
+  category: 'Grãos',
+  servingUnit: 'g',
+  servingSizeGrams: 100,
+  nutrients: {
+    calories: 130, protein: 2.7, carbohydrate: 28, fat: 0.3,
+  },
+};
+
+function files(
+  compounds: unknown,
+  foods: unknown,
+): { dir: string; compounds: string; foods: string } {
+  const dir = mkdtempSync(path.join(tmpdir(), 'xn-seed-'));
+  const compoundPath = path.join(dir, 'compounds.json');
+  const foodPath = path.join(dir, 'foods.json');
+  writeFileSync(compoundPath, JSON.stringify(compounds));
+  writeFileSync(foodPath, JSON.stringify(foods));
+  return { dir, compounds: compoundPath, foods: foodPath };
+}
+
+describe('seed command (006/FR-021, FR-022)', () => {
+  it('refuses to open the database when a snapshot is missing or not JSON', async () => {
+    const cli = new SeedCli(() => {
+      throw new Error('the database was opened');
+    });
+    const missing = await cli.run({ DATABASE_URL: 'postgres://unused' }, '/no/compounds.json', '/no/foods.json');
+    expect(missing.code).toBe(2);
+    expect(missing.out).toContain('nothing written');
+
+    const { dir, compounds, foods } = files([], []);
+    writeFileSync(compounds, '{');
+    try {
+      const bad = await cli.run({ DATABASE_URL: 'postgres://unused' }, compounds, foods);
+      expect(bad.code).toBe(2);
+      expect(bad.out).toContain('not valid JSON');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+
+    const listed = files({}, []);
+    try {
+      const bad = await cli.run(
+        { DATABASE_URL: 'postgres://unused' },
+        listed.compounds,
+        listed.foods,
+      );
+      expect(bad.code).toBe(2);
+      expect(bad.out).toContain('not a list');
+    } finally {
+      rmSync(listed.dir, { recursive: true, force: true });
+    }
+    expect(await cli.run({}, '/x', '/y')).toMatchObject({ code: 2 });
+  });
+
+  it('loads the compound snapshot and the food snapshot, then changes nothing the second time', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    const { dir, compounds, foods } = files([compound], [food]);
+    try {
+      const cli = new SeedCli(() => database, async () => {});
+      const first = await cli.run({ DATABASE_URL: 'postgres://unused' }, compounds, foods);
+      expect(first.code).toBe(0);
+      expect(JSON.parse(first.out)).toMatchObject({
+        compounds: { created: 1, rejected: 0 },
+        foods: { upserts: 1 },
+        demo: { skipped: 'catalog', accounts: 0 },
+      });
+      const catalog = new PostgresCatalogStore(database);
+      const shown = await catalog.publicView().publishedProduct('vitamin-e');
+      expect(shown?.type).toBe('supplement');
+      expect(shown?.texts.summary?.pt).toContain('Não é prescrição');
+      expect(await catalog.publicView().publishedProduct('bpc-157')).toBeNull();
+      const [foodsInDb] = await database.query('SELECT count(*)::int AS n FROM foods');
+      expect(foodsInDb).toEqual([{ n: 1 }]);
+
+      const second = await cli.run({ DATABASE_URL: 'postgres://unused' }, compounds, foods);
+      expect(JSON.parse(second.out).compounds.unchanged).toBe(1);
+      expect(JSON.parse(second.out).compounds.created).toBe(0);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+      await database.close();
+    }
+  });
+
+  it('publishes the reference peptides only with the committed compound snapshot', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    const { dir, foods } = files([], [food]);
+    try {
+      const cli = new SeedCli(() => database, async () => {});
+      const key = `k1:${Buffer.alloc(32, 4).toString('base64')}`;
+      const result = await cli.run(
+        { DATABASE_URL: 'postgres://unused', HEALTH_FIELD_KEYS: key },
+        new URL('../data/compounds.json', import.meta.url),
+        foods,
+      );
+      expect(result.code).toBe(2);
+      expect(result.out).toContain('meal foods');
+      const catalog = new PostgresCatalogStore(database).publicView();
+      expect(await catalog.publishedProduct('bpc-157')).not.toBeNull();
+      expect(await catalog.publishedProduct('tb-500')).not.toBeNull();
+      expect(await catalog.publishedProduct('ipamorelin')).not.toBeNull();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+      await database.close();
+    }
+  });
+});

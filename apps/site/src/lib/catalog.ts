@@ -16,10 +16,6 @@ export function localText(texts: Product['texts'], kind: 'summary' | 'descriptio
   return texts[kind]?.pt ?? texts[kind]?.en ?? '';
 }
 
-export function productHref(p: Pick<Product, 'type' | 'slug'>): string {
-  return `/${p.type === 'supplement' ? 'suplementos' : 'peptideos'}/${p.slug}`;
-}
-
 /** The category name for a product, or an empty string when the category is unknown. */
 export function categoryName(categories: Category[], id: string): string {
   return categories.find((category) => category.id === id)?.namePt ?? '';
@@ -27,17 +23,23 @@ export function categoryName(categories: Category[], id: string): string {
 
 export type { Category, Product, ProductType };
 
-/** A public catalog list page: peptides and supplements each have their own (005/FR-002). */
-export type CatalogSection = { type: 'peptide' | 'supplement'; href: string; label: string };
+/** A public catalog list page. Peptides, steroids, and supplements each have their own. */
+export type CatalogSection = { type: 'peptide' | 'steroid' | 'supplement'; href: string; label: string };
 
 const sections: CatalogSection[] = [
   { type: 'peptide', href: '/peptideos', label: 'Peptídeos' },
+  { type: 'steroid', href: '/esteroides', label: 'Esteroides' },
   { type: 'supplement', href: '/suplementos', label: 'Suplementos' },
 ];
 
 /** The catalog section a product type lists under, or undefined when no public page lists it. */
 export function sectionOf(type: ProductType): CatalogSection | undefined {
   return sections.find((section) => section.type === type);
+}
+
+export function productHref(p: Pick<Product, 'type' | 'slug'>): string {
+  const section = sectionOf(p.type);
+  return section ? `${section.href}/${p.slug}` : `/${p.slug}`;
 }
 
 /**
