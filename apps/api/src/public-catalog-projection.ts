@@ -113,6 +113,22 @@ class PublicCatalogProjection {
   #references(value: string): string | null {
     if (!this.#guard) return value;
     if (!this.#guard.matches(value)) return value;
+    const trimmed = value.trim();
+    if (trimmed.startsWith('[')) {
+      try {
+        const parsed: unknown = JSON.parse(trimmed);
+        if (Array.isArray(parsed)) {
+          const kept = parsed.filter((entry) => (
+            typeof entry !== 'string' || !this.#guard!.matches(entry)
+          ));
+          return JSON.stringify(kept.map((entry) => (
+            typeof entry === 'string' ? this.#plain(entry) : entry
+          )));
+        }
+      } catch {
+        // Fall through to the plain reference parser for malformed imported text.
+      }
+    }
     const decoded = PublicCatalogProjection.#decode(value);
     const parts = PublicCatalogProjection.#referenceParts(decoded);
     const kept = parts.entries
@@ -192,7 +208,7 @@ class PublicCatalogProjection {
         suffix: value.slice(lastEnd),
       };
     }
-    const markers = [...value.matchAll(/\+?\d+[.)](?=\s|[A-Za-z])/gu)]
+    const markers = [...value.matchAll(/(?:\[\d+\]|\+?\d+[.)])(?=\s|[A-Za-z])/gu)]
       .filter((match) => Number(match[0].replace(/\D/gu, '')) <= 99)
       .map((match) => ({ index: match.index ?? 0 }));
     if (markers.length === 0) return { prefix: '', entries: [value], suffix: '' };

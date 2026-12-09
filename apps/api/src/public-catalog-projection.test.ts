@@ -143,7 +143,10 @@ describe('005/FR-025, 009/FR-001: public catalog identity projection', () => {
         },
       },
       guide: {
-        scalars: { moleculeStructure: structure },
+        scalars: {
+          moleculeStructure: structure,
+          references: JSON.stringify(['Scientific paper', 'blockedbrand datasheet', 'Scientific monograph']),
+        },
         texts: {
           requiredMaterials: {
             pt: JSON.stringify({
@@ -176,6 +179,9 @@ describe('005/FR-025, 009/FR-001: public catalog identity projection', () => {
     expect(materials.materials).toHaveLength(6);
     expect(materials.materials[5]).toBe('supplier, 5 mg');
     expect(view.guide?.scalars.moleculeStructure).toBe('molecule\n\n\n  1  0 V2000\ngeometry\n');
+    expect(JSON.parse(String(view.guide?.scalars.references))).toEqual([
+      'Scientific paper', 'Scientific monograph',
+    ]);
     expect(view.guide?.reconstitution).toEqual([{ vial: '5 mg', ml: '2' }]);
     expect(view.guide?.protocolTiers).toEqual([{ name: 'Published tier', dose: '5 mg' }]);
     expect(view.guide?.blendComponents).toEqual([{ slug: 'safe', name: 'Safe component' }]);
@@ -208,6 +214,20 @@ describe('005/FR-025, 009/FR-001: public catalog identity projection', () => {
     expect(view.guide?.scalars.references).not.toContain('blockedbrand');
     expect(view.guide?.scalars.references).toContain('<ol>');
     expect(view.guide?.scalars.references).toContain('</ol>');
+
+    const bracketed = product({
+      guide: {
+        scalars: { references: '[1] Science A [2] blockedbrand datasheet [3] Science B' },
+        texts: {},
+        reconstitution: null,
+        syringe: null,
+        protocolTiers: null,
+        blendComponents: null,
+        gaps: [],
+      },
+    });
+    const bracketedView = projectedView(new PublicCatalogProjection(guard('blockedbrand')).product(bracketed));
+    expect(bracketedView.guide?.scalars.references).toBe('[1] Science A\n[3] Science B');
   });
 
   it('loads patterns from the existing environment contract without exposing their values', () => {
