@@ -193,5 +193,11 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
 
 export async function productMeta(slug: string, section: Section) {
   const p = await published(slug, section);
-  return p ? { title: p.name, description: PublishedText.short(localText(p.texts, 'summary')), alternates: { canonical: productHref(p) } } : {};
+  if (!p) return {};
+  const summary = new GuideView(p).text('summary') || localText(p.texts, 'summary');
+  return {
+    title: p.name,
+    description: PublishedText.short(summary),
+    alternates: { canonical: productHref(p) },
+  };
 }
