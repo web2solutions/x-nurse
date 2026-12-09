@@ -25,8 +25,9 @@ test('005/AC-003.1, 005/AC-003.2, 005/FR-025: optional imported guide reads real
     expect(await legacy.json()).not.toHaveProperty('guide');
     // Test-only representation of the separately owned import schema. No production migration.
     await client.query('ALTER TABLE products ADD COLUMN IF NOT EXISTS guide jsonb');
-    const privateGenerator = process.env.E2E_PRIVATE_GENERATOR ?? 'internal laboratory generator';
-    const structure = `Chemical identity\n${privateGenerator}\ninternal export comment\n  1  0 V2000\ngeometry\n`;
+    const privateGenerator = `${blockedMarker} generator`;
+    const privateComment = `${blockedMarker} export comment`;
+    const structure = `Chemical identity\n${privateGenerator}\n${privateComment}\n  1  0 V2000\ngeometry\n`;
     const guide = {
       scalars: {
         molarMass: 0,
@@ -87,6 +88,7 @@ test('005/AC-003.1, 005/AC-003.2, 005/FR-025: optional imported guide reads real
     expect(JSON.stringify(body)).not.toContain('private');
     expect(JSON.stringify(body)).not.toContain('commercialPrice');
     expect(JSON.stringify(body)).not.toContain(privateGenerator);
+    expect(JSON.stringify(body)).not.toContain(privateComment);
     if (blockedMarker) {
       expect(JSON.stringify(body)).not.toContain(blockedMarker);
       expect(product.guide?.scalars.references).toContain('Independent monograph.');

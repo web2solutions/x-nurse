@@ -2,6 +2,14 @@
 
 ## XNU-52 read-contract restoration
 
+The browser harness always appends a fictitious public-copy deny-list marker to its existing
+private configuration, without logging private values. Both test fixtures and API children
+receive the same marker, so a missing CI marker cannot turn the guide browser proof into an
+early API-only success. Private SDF fixture header lines carry that marker; geometry remains
+unchanged. Development tests use the webpack route compiler after an observed stale development
+manifest returned 404 before calling the published-product API. Production proof remains
+available through `E2E_SITE_PRODUCTION=1` with a build in the test worktree's own Next cache.
+
 The approved baseline 005/FR-003 requires the imported guide sections to reach the product page.
 Read the existing optional `products.guide` JSON document through the catalog port, validate it
 at the HTTP boundary, and extend the existing typed Product response. Retain the established
