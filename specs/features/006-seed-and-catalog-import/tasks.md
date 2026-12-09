@@ -83,7 +83,7 @@ Write each test before the code that makes it pass, and check a box only when it
 - [ ] T-031
 - [ ] T-032
 - [ ] T-033
-- [ ] T-034
+- [x] T-034
 - [x] T-035
 
 ## Done when

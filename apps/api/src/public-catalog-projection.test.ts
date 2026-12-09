@@ -129,6 +129,23 @@ describe('005/FR-025, 009/FR-001: public catalog identity projection', () => {
     expect(view.guide?.texts.mechanism?.pt).toBe('Mechanism reported in studies.');
   });
 
+  it('publishes synonyms and class and leaves source prose off the response', () => {
+    const projected = new PublicCatalogProjection(guard('blockedbrand')).product(product({
+      profile: {
+        ...CatalogProfile.blank(),
+        synonyms: ['Oxandrolone', 'blockedbrand alias'],
+        productClass: 'Oral class',
+        externalId: 'source-1',
+        sourceNotes: 'blockedbrand private prose',
+      },
+    }));
+    const profile = asRecord(projected?.profile);
+    expect(profile.synonyms).toEqual(['Oxandrolone']);
+    expect(profile.productClass).toBe('Oral class');
+    expect(profile.externalId).toBeNull();
+    expect(profile.sourceNotes).toBeNull();
+  });
+
   it('fails closed for an imported guide when the blocked-name list is unavailable', () => {
     expect(new PublicCatalogProjection(null)
       .product(product({ guide: { imported: true } }))).toBeNull();

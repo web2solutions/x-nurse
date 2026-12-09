@@ -143,7 +143,8 @@ describe('seed command (006/FR-021, FR-022)', () => {
       expect(result.code).toBe(2);
       expect(result.out).toContain('meal foods');
       const catalog = new PostgresCatalogStore(database).publicView();
-      expect(await catalog.publishedProduct('bpc-157')).not.toBeNull();
+      const peptide = await catalog.publishedProduct('bpc-157');
+      expect(peptide?.texts.summary?.pt.startsWith('Não é prescrição')).toBe(true);
       expect(await catalog.publishedProduct('tb-500')).not.toBeNull();
       expect(await catalog.publishedProduct('ipamorelin')).not.toBeNull();
     } finally {
@@ -151,6 +152,54 @@ describe('seed command (006/FR-021, FR-022)', () => {
       await database.close();
     }
   });
+
+  it('stocks the five demo accounts from the committed snapshots', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    try {
+      const cli = new SeedCli(() => database, async () => {});
+      const key = `k1:${Buffer.alloc(32, 4).toString('base64')}`;
+      const env = { DATABASE_URL: 'postgres://unused', HEALTH_FIELD_KEYS: key };
+      const first = await cli.run(
+        env,
+        new URL('../data/compounds.json', import.meta.url),
+        new URL('../data/foods.json', import.meta.url),
+      );
+      expect(first.code, first.out).toBe(0);
+      const report = JSON.parse(first.out) as {
+        compounds: { rejected: number; created: number };
+        foods: { upserts: number };
+        demo: {
+          skipped: null;
+          accounts: number;
+          items: number;
+          routines: number;
+          meals: number;
+        };
+      };
+      expect(report.compounds.rejected).toBe(0);
+      expect(report.foods.upserts).toBeGreaterThan(200);
+      expect(report.demo).toMatchObject({
+        skipped: null,
+        accounts: 5,
+        items: 40,
+        routines: 5,
+        meals: 25,
+      });
+      const second = await cli.run(
+        env,
+        new URL('../data/compounds.json', import.meta.url),
+        new URL('../data/foods.json', import.meta.url),
+      );
+      expect(second.code, second.out).toBe(0);
+      expect(JSON.parse(second.out).demo).toMatchObject({
+        accounts: 0, items: 0, routines: 0, meals: 0,
+      });
+      expect(JSON.parse(second.out).compounds.created).toBe(0);
+    } finally {
+      await database.close();
+    }
+  }, 180_000);
 
   it('closes the migration connection when a write fails', async () => {
     const { dir, compounds, foods } = files([compound], [food]);

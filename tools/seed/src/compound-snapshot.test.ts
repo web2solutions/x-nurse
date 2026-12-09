@@ -45,8 +45,8 @@ describe('compound snapshot (006/FR-022)', () => {
     expect(loaded.rejected).toEqual([]);
     const draft = loaded.ready[0];
     expect(draft?.type).toBe('steroid');
-    expect(draft?.texts.summary?.pt).toContain('Não é prescrição');
-    expect(draft?.texts.summary?.en).toContain('not a prescription');
+    expect(draft?.texts.summary?.pt.startsWith('Não é prescrição')).toBe(true);
+    expect(draft?.texts.summary?.en.startsWith('This is not a prescription')).toBe(true);
     expect(draft?.texts.summary?.pt).toContain('intramuscular');
     expect(draft?.texts.summary?.pt).toContain('duas vezes por semana');
     expect(draft?.texts.summary?.pt).not.toContain('UNIQUE-NOTE');
@@ -95,8 +95,15 @@ describe('compound snapshot (006/FR-022)', () => {
     expect(loaded.ready.filter((item) => item.type === 'steroid')).toHaveLength(20);
     expect(loaded.ready.filter((item) => item.type === 'supplement')).toHaveLength(51);
     expect(loaded.ready.some((item) => item.slug === 'testosterone')).toBe(true);
+    const marker = /^\d+[a-zαβ′']*$/iu;
     loaded.ready.forEach((item) => {
+      expect(item.texts.summary?.pt.startsWith('Não é prescrição')).toBe(true);
       expect(item.texts.summary?.pt).not.toContain(item.profile.sourceNotes ?? '___absent___');
+      expect(item.profile.synonyms.some((synonym) => marker.test(synonym))).toBe(false);
+    });
+    expect(loaded.ready.find((item) => item.slug === 'apigenin')?.profile.synonyms).not.toContain("4'");
+    ['anavar', 'testosterone', 'vitamin-c', 'vitamin-e', 'magnesium-taurate'].forEach((slug) => {
+      expect(loaded.ready.some((item) => item.slug === slug)).toBe(true);
     });
 
     const foods = JSON.parse(readFileSync(foodsFile, 'utf8')) as {
@@ -108,5 +115,8 @@ describe('compound snapshot (006/FR-022)', () => {
     expect(foods.some((food) => food.namePt === 'Bala de Caramelo')).toBe(true);
     const plan = FoodImporter.plan(foods, []);
     expect(plan.upserts.length).toBeGreaterThan(200);
+    ['Aveia', 'Filé de Frango', 'Arroz Branco', 'Feijão Carioca', 'Banana'].forEach((name) => {
+      expect(plan.upserts.some((food) => food.namePt === name)).toBe(true);
+    });
   });
 });

@@ -77,6 +77,10 @@ const isRecord = (value: unknown): value is Record<string, unknown> => (
   typeof value === 'object' && value !== null && !Array.isArray(value)
 );
 
+// A comma split of a chemical name leaves position markers ("4'", "3′", "2α").
+// Those are not names a reader can search for.
+const positionMarker = /^\d+[a-zαβ′']*$/iu;
+
 const noticePt = 'Não é prescrição, não é oferta de dose e não substitui avaliação profissional.';
 const noticeEn = 'This is not a prescription, not a dose offer, and not a substitute for professional care.';
 
@@ -158,7 +162,7 @@ export default class CompoundSnapshot {
     );
     return {
       ...CatalogProfile.blank(),
-      synonyms: Array.isArray(row.synonyms) ? row.synonyms : [],
+      synonyms: CompoundSnapshot.#synonyms(row.synonyms),
       productClass: row.productClass ?? null,
       externalId: row.externalId ?? null,
       doseFrequency: row.doseFrequency ?? null,
@@ -182,11 +186,26 @@ export default class CompoundSnapshot {
     };
   }
 
+  static #synonyms(values: unknown): string[] {
+    if (!Array.isArray(values)) {
+      return [];
+    }
+    return values.filter((value): value is string => (
+      typeof value === 'string'
+      && value.trim() !== ''
+      && !positionMarker.test(value.trim())
+    ));
+  }
+
   static #summary(row: CompoundRow, language: 'pt' | 'en'): string {
     const kind = CompoundSnapshot.#kind(row.type, language);
-    const bits = [language === 'pt'
-      ? `${row.name} é uma ficha de referência (${kind}).`
-      : `${row.name} is a reference card (${kind}).`];
+    // The public header shows the first sentence. The notice has to be that sentence.
+    const bits = [
+      language === 'pt' ? noticePt : noticeEn,
+      language === 'pt'
+        ? `${row.name} é uma ficha de referência (${kind}).`
+        : `${row.name} is a reference card (${kind}).`,
+    ];
     const klass = row.productClass;
     if (klass) {
       bits.push(language === 'pt' ? `Classe descrita: ${klass}.` : `Described class: ${klass}.`);
@@ -206,7 +225,6 @@ export default class CompoundSnapshot {
         ? `Frequência descrita: ${frequency}.`
         : `Described frequency: ${frequency}.`);
     }
-    bits.push(language === 'pt' ? noticePt : noticeEn);
     return bits.join(' ');
   }
 

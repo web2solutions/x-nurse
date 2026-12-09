@@ -26,12 +26,12 @@ export default class PeptideCards {
       primaryRoute: 'SubQ',
       texts: {
         summary: {
-          pt: `${card.name} é uma ficha de referência (peptídeo). Via descrita: subcutânea. ${noticePt}`,
-          en: `${card.name} is a reference card (peptide). Described route: subcutaneous. ${noticeEn}`,
+          pt: `${noticePt} ${card.name} é uma ficha de referência (peptídeo). Via descrita: subcutânea.`,
+          en: `${noticeEn} ${card.name} is a reference card (peptide). Described route: subcutaneous.`,
         },
         description: {
-          pt: `${card.name} é uma ficha de referência (peptídeo). ${noticePt}`,
-          en: `${card.name} is a reference card (peptide). ${noticeEn}`,
+          pt: `${noticePt} ${card.name} é uma ficha de referência (peptídeo).`,
+          en: `${noticeEn} ${card.name} is a reference card (peptide).`,
         },
       },
       profile: CatalogProfile.blank(),
