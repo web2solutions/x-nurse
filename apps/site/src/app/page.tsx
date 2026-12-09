@@ -47,6 +47,7 @@ export default async function Home() {
   const counts = new Map<string, number>();
   const homes = new Map<string, string>();
   products.forEach((p) => {
+    if (!p.categoryId) return;
     counts.set(p.categoryId, (counts.get(p.categoryId) ?? 0) + 1);
     if (!homes.has(p.categoryId)) homes.set(p.categoryId, sectionOf(p.type)!.href);
   });

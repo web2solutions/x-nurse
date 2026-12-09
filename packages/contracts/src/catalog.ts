@@ -85,6 +85,7 @@ export const productInputSchema = z.object({
 
 export const productSchema = productInputSchema.extend({
   id: z.string(),
+  categoryId: z.string().min(1).max(64).nullable(),
   lifecycle: z.enum(lifecycles),
   contentOrigin: z.string().max(40).default('operator'),
   importedAt: z.string().nullable().default(null),

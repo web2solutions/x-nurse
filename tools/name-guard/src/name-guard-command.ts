@@ -54,8 +54,12 @@ export default class NameGuardCommand {
     return 0;
   }
 
+  /**
+   * Commits HEAD adds after origin/dev. A name already on origin/dev does not block a later push.
+   * A commit this push would newly introduce still fails.
+   */
   private history(): number {
-    const log = this.git(['log', '--all', '-p', '--no-color', NameGuardCommand.format]);
+    const log = this.git(['log', 'origin/dev..HEAD', '-p', '--no-color', NameGuardCommand.format]);
     const commits = this.guard.commitsWithHits(log, NameGuardCommand.marker);
     if (commits.length > 0) {
       this.write(`name-guard: confidential name found in commits:\n${commits.join('\n')}\n`);

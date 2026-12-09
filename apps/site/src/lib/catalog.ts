@@ -16,8 +16,9 @@ export function localText(texts: Product['texts'], kind: 'summary' | 'descriptio
   return texts[kind]?.pt ?? texts[kind]?.en ?? '';
 }
 
-/** The category name for a product, or an empty string when the category is unknown. */
-export function categoryName(categories: Category[], id: string): string {
+/** The category name, or the explicit gap when the guide states none. */
+export function categoryName(categories: Category[], id: string | null): string {
+  if (!id) return 'Não consta no guia';
   return categories.find((category) => category.id === id)?.namePt ?? '';
 }
 

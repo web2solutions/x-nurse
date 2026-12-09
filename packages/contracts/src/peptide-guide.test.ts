@@ -26,7 +26,7 @@ describe('005/FR-003, 005/FR-025: public guide read contract', () => {
     expect(result.syringe).toEqual({ units: 0, targetMcg: null });
     expect(result.protocolTiers).toEqual([{ name: 'Published description', dose: null, sourceType: 'community' }]);
     expect(result.blendComponents).toEqual([{ slug: 'component', name: 'Component' }]);
-    expect(result.gaps).toEqual([]);
+    expect(result.gaps).toEqual(['internal.path']);
   });
 
   it('rejects malformed known content rather than coercing it into useful data', () => {

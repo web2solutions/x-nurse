@@ -152,6 +152,15 @@ export type {
 } from './public-training-pages';
 export { default as LaunchSwitch } from './launch-switch';
 export type { LaunchAuditRow, OperatorVerifier } from './launch-switch';
+export { default as GuideImporter } from './guide-importer';
+export type {
+  GuideApplyStatus,
+  GuideChangeSet,
+  GuideImportResult,
+  GuideSeedRecord,
+  GuideSeedStore,
+  GuideWrite,
+} from './guide-importer';
 export { default as ProgramImporter } from './program-importer';
 export type {
   ChangeSet, ChangeSetDay, ChangeSetExercise, ChangeSetRow, ImportReport, ImportResult, NameGuard,

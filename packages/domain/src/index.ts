@@ -194,6 +194,19 @@ export { default as OperatorPolicy } from './operator-policy';
 export { default as TotpVerifier } from './totp';
 export type { HmacSha1 } from './totp';
 export { default as CatalogPublication, catalogLanguages, productTextKinds } from './catalog-publication';
+export {
+  default as PeptideGuide,
+  peptideGuideNumberKeys,
+  peptideGuideStringKeys,
+  peptideGuideTextKeys,
+} from './peptide-guide';
+export type {
+  PeptideGuideDocument,
+  PeptideGuideFacts,
+  PeptideGuideGrade,
+  PeptideGuideScalar,
+  PeptideGuideText,
+} from './peptide-guide';
 export { default as ProgramRules } from './training-program';
 export { default as SetRules } from './training-set';
 export { default as ExerciseName } from './exercise-name';

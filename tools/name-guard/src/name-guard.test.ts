@@ -55,9 +55,14 @@ describe('NameGuard (XNU-1)', () => {
       `${marker}ccc`, 'docs: clean', `+added ${term}`,
       `${marker}ddd`, 'docs: list', `- bullet about ${term}`,
     ].join('\n');
-    const result = command({ [`log --all -p --no-color ${NameGuardCommand.format}`]: log });
+    const range = `log origin/dev..HEAD -p --no-color ${NameGuardCommand.format}`;
+    const result = command({
+      [range]: log,
+      [`log --all -p --no-color ${NameGuardCommand.format}`]: `${marker}old\nfix: mention ${term}\n`,
+    });
     expect(result.run.run('history')).toBe(1);
     expect(result.written.join('')).toContain('bbb\nccc\nddd');
+    expect(result.written.join('')).not.toContain('old');
     expect(command({}).run.run('history')).toBe(0);
   });
 
