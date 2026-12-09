@@ -105,7 +105,7 @@ export default defineConfig({
     {
       command: `pnpm --filter @x-nurse/site exec next ${siteMode} --hostname 127.0.0.1 --port ${ports.site}`,
       url: `${origins.site}/calculadoras`,
-      env,
+      env: process.env.E2E_SITE_PRODUCTION === '1' ? { ...env, NODE_ENV: 'production' } : env,
       reuseExistingServer: false,
       // A cold Next compile on a busy machine can take more than two minutes.
       timeout: 180_000,
