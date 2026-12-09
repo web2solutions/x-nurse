@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { origins } from './origins';
+import { publishProduct } from './support';
 
 const site = process.env.PUBLIC_VISUAL_SITE ?? origins.site;
 
@@ -11,16 +12,23 @@ test('005/FR-001, 009/FR-001: public shell uses the approved X-Coach identity', 
   await expect(page.locator('header[data-design="public-shell"]')).not.toContainText('x-nurse');
 });
 
-test('005/FR-002, 009/FR-009: catalog context exposes real result counts and category exploration', async ({ page }) => {
-  const response = await page.goto(`${site}/peptideos`);
-  expect(response?.status()).toBe(200);
-  await expect(page.locator('[data-design="public-catalog"]')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Escolha uma ficha para começar.' })).toBeVisible();
-  await expect(page.getByText(/publicados$/u).first()).toBeVisible();
-  const explorer = page.getByText(/Explore por categoria/u);
-  if (await explorer.count()) {
+test('005/FR-002, 009/FR-009: catalog context exposes real result counts and category exploration', async ({ page, request }) => {
+  const product = await publishProduct(request, {
+    sealedShelfDays: null, reconstitutedShelfDays: null,
+  });
+  try {
+    const response = await page.goto(`${site}/peptideos`);
+    expect(response?.status()).toBe(200);
+    await expect(page.locator('[data-design="public-catalog"]')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Escolha uma ficha para começar.' })).toBeVisible();
+    await expect(page.getByRole('link', { name: new RegExp(product.name, 'u') })).toBeVisible();
+    await expect(page.getByText(/publicados?$/u).first()).toBeVisible();
+    const explorer = page.getByText(/Explore por categoria/u);
+    await expect(explorer).toBeVisible();
     await explorer.click();
     await expect(page.getByText(/Quantidade de fichas publicadas/u)).toBeVisible();
+  } finally {
+    await product.archive();
   }
 });
 
