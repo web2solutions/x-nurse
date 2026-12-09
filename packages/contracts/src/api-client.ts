@@ -151,6 +151,7 @@ import {
   type TrainingPreferencesView,
   type TrainingSession,
   type TrainingSetRecord,
+  type VolumeView,
 } from './training';
 import {
   adminFoodListSchema,
@@ -595,9 +596,9 @@ export default class ApiClient {
     return historySchema.parse(body).sessions;
   }
 
-  async trainingVolume(token: string): Promise<{ muscle: string; workSets: number }[]> {
+  async trainingVolume(token: string): Promise<VolumeView> {
     const body = await this.#get(trainingPaths.memberVolume, token);
-    return volumeSchema.parse(body).volume;
+    return volumeSchema.parse(body);
   }
 
   async trainingRecords(token: string): Promise<RecordViewRow[]> {

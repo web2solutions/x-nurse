@@ -22,4 +22,21 @@ export default class MuscleVolume {
       .sort((left, right) => left[0].localeCompare(right[0]))
       .map(([muscle, workSets]) => ({ muscle, workSets }));
   }
+
+  /**
+   * Completed work sets whose snapshotted primary muscle is missing (AC-004.3). The volume
+   * rows exclude them; the count lets a screen distinguish "no work sets" from "work sets
+   * that no muscle classifies" (009/FR-008, AC-009.2).
+   */
+  static unclassifiedWorkSets(sessions: readonly RecordSession[]): number {
+    let count = 0;
+    completedSessions(sessions).forEach((session) => {
+      session.sets.forEach((set) => {
+        if (set.kind === 'work' && set.primaryMuscle === null) {
+          count += 1;
+        }
+      });
+    });
+    return count;
+  }
 }
