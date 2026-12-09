@@ -36,5 +36,5 @@ test('training history: designed empty state for an account without sessions', a
 
   // Records and weekly volume keep their inline hints on a fresh account.
   await expect(page.getByText('Sem recordes ainda — conclua uma sessão.')).toBeVisible();
-  await expect(page.getByText('Nenhuma série de trabalho na semana.')).toBeVisible();
+  await expect(page.getByText('Nenhuma série de trabalho registrada.')).toBeVisible();
 });

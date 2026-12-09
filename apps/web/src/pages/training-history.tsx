@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import {
-  Badge, Card, CardContent, CardHeader, CardTitle, PageHeader,
+  Badge, Button, Card, CardContent, CardHeader, CardTitle, PageHeader,
   Table, TBody, TD, TH, THead, TR,
 } from '@x-nurse/ui';
 import { api } from '../api';
@@ -8,7 +8,23 @@ import { ListEmpty } from '../empty';
 import { Skeleton } from '../skeletons';
 import { kg, useToken } from './training-hooks';
 
-/** History screen (007): past sessions, weekly volume per muscle, and labeled records. */
+/** A read that failed, kept apart from the empty state (009/FR-008), with a retry. */
+function LoadFailed({ testId, what, onRetry }: {
+  testId: string; what: string; onRetry: () => void;
+}) {
+  return (
+    <div
+      role="alert"
+      data-testid={testId}
+      className="flex w-full flex-wrap items-center gap-2 rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger"
+    >
+      <p>{`Não foi possível carregar ${what}. Verifique a conexão e tente de novo.`}</p>
+      <Button size="sm" variant="outline" onClick={onRetry}>Tentar de novo</Button>
+    </div>
+  );
+}
+
+/** History screen (007): past sessions, volume per muscle, and labeled records. */
 export function TrainingHistoryPage() {
   const token = useToken();
   const history = useQuery({
@@ -32,6 +48,9 @@ export function TrainingHistoryPage() {
           {[0, 1, 2].map((i) => <Skeleton key={i} className="h-8 w-full" />)}
         </div>
       );
+    }
+    if (records.isError) {
+      return <LoadFailed testId="records-error" what="os recordes" onRetry={() => { void records.refetch(); }} />;
     }
     if (records.data?.length) {
       return (
@@ -75,23 +94,29 @@ export function TrainingHistoryPage() {
         </div>
       );
     }
-    if (volume.data?.volume.length) {
-      return volume.data.volume.map((row) => (
-        <Badge key={row.muscle} variant="default" data-testid={`volume-${row.muscle}`}>
-          {row.muscle} · {row.workSets} séries de trabalho
-        </Badge>
-      ));
+    if (volume.isError) {
+      return <LoadFailed testId="volume-error" what="o volume" onRetry={() => { void volume.refetch(); }} />;
     }
-    if (volume.data && volume.data.unclassifiedWorkSets > 0) {
-      return (
-        <p className="text-sm text-subtle" data-testid="volume-unclassified">
-          {volume.data.unclassifiedWorkSets}
-          {volume.data.unclassifiedWorkSets === 1 ? ' série registrada' : ' séries registradas'}
-          {' '}sem músculo principal classificado, fora do volume por músculo.
-        </p>
-      );
+    const { volume: rows, unclassifiedWorkSets: unclassified } = volume.data;
+    if (rows.length === 0 && unclassified === 0) {
+      return <p className="text-sm text-subtle">Nenhuma série de trabalho registrada.</p>;
     }
-    return <p className="text-sm text-subtle">Nenhuma série de trabalho na semana.</p>;
+    return (
+      <>
+        {rows.map((row) => (
+          <Badge key={row.muscle} variant="default" data-testid={`volume-${row.muscle}`}>
+            {row.muscle} · {row.workSets} séries de trabalho
+          </Badge>
+        ))}
+        {unclassified > 0 ? (
+          <p className="w-full text-sm text-subtle" data-testid="volume-unclassified">
+            {unclassified}
+            {unclassified === 1 ? ' série registrada' : ' séries registradas'}
+            {' '}sem músculo principal classificado, fora do volume por músculo.
+          </p>
+        ) : null}
+      </>
+    );
   };
 
   const historyList = () => {
@@ -102,6 +127,9 @@ export function TrainingHistoryPage() {
           {[0, 1, 2].map((i) => <Skeleton key={i} className="h-16 w-full" />)}
         </div>
       );
+    }
+    if (history.isError) {
+      return <LoadFailed testId="sessions-error" what="as sessões" onRetry={() => { void history.refetch(); }} />;
     }
     if (history.data?.length) {
       return (
@@ -137,7 +165,7 @@ export function TrainingHistoryPage() {
     <div className="mx-auto max-w-5xl space-y-6">
       <PageHeader
         title="Histórico e recordes"
-        description="Sessões concluídas, volume da semana por músculo e suas melhores marcas."
+        description="Sessões concluídas, volume por músculo e suas melhores marcas."
       />
 
       <Card>
@@ -148,7 +176,7 @@ export function TrainingHistoryPage() {
       </Card>
 
       <Card>
-        <CardHeader><CardTitle>Volume da semana</CardTitle></CardHeader>
+        <CardHeader><CardTitle>Volume por músculo</CardTitle></CardHeader>
         <CardContent className="flex flex-wrap gap-2">
           {volumeBadges()}
         </CardContent>
