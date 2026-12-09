@@ -27,6 +27,10 @@ describe('005/NFR-007: public scientific previews', () => {
     expect(PublishedText.short('Palavra '.repeat(50))).toBe(`${'Palavra '.repeat(30).trim()}…`);
   });
   it('deduplicates formatting while retaining distinct absolute, relative and fragment links', () => {
+    expect(PublishedText.identity('<p><br></p>')).toBe('');
+    expect(PublishedText.identity('&nbsp;')).toBe('');
+    expect(PublishedText.identity('null')).toBe('');
+    expect(PublishedText.identity('0')).not.toBe('');
     expect(PublishedText.identity('**Contexto**')).toBe(PublishedText.identity('Contexto'));
     expect(PublishedText.identity('[Estudo](https://doi.org/a)'))
       .toBe(PublishedText.identity('<a href="https://doi.org/a">Estudo</a>'));

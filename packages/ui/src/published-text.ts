@@ -17,9 +17,11 @@ export default class PublishedText {
   }
 
   static identity(raw: string): string {
+    const text = PublishedText.plain(raw);
+    if (!text) return '';
     let value: unknown = raw;
     try { value = JSON.parse(raw); } catch { /* Plain editorial content needs no decoding. */ }
-    return JSON.stringify([PublishedText.plain(raw), PublishedText.#links(value)]);
+    return JSON.stringify([text, PublishedText.#links(value)]);
   }
 
   static #links(value: unknown): string[] {

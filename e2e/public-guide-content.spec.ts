@@ -106,6 +106,14 @@ test('005/AC-003.1, 005/NFR-007, 009/AC-008.1, 009/AC-009.1, 009/AC-017.2: guide
     )).toBe(true);
     const persisted = await client.query<{ guide: unknown }>('SELECT guide FROM products WHERE slug=$1', [scenario.slug]);
     expect(persisted.rows[0]?.guide).toEqual(guide);
+    const emptyDescription = {
+      ...guide,
+      texts: { ...guide.texts, description: bilingual('<p><br></p>') },
+    };
+    await client.query('UPDATE products SET guide=$1::jsonb WHERE slug=$2', [JSON.stringify(emptyDescription), scenario.slug]);
+    await page.reload();
+    await expect(page.getByText('Descrição e contexto', { exact: true })).toHaveCount(0);
+    await expect(page.locator('#visao-geral details')).toHaveCount(1);
   } finally {
     await client.end();
     await scenario.archive();
