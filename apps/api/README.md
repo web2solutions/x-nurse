@@ -1,0 +1,89 @@
+# @x-nurse/api
+
+The x-nurse backend: the single owner of the product's rules and data. It serves the
+customer app (`apps/web`), the operator console (`apps/backoffice-web`), and the public
+site (`apps/site`, server-side) through one versioned HTTP contract under `/v1`.
+
+## Stack
+
+- Node.js 22+, run directly on TypeScript sources (`--experimental-strip-types`, via
+  `tools/node-ts/register.mjs`) — no build step.
+- No web framework: routing is the project's own `Router` class (`src/router.ts`); every
+  handler is an object-oriented controller wired by constructor injection in
+  `src/container.ts` (constitution XI).
+- Sequelize 6 on PostgreSQL (through `@x-nurse/adapters`); zod for input validation.
+- Refresh tokens travel only in `HttpOnly`, `Secure`, `SameSite=Strict` cookies; the API
+  refuses to start with a database role that bypasses row-level security.
+
+## Run
+
+Everything starts together with the root script:
+
+```sh
+pnpm dev        # creates .env, starts Postgres (docker compose), migrates, runs api+web+backoffice+site
+```
+
+Or just the API, once `.env` exists and Postgres is migrated:
+
+```sh
+pnpm db:migrate
+pnpm --filter @x-nurse/api start
+```
+
+Default listen address: `http://127.0.0.1:8788` (`API_HOST`/`API_PORT`). Liveness:
+`GET /v1/health`. In end-to-end runs every port moves by `E2E_PORT_OFFSET`
+(see `e2e/origins.ts`).
+
+## Layout
+
+```
+src/
+├── serve.ts             # entrypoint: builds the Container, listens, handles SIGINT/SIGTERM
+├── container.ts         # composition root: builds adapters/use cases and registers every route
+├── router.ts            # method+path router with :param segments; 404/405 answers
+├── api-config.ts        # environment parsing and validation (all env vars below)
+├── *-controller.ts      # one controller per area: auth, admin-auth, catalog, inventory,
+│                        # schedule, coach, group, profile, member, audit, backoffice reads,
+│                        # training, nutrition, health
+└── *-routes.test.ts     # route-level tests per area
+```
+
+Route paths live in `@x-nurse/contracts` (`*-paths`), so clients and server share the
+same strings; `container.ts` binds them to controllers.
+
+## Workspace dependencies
+
+- `@x-nurse/application` — use cases and domain services.
+- `@x-nurse/adapters` — Postgres (Sequelize), hashing, tokens, mail, scheduled jobs,
+  imports, migrations.
+- `@x-nurse/contracts` — route paths, request/response schemas, and the typed API client.
+
+## Environment
+
+All variables are documented with examples in the root `.env.example`. The API reads:
+
+- `DATABASE_URL` (never a BYPASSRLS role), `API_HOST`, `API_PORT`, `APP_ENV`.
+- `ALLOWED_ORIGINS` — exact browser origins allowed to call the API (no wildcard).
+- `APP_ORIGIN` — customer app origin used in e-mail links.
+- `ACCESS_TOKEN_SECRET`, `OPERATOR_SECRET_KEY` (AES-256-GCM for operator second factors),
+  `HEALTH_FIELD_KEYS` (envelope-encryption master keys for health fields, key rotation).
+- `MAIL_FROM`, `MAILPIT_URL` (local/CI), `GMAIL_USER`/`GMAIL_APP_PASSWORD` (production,
+  decision 0009).
+- `JOB_SECRET` — bearer token authorizing the `/v1/jobs/*` routes.
+- `API_LOG_FILE` (optional; method, path and status only).
+
+## Governing specs and decisions
+
+- [spec 002 — Platform backend](../../specs/features/002-backend-plataforma/spec.md)
+  (contracts, isolation, security, scheduled work) — the primary spec for this app.
+- [spec 001 — MVP domain](../../specs/features/001-dominio-mvp/spec.md) (rules the server
+  enforces), [003 — Backoffice](../../specs/features/003-backoffice/spec.md),
+  [005 — Public site](../../specs/features/005-public-site/spec.md),
+  [006 — Seed and catalog import](../../specs/features/006-seed-and-catalog-import/spec.md),
+  [007 — Weight training](../../specs/features/007-weight-training/spec.md),
+  [008 — Nutrition](../../specs/features/008-nutrition/spec.md).
+- Decisions [0001](../../specs/decisions/0001-plataforma.md) (platform),
+  [0002](../../specs/decisions/0002-backend-backoffice.md) (backend),
+  [0005](../../specs/decisions/0005-web-platform-and-code-standard.md) (clients and session
+  cookies), [0009](../../specs/decisions/0009-production-mail-gmail.md) (production mail).
+- Security checklist: [OWASP ASVS 4.0.3 Level 2](../../specs/security/asvs-l2.md).

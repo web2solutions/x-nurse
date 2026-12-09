@@ -1,0 +1,77 @@
+# @x-nurse/site
+
+The public website: server-rendered pages that search engines can index — the peptide and
+supplement catalog, product pages, guides, calculators, nutrition and training public
+pages, and the legal pages — leading visitors to the free customer app (`apps/web`).
+Anyone can read it; no sign-in exists here. The product is informational only: no prices,
+no commerce.
+
+## Stack
+
+- Next.js 16 (App Router) + React 19, server-side rendering; Tailwind CSS 4
+  (`@tailwindcss/postcss`) and shared components of `@x-nurse/ui`.
+- `transpilePackages` pulls `@x-nurse/ui`, `@x-nurse/contracts` and `@x-nurse/i18n`
+  straight from the workspace (`next.config.mjs`).
+- The server side calls the API directly at `API_ORIGIN`; catalog access goes through
+  `src/lib/catalog.ts`.
+- **Read `AGENTS.md` in this directory before changing code:** this Next.js version has
+  breaking changes versus training data; consult `node_modules/next/dist/docs/`.
+
+## Run
+
+Usually through the root stack (`pnpm dev`), which starts it on port 3100. Standalone:
+
+```sh
+pnpm --filter @x-nurse/site dev      # http://127.0.0.1:3100
+pnpm --filter @x-nurse/site build
+pnpm --filter @x-nurse/site start
+```
+
+In end-to-end runs the port moves by `E2E_PORT_OFFSET` (see `e2e/origins.ts`); Playwright
+waits on `/calculadoras`.
+
+## Layout
+
+```
+src/
+├── app/                     # App Router routes (Portuguese slugs)
+│   ├── page.tsx             # home
+│   ├── peptideos/           # peptide catalog index + [slug] product pages
+│   ├── suplementos/         # supplement catalog index + [slug] pages
+│   ├── alimentos/[id]/      # public food pages (spec 008)
+│   ├── exercicios/[name]/   # public exercise pages (spec 007)
+│   ├── programas/[id]/      # published training programs (spec 007)
+│   ├── calculadoras/        # public calculators (e.g. reconstitution)
+│   ├── em-breve/            # coming-soon
+│   ├── privacidade/         # privacy policy
+│   └── termos/              # terms of use
+├── components/              # catalog-page, product-page, product-card,
+│                            # nutrition-pages, training-pages, reconstitution-calc,
+│                            # faq, illustrations, legal-page, site-header, site-footer
+└── lib/                     # catalog.ts (API reads), urls.ts
+```
+
+## Workspace dependencies
+
+- `@x-nurse/contracts` — API schemas and typed client for server-side reads.
+- `@x-nurse/ui` — shared interface components (decision 0008).
+
+## Environment
+
+- `API_ORIGIN` — where the server fetches the catalog (default
+  `http://127.0.0.1:8788`); the API must list this origin in `ALLOWED_ORIGINS`
+  (`http://127.0.0.1:3100` locally).
+- Nothing else: the site holds no secrets and stores no data of its own.
+
+## Governing specs and decisions
+
+- [spec 005 — Public website](../../specs/features/005-public-site/spec.md) — the primary
+  spec (indexable catalog, product pages, comparisons, guide, glossary, calculators).
+- [001 — MVP domain](../../specs/features/001-dominio-mvp/spec.md) (catalog and calculator
+  rules), [006 — Seed and catalog import](../../specs/features/006-seed-and-catalog-import/spec.md)
+  (where the catalog content comes from),
+  [007 — Weight training](../../specs/features/007-weight-training/spec.md) and
+  [008 — Nutrition](../../specs/features/008-nutrition/spec.md) (public exercise, program
+  and food pages), [009 — Interface experience](../../specs/features/009-interface-experience/spec.md).
+- [Decision 0005](../../specs/decisions/0005-web-platform-and-code-standard.md) (SSR on its
+  own origin, separate from the customer app).
