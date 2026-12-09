@@ -112,14 +112,17 @@ class PublicCatalogProjection {
 
   #references(value: string): string | null {
     if (!this.#guard) return value;
+    if (!this.#guard.matches(value)) return value;
     const decoded = PublicCatalogProjection.#decode(value);
-    const entries = PublicCatalogProjection.#referenceEntries(decoded);
-    if (entries.length === 0) return this.#plain(decoded) || null;
-    const kept = entries
+    const parts = PublicCatalogProjection.#referenceParts(decoded);
+    const kept = parts.entries
       .filter((entry) => !this.#guard!.matches(entry))
       .map((entry) => this.#plain(entry).trim())
       .filter(Boolean);
-    return kept.length > 0 ? kept.join('\n') : null;
+    const prefix = parts.prefix ? this.#plain(parts.prefix).trim() : '';
+    const suffix = parts.suffix ? this.#plain(parts.suffix).trim() : '';
+    const result = [prefix, ...kept, suffix].filter(Boolean).join('\n');
+    return result || null;
   }
 
   #structure(value: string): string {
@@ -157,6 +160,7 @@ class PublicCatalogProjection {
 
   #plain(value: string): string {
     if (!this.#guard) return value;
+    if (!this.#guard.matches(value)) return value;
     const guard = this.#guard;
     let current = value;
     current = current.replace(/<a\b([^>]*)>([\s\S]*?)<\/a>/giu, (whole, _attributes: string, inner: string) => {
@@ -176,12 +180,27 @@ class PublicCatalogProjection {
       .trim();
   }
 
-  static #referenceEntries(value: string): string[] {
+  static #referenceParts(value: string): { prefix: string; entries: string[]; suffix: string } {
+    const html = [...value.matchAll(/<li\b[^>]*>[\s\S]*?<\/li>/giu)];
+    if (html.length > 1) {
+      const first = html[0]?.index ?? 0;
+      const last = html[html.length - 1];
+      const lastEnd = (last?.index ?? 0) + (last?.[0].length ?? 0);
+      return {
+        prefix: value.slice(0, first),
+        entries: html.map((match) => match[0]),
+        suffix: value.slice(lastEnd),
+      };
+    }
     const markers = [...value.matchAll(/\+?\d+[.)](?=\s|[A-Za-z])/gu)]
       .filter((match) => Number(match[0].replace(/\D/gu, '')) <= 99)
       .map((match) => ({ index: match.index ?? 0 }));
-    if (markers.length === 0) return [value];
-    return markers.map((marker, index) => value.slice(marker.index, markers[index + 1]?.index));
+    if (markers.length === 0) return { prefix: '', entries: [value], suffix: '' };
+    return {
+      prefix: value.slice(0, markers[0]?.index ?? 0),
+      entries: markers.map((marker, index) => value.slice(marker.index, markers[index + 1]?.index)),
+      suffix: '',
+    };
   }
 }
 

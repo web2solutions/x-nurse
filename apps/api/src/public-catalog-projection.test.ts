@@ -1,3 +1,8 @@
+import {
+  mkdirSync, mkdtempSync, rmSync, writeFileSync,
+} from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { ProductRecord } from '@x-nurse/application';
 import PublicCatalogProjection from './public-catalog-projection';
@@ -50,7 +55,7 @@ describe('005/FR-025, 009/FR-001: public catalog identity projection', () => {
       },
       guide: {
         scalars: {
-          references: '1. Scientific paper. 2. blockedbrand datasheet. 3. Independent monograph',
+          references: 'Reference list: 1. Scientific paper. 2. blockedbrand datasheet. 3. Independent monograph',
           evidenceNote: 'See https://public.example/paper. blockedbrand attribution',
         },
         texts: {
@@ -73,7 +78,7 @@ describe('005/FR-025, 009/FR-001: public catalog identity projection', () => {
       en: 'Scientific fact. More context.',
     });
     expect(projected?.texts.description.pt).toBe('<p>Fato científico.</p>');
-    expect(projected?.guide.scalars.references).toBe('1. Scientific paper.\n3. Independent monograph');
+    expect(projected?.guide.scalars.references).toBe('Reference list:\n1. Scientific paper.\n3. Independent monograph');
     expect(projected?.guide.scalars.evidenceNote).toBe('See https://public.example/paper.');
     expect(projected?.guide.texts.summary.pt).toBe('Resumo científico.');
     expect(projected?.guide.texts.mechanism.pt).toBe('Mechanism reported in studies.');
@@ -122,9 +127,53 @@ describe('005/FR-025, 009/FR-001: public catalog identity projection', () => {
     expect(projected?.guide.scalars.moleculeStructure).toBe('molecule\n\n\n  1  0 V2000\ngeometry\n');
   });
 
+  it('preserves unblocked CTA-like scientific wording and HTML bibliography neighbors', () => {
+    const record = product({
+      texts: {
+        summary: { pt: 'Scientific datasheet. Saiba mais sobre 5 mg.', en: null },
+        description: { pt: 'Resumo', en: null },
+      },
+      guide: {
+        scalars: {
+          references: '<ol><li>Science A <a href="https://doi.org/10.1/a">DOI A</a></li><li>blockedbrand datasheet</li><li>Science B <a href="https://doi.org/10.1/b">DOI B</a></li></ol>',
+        },
+        texts: {},
+        reconstitution: null,
+        syringe: null,
+        protocolTiers: null,
+        blendComponents: null,
+        gaps: [],
+      },
+    });
+    const projected = new PublicCatalogProjection(guard('blockedbrand')).product(record);
+
+    expect(projected?.texts.summary.pt).toBe('Scientific datasheet. Saiba mais sobre 5 mg.');
+    expect(projected?.guide.scalars.references).toContain('Science A');
+    expect(projected?.guide.scalars.references).toContain('DOI B');
+    expect(projected?.guide.scalars.references).not.toContain('blockedbrand');
+    expect(projected?.guide.scalars.references).toContain('<ol>');
+    expect(projected?.guide.scalars.references).toContain('</ol>');
+  });
+
   it('loads patterns from the existing environment contract without exposing their values', () => {
     expect(PublicNameGuard.load({ NAME_GUARD_PATTERNS: 'blockedbrand, another' }, '/none')
       ?.matches('BLOCKEDBRAND page')).toBe(true);
     expect(PublicNameGuard.load({ NAME_GUARD_PATTERNS: '  ' }, '/none')).toBeNull();
+  });
+
+  it('loads the default external file and keeps malformed JSON text readable', () => {
+    const home = mkdtempSync(path.join(os.tmpdir(), 'x-nurse-public-guard-'));
+    const file = path.join(home, '.config/x-nurse');
+    mkdirSync(file, { recursive: true });
+    writeFileSync(path.join(file, 'name-guard'), 'blockedbrand\n');
+    try {
+      expect(PublicNameGuard.load({}, home)?.matches('blockedbrand')).toBe(true);
+      const projected = new PublicCatalogProjection(guard('blockedbrand')).product(product({
+        texts: { summary: { pt: '{"materials":', en: null } },
+      }));
+      expect(projected?.texts.summary.pt).toBe('{"materials":');
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
   });
 });
