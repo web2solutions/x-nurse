@@ -81,7 +81,7 @@ test('005/AC-003.1, 005/NFR-007, 009/AC-008.1, 009/AC-009.1, 009/AC-017.2: guide
     const ranges = page.locator('#faixas');
     await ranges.getByRole('button', { name: /Registro B/u }).click();
     await expect(ranges.locator('dl')).toContainText('Semanal');
-    await expect(ranges.locator('svg').first()).toHaveAttribute('aria-label', '100 mcg descritos');
+    await expect(ranges.getByRole('img', { name: '100 mcg descritos', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Reconstituído', exact: true }).click();
     await expect(page.locator('#armazenamento')).toContainText('30 dias');
     await page.getByRole('searchbox', { name: 'Qual é sua dúvida?', exact: true }).fill('bibliografia');

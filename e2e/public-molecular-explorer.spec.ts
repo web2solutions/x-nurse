@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import {
   expect, test as base, type Locator,
 } from '@playwright/test';
@@ -20,6 +20,56 @@ class MolecularViewport {
     await this.canvas.scrollIntoViewIfNeeded();
     await expect(this.canvas).toBeInViewport();
     return this.canvas.screenshot();
+  }
+
+  async diagnostics() {
+    return this.canvas.evaluate(async (canvas) => {
+      const host = canvas.parentElement!;
+      const intersection = new Promise<Record<string, unknown>>((resolve) => {
+        let cap: ReturnType<typeof setTimeout> | undefined;
+        const observer = new IntersectionObserver(([entry]) => {
+          clearTimeout(cap);
+          observer.disconnect();
+          resolve({
+            observed: true, intersects: entry.isIntersecting, ratio: entry.intersectionRatio,
+          });
+        });
+        cap = setTimeout(() => {
+          observer.disconnect();
+          resolve({ observed: false });
+        }, 1000);
+        observer.observe(host);
+      });
+      const cadence = new Promise<number[]>((resolve) => {
+        const timestamps: number[] = [];
+        let pending = 0;
+        const cap = setTimeout(() => {
+          cancelAnimationFrame(pending);
+          resolve(timestamps);
+        }, 1000);
+        const frame = (at: number) => {
+          timestamps.push(at);
+          if (timestamps.length === 3) {
+            clearTimeout(cap);
+            resolve(timestamps);
+          } else pending = requestAnimationFrame(frame);
+        };
+        pending = requestAnimationFrame(frame);
+      });
+      const [observedIntersection, frameTimestamps] = await Promise.all([intersection, cadence]);
+      const bounds = host.getBoundingClientRect();
+      return {
+        visibility: document.visibilityState,
+        focused: document.hasFocus(),
+        reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+        intersection: observedIntersection,
+        frameTimestamps,
+        host: {
+          top: bounds.top, bottom: bounds.bottom, width: bounds.width, height: bounds.height,
+        },
+        viewport: { width: window.innerWidth, height: window.innerHeight },
+      };
+    });
   }
 }
 
@@ -138,11 +188,19 @@ test('009/AC-013.1, 009/AC-014.2, 009/AC-015.1, 009/AC-018.2: DSIP inspection an
   await expect.poll(async () => (await viewport.capture()).equals(unlabeled)).toBe(false);
   await explorer.getByRole('button', { name: 'Rótulos', exact: true }).click();
   await explorer.getByRole('button', { name: 'Girar', exact: true }).click();
-  const rotating = await viewport.capture();
-  await expect.poll(async () => (await viewport.capture()).equals(rotating)).toBe(false);
   await explorer.getByRole('button', { name: 'Desempenho da vista', exact: true }).click();
-  await viewport.capture();
   const performance = explorer.getByRole('button', { name: /FPS · ocultar desempenho/u });
+  const rotating = await viewport.capture();
+  try {
+    await expect.poll(async () => (await viewport.capture()).equals(rotating)).toBe(false);
+  } finally {
+    // Bounded observation only: these samples never replace or weaken the pixel assertion.
+    writeFileSync(test.info().outputPath('molecular-motion-diagnostics.json'), JSON.stringify({
+      ...await viewport.diagnostics(),
+      fps: await performance.textContent(),
+      motionPressed: await explorer.getByRole('button', { name: 'Pausar giro', exact: true }).getAttribute('aria-pressed'),
+    }, null, 2));
+  }
   await expect(performance).toHaveText(/^[1-9]\d* FPS · ocultar desempenho$/u);
   await explorer.getByRole('button', { name: 'Pausar giro', exact: true }).click();
   await expect(explorer.getByRole('button', { name: 'Girar', exact: true })).toHaveAttribute('aria-pressed', 'false');
@@ -158,8 +216,12 @@ test('009/AC-014.1, 009/AC-014.3, 009/AC-016.1, 009/AC-016.2, 009/AC-017.2: DSIP
   await atoms.focus();
   await atoms.press('Home');
   await atoms.press('ArrowDown');
+  await atoms.press('Enter');
+  await expect(atoms).toHaveValue('1');
   await expect(distance).toHaveText('1/2 átomos escolhidos');
   await atoms.press('ArrowDown');
+  await atoms.press('Enter');
+  await expect(atoms).toHaveValue('2');
   await expect(distance).toHaveText('13.600 Å');
   const camera = explorer.getByRole('group', { name: 'Vista 3D.', exact: false });
   const initial = await viewport.capture();
