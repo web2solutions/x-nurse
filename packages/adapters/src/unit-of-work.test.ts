@@ -59,6 +59,15 @@ async function rows(
   });
 }
 
+// XNU-96: a groups row must exist before any group-owned insert; the lock_group_for_insert
+// trigger refuses otherwise, as sign-up (the only group creator) always creates it first.
+async function seedGroup(sequelize: Sequelize): Promise<void> {
+  await sequelize.query(
+    'INSERT INTO groups (id, group_id, time_zone) VALUES (:groupId, :groupId, \'UTC\')',
+    { replacements: { groupId } },
+  );
+}
+
 describe('unit of work', { timeout: 120_000 }, () => {
   it('rolls back a dose confirmation when the dose update fails', async () => {
     const sequelize = await dryRunDatabase();
@@ -110,6 +119,7 @@ describe('unit of work', { timeout: 120_000 }, () => {
     const sequelize = await dryRunDatabase();
     try {
       await migrateUp(sequelize, migrationsDirectory);
+      await seedGroup(sequelize);
       const unit = createUnitOfWork(sequelize);
       const keptItem = '33333333-3333-4333-8333-333333333331';
       const lostItem = '33333333-3333-4333-8333-333333333332';
@@ -147,6 +157,7 @@ describe('unit of work', { timeout: 120_000 }, () => {
     const sequelize = await dryRunDatabase();
     try {
       await migrateUp(sequelize, migrationsDirectory);
+      await seedGroup(sequelize);
       const unit = createUnitOfWork(sequelize);
       const keptOrder = '66666666-6666-4666-8666-666666666661';
       const lostOrder = '66666666-6666-4666-8666-666666666662';
@@ -185,6 +196,7 @@ describe('unit of work', { timeout: 120_000 }, () => {
     const sequelize = await dryRunDatabase();
     try {
       await migrateUp(sequelize, migrationsDirectory);
+      await seedGroup(sequelize);
       const unit = createUnitOfWork(sequelize);
       const keptItem = '33333333-3333-4333-8333-333333333331';
       const lostItem = '33333333-3333-4333-8333-333333333332';
