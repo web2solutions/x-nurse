@@ -8,6 +8,10 @@ at the HTTP boundary, and extend the existing typed Product response. Retain the
 scalar, bilingual-text, reconstitution, syringe, protocol-tier and blend-component shapes.
 Allow only the known public content keys; preserve scientific references and existing citation
 endpoints, while excluding importer provenance, unknown keys and internal gap diagnostics.
+The detail response alone includes this document. Lists neither select nor transport guide
+payloads, avoiding repeated molecular/text transfers for navigation, catalogs and related items.
+The public SDF projection removes the non-scientific generator and comment header lines while
+retaining chemical identity, counts and geometry; the stored import remains unchanged.
 An absent column, null document or invalid document leaves the existing product response usable
 without invented guide values. The SQL projection uses `to_jsonb(products)->'guide'`, so this
 read-only change does not require or claim the separately owned import migration.

@@ -22,11 +22,26 @@ const reconstitutionKeys = new Set(['concentration', 'ml', 'vial']);
 const syringeKeys = new Set(['concentration', 'dosesPerVial', 'ml', 'targetMcg', 'targetUnit', 'units', 'vial']);
 const protocolKeys = new Set(['dose', 'duration', 'frequency', 'name', 'route', 'sourceType']);
 
+class PublicGuideProjection {
+  static scalars(values: Record<string, string | number | null>) {
+    const projected = Object.fromEntries(
+      Object.entries(values).filter(([key]) => scalarKeys.has(key)),
+    );
+    if (typeof projected.moleculeStructure === 'string') {
+      const lines = projected.moleculeStructure.replace(/\r/gu, '').split('\n');
+      if (/V(?:2000|3000)/u.test(lines[3] ?? '')) {
+        lines[1] = '';
+        lines[2] = '';
+        projected.moleculeStructure = lines.join('\n');
+      }
+    }
+    return projected;
+  }
+}
+
 /** Existing imported guide shape, projected onto known public content fields (005/FR-003). */
 export const peptideGuideSchema = z.object({
-  scalars: z.record(z.string(), scalar).transform((values) => Object.fromEntries(
-    Object.entries(values).filter(([key]) => scalarKeys.has(key)),
-  )),
+  scalars: z.record(z.string(), scalar).transform(PublicGuideProjection.scalars),
   texts: z.record(z.string(), z.object({ en: z.string().nullable(), pt: z.string().nullable() }))
     .transform((values) => Object.fromEntries(
       Object.entries(values).filter(([key]) => textKeys.has(key)),

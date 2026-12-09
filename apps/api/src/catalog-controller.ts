@@ -118,7 +118,7 @@ export default class CatalogController {
 
   async publicProducts(request: ApiRequest): Promise<ApiResponse> {
     const products = await this.#public.publishedProducts(CatalogController.#type(request.query.get('type')));
-    return { status: 200, body: { products: products.map(CatalogController.#product) } };
+    return { status: 200, body: { products: products.map(CatalogController.#summary) } };
   }
 
   async publicProduct(request: ApiRequest): Promise<ApiResponse> {
@@ -177,13 +177,25 @@ export default class CatalogController {
   }
 
   static #product(product: ProductRecord): unknown {
-    const { guide, ...base } = product;
-    const publicGuide = peptideGuideSchema.safeParse(guide);
+    const publicGuide = peptideGuideSchema.safeParse(product.guide);
     return {
-      ...base,
+      ...CatalogController.#summary(product),
+      ...(publicGuide.success ? { guide: publicGuide.data } : {}),
+    };
+  }
+
+  static #summary(product: ProductRecord) {
+    return {
+      id: product.id,
+      slug: product.slug,
+      name: product.name,
+      type: product.type,
+      categoryId: product.categoryId,
+      lifecycle: product.lifecycle,
+      facts: product.facts,
+      texts: product.texts,
       updatedAt: product.updatedAt.toISOString(),
       publishedAt: product.publishedAt ? product.publishedAt.toISOString() : null,
-      ...(publicGuide.success ? { guide: publicGuide.data } : {}),
     };
   }
 

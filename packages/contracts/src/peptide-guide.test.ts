@@ -36,4 +36,12 @@ describe('005/FR-003, 005/FR-025: public guide read contract', () => {
     expect(peptideGuideSchema.safeParse(invalidText).success).toBe(false);
     expect(peptideGuideSchema.safeParse(null).success).toBe(false);
   });
+
+  it('removes non-scientific SDF generator/comments while preserving chemical identity and geometry', () => {
+    const source = 'Chemical identity\nprivate generator\nprivate comment\n  1  0 V2000\ngeometry\n';
+    const result = peptideGuideSchema.parse({ ...guide, scalars: { moleculeStructure: source } });
+    expect(result.scalars.moleculeStructure).toBe('Chemical identity\n\n\n  1  0 V2000\ngeometry\n');
+    const other = peptideGuideSchema.parse({ ...guide, scalars: { moleculeStructure: 'not an SDF' } });
+    expect(other.scalars.moleculeStructure).toBe('not an SDF');
+  });
 });

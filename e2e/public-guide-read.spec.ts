@@ -19,9 +19,11 @@ test('005/AC-003.1, 005/AC-003.2, 005/FR-025: optional imported guide reads real
     expect(await legacy.json()).not.toHaveProperty('guide');
     // Test-only representation of the separately owned import schema. No production migration.
     await client.query('ALTER TABLE products ADD COLUMN IF NOT EXISTS guide jsonb');
+    const privateGenerator = process.env.E2E_PRIVATE_GENERATOR ?? 'internal laboratory generator';
+    const structure = `Chemical identity\n${privateGenerator}\ninternal export comment\n  1  0 V2000\ngeometry\n`;
     const guide = {
       scalars: {
-        molarMass: 0, pubChemCid: null, references: 'Scientific title. Journal. 2001.', commercialPrice: 500, importerIdentity: 'private',
+        molarMass: 0, pubChemCid: null, references: 'Scientific title. Journal. 2001.', commercialPrice: 500, importerIdentity: 'private', moleculeStructure: structure,
       },
       texts: { summary: { pt: 'Resumo científico publicado.', en: 'Published scientific summary.' }, privateMemo: { pt: 'private', en: null } },
       reconstitution: [{
@@ -45,7 +47,12 @@ test('005/AC-003.1, 005/AC-003.2, 005/FR-025: optional imported guide reads real
       return response.json() as Promise<unknown>;
     }, endpoint);
     const product = body as Product;
-    expect(product.guide?.scalars).toEqual({ molarMass: 0, pubChemCid: null, references: 'Scientific title. Journal. 2001.' });
+    expect(product.guide?.scalars).toEqual({
+      molarMass: 0,
+      pubChemCid: null,
+      references: 'Scientific title. Journal. 2001.',
+      moleculeStructure: 'Chemical identity\n\n\n  1  0 V2000\ngeometry\n',
+    });
     expect(product.guide?.texts).toEqual({ summary: { pt: 'Resumo científico publicado.', en: 'Published scientific summary.' } });
     expect(product.guide?.reconstitution).toEqual([{ vial: '5 mg', ml: '2', concentration: '2.5 mg/mL' }]);
     expect(product.guide?.syringe).toEqual({ units: 0, targetMcg: null });
@@ -53,9 +60,19 @@ test('005/AC-003.1, 005/AC-003.2, 005/FR-025: optional imported guide reads real
     expect(product.guide?.gaps).toEqual([]);
     expect(JSON.stringify(body)).not.toContain('private');
     expect(JSON.stringify(body)).not.toContain('commercialPrice');
+    expect(JSON.stringify(body)).not.toContain(privateGenerator);
+    const persisted = await client.query<{ source: string }>(
+      "SELECT guide->'scalars'->>'moleculeStructure' AS source FROM products WHERE slug = $1",
+      [scenario.slug],
+    );
+    expect(persisted.rows[0]?.source).toBe(structure);
     const list = await request.get(`${origins.api}/v1/public/catalog/products`);
+    expect(list.status()).toBe(200);
     const listed = await list.json() as { products: { slug: string; guide?: unknown }[] };
-    expect(listed.products.find((row) => row.slug === scenario.slug)?.guide).toEqual(product.guide);
+    const listedProduct = listed.products.find((row) => row.slug === scenario.slug);
+    expect(listedProduct).toMatchObject({ slug: scenario.slug });
+    expect(listedProduct).not.toHaveProperty('guide');
+    expect(JSON.stringify(listed)).not.toContain(privateGenerator);
     await client.query('UPDATE products SET guide = $1::jsonb WHERE slug = $2', [JSON.stringify({ ...guide, scalars: { molarMass: {} } }), scenario.slug]);
     const malformed = await request.get(endpoint);
     expect(malformed.status()).toBe(200);
