@@ -99,7 +99,10 @@ describe('ManageFoodCatalog (008/FR-013, T-023)', () => {
     expect(accepted.status).toBe('ok');
     const saved = store.foods.get(id);
     expect(saved?.workingValue('calories')).toBe(80);
-    expect(saved?.snapshotValue('calories')).toBe(10);
+    // A manual creation is not an import: the snapshot of 008/FR-011 stays empty
+    // and the correction only moves the working value (XNU-123).
+    expect(saved?.snapshotValue('calories')).toBeNull();
+    expect(saved?.snapshot()).toEqual({});
     expect(saved?.flags).toContain('calorie-mismatch');
     expect(saved?.isConfirmed('calories')).toBe(true);
     expect(await catalog.acceptCalories(operator, id, -1)).toMatchObject({ status: 'refused' });
