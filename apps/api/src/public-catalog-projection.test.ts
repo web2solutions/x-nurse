@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ProductRecord } from '@x-nurse/application';
-import PublicCatalogProjection, { loadPublicNameGuard } from './public-catalog-projection';
+import PublicCatalogProjection from './public-catalog-projection';
+import PublicNameGuard from './public-name-guard';
 
 const product = (overrides: Partial<ProductRecord> = {}): ProductRecord => ({
   id: 'product-1',
@@ -31,9 +32,7 @@ const product = (overrides: Partial<ProductRecord> = {}): ProductRecord => ({
   ...overrides,
 });
 
-const guard = (blocked: string) => ({
-  matches: (value: string) => value.toLowerCase().includes(blocked),
-});
+const guard = (blocked: string) => new PublicNameGuard([blocked]);
 
 describe('005/FR-025, 009/FR-001: public catalog identity projection', () => {
   it('removes blocked identity and CTA fragments while preserving neighboring facts and references', () => {
@@ -51,7 +50,7 @@ describe('005/FR-025, 009/FR-001: public catalog identity projection', () => {
       },
       guide: {
         scalars: {
-          references: '1. Scientific paper. +2. blockedbrand datasheet +3. Independent monograph',
+          references: '1. Scientific paper. 2. blockedbrand datasheet. 3. Independent monograph',
           evidenceNote: 'See https://public.example/paper. blockedbrand attribution',
         },
         texts: {
@@ -68,13 +67,13 @@ describe('005/FR-025, 009/FR-001: public catalog identity projection', () => {
     const projected = new PublicCatalogProjection(guard('blockedbrand')).product(record);
 
     expect(projected).not.toBeNull();
-    expect(projected?.facts.regulatoryStatus).toBeNull();
+    expect(projected?.facts.regulatoryStatus).toBe('Published fact;');
     expect(projected?.texts.summary).toEqual({
       pt: 'Fato científico. Mais contexto.',
       en: 'Scientific fact. More context.',
     });
-    expect(projected?.texts.description.pt).toBe('Fato científico.');
-    expect(projected?.guide.scalars.references).toBe('1. Scientific paper.\n+3. Independent monograph');
+    expect(projected?.texts.description.pt).toBe('<p>Fato científico.</p>');
+    expect(projected?.guide.scalars.references).toBe('1. Scientific paper.\n3. Independent monograph');
     expect(projected?.guide.scalars.evidenceNote).toBe('See https://public.example/paper.');
     expect(projected?.guide.texts.summary.pt).toBe('Resumo científico.');
     expect(projected?.guide.texts.mechanism.pt).toBe('Mechanism reported in studies.');
@@ -87,8 +86,45 @@ describe('005/FR-025, 009/FR-001: public catalog identity projection', () => {
     expect(new PublicCatalogProjection(null).product(product())).not.toBeNull();
   });
 
+  it('keeps inline facts, six structured materials, safe HTML and SDF geometry', () => {
+    const structure = 'blockedbrand molecule\nprogram\ncomment\n  1  0 V2000\ngeometry\n';
+    const record = product({
+      texts: {
+        summary: { pt: 'blockedbrand compound is 9 residues and 5 mg.', en: null },
+        description: {
+          pt: '<p>Study reports 5 mg.</p><p><a href="https://safe.example/paper">Paper</a></p><p><a href="https://blockedbrand.example">blockedbrand</a></p>',
+          en: null,
+        },
+      },
+      guide: {
+        scalars: { moleculeStructure: structure },
+        texts: {
+          requiredMaterials: {
+            pt: JSON.stringify({ materials: ['1', '2', '3', '4', '5', 'blockedbrand supplier, 5 mg'] }),
+            en: null,
+          },
+        },
+        reconstitution: null,
+        syringe: null,
+        protocolTiers: null,
+        blendComponents: null,
+        gaps: [],
+      },
+    });
+    const projected = new PublicCatalogProjection(guard('blockedbrand')).product(record);
+
+    expect(projected?.texts.summary.pt).toBe('compound is 9 residues and 5 mg.');
+    expect(projected?.texts.description.pt).toContain('Study reports 5 mg.');
+    expect(projected?.texts.description.pt).toContain('https://safe.example/paper');
+    const materials = JSON.parse(projected?.guide.texts.requiredMaterials.pt ?? '{}') as { materials: string[] };
+    expect(materials.materials).toHaveLength(6);
+    expect(materials.materials[5]).toBe('supplier, 5 mg');
+    expect(projected?.guide.scalars.moleculeStructure).toBe('molecule\n\n\n  1  0 V2000\ngeometry\n');
+  });
+
   it('loads patterns from the existing environment contract without exposing their values', () => {
-    expect(loadPublicNameGuard({ NAME_GUARD_PATTERNS: 'blockedbrand, another' }, '/none')?.matches('BLOCKEDBRAND page')).toBe(true);
-    expect(loadPublicNameGuard({ NAME_GUARD_PATTERNS: '  ' }, '/none')).toBeNull();
+    expect(PublicNameGuard.load({ NAME_GUARD_PATTERNS: 'blockedbrand, another' }, '/none')
+      ?.matches('BLOCKEDBRAND page')).toBe(true);
+    expect(PublicNameGuard.load({ NAME_GUARD_PATTERNS: '  ' }, '/none')).toBeNull();
   });
 });
