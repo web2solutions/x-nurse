@@ -7,8 +7,8 @@
 | Artifact or decision | Established state | How to use it now |
 | --- | --- | --- |
 | `specs/constitution.md`, `specs/README.md` | Governing approved constitution and spec workflow | Read before each slice; follow the current owner instructions when historical workflow notes differ. |
-| 009 interface specification | Approved baseline, currently Implementing | Authorizes visual evolution and preservation, not new domain behavior. T-004–T-009 remain open. |
-| 005 public specification | Baseline approved; clinical FR-026 amendment In Review | Continue approved catalog/content/calculator behavior. XNU-104 resolves only the clinical addition and its constitutional boundary. |
+| 009 interface specification | Approved baseline, currently Implementing | Authorizes visual evolution and preservation, not new domain behavior. 009/T-004–009/T-009 remain open. |
+| 005 public specification | Baseline approved; clinical 005/FR-026 amendment In Review | Continue approved catalog/content/calculator behavior. XNU-104 resolves only the clinical addition and its constitutional boundary. |
 | 006 import specification | Approved | Existing exporter-generated seeds feed this pipeline; reuse it and coordinate compatibility with the current data agent. |
 | `docs/layouts/approval-v1/` | Historical reference; guide expressly rejected | Retain history. Do not use the rejected guide as the delivery target. |
 | `docs/layouts/guide-approval-v2/` | Visual direction approved later in the chat; README status is stale | Preserve the richer guide direction and capability matrix. Its board/scripts are references with incomplete/stub interactions, not production implementation. |

@@ -12,7 +12,7 @@
 
 | Principle | Result and execution rule |
 | --- | --- |
-| I–II: specification first | Approved domain requirements remain authoritative. This document changes delivery sequencing and presentation planning. Explorer interaction additions require the draft 009 amendment and ADR 0015 to be approved first. Clinical FR-026 remains gated by XNU-104. |
+| I–II: specification first | Approved domain requirements remain authoritative. This document changes delivery sequencing and presentation planning. Explorer interaction additions require the draft 009 amendment and ADR 0015 to be approved first. Clinical 005/FR-026 remains gated by XNU-104. |
 | III–IV: observable acceptance and traceability | Every page and widget maps to its purpose, qualified requirement, real data, action, state and evidence in the companion matrices. No completion based on screenshots, coverage percentage or a passing selector alone. |
 | V: explicit uncertainty | Unknown source fields are measured through the existing exporter/seed contract. No invented protocol, phase, dose, study result or owner approval fills a gap. Readiness is per widget, rather than a blanket claim that a populated catalog is complete. |
 | VI: health data | Public education never reads personal history. Member context, sharing, operator reveals and deletion retain server authorization. General clinical material cannot bypass the pending governing amendment. |
@@ -56,19 +56,19 @@ Integrated DSIP currently has a generic molecule illustration, summary/descripti
 
 | 009 requirement | Delivery element | Proof |
 | --- | --- | --- |
-| FR-001; AC-001.1 | Official identity, typography roles, neutral language, contrast-tested tokens | Token/font checks and owner visual review across actual routes |
-| FR-002; AC-002.1 | Responsive public/customer/operator shells and canvas controls | Narrow and desktop navigation with keyboard and touch |
-| FR-003; AC-003.1 | Shared fields, actions, dialogs, headings and feedback | Same action semantics across surfaces; success only after persistence |
-| FR-004; AC-004.1 | Complete public discovery, guides, comparison, content, calculators and sharing | Applicable 005 acceptance cases on published records |
-| FR-005; AC-005.1 | Today, stock, schedule and the complete 001 customer families | Persist, reload, correct/undo and denied-member flows |
-| FR-006; AC-006.1 | Operator workflows with role-aware presentation and provenance | Allowed/denied server paths, audited reveal and publication |
-| FR-007; AC-007.1–2 | Training and nutrition using current completed domain baselines | Eligible work sets, explicit suggestion acceptance, zero versus absent and privacy |
-| FR-008; AC-008.1 | State patterns for loading, empty, invalid, denied, unavailable, failure and saved | Recoverable failures preserve input; no false success |
-| FR-009; AC-009.1–2 | Meaningful media and measured visualizations with units/table alternatives | Chart data reconciles to actual API/derived values; no fabricated chart for absence |
-| FR-010; AC-010.1 | Public/private boundary and independent personal inputs | No transfer of catalog dose to personal records or calculator input |
-| FR-011; AC-011.1 | Model-canvas presentation preserving 004 behavior | Pan/zoom/filter/relationships/errors and keyboard regression |
-| FR-012; AC-012.1–2 | Current page/component/state inventory and preservation manifest | Every reachable action has an equivalent tested destination |
-| NFR-001–005 | Accessibility, PT/EN, SSR/SEO, privacy, real-stack proof | Evidence checklist in the companion document |
+| 009/FR-001; 009/AC-001.1 | Official identity, typography roles, neutral language, contrast-tested tokens | Token/font checks and owner visual review across actual routes |
+| 009/FR-002; 009/AC-002.1 | Responsive public/customer/operator shells and canvas controls | Narrow and desktop navigation with keyboard and touch |
+| 009/FR-003; 009/AC-003.1 | Shared fields, actions, dialogs, headings and feedback | Same action semantics across surfaces; success only after persistence |
+| 009/FR-004; 009/AC-004.1 | Complete public discovery, guides, comparison, content, calculators and sharing | Applicable 005 acceptance cases on published records |
+| 009/FR-005; 009/AC-005.1 | Today, stock, schedule and the complete 001 customer families | Persist, reload, correct/undo and denied-member flows |
+| 009/FR-006; 009/AC-006.1 | Operator workflows with role-aware presentation and provenance | Allowed/denied server paths, audited reveal and publication |
+| 009/FR-007; 009/AC-007.1–2 | Training and nutrition using current completed domain baselines | Eligible work sets, explicit suggestion acceptance, zero versus absent and privacy |
+| 009/FR-008; 009/AC-008.1 | State patterns for loading, empty, invalid, denied, unavailable, failure and saved | Recoverable failures preserve input; no false success |
+| 009/FR-009; 009/AC-009.1–2 | Meaningful media and measured visualizations with units/table alternatives | Chart data reconciles to actual API/derived values; no fabricated chart for absence |
+| 009/FR-010; 009/AC-010.1 | Public/private boundary and independent personal inputs | No transfer of catalog dose to personal records or calculator input |
+| 009/FR-011; 009/AC-011.1 | Model-canvas presentation preserving 004 behavior | Pan/zoom/filter/relationships/errors and keyboard regression |
+| 009/FR-012; 009/AC-012.1–2 | Current page/component/state inventory and preservation manifest | Every reachable action has an equivalent tested destination |
+| 009/NFR-001–005 | Accessibility, PT/EN, SSR/SEO, privacy, real-stack proof | Evidence checklist in the companion document |
 
 ## 4. Data model and readiness
 
@@ -119,10 +119,11 @@ Customer mutations retain group/member authorization, server validation and pers
 | Molecular image is not an explorer | 009 draft functional amendment + ADR 0015, then XNU-52/009/T-004: complete workspace and meaningful interaction tests. |
 | Prototype contains repeated toolbars, placeholder regions and incomplete keyboard behavior | XNU-52 + XNU-45: one owner/controller per region; capability preservation tests, not verbatim prototype transplantation. |
 | Historical documents overstate absence or leave approved direction awaiting review | XNU-139: approval register and dated baseline; preserve history and use the current matrices. |
-| Remaining pages have not all been visually re-audited on the current head | 009/T-001 revalidation + T-009, coordinated by XNU-139: finish per-slice live inspection and image manifest before code. Do not label this planning exercise a completed universal audit. |
+| Remaining pages have not all been visually re-audited on the current head | 009/T-001 revalidation + 009/T-009, coordinated by XNU-139: finish per-slice live inspection and image manifest before code. Do not label this planning exercise a completed universal audit. |
 | Customer placeholders have domain prerequisites | XNU-58/59/61/62/63/65 and XNU-82: retain domain ownership; deliver visual integration when real operations exist. |
-| Clinical intent and governing approval differ | XNU-104: resolve FR-026 status and constitutional boundary before that region ships. All other approved public work continues. |
+| Clinical intent and governing approval differ | XNU-104: resolve 005/FR-026 status and constitutional boundary before that region ships. All other approved public work continues. |
 | Latest inspected web TypeScript gate fails | XNU-138, coordinated with XNU-114: fix the actual cycle-estimate response contract; never bypass CI or cast away unknowns. |
+| CI exposed test interference during another agent's contract fix | XNU-141 scopes the calculator status assertion away from the development compiler; XNU-142 isolates rejected-import session evidence from concurrent browser writes. Separate agents own these test-only mitigations; preserve every behavioral assertion and require green real-stack CI. |
 | Shared data/test interference can corrupt review evidence | Existing isolated harness, unique allocated ports/database; never stop or reseed another agent's environment. |
 
 ## 8. Decisions and approval boundaries
@@ -136,7 +137,7 @@ The user-supplied current AGENTS instructions restore PRs to `main` and green CI
 | Wave | Concrete result | Existing task / gate |
 | --- | --- | --- |
 | 0 | Reconcile approvals, current sources, component/state inventories and generated seed readiness. Finish missing live audits without changing runtime. | XNU-139; 009/T-001 revalidation. Current document is this planning step, not final visual approval. |
-| 1 | Complete shared identity/type/layout/state references and narrow color decision. Produce full image references per page/state, reusing approved direction and actual data. | XNU-45; 009/T-002/T-003 refinement and T-009; owner review before code. |
+| 1 | Complete shared identity/type/layout/state references and narrow color decision. Produce full image references per page/state, reusing approved direction and actual data. | XNU-45; 009/T-002/T-003 refinement and 009/T-009; owner review before code. |
 | 2 | Deliver the complete DSIP guide as the first vertical slice: all available sections, scientific workspace, preparation, dose/cycle, safety/research, storage, relations, FAQ and references. | XNU-48/49/50 data owner; XNU-52 UI; approved explorer amendment/ADR; XNU-104 only where applicable. Blend and sparse-record regression required. |
 | 3 | Complete remaining public discovery/catalog/comparison, calculators, food/exercise/program content, editorial/legal/share pages, PT/EN and SEO. | XNU-52/53/54/55; 009/T-004. No unimplemented navigation or empty editorial grids. |
 | 4 | Integrate approved Today, inventory and schedule v1; preserve every existing mutation, recurrence, member and undo rule. | Existing customer core + XNU-58/59/116; 009/T-005. |

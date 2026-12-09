@@ -1,7 +1,7 @@
 # Acceptance, image references and real-product evidence
 
 - **Status:** Draft verification plan; execution results must be added by the owning issue.
-- **Trace:** 009/AC-001.1–012.2, NFR-001–005 and each governing domain criterion.
+- **Trace:** 009/AC-001.1–012.2, 009/NFR-001–005 and each governing domain criterion.
 
 ## 1. Required record for every page family
 
