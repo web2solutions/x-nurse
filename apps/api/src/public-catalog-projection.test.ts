@@ -30,7 +30,7 @@ const product = (overrides: Partial<ProductRecord> = {}): ProductRecord => ({
   },
   texts: {
     summary: { pt: 'Fato científico. Mais contexto.', en: 'Scientific fact. More context.' },
-    description: { pt: '<p>Fato científico.</p><p>Mais contexto.</p>', en: null },
+    description: { pt: '<p>Fato científico.</p><p>Mais contexto.</p>' },
   },
   updatedAt: new Date('2026-12-09T00:00:00.000Z'),
   publishedAt: new Date('2026-12-09T00:00:00.000Z'),
@@ -39,9 +39,38 @@ const product = (overrides: Partial<ProductRecord> = {}): ProductRecord => ({
 
 const guard = (blocked: string) => new PublicNameGuard([blocked]);
 
+type UnknownRecord = Record<string, unknown>;
+
+type TextRecord = Record<string, UnknownRecord>;
+
+const asRecord = (value: unknown): UnknownRecord => {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    throw new Error('Expected a projected object');
+  }
+  return value as UnknownRecord;
+};
+
+const textRecord = (value: unknown): TextRecord => Object.fromEntries(
+  Object.entries(asRecord(value)).map(([key, item]) => [key, asRecord(item)]),
+);
+
+const projectedView = (value: UnknownRecord | null): {
+  facts: UnknownRecord;
+  texts: TextRecord;
+  guide: { scalars: UnknownRecord; texts: TextRecord } | undefined;
+} => {
+  if (!value) throw new Error('Expected a projected product');
+  const guide = value.guide === undefined ? undefined : asRecord(value.guide);
+  return {
+    facts: asRecord(value.facts),
+    texts: textRecord(value.texts),
+    guide: guide ? { scalars: asRecord(guide.scalars), texts: textRecord(guide.texts) } : undefined,
+  };
+};
+
 describe('005/FR-025, 009/FR-001: public catalog identity projection', () => {
   it('removes blocked identity and CTA fragments while preserving neighboring facts and references', () => {
-    const record = product({
+    const scenario = product({
       facts: {
         ...product().facts,
         regulatoryStatus: 'Published fact; blockedbrand official page',
@@ -51,7 +80,7 @@ describe('005/FR-025, 009/FR-001: public catalog identity projection', () => {
           pt: 'Fato científico. blockedbrand official CTA. Mais contexto.',
           en: JSON.stringify('Scientific fact. blockedbrand datasheet. More context.'),
         },
-        description: { pt: '<p>Fato científico.</p><p>blockedbrand: compre agora.</p>', en: null },
+        description: { pt: '<p>Fato científico.</p><p>blockedbrand: compre agora.</p>' },
       },
       guide: {
         scalars: {
@@ -69,19 +98,20 @@ describe('005/FR-025, 009/FR-001: public catalog identity projection', () => {
         gaps: ['internal.path'],
       },
     });
-    const projected = new PublicCatalogProjection(guard('blockedbrand')).product(record);
+    const projected = new PublicCatalogProjection(guard('blockedbrand')).product(scenario);
+    const view = projectedView(projected);
 
     expect(projected).not.toBeNull();
-    expect(projected?.facts.regulatoryStatus).toBe('Published fact;');
-    expect(projected?.texts.summary).toEqual({
+    expect(view.facts.regulatoryStatus).toBe('Published fact;');
+    expect(view.texts.summary).toEqual({
       pt: 'Fato científico. Mais contexto.',
       en: 'Scientific fact. More context.',
     });
-    expect(projected?.texts.description.pt).toBe('<p>Fato científico.</p>');
-    expect(projected?.guide.scalars.references).toBe('Reference list:\n1. Scientific paper.\n3. Independent monograph');
-    expect(projected?.guide.scalars.evidenceNote).toBe('See https://public.example/paper.');
-    expect(projected?.guide.texts.summary.pt).toBe('Resumo científico.');
-    expect(projected?.guide.texts.mechanism.pt).toBe('Mechanism reported in studies.');
+    expect(view.texts.description?.pt).toBe('<p>Fato científico.</p>');
+    expect(view.guide?.scalars.references).toBe('Reference list:\n1. Scientific paper.\n3. Independent monograph');
+    expect(view.guide?.scalars.evidenceNote).toBe('See https://public.example/paper.');
+    expect(view.guide?.texts.summary?.pt).toBe('Resumo científico.');
+    expect(view.guide?.texts.mechanism?.pt).toBe('Mechanism reported in studies.');
   });
 
   it('fails closed for an imported guide when the blocked-name list is unavailable', () => {
@@ -93,12 +123,11 @@ describe('005/FR-025, 009/FR-001: public catalog identity projection', () => {
 
   it('keeps inline facts, six structured materials, safe HTML and SDF geometry', () => {
     const structure = 'blockedbrand molecule\nprogram\ncomment\n  1  0 V2000\ngeometry\n';
-    const record = product({
+    const scenario = product({
       texts: {
-        summary: { pt: 'blockedbrand compound is 9 residues and 5 mg.', en: null },
+        summary: { pt: 'blockedbrand compound is 9 residues and 5 mg.' },
         description: {
           pt: '<p>Study reports 5 mg.</p><p><a href="https://safe.example/paper">Paper</a></p><p><a href="https://blockedbrand.example">blockedbrand</a></p>',
-          en: null,
         },
       },
       guide: {
@@ -116,22 +145,25 @@ describe('005/FR-025, 009/FR-001: public catalog identity projection', () => {
         gaps: [],
       },
     });
-    const projected = new PublicCatalogProjection(guard('blockedbrand')).product(record);
+    const projected = new PublicCatalogProjection(guard('blockedbrand')).product(scenario);
+    const view = projectedView(projected);
 
-    expect(projected?.texts.summary.pt).toBe('compound is 9 residues and 5 mg.');
-    expect(projected?.texts.description.pt).toContain('Study reports 5 mg.');
-    expect(projected?.texts.description.pt).toContain('https://safe.example/paper');
-    const materials = JSON.parse(projected?.guide.texts.requiredMaterials.pt ?? '{}') as { materials: string[] };
+    expect(view.texts.summary?.pt).toBe('compound is 9 residues and 5 mg.');
+    expect(view.texts.description?.pt).toContain('Study reports 5 mg.');
+    expect(view.texts.description?.pt).toContain('https://safe.example/paper');
+    const materials = JSON.parse(
+      String(view.guide?.texts.requiredMaterials?.pt),
+    ) as { materials: string[] };
     expect(materials.materials).toHaveLength(6);
     expect(materials.materials[5]).toBe('supplier, 5 mg');
-    expect(projected?.guide.scalars.moleculeStructure).toBe('molecule\n\n\n  1  0 V2000\ngeometry\n');
+    expect(view.guide?.scalars.moleculeStructure).toBe('molecule\n\n\n  1  0 V2000\ngeometry\n');
   });
 
   it('preserves unblocked CTA-like scientific wording and HTML bibliography neighbors', () => {
-    const record = product({
+    const scenario = product({
       texts: {
-        summary: { pt: 'Scientific datasheet. Saiba mais sobre 5 mg.', en: null },
-        description: { pt: 'Resumo', en: null },
+        summary: { pt: 'Scientific datasheet. Saiba mais sobre 5 mg.' },
+        description: { pt: 'Resumo' },
       },
       guide: {
         scalars: {
@@ -145,14 +177,15 @@ describe('005/FR-025, 009/FR-001: public catalog identity projection', () => {
         gaps: [],
       },
     });
-    const projected = new PublicCatalogProjection(guard('blockedbrand')).product(record);
+    const projected = new PublicCatalogProjection(guard('blockedbrand')).product(scenario);
+    const view = projectedView(projected);
 
-    expect(projected?.texts.summary.pt).toBe('Scientific datasheet. Saiba mais sobre 5 mg.');
-    expect(projected?.guide.scalars.references).toContain('Science A');
-    expect(projected?.guide.scalars.references).toContain('DOI B');
-    expect(projected?.guide.scalars.references).not.toContain('blockedbrand');
-    expect(projected?.guide.scalars.references).toContain('<ol>');
-    expect(projected?.guide.scalars.references).toContain('</ol>');
+    expect(view.texts.summary?.pt).toBe('Scientific datasheet. Saiba mais sobre 5 mg.');
+    expect(view.guide?.scalars.references).toContain('Science A');
+    expect(view.guide?.scalars.references).toContain('DOI B');
+    expect(view.guide?.scalars.references).not.toContain('blockedbrand');
+    expect(view.guide?.scalars.references).toContain('<ol>');
+    expect(view.guide?.scalars.references).toContain('</ol>');
   });
 
   it('loads patterns from the existing environment contract without exposing their values', () => {
@@ -169,9 +202,9 @@ describe('005/FR-025, 009/FR-001: public catalog identity projection', () => {
     try {
       expect(PublicNameGuard.load({}, home)?.matches('blockedbrand')).toBe(true);
       const projected = new PublicCatalogProjection(guard('blockedbrand')).product(product({
-        texts: { summary: { pt: '{"materials":', en: null } },
+        texts: { summary: { pt: '{"materials":' } },
       }));
-      expect(projected?.texts.summary.pt).toBe('{"materials":');
+      expect(projectedView(projected).texts.summary?.pt).toBe('{"materials":');
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
