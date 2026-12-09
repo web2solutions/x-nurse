@@ -13,7 +13,7 @@ type ProductRow = {
   slug: string;
   name: string;
   type: ProductType;
-  category_id: string;
+  category_id: string | null;
   lifecycle: Lifecycle;
   evidence_grade: 'A' | 'B' | 'C' | 'D' | null;
   safety_grade: 'A' | 'B' | 'C' | 'D' | null;

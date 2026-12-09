@@ -41,7 +41,7 @@ function importer(store: GuideSeedStore, patterns = ['blocked-name']) {
 }
 
 describe('guide importer (XNU-135, 006/FR-008, FR-009)', () => {
-  it('writes a quoted guide and refuses one without a category', async () => {
+  it('writes a quoted guide and keeps one whose category the guide does not state', async () => {
     const written: GuideWrite[] = [];
     const store: GuideSeedStore = {
       apply: async (row) => {
@@ -50,15 +50,23 @@ describe('guide importer (XNU-135, 006/FR-008, FR-009)', () => {
       },
     };
     const result = await importer(store).execute({
-      guides: [record, { ...record, slug: 'no-category', category: { ...category, slug: '' } }],
+      guides: [record, {
+        ...record,
+        slug: 'no-category',
+        category: {
+          slug: '', nameEn: '', namePt: '', color: null,
+        },
+        gaps: ['images'],
+      }],
     });
     expect(result).toMatchObject({
-      status: 'applied', applied: 1, kept: 0, refused: 1,
+      status: 'applied', applied: 2, kept: 0, refused: 0,
     });
-    expect(written).toHaveLength(1);
     expect(written[0]?.facts.vialSize).toBe('5 mg');
     expect(written[0]?.facts.sealedShelfDays).toBeNull();
     expect(written[0]?.document.scalars.molarMass).toBe(848.8);
+    expect(written[1]?.category.slug).toBe('');
+    expect(written[1]?.document.gaps).toContain('category');
   });
 
   it('writes nothing when a guarded name is anywhere in the file', async () => {

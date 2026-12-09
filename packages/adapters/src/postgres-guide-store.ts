@@ -68,7 +68,14 @@ export default class PostgresGuideStore implements GuideSeedStore {
     });
   }
 
-  async #category(transaction: Transaction, record: GuideWrite, id: string): Promise<string> {
+  async #category(
+    transaction: Transaction,
+    record: GuideWrite,
+    id: string,
+  ): Promise<string | null> {
+    if (record.category.slug === '') {
+      return null;
+    }
     const rows = await this.#query(transaction, `INSERT INTO product_categories
          (id, slug, name_en, name_pt, color)
        VALUES ($id, $slug, $nameEn, $namePt, $color)

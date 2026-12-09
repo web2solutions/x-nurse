@@ -24,7 +24,10 @@ export async function CatalogPage({ type, q, categoria }: {
   const list = products.filter((p) => (!selected || p.categoryId === selected.id)
     && (!term || p.name.toLowerCase().includes(term) || p.slug.includes(term)));
   const counts = new Map<string, number>();
-  products.forEach((p) => counts.set(p.categoryId, (counts.get(p.categoryId) ?? 0) + 1));
+  products.forEach((p) => {
+    if (!p.categoryId) return;
+    counts.set(p.categoryId, (counts.get(p.categoryId) ?? 0) + 1);
+  });
   const shown = categories.filter((c) => counts.has(c.id));
   const href = (c?: string) => (c ? `${base}?categoria=${c}${q ? `&q=${encodeURIComponent(q)}` : ''}` : base);
   return (

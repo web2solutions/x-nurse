@@ -61,6 +61,7 @@ export const peptideGuideSchema = z.object({
 
 export const productSchema = productInputSchema.extend({
   id: z.string(),
+  categoryId: z.string().min(1).max(64).nullable(),
   lifecycle: z.enum(lifecycles),
   updatedAt: z.string(),
   publishedAt: z.string().nullable(),

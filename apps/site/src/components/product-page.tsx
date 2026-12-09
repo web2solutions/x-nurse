@@ -45,9 +45,9 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
   if (p.facts.evidenceGrade) evidence.push(['Grau de evidência', p.facts.evidenceGrade, gradeVariant(p.facts.evidenceGrade)]);
   if (p.facts.safetyGrade) evidence.push(['Grau de segurança', p.facts.safetyGrade, gradeVariant(p.facts.safetyGrade)]);
   if (p.facts.regulatoryStatus) evidence.push(['Situação regulatória', p.facts.regulatoryStatus, 'secondary']);
-  const related = siblings
-    .filter((x) => x.categoryId === p.categoryId && x.id !== p.id)
-    .slice(0, 3);
+  const related = p.categoryId
+    ? siblings.filter((x) => x.categoryId === p.categoryId && x.id !== p.id).slice(0, 3)
+    : [];
   const citations = await catalog.publicCitations(p.id);
   const jsonLd = {
     '@context': 'https://schema.org', '@type': 'Drug', name: p.name, description: summary,

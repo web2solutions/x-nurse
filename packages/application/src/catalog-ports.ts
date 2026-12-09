@@ -39,8 +39,10 @@ export type ProductDraft = {
   texts: ProductTexts;
 };
 
-export type ProductRecord = ProductDraft & {
+export type ProductRecord = Omit<ProductDraft, 'categoryId'> & {
   id: string;
+  /** Null when the guide states no category. The page shows that as a gap. */
+  categoryId: string | null;
   lifecycle: Lifecycle;
   updatedAt: Date;
   publishedAt: Date | null;

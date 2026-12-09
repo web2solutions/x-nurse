@@ -104,6 +104,13 @@ describe('peptide guide seed (XNU-135, 006/FR-003, FR-009)', () => {
       guide('draft-peptide', 'Draft peptide', false),
       guide('kept-peptide', 'Seed name', true),
       guide('long-summary', 'Long', true, long),
+      {
+        ...guide('alprostadil', 'Alprostadil', true),
+        category: {
+          slug: '', nameEn: '', namePt: '', color: null,
+        },
+        gaps: ['category'],
+      },
     ]);
     try {
       const cli = new ImportGuidesCli(() => database, async () => {});
@@ -113,7 +120,10 @@ describe('peptide guide seed (XNU-135, 006/FR-003, FR-009)', () => {
       );
       expect(result.code).toBe(0);
       const publicRows = await store.publicView().publishedProducts('peptide');
-      expect(publicRows.map((row) => row.slug).sort()).toEqual(['dsip', 'long-summary']);
+      expect(publicRows.map((row) => row.slug).sort()).toEqual(['alprostadil', 'dsip', 'long-summary']);
+      const uncategorized = publicRows.find((row) => row.slug === 'alprostadil');
+      expect(uncategorized?.categoryId).toBeNull();
+      expect(uncategorized?.guide?.gaps).toContain('category');
       expect(publicRows.every((row) => !row.name.startsWith('E2E '))).toBe(true);
       const kept = await store.product((await store.products({ lifecycle: 'draft' }))
         .find((row) => row.slug === 'kept-peptide')?.id ?? '');
@@ -355,12 +365,17 @@ describe('peptide guide seed (XNU-135, 006/FR-003, FR-009)', () => {
       expect(result.code).toBe(0);
       const store = new PostgresCatalogStore(database);
       const shown = await store.publicView().publishedProducts('peptide');
-      const expected = raw.guides
-        .filter((item) => item.published && item.category.slug !== '')
-        .map((item) => item.slug)
-        .sort();
+      const excluded = raw.guides.filter((item) => item.published === false);
+      expect(excluded.map((item) => item.slug).sort()).toEqual([
+        'botulinum-toxin', 'lemon-bottle-lb10', 'pancragen', 'prostamax',
+      ]);
+      const expected = raw.guides.filter((item) => item.published).map((item) => item.slug).sort();
       expect(shown.map((item) => item.slug).sort()).toEqual(expected);
+      expect(shown).toHaveLength(expected.length);
       expect(shown.every((item) => !item.name.startsWith('E2E '))).toBe(true);
+      const alprostadil = shown.find((item) => item.slug === 'alprostadil');
+      expect(alprostadil?.categoryId).toBeNull();
+      expect(alprostadil?.guide?.gaps).toContain('category');
       const page = shown.find((item) => item.slug === 'dsip');
       expect(page?.guide?.scalars.molarMass).toBe(848.8);
       expect(page?.guide?.scalars.vialSize).toBe('5 mg');

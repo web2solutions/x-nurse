@@ -94,12 +94,15 @@ export default class GuideImporter {
         return;
       }
       const projected = PeptideGuide.project(record);
+      const gaps = record.category.slug === '' && !projected.document.gaps.includes('category')
+        ? [...projected.document.gaps, 'category']
+        : projected.document.gaps;
       const status = await this.#store.apply({
         slug: record.slug,
         name: record.name,
         published: record.published,
         category: record.category,
-        document: projected.document,
+        document: { ...projected.document, gaps },
         facts: projected.facts,
       }, at, this.#ids.next());
       counts[status] += 1;
@@ -108,10 +111,16 @@ export default class GuideImporter {
   }
 
   static #fits(record: GuideSeedRecord): boolean {
-    if (record.category.slug === '' || !slugPattern.test(record.slug) || !slugPattern.test(record.category.slug)) {
+    if (!slugPattern.test(record.slug)) {
       return false;
     }
     if (record.name.trim() === '' || record.name.length > maxNameLength) {
+      return false;
+    }
+    if (record.category.slug === '') {
+      return true;
+    }
+    if (!slugPattern.test(record.category.slug)) {
       return false;
     }
     return record.category.nameEn.length <= maxCategoryNameLength
