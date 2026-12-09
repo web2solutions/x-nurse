@@ -1,6 +1,10 @@
 import type { Metadata } from 'next';
-import { ArrowLeftRight, Blend, Calculator, LineChart } from 'lucide-react';
-import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle, PageHeader } from '@x-nurse/ui';
+import {
+  ArrowLeftRight, Blend, Calculator, LineChart,
+} from 'lucide-react';
+import {
+  Badge, Card, CardContent, CardDescription, CardHeader, CardTitle, PageHeader,
+} from '@x-nurse/ui';
 import { ReconstitutionCalc } from '../../components/reconstitution-calc';
 
 export const metadata: Metadata = { title: 'Calculadoras' };
@@ -13,20 +17,22 @@ const others = [
 
 export default function Page() {
   return (
-    <main className="mx-auto w-full max-w-7xl px-4 py-10 lg:px-8">
+    <main className="mx-auto w-full max-w-7xl px-4 py-10 lg:px-8" data-design="public-tools">
       <PageHeader eyebrow="Ferramentas" title="Calculadoras" description="Contas feitas no seu navegador. Nada do que você digita sai do seu aparelho." />
       <div className="mt-8 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <Card>
-          <CardHeader>
+          <Card className="public-surface">
+            <CardHeader className="border-b border-border/70">
             <div className="flex items-center gap-2"><Calculator className="size-5 text-primary" aria-hidden /><CardTitle>Concentração e seringa U-100</CardTitle></div>
-            <CardDescription>Informe o conteúdo do frasco, o volume de água e a dose desejada.</CardDescription>
+            <CardDescription>
+              Informe o conteúdo do frasco, o volume de água e a dose desejada.
+            </CardDescription>
           </CardHeader>
           <CardContent><ReconstitutionCalc /></CardContent>
         </Card>
         <div className="space-y-3">
           {others.map((o) => (
             // Honest placeholder: badged "Em breve", dashed border, no fake interaction.
-            <Card key={o.title} className="border-dashed opacity-75">
+            <Card key={o.title} className="public-surface border-dashed opacity-80">
               <CardContent className="flex gap-4 pt-5">
                 <span className="h-fit rounded-lg bg-elevated p-2 text-muted [&_svg]:size-5">{o.icon}</span>
                 <div className="min-w-0">

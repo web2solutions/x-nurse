@@ -102,6 +102,33 @@ Generated or illustrative media never contains actual personal or health data.
 
 ## 9. Rollout
 
+### Public illustration and interaction wave (2026-12-08)
+
+Under 009/FR-003, FR-008, FR-009 and FR-012, enrich existing public routes without
+changing domain contracts. Home uses an accessible feature explorer with conceptual
+diagrams; the calculator diagram derives exclusively from the user's inputs. Catalog
+category distributions use actual published counts. Product and legal reading gain
+section navigation. Nutrition and training visuals use their existing labeled values.
+Unknown values remain absent, invalid calculator inputs suppress results, and native
+disclosures preserve server-rendered content. New page presentation components live in
+`apps/site/src/components/UI/`. Preserve every current action and textual alternative.
+
+Verify calculator arithmetic/invalid states, explorer keyboard controls, anchor links,
+mobile overflow and chart alternatives through browser tests. Run tests against an
+isolated database only; the integrated XNU-135 harness creates and migrates the database
+for the selected offset and refuses the shared development database. XNU-136 includes
+public TSX in root lint and adds the site compiler to the pre-push gate. Rebase resolutions
+retain 005/AC-002.4: empty catalogs have no listing page or navigation entry.
+The e2e harness can select a prebuilt site with `E2E_SITE_PRODUCTION=1` to validate the
+production artifact when the development compiler stalls. API, database isolation and
+browser assertions remain identical; build the site before selecting this mode.
+
+XNU-137 mitigates a current-base test conflict between XNU-117 and XNU-123. The calorie
+correction regression must use an explicitly imported snapshot; manually created foods
+still have no imported snapshot. Change only that fixture, retaining every assertion and
+all runtime behavior. Verify the focused regression, complete unit/coverage gate and
+existing real food-provenance browser flow before integration.
+
 No independent schema migration or new feature flag. Roll out each screen with its governing
 domain slice and preserve the existing launch switch for training and nutrition pages. Rollback
 uses the previous frontend deploy; data and contracts remain governed by their original specs.

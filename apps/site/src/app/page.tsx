@@ -1,11 +1,17 @@
 import Link from 'next/link';
-import { ArrowRight, Atom, Beaker, CalendarCheck, Calculator, Dna, Droplets, FlaskConical, Package, Pill, Search, ShieldCheck, Users } from 'lucide-react';
+import {
+  ArrowRight, Atom, Beaker, CalendarCheck, Calculator, Dna, Droplets,
+  FlaskConical, Package, Pill, Search, ShieldCheck, Users,
+} from 'lucide-react';
 import { Badge, buttonVariants, cn } from '@x-nurse/ui';
 import { ProductCard } from '../components/product-card';
 import { Faq } from '../components/faq';
 import { HeroArt } from '../components/illustrations';
-import { catalog, categoryName, publishedSections, sectionOf } from '../lib/catalog';
+import {
+  catalog, categoryName, publishedSections, sectionOf,
+} from '../lib/catalog';
 import { APP_URL } from '../lib/urls';
+import { FeatureExplorer } from '../components/UI/feature-explorer';
 
 const features = [
   { icon: <Package />, title: 'Estoque com validade', text: 'Frascos lacrados e reconstituídos, quanto resta e quando vence.' },
@@ -16,18 +22,12 @@ const features = [
 
 const categoryIcons = [Beaker, Dna, Droplets, FlaskConical, Atom, Pill];
 
-// The hero panel explains the app in three steps. It shows no product, dose, stock figure, or
-// person: those would be invented data on a public page (009/FR-008, XNU-99).
-const steps = [
-  { icon: <Package />, title: 'Registre o estoque', text: 'Cada frasco com lote, validade e reconstituição.' },
-  { icon: <CalendarCheck />, title: 'Monte o protocolo', text: 'O app gera a agenda a partir das suas regras.' },
-  { icon: <ShieldCheck />, title: 'Confirme cada dose', text: 'O estoque desconta sozinho, com histórico.' },
-];
-
 export const dynamic = 'force-dynamic';
 
 export default async function Home() {
-  const [all, categories, sections] = await Promise.all([catalog.publicProducts(), catalog.publicCategories(), publishedSections()]);
+  const [all, categories, sections] = await Promise.all([
+    catalog.publicProducts(), catalog.publicCategories(), publishedSections(),
+  ]);
   // Only products a public catalog page lists are shown or counted here (005/FR-002).
   const products = all.filter((p) => sectionOf(p.type));
   const featured = products.slice(0, 6);
@@ -48,17 +48,19 @@ export default async function Home() {
   const listed = categories.filter((c) => counts.has(c.id));
   return (
     <main>
-      <section className="relative overflow-hidden border-b border-border">
+      <section className="relative overflow-hidden border-b border-border py-1" data-design="public-home-hero">
         <div className="bg-grid absolute inset-0 opacity-60 [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]" aria-hidden />
         <HeroArt className="pointer-events-none absolute -right-24 top-1/2 hidden w-[520px] -translate-y-1/2 opacity-70 lg:block" />
         <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:py-20 lg:grid-cols-[1.1fr_1fr] lg:px-8 lg:py-28">
           <div>
             {tally ? <Badge className="mb-5"><FlaskConical className="size-3" aria-hidden /> {tally}</Badge> : null}
-            <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl">
+            <p className="public-kicker mb-3">Catálogo público · dados editoriais</p>
+            <h1 className="public-display text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl">
               Seu protocolo,<br /><span className="text-primary">medido com precisão.</span>
             </h1>
             <p className="mt-6 max-w-xl text-lg text-muted">
-              Consulte o catálogo, calcule a reconstituição e organize estoque, protocolos e doses do seu grupo. Grátis, em português e inglês.
+              Consulte o catálogo, calcule a reconstituição e organize estoque, protocolos e doses
+              do seu grupo. Grátis, em português e inglês.
             </p>
             {search ? (
               <form action={search} className="mt-8 flex max-w-xl gap-2" role="search">
@@ -75,18 +77,10 @@ export default async function Home() {
               <Link href="/calculadoras" className={buttonVariants({ variant: 'outline', size: 'lg' })}>Abrir calculadoras</Link>
             </div>
           </div>
-          <div className="glow relative rounded-2xl border border-border bg-card p-5" aria-label="Como funciona">
-            <p className="text-sm font-medium">Como funciona</p>
-            <ol className="mt-4 space-y-2">
-              {steps.map((step, i) => (
-                <li key={step.title} className="flex items-center gap-3 rounded-lg border border-border bg-surface p-3">
-                  <span className="font-mono text-sm text-muted tabular-nums" aria-hidden>{i + 1}</span>
-                  <span className="inline-flex rounded-lg bg-primary/10 p-2 text-primary [&_svg]:size-4" aria-hidden>{step.icon}</span>
-                  <div className="flex-1"><p className="text-sm font-medium">{step.title}</p><p className="text-xs text-muted">{step.text}</p></div>
-                </li>
-              ))}
-            </ol>
-          </div>
+          <section className="min-w-0" aria-label="Como funciona">
+            <FeatureExplorer catalogHref={search} />
+            <p className="mt-3 text-xs text-muted">Conteúdo público, versionado e sem recomendação pessoal</p>
+          </section>
         </div>
       </section>
 
@@ -108,13 +102,15 @@ export default async function Home() {
         <section className="mx-auto max-w-7xl px-4 lg:px-8">
           <div className="flex items-end justify-between">
             <div>
-              <p className="text-xs font-medium uppercase tracking-wider text-primary">Catálogo</p>
-              <h2 className="mt-1 text-2xl font-semibold tracking-tight">Publicados no catálogo</h2>
+              <p className="public-kicker">Catálogo</p>
+              <h2 className="public-display mt-1 text-2xl font-semibold tracking-tight">Publicados no catálogo</h2>
             </div>
             {search ? <Link href={search} className={buttonVariants({ variant: 'link' })}>Ver todos <ArrowRight /></Link> : null}
           </div>
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {featured.map((p) => <ProductCard key={p.id} p={p} category={categoryName(categories, p.categoryId)} />)}
+            {featured.map((p) => (
+              <ProductCard key={p.id} p={p} category={categoryName(categories, p.categoryId)} />
+            ))}
           </div>
         </section>
       ) : null}

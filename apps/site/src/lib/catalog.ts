@@ -1,4 +1,6 @@
-import { ApiClient, type Category, type Product, type ProductType } from '@x-nurse/contracts';
+import {
+  ApiClient, type Category, type Product, type ProductType,
+} from '@x-nurse/contracts';
 
 /** The API origin the site server calls; the browser never reaches it from these pages. */
 const API_ORIGIN = process.env.API_ORIGIN ?? 'http://127.0.0.1:8788';

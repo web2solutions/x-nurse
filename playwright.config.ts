@@ -87,7 +87,7 @@ export default defineConfig({
       timeout: 60_000,
     },
     {
-      command: `pnpm --filter @x-nurse/site exec next dev --hostname 127.0.0.1 --port ${ports.site}`,
+      command: `pnpm --filter @x-nurse/site exec next ${process.env.E2E_SITE_PRODUCTION === '1' ? 'start' : 'dev'} --hostname 127.0.0.1 --port ${ports.site}`,
       url: `${origins.site}/calculadoras`,
       env,
       reuseExistingServer: false,

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 520" role="img" aria-labelledby="title desc">
+  <title id="title">Modelo 3D calculado do DSIP</title>
+  <desc id="desc">Visualização esférica calculada para leitura espacial. Não representa coordenadas experimentais publicadas.</desc>
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%"><stop offset="0" stop-color="#294a73" stop-opacity=".72"/><stop offset="1" stop-color="#0b1220" stop-opacity="0"/></radialGradient>
+    <radialGradient id="carbon" cx="32%" cy="28%"><stop offset="0" stop-color="#f5f8ff"/><stop offset=".38" stop-color="#b9c8da"/><stop offset="1" stop-color="#61748c"/></radialGradient>
+    <radialGradient id="oxygen" cx="30%" cy="25%"><stop offset="0" stop-color="#fff1f1"/><stop offset=".35" stop-color="#fb7185"/><stop offset="1" stop-color="#9f1239"/></radialGradient>
+    <radialGradient id="nitrogen" cx="30%" cy="25%"><stop offset="0" stop-color="#eff6ff"/><stop offset=".35" stop-color="#60a5fa"/><stop offset="1" stop-color="#1d4ed8"/></radialGradient>
+    <radialGradient id="hydrogen" cx="30%" cy="25%"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#94a3b8"/></radialGradient>
+    <filter id="glow"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <rect width="760" height="520" fill="url(#bg)"/>
+  <g opacity=".48" fill="none" stroke="#38bdf8" stroke-width="2"><ellipse cx="380" cy="255" rx="250" ry="96" transform="rotate(-18 380 255)"/><ellipse cx="380" cy="255" rx="205" ry="72" transform="rotate(34 380 255)" stroke="#a78bfa"/></g>
+  <g stroke="#a8bdd5" stroke-width="10" stroke-linecap="round" opacity=".72">
+    <path d="M135 300L205 240L275 286L345 202L424 248L510 190L595 244L655 192"/>
+    <path d="M205 240L174 155M275 286L307 370M345 202L330 122M424 248L466 342M510 190L555 110M595 244L628 334"/>
+  </g>
+  <g fill="url(#carbon)" stroke="#e5eef8" stroke-opacity=".34">
+    <circle cx="135" cy="300" r="28"/><circle cx="205" cy="240" r="34"/><circle cx="275" cy="286" r="27"/><circle cx="345" cy="202" r="36"/><circle cx="424" cy="248" r="30"/><circle cx="510" cy="190" r="34"/><circle cx="595" cy="244" r="29"/><circle cx="655" cy="192" r="25"/>
+  </g>
+  <g fill="url(#oxygen)" stroke="#fecdd3" stroke-opacity=".45" filter="url(#glow)"><circle cx="174" cy="155" r="20"/><circle cx="307" cy="370" r="21"/><circle cx="330" cy="122" r="19"/><circle cx="466" cy="342" r="20"/><circle cx="555" cy="110" r="21"/><circle cx="628" cy="334" r="20"/></g>
+  <g fill="url(#nitrogen)" stroke="#bfdbfe" stroke-opacity=".45" filter="url(#glow)"><circle cx="110" cy="230" r="22"/><circle cx="246" cy="205" r="21"/><circle cx="382" cy="170" r="23"/><circle cx="465" cy="202" r="20"/><circle cx="570" cy="210" r="22"/></g>
+  <g fill="url(#hydrogen)" opacity=".86"><circle cx="118" cy="342" r="10"/><circle cx="236" cy="330" r="9"/><circle cx="390" cy="306" r="10"/><circle cx="535" cy="282" r="9"/><circle cx="680" cy="150" r="9"/></g>
+  <g fill="#e7eefb" font-family="Inter, sans-serif" font-size="13"><text x="28" y="486">MODELO 3D CALCULADO · FÓRMULA C35H48N10O15</text><text x="28" y="506" fill="#9cb0ca">Geometria ilustrativa para leitura espacial · sem coordenadas experimentais publicadas</text></g>
+</svg>

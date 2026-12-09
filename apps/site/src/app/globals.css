@@ -6,5 +6,57 @@
   /* Short pages stretch to fill the viewport so no dead band sits above the footer. */
   #conteudo > main {
     flex: 1;
+    position: relative;
   }
+}
+
+/* Public visual wave — additive composition for every existing public route.
+ * Runtime data, links, and feature behavior remain owned by the page components. */
+@layer components {
+  .public-site h1, .public-site h2, .public-site h3 { font-family: var(--font-display, "Orbitron", var(--font-sans)); font-weight: 700; letter-spacing: -.025em; text-wrap: balance; }
+  .public-site main a:not([class*="bg-"]):not([class*="border-"]):hover { color: var(--color-primary); }
+  .public-site input::placeholder { color: var(--color-subtle); }
+  .public-display { font-family: var(--font-display, "Orbitron", var(--font-sans)); font-weight: 700; letter-spacing: -0.035em; text-wrap: balance; }
+  .public-kicker { color: var(--color-accent); font-family: var(--font-display, "Orbitron", var(--font-sans)); font-size: 0.62rem; font-weight: 700; letter-spacing: .14em; line-height: 1.35; text-transform: uppercase; }
+  .public-hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--color-primary) 30%, var(--color-border));
+    border-radius: 1.5rem;
+    background:
+      radial-gradient(500px 240px at 92% 10%, color-mix(in srgb, var(--color-accent) 14%, transparent), transparent 68%),
+      linear-gradient(135deg, color-mix(in srgb, var(--color-card) 92%, #173c66), var(--color-surface));
+    box-shadow: 0 24px 70px -36px color-mix(in srgb, var(--color-primary) 60%, transparent);
+  }
+  .public-hero::after {
+    content: "";
+    position: absolute;
+    inset: auto -9rem -12rem auto;
+    width: 24rem;
+    height: 24rem;
+    border: 1px solid color-mix(in srgb, var(--color-accent) 22%, transparent);
+    border-radius: 999px;
+    transform: rotate(-18deg);
+    pointer-events: none;
+  }
+  .public-surface { border: 1px solid var(--color-border); border-radius: 1.25rem; background: linear-gradient(145deg, var(--color-card), var(--color-surface)); box-shadow: 0 18px 55px -38px #000; }
+  .public-surface-hover { transition: border-color .2s ease, transform .2s ease, box-shadow .2s ease; }
+  .public-surface-hover:hover { border-color: color-mix(in srgb, var(--color-primary) 58%, var(--color-border)); transform: translateY(-2px); box-shadow: 0 20px 55px -30px color-mix(in srgb, var(--color-primary) 35%, transparent); }
+  .public-grid-lines { background-image: linear-gradient(to right, color-mix(in srgb, var(--color-border) 42%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in srgb, var(--color-border) 42%, transparent) 1px, transparent 1px); background-size: 32px 32px; }
+  .public-rail { display: flex; gap: .5rem; overflow-x: auto; scrollbar-width: none; }
+  .public-rail::-webkit-scrollbar { display: none; }
+  .public-rail > * { white-space: nowrap; }
+  .public-metric { border: 1px solid color-mix(in srgb, var(--color-border) 90%, transparent); border-radius: .9rem; background: color-mix(in srgb, var(--color-background) 65%, transparent); padding: .8rem .9rem; }
+  .public-metric dt { color: var(--color-muted); font-size: .68rem; }
+  .public-metric dd { margin-top: .25rem; font-family: var(--font-mono); font-size: 1rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .public-divider { border-color: color-mix(in srgb, var(--color-border) 80%, transparent); }
+  .public-reading { max-width: 70ch; font-size: .95rem; line-height: 1.8; }
+  .public-reading p { color: var(--color-muted); }
+  .public-reading h2, .public-reading h3 { font-family: var(--font-display, "Orbitron", var(--font-sans)); letter-spacing: -.025em; }
+  .public-site nav, .public-site button, .public-site input, .public-site summary { letter-spacing: .005em; }
+  .public-site h1 { line-height: 1.08; }
+  .public-site h2 { line-height: 1.14; }
+  .public-site h3 { line-height: 1.2; }
+  @media (prefers-reduced-motion: reduce) { .public-surface-hover { transition: none; } .public-surface-hover:hover { transform: none; } }
 }

@@ -2,7 +2,7 @@
 
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
-- **Last updated:** 2026-12-06
+- **Last updated:** 2026-12-08
 
 Linear is the task source of truth. These tasks trace the specification; do not duplicate the
 existing S0–S5 and training/nutrition milestones. Write meaningful acceptance tests before the
@@ -22,6 +22,28 @@ uses the real UI, API, and Postgres, per AGENTS.md section 9. No runtime fixture
 | T-009 | Complete bilingual, responsive, keyboard, screen-reader, media-rights, SSR, and visual reviews across delivered surfaces. | FR-001 to FR-012; NFR-001 to NFR-005 | T-004 to T-008 | Real-stack e2e and documented manual reviews pass; each 009 AC maps to proof. |
 
 ## Progress
+
+Public wave follow-up (T-004/T-007/T-009): implement and verify the home feature explorer,
+input-driven calculator illustration, real category distribution, product/legal section
+navigation, and labeled training/nutrition visuals. Keep these tasks open until the applicable
+real-stack browser proof and owner visual review are complete. Linear XNU-103 tracks ownership;
+PR #75 targets dev on the owner's explicit 2026-12-08 request.
+
+Integration proof for this slice: 35 selected public Playwright tests passed against the
+production site, real API and isolated Postgres. `public-populated-visual.spec.ts` creates
+and publishes catalog records through the editor API, verifies persistence, category counts,
+product sections, unchanged local calculator defaults, inventory links and mobile layout.
+It also verifies food zero/absent values and program day disclosures with isolated records.
+`public-route-interactions.spec.ts` covers keyboard navigation, local arithmetic, invalid
+inputs, legal anchors and fonts. These test records are not imported launch content. The
+full guide and other page families remain open under their existing tasks; this slice does
+not close T-004, T-007 or T-009. XNU-136 adds site TSX lint and site TypeScript to the gates.
+
+Integration mitigation XNU-137 (T-009; 008/FR-011, AC-016.1): the current-base calorie
+correction regression creates a manual food but expects an imported snapshot. Keep the
+manual snapshot-empty rule and every correction assertion; make only the test fixture
+explicitly represent an imported record. Reproduce the focused failure first, then require
+the focused test, full coverage suite and existing real food-provenance UI flow to pass.
 
 - [x] T-001
 - [x] T-002

@@ -10,6 +10,7 @@
     "lint": "eslint . --ext .js,.jsx,.ts,.tsx",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
+    "typecheck:site": "tsc --noEmit -p apps/site/tsconfig.json",
     "db:migrate": "pnpm --filter @x-nurse/adapters migrate",
     "db:migrate:undo": "pnpm --filter @x-nurse/adapters migrate:undo",
     "secrets": "node --experimental-strip-types packages/adapters/src/secret-scan.ts",

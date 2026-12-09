@@ -1,0 +1,45 @@
+{
+  "slug": "dsip",
+  "name": "DSIP",
+  "sourceLabel": "Snapshot de aprovação + estrutura 2D publicada",
+  "catalogStatus": "Ainda não publicado no catálogo atual",
+  "facts": {
+    "halfLife": null,
+    "presentation": "Frasco de 10 mg",
+    "commonDose": "100 mcg",
+    "frequency": "Diário",
+    "route": "Subcutânea",
+    "storage": "2–8 °C",
+    "sealedShelfLife": "24 meses",
+    "reconstitutedShelfLife": "30 dias",
+    "evidence": "Ensaios controlados em pessoas",
+    "safety": "B",
+    "regulatory": "Material de pesquisa"
+  },
+  "reconstitution": {
+    "vialMass": "10 mg",
+    "diluentVolume": "2 mL",
+    "concentration": "5 mg/mL"
+  },
+  "chemistry": {
+    "molarMass": "848,80 g/mol",
+    "cas": "62568-57-4",
+    "formula": "C35H48N10O15",
+    "structureFormat": "2D publicada; 3D sem registro",
+    "structureSource": "PubChem CID 68816",
+    "structureCid": 68816,
+    "canonicalSmiles": "CC(C(=O)NCC(=O)NCC(=O)NC(CC(=O)O)C(=O)NC(C)C(=O)NC(CO)C(=O)NCC(=O)NC(CCC(=O)O)C(=O)O)NC(=O)C(CC1=CNC2=CC=CC=C21)N",
+    "calculated3d": {
+      "status": "preview",
+      "experimental": false,
+      "label": "Modelo 3D calculado",
+      "source": "SDF gerado a partir do SMILES canônico pelo NCI Cactus",
+      "coordinateStatus": "preview geométrico; coordenadas experimentais não publicadas"
+    },
+    "sequence": ["Trp", "Ala", "Gly", "Gly", "Asp", "Ala", "Ser", "Gly", "Glu"]
+  },
+  "guide": {
+    "summary": "Ficha informativa do DSIP com dados de apresentação, preparo, estrutura e armazenamento.",
+    "description": "Use este exemplo para revisar a organização da informação. Campos sem valor continuam visíveis como ausência de dado."
+  }
+}

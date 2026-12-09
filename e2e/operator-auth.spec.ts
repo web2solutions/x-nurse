@@ -43,6 +43,10 @@ test('an operator enrolls a second factor, signs in with a fresh code, and a reu
   await page.goto(`${backoffice}/painel`);
   await expect(page).toHaveURL(/\/entrar$/u);
 
+  // 009/FR-008 and FR-009: decoration must not claim a live operational status.
+  await expect(page.getByText('OPERAÇÃO · TEMPO REAL', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('online', { exact: true })).toHaveCount(0);
+
   await signInWithPassword(page, email);
   await expect(page.getByRole('heading', { name: 'Ative a verificação em duas etapas' })).toBeVisible();
   const secret = (await page.getByTestId('totp-secret').textContent())!.trim();

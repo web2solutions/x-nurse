@@ -10,8 +10,7 @@ module.exports = {
     'coverage/',
     'node_modules/',
     '*.cjs',
-    // Layout POC app and shared React UI: linted by their own config once React lint rules land (M1).
-    'apps/site/',
+    // Shared React UI is linted by its own config once React lint rules land (M1).
     'packages/ui/src/components/',
     'packages/ui/src/index.tsx',
     // Deliberate layer violations that prove the architecture test fails (XNU-37).
@@ -22,6 +21,7 @@ module.exports = {
       devDependencies: [
         'vitest.config.ts',
         'playwright.config.ts',
+        'playwright.public-review.config.ts',
         'playwright.empty-catalog.config.ts',
         'e2e/**',
         'apps/client/vite.config.ts',
