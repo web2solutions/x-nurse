@@ -31,12 +31,17 @@ export default async function Home() {
   // Only products a public catalog page lists are shown or counted here (005/FR-002).
   const products = all.filter((p) => sectionOf(p.type));
   const featured = products.slice(0, 6);
-  const peptides = products.filter((p) => p.type === 'peptide').length;
-  const supplements = products.length - peptides;
+  const countOf = (type: 'peptide' | 'steroid' | 'supplement') => (
+    products.filter((p) => p.type === type).length
+  );
+  const peptides = countOf('peptide');
+  const steroids = countOf('steroid');
+  const supplements = countOf('supplement');
   const search = sections[0]?.href;
   // Never announce an empty shelf: a zero count hides its part of the badge.
   const tally = [
     peptides ? `${peptides} ${peptides === 1 ? 'peptídeo' : 'peptídeos'}` : '',
+    steroids ? `${steroids} ${steroids === 1 ? 'esteroide' : 'esteroides'}` : '',
     supplements ? `${supplements} ${supplements === 1 ? 'suplemento' : 'suplementos'}` : '',
   ].filter(Boolean).join(' · ');
   const counts = new Map<string, number>();
