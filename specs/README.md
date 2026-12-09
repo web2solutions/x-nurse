@@ -101,6 +101,7 @@ Only `Approved` (or later) specs may be implemented.
 | 0013 | x-coach scope map | Accepted |
 | 0014 | Six deferred x-coach items pulled into the product | Accepted |
 | 0015 | Molecular viewer and data graphics | Proposed |
+| 0016 | Accepting an invitation serializes and the emptied group is removed | Accepted |
 
 ## Security
 
