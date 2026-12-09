@@ -106,7 +106,12 @@ export function CyclePlanner({ name, tiers, rhythms, vialMg, appHref }: {
 export function RouteMatrix({ routes }: { routes: RoutePlan[] }) {
   if (!routes.length) return null;
   const phases = [...new Set(routes.flatMap((route) => route.phases.map((item) => item.label)))];
-  return <div className="overflow-x-auto" data-testid="route-matrix"><table className="w-full min-w-[520px] text-left text-xs">
+  return <div data-testid="route-matrix">
+    <div className="md:hidden"><p className="mb-3 text-sm font-semibold">Vias descritas por fase</p><ul className="grid gap-2">{routes.map((route) => <li key={route.route} className="rounded-xl border border-border p-3 text-xs">
+      <p className="font-medium">{route.label}{route.primary ? <span className="ml-2 rounded-full bg-accent/15 px-2 py-0.5 text-[10px] text-accent">principal</span> : null}</p>
+      <dl className="mt-2 grid gap-1.5">{route.phases.map((item) => <div key={item.label} className="flex justify-between gap-3"><dt className="text-muted">{item.label}</dt><dd className="text-right">{item.text}</dd></div>)}</dl>
+    </li>)}</ul></div>
+    <table className="hidden w-full text-left text-xs md:table">
     <caption className="mb-3 text-left text-sm font-semibold">Vias descritas por fase</caption>
     <thead><tr className="text-muted"><th scope="col" className="py-2 pr-3 font-medium">Via</th>{phases.map((label) => <th key={label} scope="col" className="py-2 pr-3 font-medium">{label}</th>)}</tr></thead>
     <tbody>{routes.map((route) => <tr key={route.route} className="border-t border-border align-top">
@@ -201,7 +206,7 @@ export function BenefitsExplorer({ items }: { items: string[] }) {
         {kind === 'all' ? `Todos (${items.length})` : `${studyLabels[kind]} (${tagged.filter((item) => item.kind === kind).length})`}
       </button>)}
     </div> : null}
-    <ul className="grid gap-3 md:grid-cols-2">
+    <ul className="guide-fill-2 !gap-3">
       {shown.map((item) => <li key={item.text} className="rounded-2xl border border-border bg-card/50 p-4 text-sm leading-relaxed">
         <span className="mb-2 inline-block rounded-full bg-accent/10 px-2 py-0.5 text-[10px] text-accent">{studyLabels[item.kind]}</span>
         <p>{item.text}</p>

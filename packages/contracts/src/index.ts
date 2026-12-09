@@ -73,6 +73,10 @@ export {
   productTypes,
 } from './catalog';
 export type { PeptideGuide } from './peptide-guide';
+export {
+  effectAreas, evidenceBases, guideInsightsSchema, sideEffectTiers,
+} from './guide-insights';
+export type { GuideInsights } from './guide-insights';
 export type {
   Category, CategoryInput, Lifecycle, Product, ProductIndex, ProductInput, ProductType,
 } from './catalog';

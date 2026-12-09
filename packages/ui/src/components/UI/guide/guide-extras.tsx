@@ -45,7 +45,7 @@ export function ComboNetwork({ name, combos, hrefFor }: { name: string; combos: 
       </svg>
       <div>
         {current ? <p className="mb-3 rounded-xl border border-accent/30 bg-accent/5 p-3 text-sm"><strong>{current.name}.</strong> <span className="text-muted">{current.reason || 'Associação citada sem justificativa no registro.'}</span></p> : null}
-        <ul className="grid gap-2 sm:grid-cols-2">
+        <ul className="guide-fill-2 !gap-2">
           {shown.map((combo) => {
             const href = hrefFor[combo.name.toLowerCase()];
             return <li key={combo.name} className="rounded-xl border border-border bg-card/50 p-3 text-sm">
@@ -92,7 +92,7 @@ export function ReferenceList({ references }: { references: Reference[] }) {
 /** Stored identifiers with copy buttons and public database links. */
 export function TechDetails({ rows }: { rows: { label: string; value: string; href?: string }[] }) {
   if (!rows.length) return null;
-  return <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="tech-details">
+  return <dl className="guide-fill-3 !gap-3" data-testid="tech-details">
     {rows.map((row) => <div key={row.label} className="min-w-0 rounded-xl border border-border bg-card/50 p-4">
       <dt className="flex items-center justify-between gap-2 text-xs text-muted">{row.label}<CopyValue value={row.value} label={row.label} /></dt>
       <dd className="mt-1 break-words font-mono text-sm">{row.href ? <a href={row.href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-accent">{row.value}<ExternalLink className="size-3" aria-hidden /></a> : row.value}</dd>

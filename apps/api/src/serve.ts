@@ -1,10 +1,16 @@
-import { createSequelize, ImportGuidesCli, peptideGuideSeedFile } from '@x-nurse/adapters';
+import {
+  createSequelize, ImportGuidesCli, peptideGuideSeedFile, peptideInsightsSeedFile,
+} from '@x-nurse/adapters';
 import Container from './container';
 
 const container = new Container(process.env);
 await container.verify();
 if (process.env.GUIDE_SEED !== 'off') {
-  const seeded = await new ImportGuidesCli(createSequelize).run(process.env, peptideGuideSeedFile);
+  const seeded = await new ImportGuidesCli(createSequelize).run(
+    process.env,
+    peptideGuideSeedFile,
+    peptideInsightsSeedFile,
+  );
   if (seeded.code !== 0) {
     process.stderr.write(seeded.out);
     await container.close();

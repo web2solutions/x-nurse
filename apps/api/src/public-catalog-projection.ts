@@ -121,7 +121,29 @@ class PublicCatalogProjection {
       protocolTiers,
       blendComponents,
       gaps: [],
+      ...(guide.insights && typeof guide.insights === 'object'
+        ? { insights: this.#insights(guide.insights as Record<string, unknown>) } : {}),
     };
+  }
+
+  /** Curated facts: every string is cleaned; a trial or partner naming a blocked source drops. */
+  #insights(insights: Record<string, unknown>): Record<string, unknown> {
+    const deep = (value: unknown): unknown => {
+      if (typeof value === 'string') return this.#text(value);
+      if (Array.isArray(value)) return value.map(deep);
+      if (value && typeof value === 'object') {
+        return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, deep(item)]));
+      }
+      return value;
+    };
+    const keep = (key: string) => (row: unknown) => !this.#guard?.matches(
+      JSON.stringify((row as Record<string, unknown>)?.[key] ?? ''),
+    );
+    const clean = deep(insights) as Record<string, unknown>;
+    const trials = Array.isArray(insights.trials) ? insights.trials.filter(keep('ref')) : [];
+    const synergy = Array.isArray(insights.synergy)
+      ? insights.synergy.filter(keep('partnerName')) : [];
+    return { ...clean, trials: deep(trials), synergy: deep(synergy) };
   }
 
   #record(record: Record<string, Scalar>, references = false): Record<string, Scalar> {

@@ -2,7 +2,9 @@
 export { GuideModel, DoseParser } from './guide-model';
 export type { GuideInput, GuideScalar, Tier, Objective, RoutePlan, Stage, Rhythm, Combo, Reference, Question, StudyKind } from './guide-model';
 export { residueInfo, residueLegend, sequenceTokens } from './residues';
-export { GuideNav, ShareBar, CopyValue } from './components/UI/guide/guide-chrome';
+export {
+  CopyValue, GuideModeSwitch, GuideNav, ShareBar, type GuideMode,
+} from './components/UI/guide/guide-chrome';
 export { GlanceTiles, GradeLadder, AlignmentCard, ReviewMeta } from './components/UI/guide/guide-overview';
 export { SequenceBeads } from './components/UI/guide/sequence-beads';
 export { GuideSyncProvider, usePhase } from './components/UI/guide/guide-sync';

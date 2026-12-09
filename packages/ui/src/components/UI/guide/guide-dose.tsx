@@ -66,7 +66,12 @@ export function DoseMatrix({ tiers, vialMg, waterMl }: { tiers: Tier[]; vialMg: 
         <p className="mt-2 text-xs text-muted">{[current.tier.frequency, current.tier.route, current.tier.duration].filter(Boolean).join(' · ')}</p>
         {current.units !== null ? <div className="mt-4"><SyringeArt units={current.units} capacity={syringeFor(current.units)} label={`${current.tier.label}: marca de ${n(current.units, 1)} unidades`} /></div> : null}
       </div>
-      {computed ? <div className="overflow-x-auto"><table className="w-full min-w-[420px] text-left text-xs">
+      {computed ? <div><ul className="grid gap-2 md:hidden" aria-label="Volume por fase">{rows.map((row, index) => <li key={row.tier.key}>
+        <button type="button" onClick={() => setPhase(index)} aria-pressed={index === phase} className="grid w-full grid-cols-4 gap-2 rounded-xl border border-border p-3 text-left text-xs aria-pressed:border-accent/50 aria-pressed:bg-accent/5">
+          <span className="col-span-4 font-medium">{row.tier.label}</span>
+          {([['mL', row.ml === null ? '—' : n(row.ml, 3)], ['Unid.', row.units === null ? '—' : n(row.units, 1)], ['Doses', row.perVial ?? '—'], ['Dura', row.days === null ? '—' : `${row.days} d`]] as const).map(([name, value]) => <span key={name}><span className="block text-[10px] text-muted">{name}</span><span className="font-mono">{value}</span></span>)}
+        </button></li>)}</ul>
+      <table className="hidden w-full text-left text-xs md:table">
         <caption className="mb-2 text-left text-[11px] text-muted">Com {n(vialMg ?? 0)} mg em {n(waterMl ?? 0)} mL, como no preparo descrito.</caption>
         <thead><tr className="text-muted"><th scope="col" className="py-2 pr-3 font-medium">Fase</th><th scope="col" className="py-2 pr-3 font-medium">mL</th><th scope="col" className="py-2 pr-3 font-medium">Unidades</th><th scope="col" className="py-2 pr-3 font-medium">Doses/frasco</th><th scope="col" className="py-2 font-medium">Frasco dura</th></tr></thead>
         <tbody>{rows.map((row, index) => <tr key={row.tier.key} className={`border-t border-border ${index === phase ? 'bg-accent/5' : ''}`}>

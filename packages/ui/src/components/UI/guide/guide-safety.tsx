@@ -28,7 +28,7 @@ export function SafetyBoard({ contraindications, risks, interactions }: { contra
   });
   const lists = { contraindications: keep(contraindications), risks: keep(risks), interactions: keep(interactions) };
   if (!lists.contraindications.length && !lists.risks.length && !lists.interactions.length) return null;
-  return <div className="grid items-start gap-4 lg:grid-cols-3" data-testid="safety-board">
+  return <div className="guide-fill-3 items-start" data-testid="safety-board">
     <Column title="Não usar quando" items={lists.contraindications} tone="danger" icon={Ban} />
     <Column title="Riscos descritos" items={lists.risks} tone="warning" icon={AlertTriangle} />
     <Column title="Não combinar sem orientação" items={lists.interactions} tone="info" icon={ShieldAlert} />

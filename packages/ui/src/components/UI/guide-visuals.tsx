@@ -26,7 +26,7 @@ export function PreparationArt() {
 }
 
 export function MaterialsGrid({ materials }: { materials: string[] }) {
-  return <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="Materiais descritos">
+  return <ul className="guide-fill-3 !gap-3" aria-label="Materiais descritos">
     {materials.map((material, index) => {
       let Icon = FlaskConical;
       if (/seringa|syringe/iu.test(material)) Icon = Syringe;
@@ -142,7 +142,7 @@ export function PublishedRows({ rows, title }: { rows: Record<string, string | n
   const scale = scaleLinear().domain([0, Math.max(...amounts, 1)]).range([0, 100]);
   return <div>
     <h3 className="mb-4 flex items-center gap-2 text-base font-semibold"><Beaker className="size-4 text-accent" aria-hidden />{title}</h3>
-    <div className="grid gap-3 sm:grid-cols-3" role="group" aria-label={title}>
+    <div className="guide-fill-3 !gap-3" role="group" aria-label={title}>
       {rows.map((item, index) => <button type="button" key={index} aria-pressed={selected === index} onClick={() => setSelected(index)} className="min-w-0 rounded-2xl border border-border bg-background/40 p-4 text-left aria-pressed:border-accent aria-pressed:bg-accent/5">
         <p className="text-xs text-muted">{String(translated[String(item.name)] ?? item.name ?? `Registro ${index + 1}`)}</p><p className="mt-2 break-words font-mono text-xl font-semibold">{String(item.dose ?? item.vial ?? item.concentration ?? index + 1)}</p>
         {numeric ? <svg viewBox="0 0 100 4" role="img" aria-label={`${amounts[index]} mcg descritos`} className="mt-4 w-full"><rect width="100" height="4" rx="2" fill="#243249" /><rect width={scale(amounts[index])} height="4" rx="2" fill="#38bdf8" /></svg> : null}
