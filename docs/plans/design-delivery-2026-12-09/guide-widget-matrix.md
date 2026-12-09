@@ -2,6 +2,12 @@
 
 Planning issue: XNU-139. Date: 2026-12-09.
 
+Execution update: the owner has instructed implementation and waived the additional
+audit/new-image review gate. The 009 molecular amendment and ADR0015 now record approval
+of the previously requested explorer. Historical proposal/gate language below describes
+the planning inspection; it does not block the approved implementation. Clinical XNU-104
+and importer ownership remain separate. Runtime proof is tracked in 009/public-guide-tasks.md.
+
 This document preserves the accepted visual direction and inventories the complete product
 guide. It is a delivery plan, not a runtime implementation, a new feature approval, or proof
 that the guide is complete. The integrated code baseline examined is `d6dad09`. References

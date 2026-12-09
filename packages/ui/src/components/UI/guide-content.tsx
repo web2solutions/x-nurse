@@ -1,7 +1,9 @@
 'use client';
 
-import { useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
+import rehypeRaw from 'rehype-raw';
+import rehypeSanitize from 'rehype-sanitize';
 import {
   ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, Search,
 } from 'lucide-react';
@@ -36,19 +38,31 @@ export class GuideDocument {
     if (Array.isArray(parsed)) return parsed.map((value, index) => {
       if (value && typeof value === 'object') {
         const text = String(value.text ?? value.description ?? '');
-        return { title: String(value.title ?? `Etapa ${value.step ?? index + 1}`), content: text || JSON.stringify(value) };
+        return { title: String(value.title ?? GuideDocument.stepTitle(text, index)), content: text || JSON.stringify(value) };
       }
-      return { title: `Etapa ${index + 1}`, content: String(value) };
+      return { title: GuideDocument.stepTitle(String(value), index), content: String(value) };
     });
     return raw.split(/\n\s*\n|\s*→\s*|\n(?=\s*\d+[.)])/u).filter((value) => value.trim()).map((content, index) => ({
-      title: `Etapa ${index + 1}`, content,
+      title: GuideDocument.stepTitle(content, index), content,
     }));
+  }
+
+  static stepTitle(content: string, index: number): string {
+    const first = content.split(/[;:(\n]/u)[0].replace(/^[\s\d.)-]+/u, '').trim();
+    if (!first) return `Etapa ${index + 1}`;
+    if (first.length <= 64) return first;
+    return `${first.slice(0, first.lastIndexOf(' ', 61))}…`;
   }
 }
 
 function ContentValue({ value }: { value: unknown }) {
   if (value === null || value === undefined) return null;
-  if (typeof value === 'string') return <ReactMarkdown skipHtml>{value}</ReactMarkdown>;
+  if (typeof value === 'string') return <ReactMarkdown
+    rehypePlugins={[rehypeRaw, rehypeSanitize]}
+    allowedElements={['p', 'strong', 'em', 'ul', 'ol', 'li', 'a', 'blockquote', 'h1', 'h2', 'h3', 'h4', 'br', 'code', 'pre', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'caption', 'sup', 'sub', 'hr']}
+    unwrapDisallowed
+    components={{ a: ({ children, href }) => href ? <a href={href} rel="noopener noreferrer" target="_blank">{children}</a> : <span>{children}</span> }}
+  >{value}</ReactMarkdown>;
   if (typeof value !== 'object') return <span>{String(value)}</span>;
   if (Array.isArray(value)) return <ul className="space-y-3">{value.map((item, index) => <li key={index} className="rounded-xl border border-border/70 bg-background/40 p-4"><ContentValue value={item} /></li>)}</ul>;
   const record = value as Record<string, unknown>;
@@ -100,7 +114,21 @@ export function GuideStepper({ content, label, illustration }: {
 
 export function GuideQuestions({ content }: { content: string }) {
   const [query, setQuery] = useState('');
+  const [copyMessage, setCopyMessage] = useState('');
   const id = useId();
+  useEffect(() => {
+    const reveal = () => {
+      if (!/^#pergunta-\d+$/u.test(window.location.hash)) return;
+      const question = document.getElementById(window.location.hash.slice(1));
+      if (question instanceof HTMLDetailsElement) {
+        question.open = true;
+        question.querySelector<HTMLElement>('summary')?.focus();
+      }
+    };
+    reveal();
+    window.addEventListener('hashchange', reveal);
+    return () => window.removeEventListener('hashchange', reveal);
+  }, []);
   const parsed = GuideDocument.value(content);
   const questions = Array.isArray(parsed) ? parsed.filter((value) => value && typeof value === 'object' && typeof value.q === 'string' && typeof value.a === 'string') as { q: string; a: string }[] : [];
   if (!questions.length) return <GuideText content={content} />;
@@ -111,8 +139,14 @@ export function GuideQuestions({ content }: { content: string }) {
     <p className="my-4 text-xs text-muted" role="status">{matches.length} {matches.length === 1 ? 'pergunta' : 'perguntas'}</p>
     <div className="space-y-3">{matches.map((question) => <details key={question.index} id={`pergunta-${question.index + 1}`} className="group scroll-mt-28 rounded-xl border border-border bg-background/40">
       <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 p-4 text-sm font-medium">{question.q}<ChevronDown className="size-4 shrink-0 text-muted group-open:rotate-180" aria-hidden /></summary>
-      <div className="border-t border-border p-4"><GuideText content={question.a} /><a href={`#pergunta-${question.index + 1}`} className="mt-4 inline-flex items-center gap-2 text-xs text-accent"><BookOpen className="size-3" aria-hidden />Link desta pergunta</a></div>
+      <div className="border-t border-border p-4"><GuideText content={question.a} /><div className="mt-4 flex flex-wrap gap-4"><a href={`#pergunta-${question.index + 1}`} className="inline-flex min-h-10 items-center gap-2 text-xs text-accent"><BookOpen className="size-3" aria-hidden />Link desta pergunta</a><button type="button" className="min-h-10 text-xs text-accent underline underline-offset-4" aria-label={`Copiar link da pergunta ${question.index + 1}`} onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(`${window.location.origin}${window.location.pathname}#pergunta-${question.index + 1}`);
+          setCopyMessage('Link copiado.');
+        } catch { setCopyMessage('Não foi possível copiar. Use o link da pergunta.'); }
+      }}>Copiar link</button></div></div>
     </details>)}</div>
     {!matches.length ? <p className="rounded-xl border border-dashed border-border p-6 text-sm text-muted">Nenhuma pergunta encontrada. Tente outra palavra.</p> : null}
+    {copyMessage ? <p role="status" className="mt-4 text-xs text-accent">{copyMessage}</p> : null}
   </div>;
 }

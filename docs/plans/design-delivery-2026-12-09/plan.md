@@ -1,6 +1,6 @@
 # Complete product design delivery — current-baseline recovery
 
-- **Status:** Draft delivery amendment for owner review; no runtime authorization is added.
+- **Status:** Implementing the approved public experience; owner instructed code on 2026-12-09.
 - **Owner:** Eduardo Almeida
 - **Author:** Codex, with three independent artifact, specification and implementation reviews
 - **Date:** 2026-12-09
@@ -9,6 +9,13 @@
 - **Integrated code baseline:** `origin/main = origin/dev = d6dad093420052c72785ff769efc0aeba410a8e1` at inspection. Re-fetch and record the new head before executing a slice.
 
 ## 1. Constitution check
+
+Execution update: the owner explicitly ended further model/documentation/internal-tool
+audits and instructed implementation without another image-approval round. The approved
+005/009 baseline remains authoritative; the already requested molecular interactions are
+approved in the 009 amendment and ADR0015. ADR0017 records the official identity. Clinical
+005/FR-026 remains separately gated. The initial inspection baseline below is historical;
+runtime evidence and current integration commits are recorded with each implementation slice.
 
 | Principle | Result and execution rule |
 | --- | --- |

@@ -23,20 +23,25 @@ export function PreparationArt() {
 }
 
 export function MaterialsGrid({ materials }: { materials: string[] }) {
-  const icons = [FlaskConical, Droplets, Syringe, Syringe, ShieldCheck, ClipboardCheck];
   return <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="Materiais descritos">
     {materials.map((material, index) => {
-      const Icon = icons[index % icons.length];
+      let Icon = FlaskConical;
+      if (/seringa|syringe/iu.test(material)) Icon = Syringe;
+      else if (/água|agua|water|diluente/iu.test(material)) Icon = Droplets;
+      else if (/álcool|alcool|swab|luva/iu.test(material)) Icon = ShieldCheck;
+      else if (/descarte|perfuro|recipiente/iu.test(material)) Icon = ClipboardCheck;
       return <li key={`${index}-${material}`} className="flex items-center gap-4 rounded-2xl border border-border bg-background/40 p-4"><span className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-accent/20 bg-accent/5 text-accent"><Icon className="size-6" aria-hidden /></span><span className="text-sm leading-relaxed">{material}</span></li>;
     })}
   </ul>;
 }
 
-export function StorageWidget({ temperature, sealedDays, mixedDays, content }: {
-  temperature?: string; sealedDays?: number | null; mixedDays?: number | null; content?: string;
+export function StorageWidget({ temperature, sealedDays, mixedDays, sealedText, mixedText, content }: {
+  temperature?: string; sealedDays?: number | null; mixedDays?: number | null;
+  sealedText?: string; mixedText?: string; content?: string;
 }) {
   const [state, setState] = useState<'sealed' | 'mixed'>('sealed');
   const days = state === 'sealed' ? sealedDays : mixedDays;
+  const publishedText = state === 'sealed' ? sealedText : mixedText;
   return <div className="grid gap-6 md:grid-cols-[minmax(0,.8fr)_minmax(0,1.2fr)]">
     <div className="rounded-2xl border border-accent/20 bg-accent/5 p-6">
       <div className="flex flex-wrap gap-2" role="group" aria-label="Estado do produto">
@@ -44,7 +49,7 @@ export function StorageWidget({ temperature, sealedDays, mixedDays, content }: {
         <button type="button" aria-pressed={state === 'mixed'} onClick={() => setState('mixed')} className="min-h-10 rounded-xl border border-border px-4 text-sm aria-pressed:border-accent aria-pressed:bg-accent/10">Reconstituído</button>
       </div>
       <div className="my-7 flex items-center justify-center gap-6" aria-hidden><Snowflake className="size-16 text-accent" strokeWidth={1} /><div className="h-16 w-px bg-border" /><Sun className="size-12 text-muted" strokeWidth={1} /></div>
-      <div aria-live="polite"><p className="text-xs text-muted">{state === 'sealed' ? 'Prazo lacrado informado' : 'Prazo após reconstituição informado'}</p><p className="mt-2 font-mono text-3xl font-semibold">{days === null || days === undefined ? 'Consulte o rótulo' : `${days} dias`}</p></div>
+      <div aria-live="polite"><p className="text-xs text-muted">{state === 'sealed' ? 'Prazo lacrado informado' : 'Prazo após reconstituição informado'}</p><p className="mt-2 font-mono text-2xl font-semibold">{days === null || days === undefined ? publishedText || 'Consulte o rótulo' : `${days} dias`}</p></div>
       {temperature ? <p className="mt-4 border-t border-border pt-4 text-sm text-accent">Temperatura descrita: {temperature}</p> : null}
     </div>
     {content ? <div><h3 className="mb-4 text-base font-semibold">Conservação e cuidados</h3><GuideText content={content} /></div> : <p className="self-center text-sm text-muted">Confira os prazos e as condições do registro. A validade do seu item depende também do rótulo e da data de preparo.</p>}

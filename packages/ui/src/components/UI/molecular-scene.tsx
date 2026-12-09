@@ -41,6 +41,8 @@ export default class MolecularScene {
 
   #disposed = false;
 
+  #dirty = true;
+
   #down = { x: 0, y: 0 };
 
   #frames = 0;
@@ -57,40 +59,54 @@ export default class MolecularScene {
     private readonly onFps: (fps: number) => void,
   ) {
     this.#display = display;
-    this.#renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    this.#renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    this.#renderer.setClearColor('#0b1220', 0);
-    this.#renderer.domElement.setAttribute('aria-hidden', 'true');
-    this.host.append(this.#renderer.domElement);
-    const bounds = new THREE.Box3().setFromPoints(model.atoms.map(
-      (a) => new THREE.Vector3(a.x, a.y, a.z),
-    ));
-    this.#center = bounds.getCenter(new THREE.Vector3());
-    this.#distance = Math.max(bounds.getSize(new THREE.Vector3()).length() * 1.6, 8);
-    this.#scene.add(new THREE.AmbientLight('#dbeafe', 1.8));
-    const key = new THREE.DirectionalLight('#ffffff', 3);
-    key.position.set(10, 18, 30);
-    this.#scene.add(key);
-    const rim = new THREE.DirectionalLight('#4265f9', 2);
-    rim.position.set(-20, -5, -12);
-    this.#scene.add(rim, this.#group);
-    this.#controls = new OrbitControls(this.#camera, this.#renderer.domElement);
-    this.#controls.enableDamping = true;
-    this.#controls.dampingFactor = 0.1;
-    this.#controls.minDistance = 2;
-    this.#controls.maxDistance = this.#distance * 3;
-    this.#controls.autoRotateSpeed = 0.65;
-    this.#renderer.domElement.addEventListener('pointerdown', this.#pointerDown);
-    this.#renderer.domElement.addEventListener('pointerup', this.#pointerUp);
-    this.#renderer.domElement.addEventListener('webglcontextlost', this.#contextLost);
-    this.#resize = new ResizeObserver(this.#fit);
-    this.#resize.observe(host);
-    this.#visibility = new IntersectionObserver(([entry]) => { this.#visible = entry.isIntersecting; });
-    this.#visibility.observe(host);
-    this.center();
-    this.update(display);
-    this.#fit();
-    this.#animate();
+    const release: (() => void)[] = [];
+    try {
+      this.#renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      release.push(() => { this.#renderer.dispose(); this.#renderer.domElement.remove(); });
+      this.#renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      this.#renderer.setClearColor('#0b1220', 0);
+      this.#renderer.domElement.setAttribute('aria-hidden', 'true');
+      this.host.append(this.#renderer.domElement);
+      const bounds = new THREE.Box3().setFromPoints(model.atoms.map(
+        (a) => new THREE.Vector3(a.x, a.y, a.z),
+      ));
+      this.#center = bounds.getCenter(new THREE.Vector3());
+      this.#distance = Math.max(bounds.getSize(new THREE.Vector3()).length() * 1.6, 8);
+      this.#scene.add(new THREE.AmbientLight('#dbeafe', 1.8));
+      const key = new THREE.DirectionalLight('#ffffff', 3);
+      key.position.set(10, 18, 30);
+      this.#scene.add(key);
+      const rim = new THREE.DirectionalLight('#4265f9', 2);
+      rim.position.set(-20, -5, -12);
+      this.#scene.add(rim, this.#group);
+      this.#controls = new OrbitControls(this.#camera, this.#renderer.domElement);
+      release.push(() => this.#controls.dispose());
+      this.#controls.enableDamping = true;
+      this.#controls.dampingFactor = 0.1;
+      this.#controls.minDistance = 2;
+      this.#controls.maxDistance = this.#distance * 3;
+      this.#controls.autoRotateSpeed = 0.65;
+      this.#controls.addEventListener('change', this.#invalidate);
+      this.#renderer.domElement.addEventListener('pointerdown', this.#pointerDown);
+      this.#renderer.domElement.addEventListener('pointerup', this.#pointerUp);
+      this.#renderer.domElement.addEventListener('webglcontextlost', this.#contextLost);
+      this.#resize = new ResizeObserver(this.#fit);
+      release.push(() => this.#resize.disconnect());
+      this.#resize.observe(host);
+      this.#visibility = new IntersectionObserver(([entry]) => { this.#visible = entry.isIntersecting; });
+      release.push(() => this.#visibility.disconnect());
+      this.#visibility.observe(host);
+      this.center();
+      this.update(display);
+      this.#fit();
+      this.#animate();
+    } catch (error) {
+      this.#disposed = true;
+      cancelAnimationFrame(this.#frame);
+      this.#clear();
+      release.reverse().forEach((dispose) => dispose());
+      throw error;
+    }
   }
 
   #contextLost = (event: Event) => {
@@ -122,15 +138,26 @@ export default class MolecularScene {
     this.#camera.aspect = width / height;
     this.#camera.updateProjectionMatrix();
     this.#renderer.setSize(width, height);
+    this.#dirty = true;
   };
+
+  #invalidate = () => { this.#dirty = true; };
+
+  #draw(): void {
+    if (this.#disposed || this.#renderer.getContext().isContextLost()) return;
+    this.#renderer.render(this.#scene, this.#camera);
+    this.#frames += 1;
+    this.#dirty = false;
+  }
 
   #animate = () => {
     if (this.#disposed) return;
     if (this.#visible && !document.hidden) {
       this.#controls.autoRotate = this.#display.motion;
       this.#controls.update();
-      this.#renderer.render(this.#scene, this.#camera);
-      this.#frames += 1;
+      if (this.#dirty || this.#display.motion) {
+        this.#draw();
+      }
     }
     const now = performance.now();
     if (now - this.#sample >= 1000) {
@@ -186,6 +213,7 @@ export default class MolecularScene {
 
   update(display: MolecularDisplay): void {
     this.#display = display;
+    this.#dirty = true;
     this.#clear();
     const visible = this.model.atoms.filter((a) => display.hydrogen || a.element !== 'H');
     const ids = new Set(visible.map((a) => a.id));
@@ -201,7 +229,10 @@ export default class MolecularScene {
       mesh.position.set(atom.x, atom.y, atom.z).sub(this.#center);
       mesh.userData = { kind: 'atom', id: atom.id };
       this.#group.add(mesh);
-      if (display.labels) this.#label(`${atom.element}${atom.id}`, mesh.position);
+    });
+    if (display.labels) visible.forEach((atom) => {
+      this.#label(`${atom.element}${atom.id}`,
+        new THREE.Vector3(atom.x, atom.y, atom.z).sub(this.#center));
     });
     if (display.style !== 'atoms') this.model.bonds.forEach((bond) => {
       if (!ids.has(bond.from) || !ids.has(bond.to)) return;
@@ -236,12 +267,17 @@ export default class MolecularScene {
         this.#group.add(dashed);
       }
     });
-    if (display.measured.length === 2) {
-      const points = display.measured.map((id) => this.model.atoms[id - 1])
+    const measured = display.measured.filter((id) => Number.isInteger(id)
+      && id > 0 && id <= this.model.atoms.length);
+    if (measured.length === 2) {
+      const points = measured.map((id) => this.model.atoms[id - 1])
         .map((a) => new THREE.Vector3(a.x, a.y, a.z).sub(this.#center));
       this.#group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),
         new THREE.LineBasicMaterial({ color: '#38bdf8' })));
     }
+    // A deliberate display change produces a frame even just outside the viewport.
+    // Continuous rendering still pauses offscreen and when the molecule is at rest.
+    this.#draw();
   }
 
   #label(text: string, position: THREE.Vector3): void {
@@ -265,6 +301,7 @@ export default class MolecularScene {
     cancelAnimationFrame(this.#frame);
     this.#resize.disconnect();
     this.#visibility.disconnect();
+    this.#controls.removeEventListener('change', this.#invalidate);
     this.#controls.dispose();
     this.#renderer.domElement.removeEventListener('pointerdown', this.#pointerDown);
     this.#renderer.domElement.removeEventListener('pointerup', this.#pointerUp);

@@ -6,6 +6,8 @@
 
 | Artifact or decision | Established state | How to use it now |
 | --- | --- | --- |
+| Owner implementation instruction, 2026-12-09 | Sufficient information; implement now and run the new site in browser | Supersedes the additional audit/new-image approval gate. Model canvas, docs and internal tools need no further audit. Existing spec, real-test, peer review and CI gates remain. |
+| Molecular amendment and ADR0015 | Approved for the previously explicitly requested explorer scope | Implement calibrated and accessible interaction; retain calculated provenance and unavailable alternatives. This does not approve the separately owned clinical amendment. |
 | `specs/constitution.md`, `specs/README.md` | Governing approved constitution and spec workflow | Read before each slice; follow the current owner instructions when historical workflow notes differ. |
 | 009 interface specification | Approved baseline, currently Implementing | Authorizes visual evolution and preservation, not new domain behavior. 009/T-004–009/T-009 remain open. |
 | 005 public specification | Baseline approved; clinical 005/FR-026 amendment In Review | Continue approved catalog/content/calculator behavior. XNU-104 resolves only the clinical addition and its constitutional boundary. |

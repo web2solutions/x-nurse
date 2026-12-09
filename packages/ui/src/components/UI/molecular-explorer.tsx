@@ -19,8 +19,8 @@ const elements: Record<string, { name: string; color: string }> = {
 };
 
 /** One source, camera and selection owner; equivalent native selectors remain usable without WebGL. */
-export function MolecularExplorer({ name, structure, sequence, calculated }: {
-  name: string; structure: string; sequence?: string; calculated: boolean;
+export function MolecularExplorer({ name, structure, sequence, calculated, origin }: {
+  name: string; structure: string; sequence?: string; calculated: boolean; origin?: string;
 }) {
   const uid = useId();
   const root = useRef<HTMLDivElement>(null);
@@ -60,6 +60,12 @@ export function MolecularExplorer({ name, structure, sequence, calculated }: {
     [style, hydrogen, labels, motion, selection, measured]);
   const displayRef = useRef(display);
   displayRef.current = display;
+
+  useEffect(() => {
+    setSelection(null);
+    setMeasured([]);
+    setResidue(null);
+  }, [model]);
 
   useEffect(() => {
     if (!host.current || !model) return undefined;
@@ -209,6 +215,7 @@ export function MolecularExplorer({ name, structure, sequence, calculated }: {
           </div>
           <details className="text-xs text-muted"><summary className="cursor-pointer py-2 text-foreground">Como explorar</summary><p className="mt-2 leading-relaxed">Arraste para girar. Use dois dedos ou o botão direito para mover. A roda e os botões +/− ajustam o zoom. No teclado, foque a vista: setas giram, Shift + setas movem e +/− ajustam o zoom. Escolha átomos e ligações pelos campos acima. Ligações aromáticas têm um traço contínuo e outro pontilhado.</p></details>
           <p className="border-t border-border pt-3 text-xs leading-relaxed text-muted">{calculated ? 'Geometria calculada. Não representa uma estrutura experimental nem permite concluir efeitos no organismo.' : 'Geometria do registro publicado. A forma, por si só, não demonstra efeitos no organismo.'}</p>
+          {origin ? <details className="text-xs text-muted"><summary className="cursor-pointer py-2 text-foreground">Origem do modelo</summary><p className="mt-2 break-words leading-relaxed">Origem registrada: {origin}</p></details> : null}
           <button type="button" className="text-xs text-muted underline underline-offset-4" aria-pressed={showFps} onClick={() => setShowFps((value) => !value)}>{showFps ? `${fps} FPS · ocultar desempenho` : 'Desempenho da vista'}</button>
         </aside>
       </div>
