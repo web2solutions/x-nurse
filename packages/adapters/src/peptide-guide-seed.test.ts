@@ -123,23 +123,27 @@ describe('peptide guide seed (XNU-135, 006/FR-003, FR-009)', () => {
       expect(publicRows.map((row) => row.slug).sort()).toEqual(['alprostadil', 'dsip', 'long-summary']);
       const uncategorized = publicRows.find((row) => row.slug === 'alprostadil');
       expect(uncategorized?.categoryId).toBeNull();
-      expect(uncategorized?.guide?.gaps).toContain('category');
+      const alprostadil = await store.publicView().publishedProduct('alprostadil');
+      expect((alprostadil?.guide as { gaps: string[] } | undefined)?.gaps).toContain('category');
       expect(publicRows.every((row) => !row.name.startsWith('E2E '))).toBe(true);
       const kept = await store.product((await store.products({ lifecycle: 'draft' }))
         .find((row) => row.slug === 'kept-peptide')?.id ?? '');
       expect(kept?.name).toBe('Operator name');
-      const shown = publicRows.find((row) => row.slug === 'dsip');
-      expect(shown?.guide?.scalars.molarMass).toBe(848.8);
-      expect(shown?.guide?.scalars.vialSize).toBe('5 mg');
-      expect(shown?.guide?.scalars.moleculeStructure).toBe('ATOM\n$$$$\nEND');
+      const shown = await store.publicView().publishedProduct('dsip');
+      const shownGuide = shown?.guide as { scalars: Record<string, unknown> } | undefined;
+      expect(shownGuide?.scalars.molarMass).toBe(848.8);
+      expect(shownGuide?.scalars.vialSize).toBe('5 mg');
+      expect(shownGuide?.scalars.moleculeStructure).toBe('ATOM\n$$$$\nEND');
       expect(shown?.facts.reconstitutedShelfDays).toBe(30);
       expect(shown?.facts.sealedShelfDays).toBeNull();
       const [texts] = await database.query(
         "SELECT count(*)::int AS n FROM product_texts t JOIN products p ON p.id = t.product_id WHERE p.slug = 'long-summary' AND t.language = 'pt'",
       );
       expect(texts).toEqual([{ n: 0 }]);
-      const detail = publicRows.find((row) => row.slug === 'long-summary');
-      expect(detail?.guide?.texts.summary?.pt).toBe(long);
+      const detail = await store.publicView().publishedProduct('long-summary');
+      const detailGuide = detail?.guide as
+        { texts: Record<string, { en: string | null; pt: string | null }> } | undefined;
+      expect(detailGuide?.texts.summary?.pt).toBe(long);
     } finally {
       rmSync(dir, { recursive: true, force: true });
       await database.close();
@@ -274,7 +278,10 @@ describe('peptide guide seed (XNU-135, 006/FR-003, FR-009)', () => {
     const shown = await new PostgresCatalogStore(sequelize as unknown as Sequelize)
       .publicView()
       .publishedProducts('peptide');
-    expect(shown.find((item) => item.slug === 'quoted')?.guide?.scalars.vialSize).toBe('5 mg');
+    const quoted = (await new PostgresCatalogStore(sequelize as unknown as Sequelize)
+      .publicView()
+      .publishedProduct('quoted'))?.guide as { scalars: Record<string, unknown> } | undefined;
+    expect(quoted?.scalars.vialSize).toBe('5 mg');
     expect(shown.find((item) => item.slug === 'broken')?.guide).toBeUndefined();
     expect(shown.find((item) => item.slug === 'partial')?.guide).toBeUndefined();
   });
@@ -375,10 +382,13 @@ describe('peptide guide seed (XNU-135, 006/FR-003, FR-009)', () => {
       expect(shown.every((item) => !item.name.startsWith('E2E '))).toBe(true);
       const alprostadil = shown.find((item) => item.slug === 'alprostadil');
       expect(alprostadil?.categoryId).toBeNull();
-      expect(alprostadil?.guide?.gaps).toContain('category');
-      const page = shown.find((item) => item.slug === 'dsip');
-      expect(page?.guide?.scalars.molarMass).toBe(848.8);
-      expect(page?.guide?.scalars.vialSize).toBe('5 mg');
+      const alprostadilPage = await store.publicView().publishedProduct('alprostadil');
+      const alprostadilGuide = alprostadilPage?.guide as { gaps: string[] } | undefined;
+      expect(alprostadilGuide?.gaps).toContain('category');
+      const page = await store.publicView().publishedProduct('dsip');
+      const pageGuide = page?.guide as { scalars: Record<string, unknown> } | undefined;
+      expect(pageGuide?.scalars.molarMass).toBe(848.8);
+      expect(pageGuide?.scalars.vialSize).toBe('5 mg');
     } finally {
       await database.close();
     }

@@ -56,8 +56,7 @@ export const peptideGuideSchema = z.object({
     Object.entries(values).filter(([key]) => protocolKeys.has(key)),
   ))).nullable(),
   blendComponents: z.array(z.object({ slug: z.string(), name: z.string() })).nullable(),
-  // Import diagnostics are internal. Keep the established shape without publishing its paths.
-  gaps: z.array(z.string()).transform((): string[] => []),
+  gaps: z.array(z.string()),
 });
 
 export type PeptideGuide = z.infer<typeof peptideGuideSchema>;
