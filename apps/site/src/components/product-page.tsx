@@ -103,7 +103,7 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
   const description = localText(p.texts, 'description') || view.text('description');
   const summaryDetails = !!summary && GuideView.short(summary) !== summary;
   const overviewSeen = new Set<string>(!summaryDetails && summary
-    ? [PublishedText.plain(summary)] : []);
+    ? [PublishedText.identity(summary)] : []);
   const overview = [
     ...(summaryDetails ? [{ title: 'Resumo completo', content: summary }] : []),
     ...(description ? [{ title: 'Descrição e contexto', content: description }] : []),
@@ -112,9 +112,7 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
     ...(view.text('description') && view.text('description') !== description
       ? [{ title: 'Descrição do registro', content: view.text('description') }] : []),
   ].filter(({ content }) => {
-    // Equal link labels can refer to different papers. Keep their source identities.
-    const key = /(?:https?:\/\/|mailto:)/iu.test(content)
-      ? content.trim() : PublishedText.plain(content);
+    const key = PublishedText.identity(content);
     if (!key || overviewSeen.has(key)) return false;
     overviewSeen.add(key);
     return true;

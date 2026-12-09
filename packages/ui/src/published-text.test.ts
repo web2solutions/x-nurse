@@ -26,4 +26,17 @@ describe('005/NFR-007: public scientific previews', () => {
     expect(PublishedText.short('Água e observação')).toBe('Água e observação');
     expect(PublishedText.short('Palavra '.repeat(50))).toBe(`${'Palavra '.repeat(30).trim()}…`);
   });
+  it('deduplicates formatting while retaining distinct absolute, relative and fragment links', () => {
+    expect(PublishedText.identity('**Contexto**')).toBe(PublishedText.identity('Contexto'));
+    expect(PublishedText.identity('[Estudo](https://doi.org/a)'))
+      .toBe(PublishedText.identity('<a href="https://doi.org/a">Estudo</a>'));
+    expect(PublishedText.identity('[Estudo](https://doi.org/a)'))
+      .not.toBe(PublishedText.identity('[Estudo](https://doi.org/b)'));
+    expect(PublishedText.identity('[Detalhes](#pesquisa)'))
+      .not.toBe(PublishedText.identity('[Detalhes](#armazenamento)'));
+    expect(PublishedText.identity('[Detalhes](/guia/a)'))
+      .not.toBe(PublishedText.identity('[Detalhes](/guia/b)'));
+    expect(PublishedText.identity(JSON.stringify({ data: [0, null, '[Detalhes](#pesquisa)'] })))
+      .not.toBe(PublishedText.identity(JSON.stringify({ data: [0, null, '[Detalhes](#armazenamento)'] })));
+  });
 });
