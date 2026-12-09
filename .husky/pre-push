@@ -1,6 +1,11 @@
-pnpm guard history
-pnpm lint
-pnpm typecheck
-pnpm typecheck:site
-pnpm test
-pnpm secrets
+# Git pipes the pushed refs to this hook; no gate reads them. Consume the stream once and
+# detach every gate from it: a step that touches the shared stdin corrupts the run after
+# green gates (specs/decisions/0018, which also documents the ssh-idle SIGPIPE 141 that
+# only ssh keepalive fixes — git spawns the transport before this hook starts).
+cat > /dev/null
+pnpm guard history < /dev/null
+pnpm lint < /dev/null
+pnpm typecheck < /dev/null
+pnpm typecheck:site < /dev/null
+pnpm test < /dev/null
+pnpm secrets < /dev/null
