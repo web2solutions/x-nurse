@@ -57,14 +57,26 @@ const textRecord = (value: unknown): TextRecord => Object.fromEntries(
 const projectedView = (value: UnknownRecord | null): {
   facts: UnknownRecord;
   texts: TextRecord;
-  guide: { scalars: UnknownRecord; texts: TextRecord } | undefined;
+  guide: {
+    scalars: UnknownRecord;
+    texts: TextRecord;
+    reconstitution: unknown;
+    protocolTiers: unknown;
+    blendComponents: unknown;
+  } | undefined;
 } => {
   if (!value) throw new Error('Expected a projected product');
   const guide = value.guide === undefined ? undefined : asRecord(value.guide);
   return {
     facts: asRecord(value.facts),
     texts: textRecord(value.texts),
-    guide: guide ? { scalars: asRecord(guide.scalars), texts: textRecord(guide.texts) } : undefined,
+    guide: guide ? {
+      scalars: asRecord(guide.scalars),
+      texts: textRecord(guide.texts),
+      reconstitution: guide.reconstitution,
+      protocolTiers: guide.protocolTiers,
+      blendComponents: guide.blendComponents,
+    } : undefined,
   };
 };
 
@@ -134,14 +146,21 @@ describe('005/FR-025, 009/FR-001: public catalog identity projection', () => {
         scalars: { moleculeStructure: structure },
         texts: {
           requiredMaterials: {
-            pt: JSON.stringify({ materials: ['1', '2', '3', '4', '5', 'blockedbrand supplier, 5 mg'] }),
+            pt: JSON.stringify({
+              count: 6,
+              materials: ['1', '2', '3', '4', '5', 'blockedbrand supplier, 5 mg'],
+              optional: null,
+            }),
             en: null,
           },
         },
-        reconstitution: null,
+        reconstitution: [{ vial: '5 mg', ml: '2' }],
         syringe: null,
-        protocolTiers: null,
-        blendComponents: null,
+        protocolTiers: [{ name: 'Published tier', dose: '5 mg' }],
+        blendComponents: [
+          { slug: 'safe', name: 'Safe component' },
+          { slug: 'blocked', name: 'blockedbrand component' },
+        ],
         gaps: [],
       },
     });
@@ -157,6 +176,9 @@ describe('005/FR-025, 009/FR-001: public catalog identity projection', () => {
     expect(materials.materials).toHaveLength(6);
     expect(materials.materials[5]).toBe('supplier, 5 mg');
     expect(view.guide?.scalars.moleculeStructure).toBe('molecule\n\n\n  1  0 V2000\ngeometry\n');
+    expect(view.guide?.reconstitution).toEqual([{ vial: '5 mg', ml: '2' }]);
+    expect(view.guide?.protocolTiers).toEqual([{ name: 'Published tier', dose: '5 mg' }]);
+    expect(view.guide?.blendComponents).toEqual([{ slug: 'safe', name: 'Safe component' }]);
   });
 
   it('preserves unblocked CTA-like scientific wording and HTML bibliography neighbors', () => {
@@ -205,6 +227,10 @@ describe('005/FR-025, 009/FR-001: public catalog identity projection', () => {
         texts: { summary: { pt: '{"materials":' } },
       }));
       expect(projectedView(projected).texts.summary?.pt).toBe('{"materials":');
+      const invalidQuoted = new PublicCatalogProjection(guard('blockedbrand')).product(product({
+        texts: { summary: { pt: '"broken\\q"' } },
+      }));
+      expect(projectedView(invalidQuoted).texts.summary?.pt).toBe('"broken\\q"');
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
