@@ -1,0 +1,185 @@
+import type { Product } from '@x-nurse/contracts';
+
+/**
+ * Public catalog list reading (C1–C8): wide search, facets, sort and view, all kept in the URL so
+ * a filtered list is a link. Every value comes from published fields; nothing is inferred from
+ * free prose except the text search itself.
+ */
+export type CatalogQuery = {
+  q: string;
+  categoria: string;
+  via: string;
+  evidencia: string;
+  status: string;
+  sequencia: boolean;
+  ordem: SortKey;
+  vista: 'grade' | 'tabela';
+};
+
+export type SortKey = 'nome' | 'evidencia' | 'meia-vida' | 'massa';
+
+export const sortLabels: Record<SortKey, string> = {
+  nome: 'A–Z',
+  evidencia: 'Evidência',
+  'meia-vida': 'Meia-vida',
+  massa: 'Massa molar',
+};
+
+export type CatalogParams = Partial<Record<keyof CatalogQuery, string | string[] | undefined>>;
+
+const routes: Record<string, string> = {
+  subcutaneous: 'Subcutânea',
+  intramuscular: 'Intramuscular',
+  intravenous: 'Intravenosa',
+  oral: 'Oral',
+  nasal: 'Nasal',
+  intranasal: 'Nasal',
+  topical: 'Tópica',
+  sublingual: 'Sublingual',
+  transdermal: 'Transdérmica',
+};
+
+/** Portuguese label for a published route value; unknown values are shown as published. */
+export function routeLabel(value: string | null | undefined): string {
+  return routes[(value ?? '').trim().toLowerCase()] ?? value ?? '';
+}
+
+const first = (value: string | string[] | undefined): string => (
+  (Array.isArray(value) ? value[0] : value) ?? ''
+).trim();
+
+const isSort = (value: string): value is SortKey => Object.hasOwn(sortLabels, value);
+
+/** Reads the URL search parameters into a query, dropping unknown sort and view values. */
+export function readQuery(params: CatalogParams): CatalogQuery {
+  const ordem = first(params.ordem);
+  return {
+    q: first(params.q),
+    categoria: first(params.categoria),
+    via: first(params.via),
+    evidencia: first(params.evidencia).toUpperCase(),
+    status: first(params.status),
+    sequencia: first(params.sequencia) === '1',
+    ordem: isSort(ordem) ? ordem : 'nome',
+    vista: first(params.vista) === 'tabela' ? 'tabela' : 'grade',
+  };
+}
+
+/** The list URL for a query with some values changed; defaults are left out of the address. */
+export function queryHref(
+  base: string,
+  query: CatalogQuery,
+  change: Partial<CatalogQuery> = {},
+): string {
+  const next = { ...query, ...change };
+  const params = new URLSearchParams();
+  if (next.q) params.set('q', next.q);
+  if (next.categoria) params.set('categoria', next.categoria);
+  if (next.via) params.set('via', next.via);
+  if (next.evidencia) params.set('evidencia', next.evidencia);
+  if (next.status) params.set('status', next.status);
+  if (next.sequencia) params.set('sequencia', '1');
+  if (next.ordem !== 'nome') params.set('ordem', next.ordem);
+  if (next.vista !== 'grade') params.set('vista', next.vista);
+  const search = params.toString();
+  return search ? `${base}?${search}` : base;
+}
+
+const fold = (value: string): string => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+/** Every published text the search term is matched against (C1). */
+export function searchText(p: Product, summary: string): string {
+  const { index } = p;
+  return fold([
+    p.name, p.slug, summary,
+    index?.synonyms, index?.casNumber, index?.peptideClass, index?.mechanism,
+  ].filter(Boolean).join(' \n '));
+}
+
+/** Half-life in hours from the published fact, or null when it has no number and unit. */
+export function halfLifeHours(value: string | null): number | null {
+  const match = /(\d+(?:[.,]\d+)?)\s*(min|minutos?|h|horas?|hours?|d|dias?|days?|semanas?|weeks?)\b/iu
+    .exec(value ?? '');
+  if (!match) return null;
+  const amount = Number((match[1] ?? '').replace(',', '.'));
+  const unit = (match[2] ?? '').toLowerCase();
+  if (unit.startsWith('m')) return amount / 60;
+  if (unit.startsWith('d')) return amount * 24;
+  if (unit.startsWith('s') || unit.startsWith('w')) return amount * 168;
+  return amount;
+}
+
+const gradeRank = (grade: string | null): number => (grade ? 'ABCD'.indexOf(grade) : 9);
+
+const byNumber = (a: number | null, b: number | null): number => {
+  if (a === null || b === null) return (a === null ? 1 : 0) - (b === null ? 1 : 0);
+  return a - b;
+};
+
+const byName = (a: Product, b: Product): number => a.name.localeCompare(b.name, 'pt-BR');
+
+const sorters: Record<SortKey, (a: Product, b: Product) => number> = {
+  nome: byName,
+  evidencia: (a, b) => gradeRank(a.facts.evidenceGrade) - gradeRank(b.facts.evidenceGrade)
+    || byName(a, b),
+  'meia-vida': (a, b) => byNumber(halfLifeHours(a.facts.halfLife), halfLifeHours(b.facts.halfLife))
+    || byName(a, b),
+  massa: (a, b) => byNumber(a.index?.molarMass ?? null, b.index?.molarMass ?? null) || byName(a, b),
+};
+
+export type Facet = { value: string; count: number };
+
+const tally = (values: Array<string | null | undefined>): Facet[] => {
+  const counts = new Map<string, number>();
+  values.forEach((value) => {
+    if (value) counts.set(value, (counts.get(value) ?? 0) + 1);
+  });
+  return Array.from(counts, ([value, count]) => ({ value, count }))
+    .sort((a, b) => b.count - a.count || a.value.localeCompare(b.value, 'pt-BR'));
+};
+
+/** Facet values with their counts over the whole published list (C3). */
+export function facetsOf(products: Product[]) {
+  return {
+    via: tally(products.map((p) => p.facts.primaryRoute)),
+    evidencia: tally(products.map((p) => p.facts.evidenceGrade))
+      .sort((a, b) => a.value.localeCompare(b.value)),
+    // A status written for one item only is a note, not a filter; it stays on its card and page.
+    status: tally(products.map((p) => p.facts.regulatoryStatus)).filter((f) => f.count > 1),
+    sequencia: products.filter((p) => p.index?.sequence).length,
+  };
+}
+
+/** The products a query shows, in its order. `categoryId` is the selected category, if any. */
+export function applyQuery(
+  products: Product[],
+  query: CatalogQuery,
+  categoryId: string | null,
+  summaryOf: (p: Product) => string,
+): Product[] {
+  const term = fold(query.q);
+  return products
+    .filter((p) => (!categoryId || p.categoryId === categoryId)
+      && (!term || searchText(p, summaryOf(p)).includes(term))
+      && (!query.via || p.facts.primaryRoute === query.via)
+      && (!query.evidencia || p.facts.evidenceGrade === query.evidencia)
+      && (!query.status || p.facts.regulatoryStatus === query.status)
+      && (!query.sequencia || Boolean(p.index?.sequence)))
+    .sort(sorters[query.ordem]);
+}
+
+/** The first letter of a product name for the A–Z index; digits and symbols share "#" (C8). */
+export function initialOf(name: string): string {
+  const letter = fold(name).charAt(0).toUpperCase();
+  return /[A-Z]/u.test(letter) ? letter : '#';
+}
+
+/** Residue count of a published sequence written as three-letter codes or one-letter codes. */
+export function residueCount(sequence: string | null | undefined): number | null {
+  const clean = (sequence ?? '').replace(/^H-|-(NH2|OH)$/gu, '').trim();
+  if (!clean) return null;
+  const parts = clean.split(/[-\s]+/u).filter(Boolean);
+  if (parts.length > 1) return parts.length;
+  const [only = ''] = parts;
+  return /^[A-Z]+$/u.test(only) ? only.length : 1;
+}

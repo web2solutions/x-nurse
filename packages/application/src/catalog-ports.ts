@@ -48,6 +48,8 @@ export type ProductRecord = ProductDraft & {
   guide?: unknown;
   /** Internal provenance bit used to fail closed before a list summary exposes imported text. */
   hasGuide?: boolean;
+  /** Short guide fields the public list searches and sorts by; read only for list summaries. */
+  searchIndex?: Record<string, unknown>;
 };
 
 export type SaveOutcome = 'saved' | 'slug_taken' | 'category_missing' | 'not_found';

@@ -103,8 +103,8 @@ describe('catalog on Postgres (XNU-80, 003/FR-005..FR-008, 005/FR-019, FR-023)',
     await catalog.publish(editor, created.value.id);
     await database.query('ALTER TABLE products ADD COLUMN guide jsonb');
     const guide = {
-      scalars: { molarMass: 0 },
-      texts: {},
+      scalars: { molarMass: 0, synonyms: 'Alias', aminoAcidSequence: 'Trp-Ala' },
+      texts: { mechanism: { pt: null, en: 'Acts on receptors.' } },
       reconstitution: null,
       syringe: null,
       protocolTiers: null,
@@ -118,6 +118,16 @@ describe('catalog on Postgres (XNU-80, 003/FR-005..FR-008, 005/FR-019, FR-023)',
     const listedGuide = (await store.publicView().publishedProducts())[0];
     expect(listedGuide).toHaveProperty('hasGuide', true);
     expect(listedGuide).not.toHaveProperty('guide');
+    expect(listedGuide?.searchIndex).toEqual({
+      synonyms: 'Alias',
+      casNumber: null,
+      peptideClass: null,
+      molarMass: 0,
+      sequence: 'Trp-Ala',
+      mechanism: 'Acts on receptors.',
+      hasStructure: false,
+    });
+    expect((await store.publicView().publishedProduct('guide-read'))).not.toHaveProperty('searchIndex');
     expect((await catalog.update(editor, created.value.id, {
       slug: 'guide-read',
       name: 'Guide preserved',

@@ -66,6 +66,7 @@ export {
   lifecycles,
   peptideGuideSchema,
   productFactsSchema,
+  productIndexSchema,
   productInputSchema,
   productListSchema,
   productSchema,
@@ -73,7 +74,7 @@ export {
 } from './catalog';
 export type { PeptideGuide } from './peptide-guide';
 export type {
-  Category, CategoryInput, Lifecycle, Product, ProductInput, ProductType,
+  Category, CategoryInput, Lifecycle, Product, ProductIndex, ProductInput, ProductType,
 } from './catalog';
 export {
   editItemSchema,

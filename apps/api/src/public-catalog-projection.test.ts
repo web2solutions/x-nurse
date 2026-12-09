@@ -126,6 +126,47 @@ describe('005/FR-025, 009/FR-001: public catalog identity projection', () => {
     expect(view.guide?.texts.mechanism?.pt).toBe('Mechanism reported in studies.');
   });
 
+  it('projects the list index through the same guard and drops unusable values', () => {
+    const projection = new PublicCatalogProjection(guard('BlockedBrand'));
+    const summary = asRecord(projection.summary(product({
+      hasGuide: true,
+      searchIndex: {
+        synonyms: 'Alias one, Alias two',
+        casNumber: '62568-57-4',
+        peptideClass: 'Nonapeptide BlockedBrand line',
+        molarMass: '848,8',
+        sequence: 'Trp-Ala-Gly',
+        mechanism: 'Modulates delta sleep.',
+        hasStructure: true,
+      },
+    })));
+    expect(summary.index).toEqual({
+      synonyms: 'Alias one, Alias two',
+      casNumber: '62568-57-4',
+      peptideClass: expect.not.stringContaining('BlockedBrand'),
+      molarMass: 848.8,
+      sequence: 'Trp-Ala-Gly',
+      mechanism: 'Modulates delta sleep.',
+      hasStructure: true,
+    });
+    const sparse = asRecord(projection.summary(product({
+      hasGuide: true,
+      searchIndex: {
+        synonyms: '  ', molarMass: 'n/a', casNumber: 7, sequence: { nested: true },
+      },
+    })));
+    expect(sparse.index).toEqual({
+      synonyms: null,
+      casNumber: '7',
+      peptideClass: null,
+      molarMass: null,
+      sequence: null,
+      mechanism: null,
+      hasStructure: false,
+    });
+    expect(asRecord(projection.summary(product())).index).toBeUndefined();
+  });
+
   it('fails closed for an imported guide when the blocked-name list is unavailable', () => {
     expect(new PublicCatalogProjection(null)
       .product(product({ guide: { imported: true } }))).toBeNull();
