@@ -1,4 +1,6 @@
-import { Children, cloneElement, isValidElement, type ReactNode } from 'react';
+import {
+  Children, cloneElement, isValidElement, type ReactNode,
+} from 'react';
 import { Badge, PageHeader } from '@x-nurse/ui';
 import { FileCheck2, LockKeyhole } from 'lucide-react';
 
@@ -8,7 +10,9 @@ import { FileCheck2, LockKeyhole } from 'lucide-react';
  * jurisdiction, or liability claims. Marked for owner review before launch.
  */
 export function LegalPage({ title, children }: { title: string; children: ReactNode }) {
-  const sections = Children.toArray(children).filter(isValidElement<{ children?: ReactNode; id?: string; className?: string }>);
+  const sections = Children.toArray(children).filter(
+    isValidElement<{ children?: ReactNode; id?: string; className?: string }>,
+  );
   const Icon = title === 'Política de privacidade' ? LockKeyhole : FileCheck2;
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-10 lg:px-8" data-design="public-legal">

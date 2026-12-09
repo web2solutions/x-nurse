@@ -9,7 +9,9 @@ import { cn } from '@x-nurse/ui';
 
 type ArtProps = { className?: string };
 
-function Svg({ className, viewBox, children }: ArtProps & { viewBox: string; children: ReactNode }) {
+function Svg({ className, viewBox, children }: ArtProps & {
+  viewBox: string; children: ReactNode;
+}) {
   return (
     <svg viewBox={viewBox} fill="none" aria-hidden className={className}>
       {children}
@@ -44,8 +46,10 @@ export function MoleculeArt({ className }: ArtProps) {
 
 /** Deterministic product glyph: vial, ampoule, or droplet picked from the product slug. */
 export function ProductGlyph({ seed, className }: { seed: string; className?: string }) {
-  let hash = 0;
-  for (const ch of seed) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+  const hash = Array.from(seed).reduce(
+    (value, character) => (value * 31 + character.charCodeAt(0)) % 4_294_967_296,
+    0,
+  );
   const variant = hash % 3;
   return (
     <Svg viewBox="0 0 64 64" className={className}>
@@ -56,7 +60,8 @@ export function ProductGlyph({ seed, className }: { seed: string; className?: st
           <path d="M22 40h20" className="stroke-primary/60" />
           <path d="M22 40v10a6 6 0 0 0 6 6h8a6 6 0 0 0 6-6V40z" className="fill-primary/25 stroke-none" />
         </g>
-      ) : variant === 1 ? (
+      ) : null}
+      {variant === 1 ? (
         <g strokeWidth="2" className="stroke-primary">
           <path d="M32 8l4 10h-8z" className="fill-elevated" />
           <path d="M28 18h8l6 12v16a10 10 0 0 1-20 0V30z" className="fill-primary/10" />
@@ -64,14 +69,15 @@ export function ProductGlyph({ seed, className }: { seed: string; className?: st
           <path d="M22 42v4a10 10 0 0 0 20 0v-4z" className="fill-primary/25 stroke-none" />
           <circle cx="32" cy="49" r="2.5" className="fill-primary stroke-none" />
         </g>
-      ) : (
+      ) : null}
+      {variant === 2 ? (
         <g strokeWidth="2" className="stroke-primary">
           <path d="M32 8c8 12 14 20 14 28a14 14 0 0 1-28 0c0-8 6-16 14-28z" className="fill-primary/10" />
           <path d="M18 38a14 14 0 0 0 28 0" className="stroke-primary/60" />
           <path d="M22 40a10 10 0 0 0 20 0c0-1-.5-2-1.2-2H23.2c-.7 0-1.2 1-1.2 2z" className="fill-primary/25 stroke-none" />
           <circle cx="27" cy="30" r="2" className="fill-primary stroke-none" />
         </g>
-      )}
+      ) : null}
     </Svg>
   );
 }
@@ -160,8 +166,10 @@ export function NotFoundArt({ className }: ArtProps) {
 
 /** Deterministic training glyph: barbell, dumbbell, or kettlebell picked from the name/id seed. */
 export function TrainingGlyph({ seed, className }: { seed: string; className?: string }) {
-  let hash = 0;
-  for (const ch of seed) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+  const hash = Array.from(seed).reduce(
+    (value, character) => (value * 31 + character.charCodeAt(0)) % 4_294_967_296,
+    0,
+  );
   const variant = hash % 3;
   return (
     <Svg viewBox="0 0 64 64" className={className}>
@@ -173,19 +181,21 @@ export function TrainingGlyph({ seed, className }: { seed: string; className?: s
           <rect x="6" y="24" width="6" height="16" rx="2" className="fill-primary/25" />
           <rect x="52" y="24" width="6" height="16" rx="2" className="fill-primary/25" />
         </g>
-      ) : variant === 1 ? (
+      ) : null}
+      {variant === 1 ? (
         <g strokeWidth="2.5" className="stroke-primary" strokeLinecap="round">
           <path d="M22 40l20-16" />
           <rect x="12" y="36" width="12" height="16" rx="3" transform="rotate(-45 18 44)" className="fill-primary/15" />
           <rect x="40" y="12" width="12" height="16" rx="3" transform="rotate(-45 46 20)" className="fill-primary/25" />
         </g>
-      ) : (
+      ) : null}
+      {variant === 2 ? (
         <g strokeWidth="2.5" className="stroke-primary">
           <path d="M24 22a8 8 0 0 1 16 0" strokeLinecap="round" />
           <path d="M24 22h16l4 10a14 14 0 0 1-28 0l4-10z" className="fill-primary/10" />
           <path d="M20 40a12 12 0 0 0 24 0" className="stroke-primary/50" strokeLinecap="round" />
         </g>
-      )}
+      ) : null}
     </Svg>
   );
 }

@@ -115,7 +115,13 @@ disclosures preserve server-rendered content. New page presentation components l
 
 Verify calculator arithmetic/invalid states, explorer keyboard controls, anchor links,
 mobile overflow and chart alternatives through browser tests. Run tests against an
-isolated database only; this checkout's old harness must not seed shared Postgres.
+isolated database only; the integrated XNU-135 harness creates and migrates the database
+for the selected offset and refuses the shared development database. XNU-136 includes
+public TSX in root lint and adds the site compiler to the pre-push gate. Rebase resolutions
+retain 005/AC-002.4: empty catalogs have no listing page or navigation entry.
+The e2e harness can select a prebuilt site with `E2E_SITE_PRODUCTION=1` to validate the
+production artifact when the development compiler stalls. API, database isolation and
+browser assertions remain identical; build the site before selecting this mode.
 
 No independent schema migration or new feature flag. Roll out each screen with its governing
 domain slice and preserve the existing launch switch for training and nutrition pages. Rollback

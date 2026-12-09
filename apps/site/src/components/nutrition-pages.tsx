@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Apple, ArrowLeft } from 'lucide-react';
-import { Badge, Card, CardContent, Disclaimer } from '@x-nurse/ui';
+import {
+  Badge, Card, CardContent, Disclaimer,
+} from '@x-nurse/ui';
 import type { FoodPage } from '@x-nurse/contracts';
 import { catalog } from '../lib/catalog';
 import { PublicLearningArt } from './UI/public-learning-art';

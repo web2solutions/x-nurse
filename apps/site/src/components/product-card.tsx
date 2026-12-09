@@ -4,7 +4,9 @@ import { Badge } from '@x-nurse/ui';
 import { localText, productHref, type Product } from '../lib/catalog';
 import { ProductGlyph } from './illustrations';
 
-export const gradeVariant = (g: string | null) => ({ A: 'success', B: 'default', C: 'warning', D: 'danger' } as const)[g as 'A'] ?? 'secondary';
+export const gradeVariant = (g: string | null) => ({
+  A: 'success', B: 'default', C: 'warning', D: 'danger',
+} as const)[g as 'A'] ?? 'secondary';
 
 export function ProductCard({ p, category }: { p: Product; category: string }) {
   const facts: [typeof Clock, string, string | null][] = [

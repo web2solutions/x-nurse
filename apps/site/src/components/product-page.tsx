@@ -1,9 +1,15 @@
 import type { ReactElement } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, Package, Scale, Snowflake, Syringe, Clock, Plus, FlaskConical } from 'lucide-react';
-import { Badge, Card, CardContent, CardHeader, CardTitle, buttonVariants, cn } from '@x-nurse/ui';
-import { catalog, categoryName, localText, productHref, type Product } from '../lib/catalog';
+import {
+  ArrowLeft, Package, Scale, Snowflake, Syringe, Clock, Plus, FlaskConical,
+} from 'lucide-react';
+import {
+  Badge, Card, CardContent, CardHeader, CardTitle, buttonVariants, cn,
+} from '@x-nurse/ui';
+import {
+  catalog, categoryName, localText, productHref, type Product,
+} from '../lib/catalog';
 import { ReconstitutionCalc } from './reconstitution-calc';
 import { gradeVariant, ProductCard } from './product-card';
 import { MoleculeArt } from './illustrations';
@@ -21,7 +27,9 @@ async function published(slug: string, section: Section): Promise<Product | null
 export async function ProductPage({ slug, section }: { slug: string; section: Section }) {
   const p = await published(slug, section);
   if (!p) notFound();
-  const [categories, siblings] = await Promise.all([catalog.publicCategories(), catalog.publicProducts(p.type)]);
+  const [categories, siblings] = await Promise.all([
+    catalog.publicCategories(), catalog.publicProducts(p.type),
+  ]);
   const back = section === 'suplementos' ? ['/suplementos', 'Suplementos'] : ['/peptideos', 'Peptídeos'];
   const summary = localText(p.texts, 'summary');
   const description = localText(p.texts, 'description');
@@ -36,12 +44,15 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
   if (p.facts.evidenceGrade) evidence.push(['Grau de evidência', p.facts.evidenceGrade, gradeVariant(p.facts.evidenceGrade)]);
   if (p.facts.safetyGrade) evidence.push(['Grau de segurança', p.facts.safetyGrade, gradeVariant(p.facts.safetyGrade)]);
   if (p.facts.regulatoryStatus) evidence.push(['Situação regulatória', p.facts.regulatoryStatus, 'secondary']);
-  const related = siblings.filter((x) => x.categoryId === p.categoryId && x.id !== p.id).slice(0, 3);
+  const related = siblings
+    .filter((x) => x.categoryId === p.categoryId && x.id !== p.id)
+    .slice(0, 3);
   const citations = await catalog.publicCitations(p.id);
-  const jsonLd = { '@context': 'https://schema.org', '@type': 'Drug', name: p.name, description: summary };
+  const jsonLd = {
+    '@context': 'https://schema.org', '@type': 'Drug', name: p.name, description: summary,
+  };
   return (
     <main className="mx-auto w-full max-w-7xl px-4 py-8 lg:px-8" data-design="public-product">
-      {/* eslint-disable-next-line react/no-danger */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</gu, '\\u003c') }} />
       <nav aria-label="Trilha" className="mb-6 flex items-center gap-2 text-sm text-muted">
         <Link href={back[0]} className="inline-flex items-center gap-1 hover:text-foreground"><ArrowLeft className="size-4" aria-hidden />{back[1]}</Link>
@@ -52,8 +63,16 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
         <div className="relative z-10">
           <p className="public-kicker">Ficha pública · {categoryName(categories, p.categoryId)}</p>
           <div className="flex flex-wrap gap-1.5">
-            {p.facts.evidenceGrade ? <Badge variant={gradeVariant(p.facts.evidenceGrade)}>Evidência {p.facts.evidenceGrade}</Badge> : null}
-            {p.facts.safetyGrade ? <Badge variant={gradeVariant(p.facts.safetyGrade)}>Segurança {p.facts.safetyGrade}</Badge> : null}
+            {p.facts.evidenceGrade ? (
+              <Badge variant={gradeVariant(p.facts.evidenceGrade)}>
+                Evidência {p.facts.evidenceGrade}
+              </Badge>
+            ) : null}
+            {p.facts.safetyGrade ? (
+              <Badge variant={gradeVariant(p.facts.safetyGrade)}>
+                Segurança {p.facts.safetyGrade}
+              </Badge>
+            ) : null}
             {p.facts.regulatoryStatus ? <Badge variant="secondary">{p.facts.regulatoryStatus}</Badge> : null}
             {p.facts.needsRefrigeration ? <Badge variant="outline">Refrigerar</Badge> : null}
           </div>
@@ -74,7 +93,7 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
       </nav>
 
       {facts.length ? (
-        // auto-fit: the strip sizes to the facts that exist and never renders a stretched empty cell.
+        // auto-fit sizes the strip to existing facts, without a stretched empty cell.
         <dl className="public-surface mt-8 grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-px overflow-hidden border border-border bg-border">
           {facts.map(([icon, label, value]) => (
             <div key={label} className="bg-card/95 p-4">
@@ -125,7 +144,8 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
                 ))}
               </dl>
               <p className="mt-3 text-xs text-muted">
-                Graus atribuídos pela curadoria do catálogo a partir das fontes de cada ficha. Conteúdo informativo, não é recomendação de uso.
+                Graus atribuídos pela curadoria do catálogo a partir das fontes de cada ficha.
+                Conteúdo informativo, não é recomendação de uso.
               </p>
             </section>
           ) : null}
@@ -136,7 +156,8 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
               <MoleculeArt className="w-56 opacity-80" />
               <h2 className="mt-6 flex items-center gap-2 text-lg font-semibold"><FlaskConical className="size-5 text-primary" aria-hidden /> Ficha em preparação</h2>
               <p className="mt-2 max-w-md text-sm text-muted">
-                A descrição, as faixas de dose e a revisão de evidência deste item estão sendo escritas pela curadoria.
+                A descrição, as faixas de dose e a revisão de evidência deste item estão sendo
+                escritas pela curadoria.
                 Volte em breve — os dados publicados acima já passaram por revisão.
               </p>
             </section>

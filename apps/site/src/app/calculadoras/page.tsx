@@ -1,6 +1,10 @@
 import type { Metadata } from 'next';
-import { ArrowLeftRight, Blend, Calculator, LineChart } from 'lucide-react';
-import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle, PageHeader } from '@x-nurse/ui';
+import {
+  ArrowLeftRight, Blend, Calculator, LineChart,
+} from 'lucide-react';
+import {
+  Badge, Card, CardContent, CardDescription, CardHeader, CardTitle, PageHeader,
+} from '@x-nurse/ui';
 import { ReconstitutionCalc } from '../../components/reconstitution-calc';
 
 export const metadata: Metadata = { title: 'Calculadoras' };
@@ -19,7 +23,9 @@ export default function Page() {
           <Card className="public-surface">
             <CardHeader className="border-b border-border/70">
             <div className="flex items-center gap-2"><Calculator className="size-5 text-primary" aria-hidden /><CardTitle>Concentração e seringa U-100</CardTitle></div>
-            <CardDescription>Informe o conteúdo do frasco, o volume de água e a dose desejada.</CardDescription>
+            <CardDescription>
+              Informe o conteúdo do frasco, o volume de água e a dose desejada.
+            </CardDescription>
           </CardHeader>
           <CardContent><ReconstitutionCalc /></CardContent>
         </Card>

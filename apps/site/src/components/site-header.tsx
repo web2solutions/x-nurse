@@ -4,7 +4,9 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Menu, Search, X } from 'lucide-react';
-import { Button, Logo, buttonVariants, cn } from '@x-nurse/ui';
+import {
+  Button, Logo, buttonVariants, cn,
+} from '@x-nurse/ui';
 import { APP_URL } from '../lib/urls';
 
 type NavLink = { href: string; label: string };

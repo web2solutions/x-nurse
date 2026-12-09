@@ -1,16 +1,22 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Search, SlidersHorizontal } from 'lucide-react';
-import { EmptyState, PageHeader, buttonVariants, cn } from '@x-nurse/ui';
+import {
+  EmptyState, PageHeader, buttonVariants, cn,
+} from '@x-nurse/ui';
 import { catalog, categoryName, type ProductType } from '../lib/catalog';
 import { ProductCard } from './product-card';
 import { CatalogMap } from './UI/catalog-map';
 
 /** The public catalog list, read from the API on every request (005/FR-019). */
-export async function CatalogPage({ type, q, categoria }: { type: ProductType; q?: string | undefined; categoria?: string | undefined }) {
+export async function CatalogPage({ type, q, categoria }: {
+  type: ProductType; q?: string | undefined; categoria?: string | undefined;
+}) {
   const base = type === 'supplement' ? '/suplementos' : '/peptideos';
   const label = type === 'supplement' ? 'suplemento' : 'peptídeo';
-  const [products, categories] = await Promise.all([catalog.publicProducts(type), catalog.publicCategories()]);
+  const [products, categories] = await Promise.all([
+    catalog.publicProducts(type), catalog.publicCategories(),
+  ]);
   // 005/FR-002, AC-002.4: a catalog with no published item has no page; its address is not-found.
   if (products.length === 0) notFound();
   const term = (q ?? '').trim().toLowerCase();
@@ -28,7 +34,13 @@ export async function CatalogPage({ type, q, categoria }: { type: ProductType; q
         title={type === 'supplement' ? 'Suplementos' : 'Peptídeos'}
         description={type === 'supplement' ? 'Formas, doses usuais e evidência dos suplementos mais usados.' : 'Dados de referência, meia-vida, reconstituição e evidência de cada peptídeo.'}
       />
-      <CatalogMap base={base} total={products.length} entries={shown.map((category) => ({ slug: category.slug, name: category.namePt, count: counts.get(category.id) ?? 0 }))} />
+      <CatalogMap
+        base={base}
+        total={products.length}
+        entries={shown.map((category) => ({
+          slug: category.slug, name: category.namePt, count: counts.get(category.id) ?? 0,
+        }))}
+      />
       <div className="mt-8 grid gap-8 lg:grid-cols-[240px_1fr]">
         <aside aria-label="Filtros" className="public-surface h-fit space-y-6 p-4">
           <form role="search" action={base} className="relative">

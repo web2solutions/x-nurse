@@ -16,10 +16,16 @@ Scope: 009/FR-003, FR-008, FR-009, FR-012; 005/FR-011. Linear XNU-103. Owner req
 
 ## Browser evidence
 
-Images in `evidence/` were captured from the running production build against the actual local API and Postgres. Food/program examples are pre-existing test records in that database; they are verification data, not launch content. No database writes were made by the read-only review.
+The original read-only review used already-running services through `playwright.public-review.config.ts`. Its food/program screenshots show pre-existing verification records, not launch content. That review made no database writes.
 
-`public-route-interactions.spec.ts` passed 5 tests, including existing food/exercise/program records, keyboard tabs, local arithmetic, invalid input, legal anchors and 390px checks across eight public paths. `playwright.public-review.config.ts` uses already-running services and never starts the old shared-database seeding harness.
+The integrated regression run uses the production site build, the real API and the isolated Postgres database `xnurse_e2e_1801`. All 35 selected public tests passed. `public-route-interactions.spec.ts` covers keyboard tabs, arithmetic, invalid input, legal anchors, font loading and 390px layouts without creating records.
 
-Runtime product-detail and populated category-map proof still needs a published catalog in an isolated environment. The current API returns no published products; neither the artwork nor this report claims that the full peptide guide has been delivered. Data consistency remains assigned to another agent.
+`public-populated-visual.spec.ts` covers the published category map and product detail with records created and published through the real editor API, checks their persisted lifecycle in Postgres, and archives them afterward. It also creates food/exercise/program verification records in the isolated database and checks zero versus absent values and program day disclosures. The suite refuses the shared development database. Images named `catalog-published-*` and `product-published-*` come from this populated run. All these records are test data, not imported X-Synth products or launch content.
 
-Build and TypeScript pass. Root lint excludes site TSX; XNU-136 tracks the missing gate. Modified test/config files have a dedicated ESLint check. Screenshots and the current preview are for owner review, not a claim of final visual approval.
+Build, root and site TypeScript, and repository-wide lint passed. XNU-136 includes site TSX in the lint gate and site TypeScript in the pre-push hook. The full unit suite passed: 198 files, 678 tests, 99% line coverage. The optional `E2E_SITE_PRODUCTION=1` runs either Playwright harness against the prebuilt site with the same real API and isolated Postgres; this avoids a cold development compiler timeout on a busy machine.
+
+The runtime retains the current published catalog contract. The full peptide-guide prototype remains separately documented under `guide-approval-v2`; these screenshots do not claim that its entire molecular explorer and clinical guide are already in production. Data consistency remains assigned to another agent. Screenshots and this report are review evidence, not a new claim of owner approval.
+
+Additional integration checks passed: both empty-catalog tests on `xnurse_e2e_1802`, and both populated visual tests repeated on `xnurse_e2e_1803` to capture the final screenshots at scroll position zero. The empty-catalog config ran through `pnpm e2e -c playwright.empty-catalog.config.ts` with `E2E_SUITE=empty-catalog`; the local wrapper created and migrated that separate database without modifying the shared development catalog.
+
+All 30 commits from the prior design branch were replayed on current `dev`. `git range-diff` accounts for every original commit: changed patches preserve the newer empty-catalog contract, lint configuration and the existing ADR 0013. The molecular ADR is now 0014; previous screenshots, source assets, DSIP data, internal-page references and audits remain versioned. The prototype projection uses the supplied SDF coordinates without artificial depth displacement.

@@ -1,7 +1,11 @@
 import Link from 'next/link';
 
 /** Each bar represents a real count in the currently published catalog, not a health outcome. */
-export function CatalogMap({ entries, total, base }: { entries: Array<{ slug: string; name: string; count: number }>; total: number; base: string }) {
+export function CatalogMap({ entries, total, base }: {
+  entries: Array<{ slug: string; name: string; count: number }>;
+  total: number;
+  base: string;
+}) {
   if (!total) return null;
   return (
     <details className="public-surface mt-6 p-5">
@@ -12,7 +16,7 @@ export function CatalogMap({ entries, total, base }: { entries: Array<{ slug: st
           <li key={entry.slug}>
             <Link href={`${base}?categoria=${encodeURIComponent(entry.slug)}`} className="block rounded-lg p-2 hover:bg-elevated focus-visible:bg-elevated">
               <span className="flex justify-between gap-3 text-sm"><span>{entry.name}</span><span className="font-mono text-primary">{entry.count} itens</span></span>
-              <span className="mt-2 block h-2 overflow-hidden rounded-full bg-background" aria-hidden><span className="block h-full rounded-full bg-primary" style={{ width: `${entry.count / total * 100}%` }} /></span>
+              <span className="mt-2 block h-2 overflow-hidden rounded-full bg-background" aria-hidden><span className="block h-full rounded-full bg-primary" style={{ width: `${(entry.count / total) * 100}%` }} /></span>
             </Link>
           </li>
         ))}

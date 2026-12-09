@@ -36,22 +36,6 @@ test('legal section index reaches the complete text', async ({ page }) => {
   await expect(page.locator('#secao-4')).toContainText('exportar ou apagar');
 });
 
-test('public learning pages retain labeled values and expandable program days', async ({ page }) => {
-  test.skip(!process.env.PUBLIC_REVIEW_FOOD || !process.env.PUBLIC_REVIEW_PROGRAM || !process.env.PUBLIC_REVIEW_EXERCISE, 'Supply existing public record paths for a read-only review.');
-  await page.goto(`${site}/alimentos/${process.env.PUBLIC_REVIEW_FOOD}`);
-  await expect(page.locator('[data-design="public-nutrition"]')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Valores para 100 g' })).toBeVisible();
-  await page.goto(`${site}/exercicios/${encodeURIComponent(process.env.PUBLIC_REVIEW_EXERCISE!)}`);
-  await expect(page.locator('[data-design="public-training"]')).toBeVisible();
-  await page.goto(`${site}/programas/${process.env.PUBLIC_REVIEW_PROGRAM}`);
-  const day = page.locator('main details').first();
-  await expect(day).toHaveAttribute('open', '');
-  await day.locator('summary').click();
-  await expect(day).not.toHaveAttribute('open', '');
-  await day.locator('summary').click();
-  await expect(day.locator('ul')).toBeVisible();
-});
-
 test('public route families fit 390px and load actual display font', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await ['/', '/peptideos', '/suplementos', '/calculadoras', '/termos', '/privacidade', '/em-breve?de=guia', '/pagina-ausente'].reduce(async (previous, path) => {

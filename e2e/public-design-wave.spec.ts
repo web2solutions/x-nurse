@@ -3,8 +3,14 @@ import { randomUUID } from 'node:crypto';
 import { origins } from './origins';
 import { db as nutritionDb, seedFood } from './nutrition-support';
 import { db as trainingDb, seedExercise } from './training-support';
+import { publishProduct } from './support';
 
 const { site } = origins;
+
+test.beforeAll(() => {
+  const database = new URL(process.env.MIGRATION_DATABASE_URL ?? 'postgres://invalid.invalid/').pathname;
+  expect(!!process.env.CI || /^\/xnurse_e2e_\d+$/u.test(database), 'Run seeded visual checks through pnpm e2e on an isolated database.').toBe(true);
+});
 
 test('public routes expose the approved visual shell and honest home preview', async ({ page }) => {
   test.setTimeout(120_000);
@@ -23,7 +29,7 @@ test('public routes expose the approved visual shell and honest home preview', a
   await expect(page.getByText('Conteúdo público, versionado e sem recomendação pessoal')).toBeVisible();
 });
 
-test('each public page family exposes its visual contract at desktop and mobile widths', async ({ page }) => {
+test('each public page family exposes its visual contract at desktop and mobile widths', async ({ page, request }) => {
   test.setTimeout(120_000);
   const families: Array<[string, string]> = [
     ['/calculadoras', 'public-tools'],
@@ -40,14 +46,16 @@ test('each public page family exposes its visual contract at desktop and mobile 
     await expect(page.locator(`[data-design="${design}"]`)).toHaveCount(1);
   }, Promise.resolve());
 
-  await page.goto(`${site}/peptideos`);
-  const product = page.locator('main a[href^="/peptideos/"]').first();
-  if (await product.count()) {
-    const href = await product.getAttribute('href');
-    expect(href).toBeTruthy();
-    const response = await page.goto(`${site}${href}`);
-    expect(response?.status(), 'published product detail should render').toBeLessThan(400);
+  const product = await publishProduct(request, {
+    sealedShelfDays: 365, reconstitutedShelfDays: 30,
+  });
+  try {
+    const response = await page.goto(`${site}/peptideos/${product.slug}`);
+    expect(response?.status(), 'published product detail should render').toBe(200);
     await expect(page.locator('[data-design="public-product"]')).toHaveCount(1);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(product.name);
+  } finally {
+    await product.archive();
   }
 
   const foodClient = await nutritionDb();

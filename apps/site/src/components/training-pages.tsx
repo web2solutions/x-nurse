@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, ChevronDown, Dumbbell, ListChecks } from 'lucide-react';
+import {
+  ArrowLeft, ChevronDown, Dumbbell, ListChecks,
+} from 'lucide-react';
 import { Badge } from '@x-nurse/ui';
 import type { ProgramPage } from '@x-nurse/contracts';
 import { catalog } from '../lib/catalog';
@@ -53,7 +55,8 @@ function Structure({ structure }: { structure: ProgramPage['structure'] }) {
         <StructureArt className="w-56 opacity-80" />
         <h2 className="mt-6 flex items-center gap-2 text-lg font-semibold"><ListChecks className="size-5 text-primary" aria-hidden /> Estrutura em preparação</h2>
         <p className="mt-2 max-w-md text-sm text-muted">
-          Os dias e exercícios deste programa estão sendo revisados pela curadoria antes de entrar no ar.
+          Os dias e exercícios deste programa estão sendo revisados pela curadoria antes de entrar
+          no ar.
         </p>
       </section>
     );

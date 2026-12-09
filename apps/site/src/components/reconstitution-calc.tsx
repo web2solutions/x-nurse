@@ -5,7 +5,9 @@ import { Field, Input, cn } from '@x-nurse/ui';
 import { CalculationDiagram } from './UI/calculation-diagram';
 
 /** U-100 syringe math: vial mass, diluent volume, and dose give concentration and units. */
-export function ReconstitutionCalc({ vialMg = 10, compact = false }: { vialMg?: number; compact?: boolean }) {
+export function ReconstitutionCalc({ vialMg = 10, compact = false }: {
+  vialMg?: number; compact?: boolean;
+}) {
   const [vial, setVial] = useState(vialMg);
   const [water, setWater] = useState(2);
   const [dose, setDose] = useState(250);
@@ -21,7 +23,9 @@ export function ReconstitutionCalc({ vialMg = 10, compact = false }: { vialMg?: 
         <Field label="Água (ml)">{(id) => <Input id={id} type="number" min={0} step="0.5" value={water} onChange={(e) => setWater(Number(e.target.value))} />}</Field>
         <Field label="Dose (mcg)">{(id) => <Input id={id} type="number" min={0} step="10" value={dose} onChange={(e) => setDose(Number(e.target.value))} />}</Field>
       </div>
-      {!compact && valid ? <CalculationDiagram mass={vial} water={water} concentration={mgPerMl} /> : null}
+      {!compact && valid ? (
+        <CalculationDiagram mass={vial} water={water} concentration={mgPerMl} />
+      ) : null}
       {valid ? <div className="rounded-lg border border-border bg-surface p-4" aria-live="polite">
         <div className="flex items-baseline justify-between">
           <span className="text-sm text-muted">Volume na escala U-100</span>

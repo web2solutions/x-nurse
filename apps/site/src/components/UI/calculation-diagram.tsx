@@ -1,5 +1,7 @@
 /** A visual explanation of the existing local arithmetic, never a dose recommendation. */
-export function CalculationDiagram({ mass, water, concentration }: { mass: number; water: number; concentration: number }) {
+export function CalculationDiagram({ mass, water, concentration }: {
+  mass: number; water: number; concentration: number;
+}) {
   const format = (value: number) => value.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
   return (
     <figure className="overflow-hidden rounded-xl border border-border bg-background p-4">

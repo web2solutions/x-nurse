@@ -30,7 +30,6 @@ export function Faq() {
   };
   return (
     <section aria-labelledby="faq-titulo" className="mx-auto mt-20 max-w-7xl px-4 lg:px-8">
-      {/* eslint-disable-next-line react/no-danger */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</gu, '\\u003c') }} />
       <div className="max-w-2xl">
         <p className="public-kicker">Perguntas frequentes</p>

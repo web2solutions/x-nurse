@@ -30,10 +30,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
         {area ? `${area} está a caminho` : 'Esta página está a caminho'}
       </h1>
       <p className="mt-3 max-w-md text-muted">
-        Estamos preparando este conteúdo com o mesmo cuidado do catálogo. Enquanto isso, explore o catálogo publicado ou use as calculadoras — gratuitas e sem cadastro.
+        Estamos preparando este conteúdo com o mesmo cuidado do catálogo. Enquanto isso, explore
+        o catálogo publicado ou use as calculadoras — gratuitas e sem cadastro.
       </p>
       <div className="mt-6 flex flex-wrap justify-center gap-3">
-        {catalog ? <Link href={catalog.href} className={buttonVariants()}>Explorar {catalog.label.toLowerCase()}</Link> : null}
+        {catalog ? (
+          <Link href={catalog.href} className={buttonVariants()}>
+            Explorar {catalog.label.toLowerCase()}
+          </Link>
+        ) : null}
         <Link href="/calculadoras" className={buttonVariants({ variant: 'outline' })}>Abrir calculadoras</Link>
       </div>
     </main>

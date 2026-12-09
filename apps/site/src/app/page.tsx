@@ -1,10 +1,15 @@
 import Link from 'next/link';
-import { ArrowRight, Atom, Beaker, CalendarCheck, Calculator, Dna, Droplets, FlaskConical, Package, Pill, Search, ShieldCheck, Users } from 'lucide-react';
+import {
+  ArrowRight, Atom, Beaker, CalendarCheck, Calculator, Dna, Droplets,
+  FlaskConical, Package, Pill, Search, ShieldCheck, Users,
+} from 'lucide-react';
 import { Badge, buttonVariants, cn } from '@x-nurse/ui';
 import { ProductCard } from '../components/product-card';
 import { Faq } from '../components/faq';
 import { HeroArt } from '../components/illustrations';
-import { catalog, categoryName, publishedSections, sectionOf } from '../lib/catalog';
+import {
+  catalog, categoryName, publishedSections, sectionOf,
+} from '../lib/catalog';
 import { APP_URL } from '../lib/urls';
 import { FeatureExplorer } from '../components/UI/feature-explorer';
 
@@ -20,7 +25,9 @@ const categoryIcons = [Beaker, Dna, Droplets, FlaskConical, Atom, Pill];
 export const dynamic = 'force-dynamic';
 
 export default async function Home() {
-  const [all, categories, sections] = await Promise.all([catalog.publicProducts(), catalog.publicCategories(), publishedSections()]);
+  const [all, categories, sections] = await Promise.all([
+    catalog.publicProducts(), catalog.publicCategories(), publishedSections(),
+  ]);
   // Only products a public catalog page lists are shown or counted here (005/FR-002).
   const products = all.filter((p) => sectionOf(p.type));
   const featured = products.slice(0, 6);
@@ -52,7 +59,8 @@ export default async function Home() {
               Seu protocolo,<br /><span className="text-primary">medido com precisão.</span>
             </h1>
             <p className="mt-6 max-w-xl text-lg text-muted">
-              Consulte o catálogo, calcule a reconstituição e organize estoque, protocolos e doses do seu grupo. Grátis, em português e inglês.
+              Consulte o catálogo, calcule a reconstituição e organize estoque, protocolos e doses
+              do seu grupo. Grátis, em português e inglês.
             </p>
             {search ? (
               <form action={search} className="mt-8 flex max-w-xl gap-2" role="search">
@@ -69,7 +77,10 @@ export default async function Home() {
               <Link href="/calculadoras" className={buttonVariants({ variant: 'outline', size: 'lg' })}>Abrir calculadoras</Link>
             </div>
           </div>
-          <div className="min-w-0"><FeatureExplorer /><p className="mt-3 text-xs text-muted">Conteúdo público, versionado e sem recomendação pessoal</p></div>
+          <section className="min-w-0" aria-label="Como funciona">
+            <FeatureExplorer catalogHref={search} />
+            <p className="mt-3 text-xs text-muted">Conteúdo público, versionado e sem recomendação pessoal</p>
+          </section>
         </div>
       </section>
 
@@ -97,7 +108,9 @@ export default async function Home() {
             {search ? <Link href={search} className={buttonVariants({ variant: 'link' })}>Ver todos <ArrowRight /></Link> : null}
           </div>
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {featured.map((p) => <ProductCard key={p.id} p={p} category={categoryName(categories, p.categoryId)} />)}
+            {featured.map((p) => (
+              <ProductCard key={p.id} p={p} category={categoryName(categories, p.categoryId)} />
+            ))}
           </div>
         </section>
       ) : null}

@@ -2,22 +2,33 @@
 
 import { useId, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, BookOpen, Calculator, CalendarDays, Package } from 'lucide-react';
+import {
+  ArrowRight, BookOpen, Calculator, CalendarDays, Package,
+} from 'lucide-react';
 import { cn } from '@x-nurse/ui';
 import { APP_URL } from '../../lib/urls';
 
 const features = [
-  { icon: BookOpen, title: 'Consultar', heading: 'Entenda antes de organizar', description: 'Leia os dados de cada ficha e veja quais informações já foram publicadas.', href: '/peptideos', action: 'Explorar catálogo', labels: ['Ficha', 'Evidência', 'Segurança'] },
-  { icon: Calculator, title: 'Calcular', heading: 'Veja a conta acontecer', description: 'Altere massa, água e quantidade. A concentração e a escala da seringa acompanham seus valores.', href: '/calculadoras', action: 'Abrir calculadora', labels: ['Massa · mg', 'Volume · mL', 'Concentração · mg/mL'] },
-  { icon: Package, title: 'Estoque', heading: 'Cada frasco tem uma história', description: 'No app, registre a entrada, a reconstituição, o saldo e a validade dos itens do seu grupo.', href: `${APP_URL}/estoque`, action: 'Abrir meu estoque', labels: ['Entrada', 'Reconstituição', 'Saldo e validade'] },
-  { icon: CalendarDays, title: 'Agenda', heading: 'Uma visão clara do próximo passo', description: 'No app, os protocolos organizam a agenda. Você acompanha o que está pendente e registra o que aconteceu.', href: `${APP_URL}/agenda`, action: 'Abrir minha agenda', labels: ['Protocolo', 'Agenda', 'Registro'] },
+  {
+    icon: BookOpen, title: 'Consultar', heading: 'Entenda antes de organizar', description: 'Leia os dados de cada ficha e veja quais informações já foram publicadas.', href: '/peptideos', action: 'Explorar catálogo', labels: ['Ficha', 'Evidência', 'Segurança'],
+  },
+  {
+    icon: Calculator, title: 'Calcular', heading: 'Veja a conta acontecer', description: 'Altere massa, água e quantidade. A concentração e a escala da seringa acompanham seus valores.', href: '/calculadoras', action: 'Abrir calculadora', labels: ['Massa · mg', 'Volume · mL', 'Concentração · mg/mL'],
+  },
+  {
+    icon: Package, title: 'Estoque', heading: 'Cada frasco tem uma história', description: 'No app, registre a entrada, a reconstituição, o saldo e a validade dos itens do seu grupo.', href: `${APP_URL}/estoque`, action: 'Abrir meu estoque', labels: ['Entrada', 'Reconstituição', 'Saldo e validade'],
+  },
+  {
+    icon: CalendarDays, title: 'Agenda', heading: 'Uma visão clara do próximo passo', description: 'No app, os protocolos organizam a agenda. Você acompanha o que está pendente e registra o que aconteceu.', href: `${APP_URL}/agenda`, action: 'Abrir minha agenda', labels: ['Protocolo', 'Agenda', 'Registro'],
+  },
 ];
 
 /** Conceptual process art explains existing features without fabricating member records. */
-export function FeatureExplorer() {
+export function FeatureExplorer({ catalogHref }: { catalogHref?: string }) {
   const [selected, setSelected] = useState(0);
   const id = useId();
   const feature = features[selected]!;
+  const destination = selected === 0 ? catalogHref : feature.href;
   return (
     <section className="public-hero relative p-5 sm:p-7" aria-label="Explore os recursos">
       <p className="public-kicker">Explore o que você pode fazer</p>
@@ -69,7 +80,9 @@ export function FeatureExplorer() {
         </div>
         <h2 className="mt-6 text-xl">{feature.heading}</h2>
         <p className="mt-3 min-h-16 text-sm leading-relaxed text-muted">{feature.description}</p>
-        <Link href={feature.href} className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-primary">{feature.action}<ArrowRight className="size-4" aria-hidden /></Link>
+        {destination ? (
+          <Link href={destination} className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-primary">{feature.action}<ArrowRight className="size-4" aria-hidden /></Link>
+        ) : <p className="mt-4 text-sm text-muted">Catálogo em atualização</p>}
       </div>
     </section>
   );
