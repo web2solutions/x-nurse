@@ -22,6 +22,12 @@ class PublishedCatalogScenario {
 
   readonly primaryName = `Peptídeo visual ${this.suffix}`;
 
+  readonly citationTitle = `Publicação de teste ${this.suffix}`;
+
+  readonly communityTitle = `Relato de teste ${this.suffix}`;
+
+  readonly citationPublicId = `TEST-${this.suffix}`;
+
   readonly siblingSlug = `visual-sibling-${this.suffix}`;
 
   readonly supplementSlug = `visual-supplement-${this.suffix}`;
@@ -45,7 +51,8 @@ class PublishedCatalogScenario {
     this.#headers = { authorization: `Bearer ${token}` };
     const categoryId = await this.#category(this.categorySlug, this.categoryName);
     const otherCategory = await this.#category(`visual-other-${this.suffix}`, `Outra ${this.suffix}`);
-    await this.#product(categoryId, this.primarySlug, this.primaryName, 'peptide', true);
+    const primaryId = await this.#product(categoryId, this.primarySlug, this.primaryName, 'peptide', true);
+    await this.#citations(primaryId);
     await this.#product(categoryId, this.siblingSlug, `Relacionado ${this.suffix}`, 'peptide', false);
     await this.#product(categoryId, this.supplementSlug, this.supplementName, 'supplement', false);
     await this.#product(otherCategory, this.otherSlug, `Outra categoria ${this.suffix}`, 'peptide', false);
@@ -72,7 +79,38 @@ class PublishedCatalogScenario {
     return (await response.json() as { id: string }).id;
   }
 
-  async #product(categoryId: string, slug: string, name: string, type: 'peptide' | 'supplement', detailed: boolean): Promise<void> {
+  async #citations(productId: string): Promise<void> {
+    const recorded = await this.request.post(`${api}/v1/admin/products/${productId}/citations`, {
+      headers: this.#headers,
+      data: {
+        citations: [
+          {
+            chemicalKey: `TEST-CHEMICAL-${this.suffix}`,
+            citationClass: 'publication',
+            title: this.citationTitle,
+            year: 2026,
+            journal: 'Periódico de teste',
+            publicId: this.citationPublicId,
+            fact: 'Registro exclusivo do teste de integração; não é evidência clínica.',
+            pubchemCid: null,
+          },
+          {
+            chemicalKey: `TEST-CHEMICAL-${this.suffix}`,
+            citationClass: 'community',
+            title: this.communityTitle,
+            year: null,
+            journal: null,
+            publicId: null,
+            fact: 'Relato exclusivo do teste de integração.',
+            pubchemCid: null,
+          },
+        ],
+      },
+    });
+    expect(recorded.status(), await recorded.text()).toBe(200);
+  }
+
+  async #product(categoryId: string, slug: string, name: string, type: 'peptide' | 'supplement', detailed: boolean): Promise<string> {
     const input: ProductInput = {
       slug,
       name,
@@ -102,6 +140,7 @@ class PublishedCatalogScenario {
     this.ids.push(id);
     const published = await this.request.post(`${api}/v1/admin/catalog/products/${id}/publish`, { headers: this.#headers, data: {} });
     expect(published.status(), await published.text()).toBe(200);
+    return id;
   }
 }
 
@@ -148,6 +187,15 @@ test('009/AC-009.1, 005/AC-002.3: populated category graphics and product sectio
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(scenario.primaryName);
     await expect(page.getByTestId('product-summary')).toHaveText(`Resumo ${scenario.primaryName}`);
     await expect(page.getByText('777 mcg', { exact: true })).toBeVisible();
+    // 001/FR-051, XNU-115: imported citations retain their metadata and community classification.
+    const citations = page.locator('#citacoes');
+    await expect(citations.getByRole('heading', { name: 'Citações' })).toBeVisible();
+    await expect(citations.getByRole('listitem')).toHaveCount(2);
+    const publication = citations.getByRole('listitem').filter({ hasText: scenario.citationTitle });
+    await expect(publication).toContainText(`Periódico de teste · 2026 · ${scenario.citationPublicId}`);
+    await expect(publication).not.toContainText('Relato da comunidade');
+    const community = citations.getByRole('listitem').filter({ hasText: scenario.communityTitle });
+    await expect(community).toContainText('Relato da comunidade. Não é um artigo científico.');
     const sections = page.getByRole('navigation', { name: 'Nesta ficha' });
     await expect(sections.getByRole('link', { name: 'Visão geral' })).toBeVisible();
     await expect(sections.getByRole('link', { name: 'Evidência e segurança' })).toBeVisible();
@@ -168,6 +216,8 @@ test('009/AC-009.1, 005/AC-002.3: populated category graphics and product sectio
     await expect(page.locator('#evidencia')).toHaveCount(0);
     await expect(page.locator('#calculo')).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Ficha em preparação' })).toBeVisible();
+    await expect(page.locator('#citacoes')).toContainText('Nenhuma citação foi trazida para este composto.');
+    await expect(page.locator('#citacoes').getByRole('listitem')).toHaveCount(0);
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`${site}/peptideos/${scenario.primarySlug}`);

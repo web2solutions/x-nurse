@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Menu, Search, X } from 'lucide-react';
@@ -18,6 +18,7 @@ type NavLink = { href: string; label: string };
 export function SiteHeader({ catalogs }: { catalogs: NavLink[] }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
+  const menuId = useId();
   const links = [...catalogs, { href: '/calculadoras', label: 'Calculadoras' }];
   const search = catalogs[0]?.href;
   return (
@@ -40,18 +41,16 @@ export function SiteHeader({ catalogs }: { catalogs: NavLink[] }) {
           {search ? <Link href={search} aria-label="Buscar no catálogo" className={buttonVariants({ variant: 'ghost', size: 'icon' })}><Search /></Link> : null}
           <a href={`${APP_URL}/entrar`} className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'hidden md:inline-flex')}>Entrar</a>
           <a href={`${APP_URL}/criar-conta`} className={buttonVariants({ size: 'sm' })}>Criar conta grátis</a>
-          <Button variant="ghost" size="icon" className="lg:hidden" aria-label={open ? 'Fechar menu' : 'Abrir menu'} onClick={() => setOpen(!open)}>
+          <Button variant="ghost" size="icon" className="lg:hidden" aria-label={open ? 'Fechar menu' : 'Abrir menu'} aria-expanded={open} aria-controls={menuId} onClick={() => setOpen(!open)}>
             {open ? <X /> : <Menu />}
           </Button>
         </div>
       </div>
-      {open ? (
-        <nav aria-label="Principal (móvel)" className="border-t border-border bg-background px-4 py-3 lg:hidden">
+        <nav id={menuId} hidden={!open} aria-label="Principal (móvel)" className="border-t border-border bg-background px-4 py-3 lg:hidden">
           {links.map((l) => (
             <Link key={l.href} href={l.href} onClick={() => setOpen(false)} className="block rounded-lg px-3 py-2.5 text-sm text-muted hover:bg-elevated hover:text-foreground">{l.label}</Link>
           ))}
         </nav>
-      ) : null}
     </header>
   );
 }

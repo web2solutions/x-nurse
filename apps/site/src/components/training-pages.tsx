@@ -152,6 +152,24 @@ export async function programMeta(id: string) {
   };
 }
 
+async function ExerciseVideo({ name }: { name: string }) {
+  const video = await catalog.publicExerciseVideo(name);
+  if (video?.available) {
+    return (
+      <section>
+        <h2 className="mb-3 text-xl font-semibold">Vídeo</h2>
+        <p className="text-sm text-muted">O arquivo está no servidor ({video.byteLength} bytes, {video.contentType}).</p>
+      </section>
+    );
+  }
+  return (
+    <section data-testid="exercise-video-empty">
+      <h2 className="mb-3 text-xl font-semibold">Vídeo</h2>
+      <p className="text-sm text-muted">O vídeo fica no servidor. Este exercício não tem um arquivo com direitos liberados.</p>
+    </section>
+  );
+}
+
 /** Public exercise page, read from the API on every request (007/FR-009). */
 export async function TrainingExercisePage({ name }: { name: string }) {
   const page = await catalog.publicExercisePage(name);
@@ -172,24 +190,6 @@ export async function TrainingExercisePage({ name }: { name: string }) {
         <ExerciseVideo name={name} />
       </div>
     </main>
-  );
-}
-
-async function ExerciseVideo({ name }: { name: string }) {
-  const video = await catalog.publicExerciseVideo(name);
-  if (video?.available) {
-    return (
-      <section>
-        <h2 className="mb-3 text-xl font-semibold">Vídeo</h2>
-        <p className="text-sm text-muted">O arquivo está no servidor ({video.byteLength} bytes, {video.contentType}).</p>
-      </section>
-    );
-  }
-  return (
-    <section data-testid="exercise-video-empty">
-      <h2 className="mb-3 text-xl font-semibold">Vídeo</h2>
-      <p className="text-sm text-muted">O vídeo fica no servidor. Este exercício não tem um arquivo com direitos liberados.</p>
-    </section>
   );
 }
 

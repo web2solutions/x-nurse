@@ -11,10 +11,14 @@ export function ReconstitutionCalc({ vialMg = 10, compact = false }: {
   const [vial, setVial] = useState(vialMg);
   const [water, setWater] = useState(2);
   const [dose, setDose] = useState(250);
-  const valid = [vial, water, dose].every((value) => Number.isFinite(value) && value > 0);
-  const mgPerMl = valid ? vial / water : 0;
-  const units = mgPerMl > 0 ? (dose / 1000 / mgPerMl) * 100 : 0;
+  const inputsValid = [vial, water, dose].every((value) => Number.isFinite(value) && value > 0);
+  const mgPerMl = inputsValid ? vial / water : 0;
+  const volumeMl = mgPerMl > 0 ? dose / 1000 / mgPerMl : 0;
+  const units = volumeMl * 100;
   const doses = dose > 0 ? Math.floor((vial * 1000) / dose) : 0;
+  const valid = inputsValid
+    && [mgPerMl, volumeMl, units].every((value) => Number.isFinite(value) && value > 0)
+    && Number.isFinite(doses);
   const fill = Math.max(0, Math.min(100, units));
   return (
     <div className="space-y-4">
@@ -45,9 +49,15 @@ export function ReconstitutionCalc({ vialMg = 10, compact = false }: {
         {units > 100 ? <p className="mt-3 text-sm text-warning">O volume calculado ultrapassa a escala de 100 U mostrada no desenho.</p> : null}
         <details className="mt-4 border-t border-border pt-3 text-sm">
           <summary className="cursor-pointer text-primary">Entender o cálculo</summary>
-          <p className="mt-3 leading-relaxed text-muted">{vial} mg ÷ {water} mL = {mgPerMl.toFixed(2)} mg/mL. A quantidade de {dose} mcg equivale a {(dose / 1000 / mgPerMl).toFixed(3)} mL. Na escala U-100, 1 mL corresponde a 100 unidades de volume; essas unidades não são unidades internacionais (UI).</p>
+          <p className="mt-3 leading-relaxed text-muted">{vial} mg ÷ {water} mL = {mgPerMl.toFixed(2)} mg/mL. A quantidade de {dose} mcg equivale a {volumeMl.toFixed(3)} mL. Na escala U-100, 1 mL corresponde a 100 unidades de volume; essas unidades não são unidades internacionais (UI).</p>
         </details>
-      </div> : <p role="status" className="rounded-xl border border-warning/40 bg-warning/5 p-4 text-sm text-warning">Preencha frasco, água e dose com valores maiores que zero para ver o cálculo.</p>}
+      </div> : (
+        <p role="status" className="rounded-xl border border-warning/40 bg-warning/5 p-4 text-sm text-warning">
+          {inputsValid
+            ? 'Os valores excedem a precisão do cálculo. Revise a massa, a água e a dose.'
+            : 'Preencha frasco, água e dose com valores maiores que zero para ver o cálculo.'}
+        </p>
+      )}
     </div>
   );
 }

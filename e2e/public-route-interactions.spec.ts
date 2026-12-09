@@ -29,6 +29,51 @@ test('calculator diagram follows inputs and invalid values suppress results', as
   await expect(page.getByText('Volume na escala U-100')).toHaveCount(0);
 });
 
+[
+  {
+    label: 'overflow', vial: '1e308', water: '1e-308', dose: '1',
+  },
+  {
+    label: 'concentration underflow', vial: '1e-308', water: '1e308', dose: '1',
+  },
+  {
+    label: 'volume underflow', vial: '1', water: '1', dose: '1e-320',
+  },
+].forEach(({
+  label, vial, water, dose,
+}) => {
+  test(`009/FR-008 calculator suppresses ${label} from finite inputs`, async ({ page }) => {
+    await page.goto(`${site}/calculadoras`);
+    await page.getByLabel('Frasco (mg)').fill(vial);
+    await page.getByLabel('Água (ml)').fill(water);
+    await page.getByLabel('Dose (mcg)').fill(dose);
+    await expect(page.getByRole('status')).toContainText('precisão do cálculo');
+    await expect(page.getByText('Volume na escala U-100')).toHaveCount(0);
+    await expect(page.getByRole('img', { name: /mg\/mL/u })).toHaveCount(0);
+    await expect(page.locator('main')).not.toContainText('Infinity');
+    await expect(page.locator('main')).not.toContainText('NaN');
+  });
+});
+
+test('009/NFR-001 mobile menu exposes its expanded state and controlled navigation', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(site);
+  const toggle = page.getByRole('button', { name: 'Abrir menu' });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  const menuId = await toggle.getAttribute('aria-controls');
+  expect(menuId).toBeTruthy();
+  const navigation = page.locator(`[id="${menuId}"]`);
+  await expect(navigation).toHaveAttribute('aria-label', 'Principal (móvel)');
+  await expect(navigation).toBeHidden();
+  await toggle.click();
+  const close = page.getByRole('button', { name: 'Fechar menu' });
+  await expect(close).toHaveAttribute('aria-expanded', 'true');
+  await expect(navigation).toBeVisible();
+  await close.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(navigation).toBeHidden();
+});
+
 test('legal section index reaches the complete text', async ({ page }) => {
   await page.goto(`${site}/privacidade`);
   await page.getByRole('navigation', { name: 'Seções do documento' }).getByRole('link', { name: '4. Seus direitos' }).click();

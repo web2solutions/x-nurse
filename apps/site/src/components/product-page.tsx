@@ -123,9 +123,12 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
                   <li key={`${citation.chemicalKey}-${citation.publicId ?? citation.fact}`} className="rounded-xl border border-border bg-card p-4 text-sm">
                     <p className="font-medium">{citation.title || citation.chemicalKey}</p>
                     <p className="text-muted">
-                      {[citation.journal, citation.year, citation.publicId].filter((part) => part !== null && part !== '').join(' · ')}
+                      {[citation.journal, citation.year, citation.publicId]
+                        .filter((part) => part !== null && part !== '').join(' · ')}
                     </p>
-                    {citation.labeledCommunity ? <p>Relato da comunidade. Não é um artigo científico.</p> : null}
+                    {citation.labeledCommunity ? (
+                      <p>Relato da comunidade. Não é um artigo científico.</p>
+                    ) : null}
                   </li>
                 ))}
               </ul>
