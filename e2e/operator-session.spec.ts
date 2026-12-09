@@ -1,0 +1,111 @@
+import { expect, test, type Response } from '@playwright/test';
+import pg from 'pg';
+import { origins } from './origins';
+import { createOperator, operatorPassword } from './support';
+
+const { backoffice } = origins;
+const isSessionCheck = (response: Response) => new URL(response.url()).pathname === '/v1/admin/me';
+
+function remainingSeconds(text: string): number {
+  const match = /(\d+):(\d+)\s*$/u.exec(text);
+  expect(match).not.toBeNull();
+  return Number(match![1]) * 60 + Number(match![2]);
+}
+
+test('XNU-143, 003/AC-002.3: idle does not renew itself, real activity renews, and the server ends an expired session', async ({ page }) => {
+  test.setTimeout(120_000);
+  const email = createOperator('catalog editor');
+  let sessionChecks = 0;
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === '/v1/admin/me') sessionChecks += 1;
+  });
+
+  const initialCheck = page.waitForResponse((response) => (
+    isSessionCheck(response) && response.status() === 200
+  ));
+  await page.goto(`${backoffice}/entrar`);
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Senha').fill(operatorPassword);
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await initialCheck;
+  await expect(page.getByTestId('operator-email')).toHaveText(email);
+  expect(sessionChecks).toBeGreaterThan(0);
+
+  const beforeIdle = sessionChecks;
+  // Observe two real countdown ticks: this is the measured idle window, not a readiness wait.
+  await page.waitForTimeout(2200);
+  // One already-starting StrictMode mount check is allowed; sustained renewal is not.
+  expect(sessionChecks - beforeIdle, 'An idle backoffice must not continuously call adminMe.').toBeLessThanOrEqual(1);
+
+  const beforeNavigation = sessionChecks;
+  const checkedNavigation = page.waitForResponse((response) => (
+    isSessionCheck(response) && response.status() === 200
+  ));
+  const loadedCatalog = page.waitForResponse((response) => (
+    new URL(response.url()).pathname === '/v1/admin/catalog/products' && response.status() === 200
+  ));
+  const loadedCategories = page.waitForResponse((response) => (
+    new URL(response.url()).pathname === '/v1/admin/catalog/categories' && response.status() === 200
+  ));
+  await page.getByRole('link', { name: 'Catálogo', exact: true }).click();
+  await Promise.all([checkedNavigation, loadedCatalog, loadedCategories]);
+  await expect(page).toHaveURL(/\/catalogo$/u);
+  expect(sessionChecks).toBeGreaterThan(beforeNavigation);
+
+  const owner = new pg.Client({ connectionString: process.env.MIGRATION_DATABASE_URL });
+  await owner.connect();
+  try {
+    const updateLastUse = async (minutes: number) => owner.query(
+      `UPDATE operator_sessions SET last_used_at = now() - ($2 * interval '1 minute')
+       WHERE operator_id = (SELECT id FROM operators WHERE email = $1) AND ended_at IS NULL
+       RETURNING last_used_at`,
+      [email, minutes],
+    );
+    // Observe real countdown ticks after the route's requests; then alter only this test session.
+    await page.waitForTimeout(2200);
+    const nearlyExpired = await updateLastUse(29);
+    expect(nearlyExpired.rows).toHaveLength(1);
+    // A real accepted catalog request, without changing the route, must still renew activity.
+    const beforeActivity = remainingSeconds(await page.getByTestId('session-countdown').innerText());
+    const filteredCatalog = page.waitForResponse((response) => (
+      new URL(response.url()).pathname === '/v1/admin/catalog/products'
+      && new URL(response.url()).searchParams.get('type') === 'peptide'
+      && response.status() === 200
+    ));
+    const refreshedCategories = page.waitForResponse((response) => (
+      new URL(response.url()).pathname === '/v1/admin/catalog/categories' && response.status() === 200
+    ));
+    await page.getByLabel('Tipo', { exact: true }).selectOption('peptide');
+    await Promise.all([filteredCatalog, refreshedCategories]);
+    await expect.poll(async () => remainingSeconds(await page.getByTestId('session-countdown').innerText()))
+      .toBeGreaterThan(beforeActivity);
+    const renewed = await owner.query(
+      `SELECT last_used_at FROM operator_sessions
+       WHERE operator_id = (SELECT id FROM operators WHERE email = $1) AND ended_at IS NULL`,
+      [email],
+    );
+    expect(renewed.rows).toHaveLength(1);
+    expect(new Date(renewed.rows[0]!.last_used_at).getTime())
+      .toBeGreaterThan(new Date(nearlyExpired.rows[0]!.last_used_at).getTime());
+
+    const expired = await updateLastUse(31);
+    expect(expired.rows).toHaveLength(1);
+    const refused = page.waitForResponse((response) => (
+      isSessionCheck(response) && response.status() === 401
+    ));
+    await page.getByRole('link', { name: 'Painel', exact: true }).click();
+    await refused;
+    await expect(page).toHaveURL(/\/entrar$/u);
+    await expect(page.getByLabel('E-mail')).toBeVisible();
+    await expect(page.getByTestId('operator-email')).toHaveCount(0);
+    const ended = await owner.query(
+      `SELECT ended_at FROM operator_sessions
+       WHERE operator_id = (SELECT id FROM operators WHERE email = $1)`,
+      [email],
+    );
+    expect(ended.rows).toHaveLength(1);
+    expect(ended.rows[0]!.ended_at).not.toBeNull();
+  } finally {
+    await owner.end();
+  }
+});

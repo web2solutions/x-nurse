@@ -92,3 +92,21 @@ Customer cookies are not sent to this origin. Catalog editors and affiliate fina
 ## 9. Rollout
 
 Deploy the backoffice origin only after `/v1/admin` from plan 002 is up. No feature flag. Rollback is the previous static deploy. Operator accounts are invited by the first super admin, seeded outside the customer sign-up path.
+
+### Operator activity and route-check regression (XNU-143)
+
+Restore 003/FR-002 and 003/AC-002.3 without changing the session policy. The session
+provider's actions keep stable identities while countdown expiry changes; checking a
+route must not schedule another check merely because its successful response refreshed
+the countdown. Successful authenticated API activity still refreshes the displayed
+deadline, each route transition still asks the server, and the server remains the source
+of truth for expiry. Do not remove effect dependencies, add polling/throttling, or change
+TOTP, in-memory storage, reload or sign-out behavior.
+
+First prove the feedback loop with a real signed-in browser, API and isolated Postgres.
+Observe a bounded idle interval with no repeated background session checks, then verify
+that navigation still checks and actual catalog activity refreshes the server session and
+countdown. Move only that test operator's persisted last-use time beyond 30 minutes and
+prove that the next route check receives the real 401 and returns to sign-in. Re-run the
+existing operator authentication and backoffice acceptance suites to preserve the other
+session and second-factor rules.
