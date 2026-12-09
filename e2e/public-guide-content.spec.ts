@@ -56,6 +56,7 @@ test('005/AC-003.1, 005/NFR-007, 009/AC-008.1, 009/AC-009.1, 009/AC-017.2: guide
       gaps: [],
     };
     await client.query('UPDATE products SET guide=$1::jsonb WHERE slug=$2', [JSON.stringify(guide), scenario.slug]);
+    await client.query("UPDATE product_texts SET body=$1 WHERE product_id=(SELECT id FROM products WHERE slug=$2) AND kind='summary'", [guide.texts.summary.pt, scenario.slug]);
     await page.goto(`${origins.site}/peptideos/${scenario.slug}`);
     await expect(page.getByTestId('product-summary')).toHaveText('Resumo curto publicado & legível.');
     await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', 'Resumo curto publicado & legível.');
@@ -66,7 +67,7 @@ test('005/AC-003.1, 005/NFR-007, 009/AC-008.1, 009/AC-009.1, 009/AC-017.2: guide
     await expect(page.locator('#evidencia')).toContainText(guide.scalars.evidenceNote);
     await page.getByText('Descrição e contexto', { exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Contexto do registro', exact: true })).toBeVisible();
-    await expect(page.locator('#visao-geral strong')).toHaveText('Texto preservado');
+    await expect(page.locator('#visao-geral details[open] strong')).toHaveText('Texto preservado');
     const citations = page.locator('#citacoes');
     await expect(citations.getByRole('link', { name: 'DOI 10.0000/guide-test', exact: true })).toHaveAttribute('href', 'https://doi.org/10.0000/guide-test');
     await expect(page.locator('#evidencia')).toContainText('Cuidado descrito no registro.');

@@ -60,6 +60,10 @@ No raw JSON, SDF, Markdown syntax or private import gap diagnostics appear as fi
 Short previews and metadata extract readable text from the same Markdown/HTML syntax using
 an inert syntax tree before shortening. They preserve accents, chemical notation and link
 labels; full sanitized rich content remains in its existing disclosure.
+Current canonical editorial summary/description take priority over their imported guide
+counterparts, so an operator's next publication remains visible. Different imported text
+stays available in the overview; equivalent plain content is not duplicated. An actual
+operator edit and republish must prove the current text, metadata and preserved guide.
 
 ## 6. Security and privacy
 

@@ -99,10 +99,25 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
   ]);
   const view = new GuideView(p);
   const back = section === 'suplementos' ? ['/suplementos', 'Suplementos'] : ['/peptideos', 'Peptídeos'];
-  const summary = view.text('summary') || localText(p.texts, 'summary');
-  const description = view.text('description') || localText(p.texts, 'description');
+  const summary = localText(p.texts, 'summary') || view.text('summary');
+  const description = localText(p.texts, 'description') || view.text('description');
   const summaryDetails = !!summary && GuideView.short(summary) !== summary;
-  const hasOverview = !!(description && description !== summary) || summaryDetails;
+  const overviewSeen = new Set<string>(!summaryDetails && summary
+    ? [PublishedText.plain(summary)] : []);
+  const overview = [
+    ...(summaryDetails ? [{ title: 'Resumo completo', content: summary }] : []),
+    ...(description ? [{ title: 'Descrição e contexto', content: description }] : []),
+    ...(view.text('summary') && view.text('summary') !== summary
+      ? [{ title: 'Resumo do registro', content: view.text('summary') }] : []),
+    ...(view.text('description') && view.text('description') !== description
+      ? [{ title: 'Descrição do registro', content: view.text('description') }] : []),
+  ].filter(({ content }) => {
+    const key = PublishedText.plain(content);
+    if (!key || overviewSeen.has(key)) return false;
+    overviewSeen.add(key);
+    return true;
+  });
+  const hasOverview = overview.length > 0;
   const structure = view.scalar('moleculeStructure');
   const related = siblings.filter((x) => x.categoryId === p.categoryId && x.id !== p.id)
     .slice(0, 3);
@@ -163,7 +178,7 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
     <nav aria-label="Nesta ficha" className="guide-section-index flex flex-wrap gap-2 rounded-2xl border border-border bg-card/80 p-3 text-xs">{links.map(([id, label]) => <a key={id} href={`#${id}`} className="inline-flex min-h-10 items-center rounded-xl border border-transparent px-3 py-2 font-medium text-muted transition hover:border-accent/30 hover:bg-accent/5 hover:text-foreground">{label}</a>)}</nav>
     {facts.length ? <dl className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{facts.map(({ icon: Icon, label, value }) => <div key={label} className="flex min-w-0 items-start gap-3 rounded-2xl border border-border bg-card/60 p-4"><Icon className="mt-1 size-5 shrink-0 text-accent" aria-hidden /><div><dt className="text-xs text-muted">{label}</dt><dd className="mt-1 break-words text-sm font-semibold">{value}</dd></div></div>)}</dl> : null}
     <div className="space-y-14 py-12 sm:space-y-20">
-      {hasOverview ? <GuideSection id="visao-geral" eyebrow="Entenda primeiro" title={`O que é ${p.name}`}><Topics topics={[...(summaryDetails ? [{ title: 'Resumo completo', content: summary }] : []), ...(description && description !== summary ? [{ title: 'Descrição e contexto', content: description }] : [])]} /></GuideSection> : null}
+      {hasOverview ? <GuideSection id="visao-geral" eyebrow="Entenda primeiro" title={`O que é ${p.name}`}><Topics topics={overview} /></GuideSection> : null}
       {structure || chemical.length || view.scalar('aminoAcidSequence') ? <GuideSection id="estrutura" eyebrow="Por dentro da molécula" title={structure ? 'Uma estrutura para explorar' : 'Identidade química'} subtitle={structure ? 'Veja os átomos, acompanhe a sequência e meça distâncias no modelo.' : 'Sequência e propriedades disponíveis no registro.'}>{structure ? <div className="guide-workspace rounded-3xl border border-primary/30 bg-card/60 p-4 sm:p-6"><MolecularExplorer name={p.name} origin={view.scalar('moleculeSource')} structure={structure} sequence={view.scalar('aminoAcidSequence')} calculated={/generated|calculated|comput/iu.test(view.scalar('moleculeSource'))} /></div> : null}{!structure && view.scalar('aminoAcidSequence') ? <div className="guide-panel mb-4"><h3 className="mb-3 text-sm font-semibold">Sequência de aminoácidos</h3><p className="break-words font-mono text-sm">{view.scalar('aminoAcidSequence')}</p></div> : null}
         {chemical.length ? <dl className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{chemical.map(([label, value]) => <div key={label} className="rounded-xl border border-border bg-card/50 p-4"><dt className="text-xs text-muted">{label}</dt><dd className="mt-2 break-words font-mono text-sm">{value}</dd></div>)}</dl> : null}
       </GuideSection> : null}
@@ -194,7 +209,7 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
 export async function productMeta(slug: string, section: Section) {
   const p = await published(slug, section);
   if (!p) return {};
-  const summary = new GuideView(p).text('summary') || localText(p.texts, 'summary');
+  const summary = localText(p.texts, 'summary') || new GuideView(p).text('summary');
   return {
     title: p.name,
     description: PublishedText.short(summary),
