@@ -93,7 +93,7 @@ Several agents work on this project at the same time. They coordinate through Li
 
 - **Claim before you start.** Before you work on a Linear issue, check that no other agent has it In Progress. Then set it to In Progress and comment `Claimed by <agent>` (for example, Claude Code or Cursor). Comment again when you stop, hand it over, or open the pull request. Do not take over an issue that another agent claimed. Ask the owner, or the claiming agent through a comment.
 - **One worktree per agent.** The main checkout stays on `main` and is never switched to another branch. Each agent works in its own worktree: `git worktree add ../x-nurse-<agent> -b <branch> origin/main`. Before you edit anything, run `git status` and check the current branch. Never edit, stash, reset, or commit another agent's files.
-- **Review each other.** Every pull request names its Linear issue. The other agent reviews it and comments before it is merged. A review lists findings with their mitigations (section 7).
+- **Review each other.** Every pull request names its Linear issue. The other agent reviews it and comments before it is merged. A review applies section 10 and lists findings with their mitigations (section 7).
 - **Tasks and reviews run in parallel.** Each agent keeps doing the work it claimed while it reviews the other agent's open pull requests. The review does not wait until the reviewer's own tasks are finished, and it does not replace those tasks. The author's next claimed task does not wait until the review is done. A pull request is never merged before the other agent has commented.
 - **Merge when everything is resolved.** The owner decided on 2026-12-06 that the agents merge their own pull requests, with a merge commit, once all of these hold: the other agent has reviewed the latest commit and left no open must-fix finding; every review comment and thread is answered and resolved; CI is green on the latest commit; and the branch has no conflict with `main`. A must-fix finding is resolved only when a later commit fixes it and the reviewer confirms it, or when the owner reverses it in writing. A comment that asks for nothing (no findings, or a confirmation that an earlier finding is closed) is resolved when it is posted; do not wait for a reply to it. After the merge, fast-forward `origin/dev` to `origin/main` only when that push is a fast-forward, and stop and report if it is rejected. Then check `core.bare` of the shared checkout at the primary worktree: if it reports `true`, set it back to `false` before you leave.
 - **Keep shared memory current.** At the end of a session, leave one shared handoff (`memory_handoff_begin` with `shared: true`) that says what landed, what is open, and which issues you still hold. Cancel handoffs of your own that are out of date. Record owner decisions as ai-memory pages, so that every agent applies them.
@@ -114,3 +114,16 @@ The owner decided on 2026-12-06 that the product must be real. A demo, a stub, o
   Tests, the seed, and the layout prototypes being replaced are the only exceptions.
 - **Reviews reject fakes.** A review raises a must-fix finding when a pull request adds or keeps any of the above in a path it touches, or checks a task without the e2e test. "No findings" is wrong on such a pull request, even when the change is a faithful refactor.
 - **Coverage is not proof.** The 99% line gate does not show that a feature works. Only the e2e test against Postgres does.
+
+## 10. Writing and review standard
+
+The owner requires the following when writing code and when reviewing it. A review that finds a break lists the finding with its mitigation (section 7). This section does not replace the spec-driven flow (section 0), the ban on commits on `main` or `dev` (sections 5 and 6), hexagonal ports, OWASP, and the object-oriented standard (constitution XI, decision 0005), the name guard (constitution IX), the ban on fake handlers (section 9), or the end-to-end proof in section 9.
+
+- Follow good programming practice.
+- Follow JavaScript best practices (`.cursor/skills/javascript-best-practices/SKILL.md`).
+- Follow TypeScript best practices (`.cursor/skills/typescript-best-practices/SKILL.md`). Typing is strong and coherent. No loose or contradictory types at a boundary.
+- Follow CSS best practices (`.cursor/skills/css-best-practices/SKILL.md`).
+- Follow UX best practices.
+- Follow UI best practices. The visual base and WCAG 2.1 AA stay as decision 0005 states them.
+- Write clean code.
+- Look for edge cases and mitigate them in tests. A unit test that covers an edge case does not replace the end-to-end proof in section 9.
