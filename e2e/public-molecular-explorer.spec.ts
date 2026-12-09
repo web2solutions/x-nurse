@@ -220,11 +220,13 @@ test('009/AC-014.1, 009/AC-014.3, 009/AC-016.1, 009/AC-016.2, 009/AC-017.2: DSIP
   const distance = explorer.getByTestId('molecular-distance');
   await expect(distance).toHaveText('0/2 átomos escolhidos');
   await atoms.focus();
+  await atoms.press('Space');
   await atoms.press('Home');
   await atoms.press('ArrowDown');
   await atoms.press('Enter');
   await expect(atoms).toHaveValue('1');
   await expect(distance).toHaveText('1/2 átomos escolhidos');
+  await atoms.press('Space');
   await atoms.press('ArrowDown');
   await atoms.press('Enter');
   await expect(atoms).toHaveValue('2');
