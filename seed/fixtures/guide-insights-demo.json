@@ -1,0 +1,52 @@
+{
+  "_aviso": "DADOS FICTÍCIOS para teste de layout. Composto inexistente. Nunca importar em produção.",
+  "composto-demo": {
+    "bestFor": ["Fictício A", "Fictício B"],
+    "pk": { "halfLifeHours": 10, "tmaxHours": 2, "durationHours": 24, "bioavailabilityPct": 50, "molarMass": 1000, "ref": "Referência fictícia 2000" },
+    "effects": [
+      { "area": "fatLoss", "score": 8, "basis": "trial" },
+      { "area": "recovery", "score": 6, "basis": "animal" },
+      { "area": "sleep", "score": 4, "basis": "in-vitro" },
+      { "area": "cognition", "score": 2, "basis": "anecdotal" }
+    ],
+    "doseLadder": [
+      { "level": "low", "min": 1, "max": 2, "unit": "mg", "frequency": "Fictícia", "note": null },
+      { "level": "mid", "min": 2, "max": 4, "unit": "mg", "frequency": "Fictícia", "note": "Nota fictícia" },
+      { "level": "high", "min": 4, "max": 8, "unit": "mg", "frequency": "Fictícia", "note": null }
+    ],
+    "useCases": [
+      { "goal": "Objetivo fictício 1", "weeksMin": 4, "weeksMax": 8, "dose": "X–Y (fictício)", "titration": null },
+      { "goal": "Objetivo fictício 2", "weeksMin": 8, "weeksMax": 16, "dose": "X–Y (fictício)", "titration": "Etapas fictícias" }
+    ],
+    "titration": [
+      { "weekFrom": 1, "weekTo": 4, "dose": 1, "unit": "mg", "purpose": "Etapa fictícia 1" },
+      { "weekFrom": 5, "weekTo": 8, "dose": 2, "unit": "mg", "purpose": "Etapa fictícia 2" },
+      { "weekFrom": 9, "weekTo": null, "dose": 4, "unit": "mg", "purpose": "Etapa fictícia 3" }
+    ],
+    "taper": [ { "weekFrom": 1, "dose": 2, "unit": "mg" }, { "weekFrom": 3, "dose": 1, "unit": "mg" } ],
+    "cycle": { "weeksMin": 8, "weeksMax": 16, "plateauWeek": 12, "offWeeks": 4 },
+    "onset": [
+      { "weekFrom": 1, "weekTo": 2, "effect": "Efeito fictício inicial", "area": "appetite" },
+      { "weekFrom": 4, "weekTo": 8, "effect": "Efeito fictício intermediário", "area": "fatLoss" },
+      { "weekFrom": 12, "weekTo": null, "effect": "Platô fictício", "area": null }
+    ],
+    "sideEffects": [
+      { "name": "Efeito adverso fictício A", "tier": "common", "incidencePct": 30, "placeboPct": 10, "mitigation": "Mitigação fictícia" },
+      { "name": "Efeito adverso fictício B", "tier": "common", "incidencePct": 15, "placeboPct": 8, "mitigation": null },
+      { "name": "Efeito adverso fictício C", "tier": "uncommon", "incidencePct": 4, "placeboPct": 1, "mitigation": null },
+      { "name": "Efeito adverso fictício D", "tier": "rare", "incidencePct": null, "placeboPct": null, "mitigation": "Mitigação fictícia" },
+      { "name": "Contraindicação fictícia", "tier": "contraindication", "incidencePct": null, "placeboPct": null, "mitigation": null }
+    ],
+    "mistakes": [ { "title": "Erro fictício", "fix": "Correção fictícia" } ],
+    "synergy": [
+      { "partnerSlug": "parceiro-demo-a", "partnerName": "Parceiro fictício A", "kind": "synergistic", "lean": 1.1, "fat": 1.2, "recovery": 1.0, "note": null },
+      { "partnerSlug": "parceiro-demo-b", "partnerName": "Parceiro fictício B", "kind": "caution", "lean": null, "fat": null, "recovery": null, "note": "Nota fictícia" }
+    ],
+    "trials": [
+      { "name": "Ensaio fictício", "year": 2000, "n": 100, "weeks": 24, "population": "População fictícia", "outcome": "Desfecho fictício (%)",
+        "arms": [ { "dose": "Braço 1", "value": -5, "placebo": -1 }, { "dose": "Braço 2", "value": -10, "placebo": -1 } ], "ref": "Referência fictícia 2000" }
+    ],
+    "projection": { "metric": "weightPct", "basisTrial": "Ensaio fictício", "points": [ { "dose": 1, "unit": "mg", "week": 24, "value": -5 }, { "dose": 2, "unit": "mg", "week": 24, "value": -10 } ] },
+    "pathway": { "steps": [ { "label": "Receptor fictício", "detail": null }, { "label": "Sinal fictício", "detail": "Detalhe fictício" }, { "label": "Efeito fictício", "detail": null } ] }
+  }
+}
