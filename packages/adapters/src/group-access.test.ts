@@ -14,6 +14,11 @@ describe('group row-level security', () => {
     const sequelize = await dryRunDatabase();
     try {
       await migrateUp(sequelize, migrationsDirectory);
+      // XNU-96: the group row exists before its items (the trigger refuses otherwise).
+      await sequelize.query(
+        'INSERT INTO groups (id, group_id, time_zone) VALUES (:groupA, :groupA, \'UTC\')',
+        { replacements: { groupA } },
+      );
       await withGroup(sequelize, groupA, (transaction) => sequelize.query(
         'INSERT INTO inventory_items (id, group_id) VALUES (:id, :groupId)',
         { replacements: { id: itemA, groupId: groupA }, transaction },
