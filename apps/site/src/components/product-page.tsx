@@ -104,11 +104,12 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
     peptideos: ['/peptideos', 'Peptídeos'],
   };
   const back = backs[section];
-  const guideKind = p.type === 'steroid'
-    ? 'esteroides'
-    : p.type === 'supplement'
-      ? 'suplementos'
-      : 'peptídeos';
+  const guideKinds: Partial<Record<typeof p.type, string>> = {
+    steroid: 'esteroides',
+    supplement: 'suplementos',
+    peptide: 'peptídeos',
+  };
+  const guideKind = guideKinds[p.type] ?? 'peptídeos';
   const summary = localText(p.texts, 'summary') || view.text('summary');
   const description = localText(p.texts, 'description') || view.text('description');
   const summaryDetails = !!summary && GuideView.short(summary) !== summary;

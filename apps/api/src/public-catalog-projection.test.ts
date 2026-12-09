@@ -4,7 +4,7 @@ import {
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { ProductRecord } from '@x-nurse/application';
+import { CatalogProfile, type ProductRecord } from '@x-nurse/application';
 import PublicCatalogProjection from './public-catalog-projection';
 import PublicNameGuard from './public-name-guard';
 
@@ -35,6 +35,9 @@ const product = (overrides: Partial<ProductRecord> = {}): ProductRecord => ({
   updatedAt: new Date('2026-12-09T00:00:00.000Z'),
   publishedAt: new Date('2026-12-09T00:00:00.000Z'),
   ...overrides,
+  contentOrigin: overrides.contentOrigin ?? 'operator',
+  importedAt: overrides.importedAt ?? null,
+  profile: overrides.profile ?? CatalogProfile.blank(),
 });
 
 const guard = (blocked: string) => new PublicNameGuard([blocked]);
