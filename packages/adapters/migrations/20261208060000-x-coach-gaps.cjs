@@ -142,11 +142,15 @@ const statements = [
        ), ''),
        (SELECT count(*)::int FROM training_sessions s
          WHERE s.account_id = a.id AND s.status = 'completed'),
-       (SELECT count(*)::int FROM session_reactions r WHERE r.member_id = a.id)
+       (SELECT count(*)::int FROM session_reactions r
+         JOIN session_posts p ON p.id = r.post_id
+         WHERE p.author_id = a.id)
      FROM accounts a
      WHERE (SELECT count(*) FROM training_sessions s
          WHERE s.account_id = a.id AND s.status = 'completed') > 0
-        OR (SELECT count(*) FROM session_reactions r WHERE r.member_id = a.id) > 0
+        OR (SELECT count(*) FROM session_reactions r
+         JOIN session_posts p ON p.id = r.post_id
+         WHERE p.author_id = a.id) > 0
      ORDER BY 3 DESC, 4 DESC, a.id
    $$`,
   'GRANT EXECUTE ON FUNCTION training_public_rank() TO app_customer, app_public',

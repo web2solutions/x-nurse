@@ -111,7 +111,9 @@ describe('coach rows on Postgres (XNU-114, XNU-115, XNU-118, XNU-128, XNU-129, X
     expect(posts[0]?.title).toBe('Nota');
 
     const rank = await store.rows();
-    expect(rank.find((row) => row.accountId === older)?.completedSessions).toBe(1);
+    const olderRank = rank.find((row) => row.accountId === older);
+    expect(olderRank?.completedSessions).toBe(1);
+    expect(olderRank?.reactionCount).toBe(0);
 
     const closed = await new CloseAccount(store).close(newer, older);
     expect(closed).toEqual({ status: 'ok', deletedGroup: false, ownerAccountId: older });
@@ -125,6 +127,44 @@ describe('coach rows on Postgres (XNU-114, XNU-115, XNU-118, XNU-128, XNU-129, X
       { replacements: { older } },
     );
     expect(owner).toEqual([{ role: 'owner' }]);
+  });
+
+  it('counts a reaction on the author and ignores the account that reacted (XNU-129)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    await seed(database);
+    const store = new PostgresCoachStore(database);
+    const authorPost = randomUUID();
+    const otherPost = randomUUID();
+    await database.query(
+      `INSERT INTO session_posts (id, author_id, session_id, local_day, lines)
+       VALUES (:authorPost, :older, :sessionId, '2026-12-08', '[]'::jsonb),
+              (:otherPost, :newer, :sessionId, '2026-12-08', '[]'::jsonb)`,
+      {
+        replacements: {
+          authorPost, otherPost, older, newer, sessionId: randomUUID(),
+        },
+      },
+    );
+    await database.query(
+      `INSERT INTO session_reactions (id, post_id, member_id, kind)
+       VALUES (:given, :authorPost, :newer, 'clap'),
+              (:returned, :otherPost, :older, 'clap')`,
+      {
+        replacements: {
+          given: randomUUID(), returned: randomUUID(), authorPost, otherPost, older, newer,
+        },
+      },
+    );
+    const rank = await store.rows();
+    expect(rank.find((row) => row.accountId === older)).toMatchObject({
+      completedSessions: 1,
+      reactionCount: 1,
+    });
+    expect(rank.find((row) => row.accountId === newer)).toMatchObject({
+      completedSessions: 0,
+      reactionCount: 1,
+    });
   });
 
   it('the later close loses when both plans were taken before either commit (XNU-118)', async () => {

@@ -69,6 +69,15 @@ async function member(call: Caller, sent: string[], email: string): Promise<stri
   return body.accessToken;
 }
 
+async function catalogLinks(database: Sequelize, foodId: string): Promise<number> {
+  const [rows] = await database.query(
+    'SELECT count(*)::int AS total FROM food_catalog_links WHERE food_id = :foodId',
+    { replacements: { foodId } },
+  );
+  const total = (rows as { total: number | string }[])[0]?.total;
+  return Number(total ?? 0);
+}
+
 describe('coach routes', () => {
   it('estimates, ranks, writes, and closes through the API (XNU-114, XNU-129, XNU-132, XNU-118)', async () => {
     const database: Sequelize = await dryRunDatabase();
@@ -167,6 +176,7 @@ describe('coach routes', () => {
       expect((await call('POST', '/v1/app/nutrition/diary', token, {
         foodId, quantity: 1, unit: 'scoop',
       })).status).toBe(201);
+      expect(await catalogLinks(database, foodId)).toBe(0);
       const diary = await call('GET', '/v1/app/nutrition/diary', secondBody.accessToken);
       const diaryBody = await diary.json() as { entries: { foodId: string }[] };
       expect(diaryBody.entries.some((entry) => entry.foodId === foodId)).toBe(true);
@@ -182,6 +192,14 @@ describe('coach routes', () => {
       );
       const history = await call('GET', '/v1/app/training/history', secondBody.accessToken);
       expect(await history.text()).toContain(sessionId);
+      const ranked = await call('GET', '/v1/app/training/rank', secondBody.accessToken);
+      const rankedRows = await ranked.json() as {
+        rows: { accountId: string; completedSessions: number; reactionCount: number }[];
+      };
+      expect(rankedRows.rows.find((row) => row.accountId === account)).toMatchObject({
+        completedSessions: 1,
+        reactionCount: 0,
+      });
 
       expect((await call('POST', '/v1/app/cycle-estimate', token, { priceUsd: '50' })).status).toBe(400);
       expect((await call('GET', '/v1/app/training/rank')).status).toBe(401);
@@ -271,12 +289,18 @@ describe('coach routes', () => {
       expect((await call('PUT', `/v1/admin/nutrition/foods/${foodId}/catalog-product`, editor.token, {
         productId,
       })).status).toBe(200);
+      expect(await catalogLinks(database, foodId)).toBe(0);
       expect((await call('POST', '/v1/app/nutrition/diary', token, {
         foodId, quantity: 1, unit: 'scoop',
       })).status).toBe(201);
+      expect(await catalogLinks(database, foodId)).toBe(1);
       expect((await call('PUT', `/v1/admin/nutrition/foods/${foodId}/catalog-product`, editor.token, {
         productId: null,
       })).status).toBe(200);
+      expect((await call('POST', '/v1/app/nutrition/diary', token, {
+        foodId, quantity: 1, unit: 'scoop',
+      })).status).toBe(201);
+      expect(await catalogLinks(database, foodId)).toBe(1);
 
       const supportId = '00000000-0000-4000-8000-000000000722';
       await database.query(

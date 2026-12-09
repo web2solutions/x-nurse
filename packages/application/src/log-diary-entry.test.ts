@@ -106,6 +106,20 @@ describe('LogDiaryEntry (008/FR-010, T-017)', () => {
       memberId: 'member-1', localDay: '2026-12-06', foodId: 'food-sup', quantity: 1, unit: 'scoop',
     });
     expect(silent).toEqual([]);
+    const meat = new Food({
+      ...suplemento().props(),
+      id: 'food-meat',
+      namePt: 'Frango',
+      category: 'Carnes',
+      catalogProductId: '00000000-0000-4000-8000-0000000000c2',
+    });
+    const meatLinks: { productId: string }[] = [];
+    await new LogDiaryEntry(recordingFoods(meat), recordingDiary(), {
+      async link(input: { productId: string }) { meatLinks.push({ productId: input.productId }); },
+    }).log({
+      memberId: 'member-1', localDay: '2026-12-06', foodId: 'food-meat', quantity: 1, unit: 'scoop',
+    });
+    expect(meatLinks).toEqual([]);
   });
 
   it('a missing food is not found and nothing is written', async () => {
