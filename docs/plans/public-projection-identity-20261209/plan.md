@@ -28,3 +28,11 @@ products without a guide keep their existing response shape.
 Unit tests use a fictitious blocked marker and assert neighboring facts/citations remain. The
 existing real API/Postgres guide browser test must run with the guard configured; without it the
 imported guide is expected to fail closed while legacy no-guide products remain available.
+
+## Runtime configuration
+
+Public projection uses `PUBLIC_NAME_GUARD_PATTERNS` or `PUBLIC_NAME_GUARD_FILE` first. When neither
+is set, `~/.config/x-nurse/public-name-guard` is used if present; only when that dedicated file is
+absent does the loader fall back to the generic `NAME_GUARD_PATTERNS`/`NAME_GUARD_FILE` contract.
+An explicitly empty or missing public configuration fails closed. Pattern values stay in protected
+host configuration and are never committed or logged.

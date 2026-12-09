@@ -20,16 +20,32 @@ export default class PublicNameGuard {
   /** Removes only denied identity tokens; surrounding facts and units remain. */
   redact(text: string): string {
     return this.#patterns.reduce((current, pattern) => (
-      current.replace(new RegExp(PublicNameGuard.escape(pattern), 'giu'), '')
+      current.replace(
+        new RegExp(`\\s*(?:\\b(?:da|do|de|by|from)\\s+)?${PublicNameGuard.escape(pattern)}\\s*`, 'giu'),
+        ' ',
+      )
     ), text);
   }
 
   static load(env: PublicGuardEnv, home = os.homedir()): PublicNameGuard | null {
-    const inline = env.NAME_GUARD_PATTERNS;
-    const file = env.NAME_GUARD_FILE ?? path.join(home, '.config/x-nurse/name-guard');
+    const dedicatedInline = env.PUBLIC_NAME_GUARD_PATTERNS;
+    const dedicatedFile = env.PUBLIC_NAME_GUARD_FILE;
+    const defaultDedicatedFile = path.join(home, '.config/x-nurse/public-name-guard');
+    const dedicatedExists = existsSync(defaultDedicatedFile);
+    let inline: string | undefined;
+    let file: string;
+    if (dedicatedInline !== undefined) {
+      inline = dedicatedInline;
+      file = dedicatedFile ?? defaultDedicatedFile;
+    } else if (dedicatedFile !== undefined || dedicatedExists) {
+      file = dedicatedFile ?? defaultDedicatedFile;
+    } else {
+      inline = env.NAME_GUARD_PATTERNS;
+      file = env.NAME_GUARD_FILE ?? path.join(home, '.config/x-nurse/name-guard');
+    }
     let raw: string[] | null = null;
-    if (inline && inline.trim()) {
-      raw = inline.split(/[\n,]/u);
+    if (inline !== undefined) {
+      raw = inline.trim() ? inline.split(/[\n,]/u) : [];
     } else if (existsSync(file)) {
       raw = readFileSync(file, 'utf8').split('\n');
     }

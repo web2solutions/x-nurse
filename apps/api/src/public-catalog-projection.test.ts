@@ -214,6 +214,8 @@ describe('005/FR-025, 009/FR-001: public catalog identity projection', () => {
     expect(PublicNameGuard.load({ NAME_GUARD_PATTERNS: 'blockedbrand, another' }, '/none')
       ?.matches('BLOCKEDBRAND page')).toBe(true);
     expect(PublicNameGuard.load({ NAME_GUARD_PATTERNS: '  ' }, '/none')).toBeNull();
+    expect(new PublicNameGuard(['blockedbrand']).redact('A solução da blockedbrand é descrita.'))
+      .toBe('A solução é descrita.');
   });
 
   it('loads the default external file and keeps malformed JSON text readable', () => {
@@ -231,6 +233,31 @@ describe('005/FR-025, 009/FR-001: public catalog identity projection', () => {
         texts: { summary: { pt: '"broken\\q"' } },
       }));
       expect(projectedView(invalidQuoted).texts.summary?.pt).toBe('"broken\\q"');
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+
+  it('prioritizes the dedicated public list and fails closed when explicitly empty or missing', () => {
+    const home = mkdtempSync(path.join(os.tmpdir(), 'x-nurse-public-precedence-'));
+    const config = path.join(home, '.config/x-nurse');
+    mkdirSync(config, { recursive: true });
+    const generic = path.join(config, 'name-guard');
+    const dedicated = path.join(config, 'public-name-guard');
+    const custom = path.join(home, 'public-list');
+    writeFileSync(generic, 'generic-marker\n');
+    writeFileSync(dedicated, 'public-marker\n');
+    writeFileSync(custom, 'custom-marker\n');
+    try {
+      const defaultPublic = PublicNameGuard.load({ NAME_GUARD_PATTERNS: 'generic-marker' }, home);
+      expect(defaultPublic?.matches('public-marker')).toBe(true);
+      expect(defaultPublic?.matches('generic-marker')).toBe(false);
+
+      const explicitPublic = PublicNameGuard.load({ PUBLIC_NAME_GUARD_FILE: custom }, home);
+      expect(explicitPublic?.matches('custom-marker')).toBe(true);
+      expect(explicitPublic?.matches('public-marker')).toBe(false);
+      expect(PublicNameGuard.load({ PUBLIC_NAME_GUARD_FILE: path.join(home, 'missing') }, home)).toBeNull();
+      expect(PublicNameGuard.load({ PUBLIC_NAME_GUARD_PATTERNS: ' ' }, home)).toBeNull();
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
