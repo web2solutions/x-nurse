@@ -61,17 +61,17 @@ test('public display uses Orbitron while accented reading and controls use Inter
       label: label.fontFamily,
       displayLoaded: document.fonts.check(`${heading.fontWeight} 32px ${heading.fontFamily.split(',')[0]}`, 'Concentração e molécula'),
       readingLoaded: document.fonts.check(`${input.fontWeight} 16px ${input.fontFamily.split(',')[0]}`, 'Água, frequência, ação'),
-      loadedDisplayFace: [...document.fonts].some((face) => face.family.replaceAll('"', '') === heading.fontFamily.split(',')[0]!.replaceAll('"', '').trim()
+      loadedDisplayFace: [...document.fonts].some((face) => face.family.replace(/["']/gu, '') === heading.fontFamily.split(',')[0]!.replace(/["']/gu, '').trim()
         && face.weight === heading.fontWeight && face.status === 'loaded'),
-      loadedReadingFace: [...document.fonts].some((face) => face.family.replaceAll('"', '') === input.fontFamily.split(',')[0]!.replaceAll('"', '').trim()
+      loadedReadingFace: [...document.fonts].some((face) => face.family.replace(/["']/gu, '') === input.fontFamily.split(',')[0]!.replace(/["']/gu, '').trim()
         && face.weight === input.fontWeight && face.status === 'loaded'),
     };
   });
   expect(fonts.inter).not.toBe('');
   expect(fonts.orbitron).not.toBe('');
-  expect(fonts.heading.replaceAll('"', '')).toContain(fonts.orbitron.split(',')[0]!.replaceAll('"', '').trim());
-  expect(fonts.input.replaceAll('"', '')).toContain(fonts.inter.split(',')[0]!.replaceAll('"', '').trim());
-  expect(fonts.label.replaceAll('"', '')).toContain(fonts.inter.split(',')[0]!.replaceAll('"', '').trim());
+  expect(fonts.heading.replace(/["']/gu, '')).toContain(fonts.orbitron.split(',')[0]!.replace(/["']/gu, '').trim());
+  expect(fonts.input.replace(/["']/gu, '')).toContain(fonts.inter.split(',')[0]!.replace(/["']/gu, '').trim());
+  expect(fonts.label.replace(/["']/gu, '')).toContain(fonts.inter.split(',')[0]!.replace(/["']/gu, '').trim());
   expect(fonts.displayLoaded).toBe(true);
   expect(fonts.readingLoaded).toBe(true);
   expect(fonts.loadedDisplayFace).toBe(true);
@@ -81,7 +81,7 @@ test('public display uses Orbitron while accented reading and controls use Inter
     family: getComputedStyle(heading).fontFamily,
     reading: getComputedStyle(document.body).getPropertyValue('--font-inter').trim(),
   }));
-  expect(editorial.family.replaceAll('"', '')).toContain(editorial.reading.split(',')[0]!.replaceAll('"', '').trim());
+  expect(editorial.family.replace(/["']/gu, '')).toContain(editorial.reading.split(',')[0]!.replace(/["']/gu, '').trim());
 });
 
 [390, 1024, 1440].forEach((width) => {

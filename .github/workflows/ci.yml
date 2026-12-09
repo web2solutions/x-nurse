@@ -114,6 +114,7 @@ jobs:
       API_HOST: 127.0.0.1
       API_PORT: '8788'
       API_ORIGIN: http://127.0.0.1:8788
+      E2E_SITE_PRODUCTION: '1'
       ALLOWED_ORIGINS: http://127.0.0.1:5176,http://127.0.0.1:5177,http://127.0.0.1:3100
       APP_ORIGIN: http://127.0.0.1:5176
       ACCESS_TOKEN_SECRET: ci-only-access-secret-not-a-real-secret-000000
@@ -149,8 +150,24 @@ jobs:
       - name: Install Chromium for Playwright
         run: pnpm exec playwright install --with-deps chromium
 
+      - name: Build the public site for browser tests
+        env:
+          NODE_ENV: production
+          API_ORIGIN: http://127.0.0.1:8788
+          NEXT_PUBLIC_APP_URL: http://127.0.0.1:5176
+          NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3100
+        run: pnpm --filter @x-nurse/site build --webpack
+
       - name: End-to-end tests
         run: pnpm e2e
+
+      - name: Build the public site for empty-catalog browser tests
+        env:
+          NODE_ENV: production
+          API_ORIGIN: http://127.0.0.1:8828
+          NEXT_PUBLIC_APP_URL: http://127.0.0.1:5216
+          NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3140
+        run: pnpm --filter @x-nurse/site build --webpack
 
       - name: End-to-end tests on an empty catalog
         env:

@@ -66,6 +66,15 @@ manual snapshot-empty rule and every correction assertion; make only the test fi
 explicitly represent an imported record. Reproduce the focused failure first, then require
 the focused test, full coverage suite and existing real food-provenance UI flow to pass.
 
+CI validation follow-up (XNU-52, T-004/T-009; FR-001, FR-013, FR-018,
+NFR-001 and NFR-005): run public identity and molecular acceptance against the
+webpack-built production site with matching build-time origins. Rebuild for the
+empty-catalog suite's existing +40 port offset and preserve its separate database.
+Compare CSS font names independently of single/double quote serialization without
+relaxing loaded-face, weight, contrast or molecular pixel/FPS/re-entry assertions.
+Verify focused real-stack production browser cases, workflow structure and the
+empty-catalog server mode; latest-head CI remains the completion gate.
+
 - [x] T-001
 - [x] T-002
 - [x] T-003

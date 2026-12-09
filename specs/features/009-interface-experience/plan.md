@@ -137,6 +137,16 @@ The e2e harness can select a prebuilt site with `E2E_SITE_PRODUCTION=1` to valid
 production artifact when the development compiler stalls. API, database isolation and
 browser assertions remain identical; build the site before selecting this mode.
 
+CI validation follow-up (XNU-52; FR-001, FR-013, FR-018, NFR-001 and NFR-005):
+the browser job builds the public site with webpack and runs that production
+artifact, retaining real API/Postgres and every molecular pixel, rotation, FPS and
+scroll re-entry assertion. Build-time public origins must match the selected
+suite: the empty-catalog suite adds 40 to the API, customer and site ports and
+therefore receives its own production build before starting its isolated servers.
+Only the site child uses production Node mode; API test configuration is unchanged.
+Normalize both CSS quote styles when comparing font-family names across platforms,
+while retaining loaded FontFace, weight, accented-text and contrast assertions.
+
 XNU-137 mitigates a current-base test conflict between XNU-117 and XNU-123. The calorie
 correction regression must use an explicitly imported snapshot; manually created foods
 still have no imported snapshot. Change only that fixture, retaining every assertion and
