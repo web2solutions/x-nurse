@@ -1,5 +1,5 @@
 import {
-  createContext, type ReactNode, useContext, useEffect, useMemo, useState,
+  createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState,
 } from 'react';
 import { Navigate, Outlet } from 'react-router';
 import type { AdminSession } from '@x-nurse/contracts';
@@ -32,34 +32,39 @@ export function OfficeSessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => onApiActivity(() => {
     setExpiresAt((current) => (current === null ? null : Date.now() + SESSION_LIFETIME_MS));
   }), []);
+  const token = session?.token;
+  const start = useCallback((next: AdminSession) => {
+    setSession(next);
+    setExpiresAt(Date.now() + SESSION_LIFETIME_MS);
+  }, []);
+  const signOut = useCallback(async () => {
+    if (token) {
+      await api.adminSignOut(token).catch(() => undefined);
+    }
+    setSession(null);
+    setExpiresAt(null);
+  }, [token]);
+  // Countdown activity must not change the route guard's callback and trigger another read.
+  const check = useCallback(async () => {
+    if (!token) {
+      return false;
+    }
+    try {
+      await api.adminMe(token);
+      return true;
+    } catch {
+      setSession(null);
+      setExpiresAt(null);
+      return false;
+    }
+  }, [token]);
   const value = useMemo<OfficeSession>(() => ({
     session,
     expiresAt,
-    start: (next) => {
-      setSession(next);
-      setExpiresAt(Date.now() + SESSION_LIFETIME_MS);
-    },
-    async signOut() {
-      if (session) {
-        await api.adminSignOut(session.token).catch(() => undefined);
-      }
-      setSession(null);
-      setExpiresAt(null);
-    },
-    async check() {
-      if (!session) {
-        return false;
-      }
-      try {
-        await api.adminMe(session.token);
-        return true;
-      } catch {
-        setSession(null);
-        setExpiresAt(null);
-        return false;
-      }
-    },
-  }), [session, expiresAt]);
+    start,
+    signOut,
+    check,
+  }), [session, expiresAt, start, signOut, check]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 
