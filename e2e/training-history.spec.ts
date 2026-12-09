@@ -111,7 +111,7 @@ test('XNU-105 history distinguishes unclassified work sets from no work sets', a
   await signInMemberUi(page, email);
   await page.goto('/treinos/historico');
   await expect(page.getByTestId('volume-unclassified')).toContainText('1 série registrada sem músculo principal classificado');
-  await expect(page.getByText('Nenhuma série de trabalho na semana.')).toHaveCount(0);
+  await expect(page.getByText('Nenhuma série de trabalho registrada.')).toHaveCount(0);
   await expect(page.getByText(/Sessão livre/)).toBeVisible();
 });
 
@@ -327,4 +327,47 @@ test('AC-014.1 records and suggestions are labeled as history or suggestion, nev
   await page.getByTestId('set-exercise').fill('Supino reto');
   await expect(page.getByTestId('previous-set')).toContainText('histórico');
   await expect(page.getByText(/prescrição/iu)).toHaveCount(0);
+});
+
+test('XNU-145 classified and unclassified work sets show together', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const client = await db();
+  try {
+    await seedExercise(client, { name: 'Supino reto', muscle: 'peito' });
+  } finally {
+    await client.end();
+  }
+  const { email, token } = await member(request, 'mixed');
+  const done = await openDraft(request, token);
+  await logSet(request, token, done, {
+    exerciseName: 'Supino reto', loadKg: 100, reps: 6, kind: 'work',
+  });
+  await logSet(request, token, done, {
+    exerciseName: `Exercício livre ${Date.now()}`, loadKg: 40, reps: 10, kind: 'work',
+  });
+  await completeSession(request, token, done);
+
+  await signInMemberUi(page, email);
+  await page.goto('/treinos/historico');
+  await expect(page.getByTestId('volume-peito')).toHaveText('peito · 1 séries de trabalho');
+  await expect(page.getByTestId('volume-unclassified')).toContainText('1 série registrada sem músculo principal classificado');
+});
+
+test('XNU-145 a failed read shows a failure with a retry, not the empty state (009/FR-008)', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const { email } = await member(request, 'failure');
+  await signInMemberUi(page, email);
+
+  const failing = /\/v1\/app\/training\/(volume|records|history)(\?|$)/u;
+  await page.route(failing, (route) => route.abort());
+  await page.goto('/treinos/historico');
+  await Promise.all(['volume-error', 'records-error', 'sessions-error'].map((id) => expect(
+    page.getByTestId(id),
+  ).toContainText('Não foi possível carregar', { timeout: 30_000 })));
+  await expect(page.getByText('Nenhuma série de trabalho registrada.')).toHaveCount(0);
+  await expect(page.getByTestId('empty-sessions')).toHaveCount(0);
+
+  await page.unroute(failing);
+  await page.getByTestId('volume-error').getByRole('button', { name: 'Tentar de novo' }).click();
+  await expect(page.getByText('Nenhuma série de trabalho registrada.')).toBeVisible();
 });
