@@ -149,9 +149,9 @@ const test = base.extend<{ molecular: MolecularProof }>({
 
 test.describe.configure({ timeout: 120_000 });
 
-test('009/AC-013.1, 009/AC-014.2, 009/AC-015.1, 009/AC-018.2: DSIP inspection and representation controls change actual pixels', async ({ molecular }) => {
+test('009/AC-013.1, 009/AC-014.2, 009/AC-015.1, 009/AC-018.2: DSIP inspection and representation controls change actual pixels', async ({ molecular, page }) => {
   const {
-    explorer, atoms, bonds, inspector, viewport,
+    explorer, canvas, atoms, bonds, inspector, viewport,
   } = molecular;
   const origin = explorer.locator('details').filter({ hasText: 'Origem do modelo' });
   await origin.locator('summary').click();
@@ -202,6 +202,12 @@ test('009/AC-013.1, 009/AC-014.2, 009/AC-015.1, 009/AC-018.2: DSIP inspection an
     }, null, 2));
   }
   await expect(performance).toHaveText(/^[1-9]\d* FPS · ocultar desempenho$/u);
+  // Requested motion resumes after real navigation out of and back into the visible viewport.
+  await page.getByRole('contentinfo').scrollIntoViewIfNeeded();
+  await expect(canvas).not.toBeInViewport();
+  const reentered = await viewport.capture();
+  await expect(explorer.getByRole('button', { name: 'Pausar giro', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(async () => (await viewport.capture()).equals(reentered)).toBe(false);
   await explorer.getByRole('button', { name: 'Pausar giro', exact: true }).click();
   await expect(explorer.getByRole('button', { name: 'Girar', exact: true })).toHaveAttribute('aria-pressed', 'false');
 });
