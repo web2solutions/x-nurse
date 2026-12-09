@@ -38,10 +38,20 @@ export default class TrainingInsights {
     return found ? { ...found, label: 'history' } : null;
   }
 
-  /** Completed work sets per snapshotted primary muscle (AC-004.2, AC-004.3). */
-  async volume(memberId: string): Promise<{ muscle: string; workSets: number }[]> {
+  /**
+   * Completed work sets per snapshotted primary muscle (AC-004.2, AC-004.3), plus the work
+   * sets no muscle classifies so the screen can tell "no sets" apart from "unclassified sets"
+   * (009/FR-008, AC-009.2).
+   */
+  async volume(memberId: string): Promise<{
+    volume: { muscle: string; workSets: number }[];
+    unclassifiedWorkSets: number;
+  }> {
     const sessions = await this.#sessions.completedSessions(memberId);
-    return MuscleVolume.byMuscle(sessions);
+    return {
+      volume: MuscleVolume.byMuscle(sessions),
+      unclassifiedWorkSets: MuscleVolume.unclassifiedWorkSets(sessions),
+    };
   }
 
   /** The member's own records, the estimate labeled estimated (AC-004.4, AC-004.5). */

@@ -96,7 +96,23 @@ test('AC-004.3 a work set on an exercise without a primary muscle adds nothing t
   await completeSession(request, token, done);
 
   const volume = await request.get(`${api}/v1/app/training/volume`, { headers: bearer(token) });
-  expect((await volume.json() as { volume: unknown[] }).volume).toHaveLength(0);
+  expect(await volume.json()).toEqual({ volume: [], unclassifiedWorkSets: 1 });
+});
+
+test('XNU-105 history distinguishes unclassified work sets from no work sets', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const { email, token } = await member(request, 'unclassified');
+  const done = await openDraft(request, token);
+  await logSet(request, token, done, {
+    exerciseName: `Exercício livre ${Date.now()}`, loadKg: 40, reps: 10, kind: 'work',
+  });
+  await completeSession(request, token, done);
+
+  await signInMemberUi(page, email);
+  await page.goto('/treinos/historico');
+  await expect(page.getByTestId('volume-unclassified')).toContainText('1 série registrada sem músculo principal classificado');
+  await expect(page.getByText('Nenhuma série de trabalho na semana.')).toHaveCount(0);
+  await expect(page.getByText(/Sessão livre/)).toBeVisible();
 });
 
 test('AC-004.4 the estimated one-rep max of 100 kg for 6 is 120, and the stored target is the work-set load', async ({ page, request }) => {

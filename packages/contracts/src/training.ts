@@ -125,7 +125,9 @@ export const historySchema = z.object({ sessions: z.array(sessionSchema) });
 
 export const volumeSchema = z.object({
   volume: z.array(z.object({ muscle: z.string(), workSets: z.number() })),
+  unclassifiedWorkSets: z.number(),
 });
+export type VolumeView = z.infer<typeof volumeSchema>;
 
 export const recordViewSchema = z.object({
   exerciseName: z.string(),

@@ -75,12 +75,21 @@ export function TrainingHistoryPage() {
         </div>
       );
     }
-    if (volume.data?.length) {
-      return volume.data.map((row) => (
+    if (volume.data?.volume.length) {
+      return volume.data.volume.map((row) => (
         <Badge key={row.muscle} variant="default" data-testid={`volume-${row.muscle}`}>
           {row.muscle} · {row.workSets} séries de trabalho
         </Badge>
       ));
+    }
+    if (volume.data && volume.data.unclassifiedWorkSets > 0) {
+      return (
+        <p className="text-sm text-subtle" data-testid="volume-unclassified">
+          {volume.data.unclassifiedWorkSets}
+          {volume.data.unclassifiedWorkSets === 1 ? ' série registrada' : ' séries registradas'}
+          {' '}sem músculo principal classificado, fora do volume por músculo.
+        </p>
+      );
     }
     return <p className="text-sm text-subtle">Nenhuma série de trabalho na semana.</p>;
   };

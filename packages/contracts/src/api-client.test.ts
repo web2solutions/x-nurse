@@ -237,7 +237,7 @@ describe('training api client (007)', () => {
       [201, setRecord],
       [200, session],
       [200, { sessions: [session] }],
-      [200, { volume: [{ muscle: 'peito', workSets: 3 }] }],
+      [200, { volume: [{ muscle: 'peito', workSets: 3 }], unclassifiedWorkSets: 0 }],
       [200, {
         records: [{
           exerciseName: 'Supino', bestLoadKg: 60, bestRepsAtBestLoad: 8, bestEstimateKg: null, label: 'estimated',
@@ -319,7 +319,10 @@ describe('training api client (007)', () => {
     })).resolves.toMatchObject({ id: 'st1' });
     await expect(client.completeTrainingSession('t', 's1')).resolves.toMatchObject({ id: 's1' });
     await expect(client.trainingHistory('t')).resolves.toHaveLength(1);
-    await expect(client.trainingVolume('t')).resolves.toEqual([{ muscle: 'peito', workSets: 3 }]);
+    await expect(client.trainingVolume('t')).resolves.toEqual({
+      volume: [{ muscle: 'peito', workSets: 3 }],
+      unclassifiedWorkSets: 0,
+    });
     await expect(client.trainingRecords('t')).resolves.toHaveLength(1);
     await expect(client.previousSet('t', 'Supino')).resolves.toMatchObject({ loadKg: 60, label: 'history' });
     await expect(client.previousSet('t', 'Agachamento')).resolves.toBeNull();
