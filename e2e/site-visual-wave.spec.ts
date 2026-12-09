@@ -61,10 +61,16 @@ test('the health notice lives once in the footer and never duplicates in the pag
   await expect(page.locator('main').getByText('não prescreve nem substitui orientação médica')).toHaveCount(0);
 });
 
-test('calculators badge the pending tools honestly and drop POC jargon', async ({ page }) => {
+test('calculators ship the formerly pending tools as working local tools and drop POC jargon', async ({ page }) => {
   await page.goto(`${site}/calculadoras`);
   await expect(page.getByText('Fora da POC')).toHaveCount(0);
-  await expect(page.locator('main').getByText('Em breve')).toHaveCount(3);
+  // The three tools once badged "Em breve" now work; no placeholder remains.
+  await expect(page.locator('main').getByText('Em breve')).toHaveCount(0);
+  await page.getByLabel('Unidades aspiradas (U-100)').fill('20');
+  await expect(page.locator('#blend')).toContainText('1.000 mcg');
+  await page.getByLabel('Volume na seringa (mL)').fill('1');
+  await expect(page.locator('#conversor')).toContainText('U-40');
+  await expect(page.locator('#titulacao')).toContainText('Semana 1');
 });
 
 test('the hero never announces an empty shelf and the primary action is electric blue', async ({ page }) => {

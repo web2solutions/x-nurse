@@ -33,7 +33,7 @@ export function SiteHeader({ catalogs }: { catalogs: NavLink[] }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const menuId = useId();
-  const links = [...catalogs, { href: '/calculadoras', label: 'Calculadoras' }];
+  const links = [...catalogs, { href: '/calculadoras', label: 'Calculadoras' }, { href: '/guia', label: 'Guia' }];
   const search = catalogs[0]?.href;
   return (
     // Solid background: a translucent blurred header smears the logo over scrolled content.

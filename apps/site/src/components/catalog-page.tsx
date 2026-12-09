@@ -16,6 +16,7 @@ import {
 } from '../lib/catalog-query';
 import { ProductCard, gradeVariant } from './product-card';
 import { CatalogMap } from './UI/catalog-map';
+import { CompareToggle, CompareTray } from './compare-tray';
 import { MoleculeArt } from './illustrations';
 
 const chip = (active: boolean) => cn(
@@ -57,7 +58,9 @@ function FacetGroup({
 const letterId = (letter: string) => `letra-${letter === '#' ? 'num' : letter}`;
 
 /** Table view with an A–Z jump index (C6, C8). */
-function ResultsTable({ list, categories }: { list: Product[]; categories: Category[] }) {
+function ResultsTable({ list, categories, scope }: {
+  list: Product[]; categories: Category[]; scope: string;
+}) {
   const firstOf = new Map<string, string>();
   list.forEach((p) => {
     const letter = initialOf(p.name);
@@ -93,7 +96,10 @@ function ResultsTable({ list, categories }: { list: Product[]; categories: Categ
               return (
                 <tr key={p.id} id={anchor} className="scroll-mt-32 border-t border-border hover:bg-elevated/40">
                   <th scope="row" className="px-4 py-3 font-medium">
-                    <Link href={productHref(p)} className="hover:text-primary">{p.name}</Link>
+                    <span className="flex flex-wrap items-center gap-2">
+                      <Link href={productHref(p)} className="hover:text-primary">{p.name}</Link>
+                      <CompareToggle scope={scope} slug={p.slug} name={p.name} />
+                    </span>
                     {p.index?.synonyms ? <span className="mt-0.5 block max-w-xs truncate text-xs font-normal text-muted">{p.index.synonyms}</span> : null}
                   </th>
                   <td className="px-4 py-3 text-muted">{categoryName(categories, p.categoryId) || '—'}</td>
@@ -243,9 +249,14 @@ export async function CatalogPage({ type, params }: { type: ProductType; params:
               </nav>
             </div>
           </div>
-          {list.length && query.vista === 'tabela' ? <ResultsTable list={list} categories={categories} /> : null}
+          {list.length && query.vista === 'tabela' ? <ResultsTable list={list} categories={categories} scope={type} /> : null}
           {list.length && query.vista === 'grade' ? (
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{list.map((p) => <ProductCard key={p.id} p={p} category={categoryName(categories, p.categoryId)} />)}</div>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{list.map((p) => (
+              <div key={p.id} className="relative flex">
+                <ProductCard p={p} category={categoryName(categories, p.categoryId)} />
+                <CompareToggle scope={type} slug={p.slug} name={p.name} className="absolute right-3 top-[6.4rem]" />
+              </div>
+            ))}</div>
           ) : null}
           {list.length ? null : (
             <EmptyState
@@ -257,6 +268,7 @@ export async function CatalogPage({ type, params }: { type: ProductType; params:
           )}
         </section>
       </div>
+      <CompareTray scope={type} base={base} />
     </main>
   );
 }

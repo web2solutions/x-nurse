@@ -14,7 +14,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const nutrition = await catalog.publicNutritionSitemap().catch(() => []);
   // 005/FR-002: a catalog list with no published item is left out of the page list.
   const catalogs = (await publishedSections()).map((section) => section.href);
-  const fixed = ['/', ...catalogs, '/calculadoras'];
+  const fixed = ['/', ...catalogs, '/calculadoras', '/guia', '/guia/reconstituicao', '/glossario'];
   return [...fixed, ...training, ...nutrition].map((path) => ({
     url: `${SITE_URL}${path}`,
     lastModified: new Date(),

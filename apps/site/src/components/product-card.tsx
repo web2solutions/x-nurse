@@ -21,7 +21,7 @@ export function ProductCard({ p, category }: { p: Product; category: string }) {
   ];
   const shownFacts = facts.filter(([, , value]) => value);
   return (
-    <Link href={productHref(p)} className="public-surface-hover group flex flex-col overflow-hidden rounded-2xl border border-border bg-card transition-colors hover:bg-elevated/40" data-design="product-card">
+    <Link href={productHref(p)} className="public-surface-hover group flex w-full flex-col overflow-hidden rounded-2xl border border-border bg-card transition-colors hover:bg-elevated/40" data-design="product-card">
       <div className="relative flex h-32 items-center justify-center border-b border-border bg-surface">
         <div className="bg-grid absolute inset-0 opacity-30" aria-hidden />
         <div className="relative grid size-20 place-items-center rounded-2xl border border-primary/25 bg-primary/10 transition-transform group-hover:scale-105">
