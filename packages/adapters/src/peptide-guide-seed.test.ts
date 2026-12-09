@@ -381,10 +381,11 @@ describe('peptide guide seed (XNU-135, 006/FR-003, FR-009)', () => {
       expect(shown).toHaveLength(expected.length);
       expect(shown.every((item) => !item.name.startsWith('E2E '))).toBe(true);
       const alprostadil = shown.find((item) => item.slug === 'alprostadil');
-      expect(alprostadil?.categoryId).toBeNull();
+      expect(alprostadil?.categoryId).not.toBeNull();
       const alprostadilPage = await store.publicView().publishedProduct('alprostadil');
       const alprostadilGuide = alprostadilPage?.guide as { gaps: string[] } | undefined;
-      expect(alprostadilGuide?.gaps).toContain('category');
+      expect(alprostadilGuide?.gaps ?? []).not.toContain('category');
+      expect(shown.every((item) => item.categoryId !== null)).toBe(true);
       const page = await store.publicView().publishedProduct('dsip');
       const pageGuide = page?.guide as { scalars: Record<string, unknown> } | undefined;
       expect(pageGuide?.scalars.molarMass).toBe(848.8);

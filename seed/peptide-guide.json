@@ -3402,10 +3402,10 @@
     {
       "blendComponents": [],
       "category": {
-        "color": null,
-        "nameEn": "",
-        "namePt": "",
-        "slug": ""
+        "slug": "sexual-health",
+        "namePt": "Sa\u00fade sexual",
+        "nameEn": "Sexual Health",
+        "color": "#be185d"
       },
       "gaps": [
         "scalars.pubChemSid",
@@ -3450,7 +3450,6 @@
         "texts.consensus.pt",
         "reconstitution",
         "syringe",
-        "category",
         "images",
         "protocolTiers.source"
       ],
@@ -4966,10 +4965,10 @@
     {
       "blendComponents": [],
       "category": {
-        "color": null,
-        "nameEn": "",
-        "namePt": "",
-        "slug": ""
+        "slug": "general-health",
+        "namePt": "Sa\u00fade geral",
+        "nameEn": "General health",
+        "color": "#84cc16"
       },
       "gaps": [
         "scalars.pubChemCid",
@@ -4995,7 +4994,6 @@
         "texts.foodTiming.en",
         "texts.foodTiming.pt",
         "syringe",
-        "category",
         "images",
         "protocolTiers.source"
       ],
@@ -5663,10 +5661,10 @@
     {
       "blendComponents": [],
       "category": {
-        "color": null,
-        "nameEn": "",
-        "namePt": "",
-        "slug": ""
+        "slug": "cardiovascular",
+        "namePt": "Cardiovascular",
+        "nameEn": "Cardiovascular",
+        "color": "#dc2626"
       },
       "gaps": [
         "scalars.pubChemCid",
@@ -5703,7 +5701,6 @@
         "texts.foodTiming.en",
         "texts.foodTiming.pt",
         "syringe",
-        "category",
         "images",
         "protocolTiers.source"
       ],
@@ -6338,10 +6335,10 @@
     {
       "blendComponents": [],
       "category": {
-        "color": null,
-        "nameEn": "",
-        "namePt": "",
-        "slug": ""
+        "slug": "general-health",
+        "namePt": "Sa\u00fade geral",
+        "nameEn": "General health",
+        "color": "#84cc16"
       },
       "gaps": [
         "scalars.pubChemCid",
@@ -6363,7 +6360,6 @@
         "texts.foodTiming.pt",
         "texts.consensus.en",
         "texts.consensus.pt",
-        "category",
         "images",
         "protocolTiers.source"
       ],
@@ -7224,10 +7220,10 @@
     {
       "blendComponents": [],
       "category": {
-        "color": null,
-        "nameEn": "",
-        "namePt": "",
-        "slug": ""
+        "slug": "cognitive",
+        "namePt": "Cognitivo",
+        "nameEn": "Cognitive",
+        "color": "#06b6d4"
       },
       "gaps": [
         "scalars.pubChemCid",
@@ -7246,7 +7242,6 @@
         "texts.titrationProtocol.pt",
         "texts.foodTiming.en",
         "texts.foodTiming.pt",
-        "category",
         "images",
         "protocolTiers.source"
       ],
@@ -7450,10 +7445,10 @@
     {
       "blendComponents": [],
       "category": {
-        "color": null,
-        "nameEn": "",
-        "namePt": "",
-        "slug": ""
+        "slug": "immunity",
+        "namePt": "Imunidade",
+        "nameEn": "Immunity",
+        "color": "#10b981"
       },
       "gaps": [
         "scalars.pubChemCid",
@@ -7481,7 +7476,6 @@
         "texts.foodTiming.en",
         "texts.foodTiming.pt",
         "syringe",
-        "category",
         "images",
         "protocolTiers.source"
       ],
@@ -8552,10 +8546,10 @@
     {
       "blendComponents": [],
       "category": {
-        "color": null,
-        "nameEn": "",
-        "namePt": "",
-        "slug": ""
+        "slug": "muscle",
+        "namePt": "Muscular",
+        "nameEn": "Muscle",
+        "color": "#f97316"
       },
       "gaps": [
         "scalars.pubChemCid",
@@ -8599,7 +8593,6 @@
         "texts.foodTiming.pt",
         "texts.consensus.en",
         "texts.consensus.pt",
-        "category",
         "images",
         "protocolTiers.source"
       ],
@@ -14420,10 +14413,10 @@
     {
       "blendComponents": [],
       "category": {
-        "color": null,
-        "nameEn": "",
-        "namePt": "",
-        "slug": ""
+        "slug": "general-health",
+        "namePt": "Sa\u00fade geral",
+        "nameEn": "General health",
+        "color": "#84cc16"
       },
       "gaps": [
         "scalars.pubChemCid",
@@ -14445,7 +14438,6 @@
         "texts.foodTiming.pt",
         "texts.consensus.en",
         "texts.consensus.pt",
-        "category",
         "images",
         "protocolTiers.source"
       ],
@@ -17217,10 +17209,10 @@
     {
       "blendComponents": [],
       "category": {
-        "color": null,
-        "nameEn": "",
-        "namePt": "",
-        "slug": ""
+        "slug": "cognitive",
+        "namePt": "Cognitivo",
+        "nameEn": "Cognitive",
+        "color": "#06b6d4"
       },
       "gaps": [
         "scalars.pubChemSid",
@@ -17252,7 +17244,6 @@
         "texts.consensus.en",
         "texts.consensus.pt",
         "syringe",
-        "category",
         "images",
         "protocolTiers.source"
       ],
@@ -17449,10 +17440,10 @@
     {
       "blendComponents": [],
       "category": {
-        "color": null,
-        "nameEn": "",
-        "namePt": "",
-        "slug": ""
+        "slug": "metabolic",
+        "namePt": "Metab\u00f3lico",
+        "nameEn": "Metabolic",
+        "color": "#a16207"
       },
       "gaps": [
         "scalars.pubChemCid",
@@ -17484,7 +17475,6 @@
         "texts.consensus.en",
         "texts.consensus.pt",
         "protocolTiers",
-        "category",
         "images"
       ],
       "name": "Pancragen",
@@ -18318,10 +18308,10 @@
     {
       "blendComponents": [],
       "category": {
-        "color": null,
-        "nameEn": "",
-        "namePt": "",
-        "slug": ""
+        "slug": "general-health",
+        "namePt": "Sa\u00fade geral",
+        "nameEn": "General health",
+        "color": "#84cc16"
       },
       "gaps": [
         "scalars.pubChemSid",
@@ -18336,7 +18326,6 @@
         "texts.consensus.en",
         "texts.consensus.pt",
         "syringe",
-        "category",
         "images",
         "protocolTiers.source"
       ],
