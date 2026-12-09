@@ -118,9 +118,7 @@ class PublicCatalogProjection {
       try {
         const parsed: unknown = JSON.parse(trimmed);
         if (Array.isArray(parsed)) {
-          const kept = parsed.filter((entry) => (
-            typeof entry !== 'string' || !this.#guard!.matches(entry)
-          ));
+          const kept = parsed.filter((entry) => !this.#guard!.matches(JSON.stringify(entry)));
           return JSON.stringify(kept.map((entry) => (
             typeof entry === 'string' ? this.#plain(entry) : entry
           )));

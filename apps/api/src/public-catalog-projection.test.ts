@@ -145,7 +145,11 @@ describe('005/FR-025, 009/FR-001: public catalog identity projection', () => {
       guide: {
         scalars: {
           moleculeStructure: structure,
-          references: JSON.stringify(['Scientific paper', 'blockedbrand datasheet', 'Scientific monograph']),
+          references: JSON.stringify([
+            'Scientific paper', 'blockedbrand datasheet', 'Scientific monograph',
+            { title: 'Scientific object', year: 2026 },
+            { title: 'blockedbrand resource', year: 2026 },
+          ]),
         },
         texts: {
           requiredMaterials: {
@@ -180,7 +184,7 @@ describe('005/FR-025, 009/FR-001: public catalog identity projection', () => {
     expect(materials.materials[5]).toBe('supplier, 5 mg');
     expect(view.guide?.scalars.moleculeStructure).toBe('molecule\n\n\n  1  0 V2000\ngeometry\n');
     expect(JSON.parse(String(view.guide?.scalars.references))).toEqual([
-      'Scientific paper', 'Scientific monograph',
+      'Scientific paper', 'Scientific monograph', { title: 'Scientific object', year: 2026 },
     ]);
     expect(view.guide?.reconstitution).toEqual([{ vial: '5 mg', ml: '2' }]);
     expect(view.guide?.protocolTiers).toEqual([{ name: 'Published tier', dose: '5 mg' }]);
