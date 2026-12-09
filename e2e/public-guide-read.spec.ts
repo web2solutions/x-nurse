@@ -66,6 +66,8 @@ test('005/AC-003.1, 005/AC-003.2, 005/FR-025: optional imported guide reads real
     }
     await page.goto(`${origins.site}/peptideos/${scenario.slug}`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(scenario.name);
+    // 009/AC-018.1: transported text is not falsely presented as usable molecular geometry.
+    await expect(page.getByTestId('molecular-explorer')).toHaveAttribute('data-render-state', 'invalid');
     // Browser-origin request reaches the real public API, rather than a request mock.
     const body = await page.evaluate(async (url) => {
       const response = await fetch(url);
@@ -108,6 +110,9 @@ test('005/AC-003.1, 005/AC-003.2, 005/FR-025: optional imported guide reads real
     const malformed = await request.get(endpoint);
     expect(malformed.status()).toBe(200);
     expect(await malformed.json()).not.toHaveProperty('guide');
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(scenario.name);
+    await expect(page.getByTestId('molecular-explorer')).toHaveCount(0);
     await client.query('UPDATE products SET guide = NULL WHERE slug = $1', [scenario.slug]);
     expect(await (await request.get(endpoint)).json()).not.toHaveProperty('guide');
     await scenario.archive();
