@@ -28,6 +28,7 @@ type ProductRow = {
   reconstituted_shelf_days: number | null;
   updated_at: Date;
   published_at: Date | null;
+  guide: unknown;
 };
 
 type TextRow = { product_id: string; kind: string; language: string; body: string };
@@ -38,7 +39,8 @@ type CategoryRow = {
 
 const productColumns = `id, slug, name, type, category_id, lifecycle, evidence_grade, safety_grade,
   regulatory_status, half_life, vial_size, common_dose, primary_route, storage_temperature,
-  needs_refrigeration, sealed_shelf_days, reconstituted_shelf_days, updated_at, published_at`;
+  needs_refrigeration, sealed_shelf_days, reconstituted_shelf_days, updated_at, published_at,
+  to_jsonb(products)->'guide' AS guide`;
 
 type Role = 'app_operator' | 'app_public';
 
@@ -294,6 +296,7 @@ export default class PostgresCatalogStore implements CatalogStore {
       texts: grouped,
       updatedAt: new Date(row.updated_at),
       publishedAt: row.published_at ? new Date(row.published_at) : null,
+      ...(row.guide == null ? {} : { guide: row.guide }),
     };
   }
 }

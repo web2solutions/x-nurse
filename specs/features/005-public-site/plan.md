@@ -1,5 +1,23 @@
 # Plan 005: Public website
 
+## XNU-52 read-contract restoration
+
+The approved baseline 005/FR-003 requires the imported guide sections to reach the product page.
+Read the existing optional `products.guide` JSON document through the catalog port, validate it
+at the HTTP boundary, and extend the existing typed Product response. Retain the established
+scalar, bilingual-text, reconstitution, syringe, protocol-tier and blend-component shapes.
+Allow only the known public content keys; preserve scientific references and existing citation
+endpoints, while excluding importer provenance, unknown keys and internal gap diagnostics.
+An absent column, null document or invalid document leaves the existing product response usable
+without invented guide values. The SQL projection uses `to_jsonb(products)->'guide'`, so this
+read-only change does not require or claim the separately owned import migration.
+
+Verification starts with contract and real-Postgres browser/API regression tests. A test-only
+column fixture represents the independently managed import schema; no runtime schema, seed,
+write path or import pipeline changes belong to this slice. Existing PGlite catalog tests keep
+the legacy schema and verify backwards compatibility. This restores 005/FR-003 and supports
+005/FR-025; it does not implement the pending clinical-recommendation amendment 005/FR-026.
+
 - **Spec:** [spec.md](spec.md) (Approved)
 - **Status:** Approved
 - **Author:** Claude for Eduardo Almeida

@@ -77,6 +77,7 @@ describe('catalog on Postgres (XNU-80, 003/FR-005..FR-008, 005/FR-019, FR-023)',
 
     const shown = await store.publicView().publishedProduct('bpc-157');
     expect(shown).toMatchObject({ name: 'BPC-157', facts, texts: { summary: { en: 'English summary' } } });
+    expect(shown).not.toHaveProperty('guide');
     await expect(store.publicView().publishedProducts('peptide')).resolves.toHaveLength(1);
     await expect(store.publicView().publishedProducts('supplement')).resolves.toHaveLength(0);
     await expect(store.publicView().categories()).resolves.toHaveLength(1);
@@ -86,6 +87,43 @@ describe('catalog on Postgres (XNU-80, 003/FR-005..FR-008, 005/FR-019, FR-023)',
     await expect(catalog.products(editor, { lifecycle: 'archived' })).resolves.toMatchObject({
       value: [{ slug: 'bpc-157' }],
     });
+  });
+
+  it('005/FR-003: reads an optional imported guide without changing the editor write contract', async () => {
+    const { id: categoryId } = await category();
+    const created = await catalog.create(editor, {
+      slug: 'guide-read',
+      name: 'Guide read',
+      type: 'peptide',
+      categoryId,
+      facts,
+      texts: { summary: { pt: 'Resumo', en: 'Summary' } },
+    });
+    if (created.status !== 'ok') throw new Error('expected a product');
+    await catalog.publish(editor, created.value.id);
+    await database.query('ALTER TABLE products ADD COLUMN guide jsonb');
+    const guide = {
+      scalars: { molarMass: 0 },
+      texts: {},
+      reconstitution: null,
+      syringe: null,
+      protocolTiers: null,
+      blendComponents: null,
+      gaps: [],
+    };
+    await database.query('UPDATE products SET guide = :guide::jsonb WHERE id = :id', {
+      replacements: { guide: JSON.stringify(guide), id: created.value.id },
+    });
+    expect((await store.publicView().publishedProduct('guide-read'))?.guide).toEqual(guide);
+    expect((await catalog.update(editor, created.value.id, {
+      slug: 'guide-read',
+      name: 'Guide preserved',
+      type: 'peptide',
+      categoryId,
+      facts,
+      texts: { summary: { pt: 'Resumo', en: 'Summary' } },
+    })).status).toBe('ok');
+    expect((await store.publicView().publishedProduct('guide-read'))?.guide).toEqual(guide);
   });
 
   it('denies a wrong role before reading, and audits every attempt', async () => {

@@ -64,12 +64,14 @@ export {
   categoryListSchema,
   categorySchema,
   lifecycles,
+  peptideGuideSchema,
   productFactsSchema,
   productInputSchema,
   productListSchema,
   productSchema,
   productTypes,
 } from './catalog';
+export type { PeptideGuide } from './peptide-guide';
 export type {
   Category, CategoryInput, Lifecycle, Product, ProductInput, ProductType,
 } from './catalog';

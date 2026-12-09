@@ -3,8 +3,8 @@ import type {
   PublicCatalogStore,
 } from '@x-nurse/application';
 import {
-  categoryInputSchema, lifecycles, productInputSchema, productTypes, type Lifecycle,
-  type ProductType,
+  categoryInputSchema, lifecycles, peptideGuideSchema, productInputSchema, productTypes,
+  type Lifecycle, type ProductType,
 } from '@x-nurse/contracts';
 import type { z } from 'zod';
 import { addressOf, type ApiRequest, type ApiResponse } from './router';
@@ -177,10 +177,13 @@ export default class CatalogController {
   }
 
   static #product(product: ProductRecord): unknown {
+    const { guide, ...base } = product;
+    const publicGuide = peptideGuideSchema.safeParse(guide);
     return {
-      ...product,
+      ...base,
       updatedAt: product.updatedAt.toISOString(),
       publishedAt: product.publishedAt ? product.publishedAt.toISOString() : null,
+      ...(publicGuide.success ? { guide: publicGuide.data } : {}),
     };
   }
 

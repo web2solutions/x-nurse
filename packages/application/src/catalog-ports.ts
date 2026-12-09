@@ -44,6 +44,8 @@ export type ProductRecord = ProductDraft & {
   lifecycle: Lifecycle;
   updatedAt: Date;
   publishedAt: Date | null;
+  /** Persisted import document; the HTTP contract validates its public projection. */
+  guide?: unknown;
 };
 
 export type SaveOutcome = 'saved' | 'slug_taken' | 'category_missing' | 'not_found';

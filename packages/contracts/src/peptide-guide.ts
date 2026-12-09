@@ -1,0 +1,48 @@
+import { z } from 'zod';
+
+const scalar = z.union([z.string(), z.number(), z.null()]);
+const scalarKeys = new Set([
+  'molarMass', 'pubChemCid', 'pubChemSid', 'mixedShelfDaysMin', 'mixedShelfDaysMax',
+  'chemicalFormula', 'casNumber', 'aminoAcidSequence', 'pdbId', 'synonyms', 'previousSlugs',
+  'guideCategory', 'guideSlug', 'peptideClass', 'difficulty', 'doseCeiling', 'frequencyEn',
+  'frequencyPt', 'routeEn', 'routePt', 'routesEn', 'routesPt', 'concentration', 'shelfLife',
+  'reconstShelfLife', 'mixedShelfBasis', 'mixedShelfWhyEn', 'mixedShelfWhyPt', 'scienceAlignment',
+  'evidenceNote', 'reviewedAt', 'moleculeFormat', 'moleculeSource', 'moleculeStatus',
+  'moleculeStructure', 'halfLife', 'vialSize', 'commonDose', 'primaryRoute', 'storageTemperature',
+  'regulatoryStatus', 'evidenceGrade', 'safetyGrade', 'references',
+]);
+const textKeys = new Set([
+  'description', 'summary', 'mechanism', 'usageOverview', 'usageProtocol', 'dosingByObjective',
+  'dosingProtocol', 'titrationProtocol', 'cycleInfo', 'benefits', 'risks', 'contraindications',
+  'timeline', 'expectationTimeline', 'applicationTechnique', 'administrationSteps',
+  'storageInstructions', 'importantNotes', 'combinations', 'stacks', 'faq', 'reconstitutionSteps',
+  'requiredMaterials', 'drugInteractions', 'foodTiming', 'consensus',
+]);
+const reconstitutionKeys = new Set(['concentration', 'ml', 'vial']);
+const syringeKeys = new Set(['concentration', 'dosesPerVial', 'ml', 'targetMcg', 'targetUnit', 'units', 'vial']);
+const protocolKeys = new Set(['dose', 'duration', 'frequency', 'name', 'route', 'sourceType']);
+
+/** Existing imported guide shape, projected onto known public content fields (005/FR-003). */
+export const peptideGuideSchema = z.object({
+  scalars: z.record(z.string(), scalar).transform((values) => Object.fromEntries(
+    Object.entries(values).filter(([key]) => scalarKeys.has(key)),
+  )),
+  texts: z.record(z.string(), z.object({ en: z.string().nullable(), pt: z.string().nullable() }))
+    .transform((values) => Object.fromEntries(
+      Object.entries(values).filter(([key]) => textKeys.has(key)),
+    )),
+  reconstitution: z.array(z.record(z.string(), scalar).transform((values) => Object.fromEntries(
+    Object.entries(values).filter(([key]) => reconstitutionKeys.has(key)),
+  ))).nullable(),
+  syringe: z.record(z.string(), scalar).transform((values) => Object.fromEntries(
+    Object.entries(values).filter(([key]) => syringeKeys.has(key)),
+  )).nullable(),
+  protocolTiers: z.array(z.record(z.string(), scalar).transform((values) => Object.fromEntries(
+    Object.entries(values).filter(([key]) => protocolKeys.has(key)),
+  ))).nullable(),
+  blendComponents: z.array(z.object({ slug: z.string(), name: z.string() })).nullable(),
+  // Import diagnostics are internal. Keep the established shape without publishing its paths.
+  gaps: z.array(z.string()).transform((): string[] => []),
+});
+
+export type PeptideGuide = z.infer<typeof peptideGuideSchema>;
