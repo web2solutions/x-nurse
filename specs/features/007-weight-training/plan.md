@@ -129,3 +129,15 @@ Decision 0007. Decision 0005 for the three web apps and the hexagonal core.
 ## 9. Rollout
 
 No feature flag beyond the launch switch, which ships off. Migrations add the tables and do not backfill sessions. Rollback drops the new tables and leaves the spec 001 weight record. The program file is not required for the member to build a routine by hand.
+
+### Import rejection evidence isolation (XNU-142)
+
+007/AC-010.3 remains unchanged. Its acceptance test must measure the rejected import itself,
+not compare database-wide session counts around a later empty import while other workers
+create sessions. Use a uniquely named, disposable test database for this CLI-only criterion,
+with the existing migrations and the same database roles as the real harness. Refuse a
+database that is not identified as test-only, and close connections and remove it in a
+`finally` block. Verify the rejection report, no imported program, and no created session
+immediately after the rejected import. Verify the empty import separately. An unrelated
+member session created through the real API during the observation window must not affect
+these assertions. Other acceptance tests remain parallel and production code is unchanged.
