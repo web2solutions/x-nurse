@@ -45,8 +45,8 @@ describe('compound snapshot (006/FR-022)', () => {
     expect(loaded.rejected).toEqual([]);
     const draft = loaded.ready[0];
     expect(draft?.type).toBe('steroid');
-    expect(draft?.texts.summary?.pt.startsWith('Não é prescrição')).toBe(true);
-    expect(draft?.texts.summary?.en.startsWith('This is not a prescription')).toBe(true);
+    expect(draft?.texts.summary?.pt?.startsWith('Não é prescrição')).toBe(true);
+    expect(draft?.texts.summary?.en?.startsWith('This is not a prescription')).toBe(true);
     expect(draft?.texts.summary?.pt).toContain('intramuscular');
     expect(draft?.texts.summary?.pt).toContain('duas vezes por semana');
     expect(draft?.texts.summary?.pt).not.toContain('UNIQUE-NOTE');
@@ -97,7 +97,7 @@ describe('compound snapshot (006/FR-022)', () => {
     expect(loaded.ready.some((item) => item.slug === 'testosterone')).toBe(true);
     const marker = /^\d+[a-zαβ′']*$/iu;
     loaded.ready.forEach((item) => {
-      expect(item.texts.summary?.pt.startsWith('Não é prescrição')).toBe(true);
+      expect(item.texts.summary?.pt?.startsWith('Não é prescrição')).toBe(true);
       expect(item.texts.summary?.pt).not.toContain(item.profile.sourceNotes ?? '___absent___');
       expect(item.profile.synonyms.some((synonym) => marker.test(synonym))).toBe(false);
     });

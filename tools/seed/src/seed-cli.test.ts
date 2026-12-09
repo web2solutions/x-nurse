@@ -144,7 +144,7 @@ describe('seed command (006/FR-021, FR-022)', () => {
       expect(result.out).toContain('meal foods');
       const catalog = new PostgresCatalogStore(database).publicView();
       const peptide = await catalog.publishedProduct('bpc-157');
-      expect(peptide?.texts.summary?.pt.startsWith('Não é prescrição')).toBe(true);
+      expect(peptide?.texts.summary?.pt?.startsWith('Não é prescrição')).toBe(true);
       expect(await catalog.publishedProduct('tb-500')).not.toBeNull();
       expect(await catalog.publishedProduct('ipamorelin')).not.toBeNull();
     } finally {
