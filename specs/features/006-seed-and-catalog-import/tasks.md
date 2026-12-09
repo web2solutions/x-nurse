@@ -62,8 +62,8 @@ Write each test before the code that makes it pass, and check a box only when it
 - [ ] T-010
 - [x] T-011 (XNU-49: hostile-markup tests for `RichTextSanitizer`; proven failing without the module)
 - [x] T-012 (XNU-49: `RichTextSanitizer` on a fixed allowlist over `sanitize-html`, FR-008/AC-008.1; wiring into the import pipeline arrives with T-015/T-016)
-- [ ] T-013
-- [ ] T-014
+- [x] T-013 (XNU-49: deny-list tests with a test-only term, proven failing without the guard; report names the field, never the term, AC-009.1)
+- [x] T-014 (XNU-49: `DenyListGuard` reading `SEED_DENY_LIST_PATH`, fail-closed on missing/unreadable/empty list; wiring into the import pipeline arrives with T-015/T-016)
 - [ ] T-015
 - [ ] T-016
 - [ ] T-017
