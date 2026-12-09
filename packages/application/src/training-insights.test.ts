@@ -70,14 +70,20 @@ describe('TrainingInsights (007/T-005, FR-004)', () => {
         id: '00000000-0000-4000-8000-000000000005', primaryMuscle: 'quadriceps', position: 5, kind: 'failure',
       }),
     ]));
-    await expect(insights.volume(member)).resolves.toEqual([{ muscle: 'quadriceps', workSets: 2 }]);
+    await expect(insights.volume(member)).resolves.toEqual({
+      volume: [{ muscle: 'quadriceps', workSets: 2 }],
+      unclassifiedWorkSets: 0,
+    });
   });
 
   it('excludes a completed work set whose exercise has no primary muscle (AC-004.3)', async () => {
     const store = new FakeSessionStore();
     const insights = new TrainingInsights(store);
     await store.create(session([set({ primaryMuscle: null })]));
-    await expect(insights.volume(member)).resolves.toEqual([]);
+    await expect(insights.volume(member)).resolves.toEqual({
+      volume: [],
+      unclassifiedWorkSets: 1,
+    });
   });
 
   it('computes the Epley estimate 120.0 for 100 kg by 6, labeled estimated, and writes no target (AC-004.4)', async () => {
@@ -131,7 +137,7 @@ describe('TrainingInsights (007/T-005, FR-004)', () => {
     const insights = new TrainingInsights(store);
     await store.create(session([set({ loadKg: 80, reps: 5 })], { status: 'draft', completedAt: null }));
     await expect(insights.previousSet(member, 'Squat')).resolves.toBeNull();
-    await expect(insights.volume(member)).resolves.toEqual([]);
+    await expect(insights.volume(member)).resolves.toEqual({ volume: [], unclassifiedWorkSets: 0 });
     await expect(insights.records(member)).resolves.toEqual([]);
   });
 
