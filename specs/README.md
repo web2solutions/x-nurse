@@ -82,6 +82,14 @@ Only `Approved` (or later) specs may be implemented.
 | 008 | Nutrition | Done | Eduardo Almeida |
 | 009 | Interface experience across product surfaces | Implementing | Eduardo Almeida |
 
+009 retains its approved baseline. The
+[molecular-explorer amendment](features/009-interface-experience/amendment-molecular-explorer.md)
+is approved for implementation, with FR-013–018, following the owner's explicit
+2026-12-09 instruction to implement after the audit.
+The [current-baseline delivery plan](../docs/plans/design-delivery-2026-12-09/plan.md)
+is coordinated in XNU-139. The owner waived additional audits of internal tools and a
+new image-approval round and instructed implementation of the approved public experience.
+
 ## Decisions
 
 | ID | Decision | Status |
@@ -100,8 +108,9 @@ Only `Approved` (or later) specs may be implemented.
 | 0012 | The profile belongs to the member, and its health fields are sealed | Accepted |
 | 0013 | x-coach scope map | Accepted |
 | 0014 | Six deferred x-coach items pulled into the product | Accepted |
-| 0015 | Molecular viewer and data graphics | Proposed |
+| 0015 | Molecular viewer and data graphics | Accepted |
 | 0016 | Accepting an invitation serializes and the emptied group is removed | Accepted |
+| 0017 | Official public identity, color and typography (supersedes the old color in 0008 only) | Accepted |
 | 0018 | The pre-push hook no longer dies after green gates | Accepted |
 
 ## Security

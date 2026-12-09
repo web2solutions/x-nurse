@@ -3,6 +3,13 @@
 @source "../../../../packages/ui/src";
 
 @layer base {
+  .public-site {
+    --font-sans: var(--font-inter), "Inter", ui-sans-serif, system-ui, sans-serif;
+    --font-display: var(--font-orbitron), "Orbitron", var(--font-sans);
+    font-family: var(--font-sans);
+    font-synthesis: none;
+    line-height: 1.65;
+  }
   /* Short pages stretch to fill the viewport so no dead band sits above the footer. */
   #conteudo > main {
     flex: 1;
@@ -13,11 +20,13 @@
 /* Public visual wave — additive composition for every existing public route.
  * Runtime data, links, and feature behavior remain owned by the page components. */
 @layer components {
-  .public-site h1, .public-site h2, .public-site h3 { font-family: var(--font-display, "Orbitron", var(--font-sans)); font-weight: 700; letter-spacing: -.025em; text-wrap: balance; }
-  .public-site main a:not([class*="bg-"]):not([class*="border-"]):hover { color: var(--color-primary); }
+  .public-site h1 { font-family: var(--font-display); font-weight: 700; letter-spacing: -.025em; text-wrap: balance; }
+  .public-site h2, .public-site h3 { font-family: var(--font-sans); font-weight: 600; letter-spacing: -.015em; text-wrap: balance; }
+  .public-site :is(h1, h2, h3, p, dd) { overflow-wrap: anywhere; }
+  .public-site main a:not([class*="bg-"]):not([class*="border-"]):hover { color: var(--color-primary-text); }
   .public-site input::placeholder { color: var(--color-subtle); }
-  .public-display { font-family: var(--font-display, "Orbitron", var(--font-sans)); font-weight: 700; letter-spacing: -0.035em; text-wrap: balance; }
-  .public-kicker { color: var(--color-accent); font-family: var(--font-display, "Orbitron", var(--font-sans)); font-size: 0.62rem; font-weight: 700; letter-spacing: .14em; line-height: 1.35; text-transform: uppercase; }
+  .public-site .public-display { font-family: var(--font-display); font-weight: 700; letter-spacing: -.025em; text-wrap: balance; }
+  .public-kicker { color: var(--color-accent); font-family: var(--font-sans); font-size: .75rem; font-weight: 600; letter-spacing: .12em; line-height: 1.5; text-transform: uppercase; }
   .public-hero {
     position: relative;
     isolation: isolate;
@@ -51,12 +60,39 @@
   .public-metric dt { color: var(--color-muted); font-size: .68rem; }
   .public-metric dd { margin-top: .25rem; font-family: var(--font-mono); font-size: 1rem; font-weight: 700; font-variant-numeric: tabular-nums; }
   .public-divider { border-color: color-mix(in srgb, var(--color-border) 80%, transparent); }
-  .public-reading { max-width: 70ch; font-size: .95rem; line-height: 1.8; }
+  .public-reading { max-width: 68ch; font-size: 1rem; line-height: 1.8; }
   .public-reading p { color: var(--color-muted); }
-  .public-reading h2, .public-reading h3 { font-family: var(--font-display, "Orbitron", var(--font-sans)); letter-spacing: -.025em; }
-  .public-site nav, .public-site button, .public-site input, .public-site summary { letter-spacing: .005em; }
-  .public-site h1 { line-height: 1.08; }
-  .public-site h2 { line-height: 1.14; }
-  .public-site h3 { line-height: 1.2; }
+  .public-reading h2, .public-reading h3 { font-family: var(--font-sans); letter-spacing: -.015em; }
+  .public-site :is(nav, button, input, select, textarea, summary, label) { font-family: var(--font-sans); letter-spacing: 0; line-height: 1.5; }
+  .public-site h1 { line-height: 1.15; }
+  .public-site h2 { line-height: 1.3; }
+  .public-site h3 { line-height: 1.4; }
   @media (prefers-reduced-motion: reduce) { .public-surface-hover { transition: none; } .public-surface-hover:hover { transform: none; } }
+}
+
+/* Reflow remains available when users enlarge text independently of the viewport.
+ * Wrapping replaces clipped controls; no horizontal overflow is hidden. */
+@layer utilities {
+  .public-site [data-design="public-shell"] > div {
+    height: auto;
+    min-height: 4rem;
+    flex-wrap: wrap;
+    padding-block: .75rem;
+  }
+  .public-site [data-design="public-shell"] :is(nav, div) { min-width: 0; }
+  .public-site [data-design="public-shell"] nav,
+  .public-site [data-design="public-shell"] > div > div { flex-wrap: wrap; }
+  .public-site :is(a, button).inline-flex {
+    max-width: 100%;
+    height: auto;
+    min-height: 2.75rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
+  .public-site [data-design="public-footer"] > .grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  }
+  .public-site [data-design="public-footer"] > .grid > :first-child { grid-column: 1 / -1; }
+  .public-site [data-design="public-footer"] li { flex-wrap: wrap; }
 }

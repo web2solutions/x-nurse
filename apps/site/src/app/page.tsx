@@ -84,6 +84,23 @@ export default async function Home() {
         </div>
       </section>
 
+      {products.length ? (
+        <section className="mx-auto max-w-7xl px-4 pt-10 lg:px-8 lg:pt-14" aria-label="Estado do catálogo">
+          <dl className="grid gap-3 sm:grid-cols-3">
+            {[
+              ['Fichas publicadas', products.length],
+              ['Categorias com conteúdo', listed.length],
+              ['Catálogos ativos', sections.length],
+            ].map(([label, value]) => (
+              <div key={label} className="public-metric flex items-center justify-between gap-4">
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ) : null}
+
       <section className="mx-auto max-w-7xl px-4 py-16 lg:px-8 lg:py-20">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {features.map((f) => (
@@ -117,7 +134,13 @@ export default async function Home() {
 
       {listed.length ? (
         <section className="mx-auto mt-16 max-w-7xl px-4 lg:mt-20 lg:px-8">
-          <h2 className="text-2xl font-semibold tracking-tight">Categorias</h2>
+          <div className="flex items-end justify-between gap-4">
+            <div>
+              <p className="public-kicker">Mapa do catálogo</p>
+              <h2 className="public-display mt-1 text-2xl font-semibold tracking-tight">Categorias</h2>
+            </div>
+            <p className="hidden max-w-xs text-right text-sm text-muted sm:block">Explore apenas categorias com fichas publicadas.</p>
+          </div>
           <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
             {listed.map((c, i) => {
               const Icon = categoryIcons[i % categoryIcons.length]!;

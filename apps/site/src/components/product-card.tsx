@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ArrowUpRight, Clock, Syringe } from 'lucide-react';
-import { Badge } from '@x-nurse/ui';
+import { Badge, PublishedText } from '@x-nurse/ui';
 import { localText, productHref, type Product } from '../lib/catalog';
 import { ProductGlyph } from './illustrations';
 
@@ -33,7 +33,7 @@ export function ProductCard({ p, category }: { p: Product; category: string }) {
           </div>
           <ArrowUpRight className="size-4 shrink-0 text-muted transition-colors group-hover:text-primary" aria-hidden />
         </div>
-        <p className="mt-2 line-clamp-2 text-sm text-muted">{localText(p.texts, 'summary')}</p>
+        <p className="mt-2 line-clamp-2 text-sm text-muted">{PublishedText.plain(localText(p.texts, 'summary'))}</p>
         {shownFacts.length ? (
           <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-border pt-4 text-xs">
             {shownFacts.map(([Icon, label, value]) => (

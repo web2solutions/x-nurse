@@ -1,0 +1,569 @@
+{
+  "audit": "current-interface-2026-12-09/inventory-schedule-actions",
+  "actor": "disposable customer QA account; credentials stored outside repository",
+  "generatedAt": "2026-12-09T05:27:59.596Z",
+  "origins": {
+    "customer": "http://127.0.0.1:3311",
+    "publicSite": "http://127.0.0.1:3310",
+    "api": "http://127.0.0.1:8808",
+    "mailpit": "http://127.0.0.1:8025"
+  },
+  "evidence": [
+    {
+      "name": "public-dsip-add-link",
+      "route": "/peptideos/dsip",
+      "addHref": "http://127.0.0.1:5176/estoque?adicionar=dsip",
+      "state": "observed",
+      "notes": "Real published DSIP handoff link; no product mutation."
+    },
+    {
+      "file": "inventory-dsip-add-dialog-desktop.jpg",
+      "name": "inventory-dsip-add-dialog",
+      "size": "desktop",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "route": "/estoque",
+      "state": "prefilled",
+      "notes": "DSIP handoff href http://127.0.0.1:5176/estoque?adicionar=dsip; prefilled inventory dialog."
+    },
+    {
+      "file": "inventory-dsip-add-dialog-mobile.jpg",
+      "name": "inventory-dsip-add-dialog",
+      "size": "mobile",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "route": "/estoque",
+      "state": "prefilled",
+      "notes": "DSIP handoff href http://127.0.0.1:5176/estoque?adicionar=dsip; prefilled inventory dialog."
+    },
+    {
+      "file": "inventory-initial-desktop.jpg",
+      "name": "inventory-initial",
+      "size": "desktop",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "route": "/estoque",
+      "state": "loaded",
+      "notes": "Current account inventory before QA test item save."
+    },
+    {
+      "file": "inventory-initial-mobile.jpg",
+      "name": "inventory-initial",
+      "size": "mobile",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "route": "/estoque",
+      "state": "loaded",
+      "notes": "Current account inventory before QA test item save."
+    },
+    {
+      "file": "inventory-add-dialog-desktop.jpg",
+      "name": "inventory-add-dialog",
+      "size": "desktop",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "route": "/estoque",
+      "state": "open",
+      "notes": "Purpose: record item ownership; values are QA-only and not catalog-dose values."
+    },
+    {
+      "file": "inventory-add-dialog-mobile.jpg",
+      "name": "inventory-add-dialog",
+      "size": "mobile",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "route": "/estoque",
+      "state": "open",
+      "notes": "Purpose: record item ownership; values are QA-only and not catalog-dose values."
+    },
+    {
+      "file": "inventory-item-saved-desktop.jpg",
+      "name": "inventory-item-saved",
+      "size": "desktop",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "route": "/estoque",
+      "state": "success",
+      "notes": "Real DSIP inventory record created by QA actor with explicit test fields."
+    },
+    {
+      "file": "inventory-item-saved-mobile.jpg",
+      "name": "inventory-item-saved",
+      "size": "mobile",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "route": "/estoque",
+      "state": "success",
+      "notes": "Real DSIP inventory record created by QA actor with explicit test fields."
+    },
+    {
+      "name": "inventory-row-actions",
+      "route": "/estoque",
+      "state": "observed",
+      "row": "DSIP\n\nLote QA-be11d91b\n\n\tLacrado\t\n\n10 mg de 10 mg\n\n\t—\t—\t\nReconstituir\nFinalizar\nEditar\nDuplicar\nDescartar",
+      "rowButtons": [
+        " Reconstituir",
+        " Finalizar",
+        " Editar",
+        " Duplicar",
+        " Descartar"
+      ],
+      "notes": "Action inventory captured before mutation."
+    },
+    {
+      "name": "inventory-action-Editar",
+      "route": "/estoque",
+      "state": "opened",
+      "action": "Editar",
+      "dialogs": [
+        "Editar DSIPRestam 10 mgApelidoLoteAs quantidades não mudam aqui: o restante vem dos registros de uso. Um item lançado errado se descarta e se lança de novo.CancelarSalvar alterações"
+      ],
+      "notes": "Read-only inspection; dialog closed without unrequested destructive action."
+    },
+    {
+      "file": "inventory-Editar-desktop.jpg",
+      "name": "inventory-Editar",
+      "size": "desktop",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "route": "/estoque",
+      "state": "dialog",
+      "notes": "Dialog/action purpose inspected; no destructive confirmation submitted."
+    },
+    {
+      "file": "inventory-Editar-mobile.jpg",
+      "name": "inventory-Editar",
+      "size": "mobile",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "route": "/estoque",
+      "state": "dialog",
+      "notes": "Dialog/action purpose inspected; no destructive confirmation submitted."
+    },
+    {
+      "name": "inventory-action-Duplicar",
+      "route": "/estoque",
+      "state": "opened",
+      "action": "Duplicar",
+      "dialogs": [
+        "Duplicar itemRascunho preenchido a partir do item. Nada é salvo até você confirmar.ProdutoEscolha5-amino-1mqACE-031AHK-CUAICARAOD9604Acetic acid waterAdamaxAdipotideAra-290BPC-157BPC-157 + TB500 - Wolverine stackBacteriostatic WaterCJC-1295 + DACCJC-1295 + IpamorelinCJC-1295 Without DACCagrilintideCagrilintide + SemaglutideCartalaxCerebrolysinDSIPDermorphinEPOEpithalonFOXO4GHK basicGHK-cuGHRP-2 AcetateGHRP-6 AcetateGlowGlutathioneGonadorelin AcetateHCGHGH 191AA (Somatropin)HGH Fragment 176-191HMGHexarelin AcetateHumaninHyaluronic acidIGF-1LR3IGF-DESInsulinIpamorelinKLOWKPVKissPeptin-10L-CarnitineLL37Lipo-CLiraglutideMGFMOTS-cMatrixylMazdutideMelanotan 1Melanotan 2MelatoninN-Acetyl Epitalon AmidateNA Semax amidateNAD+Oxytocin AcetatePE 22-28PEG MGFPT-141PinealonPomegranate BottleRetatrutideRetatrutide + Cagrilintide stackSLU-PP-322SS-31SelankSemaglutideSemaxSemax + SelankSermorelin AcetateSnap-8SurvodutideTB500 (FRAG)TB500 (Thymosin B4 Acetate)TeriparatideTesamorelinTesamorelin + Ipamorelin stackTestagenThymalinThymosin Alpha-1TirzepatideVIPVilonWaterFormaPó ou sólido (massa total)Líquido (concentração × volume)Quantidade total (mg)Precisa reconstituirApelidoLoteProtocoloNenhum — criar cicloDSIPVazio cria um ciclo avulso para você. Escolher um protocolo aberto liga o item sem criar outro ciclo.CancelarSalvar item"
+      ],
+      "notes": "Read-only inspection; dialog closed without unrequested destructive action."
+    },
+    {
+      "file": "inventory-Duplicar-desktop.jpg",
+      "name": "inventory-Duplicar",
+      "size": "desktop",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "route": "/estoque",
+      "state": "dialog",
+      "notes": "Dialog/action purpose inspected; no destructive confirmation submitted."
+    },
+    {
+      "file": "inventory-Duplicar-mobile.jpg",
+      "name": "inventory-Duplicar",
+      "size": "mobile",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "route": "/estoque",
+      "state": "dialog",
+      "notes": "Dialog/action purpose inspected; no destructive confirmation submitted."
+    },
+    {
+      "name": "inventory-action-Reconstituir",
+      "route": "/estoque",
+      "state": "opened",
+      "action": "Reconstituir",
+      "dialogs": [
+        "Reconstituir DSIPRestam 10 mgVolume do diluente (ml)Data da reconstituiçãoVazio usa hoje.Concentração: 5 mg/mlCancelarConfirmar reconstituição"
+      ],
+      "notes": "Read-only inspection; dialog closed without unrequested destructive action."
+    },
+    {
+      "file": "inventory-Reconstituir-desktop.jpg",
+      "name": "inventory-Reconstituir",
+      "size": "desktop",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "route": "/estoque",
+      "state": "dialog",
+      "notes": "Dialog/action purpose inspected; no destructive confirmation submitted."
+    },
+    {
+      "file": "inventory-Reconstituir-mobile.jpg",
+      "name": "inventory-Reconstituir",
+      "size": "mobile",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "route": "/estoque",
+      "state": "dialog",
+      "notes": "Dialog/action purpose inspected; no destructive confirmation submitted."
+    },
+    {
+      "name": "inventory-action-Arquivar|Finalizar|Descartar",
+      "route": "/estoque",
+      "state": "opened",
+      "action": "Arquivar|Finalizar|Descartar",
+      "dialogs": [],
+      "notes": "Read-only inspection; dialog closed without unrequested destructive action."
+    },
+    {
+      "file": "schedule-initial-desktop.jpg",
+      "name": "schedule-initial",
+      "size": "desktop",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "route": "/agenda",
+      "state": "loaded",
+      "notes": "Schedule current state after real DSIP inventory entry; no protocol created by audit."
+    },
+    {
+      "file": "schedule-initial-mobile.jpg",
+      "name": "schedule-initial",
+      "size": "mobile",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "route": "/agenda",
+      "state": "loaded",
+      "notes": "Schedule current state after real DSIP inventory entry; no protocol created by audit."
+    },
+    {
+      "label": "schedule-initial",
+      "route": "/agenda",
+      "headings": [
+        "Agenda"
+      ],
+      "buttons": [
+        "",
+        " Novo protocolo",
+        " Editar",
+        " Pausar",
+        " Concluir",
+        "Excluir"
+      ],
+      "links": [
+        "Hoje",
+        "Agenda",
+        "Estoque",
+        "Treinos",
+        "Protocolosem breve",
+        "Nutrição",
+        "Estimativa",
+        "Aparência",
+        "Blogs",
+        "Ranking",
+        "Progressoem breve",
+        "Examesem breve",
+        "Pedidos e gastosem breve",
+        "Meu perfil",
+        "Grupo e membros",
+        "Compartilharem breve",
+        "Configurações"
+      ],
+      "text": "x-nurse\nHoje\nAgenda\nEstoque\nTreinos\nProtocolos\nEM BREVE\nNutrição\nEstimativa\nAparência\nBlogs\n\nACOMPANHAR\n\nRanking\nProgresso\nEM BREVE\nExames\nEM BREVE\nPedidos e gastos\nEM BREVE\n\nCONTA\n\nMeu perfil\nGrupo e membros\nCompartilhar\nEM BREVE\nConfigurações\nI\n[QA actor redacted]\n\nAgenda\n\nAgenda\n\nProtocolos do grupo. As doses do dia vêm dos protocolos ativos.\n\nNovo protocolo\nPRODUTO\tESTADO\tDOSE\tFREQUÊNCIA\tHORÁRIOS\tAÇÕES\n\n\nDSIP\n\n[QA actor redacted]\n\n\t\nAtivo\nAvulso\n\t0,1 mg\tDiária\t08:00\t\nEditar\nPausar\nConcluir\nExcluir"
+    },
+    {
+      "name": "schedule-control-Novo protocolo|Criar protocolo",
+      "route": "/agenda",
+      "state": "opened",
+      "action": "Novo protocolo|Criar protocolo",
+      "dialogs": [
+        "Novo protocoloUm protocolo liga um item em uso a uma dose e a horários.Nenhum item em usoUm protocolo precisa de um item do estoque aberto ou reconstituído. O estoque do grupo ainda está vazio: adicione um item primeiro.FecharIr para o estoque"
+      ],
+      "notes": "Control inspected; no protocol/dose mutation submitted."
+    },
+    {
+      "file": "schedule-Novo protocolo|Criar protocolo-desktop.jpg",
+      "name": "schedule-Novo protocolo|Criar protocolo",
+      "size": "desktop",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "route": "/agenda",
+      "state": "dialog",
+      "notes": "Schedule dialog inspected; closed without mutation."
+    },
+    {
+      "file": "schedule-Novo protocolo|Criar protocolo-mobile.jpg",
+      "name": "schedule-Novo protocolo|Criar protocolo",
+      "size": "mobile",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "route": "/agenda",
+      "state": "dialog",
+      "notes": "Schedule dialog inspected; closed without mutation."
+    },
+    {
+      "file": "today-initial-desktop.jpg",
+      "name": "today-initial",
+      "size": "desktop",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "route": "/hoje",
+      "state": "loaded",
+      "notes": "Today current state for isolated QA actor; no personal dose copied from catalog."
+    },
+    {
+      "file": "today-initial-mobile.jpg",
+      "name": "today-initial",
+      "size": "mobile",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "route": "/hoje",
+      "state": "loaded",
+      "notes": "Today current state for isolated QA actor; no personal dose copied from catalog."
+    },
+    {
+      "label": "today-initial",
+      "route": "/hoje",
+      "headings": [
+        "Hoje",
+        "Doses de hoje",
+        "Nenhuma dose hoje",
+        "Alertas de estoque"
+      ],
+      "buttons": [
+        "",
+        " Confirmar lote"
+      ],
+      "links": [
+        "Hoje",
+        "Agenda",
+        "Estoque",
+        "Treinos",
+        "Protocolosem breve",
+        "Nutrição",
+        "Estimativa",
+        "Aparência",
+        "Blogs",
+        "Ranking",
+        "Progressoem breve",
+        "Examesem breve",
+        "Pedidos e gastosem breve",
+        "Meu perfil",
+        "Grupo e membros",
+        "Compartilharem breve",
+        "Configurações",
+        " Uso avulso",
+        "Protocolos",
+        "Ver protocolos",
+        " Abrir estoque"
+      ],
+      "text": "x-nurse\nHoje\nAgenda\nEstoque\nTreinos\nProtocolos\nEM BREVE\nNutrição\nEstimativa\nAparência\nBlogs\n\nACOMPANHAR\n\nRanking\nProgresso\nEM BREVE\nExames\nEM BREVE\nPedidos e gastos\nEM BREVE\n\nCONTA\n\nMeu perfil\nGrupo e membros\nCompartilhar\nEM BREVE\nConfigurações\nI\n[QA actor redacted]\n\nHoje\n\nQUARTA-FEIRA, 9 DE DEZEMBRO\n\nHoje\n\n0 de 0 doses feitas hoje no grupo.\n\nConfirmar lote\nUso avulso\n\nDOSES HOJE\n\n0/0\n\nITENS EM USO\n\n0\n\n0 abaixo de 25%\n\nPRÓXIMA DOSE\n\n—\n\nNada pendente\n\nDoses de hoje\nProtocolos\nNenhuma dose hoje\n\nDoses aparecem para protocolos ativos com item em uso. Crie um protocolo na agenda para começar.\n\nVer protocolos\nAlertas de estoque\n\nNenhum item abaixo de 25%.\n\nAbrir estoque"
+    },
+    {
+      "name": "today-dose-action",
+      "route": "/hoje",
+      "state": "observed",
+      "action": "Confirmar|Registrar|Rejeitar|Recusar|Desfazer|Undo",
+      "notes": "Control exists only if real schedule data is present; not clicked without a QA-created dose."
+    }
+  ],
+  "http": [
+    {
+      "method": "POST",
+      "path": "/v1/app/auth/renew",
+      "status": 401
+    },
+    {
+      "method": "GET",
+      "path": "/v1/health",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/v1/app/auth/sign-in",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/v1/app/inventory",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/v1/app/inventory",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/v1/app/today",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/v1/app/today",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/v1/app/auth/renew",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/v1/public/catalog/products",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/v1/app/inventory",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/v1/public/catalog/products",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/v1/app/inventory",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/v1/app/auth/renew",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/v1/public/catalog/products",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/v1/app/inventory",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/v1/public/catalog/products",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/v1/app/inventory",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/v1/app/protocols",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/v1/app/inventory",
+      "status": 201
+    },
+    {
+      "method": "GET",
+      "path": "/v1/app/inventory",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/v1/app/protocols",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/v1/app/auth/renew",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/v1/app/protocols",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/v1/app/inventory",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/v1/app/members",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/v1/app/protocols",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/v1/app/inventory",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/v1/app/members",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/v1/app/auth/renew",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/v1/app/inventory",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/v1/app/inventory",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/v1/app/today",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/v1/app/today",
+      "status": 200
+    }
+  ]
+}

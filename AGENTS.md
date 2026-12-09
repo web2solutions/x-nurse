@@ -66,12 +66,12 @@ This project is spec-driven. Before planning or writing any code:
 - When Linear and a local task list disagree about the work, Linear wins. Specs still win
   for behavior (constitution II).
 
-## 5. `dev` is the integration branch (temporary: leads `main`)
+## 5. `dev` stays even with `main`
 
-- **Temporary owner rule (2026-12-08, until GitHub Actions billing is restored):** `origin/dev` is the most up-to-date branch. All work merges into `dev` (open PRs with `--base dev`; retarget open ones with `gh pr edit N --base dev`). `main` is frozen. Tests run locally only — the merge gate is green local suites (lint, tsc, vitest, e2e) on the exact head tree, evidenced in the PR. Rebase onto `origin/dev` before merging when needed. When billing returns: `dev` → `main` with CI green, and the normal rule below resumes.
-- Normal rule (suspended while the temporary rule is active): `origin/dev` must point at the same commit as `origin/main`; after a commit lands on `origin/main` through a pull request, fast-forward `origin/dev` to that commit (`git push origin HEAD:dev` from that commit).
+- `origin/dev` is the integration branch and must point at the same commit as `origin/main`.
+- After a commit lands on `origin/main` through a pull request, fast-forward `origin/dev` to that commit (`git push origin HEAD:dev` from that commit).
 - Do not force-push `dev`. If the fast-forward is rejected, stop and report the divergence.
-- Do not commit on `dev`. Do not leave product work only on `dev` (under the temporary rule, `dev` is the integration target itself).
+- Do not commit on `dev`. Do not leave product work only on `dev`.
 
 ## 6. Never commit on `main`
 

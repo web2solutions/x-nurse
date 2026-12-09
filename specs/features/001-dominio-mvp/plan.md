@@ -119,3 +119,18 @@ A linked member requests only their own doses and their own progress. The owner 
 ## 9. Rollout
 
 No flag. The initial catalog enters through the path in decision 0002 before the first production account. Rollback is the client's previous deploy; the versioned contract does not break clients already installed on the same major version.
+
+## 10. XNU-146: deterministic persisted-profile encryption proof
+
+This test-only regression supports FR-002, AC-002.1 and NFR-001 without changing
+the approved behavior or the cryptographic implementation. Random base64url
+ciphertext can legitimately contain a short profile value such as a birth year;
+substring absence therefore cannot establish encryption at rest.
+
+Read the actual persisted envelope in `profile-flow.test.ts`, validate its version,
+key identifier and base64url segments, authenticate and open it with
+`HealthFieldVault`, and compare the decoded JSON with exactly the six protected
+profile fields. Opening that same persisted value with a different master key
+under the same identifier must fail. Preserve existing rotation, missing-key,
+profile readback and account-isolation checks. Focused PGlite tests exercise fresh
+unmodified randomness; normal CI retains the full real-Postgres and browser gates.

@@ -1,4 +1,7 @@
 import { z } from 'zod';
+import { peptideGuideSchema } from './peptide-guide';
+
+export { peptideGuideSchema } from './peptide-guide';
 
 /** Catalog contracts (XNU-80): admin editing and public reads. */
 
@@ -51,6 +54,7 @@ export const productSchema = productInputSchema.extend({
   lifecycle: z.enum(lifecycles),
   updatedAt: z.string(),
   publishedAt: z.string().nullable(),
+  guide: peptideGuideSchema.optional(),
 });
 
 export const productListSchema = z.object({ products: z.array(productSchema) });

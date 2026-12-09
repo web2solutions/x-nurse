@@ -204,6 +204,7 @@ test('009/AC-009.1, 005/AC-002.3: populated category graphics and product sectio
     // 009/AC-010.1: a published dose is never copied into the visitor's local calculator.
     await expect(page.getByLabel('Dose (mcg)')).toHaveValue('250');
     const inventoryHref = await page.getByRole('link', { name: 'Adicionar ao meu estoque' }).getAttribute('href');
+    expect(new URL(inventoryHref!).origin).toBe(origins.web);
     expect(new URL(inventoryHref!).pathname).toBe('/estoque');
     expect(new URL(inventoryHref!).searchParams.get('adicionar')).toBe(scenario.primarySlug);
     await expect(page.locator(`#relacionados a[href="/peptideos/${scenario.siblingSlug}"]`)).toBeVisible();
