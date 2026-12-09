@@ -10,12 +10,14 @@ type Picked = { slug: string; name: string };
 
 const KEY = 'x-coach:comparar';
 const listeners = new Set<() => void>();
-let cache: { raw: string | null; value: Picked[] } = { raw: null, value: [] };
+const NONE: Picked[] = [];
+const cache = new Map<string, { raw: string | null; value: Picked[] }>();
 
 /** The picked items live only in this browser (localStorage); nothing is sent anywhere. */
 function read(scope: string): Picked[] {
   const raw = typeof window === 'undefined' ? null : window.localStorage.getItem(`${KEY}:${scope}`);
-  if (raw !== cache.raw) {
+  const known = cache.get(scope);
+  if (!known || raw !== known.raw) {
     let value: Picked[] = [];
     try {
       const parsed: unknown = JSON.parse(raw ?? '[]');
@@ -24,9 +26,10 @@ function read(scope: string): Picked[] {
     } catch {
       value = [];
     }
-    cache = { raw, value };
+    cache.set(scope, { raw, value });
+    return value;
   }
-  return cache.value;
+  return known.value;
 }
 
 function write(scope: string, value: Picked[]) {
@@ -44,7 +47,7 @@ const subscribe = (listener: () => void) => {
 };
 
 function usePicked(scope: string): Picked[] {
-  return useSyncExternalStore(subscribe, () => read(scope), () => []);
+  return useSyncExternalStore(subscribe, () => read(scope), () => NONE);
 }
 
 /** A toggle beside a card or table row that adds the item to the comparison (C7). */

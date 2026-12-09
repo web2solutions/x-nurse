@@ -66,8 +66,9 @@ export function bodySites(text: string): BodySite[] {
 
 /** Needle angles the text states in degrees (45°, 90 graus), deduplicated and sorted. */
 export function needleAngles(text: string): number[] {
-  const found = [...text.matchAll(/\b(\d{2})\s*(?:°|º|graus)/giu)]
-    .map((match) => Number(match[1]))
+  // A range ("45–90°") names both ends.
+  const found = [...text.matchAll(/\b(\d{2})(?:\s*(?:[–-]|a|e|ou)\s*(\d{2}))?\s*(?:°|º|graus)/giu)]
+    .flatMap((match) => [match[1], match[2]].filter(Boolean).map(Number))
     .filter((angle) => angle >= 15 && angle <= 90);
   return [...new Set(found)].sort((a, b) => a - b);
 }

@@ -35,6 +35,8 @@ describe('body map', () => {
   it('reads stated needle angles and rotation', () => {
     expect(needleAngles('Insira a 45° ou 90 graus; repita a 45º. Não 5°.')).toEqual([45, 90]);
     expect(needleAngles('sem ângulo')).toEqual([]);
+    expect(needleAngles('agulha em ângulo de 45–90°, aspire')).toEqual([45, 90]);
+    expect(needleAngles('entre 30 e 45 graus')).toEqual([30, 45]);
     expect(mentionsRotation('Faça rodízio dos locais.')).toBe(true);
     expect(mentionsRotation('Aplicar no abdômen.')).toBe(false);
   });
