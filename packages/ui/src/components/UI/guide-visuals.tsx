@@ -6,6 +6,9 @@ import {
   Beaker, ClipboardCheck, Droplets, FlaskConical, ShieldCheck, Snowflake, Sun, Syringe,
 } from 'lucide-react';
 import { GuideDisclosure, GuideText } from './guide-content';
+import {
+  bodySites, mentionsRotation, needleAngles, type BodySide, type BodySite,
+} from '../../guide-topics';
 
 /** Editorial diagrams explain the process; neither image is presented as a molecular identity. */
 export function PreparationArt() {
@@ -56,23 +59,64 @@ export function StorageWidget({ temperature, sealedDays, mixedDays, sealedText, 
   </div>;
 }
 
+/** Needle angle drawn against the skin line; it shows only angles the text states. */
+function AngleGauge({ angles }: { angles: number[] }) {
+  return <figure className="rounded-xl border border-border bg-background/40 p-4">
+    <svg viewBox="0 0 160 90" className="h-24 w-full" role="img" aria-label={`Ângulos de agulha citados: ${angles.map((angle) => `${angle}°`).join(' e ')}`}>
+      <path d="M10 70h140" stroke="#7694c8" strokeWidth="2" /><path d="M10 70h140v14H10Z" fill="#142139" />
+      {angles.map((angle, index) => {
+        const rad = (angle * Math.PI) / 180;
+        const x = 80 - Math.cos(rad) * 58;
+        const y = 70 - Math.sin(rad) * 58;
+        return <g key={angle}><path d={`M80 70L${x.toFixed(1)} ${y.toFixed(1)}`} stroke={index ? '#38bdf8' : '#4265f9'} strokeWidth="3" strokeLinecap="round" /><text x={x - 4} y={y - 4} fill="#cbd5e1" fontSize="10" textAnchor="middle">{angle}°</text></g>;
+      })}
+    </svg>
+    <figcaption className="text-center text-[11px] text-muted">Ângulo citado no texto</figcaption>
+  </figure>;
+}
+
 export function TechniqueWidget({ content, additional }: { content: string; additional?: string }) {
-  const named = [
-    { label: 'Abdômen', pattern: /abd[oô]men/iu, cx: 100, cy: 104, rx: 17, ry: 14 },
-    { label: 'Coxa', pattern: /coxa/iu, cx: 87, cy: 157, rx: 9, ry: 22 },
-  ].filter((region) => region.pattern.test(content));
+  const all = `${content} ${additional ?? ''}`;
+  const named = bodySites(content);
+  const angles = needleAngles(all);
+  const rotation = mentionsRotation(all) && named.length > 1;
+  const hasBack = named.some((site) => site.side === 'costas');
   const [selected, setSelected] = useState<string | null>(null);
+  const [side, setSide] = useState<BodySide>(named[0]?.side ?? 'frente');
+  const pick = (site: BodySite) => {
+    setSelected(site.label);
+    setSide(site.side);
+  };
+  const shown = named.filter((site) => site.side === side);
+  const sideButton = 'min-h-9 rounded-lg px-3 text-xs aria-pressed:bg-accent/15 aria-pressed:text-accent';
   return <div className="grid gap-6 md:grid-cols-[220px_minmax(0,1fr)]">
-    <div className="rounded-2xl border border-border bg-background/50 p-5">
-      <svg viewBox="0 0 200 240" className="mx-auto h-60 max-w-full" role="img" aria-label="Diagrama corporal ilustrativo dos locais citados no texto">
-        <circle cx="100" cy="24" r="17" fill="#1c2d4c" stroke="#7694c8" /><path d="M81 47q19 7 38 0l15 13 16 62-10 4-18-44-4 51 6 88-13 2-11-72-11 72-13-2 6-88-4-51-18 44-10-4 16-62Z" fill="#142139" stroke="#7694c8" strokeWidth="1.5" />
-        {named.map((region) => <ellipse key={region.label} cx={region.cx} cy={region.cy} rx={region.rx} ry={region.ry} fill="#4265f9" fillOpacity={selected === region.label ? 0.8 : 0.2} stroke="#38bdf8" strokeWidth={selected === region.label ? 3 : 1} />)}
-      </svg>
-      <p className="text-center text-[11px] text-muted">Ilustração dos locais citados · sem registro pessoal</p>
+    <div className="space-y-4">
+      <div className="rounded-2xl border border-border bg-background/50 p-5">
+        {hasBack ? <div className="mb-3 flex justify-center gap-1" role="group" aria-label="Vista do corpo">
+          {(['frente', 'costas'] as const).map((value) => <button key={value} type="button" className={sideButton} aria-pressed={side === value} onClick={() => setSide(value)}>{value === 'frente' ? 'Frente' : 'Costas'}</button>)}
+        </div> : null}
+        <svg viewBox="0 0 200 240" className="mx-auto h-60 max-w-full" role="img" aria-label={`Diagrama corporal ilustrativo dos locais citados no texto, vista ${side === 'frente' ? 'de frente' : 'de costas'}`}>
+          <circle cx="100" cy="24" r="17" fill="#1c2d4c" stroke="#7694c8" /><path d="M81 47q19 7 38 0l15 13 16 62-10 4-18-44-4 51 6 88-13 2-11-72-11 72-13-2 6-88-4-51-18 44-10-4 16-62Z" fill="#142139" stroke="#7694c8" strokeWidth="1.5" />
+          {side === 'costas' ? <path d="M100 52v70" stroke="#7694c8" strokeDasharray="3 4" opacity=".6" /> : null}
+          {shown.map((region) => {
+            const order = named.indexOf(region) + 1;
+            const on = selected === region.label;
+            return <g key={region.label}>
+              <ellipse cx={region.cx} cy={region.cy} rx={region.rx} ry={region.ry} fill="#4265f9" fillOpacity={on ? 0.8 : 0.2} stroke="#38bdf8" strokeWidth={on ? 3 : 1} />
+              {rotation ? <text x={region.cx} y={region.cy + 4} fill="#e2e8f0" fontSize="11" fontWeight="700" textAnchor="middle">{order}</text> : null}
+            </g>;
+          })}
+        </svg>
+        <p className="text-center text-[11px] text-muted">Ilustração dos locais citados · sem registro pessoal</p>
+      </div>
+      {angles.length ? <AngleGauge angles={angles} /> : null}
     </div>
     <div className="min-w-0">
-      {named.length ? <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Locais citados">{named.map((region) => <button key={region.label} type="button" onClick={() => setSelected(region.label)} aria-pressed={selected === region.label} className="min-h-10 rounded-xl border border-border px-4 text-sm aria-pressed:border-accent aria-pressed:bg-accent/10">{region.label}</button>)}</div> : null}
+      {named.length ? <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Locais citados">{named.map((region) => <button key={region.label} type="button" onClick={() => pick(region)} aria-pressed={selected === region.label} className="min-h-10 rounded-xl border border-border px-4 text-sm aria-pressed:border-accent aria-pressed:bg-accent/10">{region.label}</button>)}</div> : null}
       {selected ? <p className="mb-4 text-sm text-accent" role="status">{selected} destacado na ilustração.</p> : null}
+      {rotation ? <ol className="mb-4 flex flex-wrap gap-2 text-xs text-muted" aria-label="Ordem de rodízio na ordem do texto">
+        {named.map((region, index) => <li key={region.label} className="rounded-full border border-border px-3 py-1"><span className="font-mono text-accent">{index + 1}</span> {region.label}</li>)}
+      </ol> : null}
       <GuideText content={content} />
       {additional && additional !== content ? <div className="mt-4"><GuideDisclosure title="Etapas descritas no registro" content={additional} /></div> : null}
     </div>

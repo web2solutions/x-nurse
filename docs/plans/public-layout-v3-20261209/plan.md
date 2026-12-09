@@ -3,7 +3,7 @@
 - **Specs:**
   - [005 public website](../../../specs/features/005-public-site/spec.md) (Approved)
   - [009 interface experience](../../../specs/features/009-interface-experience/spec.md) (Implementing)
-- **Status:** Approved by owner instruction, 2026-12-09. Delivered in four pull requests, listed in section 3.
+- **Status:** Approved by owner instruction, 2026-12-09. Delivered in five pull requests, listed in section 3. No gap-matrix item is open.
 - **Owner lane:** XNU-52 (product guide) and XNU-53 (home, catalog, utilities).
 - **Takes over from:**
   - the design-delivery plan of 2026-12-09 (`../design-delivery-2026-12-09/`);
@@ -43,7 +43,8 @@ Every pull request in this plan keeps all of the following:
 | W1–W5 | #99 | Product page. Section index with scrollspy, share/print, at-a-glance tiles, evidence and safety ladders, science-vs-community card, review metadata, sequence beads, technical IDs, blend picker, cited syringe card (G26 fix), dose matrix and spectrum, calculator upgrade (slider, 30/50/100 U syringe, scenarios, fragment share link), safety board, route matrix, timing strip, cycle strip and local `.ics` planner, both effects timelines, mechanism term chain, benefits by study type, half-life model, discard date, combination network, reference list with DOI/PubMed links. Widgets ship from `@x-nurse/ui/guide`. |
 | W6 | #100 | Catalog: wide search (synonyms, CAS, class, mechanism), sort, URL facets, count tiles, richer cards, grid/table view with an A–Z index. The public list gains a guarded `index` per product. |
 | W7 | #103 (stacked on #100) | Comparison page and compare tray, `/guia`, `/guia/reconstituicao`, `/glossario`, six working calculators. Header, footer and sitemap links. |
-| W8 | this PR (stacked on #103) | Home: dose lab (H1), sequence beads (H2), goal finder (H3), tools grid (H4). Product URLs in the sitemap. Visual audit. This document and the 009 matrix update. |
+| W8 | #104 (stacked on #103) | Home: dose lab (H1), sequence beads (H2), goal finder (H3), tools grid (H4). Product URLs in the sitemap. Visual audit. This document and the 009 matrix update. |
+| W9 | this PR (#99 merged with #104) | G20 FAQ topic chips and a six-question preview (a linked question still opens), G11 body map with front/back views, rotation order and the stated needle angle, G23 compare toggle and pair links on the product page. The home beads reuse the shared residue classes from `@x-nurse/ui/guide`. |
 
 ## 4. Gap matrix status
 
@@ -57,9 +58,9 @@ Codes:
 | Item | Status | Note |
 | --- | --- | --- |
 | G1–G10, G12–G19, G21, G22, G24–G26 | Delivered (#99) | — |
-| G11 SVG body map | Open | `TechniqueWidget` is kept unchanged. |
-| G20 FAQ topic chips | Open | The existing search, deep link and copy are kept. |
-| G23 compare CTA on the product page | Open | The comparison page exists (#103). The CTA goes in once #99 and #103 are both on `main`. |
+| G11 SVG body map | Delivered (W9) | Same component, labels, status message and caption. Sites, angles and rotation come only from the published text. |
+| G20 FAQ topic chips | Delivered (W9) | The existing search, deep link and copy are kept. |
+| G23 compare CTA on the product page | Delivered (W9) | Toggle and tray on the sheet, plus links to each same-category pair. |
 | C1–C6, C8 | Delivered (#100) | — |
 | C7 compare tray | Delivered (#103) | — |
 | P1–P4 | Delivered (#103) | — |
@@ -74,7 +75,7 @@ The plan also left out some items: affiliate and buy boxes, outcome projections,
 
 - `vitest run` with the 99% line gate, `tsc` for root and site, and `eslint .`.
 - `pnpm e2e --workers=1` on the isolated database.
-  - The public specs, plus one spec per wave: `public-layout-v3-w7`, `public-layout-v3-w8`.
+  - The public specs, plus one spec per wave: `public-layout-v3-w7`, `public-layout-v3-w8`, `public-layout-v3-w9`.
   - On a loaded machine, the parallel default can time out in `next dev`. Run serially.
 - Browser checks at 1440, 1024 and 390 px. Also 390 px with 200% text for the new pages. The W8 audit found no horizontal overflow on home, catalog grid and table, product, comparison, calculators, guide, reconstitution guide, glossary or coming-soon.
 

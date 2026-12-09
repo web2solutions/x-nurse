@@ -22,6 +22,8 @@ import {
 import { ReconstitutionCalc } from './reconstitution-calc';
 import { gradeVariant, ProductCard } from './product-card';
 import { APP_URL } from '../lib/urls';
+import { compareHref } from '../lib/compare';
+import { CompareToggle, CompareTray } from './compare-tray';
 import './guide.css';
 
 type Section = 'peptideos' | 'suplementos';
@@ -257,6 +259,10 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
       </div>
       <div className="rounded-2xl border border-accent/20 bg-background/50 p-5"><div className="mb-4 flex items-center gap-3"><span className="rounded-xl bg-accent/10 p-3 text-accent"><BookOpen className="size-6" aria-hidden /></span><div><p className="text-sm font-semibold">Conhecer. Comparar. Organizar.</p><p className="mt-1 text-xs text-muted">Da informação ao seu registro pessoal.</p></div></div>
         <a href={`${APP_URL}/estoque?adicionar=${encodeURIComponent(p.slug)}`} className={cn(buttonVariants({ size: 'lg' }), 'w-full whitespace-normal text-center')}><Plus className="size-4 shrink-0" aria-hidden />Adicionar ao meu estoque</a><p className="mt-3 text-center text-xs text-muted">Seu estoque fica na área do cliente.</p>
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-2 border-t border-border pt-4">
+          <CompareToggle scope={p.type} slug={p.slug} name={p.name} />
+          {related[0] ? <Link href={compareHref([p.slug, related[0].slug], back[0])} className="inline-flex min-h-8 items-center gap-1 text-xs text-accent underline-offset-4 hover:underline">Comparar com {related[0].name}<ArrowRight className="size-3" aria-hidden /></Link> : null}
+        </div>
       </div>
     </div></header>
     <p className="my-5 flex items-start gap-2 text-xs leading-relaxed text-muted"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />Conteúdo informativo. Não é recomendação de uso nem substitui uma avaliação profissional.</p>
@@ -286,7 +292,8 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
       {faq ? <GuideSection id="perguntas" eyebrow="Dúvidas frequentes" title="Encontre sua resposta"><div className="guide-panel"><GuideQuestions content={faq} /></div></GuideSection> : null}
       {!description && !view.guide && !hasEvidence ? <section className="guide-panel text-center"><FlaskConical className="mx-auto size-12 text-accent" aria-hidden /><h2 className="mt-4 text-xl font-semibold">Ficha em preparação</h2><p className="mt-3 text-sm text-muted">As informações disponíveis estão acima. A curadoria ainda não publicou a descrição completa.</p></section> : null}
       <GuideSection id="citacoes" eyebrow="Para aprofundar" title="Citações">{citations.length ? <ul className="grid gap-3 lg:grid-cols-2">{citations.map((citation) => <li key={`${citation.chemicalKey}-${citation.publicId ?? citation.fact}`} className="guide-panel text-sm"><p className="font-semibold">{citation.title || citation.chemicalKey}</p><p className="mt-2 leading-relaxed text-muted">{[citation.journal, citation.year, citation.publicId].filter((part) => part !== null && part !== '').join(' · ')}</p><p className="mt-3 flex flex-wrap items-center gap-2 text-[11px]">{citation.citationClass ? <span className="rounded-full border border-border px-2 py-0.5 text-muted">{citation.citationClass}</span> : null}{citationLink(citation.publicId) ? <a href={citationLink(citation.publicId)!} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">Abrir publicação</a> : null}</p>{citation.labeledCommunity ? <p className="mt-3 text-xs text-muted">Relato da comunidade. Não é um artigo científico.</p> : null}</li>)}</ul> : null}{!citations.length && !references ? <p className="text-sm text-muted">Nenhuma citação foi trazida para este composto. O catálogo não inventa uma.</p> : null}{references && parsedReferences.length ? <div className="guide-panel mt-4"><ReferenceList references={parsedReferences} /></div> : null}{references && !parsedReferences.length ? <div className="guide-panel mt-4"><h3 className="mb-4 text-sm font-semibold">Bibliografia do registro</h3><GuideText content={references} /></div> : null}</GuideSection>
-      {related.length ? <GuideSection id="relacionados" eyebrow="Continue explorando" title="Na mesma categoria"><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{related.map((r) => <ProductCard key={r.id} p={r} category={categoryName(categories, r.categoryId)} />)}</div></GuideSection> : null}
+      {related.length ? <GuideSection id="relacionados" eyebrow="Continue explorando" title="Na mesma categoria"><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{related.map((r) => <ProductCard key={r.id} p={r} category={categoryName(categories, r.categoryId)} />)}</div><p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted">Lado a lado:{related.map((r) => <Link key={r.id} href={compareHref([p.slug, r.slug], back[0])} className="text-accent underline-offset-4 hover:underline">{p.name} × {r.name}</Link>)}</p></GuideSection> : null}
+      <CompareTray scope={p.type} base={back[0]} />
     </div>
     <aside className="public-hero mb-8 flex flex-wrap items-center justify-between gap-6 p-6 sm:p-8"><div><p className="public-kicker">Seu acompanhamento, organizado</p><h2 className="mt-2 text-xl font-semibold">Leve seus registros para o app.</h2><p className="mt-3 text-sm text-muted">Estoque, datas e histórico em um só lugar.</p></div><a href={`${APP_URL}/criar-conta`} className={buttonVariants({ size: 'lg' })}>Criar conta<ArrowRight className="size-4" aria-hidden /></a></aside>
   </main></GuideSyncProvider>;

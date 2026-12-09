@@ -5,6 +5,7 @@ import ReactMarkdown from 'react-markdown';
 import rehypeRaw from 'rehype-raw';
 import rehypeSanitize from 'rehype-sanitize';
 import PublishedText from '../../published-text';
+import { faqTopic, faqTopics } from '../../guide-topics';
 import {
   ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, Search,
 } from 'lucide-react';
@@ -110,32 +111,56 @@ export function GuideStepper({ content, label, illustration }: {
   </div>;
 }
 
+const FAQ_PREVIEW = 6;
+
 export function GuideQuestions({ content }: { content: string }) {
   const [query, setQuery] = useState('');
+  const [topic, setTopic] = useState('todos');
+  const [showAll, setShowAll] = useState(false);
+  const [target, setTarget] = useState('');
   const [copyMessage, setCopyMessage] = useState('');
   const id = useId();
   useEffect(() => {
     const reveal = () => {
       if (!/^#pergunta-\d+$/u.test(window.location.hash)) return;
-      const question = document.getElementById(window.location.hash.slice(1));
-      if (question instanceof HTMLDetailsElement) {
-        question.open = true;
-        question.querySelector<HTMLElement>('summary')?.focus();
-      }
+      // A linked question may sit past the preview or under another topic: show every one first.
+      setQuery('');
+      setTopic('todos');
+      setShowAll(true);
+      setTarget(window.location.hash.slice(1));
     };
     reveal();
     window.addEventListener('hashchange', reveal);
     return () => window.removeEventListener('hashchange', reveal);
   }, []);
+  useEffect(() => {
+    if (!target) return;
+    const question = document.getElementById(target);
+    if (question instanceof HTMLDetailsElement) {
+      question.open = true;
+      question.querySelector<HTMLElement>('summary')?.focus();
+    }
+    setTarget('');
+  }, [target, showAll]);
   const parsed = GuideDocument.value(content);
   const questions = Array.isArray(parsed) ? parsed.filter((value) => value && typeof value === 'object' && typeof value.q === 'string' && typeof value.a === 'string') as { q: string; a: string }[] : [];
   if (!questions.length) return <GuideText content={content} />;
-  const matches = questions.map((value, index) => ({ ...value, index })).filter((value) => `${value.q} ${value.a}`.toLocaleLowerCase('pt-BR').includes(query.toLocaleLowerCase('pt-BR')));
+  const topics = faqTopics(questions);
+  const matches = questions.map((value, index) => ({ ...value, index }))
+    .filter((value) => topic === 'todos' || faqTopic(value.q, value.a).id === topic)
+    .filter((value) => `${value.q} ${value.a}`.toLocaleLowerCase('pt-BR').includes(query.toLocaleLowerCase('pt-BR')));
+  const limited = !showAll && !query && topic === 'todos' && matches.length > FAQ_PREVIEW;
+  const visible = limited ? matches.slice(0, FAQ_PREVIEW) : matches;
+  const chip = 'min-h-10 rounded-full border border-border px-4 text-xs aria-pressed:border-accent aria-pressed:bg-accent/10 aria-pressed:text-accent';
   return <div>
     <label htmlFor={id} className="mb-2 block text-sm font-medium">Qual é sua dúvida?</label>
     <div className="relative"><Search className="absolute left-4 top-3.5 size-4 text-muted" aria-hidden /><input id={id} type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar nas perguntas" className="min-h-12 w-full rounded-xl border border-border bg-background py-3 pl-11 pr-4 text-sm" /></div>
+    {topics.length > 1 ? <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Temas das perguntas">
+      <button type="button" className={chip} aria-pressed={topic === 'todos'} onClick={() => setTopic('todos')}>Todos ({questions.length})</button>
+      {topics.map((item) => <button key={item.id} type="button" className={chip} aria-pressed={topic === item.id} onClick={() => setTopic(item.id)}>{item.label} ({item.count})</button>)}
+    </div> : null}
     <p className="my-4 text-xs text-muted" role="status">{matches.length} {matches.length === 1 ? 'pergunta' : 'perguntas'}</p>
-    <div className="space-y-3">{matches.map((question) => <details key={question.index} id={`pergunta-${question.index + 1}`} className="group scroll-mt-28 rounded-xl border border-border bg-background/40">
+    <div className="space-y-3">{visible.map((question) => <details key={question.index} id={`pergunta-${question.index + 1}`} className="group scroll-mt-28 rounded-xl border border-border bg-background/40">
       <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 p-4 text-sm font-medium">{question.q}<ChevronDown className="size-4 shrink-0 text-muted group-open:rotate-180" aria-hidden /></summary>
       <div className="border-t border-border p-4"><GuideText content={question.a} /><div className="mt-4 flex flex-wrap gap-4"><a href={`#pergunta-${question.index + 1}`} className="inline-flex min-h-10 items-center gap-2 text-xs text-accent"><BookOpen className="size-3" aria-hidden />Link desta pergunta</a><button type="button" className="min-h-10 text-xs text-accent underline underline-offset-4" aria-label={`Copiar link da pergunta ${question.index + 1}`} onClick={async () => {
         try {
@@ -144,6 +169,7 @@ export function GuideQuestions({ content }: { content: string }) {
         } catch { setCopyMessage('Não foi possível copiar. Use o link da pergunta.'); }
       }}>Copiar link</button></div></div>
     </details>)}</div>
+    {limited ? <button type="button" className="mt-4 min-h-11 w-full rounded-xl border border-border text-sm text-accent" onClick={() => setShowAll(true)}>Mostrar todas as {matches.length} perguntas</button> : null}
     {!matches.length ? <p className="rounded-xl border border-dashed border-border p-6 text-sm text-muted">Nenhuma pergunta encontrada. Tente outra palavra.</p> : null}
     {copyMessage ? <p role="status" className="mt-4 text-xs text-accent">{copyMessage}</p> : null}
   </div>;

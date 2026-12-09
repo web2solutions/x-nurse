@@ -2,22 +2,21 @@ import Link from 'next/link';
 import {
   ArrowRight, BookOpen, CalendarClock, Calculator, GitCompare, Languages, LineChart, Repeat,
 } from 'lucide-react';
+import { residueInfo, residueLegend, sequenceTokens } from '@x-nurse/ui/guide';
 import { productHref, type Product } from '../lib/catalog';
-import { beadsOf, residueClassLabels, type ResidueClass } from '../lib/residue-class';
 
-const beadColor: Record<ResidueClass, string> = {
-  apolar: 'bg-slate-400/25 text-slate-200 border-slate-400/40',
-  polar: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
-  acido: 'bg-red-500/20 text-red-300 border-red-500/40',
-  basico: 'bg-blue-500/20 text-blue-300 border-blue-500/40',
-  aromatico: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
-  outro: 'bg-fuchsia-500/20 text-fuchsia-300 border-fuchsia-500/40',
-};
+const BEADS_MAX = 24;
+
+/** Same residue classes and colours as the product page beads (`@x-nurse/ui/guide`). */
+function beadsOf(sequence: string | null | undefined) {
+  const clean = (sequence ?? '').replace(/^H-|-(NH2|OH)$/gu, '');
+  return sequenceTokens(clean).slice(0, BEADS_MAX).map(residueInfo);
+}
 
 /** H2: published sequences as beads coloured by residue class, each linking to its sheet. */
 export function SequenceStrip({ products }: { products: Product[] }) {
   const rows = products
-    .map((p) => ({ p, beads: beadsOf(p.index?.sequence, 24) }))
+    .map((p) => ({ p, beads: beadsOf(p.index?.sequence) }))
     .filter((row) => row.beads.length >= 3)
     .slice(0, 3);
   if (!rows.length) return null;
@@ -30,10 +29,12 @@ export function SequenceStrip({ products }: { products: Product[] }) {
         {rows.map(({ p, beads }) => (
           <li key={p.id}>
             <Link href={productHref(p)} className="public-surface block p-4 hover:bg-elevated/40">
-              <span className="flex items-baseline justify-between gap-3 text-sm"><span className="font-semibold">{p.name}</span><span className="font-mono text-xs text-muted">{beads.length} resíduos{beads.length >= 24 ? '+' : ''}</span></span>
+              <span className="flex items-baseline justify-between gap-3 text-sm"><span className="font-semibold">{p.name}</span><span className="font-mono text-xs text-muted">{beads.length} resíduos{beads.length >= BEADS_MAX ? '+' : ''}</span></span>
               <span className="mt-3 flex flex-wrap gap-1" aria-label={`Sequência: ${beads.map((b) => b.code).join('-')}`} role="img">
                 {beads.map((b, i) => (
-                  <span key={`${i}-${b.code}`} className={`public-bead grid h-7 min-w-9 place-items-center rounded-full border px-1.5 font-mono text-[11px] ${beadColor[b.kind]}`} style={{ animationDelay: `${i * 35}ms` }}>{b.code}</span>
+                  <span key={`${i}-${b.code}`} title={b.name} className="public-bead grid h-7 min-w-9 place-items-center rounded-full border px-1.5 font-mono text-[11px]" style={{
+                    animationDelay: `${i * 35}ms`, color: residueLegend[b.kind].color, borderColor: `${residueLegend[b.kind].color}66`, background: `${residueLegend[b.kind].color}22`,
+                  }}>{b.code}</span>
                 ))}
               </span>
             </Link>
@@ -41,8 +42,8 @@ export function SequenceStrip({ products }: { products: Product[] }) {
         ))}
       </ul>
       <ul className="mt-3 flex flex-wrap gap-3 text-xs text-muted" aria-label="Legenda das classes">
-        {(Object.keys(residueClassLabels) as ResidueClass[]).map((k) => (
-          <li key={k} className="flex items-center gap-1.5"><span className={`size-3 rounded-full border ${beadColor[k]}`} aria-hidden />{residueClassLabels[k]}</li>
+        {Object.entries(residueLegend).map(([k, item]) => (
+          <li key={k} className="flex items-center gap-1.5"><span className="size-3 rounded-full" style={{ background: item.color }} aria-hidden />{item.label}</li>
         ))}
       </ul>
     </section>
