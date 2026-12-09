@@ -64,6 +64,9 @@ Current canonical editorial summary/description take priority over their importe
 counterparts, so an operator's next publication remains visible. Different imported text
 stays available in the overview; equivalent plain content is not duplicated. An actual
 operator edit and republish must prove the current text, metadata and preserved guide.
+Sparse fact strips wrap and fill their available row instead of reserving fixed columns
+for missing values. Their regression publishes its own one-fact and four-fact records and
+checks row coverage at 390/1024/1440, with intentional gutters accounted for.
 
 ## 6. Security and privacy
 
