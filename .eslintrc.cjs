@@ -13,6 +13,7 @@ module.exports = {
     // Shared React UI is linted by its own config once React lint rules land (M1).
     'packages/ui/src/components/',
     'packages/ui/src/index.tsx',
+    'packages/ui/src/guide.tsx',
     // Deliberate layer violations that prove the architecture test fails (XNU-37).
     'tools/architecture/fixtures/',
   ],

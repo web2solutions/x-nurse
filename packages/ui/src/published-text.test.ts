@@ -20,6 +20,11 @@ describe('005/NFR-007: public scientific previews', () => {
     expect(PublishedText.plain('{"texto":')).toBe('{"texto":');
     expect(PublishedText.plain('Valor < 2 e > 0.')).toBe('Valor < 2 e > 0.');
   });
+  it('estimates reading time from the decoded words', () => {
+    expect(PublishedText.minutes('<p></p>')).toBe(0);
+    expect(PublishedText.minutes('Uma frase curta.')).toBe(1);
+    expect(PublishedText.minutes('palavra '.repeat(700))).toBe(4);
+  });
   it('shortens after decoding markup and keeps an unbroken name useful', () => {
     expect(PublishedText.short('<p>Primeira frase.</p> Segunda frase.')).toBe('Primeira frase.');
     expect(PublishedText.short('a'.repeat(250))).toBe(`${'a'.repeat(240)}…`);

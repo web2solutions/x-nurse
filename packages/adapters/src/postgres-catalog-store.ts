@@ -33,6 +33,7 @@ type ProductRow = {
   published_at: Date | null;
   guide?: unknown;
   has_guide?: boolean;
+  search_index?: Record<string, unknown> | null;
 };
 
 type ProfileRow = {
@@ -65,6 +66,20 @@ type TextRow = { product_id: string; kind: string; language: string; body: strin
 type CategoryRow = {
   id: string; slug: string; name_en: string; name_pt: string; color: string | null;
 };
+
+// Short published guide fields for the public list (search, sort, card facts). Long prose and
+// the structure file stay on the product read; the mechanism is cut to its opening.
+const searchIndexColumn = `CASE WHEN to_jsonb(products)->'guide' IS NULL THEN NULL ELSE jsonb_build_object(
+    'synonyms', to_jsonb(products)->'guide'->'scalars'->'synonyms',
+    'casNumber', to_jsonb(products)->'guide'->'scalars'->'casNumber',
+    'peptideClass', to_jsonb(products)->'guide'->'scalars'->'peptideClass',
+    'molarMass', to_jsonb(products)->'guide'->'scalars'->'molarMass',
+    'sequence', left(to_jsonb(products)->'guide'->'scalars'->>'aminoAcidSequence', 200),
+    'mechanism', left(coalesce(
+      to_jsonb(products)->'guide'->'texts'->'mechanism'->>'pt',
+      to_jsonb(products)->'guide'->'texts'->'mechanism'->>'en'), 400),
+    'hasStructure', coalesce(to_jsonb(products)->'guide'->'scalars'->>'moleculeStructure', '') <> ''
+  ) END AS search_index`;
 
 const productColumns = `id, slug, name, type, category_id, lifecycle, evidence_grade, safety_grade,
   regulatory_status, half_life, vial_size, common_dose, primary_route, storage_temperature,
@@ -108,6 +123,8 @@ export default class PostgresCatalogStore implements CatalogStore {
         type ? 'WHERE type = :type' : '',
         { type },
         false,
+        false,
+        true,
       )),
       publishedProduct: async (slug) => (await this.#as('app_public', (transaction) => this.#products(
         transaction,
@@ -278,10 +295,11 @@ export default class PostgresCatalogStore implements CatalogStore {
     replacements: Record<string, unknown>,
     includeGuide = false,
     exposeNotes = false,
+    includeIndex = false,
   ): Promise<ProductRecord[]> {
     const rows = await this.#query(
       transaction,
-      `SELECT ${productColumns}, to_jsonb(products)->>'guide' IS NOT NULL AS has_guide${includeGuide ? ", to_jsonb(products)->'guide' AS guide" : ''}
+      `SELECT ${productColumns}, to_jsonb(products)->>'guide' IS NOT NULL AS has_guide${includeGuide ? ", to_jsonb(products)->'guide' AS guide" : ''}${includeIndex ? `, ${searchIndexColumn}` : ''}
        FROM products ${where} ORDER BY name`,
       replacements,
     ) as ProductRow[];
@@ -409,6 +427,7 @@ export default class PostgresCatalogStore implements CatalogStore {
       publishedAt: row.published_at ? new Date(row.published_at) : null,
       ...(row.has_guide === true ? { hasGuide: true } : {}),
       ...(row.guide == null ? {} : { guide: row.guide }),
+      ...(row.search_index == null ? {} : { searchIndex: row.search_index }),
     };
   }
 }

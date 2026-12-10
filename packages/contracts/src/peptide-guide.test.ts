@@ -45,3 +45,51 @@ describe('005/FR-003, 005/FR-025: public guide read contract', () => {
     expect(other.scalars.moleculeStructure).toBe('not an SDF');
   });
 });
+
+describe('guide v4 insights', () => {
+  const insights = {
+    pk: { halfLifeHours: 144, tmaxHours: 48 },
+    effects: [{ area: 'fatLoss', score: 10, basis: 'trial' }],
+    doseLadder: [{
+      level: 'low', min: 0.5, max: 1, unit: 'mg', frequency: 'semanal',
+    }],
+    titration: [{
+      weekFrom: 1, weekTo: 4, dose: 2, unit: 'mg', purpose: 'Tolerância',
+    }],
+    sideEffects: [{
+      name: 'Náusea', tier: 'common', incidencePct: 35, placeboPct: 10,
+    }],
+    trials: [{
+      name: 'Fase 2',
+      year: 2023,
+      population: 'Adultos com obesidade',
+      outcome: 'Peso (%)',
+      arms: [{ dose: '12 mg', value: -24.2, placebo: -2.1 }],
+    }],
+    projection: {
+      metric: 'weightPct',
+      basisTrial: 'Fase 2',
+      points: [{
+        dose: 12, unit: 'mg', week: 48, value: -24.2,
+      }],
+    },
+  };
+
+  it('keeps valid insights with defaults for the missing lists', () => {
+    const result = peptideGuideSchema.parse({ ...guide, insights });
+    expect(result.insights?.pk?.halfLifeHours).toBe(144);
+    expect(result.insights?.pk?.bioavailabilityPct).toBeNull();
+    expect(result.insights?.mistakes).toEqual([]);
+    expect(result.insights?.sideEffects[0]?.mitigation).toBeNull();
+    expect(result.insights?.trials[0]?.n).toBeNull();
+  });
+
+  it('drops only the insights when they are malformed, and keeps the guide', () => {
+    const result = peptideGuideSchema.parse({
+      ...guide, insights: { effects: [{ area: 'fatLoss', score: 99, basis: 'trial' }] },
+    });
+    expect(result.insights).toBeUndefined();
+    expect(result.scalars.molarMass).toBe(0);
+    expect(peptideGuideSchema.parse(guide).insights).toBeUndefined();
+  });
+});

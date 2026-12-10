@@ -29,7 +29,7 @@ export function Tabs<T extends string>({
     buttons.current[next]?.focus();
   };
   return (
-    <div role="tablist" aria-label={label} onKeyDown={onKeyDown} className="flex gap-1 overflow-x-auto border-b border-border [scrollbar-width:none]">
+    <div role="tablist" aria-label={label} onKeyDown={onKeyDown} className="flex flex-wrap gap-x-1 border-b border-border">
       {tabs.map((tab, index) => (
         <button
           key={tab.id}

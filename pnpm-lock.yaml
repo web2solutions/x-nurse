@@ -358,6 +358,9 @@ importers:
 
   packages/ui:
     dependencies:
+      '@x-nurse/contracts':
+        specifier: workspace:*
+        version: link:../contracts
       class-variance-authority:
         specifier: 0.7.1
         version: 0.7.1

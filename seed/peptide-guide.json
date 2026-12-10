@@ -3402,10 +3402,10 @@
     {
       "blendComponents": [],
       "category": {
-        "slug": "sexual-health",
-        "namePt": "Sa\u00fade sexual",
-        "nameEn": "Sexual Health",
-        "color": "#be185d"
+        "slug": "sexual-drive-health-support-compound",
+        "namePt": "Libido e sa\u00fade sexual",
+        "nameEn": "Sexual drive & health support compound",
+        "color": "#e11d48"
       },
       "gaps": [
         "scalars.pubChemSid",
@@ -7220,10 +7220,10 @@
     {
       "blendComponents": [],
       "category": {
-        "slug": "cognitive",
-        "namePt": "Cognitivo",
-        "nameEn": "Cognitive",
-        "color": "#06b6d4"
+        "slug": "cognitive-support-compound",
+        "namePt": "Suporte cognitivo",
+        "nameEn": "Cognitive support compound",
+        "color": "#8b5cf6"
       },
       "gaps": [
         "scalars.pubChemCid",
@@ -7445,10 +7445,10 @@
     {
       "blendComponents": [],
       "category": {
-        "slug": "immunity",
-        "namePt": "Imunidade",
-        "nameEn": "Immunity",
-        "color": "#10b981"
+        "slug": "immune-support-compound",
+        "namePt": "Suporte imunol\u00f3gico",
+        "nameEn": "Immune Support Compound",
+        "color": "#f59e0b"
       },
       "gaps": [
         "scalars.pubChemCid",
@@ -17209,10 +17209,10 @@
     {
       "blendComponents": [],
       "category": {
-        "slug": "cognitive",
-        "namePt": "Cognitivo",
-        "nameEn": "Cognitive",
-        "color": "#06b6d4"
+        "slug": "cognitive-support-compound",
+        "namePt": "Suporte cognitivo",
+        "nameEn": "Cognitive support compound",
+        "color": "#8b5cf6"
       },
       "gaps": [
         "scalars.pubChemSid",

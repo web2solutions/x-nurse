@@ -67,3 +67,33 @@
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-primary) 30%, transparent),
     0 8px 40px -12px color-mix(in srgb, var(--color-primary) 45%, transparent);
 }
+
+/* Guide v4: the professional layer shows only when the reader chose it. */
+html:not([data-guide-mode='profissional']) [data-pro] {
+  display: none !important;
+}
+
+/*
+ * Guide v4 "no empty cell" grids. guide-fill-2: two columns from md; an odd last card spans
+ * the row. guide-fill-3: three columns from lg on a six-track grid, so a short last row
+ * stretches (one card spans all, two cards split it).
+ */
+.guide-fill-2,
+.guide-fill-3 {
+  display: grid;
+  gap: 1rem;
+}
+@media (min-width: 768px) {
+  .guide-fill-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .guide-fill-2 > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .guide-fill-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .guide-fill-3 > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@media (min-width: 1024px) {
+  .guide-fill-3 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .guide-fill-3 > * { grid-column: span 2; }
+  .guide-fill-3 > :last-child:nth-child(odd) { grid-column: span 2; }
+  .guide-fill-3 > :last-child:nth-child(3n + 1) { grid-column: 1 / -1; }
+  .guide-fill-3 > :nth-last-child(2):nth-child(3n + 1),
+  .guide-fill-3 > :last-child:nth-child(3n + 2) { grid-column: span 3; }
+}

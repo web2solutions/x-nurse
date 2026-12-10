@@ -98,6 +98,20 @@ jobs:
           --health-interval 2s
           --health-timeout 3s
           --health-retries 30
+      # XNU-135: a third database for the guide-seed suite. The API seeds the guide into it on boot.
+      postgres-guide-seed:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: xnurse
+          POSTGRES_PASSWORD: xnurse-ci
+          POSTGRES_DB: xnurse
+        ports:
+          - 5434:5432
+        options: >-
+          --health-cmd "pg_isready -U xnurse -d xnurse"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
       mailpit:
         image: axllent/mailpit:v1.34.1
         ports:
@@ -161,6 +175,18 @@ jobs:
       - name: End-to-end tests
         run: pnpm e2e
 
+      - name: Migrate the guide-seed database
+        env:
+          MIGRATION_DATABASE_URL: postgres://xnurse:xnurse-ci@127.0.0.1:5434/xnurse
+          DATABASE_URL: postgres://xnurse_api:xnurse-api-ci-pass@127.0.0.1:5434/xnurse
+        run: pnpm db:migrate
+
+      - name: End-to-end tests on the seeded peptide guide
+        env:
+          MIGRATION_DATABASE_URL: postgres://xnurse:xnurse-ci@127.0.0.1:5434/xnurse
+          DATABASE_URL: postgres://xnurse_api:xnurse-api-ci-pass@127.0.0.1:5434/xnurse
+        run: pnpm e2e:guide-seed
+
       - name: Build the public site for empty-catalog browser tests
         env:
           NODE_ENV: production
@@ -183,4 +209,5 @@ jobs:
           path: |
             playwright-report/
             playwright-report-empty-catalog/
+            playwright-report-guide-seed/
           retention-days: 7

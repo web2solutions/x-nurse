@@ -150,6 +150,33 @@ describe('peptide guide seed (XNU-135, 006/FR-003, FR-009)', () => {
     }
   }, 60_000);
 
+  it('merges curated insights by slug and refuses an insights file that is not an object', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    const { dir, file } = fileOf([guide('dsip', 'DSIP', true), guide('other', 'Other', true)]);
+    const insightsFile = path.join(dir, 'insights.json');
+    writeFileSync(insightsFile, JSON.stringify({ dsip: { bestFor: ['Sono'] } }));
+    const badFile = path.join(dir, 'bad.json');
+    writeFileSync(badFile, '[1]');
+    try {
+      const env = { DATABASE_URL: 'postgres://unused', NAME_GUARD_PATTERNS: 'blocked-name' };
+      const cli = new ImportGuidesCli(() => database, async () => {});
+      expect((await cli.run(env, file, badFile)).out).toContain('insights file');
+      writeFileSync(badFile, '{');
+      expect((await cli.run(env, file, badFile)).code).toBe(2);
+      expect((await cli.run(env, file, insightsFile)).code).toBe(0);
+      const store = new PostgresCatalogStore(database);
+      const dsip = await store.publicView().publishedProduct('dsip');
+      expect((dsip?.guide as { insights?: unknown }).insights).toEqual({ bestFor: ['Sono'] });
+      const other = await store.publicView().publishedProduct('other');
+      expect((other?.guide as { insights?: unknown }).insights).toBeUndefined();
+      expect((await cli.run(env, file, path.join(dir, 'missing.json'))).code).toBe(0);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+      await database.close();
+    }
+  });
+
   it('refuses a guarded name before writing', async () => {
     const database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);
@@ -390,6 +417,23 @@ describe('peptide guide seed (XNU-135, 006/FR-003, FR-009)', () => {
       const pageGuide = page?.guide as { scalars: Record<string, unknown> } | undefined;
       expect(pageGuide?.scalars.molarMass).toBe(848.8);
       expect(pageGuide?.scalars.vialSize).toBe('5 mg');
+      const [aliases] = await database.query(
+        `SELECT slug FROM product_categories
+          WHERE slug IN ('sexual-health', 'cognitive', 'immunity')`,
+      );
+      expect(aliases).toEqual([]);
+      const [canonical] = await database.query(
+        `SELECT p.slug AS product, c.slug AS category
+           FROM products p JOIN product_categories c ON c.id = p.category_id
+          WHERE p.slug IN ('alprostadil', 'cortagen', 'crystagen', 'p21')
+          ORDER BY p.slug`,
+      );
+      expect(canonical).toEqual([
+        { product: 'alprostadil', category: 'sexual-drive-health-support-compound' },
+        { product: 'cortagen', category: 'cognitive-support-compound' },
+        { product: 'crystagen', category: 'immune-support-compound' },
+        { product: 'p21', category: 'cognitive-support-compound' },
+      ]);
     } finally {
       await database.close();
     }
