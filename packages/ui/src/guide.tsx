@@ -18,3 +18,8 @@ export {
   BestFor, CycleSimulator, EffectProfile, IncidenceChart, PathwayFlow, PkRail, ProtocolStudio,
   ResultProjector, RiskTiers, SynergyTable, TrialExplorer,
 } from './components/UI/guide/guide-insights';
+export { AnatomyModel } from './anatomy-model';
+export type { Build, BodyView } from './anatomy-model';
+export { GuideMedia, GUIDE_MEDIA } from './guide-media';
+export type { MediaKey, MediaEntry } from './guide-media';
+export { AnatomyFigure, GuidePhoto, SkinSection, VialArt } from './components/UI/guide/anatomy';

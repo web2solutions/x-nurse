@@ -6,6 +6,8 @@ import {
 } from 'lucide-react';
 import type { GuideInsights } from '@x-nurse/contracts';
 import { InsightsModel, type Basis, type Tier } from '../../../insights-model';
+import { AnatomyModel } from '../../../anatomy-model';
+import { AnatomyFigure } from './anatomy';
 import { Tabs } from '../tabs';
 import { cn } from '../../../cn';
 
@@ -214,20 +216,6 @@ export function CycleSimulator({ insights }: { insights: Pick<I, 'cycle' | 'titr
   </Panel>;
 }
 
-function Silhouette({ scale, tone, label }: { scale: number; tone: string; label: string }) {
-  const w = (base: number) => 50 + (base - 50) * scale;
-  const v = (base: number) => 50 - (50 - base) * scale;
-  const d = `M50 6 C57 6 60 12 60 18 C60 25 56 29 50 29 C44 29 40 25 40 18 C40 12 43 6 50 6 Z
-    M${v(30)} 36 Q50 31 ${w(70)} 36 L${w(78)} 70 L${w(73)} 72 L${w(66)} 48 L${w(68)} 92 Q${w(64)} 100 ${w(62)} 108 L${w(60)} 150 L54 150 L51 104 L49 104 L46 150 L40 150 L${v(38)} 108 Q${v(36)} 100 ${v(32)} 92 L${v(34)} 48 L${v(27)} 72 L${v(22)} 70 Z`;
-  return <figure className="flex flex-col items-center">
-    <svg viewBox="0 0 100 156" className="h-48 w-auto" role="img" aria-label={label}>
-      <defs><linearGradient id={`skin-${tone}`} x1="0" x2="1"><stop offset="0" stopColor="currentColor" stopOpacity="0.35" /><stop offset="0.5" stopColor="currentColor" stopOpacity="0.75" /><stop offset="1" stopColor="currentColor" stopOpacity="0.35" /></linearGradient></defs>
-      <path d={d} className={tone} fill={`url(#skin-${tone})`} stroke="currentColor" strokeWidth="0.8" />
-    </svg>
-    <figcaption className="mt-2 text-xs text-muted">{label}</figcaption>
-  </figure>;
-}
-
 /** Before and after from a published trial arm. Illustrative, never past the trial endpoint. */
 export function ResultProjector({ projection }: { projection: I['projection'] }) {
   const doses = InsightsModel.projectionDoses(projection);
@@ -242,7 +230,7 @@ export function ResultProjector({ projection }: { projection: I['projection'] })
   const kg = Number(weight.replace(',', '.'));
   const hasWeight = Number.isFinite(kg) && kg > 0;
   const after = hasWeight ? InsightsModel.weightAfter(kg, delta) : null;
-  const scale = 1 + delta / 100;
+  const start = { fat: 0.6, muscle: 0 };
   return <Panel title="Antes e depois" icon={Activity} testId="result-projector" aside={`Estimativa ilustrativa a partir de ${projection.basisTrial}`}>
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <div className="space-y-5">
@@ -259,8 +247,8 @@ export function ResultProjector({ projection }: { projection: I['projection'] })
         </dl>
       </div>
       <div className="flex items-end justify-center gap-6 rounded-2xl border border-border bg-card/30 p-4">
-        <Silhouette scale={1} tone="text-subtle" label="Antes" />
-        <Silhouette scale={Math.max(0.75, scale)} tone="text-accent" label={`Semana ${week}`} />
+        <figure className="flex flex-col items-center"><AnatomyFigure build={start} className="h-56" label="Antes: corpo ilustrativo de partida" /><figcaption className="mt-1 text-xs text-muted">Antes</figcaption></figure>
+        <figure className="flex flex-col items-center"><AnatomyFigure build={AnatomyModel.afterBuild(delta, start)} className="h-56" label={`Semana ${week}: corpo ilustrativo após ${fmt(delta)}% do peso`} /><figcaption className="mt-1 text-xs text-accent">Semana {week}</figcaption></figure>
       </div>
     </div>
     <table className="mt-5 w-full text-sm" data-pro>

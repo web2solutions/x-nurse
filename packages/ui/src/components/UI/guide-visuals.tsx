@@ -3,26 +3,25 @@
 import { useId, useState } from 'react';
 import { scaleLinear } from 'd3-scale';
 import {
-  Beaker, ClipboardCheck, Droplets, FlaskConical, ShieldCheck, Snowflake, Sun, Syringe,
+  Beaker, ClipboardCheck, Droplets, FlaskConical, ShieldCheck, Snowflake, Syringe,
 } from 'lucide-react';
 import { GuideDisclosure, GuideText } from './guide-content';
+import { AnatomyFigure, GuidePhoto, SkinSection, VialArt } from './guide/anatomy';
 import {
   bodySites, mentionsRotation, needleAngles, type BodySide, type BodySite,
 } from '../../guide-topics';
 
-/** Editorial diagrams explain the process; neither image is presented as a molecular identity. */
+/** Editorial diagram of the preparation: sealed powder, diluent down the glass, clear solution, syringe. */
 export function PreparationArt() {
-  const id = useId().replace(/:/gu, '');
-  return <svg viewBox="0 0 360 160" className="h-full max-w-full" aria-hidden="true">
-    <defs><linearGradient id={`${id}-fluid`} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#4265f9" stopOpacity=".8" /><stop offset="1" stopColor="#38bdf8" stopOpacity=".15" /></linearGradient></defs>
-    <ellipse cx="90" cy="144" rx="58" ry="8" fill="#4265f9" opacity=".12" />
-    <path d="M63 40h54v20l10 12v57q0 9-10 9H63q-10 0-10-9V72l10-12Z" fill="#152442" stroke="#7592dd" strokeWidth="2" />
-    <path d="M55 94h70v34q0 8-9 8H64q-9 0-9-8Z" fill={`url(#${id}-fluid)`} />
-    <rect x="61" y="29" width="58" height="14" rx="4" fill="#4265f9" /><path d="M72 53h35" stroke="#95b2f3" strokeWidth="3" strokeLinecap="round" />
-    <path d="M147 82h60m-10-9 10 9-10 9" fill="none" stroke="#38bdf8" strokeWidth="2" />
-    <g transform="translate(224 23) rotate(24 35 60)"><path d="M30 7v25m-12-25h24M12 32h48v67H12Z" fill="#152442" stroke="#94b6e7" strokeWidth="2" /><path d="M14 68h44v29H14Z" fill={`url(#${id}-fluid)`} /><path d="M24 100h24l-7 12H31Zm12 12v27" fill="none" stroke="#b9cce8" strokeWidth="2" />{[44, 54, 64, 74, 84].map((y) => <path key={y} d={`M46 ${y}h12`} stroke="#b9cce8" />)}</g>
-    <circle cx="318" cy="36" r="16" fill="#38bdf8" fillOpacity=".1" stroke="#38bdf8" strokeOpacity=".4" /><path d="m311 36 5 5 9-10" fill="none" stroke="#38bdf8" strokeWidth="2" />
-  </svg>;
+  const id = useId().replace(/[^a-zA-Z0-9_-]/gu, '');
+  return <GuidePhoto mediaKey="prep-reconstitution"><svg viewBox="0 0 360 160" className="h-full max-w-full" role="img" aria-label="Frasco com pó, diluente escorrendo pela parede, solução reconstituída e seringa">
+    <defs><linearGradient id={`${id}-flow`} x1="0" x2="1"><stop stopColor="#38bdf8" stopOpacity=".2" /><stop offset="1" stopColor="#38bdf8" /></linearGradient></defs>
+    <VialArt mixed={false} x={8} y={4} width={84} height={148} />
+    <path d="M100 80h44" stroke={`url(#${id}-flow)`} strokeWidth="3" strokeLinecap="round" /><path d="m138 72 9 8-9 8" fill="none" stroke="#38bdf8" strokeWidth="2.5" strokeLinecap="round" />
+    <path d="M122 60q4 8 0 12q-4-4 0-12Z" fill="#7dd3fc" />
+    <VialArt mixed fill={0.5} x={152} y={4} width={84} height={148} />
+    <g transform="translate(252 28) rotate(62 40 60)"><rect x="18" y="20" width="44" height="100" rx="5" fill="#dbeafe" fillOpacity=".22" stroke="#93a8c6" strokeWidth="1.5" /><rect x="20" y="78" width="40" height="40" fill="#38bdf8" fillOpacity=".5" /><rect x="20" y="72" width="40" height="7" rx="2" fill="#0f172a" /><rect x="36" y="2" width="8" height="70" fill="#cbd5e1" fillOpacity=".8" /><path d="M30 120h20l-4 10h-12Zm10 10v24" fill="#fb923c" stroke="#cbd5e1" strokeWidth="1.4" />{[34, 48, 62, 76, 90, 104].map((y) => <path key={y} d={`M18 ${y}h9`} stroke="#334155" strokeWidth="1.2" />)}</g>
+  </svg></GuidePhoto>;
 }
 
 export function MaterialsGrid({ materials }: { materials: string[] }) {
@@ -51,28 +50,17 @@ export function StorageWidget({ temperature, sealedDays, mixedDays, sealedText, 
         <button type="button" aria-pressed={state === 'sealed'} onClick={() => setState('sealed')} className="min-h-10 rounded-xl border border-border px-4 text-sm aria-pressed:border-accent aria-pressed:bg-accent/10">Lacrado</button>
         <button type="button" aria-pressed={state === 'mixed'} onClick={() => setState('mixed')} className="min-h-10 rounded-xl border border-border px-4 text-sm aria-pressed:border-accent aria-pressed:bg-accent/10">Reconstituído</button>
       </div>
-      <div className="my-7 flex items-center justify-center gap-6" aria-hidden><Snowflake className="size-16 text-accent" strokeWidth={1} /><div className="h-16 w-px bg-border" /><Sun className="size-12 text-muted" strokeWidth={1} /></div>
+      <div className="my-5 flex items-end justify-center gap-6">
+        <GuidePhoto mediaKey={state === 'sealed' ? 'vial-powder' : 'vial-mixed'} className="w-32"><VialArt mixed={state === 'mixed'} fill={0.55} className="h-40" label={state === 'sealed' ? 'Frasco lacrado com o pó no fundo' : 'Frasco com a solução reconstituída'} /></GuidePhoto>
+        {sealedDays && mixedDays ? <div className="flex h-36 items-end gap-2" aria-hidden>
+          {[sealedDays, mixedDays].map((value, index) => <div key={index} className="flex w-7 flex-col items-center gap-1"><span className="font-mono text-[10px] text-muted">{value}d</span><span className={`w-full rounded-t-md ${index === (state === 'sealed' ? 0 : 1) ? 'bg-accent' : 'bg-border'}`} style={{ height: `${Math.max(6, (value / Math.max(sealedDays, mixedDays)) * 100)}px` }} /></div>)}
+        </div> : null}
+      </div>
       <div aria-live="polite"><p className="text-xs text-muted">{state === 'sealed' ? 'Prazo lacrado informado' : 'Prazo após reconstituição informado'}</p><p className="mt-2 font-mono text-2xl font-semibold">{days === null || days === undefined ? publishedText || 'Consulte o rótulo' : `${days} dias`}</p></div>
-      {temperature ? <p className="mt-4 border-t border-border pt-4 text-sm text-accent">Temperatura descrita: {temperature}</p> : null}
+      {temperature ? <p className="mt-4 flex items-center gap-2 border-t border-border pt-4 text-sm text-accent"><Snowflake className="size-4 shrink-0" aria-hidden />Temperatura descrita: {temperature}</p> : null}
     </div>
     {content ? <div><h3 className="mb-4 text-base font-semibold">Conservação e cuidados</h3><GuideText content={content} /></div> : <p className="self-center text-sm text-muted">Confira os prazos e as condições do registro. A validade do seu item depende também do rótulo e da data de preparo.</p>}
   </div>;
-}
-
-/** Needle angle drawn against the skin line; it shows only angles the text states. */
-function AngleGauge({ angles }: { angles: number[] }) {
-  return <figure className="rounded-xl border border-border bg-background/40 p-4">
-    <svg viewBox="0 0 160 90" className="h-24 w-full" role="img" aria-label={`Ângulos de agulha citados: ${angles.map((angle) => `${angle}°`).join(' e ')}`}>
-      <path d="M10 70h140" stroke="#7694c8" strokeWidth="2" /><path d="M10 70h140v14H10Z" fill="#142139" />
-      {angles.map((angle, index) => {
-        const rad = (angle * Math.PI) / 180;
-        const x = 80 - Math.cos(rad) * 58;
-        const y = 70 - Math.sin(rad) * 58;
-        return <g key={angle}><path d={`M80 70L${x.toFixed(1)} ${y.toFixed(1)}`} stroke={index ? '#38bdf8' : '#4265f9'} strokeWidth="3" strokeLinecap="round" /><text x={x - 4} y={y - 4} fill="#cbd5e1" fontSize="10" textAnchor="middle">{angle}°</text></g>;
-      })}
-    </svg>
-    <figcaption className="text-center text-[11px] text-muted">Ângulo citado no texto</figcaption>
-  </figure>;
 }
 
 export function TechniqueWidget({ content, additional }: { content: string; additional?: string }) {
@@ -89,27 +77,15 @@ export function TechniqueWidget({ content, additional }: { content: string; addi
   };
   const shown = named.filter((site) => site.side === side);
   const sideButton = 'min-h-9 rounded-lg px-3 text-xs aria-pressed:bg-accent/15 aria-pressed:text-accent';
-  return <div className="grid gap-6 md:grid-cols-[220px_minmax(0,1fr)]">
+  return <div className="grid gap-6 md:grid-cols-[280px_minmax(0,1fr)]">
     <div className="space-y-4">
       <div className="rounded-2xl border border-border bg-background/50 p-5">
         {hasBack ? <div className="mb-3 flex justify-center gap-1" role="group" aria-label="Vista do corpo">
           {(['frente', 'costas'] as const).map((value) => <button key={value} type="button" className={sideButton} aria-pressed={side === value} onClick={() => setSide(value)}>{value === 'frente' ? 'Frente' : 'Costas'}</button>)}
         </div> : null}
-        <svg viewBox="0 0 200 240" className="mx-auto h-60 max-w-full" role="img" aria-label={`Diagrama corporal ilustrativo dos locais citados no texto, vista ${side === 'frente' ? 'de frente' : 'de costas'}`}>
-          <circle cx="100" cy="24" r="17" fill="#1c2d4c" stroke="#7694c8" /><path d="M81 47q19 7 38 0l15 13 16 62-10 4-18-44-4 51 6 88-13 2-11-72-11 72-13-2 6-88-4-51-18 44-10-4 16-62Z" fill="#142139" stroke="#7694c8" strokeWidth="1.5" />
-          {side === 'costas' ? <path d="M100 52v70" stroke="#7694c8" strokeDasharray="3 4" opacity=".6" /> : null}
-          {shown.map((region) => {
-            const order = named.indexOf(region) + 1;
-            const on = selected === region.label;
-            return <g key={region.label}>
-              <ellipse cx={region.cx} cy={region.cy} rx={region.rx} ry={region.ry} fill="#4265f9" fillOpacity={on ? 0.8 : 0.2} stroke="#38bdf8" strokeWidth={on ? 3 : 1} />
-              {rotation ? <text x={region.cx} y={region.cy + 4} fill="#e2e8f0" fontSize="11" fontWeight="700" textAnchor="middle">{order}</text> : null}
-            </g>;
-          })}
-        </svg>
+        <GuidePhoto mediaKey={side === 'frente' ? 'body-front' : 'body-back'}><AnatomyFigure view={side} className="h-72" label={`Diagrama corporal ilustrativo dos locais citados no texto, vista ${side === 'frente' ? 'de frente' : 'de costas'}`} sites={shown.map((region) => ({ ...region, order: rotation ? named.indexOf(region) + 1 : undefined, on: selected === region.label }))} /></GuidePhoto>
         <p className="text-center text-[11px] text-muted">Ilustração dos locais citados · sem registro pessoal</p>
       </div>
-      {angles.length ? <AngleGauge angles={angles} /> : null}
     </div>
     <div className="min-w-0">
       {named.length ? <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Locais citados">{named.map((region) => <button key={region.label} type="button" onClick={() => pick(region)} aria-pressed={selected === region.label} className="min-h-10 rounded-xl border border-border px-4 text-sm aria-pressed:border-accent aria-pressed:bg-accent/10">{region.label}</button>)}</div> : null}
@@ -118,6 +94,7 @@ export function TechniqueWidget({ content, additional }: { content: string; addi
         {named.map((region, index) => <li key={region.label} className="rounded-full border border-border px-3 py-1"><span className="font-mono text-accent">{index + 1}</span> {region.label}</li>)}
       </ol> : null}
       <GuideText content={content} />
+      {angles.length ? <div className="mt-5 max-w-xl"><GuidePhoto mediaKey="skin-section"><SkinSection angles={angles} /></GuidePhoto></div> : null}
       {additional && additional !== content ? <div className="mt-4"><GuideDisclosure title="Etapas descritas no registro" content={additional} /></div> : null}
     </div>
   </div>;
