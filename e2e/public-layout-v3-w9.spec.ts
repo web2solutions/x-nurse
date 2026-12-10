@@ -52,7 +52,7 @@ test('the sheet groups questions by topic, maps the cited sites and starts a com
 
     const technique = page.locator('#tecnica');
     await expect(technique.getByRole('list', { name: 'Ordem de rodízio na ordem do texto' })).toContainText('1 Abdômen');
-    await expect(technique.getByRole('img', { name: 'Ângulos de agulha citados: 45° e 90°' })).toBeVisible();
+    await expect(technique.getByRole('img', { name: /^Corte da pele com a agulha a 45° e 90°/u })).toBeVisible();
     await technique.getByRole('group', { name: 'Locais citados' }).getByRole('button', { name: 'Glúteo' }).click();
     await expect(technique.getByRole('button', { name: 'Costas' })).toHaveAttribute('aria-pressed', 'true');
     await expect(technique.getByRole('status')).toHaveText('Glúteo destacado na ilustração.');
