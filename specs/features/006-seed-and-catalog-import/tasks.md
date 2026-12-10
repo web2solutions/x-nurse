@@ -58,8 +58,8 @@ Write each test before the code that makes it pass, and check a box only when it
 - [ ] T-006
 - [ ] T-007
 - [ ] T-008
-- [ ] T-009
-- [ ] T-010
+- [x] T-009 (XNU-49: tests for `ProductMapper`, proven failing without the mapper; §8 fields, AC-003.1, AC-004.1, AC-004.2, AC-005.1, AC-006.1, FR-007 provenance)
+- [x] T-010 (XNU-49: `ProductMapper` with Zod validation of the record and the JSON tables, FR-004 to FR-007, FR-016; rejections name the field; wiring into the import pipeline arrives with T-015/T-016)
 - [x] T-011 (XNU-49: hostile-markup tests for `RichTextSanitizer`; proven failing without the module)
 - [x] T-012 (XNU-49: `RichTextSanitizer` on a fixed allowlist over `sanitize-html`, FR-008/AC-008.1; wiring into the import pipeline arrives with T-015/T-016)
 - [x] T-013 (XNU-49: deny-list tests with a test-only term, proven failing without the guard; report names the field, never the term, AC-009.1)
