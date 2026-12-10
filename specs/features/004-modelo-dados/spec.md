@@ -3,7 +3,7 @@
 - **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-03
-- **Last updated:** 2026-12-07
+- **Last updated:** 2026-12-10
 - **Related:** [001-dominio-mvp](../001-dominio-mvp/spec.md), [002-backend-plataforma](../002-backend-plataforma/spec.md), [003-backoffice](../003-backoffice/spec.md), [005-public-site](../005-public-site/spec.md), [006-seed-and-catalog-import](../006-seed-and-catalog-import/spec.md), [0003](../../decisions/0003-modelo-dados.md)
 
 The development team keeps one JSON Schema document per stored data entity of the product and
@@ -64,7 +64,7 @@ field rule, and relationship in one place, so model decisions are made from memo
 | FR-002 | Each schema states only attributes, enumerations, and relationships that specs 001, 002, 003, 005, 006, 007, or 008 state. A derived attribute is marked derived. An attribute the spec does not require or optionalize is marked as an unspecified obligation. | Must |
 | FR-003 | Where a spec is silent, or the domain code stores something the spec does not name, the entity shows a gap. The schema does not invent the missing attribute. | Must |
 | FR-004 | The utility shows every readable entity on one canvas at the same time. Entity cards do not overlap one another. An area title sits above the cards in its column and does not overlap them. | Must |
-| FR-005 | Each entity card lists every field name in full, including nested names under their parent. The name is not clipped. The detail panel of the selected entity is outside the scaled board and shows each field's characteristics: name, type, obligation, whether it is stored or derived, enumerations and other constraints, and the rule text. | Must |
+| FR-005 | In the full density (FR-014), each entity card lists every field name in full, including nested names under their parent. The name is not clipped. The detail panel of the selected entity is outside the scaled board and shows each field's characteristics: name, type, obligation, whether it is stored or derived, enumerations and other constraints, and the rule text. | Must |
 | FR-006 | The canvas draws each relationship recorded on the schemas, with its cardinality. | Must |
 | FR-007 | Each time the utility is loaded, it reads the schema files from disk and draws those contents. A changed file appears after reload without a change to the utility's code. | Must |
 | FR-008 | The developer can filter the canvas by entity name, field name, rule text, or gap text, and can pan and zoom the canvas. | Must |
@@ -73,6 +73,10 @@ field rule, and relationship in one place, so model decisions are made from memo
 | FR-011 | The canvas opens at scale 1 and the board scrolls. Fit and zoom-out never go below 0.65. The developer can jump to an area column. Relationship lines whose entities are not selected stay quiet. | Must |
 | FR-012 | The developer drags a card from any point on that card. The card is drawn above the others while it moves. A move that would cover another card or an area title does not apply. Dragging does not start a pan. Empty canvas is what pans the board. | Must |
 | FR-013 | Each area is a tinted lane with its name and entity count. The toolbar groups the filter, zoom, and area jumps. The detail panel lays each field out as a row. A selected relationship shows its cardinality on the curve. | Must |
+| FR-014 | The canvas opens in a compact density: each card shows the entity name, a one-line summary, flags, and its counts of fields, relationships, and gaps, without the field list. A toolbar control switches to the full density of FR-005 and back. | Must |
+| FR-015 | With no entity selected, the side panel lists the pending decisions: every gap, grouped by entity, entities with more gaps first. Choosing an entity there selects it. A toolbar toggle limits the board to entities that have gaps. | Must |
+| FR-016 | The detail panel lists the relationships that leave the entity and the ones that point at it, each by the other entity's title, name, and cardinality. Choosing one selects the other entity. | Must |
+| FR-017 | Secondary header text (how the canvas reads the files and the terms that are not entities) sits in a closed disclosure. The read time is shown in local date and time. Each area jump shows its entity count. | Must |
 
 ### Entity mapping
 
@@ -145,7 +149,7 @@ not its own entity.
 - **AC-005.1** — Given the Account entity, when it is selected, then the detail panel shows the e-mail field's type, its obligation, its uniqueness, and its rule.
 - **AC-005.2** — Given the Product guide, when the canvas is drawn, then a reference shows citation, outlet, year, and public identifier under that field.
 - **AC-005.3** — Given the Account card, when the canvas is drawn, then the card lists the e-mail field name and does not include the e-mail rule. The detail panel is outside the scaled surface.
-- **AC-005.4** — Given a card, when the canvas is drawn, then each field name is a full line of its own.
+- **AC-005.4** — Given a card in the full density, when the canvas is drawn, then each field name is a full line of its own.
 - **AC-006.1** — Given a relationship from Account to Group, when the canvas is drawn, then a line connects those entities and shows the cardinality.
 - **AC-007.1** — Given a schema directory, when a field is added to a file and the catalog is read again, then the new field is in the later read.
 - **AC-007.2** — Given the utility's catalog response, when it is produced, then it is marked so a client must not reuse an older copy.
@@ -156,6 +160,10 @@ not its own entity.
 - **AC-012.1** — Given two cards, when one is moved onto the other or onto an area title, then that card stays where it was.
 - **AC-012.2** — Given a card, when the pointer goes down on the card and moves, then the card moves and is marked as dragging. The empty board is what pans.
 - **AC-013.1** — Given the canvas, when it is drawn, then each visible area has a lane. When Account is selected, the line to Group shows the cardinality 1, and the e-mail characteristics sit in a detail row.
+- **AC-014.1** — Given the canvas, when it opens, then the Account card shows its counts and no field list. When the developer switches to the full density, the Account card lists the e-mail field name.
+- **AC-015.1** — Given no selected entity, when the canvas is drawn, then the side panel lists every gap of the catalog under its entity, the entity with the most gaps first. Choosing Account there selects Account. With the gap toggle on, only entities with gaps remain on the board.
+- **AC-016.1** — Given Group is selected, when the detail panel is drawn, then it lists the relationship from Account to Group as incoming, by Account's title. Choosing it selects Account.
+- **AC-017.1** — Given the canvas, when it is drawn, then the terms that are not entities sit inside a closed disclosure, and each area jump carries its entity count.
 
 ## 7. Non-functional requirements
 
@@ -212,3 +220,4 @@ None. The owner directed this feature on 2026-12-03 and stated the requirements 
 | 2026-12-06 | Pending schemas stay out of the exact-match check until 007/T-029, 008/T-037, 001/T-133, and 003/T-130 add the files | Eduardo Almeida |
 | 2026-12-06 | The training and nutrition schema tasks come before every task that stores one of those rows, including T-002 | Eduardo Almeida |
 | 2026-12-07 | 007/T-029 landed: the fourteen training schemas joined the directory and left the pending list (XNU-84) | Kimi for Eduardo Almeida |
+| 2026-12-10 | Compact density by default, pending-decisions panel, gap toggle, two-way relations, quieter header (FR-014 to FR-017, XNU-151). The owner asked for a canvas that is read and decided on quickly. | Claude Code |

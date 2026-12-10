@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { initialState, reduce } from './board';
 import { entitySchemaDirectory, readSchemas } from './read-schemas';
-import { escapeHtml, renderBoard } from './render';
+import { escapeHtml, readAtLabel, renderBoard } from './render';
 import type { Catalog, EntitySchema } from './types';
 
 function article(html: string, id: string): string {
@@ -16,7 +16,7 @@ describe('data model canvas', () => {
   const state = initialState(catalog);
 
   it('draws every entity, field rule, nested reference, and relationship', () => {
-    const html = renderBoard(state);
+    const html = renderBoard(reduce(state, { type: 'density', value: 'full' }));
     catalog.entities.forEach((entity) => {
       expect(html).toContain(`<h2>${entity.title}</h2>`);
       expect(html).toContain(`data-entity="${entity['x-entity'].id}"`);
@@ -27,7 +27,7 @@ describe('data model canvas', () => {
     expect(account).not.toContain('data-type');
     const surface = html.slice(html.indexOf('data-surface'), html.indexOf('data-detail'));
     expect(surface).not.toContain('E-mail unique');
-    expect(html).toContain('data-detail-empty');
+    expect(html).toContain('data-decisions');
     expect(html).toContain('data-lane="identity"');
     expect(html).toContain('data-lane="platform"');
     expect(html).toContain('data-area-title="identity"');
@@ -140,10 +140,76 @@ describe('data model canvas', () => {
     expect(account).toContain('tabindex="0"');
     expect(account).toContain('aria-pressed="false"');
     expect(account).toContain(`aria-label="Abrir detalhes de ${accountEntity?.title}"`);
-    expect(html).toContain('Clique ou pressione Enter em um cartão');
+    expect(html).toContain('Decisões pendentes');
     const selected = renderBoard(reduce(state, { type: 'select', id: 'account' }));
     expect(article(selected, 'account')).toContain('aria-pressed="true"');
     const none = renderBoard(reduce(state, { type: 'filter', query: 'campo-inexistente-xyz' }));
     expect(none).toContain('data-empty role="status"');
+  });
+
+  it('004/AC-014.1 opens compact and lists every field name in the full density', () => {
+    const compact = article(renderBoard(state), 'account');
+    expect(compact).toContain('data-pill="fields"');
+    expect(compact).not.toContain('data-field-names');
+    expect(compact).not.toContain('data-source');
+    const full = renderBoard(reduce(state, { type: 'density', value: 'full' }));
+    expect(article(full, 'account')).toContain('data-field="email"');
+    expect(full).toContain('data-act="density" aria-pressed="true"');
+  });
+
+  it('004/AC-015.1 lists every gap as a pending decision, most gaps first', () => {
+    const html = renderBoard(state);
+    const panel = html.slice(html.indexOf('data-decisions'));
+    const gapTotal = catalog.entities.reduce((sum, item) => sum + (item['x-entity'].gaps?.length ?? 0), 0);
+    expect(panel).toContain(`${gapTotal} lacunas`);
+    const withGaps = catalog.entities.filter((item) => (item['x-entity'].gaps?.length ?? 0) > 0);
+    withGaps.forEach((item) => expect(panel).toContain(`data-decision="${item['x-entity'].id}"`));
+    const counts = [...panel.matchAll(/data-decision-count>(\d+)</gu)].map((match) => Number(match[1]));
+    expect(counts).toEqual([...counts].sort((a, b) => b - a));
+    expect(panel).toContain('data-open="account"');
+    const filtered = reduce(state, { type: 'gaps-only', active: true });
+    const board = renderBoard(filtered);
+    expect(board).toContain('data-act="gaps-only" aria-pressed="true"');
+    const supplier = catalog.entities.find((item) => item['x-entity'].id === 'supplier');
+    expect(supplier?.['x-entity'].gaps ?? []).toHaveLength(0);
+    expect(board).not.toContain('data-entity="supplier"');
+    const none = renderBoard(reduce(filtered, { type: 'filter', query: 'campo-inexistente-xyz' }));
+    expect(none).toContain('data-decisions-empty');
+  });
+
+  it('004/AC-016.1 lists incoming and outgoing relations that open the other entity', () => {
+    const html = renderBoard(reduce(state, { type: 'select', id: 'group' }));
+    const incoming = html.slice(html.indexOf('data-relations-in'), html.indexOf('data-fields'));
+    expect(incoming).toContain('data-direction="in"');
+    expect(incoming).toContain('data-open="account"');
+    const accountTitle = catalog.entities.find((item) => item['x-entity'].id === 'account')?.title ?? '';
+    expect(incoming).toContain(`>${accountTitle}</button>`);
+    expect(html).toContain('data-back');
+    const lonely: Catalog = {
+      readAt: 't',
+      errors: [],
+      entities: [{
+        ...catalog.entities[0]!,
+        'x-entity': { ...catalog.entities[0]!['x-entity'], id: 'solo', gaps: [] },
+        'x-relations': [{
+          name: 'ghost', target: 'missing', cardinality: 'many', rule: 'Points at nothing',
+        }],
+      }],
+    };
+    const solo = renderBoard(reduce(initialState(lonely), { type: 'select', id: 'solo' }));
+    expect(solo).toContain('data-missing-target>missing<');
+    expect(solo).toContain('nenhuma entidade aponta para esta');
+  });
+
+  it('004/AC-017.1 keeps secondary text in a closed disclosure and counts each area jump', () => {
+    const html = renderBoard(state);
+    const about = html.slice(html.indexOf('<details data-about>'), html.indexOf('</details>'));
+    expect(about).toContain('data-excluded="adherence"');
+    expect(about).not.toContain('open');
+    const identity = catalog.entities.filter((item) => item['x-entity'].area === 'identity').length;
+    expect(html).toContain(`data-jump="identity">Identidade <span data-jump-count>${identity}</span>`);
+    expect(html).toContain('<time datetime=');
+    expect(readAtLabel('not a date')).toBe('not a date');
+    expect(readAtLabel('2026-12-10T23:41:39.822Z')).toMatch(/2026|26/u);
   });
 });

@@ -14,6 +14,13 @@ surface — it has no backend and talks to no database.
   (`src/catalog-http.ts`), read from disk by `src/read-schemas.ts`.
 - vitest for the unit tests beside each module.
 
+## Reading the board
+
+- The board opens in a compact density. Each card shows the entity, a one-line summary, and its counts of fields, relationships, and gaps. **Mostrar campos** switches to the full density, which lists every field name.
+- With no entity selected, the side panel lists the **pending decisions**: every gap, grouped by entity, the entity with the most gaps first. **Só com lacunas** limits the board to those entities, and empty areas take no column.
+- A selected entity shows its gaps, then the relationships it points to and the ones that point to it. Each relationship opens the other entity, and the curves of that entity are highlighted. Its field rows come last.
+- The terms that are not entities, and how the canvas reads the files, sit under **Sobre este canvas**.
+
 ## Run
 
 ```sh

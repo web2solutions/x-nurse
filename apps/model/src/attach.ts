@@ -97,6 +97,22 @@ export function bindBoard(root: BoardRoot, catalog: Catalog, viewportWidth = 128
       paint();
       return;
     }
+    if (act === 'density') {
+      state = reduce(state, { type: 'density', value: state.density === 'full' ? 'compact' : 'full' });
+      paint();
+      return;
+    }
+    if (act === 'gaps-only') {
+      state = reduce(state, { type: 'gaps-only', active: !state.gapsOnly });
+      paint();
+      return;
+    }
+    const open = event.target?.closest?.('[data-open]')?.getAttribute('data-open');
+    if (typeof open === 'string') {
+      state = reduce(state, { type: 'select', id: open === '' ? null : open });
+      paint();
+      return;
+    }
     const jump = event.target?.closest?.('[data-jump]')?.getAttribute('data-jump') ?? '';
     if (isArea(jump)) {
       state = reduce(state, { type: 'jump', area: jump });

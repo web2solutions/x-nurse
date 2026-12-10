@@ -7,11 +7,12 @@ import {
   fitZoom,
   minZoom,
   placeEntities,
+  presentAreas,
   titleBox,
+  type Density,
   type Placed,
 } from './layout';
 import {
-  areas,
   type Area,
   type Catalog,
   type EntitySchema,
@@ -27,6 +28,8 @@ export type BoardState = {
   dragging: string | null;
   panning: boolean;
   offsets: Record<string, { dx: number; dy: number }>;
+  density: Density;
+  gapsOnly: boolean;
 };
 
 export type ZoomDirection = 'in' | 'out' | 'reset';
@@ -39,7 +42,9 @@ export type BoardAction =
   | { type: 'select'; id: string | null }
   | { type: 'jump'; area: Area }
   | { type: 'dragging'; id: string | null }
-  | { type: 'panning'; active: boolean };
+  | { type: 'panning'; active: boolean }
+  | { type: 'density'; value: Density }
+  | { type: 'gaps-only'; active: boolean };
 
 function clampZoom(value: number): number {
   return Math.min(2, Math.max(minZoom, value));
@@ -47,10 +52,13 @@ function clampZoom(value: number): number {
 
 export function visibleEntities(state: BoardState): EntitySchema[] {
   const query = state.filter.trim().toLowerCase();
+  const pool = state.gapsOnly
+    ? state.catalog.entities.filter((entity) => (entity['x-entity'].gaps?.length ?? 0) > 0)
+    : state.catalog.entities;
   if (query === '') {
-    return [...state.catalog.entities];
+    return [...pool];
   }
-  return state.catalog.entities.filter((entity) => {
+  return pool.filter((entity) => {
     const gaps = (entity['x-entity'].gaps ?? []).join(' ');
     const fields = fieldViews(entity.properties).map((item) => `${item.name} ${item.rule}`).join(' ');
     const relations = entity['x-relations'].map((item) => `${item.name} ${item.target} ${item.rule}`).join(' ');
@@ -70,11 +78,13 @@ export function initialState(catalog: Catalog): BoardState {
     dragging: null,
     panning: false,
     offsets: {},
+    density: 'compact',
+    gapsOnly: false,
   };
 }
 
 export function layoutOf(state: BoardState): Placed[] {
-  return placeEntities(visibleEntities(state)).map((item) => {
+  return placeEntities(visibleEntities(state), state.density).map((item) => {
     const offset = state.offsets[item.entity['x-entity'].id] ?? { dx: 0, dy: 0 };
     return {
       entity: item.entity,
@@ -94,7 +104,8 @@ function moveIsBlocked(cards: readonly Placed[], id: string): boolean {
   const hitsCard = cards.some((item) => (
     item.entity['x-entity'].id !== id && boxesOverlap(box, cardBox(item))
   ));
-  const hitsTitle = areas.some((area) => boxesOverlap(box, titleBox(area)));
+  const present = presentAreas(cards.map((item) => item.entity));
+  const hitsTitle = present.some((area) => boxesOverlap(box, titleBox(area, present)));
   return hitsCard || hitsTitle;
 }
 
@@ -104,7 +115,7 @@ export function reduce(state: BoardState, action: BoardAction): BoardState {
   }
   if (action.type === 'zoom') {
     if (action.direction === 'reset') {
-      const size = contentSize(placeEntities(visibleEntities(state)));
+      const size = contentSize(placeEntities(visibleEntities(state), state.density));
       return {
         ...state,
         zoom: fitZoom(action.viewportWidth, size.width),
@@ -116,7 +127,11 @@ export function reduce(state: BoardState, action: BoardAction): BoardState {
     return { ...state, zoom: clampZoom(state.zoom * factor) };
   }
   if (action.type === 'jump') {
-    return { ...state, panX: 24 - columnOffset(action.area), panY: 24 };
+    const present = presentAreas(visibleEntities(state));
+    if (!present.includes(action.area)) {
+      return state;
+    }
+    return { ...state, panX: 24 - columnOffset(action.area, present), panY: 24 };
   }
   if (action.type === 'pan') {
     return { ...state, panX: state.panX + action.dx, panY: state.panY + action.dy };
@@ -126,6 +141,15 @@ export function reduce(state: BoardState, action: BoardAction): BoardState {
   }
   if (action.type === 'panning') {
     return { ...state, panning: action.active };
+  }
+  if (action.type === 'density') {
+    // Card heights change with the density, so hand-placed offsets no longer fit.
+    return { ...state, density: action.value, offsets: {} };
+  }
+  if (action.type === 'gaps-only') {
+    return {
+      ...state, gapsOnly: action.active, selected: null, offsets: {},
+    };
   }
   if (action.type === 'move') {
     const current = state.offsets[action.id] ?? { dx: 0, dy: 0 };

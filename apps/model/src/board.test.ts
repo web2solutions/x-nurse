@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { bindBoard, type BoardEvent, type BoardRoot } from './attach';
 import { initialState, reduce, visibleEntities } from './board';
-import { placeEntities } from './layout';
+import { compactHeight, placeEntities } from './layout';
 import type { Catalog, EntitySchema } from './types';
 
 function entity(id: string, area: EntitySchema['x-entity']['area'] = 'identity'): EntitySchema {
@@ -108,7 +108,9 @@ describe('canvas interaction', () => {
     expect(capped.zoom).toBe(2);
     const floored = reduce({ ...start, zoom: 0.25 }, { type: 'zoom', direction: 'out', viewportWidth: 1280 });
     expect(floored.zoom).toBe(0.65);
-    const jumped = reduce(start, { type: 'jump', area: 'catalog' });
+    expect(reduce(start, { type: 'jump', area: 'catalog' })).toBe(start);
+    const twoAreas = initialState({ ...catalog(), entities: [entity('account'), entity('blend', 'catalog')] });
+    const jumped = reduce({ ...twoAreas, panY: 90 }, { type: 'jump', area: 'catalog' });
     expect(jumped.panX).toBe(24 - (320 + 56));
     expect(jumped.panY).toBe(24);
     const reset = reduce(
@@ -146,6 +148,44 @@ describe('canvas interaction', () => {
     })).toBe(start);
     expect(reduce(start, { type: 'dragging', id: 'account' }).dragging).toBe('account');
     expect(reduce(start, { type: 'panning', active: true }).panning).toBe(true);
+  });
+
+  it('004/AC-014.1 and AC-015.1 switch density and the gap-only board', () => {
+    const base = initialState(catalog());
+    expect(base.density).toBe('compact');
+    expect(placeEntities(visibleEntities(base), 'compact')[0]?.height).toBe(compactHeight);
+    const moved = reduce(base, {
+      type: 'move', id: 'account', dx: 0, dy: 400,
+    });
+    const full = reduce(moved, { type: 'density', value: 'full' });
+    expect(full.density).toBe('full');
+    expect(full.offsets).toEqual({});
+    const gapped: Catalog = {
+      ...catalog(),
+      entities: catalog().entities.map((item) => (item['x-entity'].id === 'group'
+        ? { ...item, 'x-entity': { ...item['x-entity'], gaps: ['Open question'] } }
+        : item)),
+    };
+    const only = reduce(reduce(initialState(gapped), { type: 'select', id: 'account' }), { type: 'gaps-only', active: true });
+    expect(only.selected).toBeNull();
+    expect(visibleEntities(only).map((item) => item['x-entity'].id)).toEqual(['group']);
+    expect(visibleEntities(reduce(only, { type: 'filter', query: 'account' }))).toHaveLength(0);
+  });
+
+  it('004/AC-015.1 and AC-016.1 open entities from the panel and toggle the toolbar', () => {
+    const root = harness();
+    bindBoard(root, catalog());
+    root.fire('click', { target: { closest: closest({ '[data-act]': 'density' }) } });
+    expect(root.innerHTML).toContain('data-density="full"');
+    root.fire('click', { target: { closest: closest({ '[data-act]': 'density' }) } });
+    expect(root.innerHTML).toContain('data-density="compact"');
+    root.fire('click', { target: { closest: closest({ '[data-open]': 'group' }) } });
+    expect(root.innerHTML).toContain('data-detail-entity="group"');
+    root.fire('click', { target: { closest: closest({ '[data-open]': '' }) } });
+    expect(root.innerHTML).toContain('data-decisions');
+    root.fire('click', { target: { closest: closest({ '[data-act]': 'gaps-only' }) } });
+    expect(root.innerHTML).toContain('data-act="gaps-only" aria-pressed="true"');
+    expect(root.innerHTML).not.toContain('data-entity="account"');
   });
 
   it('binds pointer, wheel, and filter events to the board', () => {
@@ -193,8 +233,8 @@ describe('canvas interaction', () => {
     root.fire('click', { target: { closest: closest({ '[data-act]': 'zoom-in' }) } });
     root.fire('click', { target: { closest: closest({ '[data-act]': 'zoom-out' }) } });
     root.fire('click', { target: { closest: closest({ '[data-act]': 'zoom-reset' }) } });
-    root.fire('click', { target: { closest: closest({ '[data-jump]': 'catalog' }) } });
-    expect(root.innerHTML).toContain('translate(-352px');
+    root.fire('click', { target: { closest: closest({ '[data-jump]': 'identity' }) } });
+    expect(root.innerHTML).toContain('translate(24px');
     root.fire('click', { target: { closest: closest({ '[data-jump]': 'nope' }) } });
     root.fire('click', {
       target: { closest: closest({ '[data-act]': 'nope', '[data-entity]': 'account' }) },

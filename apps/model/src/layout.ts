@@ -10,6 +10,9 @@ export const columnGap = 56;
 export const rowGap = 28;
 export const columnHeader = 56;
 export const minZoom = 0.65;
+export const compactHeight = 96;
+
+export type Density = 'compact' | 'full';
 
 export type FieldView = {
   name: string;
@@ -127,15 +130,23 @@ function textUnits(text: string): number {
   return Math.max(1, Math.ceil(text.length / 42));
 }
 
-export function cardHeight(entity: EntitySchema): number {
+export function cardHeight(entity: EntitySchema, density: Density = 'full'): number {
+  if (density === 'compact') {
+    return compactHeight;
+  }
   const fields = fieldViews(entity.properties);
   const rows = Math.max(1, fields.length);
   const descriptionLines = Math.min(2, textUnits(entity.description));
   return 120 + descriptionLines * 22 + rows * 24;
 }
 
-export function columnOffset(area: Area): number {
-  const index = Math.max(areas.indexOf(area), 0);
+/** Areas that hold at least one of the entities, in board order; empty areas take no column. */
+export function presentAreas(entities: readonly EntitySchema[]): Area[] {
+  return areas.filter((area) => entities.some((entity) => entity['x-entity'].area === area));
+}
+
+export function columnOffset(area: Area, present: readonly Area[] = areas): number {
+  const index = Math.max(present.indexOf(area), 0);
   return index * (cardWidth + columnGap);
 }
 
@@ -162,9 +173,9 @@ export function cardBox(item: Placed): Box {
   };
 }
 
-export function titleBox(area: Area): Box {
+export function titleBox(area: Area, present: readonly Area[] = areas): Box {
   return {
-    x: columnOffset(area),
+    x: columnOffset(area, present),
     y: 0,
     width: cardWidth,
     height: 40,
@@ -178,7 +189,11 @@ export function boxesOverlap(a: Box, b: Box): boolean {
     && b.y < a.y + a.height;
 }
 
-export function placeEntities(entities: readonly EntitySchema[]): Placed[] {
+export function placeEntities(
+  entities: readonly EntitySchema[],
+  density: Density = 'full',
+): Placed[] {
+  const present = presentAreas(entities);
   const cursor = new Map<Area, number>();
   areas.forEach((area) => {
     cursor.set(area, columnHeader);
@@ -186,11 +201,11 @@ export function placeEntities(entities: readonly EntitySchema[]): Placed[] {
   return entities.map((entity) => {
     const { area } = entity['x-entity'];
     const y = cursor.get(area) ?? columnHeader;
-    const height = cardHeight(entity);
+    const height = cardHeight(entity, density);
     cursor.set(area, y + height + rowGap);
     return {
       entity,
-      x: columnOffset(area),
+      x: columnOffset(area, present),
       y,
       height,
     };
