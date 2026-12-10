@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { GuideModel, type RoutePlan, type Rhythm, type Stage, type StudyKind, type Tier } from '../../../guide-model';
+import DayClock, { type FoodNote } from '../../../day-clock';
 import { usePhase } from './guide-sync';
 
 const n = GuideModel.number;
@@ -121,27 +122,43 @@ export function RouteMatrix({ routes }: { routes: RoutePlan[] }) {
   </table></div>;
 }
 
-const moments: [RegExp, string, number][] = [
-  [/jejum|fasting|ao acordar|manh[aã]|morning/iu, 'Manhã', 7],
-  [/almo[cç]o|meio-dia|lunch|midday/iu, 'Meio-dia', 12],
-  [/tarde|afternoon|pr[eé]-treino|pre-workout|treino|workout/iu, 'Tarde', 16],
-  [/noite|evening|jantar|dinner/iu, 'Noite', 20],
-  [/dormir|deitar|sono|bedtime|sleep/iu, 'Antes de dormir', 22.5],
-];
+const foodLabels: Record<FoodNote, string> = { jejum: 'Em jejum', 'com refeição': 'Com refeição', 'longe da comida': 'Longe da comida' };
 
-/** A 24-hour track with the moments the published text names. */
-export function TimingStrip({ text }: { text: string }) {
-  const found = moments.filter(([pattern]) => pattern.test(text));
-  if (!text || !found.length) return null;
-  return <figure data-testid="timing-strip">
-    <figcaption className="text-sm font-semibold">Horário descrito</figcaption>
-    <div className="relative mt-5 h-10 rounded-full bg-gradient-to-r from-[#1e293b] via-[#38bdf8]/30 to-[#1e293b]">
-      {found.map(([, label, hour]) => <span key={label} className="absolute -top-1 flex -translate-x-1/2 flex-col items-center" style={{ left: `${(hour / 24) * 100}%` }}>
-        <span className="size-4 rounded-full border-2 border-background bg-accent" aria-hidden /><span className="mt-1 whitespace-nowrap text-[10px] text-foreground">{label}</span>
-      </span>)}
+/** A 24-hour dial with the moments the published text names and, in Profissional, the modelled interval. */
+export function TimingClock({ text, perDay }: { text: string; perDay?: number | null }) {
+  const found = DayClock.moments(text);
+  const notes = DayClock.food(text);
+  const anytime = DayClock.anytime(text);
+  const doses = perDay && perDay > 1 ? DayClock.doses(perDay, found[0]?.hour ?? 8) : [];
+  if (!text || (!found.length && !notes.length && !anytime)) return null;
+  const hours = [0, 3, 6, 9, 12, 15, 18, 21];
+  return <figure data-testid="timing-clock" className="grid items-center gap-6 sm:grid-cols-[220px_minmax(0,1fr)]">
+    <svg viewBox="0 0 200 200" className="mx-auto w-full max-w-[220px]" role="img" aria-label={`Relógio de 24 horas: ${found.map((m) => `${m.label} (${DayClock.label(m.hour)})`).join(', ') || (anytime ? 'qualquer hora do dia' : 'sem horário citado')}`}>
+      <circle cx="100" cy="100" r="92" className="fill-card stroke-border" />
+      <path d={DayClock.arc(6, 18, 78)} className="fill-none stroke-amber-300/50" strokeWidth="10" strokeLinecap="round" />
+      <path d={DayClock.arc(18, 6, 78)} className="fill-none stroke-indigo-400/40" strokeWidth="10" strokeLinecap="round" />
+      {Array.from({ length: 24 }, (_, hour) => { const a = DayClock.point(hour, 90); const b = DayClock.point(hour, hour % 3 ? 86 : 83); return <line key={hour} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="stroke-subtle" strokeWidth={hour % 3 ? 0.6 : 1.2} />; })}
+      {hours.map((hour) => { const at = DayClock.point(hour, 62); return <text key={hour} x={at.x} y={at.y + 3} textAnchor="middle" className="fill-muted font-mono text-[9px]">{hour}h</text>; })}
+      {doses.map((hour) => { const at = DayClock.point(hour, 78); return <circle key={`d${hour}`} data-pro cx={at.x} cy={at.y} r="4" className="fill-background stroke-accent" strokeDasharray="2 1.5" />; })}
+      {found.map((moment) => { const at = DayClock.point(moment.hour, 78); const hand = DayClock.point(moment.hour, 50); return <g key={moment.label}>
+        <line x1="100" y1="100" x2={hand.x} y2={hand.y} className="stroke-accent/60" strokeWidth="1.5" />
+        <circle cx={at.x} cy={at.y} r="7" className="fill-accent stroke-background" strokeWidth="2" />
+      </g>; })}
+      {anytime ? <circle cx="100" cy="100" r="70" className="fill-none stroke-accent/70" strokeWidth="3" strokeDasharray="4 3" /> : null}
+      <circle cx="100" cy="100" r="3" className="fill-accent" />
+      <text x="100" y="124" textAnchor="middle" className="fill-subtle text-[8px] uppercase tracking-widest">24 h</text>
+    </svg>
+    <div className="min-w-0">
+      <figcaption className="text-sm font-semibold">Horário descrito</figcaption>
+      <ul className="mt-3 flex flex-wrap gap-2" aria-label="Momentos citados">
+        {found.map((moment) => <li key={moment.label} className="rounded-full border border-accent/40 bg-accent/10 px-3 py-1 text-xs"><span className="font-mono text-accent">{DayClock.label(moment.hour)}</span> {moment.label}</li>)}
+        {anytime ? <li className="rounded-full border border-accent/40 bg-accent/10 px-3 py-1 text-xs">Qualquer hora do dia</li> : null}
+        {notes.map((note) => <li key={note} className="rounded-full border border-border px-3 py-1 text-xs">{foodLabels[note]}</li>)}
+      </ul>
+      {doses.length ? <p data-pro className="mt-3 text-xs text-muted">Círculos tracejados: {doses.length} aplicações por dia espaçadas a cada {Math.round(24 / doses.length)} h (modelo do intervalo, não um horário prescrito).</p> : null}
+      <p className="mt-3 text-xs leading-relaxed text-muted">{text}</p>
+      <p className="mt-2 text-[10px] text-subtle">Horários aproximados a partir das palavras do texto (manhã, noite…).</p>
     </div>
-    <div className="mt-6 flex justify-between font-mono text-[10px] text-subtle" aria-hidden><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>24h</span></div>
-    <p className="mt-2 text-xs text-muted">{text}</p>
   </figure>;
 }
 

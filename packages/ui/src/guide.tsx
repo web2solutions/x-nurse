@@ -11,7 +11,7 @@ export { GuideSyncProvider, usePhase } from './components/UI/guide/guide-sync';
 export { SyringeArt, syringeFor } from './components/UI/guide/syringe';
 export { CitedSyringe, DoseMatrix, DoseSpectrum } from './components/UI/guide/guide-dose';
 export { SafetyBoard } from './components/UI/guide/guide-safety';
-export { CycleStrip, CyclePlanner, RouteMatrix, TimingStrip, TermChain, EffectsTimeline, BenefitsExplorer, LevelsChart } from './components/UI/guide/guide-research';
+export { CycleStrip, CyclePlanner, RouteMatrix, TimingClock, TermChain, EffectsTimeline, BenefitsExplorer, LevelsChart } from './components/UI/guide/guide-research';
 export { ComboNetwork, ReferenceList, TechDetails, DiscardDate, BlendPicker } from './components/UI/guide/guide-extras';
 export { InsightsModel } from './insights-model';
 export {

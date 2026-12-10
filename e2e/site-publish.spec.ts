@@ -118,13 +118,14 @@ test('AC-019.1 an operator publishes a product and the site shows it on the next
     await visitor.goto(`${site}/peptideos/${slug}`);
     await expect(visitor.getByTestId('product-summary')).toHaveText('Resumo revisto pelo editor.');
     await expect(visitor.locator('meta[name="description"]')).toHaveAttribute('content', 'Resumo revisto pelo editor.');
-    await visitor.getByText('Descrição e contexto', { exact: true }).click();
-    await expect(visitor.locator('#visao-geral')).toContainText('Descrição editorial atualizada.');
-    await visitor.getByText('Resumo do registro', { exact: true }).click();
-    await expect(visitor.locator('#visao-geral')).toContainText('Resumo anterior do registro importado.');
-    await visitor.getByText('Descrição do registro', { exact: true }).click();
-    await expect(visitor.locator('#visao-geral a[href="https://doi.org/10.0000/record"]')).toBeVisible();
-    await expect(visitor.locator('#visao-geral a[href="https://doi.org/10.0000/editor"]')).toBeVisible();
+    await visitor.locator('#visao-geral').getByRole('button', { name: /Descrição e contexto/u }).click();
+    const overviewText = visitor.locator('#visao-geral').getByRole('dialog');
+    await expect(overviewText).toContainText('Descrição editorial atualizada.');
+    await expect(overviewText).toContainText('Resumo anterior do registro importado.');
+    await overviewText.getByRole('navigation', { name: 'Tópicos' }).getByRole('button', { name: 'Descrição do registro', exact: true }).click();
+    await expect(overviewText.locator('a[href="https://doi.org/10.0000/record"]')).toBeVisible();
+    await overviewText.getByRole('navigation', { name: 'Tópicos' }).getByRole('button', { name: 'Descrição e contexto', exact: true }).click();
+    await expect(overviewText.locator('a[href="https://doi.org/10.0000/editor"]')).toBeVisible();
     const persisted = await client.query<{ guide: unknown }>('SELECT guide FROM products WHERE slug=$1', [slug]);
     expect(persisted.rows[0]?.guide).toEqual(imported);
   } finally { await client.end(); }

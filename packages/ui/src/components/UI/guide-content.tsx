@@ -1,13 +1,14 @@
 'use client';
 
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import rehypeRaw from 'rehype-raw';
 import rehypeSanitize from 'rehype-sanitize';
 import PublishedText from '../../published-text';
 import { faqTopic, faqTopics } from '../../guide-topics';
+import useFocusTrap from './use-focus-trap';
 import {
-  ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, Search,
+  ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, FileText, Search, X,
 } from 'lucide-react';
 
 const labels: Record<string, string> = {
@@ -81,6 +82,62 @@ export function GuideDisclosure({ title, content, open = false }: { title: strin
     <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-sm font-semibold"><span>{title}</span><ChevronDown className="size-4 shrink-0 text-muted transition group-open:rotate-180" aria-hidden /></summary>
     <GuideText content={content} className="border-t border-border px-5 py-5" />
   </details>;
+}
+
+/**
+ * Long published prose as preview cards; the full text opens in one reading drawer.
+ * Every topic stays in the document (hidden while closed), so nothing is removed.
+ */
+export function FullText({ topics, title }: { topics: { title: string; content: string }[]; title: string }) {
+  const [open, setOpen] = useState<number | null>(null);
+  const panelRef = useFocusTrap<HTMLDivElement>(open !== null, () => setOpen(null));
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  const cards = useMemo(() => topics.map((topic) => ({
+    ...topic, teaser: PublishedText.short(topic.content), minutes: PublishedText.minutes(topic.content),
+  })), [topics]);
+  const total = cards.reduce((sum, card) => sum + card.minutes, 0);
+  useEffect(() => {
+    if (open === null) return undefined;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    bodyRef.current?.querySelector(`[data-topic="${open}"]`)?.scrollIntoView({ block: 'start' });
+    return () => { document.body.style.overflow = previous; };
+  }, [open]);
+  if (!cards.length) return null;
+  const jump = (index: number) => {
+    bodyRef.current?.querySelector(`[data-topic="${index}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  };
+  return <div data-testid="full-text">
+    <div className="guide-fill-3 items-stretch">
+      {cards.map((card, index) => <button type="button" key={card.title} data-testid="full-text-card" aria-haspopup="dialog" onClick={() => setOpen(index)}
+        className="group flex min-h-32 flex-col gap-2 rounded-2xl border border-border bg-card/70 p-4 text-left transition hover:border-accent">
+        <span className="flex items-center justify-between gap-3"><span className="text-sm font-semibold">{card.title}</span><FileText className="size-4 shrink-0 text-muted group-hover:text-accent" aria-hidden /></span>
+        <span className="line-clamp-3 text-xs leading-relaxed text-muted">{card.teaser}</span>
+        <span className="mt-auto font-mono text-[10px] uppercase tracking-widest text-subtle">{card.minutes} min de leitura</span>
+      </button>)}
+    </div>
+    <p className="mt-3 text-xs text-muted"><button type="button" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-border px-3 hover:border-accent" onClick={() => setOpen(0)}><BookOpen className="size-4" aria-hidden />Texto completo · {cards.length} {cards.length === 1 ? 'tópico' : 'tópicos'} · {total} min</button></p>
+    <div className={open === null ? 'hidden' : 'fixed inset-0 z-50 flex items-end justify-end md:items-stretch'}>
+      <button type="button" tabIndex={-1} aria-label="Fechar texto completo" className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setOpen(null)} />
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
+        className="relative flex max-h-[88vh] w-full flex-col rounded-t-2xl border border-border bg-card shadow-2xl outline-none md:max-h-none md:w-[min(680px,92vw)] md:rounded-none md:rounded-l-2xl">
+        <header className="flex items-start justify-between gap-4 border-b border-border p-5">
+          <div className="min-w-0"><p className="public-kicker">Texto completo</p><h3 id={titleId} className="mt-1 text-lg font-semibold">{title}</h3></div>
+          <button type="button" aria-label="Fechar texto completo" className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-border hover:border-accent" onClick={() => setOpen(null)}><X className="size-4" aria-hidden /></button>
+        </header>
+        {cards.length > 1 ? <nav aria-label="Tópicos" className="flex flex-wrap gap-2 border-b border-border px-5 py-3">
+          {cards.map((card, index) => <button type="button" key={card.title} onClick={() => jump(index)} className="min-h-9 rounded-full border border-border px-3 text-xs hover:border-accent">{card.title}</button>)}
+        </nav> : null}
+        <div ref={bodyRef} className="min-h-0 flex-1 space-y-8 overflow-y-auto overscroll-contain p-5 [scrollbar-width:thin]">
+          {cards.map((card, index) => <section key={card.title} data-topic={index} className="scroll-mt-4">
+            <h4 className="mb-3 flex items-baseline justify-between gap-3 text-base font-semibold"><span>{card.title}</span><span className="font-mono text-[10px] font-normal text-subtle">{card.minutes} min</span></h4>
+            <GuideText content={card.content} />
+          </section>)}
+        </div>
+      </div>
+    </div>
+  </div>;
 }
 
 /** One selected source step and its full content; all steps remain keyboard reachable. */

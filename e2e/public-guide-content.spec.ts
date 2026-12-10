@@ -65,9 +65,12 @@ test('005/AC-003.1, 005/NFR-007, 009/AC-008.1, 009/AC-009.1, 009/AC-017.2: guide
     await expect(page.getByText('848.8 g/mol', { exact: true })).toBeVisible();
     await expect(page.getByTestId('molecular-explorer')).toHaveCount(0);
     await expect(page.locator('#evidencia')).toContainText(guide.scalars.evidenceNote);
-    await page.getByText('Descrição e contexto', { exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Contexto do registro', exact: true })).toBeVisible();
-    await expect(page.locator('#visao-geral details[open] strong')).toHaveText('Texto preservado');
+    await page.locator('#visao-geral').getByRole('button', { name: /Descrição e contexto/u }).click();
+    const overviewText = page.locator('#visao-geral').getByRole('dialog');
+    await expect(overviewText.getByRole('heading', { name: 'Contexto do registro', exact: true })).toBeVisible();
+    await expect(overviewText.locator('strong')).toHaveText('Texto preservado');
+    await overviewText.getByRole('button', { name: 'Fechar texto completo', exact: true }).click();
+    await expect(overviewText).toBeHidden();
     const citations = page.locator('#citacoes');
     await expect(citations.getByRole('link', { name: 'DOI 10.0000/guide-test', exact: true })).toHaveAttribute('href', 'https://doi.org/10.0000/guide-test');
     await expect(page.locator('#evidencia')).toContainText('Cuidado descrito no registro.');
@@ -113,7 +116,7 @@ test('005/AC-003.1, 005/NFR-007, 009/AC-008.1, 009/AC-009.1, 009/AC-017.2: guide
     await client.query('UPDATE products SET guide=$1::jsonb WHERE slug=$2', [JSON.stringify(emptyDescription), scenario.slug]);
     await page.reload();
     await expect(page.getByText('Descrição e contexto', { exact: true })).toHaveCount(0);
-    await expect(page.locator('#visao-geral details')).toHaveCount(1);
+    await expect(page.locator('#visao-geral').getByTestId('full-text-card')).toHaveCount(1);
   } finally {
     await client.end();
     await scenario.archive();
