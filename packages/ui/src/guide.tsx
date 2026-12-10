@@ -13,3 +13,8 @@ export { CitedSyringe, DoseMatrix, DoseSpectrum } from './components/UI/guide/gu
 export { SafetyBoard } from './components/UI/guide/guide-safety';
 export { CycleStrip, CyclePlanner, RouteMatrix, TimingStrip, TermChain, EffectsTimeline, BenefitsExplorer, LevelsChart } from './components/UI/guide/guide-research';
 export { ComboNetwork, ReferenceList, TechDetails, DiscardDate, BlendPicker } from './components/UI/guide/guide-extras';
+export { InsightsModel } from './insights-model';
+export {
+  BestFor, CycleSimulator, EffectProfile, IncidenceChart, PathwayFlow, PkRail, ProtocolStudio,
+  ResultProjector, RiskTiers, SynergyTable, TrialExplorer,
+} from './components/UI/guide/guide-insights';
