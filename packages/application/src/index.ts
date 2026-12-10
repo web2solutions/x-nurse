@@ -152,6 +152,8 @@ export type {
 } from './public-training-pages';
 export { default as LaunchSwitch } from './launch-switch';
 export type { LaunchAuditRow, OperatorVerifier } from './launch-switch';
+export { default as GuideCategoryVocabulary } from './guide-category-vocabulary';
+export type { GuideCategory } from './guide-category-vocabulary';
 export { default as GuideImporter } from './guide-importer';
 export type {
   GuideApplyStatus,

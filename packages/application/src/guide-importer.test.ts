@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import GuideCategoryVocabulary from './guide-category-vocabulary';
 import GuideImporter, { type GuideSeedRecord, type GuideSeedStore, type GuideWrite } from './guide-importer';
 
 const category = {
@@ -37,6 +38,7 @@ function importer(store: GuideSeedStore, patterns = ['blocked-name']) {
     { denied: (text) => patterns.some((pattern) => text.toLowerCase().includes(pattern)) },
     { now: () => new Date('2026-12-08T12:00:00Z') },
     { next: () => '00000000-0000-4000-8000-000000000135' },
+    new GuideCategoryVocabulary(),
   );
 }
 
@@ -83,6 +85,63 @@ describe('guide importer (XNU-135, 006/FR-008, FR-009)', () => {
     expect(result.status).toBe('denied');
     expect(result.field).toBe('guides[0].name');
     expect(calls).toBe(0);
+  });
+
+  it('resolves the duplicated short category slugs to the canonical x-synth row', async () => {
+    const written: GuideWrite[] = [];
+    const store: GuideSeedStore = {
+      apply: async (row) => {
+        written.push(row);
+        return 'applied';
+      },
+    };
+    const aliases = ['sexual-health', 'cognitive', 'immunity'];
+    const result = await importer(store).execute({
+      guides: aliases.map((slug) => ({
+        ...record,
+        slug: `guide-${slug}`,
+        category: { ...category, slug },
+      })),
+    });
+    expect(result.applied).toBe(3);
+    expect(written.map((row) => row.category.slug)).toEqual([
+      'sexual-drive-health-support-compound',
+      'cognitive-support-compound',
+      'immune-support-compound',
+    ]);
+    expect(written[0]?.category.namePt).toBe('Libido e saúde sexual');
+    expect(written[0]?.category.color).toBe('#e11d48');
+  });
+
+  it('keeps an unknown or an empty category slug as it arrived', async () => {
+    const written: GuideWrite[] = [];
+    const store: GuideSeedStore = {
+      apply: async (row) => {
+        written.push(row);
+        return 'applied';
+      },
+    };
+    const result = await importer(store).execute({
+      guides: [
+        {
+          ...record,
+          slug: 'guide-unknown',
+          category: { ...category, slug: 'longevity' },
+        },
+        {
+          ...record,
+          slug: 'guide-empty',
+          category: {
+            slug: '', nameEn: '', namePt: '', color: null,
+          },
+          gaps: ['images'],
+        },
+      ],
+    });
+    expect(result.applied).toBe(2);
+    expect(written[0]?.category.slug).toBe('longevity');
+    expect(written[1]?.category.slug).toBe('');
+    expect(written[1]?.document.gaps).toContain('category');
   });
 
   it('counts a row the store keeps', async () => {
