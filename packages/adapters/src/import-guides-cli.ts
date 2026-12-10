@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { GuideImporter, type GuideChangeSet } from '@x-nurse/application';
+import { GuideCategoryVocabulary, GuideImporter, type GuideChangeSet } from '@x-nurse/application';
 import type { Sequelize } from 'sequelize';
 import { loadGuard, type ImportCliEnv } from './import-programs-cli';
 import PostgresGuideStore from './postgres-guide-store';
@@ -75,6 +75,7 @@ export default class ImportGuidesCli {
         guard,
         new SystemClock(),
         new UuidSource(),
+        new GuideCategoryVocabulary(),
       ).execute(parsed);
       if (result.status === 'denied') {
         return { code: 2, out: `import:guides: blocked name at ${result.field}; nothing written.\n` };

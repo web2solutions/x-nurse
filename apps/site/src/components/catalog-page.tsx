@@ -152,9 +152,7 @@ export async function CatalogPage({ type, params }: { type: ProductType; params:
   if (products.length === 0) notFound();
   const query = readQuery(params);
   const selected = categories.find((c) => c.slug === query.categoria);
-  const list = applyQuery(products, query, selected?.id ?? null, (p) => [
-    localText(p.texts, 'summary'), ...p.profile.synonyms,
-  ].join(' '));
+  const list = applyQuery(products, query, selected?.id ?? null, (p) => localText(p.texts, 'summary'));
   const counts = new Map<string, number>();
   products.forEach((p) => {
     if (!p.categoryId) return;

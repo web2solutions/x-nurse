@@ -417,6 +417,23 @@ describe('peptide guide seed (XNU-135, 006/FR-003, FR-009)', () => {
       const pageGuide = page?.guide as { scalars: Record<string, unknown> } | undefined;
       expect(pageGuide?.scalars.molarMass).toBe(848.8);
       expect(pageGuide?.scalars.vialSize).toBe('5 mg');
+      const [aliases] = await database.query(
+        `SELECT slug FROM product_categories
+          WHERE slug IN ('sexual-health', 'cognitive', 'immunity')`,
+      );
+      expect(aliases).toEqual([]);
+      const [canonical] = await database.query(
+        `SELECT p.slug AS product, c.slug AS category
+           FROM products p JOIN product_categories c ON c.id = p.category_id
+          WHERE p.slug IN ('alprostadil', 'cortagen', 'crystagen', 'p21')
+          ORDER BY p.slug`,
+      );
+      expect(canonical).toEqual([
+        { product: 'alprostadil', category: 'sexual-drive-health-support-compound' },
+        { product: 'cortagen', category: 'cognitive-support-compound' },
+        { product: 'crystagen', category: 'immune-support-compound' },
+        { product: 'p21', category: 'cognitive-support-compound' },
+      ]);
     } finally {
       await database.close();
     }

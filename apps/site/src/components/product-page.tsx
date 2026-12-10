@@ -236,6 +236,7 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
   const faq = view.text('faq');
   const references = view.scalar('references');
   const materials = view.materials();
+  // The vial size only scales the descriptive dose rows; the calculator itself stays blank.
   const vialPresentation = p.facts.vialSize?.match(/^(\d+(?:[.,]\d+)?)\s*mg$/iu);
   const vialMg = vialPresentation ? Number(vialPresentation[1].replace(',', '.')) : undefined;
   const hasEvidence = !!(p.facts.evidenceGrade || p.facts.safetyGrade

@@ -6,6 +6,8 @@ import {
   type PeptideGuideText,
 } from '@x-nurse/domain';
 
+import type GuideCategoryVocabulary from './guide-category-vocabulary';
+import type { GuideCategory } from './guide-category-vocabulary';
 import type { Clock, IdSource } from './ports';
 import type { NameGuard } from './program-importer';
 
@@ -14,12 +16,7 @@ export type GuideSeedRecord = {
   slug: string;
   name: string;
   published: boolean;
-  category: {
-    slug: string;
-    nameEn: string;
-    namePt: string;
-    color: string | null;
-  };
+  category: GuideCategory;
   scalars: Record<string, PeptideGuideScalar>;
   texts: Record<string, PeptideGuideText>;
   reconstitution: Record<string, PeptideGuideScalar>[] | null;
@@ -62,6 +59,7 @@ const slugPattern = /^[a-z0-9]+(-[a-z0-9]+)*$/u;
 /**
  * Loads quoted guide records. A guarded name writes nothing. A record without a category,
  * or one that does not fit the catalog columns, is refused and the others still load.
+ * Aliased category slugs resolve to the canonical x-synth row before any write.
  */
 export default class GuideImporter {
   readonly #store: GuideSeedStore;
@@ -72,11 +70,20 @@ export default class GuideImporter {
 
   readonly #ids: IdSource;
 
-  constructor(store: GuideSeedStore, guard: NameGuard, clock: Clock, ids: IdSource) {
+  readonly #categories: GuideCategoryVocabulary;
+
+  constructor(
+    store: GuideSeedStore,
+    guard: NameGuard,
+    clock: Clock,
+    ids: IdSource,
+    categories: GuideCategoryVocabulary,
+  ) {
     this.#store = store;
     this.#guard = guard;
     this.#clock = clock;
     this.#ids = ids;
+    this.#categories = categories;
   }
 
   async execute(changeSet: GuideChangeSet): Promise<GuideImportResult> {
@@ -90,19 +97,21 @@ export default class GuideImporter {
     const counts = { applied: 0, kept: 0, refused: 0 };
     await changeSet.guides.reduce(async (previous, record) => {
       await previous;
-      if (!GuideImporter.#fits(record)) {
+      const resolved = this.#categories.resolve(record.category);
+      const normalized = resolved === record.category ? record : { ...record, category: resolved };
+      if (!GuideImporter.#fits(normalized)) {
         counts.refused += 1;
         return;
       }
-      const projected = PeptideGuide.project(record);
-      const gaps = record.category.slug === '' && !projected.document.gaps.includes('category')
+      const projected = PeptideGuide.project(normalized);
+      const gaps = normalized.category.slug === '' && !projected.document.gaps.includes('category')
         ? [...projected.document.gaps, 'category']
         : projected.document.gaps;
       const status = await this.#store.apply({
-        slug: record.slug,
-        name: record.name,
-        published: record.published,
-        category: record.category,
+        slug: normalized.slug,
+        name: normalized.name,
+        published: normalized.published,
+        category: normalized.category,
         document: { ...projected.document, gaps },
         facts: projected.facts,
       }, at, this.#ids.next());
