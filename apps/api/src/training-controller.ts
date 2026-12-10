@@ -215,9 +215,9 @@ export default class TrainingController {
   // Member routes: insights, suggestions, preferences, and weight.
 
   async volume(request: ApiRequest): Promise<ApiResponse> {
-    return this.#member(request, async (memberId) => ok({
-      volume: await this.#insights(memberId).volume(memberId),
-    }));
+    return this.#member(request, async (memberId) => ok(
+      await this.#insights(memberId).volume(memberId),
+    ));
   }
 
   async records(request: ApiRequest): Promise<ApiResponse> {

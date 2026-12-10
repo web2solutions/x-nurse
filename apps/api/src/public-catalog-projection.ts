@@ -37,8 +37,25 @@ class PublicCatalogProjection {
       lifecycle: product.lifecycle,
       facts: this.#facts(product.facts),
       texts: this.#texts(product.texts),
+      profile: this.#profile(product.profile),
       updatedAt: product.updatedAt.toISOString(),
       publishedAt: product.publishedAt ? product.publishedAt.toISOString() : null,
+    };
+  }
+
+  /** Public structured fields. Source prose and the source identifier stay off this response. */
+  #profile(profile: ProductRecord['profile']): Record<string, unknown> {
+    const productClass = profile.productClass ? this.#text(profile.productClass).trim() : '';
+    return {
+      ...profile,
+      synonyms: profile.synonyms.flatMap((synonym) => {
+        if (this.#guard?.matches(synonym)) return [];
+        const clean = this.#text(synonym).trim();
+        return clean && !this.#guard?.matches(clean) ? [clean] : [];
+      }),
+      productClass: productClass && !this.#guard?.matches(productClass) ? productClass : null,
+      externalId: null,
+      sourceNotes: null,
     };
   }
 

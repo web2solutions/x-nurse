@@ -176,7 +176,10 @@ describe('training routes (007/T-103)', () => {
       expect(sessions[0]!.status).toBe('completed');
 
       const volume = await call('GET', '/v1/app/training/volume', token);
-      expect(await volume.json()).toEqual({ volume: [{ muscle: 'peito', workSets: 1 }] });
+      expect(await volume.json()).toEqual({
+        volume: [{ muscle: 'peito', workSets: 1 }],
+        unclassifiedWorkSets: 0,
+      });
       const records = await call('GET', '/v1/app/training/records', token);
       expect(await records.json()).toMatchObject({
         records: [{ exerciseName: 'Supino', bestLoadKg: 60, label: 'estimated' }],

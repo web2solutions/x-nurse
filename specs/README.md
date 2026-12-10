@@ -111,6 +111,7 @@ new image-approval round and instructed implementation of the approved public ex
 | 0015 | Molecular viewer and data graphics | Accepted |
 | 0016 | Accepting an invitation serializes and the emptied group is removed | Accepted |
 | 0017 | Official public identity, color and typography (supersedes the old color in 0008 only) | Accepted |
+| 0018 | The pre-push hook no longer dies after green gates | Accepted |
 
 ## Security
 

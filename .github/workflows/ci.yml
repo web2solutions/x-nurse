@@ -61,7 +61,7 @@ jobs:
           pnpm --filter @x-nurse/backoffice-web build
 
       # Fails closed when the NAME_GUARD_PATTERNS secret is missing.
-      - name: Confidential-name guard over the whole history
+      - name: Confidential-name guard on commits not yet on dev
         env:
           NAME_GUARD_PATTERNS: ${{ secrets.NAME_GUARD_PATTERNS }}
         run: pnpm guard history
