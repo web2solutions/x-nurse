@@ -3,7 +3,7 @@
 - **Status:** Approved
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-06
-- **Last updated:** 2026-12-06
+- **Last updated:** 2026-12-09
 - **Related:** [decision 0005](../../decisions/0005-web-platform-and-code-standard.md), [spec 001](../001-dominio-mvp/spec.md) §8 Product and Public product guide, [spec 003](../003-backoffice/spec.md) (catalog editing), [spec 005](../005-public-site/spec.md) (public site)
 
 ## 1. Problem
@@ -25,7 +25,7 @@ A new x-nurse environment starts empty: no catalog, no operator, no customer. Th
 - Importing prices, stock, variants, suppliers, or anything commercial.
 - Seeding customer health data beyond the test customer's sample inventory.
 - Seeding guide articles or news items. Operators write them in the backoffice (spec 003).
-- Extracting data from any third-party site. Items missing in x-synth reach x-synth through the owner's private tooling, outside this product and this repository.
+- A live connection from the running product or from the seed to a third-party site or to x-synth. The owner reversed the earlier ban on a recorded snapshot: on 2026-12-09 the seed applies a compound snapshot (steroids and supplements) and the x-synth food snapshot, both files in the repository. The seed does not fetch either source. Peptides remain the x-synth catalog import. SARMs and supplies stay operator-created.
 
 ## 4. Users and roles
 
@@ -77,7 +77,9 @@ A new x-nurse environment starts empty: no catalog, no operator, no customer. Th
 | FR-018 | Product images are copied from x-synth into x-nurse storage and served by x-nurse; the site never links to x-synth. Each image is checked by its content (allowed image formats only) and by a maximum size, and its embedded metadata is removed. An image that fails the check or cannot be fetched is skipped and reported; the product is still imported. | Must |
 | FR-019 | The seed creates glossary terms from the x-synth catalog vocabulary: product categories, guide categories, peptide classes, routes, regulatory statuses, and evidence and safety grades. Each term has its name in English and Portuguese and arrives as a draft without a definition; an operator writes the definition and publishes it (spec 003). Terms are matched by slug, so a second run creates no duplicate. | Must |
 | FR-020 | The test accounts use the addresses `admin@x-nurse.test` (super admin) and `cliente@x-nurse.test` (customer). | Must |
-| FR-021 | After the catalog import, in the same all-or-nothing run, the seed applies the food snapshot file of 008/FR-011 through the nutrition food importer. It upserts by the food row id, keeps the original snapshot, and follows the improvement rules of 008/FR-011 and 008/FR-012. The file is produced outside the product: the running product and the seed never connect to x-synth or call a model for foods (008/FR-018). A missing food file fails the run before any write. | Must |
+| FR-021 | After the catalog import, the seed applies the food snapshot file of 008/FR-011 through the nutrition food importer. It upserts by the food row id, keeps the original snapshot, and follows the improvement rules of 008/FR-011 and 008/FR-012. The file is produced outside the product: the running product and the seed never connect to x-synth or call a model for foods (008/FR-018). Both snapshot files are read and checked before either write; a missing file, invalid JSON, or a root that is not a list fails before any write. The compound write and the food write are each one transaction. A failure after the compound transaction commits is recovered by running the seed again: both stages skip rows that already match. The committed file is the x-synth Food Items table as read on 2026-12-09 (233 rows). | Must |
+| FR-022 | The seed also applies a committed compound snapshot of steroids and supplements. Each row becomes a published product of that type when both language summaries exist. The public summary and description are written from the structured fields. The first sentence says they are not a prescription and not a dose offer, because the public header shows that sentence. A synonym that is only a chemical position marker is dropped. Source prose is stored and is not copied into those texts. A public read returns the synonyms and the class, and does not return the source prose or the source identifier. Fields the short product row cannot hold are stored on the import profile: class, synonyms, external id, described frequency, cycle span, source flags, decay, efficacy horizon, source scores, and the source mass figures. An operator edit, an archived product, or a product whose origin is operator is not overwritten. A second run with the same file changes nothing. The seed reads the file and does not fetch the catalog. | Must |
+| FR-023 | Outside production, the seed also prepares five customer accounts so the product can be tried without hand-made data. The addresses are `cliente@x-nurse.test` and `cliente-2@x-nurse.test` through `cliente-5@x-nurse.test`. Each account is confirmed, owns a group, and stocks three reference peptides (BPC-157, TB-500, Ipamorelin), Oxandrolone, Testosterone, vitamin C, vitamin E, and magnesium taurate, each in use with an active protocol. Each account has a nutrition profile, a goal, a body weight, and one local day of five foods from the food snapshot (oats, chicken fillet, white rice, carioca beans, banana). Each account has a two-day training plan. The local password is `x-nurse-local-seed` and is refused if it is on the breached-password list. When `MIGRATION_DATABASE_URL` is set, the seed also creates the operator `admin@x-nurse.test` with that password; the first backoffice sign-in still enrolls a second factor. A second run changes nothing. Production creates none of these accounts. The customer and operator sign-in forms of a development build show the first customer and the operator already filled in. A production build does not. | Must |
 
 ### Acceptance criteria
 
@@ -100,6 +102,12 @@ A new x-nurse environment starts empty: no catalog, no operator, no customer. Th
 - **AC-018.1** — Given a product whose image is not an allowed image format, when the import runs, then the product is imported without that image and the report names it.
 - **AC-019.1** — Given a seeded database, when the seed runs again, then no glossary term is duplicated and terms an operator already defined keep their definitions.
 - **AC-021.1** — Given a catalog source and a food snapshot file, when the seed runs, then the foods are imported as 008/AC-011.1 to AC-011.7 describe, and the food stage makes no call to x-synth or to a model; the catalog stage still reads its source as FR-003 says. Given no food file, when the seed runs, then it fails before any write and the database is unchanged.
+- **AC-022.1** — Given the compound snapshot, when the seed runs, then each steroid is a published product of type steroid and each supplement is a published product of type supplement, and the public summary does not contain the stored source prose.
+- **AC-022.2** — Given the same snapshot run again, when the seed finishes, then those products are unchanged. Given an operator edit or an archived product, when the seed runs, then that product is skipped.
+- **AC-022.3** — Given a public read of an imported product, when the response is returned, then the source prose is absent and the structured profile is present.
+- **AC-023.1** — Given a non-production database with the compound snapshot, the three reference peptides, and the food snapshot, when the seed runs, then five confirmed customers each have eight in-use items, an active protocol per item, a nutrition goal, five diary foods, and a training plan, and the operator exists when the migration URL is set.
+- **AC-023.2** — Given that seed run again, when it finishes, then no account, item, meal, or plan is created again. Given production, when the seed runs, then it creates none of these accounts.
+- **AC-023.3** — Given a development build of the customer app and of the backoffice, when the sign-in form is shown, then the email and password of the demo account are already filled. A production build leaves both empty.
 - **AC-015.1** — Given the seeded super admin, when they sign in for the first time, then they must enroll a second factor before reaching the backoffice.
 
 ## 7. Non-functional requirements
@@ -164,3 +172,6 @@ None. Owner answers of 2026-12-06: catalog as it exists in x-synth, supplements 
 | 2026-12-06 | Accepted decision 0007 amends FR-005: the computed cycle estimate is stored; raw cycle-cost text, variants, stock, markups, supplier, and organization are still not stored | Eduardo Almeida |
 | 2026-12-06 | Spec 008 approved by the owner: FR-021 adds the food snapshot import, read from a file, never from a live x-synth connection | Eduardo Almeida |
 | 2026-12-06 | Owner: NFR-005, the seed result is proven end to end through the real screens, API, and Postgres (AGENTS.md section 9) | Eduardo Almeida |
+| 2026-12-09 | Owner: the seed publishes the steroid and supplement compound snapshot and the x-synth food snapshot. The product reads files, not the sources. Public text is normalized and is not a copy of source prose (FR-021, FR-022) | Eduardo Almeida |
+| 2026-12-09 | Owner: the seed emulates five users, each with peptides, steroids, supplements, a meal day, and a training plan. Development sign-in forms open filled with the local demo account (FR-023) | Eduardo Almeida |
+| 2026-12-09 | The public notice is the first sentence of the summary. A chemical position marker is not stored as a synonym. The public response includes synonyms and class and omits source prose and the source identifier (FR-022) | Grok for Eduardo Almeida |

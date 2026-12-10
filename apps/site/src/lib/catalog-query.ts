@@ -91,7 +91,7 @@ const fold = (value: string): string => value.normalize('NFD').replace(/\p{M}/gu
 export function searchText(p: Product, summary: string): string {
   const { index } = p;
   return fold([
-    p.name, p.slug, summary,
+    p.name, p.slug, summary, ...p.profile.synonyms,
     index?.synonyms, index?.casNumber, index?.peptideClass, index?.mechanism,
   ].filter(Boolean).join(' \n '));
 }

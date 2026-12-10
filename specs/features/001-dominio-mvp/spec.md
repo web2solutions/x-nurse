@@ -273,7 +273,7 @@ The catalog follows the model of spec 006 §8: product, product guide, reconstit
 
 | Attribute | Rule |
 | --- | --- |
-| Type | Peptide, steroid, SARM, supplement, supply. Imported products are peptides or supplements (spec 006); operators create the other types (spec 003). |
+| Type | Peptide, steroid, SARM, supplement, supply. The compound snapshot imports steroids and supplements, and x-synth imports peptides (spec 006). Operators create SARMs and supplies (spec 003). |
 | Catalog attributes | Spec 006 §8: identity and chemistry, classification, usage facts, lifecycle, content origin and import date |
 | Inventory defaults | Form, default quantity and unit, default reconstitution volume (empty if not reconstituted), needs refrigeration. The import fills them from the x-synth vial size, storage temperature, and primary route when present; operators complete the rest before publishing. |
 | Shelf life in days | Sealed and reconstituted, in days, used for inventory expiry. The catalog text stays for display (spec 006 §8). |

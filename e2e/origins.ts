@@ -1,8 +1,10 @@
 // Where the end-to-end servers listen. E2E_PORT_OFFSET moves every port at once, so a run in one
 // checkout does not reuse servers another checkout already started on the default ports.
 // The empty-catalog suite (XNU-112) runs its own servers on its own database, 40 ports higher,
-// so it never reaches a server that reads the shared database.
-const suiteOffset = process.env.E2E_SUITE === 'empty-catalog' ? 40 : 0;
+// so it never reaches a server that reads the shared database. The guide-seed suite (XNU-135)
+// runs 80 ports higher for the same reason.
+const suiteOffsets: Record<string, number> = { 'empty-catalog': 40, 'guide-seed': 80 };
+const suiteOffset = suiteOffsets[process.env.E2E_SUITE ?? ''] ?? 0;
 const offset = Number(process.env.E2E_PORT_OFFSET ?? '0') + suiteOffset;
 
 export const ports = {
