@@ -60,8 +60,8 @@ Write each test before the code that makes it pass, and check a box only when it
 - [ ] T-008
 - [ ] T-009
 - [ ] T-010
-- [ ] T-011
-- [ ] T-012
+- [x] T-011 (XNU-49: hostile-markup tests for `RichTextSanitizer`; proven failing without the module)
+- [x] T-012 (XNU-49: `RichTextSanitizer` on a fixed allowlist over `sanitize-html`, FR-008/AC-008.1; wiring into the import pipeline arrives with T-015/T-016)
 - [ ] T-013
 - [ ] T-014
 - [ ] T-015
