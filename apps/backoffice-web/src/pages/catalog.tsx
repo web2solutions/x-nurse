@@ -106,7 +106,9 @@ export function CatalogPage() {
 
   useEffect(() => { void load(); }, [load]);
 
-  const categoryName = (id: string) => categories.find((category) => category.id === id)?.namePt ?? '—';
+  const categoryName = (id: string | null) => (
+    id ? categories.find((category) => category.id === id)?.namePt ?? '—' : 'Não consta no guia'
+  );
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">

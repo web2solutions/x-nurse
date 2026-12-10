@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Product } from '@x-nurse/contracts';
+import { productSchema, type Product } from '@x-nurse/contracts';
 import {
   applyQuery, facetsOf, halfLifeHours, initialOf, queryHref, readQuery, residueCount, routeLabel,
   searchText,
@@ -29,6 +29,9 @@ const product = (name: string, overrides: Partial<Product> = {}, facts: Partial<
   texts: {},
   updatedAt: '2026-12-09T00:00:00.000Z',
   publishedAt: null,
+  contentOrigin: 'operator',
+  importedAt: null,
+  profile: productSchema.shape.profile.parse(undefined),
   ...overrides,
 });
 

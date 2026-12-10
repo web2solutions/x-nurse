@@ -45,6 +45,8 @@ Write each test before the code that makes it pass, and check a box only when it
 | T-031 | Tests, then wiring, for the food snapshot step of the seed: the nutrition food importer runs after the catalog import inside the same transaction, upserts by food row id, makes no network or model call during the food stage, and a missing food file fails before any write | FR-021, AC-021.1, 008/FR-011, 008/FR-018 | T-026, 008/T-034 | Integration test on PGlite and the seed e2e on Postgres; the network log of the food stage is empty, while the catalog stage may read its recorded source |
 | T-032 | CI e2e job step: migrate, then `pnpm seed` in `test` from recorded x-synth responses and the food snapshot file, on the CI Postgres service | FR-001, FR-021, NFR-005 | T-026, T-031, S0 CI e2e job | The CI e2e job runs `pnpm seed` before Playwright and fails when it exits non-zero; report attached to the job |
 | T-033 | Playwright tests after T-032: both test accounts sign in through the customer app and the backoffice, the super admin is asked to enroll a second factor (AC-001.1, AC-015.1); a published imported product shows on the site and a draft does not (AC-003.1); an imported food is searchable in the customer app (AC-021.1) | FR-001, FR-003, FR-015, FR-021, NFR-005 | T-032, S1, S2, 008/T-104 food search | `e2e/seed.spec.ts`, tests titled `AC-001.1 …`, `AC-003.1 …`, `AC-015.1 …`, and `AC-021.1 …`, green in the CI e2e job; box unchecked until then |
+| T-034 | Seed the committed steroid and supplement snapshot and the x-synth food snapshot. Extend the product with the import profile. Publish them on separate site catalogs. Public text is generated and does not copy source prose | FR-021, FR-022, AC-022.1, AC-022.2, AC-022.3, 005/FR-002 | — | `pnpm seed` writes both files; `e2e/catalog-seed.spec.ts` shows a steroid, a supplement, and a searchable food |
+| T-035 | Seed five confirmed local customers and, when the migration URL is set, the operator. Each customer stocks three peptides, two steroids, and three supplements, and has a meal day and a training plan. Development sign-in forms open filled with that account | FR-023, AC-023.1, AC-023.2, AC-023.3 | T-034 | `tools/seed/src/usage-demo.test.ts` on PGlite; the sign-in modules contain the demo account |
 
 ## Progress
 
@@ -58,8 +60,8 @@ Write each test before the code that makes it pass, and check a box only when it
 - [ ] T-008
 - [ ] T-009
 - [ ] T-010
-- [ ] T-011
-- [ ] T-012
+- [x] T-011 (XNU-49: hostile-markup tests for `RichTextSanitizer`; proven failing without the module)
+- [x] T-012 (XNU-49: `RichTextSanitizer` on a fixed allowlist over `sanitize-html`, FR-008/AC-008.1; wiring into the import pipeline arrives with T-015/T-016)
 - [ ] T-013
 - [ ] T-014
 - [ ] T-015
@@ -81,6 +83,8 @@ Write each test before the code that makes it pass, and check a box only when it
 - [ ] T-031
 - [ ] T-032
 - [ ] T-033
+- [x] T-034
+- [x] T-035
 
 ## Done when
 

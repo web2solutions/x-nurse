@@ -23,6 +23,7 @@ module.exports = {
         'playwright.config.ts',
         'playwright.public-review.config.ts',
         'playwright.empty-catalog.config.ts',
+        'playwright.guide-seed.config.ts',
         'e2e/**',
         'apps/client/vite.config.ts',
         'apps/backoffice/vite.config.ts',

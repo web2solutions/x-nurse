@@ -4,7 +4,7 @@ import {
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { ProductRecord } from '@x-nurse/application';
+import { CatalogProfile, type ProductRecord } from '@x-nurse/application';
 import PublicCatalogProjection from './public-catalog-projection';
 import PublicNameGuard from './public-name-guard';
 
@@ -35,6 +35,9 @@ const product = (overrides: Partial<ProductRecord> = {}): ProductRecord => ({
   updatedAt: new Date('2026-12-09T00:00:00.000Z'),
   publishedAt: new Date('2026-12-09T00:00:00.000Z'),
   ...overrides,
+  contentOrigin: overrides.contentOrigin ?? 'operator',
+  importedAt: overrides.importedAt ?? null,
+  profile: overrides.profile ?? CatalogProfile.blank(),
 });
 
 const guard = (blocked: string) => new PublicNameGuard([blocked]);
@@ -165,6 +168,23 @@ describe('005/FR-025, 009/FR-001: public catalog identity projection', () => {
       hasStructure: false,
     });
     expect(asRecord(projection.summary(product())).index).toBeUndefined();
+  });
+
+  it('publishes synonyms and class and leaves source prose off the response', () => {
+    const projected = new PublicCatalogProjection(guard('blockedbrand')).product(product({
+      profile: {
+        ...CatalogProfile.blank(),
+        synonyms: ['Oxandrolone', 'blockedbrand alias'],
+        productClass: 'Oral class',
+        externalId: 'source-1',
+        sourceNotes: 'blockedbrand private prose',
+      },
+    }));
+    const profile = asRecord(projected?.profile);
+    expect(profile.synonyms).toEqual(['Oxandrolone']);
+    expect(profile.productClass).toBe('Oral class');
+    expect(profile.externalId).toBeNull();
+    expect(profile.sourceNotes).toBeNull();
   });
 
   it('fails closed for an imported guide when the blocked-name list is unavailable', () => {

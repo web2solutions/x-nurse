@@ -47,6 +47,7 @@ const env = {
   // the limiter mechanism stays real and the sign-in, follow_request and comment budgets
   // keep production values, so the suite still proves the limiter (007/AC-008.9, AC-008.12).
   ATTEMPT_LIMIT_SCALE: '50',
+  GUIDE_SEED: 'off',
 } as Record<string, string>;
 
 // A cached Turbopack development manifest can return 404 before reaching a published route.
