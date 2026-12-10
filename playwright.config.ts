@@ -67,7 +67,8 @@ const siteMode = process.env.E2E_SITE_PRODUCTION === '1' ? 'start' : 'dev --webp
 export default defineConfig({
   testDir: 'e2e',
   // The empty-catalog suite needs a database with no published product: `pnpm e2e:empty-catalog`.
-  testIgnore: 'empty-catalog/**',
+  // Both run under their own configs and databases: pnpm e2e:empty-catalog, pnpm e2e:guide-seed.
+  testIgnore: ['empty-catalog/**', 'guide-seed/**'],
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
