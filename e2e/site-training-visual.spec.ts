@@ -36,7 +36,8 @@ test('the footer lists the training sections honestly as Em breve', async ({ pag
   const footer = page.locator('footer');
   await expect(footer.getByRole('link', { name: 'Exercícios' })).toBeVisible();
   await expect(footer.getByRole('link', { name: 'Programas' })).toBeVisible();
-  await expect(footer.getByText('Em breve')).toHaveCount(7);
+  // Guia and Glossário are real pages since layout v3 W7; the other five stay honestly badged.
+  await expect(footer.getByText('Em breve')).toHaveCount(5);
 
   const response = await page.goto(`${site}/em-breve?de=exercicios`);
   expect(response?.status()).toBeLessThan(400);

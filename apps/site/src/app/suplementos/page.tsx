@@ -1,12 +1,12 @@
 import type { Metadata } from 'next';
 import { CatalogPage } from '../../components/catalog-page';
+import type { CatalogParams } from '../../lib/catalog-query';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Suplementos' };
 
 export default async function Page({ searchParams }: {
-  searchParams: Promise<{ q?: string; categoria?: string }>;
+  searchParams: Promise<CatalogParams>;
 }) {
-  const { q, categoria } = await searchParams;
-  return <CatalogPage type="supplement" q={q} categoria={categoria} />;
+  return <CatalogPage type="supplement" params={await searchParams} />;
 }

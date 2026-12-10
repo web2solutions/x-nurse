@@ -14,7 +14,28 @@ class PublicCatalogProjection {
   }
 
   summary(product: ProductRecord): Record<string, unknown> | null {
-    return this.#base(product);
+    const base = this.#base(product);
+    if (!base || !product.searchIndex) return base;
+    return { ...base, index: this.#index(product.searchIndex) };
+  }
+
+  /** List index: every string passes the same public-copy guard as the product read. */
+  #index(index: Record<string, unknown>): Record<string, unknown> {
+    const textOf = (value: unknown): string | null => {
+      if (typeof value !== 'string' && typeof value !== 'number') return null;
+      const clean = this.#text(String(value)).trim();
+      return clean || null;
+    };
+    const mass = Number(String(index.molarMass ?? '').replace(',', '.'));
+    return {
+      synonyms: textOf(index.synonyms),
+      casNumber: textOf(index.casNumber),
+      peptideClass: textOf(index.peptideClass),
+      molarMass: index.molarMass != null && Number.isFinite(mass) && mass > 0 ? mass : null,
+      sequence: textOf(index.sequence),
+      mechanism: textOf(index.mechanism),
+      hasStructure: index.hasStructure === true,
+    };
   }
 
   product(product: ProductRecord): Record<string, unknown> | null {
@@ -100,7 +121,29 @@ class PublicCatalogProjection {
       protocolTiers,
       blendComponents,
       gaps: [],
+      ...(guide.insights && typeof guide.insights === 'object'
+        ? { insights: this.#insights(guide.insights as Record<string, unknown>) } : {}),
     };
+  }
+
+  /** Curated facts: every string is cleaned; a trial or partner naming a blocked source drops. */
+  #insights(insights: Record<string, unknown>): Record<string, unknown> {
+    const deep = (value: unknown): unknown => {
+      if (typeof value === 'string') return this.#text(value);
+      if (Array.isArray(value)) return value.map(deep);
+      if (value && typeof value === 'object') {
+        return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, deep(item)]));
+      }
+      return value;
+    };
+    const keep = (key: string) => (row: unknown) => !this.#guard?.matches(
+      JSON.stringify((row as Record<string, unknown>)?.[key] ?? ''),
+    );
+    const clean = deep(insights) as Record<string, unknown>;
+    const trials = Array.isArray(insights.trials) ? insights.trials.filter(keep('ref')) : [];
+    const synergy = Array.isArray(insights.synergy)
+      ? insights.synergy.filter(keep('partnerName')) : [];
+    return { ...clean, trials: deep(trials), synergy: deep(synergy) };
   }
 
   #record(record: Record<string, Scalar>, references = false): Record<string, Scalar> {

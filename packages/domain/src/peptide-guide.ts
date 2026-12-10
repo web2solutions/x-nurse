@@ -91,6 +91,8 @@ export type PeptideGuideDocument = {
   protocolTiers: Record<string, PeptideGuideScalar>[] | null;
   blendComponents: { slug: string; name: string }[] | null;
   gaps: string[];
+  /** Curated structured facts (guide v4), validated by the public contract on read. */
+  insights?: Record<string, unknown>;
 };
 
 export type PeptideGuideGrade = 'A' | 'B' | 'C' | 'D';
@@ -191,6 +193,7 @@ export default class PeptideGuide {
         protocolTiers: guide.protocolTiers,
         blendComponents: guide.blendComponents,
         gaps,
+        ...(guide.insights ? { insights: guide.insights } : {}),
       },
       facts: {
         evidenceGrade: PeptideGuide.grade(PeptideGuide.#string(scalars.evidenceGrade)),

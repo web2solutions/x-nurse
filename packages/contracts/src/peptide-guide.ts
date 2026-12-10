@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { guideInsightsSchema } from './guide-insights';
 
 const scalar = z.union([z.string(), z.number(), z.null()]);
 const scalarKeys = new Set([
@@ -57,6 +58,8 @@ export const peptideGuideSchema = z.object({
   ))).nullable(),
   blendComponents: z.array(z.object({ slug: z.string(), name: z.string() })).nullable(),
   gaps: z.array(z.string()),
+  // Curated structured facts (guide v4). Invalid insights are dropped; the guide still shows.
+  insights: guideInsightsSchema.optional().catch(undefined),
 });
 
 export type PeptideGuide = z.infer<typeof peptideGuideSchema>;

@@ -14,6 +14,11 @@ export const peptideGuideSeedFile = path.resolve(
   fileURLToPath(new URL('../../../seed/peptide-guide.json', import.meta.url)),
 );
 
+/** Curated insights keyed by slug (guide v4), merged into the change set before the import. */
+export const peptideInsightsSeedFile = path.resolve(
+  fileURLToPath(new URL('../../../seed/peptide-guide-insights.json', import.meta.url)),
+);
+
 /**
  * `pnpm seed` (XNU-135). Loads seed/peptide-guide.json before the public catalog is served.
  * A missing deny-list or a guarded name stops before any write. GUIDE_SEED=off skips this
@@ -32,7 +37,11 @@ export default class ImportGuidesCli {
     this.#close = close;
   }
 
-  async run(env: ImportCliEnv, file: string | undefined): Promise<{ code: number; out: string }> {
+  async run(
+    env: ImportCliEnv,
+    file: string | undefined,
+    insightsFile: string | undefined = undefined,
+  ): Promise<{ code: number; out: string }> {
     const databaseUrl = env.DATABASE_URL;
     if (!databaseUrl) {
       return { code: 2, out: 'import:guides: DATABASE_URL is required.\n' };
@@ -44,10 +53,21 @@ export default class ImportGuidesCli {
     if (!file || !existsSync(file)) {
       return { code: 2, out: 'import:guides: the guide seed file is missing.\n' };
     }
-    const parsed = ImportGuidesCli.#parse(readFileSync(file, 'utf8'));
-    if (!parsed) {
+    const seed = ImportGuidesCli.#parse(readFileSync(file, 'utf8'));
+    if (!seed) {
       return { code: 2, out: 'import:guides: the seed file is not a guide change set.\n' };
     }
+    const insights = insightsFile && existsSync(insightsFile)
+      ? ImportGuidesCli.#insights(readFileSync(insightsFile, 'utf8')) : {};
+    if (!insights) {
+      return { code: 2, out: 'import:guides: the insights file is not an object by slug.\n' };
+    }
+    const parsed: GuideChangeSet = {
+      guides: seed.guides.map((guide) => {
+        const extra = insights[guide.slug];
+        return extra ? { ...guide, insights: extra } : guide;
+      }),
+    };
     const sequelize = this.#open(databaseUrl);
     try {
       const result = await new GuideImporter(
@@ -83,11 +103,24 @@ export default class ImportGuidesCli {
     }
   }
 
+  static #insights(raw: string): Record<string, Record<string, unknown>> | null {
+    try {
+      const value: unknown = JSON.parse(raw);
+      if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+        return null;
+      }
+      return value as Record<string, Record<string, unknown>>;
+    } catch {
+      return null;
+    }
+  }
+
   /** Script entry. A missing database stops before any connection. */
   static async start(argv: readonly string[], env: ImportCliEnv): Promise<number> {
     const { createSequelize } = await import('./migrate');
     const file = argv[2] ?? peptideGuideSeedFile;
-    const result = await new ImportGuidesCli(createSequelize).run(env, file);
+    const result = await new ImportGuidesCli(createSequelize)
+      .run(env, file, argv[3] ?? peptideInsightsSeedFile);
     process.stderr.write(result.out);
     return result.code;
   }

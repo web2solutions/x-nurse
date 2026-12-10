@@ -83,6 +83,17 @@ export const productInputSchema = z.object({
   texts: z.object({ summary: languages.optional(), description: languages.optional() }),
 });
 
+/** Short published guide fields a public list searches, sorts and shows on cards (C1–C5). */
+export const productIndexSchema = z.object({
+  synonyms: z.string().nullable(),
+  casNumber: z.string().nullable(),
+  peptideClass: z.string().nullable(),
+  molarMass: z.number().nullable(),
+  sequence: z.string().nullable(),
+  mechanism: z.string().nullable(),
+  hasStructure: z.boolean(),
+});
+
 export const productSchema = productInputSchema.extend({
   id: z.string(),
   categoryId: z.string().min(1).max(64).nullable(),
@@ -115,6 +126,7 @@ export const productSchema = productInputSchema.extend({
   updatedAt: z.string(),
   publishedAt: z.string().nullable(),
   guide: peptideGuideSchema.optional(),
+  index: productIndexSchema.optional(),
 });
 
 export const productListSchema = z.object({ products: z.array(productSchema) });
@@ -124,6 +136,7 @@ export type CategoryInput = z.infer<typeof categoryInputSchema>;
 export type Category = z.infer<typeof categorySchema>;
 export type ProductInput = z.input<typeof productInputSchema>;
 export type Product = z.infer<typeof productSchema>;
+export type ProductIndex = z.infer<typeof productIndexSchema>;
 export type ProductType = (typeof productTypes)[number];
 export type Lifecycle = (typeof lifecycles)[number];
 

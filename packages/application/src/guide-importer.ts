@@ -24,6 +24,7 @@ export type GuideSeedRecord = {
   protocolTiers: Record<string, PeptideGuideScalar>[] | null;
   blendComponents: { slug: string; name: string }[] | null;
   gaps: string[];
+  insights?: Record<string, unknown>;
 };
 
 export type GuideChangeSet = { guides: GuideSeedRecord[] };

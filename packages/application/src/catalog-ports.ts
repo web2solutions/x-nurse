@@ -108,6 +108,8 @@ export type ProductRecord = ProductDraft & {
   guide?: unknown;
   /** Internal provenance bit used to fail closed before a list summary exposes imported text. */
   hasGuide?: boolean;
+  /** Short guide fields the public list searches and sorts by; read only for list summaries. */
+  searchIndex?: Record<string, unknown>;
 };
 
 /** One peptide, steroid, or supplement the seed is ready to write (006/FR-022, FR-023). */

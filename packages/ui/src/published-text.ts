@@ -55,6 +55,12 @@ export default class PublishedText {
     return String(value ?? '');
   }
 
+  /** Reading time at 200 words a minute; at least one minute for any text. */
+  static minutes(raw: string): number {
+    const words = PublishedText.plain(raw).split(' ').filter(Boolean).length;
+    return words ? Math.max(1, Math.round(words / 200)) : 0;
+  }
+
   static short(raw: string): string {
     const clean = PublishedText.plain(raw);
     const sentence = clean.match(/^.{1,240}?[.!?](?:\s|$)/u)?.[0]?.trim();
