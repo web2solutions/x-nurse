@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import type {
-  CatalogStore, CategoryRecord, Lifecycle, ProductDraft, ProductRecord, ProductType,
-  PublicCatalogStore, SaveOutcome,
+import {
+  CatalogProfile,
+  type CatalogStore, type CategoryRecord, type Lifecycle, type ProductDraft, type ProductProfile,
+  type ProductRecord, type ProductType, type PublicCatalogStore, type SaveOutcome,
 } from '@x-nurse/application';
 import {
   catalogLanguages, productTextKinds, sanitizeAuditEvent, type AuditRow, type ProductTexts,
@@ -26,11 +27,38 @@ type ProductRow = {
   needs_refrigeration: boolean;
   sealed_shelf_days: number | null;
   reconstituted_shelf_days: number | null;
+  content_origin: string;
+  imported_at: Date | null;
   updated_at: Date;
   published_at: Date | null;
   guide?: unknown;
   has_guide?: boolean;
   search_index?: Record<string, unknown> | null;
+};
+
+type ProfileRow = {
+  product_id: string;
+  synonyms: string[] | string;
+  product_class: string | null;
+  external_id: string | null;
+  dose_frequency: string | null;
+  cycle_min_weeks: number | null;
+  cycle_max_weeks: number | null;
+  pct_required: boolean;
+  ancillary_required: boolean;
+  weekly_decay_factor: string | number | null;
+  max_efficacy_weeks: number | null;
+  muscle_growth_score: number | null;
+  fat_loss_score: number | null;
+  strength_score: number | null;
+  endurance_score: number | null;
+  recovery_score: number | null;
+  cognition_score: number | null;
+  lean_mass_gain_male_lb: string | number | null;
+  lean_mass_gain_female_lb: string | number | null;
+  fat_loss_male_lb: string | number | null;
+  fat_loss_female_lb: string | number | null;
+  source_notes?: string | null;
 };
 
 type TextRow = { product_id: string; kind: string; language: string; body: string };
@@ -55,7 +83,24 @@ const searchIndexColumn = `CASE WHEN to_jsonb(products)->'guide' IS NULL THEN NU
 
 const productColumns = `id, slug, name, type, category_id, lifecycle, evidence_grade, safety_grade,
   regulatory_status, half_life, vial_size, common_dose, primary_route, storage_temperature,
-  needs_refrigeration, sealed_shelf_days, reconstituted_shelf_days, updated_at, published_at`;
+  needs_refrigeration, sealed_shelf_days, reconstituted_shelf_days, content_origin, imported_at,
+  updated_at, published_at`;
+
+/** Reads a text[] back: the pg driver gives an array, PGlite gives the literal. */
+const textList = (value: string[] | string): string[] => {
+  if (Array.isArray(value)) {
+    return value;
+  }
+  const inner = value.replace(/^\{|\}$/gu, '');
+  if (inner.trim() === '') {
+    return [];
+  }
+  return inner.split(',').map((field) => field.replace(/^"|"$/gu, '').replace(/\\"/gu, '"'));
+};
+
+const asNumber = (value: string | number | null): number | null => (
+  value === null ? null : Number(value)
+);
 
 type Role = 'app_operator' | 'app_public';
 
@@ -78,6 +123,7 @@ export default class PostgresCatalogStore implements CatalogStore {
         type ? 'WHERE type = :type' : '',
         { type },
         false,
+        false,
         true,
       )),
       publishedProduct: async (slug) => (await this.#as('app_public', (transaction) => this.#products(
@@ -85,6 +131,7 @@ export default class PostgresCatalogStore implements CatalogStore {
         'WHERE slug = :slug',
         { slug },
         true,
+        false,
       )))[0] ?? null,
       categories: () => this.#as('app_public', (transaction) => this.#categories(transaction)),
     };
@@ -116,6 +163,8 @@ export default class PostgresCatalogStore implements CatalogStore {
       transaction,
       where.length > 0 ? `WHERE ${where.join(' AND ')}` : '',
       { ...filter },
+      true,
+      true,
     ));
   }
 
@@ -127,6 +176,7 @@ export default class PostgresCatalogStore implements CatalogStore {
       transaction,
       'WHERE id = :id',
       { id },
+      true,
       true,
     ));
     return rows[0] ?? null;
@@ -244,6 +294,7 @@ export default class PostgresCatalogStore implements CatalogStore {
     where: string,
     replacements: Record<string, unknown>,
     includeGuide = false,
+    exposeNotes = false,
     includeIndex = false,
   ): Promise<ProductRecord[]> {
     const rows = await this.#query(
@@ -255,14 +306,31 @@ export default class PostgresCatalogStore implements CatalogStore {
     if (rows.length === 0) {
       return [];
     }
-    const texts = await this.#query(
-      transaction,
-      'SELECT product_id, kind, language, body FROM product_texts WHERE product_id IN (:ids)',
-      { ids: rows.map((row) => row.id) },
-    ) as TextRow[];
+    const ids = rows.map((row) => row.id);
+    const notes = exposeNotes ? ', source_notes' : '';
+    const [texts, profiles] = await Promise.all([
+      this.#query(
+        transaction,
+        'SELECT product_id, kind, language, body FROM product_texts WHERE product_id IN (:ids)',
+        { ids },
+      ) as Promise<TextRow[]>,
+      this.#query(
+        transaction,
+        `SELECT product_id, synonyms, product_class, external_id, dose_frequency,
+           cycle_min_weeks, cycle_max_weeks, pct_required, ancillary_required,
+           weekly_decay_factor, max_efficacy_weeks, muscle_growth_score, fat_loss_score,
+           strength_score, endurance_score, recovery_score, cognition_score,
+           lean_mass_gain_male_lb, lean_mass_gain_female_lb, fat_loss_male_lb,
+           fat_loss_female_lb${notes}
+         FROM product_import_profiles WHERE product_id IN (:ids)`,
+        { ids },
+      ) as Promise<ProfileRow[]>,
+    ]);
     return rows.map((row) => PostgresCatalogStore.#record(
       row,
       texts.filter((text) => text.product_id === row.id),
+      profiles.find((profile) => profile.product_id === row.id) ?? null,
+      exposeNotes,
     ));
   }
 
@@ -289,7 +357,43 @@ export default class PostgresCatalogStore implements CatalogStore {
     }));
   }
 
-  static #record(row: ProductRow, texts: TextRow[]): ProductRecord {
+  static #profile(row: ProfileRow | null, exposeNotes: boolean): ProductProfile {
+    const profile = CatalogProfile.blank();
+    if (!row) {
+      return profile;
+    }
+    return {
+      ...profile,
+      synonyms: textList(row.synonyms),
+      productClass: row.product_class,
+      externalId: row.external_id,
+      doseFrequency: row.dose_frequency,
+      cycleMinWeeks: row.cycle_min_weeks,
+      cycleMaxWeeks: row.cycle_max_weeks,
+      pctRequired: row.pct_required,
+      ancillaryRequired: row.ancillary_required,
+      weeklyDecayFactor: asNumber(row.weekly_decay_factor),
+      maxEfficacyWeeks: row.max_efficacy_weeks,
+      muscleGrowthScore: row.muscle_growth_score,
+      fatLossScore: row.fat_loss_score,
+      strengthScore: row.strength_score,
+      enduranceScore: row.endurance_score,
+      recoveryScore: row.recovery_score,
+      cognitionScore: row.cognition_score,
+      leanMassGainPerWeekMaleLb: asNumber(row.lean_mass_gain_male_lb),
+      leanMassGainPerWeekFemaleLb: asNumber(row.lean_mass_gain_female_lb),
+      fatLossPerWeekMaleLb: asNumber(row.fat_loss_male_lb),
+      fatLossPerWeekFemaleLb: asNumber(row.fat_loss_female_lb),
+      sourceNotes: exposeNotes ? row.source_notes ?? null : null,
+    };
+  }
+
+  static #record(
+    row: ProductRow,
+    texts: TextRow[],
+    profile: ProfileRow | null,
+    exposeNotes: boolean,
+  ): ProductRecord {
     const grouped: ProductTexts = {};
     texts.forEach((text) => {
       const kind = text.kind as keyof ProductTexts;
@@ -316,6 +420,9 @@ export default class PostgresCatalogStore implements CatalogStore {
         reconstitutedShelfDays: row.reconstituted_shelf_days,
       },
       texts: grouped,
+      contentOrigin: row.content_origin,
+      importedAt: row.imported_at ? new Date(row.imported_at) : null,
+      profile: PostgresCatalogStore.#profile(profile, exposeNotes),
       updatedAt: new Date(row.updated_at),
       publishedAt: row.published_at ? new Date(row.published_at) : null,
       ...(row.has_guide === true ? { hasGuide: true } : {}),

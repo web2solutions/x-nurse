@@ -19,6 +19,7 @@ const env = {
   NEXT_PUBLIC_SITE_URL: origins.site,
   ALLOWED_ORIGINS: [origins.web, origins.site].join(','),
   ATTEMPT_LIMIT_SCALE: '50',
+  GUIDE_SEED: 'off',
 } as Record<string, string>;
 
 const siteMode = process.env.E2E_SITE_PRODUCTION === '1' ? 'start' : 'dev --webpack';
