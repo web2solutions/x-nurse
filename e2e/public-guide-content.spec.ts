@@ -68,7 +68,7 @@ test('005/AC-003.1, 005/NFR-007, 009/AC-008.1, 009/AC-009.1, 009/AC-017.2: guide
     await page.locator('#visao-geral').getByRole('button', { name: /Descrição e contexto/u }).click();
     const overviewText = page.locator('#visao-geral').getByRole('dialog');
     await expect(overviewText.getByRole('heading', { name: 'Contexto do registro', exact: true })).toBeVisible();
-    await expect(overviewText.locator('strong')).toHaveText('Texto preservado');
+    await expect(overviewText.locator('strong', { hasText: 'Texto preservado' })).toHaveText('Texto preservado');
     await overviewText.getByRole('button', { name: 'Fechar texto completo', exact: true }).click();
     await expect(overviewText).toBeHidden();
     const citations = page.locator('#citacoes');
@@ -82,8 +82,9 @@ test('005/AC-003.1, 005/NFR-007, 009/AC-008.1, 009/AC-009.1, 009/AC-017.2: guide
     await steps.getByRole('button', { name: 'Próxima', exact: true }).click();
     await expect(steps).toContainText('Conferir a informação da segunda etapa.');
     await expect(page.getByRole('list', { name: 'Materiais descritos' })).toContainText('Material publicado B');
-    await expect(page.getByLabel('Dose (mcg)', { exact: true })).toHaveValue('250');
-    await expect(page.getByLabel('Frasco (mg)', { exact: true })).toHaveValue('5');
+    // 009/AC-010.1: the published example never fills the visitor's local calculator.
+    await expect(page.getByLabel('Dose (mcg)', { exact: true })).toHaveValue('');
+    await expect(page.getByLabel('Frasco (mg)', { exact: true })).toHaveValue('');
     const ranges = page.locator('#faixas');
     await ranges.getByRole('button', { name: /Registro B/u }).click();
     await expect(ranges.locator('dl')).toContainText('Semanal');
