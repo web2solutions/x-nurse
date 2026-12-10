@@ -12,7 +12,7 @@ Commands:
 
 - `pnpm guard staged` runs in the Husky `pre-commit` hook.
 - `pnpm guard message <file>` runs in the Husky `commit-msg` hook.
-- `pnpm guard history` scans every commit of every branch; CI runs it on each push.
+- `pnpm guard history` scans commits reachable from HEAD and not from `origin/dev`. A name already on `origin/dev` does not block a later push. CI runs it on each push.
 
 Reports name the place of a hit (the staged change, the message, or the commit hash), never the
 matched text.

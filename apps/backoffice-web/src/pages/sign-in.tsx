@@ -8,6 +8,7 @@ import {
 } from '@x-nurse/ui';
 import { ApiFailure, type AdminSignInResponse } from '@x-nurse/contracts';
 import { api } from '../api';
+import { devLogin } from '../dev-login';
 import { useOfficeSession } from '../session';
 
 type Step =
@@ -116,6 +117,7 @@ export function OfficeSignIn() {
     enroll: ['Ative a verificação em duas etapas', 'Obrigatória para o seu papel antes de qualquer tela.'],
   } as const;
   const [title, description] = titles[step.kind];
+  const login = devLogin('operator');
 
   return (
     <AuthLayout
@@ -134,8 +136,9 @@ export function OfficeSignIn() {
       <form onSubmit={submit} className="mt-8 space-y-4">
         {step.kind === 'password' ? (
           <>
-            <Field label="E-mail">{(id) => <Input id={id} name="email" type="email" autoComplete="username" required maxLength={254} />}</Field>
-            <Field label="Senha">{(id) => <Input id={id} name="password" type="password" autoComplete="current-password" required minLength={12} maxLength={128} />}</Field>
+            <Field label="E-mail">{(id) => <Input id={id} name="email" type="email" autoComplete="username" required maxLength={254} defaultValue={login?.email} />}</Field>
+            <Field label="Senha">{(id) => <Input id={id} name="password" type="password" autoComplete="current-password" required minLength={12} maxLength={128} defaultValue={login?.password} />}</Field>
+            {login ? <p className="text-xs text-muted">Ambiente local: a conta de operador já está preenchida. O primeiro acesso pede o segundo fator.</p> : null}
             <Button type="submit" className="w-full" disabled={busy}><KeyRound /> Continuar</Button>
           </>
         ) : (

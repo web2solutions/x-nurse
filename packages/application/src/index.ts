@@ -43,9 +43,11 @@ export type {
   AuditEntriesPage, AuditEntryRecord, AuditFilter, AuditQueryResult, AuditSearch, AuditStore,
 } from './audit-query';
 export type {
-  CatalogStore, CategoryRecord, Lifecycle, ProductDraft, ProductFacts, ProductRecord, ProductType,
+  CatalogSnapshotDraft, CatalogSnapshotReport, CatalogSnapshotStore, CatalogStore, CategoryRecord,
+  Lifecycle, ProductDraft, ProductFacts, ProductProfile, ProductRecord, ProductType,
   PublicCatalogStore, SaveOutcome,
 } from './catalog-ports';
+export { CatalogProfile } from './catalog-ports';
 export { default as InventoryKeeper } from './inventory-keeper';
 export type {
   InventoryRefusal, InventoryResult, NewItemInput,
@@ -150,6 +152,17 @@ export type {
 } from './public-training-pages';
 export { default as LaunchSwitch } from './launch-switch';
 export type { LaunchAuditRow, OperatorVerifier } from './launch-switch';
+export { default as GuideCategoryVocabulary } from './guide-category-vocabulary';
+export type { GuideCategory } from './guide-category-vocabulary';
+export { default as GuideImporter } from './guide-importer';
+export type {
+  GuideApplyStatus,
+  GuideChangeSet,
+  GuideImportResult,
+  GuideSeedRecord,
+  GuideSeedStore,
+  GuideWrite,
+} from './guide-importer';
 export { default as ProgramImporter } from './program-importer';
 export type {
   ChangeSet, ChangeSetDay, ChangeSetExercise, ChangeSetRow, ImportReport, ImportResult, NameGuard,

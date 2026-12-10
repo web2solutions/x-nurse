@@ -5,13 +5,17 @@ import { Field, Input, cn } from '@x-nurse/ui';
 import { SyringeArt, syringeFor } from '@x-nurse/ui/syringe';
 import { CalculationDiagram } from './UI/calculation-diagram';
 
-/** U-100 syringe math: vial mass, diluent volume, and dose give concentration and units. */
-export function ReconstitutionCalc({ vialMg = 10, compact = false }: {
-  vialMg?: number; compact?: boolean;
+/** U-100 syringe math. A null example leaves the fields empty. */
+export function ReconstitutionCalc({
+  initial = { vialMg: 10, waterMl: 2, doseMcg: 250 },
+  compact = false,
+}: {
+  initial?: { vialMg: number; waterMl: number; doseMcg: number } | null;
+  compact?: boolean;
 }) {
-  const [vial, setVial] = useState(vialMg);
-  const [water, setWater] = useState(2);
-  const [dose, setDose] = useState(250);
+  const [vial, setVial] = useState(initial?.vialMg ?? Number.NaN);
+  const [water, setWater] = useState(initial?.waterMl ?? Number.NaN);
+  const [dose, setDose] = useState(initial?.doseMcg ?? Number.NaN);
   const [capacity, setCapacity] = useState<'auto' | 30 | 50 | 100>('auto');
   const [shared, setShared] = useState('');
   useEffect(() => {
@@ -36,9 +40,9 @@ export function ReconstitutionCalc({ vialMg = 10, compact = false }: {
   return (
     <div className="space-y-4">
       <div className={compact ? 'grid grid-cols-3 gap-2' : 'grid gap-4 sm:grid-cols-3'}>
-        <Field label="Frasco (mg)">{(id) => <Input id={id} type="number" min={0} step="0.5" value={vial} onChange={(e) => setVial(Number(e.target.value))} />}</Field>
-        <Field label="Água (ml)">{(id) => <><Input id={id} type="number" min={0} step="0.5" value={water} onChange={(e) => setWater(Number(e.target.value))} />{!compact ? <input type="range" aria-label="Ajustar água com o controle deslizante" min={0.5} max={5} step={0.1} value={Math.min(5, Math.max(0.5, water || 0.5))} onChange={(e) => setWater(Number(e.target.value))} className="mt-2 w-full accent-[var(--color-primary)]" /> : null}</>}</Field>
-        <Field label="Dose (mcg)">{(id) => <Input id={id} type="number" min={0} step="10" value={dose} onChange={(e) => setDose(Number(e.target.value))} />}</Field>
+        <Field label="Frasco (mg)">{(id) => <Input id={id} type="number" min={0} step="0.5" value={Number.isFinite(vial) ? vial : ''} onChange={(e) => setVial(e.target.value === '' ? Number.NaN : Number(e.target.value))} />}</Field>
+        <Field label="Água (ml)">{(id) => <><Input id={id} type="number" min={0} step="0.5" value={Number.isFinite(water) ? water : ''} onChange={(e) => setWater(e.target.value === '' ? Number.NaN : Number(e.target.value))} />{!compact ? <input type="range" aria-label="Ajustar água com o controle deslizante" min={0.5} max={5} step={0.1} value={Math.min(5, Math.max(0.5, Number.isFinite(water) ? water : 0.5))} onChange={(e) => setWater(Number(e.target.value))} className="mt-2 w-full accent-[var(--color-primary)]" /> : null}</>}</Field>
+        <Field label="Dose (mcg)">{(id) => <Input id={id} type="number" min={0} step="10" value={Number.isFinite(dose) ? dose : ''} onChange={(e) => setDose(e.target.value === '' ? Number.NaN : Number(e.target.value))} />}</Field>
       </div>
       {!compact && valid ? (
         <CalculationDiagram mass={vial} water={water} concentration={mgPerMl} />

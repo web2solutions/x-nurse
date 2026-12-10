@@ -4,13 +4,17 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "vitest run"
+    "test": "vitest run",
+    "seed": "node --env-file-if-exists=../../.env --experimental-strip-types --import ../node-ts/register.mjs src/seed-cli.ts"
   },
   "dependencies": {
     "@x-nurse/adapters": "workspace:*",
-    "@x-nurse/application": "workspace:*"
+    "@x-nurse/application": "workspace:*",
+    "@x-nurse/domain": "workspace:*",
+    "sanitize-html": "2.18.2"
   },
   "devDependencies": {
+    "@types/sanitize-html": "2.16.2",
     "vitest": "5.1.2"
   }
 }
