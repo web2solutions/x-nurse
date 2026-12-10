@@ -127,7 +127,7 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
     catalog.publicCategories(), catalog.publicProducts(p.type), catalog.publicCitations(p.id),
   ]);
   const view = new GuideView(p);
-  const { insights: ins, demo } = guideInsights(view.guide?.insights);
+  const ins = guideInsights(view.guide?.insights);
   const has = {
     body: !!(ins && (InsightsModel.pk(ins.pk).length || ins.effects.length)),
     safety: !!(ins && (ins.sideEffects.length || ins.mistakes.length)),
@@ -303,7 +303,6 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
     <p className="my-5 flex items-start gap-2 text-xs leading-relaxed text-muted"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />Conteúdo informativo. Não é recomendação de uso nem substitui uma avaliação profissional.</p>
     <GuideNav links={links} />
     <GlanceTiles tiles={facts} className="mt-6" />
-    {demo ? <p role="note" data-testid="demo-insights" className="mt-6 rounded-xl border border-warning/50 bg-warning/10 p-4 text-sm font-semibold text-warning">Dados fictícios para teste de layout. Nada nesta ficha vale para este composto.</p> : null}
     <div className="space-y-14 py-12 sm:space-y-20">
       {hasOverview ? <GuideSection id="visao-geral" eyebrow="Entenda primeiro" title={`O que é ${p.name}`}><FullText topics={overview} title={`O que é ${p.name}`} /></GuideSection> : null}
       {ins && has.body ? <GuideSection id="no-organismo" eyebrow="Farmacologia" title="No organismo e perfil de efeito"><div className="guide-fill-2 items-start !gap-5"><PkRail pk={ins.pk} /><EffectProfile effects={ins.effects} /></div></GuideSection> : null}
