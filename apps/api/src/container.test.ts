@@ -502,6 +502,21 @@ describe('api composition root', { timeout: 120_000 }, () => {
         roles: ['support', 'catalog editor'],
       }, root);
       expect(await roles.json()).toMatchObject({ roles: ['catalog editor', 'support'], status: 'disabled' });
+
+      // 003/FR-012 and FR-013 routes are wired through the role gate.
+      const unknown = '00000000-0000-4000-8000-0000000000ff';
+      expect((await call('GET', `/v1/admin/accounts/${unknown}/reveals`, undefined, root)).status).toBe(404);
+      expect((await call('POST', `/v1/admin/accounts/${unknown}/reveals`, {}, root)).status).toBe(400);
+      expect((await call('GET', `/v1/admin/reveals/${unknown}`, undefined, root)).status).toBe(410);
+      expect(await (await call('PUT', '/v1/admin/settings/reveal-minutes', { minutes: 20 }, root)).json())
+        .toEqual({ minutes: 20 });
+      expect(await (await call('GET', '/v1/admin/deletions', undefined, root)).json()).toEqual({ requests: [] });
+      const reason = 'motivo bem longo';
+      expect((await call('POST', '/v1/admin/deletions', { accountId: unknown, reason }, root)).status).toBe(404);
+      expect((await call('POST', `/v1/admin/deletions/${unknown}/cancel`, {}, root)).status).toBe(404);
+      expect((await call('POST', `/v1/admin/deletions/${unknown}/complete`, { confirmEmail: 'a@b.c' }, root)).status)
+        .toBe(404);
+      expect((await call('POST', '/v1/app/deletion/confirm', { token: 'x'.repeat(20) })).status).toBe(400);
     } finally {
       await new Promise((resolve) => { server.close(resolve); });
       await container.close();

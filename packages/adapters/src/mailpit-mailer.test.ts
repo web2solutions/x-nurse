@@ -45,6 +45,7 @@ describe('mailpit mailer', () => {
       return new Response('{}', { status: 200 });
     });
     await mailer.sendOperatorInvite('op@example.com', 'http://office.test/convite#tok-9');
+    await mailer.sendDeletionConfirmation('op@example.com', 'http://office.test/convite#tok-9');
     const invite = JSON.parse(bodies[0]!) as { Subject: string; Text: string };
     expect(invite.Subject).toBe('Convite para o backoffice do x-nurse');
     expect(invite.Text).toContain('http://office.test/convite#tok-9');

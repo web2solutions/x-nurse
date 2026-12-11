@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest';
+import ApiClient from './api-client';
+
+type Call = { url: string; method: string; body: string | null };
+
+function client(answers: [number, unknown][]) {
+  const calls: Call[] = [];
+  const api = new ApiClient('http://api.test', async (url, init) => {
+    calls.push({
+      url: url.replace('http://api.test', ''),
+      method: init?.method ?? 'GET',
+      body: typeof init?.body === 'string' ? init.body : null,
+    });
+    const [status, body] = answers.shift()!;
+    return new Response(status === 204 ? null : JSON.stringify(body), { status });
+  });
+  return { api, calls };
+}
+
+const id = '00000000-0000-4000-8000-000000000001';
+const request = {
+  id,
+  accountId: id,
+  accountEmail: 'ana@example.com',
+  state: 'pending_confirmation',
+  reason: 'motivo bem longo',
+  requestedVia: 'support',
+  requestedByOperatorEmail: 'agent@example.com',
+  requestedAt: '2026-12-11T10:00:00.000Z',
+  expiresAt: '2026-12-18T10:00:00.000Z',
+  confirmedAt: null,
+  closedAt: null,
+};
+
+describe('api client support calls (003/FR-014, FR-012, FR-013)', () => {
+  it('calls the support mail, reveal and deletion routes', async () => {
+    const { api, calls } = client([
+      [200, { mailSent: true }],
+      [200, { mailSent: false }],
+      [200, { revealMinutes: 15, items: [] }],
+      [201, { id, expiresAt: '2026-12-11T10:15:00.000Z' }],
+      [200, { fields: [{ field: 'note', value: 'x' }] }],
+      [200, { minutes: 30 }],
+      [200, { requests: [request] }],
+      [201, { request, mailSent: true }],
+      [200, { ...request, state: 'cancelled' }],
+      [200, { ...request, state: 'completed' }],
+      [204, null],
+    ]);
+    await expect(api.adminResendConfirmation('t', id)).resolves.toEqual({ mailSent: true });
+    await expect(api.adminSendRecovery('t', id)).resolves.toEqual({ mailSent: false });
+    await expect(api.adminAccountReveals('t', id)).resolves.toEqual({ revealMinutes: 15, items: [] });
+    await expect(api.adminReveal('t', id, { kind: 'dose_note', itemId: id, justification: 'motivo bem longo' }))
+      .resolves.toMatchObject({ id });
+    await expect(api.adminRevealContent('t', id)).resolves.toEqual({ fields: [{ field: 'note', value: 'x' }] });
+    await expect(api.adminSetRevealMinutes('t', 30)).resolves.toBe(30);
+    await expect(api.adminDeletions('t')).resolves.toEqual([request]);
+    await expect(api.adminRequestDeletion('t', id, 'motivo bem longo')).resolves.toMatchObject({ mailSent: true });
+    await expect(api.adminCancelDeletion('t', id)).resolves.toMatchObject({ state: 'cancelled' });
+    await expect(api.adminCompleteDeletion('t', id, 'ana@example.com')).resolves.toMatchObject({ state: 'completed' });
+    await expect(api.confirmDeletion('a'.repeat(20))).resolves.toBeUndefined();
+    expect(calls.map((call) => `${call.method} ${call.url}`)).toEqual([
+      `POST /v1/admin/accounts/${id}/resend-confirmation`,
+      `POST /v1/admin/accounts/${id}/send-recovery`,
+      `GET /v1/admin/accounts/${id}/reveals`,
+      `POST /v1/admin/accounts/${id}/reveals`,
+      `GET /v1/admin/reveals/${id}`,
+      'PUT /v1/admin/settings/reveal-minutes',
+      'GET /v1/admin/deletions',
+      'POST /v1/admin/deletions',
+      `POST /v1/admin/deletions/${id}/cancel`,
+      `POST /v1/admin/deletions/${id}/complete`,
+      'POST /v1/app/deletion/confirm',
+    ]);
+    expect(JSON.parse(calls[9]!.body!)).toEqual({ confirmEmail: 'ana@example.com' });
+  });
+});
