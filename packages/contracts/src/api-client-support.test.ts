@@ -136,3 +136,62 @@ describe('api client content categories (003/FR-027)', () => {
     ]);
   });
 });
+
+describe('api client editorial (003/FR-009, FR-025)', () => {
+  it('calls the editorial routes', async () => {
+    const entry = {
+      id,
+      kind: 'term',
+      slug: 'meia-vida',
+      state: 'draft',
+      fields: { termPt: 'Meia-vida', relatedTerms: [] },
+      origin: 'import',
+      updatedAt: '2026-12-11T10:00:00.000Z',
+      publishedAt: null,
+      version: 0,
+      changed: false,
+    };
+    const publication = {
+      version: 1,
+      slug: 'meia-vida',
+      fields: {},
+      publishedAt: '2026-12-11T10:00:00.000Z',
+      publishedByEmail: null,
+      visibleFrom: '2026-12-11T10:00:00.000Z',
+    };
+    const { api, calls } = client([
+      [200, { entries: [entry] }],
+      [201, entry],
+      [200, entry],
+      [200, entry],
+      [200, entry],
+      [200, entry],
+      [200, { publications: [publication] }],
+      [200, {
+        entries: [{
+          slug: 'meia-vida', version: 1, visibleFrom: publication.visibleFrom, fields: {},
+        }],
+      }],
+    ]);
+    const draft = { slug: 'meia-vida', fields: { termPt: 'Meia-vida' } };
+    await expect(api.adminEditorial('t', 'term')).resolves.toHaveLength(1);
+    await api.adminSaveEditorial('t', 'term', null, draft);
+    await api.adminSaveEditorial('t', 'term', id, draft);
+    await api.adminEditorialAction('t', 'term', id, 'publish');
+    await api.adminEditorialAction('t', 'term', id, 'withdraw');
+    await api.adminEditorialAction('t', 'term', id, { restore: 1 });
+    await expect(api.adminEditorialHistory('t', 'term', id)).resolves.toEqual([publication]);
+    await expect(api.publicEditorial('term')).resolves.toHaveLength(1);
+    expect(calls.map((call) => `${call.method} ${call.url}`)).toEqual([
+      'GET /v1/admin/editorial/term',
+      'POST /v1/admin/editorial/term',
+      `PUT /v1/admin/editorial/term/${id}`,
+      `POST /v1/admin/editorial/term/${id}/publish`,
+      `POST /v1/admin/editorial/term/${id}/withdraw`,
+      `POST /v1/admin/editorial/term/${id}/restore`,
+      `GET /v1/admin/editorial/term/${id}/history`,
+      'GET /v1/public/editorial/term',
+    ]);
+    expect(JSON.parse(calls[5]!.body!)).toEqual({ version: 1 });
+  });
+});
