@@ -112,11 +112,11 @@ export type ProductRecord = ProductDraft & {
   searchIndex?: Record<string, unknown>;
 };
 
-/** One peptide, steroid, or supplement the seed is ready to write (006/FR-022, FR-023). */
+/** One catalog row the seed is ready to write (006/FR-022, FR-024). */
 export type CatalogSnapshotDraft = {
   slug: string;
   name: string;
-  type: 'peptide' | 'steroid' | 'supplement';
+  type: 'peptide' | 'steroid' | 'SARM' | 'supplement' | 'supply';
   categorySlug: string;
   categoryNameEn: string;
   categoryNamePt: string;

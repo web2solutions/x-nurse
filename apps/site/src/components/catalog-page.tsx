@@ -138,6 +138,18 @@ const pages: Partial<Record<ProductType, {
     singular: 'suplemento',
     description: 'Formas, uso descrito e evidência dos suplementos publicados.',
   },
+  SARM: {
+    base: '/sarms',
+    title: 'SARMs',
+    singular: 'SARM',
+    description: 'Fichas de referência. Meia-vida, via e classe. Não é prescrição nem oferta de dose.',
+  },
+  supply: {
+    base: '/insumos',
+    title: 'Insumos',
+    singular: 'insumo',
+    description: 'Fichas de referência. Meia-vida, via e classe. Não é prescrição nem oferta de dose.',
+  },
 };
 
 /** The public catalog list, read from the API on every request (005/FR-019). */

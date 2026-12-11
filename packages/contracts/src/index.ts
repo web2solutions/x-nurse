@@ -81,6 +81,10 @@ export type {
   Category, CategoryInput, Lifecycle, Product, ProductIndex, ProductInput, ProductType,
 } from './catalog';
 export {
+  stackListSchema, stackMemberSchema, stackPaths, stackPhaseSchema, stackSchema, stackSummarySchema,
+} from './stacks';
+export type { Stack, StackSummary } from './stacks';
+export {
   editItemSchema,
   inventoryItemSchema,
   inventoryListSchema,

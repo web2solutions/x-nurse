@@ -546,6 +546,8 @@ describe('api composition root', { timeout: 120_000 }, () => {
       expect((await call('POST', `${path}/archive`, editor)).status).toBe(200);
       expect((await call('GET', '/v1/public/catalog/products/bpc-157')).status).toBe(404);
       expect((await call('GET', '/v1/public/catalog/products/%E0%A4%A')).status).toBe(404);
+      expect(await (await call('GET', '/v1/public/stacks')).json()).toEqual({ stacks: [] });
+      expect((await call('GET', '/v1/public/stacks/missing')).status).toBe(404);
       const unknown = '/v1/admin/catalog/products/00000000-0000-4000-8000-000000000000';
       expect((await call('PUT', unknown, editor, draft)).status).toBe(409);
 
