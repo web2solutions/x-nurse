@@ -74,6 +74,11 @@ export default class PostgresAuditStore implements AuditStore {
       where.push('a.occurred_at < :to');
       replacements.to = query.to;
     }
+    if (query.changesOnly) {
+      // A read is an action named `<area>:read`, `:read-all`, or `:read-own`; a refused read
+      // stays in, because a refusal is something an auditor looks for.
+      where.push("NOT (a.action ~ ':read(-all|-own)?$' AND a.result = 'allowed')");
+    }
     const source = `FROM audit_events a LEFT JOIN operators o ON o.id::text = a.operator_id
       ${where.length > 0 ? `WHERE ${where.join(' AND ')}` : ''}`;
     return this.#asOperator(async (transaction) => {

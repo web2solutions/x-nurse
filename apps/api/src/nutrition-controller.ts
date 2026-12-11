@@ -19,6 +19,7 @@ import {
   LogDiaryEntry,
   ManageFoodCatalog,
   NutritionMember,
+  OperatorPermission,
   ShowPublicFood,
   diaryEntryLoggedLine,
   diaryOwnerReadAllowed,
@@ -588,8 +589,9 @@ export default class NutritionController {
     if (!session) {
       return fail(401, 'session_ended');
     }
-    // The shared food catalog belongs to the catalog editor (008/FR-016).
-    if (!session.roles.includes('catalog editor')) {
+    // The shared food catalog is catalog work: the catalog editor and the super admin hold it
+    // (008/FR-016, 003 section 6.1).
+    if (!OperatorPermission.allows(session.roles, 'catalog:write')) {
       return fail(403, 'role_denied');
     }
     const origin = `${addressOf(request)} ${(request.headers['user-agent'] ?? '').slice(0, 120)}`.trim();

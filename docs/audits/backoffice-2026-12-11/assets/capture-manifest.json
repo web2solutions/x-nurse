@@ -1,0 +1,281 @@
+[
+  {
+    "name": "sign-in-1440",
+    "url": "http://127.0.0.1:5187/entrar",
+    "viewport": {
+      "width": 1440,
+      "height": 1000
+    },
+    "file": "sign-in-1440.jpg"
+  },
+  {
+    "name": "totp-verify-1440",
+    "url": "http://127.0.0.1:5187/entrar",
+    "viewport": {
+      "width": 1440,
+      "height": 1000
+    },
+    "file": "totp-verify-1440.jpg"
+  },
+  {
+    "name": "painel-1440",
+    "url": "http://127.0.0.1:5187/painel",
+    "viewport": {
+      "width": 1440,
+      "height": 1000
+    },
+    "file": "painel-1440.jpg"
+  },
+  {
+    "name": "contas-1440",
+    "url": "http://127.0.0.1:5187/contas",
+    "viewport": {
+      "width": 1440,
+      "height": 1000
+    },
+    "file": "contas-1440.jpg"
+  },
+  {
+    "name": "catalogo-1440",
+    "url": "http://127.0.0.1:5187/catalogo",
+    "viewport": {
+      "width": 1440,
+      "height": 1000
+    },
+    "file": "catalogo-1440.jpg"
+  },
+  {
+    "name": "auditoria-1440",
+    "url": "http://127.0.0.1:5187/auditoria",
+    "viewport": {
+      "width": 1440,
+      "height": 1000
+    },
+    "file": "auditoria-1440.jpg"
+  },
+  {
+    "name": "treinos-1440",
+    "url": "http://127.0.0.1:5187/treinos",
+    "viewport": {
+      "width": 1440,
+      "height": 1000
+    },
+    "file": "treinos-1440.jpg"
+  },
+  {
+    "name": "alimentos-1440",
+    "url": "http://127.0.0.1:5187/alimentos",
+    "viewport": {
+      "width": 1440,
+      "height": 1000
+    },
+    "file": "alimentos-1440.jpg"
+  },
+  {
+    "name": "feedback-1440",
+    "url": "http://127.0.0.1:5187/feedback",
+    "viewport": {
+      "width": 1440,
+      "height": 1000
+    },
+    "file": "feedback-1440.jpg"
+  },
+  {
+    "name": "operadores-1440",
+    "url": "http://127.0.0.1:5187/operadores",
+    "viewport": {
+      "width": 1440,
+      "height": 1000
+    },
+    "file": "operadores-1440.jpg"
+  },
+  {
+    "name": "nao-existe-1440",
+    "url": "http://127.0.0.1:5187/nao-existe",
+    "viewport": {
+      "width": 1440,
+      "height": 1000
+    },
+    "file": "nao-existe-1440.jpg"
+  },
+  {
+    "name": "produto-editor-1440",
+    "url": "http://127.0.0.1:5187/catalogo/novo",
+    "viewport": {
+      "width": 1440,
+      "height": 1000
+    },
+    "file": "produto-editor-1440.jpg"
+  },
+  {
+    "name": "contas-busca-1440",
+    "url": "http://127.0.0.1:5187/contas",
+    "viewport": {
+      "width": 1440,
+      "height": 1000
+    },
+    "file": "contas-busca-1440.jpg"
+  },
+  {
+    "name": "painel-1024",
+    "url": "http://127.0.0.1:5187/painel",
+    "viewport": {
+      "width": 1024,
+      "height": 1000
+    },
+    "file": "painel-1024.jpg"
+  },
+  {
+    "name": "contas-1024",
+    "url": "http://127.0.0.1:5187/contas",
+    "viewport": {
+      "width": 1024,
+      "height": 1000
+    },
+    "file": "contas-1024.jpg"
+  },
+  {
+    "name": "catalogo-1024",
+    "url": "http://127.0.0.1:5187/catalogo",
+    "viewport": {
+      "width": 1024,
+      "height": 1000
+    },
+    "file": "catalogo-1024.jpg"
+  },
+  {
+    "name": "auditoria-1024",
+    "url": "http://127.0.0.1:5187/auditoria",
+    "viewport": {
+      "width": 1024,
+      "height": 1000
+    },
+    "file": "auditoria-1024.jpg"
+  },
+  {
+    "name": "treinos-1024",
+    "url": "http://127.0.0.1:5187/treinos",
+    "viewport": {
+      "width": 1024,
+      "height": 1000
+    },
+    "file": "treinos-1024.jpg"
+  },
+  {
+    "name": "alimentos-1024",
+    "url": "http://127.0.0.1:5187/alimentos",
+    "viewport": {
+      "width": 1024,
+      "height": 1000
+    },
+    "file": "alimentos-1024.jpg"
+  },
+  {
+    "name": "feedback-1024",
+    "url": "http://127.0.0.1:5187/feedback",
+    "viewport": {
+      "width": 1024,
+      "height": 1000
+    },
+    "file": "feedback-1024.jpg"
+  },
+  {
+    "name": "operadores-1024",
+    "url": "http://127.0.0.1:5187/operadores",
+    "viewport": {
+      "width": 1024,
+      "height": 1000
+    },
+    "file": "operadores-1024.jpg"
+  },
+  {
+    "name": "nao-existe-1024",
+    "url": "http://127.0.0.1:5187/nao-existe",
+    "viewport": {
+      "width": 1024,
+      "height": 1000
+    },
+    "file": "nao-existe-1024.jpg"
+  },
+  {
+    "name": "painel-390",
+    "url": "http://127.0.0.1:5187/painel",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "file": "painel-390.jpg"
+  },
+  {
+    "name": "contas-390",
+    "url": "http://127.0.0.1:5187/contas",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "file": "contas-390.jpg"
+  },
+  {
+    "name": "catalogo-390",
+    "url": "http://127.0.0.1:5187/catalogo",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "file": "catalogo-390.jpg"
+  },
+  {
+    "name": "auditoria-390",
+    "url": "http://127.0.0.1:5187/auditoria",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "file": "auditoria-390.jpg"
+  },
+  {
+    "name": "treinos-390",
+    "url": "http://127.0.0.1:5187/treinos",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "file": "treinos-390.jpg"
+  },
+  {
+    "name": "alimentos-390",
+    "url": "http://127.0.0.1:5187/alimentos",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "file": "alimentos-390.jpg"
+  },
+  {
+    "name": "feedback-390",
+    "url": "http://127.0.0.1:5187/feedback",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "file": "feedback-390.jpg"
+  },
+  {
+    "name": "operadores-390",
+    "url": "http://127.0.0.1:5187/operadores",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "file": "operadores-390.jpg"
+  },
+  {
+    "name": "nao-existe-390",
+    "url": "http://127.0.0.1:5187/nao-existe",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "file": "nao-existe-390.jpg"
+  }
+]

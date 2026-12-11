@@ -41,14 +41,17 @@ describe('api client audit calls (003/FR-018)', () => {
       [200, {
         entries: [], total: 0, page: 1, pageSize: 25,
       }],
+      [200, page],
     ]);
     await expect(api.adminAudit('t', {
       operator: 'editor@example.com', action: 'catalog', from: '2026-12-01', to: '2026-12-07', page: 2, pageSize: 25,
     })).resolves.toEqual(page);
     await expect(api.adminAudit('t')).resolves.toMatchObject({ total: 0 });
+    await api.adminAudit('t', { changesOnly: true });
     expect(calls.map((call) => call.url)).toEqual([
       'http://api.test/v1/admin/audit?operator=editor%40example.com&action=catalog&from=2026-12-01&to=2026-12-07&page=2&pageSize=25',
       'http://api.test/v1/admin/audit',
+      'http://api.test/v1/admin/audit?changes=1',
     ]);
     expect(calls.every((call) => call.auth === 'Bearer t')).toBe(true);
   });

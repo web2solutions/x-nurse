@@ -217,10 +217,20 @@ async function mealFoods(database: Database): Promise<{ id: string; grams: numbe
   return rows as { id: string; grams: number }[];
 }
 
+/** The local operators: one per role of 003 section 6.1, plus one that holds two roles. */
+export const demoOperators: readonly { email: string; roles: readonly string[] }[] = [
+  { email: 'admin@x-nurse.test', roles: ['super admin'] },
+  { email: 'editor@x-nurse.test', roles: ['catalog editor'] },
+  { email: 'suporte@x-nurse.test', roles: ['support'] },
+  { email: 'financeiro@x-nurse.test', roles: ['affiliate finance'] },
+  { email: 'multi@x-nurse.test', roles: ['support', 'catalog editor'] },
+];
+
 async function insertOperator(
   owner: Database,
   email: string,
   password: string,
+  roles: readonly string[],
 ): Promise<boolean> {
   const [rows] = await owner.query(
     'SELECT id FROM operators WHERE email = :email',
@@ -237,7 +247,7 @@ async function insertOperator(
         id: randomUUID(),
         email,
         passwordHash: await hashPassword(password),
-        roles: ['super admin'],
+        roles: [...roles],
       },
     },
   );
@@ -245,8 +255,9 @@ async function insertOperator(
 }
 
 /**
- * Five local customer accounts and one operator, each customer stocking three peptides,
- * two steroids, and three supplements, plus a meal day and a training plan (006/FR-023).
+ * Five local customer accounts and five operators (one per role, one with two roles), each
+ * customer stocking three peptides, two steroids, and three supplements, plus a meal day and
+ * a training plan (006/FR-023).
  * Production never creates them. A second run changes nothing.
  */
 export default class UsageDemo {
@@ -292,11 +303,10 @@ export default class UsageDemo {
       report.routines += counts.routines;
     }, Promise.resolve());
     if (owner) {
-      report.operator = await insertOperator(
-        owner,
-        UsageDemo.operatorEmail,
-        UsageDemo.password,
-      );
+      const created = await demoOperators.reduce(async (previous, operator) => (
+        await previous && insertOperator(owner, operator.email, UsageDemo.password, operator.roles)
+      ), Promise.resolve(true));
+      report.operator = created;
     }
     return report;
   }

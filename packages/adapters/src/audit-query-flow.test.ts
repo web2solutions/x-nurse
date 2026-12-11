@@ -96,6 +96,27 @@ describe('audit query on Postgres (003/FR-018, AC-018.1)', () => {
     expect(byPeriod.value.entries.map((row) => row.action)).toEqual(['catalog:read', 'operator_sign_in']);
   });
 
+  it('leaves out allowed reads but keeps changes and refused reads when asked for changes only', async () => {
+    await database.query(
+      `INSERT INTO audit_events (id, operator_id, roles, action, target, before_values, after_values,
+         occurred_at, origin, result, correlation_id)
+       VALUES ('10000000-0000-4000-8000-000000000005', '${editorId}', '["catalog editor"]',
+         'audit:read-all', 'audit', NULL, NULL, '2026-12-07T11:30:00Z', 'test', 'rejected',
+         '10000000-0000-4000-8000-000000000005')`,
+    );
+    const result = await query.entries(admin, {
+      page: 1, pageSize: 25, changesOnly: true,
+    });
+    if (result.status !== 'ok') throw new Error('expected rows');
+    expect(result.value.entries.map((row) => `${row.action} ${row.result}`)).toEqual([
+      'audit:read-all rejected',
+      'catalog:write allowed',
+      'operator_sign_in allowed',
+      'operator_sign_in allowed',
+    ]);
+    expect(result.value.total).toBe(4);
+  });
+
   it('treats LIKE wildcards of a typed filter literally', async () => {
     const result = await query.entries(admin, { page: 1, pageSize: 25, target: '100%' });
     if (result.status !== 'ok') throw new Error('expected rows');

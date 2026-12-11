@@ -1,9 +1,11 @@
 import {
-  type FormEvent, useCallback, useEffect, useState,
+  type FormEvent, useCallback, useEffect, useMemo, useState,
 } from 'react';
-import { Archive, Check, Plus } from 'lucide-react';
 import {
-  Badge, Button, Card, CardContent, CardHeader, CardTitle, Field, Input, PageHeader,
+  Archive, Check, Plus, Search, X,
+} from 'lucide-react';
+import {
+  Badge, Button, Field, FilterBar, FilterField, Input, PageHeader, Panel,
   Select, TBody, TD, TH, THead, TR, Table,
 } from '@x-nurse/ui';
 import {
@@ -24,6 +26,14 @@ const estimateNutrients = [
 ] as const;
 
 const draftNutrients = ['calories', 'protein', 'carbohydrate', 'fat'] as const;
+
+/** Labels of the nutrients a new food starts with, with the unit of the stored value. */
+const draftNutrientLabels: Record<(typeof draftNutrients)[number], string> = {
+  calories: 'Calorias (kcal)',
+  protein: 'Proteína (g)',
+  carbohydrate: 'Carboidrato (g)',
+  fat: 'Gordura (g)',
+};
 
 /** The Portuguese message for a refused estimate, keyed by the domain reason (008/FR-012). */
 function refusalMessage(reason: string | undefined): string {
@@ -432,9 +442,15 @@ function FoodRow({ food, onChanged, onError }: {
   );
 }
 
-function CreateFoodCard({ onChanged, onError }: {
+/** Folds case and accents so "acai" finds "Açaí". */
+function folded(text: string): string {
+  return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('pt-BR');
+}
+
+function CreateFoodCard({ onChanged, onError, onClose }: {
   onChanged: () => void;
   onError: (message: string | null) => void;
+  onClose: () => void;
 }) {
   const { session } = useOfficeSession();
   const [namePt, setNamePt] = useState('');
@@ -474,9 +490,17 @@ function CreateFoodCard({ onChanged, onError }: {
   };
 
   return (
-    <Card>
-      <CardHeader><CardTitle>Novo alimento</CardTitle></CardHeader>
-      <CardContent>
+    <Panel
+      title="Novo alimento"
+      description="O alimento nasce no catálogo com a proveniência do operador."
+      testId="create-food"
+      actions={(
+        <Button type="button" variant="ghost" size="icon" aria-label="Fechar novo alimento" onClick={onClose}>
+          <X />
+        </Button>
+      )}
+    >
+      <div className="px-5 pb-5">
         <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
           <Field label="Nome em português">
             {(id) => (
@@ -534,7 +558,7 @@ function CreateFoodCard({ onChanged, onError }: {
             )}
           </Field>
           {draftNutrients.map((key) => (
-            <Field key={key} label={`Nutriente: ${key}`}>
+            <Field key={key} label={draftNutrientLabels[key]}>
               {(id) => (
                 <Input
                   id={id}
@@ -559,8 +583,8 @@ function CreateFoodCard({ onChanged, onError }: {
             </Button>
           </div>
         </form>
-      </CardContent>
-    </Card>
+      </div>
+    </Panel>
   );
 }
 
@@ -569,6 +593,13 @@ export function NutritionAdminPage() {
   const { session } = useOfficeSession();
   const [foods, setFoods] = useState<FoodView[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [query, setQuery] = useState('');
+  const shown = useMemo(() => {
+    const wanted = folded(query.trim());
+    return (foods ?? []).filter((food) => !wanted
+      || folded(`${food.namePt ?? ''} ${food.nameEn ?? ''}`).includes(wanted));
+  }, [foods, query]);
 
   const load = useCallback(async () => {
     if (!session) {
@@ -584,10 +615,15 @@ export function NutritionAdminPage() {
   useEffect(() => { void load(); }, [load]);
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6">
+    <div className="space-y-6">
       <PageHeader
         title="Alimentos"
         description="Catálogo compartilhado: nomes, proveniência, conflitos e estimativas."
+        actions={creating ? null : (
+          <Button type="button" onClick={() => setCreating(true)}>
+            <Plus /> Novo alimento
+          </Button>
+        )}
       />
       {error ? (
         <p
@@ -598,15 +634,40 @@ export function NutritionAdminPage() {
           {error}
         </p>
       ) : null}
-      <CreateFoodCard onChanged={() => { void load(); }} onError={setError} />
-      <Card>
-        <CardHeader><CardTitle>Catálogo de alimentos</CardTitle></CardHeader>
+      {creating ? (
+        <CreateFoodCard
+          onChanged={() => { void load(); }}
+          onError={setError}
+          onClose={() => setCreating(false)}
+        />
+      ) : null}
+      <FilterBar label="Busca de alimentos">
+        <FilterField label="Buscar por nome em português ou inglês" grow>
+          {(id) => (
+            <span className="relative block">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle" aria-hidden />
+              <Input
+                id={id}
+                type="search"
+                className="h-9 pl-9"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="ex.: abacate"
+              />
+            </span>
+          )}
+        </FilterField>
+        <p className="self-end pb-2 text-sm text-muted" data-testid="food-count" aria-live="polite">
+          {foods ? `${shown.length} de ${foods.length} alimentos` : 'Carregando…'}
+        </p>
+      </FilterBar>
+      <Panel title="Catálogo de alimentos">
         <Table>
           <THead>
             <TR><TH>Nomes</TH><TH>Categoria</TH><TH>Estado</TH><TH>Ações</TH></TR>
           </THead>
           <TBody>
-            {(foods ?? []).map((food) => (
+            {shown.map((food) => (
               <FoodRow
                 key={`${food.id}-${food.retired ? 'r' : 'a'}-${food.confirmedFields.join()}`}
                 food={food}
@@ -617,9 +678,12 @@ export function NutritionAdminPage() {
           </TBody>
         </Table>
         {foods?.length === 0 ? (
-          <CardContent><p className="text-sm text-subtle">Nenhum alimento no catálogo ainda.</p></CardContent>
+          <p className="px-5 pb-5 text-sm text-subtle">Nenhum alimento no catálogo ainda.</p>
         ) : null}
-      </Card>
+        {foods && foods.length > 0 && shown.length === 0 ? (
+          <p className="px-5 pb-5 text-sm text-subtle">Nenhum alimento com esse nome.</p>
+        ) : null}
+      </Panel>
     </div>
   );
 }

@@ -4,11 +4,12 @@ import { expect, test, type Page } from '@playwright/test';
 import pg from 'pg';
 import { origins } from './origins';
 
-// S2 (XNU-80): the catalog screen is role-gated. A denied role sees the refusal on the real
-// screen and the API writes the audit row. The publish-and-show proof moved to
+// S2 (XNU-80) and decision 0020 (XNU-67): the catalog is role-gated. A denied role does not see
+// the area in the menu, gets the denied panel on its URL, and the API refuses the read and writes
+// the audit row. The publish-and-show proof moved to
 // site-publish.spec.ts (005/T-036). Real screens, real API, real Postgres.
 
-const { backoffice } = origins;
+const { api, backoffice } = origins;
 const password = 'operator long password';
 
 function createOperator(roles: string): string {
@@ -29,15 +30,27 @@ async function signIn(page: Page, email: string) {
   await page.getByLabel('Senha').fill(password);
   await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(page).toHaveURL(/\/painel$/u);
-  await page.getByRole('link', { name: 'Catálogo' }).first().click();
-  await expect(page).toHaveURL(/\/catalogo$/u);
 }
 
-test('AC-003.1 an affiliate finance operator is denied the catalog, and the API audits the attempt', async ({ page }) => {
+test('AC-003.1 an affiliate finance operator is denied the catalog, and the API audits the attempt', async ({ page, request }) => {
   test.setTimeout(120_000);
   const email = createOperator('affiliate finance');
   await signIn(page, email);
-  await expect(page.getByRole('alert')).toHaveText('Seu papel não permite esta ação no catálogo.');
+  const menu = page.getByRole('navigation', { name: 'Principal' });
+  await expect(menu.getByRole('link', { name: 'Catálogo' })).toHaveCount(0);
+  await page.evaluate(() => {
+    window.history.pushState({}, '', '/catalogo');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+  await expect(page.getByTestId('area-denied')).toBeVisible();
+
+  // The API is the authority: the same operator's direct read is refused and audited.
+  const signedIn = await request.post(`${api}/v1/admin/auth/sign-in`, { data: { email, password } });
+  const { token } = await signedIn.json() as { token: string };
+  const denied = await request.get(`${api}/v1/admin/catalog/products`, {
+    headers: { authorization: `Bearer ${token}` },
+  });
+  expect(denied.status()).toBe(403);
 
   const owner = new pg.Client({ connectionString: process.env.MIGRATION_DATABASE_URL });
   await owner.connect();

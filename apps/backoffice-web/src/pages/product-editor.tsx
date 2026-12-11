@@ -8,15 +8,17 @@ import {
   Archive, ArrowLeft, Save, Send,
 } from 'lucide-react';
 import {
-  Badge, Button, Card, CardContent, CardHeader, CardTitle, Dialog, Field, Input, PageHeader, Select,
-  Textarea,
+  Badge, Button, Card, CardContent, CardHeader, CardTitle, ConfirmDialog, Dialog, Field, Input,
+  PageHeader, Select, Textarea,
 } from '@x-nurse/ui';
 import {
   ApiFailure, productTypes, type Category, type Product, type ProductInput, type ProductType,
 } from '@x-nurse/contracts';
 import { api } from '../api';
 import { useOfficeSession } from '../session';
-import { catalogFailure, productStatus, typeNames } from './catalog';
+import {
+  canWriteCatalog, catalogFailure, productStatus, typeNames,
+} from './catalog';
 
 const factFields = [
   ['regulatoryStatus', 'Situação regulatória'],
@@ -106,6 +108,7 @@ export function ProductEditorPage() {
   const [message, setMessage] = useState<{ tone: 'danger' | 'success'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmPublish, setConfirmPublish] = useState(false);
+  const [confirmArchive, setConfirmArchive] = useState(false);
   const [invalid, setInvalid] = useState<string[]>([]);
   const [failureCode, setFailureCode] = useState<string | null>(null);
   // The ref decides at navigation time (state lags one render and would block the
@@ -199,21 +202,26 @@ export function ProductEditorPage() {
     return <p role={message ? 'alert' : 'status'} className="text-sm text-muted">{message?.text ?? 'Carregando…'}</p>;
   }
   const status = product ? productStatus[product.lifecycle] : null;
+  const writer = canWriteCatalog(session?.roles ?? []);
+  const readOnlyStatus = status ? <Badge variant={status[0]} data-testid="product-status">{status[1]}</Badge> : null;
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <Link to="/catalogo" className="inline-flex items-center gap-1 text-sm text-muted hover:text-foreground"><ArrowLeft className="size-4" aria-hidden />Catálogo</Link>
+      <Link to="/catalogo" className="inline-flex items-center gap-1 text-sm text-muted hover:text-foreground">
+        <ArrowLeft className="size-4" aria-hidden />
+        Catálogo
+      </Link>
       <PageHeader
         title={product?.name ?? 'Novo produto'}
         description={product ? `/${product.slug} · atualizado em ${new Date(product.updatedAt).toLocaleString('pt-BR')}` : 'O produto nasce como rascunho.'}
-        actions={product ? (
+        actions={product && writer ? (
           <>
             {status ? <Badge variant={status[0]} className="self-center" data-testid="product-status">{status[1]}</Badge> : null}
-            <Button variant="outline" disabled={busy || product.lifecycle === 'archived'} onClick={() => { void run(() => api.adminArchive(session!.token, product.id), 'Produto arquivado.'); }}><Archive /> Arquivar</Button>
+            <Button variant="outline" disabled={busy || product.lifecycle === 'archived'} onClick={() => setConfirmArchive(true)}><Archive /> Arquivar</Button>
             <Button disabled={busy} onClick={() => setConfirmPublish(true)}>
               <Send /> Publicar
             </Button>
           </>
-        ) : null}
+        ) : readOnlyStatus}
       />
       {message ? (
         <p role={message.tone === 'danger' ? 'alert' : 'status'} className={message.tone === 'danger' ? 'rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger' : 'rounded-lg border border-success/30 bg-success/10 p-3 text-sm text-success'}>{message.text}</p>
@@ -224,6 +232,7 @@ export function ProductEditorPage() {
         onChange={() => { setDirty(true); setInvalid([]); setFailureCode(null); }}
         className="space-y-6"
       >
+        <fieldset disabled={!writer} className="contents">
         <Card>
           <CardHeader><CardTitle>Identidade</CardTitle></CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
@@ -283,7 +292,16 @@ export function ProductEditorPage() {
             ))}
           </CardContent>
         </Card>
-        <Button type="submit" variant="secondary" disabled={busy}><Save /> Salvar rascunho</Button>
+        </fieldset>
+        {writer ? (
+          <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-background/90 px-4 py-3 backdrop-blur lg:-mx-8 lg:px-8">
+            <p className="text-xs text-muted" data-testid="editor-state">
+              {dirty ? 'Alterações não salvas.' : 'Tudo salvo.'}
+              {product?.lifecycle === 'published' ? ' Salvar não muda o site; publique para atualizá-lo.' : ''}
+            </p>
+            <Button type="submit" variant="secondary" disabled={busy}><Save /> Salvar rascunho</Button>
+          </div>
+        ) : <p className="text-sm text-muted">Seu papel lê o catálogo, mas não o altera.</p>}
       </form>
       {creating ? null : (
         <Card>
@@ -325,6 +343,20 @@ export function ProductEditorPage() {
         </p>
         {dirty ? <p className="mt-2 text-sm text-warning">Há alterações não salvas no formulário; a publicação usa o último rascunho salvo.</p> : null}
       </Dialog>
+
+      <ConfirmDialog
+        open={confirmArchive}
+        title="Arquivar este produto?"
+        description="O produto sai do catálogo público e das buscas do site. Ele continua no backoffice e pode ser editado e publicado de novo."
+        confirmLabel="Arquivar"
+        destructive
+        busy={busy}
+        onCancel={() => setConfirmArchive(false)}
+        onConfirm={() => {
+          setConfirmArchive(false);
+          void run(() => api.adminArchive(session!.token, product!.id), 'Produto arquivado.');
+        }}
+      />
 
       <Dialog
         open={blocker.state === 'blocked'}

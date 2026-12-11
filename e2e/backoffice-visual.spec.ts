@@ -3,9 +3,10 @@ import { execFileSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
 import { origins } from './origins';
 
-// 009/FR-001, FR-003, FR-008 (XNU-83 visual wave): the backoffice wears the electric-blue
-// identity, marks planned areas "em breve", keeps dead affordances honest, guards unsaved
-// edits, and confirms publishing. Real screens, real API, real Postgres.
+// 009/FR-001, FR-003, FR-008 (XNU-83 visual wave) and decision 0020 (XNU-67): the backoffice
+// wears the electric-blue identity, shows only the areas the operator's roles open, refuses the
+// others with a denied panel, guards unsaved edits, and confirms publishing. Real screens, real
+// API, real Postgres.
 
 const { backoffice } = origins;
 const password = 'operator long password';
@@ -73,33 +74,30 @@ test('sign-in brand, honest nav, coming soon vs 404, session chip, and dead cont
   await expect(page.getByTestId('operator-chip')).toContainText(email);
   await expect(page.getByTestId('session-countdown')).toContainText(/\d{1,2}:[0-5]\d/u);
 
-  // Planned areas are marked and land on the coming-soon page, not on the 404.
-  const jobs = page.getByRole('link', { name: /Jobs/iu });
-  await expect(jobs).toHaveAttribute('aria-disabled', 'true');
-  await expect(jobs.getByText('em breve')).toBeVisible();
-  // A disclosed-disabled nav item still navigates for pointer users
-  // (Playwright refuses to click aria-disabled elements by default).
-  await jobs.click({ force: true });
-  await expect(page.getByTestId('coming-soon')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Jobs chega em breve' })).toBeVisible();
+  // The menu holds only real areas: no "em breve" entry, and the super admin sees every one.
+  const menu = page.getByRole('navigation', { name: 'Principal' });
+  await expect(menu.getByText('em breve')).toHaveCount(0);
+  await expect(menu.getByRole('link')).toHaveText([
+    'Painel', 'Contas', 'Catálogo', 'Treinos', 'Alimentos', 'Auditoria',
+  ]);
 
-  // A typo URL lands on the real 404 (in-app navigation: a reload ends the in-memory session).
-  await page.evaluate(() => {
-    window.history.pushState({}, '', '/rota-inexistente');
+  // A former placeholder and a typo URL both land on the real 404 (in-app navigation: a reload
+  // ends the in-memory session).
+  const visit = (target: string) => page.evaluate((path) => {
+    window.history.pushState({}, '', path);
     window.dispatchEvent(new PopStateEvent('popstate'));
-  });
+  }, target);
+  await visit('/jobs');
   await expect(page.getByRole('heading', { name: 'Página não encontrada' })).toBeVisible();
-  await expect(page.getByTestId('coming-soon')).toHaveCount(0);
+  await visit('/rota-inexistente');
+  await expect(page.getByRole('heading', { name: 'Página não encontrada' })).toBeVisible();
 
-  // Accounts: the search is real now (003/FR-011, XNU-94); the controls the current delivery
-  // cannot answer for stay disabled with a reason, not dead.
+  // Accounts: search and the status filter are real (003/FR-011); no disabled placeholders.
   await page.getByRole('link', { name: 'Contas' }).click();
   await expect(page).toHaveURL(/\/contas$/u);
   await expect(page.getByLabel('Buscar contas')).toBeEnabled();
-  await expect(page.getByLabel('Status')).toBeDisabled();
-  await expect(page.getByRole('button', { name: 'Exportar CSV' })).toBeDisabled();
-  await expect(page.getByRole('button', { name: 'Próxima' })).toBeDisabled();
-  await expect(page.getByRole('button', { name: /Ações para/iu })).toHaveCount(0);
+  await expect(page.getByLabel('Status')).toBeEnabled();
+  await expect(page.locator('button:disabled', { hasText: /Revelar|Exportar CSV|Agendar/u })).toHaveCount(0);
 
   // Audit: the trail is real now (003/FR-018) — filters, apply, and export work, so an honest
   // page shows them enabled; disabled-with-a-reason would be a lie here.
@@ -108,6 +106,44 @@ test('sign-in brand, honest nav, coming soon vs 404, session chip, and dead cont
   await expect(page.getByLabel('De')).toBeEnabled();
   await expect(page.getByRole('button', { name: 'Aplicar' })).toBeEnabled();
   await expect(page.getByRole('button', { name: 'Exportar' })).toBeEnabled();
+  await expect(page.getByLabel('Só alterações e recusas')).toBeChecked();
+});
+
+test('each role sees only its areas, and an area outside the role shows the denied panel', async ({ page }) => {
+  test.setTimeout(120_000);
+  await signInWithPassword(page, createOperator('support'));
+  await expect(page.getByRole('heading', { name: 'Ative a verificação em duas etapas' })).toBeVisible();
+  const secret = (await page.getByTestId('totp-secret').textContent())!.trim();
+  await page.getByLabel('Código').fill(totp(secret));
+  await page.getByRole('button', { name: 'Verificar' }).click();
+  await expect(page).toHaveURL(/\/painel$/u);
+
+  // Support (003 section 6.1): accounts, catalog and training reads, and its own audit; never the
+  // food catalog, which is catalog editing.
+  const menu = page.getByRole('navigation', { name: 'Principal' });
+  await expect(menu.getByRole('link')).toHaveText(['Painel', 'Contas', 'Catálogo', 'Treinos', 'Auditoria']);
+  await expect(menu.getByRole('link', { name: 'Alimentos' })).toHaveCount(0);
+  await expect(page.getByTestId('operator-roles')).toHaveText('Suporte');
+
+  await page.evaluate(() => {
+    window.history.pushState({}, '', '/alimentos');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+  await expect(page.getByTestId('area-denied')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Esta área não faz parte do seu papel' })).toBeVisible();
+
+  // Support reads the catalog without the editors' actions.
+  await page.getByRole('link', { name: 'Catálogo', exact: true }).click();
+  await expect(page.getByText(/^\d+ produtos neste filtro$/u)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Novo produto' })).toHaveCount(0);
+  await expect(page.getByLabel('Nome da categoria (PT)')).toHaveCount(0);
+
+  // Support reads training without the save, retire or launch controls (catalog:write).
+  await page.getByRole('link', { name: 'Treinos', exact: true }).click();
+  await expect(page.getByTestId('training-read-only')).toBeVisible();
+  await expect(page.getByTestId('launch-state')).toBeVisible();
+  await expect(page.getByTestId('launch-toggle')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Salvar|Aposentar/u })).toHaveCount(0);
 });
 
 test('publishing asks for confirmation, refused fields are highlighted, and unsaved edits block leaving', async ({ page }) => {

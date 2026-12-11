@@ -601,6 +601,15 @@ describe('api composition root', { timeout: 120_000 }, () => {
       expect((await call('GET', '/v1/admin/audit')).status).toBe(401);
       expect((await call('GET', '/v1/admin/audit?from=nope', admin)).status).toBe(400);
       expect((await call('GET', '/v1/admin/audit?page=0', admin)).status).toBe(400);
+      expect((await call('GET', '/v1/admin/audit?changes=yes', admin)).status).toBe(400);
+
+      // Changes only: the allowed reads leave the trail, everything else stays.
+      const changes = await (await call('GET', '/v1/admin/audit?changes=1&pageSize=200', admin))
+        .json() as { entries: { action: string; result: string }[] };
+      expect(changes.entries.length).toBeGreaterThan(0);
+      expect(changes.entries.some((row) => /:read(-all|-own)?$/u.test(row.action) && row.result === 'allowed'))
+        .toBe(false);
+      expect((await call('GET', '/v1/admin/audit?changes=0', admin)).status).toBe(200);
 
       // AC-018.1: filtering by one operator shows only that operator's actions.
       const filtered = await (await call('GET', '/v1/admin/audit?operator=editor%40', admin))
