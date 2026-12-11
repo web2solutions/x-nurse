@@ -523,6 +523,16 @@ describe('api composition root', { timeout: 120_000 }, () => {
       expect((await call('POST', `/v1/admin/feedback/${unknown}/notes`, { body: 'nota' }, root)).status)
         .toBe(404);
       expect((await call('POST', '/v1/app/feedback', { message: 'oi' })).status).toBe(401);
+      expect(await (await call('GET', '/v1/admin/content/categories/guide', undefined, root)).json())
+        .toEqual({ categories: [] });
+      const guide = { slug: 'preparo', nameEn: 'Prep', namePt: 'Preparo' };
+      const made = await call('POST', '/v1/admin/content/categories/guide', guide, root);
+      expect(made.status).toBe(201);
+      const { id: guideId } = await made.json() as { id: string };
+      expect((await call('PUT', `/v1/admin/content/categories/guide/${guideId}`, guide, root)).status)
+        .toBe(200);
+      expect((await call('DELETE', `/v1/admin/content/categories/guide/${guideId}`, undefined, root)).status)
+        .toBe(204);
     } finally {
       await new Promise((resolve) => { server.close(resolve); });
       await container.close();

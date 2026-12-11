@@ -45,6 +45,7 @@ export { default as PostgresBackofficeReadStore } from './postgres-backoffice-re
 export { default as PostgresRevealStore } from './postgres-reveal-store';
 export { default as PostgresDeletionStore } from './postgres-deletion-store';
 export { default as PostgresFeedbackStore } from './postgres-feedback-store';
+export { default as PostgresContentCategoryStore } from './postgres-content-category-store';
 export { default as PostgresProgramStore } from './postgres-program-store';
 export { default as PostgresExerciseStore } from './postgres-exercise-store';
 export { default as PostgresLaunchStore } from './postgres-launch-store';

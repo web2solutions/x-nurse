@@ -340,3 +340,10 @@ export {
 export type {
   FeedbackCategoryValue, FeedbackEntryView, FeedbackInputValue, FeedbackStateValue,
 } from './feedback';
+export {
+  categoryKindSchema, contentCategoryInputSchema, contentCategoryListSchema,
+  contentCategorySchema, contentPaths,
+} from './content';
+export type {
+  CategoryKindValue, ContentCategoryInput, ContentCategoryView,
+} from './content';

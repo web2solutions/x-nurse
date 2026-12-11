@@ -111,3 +111,28 @@ describe('api client feedback calls (003/FR-015)', () => {
     ]);
   });
 });
+
+describe('api client content categories (003/FR-027)', () => {
+  it('lists, creates, updates and deletes categories', async () => {
+    const category = {
+      id, kind: 'guide', slug: 'preparo', nameEn: 'Prep', namePt: 'Preparo', color: null, usage: 0,
+    };
+    const { api, calls } = client([
+      [200, { categories: [category] }],
+      [201, category],
+      [200, category],
+      [204, null],
+    ]);
+    const input = { slug: 'preparo', nameEn: 'Prep', namePt: 'Preparo' };
+    await expect(api.adminContentCategories('t', 'guide')).resolves.toEqual([category]);
+    await expect(api.adminSaveContentCategory('t', 'guide', null, input)).resolves.toEqual(category);
+    await expect(api.adminSaveContentCategory('t', 'guide', id, input)).resolves.toEqual(category);
+    await expect(api.adminDeleteContentCategory('t', 'guide', id)).resolves.toBeUndefined();
+    expect(calls.map((call) => `${call.method} ${call.url}`)).toEqual([
+      'GET /v1/admin/content/categories/guide',
+      'POST /v1/admin/content/categories/guide',
+      `PUT /v1/admin/content/categories/guide/${id}`,
+      `DELETE /v1/admin/content/categories/guide/${id}`,
+    ]);
+  });
+});

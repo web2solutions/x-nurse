@@ -49,6 +49,10 @@ import {
   feedbackEntrySchema, feedbackListSchema, feedbackPaths, feedbackSentSchema,
   type FeedbackEntryView, type FeedbackInputValue, type FeedbackStateValue,
 } from './feedback';
+import {
+  contentCategoryListSchema, contentCategorySchema, contentPaths,
+  type CategoryKindValue, type ContentCategoryInput, type ContentCategoryView,
+} from './content';
 import ApiFailure from './api-failure';
 import {
   adminOperatorListSchema, adminOperatorSchema, operatorInviteResultSchema, operatorPaths,
@@ -482,6 +486,38 @@ export default class ApiClient {
   async adminAddFeedbackNote(token: string, id: string, body: string): Promise<FeedbackEntryView> {
     const path = catalogPath(feedbackPaths.adminFeedbackNotes, { id });
     return feedbackEntrySchema.parse(await this.#post(path, { body }, ApiClient.#bearer(token)));
+  }
+
+  /** Product or guide categories with how many items use each (003/FR-027). */
+  async adminContentCategories(
+    token: string,
+    kind: CategoryKindValue,
+  ): Promise<ContentCategoryView[]> {
+    const path = catalogPath(contentPaths.adminCategories, { kind });
+    return contentCategoryListSchema.parse(await this.#get(path, token)).categories;
+  }
+
+  async adminSaveContentCategory(
+    token: string,
+    kind: CategoryKindValue,
+    id: string | null,
+    input: ContentCategoryInput,
+  ): Promise<ContentCategoryView> {
+    const path = id === null
+      ? catalogPath(contentPaths.adminCategories, { kind })
+      : catalogPath(contentPaths.adminCategory, { kind, id });
+    const body = await this.#post(path, input, ApiClient.#bearer(token), id === null ? 'POST' : 'PUT');
+    return contentCategorySchema.parse(body);
+  }
+
+  /** Deletes an unused category; the API answers 409 category_in_use otherwise. */
+  async adminDeleteContentCategory(
+    token: string,
+    kind: CategoryKindValue,
+    id: string,
+  ): Promise<void> {
+    const path = catalogPath(contentPaths.adminCategory, { kind, id });
+    await this.#post(path, undefined, ApiClient.#bearer(token), 'DELETE');
   }
 
   /** The account confirms the deletion with the mailed link (no session). */

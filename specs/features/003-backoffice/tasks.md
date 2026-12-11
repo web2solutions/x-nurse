@@ -121,7 +121,7 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/backoffice-we
 - [ ] T-121
 - [ ] T-122
 - [ ] T-123
-- [ ] T-124
+- [x] T-124 (XNU-51: product categories with color and guide categories in both languages; create, rename, delete by typing the name; a category in use is disabled on screen and refused by the API with 409; `e2e/categories.spec.ts`, `content-categories-flow.test.ts` AC-027.1)
 - [ ] T-125
 - [ ] T-126
 - [ ] T-127
