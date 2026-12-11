@@ -191,28 +191,48 @@ export function ProtocolStudio({ insights }: { insights: Pick<I, 'doseLadder' | 
   </Panel>;
 }
 
-/** Week slider over the described cycle: titration step, plateau and reported onset per week. */
-export function CycleSimulator({ insights }: { insights: Pick<I, 'cycle' | 'titration' | 'onset'> }) {
-  const total = InsightsModel.weeks(insights);
+function cycleSpan(cycle: I['cycles'][number] | I['cycle']): string {
+  if (!cycle?.weeksMin || !cycle.weeksMax) return 'sem término descrito';
+  return cycle.weeksMin === cycle.weeksMax ? `${cycle.weeksMin} sem` : `${cycle.weeksMin}–${cycle.weeksMax} sem`;
+}
+
+/** Week slider. Each described cycle stays selectable; none is collapsed into the others. */
+export function CycleSimulator({ insights }: { insights: Pick<I, 'cycle' | 'cycles' | 'titration' | 'onset'> }) {
+  const options: I['cycles'] = insights.cycles.length
+    ? insights.cycles
+    : insights.cycle
+      ? [{ ...insights.cycle, label: 'Ciclo descrito', dose: null, note: null }]
+      : [];
+  const [index, setIndex] = useState(0);
+  const selected = options[Math.min(index, Math.max(0, options.length - 1))] ?? null;
+  const activeCycle = selected ?? insights.cycle;
+  const total = activeCycle?.weeksMax
+    ?? InsightsModel.weeks({ cycle: activeCycle, titration: insights.titration, onset: insights.onset });
   const [week, setWeek] = useState(1);
+  const shown = Math.min(week, total);
   const id = useId();
-  if (!insights.titration.length && !insights.onset.length && !insights.cycle) return null;
+  if (!insights.titration.length && !insights.onset.length && !activeCycle) return null;
   const steps = InsightsModel.steps(insights.titration, total);
-  const step = InsightsModel.stepAt(steps, week);
-  const active = InsightsModel.onsetAt(insights.onset, week);
-  const plateau = insights.cycle?.plateauWeek ?? null;
-  return <Panel title="Simulador de ciclo" icon={Clock} testId="cycle-simulator" aside={insights.cycle?.weeksMin ? `ciclo descrito: ${insights.cycle.weeksMin}–${insights.cycle.weeksMax ?? insights.cycle.weeksMin} semanas` : undefined}>
-    <label htmlFor={id} className="flex items-baseline justify-between text-sm"><span>Semana</span><output htmlFor={id} className="font-mono text-2xl font-semibold text-accent">{week}</output></label>
-    <input id={id} type="range" min={1} max={total} value={week} onChange={(event) => setWeek(Number(event.target.value))} className="mt-2 w-full accent-[var(--color-accent)]" />
+  const step = InsightsModel.stepAt(steps, shown);
+  const active = InsightsModel.onsetAt(insights.onset, shown);
+  const plateau = activeCycle?.plateauWeek ?? null;
+  return <Panel title="Simulador de ciclo" icon={Clock} testId="cycle-simulator" aside={selected ? `${selected.label}: ${cycleSpan(selected)}` : undefined}>
+    {options.length > 1 ? <div className="mb-4 flex flex-wrap gap-2" role="listbox" aria-label="Ciclos descritos">{options.map((option, optionIndex) => <button key={option.label} type="button" aria-pressed={optionIndex === index} onClick={() => { setIndex(optionIndex); setWeek(1); }} className="min-h-11 rounded-xl border border-border px-3 py-2 text-left transition hover:border-accent aria-pressed:border-accent aria-pressed:bg-accent/10">
+      <span className="block text-sm font-semibold">{option.label}</span>
+      <span className="font-mono text-[11px] text-muted">{option.dose ? `${option.dose} · ` : ''}{cycleSpan(option)}</span>
+    </button>)}</div> : null}
+    {selected?.note ? <p className="mb-3 text-xs text-muted">{selected.note}</p> : null}
+    <label htmlFor={id} className="flex items-baseline justify-between text-sm"><span>Semana</span><output htmlFor={id} className="font-mono text-2xl font-semibold text-accent">{shown}</output></label>
+    <input id={id} type="range" min={1} max={total} value={shown} onChange={(event) => setWeek(Number(event.target.value))} className="mt-2 w-full accent-[var(--color-accent)]" />
     <div className="relative mt-1 h-6" aria-hidden>
       {insights.onset.map((row) => <span key={`${row.weekFrom}-${row.effect}`} className="absolute top-1 h-1.5 rounded-full bg-info/50" style={{ left: `${((row.weekFrom - 1) / Math.max(1, total - 1)) * 100}%`, width: `${(((row.weekTo ?? total) - row.weekFrom) / Math.max(1, total - 1)) * 100}%` }} />)}
       {plateau && plateau <= total ? <span className="absolute top-0 h-4 w-0.5 bg-warning" style={{ left: `${((plateau - 1) / Math.max(1, total - 1)) * 100}%` }} /> : null}
     </div>
     <div className="mt-3 grid gap-3 sm:grid-cols-2">
       <div className="rounded-xl border border-border bg-card/40 p-4"><p className="text-[11px] text-muted">Etapa descrita</p><p className="mt-1 font-mono text-lg font-semibold">{step ? `${fmt(step.dose)} ${step.unit}` : '—'}</p>{step ? <p className="text-xs text-muted">{step.purpose}</p> : null}</div>
-      <div className="rounded-xl border border-border bg-card/40 p-4"><p className="text-[11px] text-muted">Relatado nesta fase</p>{active.length ? <ul className="mt-1 space-y-1 text-sm">{active.map((row) => <li key={row.effect}>{row.effect}</li>)}</ul> : <p className="mt-1 text-sm text-muted">Nada descrito para esta semana.</p>}{plateau && week >= plateau ? <p className="mt-2 text-xs text-warning">Platô descrito a partir da semana {plateau}.</p> : null}</div>
+      <div className="rounded-xl border border-border bg-card/40 p-4"><p className="text-[11px] text-muted">Relatado nesta fase</p>{active.length ? <ul className="mt-1 space-y-1 text-sm">{active.map((row) => <li key={row.effect}>{row.effect}</li>)}</ul> : <p className="mt-1 text-sm text-muted">Nada descrito para esta semana.</p>}{plateau && shown >= plateau ? <p className="mt-2 text-xs text-warning">Platô descrito a partir da semana {plateau}.</p> : null}</div>
     </div>
-    {steps.length ? <div className="mt-4" data-pro><StepChart steps={steps} total={total} week={week} unit={steps[0].unit} /></div> : null}
+    {steps.length ? <div className="mt-4" data-pro><StepChart steps={steps} total={total} week={shown} unit={steps[0].unit} /></div> : null}
   </Panel>;
 }
 

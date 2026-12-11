@@ -1,0 +1,436 @@
+{
+  "tirzepatide": {
+    "bestFor": [
+      "Perda de gordura"
+    ],
+    "pk": {
+      "halfLifeHours": 120,
+      "tmaxHours": 48,
+      "durationHours": 168,
+      "bioavailabilityPct": 80,
+      "molarMass": 4813
+    },
+    "effects": [
+      {
+        "area": "fatLoss",
+        "score": 10,
+        "basis": "anecdotal"
+      },
+      {
+        "area": "recovery",
+        "score": 2,
+        "basis": "anecdotal"
+      },
+      {
+        "area": "endurance",
+        "score": 1,
+        "basis": "anecdotal"
+      },
+      {
+        "area": "cognition",
+        "score": 1,
+        "basis": "anecdotal"
+      },
+      {
+        "area": "muscle",
+        "score": 0,
+        "basis": "anecdotal"
+      },
+      {
+        "area": "strength",
+        "score": 0,
+        "basis": "anecdotal"
+      }
+    ],
+    "doseLadder": [
+      {
+        "level": "low",
+        "min": 1,
+        "max": 2.5,
+        "unit": "mg",
+        "frequency": "Semanal",
+        "note": "Faixa de entrada descrita"
+      },
+      {
+        "level": "mid",
+        "min": 2.5,
+        "max": 5,
+        "unit": "mg",
+        "frequency": "Semanal",
+        "note": "Faixa mais estudada"
+      },
+      {
+        "level": "high",
+        "min": 7.5,
+        "max": 15,
+        "unit": "mg",
+        "frequency": "Semanal",
+        "note": "Escalada de 2,5 mg a cada 4 semanas"
+      }
+    ],
+    "useCases": [
+      {
+        "goal": "Microdose para apetite",
+        "weeksMin": 12,
+        "weeksMax": 24,
+        "dose": "1–2 mg",
+        "titration": "Em geral dividida em duas aplicações na semana."
+      },
+      {
+        "goal": "Corte padrão",
+        "weeksMin": 8,
+        "weeksMax": 16,
+        "dose": "2,5 a 5 mg",
+        "titration": "2,5 mg por 4 semanas e depois manter 5 mg."
+      },
+      {
+        "goal": "Corte agressivo",
+        "weeksMin": 12,
+        "weeksMax": 24,
+        "dose": "5 a 10 mg",
+        "titration": "Subir 2,5 mg a cada 4 semanas, se tolerado."
+      },
+      {
+        "goal": "Protocolo clínico",
+        "weeksMin": 16,
+        "weeksMax": 72,
+        "dose": "5 a 15 mg",
+        "titration": "Titulação completa; maior efeito descrito às 72 semanas."
+      },
+      {
+        "goal": "Preparação",
+        "weeksMin": 8,
+        "weeksMax": 12,
+        "dose": "2,5–5 mg",
+        "titration": "Interromper 2 a 3 semanas antes."
+      },
+      {
+        "goal": "Manutenção",
+        "weeksMin": 8,
+        "weeksMax": 12,
+        "dose": "2,5 mg"
+      }
+    ],
+    "titration": [
+      {
+        "weekFrom": 1,
+        "weekTo": 4,
+        "dose": 2.5,
+        "unit": "mg",
+        "purpose": "Tolerância, ainda não é a dose terapêutica"
+      },
+      {
+        "weekFrom": 5,
+        "weekTo": 8,
+        "dose": 5,
+        "unit": "mg",
+        "purpose": "Primeira dose terapêutica"
+      },
+      {
+        "weekFrom": 9,
+        "weekTo": 12,
+        "dose": 7.5,
+        "unit": "mg",
+        "purpose": "Só se 5 mg estagnar e o trato gastrointestinal tolerar"
+      },
+      {
+        "weekFrom": 13,
+        "weekTo": 16,
+        "dose": 10,
+        "unit": "mg",
+        "purpose": "Raro para quem já está magro"
+      },
+      {
+        "weekFrom": 17,
+        "weekTo": 20,
+        "dose": 12.5,
+        "unit": "mg",
+        "purpose": "Escalada de 4 em 4 semanas até a dose mais alta tolerada"
+      },
+      {
+        "weekFrom": 21,
+        "weekTo": 24,
+        "dose": 15,
+        "unit": "mg",
+        "purpose": "Dose mais alta da sequência semanal"
+      }
+    ],
+    "cycles": [
+      {
+        "label": "Uso contínuo",
+        "dose": "2,5–15 mg semanais"
+      },
+      {
+        "label": "8 a 24 semanas",
+        "weeksMin": 8,
+        "weeksMax": 24,
+        "dose": "2,5–15 mg semanais"
+      },
+      {
+        "label": "Microdose para apetite",
+        "weeksMin": 12,
+        "weeksMax": 24,
+        "dose": "1–2 mg"
+      },
+      {
+        "label": "Corte padrão",
+        "weeksMin": 8,
+        "weeksMax": 16,
+        "dose": "2,5 a 5 mg"
+      },
+      {
+        "label": "Corte agressivo",
+        "weeksMin": 12,
+        "weeksMax": 24,
+        "dose": "5 a 10 mg"
+      },
+      {
+        "label": "Protocolo clínico",
+        "weeksMin": 16,
+        "weeksMax": 72,
+        "plateauWeek": 72,
+        "dose": "5 a 15 mg"
+      },
+      {
+        "label": "Preparação",
+        "weeksMin": 8,
+        "weeksMax": 12,
+        "dose": "2,5–5 mg",
+        "note": "Interromper 2 a 3 semanas antes."
+      },
+      {
+        "label": "Manutenção",
+        "weeksMin": 8,
+        "weeksMax": 12,
+        "dose": "2,5 mg"
+      }
+    ],
+    "onset": [
+      {
+        "weekFrom": 1,
+        "weekTo": 2,
+        "effect": "Perda de gordura mensurável na balança, depois da variação de água",
+        "area": "fatLoss"
+      },
+      {
+        "weekFrom": 4,
+        "weekTo": 4,
+        "effect": "Estado estável na dose em uso"
+      },
+      {
+        "weekFrom": 36,
+        "weekTo": 72,
+        "effect": "Maior efeito descrito nos ensaios",
+        "area": "fatLoss"
+      }
+    ],
+    "sideEffects": [
+      {
+        "name": "Náusea",
+        "tier": "common",
+        "mitigation": "17–22% nas doses terapêuticas, pior nas 48–72 h após a aplicação. Aplicar depois da maior refeição, dividir a dose semanal em duas aplicações e reduzir gordura na titulação."
+      },
+      {
+        "name": "Diarreia",
+        "tier": "common",
+        "mitigation": "13–16%. Hidratar bastante e acrescentar fibra solúvel."
+      },
+      {
+        "name": "Prisão de ventre",
+        "tier": "common",
+        "mitigation": "Cerca de 7%. Hidratar bastante e acrescentar fibra solúvel."
+      },
+      {
+        "name": "Queda de cabelo",
+        "tier": "uncommon",
+        "placeboPct": 1,
+        "mitigation": "4–5% nos grupos de dose de dois ensaios de controle de peso, contra 1% no placebo. Associada à redução de peso."
+      },
+      {
+        "name": "História pessoal ou familiar de carcinoma medular da tireoide",
+        "tier": "contraindication"
+      },
+      {
+        "name": "Neoplasia endócrina múltipla tipo 2",
+        "tier": "contraindication"
+      },
+      {
+        "name": "Reação alérgica grave ao composto ou a um componente",
+        "tier": "contraindication"
+      }
+    ],
+    "mistakes": [
+      {
+        "title": "Pular a titulação",
+        "fix": "A tolerância gastrointestinal limita a subida, não o efeito. Siga os degraus em vez de acelerar a perda."
+      },
+      {
+        "title": "Parar de uma vez",
+        "fix": "A fome de rebote aparece em 2 a 3 semanas. Desça um degrau e segure uma dose baixa antes de interromper."
+      }
+    ],
+    "synergy": [
+      {
+        "partnerSlug": "trevogrumab",
+        "partnerName": "Trevogrumab",
+        "kind": "synergistic",
+        "lean": 1.22,
+        "fat": 1.12,
+        "recovery": 1.05
+      },
+      {
+        "partnerSlug": "aod-9604",
+        "partnerName": "AOD-9604",
+        "kind": "synergistic",
+        "lean": 1.12,
+        "fat": 1.22,
+        "recovery": 1
+      },
+      {
+        "partnerSlug": "mots-c",
+        "partnerName": "MOTS-c",
+        "kind": "synergistic",
+        "lean": 1.08,
+        "fat": 1.22,
+        "recovery": 1.12
+      },
+      {
+        "partnerSlug": "bpc-157",
+        "partnerName": "BPC-157",
+        "kind": "synergistic",
+        "lean": 1.05,
+        "fat": 1.08,
+        "recovery": 1.22
+      },
+      {
+        "partnerSlug": "tesamorelin",
+        "partnerName": "Tesamorelin",
+        "kind": "synergistic",
+        "lean": 1.15,
+        "fat": 1.22,
+        "recovery": 1.07
+      },
+      {
+        "partnerSlug": "ace-031",
+        "partnerName": "ACE-031",
+        "kind": "synergistic",
+        "lean": 1.18,
+        "fat": 1.08,
+        "recovery": 1.05
+      },
+      {
+        "partnerSlug": "enclomiphene-citrate",
+        "partnerName": "Enclomiphene Citrate",
+        "kind": "synergistic",
+        "lean": 1.18,
+        "fat": 1.12,
+        "recovery": 1.14
+      },
+      {
+        "partnerSlug": "cagrilintide",
+        "partnerName": "Cagrilintide",
+        "kind": "synergistic",
+        "lean": 1.03,
+        "fat": 1.18,
+        "recovery": 1
+      },
+      {
+        "partnerSlug": "creatine-monohydrate",
+        "partnerName": "Creatine Monohydrate",
+        "kind": "synergistic",
+        "lean": 1.18,
+        "fat": 1.08,
+        "recovery": 1.06
+      },
+      {
+        "partnerSlug": "lipo-c",
+        "partnerName": "Lipo-C",
+        "kind": "synergistic",
+        "lean": 1.1,
+        "fat": 1.15,
+        "recovery": 1.05
+      },
+      {
+        "partnerSlug": "ghk-cu",
+        "partnerName": "GHK-Cu",
+        "kind": "synergistic",
+        "lean": 1.08,
+        "fat": 1.15,
+        "recovery": 1.13
+      },
+      {
+        "partnerSlug": "l-carnitine",
+        "partnerName": "L-Carnitine",
+        "kind": "synergistic",
+        "lean": 1.08,
+        "fat": 1.15,
+        "recovery": 1.08
+      },
+      {
+        "partnerSlug": "berberine",
+        "partnerName": "Berberine",
+        "kind": "additive",
+        "lean": 1,
+        "fat": 1.05,
+        "recovery": 1
+      }
+    ],
+    "trials": [
+      {
+        "name": "SURMOUNT-1",
+        "year": 2022,
+        "weeks": 72,
+        "population": "Participantes do grupo de 15 mg e do placebo",
+        "outcome": "Variação percentual média do peso",
+        "arms": [
+          {
+            "dose": "15 mg",
+            "value": -20.9,
+            "placebo": -3.1
+          }
+        ],
+        "ref": "Jastreboff et al., NEJM 2022"
+      }
+    ],
+    "projection": {
+      "metric": "weightPct",
+      "points": [
+        {
+          "dose": 15,
+          "unit": "mg",
+          "week": 72,
+          "value": -20.9
+        }
+      ],
+      "basisTrial": "SURMOUNT-1"
+    },
+    "pathway": {
+      "steps": [
+        {
+          "label": "Agonismo duplo GIP e GLP-1",
+          "detail": "Agonismo de GIP em potência plena, com GLP-1 um pouco abaixo do peptídeo nativo."
+        },
+        {
+          "label": "Supressão central do apetite",
+          "detail": "A perda de peso vem da redução da ingestão, via receptores de GLP-1 no hipotálamo e no tronco cerebral."
+        },
+        {
+          "label": "Esvaziamento gástrico mais lento",
+          "detail": "Prolonga a saciedade. O efeito diminui em parte ao longo de 4 a 6 semanas numa dose estável."
+        },
+        {
+          "label": "Insulina dependente de glicose",
+          "detail": "Estimula a secreção de insulina em resposta à glicose."
+        },
+        {
+          "label": "Efeito do GIP no tecido adiposo",
+          "detail": "Receptores de GIP no tecido adiposo branco melhoram o manejo dos lipídios depois da refeição."
+        },
+        {
+          "label": "Farmacocinética semanal",
+          "detail": "A ligação à albumina sustenta uma meia-vida de cerca de 5 dias e a aplicação subcutânea semanal."
+        }
+      ]
+    }
+  }
+}
