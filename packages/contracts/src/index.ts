@@ -141,6 +141,20 @@ export type {
   AdminAccount, AdminAccountSearch, AdminDashboard, DayCount,
 } from './backoffice';
 export {
+  acceptInviteInputSchema,
+  adminOperatorListSchema,
+  adminOperatorSchema,
+  operatorActiveInputSchema,
+  operatorInviteInputSchema,
+  operatorInviteResultSchema,
+  operatorPaths,
+  operatorRoleSchema,
+  operatorRolesInputSchema,
+} from './operators';
+export type {
+  AdminOperator, OperatorInviteInput, OperatorInviteResult, OperatorRoleName,
+} from './operators';
+export {
   adminExerciseListSchema,
   adminExerciseSchema,
   adminProgramListSchema,

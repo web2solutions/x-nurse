@@ -611,7 +611,8 @@ export default class TrainingController {
         {
           verify: async (operatorId, password) => {
             const found = await this.#deps.operatorStore.findById(operatorId);
-            return found !== null && await this.#deps.hasher.verify(found.passwordHash, password);
+            const hash = found?.passwordHash ?? null;
+            return hash !== null && this.#deps.hasher.verify(hash, password);
           },
         },
         this.#deps.clock,

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type {
-  OperatorAudit, OperatorRecord, OperatorSessionRecord, OperatorStore,
+  OperatorAudit, OperatorChange, OperatorDirectory, OperatorListing, OperatorRecord,
+  OperatorSessionRecord, OperatorStore,
 } from '@x-nurse/application';
 import { sanitizeAuditEvent } from '@x-nurse/domain';
 import type { Sequelize, Transaction } from 'sequelize';
@@ -8,7 +9,7 @@ import type { Sequelize, Transaction } from 'sequelize';
 type OperatorRow = {
   id: string;
   email: string;
-  password_hash: string;
+  password_hash: string | null;
   roles: string;
   totp_secret_sealed: string | null;
   totp_last_step: string | number | null;
@@ -22,8 +23,29 @@ type OperatorRow = {
 const operatorColumns = `id, email, password_hash, array_to_string(roles, ',') AS roles,
   totp_secret_sealed, totp_last_step, pending_secret_sealed, pending_expires_at, disabled_at FROM operators`;
 
+type ListingRow = {
+  id: string;
+  email: string;
+  roles: string;
+  has_password: boolean;
+  has_second_factor: boolean;
+  disabled_at: Date | null;
+  created_at: Date;
+  invite_expires_at: Date | null;
+};
+
+const listingColumns = `id, email, array_to_string(roles, ',') AS roles,
+  password_hash IS NOT NULL AS has_password, totp_secret_sealed IS NOT NULL AS has_second_factor,
+  disabled_at, created_at, invite_expires_at FROM operators`;
+
+/** The trigger of migration 20261211100000 refuses to remove the last active super admin. */
+function lastSuperAdmin(error: unknown): boolean {
+  const cause = (error as { parent?: { message?: string }; message?: string });
+  return `${cause.parent?.message ?? ''} ${cause.message ?? ''}`.includes('last_super_admin');
+}
+
 /** Operators, their sessions, and their audit rows on Postgres, always as app_auth. */
-export default class PostgresOperatorStore implements OperatorStore {
+export default class PostgresOperatorStore implements OperatorStore, OperatorDirectory {
   readonly #sequelize: Sequelize;
 
   constructor(sequelize: Sequelize) {
@@ -133,6 +155,111 @@ export default class PostgresOperatorStore implements OperatorStore {
          :correlationId)`,
       { ...event, roles: JSON.stringify(event.roles) },
     );
+  }
+
+  async list(): Promise<OperatorListing[]> {
+    const rows = await this.#run(
+      `SELECT ${listingColumns} ORDER BY disabled_at IS NOT NULL, email`,
+      {},
+    ) as ListingRow[];
+    return rows.map(PostgresOperatorStore.#listing);
+  }
+
+  async find(id: string): Promise<OperatorListing | null> {
+    const rows = await this.#run(`SELECT ${listingColumns} WHERE id = :id`, { id }) as ListingRow[];
+    return rows[0] ? PostgresOperatorStore.#listing(rows[0]) : null;
+  }
+
+  async invite(input: {
+    id: string; email: string; roles: string[]; tokenHash: string; expiresAt: Date;
+  }): Promise<'created' | 'taken'> {
+    const rows = await this.#run(
+      `INSERT INTO operators (id, email, roles, invite_token_hash, invite_expires_at)
+       VALUES (:id, :email, ARRAY[:roles]::text[], :tokenHash, :expiresAt)
+       ON CONFLICT (email) DO NOTHING
+       RETURNING id`,
+      input,
+    );
+    return rows.length === 1 ? 'created' : 'taken';
+  }
+
+  async renewInvite(id: string, tokenHash: string, expiresAt: Date): Promise<boolean> {
+    const rows = await this.#run(
+      `UPDATE operators SET invite_token_hash = :tokenHash, invite_expires_at = :expiresAt
+       WHERE id = :id AND password_hash IS NULL
+       RETURNING id`,
+      { id, tokenHash, expiresAt },
+    );
+    return rows.length === 1;
+  }
+
+  setRoles(id: string, roles: string[]): Promise<OperatorChange> {
+    return this.#change(
+      'UPDATE operators SET roles = ARRAY[:roles]::text[] WHERE id = :id RETURNING id',
+      { id, roles },
+    );
+  }
+
+  setDisabled(id: string, at: Date | null): Promise<OperatorChange> {
+    return this.#change(
+      at === null
+        ? 'UPDATE operators SET disabled_at = NULL WHERE id = :id RETURNING id'
+        : `WITH changed AS (
+             UPDATE operators SET disabled_at = COALESCE(disabled_at, :at) WHERE id = :id
+             RETURNING id
+           ), ended AS (
+             UPDATE operator_sessions SET ended_at = COALESCE(ended_at, :at)
+             WHERE operator_id IN (SELECT id FROM changed)
+           )
+           SELECT id FROM changed`,
+      { id, at },
+    );
+  }
+
+  async acceptInvite(
+    tokenHash: string,
+    passwordHash: string,
+    now: Date,
+  ): Promise<{ id: string; roles: string[] } | null> {
+    const rows = await this.#run(
+      `UPDATE operators SET password_hash = :passwordHash, invite_token_hash = NULL,
+         invite_expires_at = NULL
+       WHERE invite_token_hash = :tokenHash AND invite_expires_at > :now AND disabled_at IS NULL
+       RETURNING id, array_to_string(roles, ',') AS roles`,
+      { tokenHash, passwordHash, now },
+    ) as { id: string; roles: string }[];
+    const row = rows[0];
+    return row ? { id: row.id, roles: row.roles.split(',') } : null;
+  }
+
+  async #change(sql: string, replacements: Record<string, unknown>): Promise<OperatorChange> {
+    try {
+      const rows = await this.#run(sql, replacements);
+      return rows.length === 1 ? 'saved' : 'not_found';
+    } catch (error) {
+      if (lastSuperAdmin(error)) {
+        return 'last_super_admin';
+      }
+      throw error;
+    }
+  }
+
+  static #listing(row: ListingRow): OperatorListing {
+    let status: OperatorListing['status'] = 'active';
+    if (row.disabled_at !== null) {
+      status = 'disabled';
+    } else if (!row.has_password) {
+      status = 'invited';
+    }
+    return {
+      id: row.id,
+      email: row.email,
+      roles: row.roles.split(','),
+      status,
+      secondFactor: row.has_second_factor,
+      createdAt: new Date(row.created_at),
+      inviteExpiresAt: row.invite_expires_at ? new Date(row.invite_expires_at) : null,
+    };
   }
 
   async #operator(where: string, value: string): Promise<OperatorRecord | null> {

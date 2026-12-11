@@ -40,6 +40,10 @@ describe('api config', () => {
     expect(() => new ApiConfig({ DATABASE_URL: 'x', ALLOWED_ORIGINS: '*' })).toThrow('wildcard');
     expect(() => new ApiConfig({ ...auth, DATABASE_URL: 'x', ACCESS_TOKEN_SECRET: 'short' })).toThrow('ACCESS_TOKEN_SECRET');
     expect(() => new ApiConfig({ ...auth, DATABASE_URL: 'x', APP_ORIGIN: 'nope' })).toThrow('APP_ORIGIN');
+    expect(() => new ApiConfig({ ...auth, DATABASE_URL: 'x', BACKOFFICE_ORIGIN: 'nope' })).toThrow('BACKOFFICE_ORIGIN');
+    expect(new ApiConfig({ ...auth, DATABASE_URL: 'x', BACKOFFICE_ORIGIN: 'http://office.test/a' }).backofficeOrigin)
+      .toBe('http://office.test');
+    expect(new ApiConfig({ ...auth, DATABASE_URL: 'x' }).backofficeOrigin).toBeNull();
     expect(() => new ApiConfig({ ...auth, DATABASE_URL: 'x', MAILPIT_URL: '' })).toThrow('MAILPIT_URL');
     expect(() => new ApiConfig({ ...auth, DATABASE_URL: 'x', OPERATOR_SECRET_KEY: 'c2hvcnQ=' }))
       .toThrow('OPERATOR_SECRET_KEY');

@@ -12,12 +12,12 @@ import {
 import {
   AccountSearch, AttemptLimits, AuditQuery, CatalogEditor, CustomerRecovery, CustomerSessions,
   CustomerSignUp, DashboardSummary, DoseSchedule, GroupSettingsEditor, InventoryKeeper,
-  MemberDirectory, OperatorSignIn, ProfileBook,
+  MemberDirectory, OperatorAdmin, OperatorSignIn, ProfileBook,
   type AuthPorts,
 } from '@x-nurse/application';
 import {
   adminAuthPaths, appAuthPaths, auditPaths, backofficePaths, catalogPaths,
-  coachPaths, groupPaths, inventoryPaths, memberPaths, nutritionPaths, profilePaths,
+  coachPaths, groupPaths, inventoryPaths, memberPaths, nutritionPaths, operatorPaths, profilePaths,
   schedulePaths, stackPaths, trainingPaths,
 } from '@x-nurse/contracts';
 import type { Sequelize } from 'sequelize';
@@ -31,6 +31,7 @@ import CatalogController from './catalog-controller';
 import StackController from './stack-controller';
 import GroupController from './group-controller';
 import MemberController from './member-controller';
+import OperatorAdminController from './operator-admin-controller';
 import ProfileController from './profile-controller';
 import HealthController from './health-controller';
 import CustomerGate from './customer-gate';
@@ -106,6 +107,27 @@ export default class Container {
       hmacSha1: nodeHmacSha1,
     });
     const admin = new AdminAuthController(operators, limits);
+    const auditStore = new PostgresAuditStore(this.sequelize);
+    const { backofficeOrigin } = config;
+    const operatorAdmin = new OperatorAdminController(
+      new OperatorAdmin({
+        directory: operatorStore,
+        signInStore: operatorStore,
+        mailer,
+        inviteLink: backofficeOrigin === null
+          ? null
+          : (token) => `${backofficeOrigin}/convite#${token}`,
+        tokens: ports.tokens,
+        ids: ports.ids,
+        clock,
+        hasher: ports.hasher,
+        breached: ports.breached,
+        logs: ports.logs,
+        saveAudit: (row) => auditStore.audit(row),
+      }),
+      operators,
+      limits,
+    );
     const catalogStore = new PostgresCatalogStore(this.sequelize);
     const nameGuard = PublicNameGuard.load(env, env.HOME);
     const catalog = new CatalogController(
@@ -151,7 +173,7 @@ export default class Container {
       gate,
     );
     const audit = new AuditController(
-      new AuditQuery(new PostgresAuditStore(this.sequelize), clock),
+      new AuditQuery(auditStore, clock),
       operators,
     );
     const readsStore = new PostgresBackofficeReadStore(this.sequelize);
@@ -202,6 +224,12 @@ export default class Container {
       .add('POST', adminAuthPaths.enroll, (request) => admin.enroll(request))
       .add('POST', adminAuthPaths.signOut, (request) => admin.signOut(request))
       .add('GET', adminAuthPaths.me, (request) => admin.me(request))
+      .add('POST', operatorPaths.acceptInvite, (request) => operatorAdmin.acceptInvite(request))
+      .add('GET', operatorPaths.adminOperators, (request) => operatorAdmin.list(request))
+      .add('POST', operatorPaths.adminOperators, (request) => operatorAdmin.invite(request))
+      .add('POST', operatorPaths.adminOperatorInvite, (request) => operatorAdmin.resendInvite(request))
+      .add('PUT', operatorPaths.adminOperatorRoles, (request) => operatorAdmin.setRoles(request))
+      .add('PUT', operatorPaths.adminOperatorActive, (request) => operatorAdmin.setActive(request))
       .add('GET', catalogPaths.adminCategories, (request) => catalog.categories(request))
       .add('POST', catalogPaths.adminCategories, (request) => catalog.createCategory(request))
       .add('GET', catalogPaths.adminProducts, (request) => catalog.products(request))

@@ -9,7 +9,8 @@
   "packages/adapters/src/auth-mail-messages.ts": [
     "confirmationMessage",
     "recoveryMessage",
-    "passwordChangedNoticeMessage"
+    "passwordChangedNoticeMessage",
+    "operatorInviteMessage"
   ],
   "packages/adapters/src/breached-passwords.ts": [
     "sha1Hex",

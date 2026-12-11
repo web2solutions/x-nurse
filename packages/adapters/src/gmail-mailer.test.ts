@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  confirmationMessage, passwordChangedNoticeMessage, recoveryMessage,
+  confirmationMessage, operatorInviteMessage, passwordChangedNoticeMessage, recoveryMessage,
 } from './auth-mail-messages';
 import GmailMailer, { createGmailTransport } from './gmail-mailer';
 
@@ -16,6 +16,7 @@ describe('gmail mailer', () => {
     await mailer.sendConfirmation('person@example.com', 'https://app.example/confirm?token=abc');
     await mailer.sendRecovery('person@example.com', 'https://app.example/recover?token=abc');
     await mailer.sendPasswordChangedNotice('person@example.com');
+    await mailer.sendOperatorInvite('op@example.com', 'https://office.example/convite#t');
 
     expect(sent).toEqual([{
       from: 'no-reply@x-nurse.app',
@@ -29,6 +30,10 @@ describe('gmail mailer', () => {
       from: 'no-reply@x-nurse.app',
       to: 'person@example.com',
       ...passwordChangedNoticeMessage(),
+    }, {
+      from: 'no-reply@x-nurse.app',
+      to: 'op@example.com',
+      ...operatorInviteMessage('https://office.example/convite#t', 7),
     }]);
   });
 

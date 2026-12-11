@@ -25,3 +25,11 @@ export function passwordChangedNoticeMessage(): AuthMailMessage {
     text: 'A senha da sua conta x-nurse foi alterada e todas as sessões anteriores terminaram.\n\nSe não foi você, peça uma nova recuperação de senha imediatamente e avise o suporte.',
   };
 }
+
+/** The operator invite of 003/FR-004: the link sets the password once and expires. */
+export function operatorInviteMessage(link: string, days: number): AuthMailMessage {
+  return {
+    subject: 'Convite para o backoffice do x-nurse',
+    text: `Você foi convidado para o backoffice do x-nurse.\n\nAbra este link para definir sua senha:\n\n${link}\n\nO link vale por ${days} dias e só pode ser usado uma vez. Se você não esperava este convite, ignore este e-mail.`,
+  };
+}

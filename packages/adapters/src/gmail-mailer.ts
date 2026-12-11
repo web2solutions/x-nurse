@@ -1,7 +1,9 @@
-import type { AuthMailer } from '@x-nurse/application';
+import { operatorInviteDays, type AuthMailer, type OperatorInviteMailer } from '@x-nurse/application';
 import type { Transporter } from 'nodemailer';
 import nodemailer from 'nodemailer';
-import { confirmationMessage, passwordChangedNoticeMessage, recoveryMessage } from './auth-mail-messages';
+import {
+  confirmationMessage, operatorInviteMessage, passwordChangedNoticeMessage, recoveryMessage,
+} from './auth-mail-messages';
 
 /** The one nodemailer surface this mailer needs; tests inject a fake. */
 export interface SmtpTransport {
@@ -12,7 +14,7 @@ export interface SmtpTransport {
  * Sends account mail through Gmail SMTP, the production transport of 002/FR-028.
  * The transport is injected so tests stay offline; the container passes a real one.
  */
-export default class GmailMailer implements AuthMailer {
+export default class GmailMailer implements AuthMailer, OperatorInviteMailer {
   readonly #from: string;
 
   readonly #transport: SmtpTransport;
@@ -35,6 +37,11 @@ export default class GmailMailer implements AuthMailer {
 
   async sendPasswordChangedNotice(to: string): Promise<void> {
     await this.#send(to, passwordChangedNoticeMessage());
+  }
+
+  /** The operator invite of 003/FR-004. */
+  async sendOperatorInvite(to: string, link: string): Promise<void> {
+    await this.#send(to, operatorInviteMessage(link, operatorInviteDays));
   }
 
   async #send(to: string, message: { subject: string; text: string }): Promise<void> {

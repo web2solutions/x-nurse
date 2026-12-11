@@ -28,8 +28,13 @@ export type {
   OperatorSession, OperatorSignInPorts, OperatorSignInResult,
 } from './operator-sign-in';
 export type {
-  HmacSha1, OperatorAudit, OperatorRecord, OperatorSessionRecord, OperatorStore, SecretBox,
+  HmacSha1, OperatorAudit, OperatorChange, OperatorDirectory, OperatorInviteMailer,
+  OperatorListing, OperatorRecord, OperatorSessionRecord, OperatorStore, SecretBox,
 } from './operator-ports';
+export { default as OperatorAdmin, operatorInviteDays } from './operator-admin';
+export type {
+  AcceptInviteResult, InviteOutcome, OperatorAdminPorts, OperatorAdminResult,
+} from './operator-admin';
 export { default as AttemptLimits } from './attempt-limits';
 export type {
   AttemptRule, AttemptStore, LimitedAction,

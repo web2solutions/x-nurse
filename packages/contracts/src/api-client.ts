@@ -33,6 +33,10 @@ import {
 } from './backoffice';
 import ApiFailure from './api-failure';
 import {
+  adminOperatorListSchema, adminOperatorSchema, operatorInviteResultSchema, operatorPaths,
+  type AdminOperator, type OperatorInviteInput, type OperatorInviteResult, type OperatorRoleName,
+} from './operators';
+import {
   auditExportSchema,
   auditPageSchema,
   auditPaths,
@@ -351,6 +355,47 @@ export default class ApiClient {
       ? backofficePaths.adminAccounts
       : `${backofficePaths.adminAccounts}?q=${encodeURIComponent(trimmed)}`;
     return adminAccountSearchSchema.parse(await this.#get(path, token));
+  }
+
+  /** Every operator for the super admin (003/FR-004); never a password or a secret. */
+  async adminOperators(token: string): Promise<AdminOperator[]> {
+    const body = await this.#get(operatorPaths.adminOperators, token);
+    return adminOperatorListSchema.parse(body).operators;
+  }
+
+  /** Invites an operator by e-mail; `mailSent` is false when the mail failed and can be resent. */
+  async adminInviteOperator(
+    token: string,
+    input: OperatorInviteInput,
+  ): Promise<OperatorInviteResult> {
+    const body = await this.#post(operatorPaths.adminOperators, input, ApiClient.#bearer(token));
+    return operatorInviteResultSchema.parse(body);
+  }
+
+  async adminResendOperatorInvite(token: string, id: string): Promise<OperatorInviteResult> {
+    const path = catalogPath(operatorPaths.adminOperatorInvite, { id });
+    return operatorInviteResultSchema.parse(await this.#post(path, {}, ApiClient.#bearer(token)));
+  }
+
+  async adminSetOperatorRoles(
+    token: string,
+    id: string,
+    roles: OperatorRoleName[],
+  ): Promise<AdminOperator> {
+    const path = catalogPath(operatorPaths.adminOperatorRoles, { id });
+    const body = await this.#post(path, { roles }, ApiClient.#bearer(token), 'PUT');
+    return adminOperatorSchema.parse(body);
+  }
+
+  async adminSetOperatorActive(token: string, id: string, active: boolean): Promise<AdminOperator> {
+    const path = catalogPath(operatorPaths.adminOperatorActive, { id });
+    const body = await this.#post(path, { active }, ApiClient.#bearer(token), 'PUT');
+    return adminOperatorSchema.parse(body);
+  }
+
+  /** The invited operator sets a password through the invite link (no session). */
+  async acceptOperatorInvite(tokenValue: string, password: string): Promise<void> {
+    await this.#post(operatorPaths.acceptInvite, { token: tokenValue, password });
   }
 
   /** The aggregate home dashboard (003/FR-021); no name, e-mail, or health data. */

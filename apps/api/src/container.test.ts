@@ -409,6 +409,137 @@ describe('api composition root', { timeout: 120_000 }, () => {
     }
   });
 
+  it('serves operator administration to the super admin only (003/FR-004, AC-004.1)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    const hash = await hashPassword('operator long password');
+    await database.query(
+      `INSERT INTO operators (id, email, password_hash, roles) VALUES
+         ('00000000-0000-4000-8000-0000000000c1', 'root@example.com', :hash, ARRAY['super admin']),
+         ('00000000-0000-4000-8000-0000000000c2', 'editor@example.com', :hash, ARRAY['catalog editor'])`,
+      { replacements: { hash } },
+    );
+    const sent: string[] = [];
+    const mail = async (_url: string, init: RequestInit) => {
+      sent.push(String(init.body));
+      return new Response('{}', { status: 200 });
+    };
+    const container = new Container({ ...env, BACKOFFICE_ORIGIN: 'http://office.test/x' }, () => database, mail);
+    const server = container.server().create();
+    const base = await listen(server);
+    const call = (method: string, path: string, body?: unknown, token?: string) => fetch(`${base}${path}`, {
+      method,
+      headers: {
+        'content-type': 'application/json',
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+    const signIn = async (email: string) => {
+      const started = await call('POST', '/v1/admin/auth/sign-in', { email, password: 'operator long password' });
+      type Started = { status: string; ticket?: string; secret?: string; token?: string };
+      const body = await started.json() as Started;
+      if (body.status !== 'enroll') {
+        return body.token!;
+      }
+      const enrolled = await call('POST', '/v1/admin/auth/enroll', {
+        ticket: body.ticket, code: totp(body.secret!, new Date()),
+      });
+      return (await enrolled.json() as { token: string }).token;
+    };
+    try {
+      const root = await signIn('root@example.com');
+      const editor = await signIn('editor@example.com');
+      expect((await call('GET', '/v1/admin/operators')).status).toBe(401);
+      expect((await call('GET', '/v1/admin/operators', undefined, editor)).status).toBe(403);
+      const listed = await call('GET', '/v1/admin/operators', undefined, root);
+      expect(listed.status).toBe(200);
+      type Listed = { operators: { email: string; status: string }[] };
+      const { operators } = await listed.json() as Listed;
+      expect(operators.map((operator) => operator.email)).toEqual(['editor@example.com', 'root@example.com']);
+      expect(JSON.stringify(operators)).not.toContain('hash');
+
+      expect((await call('POST', '/v1/admin/operators', { email: 'x', roles: [] }, root)).status).toBe(400);
+      expect((await call('POST', '/v1/admin/operators', { email: 'x@y', roles: ['support'] }, root)).status).toBe(400);
+      const invited = await call('POST', '/v1/admin/operators', { email: 'new@example.com', roles: ['support'] }, root);
+      expect(invited.status).toBe(201);
+      const { operator } = await invited.json() as { operator: { id: string; status: string } };
+      expect(operator.status).toBe('invited');
+      expect((await call('POST', '/v1/admin/operators', { email: 'new@example.com', roles: ['support'] }, root)).status)
+        .toBe(409);
+      const link = /http:\/\/office\.test\/convite#[\w-]+/u.exec(sent.join(''))?.[0] ?? '';
+      expect(link).not.toBe('');
+      const resent = await call('POST', `/v1/admin/operators/${operator.id}/invite`, {}, root);
+      expect(resent.status).toBe(200);
+      const fresh = /http:\/\/office\.test\/convite#([\w-]+)/gu;
+      const tokens = [...sent.join('').matchAll(fresh)].map((match) => match[1]!);
+      expect(tokens).toHaveLength(2);
+      expect((await call('POST', '/v1/admin/operators/not-a-uuid/invite', {}, root)).status).toBe(404);
+
+      expect((await call('POST', '/v1/admin/auth/invite/accept', { token: tokens[0], password: 'operator long password' }))
+        .status).toBe(400);
+      expect((await call('POST', '/v1/admin/auth/invite/accept', { token: tokens[1], password: 'short' })).status)
+        .toBe(400);
+      expect((await call('POST', '/v1/admin/auth/invite/accept', {})).status).toBe(400);
+      expect((await call('POST', '/v1/admin/auth/invite/accept', { token: tokens[1], password: 'operator long password' }))
+        .status).toBe(204);
+      expect((await call('POST', `/v1/admin/operators/${operator.id}/invite`, {}, root)).status).toBe(409);
+
+      const rootId = '00000000-0000-4000-8000-0000000000c1';
+      expect((await call('PUT', `/v1/admin/operators/${rootId}/roles`, { roles: ['owner'] }, root)).status).toBe(400);
+      const last = await call('PUT', `/v1/admin/operators/${rootId}/roles`, { roles: ['support'] }, root);
+      expect(last.status).toBe(409);
+      expect(await last.json()).toEqual({ code: 'last_super_admin', fields: [] });
+      expect((await call('PUT', `/v1/admin/operators/${rootId}/active`, { active: 'no' }, root)).status).toBe(400);
+      expect((await call('PUT', `/v1/admin/operators/${rootId}/active`, { active: false }, root)).status).toBe(400);
+      expect((await call('PUT', '/v1/admin/operators/bad/roles', { roles: ['support'] }, root)).status).toBe(404);
+      expect((await call('PUT', '/v1/admin/operators/bad/active', { active: true }, root)).status).toBe(404);
+
+      const off = await call('PUT', '/v1/admin/operators/00000000-0000-4000-8000-0000000000c2/active', { active: false }, root);
+      expect(off.status).toBe(200);
+      expect((await call('GET', '/v1/admin/me', undefined, editor)).status).toBe(401);
+      const roles = await call('PUT', '/v1/admin/operators/00000000-0000-4000-8000-0000000000c2/roles', {
+        roles: ['support', 'catalog editor'],
+      }, root);
+      expect(await roles.json()).toMatchObject({ roles: ['catalog editor', 'support'], status: 'disabled' });
+    } finally {
+      await new Promise((resolve) => { server.close(resolve); });
+      await container.close();
+    }
+  });
+
+  it('refuses operator invites when the backoffice origin is not configured', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    await database.query(
+      `INSERT INTO operators (id, email, password_hash, roles)
+       VALUES ('00000000-0000-4000-8000-0000000000d1', 'solo@example.com', :hash, ARRAY['catalog editor', 'super admin'])`,
+      { replacements: { hash: await hashPassword('operator long password') } },
+    );
+    const container = new Container(env, () => database);
+    const server = container.server().create();
+    const base = await listen(server);
+    const post = (path: string, body: unknown, headers: Record<string, string> = {}) => fetch(`${base}${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...headers },
+      body: JSON.stringify(body),
+    });
+    try {
+      const started = await post('/v1/admin/auth/sign-in', { email: 'solo@example.com', password: 'operator long password' });
+      const enroll = await started.json() as { ticket: string; secret: string };
+      const enrolled = await post('/v1/admin/auth/enroll', { ticket: enroll.ticket, code: totp(enroll.secret, new Date()) });
+      const { token } = await enrolled.json() as { token: string };
+      const refused = await post('/v1/admin/operators', { email: 'n@example.com', roles: ['support'] }, {
+        authorization: `Bearer ${token}`,
+      });
+      expect(refused.status).toBe(503);
+      expect(await refused.json()).toEqual({ code: 'invites_unavailable', fields: [] });
+    } finally {
+      await new Promise((resolve) => { server.close(resolve); });
+      await container.close();
+    }
+  });
+
   it('answers 429 rate_limited after the failed sign-in limit, before checking the password (002/AC-021.1)', async () => {
     const database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);

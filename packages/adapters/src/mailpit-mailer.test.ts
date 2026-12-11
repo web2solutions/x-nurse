@@ -37,6 +37,19 @@ describe('mailpit mailer', () => {
     expect(notice.Text).not.toContain('http');
     expect(notice.Text).not.toContain('#');
   });
+
+  it('posts the operator invite link with its expiry (003/FR-004)', async () => {
+    const bodies: string[] = [];
+    const mailer = new MailpitMailer('http://mail.test', 'no-reply@x.test', async (_url, init) => {
+      bodies.push(String(init.body));
+      return new Response('{}', { status: 200 });
+    });
+    await mailer.sendOperatorInvite('op@example.com', 'http://office.test/convite#tok-9');
+    const invite = JSON.parse(bodies[0]!) as { Subject: string; Text: string };
+    expect(invite.Subject).toBe('Convite para o backoffice do x-nurse');
+    expect(invite.Text).toContain('http://office.test/convite#tok-9');
+    expect(invite.Text).toContain('7 dias');
+  });
 });
 
 describe('access issuer', () => {
