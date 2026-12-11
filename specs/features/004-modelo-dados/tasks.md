@@ -26,6 +26,8 @@
 | T-018 | Opening an entity locks the focus on it | FR-020, AC-020.1 | T-014 | `apps/model/src/board.test.ts` |
 | T-019 | Locked focus by domain or entity, three planes, trail with close and Esc, whole-board start, overview hover | FR-021, AC-021.1 | T-018 | `apps/model/src/board.test.ts`, `apps/model/src/render.test.ts`, `apps/model/src/layout.test.ts` |
 | T-020 | Wider focused entity framed to fit, glide between views, wheel pan | FR-022, AC-022.1 | T-019 | `apps/model/src/board.test.ts` |
+| T-021 | Fluid drag and drop, keyboard moves, reset | FR-023, AC-023.1 | T-020 | `apps/model/src/dnd.test.ts` |
+| T-022 | Role of the selected domain, entity, and field | FR-024, AC-024.1 | T-019 | `apps/model/src/role.test.ts`, `apps/model/src/render.test.ts` |
 
 ## Progress
 
@@ -49,6 +51,8 @@
 - [x] T-018
 - [x] T-019
 - [x] T-020
+- [x] T-021
+- [x] T-022
 
 ## Done when
 

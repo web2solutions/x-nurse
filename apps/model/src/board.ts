@@ -61,6 +61,10 @@ export type BoardAction =
   | { type: 'viewport'; width: number; height: number }
   | { type: 'pan'; dx: number; dy: number }
   | { type: 'move'; id: string; dx: number; dy: number }
+  /** Drop a card at an offset from its place in the column; refused where it would overlap. */
+  | { type: 'place'; id: string; dx: number; dy: number }
+  /** Put every moved card back in its column. */
+  | { type: 'reset-layout' }
   | { type: 'select'; id: string | null; field?: string | null }
   /** Lock the focus on a domain. */
   | { type: 'jump'; area: Area }
@@ -157,10 +161,15 @@ export function frame(state: BoardState): BoardState {
       const roomY = Math.max(1, height - frameMargin * 2);
       const zoom = Math.min(1.2, Math.max(focusMinZoom, Math.min(room / span, roomY / tall)));
       const top = Math.max(frameMargin, (height - tall * zoom) / 2);
+      // When the column and the copy do not both fit, the copy (the main scene) stays whole and
+      // the column is cut at the left.
+      const panX = span * zoom > room
+        ? width - frameMargin - (card.x + span) * zoom
+        : width / 2 - (card.x + span / 2) * zoom;
       return {
         ...state,
         zoom,
-        panX: width / 2 - (card.x + span / 2) * zoom,
+        panX,
         panY: top - card.y * zoom,
       };
     }
@@ -243,6 +252,15 @@ function moveIsBlocked(cards: readonly Placed[], id: string): boolean {
   return hitsCard || hitsTitle;
 }
 
+/** Whether a card may rest at this offset: not on another card nor on a column title. */
+export function placeAllowed(
+  state: BoardState,
+  id: string,
+  offset: { dx: number; dy: number },
+): boolean {
+  return !moveIsBlocked(layoutOf({ ...state, offsets: { ...state.offsets, [id]: offset } }), id);
+}
+
 export function reduce(state: BoardState, action: BoardAction): BoardState {
   if (action.type === 'filter') {
     return overview({ ...state, filter: action.query });
@@ -295,6 +313,20 @@ export function reduce(state: BoardState, action: BoardAction): BoardState {
   }
   if (action.type === 'gaps-only') {
     return overview({ ...state, gapsOnly: action.active, offsets: {} });
+  }
+  if (action.type === 'place') {
+    const offset = { dx: action.dx, dy: action.dy };
+    if (!placeAllowed(state, action.id, offset)) {
+      return state;
+    }
+    // A card back in its own place is not a moved card.
+    const others = Object.fromEntries(Object.entries(state.offsets)
+      .filter(([key]) => key !== action.id));
+    const home = Math.abs(offset.dx) < 0.5 && Math.abs(offset.dy) < 0.5;
+    return { ...state, offsets: home ? others : { ...others, [action.id]: offset } };
+  }
+  if (action.type === 'reset-layout') {
+    return frame({ ...state, offsets: {} });
   }
   if (action.type === 'move') {
     const current = state.offsets[action.id] ?? { dx: 0, dy: 0 };

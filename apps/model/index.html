@@ -132,6 +132,15 @@
       [data-detail-area] [data-source] { text-transform: none; letter-spacing: 0; font-weight: 400; }
       [data-panel-head] h2 { margin-top: 2px; }
       [data-detail-summary] { margin-top: 4px; color: #3f382f; font-size: 13px; }
+      /* Role: what the selected domain, entity, or field does in the model. */
+      [data-role] { margin: 14px 18px 0; padding: 8px 12px 10px; border-left: 4px solid #1c1915; border-radius: 6px; background: #f3efe7; }
+      [data-panel-head] [data-role] { margin: 0 0 12px; }
+      [data-field-focus] [data-role] { margin: 8px 0 0; background: #fff3dc; border-left-color: #8a5a12; }
+      [data-role] h3 { margin: 0 0 2px; color: #6b6256; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+      [data-role-label] { margin: 0; font-size: 15px; font-weight: 700; }
+      [data-role-summary] { margin: 2px 0 0; font-size: 13px; }
+      [data-role-facts] { margin: 6px 0 0; padding-left: 18px; color: #4a4238; font-size: 12.5px; }
+      [data-role-facts] li + li { margin-top: 2px; }
       [data-detail] [data-gaps] { margin: 14px 18px 0; padding: 2px 12px 10px; border-radius: 8px; background: #fff1e0; }
       [data-gaps] h3 { color: #9a3412; }
       [data-gaps] ol { margin: 0; padding-left: 18px; font-size: 13px; }
@@ -214,11 +223,26 @@
         outline: 2px solid #3d5a80;
         outline-offset: 2px;
       }
+      /* Drag and drop: the card lifts, follows the pointer, and warns where it cannot rest. */
       article[data-dragging="true"] {
-        z-index: 4;
+        z-index: 60;
         cursor: grabbing;
-        box-shadow: 0 18px 36px rgba(40, 30, 10, 0.22);
+        box-shadow: 0 24px 44px rgba(40, 30, 10, 0.3);
+        transform: rotate(-0.6deg) !important;
+        opacity: 1 !important;
+        filter: none !important;
+        will-change: left, top;
       }
+      article[data-dragging="true"][data-blocked="true"] {
+        border-color: #b42318;
+        box-shadow: 0 0 0 3px rgb(180 35 24 / 35%), 0 24px 44px rgba(40, 30, 10, 0.3);
+        cursor: not-allowed;
+      }
+      [data-dnd="true"], [data-dnd="true"] * { cursor: grabbing; user-select: none; }
+      [data-dnd="true"] [data-surface] { pointer-events: none; }
+      [data-dnd="true"] [data-surface] article:not([data-dragging]) { transform: none !important; }
+      [data-announce] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+      [data-act="reset-layout"] { margin-left: 6px; padding: 2px 10px; }
       [data-source] { color: #6b6256; font-size: 12px; }
       [data-pill] {
         padding: 2px 8px;

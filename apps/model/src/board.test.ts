@@ -159,6 +159,7 @@ describe('canvas interaction', () => {
     const narrow = reduce(revealed, { type: 'viewport', width: 400, height: 300 });
     expect(narrow.viewport).toEqual({ width: 400, height: 300 });
     expect(narrow.zoom).toBe(focusMinZoom);
+    expect(narrow.panX).toBeCloseTo(400 - 24 - ((blend?.x ?? 0) + span) * focusMinZoom);
     expect(reduce(revealed, { type: 'viewport', width: 900, height: 2000 }).zoom).toBeCloseTo(852 / span);
     expect(reduce(twoAreas, { type: 'viewport', width: 0, height: 300 })).toBe(twoAreas);
     expect(reduce(revealed, { type: 'filter', query: '' }).focus).toBeNull();

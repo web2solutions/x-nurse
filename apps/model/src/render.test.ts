@@ -85,7 +85,7 @@ describe('data model canvas', () => {
     expect(detail).toContain('data-gaps');
     expect(html).toContain('data-edge-label="1"');
     expect(html).toContain(
-      'data-from="account" data-to="group" data-cardinality="exactly-one" data-active="true" data-quiet="false"',
+      'data-from="account" data-to="group" data-index="0" data-cardinality="exactly-one" data-active="true" data-quiet="false"',
     );
   });
 
@@ -141,7 +141,7 @@ describe('data model canvas', () => {
     expect(account).toContain('role="button"');
     expect(account).toContain('tabindex="0"');
     expect(account).toContain('aria-pressed="false"');
-    expect(account).toContain(`aria-label="Abrir detalhes de ${accountEntity?.title}"`);
+    expect(account).toContain(`aria-label="Abrir detalhes de ${accountEntity?.title}; setas movem o card"`);
     expect(html).toContain('Decisões pendentes');
     const selected = renderBoard(reduce(state, { type: 'select', id: 'account' }));
     expect(article(selected, 'account')).toContain('aria-pressed="true"');
@@ -202,6 +202,16 @@ describe('data model canvas', () => {
     expect(pick(nested?.['x-entity'].id ?? '', parent)).toContain('<dt>Subcampos</dt>');
     expect(reduce(reduce(state, { type: 'select', id: 'account', field: 'email' }), { type: 'select', id: null }).field).toBeNull();
     expect(reduce(state, { type: 'select', id: 'account' }).field).toBeNull();
+  });
+
+  it('004/AC-024.1 explains the role of the selected domain, entity, and field in the panel', () => {
+    const area = renderBoard(reduce(state, { type: 'jump', area: 'identity' }));
+    expect(area).toContain('<section data-role="area"><h3>Papel</h3><p data-role-label>Identidade</p>');
+    const link = renderBoard(reduce(state, { type: 'reveal', id: 'customer-session' }));
+    expect(link).toContain('<section data-role="entity"><h3>Papel</h3><p data-role-label>Ligação</p>');
+    const field = renderBoard(reduce(state, { type: 'reveal', id: 'account', field: 'email' }));
+    expect(field).toContain('<section data-role="field"><h3>Papel</h3><p data-role-label>Identificador</p>');
+    expect(renderBoard(state)).not.toContain('data-role=');
   });
 
   it('004/AC-021.1 puts the focused entity first, its domain second, and the rest third', () => {

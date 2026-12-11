@@ -12,6 +12,9 @@ import {
 import {
   focusGap, focusScale, focusWidth, layoutOf, visibleEntities, type BoardState, type Focus,
 } from './board';
+import {
+  areaRole, entityRole, fieldRole, type Role,
+} from './role';
 import { areas, type Area, type EntitySchema } from './types';
 
 const areaLabel: Record<string, string> = {
@@ -63,6 +66,31 @@ function planeOf(
   return area === focusArea ? 2 : 3;
 }
 
+/** Box of a card the edges attach to: its corner, and its height. */
+export type EdgeEnd = { x: number; y: number; height: number };
+
+/**
+ * The curve of one relationship between two cards. `index` is the relation's place in its
+ * entity, which spreads the curves of one card over its height.
+ */
+export function edgeGeometry(
+  from: EdgeEnd,
+  to: EdgeEnd,
+  index: number,
+): { d: string; labelX: number; labelY: number } {
+  const lane = 48 + (index % 5) * 10;
+  const y1 = from.y + Math.min(lane, from.height - 16);
+  const y2 = to.y + Math.min(lane, to.height - 16);
+  const sameColumn = Math.abs(to.x - from.x) < cardWidth;
+  const forward = to.x >= from.x;
+  // Within one column the curve leaves and returns on the right edge, so it never crosses cards.
+  const x1 = sameColumn || forward ? from.x + cardWidth : from.x;
+  const x2 = sameColumn || !forward ? to.x + cardWidth : to.x;
+  const bend = sameColumn ? Math.max(x1, x2) + 24 + (index % 5) * 6 : (x1 + x2) / 2;
+  const d = `M ${Math.round(x1)} ${Math.round(y1)} C ${Math.round(bend)} ${Math.round(y1)}, ${Math.round(bend)} ${Math.round(y2)}, ${Math.round(x2)} ${Math.round(y2)}`;
+  return { d, labelX: Math.round(bend), labelY: Math.round((y1 + y2) / 2) - 8 };
+}
+
 function edgeMarkup(
   placed: readonly Placed[],
   selected: string | null,
@@ -76,31 +104,22 @@ function edgeMarkup(
     if (!to) {
       return [];
     }
-    const lane = 48 + (index % 5) * 10;
-    const y1 = from.y + Math.min(lane, from.height - 16);
-    const y2 = to.y + Math.min(lane, to.height - 16);
-    const sameColumn = Math.abs(to.x - from.x) < cardWidth;
-    const forward = to.x >= from.x;
-    // Within one column the curve leaves and returns on the right edge, so it never crosses cards.
-    const x1 = sameColumn || forward ? from.x + cardWidth : from.x;
-    const x2 = sameColumn || !forward ? to.x + cardWidth : to.x;
-    const bend = sameColumn ? Math.max(x1, x2) + 24 + (index % 5) * 6 : (x1 + x2) / 2;
+    const { d, labelX, labelY } = edgeGeometry(from, to, index);
     const active = selected === from.entity['x-entity'].id || selected === relation.target;
-    const d = `M ${Math.round(x1)} ${Math.round(y1)} C ${Math.round(bend)} ${Math.round(y1)}, ${Math.round(bend)} ${Math.round(y2)}, ${Math.round(x2)} ${Math.round(y2)}`;
     const quiet = active ? 'false' : 'true';
-    const ends = [from.entity['x-entity'].area, to.entity['x-entity'].area]
+    const inFocus = [from.entity['x-entity'].area, to.entity['x-entity'].area]
       .filter((area) => focus?.kind === 'area' && area === focus.area).length;
-    const plane = focus?.kind === 'area' ? 3 - ends : 2 * Number(!active) + 1;
+    const plane = focus?.kind === 'area' ? 3 - inFocus : 2 * Number(!active) + 1;
     const planeAttr = focus ? ` data-plane="${plane}"` : '';
     const label = cardinalityLabel[relation.cardinality] ?? relation.cardinality;
-    const path = `<path d="${d}" data-from="${escapeHtml(from.entity['x-entity'].id)}" data-to="${escapeHtml(relation.target)}" data-cardinality="${escapeHtml(relation.cardinality)}" data-active="${active ? 'true' : 'false'}" data-quiet="${quiet}"${planeAttr}></path>`;
+    const ends = ` data-from="${escapeHtml(from.entity['x-entity'].id)}" data-to="${escapeHtml(relation.target)}" data-index="${index}"`;
+    const path = `<path d="${d}"${ends} data-cardinality="${escapeHtml(relation.cardinality)}" data-active="${active ? 'true' : 'false'}" data-quiet="${quiet}"${planeAttr}></path>`;
     if (!active) {
       return [path];
     }
-    const labelY = Math.round((y1 + y2) / 2) - 8;
     return [
       path,
-      `<text data-edge-label="${escapeHtml(label)}" x="${Math.round(bend)}" y="${labelY}">${escapeHtml(label)}</text>`,
+      `<text data-edge-label="${escapeHtml(label)}"${ends} x="${labelX}" y="${labelY}">${escapeHtml(label)}</text>`,
     ];
   }));
   return `<svg data-edges viewBox="0 0 ${Math.round(width)} ${Math.round(height)}" width="${Math.round(width)}" height="${Math.round(height)}">${paths.join('')}</svg>`;
@@ -164,6 +183,15 @@ function fieldDetailMarkup(field: FieldView, entityId: string, picked: boolean):
     + '</li>';
 }
 
+/** What the selected item does in the model, in plain words. */
+function roleMarkup(role: Role, scope: 'area' | 'entity' | 'field'): string {
+  const facts = role.facts.map((fact) => `<li>${escapeHtml(fact)}</li>`).join('');
+  return `<section data-role="${scope}"><h3>Papel</h3>`
+    + `<p data-role-label>${escapeHtml(role.label)}</p>`
+    + `<p data-role-summary>${escapeHtml(role.summary)}</p>${facts ? `<ul data-role-facts>${facts}</ul>` : ''}`
+    + '</section>';
+}
+
 const obligationText: Record<string, string> = {
   required: 'obrigatório', optional: 'opcional', unspecified: 'não dita na spec', conditional: 'condicional',
 };
@@ -216,8 +244,11 @@ function fieldFocusMarkup(entity: EntitySchema, name: string): string {
   }
   const description = node.description && node.description !== marker?.rule
     ? `<p data-field-description>${escapeHtml(node.description)}</p>` : '';
+  const role = fieldRole(entity, name);
   return `<section data-field-focus="${escapeHtml(name)}"><h3>Campo selecionado</h3>`
     + `<p data-field-focus-name><code>${escapeHtml(name)}</code> ${marksMarkup(view)}</p>${
+      role ? roleMarkup(role, 'field') : ''
+    }${
       marker?.rule ? `<p data-field-rule>${escapeHtml(marker.rule)}</p>` : ''
     }${description
     }<dl>${facts.map(([term, value]) => `<dt>${term}</dt><dd>${value}</dd>`).join('')}</dl>`
@@ -315,7 +346,7 @@ function cardMarkup(
     .join('');
   const bar = collapses ? hiddenBarMarkup(fields.slice(collapsedRows), relationList.length - Math.max(0, collapsedRows - fields.length)) : '';
   const planeAttr = plane > 0 ? ` data-plane="${plane}"` : '';
-  return `<article${planeAttr} data-collapsible="${collapses ? 'true' : 'false'}" data-entity="${escapeHtml(marker.id)}" data-drag="${escapeHtml(marker.id)}" data-area="${escapeHtml(marker.area)}" tabindex="0" role="button" aria-pressed="${pressedAttr}" aria-label="Abrir detalhes de ${escapeHtml(entity.title)}" title="${escapeHtml(entity.description)}"${selectedAttr}${draggingAttr} style="left:${Math.round(item.x)}px;top:${Math.round(item.y)}px;width:${cardWidth}px;height:${Math.round(item.height)}px">`
+  return `<article${planeAttr} data-collapsible="${collapses ? 'true' : 'false'}" data-entity="${escapeHtml(marker.id)}" data-drag="${escapeHtml(marker.id)}" data-area="${escapeHtml(marker.area)}" tabindex="0" role="button" aria-pressed="${pressedAttr}" aria-label="Abrir detalhes de ${escapeHtml(entity.title)}; setas movem o card" title="${escapeHtml(entity.description)}"${selectedAttr}${draggingAttr} style="left:${Math.round(item.x)}px;top:${Math.round(item.y)}px;width:${cardWidth}px;height:${Math.round(item.height)}px">`
     + `<header><h2>${escapeHtml(entity.title)}</h2>${flagMarkup(entity)}${gapBadge}</header>`
     + `<table data-field-names><tbody>${rows}</tbody>${
       relations ? `<tbody data-card-relations>${relations}</tbody>` : ''
@@ -361,7 +392,9 @@ function decisionsMarkup(state: BoardState): string {
     .filter((item) => item.gaps.length > 0)
     .sort((a, b) => b.gaps.length - a.gaps.length || a.entity.title.localeCompare(b.entity.title));
   const total = pending.reduce((sum, item) => sum + item.gaps.length, 0);
-  const head = '<header data-panel-head><h2>Decisões pendentes</h2>';
+  const role = focus?.kind === 'area'
+    ? roleMarkup(areaRole(focus.area, state.catalog.entities, areaLabel), 'area') : '';
+  const head = `<header data-panel-head>${role}<h2>Decisões pendentes</h2>`;
   if (pending.length === 0) {
     return `<aside data-detail data-decisions>${head}<p data-decisions-empty>Nenhuma lacuna nas entidades visíveis.</p></header></aside>`;
   }
@@ -404,6 +437,7 @@ function detailMarkup(state: BoardState): string {
     `<h2>${escapeHtml(entity.title)} ${flagMarkup(entity)}</h2>`,
     `<p data-detail-summary>${escapeHtml(entity.description)}</p></header>`,
     focus,
+    roleMarkup(entityRole(entity, state.catalog.entities), 'entity'),
     gapBlock,
     relationMarkup(entity, state.catalog.entities),
     `<section data-fields><h3>Campos <span data-section-count>${fields.length}</span></h3>`,
@@ -431,15 +465,20 @@ function focusBarMarkup(state: BoardState): string {
     + '<button type="button" data-act="close-focus" data-close-focus aria-label="Fechar o foco e voltar à vista anterior">✕ Fechar <kbd>Esc</kbd></button></nav>';
 }
 
-/**
- * The focused entity, large and with every row, beside its domain column so the column stays
- * clickable.
- */
+/** How much a hovered card is magnified, so it is back at reading size on a zoomed-out board. */
+export function lensOf(zoom: number): string {
+  return Math.min(5, Math.max(1, 1 / zoom)).toFixed(2);
+}
+
 /** The board's pan and zoom as a CSS transform; the board animates between two of them. */
 export function surfaceTransform(view: Pick<BoardState, 'panX' | 'panY' | 'zoom'>): string {
   return `translate(${Math.round(view.panX)}px, ${Math.round(view.panY)}px) scale(${view.zoom})`;
 }
 
+/**
+ * The focused entity, large and with every row, beside its domain column so the column stays
+ * clickable.
+ */
 function focusCardMarkup(placed: readonly Placed[], state: BoardState): string {
   const { focus } = state;
   const item = focus?.kind === 'entity'
@@ -569,9 +608,7 @@ export function renderBoard(state: BoardState): string {
     const separator = index === excluded.length - 2 ? ' e ' : ', ';
     return `${span}${separator}`;
   }).join('');
-  // A hovered card is magnified back to reading size when the board is zoomed out.
-  const lens = Math.min(5, Math.max(1, 1 / state.zoom)).toFixed(2);
-  const surfaceStyle = `transform: ${surfaceTransform(state)}; --lens: ${lens}; width:${Math.round(size.width)}px; height:${Math.round(size.height)}px`;
+  const surfaceStyle = `transform: ${surfaceTransform(state)}; --lens: ${lensOf(state.zoom)}; width:${Math.round(size.width)}px; height:${Math.round(size.height)}px`;
   return [
     `<div data-screen="model"${state.panning ? ' data-panning="true"' : ''}><header>`,
     '<div data-toolbar>',
@@ -585,11 +622,15 @@ export function renderBoard(state: BoardState): string {
     '<button type="button" data-act="zoom-out" aria-label="Diminuir">−</button>',
     `<span data-zoom-level>${Math.round(state.zoom * 100)}%</span>`,
     '<button type="button" data-act="zoom-in" aria-label="Aumentar">+</button>',
+    Object.keys(state.offsets).length > 0
+      ? '<button type="button" data-act="reset-layout" title="Devolve os cards movidos às suas colunas">Reorganizar</button>'
+      : '',
     '</div>',
     '</div>',
     areaJumpMarkup(state),
     focusBarMarkup(state),
-    `<p data-legend data-board-legend>${legend}</p>`,
+    `<p data-legend data-board-legend>${legend} · <span data-dnd-hint>arraste um card para reorganizar (Esc cancela); com o card em foco, as setas o movem</span></p>`,
+    '<p data-announce role="status" aria-live="polite"></p>',
     '<details data-about><summary>Sobre este canvas</summary>',
     '<p data-lede>Entidades lidas dos schemas ao abrir. Recarregar mostra a versão atual dos arquivos.</p>',
     `<p data-exclusions>Fora do canvas: ${exclusions}.</p>`,

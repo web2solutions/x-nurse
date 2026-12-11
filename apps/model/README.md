@@ -20,6 +20,8 @@ surface — it has no backend and talks to no database.
 - A card with more than seven rows shows six and a bar that counts the hidden ones. Hover it (or focus it from the keyboard) to see every row.
 - The board opens on the whole model. Hover a card to magnify it and dim everything but its neighbours.
 - Click a domain (its button or its column) or an entity to lock the focus on it. A domain is centred and the others fade to the back. An entity is shown large beside its domain column, which stays clickable behind it. The trail under the area buttons shows where you are; ✕ or Esc goes back one step, and **Tudo** returns to the whole board.
+- Drag a card to rearrange the board; it shows where it cannot rest, Esc cancels, and the board moves along at the edge. With a card focused, the arrow keys move it (Shift farther). **Reorganizar** puts every card back.
+- Selecting a domain, an entity, or a field explains its role in the model, worked out from the schemas.
 - Click a field, on a card or in the panel, to see everything the schema says about it. A relationship row on a card, or an entity in the panel, moves the focus to that entity.
 - With no entity selected, the side panel lists the **pending decisions**: every gap, grouped by entity, the entity with the most gaps first. Each group opens to show its gaps and a button to open the entity. **Só com lacunas** limits the board to those entities, and empty areas take no column.
 - A selected entity shows its summary and source, its gaps, the relationships it points to and the ones that point to it (each one opens the other entity), and then every field with its rule.
