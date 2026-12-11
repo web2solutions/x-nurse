@@ -3,7 +3,7 @@
 - **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-06
-- **Last updated:** 2026-12-08
+- **Last updated:** 2026-12-11
 - **Related:** decision 0007, 001-dominio-mvp, 002-backend-plataforma, 003-backoffice, 006-seed-and-catalog-import, 007-weight-training
 
 Nutrition for x-coach: a shared food catalog, a computed daily target, a diary, and body measurements. Decision 0007 is accepted. The owner approved this spec on 2026-12-06. Linear tracks the work (label "008 Nutrition"). Implementation follows the prerequisites in plan §10.
@@ -168,6 +168,7 @@ Deurenberg for AC-008.1: `1.20×25 + 0.23×30 − 10.8×1 − 5.4 = 20.7`.
 | Nutrition settings | Activity factor, whether the member edited it, goal, adjustment, protein rate, fat share. |
 | Measurement | One row per member per local day. Circumferences and skinfolds. Not a second weight table. |
 | Estimate | Operator-supplied number, bounds, and label, apart from the working value until accepted. |
+| Food confirmation | Field and confirmed value of one food, with the operator who confirmed it and when. The audit record keeps the event too. |
 | Launch switch | The switch in 007/FR-009. This spec does not create a second one. |
 
 Mifflin-St Jeor, 1990, is the basal equation in FR-005.
@@ -221,3 +222,4 @@ None. The owner settled these choices in decision 0007 on 2026-12-06: the four a
 | 2026-12-06 | Nutrition schema files come before every task that stores a nutrition row, including the food itself. | Eduardo Almeida |
 | 2026-12-06 | NFR-007: every acceptance criterion is proven by a Playwright test through the real screen, API, and Postgres, as AGENTS.md section 9 requires. | Eduardo Almeida |
 | 2026-12-06 | Approved by the owner Spec 006 gains the food snapshot (006/FR-021) in the same change. | Eduardo Almeida |
+| 2026-12-11 | Owner answered the data-model gaps (decision 0019): a food confirmation records who confirmed it and when. | Claude Code for Eduardo Almeida |

@@ -2,17 +2,13 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://x-nurse.local/schemas/account.schema.json",
   "title": "Account",
-  "description": "The person who signs in. An owner account has one group.",
+  "description": "The person who signs in. An owner account has one group. The password is stored only as a hash in a separate credential the customer role cannot read; sign-in secrets are not fields here (004/AC-002.1).",
   "type": "object",
   "additionalProperties": false,
   "x-entity": {
     "id": "account",
-    "source": "001-dominio-mvp §8",
-    "area": "identity",
-    "gaps": [
-      "Spec 002 requires e-mail and password or Google sign-in, e-mail confirmation before first use, and a password that is never stored in a recoverable form. Spec 001 does not name those attributes.",
-      "The domain code stores passwordHash, emailConfirmed, googleSubject, timeZone, and confirmationMode on the customer account. Spec 001 puts time zone and confirmation mode on the group."
-    ]
+    "source": "001-dominio-mvp §8; decision 0019",
+    "area": "identity"
   },
   "x-relations": [
     {
@@ -97,6 +93,35 @@
         "persistence": "stored",
         "rule": "Affiliate: yes or no"
       }
+    },
+    "emailConfirmedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Set when the person confirms the address. Required before first use",
+      "x-field": {
+        "obligation": "conditional",
+        "persistence": "stored",
+        "rule": "Set when the person confirms the address. Required before first use"
+      }
+    },
+    "deviceTimeZone": {
+      "type": "string",
+      "description": "Device time zone captured at sign-up. Seeds the group's time zone",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Device time zone captured at sign-up. Seeds the group's time zone"
+      }
+    },
+    "googleSubject": {
+      "type": "string",
+      "description": "Set when the person signs in with Google",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Set when the person signs in with Google",
+        "unique": "Across accounts"
+      }
     }
   },
   "required": [
@@ -105,6 +130,7 @@
     "email",
     "groupOwner",
     "admin",
-    "affiliate"
+    "affiliate",
+    "deviceTimeZone"
   ]
 }

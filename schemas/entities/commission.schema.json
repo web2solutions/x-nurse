@@ -7,11 +7,8 @@
   "additionalProperties": false,
   "x-entity": {
     "id": "commission",
-    "source": "001-dominio-mvp §8",
-    "area": "affiliate",
-    "gaps": [
-      "Spec 003 requires a reason to reject. Spec 001 does not name a reason attribute. The schema does not add one."
-    ]
+    "source": "001-dominio-mvp §8; decision 0019",
+    "area": "affiliate"
   },
   "x-relations": [
     {
@@ -63,6 +60,15 @@
         "obligation": "required",
         "persistence": "stored",
         "rule": "Pending, approved, rejected, paid"
+      }
+    },
+    "rejectionReason": {
+      "type": "string",
+      "description": "Required when the commission is rejected",
+      "x-field": {
+        "obligation": "conditional",
+        "persistence": "stored",
+        "rule": "Required when the commission is rejected"
       }
     }
   },

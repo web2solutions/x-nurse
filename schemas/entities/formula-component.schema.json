@@ -7,11 +7,8 @@
   "additionalProperties": false,
   "x-entity": {
     "id": "formula-component",
-    "source": "001-dominio-mvp §8",
-    "area": "catalog",
-    "gaps": [
-      "The attribute line names four things and says all three are required: compounded product, name, quantity, and unit."
-    ]
+    "source": "001-dominio-mvp §8; decision 0019",
+    "area": "catalog"
   },
   "x-relations": [
     {

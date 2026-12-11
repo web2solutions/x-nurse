@@ -3,7 +3,7 @@
 - **Status:** Approved
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-06
-- **Last updated:** 2026-12-09
+- **Last updated:** 2026-12-11
 - **Related:** [decision 0005](../../decisions/0005-web-platform-and-code-standard.md), [spec 001](../001-dominio-mvp/spec.md) §8 Product and Public product guide, [spec 003](../003-backoffice/spec.md) (catalog editing), [spec 005](../005-public-site/spec.md) (public site)
 
 ## 1. Problem
@@ -134,7 +134,8 @@ This spec replaces the attributes of 001 §8 Product and Public product guide wi
 | Protocol tier | Named level with dose, frequency, duration, route, source, and source type. Informational. |
 | Cycle estimate | Computed quantity and reference cost for one protocol level, labeled an estimate. It is not a stored shop price, not an offer, and not a member dose. Decision 0007 states the arithmetic. |
 | Reference | Citation with authors, title, outlet, year, and public identifier. |
-| Blend component | A product that is part of a blend product, with its amount. |
+| Blend component | A product that is part of a blend product, with its amount. When the component is not imported, the link keeps its source id without a product, and a later import completes it. |
+| Group product | A compounded product created by a group: the group is its creator, and only that group sees it until a catalog editor makes it public (spec 003). |
 | Molecule description | Text about one atom, bond, or region of a product's molecule, per language and structure version. |
 | Category | Name in English and Portuguese, and a color. |
 | Glossary term | A word from the catalog vocabulary, with its name and definition in English and Portuguese. Drafts until an operator defines and publishes them. |
@@ -178,3 +179,4 @@ None. Owner answers of 2026-12-06: catalog as it exists in x-synth, supplements 
 | 2026-12-09 | Owner: the seed emulates five users, each with peptides, steroids, supplements, a meal day, and a training plan. Development sign-in forms open filled with the local demo account (FR-023) | Eduardo Almeida |
 | 2026-12-09 | The public notice is the first sentence of the summary. A chemical position marker is not stored as a synonym. The public response includes synonyms and class and omits source prose and the source identifier (FR-022) | Grok for Eduardo Almeida |
 | 2026-12-10 | SARMs and supplies are imported from a seed file. A stack is an informative record, not a product and not an offer (FR-024) | Grok for Eduardo Almeida |
+| 2026-12-11 | Owner answered the data-model gaps (decision 0019): blend links wait for missing components, and group products have a creator group. | Claude Code for Eduardo Almeida |

@@ -7,11 +7,8 @@
   "additionalProperties": false,
   "x-entity": {
     "id": "scheduled-run",
-    "source": "002-backend-plataforma §8",
-    "area": "platform",
-    "gaps": [
-      "The domain JobRun stores name, start, end, items, and failures, and has no status field. Spec 002 names status."
-    ]
+    "source": "002-backend-plataforma §8; decision 0019",
+    "area": "platform"
   },
   "x-relations": [],
   "properties": {
@@ -66,16 +63,23 @@
     },
     "status": {
       "type": "string",
-      "description": "Status",
+      "enum": [
+        "running",
+        "succeeded",
+        "partial",
+        "failed"
+      ],
+      "description": "Running, succeeded, partial, or failed. A run without an end for more than one hour is failed and alerts the super admin",
       "x-field": {
-        "obligation": "unspecified",
+        "obligation": "required",
         "persistence": "stored",
-        "rule": "Status"
+        "rule": "Running, succeeded, partial, or failed. A run without an end for more than one hour is failed and alerts the super admin"
       }
     }
   },
   "required": [
     "name",
-    "start"
+    "start",
+    "status"
   ]
 }

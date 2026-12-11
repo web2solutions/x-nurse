@@ -3,7 +3,7 @@
 - **Status:** Implementing
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-11-29
-- **Last updated:** 2026-12-06
+- **Last updated:** 2026-12-11
 - **Related:** [001 — MVP domain](../001-dominio-mvp/spec.md), [003 — backoffice](../003-backoffice/spec.md), [0001 — platform](../../decisions/0001-plataforma.md), [0002 — backend and backoffice](../../decisions/0002-backend-backoffice.md)
 
 The backend is the single owner of x-nurse rules and data. It serves two clients: the customer app (spec 001) and the management app (spec 003). This spec states what the backend guarantees to those clients and what it does on its own (scheduled work, integrations, files). Business behavior is already in spec 001; this spec covers contracts, isolation, security, scheduled work, and operations. Technology choices are in decision 0002.
@@ -82,7 +82,7 @@ Only the customer interface exists today. Without a backend, the rules of spec 0
 | FR-011 | Device alerts reach the installed web app, and the store apps once the mobile app ships. The backend keeps device registrations per account and drops invalid ones. | Must |
 | FR-012 | Scheduled work refreshes the USD-BRL rate from the Central Bank PTAX every hour and keeps its dated history; screens use the current rate (001/FR-042). | Must |
 | FR-013 | Files (progress photos, lab results, labels) are uploaded and read only through short-lived authorized links, stored privately per group, and readable only by whoever may see them. | Must |
-| FR-014 | Interpretation of free text, labels, and lab results is produced on our backend and returns a proposal with fields, ambiguities, and confidence. Health content is not sent to an outside model. The proposal is not stored as customer data until confirmation (001/NFR-004). | Must |
+| FR-014 | Interpretation of free text, labels, and lab results is produced on our backend and returns a proposal with fields, ambiguities, and confidence. Health content is not sent to an outside model. The proposal is not stored as customer data until confirmation (001/NFR-004). A lab result proposal is kept sealed for at most 5 days so the person can finish it later, then deleted (decision 0019). Text and label proposals are not stored. | Must |
 | FR-015 | Public endpoints without login: protocol link, calendar feed by token in a format calendar apps can subscribe to, news feed, affiliate click tracking, and the public content of spec 005 (products, categories, comparison pairs, guide articles, glossary terms, terms and privacy, and the page list). Each returns only published data or what spec 001 allows, and stops answering when revoked. | Must |
 | FR-016 | The backend keeps an immutable audit: operator actions (who, role, action, target, before, after, when, from where), operator reads of health data with justification, role changes, and operator sign-ins. | Must |
 | FR-017 | Deleting an account or member follows 001/NFR-002 and also removes its stored files. If other members have accounts, the group passes to the member whose account is oldest. The request may come from the customer or from a support operator; the audit records who asked. | Must |
@@ -160,17 +160,19 @@ Business entities: see spec 001, section 8. This spec adds:
 
 | Term | Meaning |
 | --- | --- |
-| Customer session | Short-lived credential carrying account and group; renewable until sign-out |
-| Operator | Team member with a backoffice account, roles, and a second factor (mandatory for super admin and support) |
+| Customer session | Stored renewal row of one sign-in: account, sign-in family, renewal hash, signed-in at, last used at, replaced at, revoked at, and user agent. The short-lived access credential carrying account and group is signed and not stored |
+| Account token | Confirmation or recovery code of one account, stored only as a hash, with its kind and expiry |
+| Operator | Team member with a backoffice account, roles, a disabled moment, and a second factor (mandatory for super admin and support). The password hash and the second-factor secret are sealed and never returned |
+| Operator session | Token hash, created at, last used at, ended at. Ends after 30 minutes without use (003/FR-002) |
 | Site refresh | Signed request that makes the public site show published content; queued and retried when the site does not answer |
 | Renewal credential | Long-lived credential in a script-inaccessible cookie, replaced on every renewal |
 | Role | Super admin, catalog editor, support, or affiliate finance (spec 003) |
-| Audit record | Immutable fact: who, role, action, target, before, after, justification, when, from where |
-| Scheduled run | One execution of scheduled work: name, start, end, items, failures, status |
-| Exchange rate | USD-BRL value with effective date and source |
-| Device registration | Alert address of one device of one account, with platform and validity |
-| Idempotency key | Client-sent identifier so the same write is not repeated |
-| Catalog version | Draft or published state of a product or guide, with who published it |
+| Audit record | Immutable fact: who, role, action, target, before, after, justification, when, from where, result, and correlation id. The justification is required for a health-data reveal, a deletion, and a manual exchange rate |
+| Scheduled run | One execution of scheduled work: name, start, end, items, failures, status. Status: running, succeeded, partial, failed. A run without an end for more than one hour is failed and alerts the super admin |
+| Exchange rate | USD-BRL value for one hour, with source (automatic or manual) and a reason required for a manual rate. A manual rate wins over the automatic rate of the same hour |
+| Device registration | Alert address of one device of one account, with platform, created at, last seen at, and invalidated at. A push refusal marks it invalid; it is deleted 30 days later |
+| Idempotency key | Client-sent identifier so the same write is not repeated. Stored with the group, a request hash, the response, and an expiry 24 hours later. The same key with another body is refused with 422 |
+| Catalog version | The publication of spec 003: the published version of a product or guide, with who published it. A draft is the catalog draft of spec 003 |
 
 ## 9. Health data and privacy
 
@@ -210,3 +212,4 @@ Nothing in this spec is still open.
 | 2026-11-29 | Implementation started at T-001 (monorepo toolchain). | Eduardo Almeida |
 | 2026-12-06 | Amendment from decision 0005 and specs 005 and 006 (XNU-33), approved by the owner: mandatory second factor for super admin and support (FR-005); public content endpoints (FR-015); site refresh (FR-024); catalog import (FR-025); web session cookies with anti-forgery tokens and renewal rotation (FR-026); store apps later (FR-011) | Claude for Eduardo Almeida |
 | 2026-12-06 | Amendment from the ASVS Level 2 checklist (XNU-36), approved by the owner: password policy and breached-password check (FR-027), security notices (FR-028), re-authentication (FR-029), session control with the lifetime of decision 0006 (FR-030), data export (FR-031), security event logging and alerts (FR-032), single-use second-factor codes (FR-005, AC-005.4) | Claude for Eduardo Almeida |
+| 2026-12-11 | Owner answered the data-model gaps (decision 0019): stored renewal row and account token, operator session, audit justification and result, scheduled-run status, hourly exchange rate with a manual reason, device validity, idempotency request hash, and sealed lab proposals for 5 days. | Claude Code for Eduardo Almeida |

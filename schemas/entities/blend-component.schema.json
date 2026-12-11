@@ -7,11 +7,8 @@
   "additionalProperties": false,
   "x-entity": {
     "id": "blend-component",
-    "source": "006-seed-and-catalog-import §8",
-    "area": "catalog",
-    "gaps": [
-      "A blend that lists a component that is not imported stays a draft (006 §10); spec 006 does not say whether the link is kept."
-    ]
+    "source": "006-seed-and-catalog-import §8; decision 0019",
+    "area": "catalog"
   },
   "x-relations": [
     {
@@ -23,8 +20,8 @@
     {
       "name": "component",
       "target": "product",
-      "cardinality": "exactly-one",
-      "rule": "The component product"
+      "cardinality": "zero-or-one",
+      "rule": "The component product. Empty until a later import brings it"
     }
   ],
   "properties": {
@@ -36,6 +33,18 @@
         "persistence": "stored",
         "rule": "Amount of the component in the blend"
       }
+    },
+    "componentSourceId": {
+      "type": "string",
+      "description": "Source id of the component. Kept when the component is not imported yet",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Source id of the component. Kept when the component is not imported yet"
+      }
     }
-  }
+  },
+  "required": [
+    "componentSourceId"
+  ]
 }

@@ -7,40 +7,67 @@
   "additionalProperties": false,
   "x-entity": {
     "id": "routine-window",
-    "source": "001-dominio-mvp §8",
-    "area": "protocol",
-    "gaps": [
-      "Time is said to live on the protocol or on the dose. Spec 001 does not say the window is its own stored row. Bulk confirm and bulk reject are behaviors, not fields."
-    ]
+    "source": "001-dominio-mvp §8; decision 0019",
+    "area": "protocol"
   },
-  "x-relations": [],
+  "x-relations": [
+    {
+      "name": "group",
+      "target": "group",
+      "cardinality": "exactly-one",
+      "rule": "Group. Its windows are every member's default"
+    },
+    {
+      "name": "member",
+      "target": "member",
+      "cardinality": "zero-or-one",
+      "rule": "Member whose own windows replace the group's"
+    }
+  ],
   "properties": {
-    "code": {
+    "name": {
       "type": "string",
-      "enum": [
-        "morning",
-        "afternoon",
-        "evening"
-      ],
-      "description": "Morning, afternoon, evening",
+      "description": "Name. Initial windows: morning, afternoon, evening",
       "x-field": {
         "obligation": "required",
         "persistence": "stored",
-        "rule": "Morning, afternoon, evening"
+        "rule": "Name. Initial windows: morning, afternoon, evening"
       }
     },
-    "time": {
+    "startTime": {
       "type": "string",
       "format": "time",
-      "description": "Time. On the protocol or on the dose",
+      "description": "Start time",
       "x-field": {
-        "obligation": "unspecified",
+        "obligation": "required",
         "persistence": "stored",
-        "rule": "Time. On the protocol or on the dose"
+        "rule": "Start time"
+      }
+    },
+    "endTime": {
+      "type": "string",
+      "format": "time",
+      "description": "End time. A dose ends at its window's end",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "End time. A dose ends at its window's end"
+      }
+    },
+    "order": {
+      "type": "integer",
+      "description": "Order in the day",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Order in the day"
       }
     }
   },
   "required": [
-    "code"
+    "name",
+    "startTime",
+    "endTime",
+    "order"
   ]
 }

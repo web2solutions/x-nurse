@@ -3,7 +3,7 @@
 - **Status:** Implementing
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-11-28
-- **Last updated:** 2026-12-08
+- **Last updated:** 2026-12-11
 - **Related:** [0001 — platform](../../decisions/0001-plataforma.md)
 
 The MVP delivers the domain already mapped: a person organizes, for themselves and for their group, the inventory, reconstitution, protocols, dose schedule, and usage log of self-administered substances (peptides, steroids, SARMs, supplements, and supplies). The product records and calculates. It does not prescribe and does not give medical advice.
@@ -217,6 +217,10 @@ Each entity below is the MVP data contract. An attribute marked **open** was not
 | --- | --- |
 | Identifier | Present |
 | Name, e-mail | E-mail unique |
+| E-mail confirmed at | Set when the person confirms the address. Required before first use (002) |
+| Device time zone | Captured at sign-up; seeds the group's time zone (decision 0010) |
+| Password | Stored only as a hash, in a separate credential the customer role cannot read |
+| Google subject | Optional; set when the person signs in with Google |
 | Phone, moment the phone was requested | Optional |
 | Group | An owner account has one |
 | Group owner, admin, affiliate | Yes or no |
@@ -284,7 +288,7 @@ The catalog follows the model of spec 006 §8: product, product guide, reconstit
 
 | Attribute | Rule |
 | --- | --- |
-| Compounded product, name, quantity, unit | All three required |
+| Compounded product, name, quantity, unit | All four required |
 
 ### Supplier
 
@@ -435,9 +439,11 @@ The person edits or deletes an entry. Deleting reverses its effect on the remain
 
 | Attribute | Rule |
 | --- | --- |
-| Code | Morning, afternoon, evening |
-| Time | On the protocol or on the dose |
-| Bulk action | Confirm or reject the window's doses |
+| Name, start time, end time, order | Required. Initial windows: morning, afternoon, evening |
+| Group or member | A group's windows are the default for every member. A member's own windows replace the group's for that member |
+| Protocol | Points at one window. A dose ends at its window's end |
+
+Confirming or rejecting all doses of a window is behavior, not a stored attribute (FR-038).
 
 ### Injection group
 
@@ -452,7 +458,8 @@ The person edits or deletes an entry. Deleting reverses its effect on the remain
 
 | Attribute | Rule |
 | --- | --- |
-| Code, label | Initial list: abdomen, thigh, deltoid, and glute, each left and right. The person can add more |
+| Code, label | Initial list: abdomen, thigh, deltoid, and glute, each left and right, the same for everyone. The person can add more |
+| Member | Empty for an initial site. A site the person adds belongs to that member |
 | Map point | Position on the body map |
 
 ### Site sequence
@@ -484,13 +491,24 @@ A photo does not change the weight.
 | Member, collection date, source | Photo, PDF, or typed |
 | File | Required if the source is not typed |
 | Confirmed results | Any analyte, value, and unit. Total testosterone accepts ng/dL, ng/mL, and nmol/L |
-| Automatic proposal | Becomes a result only after confirmation |
+| Origin | Typed, or confirmed from an automatic proposal |
+
+### Lab result proposal
+
+| Attribute | Rule |
+| --- | --- |
+| Member, lab file | Required |
+| Proposed results | Sealed like other health data. Not a result and not counted as customer data until confirmed (NFR-004) |
+| Created at, expires at | Expires 5 days after creation. Deleted when confirmed, discarded, or expired |
 
 ### News item
 
 | Attribute | Rule |
 | --- | --- |
-| Title, date, source, summary, destination | Only these fields. Public feed and the same feed inside the account |
+| Title and summary in English and Portuguese, source, destination | The item links out and has no body of its own. Public feed and the same feed inside the account |
+| Publish at | A future moment schedules the item |
+| State | Draft, scheduled, published, withdrawn |
+| Withdrawn at | Set when withdrawn (spec 003) |
 
 ### Notification
 
@@ -527,8 +545,8 @@ A photo does not change the weight.
 | --- | --- |
 | Account, code, link | No coupon |
 | Click | Moment and affiliate. No health data |
-| Commission | Created when someone signs up through the link. Amount, origin, moment. States: pending, approved, rejected, paid |
-| Payout | Requested amount. States: requested, approved, rejected, paid |
+| Commission | Created when someone signs up through the link. Amount, origin, moment. States: pending, approved, rejected, paid. A rejected commission requires a rejection reason |
+| Payout | Requested amount. States: requested, approved, rejected, paid. A rejected payout requires a rejection reason. A paid payout requires the payment moment and an external reference |
 
 ### Feedback
 
@@ -555,7 +573,8 @@ A photo does not change the weight.
 
 | Attribute | Rule |
 | --- | --- |
-| Account, terms accepted at, privacy accepted at | Required before using the account |
+| Account, document, version, accepted at | One row per accepted version. Document: terms or privacy. Required before using the account |
+| New version | A newly published version blocks the app until the person accepts it. Earlier rows stay as history |
 
 ### What is not a stored entity
 
@@ -610,3 +629,4 @@ Nothing is open in this spec.
 | 2026-12-06 | Amendment from the ASVS Level 2 checklist (XNU-36), approved by the owner: active sessions on the account screen (FR-048) and data export (FR-049) | Claude for Eduardo Almeida |
 | 2026-12-06 | Accepted decision 0007: the member cycle estimate stays on the member (FR-050) and the product record names every matched citation (FR-051) | Eduardo Almeida |
 | 2026-12-10 | SARMs and supplies are imported, and a stack is an informative entity rather than a product (spec 006, FR-024) | Grok for Eduardo Almeida |
+| 2026-12-11 | Owner answered the data-model gaps (decision 0019): account sign-in attributes, routine windows of group and member, member injection sites, sealed lab result proposals, news item fields, affiliate decision fields, versioned legal acceptance, and four required formula component attributes. | Claude Code for Eduardo Almeida |

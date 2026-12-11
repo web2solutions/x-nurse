@@ -7,11 +7,8 @@
   "additionalProperties": false,
   "x-entity": {
     "id": "lab-result",
-    "source": "001-dominio-mvp §8",
-    "area": "progress",
-    "gaps": [
-      "The automatic proposal becomes a result only after confirmation. Spec 002 says the proposal is not stored as customer data until then, so it is not a field here."
-    ]
+    "source": "001-dominio-mvp §8; decision 0019",
+    "area": "progress"
   },
   "x-relations": [
     {
@@ -104,10 +101,24 @@
         "persistence": "stored",
         "rule": "Any analyte, value, and unit. Total testosterone accepts ng/dL, ng/mL, and nmol/L"
       }
+    },
+    "origin": {
+      "type": "string",
+      "enum": [
+        "typed",
+        "proposal"
+      ],
+      "description": "Typed, or confirmed from an automatic proposal",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Typed, or confirmed from an automatic proposal"
+      }
     }
   },
   "required": [
     "collectionDate",
-    "source"
+    "source",
+    "origin"
   ]
 }

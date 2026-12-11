@@ -36,7 +36,8 @@ export type Relation = {
 export type SchemaNode = {
   type?: string | readonly string[];
   format?: string;
-  enum?: readonly string[];
+  /** JSON Schema allows any JSON value; the schemas use strings and `null`. */
+  enum?: readonly (string | number | boolean | null)[];
   description?: string;
   readOnly?: boolean;
   minimum?: number;

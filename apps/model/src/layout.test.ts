@@ -6,7 +6,7 @@ import {
   columnHeader,
   contentSize,
   fieldViews,
-  fitZoom,
+  fitBox,
   placeEntities,
   titleBox,
   typeLabel,
@@ -53,12 +53,23 @@ describe('schema field descriptions', () => {
     expect(views[2]?.chips).toEqual([]);
     expect(views[5]?.chips.join(' ')).toContain('1–…');
     expect(views[6]?.chips.join(' ')).toContain('0–2');
-    expect(contentSize([])).toEqual({ width: 368, height: 248 });
-    expect(fitZoom(0, 10)).toBe(1);
-    expect(fitZoom(10, 0)).toBe(1);
-    expect(fitZoom(100, 10000)).toBe(0.65);
-    expect(fitZoom(500, 400)).toBe(1);
-    expect(fitZoom(800, 1000)).toBe(0.768);
+    expect(contentSize([])).toEqual({ width: 348, height: 248 });
+    const viewport = { width: 848, height: 548 };
+    expect(fitBox({
+      x: 0, y: 0, width: 400, height: 250,
+    }, viewport, 1))
+      .toEqual({ zoom: 1, panX: 224, panY: 149 });
+    expect(fitBox({
+      x: 100, y: 50, width: 1600, height: 500,
+    }, viewport, 1))
+      .toEqual({ zoom: 0.5, panX: -26, panY: 124 });
+    expect(fitBox({
+      x: 0, y: 100, width: 100, height: 100000,
+    }, viewport, 1))
+      .toEqual({ zoom: 0.2, panX: 414, panY: 24 - 20 });
+    expect(fitBox({
+      x: 0, y: 0, width: 0, height: 0,
+    }, { width: 0, height: 0 }, 1.6).zoom).toBe(1);
   });
 
   it('places every card below its area title without overlaps', () => {

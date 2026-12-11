@@ -7,11 +7,8 @@
   "additionalProperties": false,
   "x-entity": {
     "id": "reveal",
-    "source": "003-backoffice §8",
-    "area": "platform",
-    "gaps": [
-      "Spec 003 requires a time limit and does not name the expiry attribute or the duration. The health item is one item; the spec does not name its type."
-    ]
+    "source": "003-backoffice §8; decision 0019",
+    "area": "platform"
   },
   "x-relations": [
     {
@@ -19,6 +16,12 @@
       "target": "operator",
       "cardinality": "exactly-one",
       "rule": "Operator"
+    },
+    {
+      "name": "member",
+      "target": "member",
+      "cardinality": "exactly-one",
+      "rule": "Member whose item was revealed"
     }
   ],
   "properties": {
@@ -31,18 +34,56 @@
         "rule": "Justification"
       }
     },
-    "subject": {
+    "itemKind": {
       "type": "string",
-      "description": "One health data item. Spec 003 does not name the item type",
+      "enum": [
+        "dose note",
+        "health profile",
+        "lab result",
+        "measurement"
+      ],
+      "description": "Dose note, health profile, lab result, or measurement",
       "x-field": {
         "obligation": "required",
         "persistence": "stored",
-        "rule": "One health data item. Spec 003 does not name the item type"
+        "rule": "Dose note, health profile, lab result, or measurement"
+      }
+    },
+    "itemId": {
+      "type": "string",
+      "description": "The revealed item. Its content is never copied",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "The revealed item. Its content is never copied"
+      }
+    },
+    "revealedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the reveal started",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "When the reveal started"
+      }
+    },
+    "expiresAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "15 minutes after the reveal by default. A super admin sets 5 to 60 minutes, audited",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "15 minutes after the reveal by default. A super admin sets 5 to 60 minutes, audited"
       }
     }
   },
   "required": [
     "justification",
-    "subject"
+    "itemKind",
+    "itemId",
+    "revealedAt",
+    "expiresAt"
   ]
 }

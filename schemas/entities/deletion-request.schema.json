@@ -7,12 +7,8 @@
   "additionalProperties": false,
   "x-entity": {
     "id": "deletion-request",
-    "source": "003-backoffice §8",
-    "area": "platform",
-    "gaps": [
-      "Spec 003 names state and does not list the states.",
-      "The requester may be the customer or a support operator. Spec 003 names requester and does not name two links."
-    ]
+    "source": "003-backoffice §8; decision 0019",
+    "area": "platform"
   },
   "x-relations": [
     {
@@ -32,6 +28,12 @@
       "target": "operator",
       "cardinality": "zero-or-one",
       "rule": "When the request comes from support"
+    },
+    {
+      "name": "requestedByAccount",
+      "target": "account",
+      "cardinality": "zero-or-one",
+      "rule": "The account that asked. Exactly one of the account or the operator"
     }
   ],
   "properties": {
@@ -44,22 +46,20 @@
         "rule": "Reason"
       }
     },
-    "requester": {
+    "state": {
       "type": "string",
-      "description": "Requester",
+      "enum": [
+        "pending_confirmation",
+        "confirmed",
+        "completed",
+        "cancelled",
+        "expired"
+      ],
+      "description": "Pending confirmation, confirmed, completed, cancelled, or expired. Expires when not confirmed within 7 days",
       "x-field": {
         "obligation": "required",
         "persistence": "stored",
-        "rule": "Requester"
-      }
-    },
-    "state": {
-      "type": "string",
-      "description": "State. The states are not listed",
-      "x-field": {
-        "obligation": "unspecified",
-        "persistence": "stored",
-        "rule": "State. The states are not listed"
+        "rule": "Pending confirmation, confirmed, completed, cancelled, or expired. Expires when not confirmed within 7 days"
       }
     },
     "completion": {
@@ -80,11 +80,25 @@
         "rule": "Confirmation by the account e-mail",
         "source": "003-backoffice §8"
       }
+    },
+    "requestedVia": {
+      "type": "string",
+      "enum": [
+        "app",
+        "support"
+      ],
+      "description": "App or support",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "App or support"
+      }
     }
   },
   "required": [
     "reason",
-    "requester",
-    "emailConfirmation"
+    "state",
+    "emailConfirmation",
+    "requestedVia"
   ]
 }

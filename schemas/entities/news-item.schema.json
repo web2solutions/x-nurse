@@ -7,31 +7,45 @@
   "additionalProperties": false,
   "x-entity": {
     "id": "news-item",
-    "source": "001-dominio-mvp §8",
-    "area": "catalog",
-    "gaps": [
-      "Spec 003 adds a schedule, publication, withdrawal, and both languages. Spec 001 allows only title, date, source, summary, and destination."
-    ]
+    "source": "001-dominio-mvp §8; 003-backoffice; decision 0019",
+    "area": "catalog"
   },
   "x-relations": [],
   "properties": {
-    "title": {
+    "titlePt": {
       "type": "string",
-      "description": "Title. Only these fields",
+      "description": "Title in Portuguese",
       "x-field": {
         "obligation": "required",
         "persistence": "stored",
-        "rule": "Title. Only these fields"
+        "rule": "Title in Portuguese"
       }
     },
-    "date": {
+    "titleEn": {
       "type": "string",
-      "format": "date",
-      "description": "Date. Only these fields",
+      "description": "Title in English",
       "x-field": {
         "obligation": "required",
         "persistence": "stored",
-        "rule": "Date. Only these fields"
+        "rule": "Title in English"
+      }
+    },
+    "summaryPt": {
+      "type": "string",
+      "description": "Summary in Portuguese",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Summary in Portuguese"
+      }
+    },
+    "summaryEn": {
+      "type": "string",
+      "description": "Summary in English",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Summary in English"
       }
     },
     "source": {
@@ -43,15 +57,6 @@
         "rule": "Source. Only these fields"
       }
     },
-    "summary": {
-      "type": "string",
-      "description": "Summary. Only these fields",
-      "x-field": {
-        "obligation": "required",
-        "persistence": "stored",
-        "rule": "Summary. Only these fields"
-      }
-    },
     "destination": {
       "type": "string",
       "description": "Destination. Only these fields",
@@ -60,12 +65,49 @@
         "persistence": "stored",
         "rule": "Destination. Only these fields"
       }
+    },
+    "publishAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Publication moment. A future moment schedules the item",
+      "x-field": {
+        "obligation": "conditional",
+        "persistence": "stored",
+        "rule": "Publication moment. A future moment schedules the item"
+      }
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "scheduled",
+        "published",
+        "withdrawn"
+      ],
+      "description": "Draft, scheduled, published, or withdrawn",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Draft, scheduled, published, or withdrawn"
+      }
+    },
+    "withdrawnAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Set when the item is withdrawn",
+      "x-field": {
+        "obligation": "conditional",
+        "persistence": "stored",
+        "rule": "Set when the item is withdrawn"
+      }
     }
   },
   "required": [
-    "title",
-    "date",
+    "titlePt",
+    "titleEn",
+    "summaryPt",
+    "summaryEn",
     "source",
-    "summary"
+    "state"
   ]
 }
