@@ -319,6 +319,7 @@ export default class UsageDemo {
    */
   static async #supportCases(owner: Database): Promise<void> {
     await UsageDemo.#feedback(owner);
+    await UsageDemo.#content(owner);
     const [members] = await owner.query(
       `SELECT a.id AS account_id, a.email, m.id AS member_id, m.group_id
          FROM accounts a JOIN members m ON m.account_id = a.id
@@ -357,6 +358,65 @@ export default class UsageDemo {
    * suggestion already read, one resolved with a support note, and one without contact.
    * Written only while the table is empty, so a later run leaves triage as it is.
    */
+  /**
+   * Editorial data for the content screens (003/FR-025 to FR-027; 006/FR-019): two guide
+   * categories, a glossary draft for each product category and evidence grade (names in both
+   * languages, no definition, origin import), one guide article draft, and one news draft.
+   * Rows are matched by slug, so a later run adds nothing and keeps the editors' changes.
+   */
+  static async #content(owner: Database): Promise<void> {
+    await owner.query(
+      `INSERT INTO guide_categories (id, slug, name_en, name_pt) VALUES
+         (:a, 'preparo', 'Preparation', 'Preparo'), (:b, 'evidencia', 'Evidence', 'Evidência')
+       ON CONFLICT (slug) DO NOTHING`,
+      { replacements: { a: randomUUID(), b: randomUUID() } },
+    );
+    const [categories] = await owner.query(
+      'SELECT slug, name_en, name_pt FROM product_categories ORDER BY slug',
+    );
+    const grades = ['A', 'B', 'C', 'D'].map((grade) => ({
+      slug: `grau-de-evidencia-${grade.toLowerCase()}`,
+      name_en: `Evidence grade ${grade}`,
+      name_pt: `Grau de evidência ${grade}`,
+    }));
+    const vocabulary = [
+      ...(categories as { slug: string; name_en: string; name_pt: string }[]), ...grades,
+    ];
+    await vocabulary.reduce(async (previous, term) => {
+      await previous;
+      await owner.query(
+        `INSERT INTO glossary_terms (id, slug, origin, term_en, term_pt)
+         VALUES (:id, :slug, 'import', :en, :pt) ON CONFLICT (slug) DO NOTHING`,
+        {
+          replacements: {
+            id: randomUUID(), slug: term.slug, en: term.name_en, pt: term.name_pt,
+          },
+        },
+      );
+    }, Promise.resolve());
+    await owner.query(
+      `INSERT INTO guide_articles (id, slug, category_id, title_pt, title_en, summary_pt,
+         summary_en, body_en, article_date)
+       SELECT :id, 'como-reconstituir-um-peptideo', c.id, 'Como reconstituir um peptídeo',
+         'How to reconstitute a peptide', 'Do pó ao frasco pronto, passo a passo.',
+         'From powder to a ready vial, step by step.',
+         'Add the diluent slowly along the vial wall and swirl gently.', current_date
+         FROM guide_categories c WHERE c.slug = 'preparo'
+       ON CONFLICT (slug) DO NOTHING`,
+      { replacements: { id: randomUUID() } },
+    );
+    await owner.query(
+      `INSERT INTO news_items (id, slug, title_pt, title_en, summary_pt, summary_en, source,
+         destination, news_date)
+       VALUES (:id, 'novo-guia-de-armazenamento', 'Novo guia de armazenamento',
+         'New storage guide', 'Como guardar frascos abertos e fechados.',
+         'How to keep sealed and opened vials.', 'Equipe x-nurse',
+         'https://x-nurse.app/guia', current_date)
+       ON CONFLICT (slug) DO NOTHING`,
+      { replacements: { id: randomUUID() } },
+    );
+  }
+
   static async #feedback(owner: Database): Promise<void> {
     const [counted] = await owner.query('SELECT count(*)::int AS total FROM feedback');
     if ((counted as { total: number }[])[0]?.total !== 0) {

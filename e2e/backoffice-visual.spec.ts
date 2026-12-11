@@ -79,7 +79,7 @@ test('sign-in brand, honest nav, coming soon vs 404, session chip, and dead cont
   await expect(menu.getByText('em breve')).toHaveCount(0);
   await expect(menu.getByRole('link')).toHaveText([
     'Painel', 'Contas', 'Exclusões', 'Feedback', 'Catálogo', 'Treinos', 'Alimentos', 'Categorias',
-    'Auditoria', 'Operadores',
+    'Glossário', 'Artigos', 'Notícias', 'Auditoria', 'Operadores',
   ]);
 
   // A former placeholder and a typo URL both land on the real 404 (in-app navigation: a reload
@@ -123,7 +123,8 @@ test('each role sees only its areas, and an area outside the role shows the deni
   // food catalog, which is catalog editing.
   const menu = page.getByRole('navigation', { name: 'Principal' });
   await expect(menu.getByRole('link')).toHaveText([
-    'Painel', 'Contas', 'Exclusões', 'Feedback', 'Catálogo', 'Treinos', 'Categorias', 'Auditoria',
+    'Painel', 'Contas', 'Exclusões', 'Feedback', 'Catálogo', 'Treinos', 'Categorias', 'Glossário',
+    'Artigos', 'Notícias', 'Auditoria',
   ]);
   await expect(menu.getByRole('link', { name: 'Alimentos' })).toHaveCount(0);
   await expect(page.getByTestId('operator-roles')).toHaveText('Suporte');

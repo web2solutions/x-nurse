@@ -105,7 +105,7 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/backoffice-we
 - [x] T-105 (XNU-67: invite by e-mail, accept, regrant, deactivate and reactivate on Postgres; last super admin refused by a database trigger; `e2e/operators.spec.ts`, `operator-admin-flow.test.ts` AC-004.1)
 - [ ] T-106
 - [ ] T-107 (partial, XNU-80: list, draft, bilingual publish rule, archive on Postgres with e2e; version restore, every product type form, and import edit marks open)
-- [ ] T-108
+- [x] T-108 (XNU-51: news draft, schedule, publish, withdraw in both languages; scheduled publications stay hidden by policy until visible_from; `e2e/editorial.spec.ts`, `editorial-flow.test.ts` AC-010.1)
 - [ ] T-109 (partial, XNU-94: search by e-mail or identifier on the real API and the real screen, health data absent from the answer, denied roles audited before any read; `e2e/backoffice-real-reads.spec.ts`; reveal, deletion, resend, filters, export, and pagination stay open)
 - [x] T-110 (XNU-67: masked list, justified reveal for 5 to 60 minutes, app_reveal role with reveal-bound policies, audited reads; `e2e/health-reveal.spec.ts`, `health-reveal-flow.test.ts` AC-012.1)
 - [x] T-111 (XNU-67: request with reason, e-mail confirmation, completion by typing the e-mail through CloseAccount, 7-day expiry; `e2e/deletion-requests.spec.ts`, `deletion-request-flow.test.ts` AC-013.1; member-only deletion stays with 002/FR-017)
@@ -119,8 +119,8 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/backoffice-we
 - [ ] T-119
 - [ ] T-120
 - [ ] T-121
-- [ ] T-122
-- [ ] T-123
+- [x] T-122 (XNU-51: glossary editor with import drafts from the catalog vocabulary in the seed; publish refused naming both definitions; versions and restore; `e2e/editorial.spec.ts`, `editorial-flow.test.ts` AC-025.1, AC-009.1)
+- [x] T-123 (XNU-51: guide article editor with category, date, related products and terms; publish names the missing Portuguese body; `e2e/editorial.spec.ts` AC-026.1)
 - [x] T-124 (XNU-51: product categories with color and guide categories in both languages; create, rename, delete by typing the name; a category in use is disabled on screen and refused by the API with 409; `e2e/categories.spec.ts`, `content-categories-flow.test.ts` AC-027.1)
 - [ ] T-125
 - [ ] T-126
