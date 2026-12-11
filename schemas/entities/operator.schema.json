@@ -2,17 +2,13 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://x-nurse.local/schemas/operator.schema.json",
   "title": "Operator",
-  "description": "Team member with a backoffice account, separate from customer accounts. A second factor is optional.",
+  "description": "Team member with a backoffice account, separate from customer accounts. A second factor is optional. The password hash and the second-factor secret are sealed and never returned; they are not fields here (004/AC-002.1).",
   "type": "object",
   "additionalProperties": false,
   "x-entity": {
     "id": "operator",
-    "source": "002-backend-plataforma §8; active flag from 003-backoffice §8",
-    "area": "platform",
-    "gaps": [
-      "The domain code stores passwordHash and totpSecret, and does not store roles on the operator record. Spec 002 says the password is never recoverable and the second factor is mandatory for super admin and support. This schema does not copy the secret attributes.",
-      "Spec 003 ends the session after 30 minutes idle. No operator-session entity is named."
-    ]
+    "source": "002-backend-plataforma §8; active flag from 003-backoffice §8; decision 0019",
+    "area": "platform"
   },
   "x-relations": [],
   "properties": {
@@ -64,21 +60,20 @@
         "rule": "Super admin, catalog editor, support, or affiliate finance"
       }
     },
-    "active": {
-      "type": "boolean",
-      "description": "A super admin deactivates and reactivates operators",
+    "disabledAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Set when the operator is disabled. Empty means active",
       "x-field": {
-        "obligation": "required",
+        "obligation": "optional",
         "persistence": "stored",
-        "rule": "A super admin deactivates and reactivates operators",
-        "source": "003-backoffice §8"
+        "rule": "Set when the operator is disabled. Empty means active"
       }
     }
   },
   "required": [
     "identifier",
     "email",
-    "roles",
-    "active"
+    "roles"
   ]
 }

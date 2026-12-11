@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/operator-session.schema.json",
+  "title": "Operator session",
+  "description": "Backoffice sign-in of one operator. The session token is stored only as a hash, which is not a field here (004/AC-002.1).",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "operator-session",
+    "source": "002-backend-plataforma §8; 003-backoffice FR-002; decision 0019",
+    "area": "platform"
+  },
+  "x-relations": [
+    {
+      "name": "operator",
+      "target": "operator",
+      "cardinality": "exactly-one",
+      "rule": "One operator"
+    }
+  ],
+  "properties": {
+    "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Sign-in moment",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Sign-in moment"
+      }
+    },
+    "lastUsedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Last use. The session ends after 30 minutes without use",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Last use. The session ends after 30 minutes without use"
+      }
+    },
+    "endedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the session ended",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "When the session ended"
+      }
+    }
+  },
+  "required": [
+    "createdAt",
+    "lastUsedAt"
+  ]
+}

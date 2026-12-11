@@ -3,7 +3,7 @@
 - **Status:** Implementing
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-11-29
-- **Last updated:** 2026-12-06
+- **Last updated:** 2026-12-11
 - **Related:** [001 — MVP domain](../001-dominio-mvp/spec.md), [002 — backend](../002-backend-plataforma/spec.md), [0002 — backend and backoffice](../../decisions/0002-backend-backoffice.md)
 
 The backoffice is the internal web application the team uses to run x-nurse: catalog and guides, news, accounts and groups for support, feedback, affiliates, operators, audit, and scheduled work health. It is separate from the customer app, is not distributed in the stores, and only accepts operators.
@@ -177,12 +177,13 @@ Business entities: spec 001. Platform entities: spec 002. This spec adds:
 
 | Term | Meaning |
 | --- | --- |
-| Catalog draft | Unpublished change to a product, guide, glossary term, guide article, or news item |
+| Catalog draft | Unpublished change to a product, guide, glossary term, guide article, or news item: subject, proposed content snapshot, state (draft, published, discarded), created by, edited by, and when |
+| Group product review | A catalog editor's choice to make a product created by a group public or keep it private, with who reviewed it and when |
 | Comparison pair | Two published products of one category suggested for comparison, at most six per category |
 | Site update state | Confirmed or pending refresh of the public site after a publication |
 | Publication | Published version, with author and date |
-| Reveal | Time-limited release of one health data item to an operator, with justification |
-| Deletion request | Request to delete an account or member: reason, requester, state, completion |
+| Reveal | Time-limited release of one health data item to an operator, with justification: member, item kind (dose note, health profile, lab result, measurement), item id, revealed at, expires at. 15 minutes by default; a super admin sets it between 5 and 60 minutes, audited. The content is never copied |
+| Deletion request | Request to delete an account or member: reason, requested by the account or by a support operator (exactly one), requested via app or support, e-mail confirmation, state, completion. States: pending confirmation, confirmed, completed, cancelled, expired (not confirmed within 7 days) |
 | Feedback state | New, read, resolved, archived |
 
 ## 9. Health data and privacy
@@ -223,3 +224,4 @@ Nothing in this spec is still open.
 | 2026-12-06 | Duplicate acceptance ID fixed: the idle-timeout criterion is AC-002.3 (XNU-36) | Claude for Eduardo Almeida |
 | 2026-12-06 | Amendment from the ASVS Level 2 checklist (XNU-36), approved by the owner: operator password policy, security notices, and single-use second-factor codes (FR-002, AC-002.4) | Claude for Eduardo Almeida |
 | 2026-12-06 | Accepted decision 0007 adds the imported-field provenance and conflict view (FR-031). Operators still cannot open a member log | Eduardo Almeida |
+| 2026-12-11 | Owner answered the data-model gaps (decision 0019): catalog draft contents, review of group products, reveal duration and item, deletion request states and requester. | Claude Code for Eduardo Almeida |

@@ -25,7 +25,7 @@ describe('004/AC-024.1 roles worked out from the schema files', () => {
     expect(roleOf('session-reaction')).toBe('Ligação');
     expect(roleOf('exchange-rate')).toBe('Independente');
     expect(roleOf('food-alias')).toBe('Detalhe de Food');
-    expect(roleOf('injection-site')).toBe('Referência');
+    expect(roleOf('product-category')).toBe('Referência');
     expect(roleOf('glossary-term')).toBe('Intermediária');
   });
 
@@ -35,9 +35,10 @@ describe('004/AC-024.1 roles worked out from the schema files', () => {
     expect(member.facts[0]).toBe('Cada registro pertence a Group.');
     expect(member.facts.some((fact) => fact.startsWith('Pode apontar para '))).toBe(true);
     expect(member.facts.some((fact) => /^Usada por .* e mais \d+\.$/u.test(fact))).toBe(true);
-    const gapped = catalog.find((item) => (item['x-entity'].gaps?.length ?? 0) === 1);
-    expect(entityRole(gapped ?? entity('member'), catalog).facts).toContain('1 decisão pendente na spec.');
-    expect(entityRole(entity('idempotency-key'), catalog).facts.filter((fact) => !fact.includes('pendente'))).toEqual([]);
+    const group = entity('group');
+    const gapped = { ...group, 'x-entity': { ...group['x-entity'], gaps: ['Spec is silent.'] } };
+    expect(entityRole(gapped, catalog).facts).toContain('1 decisão pendente na spec.');
+    expect(entityRole(entity('exchange-rate'), catalog).facts.filter((fact) => !fact.includes('pendente'))).toEqual([]);
     const link = entityRole(entity('session-reaction'), catalog);
     expect(link.summary).toMatch(/^Une .+ e .+: cada registro aponta para exatamente um de cada\.$/u);
   });

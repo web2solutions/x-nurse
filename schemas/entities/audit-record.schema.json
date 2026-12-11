@@ -7,12 +7,9 @@
   "additionalProperties": false,
   "x-entity": {
     "id": "audit-record",
-    "source": "002-backend-plataforma §8",
+    "source": "002-backend-plataforma §8; decision 0019",
     "area": "platform",
-    "immutable": true,
-    "gaps": [
-      "The domain code also stores result and correlationId, and does not store justification. Spec 002 names justification and does not name those two."
-    ]
+    "immutable": true
   },
   "x-relations": [
     {
@@ -70,11 +67,11 @@
     },
     "justification": {
       "type": "string",
-      "description": "Justification. Required for an operator read of health data",
+      "description": "Required for a health-data reveal, a deletion, and a manual exchange rate. Empty otherwise",
       "x-field": {
         "obligation": "conditional",
         "persistence": "stored",
-        "rule": "Justification. Required for an operator read of health data"
+        "rule": "Required for a health-data reveal, a deletion, and a manual exchange rate. Empty otherwise"
       }
     },
     "at": {
@@ -95,6 +92,24 @@
         "persistence": "stored",
         "rule": "From where"
       }
+    },
+    "result": {
+      "type": "string",
+      "description": "Result of the action",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Result of the action"
+      }
+    },
+    "correlationId": {
+      "type": "string",
+      "description": "Correlation id of the request",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Correlation id of the request"
+      }
     }
   },
   "required": [
@@ -102,6 +117,8 @@
     "action",
     "target",
     "at",
-    "fromWhere"
+    "fromWhere",
+    "result",
+    "correlationId"
   ]
 }

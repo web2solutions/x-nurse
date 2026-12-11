@@ -61,9 +61,9 @@ describe('data model canvas', () => {
     expect(html).toContain('data-immutable');
     expect(html).toContain('data-generated');
     expect(article(html, 'supplier')).not.toContain('data-gaps');
-    const named = renderBoard(reduce(state, { type: 'select', id: 'idempotency-key' }));
+    const named = renderBoard(reduce(state, { type: 'select', id: 'exchange-rate' }));
     expect(named).toContain('nenhuma relação nomeada');
-    expect(article(named, 'idempotency-key')).not.toContain('nenhuma relação nomeada');
+    expect(article(named, 'exchange-rate')).not.toContain('nenhuma relação nomeada');
     expect(html).toContain('Lido em');
     expect(html).toContain('scale(1)');
   });
@@ -82,7 +82,7 @@ describe('data model canvas', () => {
     expect(detail).toContain('data-field-focus="email"');
     expect(detail).toContain('E-mail unique');
     expect(detail).toContain('data-field-row');
-    expect(detail).toContain('data-gaps');
+    expect(detail).not.toContain('data-gaps');
     expect(html).toContain('data-edge-label="1"');
     expect(html).toContain(
       'data-from="account" data-to="group" data-index="0" data-cardinality="exactly-one" data-active="true" data-quiet="false"',
@@ -207,7 +207,7 @@ describe('data model canvas', () => {
   it('004/AC-024.1 explains the role of the selected domain, entity, and field in the panel', () => {
     const area = renderBoard(reduce(state, { type: 'jump', area: 'identity' }));
     expect(area).toContain('<section data-role="area"><h3>Papel</h3><p data-role-label>Identidade</p>');
-    const link = renderBoard(reduce(state, { type: 'reveal', id: 'customer-session' }));
+    const link = renderBoard(reduce(state, { type: 'reveal', id: 'session-reaction' }));
     expect(link).toContain('<section data-role="entity"><h3>Papel</h3><p data-role-label>Ligação</p>');
     const field = renderBoard(reduce(state, { type: 'reveal', id: 'account', field: 'email' }));
     expect(field).toContain('<section data-role="field"><h3>Papel</h3><p data-role-label>Identificador</p>');
@@ -239,19 +239,29 @@ describe('data model canvas', () => {
   });
 
   it('004/AC-015.1 lists every gap as a pending decision, most gaps first', () => {
-    const html = renderBoard(state);
+    expect(catalog.entities.flatMap((item) => item['x-entity'].gaps ?? [])).toEqual([]);
+    const opened = new Map([['account', ['First.', 'Second.']], ['group', ['Only.']]]);
+    const gapped = {
+      ...catalog,
+      entities: catalog.entities.map((item) => ({
+        ...item,
+        'x-entity': { ...item['x-entity'], gaps: opened.get(item['x-entity'].id) ?? [] },
+      })),
+    };
+    const gappedState = initialState(gapped);
+    const html = renderBoard(gappedState);
     const panel = html.slice(html.indexOf('data-decisions'));
-    const gapTotal = catalog.entities.reduce((sum, item) => sum + (item['x-entity'].gaps?.length ?? 0), 0);
+    const gapTotal = gapped.entities.reduce((sum, item) => sum + (item['x-entity'].gaps?.length ?? 0), 0);
     expect(panel).toContain(`${gapTotal} lacunas`);
-    const withGaps = catalog.entities.filter((item) => (item['x-entity'].gaps?.length ?? 0) > 0);
+    const withGaps = gapped.entities.filter((item) => (item['x-entity'].gaps?.length ?? 0) > 0);
     withGaps.forEach((item) => expect(panel).toContain(`data-decision="${item['x-entity'].id}"`));
     const counts = [...panel.matchAll(/data-decision-count>(\d+)</gu)].map((match) => Number(match[1]));
     expect(counts).toEqual([...counts].sort((a, b) => b - a));
     expect(panel).toContain('data-open="account"');
-    const filtered = reduce(state, { type: 'gaps-only', active: true });
+    const filtered = reduce(gappedState, { type: 'gaps-only', active: true });
     const board = renderBoard(filtered);
     expect(board).toContain('data-act="gaps-only" aria-pressed="true"');
-    const supplier = catalog.entities.find((item) => item['x-entity'].id === 'supplier');
+    const supplier = gapped.entities.find((item) => item['x-entity'].id === 'supplier');
     expect(supplier?.['x-entity'].gaps ?? []).toHaveLength(0);
     expect(board).not.toContain('data-entity="supplier"');
     const none = renderBoard(reduce(filtered, { type: 'filter', query: 'campo-inexistente-xyz' }));
