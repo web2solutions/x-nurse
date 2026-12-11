@@ -24,15 +24,15 @@ The backoffice reuses the customer `AppShell`, which is built for a phone-first 
    - **Sidebar.** Fixed, grouped by Clientes, Conteúdo, and Operação, and collapsible to icons. It shows only the areas the operator's roles may open (003/FR-003, §6.1). No "em breve" entries.
    - **Topbar.** Fixed. It holds the page trail, the session countdown, and the operator menu: e-mail, roles, sign-out.
    - **Content.** Only the content scrolls. Below 1024 px the sidebar becomes a drawer. The page never scrolls sideways; wide tables scroll inside their frame.
-2. **Workspace kit.** Every screen is built from one kit in `packages/ui/src/components/UI/operator/`:
+2. **Workspace kit.** Every screen is built from one kit in `packages/ui/src/components/UI/operator/`, reusing the existing `PageHeader`, `EmptyState`, and `StatCard` of `packages/ui`:
 
    | Part | Role |
    | --- | --- |
-   | `PageHeader` | Title, count line, primary action, secondary actions |
+   | `PageHeader` (existing) | Title, count line, primary action, secondary actions |
    | `FilterBar` | Search, selects, and an apply button, in one row that wraps |
    | `DataTable` | Sticky header, sortable columns, paging, row count, empty state, row selection that opens a drawer |
    | `DetailDrawer` | Side panel with the record's facts and actions; the list stays in place |
-   | `StatTile` | Aggregate number with label and optional trend; the text alternative stays next to each chart |
+   | `StatCard` (existing) | Aggregate number with label; the text alternative stays next to each chart |
    | `StatusBadge` | One color per state family: draft, published, archived, pending, failed, and so on |
    | `ConfirmDialog` | Confirmation of every data change (003/FR-022) |
    | `TypeToConfirmDialog` | Destructive actions: the operator types the target's name or e-mail, and the server checks it too |

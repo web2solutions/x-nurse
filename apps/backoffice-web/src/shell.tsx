@@ -1,65 +1,16 @@
 import { useEffect, useState } from 'react';
-import { Outlet, useLocation, useNavigate } from 'react-router';
 import {
-  Activity, Apple, BadgeDollarSign, BookOpen, Clock4, Dumbbell, FileText, Gauge, LogOut,
-  MessageSquare, Newspaper, Package, ScrollText, Tags, Timer, UserCog, Users,
-} from 'lucide-react';
+  Link, Outlet, useLocation, useNavigate,
+} from 'react-router';
+import { LogOut, Timer } from 'lucide-react';
 import {
-  AppShell, Avatar, Button, Logo, cn, type NavItem,
+  Avatar, Button, DeniedPanel, Logo, OperatorShell, buttonVariants, cn,
 } from '@x-nurse/ui';
 import { RouterLink } from './router-link';
 import { useOfficeSession } from './session';
-
-const nav: { title?: string; items: NavItem[] }[] = [
-  { items: [{ href: '/painel', label: 'Painel', icon: <Gauge /> }] },
-  {
-    title: 'Clientes',
-    items: [
-      { href: '/contas', label: 'Contas', icon: <Users /> },
-      {
-        href: '/feedback', label: 'Feedback', icon: <MessageSquare />, poc: true,
-      },
-      {
-        href: '/afiliados', label: 'Afiliados e pagamentos', icon: <BadgeDollarSign />, poc: true,
-      },
-    ],
-  },
-  {
-    title: 'Conteúdo',
-    items: [
-      { href: '/catalogo', label: 'Catálogo', icon: <Package /> },
-      { href: '/treinos', label: 'Treinos', icon: <Dumbbell /> },
-      { href: '/alimentos', label: 'Alimentos', icon: <Apple /> },
-      {
-        href: '/categorias', label: 'Categorias', icon: <Tags />, poc: true,
-      },
-      {
-        href: '/guia', label: 'Guia e glossário', icon: <BookOpen />, poc: true,
-      },
-      {
-        href: '/noticias', label: 'Notícias', icon: <Newspaper />, poc: true,
-      },
-      {
-        href: '/termos', label: 'Termos legais', icon: <FileText />, poc: true,
-      },
-    ],
-  },
-  {
-    title: 'Operação',
-    items: [
-      { href: '/auditoria', label: 'Auditoria', icon: <ScrollText /> },
-      {
-        href: '/jobs', label: 'Jobs', icon: <Clock4 />, poc: true,
-      },
-      {
-        href: '/cambio', label: 'Câmbio', icon: <Activity />, poc: true,
-      },
-      {
-        href: '/operadores', label: 'Operadores', icon: <UserCog />, poc: true,
-      },
-    ],
-  },
-];
+import {
+  allowed, areaOf, menuFor, roleLabels,
+} from './areas';
 
 const WARN_WITHIN_MS = 5 * 60 * 1000;
 
@@ -97,40 +48,74 @@ function SessionChip() {
   );
 }
 
+/** Operator identity and roles, plus sign-out, at the end of the topbar. */
+function OperatorAccount() {
+  const { session, signOut } = useOfficeSession();
+  const go = useNavigate();
+  const email = session?.email ?? '';
+  const roles = (session?.roles ?? []).map((role) => roleLabels[role] ?? role).join(', ');
+  return (
+    <>
+      <div
+        data-testid="operator-chip"
+        title={roles}
+        className="flex min-w-0 items-center gap-2 rounded-full border border-border bg-card py-1 pl-1 pr-3"
+      >
+        <Avatar name={email} className="size-6 text-[10px]" />
+        <span className="hidden min-w-0 flex-col leading-tight sm:flex">
+          <span className="max-w-48 truncate text-xs text-foreground" data-testid="operator-email">{email}</span>
+          <span className="max-w-48 truncate text-[10px] text-subtle" data-testid="operator-roles">{roles}</span>
+        </span>
+      </div>
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label="Sair"
+        title="Sair"
+        onClick={() => { void signOut().then(() => go('/entrar', { replace: true })); }}
+      >
+        <LogOut />
+      </Button>
+    </>
+  );
+}
+
 export function OfficeShell() {
   const { pathname } = useLocation();
-  const go = useNavigate();
-  const { session, signOut, check } = useOfficeSession();
+  const { session, check } = useOfficeSession();
   // Every screen change asks the API; after 30 idle minutes it answers 401 and the guard
   // sends the operator back to sign in (003/AC-002.3).
   useEffect(() => { void check(); }, [pathname, check]);
+  const roles = session?.roles ?? [];
+  const area = areaOf(pathname);
   return (
-    <AppShell
+    <OperatorShell
       current={pathname}
       Link={RouterLink}
       brand={<Logo suffix="backoffice" />}
-      nav={nav}
-      footer={(
-        <div className="flex items-center gap-3 px-2 py-1">
-          <Avatar name={session?.email ?? ''} />
-          <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium" data-testid="operator-email">{session?.email}</p><p className="truncate text-xs text-subtle">{session?.roles.join(', ')}</p></div>
-          <Button variant="ghost" size="icon" aria-label="Sair" onClick={() => { void signOut().then(() => go('/entrar', { replace: true })); }}><LogOut /></Button>
+      trail={<Logo className="[&>span]:sr-only" />}
+      nav={menuFor(roles)}
+      topbar={(
+        <div className="flex min-w-0 items-center gap-2 text-sm">
+          <span className="hidden text-subtle sm:inline">Backoffice</span>
+          {area ? (
+            <>
+              <span className="hidden text-subtle sm:inline" aria-hidden>/</span>
+              <span className="truncate font-medium">{area.label}</span>
+            </>
+          ) : null}
         </div>
       )}
-      topbar={(
-        <div className="ml-auto flex items-center gap-3">
+      account={(
+        <>
           <SessionChip />
-          <div
-            data-testid="operator-chip"
-            className="hidden items-center gap-2 rounded-full border border-border bg-card py-1 pl-1 pr-3 sm:flex"
-          >
-            <Avatar name={session?.email ?? ''} className="size-6 text-[10px]" />
-            <span className="max-w-44 truncate text-xs text-muted">{session?.email}</span>
-          </div>
-        </div>
+          <OperatorAccount />
+        </>
       )}
     >
-      <Outlet />
-    </AppShell>
+      {area && !allowed(roles, area) ? (
+        <DeniedPanel action={<Link to="/painel" className={buttonVariants({ variant: 'outline' })}>Ir para o painel</Link>} />
+      ) : <Outlet />}
+    </OperatorShell>
   );
 }

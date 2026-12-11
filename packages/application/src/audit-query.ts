@@ -11,6 +11,8 @@ export type AuditFilter = {
   target?: string;
   from?: Date;
   to?: Date;
+  /** Leaves out the allowed reads, so the trail shows what changed and what was refused. */
+  changesOnly?: boolean;
   page: number;
   pageSize: number;
 };
@@ -38,6 +40,7 @@ export type AuditSearch = {
   target?: string;
   from?: Date;
   to?: Date;
+  changesOnly?: boolean;
   limit: number;
   offset: number;
 };
@@ -104,6 +107,7 @@ export default class AuditQuery {
       ...(filter.target?.trim() ? { target: filter.target.trim() } : {}),
       ...(filter.from ? { from: filter.from } : {}),
       ...(filter.to ? { to: filter.to } : {}),
+      ...(filter.changesOnly ? { changesOnly: true } : {}),
       limit: pageSize,
       offset: (page - 1) * pageSize,
     };

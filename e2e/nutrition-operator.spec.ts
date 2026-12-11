@@ -319,6 +319,21 @@ test('AC-016.2 a catalog editor is denied the member diary', async ({ request })
   expect(body).not.toContain('entries');
 });
 
+// 003 section 6.1: catalog work belongs to the super admin and the catalog editor; support only
+// reads the product catalog and never touches the shared food catalog.
+test('XNU-67 the super admin works the food catalog and support is denied it', async ({ request }) => {
+  test.setTimeout(120_000);
+  const admin = await operatorToken(request, createOperator('super admin'));
+  const listed = await request.get(`${api}/v1/admin/nutrition/foods`, { headers: bearer(admin) });
+  expect(listed.status()).toBe(200);
+  expect(Array.isArray((await listed.json() as { foods: unknown[] }).foods)).toBe(true);
+
+  const support = await operatorToken(request, createOperator('support'));
+  const denied = await request.get(`${api}/v1/admin/nutrition/foods`, { headers: bearer(support) });
+  expect(denied.status()).toBe(403);
+  expect(await denied.json()).toEqual({ code: 'role_denied', fields: [] });
+});
+
 // XNU-123: the provenance screen differentiates manual creation from import with real
 // evidence (food_source_ids), never inferring origin from snapshot existence.
 test('XNU-123 a manually created food shows manual origin and no imported badge; an imported food shows real import evidence', async ({ page }) => {

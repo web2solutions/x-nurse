@@ -137,6 +137,13 @@ export default class AuditController {
     if (to) {
       filter.to = to;
     }
+    const changes = request.query.get('changes');
+    if (changes !== null && changes !== '1' && changes !== '0') {
+      return { failure: fail(400, 'validation_failed', ['changes']) };
+    }
+    if (changes === '1') {
+      filter.changesOnly = true;
+    }
     return { filter };
   }
 

@@ -1,32 +1,18 @@
-import {
-  useCallback, useEffect, useState, type ReactNode,
-} from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import {
-  AlertTriangle, Package, UserPlus, Users, XCircle,
+  Activity, BookCheck, Package, ScrollText, UserPlus, Users,
 } from 'lucide-react';
 import {
-  Badge, Card, CardContent, CardHeader, CardTitle, PageHeader, StatCard, TBody, TD, TH, THead, TR,
-  Table, buttonVariants,
+  DataTable, PageHeader, Panel, StatCard, StatusBadge, buttonVariants, type Column,
 } from '@x-nurse/ui';
 import {
-  ApiFailure, type AdminDashboard, type AuditEntry, type AuditPage,
+  ApiFailure, type AdminDashboard, type AuditEntry,
 } from '@x-nurse/contracts';
 import { api } from '../api';
 import { useOfficeSession } from '../session';
-
-/** A not-yet-delivered block says so instead of showing a live affordance that does nothing. */
-function SoonNote({ children }: { children: ReactNode }) {
-  return (
-    <p className="rounded-lg border border-dashed border-border bg-surface px-3 py-2 text-xs text-muted">{children}</p>
-  );
-}
-
-function chartLabel(series: { day: string; count: number }[]): string {
-  const first = series[0]?.day ?? '';
-  const last = series[series.length - 1]?.day ?? '';
-  return `${first.slice(8, 10)}/${first.slice(5, 7)}–${last.slice(8, 10)}/${last.slice(5, 7)}`;
-}
+import { roleLabels } from '../areas';
+import { actionName, formatWhen } from './audit-names';
 
 function dayLabel(day: string): string {
   return `${day.slice(8, 10)}/${day.slice(5, 7)}/${day.slice(0, 4)}`;
@@ -36,68 +22,93 @@ function DayChart({
   title, unit, series,
 }: { title: string; unit: string; series: { day: string; count: number }[] }) {
   const max = Math.max(1, ...series.map((point) => point.count));
+  const total = series.reduce((sum, point) => sum + point.count, 0);
+  const first = series[0]?.day ?? '';
+  const last = series[series.length - 1]?.day ?? '';
   return (
-    <Card>
-      <CardHeader><CardTitle>{title}</CardTitle></CardHeader>
-      <CardContent>
-        {/* The bars expose each count only in a hover title, so the visual chart is decorative
-            (aria-hidden) and never enters the accessibility tree; the visually hidden table
-            below is the readable alternative with the measure, its unit, and every real
-            count, zeros included (009/FR-009, AC-009.1). */}
-        <div className="flex h-48 items-end gap-1.5" aria-hidden="true">
+    <Panel title={title} description={`${total} nos últimos ${series.length} dias`}>
+      {/* The bars expose each count only in a hover title, so the visual chart is decorative
+          (aria-hidden) and never enters the accessibility tree; the visually hidden table
+          below is the readable alternative with the measure, its unit, and every real count,
+          zeros included (009/FR-009, AC-009.1). */}
+      <div className="relative h-40" aria-hidden="true">
+        <div className="absolute inset-0 flex flex-col justify-between">
+          {[0, 1, 2, 3].map((line) => <div key={line} className="border-t border-dashed border-border/70" />)}
+        </div>
+        <div className="relative flex h-full items-end gap-1">
           {series.map((point) => (
             <div
               key={point.day}
-              className="flex-1 rounded-t bg-primary/70 transition-colors hover:bg-primary"
+              className="min-h-px flex-1 rounded-t-sm bg-primary/60 transition-colors hover:bg-primary"
               style={{ height: `${(point.count / max) * 100}%` }}
-              title={`${point.day}: ${point.count}`}
+              title={`${dayLabel(point.day)}: ${point.count}`}
             />
           ))}
         </div>
-        <div className="mt-2 flex justify-between font-mono text-[10px] text-subtle">
-          <span>{chartLabel(series).split('–')[0]}</span>
-          <span>{chartLabel(series).split('–')[1]}</span>
-        </div>
-        <table className="sr-only">
-          <caption>{`${title} (unidade: ${unit})`}</caption>
-          <thead>
-            <tr><th scope="col">Data</th><th scope="col">Quantidade</th></tr>
-          </thead>
-          <tbody>
-            {series.map((point) => (
-              <tr key={point.day}>
-                <th scope="row">{dayLabel(point.day)}</th>
-                <td>{point.count}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </CardContent>
-    </Card>
+      </div>
+      <div className="mt-2 flex justify-between font-mono text-[10px] text-subtle" aria-hidden="true">
+        <span>{first ? dayLabel(first).slice(0, 5) : ''}</span>
+        <span>{`máx. ${max}`}</span>
+        <span>{last ? dayLabel(last).slice(0, 5) : ''}</span>
+      </div>
+      <table className="sr-only">
+        <caption>{`${title} (unidade: ${unit})`}</caption>
+        <thead>
+          <tr><th scope="col">Data</th><th scope="col">Quantidade</th></tr>
+        </thead>
+        <tbody>
+          {series.map((point) => (
+            <tr key={point.day}>
+              <th scope="row">{dayLabel(point.day)}</th>
+              <td>{point.count}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Panel>
   );
 }
 
-const actionNames: Record<string, string> = {
-  operator_sign_in: 'Entrou no backoffice',
-  operator_sign_out: 'Saiu do backoffice',
-  operator_second_factor_enrolled: 'Ativou o segundo fator',
-  'catalog:read': 'Leu o catálogo',
-  'catalog:write': 'Alterou o catálogo',
-  'audit:read-all': 'Consultou a auditoria',
-  'audit:read-own': 'Consultou a própria auditoria',
-  'accounts:read': 'Consultou as contas',
-  'dashboard:read': 'Abriu o painel',
-};
+const activityColumns: Column<AuditEntry>[] = [
+  {
+    key: 'at',
+    header: 'Quando',
+    className: 'w-44 whitespace-nowrap font-mono text-xs text-muted',
+    cell: (entry) => formatWhen(entry.at),
+  },
+  {
+    key: 'operator',
+    header: 'Operador',
+    cell: (entry) => (
+      <span className="flex min-w-0 flex-col">
+        <span className="truncate">{entry.operatorEmail ?? entry.operatorId}</span>
+        <span className="truncate text-[11px] text-subtle">{entry.roles.map((role) => roleLabels[role] ?? role).join(', ')}</span>
+      </span>
+    ),
+  },
+  { key: 'action', header: 'Ação', cell: (entry) => actionName(entry.action) },
+  {
+    key: 'target', header: 'Alvo', hideBelow: 'lg', className: 'max-w-56 truncate font-mono text-xs text-muted', cell: (entry) => entry.target,
+  },
+  {
+    key: 'result',
+    header: 'Resultado',
+    cell: (entry) => (
+      <StatusBadge tone={entry.result === 'allowed' ? 'success' : 'danger'}>
+        {entry.result === 'allowed' ? 'Permitido' : 'Recusado'}
+      </StatusBadge>
+    ),
+  },
+];
 
 /**
- * The aggregate home dashboard (003/FR-021, AC-021.1): numbers and day series only — no
- * customer name, e-mail, or health datum. Scheduled-work health stays a declared gap until
- * the jobs of 003/T-116 exist.
+ * The aggregate home dashboard (003/FR-021, AC-021.1): numbers and day series only, with no
+ * customer name, e-mail, or health datum, and the latest changes of the audit trail.
  */
 export function DashboardPage() {
   const { session } = useOfficeSession();
   const [dashboard, setDashboard] = useState<AdminDashboard | null>(null);
-  const [activity, setActivity] = useState<AuditPage | null>(null);
+  const [activity, setActivity] = useState<AuditEntry[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -105,15 +116,14 @@ export function DashboardPage() {
       return;
     }
     try {
-      // The feed is the real trail of this session: every screen audits its own read, and
-      // same-second events tie on a random id, so a small page can lose this session's
-      // accounts:read row. The audit page size (25) holds the session window (003/FR-021).
+      // The feed shows changes and refusals only: every screen audits its own read, and the
+      // reads would hide what changed (audit of 2026-12-11, finding 7).
       const [numbers, recent] = await Promise.all([
         api.adminDashboard(session.token),
-        api.adminAudit(session.token, { page: 1, pageSize: 25 }),
+        api.adminAudit(session.token, { page: 1, pageSize: 10, changesOnly: true }),
       ]);
       setDashboard(numbers);
-      setActivity(recent);
+      setActivity(recent.entries);
       setError(null);
     } catch (failure) {
       const code = failure instanceof ApiFailure ? failure.code : 'unexpected';
@@ -123,61 +133,47 @@ export function DashboardPage() {
 
   useEffect(() => { void load(); }, [load]);
 
+  const count = (value: number | undefined) => (value === undefined ? '—' : value.toLocaleString('pt-BR'));
+
   return (
-    <div className="mx-auto max-w-7xl space-y-8">
-      <PageHeader title="Painel" description={dashboard ? `Últimos 14 dias · ${dashboard.accounts} contas no total` : 'Carregando…'} />
+    <div className="space-y-6">
+      <PageHeader
+        title="Painel"
+        description={dashboard ? `Números agregados, sem dado de cliente · ${count(dashboard.accounts)} contas no total` : 'Carregando…'}
+      />
       {error ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <StatCard label="Contas" value={dashboard ? String(dashboard.accounts) : '—'} icon={<Users />} />
-        <StatCard label="Grupos" value={dashboard ? String(dashboard.groups) : '—'} icon={<UserPlus />} tone="success" />
-        <StatCard label="Ativas nos últimos 30 dias" value={dashboard ? String(dashboard.activeAccounts) : '—'} icon={<Users />} />
-        <StatCard label="Itens registrados" value={dashboard ? String(dashboard.items) : '—'} icon={<Package />} tone="accent" />
-        <StatCard label="Protocolos ativos" value={dashboard ? String(dashboard.activeProtocols) : '—'} icon={<Package />} />
-        <StatCard
-          label="Exclusões pendentes"
-          value="—"
-          hint="O agendamento de exclusão chega em 003/T-111"
-          icon={<AlertTriangle />}
-          tone="danger"
-        />
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6">
+        <StatCard label="Contas" value={count(dashboard?.accounts)} icon={<Users />} />
+        <StatCard label="Ativas em 30 dias" value={count(dashboard?.activeAccounts)} icon={<Activity />} tone="success" />
+        <StatCard label="Grupos" value={count(dashboard?.groups)} icon={<UserPlus />} />
+        <StatCard label="Itens registrados" value={count(dashboard?.items)} icon={<Package />} tone="accent" />
+        <StatCard label="Protocolos ativos" value={count(dashboard?.activeProtocols)} icon={<ScrollText />} tone="accent" />
+        <StatCard label="Produtos publicados" value={count(dashboard?.publishedProducts)} icon={<BookCheck />} tone="success" />
       </div>
       {dashboard ? (
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid gap-4 lg:grid-cols-2">
           <DayChart title="Cadastros por dia" unit="contagem de contas criadas" series={dashboard.signUpsPerDay} />
           <DayChart title="Doses confirmadas por dia" unit="contagem de doses tomadas" series={dashboard.confirmedDosesPerDay} />
         </div>
       ) : null}
-      <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
-        <Card>
-          <CardHeader className="flex-row items-center justify-between"><CardTitle>Atividade recente</CardTitle><Link to="/auditoria" className={buttonVariants({ variant: 'link', size: 'sm' })}>Ver auditoria</Link></CardHeader>
-          <Table>
-            <THead><TR><TH>Quando</TH><TH>Operador</TH><TH>Ação</TH><TH>Alvo</TH></TR></THead>
-            <TBody>
-              {(activity?.entries ?? []).map((entry: AuditEntry) => (
-                <TR key={entry.id}>
-                  <TD className="font-mono text-xs text-muted">{new Date(entry.at).toLocaleString('pt-BR')}</TD>
-                  <TD>{entry.operatorEmail ?? entry.operatorId} <Badge variant="secondary">{entry.roles.join(', ')}</Badge></TD>
-                  <TD>{actionNames[entry.action] ?? entry.action}</TD>
-                  <TD className="text-muted">{entry.target}</TD>
-                </TR>
-              ))}
-            </TBody>
-          </Table>
-        </Card>
-        <Card>
-          <CardHeader><CardTitle>Trabalhos agendados</CardTitle></CardHeader>
-          <CardContent className="space-y-2.5 text-sm">
-            <div className="flex items-center gap-2">
-              <XCircle className="size-4 text-subtle" aria-hidden />
-              <span className="flex-1 text-muted">Sem monitoramento nesta versão</span>
-            </div>
-            <SoonNote>
-              O estado dos trabalhos agendados (agenda de doses, validade, câmbio, push) chega com
-              o jobs em 003/T-116 — nada aqui é simulado.
-            </SoonNote>
-          </CardContent>
-        </Card>
-      </div>
+      <section aria-labelledby="atividade-recente" className="space-y-3">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 id="atividade-recente" className="text-sm font-semibold">Atividade recente</h2>
+            <p className="text-xs text-muted">Alterações e recusas mais recentes da auditoria; as leituras ficam de fora.</p>
+          </div>
+          <Link to="/auditoria" className={buttonVariants({ variant: 'outline', size: 'sm' })}>Ver auditoria</Link>
+        </div>
+        <DataTable
+          caption="Atividade recente"
+          columns={activityColumns}
+          rows={activity ?? []}
+          rowKey={(entry) => entry.id}
+          pageSize={10}
+          testId="recent-activity"
+          empty={{ icon: <ScrollText />, title: activity ? 'Nenhuma alteração ainda.' : 'Carregando…' }}
+        />
+      </section>
     </div>
   );
 }

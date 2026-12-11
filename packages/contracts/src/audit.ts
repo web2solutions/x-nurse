@@ -40,6 +40,8 @@ export type AuditFilterInput = {
   target?: string;
   from?: string;
   to?: string;
+  /** Only changes and refusals; allowed reads are left out. */
+  changesOnly?: boolean;
   page?: number;
   pageSize?: number;
 };
@@ -57,6 +59,9 @@ export function auditQuery(filter: AuditFilterInput): string {
       params.set(name, value);
     }
   });
+  if (filter.changesOnly) {
+    params.set('changes', '1');
+  }
   if (filter.page && filter.page > 1) {
     params.set('page', String(filter.page));
   }

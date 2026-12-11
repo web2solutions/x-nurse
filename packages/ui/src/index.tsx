@@ -8,3 +8,11 @@ export { MolecularExplorer } from './components/UI/molecular-explorer';
 export { GuideText, GuideDisclosure, FullText, GuideStepper, GuideQuestions, GuideDocument } from './components/UI/guide-content';
 export { PreparationArt, MaterialsGrid, StorageWidget, TechniqueWidget, PublishedRows } from './components/UI/guide-visuals';
 export { default as PublishedText } from './published-text';
+export { OperatorShell } from './components/UI/operator/operator-shell';
+export type { OperatorNavGroup, OperatorNavItem } from './components/UI/operator/operator-shell';
+export {
+  ConfirmDialog, DataTable, DeniedPanel, DetailDrawer, Facts, FilterBar, FilterField, Pager, Panel, StatusBadge, TypeToConfirmDialog,
+} from './components/UI/operator/workspace';
+export type { Column, StatusTone } from './components/UI/operator/workspace';
+export { default as TableView } from './table-view';
+export type { TableSort, TablePage } from './table-view';
