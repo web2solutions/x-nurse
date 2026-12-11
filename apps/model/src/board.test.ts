@@ -336,7 +336,12 @@ describe('canvas interaction', () => {
       target: board, deltaY: -100, clientX: 500, clientY: 350,
     });
     expect(pan()).not.toBe(before);
-    expect(scaleOf(root.innerHTML)).toBeGreaterThan(0);
+    const pixels = scaleOf(root.innerHTML);
+    root.fire('wheel', { target: board, deltaY: -3, deltaMode: 1 });
+    expect(scaleOf(root.innerHTML)).toBeGreaterThan(pixels * 1.1);
+    const lines = scaleOf(root.innerHTML);
+    root.fire('wheel', { target: board, deltaY: 1, deltaMode: 7 });
+    expect(scaleOf(root.innerHTML)).toBeLessThan(lines);
   });
 
   it('004/AC-022.1 glides between views and follows the hand on pan, drag, and wheel', () => {

@@ -15,6 +15,8 @@ export type BoardEvent = {
   movementX?: number;
   movementY?: number;
   deltaX?: number;
+  /** 0 pixels, 1 lines (Firefox mouse wheels), 2 pages. */
+  deltaMode?: number;
   clientX?: number;
   clientY?: number;
   deltaY?: number;
@@ -327,8 +329,9 @@ export function bindBoard(root: BoardRoot, catalog: Catalog, keys?: KeySource): 
     }
   });
   root.addEventListener('wheel', (event) => {
-    const deltaX = event.deltaX ?? 0;
-    const delta = event.deltaY ?? 0;
+    const unit = [1, 40, 800][event.deltaMode ?? 0] ?? 1;
+    const deltaX = (event.deltaX ?? 0) * unit;
+    const delta = (event.deltaY ?? 0) * unit;
     // Over the board the wheel (and a trackpad pinch, sent with ctrlKey) zooms around the
     // pointer; a sideways swipe pans. Elsewhere, such as the side panel, the page scrolls.
     const overBoard = Boolean(event.target?.closest?.('[data-viewport]'));
