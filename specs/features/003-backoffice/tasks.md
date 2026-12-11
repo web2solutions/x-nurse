@@ -111,7 +111,7 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/backoffice-we
 - [x] T-111 (XNU-67: request with reason, e-mail confirmation, completion by typing the e-mail through CloseAccount, 7-day expiry; `e2e/deletion-requests.spec.ts`, `deletion-request-flow.test.ts` AC-013.1; member-only deletion stays with 002/FR-017)
 - [x] T-112 (XNU-67: resend confirmation and send recovery from Contas, no password control; `e2e/backoffice-real-reads.spec.ts`, `account-support-flow.test.ts`)
 - [x] T-113 (XNU-67: customer sends from `/feedback` in the app; support filters by state, adds notes, and moves new, read, resolved, archived on Postgres; contact e-mail joined only when allowed; `e2e/feedback.spec.ts`, `feedback-flow.test.ts` AC-015.1)
-- [ ] T-114
+- [x] T-114 (XNU-67: affiliate list with clicks, sign-ups, pending, balance and paid; commission and payout decisions with a required reason to reject and date plus external reference to pay, enforced by the use case and by table checks; `e2e/affiliates.spec.ts` AC-017.1, `affiliate-flow.test.ts`; the affiliate's own side is XNU-157)
 - [x] T-115 (XNU-83: audit query filters, pagination, detail and CSV export on Postgres; `e2e/audit.spec.ts` AC-018.1 and §6.1 read-own)
 - [ ] T-116
 - [ ] T-117 (partial, XNU-94: aggregate cards and the 14-day series on the real API with no personal data (AC-021.1); `e2e/backoffice-real-reads.spec.ts`; scheduled-work health stays open for T-116)

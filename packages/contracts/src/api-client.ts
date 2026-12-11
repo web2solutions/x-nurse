@@ -61,6 +61,10 @@ import {
   legalDocumentListSchema, legalPaths, type LegalDocumentView, type LegalKindValue,
   type LegalPublishInput,
 } from './legal';
+import {
+  affiliateDetailSchema, affiliateListSchema, affiliatePaths, type AffiliateDetailView,
+  type AffiliateSummaryView, type CommissionDecisionInput, type PayoutDecisionInput,
+} from './affiliates';
 import ApiFailure from './api-failure';
 import {
   adminOperatorListSchema, adminOperatorSchema, operatorInviteResultSchema, operatorPaths,
@@ -583,6 +587,39 @@ export default class ApiClient {
   async publicEditorial(kind: EditorialKindValue): Promise<PublicEntryView[]> {
     const path = catalogPath(contentPaths.publicEntries, { kind });
     return publicEntryListSchema.parse(await this.#get(path)).entries;
+  }
+
+  /** Affiliates with clicks, commissions, and balance (003/FR-016). */
+  async adminAffiliates(token: string): Promise<AffiliateSummaryView[]> {
+    const body = await this.#get(affiliatePaths.adminAffiliates, token);
+    return affiliateListSchema.parse(body).affiliates;
+  }
+
+  async adminAffiliate(token: string, id: string): Promise<AffiliateDetailView> {
+    const path = catalogPath(affiliatePaths.adminAffiliate, { id });
+    return affiliateDetailSchema.parse(await this.#get(path, token));
+  }
+
+  /** Decides a commission (003/FR-017); returns the affiliate as it stands after. */
+  async adminDecideCommission(
+    token: string,
+    id: string,
+    item: string,
+    decision: CommissionDecisionInput,
+  ): Promise<AffiliateDetailView> {
+    const path = catalogPath(affiliatePaths.adminCommission, { id, item });
+    return affiliateDetailSchema.parse(await this.#post(path, decision, ApiClient.#bearer(token)));
+  }
+
+  /** Decides a payout; a rejection needs a reason, a payment a date and a reference. */
+  async adminDecidePayout(
+    token: string,
+    id: string,
+    item: string,
+    decision: PayoutDecisionInput,
+  ): Promise<AffiliateDetailView> {
+    const path = catalogPath(affiliatePaths.adminPayout, { id, item });
+    return affiliateDetailSchema.parse(await this.#post(path, decision, ApiClient.#bearer(token)));
   }
 
   /** Every terms and privacy version, newest first (super admin, 003/FR-024). */

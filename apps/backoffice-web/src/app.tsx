@@ -17,6 +17,7 @@ import { FeedbackPage } from './pages/feedback';
 import { CategoriesPage } from './pages/categories';
 import { EditorialPage } from './pages/editorial';
 import { LegalPage } from './pages/legal';
+import { AffiliatesPage } from './pages/affiliates';
 import { DeletionsPage } from './pages/deletions';
 import { AcceptInvitePage } from './pages/accept-invite';
 
@@ -39,6 +40,7 @@ const router = createBrowserRouter([
         { path: '/artigos', element: <EditorialPage key="article" kind="article" /> },
         { path: '/noticias', element: <EditorialPage key="news" kind="news" /> },
         { path: '/termos', element: <LegalPage /> },
+        { path: '/afiliados', element: <AffiliatesPage /> },
         { path: '/catalogo', element: <CatalogPage /> },
         { path: '/catalogo/:id', element: <ProductEditorPage /> },
         { path: '/auditoria', element: <AuditPage /> },

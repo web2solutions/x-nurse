@@ -321,6 +321,7 @@ export default class UsageDemo {
     await UsageDemo.#feedback(owner);
     await UsageDemo.#content(owner);
     await UsageDemo.#legal(owner);
+    await UsageDemo.#affiliates(owner);
     const [members] = await owner.query(
       `SELECT a.id AS account_id, a.email, m.id AS member_id, m.group_id
          FROM accounts a JOIN members m ON m.account_id = a.id
@@ -444,6 +445,77 @@ export default class UsageDemo {
        SELECT a.id, d.kind, max(d.version), now() FROM accounts a CROSS JOIN legal_documents d
         GROUP BY a.id, d.kind
        ON CONFLICT DO NOTHING`,
+    );
+  }
+
+  /**
+   * Two affiliates for the finance screens (003/FR-016, FR-017): cliente@ brought three demo
+   * accounts (one commission of each open state) and has a payout waiting and one paid;
+   * cliente-3@ has clicks and nothing else. Nothing is written when an affiliate exists.
+   */
+  static async #affiliates(owner: Database): Promise<void> {
+    const [existing] = await owner.query('SELECT 1 FROM affiliates LIMIT 1');
+    if ((existing as unknown[]).length > 0) {
+      return;
+    }
+    const [accounts] = await owner.query(
+      "SELECT id, email FROM accounts WHERE email LIKE 'cliente%@x-nurse.test'",
+    );
+    const rows = accounts as { id: string; email: string }[];
+    const byEmail = new Map(rows.map((row) => [row.email, row.id]));
+    const main = byEmail.get('cliente@x-nurse.test');
+    const quiet = byEmail.get('cliente-3@x-nurse.test');
+    if (!main || !quiet) {
+      return;
+    }
+    const first = randomUUID();
+    const second = randomUUID();
+    await owner.query(
+      `INSERT INTO affiliates (id, account_id, code, created_at) VALUES
+         (:first, :main, 'cliente-indica', now() - interval '40 days'),
+         (:second, :quiet, 'treino-em-casa', now() - interval '10 days')`,
+      {
+        replacements: {
+          first, second, main, quiet,
+        },
+      },
+    );
+    await owner.query(
+      `INSERT INTO affiliate_clicks (id, affiliate_id, clicked_at)
+       SELECT gen_random_uuid(), CASE WHEN n <= 18 THEN :first ELSE :second END::uuid,
+              now() - (n || ' hours')::interval
+         FROM generate_series(1, 25) AS n`,
+      { replacements: { first, second } },
+    );
+    const referred = ['cliente-2@x-nurse.test', 'cliente-4@x-nurse.test', 'cliente-5@x-nurse.test']
+      .map((email) => byEmail.get(email) ?? null);
+    const states = ['pending', 'approved', 'rejected'];
+    await referred.reduce(async (previous, account, index) => {
+      await previous;
+      await owner.query(
+        `INSERT INTO affiliate_commissions (id, affiliate_id, referred_account_id, amount_cents,
+           created_at, state, rejection_reason, decided_at)
+         VALUES (:id, :first, :account, 2000, now() - (:days || ' days')::interval, :state,
+           :reason, CASE WHEN :state = 'pending' THEN NULL ELSE now() END)`,
+        {
+          replacements: {
+            id: randomUUID(),
+            first,
+            account,
+            days: String(30 - index * 10),
+            state: states[index],
+            reason: states[index] === 'rejected' ? 'Cadastro repetido do mesmo e-mail' : null,
+          },
+        },
+      );
+    }, Promise.resolve());
+    await owner.query(
+      `INSERT INTO affiliate_payouts (id, affiliate_id, amount_cents, requested_at, state, paid_at,
+         external_reference, decided_at) VALUES
+         (:waiting, :first, 2000, now() - interval '2 days', 'requested', NULL, NULL, NULL),
+         (:paid, :first, 4000, now() - interval '35 days', 'paid', now() - interval '33 days',
+          'PIX-DEMO-0001', now() - interval '34 days')`,
+      { replacements: { waiting: randomUUID(), paid: randomUUID(), first } },
     );
   }
 

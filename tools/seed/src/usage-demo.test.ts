@@ -135,7 +135,11 @@ describe('demo accounts (006/FR-023)', () => {
                   (SELECT count(*)::int FROM news_items) AS news,
                   (SELECT count(*)::int FROM legal_documents) AS legal,
                   (SELECT count(*)::int FROM accounts a WHERE NOT EXISTS (
-                     SELECT 1 FROM legal_acceptances l WHERE l.account_id = a.id)) AS unaccepted`,
+                     SELECT 1 FROM legal_acceptances l WHERE l.account_id = a.id)) AS unaccepted,
+                  (SELECT count(*)::int FROM affiliates) AS affiliates,
+                  (SELECT count(*)::int FROM affiliate_clicks) AS clicks,
+                  (SELECT count(*)::int FROM affiliate_commissions) AS commissions,
+                  (SELECT count(*)::int FROM affiliate_payouts) AS payouts`,
         );
         expect(support).toEqual([{
           sealed: 5,
@@ -148,6 +152,10 @@ describe('demo accounts (006/FR-023)', () => {
           drafts: expect.any(Number),
           legal: 2,
           unaccepted: 0,
+          affiliates: 2,
+          clicks: 25,
+          commissions: 3,
+          payouts: 2,
         }]);
         expect(again.accounts).toBe(0);
         expect(again.items).toBe(0);
