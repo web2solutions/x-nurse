@@ -1,4 +1,4 @@
-import { bindBoard, type BoardRoot } from './attach';
+import { bindBoard, type BoardRoot, type KeySource } from './attach';
 import { escapeHtml } from './render';
 import type { Catalog } from './types';
 
@@ -7,8 +7,7 @@ export const appRootId = 'app';
 type Host = {
   document?: {
     getElementById(id: string): BoardRoot | null;
-  };
-  innerWidth?: number;
+  } & Partial<KeySource>;
 };
 
 function isCatalog(value: unknown): value is Catalog {
@@ -36,11 +35,11 @@ export function boot(load: () => Promise<Catalog> = () => loadCatalog()): void {
   if (!root) {
     return;
   }
-  const width = host.innerWidth ?? 1280;
   const view = root;
   view.innerHTML = '<p data-status="loading">Lendo schemas…</p>';
   load().then((catalog) => {
-    bindBoard(root, catalog, width);
+    const page = host.document;
+    bindBoard(root, catalog, page?.addEventListener ? page as KeySource : undefined);
   }, (error: unknown) => {
     const message = error instanceof Error ? error.message : 'falha ao ler schemas';
     view.innerHTML = `<p data-status="failed">${escapeHtml(message)}</p>`;
