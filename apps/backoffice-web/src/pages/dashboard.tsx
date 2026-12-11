@@ -11,7 +11,8 @@ import {
 } from '@x-nurse/contracts';
 import { api } from '../api';
 import { useOfficeSession } from '../session';
-import { roleLabels } from '../areas';
+import { roleLabels, roleLabelsEn } from '../areas';
+import { useLanguage } from '../language';
 import { actionName, formatWhen } from './audit-names';
 
 function dayLabel(day: string): string {
@@ -21,12 +22,13 @@ function dayLabel(day: string): string {
 function DayChart({
   title, unit, series,
 }: { title: string; unit: string; series: { day: string; count: number }[] }) {
+  const { t } = useLanguage();
   const max = Math.max(1, ...series.map((point) => point.count));
   const total = series.reduce((sum, point) => sum + point.count, 0);
   const first = series[0]?.day ?? '';
   const last = series[series.length - 1]?.day ?? '';
   return (
-    <Panel title={title} description={`${total} nos últimos ${series.length} dias`}>
+    <Panel title={title} description={t(`${total} nos últimos ${series.length} dias`, `${total} in the last ${series.length} days`)}>
       {/* The bars expose each count only in a hover title, so the visual chart is decorative
           (aria-hidden) and never enters the accessibility tree; the visually hidden table
           below is the readable alternative with the measure, its unit, and every real count,
@@ -48,13 +50,13 @@ function DayChart({
       </div>
       <div className="mt-2 flex justify-between font-mono text-[10px] text-subtle" aria-hidden="true">
         <span>{first ? dayLabel(first).slice(0, 5) : ''}</span>
-        <span>{`máx. ${max}`}</span>
+        <span>{t(`máx. ${max}`, `max ${max}`)}</span>
         <span>{last ? dayLabel(last).slice(0, 5) : ''}</span>
       </div>
       <table className="sr-only">
-        <caption>{`${title} (unidade: ${unit})`}</caption>
+        <caption>{t(`${title} (unidade: ${unit})`, `${title} (unit: ${unit})`)}</caption>
         <thead>
-          <tr><th scope="col">Data</th><th scope="col">Quantidade</th></tr>
+          <tr><th scope="col">{t('Data', 'Date')}</th><th scope="col">{t('Quantidade', 'Count')}</th></tr>
         </thead>
         <tbody>
           {series.map((point) => (
@@ -69,33 +71,36 @@ function DayChart({
   );
 }
 
-const activityColumns: Column<AuditEntry>[] = [
+const activityColumns = (
+  t: (pt: string, en: string) => string,
+  labels: Record<string, string>,
+): Column<AuditEntry>[] => [
   {
     key: 'at',
-    header: 'Quando',
+    header: t('Quando', 'When'),
     className: 'w-44 whitespace-nowrap font-mono text-xs text-muted',
     cell: (entry) => formatWhen(entry.at),
   },
   {
     key: 'operator',
-    header: 'Operador',
+    header: t('Operador', 'Operator'),
     cell: (entry) => (
       <span className="flex min-w-0 flex-col">
         <span className="truncate">{entry.operatorEmail ?? entry.operatorId}</span>
-        <span className="truncate text-[11px] text-subtle">{entry.roles.map((role) => roleLabels[role] ?? role).join(', ')}</span>
+        <span className="truncate text-[11px] text-subtle">{entry.roles.map((role) => labels[role] ?? role).join(', ')}</span>
       </span>
     ),
   },
-  { key: 'action', header: 'Ação', cell: (entry) => actionName(entry.action) },
+  { key: 'action', header: t('Ação', 'Action'), cell: (entry) => actionName(entry.action) },
   {
-    key: 'target', header: 'Alvo', hideBelow: 'lg', className: 'max-w-56 truncate font-mono text-xs text-muted', cell: (entry) => entry.target,
+    key: 'target', header: t('Alvo', 'Target'), hideBelow: 'lg', className: 'max-w-56 truncate font-mono text-xs text-muted', cell: (entry) => entry.target,
   },
   {
     key: 'result',
-    header: 'Resultado',
+    header: t('Resultado', 'Result'),
     cell: (entry) => (
       <StatusBadge tone={entry.result === 'allowed' ? 'success' : 'danger'}>
-        {entry.result === 'allowed' ? 'Permitido' : 'Recusado'}
+        {entry.result === 'allowed' ? t('Permitido', 'Allowed') : t('Recusado', 'Refused')}
       </StatusBadge>
     ),
   },
@@ -107,6 +112,7 @@ const activityColumns: Column<AuditEntry>[] = [
  */
 export function DashboardPage() {
   const { session } = useOfficeSession();
+  const { language, t } = useLanguage();
   const [dashboard, setDashboard] = useState<AdminDashboard | null>(null);
   const [activity, setActivity] = useState<AuditEntry[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -127,31 +133,38 @@ export function DashboardPage() {
       setError(null);
     } catch (failure) {
       const code = failure instanceof ApiFailure ? failure.code : 'unexpected';
-      setError(code === 'session_ended' ? 'Sua sessão terminou. Entre de novo.' : 'Não foi possível carregar o painel. Tente de novo.');
+      setError(code === 'session_ended'
+        ? t('Sua sessão terminou. Entre de novo.', 'Your session ended. Sign in again.')
+        : t('Não foi possível carregar o painel. Tente de novo.', 'The dashboard did not load. Try again.'));
     }
-  }, [session]);
+  }, [session, t]);
 
   useEffect(() => { void load(); }, [load]);
 
-  const count = (value: number | undefined) => (value === undefined ? '—' : value.toLocaleString('pt-BR'));
+  const count = (value: number | undefined) => (value === undefined ? '—' : value.toLocaleString(language === 'en' ? 'en-US' : 'pt-BR'));
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Painel"
-        description={dashboard ? `Números agregados, sem dado de cliente · ${count(dashboard.accounts)} contas no total` : 'Carregando…'}
+        title={t('Painel', 'Dashboard')}
+        description={dashboard
+          ? t(
+            `Números agregados, sem dado de cliente · ${count(dashboard.accounts)} contas no total`,
+            `Aggregate numbers, no customer data · ${count(dashboard.accounts)} accounts in total`,
+          )
+          : t('Carregando…', 'Loading…')}
       />
       {error ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 2xl:grid-cols-7">
-        <StatCard label="Contas" value={count(dashboard?.accounts)} icon={<Users />} />
-        <StatCard label="Ativas em 30 dias" value={count(dashboard?.activeAccounts)} icon={<Activity />} tone="success" />
-        <StatCard label="Grupos" value={count(dashboard?.groups)} icon={<UserPlus />} />
-        <StatCard label="Itens registrados" value={count(dashboard?.items)} icon={<Package />} tone="accent" />
-        <StatCard label="Protocolos ativos" value={count(dashboard?.activeProtocols)} icon={<ScrollText />} tone="accent" />
-        <StatCard label="Produtos publicados" value={count(dashboard?.publishedProducts)} icon={<BookCheck />} tone="success" />
+        <StatCard label={t('Contas', 'Accounts')} value={count(dashboard?.accounts)} icon={<Users />} />
+        <StatCard label={t('Ativas em 30 dias', 'Active in 30 days')} value={count(dashboard?.activeAccounts)} icon={<Activity />} tone="success" />
+        <StatCard label={t('Grupos', 'Groups')} value={count(dashboard?.groups)} icon={<UserPlus />} />
+        <StatCard label={t('Itens registrados', 'Items recorded')} value={count(dashboard?.items)} icon={<Package />} tone="accent" />
+        <StatCard label={t('Protocolos ativos', 'Active protocols')} value={count(dashboard?.activeProtocols)} icon={<ScrollText />} tone="accent" />
+        <StatCard label={t('Produtos publicados', 'Published products')} value={count(dashboard?.publishedProducts)} icon={<BookCheck />} tone="success" />
         <div data-testid="dashboard-failed-runs-card">
           <StatCard
-            label="Falhas de rotinas (7 dias)"
+            label={t('Falhas de rotinas (7 dias)', 'Job failures (7 days)')}
             value={count(dashboard?.failedRuns)}
             icon={<TriangleAlert />}
             tone={dashboard && dashboard.failedRuns > 0 ? 'danger' : 'success'}
@@ -160,26 +173,39 @@ export function DashboardPage() {
       </div>
       {dashboard ? (
         <div className="grid gap-4 lg:grid-cols-2">
-          <DayChart title="Cadastros por dia" unit="contagem de contas criadas" series={dashboard.signUpsPerDay} />
-          <DayChart title="Doses confirmadas por dia" unit="contagem de doses tomadas" series={dashboard.confirmedDosesPerDay} />
+          <DayChart
+            title={t('Cadastros por dia', 'Sign-ups per day')}
+            unit={t('contagem de contas criadas', 'accounts created')}
+            series={dashboard.signUpsPerDay}
+          />
+          <DayChart
+            title={t('Doses confirmadas por dia', 'Confirmed doses per day')}
+            unit={t('contagem de doses tomadas', 'doses taken')}
+            series={dashboard.confirmedDosesPerDay}
+          />
         </div>
       ) : null}
       <section aria-labelledby="atividade-recente" className="space-y-3">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
-            <h2 id="atividade-recente" className="text-sm font-semibold">Atividade recente</h2>
-            <p className="text-xs text-muted">Alterações e recusas mais recentes da auditoria; as leituras ficam de fora.</p>
+            <h2 id="atividade-recente" className="text-sm font-semibold">{t('Atividade recente', 'Recent activity')}</h2>
+            <p className="text-xs text-muted">
+              {t(
+                'Alterações e recusas mais recentes da auditoria; as leituras ficam de fora.',
+                'Latest changes and refusals from the audit trail; reads are left out.',
+              )}
+            </p>
           </div>
-          <Link to="/auditoria" className={buttonVariants({ variant: 'outline', size: 'sm' })}>Ver auditoria</Link>
+          <Link to="/auditoria" className={buttonVariants({ variant: 'outline', size: 'sm' })}>{t('Ver auditoria', 'Open audit')}</Link>
         </div>
         <DataTable
-          caption="Atividade recente"
-          columns={activityColumns}
+          caption={t('Atividade recente', 'Recent activity')}
+          columns={activityColumns(t, language === 'en' ? roleLabelsEn : roleLabels)}
           rows={activity ?? []}
           rowKey={(entry) => entry.id}
           pageSize={10}
           testId="recent-activity"
-          empty={{ icon: <ScrollText />, title: activity ? 'Nenhuma alteração ainda.' : 'Carregando…' }}
+          empty={{ icon: <ScrollText />, title: activity ? t('Nenhuma alteração ainda.', 'No changes yet.') : t('Carregando…', 'Loading…') }}
         />
       </section>
     </div>

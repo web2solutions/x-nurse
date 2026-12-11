@@ -57,7 +57,7 @@ export function OperatorShell({
   const isActive = (href: string) => current === href || current.startsWith(`${href}/`);
 
   const links = (compact: boolean) => (
-    <nav aria-label="Principal" className="flex flex-1 flex-col gap-5 overflow-y-auto px-2 py-4">
+    <nav aria-label={InterfaceCopy.text(locale, 'mainNavigation')} className="flex flex-1 flex-col gap-5 overflow-y-auto px-2 py-4">
       {nav.map((group) => (
         <div key={group.title ?? 'main'} className="flex flex-col gap-0.5">
           {group.title ? (
