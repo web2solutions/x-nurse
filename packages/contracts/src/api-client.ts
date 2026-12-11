@@ -45,6 +45,10 @@ import {
   deletionCreatedSchema, deletionListSchema, deletionPaths, deletionRequestSchema,
   type DeletionRequestView,
 } from './deletions';
+import {
+  feedbackEntrySchema, feedbackListSchema, feedbackPaths, feedbackSentSchema,
+  type FeedbackEntryView, type FeedbackInputValue, type FeedbackStateValue,
+} from './feedback';
 import ApiFailure from './api-failure';
 import {
   adminOperatorListSchema, adminOperatorSchema, operatorInviteResultSchema, operatorPaths,
@@ -449,6 +453,35 @@ export default class ApiClient {
     const path = catalogPath(deletionPaths.adminDeletionComplete, { id });
     const body = await this.#post(path, { confirmEmail }, ApiClient.#bearer(token));
     return deletionRequestSchema.parse(body);
+  }
+
+  /** The signed-in customer sends feedback (003/FR-015). */
+  async sendFeedback(token: string, input: FeedbackInputValue): Promise<{ id: string }> {
+    const body = await this.#post(feedbackPaths.appFeedback, input, ApiClient.#bearer(token));
+    return feedbackSentSchema.parse(body);
+  }
+
+  /** Support lists feedback, newest first, optionally by state. */
+  async adminFeedback(
+    token: string,
+    state: FeedbackStateValue | null,
+  ): Promise<FeedbackEntryView[]> {
+    const path = state ? `${feedbackPaths.adminFeedback}?state=${state}` : feedbackPaths.adminFeedback;
+    return feedbackListSchema.parse(await this.#get(path, token)).entries;
+  }
+
+  async adminSetFeedbackState(
+    token: string,
+    id: string,
+    state: FeedbackStateValue,
+  ): Promise<FeedbackEntryView> {
+    const path = catalogPath(feedbackPaths.adminFeedbackState, { id });
+    return feedbackEntrySchema.parse(await this.#post(path, { state }, ApiClient.#bearer(token)));
+  }
+
+  async adminAddFeedbackNote(token: string, id: string, body: string): Promise<FeedbackEntryView> {
+    const path = catalogPath(feedbackPaths.adminFeedbackNotes, { id });
+    return feedbackEntrySchema.parse(await this.#post(path, { body }, ApiClient.#bearer(token)));
   }
 
   /** The account confirms the deletion with the mailed link (no session). */

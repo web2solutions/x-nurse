@@ -8,6 +8,7 @@ import { TodayPage } from './pages/today';
 import { SchedulePage } from './pages/schedule';
 import { InventoryPage } from './pages/inventory';
 import { SettingsPage } from './pages/settings';
+import { FeedbackPage } from './pages/feedback';
 import { MembersPage } from './pages/members';
 import { ProfilePage } from './pages/profile';
 import { InvitationPage } from './pages/invitation';
@@ -71,6 +72,7 @@ export function App() {
         <Route path="/agenda" element={<SchedulePage />} />
         <Route path="/estoque" element={<InventoryPage />} />
         <Route path="/configuracoes" element={<SettingsPage />} />
+        <Route path="/feedback" element={<FeedbackPage />} />
         <Route path="/grupo" element={<MembersPage />} />
         <Route path="/perfil" element={<ProfilePage />} />
         <Route path="/convite/:token" element={<InvitationPage />} />

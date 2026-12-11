@@ -75,3 +75,39 @@ describe('api client support calls (003/FR-014, FR-012, FR-013)', () => {
     expect(JSON.parse(calls[9]!.body!)).toEqual({ confirmEmail: 'ana@example.com' });
   });
 });
+
+describe('api client feedback calls (003/FR-015)', () => {
+  it('sends, lists, moves and notes feedback', async () => {
+    const entry = {
+      id,
+      stars: null,
+      category: 'other',
+      message: 'oi',
+      allowContact: false,
+      contactEmail: null,
+      state: 'new',
+      sentAt: '2026-12-11T10:00:00.000Z',
+      updatedAt: '2026-12-11T10:00:00.000Z',
+      notes: [],
+    };
+    const { api, calls } = client([
+      [201, { id }],
+      [200, { entries: [entry] }],
+      [200, { entries: [] }],
+      [200, { ...entry, state: 'read' }],
+      [200, entry],
+    ]);
+    await expect(api.sendFeedback('t', { message: 'oi' })).resolves.toEqual({ id });
+    await expect(api.adminFeedback('t', 'new')).resolves.toHaveLength(1);
+    await expect(api.adminFeedback('t', null)).resolves.toEqual([]);
+    await expect(api.adminSetFeedbackState('t', id, 'read')).resolves.toMatchObject({ state: 'read' });
+    await expect(api.adminAddFeedbackNote('t', id, 'nota')).resolves.toMatchObject({ id });
+    expect(calls.map((call) => `${call.method} ${call.url}`)).toEqual([
+      'POST /v1/app/feedback',
+      'GET /v1/admin/feedback?state=new',
+      'GET /v1/admin/feedback',
+      `POST /v1/admin/feedback/${id}/state`,
+      `POST /v1/admin/feedback/${id}/notes`,
+    ]);
+  });
+});

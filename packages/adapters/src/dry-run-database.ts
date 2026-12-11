@@ -12,9 +12,14 @@ export function splitSql(text: string): string[] {
   let current = '';
   let index = 0;
   let dollar: string | null = null;
+  // A semicolon inside a single-quoted literal (a doubled quote toggles twice) is text.
+  let quoted = false;
   while (index < text.length) {
     let tag: string | undefined;
-    if (!dollar) {
+    if (!dollar && text[index] === "'") {
+      quoted = !quoted;
+    }
+    if (!dollar && !quoted) {
       const match = text.slice(index).match(/^\$[A-Za-z0-9_]*\$/u);
       tag = match === null ? undefined : match[0];
     }
@@ -26,7 +31,7 @@ export function splitSql(text: string): string[] {
       current += dollar;
       index += dollar.length;
       dollar = null;
-    } else if (!dollar && text[index] === ';') {
+    } else if (!dollar && !quoted && text[index] === ';') {
       const statement = current.trim();
       if (statement.length > 0) {
         statements.push(statement);
