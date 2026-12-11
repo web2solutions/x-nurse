@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import { bindBoard, type BoardEvent, type BoardRoot } from './attach';
-import { initialState, reduce, visibleEntities } from './board';
-import { compactHeight, placeEntities } from './layout';
+import {
+  initialState, layoutOf, reduce, visibleEntities,
+} from './board';
+import { placeEntities } from './layout';
 import type { Catalog, EntitySchema } from './types';
 
 function entity(id: string, area: EntitySchema['x-entity']['area'] = 'identity'): EntitySchema {
@@ -111,8 +113,19 @@ describe('canvas interaction', () => {
     expect(reduce(start, { type: 'jump', area: 'catalog' })).toBe(start);
     const twoAreas = initialState({ ...catalog(), entities: [entity('account'), entity('blend', 'catalog')] });
     const jumped = reduce({ ...twoAreas, panY: 90 }, { type: 'jump', area: 'catalog' });
-    expect(jumped.panX).toBe(24 - (320 + 56));
+    expect(jumped.panX).toBe(24 - (300 + 56));
     expect(jumped.panY).toBe(24);
+    const halfJump = reduce({ ...twoAreas, zoom: 0.5 }, { type: 'jump', area: 'catalog' });
+    expect(halfJump.panX).toBe(24 - (300 + 56) * 0.5);
+    const blend = layoutOf(twoAreas).find((item) => item.entity['x-entity'].id === 'blend');
+    const revealed = reduce({ ...twoAreas, zoom: 0.5, field: 'x' }, { type: 'reveal', id: 'blend' });
+    expect(revealed.selected).toBe('blend');
+    expect(revealed.field).toBeNull();
+    expect(revealed.panX).toBe(48 - (blend?.x ?? 0) * 0.5);
+    expect(revealed.panY).toBe(48 - (blend?.y ?? 0) * 0.5);
+    const hidden = reduce({ ...twoAreas, panX: 7 }, { type: 'reveal', id: 'nowhere' });
+    expect(hidden.selected).toBe('nowhere');
+    expect(hidden.panX).toBe(7);
     const reset = reduce(
       {
         ...start, panX: 9, panY: 9, zoom: 2,
@@ -150,16 +163,7 @@ describe('canvas interaction', () => {
     expect(reduce(start, { type: 'panning', active: true }).panning).toBe(true);
   });
 
-  it('004/AC-014.1 and AC-015.1 switch density and the gap-only board', () => {
-    const base = initialState(catalog());
-    expect(base.density).toBe('compact');
-    expect(placeEntities(visibleEntities(base), 'compact')[0]?.height).toBe(compactHeight);
-    const moved = reduce(base, {
-      type: 'move', id: 'account', dx: 0, dy: 400,
-    });
-    const full = reduce(moved, { type: 'density', value: 'full' });
-    expect(full.density).toBe('full');
-    expect(full.offsets).toEqual({});
+  it('004/AC-015.1 limits the board to entities with gaps', () => {
     const gapped: Catalog = {
       ...catalog(),
       entities: catalog().entities.map((item) => (item['x-entity'].id === 'group'
@@ -175,17 +179,57 @@ describe('canvas interaction', () => {
   it('004/AC-015.1 and AC-016.1 open entities from the panel and toggle the toolbar', () => {
     const root = harness();
     bindBoard(root, catalog());
-    root.fire('click', { target: { closest: closest({ '[data-act]': 'density' }) } });
-    expect(root.innerHTML).toContain('data-density="full"');
-    root.fire('click', { target: { closest: closest({ '[data-act]': 'density' }) } });
-    expect(root.innerHTML).toContain('data-density="compact"');
     root.fire('click', { target: { closest: closest({ '[data-open]': 'group' }) } });
     expect(root.innerHTML).toContain('data-detail-entity="group"');
+    root.fire('pointerdown', { target: { closest: closest({ '[data-drag]': 'group', '[data-pick-field]': 'name' }) } });
+    expect(root.innerHTML).toContain('data-field-focus="name"');
+    root.fire('pointerup', { target: null });
+    root.fire('pointerdown', {
+      target: { closest: closest({ '[data-drag]': 'account', '[data-card-relation]': 'group' }) },
+    });
+    expect(root.innerHTML).toContain('data-detail-entity="group"');
+    expect(root.innerHTML).not.toContain('data-dragging="true"');
     root.fire('click', { target: { closest: closest({ '[data-open]': '' }) } });
     expect(root.innerHTML).toContain('data-decisions');
     root.fire('click', { target: { closest: closest({ '[data-act]': 'gaps-only' }) } });
     expect(root.innerHTML).toContain('data-act="gaps-only" aria-pressed="true"');
     expect(root.innerHTML).not.toContain('data-entity="account"');
+  });
+
+  it('004/AC-015.1 reads the panel without repainting and keeps its scroll', () => {
+    const panel = { scrollTop: 0 };
+    const root = Object.assign(harness(), {
+      querySelector: (selector: string) => (selector === '[data-detail]' ? panel : null),
+    });
+    bindBoard(root, catalog());
+    const before = root.innerHTML;
+    root.fire('click', { target: { closest: closest({ '[data-detail]': '', '[data-entity]': 'account' }) } });
+    expect(root.innerHTML).toBe(before);
+    root.fire('click', { target: { closest: closest({ '[data-detail]': '', '[data-open]': 'account' }) } });
+    panel.scrollTop = 120;
+    root.fire('click', { target: { closest: closest({ '[data-act]': 'gaps-only' }) } });
+    root.fire('click', { target: { closest: closest({ '[data-act]': 'gaps-only' }) } });
+    root.fire('click', { target: { closest: closest({ '[data-act]': 'zoom-in' }) } });
+    expect(panel.scrollTop).toBe(0);
+    root.fire('click', { target: { closest: closest({ '[data-open]': 'group' }) } });
+    panel.scrollTop = 80;
+    root.fire('click', { target: { closest: closest({ '[data-act]': 'zoom-in' }) } });
+    expect(panel.scrollTop).toBe(80);
+    root.fire('click', { target: { closest: closest({ '[data-open]': 'account' }) } });
+    expect(panel.scrollTop).toBe(0);
+  });
+
+  it('004/AC-019.1 and AC-020.1 pick a field and reveal an opened entity on the board', () => {
+    const root = harness();
+    bindBoard(root, catalog());
+    const translate = (): string => /translate\([^)]*\)/u.exec(root.innerHTML)?.[0] ?? '';
+    const before = translate();
+    const row = { getAttribute: (name: string) => (name === 'data-pick-field' ? 'name' : 'account') };
+    root.fire('click', { target: { closest: (selector: string) => (selector === '[data-pick-field]' ? row : null) } });
+    expect(root.innerHTML).toContain('data-field-focus="name"');
+    root.fire('click', { target: { closest: closest({ '[data-open]': 'group' }) } });
+    expect(root.innerHTML).toContain('data-detail-entity="group"');
+    expect(translate()).not.toBe(before);
   });
 
   it('binds pointer, wheel, and filter events to the board', () => {
@@ -223,9 +267,14 @@ describe('canvas interaction', () => {
     expect(scaleOf(root.innerHTML)).toBe(scale);
     root.fire('wheel', { target: null });
     expect(scaleOf(root.innerHTML)).toBe(scale);
-    root.fire('wheel', { target: null, deltaY: 12 });
+    root.fire('wheel', { target: null, deltaY: 12, ctrlKey: true });
+    expect(scaleOf(root.innerHTML)).toBe(scale);
+    const board = { closest: closest({ '[data-viewport]': '' }) };
+    root.fire('wheel', { target: board, deltaY: 12 });
+    expect(scaleOf(root.innerHTML)).toBe(scale);
+    root.fire('wheel', { target: board, deltaY: 12, ctrlKey: true });
     expect(scaleOf(root.innerHTML)).toBeLessThan(scale);
-    root.fire('wheel', { target: null, deltaY: -12 });
+    root.fire('wheel', { target: board, deltaY: -12, metaKey: true });
     root.fire('input', { target: { value: 'missing-xyz' } });
     expect(root.innerHTML).toContain('data-empty');
     root.fire('input', { target: null });
@@ -255,8 +304,9 @@ describe('canvas interaction', () => {
     expect(captured).toBe(1);
     let prevented = 0;
     root.fire('wheel', {
-      target: null,
+      target: { closest: closest({ '[data-viewport]': '' }) },
       deltaY: 4,
+      ctrlKey: true,
       preventDefault() {
         prevented += 1;
       },

@@ -17,10 +17,13 @@
 | T-009 | Drag any point of a card. Refuse a landing that covers another card or an area title. Pan starts on empty board. The dragged card is marked and drawn above the others | FR-012, AC-012.1, AC-012.2 | T-008 | `apps/model/src/board.test.ts` |
 | T-010 | Tinted lanes, one full line per field name, grouped toolbar, detail rows, and the cardinality on the selected curve | FR-005, FR-013, AC-005.4, AC-013.1 | T-009 | `apps/model/src/layout.test.ts`, `apps/model/src/render.test.ts` |
 | T-011 | The catalog test asserts the pending ids: a pending id whose schema lands in the directory fails the test until it leaves the pending list | FR-001, AC-001.1 | T-001 | `apps/model/src/read-schemas.test.ts` fails when a schema file exists for a pending id |
-| T-012 | Compact density by default with a full-density toggle; card height follows the density | FR-014, AC-014.1, AC-005.4 | T-010 | `apps/model/src/render.test.ts`, `apps/model/src/layout.test.ts`, `apps/model/src/board.test.ts` |
+| T-012 | Cards as field tables with short types, marks, relationship rows, and a legend; the wheel scrolls and Ctrl or Cmd with the wheel zooms | FR-014, AC-014.1, AC-005.4 | T-010 | `apps/model/src/render.test.ts`, `apps/model/src/board.test.ts` |
 | T-013 | Pending-decisions panel with no selection, and the gap-only toggle | FR-015, AC-015.1 | T-012 | `apps/model/src/render.test.ts`, `apps/model/src/board.test.ts` |
 | T-014 | Outgoing and incoming relations in the detail panel, each selecting the other entity | FR-016, AC-016.1 | T-012 | `apps/model/src/render.test.ts`, `apps/model/src/board.test.ts` |
 | T-015 | Secondary header text in a closed disclosure, local read time, counts on the area jumps | FR-017, AC-017.1, AC-010.1 | T-012 | `apps/model/src/render.test.ts` |
+| T-016 | Collapsed cards with the hidden-rows bar and hover or focus expansion | FR-018, AC-018.1 | T-012 | `apps/model/src/render.test.ts` |
+| T-017 | Pickable fields with every schema fact in the panel | FR-019, AC-019.1 | T-012 | `apps/model/src/render.test.ts`, `apps/model/src/board.test.ts` |
+| T-018 | Opening an entity pans the board to its card | FR-020, AC-020.1 | T-014 | `apps/model/src/board.test.ts` |
 
 ## Progress
 
@@ -39,6 +42,9 @@
 - [x] T-013
 - [x] T-014
 - [x] T-015
+- [x] T-016
+- [x] T-017
+- [x] T-018
 
 ## Done when
 

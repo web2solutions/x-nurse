@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { initialState, reduce } from './board';
+import { fieldViews } from './layout';
 import { entitySchemaDirectory, readSchemas } from './read-schemas';
 import { escapeHtml, readAtLabel, renderBoard } from './render';
 import type { Catalog, EntitySchema } from './types';
@@ -16,7 +17,7 @@ describe('data model canvas', () => {
   const state = initialState(catalog);
 
   it('draws every entity, field rule, nested reference, and relationship', () => {
-    const html = renderBoard(reduce(state, { type: 'density', value: 'full' }));
+    const html = renderBoard(state);
     catalog.entities.forEach((entity) => {
       expect(html).toContain(`<h2>${entity.title}</h2>`);
       expect(html).toContain(`data-entity="${entity['x-entity'].id}"`);
@@ -68,7 +69,7 @@ describe('data model canvas', () => {
   });
 
   it('reads the selected entity in the detail panel, outside the scaled map', () => {
-    const html = renderBoard(reduce(state, { type: 'select', id: 'account' }));
+    const html = renderBoard(reduce(state, { type: 'select', id: 'account', field: 'email' }));
     const detailAt = html.indexOf('data-detail');
     const surface = html.slice(html.indexOf('data-surface'), detailAt);
     const detail = html.slice(detailAt);
@@ -77,7 +78,8 @@ describe('data model canvas', () => {
     expect(detail).toContain('data-field="email"');
     expect(detail).toContain('data-type>string');
     expect(detail).toContain('obrigatório');
-    expect(detail).toContain('único: Across accounts');
+    expect(detail).toContain('<dt>Único</dt><dd>Across accounts</dd>');
+    expect(detail).toContain('data-field-focus="email"');
     expect(detail).toContain('E-mail unique');
     expect(detail).toContain('data-field-row');
     expect(detail).toContain('data-gaps');
@@ -122,7 +124,7 @@ describe('data model canvas', () => {
       entities: [odd],
       errors: [{ file: 'bad.schema.json', message: 'broken <file>' }],
     };
-    const html = renderBoard(reduce(initialState(payload), { type: 'select', id: 'odd' }));
+    const html = renderBoard(reduce(initialState(payload), { type: 'select', id: 'odd', field: 'name' }));
     expect(html).toContain('A &amp; B');
     expect(html).toContain('&lt;tag&gt;');
     expect(html).toContain('Name &lt;raw&gt;');
@@ -147,14 +149,59 @@ describe('data model canvas', () => {
     expect(none).toContain('data-empty role="status"');
   });
 
-  it('004/AC-014.1 opens compact and lists every field name in the full density', () => {
-    const compact = article(renderBoard(state), 'account');
-    expect(compact).toContain('data-pill="fields"');
-    expect(compact).not.toContain('data-field-names');
-    expect(compact).not.toContain('data-source');
-    const full = renderBoard(reduce(state, { type: 'density', value: 'full' }));
-    expect(article(full, 'account')).toContain('data-field="email"');
-    expect(full).toContain('data-act="density" aria-pressed="true"');
+  it('004/AC-014.1 draws each card as a table of fields, types, marks, and relationships', () => {
+    const account = article(renderBoard(state), 'account');
+    expect(account).toContain('<table data-field-names>');
+    expect(account).toContain('<tr data-field="email"');
+    expect(account).toContain('data-cell-type>email<');
+    expect(account).toContain('data-mark="required"');
+    expect(account).toContain('data-mark="unique"');
+    expect(account).toContain('data-card-relation="group"');
+    expect(account).not.toContain('E-mail unique');
+    expect(account).not.toContain('data-source');
+    const inventory = article(renderBoard(state), 'inventory-item');
+    expect(inventory).toContain('data-mark="derived"');
+    const guide = article(renderBoard(state), 'product-guide');
+    expect(guide).toMatch(/data-field="references\.citation"[^>]*><td data-cell-name style="padding-left:18px">citation</u);
+  });
+
+  it('004/AC-018.1 collapses long cards behind a bar that counts the hidden rows', () => {
+    const html = renderBoard(state);
+    const inventory = article(html, 'inventory-item');
+    expect(html).toContain('data-collapsible="true" data-entity="inventory-item"');
+    expect(inventory).toMatch(/<p data-hidden-bar>\+\d+ campos \(\d+ derivados?\) · \+\d+ relaç(ão|ões) <span data-hidden-hint>/u);
+    expect(inventory.match(/<tr data-field/gu)?.length).toBe(6);
+    expect(inventory).toContain('<tr data-extra data-field=');
+    expect(inventory).toContain('<tr data-extra data-card-relation=');
+    const alert = article(html, 'alert-preference');
+    expect(html).toContain('data-collapsible="false" data-entity="alert-preference"');
+    expect(alert).not.toContain('data-hidden-bar');
+    expect(alert).not.toContain('data-extra');
+  });
+
+  it('004/AC-019.1 shows every fact of a picked field in the panel', () => {
+    const pick = (id: string, field: string): string => {
+      const html = renderBoard(reduce(state, { type: 'select', id, field }));
+      return html.slice(html.indexOf('data-detail'));
+    };
+    const account = renderBoard(reduce(state, { type: 'select', id: 'account', field: 'email' }));
+    expect(article(account, 'account')).toContain('data-pick-field="email" data-pick-entity="account" data-field-selected="true"');
+    expect(pick('account', 'email')).toContain('<li data-field-row data-field="email" data-persistence="stored" data-field-selected="true"');
+    expect(article(account, 'account')).toContain('data-card-relation="group" data-open="group"');
+    expect(pick('account', 'missing-field')).not.toContain('data-field-focus');
+    catalog.entities.forEach((entity) => {
+      fieldViews(entity.properties).forEach((field) => {
+        const html = pick(entity['x-entity'].id, field.name);
+        expect(html).toContain(`data-field-focus="${escapeHtml(field.name)}"`);
+      });
+    });
+    const nested = catalog.entities
+      .find((entity) => fieldViews(entity.properties).some((field) => field.depth > 0));
+    const child = fieldViews(nested?.properties ?? {}).find((field) => field.depth > 0);
+    const parent = child?.name.slice(0, child.name.lastIndexOf('.')) ?? '';
+    expect(pick(nested?.['x-entity'].id ?? '', parent)).toContain('<dt>Subcampos</dt>');
+    expect(reduce(reduce(state, { type: 'select', id: 'account', field: 'email' }), { type: 'select', id: null }).field).toBeNull();
+    expect(reduce(state, { type: 'select', id: 'account' }).field).toBeNull();
   });
 
   it('004/AC-015.1 lists every gap as a pending decision, most gaps first', () => {

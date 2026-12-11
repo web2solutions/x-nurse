@@ -5,17 +5,20 @@ import {
   type SchemaNode,
 } from './types';
 
-export const cardWidth = 320;
+export const cardWidth = 300;
 export const columnGap = 56;
 export const rowGap = 28;
 export const columnHeader = 56;
 export const minZoom = 0.65;
-export const compactHeight = 96;
-
-export type Density = 'compact' | 'full';
+export const rowHeight = 19;
 
 export type FieldView = {
   name: string;
+  /** Last segment of the dotted name, shown indented under its parent. */
+  leaf: string;
+  shortType: string;
+  obligation: string;
+  unique: boolean;
   depth: number;
   typeLabel: string;
   chips: string[];
@@ -62,6 +65,18 @@ export function typeLabel(node: SchemaNode): string {
   return 'value';
 }
 
+/** Compact type for the card: arrays as `x[]`, a format in place of `string`, an enum as `enum`. */
+export function shortType(node: SchemaNode): string {
+  if (node.enum) {
+    return 'enum';
+  }
+  if (node.format) {
+    return node.format;
+  }
+  const label = typeLabel(node);
+  return label.startsWith('array of ') ? `${label.slice('array of '.length)}[]` : label;
+}
+
 function chipsFor(node: SchemaNode): string[] {
   const marker = node['x-field'];
   const chips: string[] = [];
@@ -79,7 +94,7 @@ function chipsFor(node: SchemaNode): string[] {
     }
   }
   if (node.enum) {
-    chips.push(node.enum.join(' | '));
+    chips.push(node.enum.map((value) => String(value)).join(' | '));
   }
   if (node.format) {
     chips.push(node.format);
@@ -101,6 +116,20 @@ function chipsFor(node: SchemaNode): string[] {
   return chips;
 }
 
+/** The schema node at a dotted field name, through nested objects and array items. */
+export function fieldNode(
+  properties: Record<string, SchemaNode>,
+  name: string,
+): SchemaNode | undefined {
+  const [head = '', ...rest] = name.split('.');
+  const node = properties[head];
+  if (!node || rest.length === 0) {
+    return node;
+  }
+  const inner = node.properties ?? node.items?.properties;
+  return inner ? fieldNode(inner, rest.join('.')) : undefined;
+}
+
 export function fieldViews(
   properties: Record<string, SchemaNode>,
   depth = 0,
@@ -110,6 +139,10 @@ export function fieldViews(
     const marker = node['x-field'];
     const view: FieldView = {
       name: `${prefix}${name}`,
+      leaf: name,
+      shortType: shortType(node),
+      obligation: marker?.obligation ?? '',
+      unique: Boolean(marker?.unique),
       depth,
       typeLabel: typeLabel(node),
       chips: chipsFor(node),
@@ -126,18 +159,20 @@ export function fieldViews(
   });
 }
 
-function textUnits(text: string): number {
-  return Math.max(1, Math.ceil(text.length / 42));
+/** Rows a collapsed card shows before the bar that counts the hidden ones. */
+export const collapsedRows = 6;
+
+/** Field rows (at least one, for an empty table) plus relationship rows. */
+export function cardRowCount(entity: EntitySchema): number {
+  return Math.max(1, fieldViews(entity.properties).length) + entity['x-relations'].length;
 }
 
-export function cardHeight(entity: EntitySchema, density: Density = 'full'): number {
-  if (density === 'compact') {
-    return compactHeight;
-  }
-  const fields = fieldViews(entity.properties);
-  const rows = Math.max(1, fields.length);
-  const descriptionLines = Math.min(2, textUnits(entity.description));
-  return 120 + descriptionLines * 22 + rows * 24;
+/**
+ * Header, the rows a collapsed card shows, and the table padding. A card with more rows than
+ * `collapsedRows + 1` shows `collapsedRows` of them and one bar row; hovering expands it.
+ */
+export function cardHeight(entity: EntitySchema): number {
+  return 52 + Math.min(cardRowCount(entity), collapsedRows + 1) * rowHeight;
 }
 
 /** Areas that hold at least one of the entities, in board order; empty areas take no column. */
@@ -189,10 +224,7 @@ export function boxesOverlap(a: Box, b: Box): boolean {
     && b.y < a.y + a.height;
 }
 
-export function placeEntities(
-  entities: readonly EntitySchema[],
-  density: Density = 'full',
-): Placed[] {
+export function placeEntities(entities: readonly EntitySchema[]): Placed[] {
   const present = presentAreas(entities);
   const cursor = new Map<Area, number>();
   areas.forEach((area) => {
@@ -201,7 +233,7 @@ export function placeEntities(
   return entities.map((entity) => {
     const { area } = entity['x-entity'];
     const y = cursor.get(area) ?? columnHeader;
-    const height = cardHeight(entity, density);
+    const height = cardHeight(entity);
     cursor.set(area, y + height + rowGap);
     return {
       entity,

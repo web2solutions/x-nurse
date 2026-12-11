@@ -1,7 +1,9 @@
 import {
   cardWidth,
+  collapsedRows,
   columnOffset,
   contentSize,
+  fieldNode,
   fieldViews,
   presentAreas,
   type FieldView,
@@ -78,17 +80,118 @@ function countLabel(count: number, singular: string, plural: string): string {
   return `${count} ${count === 1 ? singular : plural}`;
 }
 
-function fieldNameMarkup(field: FieldView): string {
-  return `<li data-field="${escapeHtml(field.name)}" style="padding-left:${field.depth * 12}px"><strong>${escapeHtml(field.name)}</strong></li>`;
+const obligationMark: Record<string, [string, string]> = {
+  required: ['●', 'obrigatório'],
+  optional: ['○', 'opcional'],
+  unspecified: ['?', 'obrigação não dita'],
+  conditional: ['◐', 'condicional'],
+};
+
+const legend = '<abbr data-mark="required">●</abbr> obrigatório · <abbr data-mark="optional">○</abbr> opcional · '
+  + '<abbr data-mark="unspecified">?</abbr> não dito · <abbr data-mark="conditional">◐</abbr> condicional · '
+  + '<abbr data-mark="unique">U</abbr> único · <abbr data-mark="derived">ƒ</abbr> derivado';
+
+function marksMarkup(field: FieldView): string {
+  const marks: [string, string, string][] = [];
+  const obligation = obligationMark[field.obligation];
+  if (obligation) {
+    marks.push([field.obligation, obligation[0], obligation[1]]);
+  }
+  if (field.unique) {
+    marks.push(['unique', 'U', 'único']);
+  }
+  if (field.persistence === 'derived') {
+    marks.push(['derived', 'ƒ', 'derivado']);
+  }
+  return marks.map(([kind, symbol, label]) => (
+    `<abbr data-mark="${kind}" title="${label}" aria-label="${label}">${symbol}</abbr>`
+  )).join('');
 }
 
-function fieldDetailMarkup(field: FieldView): string {
-  return `<li data-field-row data-field="${escapeHtml(field.name)}" data-persistence="${escapeHtml(field.persistence)}" style="margin-left:${field.depth * 12}px">`
-    + `<p data-field-head><strong>${escapeHtml(field.name)}</strong> `
-    + `<span data-type>${escapeHtml(field.typeLabel)}</span> `
-    + `<span data-chips>${escapeHtml(field.chips.join(' · '))}</span></p>`
-    + `<p data-rule>${escapeHtml(field.rule)}</p>`
+function fieldRowMarkup(field: FieldView, entityId: string, picked: boolean): string {
+  const pickedAttr = picked ? ' data-field-selected="true"' : '';
+  return `<tr data-field="${escapeHtml(field.name)}" data-persistence="${escapeHtml(field.persistence)}" `
+    + `data-pick-field="${escapeHtml(field.name)}" data-pick-entity="${escapeHtml(entityId)}"${pickedAttr}>`
+    + `<td data-cell-name style="padding-left:${6 + field.depth * 12}px">${escapeHtml(field.depth > 0 ? field.leaf : field.name)}</td>`
+    + `<td data-cell-type>${escapeHtml(field.shortType)}</td>`
+    + `<td data-cell-marks>${marksMarkup(field)}</td></tr>`;
+}
+
+function cardRelationMarkup(relation: EntitySchema['x-relations'][number], titles: ReadonlyMap<string, string>): string {
+  const cardinality = cardinalityLabel[relation.cardinality] ?? relation.cardinality;
+  return `<tr data-card-relation="${escapeHtml(relation.target)}" data-open="${escapeHtml(relation.target)}" title="Ir para ${escapeHtml(titles.get(relation.target) ?? relation.target)}">`
+    + `<td data-cell-name>→ ${escapeHtml(titles.get(relation.target) ?? relation.target)}</td>`
+    + `<td data-cell-type>${escapeHtml(relation.name)}</td>`
+    + `<td data-cell-marks>${escapeHtml(cardinality)}</td></tr>`;
+}
+
+function fieldDetailMarkup(field: FieldView, entityId: string, picked: boolean): string {
+  const pickedAttr = picked ? ' data-field-selected="true"' : '';
+  return `<li data-field-row data-field="${escapeHtml(field.name)}" data-persistence="${escapeHtml(field.persistence)}"${pickedAttr} style="padding-left:${field.depth * 14}px">`
+    + `<button type="button" data-field-head data-pick-field="${escapeHtml(field.name)}" data-pick-entity="${escapeHtml(entityId)}" aria-pressed="${picked ? 'true' : 'false'}">`
+    + `<strong>${escapeHtml(field.depth > 0 ? field.leaf : field.name)}</strong>`
+    + `<span data-type>${escapeHtml(field.typeLabel)}</span><span data-marks>${marksMarkup(field)}</span></button>`
     + '</li>';
+}
+
+const obligationText: Record<string, string> = {
+  required: 'obrigatório', optional: 'opcional', unspecified: 'não dita na spec', conditional: 'condicional',
+};
+
+/** Every fact the schema holds about one field, for the panel. */
+function fieldFocusMarkup(entity: EntitySchema, name: string): string {
+  const node = fieldNode(entity.properties, name);
+  const view = fieldViews(entity.properties).find((item) => item.name === name);
+  if (!node || !view) {
+    return '';
+  }
+  const marker = node['x-field'];
+  const facts: [string, string][] = [['Tipo', escapeHtml(view.typeLabel)]];
+  if (marker) {
+    facts.push(['Obrigação', escapeHtml(obligationText[marker.obligation] ?? marker.obligation)]);
+    facts.push(['Persistência', marker.persistence === 'derived' ? 'derivado (calculado, não gravado)' : 'armazenado']);
+    if (marker.unique) {
+      facts.push(['Único', escapeHtml(marker.unique)]);
+    }
+    if (marker.unit) {
+      facts.push(['Unidade', escapeHtml(marker.unit)]);
+    }
+    if (marker.source) {
+      facts.push(['Origem', escapeHtml(marker.source)]);
+    }
+  }
+  if (node.format) {
+    facts.push(['Formato', escapeHtml(node.format)]);
+  }
+  if (node.enum) {
+    facts.push(['Valores', node.enum.map((value) => `<code>${escapeHtml(String(value))}</code>`).join(' ')]);
+  }
+  const limits = [
+    typeof node.minimum === 'number' ? `mín. ${node.minimum}` : '',
+    typeof node.maximum === 'number' ? `máx. ${node.maximum}` : '',
+    typeof node.maxLength === 'number' ? `máx. ${node.maxLength} caracteres` : '',
+    typeof node.minItems === 'number' || typeof node.maxItems === 'number' ? `${node.minItems ?? 0}–${node.maxItems ?? '…'} itens` : '',
+  ].filter(Boolean);
+  if (limits.length > 0) {
+    facts.push(['Limites', escapeHtml(limits.join(' · '))]);
+  }
+  if (node.readOnly) {
+    facts.push(['Leitura', 'somente leitura']);
+  }
+  const children = fieldViews(entity.properties).filter((item) => item.name.startsWith(`${name}.`) && item.depth === view.depth + 1);
+  if (children.length > 0) {
+    facts.push(['Subcampos', children.map((item) => (
+      `<button type="button" data-pick-field="${escapeHtml(item.name)}" data-pick-entity="${escapeHtml(entity['x-entity'].id)}">${escapeHtml(item.leaf)}</button>`
+    )).join(' ')]);
+  }
+  const description = node.description && node.description !== marker?.rule
+    ? `<p data-field-description>${escapeHtml(node.description)}</p>` : '';
+  return `<section data-field-focus="${escapeHtml(name)}"><h3>Campo selecionado</h3>`
+    + `<p data-field-focus-name><code>${escapeHtml(name)}</code> ${marksMarkup(view)}</p>${
+      marker?.rule ? `<p data-field-rule>${escapeHtml(marker.rule)}</p>` : ''
+    }${description
+    }<dl>${facts.map(([term, value]) => `<dt>${term}</dt><dd>${value}</dd>`).join('')}</dl>`
+    + '</section>';
 }
 
 function relationRow(
@@ -102,9 +205,11 @@ function relationRow(
     ? `<button type="button" data-open="${escapeHtml(other)}">${escapeHtml(title)}</button>`
     : `<span data-missing-target>${escapeHtml(other)}</span>`;
   const cardinality = cardinalityLabel[relation.cardinality] ?? relation.cardinality;
-  return `<li data-relation="${escapeHtml(relation.name)}" data-direction="${direction}">`
-    + `<p data-relation-head>${target} <span data-relation-name>${escapeHtml(relation.name)}</span> <span data-cardinality>${escapeHtml(cardinality)}</span></p>`
-    + `<p data-rule>${escapeHtml(relation.rule)}</p></li>`;
+  return `<tr data-relation="${escapeHtml(relation.name)}" data-direction="${direction}" title="${escapeHtml(relation.rule)}">`
+    + `<td data-cell-dir>${direction === 'out' ? '→' : '←'}</td>`
+    + `<td>${target}</td>`
+    + `<td data-relation-name>${escapeHtml(relation.name)}</td>`
+    + `<td data-cardinality>${escapeHtml(cardinality)}</td></tr>`;
 }
 
 function relationMarkup(entity: EntitySchema, catalog: readonly EntitySchema[]): string {
@@ -114,11 +219,13 @@ function relationMarkup(entity: EntitySchema, catalog: readonly EntitySchema[]):
   const incoming = catalog.flatMap((source) => source['x-relations']
     .filter((relation) => relation.target === id)
     .map((relation) => relationRow('in', source['x-entity'].id, titles, relation)));
-  const list = (rows: string[], empty: string): string => (
-    rows.length === 0 ? `<p data-relations="none">${empty}</p>` : `<ul data-relations>${rows.join('')}</ul>`
+  const block = (key: string, heading: string, rows: string[], empty: string): string => (
+    `<section ${key}><h3>${heading} <span data-section-count>${rows.length}</span></h3>${
+      rows.length === 0 ? `<p data-relations="none">${empty}</p>` : `<table data-relations><tbody>${rows.join('')}</tbody></table>`
+    }</section>`
   );
-  return `<section data-relations-out><h3>Aponta para (${outgoing.length})</h3>${list(outgoing, 'nenhuma relação nomeada')}</section>`
-    + `<section data-relations-in><h3>Referenciada por (${incoming.length})</h3>${list(incoming, 'nenhuma entidade aponta para esta')}</section>`;
+  return block('data-relations-out', 'Aponta para', outgoing, 'nenhuma relação nomeada')
+    + block('data-relations-in', 'Referenciada por', incoming, 'nenhuma entidade aponta para esta');
 }
 
 function flagMarkup(entity: EntitySchema): string {
@@ -129,36 +236,58 @@ function flagMarkup(entity: EntitySchema): string {
   ].join('');
 }
 
+/** The bar of a collapsed card: what its hidden rows hold. */
+function hiddenBarMarkup(hiddenFields: readonly FieldView[], hiddenRelations: number): string {
+  const parts: string[] = [];
+  if (hiddenFields.length > 0) {
+    const required = hiddenFields.filter((field) => field.obligation === 'required').length;
+    const derived = hiddenFields.filter((field) => field.persistence === 'derived').length;
+    const notes = [
+      required > 0 ? countLabel(required, 'obrigatório', 'obrigatórios') : '',
+      derived > 0 ? countLabel(derived, 'derivado', 'derivados') : '',
+    ].filter(Boolean).join(', ');
+    parts.push(`+${countLabel(hiddenFields.length, 'campo', 'campos')}${notes ? ` (${notes})` : ''}`);
+  }
+  if (hiddenRelations > 0) {
+    parts.push(`+${countLabel(hiddenRelations, 'relação', 'relações')}`);
+  }
+  return `<p data-hidden-bar>${parts.join(' · ')} <span data-hidden-hint>passe o mouse</span></p>`;
+}
+
 function cardMarkup(
   item: Placed,
   selected: string | null,
   dragging: boolean,
-  full: boolean,
+  titles: ReadonlyMap<string, string>,
+  pickedField: string | null,
 ): string {
   const { entity } = item;
   const marker = entity['x-entity'];
   const fields = fieldViews(entity.properties);
   const gaps = marker.gaps ?? [];
-  const pills = [
-    `<span data-pill="fields">${countLabel(fields.length, 'campo', 'campos')}</span>`,
-    `<span data-pill="relations">${countLabel(entity['x-relations'].length, 'relação', 'relações')}</span>`,
-  ];
-  if (gaps.length > 0) {
-    pills.push(`<span data-pill="gaps">${countLabel(gaps.length, 'lacuna', 'lacunas')}</span>`);
-  }
+  const gapBadge = gaps.length > 0
+    ? `<span data-pill="gaps" title="${countLabel(gaps.length, 'lacuna', 'lacunas')}">${gaps.length}</span>` : '';
   const selectedAttr = selected === marker.id ? ' data-selected="true"' : '';
   const pressedAttr = selected === marker.id ? 'true' : 'false';
   const draggingAttr = dragging ? ' data-dragging="true"' : '';
-  const names = full
-    ? `<ul data-field-names>${fields.map((field) => fieldNameMarkup(field)).join('')}</ul>`
-    : '';
-  const source = full ? `<p data-source>${escapeHtml(marker.source)}</p>` : '';
-  return `<article data-entity="${escapeHtml(marker.id)}" data-drag="${escapeHtml(marker.id)}" data-area="${escapeHtml(marker.area)}" tabindex="0" role="button" aria-pressed="${pressedAttr}" aria-label="Abrir detalhes de ${escapeHtml(entity.title)}"${selectedAttr}${draggingAttr} style="left:${Math.round(item.x)}px;top:${Math.round(item.y)}px;width:${cardWidth}px;min-height:${Math.round(item.height)}px">`
-    + `<header><h2>${escapeHtml(entity.title)}</h2>${source}${flagMarkup(entity)}</header>`
-    + `<p data-summary>${escapeHtml(entity.description)}</p>`
-    + `<p data-badges data-gap-count="${gaps.length}" data-relation-count="${entity['x-relations'].length}">${pills.join('')}</p>${
-      names
-    }</article>`;
+  const relationList = entity['x-relations'];
+  const collapses = fields.length + relationList.length > collapsedRows + 1;
+  const hide = (row: string, index: number): string => (
+    collapses && index >= collapsedRows ? row.replace('<tr ', '<tr data-extra ') : row
+  );
+  const picked = selected === marker.id ? pickedField : null;
+  const rows = fields
+    .map((field, index) => hide(fieldRowMarkup(field, marker.id, field.name === picked), index))
+    .join('');
+  const relations = relationList
+    .map((relation, index) => hide(cardRelationMarkup(relation, titles), fields.length + index))
+    .join('');
+  const bar = collapses ? hiddenBarMarkup(fields.slice(collapsedRows), relationList.length - Math.max(0, collapsedRows - fields.length)) : '';
+  return `<article data-collapsible="${collapses ? 'true' : 'false'}" data-entity="${escapeHtml(marker.id)}" data-drag="${escapeHtml(marker.id)}" data-area="${escapeHtml(marker.area)}" tabindex="0" role="button" aria-pressed="${pressedAttr}" aria-label="Abrir detalhes de ${escapeHtml(entity.title)}" title="${escapeHtml(entity.description)}"${selectedAttr}${draggingAttr} style="left:${Math.round(item.x)}px;top:${Math.round(item.y)}px;width:${cardWidth}px;height:${Math.round(item.height)}px">`
+    + `<header><h2>${escapeHtml(entity.title)}</h2>${flagMarkup(entity)}${gapBadge}</header>`
+    + `<table data-field-names><tbody>${rows}</tbody>${
+      relations ? `<tbody data-card-relations>${relations}</tbody>` : ''
+    }</table>${bar}</article>`;
 }
 
 function laneMarkup(placed: readonly Placed[]): string {
@@ -185,18 +314,23 @@ function decisionsMarkup(state: BoardState): string {
     .filter((item) => item.gaps.length > 0)
     .sort((a, b) => b.gaps.length - a.gaps.length || a.entity.title.localeCompare(b.entity.title));
   const total = pending.reduce((sum, item) => sum + item.gaps.length, 0);
+  const head = '<header data-panel-head><h2>Decisões pendentes</h2>';
   if (pending.length === 0) {
-    return '<aside data-detail data-decisions><h2>Decisões pendentes</h2><p data-decisions-empty>Nenhuma lacuna nas entidades visíveis.</p></aside>';
+    return `<aside data-detail data-decisions>${head}<p data-decisions-empty>Nenhuma lacuna nas entidades visíveis.</p></header></aside>`;
   }
   const items = pending.map(({ entity, gaps }) => {
     const marker = entity['x-entity'];
-    return `<li data-decision="${escapeHtml(marker.id)}" data-area="${escapeHtml(marker.area)}">`
-      + `<button type="button" data-open="${escapeHtml(marker.id)}"><span>${escapeHtml(entity.title)}</span> <span data-decision-count>${gaps.length}</span></button>`
-      + `<ul>${gaps.map((gap) => `<li>${escapeHtml(gap)}</li>`).join('')}</ul></li>`;
+    return `<li data-decision="${escapeHtml(marker.id)}" data-area="${escapeHtml(marker.area)}"><details>`
+      + `<summary><span data-decision-title>${escapeHtml(entity.title)}</span>`
+      + `<span data-decision-area>${escapeHtml(areaLabel[marker.area] ?? marker.area)}</span>`
+      + `<span data-decision-count>${gaps.length}</span></summary>`
+      + `<ol data-decision-gaps>${gaps.map((gap) => `<li>${escapeHtml(gap)}</li>`).join('')}</ol>`
+      + `<button type="button" data-open="${escapeHtml(marker.id)}">Abrir ${escapeHtml(entity.title)}</button>`
+      + '</details></li>';
   }).join('');
-  return '<aside data-detail data-decisions><h2>Decisões pendentes</h2>'
-    + `<p data-decisions-summary>${countLabel(total, 'lacuna', 'lacunas')} em ${countLabel(pending.length, 'entidade', 'entidades')}. Escolha uma para abrir.</p>`
-    + `<ol>${items}</ol></aside>`;
+  return `<aside data-detail data-decisions>${head}`
+    + `<p data-decisions-summary>${countLabel(total, 'lacuna', 'lacunas')} em ${countLabel(pending.length, 'entidade', 'entidades')}. Expanda para ler, abra para ver o modelo.</p></header>`
+    + `<ul data-decision-list>${items}</ul></aside>`;
 }
 
 function detailMarkup(state: BoardState): string {
@@ -206,20 +340,30 @@ function detailMarkup(state: BoardState): string {
   }
   const marker = entity['x-entity'];
   const gaps = marker.gaps ?? [];
+  const gapItems = gaps.map((gap) => `<li>${escapeHtml(gap)}</li>`).join('');
   const gapBlock = gaps.length === 0 ? '' : (
-    `<section data-gaps><h3>Lacunas (${gaps.length})</h3><ul>${gaps.map((gap) => `<li>${escapeHtml(gap)}</li>`).join('')}</ul></section>`
+    `<section data-gaps><h3>Lacunas <span data-section-count>${gaps.length}</span></h3><ol>${gapItems}</ol></section>`
   );
   const fields = fieldViews(entity.properties);
-  const rows = fields.map((field) => fieldDetailMarkup(field)).join('');
-  return `<aside data-detail data-area="${escapeHtml(marker.area)}" data-detail-entity="${escapeHtml(marker.id)}">`
-    + '<button type="button" data-open="" data-back>Decisões pendentes</button>'
-    + `<p data-detail-area>${escapeHtml(areaLabel[marker.area] ?? marker.area)}</p>`
-    + `<h2>${escapeHtml(entity.title)}</h2>`
-    + `<p data-source>${escapeHtml(marker.source)}</p>${flagMarkup(entity)}`
-    + `<p data-detail-summary>${escapeHtml(entity.description)}</p>${gapBlock}${
-      relationMarkup(entity, state.catalog.entities)
-    }<section data-fields><h3>Campos (${fields.length})</h3><ul>${rows}</ul></section>`
-    + '</aside>';
+  const rows = fields
+    .map((field) => fieldDetailMarkup(field, marker.id, field.name === state.field))
+    .join('');
+  const focus = state.field ? fieldFocusMarkup(entity, state.field) : '';
+  const area = escapeHtml(areaLabel[marker.area] ?? marker.area);
+  return [
+    `<aside data-detail data-area="${escapeHtml(marker.area)}" data-detail-entity="${escapeHtml(marker.id)}">`,
+    '<header data-panel-head><button type="button" data-open="" data-back>Decisões pendentes</button>',
+    `<p data-detail-area>${area} · <span data-source>${escapeHtml(marker.source)}</span></p>`,
+    `<h2>${escapeHtml(entity.title)} ${flagMarkup(entity)}</h2>`,
+    `<p data-detail-summary>${escapeHtml(entity.description)}</p></header>`,
+    focus,
+    gapBlock,
+    relationMarkup(entity, state.catalog.entities),
+    `<section data-fields><h3>Campos <span data-section-count>${fields.length}</span></h3>`,
+    `<p data-legend>${legend}</p><p data-field-hint>Clique num campo para ver tudo sobre ele.</p>`,
+    `<ul>${rows}</ul></section>`,
+    '</aside>',
+  ].join('');
 }
 
 function areaJumpMarkup(state: BoardState): string {
@@ -255,8 +399,9 @@ export function renderBoard(state: BoardState): string {
   const placed = layoutOf(state);
   const size = contentSize(placed);
   const edges = edgeMarkup(placed, state.selected, size.width, size.height);
+  const titles = new Map(state.catalog.entities.map((item) => [item['x-entity'].id, item.title]));
   const cards = placed.map((item) => (
-    cardMarkup(item, state.selected, state.dragging === item.entity['x-entity'].id, state.density === 'full')
+    cardMarkup(item, state.selected, state.dragging === item.entity['x-entity'].id, titles, state.field)
   )).join('');
   const empty = placed.length === 0 ? '<p data-empty role="status">Nenhuma entidade corresponde ao filtro.</p>' : '';
   const relationCount = state.catalog.entities.reduce((sum, entity) => sum + entity['x-relations'].length, 0);
@@ -285,14 +430,13 @@ export function renderBoard(state: BoardState): string {
   }).join('');
   const surfaceStyle = `transform: translate(${Math.round(state.panX)}px, ${Math.round(state.panY)}px) scale(${state.zoom}); width:${Math.round(size.width)}px; height:${Math.round(size.height)}px`;
   return [
-    `<div data-screen="model" data-density="${state.density}"${state.panning ? ' data-panning="true"' : ''}><header>`,
+    `<div data-screen="model"${state.panning ? ' data-panning="true"' : ''}><header>`,
     '<div data-toolbar>',
     '<h1>Modelo de dados</h1>',
     `<p data-counts>${state.catalog.entities.length} entidades · ${relationCount} relações · <strong>${gapCount} lacunas</strong> · <span data-read-at>Lido em <time datetime="${escapeHtml(state.catalog.readAt)}">${escapeHtml(readAtLabel(state.catalog.readAt))}</time></span></p>`,
     `<input data-filter type="search" aria-label="Filtrar por entidade ou campo" value="${escapeHtml(state.filter)}" placeholder="Filtrar entidade, campo, regra ou lacuna" />`,
     '<div data-toggles>',
     `<button type="button" data-act="gaps-only" aria-pressed="${state.gapsOnly ? 'true' : 'false'}">Só com lacunas</button>`,
-    `<button type="button" data-act="density" aria-pressed="${state.density === 'full' ? 'true' : 'false'}">Mostrar campos</button>`,
     '</div>',
     '<div data-zoom>',
     '<button type="button" data-act="zoom-out" aria-label="Diminuir">−</button>',
@@ -301,6 +445,7 @@ export function renderBoard(state: BoardState): string {
     '</div>',
     '</div>',
     areaJumpMarkup(state),
+    `<p data-legend data-board-legend>${legend}</p>`,
     '<details data-about><summary>Sobre este canvas</summary>',
     '<p data-lede>Entidades lidas dos schemas ao abrir. Recarregar mostra a versão atual dos arquivos.</p>',
     `<p data-exclusions>Fora do canvas: ${exclusions}.</p>`,

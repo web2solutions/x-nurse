@@ -9,7 +9,6 @@ import {
   placeEntities,
   presentAreas,
   titleBox,
-  type Density,
   type Placed,
 } from './layout';
 import {
@@ -25,10 +24,11 @@ export type BoardState = {
   panY: number;
   zoom: number;
   selected: string | null;
+  /** Dotted name of the field shown in the panel, inside the selected entity. */
+  field: string | null;
   dragging: string | null;
   panning: boolean;
   offsets: Record<string, { dx: number; dy: number }>;
-  density: Density;
   gapsOnly: boolean;
 };
 
@@ -39,12 +39,16 @@ export type BoardAction =
   | { type: 'zoom'; direction: ZoomDirection; viewportWidth: number }
   | { type: 'pan'; dx: number; dy: number }
   | { type: 'move'; id: string; dx: number; dy: number }
-  | { type: 'select'; id: string | null }
+  | { type: 'select'; id: string | null; field?: string | null }
   | { type: 'jump'; area: Area }
+  /** Select an entity and pan the board so its card sits near the top left. */
+  | { type: 'reveal'; id: string }
   | { type: 'dragging'; id: string | null }
   | { type: 'panning'; active: boolean }
-  | { type: 'density'; value: Density }
   | { type: 'gaps-only'; active: boolean };
+
+/** Screen gap between the viewport corner and a revealed card. */
+const revealMargin = 48;
 
 function clampZoom(value: number): number {
   return Math.min(2, Math.max(minZoom, value));
@@ -75,16 +79,16 @@ export function initialState(catalog: Catalog): BoardState {
     panY: 24,
     zoom: 1,
     selected: null,
+    field: null,
     dragging: null,
     panning: false,
     offsets: {},
-    density: 'compact',
     gapsOnly: false,
   };
 }
 
 export function layoutOf(state: BoardState): Placed[] {
-  return placeEntities(visibleEntities(state), state.density).map((item) => {
+  return placeEntities(visibleEntities(state)).map((item) => {
     const offset = state.offsets[item.entity['x-entity'].id] ?? { dx: 0, dy: 0 };
     return {
       entity: item.entity,
@@ -111,11 +115,13 @@ function moveIsBlocked(cards: readonly Placed[], id: string): boolean {
 
 export function reduce(state: BoardState, action: BoardAction): BoardState {
   if (action.type === 'filter') {
-    return { ...state, filter: action.query, selected: null };
+    return {
+      ...state, filter: action.query, selected: null, field: null,
+    };
   }
   if (action.type === 'zoom') {
     if (action.direction === 'reset') {
-      const size = contentSize(placeEntities(visibleEntities(state), state.density));
+      const size = contentSize(placeEntities(visibleEntities(state)));
       return {
         ...state,
         zoom: fitZoom(action.viewportWidth, size.width),
@@ -131,7 +137,20 @@ export function reduce(state: BoardState, action: BoardAction): BoardState {
     if (!present.includes(action.area)) {
       return state;
     }
-    return { ...state, panX: 24 - columnOffset(action.area, present), panY: 24 };
+    return { ...state, panX: 24 - columnOffset(action.area, present) * state.zoom, panY: 24 };
+  }
+  if (action.type === 'reveal') {
+    const card = layoutOf(state).find((item) => item.entity['x-entity'].id === action.id);
+    if (!card) {
+      return { ...state, selected: action.id, field: null };
+    }
+    return {
+      ...state,
+      selected: action.id,
+      field: null,
+      panX: revealMargin - card.x * state.zoom,
+      panY: revealMargin - card.y * state.zoom,
+    };
   }
   if (action.type === 'pan') {
     return { ...state, panX: state.panX + action.dx, panY: state.panY + action.dy };
@@ -142,13 +161,9 @@ export function reduce(state: BoardState, action: BoardAction): BoardState {
   if (action.type === 'panning') {
     return { ...state, panning: action.active };
   }
-  if (action.type === 'density') {
-    // Card heights change with the density, so hand-placed offsets no longer fit.
-    return { ...state, density: action.value, offsets: {} };
-  }
   if (action.type === 'gaps-only') {
     return {
-      ...state, gapsOnly: action.active, selected: null, offsets: {},
+      ...state, gapsOnly: action.active, selected: null, field: null, offsets: {},
     };
   }
   if (action.type === 'move') {
@@ -165,5 +180,5 @@ export function reduce(state: BoardState, action: BoardAction): BoardState {
     }
     return next;
   }
-  return { ...state, selected: action.id };
+  return { ...state, selected: action.id, field: action.id === null ? null : action.field ?? null };
 }

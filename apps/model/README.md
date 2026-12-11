@@ -16,10 +16,13 @@ surface — it has no backend and talks to no database.
 
 ## Reading the board
 
-- The board opens in a compact density. Each card shows the entity, a one-line summary, and its counts of fields, relationships, and gaps. **Mostrar campos** switches to the full density, which lists every field name.
-- With no entity selected, the side panel lists the **pending decisions**: every gap, grouped by entity, the entity with the most gaps first. **Só com lacunas** limits the board to those entities, and empty areas take no column.
-- A selected entity shows its gaps, then the relationships it points to and the ones that point to it. Each relationship opens the other entity, and the curves of that entity are highlighted. Its field rows come last.
-- The terms that are not entities, and how the canvas reads the files, sit under **Sobre este canvas**.
+- Each card is a table of the entity's fields: name, short type, and marks (● required, ○ optional, ? obligation not stated, ◐ conditional, U unique, ƒ derived). Rows in red with → are relationships, with the target, field, and cardinality. The legend sits under the area buttons.
+- A card with more than seven rows shows six and a bar that counts the hidden ones. Hover it (or focus it from the keyboard) to see every row.
+- Click a field, on a card or in the panel, to see everything the schema says about it. Click a relationship row on a card, or an entity in the panel, and the board pans to that entity.
+- With no entity selected, the side panel lists the **pending decisions**: every gap, grouped by entity, the entity with the most gaps first. Each group opens to show its gaps and a button to open the entity. **Só com lacunas** limits the board to those entities, and empty areas take no column.
+- A selected entity shows its summary and source, its gaps, the relationships it points to and the ones that point to it (each one opens the other entity), and then every field with its rule.
+- The wheel scrolls the board and the panel. Ctrl or Cmd with the wheel, or a trackpad pinch, zooms the board.
+- **Sobre este canvas** holds the terms that are not entities and how the canvas reads the files.
 
 ## Run
 

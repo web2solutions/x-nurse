@@ -53,7 +53,7 @@ describe('schema field descriptions', () => {
     expect(views[2]?.chips).toEqual([]);
     expect(views[5]?.chips.join(' ')).toContain('1–…');
     expect(views[6]?.chips.join(' ')).toContain('0–2');
-    expect(contentSize([])).toEqual({ width: 368, height: 248 });
+    expect(contentSize([])).toEqual({ width: 348, height: 248 });
     expect(fitZoom(0, 10)).toBe(1);
     expect(fitZoom(10, 0)).toBe(1);
     expect(fitZoom(100, 10000)).toBe(0.65);
