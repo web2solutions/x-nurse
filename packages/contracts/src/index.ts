@@ -340,3 +340,14 @@ export {
 export type {
   FeedbackCategoryValue, FeedbackEntryView, FeedbackInputValue, FeedbackStateValue,
 } from './feedback';
+export {
+  categoryKindSchema, contentCategoryInputSchema, contentCategoryListSchema,
+  contentCategorySchema, contentPaths, editorialDraftSchema, editorialEntrySchema,
+  editorialFieldSchemas, editorialKindSchema, editorialListSchema, publicationListSchema,
+  publicationSchema, publicEntryListSchema, publicEntrySchema, restoreInputSchema,
+  comparisonPairSchema, pairInputSchema, pairListSchema, pairPaths,
+} from './content';
+export type {
+  CategoryKindValue, ContentCategoryInput, ContentCategoryView, EditorialEntryView,
+  EditorialFieldValues, EditorialKindValue, PublicEntryView, PublicationView, ComparisonPairView,
+} from './content';

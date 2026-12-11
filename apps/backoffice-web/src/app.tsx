@@ -14,6 +14,8 @@ import { NutritionAdminPage } from './pages/nutrition';
 import { OutOfScope } from './pages/out-of-scope';
 import { OperatorsPage } from './pages/operators';
 import { FeedbackPage } from './pages/feedback';
+import { CategoriesPage } from './pages/categories';
+import { EditorialPage } from './pages/editorial';
 import { DeletionsPage } from './pages/deletions';
 import { AcceptInvitePage } from './pages/accept-invite';
 
@@ -31,6 +33,10 @@ const router = createBrowserRouter([
         { path: '/contas', element: <AccountsPage /> },
         { path: '/exclusoes', element: <DeletionsPage /> },
         { path: '/feedback', element: <FeedbackPage /> },
+        { path: '/categorias', element: <CategoriesPage /> },
+        { path: '/glossario', element: <EditorialPage key="term" kind="term" /> },
+        { path: '/artigos', element: <EditorialPage key="article" kind="article" /> },
+        { path: '/noticias', element: <EditorialPage key="news" kind="news" /> },
         { path: '/catalogo', element: <CatalogPage /> },
         { path: '/catalogo/:id', element: <ProductEditorPage /> },
         { path: '/auditoria', element: <AuditPage /> },

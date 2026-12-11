@@ -523,6 +523,38 @@ describe('api composition root', { timeout: 120_000 }, () => {
       expect((await call('POST', `/v1/admin/feedback/${unknown}/notes`, { body: 'nota' }, root)).status)
         .toBe(404);
       expect((await call('POST', '/v1/app/feedback', { message: 'oi' })).status).toBe(401);
+      expect(await (await call('GET', '/v1/admin/content/categories/guide', undefined, root)).json())
+        .toEqual({ categories: [] });
+      const guide = { slug: 'preparo', nameEn: 'Prep', namePt: 'Preparo' };
+      const made = await call('POST', '/v1/admin/content/categories/guide', guide, root);
+      expect(made.status).toBe(201);
+      const { id: guideId } = await made.json() as { id: string };
+      expect((await call('PUT', `/v1/admin/content/categories/guide/${guideId}`, guide, root)).status)
+        .toBe(200);
+      expect((await call('DELETE', `/v1/admin/content/categories/guide/${guideId}`, undefined, root)).status)
+        .toBe(204);
+      const term = { slug: 'meia-vida', fields: { termPt: 'Meia-vida' } };
+      const created = await call('POST', '/v1/admin/editorial/term', term, root);
+      expect(created.status).toBe(201);
+      const { id: termId } = await created.json() as { id: string };
+      expect((await call('GET', '/v1/admin/editorial/term', undefined, root)).status).toBe(200);
+      expect((await call('PUT', `/v1/admin/editorial/term/${termId}`, term, root)).status).toBe(200);
+      expect((await call('POST', `/v1/admin/editorial/term/${termId}/publish`, {}, root)).status).toBe(422);
+      expect((await call('POST', `/v1/admin/editorial/term/${termId}/withdraw`, {}, root)).status).toBe(200);
+      expect((await call('GET', `/v1/admin/editorial/term/${termId}/history`, undefined, root)).status)
+        .toBe(200);
+      expect((await call('POST', `/v1/admin/editorial/term/${termId}/restore`, { version: 1 }, root)).status)
+        .toBe(404);
+      expect(await (await call('GET', '/v1/public/editorial/term')).json()).toEqual({ entries: [] });
+      const missing = '00000000-0000-4000-8000-0000000000ff';
+      expect(await (await call('GET', `/v1/admin/comparison-pairs/${missing}`, undefined, root)).json())
+        .toEqual({ pairs: [] });
+      expect((await call('POST', `/v1/admin/comparison-pairs/${missing}`, { products: [missing, termId] }, root))
+        .status).toBe(404);
+      expect((await call('DELETE', `/v1/admin/comparison-pairs/${missing}/${missing}`, undefined, root))
+        .status).toBe(404);
+      expect(await (await call('GET', '/v1/public/catalog/categories/nada/pairs')).json())
+        .toEqual({ pairs: [] });
     } finally {
       await new Promise((resolve) => { server.close(resolve); });
       await container.close();

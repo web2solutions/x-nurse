@@ -127,10 +127,22 @@ describe('demo accounts (006/FR-023)', () => {
           `SELECT (SELECT count(*)::int FROM profiles WHERE sealed IS NOT NULL) AS sealed,
                   (SELECT count(*)::int FROM deletion_requests) AS deletions,
                   (SELECT count(*)::int FROM feedback) AS feedback,
-                  (SELECT count(*)::int FROM feedback_notes) AS notes`,
+                  (SELECT count(*)::int FROM feedback_notes) AS notes,
+                  (SELECT count(*)::int FROM guide_categories) AS guides,
+                  (SELECT count(*)::int FROM glossary_terms WHERE origin = 'import'
+                     AND definition_pt IS NULL) AS drafts,
+                  (SELECT count(*)::int FROM guide_articles) AS articles,
+                  (SELECT count(*)::int FROM news_items) AS news`,
         );
         expect(support).toEqual([{
-          sealed: 5, deletions: 1, feedback: 4, notes: 1,
+          sealed: 5,
+          deletions: 1,
+          feedback: 4,
+          notes: 1,
+          guides: 2,
+          articles: 1,
+          news: 1,
+          drafts: expect.any(Number),
         }]);
         expect(again.accounts).toBe(0);
         expect(again.items).toBe(0);

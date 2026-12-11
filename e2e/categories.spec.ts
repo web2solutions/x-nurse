@@ -1,0 +1,95 @@
+import { randomUUID } from 'node:crypto';
+import { expect, test, type Page } from '@playwright/test';
+import { origins } from './origins';
+import {
+  createOperator, operatorPassword, publishProduct,
+} from './support';
+import { totp } from './training-support';
+
+// 003/FR-027 (T-124, AC-027.1): a catalog editor creates and renames product and guide
+// categories on the real screen, deletes an unused one by typing its name, and cannot delete a
+// category a product uses (the screen disables it and the API refuses). Support only reads.
+
+const { backoffice, api } = origins;
+
+async function officeSignIn(page: Page, email: string, enroll: boolean): Promise<void> {
+  await page.goto(`${backoffice}/entrar`);
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Senha').fill(operatorPassword);
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  if (enroll) {
+    const secret = (await page.getByTestId('totp-secret').textContent())!.trim();
+    await page.getByLabel('Código').fill(totp(secret));
+    await page.getByRole('button', { name: 'Verificar' }).click();
+  }
+  await expect(page).toHaveURL(/\/painel$/u);
+}
+
+test('XNU-51 an editor manages categories and cannot delete one in use', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const suffix = randomUUID().slice(0, 6);
+  const editor = createOperator('catalog editor');
+  await officeSignIn(page, editor, false);
+  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Categorias' }).click();
+
+  // A new product category, then a rename.
+  await page.getByRole('button', { name: 'Nova categoria' }).click();
+  const form = page.getByRole('dialog', { name: 'Nova categoria' });
+  await form.getByLabel('Nome em português').fill(`Hormônios ${suffix}`);
+  await form.getByLabel('Nome em inglês').fill(`Hormones ${suffix}`);
+  await expect(form.getByLabel('Identificador')).toHaveValue(`hormonios-${suffix}`);
+  await form.getByRole('button', { name: 'Salvar categoria' }).click();
+  await expect(page.getByTestId('categories-notice')).toContainText(`Categoria “Hormônios ${suffix}” criada.`);
+  const row = page.getByTestId(`category-row-hormonios-${suffix}`);
+  await expect(row).toContainText('0 produtos');
+  await row.getByRole('button', { name: 'Editar' }).click();
+  const edit = page.getByRole('dialog', { name: 'Editar categoria' });
+  await edit.getByLabel('Nome em português').fill(`Hormônios e peptídeos ${suffix}`);
+  await edit.getByRole('button', { name: 'Salvar categoria' }).click();
+  await expect(row).toContainText(`Hormônios e peptídeos ${suffix}`);
+
+  // A guide category is deleted after typing its name.
+  await page.getByRole('tab', { name: 'Guia' }).click();
+  await page.getByRole('button', { name: 'Nova categoria' }).click();
+  await page.getByLabel('Nome em português').fill(`Preparo ${suffix}`);
+  await page.getByLabel('Nome em inglês').fill(`Preparation ${suffix}`);
+  await expect(page.getByLabel('Cor')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Salvar categoria' }).click();
+  const guide = page.getByTestId(`category-row-preparo-${suffix}`);
+  await guide.getByRole('button', { name: 'Excluir' }).click();
+  const confirm = page.getByRole('dialog', { name: 'Excluir esta categoria?' });
+  await confirm.getByLabel('Digite para confirmar').fill(`Preparo ${suffix}`);
+  await confirm.getByRole('button', { name: 'Excluir categoria' }).click();
+  await expect(page.getByTestId('categories-notice')).toContainText(`Categoria “Preparo ${suffix}” excluída.`);
+  await expect(guide).toHaveCount(0);
+
+  // AC-027.1: a category a product uses cannot be deleted.
+  const shelf = { sealedShelfDays: 365, reconstitutedShelfDays: 30 };
+  const product = await publishProduct(request, shelf);
+  const used = `cat-${product.slug.slice('e2e-'.length)}`;
+  await page.getByRole('tab', { name: 'Produtos' }).click();
+  const usedRow = page.getByTestId(`category-row-${used}`);
+  await expect(usedRow).toContainText('1 produto');
+  await expect(usedRow.getByRole('button', { name: 'Excluir' })).toBeDisabled();
+
+  const signedIn = await request.post(`${api}/v1/admin/auth/sign-in`, {
+    data: { email: editor, password: operatorPassword },
+  });
+  const { token } = await signedIn.json() as { token: string };
+  const headers = { authorization: `Bearer ${token}` };
+  const listed = await request.get(`${api}/v1/admin/content/categories/product`, { headers });
+  const { categories } = await listed.json() as { categories: { id: string; slug: string }[] };
+  const target = categories.find((category) => category.slug === used)!;
+  const refused = await request.delete(`${api}/v1/admin/content/categories/product/${target.id}`, { headers });
+  expect(refused.status()).toBe(409);
+  expect(await refused.json()).toMatchObject({ code: 'category_in_use' });
+});
+
+test('XNU-51 support reads categories without write controls', async ({ page }) => {
+  test.setTimeout(120_000);
+  await officeSignIn(page, createOperator('support'), true);
+  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Categorias' }).click();
+  await expect(page.getByTestId('categories-table')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Nova categoria' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Excluir' })).toHaveCount(0);
+});

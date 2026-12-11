@@ -111,3 +111,110 @@ describe('api client feedback calls (003/FR-015)', () => {
     ]);
   });
 });
+
+describe('api client content categories (003/FR-027)', () => {
+  it('lists, creates, updates and deletes categories', async () => {
+    const category = {
+      id, kind: 'guide', slug: 'preparo', nameEn: 'Prep', namePt: 'Preparo', color: null, usage: 0,
+    };
+    const { api, calls } = client([
+      [200, { categories: [category] }],
+      [201, category],
+      [200, category],
+      [204, null],
+    ]);
+    const input = { slug: 'preparo', nameEn: 'Prep', namePt: 'Preparo' };
+    await expect(api.adminContentCategories('t', 'guide')).resolves.toEqual([category]);
+    await expect(api.adminSaveContentCategory('t', 'guide', null, input)).resolves.toEqual(category);
+    await expect(api.adminSaveContentCategory('t', 'guide', id, input)).resolves.toEqual(category);
+    await expect(api.adminDeleteContentCategory('t', 'guide', id)).resolves.toBeUndefined();
+    expect(calls.map((call) => `${call.method} ${call.url}`)).toEqual([
+      'GET /v1/admin/content/categories/guide',
+      'POST /v1/admin/content/categories/guide',
+      `PUT /v1/admin/content/categories/guide/${id}`,
+      `DELETE /v1/admin/content/categories/guide/${id}`,
+    ]);
+  });
+});
+
+describe('api client editorial (003/FR-009, FR-025)', () => {
+  it('calls the editorial routes', async () => {
+    const entry = {
+      id,
+      kind: 'term',
+      slug: 'meia-vida',
+      state: 'draft',
+      fields: { termPt: 'Meia-vida', relatedTerms: [] },
+      origin: 'import',
+      updatedAt: '2026-12-11T10:00:00.000Z',
+      publishedAt: null,
+      version: 0,
+      changed: false,
+    };
+    const publication = {
+      version: 1,
+      slug: 'meia-vida',
+      fields: {},
+      publishedAt: '2026-12-11T10:00:00.000Z',
+      publishedByEmail: null,
+      visibleFrom: '2026-12-11T10:00:00.000Z',
+    };
+    const { api, calls } = client([
+      [200, { entries: [entry] }],
+      [201, entry],
+      [200, entry],
+      [200, entry],
+      [200, entry],
+      [200, entry],
+      [200, { publications: [publication] }],
+      [200, {
+        entries: [{
+          slug: 'meia-vida', version: 1, visibleFrom: publication.visibleFrom, fields: {},
+        }],
+      }],
+    ]);
+    const draft = { slug: 'meia-vida', fields: { termPt: 'Meia-vida' } };
+    await expect(api.adminEditorial('t', 'term')).resolves.toHaveLength(1);
+    await api.adminSaveEditorial('t', 'term', null, draft);
+    await api.adminSaveEditorial('t', 'term', id, draft);
+    await api.adminEditorialAction('t', 'term', id, 'publish');
+    await api.adminEditorialAction('t', 'term', id, 'withdraw');
+    await api.adminEditorialAction('t', 'term', id, { restore: 1 });
+    await expect(api.adminEditorialHistory('t', 'term', id)).resolves.toEqual([publication]);
+    await expect(api.publicEditorial('term')).resolves.toHaveLength(1);
+    expect(calls.map((call) => `${call.method} ${call.url}`)).toEqual([
+      'GET /v1/admin/editorial/term',
+      'POST /v1/admin/editorial/term',
+      `PUT /v1/admin/editorial/term/${id}`,
+      `POST /v1/admin/editorial/term/${id}/publish`,
+      `POST /v1/admin/editorial/term/${id}/withdraw`,
+      `POST /v1/admin/editorial/term/${id}/restore`,
+      `GET /v1/admin/editorial/term/${id}/history`,
+      'GET /v1/public/editorial/term',
+    ]);
+    expect(JSON.parse(calls[5]!.body!)).toEqual({ version: 1 });
+  });
+});
+
+describe('api client comparison pairs (003/FR-028)', () => {
+  it('calls the pair routes', async () => {
+    const product = { id, slug: 'bpc-157', name: 'BPC-157' };
+    const pairs = {
+      pairs: [{
+        id, categoryId: id, first: product, second: product, createdAt: '2026-12-11T10:00:00.000Z',
+      }],
+    };
+    const { api, calls } = client([[200, pairs], [201, pairs], [200, { pairs: [] }], [200, pairs]]);
+    await expect(api.adminPairs('t', id)).resolves.toHaveLength(1);
+    await expect(api.adminAddPair('t', id, [id, id])).resolves.toHaveLength(1);
+    await expect(api.adminRemovePair('t', id, id)).resolves.toEqual([]);
+    await expect(api.publicPairs('peptideos')).resolves.toHaveLength(1);
+    expect(calls.map((call) => `${call.method} ${call.url}`)).toEqual([
+      `GET /v1/admin/comparison-pairs/${id}`,
+      `POST /v1/admin/comparison-pairs/${id}`,
+      `DELETE /v1/admin/comparison-pairs/${id}/${id}`,
+      'GET /v1/public/catalog/categories/peptideos/pairs',
+    ]);
+    expect(JSON.parse(calls[1]!.body!)).toEqual({ products: [id, id] });
+  });
+});

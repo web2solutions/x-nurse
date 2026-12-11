@@ -49,6 +49,14 @@ import {
   feedbackEntrySchema, feedbackListSchema, feedbackPaths, feedbackSentSchema,
   type FeedbackEntryView, type FeedbackInputValue, type FeedbackStateValue,
 } from './feedback';
+import {
+  contentCategoryListSchema, contentCategorySchema, contentPaths, editorialEntrySchema,
+  editorialListSchema, publicationListSchema, publicEntryListSchema,
+  type CategoryKindValue, type ContentCategoryInput, type ContentCategoryView,
+  type EditorialEntryView, type EditorialFieldValues, type EditorialKindValue,
+  type PublicEntryView, type PublicationView, pairListSchema, pairPaths,
+  type ComparisonPairView,
+} from './content';
 import ApiFailure from './api-failure';
 import {
   adminOperatorListSchema, adminOperatorSchema, operatorInviteResultSchema, operatorPaths,
@@ -482,6 +490,128 @@ export default class ApiClient {
   async adminAddFeedbackNote(token: string, id: string, body: string): Promise<FeedbackEntryView> {
     const path = catalogPath(feedbackPaths.adminFeedbackNotes, { id });
     return feedbackEntrySchema.parse(await this.#post(path, { body }, ApiClient.#bearer(token)));
+  }
+
+  /** Product or guide categories with how many items use each (003/FR-027). */
+  async adminContentCategories(
+    token: string,
+    kind: CategoryKindValue,
+  ): Promise<ContentCategoryView[]> {
+    const path = catalogPath(contentPaths.adminCategories, { kind });
+    return contentCategoryListSchema.parse(await this.#get(path, token)).categories;
+  }
+
+  async adminSaveContentCategory(
+    token: string,
+    kind: CategoryKindValue,
+    id: string | null,
+    input: ContentCategoryInput,
+  ): Promise<ContentCategoryView> {
+    const path = id === null
+      ? catalogPath(contentPaths.adminCategories, { kind })
+      : catalogPath(contentPaths.adminCategory, { kind, id });
+    const body = await this.#post(path, input, ApiClient.#bearer(token), id === null ? 'POST' : 'PUT');
+    return contentCategorySchema.parse(body);
+  }
+
+  /** Deletes an unused category; the API answers 409 category_in_use otherwise. */
+  async adminDeleteContentCategory(
+    token: string,
+    kind: CategoryKindValue,
+    id: string,
+  ): Promise<void> {
+    const path = catalogPath(contentPaths.adminCategory, { kind, id });
+    await this.#post(path, undefined, ApiClient.#bearer(token), 'DELETE');
+  }
+
+  /** Glossary terms, guide articles, or news with their state and version (003/FR-025). */
+  async adminEditorial(token: string, kind: EditorialKindValue): Promise<EditorialEntryView[]> {
+    const path = catalogPath(contentPaths.adminEntries, { kind });
+    return editorialListSchema.parse(await this.#get(path, token)).entries;
+  }
+
+  /** Creates (id null) or saves the working copy; the public does not change. */
+  async adminSaveEditorial(
+    token: string,
+    kind: EditorialKindValue,
+    id: string | null,
+    draft: { slug: string; fields: EditorialFieldValues },
+  ): Promise<EditorialEntryView> {
+    const path = id === null
+      ? catalogPath(contentPaths.adminEntries, { kind })
+      : catalogPath(contentPaths.adminEntry, { kind, id });
+    const body = await this.#post(path, draft, ApiClient.#bearer(token), id === null ? 'POST' : 'PUT');
+    return editorialEntrySchema.parse(body);
+  }
+
+  /** Publishes, withdraws, or restores a version into the working copy (FR-009). */
+  async adminEditorialAction(
+    token: string,
+    kind: EditorialKindValue,
+    id: string,
+    action: 'publish' | 'withdraw' | { restore: number },
+  ): Promise<EditorialEntryView> {
+    const paths = {
+      publish: contentPaths.adminEntryPublish,
+      withdraw: contentPaths.adminEntryWithdraw,
+    };
+    const restoring = typeof action === 'object';
+    const template = restoring ? contentPaths.adminEntryRestore : paths[action];
+    const path = catalogPath(template, { kind, id });
+    const body = await this.#post(
+      path,
+      restoring ? { version: action.restore } : {},
+      ApiClient.#bearer(token),
+    );
+    return editorialEntrySchema.parse(body);
+  }
+
+  async adminEditorialHistory(
+    token: string,
+    kind: EditorialKindValue,
+    id: string,
+  ): Promise<PublicationView[]> {
+    const path = catalogPath(contentPaths.adminEntryHistory, { kind, id });
+    return publicationListSchema.parse(await this.#get(path, token)).publications;
+  }
+
+  /** What the public sees: the latest visible publication of each published entry. */
+  async publicEditorial(kind: EditorialKindValue): Promise<PublicEntryView[]> {
+    const path = catalogPath(contentPaths.publicEntries, { kind });
+    return publicEntryListSchema.parse(await this.#get(path)).entries;
+  }
+
+  /** Suggested comparison pairs of a product category (003/FR-028). */
+  async adminPairs(token: string, category: string): Promise<ComparisonPairView[]> {
+    const path = catalogPath(pairPaths.adminPairs, { category });
+    return pairListSchema.parse(await this.#get(path, token)).pairs;
+  }
+
+  /** Adds a pair; a seventh answers 409 pair_limit. Returns the category's pairs. */
+  async adminAddPair(
+    token: string,
+    category: string,
+    products: [string, string],
+  ): Promise<ComparisonPairView[]> {
+    const path = catalogPath(pairPaths.adminPairs, { category });
+    const body = await this.#post(path, { products }, ApiClient.#bearer(token));
+    return pairListSchema.parse(body).pairs;
+  }
+
+  async adminRemovePair(
+    token: string,
+    category: string,
+    id: string,
+  ): Promise<ComparisonPairView[]> {
+    const path = catalogPath(pairPaths.adminPair, { category, id });
+    const body = await this.#post(path, undefined, ApiClient.#bearer(token), 'DELETE');
+    return pairListSchema.parse(body).pairs;
+  }
+
+  /** The pairs the site suggests for a category (005/FR-008). */
+  async publicPairs(slug: string): Promise<ComparisonPairView[]> {
+    const path = catalogPath(pairPaths.publicPairs, { slug });
+    return pairListSchema.parse(await this.#get(path)).pairs;
   }
 
   /** The account confirms the deletion with the mailed link (no session). */
