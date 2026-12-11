@@ -25,6 +25,12 @@ export default class ApiConfig {
   readonly appOrigin: string;
 
   /**
+   * Origin of the backoffice; operator invite links point to it (003/FR-004). Null when unset:
+   * invites are then refused rather than mailed with a wrong link.
+   */
+  readonly backofficeOrigin: string | null;
+
+  /**
    * Account mail: Gmail SMTP in production (002/FR-028), Mailpit in local and CI.
    * The union narrows so the container never mixes the two transports.
    */
@@ -72,6 +78,10 @@ export default class ApiConfig {
     if (appOrigin === 'null') {
       throw new Error('APP_ORIGIN must be the origin of the customer web app.');
     }
+    const backofficeRaw = env.BACKOFFICE_ORIGIN?.trim() ?? '';
+    if (backofficeRaw !== '' && !URL.canParse(backofficeRaw)) {
+      throw new Error('BACKOFFICE_ORIGIN must be the origin of the backoffice web app.');
+    }
     const isProduction = env.APP_ENV === 'production' || env.NODE_ENV === 'production';
     if (isProduction) {
       const user = env.GMAIL_USER?.trim() ?? '';
@@ -115,6 +125,7 @@ export default class ApiConfig {
     this.apiLogFile = env.API_LOG_FILE?.trim() || undefined;
     this.accessTokenSecret = secret;
     this.appOrigin = appOrigin;
+    this.backofficeOrigin = backofficeRaw === '' ? null : new URL(backofficeRaw).origin;
     this.databaseUrl = databaseUrl;
     this.host = env.API_HOST?.trim() || '127.0.0.1';
     this.port = port;

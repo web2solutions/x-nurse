@@ -1,7 +1,7 @@
 import { createHmac, randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { origins } from './origins';
-import { createOperator } from './support';
+import { createOperator, lastLink } from './support';
 
 // XNU-94 (003/FR-011 read path, FR-021; partial T-109/T-117): the Contas and Painel screens read
 // the real /v1/admin API on real Postgres — the @x-nurse/fixtures dependency is out of the
@@ -65,7 +65,31 @@ test('support searches a real account and the dashboard shows aggregates only (X
   const detail = page.getByTestId('account-detail');
   await expect(detail).toBeVisible();
   await expect(detail.getByText('Dados de saúde (cifrados)')).toBeVisible();
+  await expect(detail.getByTestId('reveal-empty')).toBeVisible();
   await expect(detail.getByText(customerEmail).first()).toBeVisible();
+
+  // FR-014 (T-112): support resends the confirmation link after a confirmation; the customer
+  // confirms with the mailed link, and the account then offers only a recovery link.
+  await detail.getByRole('button', { name: 'Reenviar confirmação' }).click();
+  await page.getByRole('dialog', { name: 'Reenviar a confirmação?' })
+    .getByRole('button', { name: 'Reenviar confirmação' }).click();
+  await expect(detail.getByTestId('account-support-notice'))
+    .toHaveText(`Link de confirmação enviado para ${customerEmail}.`);
+  await expect(detail.getByLabel(/senha/iu)).toHaveCount(0);
+  const confirmed = await request.post(`${api}/v1/app/auth/confirm`, {
+    data: { token: (await lastLink(request, customerEmail, 'confirmar')).split('#')[1] },
+  });
+  expect(confirmed.status(), await confirmed.text()).toBeLessThan(300);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Buscar' }).click();
+  await row.click();
+  await expect(row.getByText('Ativa')).toBeVisible();
+  await detail.getByRole('button', { name: 'Enviar recuperação de senha' }).click();
+  await page.getByRole('dialog', { name: 'Enviar o link de recuperação?' })
+    .getByRole('button', { name: 'Enviar recuperação de senha' }).click();
+  await expect(detail.getByTestId('account-support-notice'))
+    .toHaveText(`Link de recuperação enviado para ${customerEmail}.`);
+  expect(await lastLink(request, customerEmail, 'recuperar-senha')).toContain('#');
   await page.keyboard.press('Escape');
   await expect(detail).toHaveCount(0);
 

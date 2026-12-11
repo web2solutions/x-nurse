@@ -65,6 +65,7 @@ All variables are documented with examples in the root `.env.example`. The API r
 - `DATABASE_URL` (never a BYPASSRLS role), `API_HOST`, `API_PORT`, `APP_ENV`.
 - `ALLOWED_ORIGINS` — exact browser origins allowed to call the API (no wildcard).
 - `APP_ORIGIN` — customer app origin used in e-mail links.
+- `BACKOFFICE_ORIGIN` — backoffice origin used in operator invite links (003/FR-004); without it the API refuses invites.
 - `ACCESS_TOKEN_SECRET`, `OPERATOR_SECRET_KEY` (AES-256-GCM for operator second factors),
   `HEALTH_FIELD_KEYS` (envelope-encryption master keys for health fields, key rotation).
 - `MAIL_FROM`, `MAILPIT_URL` (local/CI), `GMAIL_USER`/`GMAIL_APP_PASSWORD` (production,

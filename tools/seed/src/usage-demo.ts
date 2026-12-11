@@ -307,8 +307,48 @@ export default class UsageDemo {
         await previous && insertOperator(owner, operator.email, UsageDemo.password, operator.roles)
       ), Promise.resolve(true));
       report.operator = created;
+      await UsageDemo.#supportCases(owner);
     }
     return report;
+  }
+
+  /**
+   * Data for the Exclusões screen (003/FR-013): an open deletion request on the second
+   * customer. The sealed profiles the customers already get feed the reveal (FR-012). The
+   * request is written once; a later run leaves it as it is.
+   */
+  static async #supportCases(owner: Database): Promise<void> {
+    const [members] = await owner.query(
+      `SELECT a.id AS account_id, a.email, m.id AS member_id, m.group_id
+         FROM accounts a JOIN members m ON m.account_id = a.id
+        WHERE a.email = 'cliente-2@x-nurse.test'`,
+    );
+    const byEmail = new Map((members as {
+      account_id: string; email: string; member_id: string; group_id: string;
+    }[]).map((row) => [row.email, row]));
+    const second = byEmail.get('cliente-2@x-nurse.test');
+    const [admins] = await owner.query(
+      "SELECT id FROM operators WHERE email = 'suporte@x-nurse.test'",
+    );
+    const operatorId = (admins as { id: string }[])[0]?.id;
+    if (second && operatorId) {
+      await owner.query(
+        `INSERT INTO deletion_requests (id, account_id, account_email, reason,
+           requested_by_operator, requested_via, token_hash, requested_at, expires_at)
+         SELECT :id, :accountId, :email, 'Pedido de demonstração do seed local',
+           :operatorId, 'support', :tokenHash, now(), now() + interval '7 days'
+          WHERE NOT EXISTS (SELECT 1 FROM deletion_requests WHERE account_id = :accountId)`,
+        {
+          replacements: {
+            id: randomUUID(),
+            accountId: second.account_id,
+            email: second.email,
+            operatorId,
+            tokenHash: `seed-${randomUUID()}`,
+          },
+        },
+      );
+    }
   }
 
   async #person(

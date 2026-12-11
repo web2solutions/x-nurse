@@ -8,7 +8,55 @@ import { z } from 'zod';
 export const backofficePaths = {
   adminAccounts: '/v1/admin/accounts',
   adminDashboard: '/v1/admin/dashboard',
+  adminResendConfirmation: '/v1/admin/accounts/:id/resend-confirmation',
+  adminSendRecovery: '/v1/admin/accounts/:id/send-recovery',
+  adminAccountReveals: '/v1/admin/accounts/:id/reveals',
+  adminReveal: '/v1/admin/reveals/:id',
+  adminRevealMinutes: '/v1/admin/settings/reveal-minutes',
 } as const;
+
+/** The sealed health kinds of decision 0019 item 10 (003/FR-012). */
+export const revealKindSchema = z.enum(['dose_note', 'health_profile', 'lab_result', 'measurement']);
+
+/** One sealed item, masked: never its content. */
+export const sealedItemSchema = z.object({
+  memberId: z.string(),
+  memberName: z.string(),
+  kind: revealKindSchema,
+  itemId: z.string(),
+  onDay: z.string(),
+  reveal: z.object({ id: z.string(), expiresAt: z.string() }).nullable(),
+});
+
+export const revealsListingSchema = z.object({
+  revealMinutes: z.number().int().min(5).max(60),
+  items: z.array(sealedItemSchema),
+});
+
+export const revealRequestSchema = z.object({
+  kind: revealKindSchema,
+  itemId: z.string().uuid(),
+  justification: z.string().trim().min(10).max(500),
+});
+
+export const revealOpenedSchema = z.object({ id: z.string(), expiresAt: z.string() });
+
+export const revealedContentSchema = z.object({
+  fields: z.array(z.object({ field: z.string(), value: z.string() })),
+});
+
+export const revealMinutesSchema = z.object({ minutes: z.number().int().min(5).max(60) });
+
+export type RevealKind = z.infer<typeof revealKindSchema>;
+export type SealedItemView = z.infer<typeof sealedItemSchema>;
+export type RevealsListingView = z.infer<typeof revealsListingSchema>;
+export type RevealOpened = z.infer<typeof revealOpenedSchema>;
+export type RevealedContent = z.infer<typeof revealedContentSchema>;
+
+/** The answer of a support mail (003/FR-014): false when the mail failed and can be retried. */
+export const supportMailSchema = z.object({ mailSent: z.boolean() });
+
+export type SupportMail = z.infer<typeof supportMailSchema>;
 
 export const adminAccountSchema = z.object({
   id: z.string(),

@@ -136,10 +136,33 @@ export {
   adminDashboardSchema,
   backofficePaths,
   dayCountSchema,
+  revealedContentSchema,
+  revealKindSchema,
+  revealMinutesSchema,
+  revealOpenedSchema,
+  revealRequestSchema,
+  revealsListingSchema,
+  sealedItemSchema,
+  supportMailSchema,
 } from './backoffice';
 export type {
-  AdminAccount, AdminAccountSearch, AdminDashboard, DayCount,
+  AdminAccount, AdminAccountSearch, AdminDashboard, DayCount, RevealedContent, RevealKind,
+  RevealOpened, RevealsListingView, SealedItemView, SupportMail,
 } from './backoffice';
+export {
+  acceptInviteInputSchema,
+  adminOperatorListSchema,
+  adminOperatorSchema,
+  operatorActiveInputSchema,
+  operatorInviteInputSchema,
+  operatorInviteResultSchema,
+  operatorPaths,
+  operatorRoleSchema,
+  operatorRolesInputSchema,
+} from './operators';
+export type {
+  AdminOperator, OperatorInviteInput, OperatorInviteResult, OperatorRoleName,
+} from './operators';
 export {
   adminExerciseListSchema,
   adminExerciseSchema,
@@ -303,3 +326,9 @@ export {
   videoStateSchema,
 } from './coach';
 export type { MemberPostView, RankRow, VideoState } from './coach';
+export {
+  deletionCompleteInputSchema, deletionConfirmInputSchema, deletionCreatedSchema,
+  deletionInputSchema, deletionListSchema, deletionPaths, deletionRequestSchema,
+  deletionStateSchema,
+} from './deletions';
+export type { DeletionRequestView, DeletionState } from './deletions';

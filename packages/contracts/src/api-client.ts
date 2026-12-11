@@ -30,8 +30,26 @@ import {
   backofficePaths,
   type AdminAccountSearch,
   type AdminDashboard,
+  revealedContentSchema,
+  revealMinutesSchema,
+  revealOpenedSchema,
+  revealsListingSchema,
+  supportMailSchema,
+  type RevealedContent,
+  type RevealKind,
+  type RevealOpened,
+  type RevealsListingView,
+  type SupportMail,
 } from './backoffice';
+import {
+  deletionCreatedSchema, deletionListSchema, deletionPaths, deletionRequestSchema,
+  type DeletionRequestView,
+} from './deletions';
 import ApiFailure from './api-failure';
+import {
+  adminOperatorListSchema, adminOperatorSchema, operatorInviteResultSchema, operatorPaths,
+  type AdminOperator, type OperatorInviteInput, type OperatorInviteResult, type OperatorRoleName,
+} from './operators';
 import {
   auditExportSchema,
   auditPageSchema,
@@ -351,6 +369,132 @@ export default class ApiClient {
       ? backofficePaths.adminAccounts
       : `${backofficePaths.adminAccounts}?q=${encodeURIComponent(trimmed)}`;
     return adminAccountSearchSchema.parse(await this.#get(path, token));
+  }
+
+  /** Support resends the confirmation link of an unconfirmed account (003/FR-014). */
+  async adminResendConfirmation(token: string, accountId: string): Promise<SupportMail> {
+    const path = catalogPath(backofficePaths.adminResendConfirmation, { id: accountId });
+    return supportMailSchema.parse(await this.#post(path, {}, ApiClient.#bearer(token)));
+  }
+
+  /** Support sends a password-recovery link; support never sees or sets a password (FR-014). */
+  async adminSendRecovery(token: string, accountId: string): Promise<SupportMail> {
+    const path = catalogPath(backofficePaths.adminSendRecovery, { id: accountId });
+    return supportMailSchema.parse(await this.#post(path, {}, ApiClient.#bearer(token)));
+  }
+
+  /** The account's sealed health items, masked, and the caller's open reveals (FR-012). */
+  async adminAccountReveals(token: string, accountId: string): Promise<RevealsListingView> {
+    const path = catalogPath(backofficePaths.adminAccountReveals, { id: accountId });
+    return revealsListingSchema.parse(await this.#get(path, token));
+  }
+
+  /** Opens one sealed item for the configured minutes after a justification (FR-012). */
+  async adminReveal(
+    token: string,
+    accountId: string,
+    input: { kind: RevealKind; itemId: string; justification: string },
+  ): Promise<RevealOpened> {
+    const path = catalogPath(backofficePaths.adminAccountReveals, { id: accountId });
+    return revealOpenedSchema.parse(await this.#post(path, input, ApiClient.#bearer(token)));
+  }
+
+  /** The content of an open reveal; 410 reveal_expired once it is masked again (AC-012.1). */
+  async adminRevealContent(token: string, revealId: string): Promise<RevealedContent> {
+    const path = catalogPath(backofficePaths.adminReveal, { id: revealId });
+    return revealedContentSchema.parse(await this.#get(path, token));
+  }
+
+  /** The super admin sets the reveal duration, 5 to 60 minutes (decision 0019 item 10). */
+  async adminSetRevealMinutes(token: string, minutes: number): Promise<number> {
+    const body = await this.#post(
+      backofficePaths.adminRevealMinutes,
+      { minutes },
+      ApiClient.#bearer(token),
+      'PUT',
+    );
+    return revealMinutesSchema.parse(body).minutes;
+  }
+
+  /** Deletion requests, newest first; open ones past 7 days come back expired (FR-013). */
+  async adminDeletions(token: string): Promise<DeletionRequestView[]> {
+    return deletionListSchema.parse(await this.#get(deletionPaths.adminDeletions, token)).requests;
+  }
+
+  /** Support records an account deletion with a reason; the account gets a confirm link. */
+  async adminRequestDeletion(
+    token: string,
+    accountId: string,
+    reason: string,
+  ): Promise<{ request: DeletionRequestView; mailSent: boolean }> {
+    const body = await this.#post(
+      deletionPaths.adminDeletions,
+      { accountId, reason },
+      ApiClient.#bearer(token),
+    );
+    return deletionCreatedSchema.parse(body);
+  }
+
+  async adminCancelDeletion(token: string, id: string): Promise<DeletionRequestView> {
+    const path = catalogPath(deletionPaths.adminDeletionCancel, { id });
+    return deletionRequestSchema.parse(await this.#post(path, {}, ApiClient.#bearer(token)));
+  }
+
+  /** Completes a confirmed request; the typed e-mail must match the account (FR-022). */
+  async adminCompleteDeletion(
+    token: string,
+    id: string,
+    confirmEmail: string,
+  ): Promise<DeletionRequestView> {
+    const path = catalogPath(deletionPaths.adminDeletionComplete, { id });
+    const body = await this.#post(path, { confirmEmail }, ApiClient.#bearer(token));
+    return deletionRequestSchema.parse(body);
+  }
+
+  /** The account confirms the deletion with the mailed link (no session). */
+  async confirmDeletion(token: string): Promise<void> {
+    await this.#post(deletionPaths.appDeletionConfirm, { token });
+  }
+
+  /** Every operator for the super admin (003/FR-004); never a password or a secret. */
+  async adminOperators(token: string): Promise<AdminOperator[]> {
+    const body = await this.#get(operatorPaths.adminOperators, token);
+    return adminOperatorListSchema.parse(body).operators;
+  }
+
+  /** Invites an operator by e-mail; `mailSent` is false when the mail failed and can be resent. */
+  async adminInviteOperator(
+    token: string,
+    input: OperatorInviteInput,
+  ): Promise<OperatorInviteResult> {
+    const body = await this.#post(operatorPaths.adminOperators, input, ApiClient.#bearer(token));
+    return operatorInviteResultSchema.parse(body);
+  }
+
+  async adminResendOperatorInvite(token: string, id: string): Promise<OperatorInviteResult> {
+    const path = catalogPath(operatorPaths.adminOperatorInvite, { id });
+    return operatorInviteResultSchema.parse(await this.#post(path, {}, ApiClient.#bearer(token)));
+  }
+
+  async adminSetOperatorRoles(
+    token: string,
+    id: string,
+    roles: OperatorRoleName[],
+  ): Promise<AdminOperator> {
+    const path = catalogPath(operatorPaths.adminOperatorRoles, { id });
+    const body = await this.#post(path, { roles }, ApiClient.#bearer(token), 'PUT');
+    return adminOperatorSchema.parse(body);
+  }
+
+  async adminSetOperatorActive(token: string, id: string, active: boolean): Promise<AdminOperator> {
+    const path = catalogPath(operatorPaths.adminOperatorActive, { id });
+    const body = await this.#post(path, { active }, ApiClient.#bearer(token), 'PUT');
+    return adminOperatorSchema.parse(body);
+  }
+
+  /** The invited operator sets a password through the invite link (no session). */
+  async acceptOperatorInvite(tokenValue: string, password: string): Promise<void> {
+    await this.#post(operatorPaths.acceptInvite, { token: tokenValue, password });
   }
 
   /** The aggregate home dashboard (003/FR-021); no name, e-mail, or health data. */

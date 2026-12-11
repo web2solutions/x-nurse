@@ -14,6 +14,7 @@ export const operatorActions = Object.freeze([
   'news:write',
   'news:read',
   'accounts:read',
+  'accounts:support',
   'health:reveal',
   'deletion:write',
   'feedback:write',
@@ -43,6 +44,8 @@ export const roleGrants: RoleGrants = frozenGrants({
   'news:write': ['super admin', 'catalog editor'],
   'news:read': ['super admin', 'catalog editor', 'support'],
   'accounts:read': ['super admin', 'support'],
+  // Resending confirmation and recovery mail (003/FR-014): the "Accounts and groups" row.
+  'accounts:support': ['super admin', 'support'],
   'health:reveal': ['super admin', 'support'],
   'deletion:write': ['super admin', 'support'],
   'feedback:write': ['super admin', 'support'],

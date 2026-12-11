@@ -46,7 +46,7 @@ export default class OperatorSignIn {
   }): Promise<OperatorSignInResult> {
     const { store, hasher } = this.#ports;
     const operator = await store.findByEmail(input.email.trim().toLowerCase());
-    if (!operator || operator.disabled) {
+    if (!operator || operator.disabled || operator.passwordHash === null) {
       await hasher.verify(await this.#decoyHash(), input.password);
       return { status: 'rejected' };
     }

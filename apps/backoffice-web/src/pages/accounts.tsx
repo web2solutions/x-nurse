@@ -1,14 +1,18 @@
 import {
   useCallback, useEffect, useMemo, useRef, useState,
 } from 'react';
-import { Search, ShieldAlert, Users } from 'lucide-react';
 import {
-  Avatar, Button, DataTable, DetailDrawer, Facts, FilterBar, FilterField, Input, PageHeader,
-  Select, StatusBadge, type Column,
+  KeyRound, MailCheck, Search, Trash2, Users,
+} from 'lucide-react';
+import {
+  Avatar, Button, ConfirmDialog, DataTable, DetailDrawer, Facts, FilterBar, FilterField, Input,
+  PageHeader, Select, StatusBadge, type Column,
 } from '@x-nurse/ui';
 import { ApiFailure, type AdminAccount, type AdminAccountSearch } from '@x-nurse/contracts';
 import { api } from '../api';
 import { useOfficeSession } from '../session';
+import { HealthRevealPanel } from './health-reveal';
+import { deletionFailure } from './deletions';
 
 const statusLabel: Record<AdminAccount['status'], [tone: 'success' | 'warning', label: string]> = {
   active: ['success', 'Ativa'],
@@ -22,9 +26,34 @@ export function accountsFailure(failure: unknown): string {
     role_denied: 'Seu papel não permite consultar contas.',
     session_ended: 'Sua sessão terminou. Entre de novo.',
     validation_failed: 'Revise a busca destacada.',
+    already_confirmed: 'Esta conta já confirmou o e-mail.',
+    no_password: 'Esta conta não entra com senha; não há o que recuperar.',
+    not_found: 'A conta não existe mais.',
   };
   return messages[code] ?? 'Não foi possível concluir. Tente de novo.';
 }
+
+type SupportMail = 'confirmation' | 'recovery';
+
+const deletionMin = 10;
+
+type SupportCopy = { title: string; body: string; action: string; sent: string };
+
+const supportCopy: Record<SupportMail, SupportCopy> = {
+  confirmation: {
+    title: 'Reenviar a confirmação?',
+    body: 'A conta recebe um novo link de confirmação, válido por 24 horas.',
+    action: 'Reenviar confirmação',
+    sent: 'Link de confirmação enviado para',
+  },
+  recovery: {
+    title: 'Enviar o link de recuperação?',
+    body: 'A conta recebe um link para definir uma nova senha, válido por 1 hora. '
+      + 'Você não vê nem define a senha.',
+    action: 'Enviar recuperação de senha',
+    sent: 'Link de recuperação enviado para',
+  },
+};
 
 function shortId(id: string): string {
   return id.slice(0, 8);
@@ -114,6 +143,52 @@ export function AccountsPage() {
   const [result, setResult] = useState<AdminAccountSearch | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<AdminAccount | null>(null);
+  const [asking, setAsking] = useState<SupportMail | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deletionReason, setDeletionReason] = useState('');
+
+  const requestDeletion = async () => {
+    if (!session || !selected) {
+      return;
+    }
+    setBusy(true);
+    try {
+      const reason = deletionReason.trim();
+      const made = await api.adminRequestDeletion(session.token, selected.id, reason);
+      setNotice(made.mailSent
+        ? `Pedido de exclusão registrado. ${selected.email} recebeu o link de confirmação.`
+        : 'Pedido registrado, mas o e-mail falhou. Cancele e peça de novo em instantes.');
+      setDeleting(false);
+      setDeletionReason('');
+    } catch (failure) {
+      setNotice(deletionFailure(failure));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const canSupport = session?.roles.some((role) => role === 'support' || role === 'super admin') ?? false;
+
+  const sendSupport = async () => {
+    if (!session || !selected || asking === null) {
+      return;
+    }
+    setBusy(true);
+    try {
+      const sent = asking === 'confirmation'
+        ? await api.adminResendConfirmation(session.token, selected.id)
+        : await api.adminSendRecovery(session.token, selected.id);
+      setNotice(sent.mailSent
+        ? `${supportCopy[asking].sent} ${selected.email}.`
+        : 'O envio de e-mail falhou. Tente de novo em instantes.');
+    } catch (failure) {
+      setNotice(accountsFailure(failure));
+    } finally {
+      setBusy(false);
+      setAsking(null);
+    }
+  };
   // A new search fires while the previous one may still be in flight; only the latest answer
   // may reach the table, so a stale page cannot overwrite the current query (003/FR-011).
   const requestSeq = useRef(0);
@@ -143,6 +218,16 @@ export function AccountsPage() {
 
   useEffect(() => { void load(); }, [load]);
 
+  // Searching the same text again refreshes the rows, so a change made elsewhere shows up.
+  const search = () => {
+    const next = typed.trim();
+    if (next === applied) {
+      void load();
+    } else {
+      setApplied(next);
+    }
+  };
+
   const rows = useMemo(
     () => (result?.accounts ?? []).filter((account) => status === '' || account.status === status),
     [result, status],
@@ -155,7 +240,7 @@ export function AccountsPage() {
     <div className="space-y-4">
       <PageHeader title="Contas" description={shown} />
       {error ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
-      <FilterBar label="Busca de contas" onApply={() => setApplied(typed.trim())}>
+      <FilterBar label="Busca de contas" onApply={search}>
         <FilterField label="E-mail ou identificador" grow>
           {(id) => (
             <span className="relative block">
@@ -196,7 +281,7 @@ export function AccountsPage() {
       />
       <DetailDrawer
         open={selected !== null}
-        onClose={() => setSelected(null)}
+        onClose={() => { setSelected(null); setNotice(null); }}
         title={selected?.email ?? ''}
         subtitle={selected ? <span className="font-mono">{`ID ${selected.id}`}</span> : undefined}
         testId="account-detail"
@@ -220,19 +305,74 @@ export function AccountsPage() {
                 { label: 'Protocolos', value: <span className="font-mono">{selected.protocols}</span> },
               ]}
             />
-            <section className="rounded-lg border border-border bg-card p-4">
-              <h3 className="flex items-center gap-2 text-sm font-medium">
-                <ShieldAlert className="size-4 text-accent" aria-hidden />
-                Dados de saúde (cifrados)
-              </h3>
-              <p className="mt-1 text-xs text-muted">
-                Os valores de saúde desta conta ficam cifrados e não aparecem no backoffice. Só uma
-                revelação com motivo registrado, por tempo limitado e auditada, pode abri-los.
-              </p>
-            </section>
+            {canSupport ? (
+              <section className="space-y-3 rounded-lg border border-border bg-card p-4" aria-labelledby="support-mail-title">
+                <h3 id="support-mail-title" className="text-sm font-medium">Atendimento</h3>
+                <p className="text-xs text-muted">
+                  O cliente recebe o link por e-mail. O suporte nunca vê nem define a senha.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {selected.status === 'pending' ? (
+                    <Button variant="secondary" size="sm" onClick={() => { setNotice(null); setAsking('confirmation'); }}>
+                      <MailCheck className="size-4" aria-hidden />
+                      {supportCopy.confirmation.action}
+                    </Button>
+                  ) : (
+                    <Button variant="secondary" size="sm" onClick={() => { setNotice(null); setAsking('recovery'); }}>
+                      <KeyRound className="size-4" aria-hidden />
+                      {supportCopy.recovery.action}
+                    </Button>
+                  )}
+                </div>
+                <div className="border-t border-border pt-3">
+                  <Button variant="ghost" size="sm" className="text-danger" onClick={() => { setNotice(null); setDeleting(true); }}>
+                    <Trash2 className="size-4" aria-hidden />
+                    Pedir exclusão da conta
+                  </Button>
+                </div>
+                {notice ? <p role="status" className="text-sm" data-testid="account-support-notice">{notice}</p> : null}
+              </section>
+            ) : null}
+            {canSupport && session ? (
+              <HealthRevealPanel
+                token={session.token}
+                accountId={selected.id}
+                superAdmin={session.roles.includes('super admin')}
+              />
+            ) : null}
           </div>
         ) : null}
       </DetailDrawer>
+      <ConfirmDialog
+        open={deleting}
+        title="Pedir a exclusão desta conta?"
+        description={selected ? `${selected.email} recebe um link para confirmar, válido por 7 dias. A exclusão só acontece depois, na tela Exclusões.` : ''}
+        confirmLabel="Registrar pedido"
+        destructive
+        busy={busy || deletionReason.trim().length < deletionMin}
+        onConfirm={() => { void requestDeletion(); }}
+        onCancel={() => { setDeleting(false); setDeletionReason(''); }}
+      >
+        <label className="flex flex-col gap-1.5 text-sm font-medium">
+          Motivo do pedido
+          <textarea
+            className="min-h-24 rounded-md border border-border bg-background p-2 text-sm font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            maxLength={500}
+            value={deletionReason}
+            onChange={(event) => setDeletionReason(event.target.value)}
+          />
+          <span className="text-xs font-normal text-muted">{`${deletionReason.trim().length}/500 · mínimo de ${deletionMin} caracteres`}</span>
+        </label>
+      </ConfirmDialog>
+      <ConfirmDialog
+        open={asking !== null}
+        title={asking ? supportCopy[asking].title : ''}
+        description={asking && selected ? `${supportCopy[asking].body} Destino: ${selected.email}.` : ''}
+        confirmLabel={asking ? supportCopy[asking].action : ''}
+        busy={busy}
+        onConfirm={() => { void sendSupport(); }}
+        onCancel={() => setAsking(null)}
+      />
     </div>
   );
 }

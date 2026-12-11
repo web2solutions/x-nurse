@@ -6,19 +6,21 @@ import {
   HmacAccessIssuer,
   MailpitMailer, nodeHmacSha1, PostgresAttemptStore, PostgresAuditStore, PostgresAuthStore,
   PostgresBackofficeReadStore, PostgresCatalogStore, PostgresGroupStore, PostgresInventoryStore,
-  PostgresMemberProfileStore, PostgresMemberStore, PostgresOperatorStore,
+  PostgresMemberProfileStore, PostgresMemberStore, PostgresOperatorStore, PostgresRevealStore,
+  PostgresDeletionStore, PostgresCoachStore,
   PostgresScheduleStore, PostgresStackStore, RandomTokens, SystemClock, UuidSource,
 } from '@x-nurse/adapters';
 import {
-  AccountSearch, AttemptLimits, AuditQuery, CatalogEditor, CustomerRecovery, CustomerSessions,
-  CustomerSignUp, DashboardSummary, DoseSchedule, GroupSettingsEditor, InventoryKeeper,
-  MemberDirectory, OperatorSignIn, ProfileBook,
+  AccountSearch, AccountSupport, AttemptLimits, AuditQuery, CatalogEditor, CloseAccount,
+  CustomerRecovery, DeletionRequests,
+  CustomerSessions, CustomerSignUp, DashboardSummary, DoseSchedule, GroupSettingsEditor,
+  HealthReveals, InventoryKeeper, MemberDirectory, OperatorAdmin, OperatorSignIn, ProfileBook,
   type AuthPorts,
 } from '@x-nurse/application';
 import {
   adminAuthPaths, appAuthPaths, auditPaths, backofficePaths, catalogPaths,
-  coachPaths, groupPaths, inventoryPaths, memberPaths, nutritionPaths, profilePaths,
-  schedulePaths, stackPaths, trainingPaths,
+  coachPaths, groupPaths, inventoryPaths, memberPaths, nutritionPaths, operatorPaths, profilePaths,
+  schedulePaths, stackPaths, trainingPaths, deletionPaths,
 } from '@x-nurse/contracts';
 import type { Sequelize } from 'sequelize';
 import ApiConfig, { type Env } from './api-config';
@@ -31,7 +33,10 @@ import CatalogController from './catalog-controller';
 import StackController from './stack-controller';
 import GroupController from './group-controller';
 import MemberController from './member-controller';
+import OperatorAdminController from './operator-admin-controller';
 import ProfileController from './profile-controller';
+import DeletionController from './deletion-controller';
+import RevealController from './reveal-controller';
 import HealthController from './health-controller';
 import CustomerGate from './customer-gate';
 import InventoryController from './inventory-controller';
@@ -106,6 +111,27 @@ export default class Container {
       hmacSha1: nodeHmacSha1,
     });
     const admin = new AdminAuthController(operators, limits);
+    const auditStore = new PostgresAuditStore(this.sequelize);
+    const { backofficeOrigin } = config;
+    const operatorAdmin = new OperatorAdminController(
+      new OperatorAdmin({
+        directory: operatorStore,
+        signInStore: operatorStore,
+        mailer,
+        inviteLink: backofficeOrigin === null
+          ? null
+          : (token) => `${backofficeOrigin}/convite#${token}`,
+        tokens: ports.tokens,
+        ids: ports.ids,
+        clock,
+        hasher: ports.hasher,
+        breached: ports.breached,
+        logs: ports.logs,
+        saveAudit: (row) => auditStore.audit(row),
+      }),
+      operators,
+      limits,
+    );
     const catalogStore = new PostgresCatalogStore(this.sequelize);
     const nameGuard = PublicNameGuard.load(env, env.HOME);
     const catalog = new CatalogController(
@@ -120,6 +146,24 @@ export default class Container {
     // One health-field key ring seals every health field at rest (002/T-114, decision 0012).
     const vault = new HealthFieldVault(config.healthFieldKeys);
     const scheduleStore = new PostgresScheduleStore(this.sequelize, vault);
+    const deletion = new DeletionController(new DeletionRequests({
+      store: new PostgresDeletionStore(this.sequelize),
+      closer: new CloseAccount(new PostgresCoachStore(this.sequelize)),
+      mailer,
+      link: (token) => `${config.appOrigin}/confirmar-exclusao#${token}`,
+      tokens: ports.tokens,
+      ids: ports.ids,
+      clock,
+      logs: ports.logs,
+      saveAudit: (row) => auditStore.audit(row),
+    }), operators, limits);
+    const reveal = new RevealController(new HealthReveals({
+      store: new PostgresRevealStore(this.sequelize),
+      vault,
+      ids: ports.ids,
+      clock,
+      saveAudit: (row) => auditStore.audit(row),
+    }), operators);
     const inventory = new InventoryController(
       new InventoryKeeper(
         inventoryStore,
@@ -151,7 +195,7 @@ export default class Container {
       gate,
     );
     const audit = new AuditController(
-      new AuditQuery(new PostgresAuditStore(this.sequelize), clock),
+      new AuditQuery(auditStore, clock),
       operators,
     );
     const readsStore = new PostgresBackofficeReadStore(this.sequelize);
@@ -159,6 +203,7 @@ export default class Container {
       new AccountSearch(readsStore, (row) => readsStore.audit(row), clock),
       new DashboardSummary(readsStore, (row) => readsStore.audit(row), clock),
       operators,
+      new AccountSupport(ports, (row) => readsStore.audit(row)),
     );
     const training = new TrainingController({
       sequelize: this.sequelize,
@@ -202,6 +247,12 @@ export default class Container {
       .add('POST', adminAuthPaths.enroll, (request) => admin.enroll(request))
       .add('POST', adminAuthPaths.signOut, (request) => admin.signOut(request))
       .add('GET', adminAuthPaths.me, (request) => admin.me(request))
+      .add('POST', operatorPaths.acceptInvite, (request) => operatorAdmin.acceptInvite(request))
+      .add('GET', operatorPaths.adminOperators, (request) => operatorAdmin.list(request))
+      .add('POST', operatorPaths.adminOperators, (request) => operatorAdmin.invite(request))
+      .add('POST', operatorPaths.adminOperatorInvite, (request) => operatorAdmin.resendInvite(request))
+      .add('PUT', operatorPaths.adminOperatorRoles, (request) => operatorAdmin.setRoles(request))
+      .add('PUT', operatorPaths.adminOperatorActive, (request) => operatorAdmin.setActive(request))
       .add('GET', catalogPaths.adminCategories, (request) => catalog.categories(request))
       .add('POST', catalogPaths.adminCategories, (request) => catalog.createCategory(request))
       .add('GET', catalogPaths.adminProducts, (request) => catalog.products(request))
@@ -264,6 +315,17 @@ export default class Container {
       .add('GET', auditPaths.adminAudit, (request) => audit.entries(request))
       .add('GET', auditPaths.adminAuditExport, (request) => audit.export(request))
       .add('GET', backofficePaths.adminAccounts, (request) => reads.accounts(request))
+      .add('POST', backofficePaths.adminResendConfirmation, (request) => reads.resendConfirmation(request))
+      .add('POST', backofficePaths.adminSendRecovery, (request) => reads.sendRecovery(request))
+      .add('GET', backofficePaths.adminAccountReveals, (request) => reveal.list(request))
+      .add('POST', backofficePaths.adminAccountReveals, (request) => reveal.reveal(request))
+      .add('GET', backofficePaths.adminReveal, (request) => reveal.read(request))
+      .add('PUT', backofficePaths.adminRevealMinutes, (request) => reveal.setMinutes(request))
+      .add('GET', deletionPaths.adminDeletions, (request) => deletion.list(request))
+      .add('POST', deletionPaths.adminDeletions, (request) => deletion.request(request))
+      .add('POST', deletionPaths.adminDeletionCancel, (request) => deletion.cancel(request))
+      .add('POST', deletionPaths.adminDeletionComplete, (request) => deletion.complete(request))
+      .add('POST', deletionPaths.appDeletionConfirm, (request) => deletion.confirm(request))
       .add('GET', backofficePaths.adminDashboard, (request) => reads.dashboard(request))
       .add('GET', trainingPaths.memberPrograms, (request) => training.programs(request))
       .add('POST', trainingPaths.memberStartProgram, (request) => training.startProgram(request))

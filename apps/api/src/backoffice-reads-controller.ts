@@ -1,8 +1,11 @@
 import type {
-  AccountSearch, AccountSummary, DashboardSummary, OperatorContext, OperatorSignIn,
+  AccountSearch, AccountSummary, AccountSupport, AccountSupportResult, DashboardSummary,
+  OperatorContext, OperatorSignIn,
 } from '@x-nurse/application';
 import { accountQueryMaxLength } from '@x-nurse/application';
 import { addressOf, type ApiRequest, type ApiResponse } from './router';
+
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
 
 const fail = (status: number, code: string, fields: string[] = []): ApiResponse => ({
   status, body: { code, fields },
@@ -20,14 +23,54 @@ export default class BackofficeReadsController {
 
   readonly #operators: OperatorSignIn;
 
+  readonly #support: AccountSupport;
+
   constructor(
     accounts: AccountSearch,
     dashboard: DashboardSummary,
     operators: OperatorSignIn,
+    support: AccountSupport,
   ) {
     this.#accounts = accounts;
     this.#dashboard = dashboard;
     this.#operators = operators;
+    this.#support = support;
+  }
+
+  /** POST /v1/admin/accounts/:id/resend-confirmation (003/FR-014). */
+  async resendConfirmation(request: ApiRequest): Promise<ApiResponse> {
+    return this.#supportMail(
+      request,
+      (operator, id) => this.#support.resendConfirmation(operator, id),
+    );
+  }
+
+  /** POST /v1/admin/accounts/:id/send-recovery (003/FR-014); no password ever travels here. */
+  async sendRecovery(request: ApiRequest): Promise<ApiResponse> {
+    return this.#supportMail(request, (operator, id) => this.#support.sendRecovery(operator, id));
+  }
+
+  async #supportMail(
+    request: ApiRequest,
+    work: (operator: OperatorContext, id: string) => Promise<AccountSupportResult>,
+  ): Promise<ApiResponse> {
+    const id = request.params?.id ?? '';
+    if (!uuid.test(id)) {
+      return fail(404, 'not_found');
+    }
+    return this.#operator(request, async (operator) => {
+      const result = await work(operator, id);
+      switch (result.status) {
+        case 'sent':
+          return { status: 200, body: { mailSent: result.mailSent } };
+        case 'denied':
+          return fail(403, 'role_denied');
+        case 'not_found':
+          return fail(404, 'not_found');
+        default:
+          return fail(409, result.code);
+      }
+    });
   }
 
   /** GET /v1/admin/accounts?q= — e-mail or identifier; an empty query lists the newest. */

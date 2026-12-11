@@ -1,5 +1,10 @@
-import type { AuthMailer } from '@x-nurse/application';
-import { confirmationMessage, passwordChangedNoticeMessage, recoveryMessage } from './auth-mail-messages';
+import {
+  deletionConfirmDays, operatorInviteDays, type AuthMailer, type OperatorInviteMailer,
+} from '@x-nurse/application';
+import {
+  confirmationMessage, deletionConfirmationMessage, operatorInviteMessage,
+  passwordChangedNoticeMessage, recoveryMessage,
+} from './auth-mail-messages';
 import type { AuthMailMessage } from './auth-mail-messages';
 
 export type HttpPost = (url: string, init: RequestInit) => Promise<Response>;
@@ -8,7 +13,7 @@ export type HttpPost = (url: string, init: RequestInit) => Promise<Response>;
  * Delivers mail to Mailpit, the mail server of local development and CI (docker-compose.yml).
  * Production refuses to start with this transport (ApiConfig).
  */
-export default class MailpitMailer implements AuthMailer {
+export default class MailpitMailer implements AuthMailer, OperatorInviteMailer {
   readonly #endpoint: string;
 
   readonly #from: string;
@@ -32,6 +37,15 @@ export default class MailpitMailer implements AuthMailer {
   /** The notice of 002/FR-028: it carries no secret and no link that signs anyone in. */
   async sendPasswordChangedNotice(to: string): Promise<void> {
     await this.#send(to, passwordChangedNoticeMessage());
+  }
+
+  /** The operator invite of 003/FR-004. */
+  async sendOperatorInvite(to: string, link: string): Promise<void> {
+    await this.#send(to, operatorInviteMessage(link, operatorInviteDays));
+  }
+
+  async sendDeletionConfirmation(to: string, link: string): Promise<void> {
+    await this.#send(to, deletionConfirmationMessage(link, deletionConfirmDays));
   }
 
   async #send(to: string, message: AuthMailMessage): Promise<void> {

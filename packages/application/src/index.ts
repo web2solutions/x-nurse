@@ -28,8 +28,13 @@ export type {
   OperatorSession, OperatorSignInPorts, OperatorSignInResult,
 } from './operator-sign-in';
 export type {
-  HmacSha1, OperatorAudit, OperatorRecord, OperatorSessionRecord, OperatorStore, SecretBox,
+  HmacSha1, OperatorAudit, OperatorChange, OperatorDirectory, OperatorInviteMailer,
+  OperatorListing, OperatorRecord, OperatorSessionRecord, OperatorStore, SecretBox,
 } from './operator-ports';
+export { default as OperatorAdmin, operatorInviteDays } from './operator-admin';
+export type {
+  AcceptInviteResult, InviteOutcome, OperatorAdminPorts, OperatorAdminResult,
+} from './operator-admin';
 export { default as AttemptLimits } from './attempt-limits';
 export type {
   AttemptRule, AttemptStore, LimitedAction,
@@ -177,6 +182,21 @@ export { default as BackofficeTraining, confirmableProgramFields } from './backo
 export type { BackofficeResult } from './backoffice-training';
 export { default as localDayIn } from './member-local-day';
 export { default as AccountSearch } from './account-search';
+export { default as AccountSupport } from './account-support';
+export {
+  default as DeletionRequests, deletionConfirmDays, deletionStates,
+} from './deletion-requests';
+export type {
+  DeletionPorts, DeletionRequest, DeletionResult, DeletionState, DeletionStore, NewDeletionRequest,
+} from './deletion-requests';
+export {
+  default as HealthReveals, justificationRange, revealKinds, revealMinutesRange,
+} from './health-reveals';
+export type {
+  NewReveal, OpenReveal, RevealKind, RevealPorts, RevealResult, RevealStore, RevealedField,
+  RevealsListing, SealedItem,
+} from './health-reveals';
+export type { AccountSupportResult } from './account-support';
 export { accountQueryMaxLength, accountSearchPageSize } from './account-search';
 export type { AccountSearchResult } from './account-search';
 export { default as DashboardSummary } from './dashboard-summary';

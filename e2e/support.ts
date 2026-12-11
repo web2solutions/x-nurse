@@ -11,8 +11,16 @@ export const { api } = origins;
 const mailpit = process.env.MAILPIT_URL ?? 'http://127.0.0.1:8025';
 export const operatorPassword = 'operator long password';
 
-/** The confirmation link from the real e-mail Mailpit received. */
-export async function confirmationLink(request: APIRequestContext, email: string): Promise<string> {
+/**
+ * The newest link to `path` (confirmar, recuperar-senha, convite) in the real e-mail Mailpit
+ * received for `email`.
+ */
+export async function lastLink(
+  request: APIRequestContext,
+  email: string,
+  path: string,
+): Promise<string> {
+  const pattern = new RegExp(`https?://\\S+/${path}#[\\w-]+`, 'u');
   let link = '';
   await expect.poll(async () => {
     const search = await request.get(`${mailpit}/api/v1/search`, { params: { query: `to:${email}` } });
@@ -22,10 +30,23 @@ export async function confirmationLink(request: APIRequestContext, email: string
     }
     const message = await request.get(`${mailpit}/api/v1/message/${messages[0]!.ID}`);
     const { Text } = await message.json() as { Text: string };
-    link = /https?:\/\/\S+\/confirmar#[\w-]+/u.exec(Text)?.[0] ?? '';
+    link = pattern.exec(Text)?.[0] ?? '';
     return link;
   }, { timeout: 15_000 }).not.toBe('');
   return link;
+}
+
+/** The confirmation link from the real e-mail Mailpit received. */
+export async function confirmationLink(request: APIRequestContext, email: string): Promise<string> {
+  return lastLink(request, email, 'confirmar');
+}
+
+/** The operator invite link from the real e-mail Mailpit received (003/FR-004). */
+export async function operatorInviteLink(
+  request: APIRequestContext,
+  email: string,
+): Promise<string> {
+  return lastLink(request, email, 'convite');
 }
 
 /** Signs up through the customer screens, confirms by e-mail, and signs in. */

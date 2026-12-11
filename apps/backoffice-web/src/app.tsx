@@ -12,10 +12,14 @@ import { AuditPage } from './pages/audit';
 import { TrainingAdminPage } from './pages/training';
 import { NutritionAdminPage } from './pages/nutrition';
 import { OutOfScope } from './pages/out-of-scope';
+import { OperatorsPage } from './pages/operators';
+import { DeletionsPage } from './pages/deletions';
+import { AcceptInvitePage } from './pages/accept-invite';
 
 // A data router (not <BrowserRouter>) so screens can block navigation with unsaved changes.
 const router = createBrowserRouter([
   { path: '/entrar', element: <OfficeSignIn /> },
+  { path: '/convite', element: <AcceptInvitePage /> },
   {
     element: <RequireOperator />,
     children: [{
@@ -24,9 +28,11 @@ const router = createBrowserRouter([
         { path: '/', element: <Navigate to="/painel" replace /> },
         { path: '/painel', element: <DashboardPage /> },
         { path: '/contas', element: <AccountsPage /> },
+        { path: '/exclusoes', element: <DeletionsPage /> },
         { path: '/catalogo', element: <CatalogPage /> },
         { path: '/catalogo/:id', element: <ProductEditorPage /> },
         { path: '/auditoria', element: <AuditPage /> },
+        { path: '/operadores', element: <OperatorsPage /> },
         { path: '/treinos', element: <TrainingAdminPage /> },
         { path: '/alimentos', element: <NutritionAdminPage /> },
         { path: '*', element: <OutOfScope /> },
