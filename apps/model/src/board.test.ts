@@ -312,6 +312,33 @@ describe('canvas interaction', () => {
     expect(root.innerHTML).toContain('data-focus-kind="none"');
   });
 
+  it('004/AC-022.1 zooms the wheel around the pointer', () => {
+    const start = {
+      ...initialState(catalog()), panX: 40, panY: 30, zoom: 0.5,
+    };
+    const zoomed = reduce(start, {
+      type: 'zoom-at', factor: 2, x: 140, y: 230,
+    });
+    expect(zoomed.zoom).toBe(1);
+    expect((140 - zoomed.panX) / zoomed.zoom).toBeCloseTo((140 - start.panX) / start.zoom);
+    expect((230 - zoomed.panY) / zoomed.zoom).toBeCloseTo((230 - start.panY) / start.zoom);
+    const viewport = {
+      clientWidth: 800, clientHeight: 600, getBoundingClientRect: () => ({ left: 100, top: 50 }),
+    };
+    const root = Object.assign(harness(), {
+      querySelector: (selector: string) => (selector === '[data-viewport]' ? viewport : null),
+    });
+    bindBoard(root, catalog());
+    const pan = (): string => /translate\([^)]*\)/u.exec(root.innerHTML)?.[0] ?? '';
+    const before = pan();
+    const board = { closest: closest({ '[data-viewport]': '' }) };
+    root.fire('wheel', {
+      target: board, deltaY: -100, clientX: 500, clientY: 350,
+    });
+    expect(pan()).not.toBe(before);
+    expect(scaleOf(root.innerHTML)).toBeGreaterThan(0);
+  });
+
   it('004/AC-022.1 glides between views and follows the hand on pan, drag, and wheel', () => {
     const moves: { on: string; frames: Record<string, string | number>[] }[] = [];
     const node = (on: string) => ({
@@ -335,7 +362,7 @@ describe('canvas interaction', () => {
     moves.length = 0;
     const board = { closest: closest({ '[data-viewport]': '' }) };
     const before = /translate\([^)]*\)/u.exec(root.innerHTML)?.[0];
-    root.fire('wheel', { target: board, deltaX: 10, deltaY: 30 });
+    root.fire('wheel', { target: board, deltaX: 10 });
     expect(/translate\([^)]*\)/u.exec(root.innerHTML)?.[0]).not.toBe(before);
     root.fire('wheel', { target: board, deltaX: 0, deltaY: 0 });
     root.fire('wheel', { target: board, deltaX: 5, ctrlKey: true });
@@ -393,9 +420,10 @@ describe('canvas interaction', () => {
     expect(scaleOf(root.innerHTML)).toBe(scale);
     const board = { closest: closest({ '[data-viewport]': '' }) };
     root.fire('wheel', { target: board, deltaY: 12 });
-    expect(scaleOf(root.innerHTML)).toBe(scale);
+    const wheeled = scaleOf(root.innerHTML);
+    expect(wheeled).toBeLessThan(scale);
     root.fire('wheel', { target: board, deltaY: 12, ctrlKey: true });
-    expect(scaleOf(root.innerHTML)).toBeLessThan(scale);
+    expect(scaleOf(root.innerHTML)).toBeLessThan(wheeled);
     root.fire('wheel', { target: board, deltaY: -12, metaKey: true });
     root.fire('input', { target: { value: 'missing-xyz' } });
     expect(root.innerHTML).toContain('data-empty');

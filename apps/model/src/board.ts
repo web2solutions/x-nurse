@@ -52,6 +52,8 @@ export type ZoomDirection = 'in' | 'out';
 export type BoardAction =
   | { type: 'filter'; query: string }
   | { type: 'zoom'; direction: ZoomDirection }
+  /** Zoom by `factor` keeping the board point under (x, y), in viewport pixels, where it is. */
+  | { type: 'zoom-at'; factor: number; x: number; y: number }
   /** Leave the focus for the view before it (Esc, or the close button). */
   | { type: 'close-focus' }
   /** Leave every focus and frame the whole board. */
@@ -118,6 +120,18 @@ export function layoutOf(state: BoardState): Placed[] {
       height: item.height,
     };
   });
+}
+
+/** Zoom keeping the board point under (x, y), in viewport pixels, fixed on screen. */
+function zoomAt(state: BoardState, factor: number, x: number, y: number): BoardState {
+  const zoom = clampZoom(state.zoom * factor);
+  const ratio = zoom / state.zoom;
+  return {
+    ...state,
+    zoom,
+    panX: x - (x - state.panX) * ratio,
+    panY: y - (y - state.panY) * ratio,
+  };
 }
 
 function clampFrameZoom(value: number, max: number): number {
@@ -235,7 +249,10 @@ export function reduce(state: BoardState, action: BoardAction): BoardState {
   }
   if (action.type === 'zoom') {
     const factor = action.direction === 'in' ? 1.1 : 1 / 1.1;
-    return { ...state, zoom: clampZoom(state.zoom * factor) };
+    return zoomAt(state, factor, state.viewport.width / 2, state.viewport.height / 2);
+  }
+  if (action.type === 'zoom-at') {
+    return zoomAt(state, action.factor, action.x, action.y);
   }
   if (action.type === 'overview') {
     return overview(state);

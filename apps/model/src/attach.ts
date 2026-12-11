@@ -15,6 +15,8 @@ export type BoardEvent = {
   movementX?: number;
   movementY?: number;
   deltaX?: number;
+  clientX?: number;
+  clientY?: number;
   deltaY?: number;
   ctrlKey?: boolean;
   metaKey?: boolean;
@@ -32,6 +34,7 @@ export type BoardRoot = {
     scrollTop?: number;
     clientWidth?: number;
     clientHeight?: number;
+    getBoundingClientRect?(): { left: number; top: number };
     animate?(keyframes: Record<string, string | number>[], options: MotionOptions): unknown;
   } | null;
   addEventListener(type: string, listener: (event: BoardEvent) => void): void;
@@ -326,22 +329,25 @@ export function bindBoard(root: BoardRoot, catalog: Catalog, keys?: KeySource): 
   root.addEventListener('wheel', (event) => {
     const deltaX = event.deltaX ?? 0;
     const delta = event.deltaY ?? 0;
-    // Over the board a plain wheel (or a two-finger trackpad swipe) pans it, and Ctrl or Cmd with
-    // the wheel (a trackpad pinch sends ctrlKey) zooms it. Elsewhere, such as the side panel, the
-    // page scrolls as usual.
+    // Over the board the wheel (and a trackpad pinch, sent with ctrlKey) zooms around the
+    // pointer; a sideways swipe pans. Elsewhere, such as the side panel, the page scrolls.
     const overBoard = Boolean(event.target?.closest?.('[data-viewport]'));
     if ((delta === 0 && deltaX === 0) || !overBoard) {
       return;
     }
     event.preventDefault?.();
-    if (event.ctrlKey || event.metaKey) {
-      if (delta !== 0) {
-        state = reduce(state, { type: 'zoom', direction: delta > 0 ? 'out' : 'in' });
-        paint(true);
-      }
-      return;
+    if (delta !== 0) {
+      const box = root.querySelector?.('[data-viewport]')?.getBoundingClientRect?.();
+      const x = (event.clientX ?? 0) - (box?.left ?? 0);
+      const y = (event.clientY ?? 0) - (box?.top ?? 0);
+      // A pinch sends small fractional steps, a mouse wheel about 100 per notch: both scale evenly.
+      const step = Math.max(-100, Math.min(100, delta * (event.ctrlKey || event.metaKey ? 4 : 1)));
+      state = reduce(state, {
+        type: 'zoom-at', factor: Math.exp(-step * 0.0015), x, y,
+      });
+    } else {
+      state = reduce(state, { type: 'pan', dx: -deltaX, dy: 0 });
     }
-    state = reduce(state, { type: 'pan', dx: -deltaX, dy: -delta });
     paint(true);
   });
 }
