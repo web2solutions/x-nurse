@@ -7,10 +7,12 @@ import {
   MailpitMailer, nodeHmacSha1, PostgresAttemptStore, PostgresAuditStore, PostgresAuthStore,
   PostgresBackofficeReadStore, PostgresCatalogStore, PostgresGroupStore, PostgresInventoryStore,
   PostgresMemberProfileStore, PostgresMemberStore, PostgresOperatorStore, PostgresRevealStore,
+  PostgresDeletionStore, PostgresCoachStore,
   PostgresScheduleStore, PostgresStackStore, RandomTokens, SystemClock, UuidSource,
 } from '@x-nurse/adapters';
 import {
-  AccountSearch, AccountSupport, AttemptLimits, AuditQuery, CatalogEditor, CustomerRecovery,
+  AccountSearch, AccountSupport, AttemptLimits, AuditQuery, CatalogEditor, CloseAccount,
+  CustomerRecovery, DeletionRequests,
   CustomerSessions, CustomerSignUp, DashboardSummary, DoseSchedule, GroupSettingsEditor,
   HealthReveals, InventoryKeeper, MemberDirectory, OperatorAdmin, OperatorSignIn, ProfileBook,
   type AuthPorts,
@@ -18,7 +20,7 @@ import {
 import {
   adminAuthPaths, appAuthPaths, auditPaths, backofficePaths, catalogPaths,
   coachPaths, groupPaths, inventoryPaths, memberPaths, nutritionPaths, operatorPaths, profilePaths,
-  schedulePaths, stackPaths, trainingPaths,
+  schedulePaths, stackPaths, trainingPaths, deletionPaths,
 } from '@x-nurse/contracts';
 import type { Sequelize } from 'sequelize';
 import ApiConfig, { type Env } from './api-config';
@@ -33,6 +35,7 @@ import GroupController from './group-controller';
 import MemberController from './member-controller';
 import OperatorAdminController from './operator-admin-controller';
 import ProfileController from './profile-controller';
+import DeletionController from './deletion-controller';
 import RevealController from './reveal-controller';
 import HealthController from './health-controller';
 import CustomerGate from './customer-gate';
@@ -143,6 +146,17 @@ export default class Container {
     // One health-field key ring seals every health field at rest (002/T-114, decision 0012).
     const vault = new HealthFieldVault(config.healthFieldKeys);
     const scheduleStore = new PostgresScheduleStore(this.sequelize, vault);
+    const deletion = new DeletionController(new DeletionRequests({
+      store: new PostgresDeletionStore(this.sequelize),
+      closer: new CloseAccount(new PostgresCoachStore(this.sequelize)),
+      mailer,
+      link: (token) => `${config.appOrigin}/confirmar-exclusao#${token}`,
+      tokens: ports.tokens,
+      ids: ports.ids,
+      clock,
+      logs: ports.logs,
+      saveAudit: (row) => auditStore.audit(row),
+    }), operators, limits);
     const reveal = new RevealController(new HealthReveals({
       store: new PostgresRevealStore(this.sequelize),
       vault,
@@ -307,6 +321,11 @@ export default class Container {
       .add('POST', backofficePaths.adminAccountReveals, (request) => reveal.reveal(request))
       .add('GET', backofficePaths.adminReveal, (request) => reveal.read(request))
       .add('PUT', backofficePaths.adminRevealMinutes, (request) => reveal.setMinutes(request))
+      .add('GET', deletionPaths.adminDeletions, (request) => deletion.list(request))
+      .add('POST', deletionPaths.adminDeletions, (request) => deletion.request(request))
+      .add('POST', deletionPaths.adminDeletionCancel, (request) => deletion.cancel(request))
+      .add('POST', deletionPaths.adminDeletionComplete, (request) => deletion.complete(request))
+      .add('POST', deletionPaths.appDeletionConfirm, (request) => deletion.confirm(request))
       .add('GET', backofficePaths.adminDashboard, (request) => reads.dashboard(request))
       .add('GET', trainingPaths.memberPrograms, (request) => training.programs(request))
       .add('POST', trainingPaths.memberStartProgram, (request) => training.startProgram(request))

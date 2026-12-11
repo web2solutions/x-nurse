@@ -1,8 +1,11 @@
-import { operatorInviteDays, type AuthMailer, type OperatorInviteMailer } from '@x-nurse/application';
+import {
+  deletionConfirmDays, operatorInviteDays, type AuthMailer, type OperatorInviteMailer,
+} from '@x-nurse/application';
 import type { Transporter } from 'nodemailer';
 import nodemailer from 'nodemailer';
 import {
-  confirmationMessage, operatorInviteMessage, passwordChangedNoticeMessage, recoveryMessage,
+  confirmationMessage, deletionConfirmationMessage, operatorInviteMessage,
+  passwordChangedNoticeMessage, recoveryMessage,
 } from './auth-mail-messages';
 
 /** The one nodemailer surface this mailer needs; tests inject a fake. */
@@ -42,6 +45,10 @@ export default class GmailMailer implements AuthMailer, OperatorInviteMailer {
   /** The operator invite of 003/FR-004. */
   async sendOperatorInvite(to: string, link: string): Promise<void> {
     await this.#send(to, operatorInviteMessage(link, operatorInviteDays));
+  }
+
+  async sendDeletionConfirmation(to: string, link: string): Promise<void> {
+    await this.#send(to, deletionConfirmationMessage(link, deletionConfirmDays));
   }
 
   async #send(to: string, message: { subject: string; text: string }): Promise<void> {

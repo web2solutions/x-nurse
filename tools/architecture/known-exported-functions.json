@@ -10,7 +10,8 @@
     "confirmationMessage",
     "recoveryMessage",
     "passwordChangedNoticeMessage",
-    "operatorInviteMessage"
+    "operatorInviteMessage",
+    "deletionConfirmationMessage"
   ],
   "packages/adapters/src/breached-passwords.ts": [
     "sha1Hex",

@@ -41,6 +41,10 @@ import {
   type RevealsListingView,
   type SupportMail,
 } from './backoffice';
+import {
+  deletionCreatedSchema, deletionListSchema, deletionPaths, deletionRequestSchema,
+  type DeletionRequestView,
+} from './deletions';
 import ApiFailure from './api-failure';
 import {
   adminOperatorListSchema, adminOperatorSchema, operatorInviteResultSchema, operatorPaths,
@@ -410,6 +414,46 @@ export default class ApiClient {
       'PUT',
     );
     return revealMinutesSchema.parse(body).minutes;
+  }
+
+  /** Deletion requests, newest first; open ones past 7 days come back expired (FR-013). */
+  async adminDeletions(token: string): Promise<DeletionRequestView[]> {
+    return deletionListSchema.parse(await this.#get(deletionPaths.adminDeletions, token)).requests;
+  }
+
+  /** Support records an account deletion with a reason; the account gets a confirm link. */
+  async adminRequestDeletion(
+    token: string,
+    accountId: string,
+    reason: string,
+  ): Promise<{ request: DeletionRequestView; mailSent: boolean }> {
+    const body = await this.#post(
+      deletionPaths.adminDeletions,
+      { accountId, reason },
+      ApiClient.#bearer(token),
+    );
+    return deletionCreatedSchema.parse(body);
+  }
+
+  async adminCancelDeletion(token: string, id: string): Promise<DeletionRequestView> {
+    const path = catalogPath(deletionPaths.adminDeletionCancel, { id });
+    return deletionRequestSchema.parse(await this.#post(path, {}, ApiClient.#bearer(token)));
+  }
+
+  /** Completes a confirmed request; the typed e-mail must match the account (FR-022). */
+  async adminCompleteDeletion(
+    token: string,
+    id: string,
+    confirmEmail: string,
+  ): Promise<DeletionRequestView> {
+    const path = catalogPath(deletionPaths.adminDeletionComplete, { id });
+    const body = await this.#post(path, { confirmEmail }, ApiClient.#bearer(token));
+    return deletionRequestSchema.parse(body);
+  }
+
+  /** The account confirms the deletion with the mailed link (no session). */
+  async confirmDeletion(token: string): Promise<void> {
+    await this.#post(deletionPaths.appDeletionConfirm, { token });
   }
 
   /** Every operator for the super admin (003/FR-004); never a password or a secret. */

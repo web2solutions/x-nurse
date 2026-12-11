@@ -78,7 +78,7 @@ test('sign-in brand, honest nav, coming soon vs 404, session chip, and dead cont
   const menu = page.getByRole('navigation', { name: 'Principal' });
   await expect(menu.getByText('em breve')).toHaveCount(0);
   await expect(menu.getByRole('link')).toHaveText([
-    'Painel', 'Contas', 'Catálogo', 'Treinos', 'Alimentos', 'Auditoria', 'Operadores',
+    'Painel', 'Contas', 'Exclusões', 'Catálogo', 'Treinos', 'Alimentos', 'Auditoria', 'Operadores',
   ]);
 
   // A former placeholder and a typo URL both land on the real 404 (in-app navigation: a reload
@@ -121,7 +121,9 @@ test('each role sees only its areas, and an area outside the role shows the deni
   // Support (003 section 6.1): accounts, catalog and training reads, and its own audit; never the
   // food catalog, which is catalog editing.
   const menu = page.getByRole('navigation', { name: 'Principal' });
-  await expect(menu.getByRole('link')).toHaveText(['Painel', 'Contas', 'Catálogo', 'Treinos', 'Auditoria']);
+  await expect(menu.getByRole('link')).toHaveText([
+    'Painel', 'Contas', 'Exclusões', 'Catálogo', 'Treinos', 'Auditoria',
+  ]);
   await expect(menu.getByRole('link', { name: 'Alimentos' })).toHaveCount(0);
   await expect(page.getByTestId('operator-roles')).toHaveText('Suporte');
 

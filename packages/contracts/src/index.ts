@@ -326,3 +326,9 @@ export {
   videoStateSchema,
 } from './coach';
 export type { MemberPostView, RankRow, VideoState } from './coach';
+export {
+  deletionCompleteInputSchema, deletionConfirmInputSchema, deletionCreatedSchema,
+  deletionInputSchema, deletionListSchema, deletionPaths, deletionRequestSchema,
+  deletionStateSchema,
+} from './deletions';
+export type { DeletionRequestView, DeletionState } from './deletions';

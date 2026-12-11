@@ -184,6 +184,12 @@ export { default as localDayIn } from './member-local-day';
 export { default as AccountSearch } from './account-search';
 export { default as AccountSupport } from './account-support';
 export {
+  default as DeletionRequests, deletionConfirmDays, deletionStates,
+} from './deletion-requests';
+export type {
+  DeletionPorts, DeletionRequest, DeletionResult, DeletionState, DeletionStore, NewDeletionRequest,
+} from './deletion-requests';
+export {
   default as HealthReveals, justificationRange, revealKinds, revealMinutesRange,
 } from './health-reveals';
 export type {

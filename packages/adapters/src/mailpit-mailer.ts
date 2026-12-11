@@ -1,6 +1,9 @@
-import { operatorInviteDays, type AuthMailer, type OperatorInviteMailer } from '@x-nurse/application';
 import {
-  confirmationMessage, operatorInviteMessage, passwordChangedNoticeMessage, recoveryMessage,
+  deletionConfirmDays, operatorInviteDays, type AuthMailer, type OperatorInviteMailer,
+} from '@x-nurse/application';
+import {
+  confirmationMessage, deletionConfirmationMessage, operatorInviteMessage,
+  passwordChangedNoticeMessage, recoveryMessage,
 } from './auth-mail-messages';
 import type { AuthMailMessage } from './auth-mail-messages';
 
@@ -39,6 +42,10 @@ export default class MailpitMailer implements AuthMailer, OperatorInviteMailer {
   /** The operator invite of 003/FR-004. */
   async sendOperatorInvite(to: string, link: string): Promise<void> {
     await this.#send(to, operatorInviteMessage(link, operatorInviteDays));
+  }
+
+  async sendDeletionConfirmation(to: string, link: string): Promise<void> {
+    await this.#send(to, deletionConfirmationMessage(link, deletionConfirmDays));
   }
 
   async #send(to: string, message: AuthMailMessage): Promise<void> {

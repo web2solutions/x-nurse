@@ -33,3 +33,11 @@ export function operatorInviteMessage(link: string, days: number): AuthMailMessa
     text: `Você foi convidado para o backoffice do x-nurse.\n\nAbra este link para definir sua senha:\n\n${link}\n\nO link vale por ${days} dias e só pode ser usado uma vez. Se você não esperava este convite, ignore este e-mail.`,
   };
 }
+
+/** The link that confirms an account deletion support recorded (003/FR-013). */
+export function deletionConfirmationMessage(link: string, days: number): AuthMailMessage {
+  return {
+    subject: 'Confirme a exclusão da sua conta x-nurse',
+    text: `O suporte do x-nurse registrou um pedido para excluir sua conta.\n\nSe foi você quem pediu, abra este link e confirme:\n\n${link}\n\nO link vale por ${days} dias. Depois da confirmação, o suporte conclui a exclusão, que não pode ser desfeita. Se você não pediu, ignore este e-mail: nada será excluído.`,
+  };
+}

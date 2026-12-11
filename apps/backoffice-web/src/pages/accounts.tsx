@@ -2,7 +2,7 @@ import {
   useCallback, useEffect, useMemo, useRef, useState,
 } from 'react';
 import {
-  KeyRound, MailCheck, Search, Users,
+  KeyRound, MailCheck, Search, Trash2, Users,
 } from 'lucide-react';
 import {
   Avatar, Button, ConfirmDialog, DataTable, DetailDrawer, Facts, FilterBar, FilterField, Input,
@@ -12,6 +12,7 @@ import { ApiFailure, type AdminAccount, type AdminAccountSearch } from '@x-nurse
 import { api } from '../api';
 import { useOfficeSession } from '../session';
 import { HealthRevealPanel } from './health-reveal';
+import { deletionFailure } from './deletions';
 
 const statusLabel: Record<AdminAccount['status'], [tone: 'success' | 'warning', label: string]> = {
   active: ['success', 'Ativa'],
@@ -33,6 +34,8 @@ export function accountsFailure(failure: unknown): string {
 }
 
 type SupportMail = 'confirmation' | 'recovery';
+
+const deletionMin = 10;
 
 type SupportCopy = { title: string; body: string; action: string; sent: string };
 
@@ -143,6 +146,28 @@ export function AccountsPage() {
   const [asking, setAsking] = useState<SupportMail | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deletionReason, setDeletionReason] = useState('');
+
+  const requestDeletion = async () => {
+    if (!session || !selected) {
+      return;
+    }
+    setBusy(true);
+    try {
+      const reason = deletionReason.trim();
+      const made = await api.adminRequestDeletion(session.token, selected.id, reason);
+      setNotice(made.mailSent
+        ? `Pedido de exclusão registrado. ${selected.email} recebeu o link de confirmação.`
+        : 'Pedido registrado, mas o e-mail falhou. Cancele e peça de novo em instantes.');
+      setDeleting(false);
+      setDeletionReason('');
+    } catch (failure) {
+      setNotice(deletionFailure(failure));
+    } finally {
+      setBusy(false);
+    }
+  };
   const canSupport = session?.roles.some((role) => role === 'support' || role === 'super admin') ?? false;
 
   const sendSupport = async () => {
@@ -299,6 +324,12 @@ export function AccountsPage() {
                     </Button>
                   )}
                 </div>
+                <div className="border-t border-border pt-3">
+                  <Button variant="ghost" size="sm" className="text-danger" onClick={() => { setNotice(null); setDeleting(true); }}>
+                    <Trash2 className="size-4" aria-hidden />
+                    Pedir exclusão da conta
+                  </Button>
+                </div>
                 {notice ? <p role="status" className="text-sm" data-testid="account-support-notice">{notice}</p> : null}
               </section>
             ) : null}
@@ -312,6 +343,27 @@ export function AccountsPage() {
           </div>
         ) : null}
       </DetailDrawer>
+      <ConfirmDialog
+        open={deleting}
+        title="Pedir a exclusão desta conta?"
+        description={selected ? `${selected.email} recebe um link para confirmar, válido por 7 dias. A exclusão só acontece depois, na tela Exclusões.` : ''}
+        confirmLabel="Registrar pedido"
+        destructive
+        busy={busy || deletionReason.trim().length < deletionMin}
+        onConfirm={() => { void requestDeletion(); }}
+        onCancel={() => { setDeleting(false); setDeletionReason(''); }}
+      >
+        <label className="flex flex-col gap-1.5 text-sm font-medium">
+          Motivo do pedido
+          <textarea
+            className="min-h-24 rounded-md border border-border bg-background p-2 text-sm font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            maxLength={500}
+            value={deletionReason}
+            onChange={(event) => setDeletionReason(event.target.value)}
+          />
+          <span className="text-xs font-normal text-muted">{`${deletionReason.trim().length}/500 · mínimo de ${deletionMin} caracteres`}</span>
+        </label>
+      </ConfirmDialog>
       <ConfirmDialog
         open={asking !== null}
         title={asking ? supportCopy[asking].title : ''}
