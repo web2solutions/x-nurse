@@ -7,12 +7,12 @@ import {
   MailpitMailer, nodeHmacSha1, PostgresAttemptStore, PostgresAuditStore, PostgresAuthStore,
   PostgresBackofficeReadStore, PostgresCatalogStore, PostgresGroupStore, PostgresInventoryStore,
   PostgresMemberProfileStore, PostgresMemberStore, PostgresOperatorStore, PostgresRevealStore,
-  PostgresDeletionStore, PostgresCoachStore,
+  PostgresDeletionStore, PostgresCoachStore, PostgresFeedbackStore,
   PostgresScheduleStore, PostgresStackStore, RandomTokens, SystemClock, UuidSource,
 } from '@x-nurse/adapters';
 import {
   AccountSearch, AccountSupport, AttemptLimits, AuditQuery, CatalogEditor, CloseAccount,
-  CustomerRecovery, DeletionRequests,
+  CustomerRecovery, DeletionRequests, FeedbackDesk,
   CustomerSessions, CustomerSignUp, DashboardSummary, DoseSchedule, GroupSettingsEditor,
   HealthReveals, InventoryKeeper, MemberDirectory, OperatorAdmin, OperatorSignIn, ProfileBook,
   type AuthPorts,
@@ -20,7 +20,7 @@ import {
 import {
   adminAuthPaths, appAuthPaths, auditPaths, backofficePaths, catalogPaths,
   coachPaths, groupPaths, inventoryPaths, memberPaths, nutritionPaths, operatorPaths, profilePaths,
-  schedulePaths, stackPaths, trainingPaths, deletionPaths,
+  schedulePaths, stackPaths, trainingPaths, deletionPaths, feedbackPaths,
 } from '@x-nurse/contracts';
 import type { Sequelize } from 'sequelize';
 import ApiConfig, { type Env } from './api-config';
@@ -36,6 +36,7 @@ import MemberController from './member-controller';
 import OperatorAdminController from './operator-admin-controller';
 import ProfileController from './profile-controller';
 import DeletionController from './deletion-controller';
+import FeedbackController from './feedback-controller';
 import RevealController from './reveal-controller';
 import HealthController from './health-controller';
 import CustomerGate from './customer-gate';
@@ -157,6 +158,12 @@ export default class Container {
       logs: ports.logs,
       saveAudit: (row) => auditStore.audit(row),
     }), operators, limits);
+    const feedback = new FeedbackController(new FeedbackDesk({
+      store: new PostgresFeedbackStore(this.sequelize),
+      ids: ports.ids,
+      clock,
+      saveAudit: (row) => auditStore.audit(row),
+    }), operators, gate);
     const reveal = new RevealController(new HealthReveals({
       store: new PostgresRevealStore(this.sequelize),
       vault,
@@ -326,6 +333,10 @@ export default class Container {
       .add('POST', deletionPaths.adminDeletionCancel, (request) => deletion.cancel(request))
       .add('POST', deletionPaths.adminDeletionComplete, (request) => deletion.complete(request))
       .add('POST', deletionPaths.appDeletionConfirm, (request) => deletion.confirm(request))
+      .add('POST', feedbackPaths.appFeedback, (request) => feedback.send(request))
+      .add('GET', feedbackPaths.adminFeedback, (request) => feedback.list(request))
+      .add('POST', feedbackPaths.adminFeedbackState, (request) => feedback.setState(request))
+      .add('POST', feedbackPaths.adminFeedbackNotes, (request) => feedback.addNote(request))
       .add('GET', backofficePaths.adminDashboard, (request) => reads.dashboard(request))
       .add('GET', trainingPaths.memberPrograms, (request) => training.programs(request))
       .add('POST', trainingPaths.memberStartProgram, (request) => training.startProgram(request))

@@ -318,6 +318,7 @@ export default class UsageDemo {
    * request is written once; a later run leaves it as it is.
    */
   static async #supportCases(owner: Database): Promise<void> {
+    await UsageDemo.#feedback(owner);
     const [members] = await owner.query(
       `SELECT a.id AS account_id, a.email, m.id AS member_id, m.group_id
          FROM accounts a JOIN members m ON m.account_id = a.id
@@ -349,6 +350,69 @@ export default class UsageDemo {
         },
       );
     }
+  }
+
+  /**
+   * Feedback from the demo customers for the Feedback screen (003/FR-015): one new bug, one
+   * suggestion already read, one resolved with a support note, and one without contact.
+   * Written only while the table is empty, so a later run leaves triage as it is.
+   */
+  static async #feedback(owner: Database): Promise<void> {
+    const [counted] = await owner.query('SELECT count(*)::int AS total FROM feedback');
+    if ((counted as { total: number }[])[0]?.total !== 0) {
+      return;
+    }
+    const [accounts] = await owner.query(
+      `SELECT id, email FROM accounts WHERE email IN
+         ('cliente@x-nurse.test', 'cliente-2@x-nurse.test', 'cliente-3@x-nurse.test')`,
+    );
+    const byEmail = new Map((accounts as { id: string; email: string }[])
+      .map((row) => [row.email, row.id]));
+    const [agents] = await owner.query(
+      "SELECT id FROM operators WHERE email = 'suporte@x-nurse.test'",
+    );
+    const agentId = (agents as { id: string }[])[0]?.id ?? null;
+    const entries = [
+      ['cliente@x-nurse.test', 2, 'bug', 'O lembrete da dose das 8h não tocou hoje.', true, 'new', 1],
+      ['cliente-2@x-nurse.test', 5, 'suggestion', 'Seria ótimo ver o estoque em gráfico.', true, 'read', 2],
+      ['cliente-3@x-nurse.test', 4, 'usage', 'Como troco o fuso horário do grupo?', true, 'resolved', 3],
+      ['cliente@x-nurse.test', null, 'other', 'Gostei muito do novo visual do app.', false, 'new', 4],
+    ] as const;
+    await entries.reduce(async (previous, entry) => {
+      await previous;
+      const [email, stars, category, message, contact, state, days] = entry;
+      const accountId = byEmail.get(email);
+      if (!accountId) {
+        return;
+      }
+      const id = randomUUID();
+      await owner.query(
+        `INSERT INTO feedback (id, account_id, stars, category, message, allow_contact, state,
+           sent_at, updated_at, handled_by)
+         VALUES (:id, :accountId, :stars, :category, :message, :contact, :state,
+           now() - make_interval(days => :days), now(), :handledBy)`,
+        {
+          replacements: {
+            id,
+            accountId,
+            stars,
+            category,
+            message,
+            contact,
+            state,
+            days,
+            handledBy: state === 'new' ? null : agentId,
+          },
+        },
+      );
+      if (state === 'resolved' && agentId) {
+        await owner.query(
+          `INSERT INTO feedback_notes (id, feedback_id, operator_id, body, created_at)
+           VALUES (:noteId, :id, :agentId, 'Respondido por e-mail com o passo a passo.', now())`,
+          { replacements: { noteId: randomUUID(), id, agentId } },
+        );
+      }
+    }, Promise.resolve());
   }
 
   async #person(

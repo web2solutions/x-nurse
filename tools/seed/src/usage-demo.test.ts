@@ -125,9 +125,13 @@ describe('demo accounts (006/FR-023)', () => {
         const again = await new UsageDemo().apply(stocked, stocked, env);
         const [support] = await stocked.query(
           `SELECT (SELECT count(*)::int FROM profiles WHERE sealed IS NOT NULL) AS sealed,
-                  (SELECT count(*)::int FROM deletion_requests) AS deletions`,
+                  (SELECT count(*)::int FROM deletion_requests) AS deletions,
+                  (SELECT count(*)::int FROM feedback) AS feedback,
+                  (SELECT count(*)::int FROM feedback_notes) AS notes`,
         );
-        expect(support).toEqual([{ sealed: 5, deletions: 1 }]);
+        expect(support).toEqual([{
+          sealed: 5, deletions: 1, feedback: 4, notes: 1,
+        }]);
         expect(again.accounts).toBe(0);
         expect(again.items).toBe(0);
 

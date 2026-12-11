@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import {
-  Apple, Dumbbell, Gauge, Package, ScrollText, Trash2, UserCog, Users,
+  Apple, Dumbbell, Gauge, MessageSquare, Package, ScrollText, Trash2, UserCog, Users,
 } from 'lucide-react';
 import type { OperatorNavGroup } from '@x-nurse/ui';
 
@@ -30,6 +30,9 @@ export const areas: readonly Area[] = [
   },
   {
     href: '/exclusoes', label: 'Exclusões', icon: <Trash2 />, group: 'Clientes', roles: ['super admin', 'support'],
+  },
+  {
+    href: '/feedback', label: 'Feedback', icon: <MessageSquare />, group: 'Clientes', roles: ['super admin', 'support'],
   },
   {
     href: '/catalogo', label: 'Catálogo', icon: <Package />, group: 'Conteúdo', roles: ['super admin', 'catalog editor', 'support'],

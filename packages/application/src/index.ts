@@ -183,6 +183,11 @@ export type { BackofficeResult } from './backoffice-training';
 export { default as localDayIn } from './member-local-day';
 export { default as AccountSearch } from './account-search';
 export { default as AccountSupport } from './account-support';
+export { default as FeedbackDesk, feedbackCategories, feedbackStates } from './feedback';
+export type {
+  FeedbackCategory, FeedbackEntry, FeedbackInput, FeedbackNote, FeedbackPorts, FeedbackResult,
+  FeedbackState, FeedbackStore,
+} from './feedback';
 export {
   default as DeletionRequests, deletionConfirmDays, deletionStates,
 } from './deletion-requests';

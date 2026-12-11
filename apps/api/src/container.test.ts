@@ -517,6 +517,12 @@ describe('api composition root', { timeout: 120_000 }, () => {
       expect((await call('POST', `/v1/admin/deletions/${unknown}/complete`, { confirmEmail: 'a@b.c' }, root)).status)
         .toBe(404);
       expect((await call('POST', '/v1/app/deletion/confirm', { token: 'x'.repeat(20) })).status).toBe(400);
+      expect(await (await call('GET', '/v1/admin/feedback', undefined, root)).json()).toEqual({ entries: [] });
+      expect((await call('POST', `/v1/admin/feedback/${unknown}/state`, { state: 'read' }, root)).status)
+        .toBe(404);
+      expect((await call('POST', `/v1/admin/feedback/${unknown}/notes`, { body: 'nota' }, root)).status)
+        .toBe(404);
+      expect((await call('POST', '/v1/app/feedback', { message: 'oi' })).status).toBe(401);
     } finally {
       await new Promise((resolve) => { server.close(resolve); });
       await container.close();

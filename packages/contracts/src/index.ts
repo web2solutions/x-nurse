@@ -332,3 +332,11 @@ export {
   deletionStateSchema,
 } from './deletions';
 export type { DeletionRequestView, DeletionState } from './deletions';
+export {
+  feedbackCategorySchema, feedbackEntrySchema, feedbackInputSchema, feedbackListSchema,
+  feedbackNoteInputSchema, feedbackNoteSchema, feedbackPaths, feedbackSentSchema,
+  feedbackStateInputSchema, feedbackStateSchema,
+} from './feedback';
+export type {
+  FeedbackCategoryValue, FeedbackEntryView, FeedbackInputValue, FeedbackStateValue,
+} from './feedback';
