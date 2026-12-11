@@ -186,6 +186,10 @@ export { default as AccountSupport } from './account-support';
 export { default as FeedbackDesk, feedbackCategories, feedbackStates } from './feedback';
 export { default as ContentCategories, categoryKinds } from './content-categories';
 export { default as EditorialDesk, editorialKinds, editorialSpecs } from './editorial';
+export { default as ComparisonPairs, pairLimit } from './comparison-pairs';
+export type {
+  ComparisonPair, ComparisonPairStore, PairOutcome, PairResult,
+} from './comparison-pairs';
 export type {
   Draft as EditorialDraft, EditorialEntry, EditorialFields, EditorialKind, EditorialResult,
   EditorialState, EditorialStore, FieldValue, PublicEntry, Publication,

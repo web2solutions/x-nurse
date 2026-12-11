@@ -195,3 +195,26 @@ describe('api client editorial (003/FR-009, FR-025)', () => {
     expect(JSON.parse(calls[5]!.body!)).toEqual({ version: 1 });
   });
 });
+
+describe('api client comparison pairs (003/FR-028)', () => {
+  it('calls the pair routes', async () => {
+    const product = { id, slug: 'bpc-157', name: 'BPC-157' };
+    const pairs = {
+      pairs: [{
+        id, categoryId: id, first: product, second: product, createdAt: '2026-12-11T10:00:00.000Z',
+      }],
+    };
+    const { api, calls } = client([[200, pairs], [201, pairs], [200, { pairs: [] }], [200, pairs]]);
+    await expect(api.adminPairs('t', id)).resolves.toHaveLength(1);
+    await expect(api.adminAddPair('t', id, [id, id])).resolves.toHaveLength(1);
+    await expect(api.adminRemovePair('t', id, id)).resolves.toEqual([]);
+    await expect(api.publicPairs('peptideos')).resolves.toHaveLength(1);
+    expect(calls.map((call) => `${call.method} ${call.url}`)).toEqual([
+      `GET /v1/admin/comparison-pairs/${id}`,
+      `POST /v1/admin/comparison-pairs/${id}`,
+      `DELETE /v1/admin/comparison-pairs/${id}/${id}`,
+      'GET /v1/public/catalog/categories/peptideos/pairs',
+    ]);
+    expect(JSON.parse(calls[1]!.body!)).toEqual({ products: [id, id] });
+  });
+});

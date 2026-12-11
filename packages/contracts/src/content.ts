@@ -128,3 +128,27 @@ export type EditorialEntryView = z.infer<typeof editorialEntrySchema>;
 export type PublicationView = z.infer<typeof publicationSchema>;
 export type PublicEntryView = z.infer<typeof publicEntrySchema>;
 export type EditorialFieldValues = Record<string, string | string[] | null>;
+
+/** Curated comparison pairs (003/FR-028, 005/FR-008). */
+export const pairPaths = {
+  adminPairs: '/v1/admin/comparison-pairs/:category',
+  adminPair: '/v1/admin/comparison-pairs/:category/:id',
+  publicPairs: '/v1/public/catalog/categories/:slug/pairs',
+} as const;
+
+const pairProduct = z.object({ id: z.string(), slug: z.string(), name: z.string() });
+
+export const comparisonPairSchema = z.object({
+  id: z.string(),
+  categoryId: z.string(),
+  first: pairProduct,
+  second: pairProduct,
+  createdAt: z.string(),
+});
+
+export const pairListSchema = z.object({ pairs: z.array(comparisonPairSchema) });
+export const pairInputSchema = z.object({
+  products: z.tuple([z.string().uuid(), z.string().uuid()]),
+});
+
+export type ComparisonPairView = z.infer<typeof comparisonPairSchema>;

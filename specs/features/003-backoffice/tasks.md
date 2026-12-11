@@ -122,7 +122,7 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/backoffice-we
 - [x] T-122 (XNU-51: glossary editor with import drafts from the catalog vocabulary in the seed; publish refused naming both definitions; versions and restore; `e2e/editorial.spec.ts`, `editorial-flow.test.ts` AC-025.1, AC-009.1)
 - [x] T-123 (XNU-51: guide article editor with category, date, related products and terms; publish names the missing Portuguese body; `e2e/editorial.spec.ts` AC-026.1)
 - [x] T-124 (XNU-51: product categories with color and guide categories in both languages; create, rename, delete by typing the name; a category in use is disabled on screen and refused by the API with 409; `e2e/categories.spec.ts`, `content-categories-flow.test.ts` AC-027.1)
-- [ ] T-125
+- [x] T-125 (XNU-51: comparison pairs per product category, six at most, both products published and of the category, checked under the category row lock; public route for the site; `e2e/comparison-pairs.spec.ts`, `comparison-pairs-flow.test.ts` AC-028.1)
 - [ ] T-126
 - [ ] T-127
 - [ ] T-128

@@ -54,7 +54,8 @@ import {
   editorialListSchema, publicationListSchema, publicEntryListSchema,
   type CategoryKindValue, type ContentCategoryInput, type ContentCategoryView,
   type EditorialEntryView, type EditorialFieldValues, type EditorialKindValue,
-  type PublicEntryView, type PublicationView,
+  type PublicEntryView, type PublicationView, pairListSchema, pairPaths,
+  type ComparisonPairView,
 } from './content';
 import ApiFailure from './api-failure';
 import {
@@ -578,6 +579,39 @@ export default class ApiClient {
   async publicEditorial(kind: EditorialKindValue): Promise<PublicEntryView[]> {
     const path = catalogPath(contentPaths.publicEntries, { kind });
     return publicEntryListSchema.parse(await this.#get(path)).entries;
+  }
+
+  /** Suggested comparison pairs of a product category (003/FR-028). */
+  async adminPairs(token: string, category: string): Promise<ComparisonPairView[]> {
+    const path = catalogPath(pairPaths.adminPairs, { category });
+    return pairListSchema.parse(await this.#get(path, token)).pairs;
+  }
+
+  /** Adds a pair; a seventh answers 409 pair_limit. Returns the category's pairs. */
+  async adminAddPair(
+    token: string,
+    category: string,
+    products: [string, string],
+  ): Promise<ComparisonPairView[]> {
+    const path = catalogPath(pairPaths.adminPairs, { category });
+    const body = await this.#post(path, { products }, ApiClient.#bearer(token));
+    return pairListSchema.parse(body).pairs;
+  }
+
+  async adminRemovePair(
+    token: string,
+    category: string,
+    id: string,
+  ): Promise<ComparisonPairView[]> {
+    const path = catalogPath(pairPaths.adminPair, { category, id });
+    const body = await this.#post(path, undefined, ApiClient.#bearer(token), 'DELETE');
+    return pairListSchema.parse(body).pairs;
+  }
+
+  /** The pairs the site suggests for a category (005/FR-008). */
+  async publicPairs(slug: string): Promise<ComparisonPairView[]> {
+    const path = catalogPath(pairPaths.publicPairs, { slug });
+    return pairListSchema.parse(await this.#get(path)).pairs;
   }
 
   /** The account confirms the deletion with the mailed link (no session). */

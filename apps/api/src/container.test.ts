@@ -546,6 +546,15 @@ describe('api composition root', { timeout: 120_000 }, () => {
       expect((await call('POST', `/v1/admin/editorial/term/${termId}/restore`, { version: 1 }, root)).status)
         .toBe(404);
       expect(await (await call('GET', '/v1/public/editorial/term')).json()).toEqual({ entries: [] });
+      const missing = '00000000-0000-4000-8000-0000000000ff';
+      expect(await (await call('GET', `/v1/admin/comparison-pairs/${missing}`, undefined, root)).json())
+        .toEqual({ pairs: [] });
+      expect((await call('POST', `/v1/admin/comparison-pairs/${missing}`, { products: [missing, termId] }, root))
+        .status).toBe(404);
+      expect((await call('DELETE', `/v1/admin/comparison-pairs/${missing}/${missing}`, undefined, root))
+        .status).toBe(404);
+      expect(await (await call('GET', '/v1/public/catalog/categories/nada/pairs')).json())
+        .toEqual({ pairs: [] });
     } finally {
       await new Promise((resolve) => { server.close(resolve); });
       await container.close();

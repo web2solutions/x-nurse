@@ -8,12 +8,13 @@ import {
   PostgresBackofficeReadStore, PostgresCatalogStore, PostgresGroupStore, PostgresInventoryStore,
   PostgresMemberProfileStore, PostgresMemberStore, PostgresOperatorStore, PostgresRevealStore,
   PostgresDeletionStore, PostgresCoachStore, PostgresFeedbackStore, PostgresContentCategoryStore,
-  PostgresEditorialStore,
+  PostgresEditorialStore, PostgresComparisonPairStore,
   PostgresScheduleStore, PostgresStackStore, RandomTokens, SystemClock, UuidSource,
 } from '@x-nurse/adapters';
 import {
   AccountSearch, AccountSupport, AttemptLimits, AuditQuery, CatalogEditor, CloseAccount,
   CustomerRecovery, DeletionRequests, FeedbackDesk, ContentCategories, EditorialDesk,
+  ComparisonPairs,
   CustomerSessions, CustomerSignUp, DashboardSummary, DoseSchedule, GroupSettingsEditor,
   HealthReveals, InventoryKeeper, MemberDirectory, OperatorAdmin, OperatorSignIn, ProfileBook,
   type AuthPorts,
@@ -21,7 +22,7 @@ import {
 import {
   adminAuthPaths, appAuthPaths, auditPaths, backofficePaths, catalogPaths,
   coachPaths, groupPaths, inventoryPaths, memberPaths, nutritionPaths, operatorPaths, profilePaths,
-  schedulePaths, stackPaths, trainingPaths, deletionPaths, feedbackPaths, contentPaths,
+  schedulePaths, stackPaths, trainingPaths, deletionPaths, feedbackPaths, contentPaths, pairPaths,
 } from '@x-nurse/contracts';
 import type { Sequelize } from 'sequelize';
 import ApiConfig, { type Env } from './api-config';
@@ -40,6 +41,7 @@ import DeletionController from './deletion-controller';
 import FeedbackController from './feedback-controller';
 import ContentController from './content-controller';
 import EditorialController from './editorial-controller';
+import PairsController from './pairs-controller';
 import RevealController from './reveal-controller';
 import HealthController from './health-controller';
 import CustomerGate from './customer-gate';
@@ -175,6 +177,12 @@ export default class Container {
     }), operators);
     const editorial = new EditorialController(new EditorialDesk({
       store: new PostgresEditorialStore(this.sequelize),
+      ids: ports.ids,
+      clock,
+      saveAudit: (row) => auditStore.audit(row),
+    }), operators);
+    const pairs = new PairsController(new ComparisonPairs({
+      store: new PostgresComparisonPairStore(this.sequelize),
       ids: ports.ids,
       clock,
       saveAudit: (row) => auditStore.audit(row),
@@ -364,6 +372,10 @@ export default class Container {
       .add('GET', contentPaths.adminEntryHistory, (request) => editorial.history(request))
       .add('POST', contentPaths.adminEntryRestore, (request) => editorial.restore(request))
       .add('GET', contentPaths.publicEntries, (request) => editorial.visible(request))
+      .add('GET', pairPaths.adminPairs, (request) => pairs.list(request))
+      .add('POST', pairPaths.adminPairs, (request) => pairs.add(request))
+      .add('DELETE', pairPaths.adminPair, (request) => pairs.remove(request))
+      .add('GET', pairPaths.publicPairs, (request) => pairs.visible(request))
       .add('GET', backofficePaths.adminDashboard, (request) => reads.dashboard(request))
       .add('GET', trainingPaths.memberPrograms, (request) => training.programs(request))
       .add('POST', trainingPaths.memberStartProgram, (request) => training.startProgram(request))

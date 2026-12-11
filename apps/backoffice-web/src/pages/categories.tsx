@@ -10,6 +10,7 @@ import {
 } from '@x-nurse/contracts';
 import { api } from '../api';
 import { useOfficeSession } from '../session';
+import { PairsDrawer } from './comparison-pairs';
 
 /** The Portuguese message for a refused category call. */
 export function categoryFailure(failure: unknown): string {
@@ -55,6 +56,7 @@ export function CategoriesPage() {
   const [rows, setRows] = useState<ContentCategoryView[] | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [removing, setRemoving] = useState<ContentCategoryView | null>(null);
+  const [pairing, setPairing] = useState<ContentCategoryView | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -148,6 +150,11 @@ export function CategoriesPage() {
       header: 'Ações',
       cell: (row) => (writer ? (
         <span className="flex gap-1">
+          {kind === 'product' ? (
+            <Button variant="ghost" size="sm" onClick={(event) => { event.stopPropagation(); setPairing(row); }}>
+              Pares
+            </Button>
+          ) : null}
           <Button
             variant="ghost"
             size="sm"
@@ -171,7 +178,14 @@ export function CategoriesPage() {
             Excluir
           </Button>
         </span>
-      ) : <span className="text-xs text-subtle">Somente leitura</span>),
+      ) : (
+        <span className="flex items-center gap-2">
+          {kind === 'product' ? (
+            <Button variant="ghost" size="sm" onClick={() => setPairing(row)}>Pares</Button>
+          ) : null}
+          <span className="text-xs text-subtle">Somente leitura</span>
+        </span>
+      )),
     },
   ];
 
@@ -245,6 +259,7 @@ export function CategoriesPage() {
           </form>
         ) : null}
       </Dialog>
+      <PairsDrawer category={pairing} writer={writer} onClose={() => setPairing(null)} />
       <TypeToConfirmDialog
         open={removing !== null}
         title="Excluir esta categoria?"
