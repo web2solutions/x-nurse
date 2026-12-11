@@ -65,6 +65,7 @@ test('support searches a real account and the dashboard shows aggregates only (X
   const detail = page.getByTestId('account-detail');
   await expect(detail).toBeVisible();
   await expect(detail.getByText('Dados de saúde (cifrados)')).toBeVisible();
+  await expect(detail.getByTestId('reveal-empty')).toBeVisible();
   await expect(detail.getByText(customerEmail).first()).toBeVisible();
 
   // FR-014 (T-112): support resends the confirmation link after a confirmation; the customer

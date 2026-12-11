@@ -136,10 +136,18 @@ export {
   adminDashboardSchema,
   backofficePaths,
   dayCountSchema,
+  revealedContentSchema,
+  revealKindSchema,
+  revealMinutesSchema,
+  revealOpenedSchema,
+  revealRequestSchema,
+  revealsListingSchema,
+  sealedItemSchema,
   supportMailSchema,
 } from './backoffice';
 export type {
-  AdminAccount, AdminAccountSearch, AdminDashboard, DayCount, SupportMail,
+  AdminAccount, AdminAccountSearch, AdminDashboard, DayCount, RevealedContent, RevealKind,
+  RevealOpened, RevealsListingView, SealedItemView, SupportMail,
 } from './backoffice';
 export {
   acceptInviteInputSchema,

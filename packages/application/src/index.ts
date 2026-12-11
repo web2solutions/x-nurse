@@ -183,6 +183,13 @@ export type { BackofficeResult } from './backoffice-training';
 export { default as localDayIn } from './member-local-day';
 export { default as AccountSearch } from './account-search';
 export { default as AccountSupport } from './account-support';
+export {
+  default as HealthReveals, justificationRange, revealKinds, revealMinutesRange,
+} from './health-reveals';
+export type {
+  NewReveal, OpenReveal, RevealKind, RevealPorts, RevealResult, RevealStore, RevealedField,
+  RevealsListing, SealedItem,
+} from './health-reveals';
 export type { AccountSupportResult } from './account-support';
 export { accountQueryMaxLength, accountSearchPageSize } from './account-search';
 export type { AccountSearchResult } from './account-search';

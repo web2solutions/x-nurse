@@ -6,13 +6,13 @@ import {
   HmacAccessIssuer,
   MailpitMailer, nodeHmacSha1, PostgresAttemptStore, PostgresAuditStore, PostgresAuthStore,
   PostgresBackofficeReadStore, PostgresCatalogStore, PostgresGroupStore, PostgresInventoryStore,
-  PostgresMemberProfileStore, PostgresMemberStore, PostgresOperatorStore,
+  PostgresMemberProfileStore, PostgresMemberStore, PostgresOperatorStore, PostgresRevealStore,
   PostgresScheduleStore, PostgresStackStore, RandomTokens, SystemClock, UuidSource,
 } from '@x-nurse/adapters';
 import {
   AccountSearch, AccountSupport, AttemptLimits, AuditQuery, CatalogEditor, CustomerRecovery,
   CustomerSessions, CustomerSignUp, DashboardSummary, DoseSchedule, GroupSettingsEditor,
-  InventoryKeeper, MemberDirectory, OperatorAdmin, OperatorSignIn, ProfileBook,
+  HealthReveals, InventoryKeeper, MemberDirectory, OperatorAdmin, OperatorSignIn, ProfileBook,
   type AuthPorts,
 } from '@x-nurse/application';
 import {
@@ -33,6 +33,7 @@ import GroupController from './group-controller';
 import MemberController from './member-controller';
 import OperatorAdminController from './operator-admin-controller';
 import ProfileController from './profile-controller';
+import RevealController from './reveal-controller';
 import HealthController from './health-controller';
 import CustomerGate from './customer-gate';
 import InventoryController from './inventory-controller';
@@ -142,6 +143,13 @@ export default class Container {
     // One health-field key ring seals every health field at rest (002/T-114, decision 0012).
     const vault = new HealthFieldVault(config.healthFieldKeys);
     const scheduleStore = new PostgresScheduleStore(this.sequelize, vault);
+    const reveal = new RevealController(new HealthReveals({
+      store: new PostgresRevealStore(this.sequelize),
+      vault,
+      ids: ports.ids,
+      clock,
+      saveAudit: (row) => auditStore.audit(row),
+    }), operators);
     const inventory = new InventoryController(
       new InventoryKeeper(
         inventoryStore,
@@ -295,6 +303,10 @@ export default class Container {
       .add('GET', backofficePaths.adminAccounts, (request) => reads.accounts(request))
       .add('POST', backofficePaths.adminResendConfirmation, (request) => reads.resendConfirmation(request))
       .add('POST', backofficePaths.adminSendRecovery, (request) => reads.sendRecovery(request))
+      .add('GET', backofficePaths.adminAccountReveals, (request) => reveal.list(request))
+      .add('POST', backofficePaths.adminAccountReveals, (request) => reveal.reveal(request))
+      .add('GET', backofficePaths.adminReveal, (request) => reveal.read(request))
+      .add('PUT', backofficePaths.adminRevealMinutes, (request) => reveal.setMinutes(request))
       .add('GET', backofficePaths.adminDashboard, (request) => reads.dashboard(request))
       .add('GET', trainingPaths.memberPrograms, (request) => training.programs(request))
       .add('POST', trainingPaths.memberStartProgram, (request) => training.startProgram(request))

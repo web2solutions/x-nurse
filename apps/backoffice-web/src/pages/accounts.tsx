@@ -2,7 +2,7 @@ import {
   useCallback, useEffect, useMemo, useRef, useState,
 } from 'react';
 import {
-  KeyRound, MailCheck, Search, ShieldAlert, Users,
+  KeyRound, MailCheck, Search, Users,
 } from 'lucide-react';
 import {
   Avatar, Button, ConfirmDialog, DataTable, DetailDrawer, Facts, FilterBar, FilterField, Input,
@@ -11,6 +11,7 @@ import {
 import { ApiFailure, type AdminAccount, type AdminAccountSearch } from '@x-nurse/contracts';
 import { api } from '../api';
 import { useOfficeSession } from '../session';
+import { HealthRevealPanel } from './health-reveal';
 
 const statusLabel: Record<AdminAccount['status'], [tone: 'success' | 'warning', label: string]> = {
   active: ['success', 'Ativa'],
@@ -301,16 +302,13 @@ export function AccountsPage() {
                 {notice ? <p role="status" className="text-sm" data-testid="account-support-notice">{notice}</p> : null}
               </section>
             ) : null}
-            <section className="rounded-lg border border-border bg-card p-4">
-              <h3 className="flex items-center gap-2 text-sm font-medium">
-                <ShieldAlert className="size-4 text-accent" aria-hidden />
-                Dados de saúde (cifrados)
-              </h3>
-              <p className="mt-1 text-xs text-muted">
-                Os valores de saúde desta conta ficam cifrados e não aparecem no backoffice. Só uma
-                revelação com motivo registrado, por tempo limitado e auditada, pode abri-los.
-              </p>
-            </section>
+            {canSupport && session ? (
+              <HealthRevealPanel
+                token={session.token}
+                accountId={selected.id}
+                superAdmin={session.roles.includes('super admin')}
+              />
+            ) : null}
           </div>
         ) : null}
       </DetailDrawer>

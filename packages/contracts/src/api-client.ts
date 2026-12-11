@@ -30,7 +30,15 @@ import {
   backofficePaths,
   type AdminAccountSearch,
   type AdminDashboard,
+  revealedContentSchema,
+  revealMinutesSchema,
+  revealOpenedSchema,
+  revealsListingSchema,
   supportMailSchema,
+  type RevealedContent,
+  type RevealKind,
+  type RevealOpened,
+  type RevealsListingView,
   type SupportMail,
 } from './backoffice';
 import ApiFailure from './api-failure';
@@ -369,6 +377,39 @@ export default class ApiClient {
   async adminSendRecovery(token: string, accountId: string): Promise<SupportMail> {
     const path = catalogPath(backofficePaths.adminSendRecovery, { id: accountId });
     return supportMailSchema.parse(await this.#post(path, {}, ApiClient.#bearer(token)));
+  }
+
+  /** The account's sealed health items, masked, and the caller's open reveals (FR-012). */
+  async adminAccountReveals(token: string, accountId: string): Promise<RevealsListingView> {
+    const path = catalogPath(backofficePaths.adminAccountReveals, { id: accountId });
+    return revealsListingSchema.parse(await this.#get(path, token));
+  }
+
+  /** Opens one sealed item for the configured minutes after a justification (FR-012). */
+  async adminReveal(
+    token: string,
+    accountId: string,
+    input: { kind: RevealKind; itemId: string; justification: string },
+  ): Promise<RevealOpened> {
+    const path = catalogPath(backofficePaths.adminAccountReveals, { id: accountId });
+    return revealOpenedSchema.parse(await this.#post(path, input, ApiClient.#bearer(token)));
+  }
+
+  /** The content of an open reveal; 410 reveal_expired once it is masked again (AC-012.1). */
+  async adminRevealContent(token: string, revealId: string): Promise<RevealedContent> {
+    const path = catalogPath(backofficePaths.adminReveal, { id: revealId });
+    return revealedContentSchema.parse(await this.#get(path, token));
+  }
+
+  /** The super admin sets the reveal duration, 5 to 60 minutes (decision 0019 item 10). */
+  async adminSetRevealMinutes(token: string, minutes: number): Promise<number> {
+    const body = await this.#post(
+      backofficePaths.adminRevealMinutes,
+      { minutes },
+      ApiClient.#bearer(token),
+      'PUT',
+    );
+    return revealMinutesSchema.parse(body).minutes;
   }
 
   /** Every operator for the super admin (003/FR-004); never a password or a secret. */

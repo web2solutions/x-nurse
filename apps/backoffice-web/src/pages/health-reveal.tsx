@@ -1,0 +1,239 @@
+import {
+  useCallback, useEffect, useId, useState,
+} from 'react';
+import { Eye, EyeOff, ShieldAlert } from 'lucide-react';
+import {
+  Button, ConfirmDialog, Select, StatusBadge,
+} from '@x-nurse/ui';
+import {
+  ApiFailure, type RevealedContent, type RevealKind, type RevealsListingView, type SealedItemView,
+} from '@x-nurse/contracts';
+import { api } from '../api';
+
+const kindLabel: Record<RevealKind, string> = {
+  dose_note: 'Nota de dose',
+  health_profile: 'Perfil de saúde',
+  lab_result: 'Exame',
+  measurement: 'Medida',
+};
+
+const fieldLabel: Record<string, string> = {
+  note: 'Nota',
+  weightKg: 'Peso (kg)',
+  heightCm: 'Altura (cm)',
+  biologicalSex: 'Sexo biológico',
+  dateOfBirth: 'Nascimento',
+  goals: 'Objetivos',
+  healthNotes: 'Notas de saúde',
+};
+
+const minutesChoices = [5, 10, 15, 20, 30, 45, 60];
+
+/** The Portuguese message for a refused reveal call. */
+export function revealFailure(failure: unknown): string {
+  const code = failure instanceof ApiFailure ? failure.code : 'unexpected';
+  const messages: Record<string, string> = {
+    role_denied: 'Seu papel não permite revelar dados de saúde.',
+    session_ended: 'Sua sessão terminou. Entre de novo.',
+    validation_failed: 'Escreva um motivo de 10 a 500 caracteres.',
+    not_found: 'Este item não existe mais.',
+    reveal_expired: 'A revelação expirou; o conteúdo voltou a ficar oculto.',
+  };
+  return messages[code] ?? 'Não foi possível concluir. Tente de novo.';
+}
+
+type Shown = { content: RevealedContent; expiresAt: string };
+
+function itemKey(item: Pick<SealedItemView, 'kind' | 'itemId'>): string {
+  return `${item.kind}:${item.itemId}`;
+}
+
+function clock(value: string): string {
+  return new Date(value).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+}
+
+/**
+ * Sealed health data of one account (003/FR-012, AC-012.1). Items are listed masked; opening
+ * one needs a justification, lasts the configured minutes, and is audited. The content lives
+ * only in this component's memory and is dropped when the reveal expires or the drawer closes.
+ */
+export function HealthRevealPanel({
+  token, accountId, superAdmin,
+}: { token: string; accountId: string; superAdmin: boolean }) {
+  const reasonId = useId();
+  const minutesId = useId();
+  const [listing, setListing] = useState<RevealsListingView | null>(null);
+  const [shown, setShown] = useState<Record<string, Shown>>({});
+  const [asking, setAsking] = useState<SealedItemView | null>(null);
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [minutes, setMinutes] = useState(15);
+
+  const load = useCallback(async () => {
+    try {
+      const found = await api.adminAccountReveals(token, accountId);
+      setListing(found);
+      setMinutes(found.revealMinutes);
+    } catch (failure) {
+      setNotice(revealFailure(failure));
+    }
+  }, [token, accountId]);
+
+  useEffect(() => {
+    setShown({});
+    void load();
+  }, [load]);
+
+  // Mask every item whose reveal has run out, even with no further click (AC-012.1).
+  useEffect(() => {
+    const entries = Object.entries(shown);
+    if (entries.length === 0) {
+      return undefined;
+    }
+    const next = Math.min(...entries.map(([, entry]) => new Date(entry.expiresAt).getTime()));
+    const timer = window.setTimeout(() => {
+      const now = Date.now();
+      setShown((current) => Object.fromEntries(
+        Object.entries(current).filter(([, entry]) => new Date(entry.expiresAt).getTime() > now),
+      ));
+      setNotice('A revelação expirou; o conteúdo voltou a ficar oculto.');
+      void load();
+    }, Math.max(0, next - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [shown, load]);
+
+  const show = async (item: SealedItemView, reveal: { id: string; expiresAt: string }) => {
+    try {
+      const content = await api.adminRevealContent(token, reveal.id);
+      const entry: Shown = { content, expiresAt: reveal.expiresAt };
+      setShown((current) => ({ ...current, [itemKey(item)]: entry }));
+    } catch (failure) {
+      setNotice(revealFailure(failure));
+      void load();
+    }
+  };
+
+  const open = async () => {
+    if (!asking) {
+      return;
+    }
+    setBusy(true);
+    try {
+      const reveal = await api.adminReveal(token, accountId, {
+        kind: asking.kind, itemId: asking.itemId, justification: reason.trim(),
+      });
+      await show(asking, reveal);
+      setNotice(`Revelado até ${clock(reveal.expiresAt)}. A leitura ficou registrada na auditoria.`);
+      setAsking(null);
+      setReason('');
+      void load();
+    } catch (failure) {
+      setNotice(revealFailure(failure));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const saveMinutes = async () => {
+    try {
+      const saved = await api.adminSetRevealMinutes(token, minutes);
+      setNotice(`Duração da revelação: ${saved} minutos.`);
+    } catch (failure) {
+      setNotice(revealFailure(failure));
+    }
+  };
+
+  const reasonLength = reason.trim().length;
+  const reasonOk = reasonLength >= 10 && reasonLength <= 500;
+
+  return (
+    <section className="space-y-3 rounded-lg border border-border bg-card p-4" aria-labelledby="reveal-title" data-testid="health-reveal">
+      <h3 id="reveal-title" className="flex items-center gap-2 text-sm font-medium">
+        <ShieldAlert className="size-4 text-accent" aria-hidden />
+        Dados de saúde (cifrados)
+      </h3>
+      <p className="text-xs text-muted">
+        {`Ficam ocultos. Revelar exige um motivo, vale por ${listing?.revealMinutes ?? 15} minutos e fica na auditoria.`}
+      </p>
+      {listing === null ? <p className="text-xs text-muted">Carregando…</p> : null}
+      {listing && listing.items.length === 0 ? (
+        <p className="text-sm text-muted" data-testid="reveal-empty">Esta conta não tem dados de saúde guardados.</p>
+      ) : null}
+      <ul className="space-y-2">
+        {(listing?.items ?? []).map((item) => {
+          const visible = shown[itemKey(item)];
+          return (
+            <li key={itemKey(item)} className="rounded-md border border-border p-3" data-testid={`reveal-item-${item.itemId}`}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-sm">
+                  <span className="font-medium">{kindLabel[item.kind]}</span>
+                  <span className="text-muted">{` · ${item.memberName} · ${new Date(`${item.onDay}T00:00:00`).toLocaleDateString('pt-BR')}`}</span>
+                </span>
+                {visible ? (
+                  <StatusBadge tone="warning">{`Visível até ${clock(visible.expiresAt)}`}</StatusBadge>
+                ) : null}
+                {!visible && item.reveal ? (
+                  <Button variant="secondary" size="sm" onClick={() => { void show(item, item.reveal!); }}>
+                    <Eye className="size-4" aria-hidden />
+                    Ver
+                  </Button>
+                ) : null}
+                {!visible && !item.reveal ? (
+                  <Button variant="secondary" size="sm" onClick={() => { setNotice(null); setAsking(item); }}>
+                    <EyeOff className="size-4" aria-hidden />
+                    Revelar
+                  </Button>
+                ) : null}
+              </div>
+              {visible ? (
+                <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm" data-testid="revealed-content">
+                  {visible.content.fields.map((field) => (
+                    <div key={field.field} className="contents">
+                      <dt className="text-muted">{fieldLabel[field.field] ?? field.field}</dt>
+                      <dd>{field.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : (
+                <p className="mt-1 font-mono text-xs text-subtle" aria-label="Conteúdo oculto">••••••••</p>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {superAdmin && listing ? (
+        <div className="flex flex-wrap items-end gap-2 border-t border-border pt-3">
+          <label htmlFor={minutesId} className="text-xs font-medium">Duração da revelação</label>
+          <Select id={minutesId} className="h-8 w-32" value={minutes} onChange={(event) => setMinutes(Number(event.target.value))}>
+            {minutesChoices.map((choice) => <option key={choice} value={choice}>{`${choice} minutos`}</option>)}
+          </Select>
+          <Button variant="ghost" size="sm" onClick={() => { void saveMinutes(); }}>Salvar duração</Button>
+        </div>
+      ) : null}
+      {notice ? <p role="status" className="text-sm" data-testid="reveal-notice">{notice}</p> : null}
+      <ConfirmDialog
+        open={asking !== null}
+        title="Revelar este dado de saúde?"
+        description={asking ? `${kindLabel[asking.kind]} de ${asking.memberName}. O motivo e a leitura ficam registrados.` : ''}
+        confirmLabel="Revelar"
+        busy={busy || !reasonOk}
+        onConfirm={() => { void open(); }}
+        onCancel={() => { setAsking(null); setReason(''); }}
+      >
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={reasonId} className="text-sm font-medium">Motivo da revelação</label>
+          <textarea
+            id={reasonId}
+            className="min-h-24 rounded-md border border-border bg-background p-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            maxLength={500}
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+            aria-describedby={`${reasonId}-hint`}
+          />
+          <span id={`${reasonId}-hint`} className="text-xs text-muted">{`${reasonLength}/500 · mínimo de 10 caracteres`}</span>
+        </div>
+      </ConfirmDialog>
+    </section>
+  );
+}
