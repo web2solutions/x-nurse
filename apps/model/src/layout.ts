@@ -251,6 +251,19 @@ export function contentSize(placed: readonly Placed[]): { width: number; height:
   return { width: width + 48, height: height + 48 };
 }
 
+/**
+ * The box every card sits in, from the board's origin or from a card moved above or left of
+ * it, so a frame of the whole board also shows cards dragged there.
+ */
+export function contentBox(placed: readonly Placed[]): Box {
+  const x = placed.reduce((min, item) => Math.min(min, item.x), 0);
+  const y = placed.reduce((min, item) => Math.min(min, item.y), 0);
+  const { width, height } = contentSize(placed);
+  return {
+    x, y, width: width - x, height: height - y,
+  };
+}
+
 export type Viewport = { width: number; height: number };
 export type Frame = { zoom: number; panX: number; panY: number };
 

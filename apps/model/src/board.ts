@@ -1,7 +1,7 @@
 import {
   boxesOverlap,
   cardBox,
-  contentSize,
+  contentBox,
   cardRowCount,
   cardWidth,
   columnGap,
@@ -182,7 +182,7 @@ export function frame(state: BoardState): BoardState {
       ...state, zoom, panX: width / 2 - (x + cardWidth / 2) * zoom, panY: frameMargin,
     };
   }
-  return { ...state, ...fitBox({ x: 0, y: 0, ...contentSize(cards) }, state.viewport, 1) };
+  return { ...state, ...fitBox(contentBox(cards), state.viewport, 1) };
 }
 
 function snapshot(state: BoardState): Snapshot {
@@ -259,6 +259,34 @@ export function placeAllowed(
   offset: { dx: number; dy: number },
 ): boolean {
   return !moveIsBlocked(layoutOf({ ...state, offsets: { ...state.offsets, [id]: offset } }), id);
+}
+
+/** Ring spacing and reach, in board pixels, of the search for a free place near a drop. */
+const searchStep = 12;
+const searchRings = 60;
+const searchAngles = 24;
+
+/**
+ * The free place nearest to `offset` where the card may rest, searched in rings around it, or
+ * null when there is none within reach.
+ */
+export function nearestFree(
+  state: BoardState,
+  id: string,
+  offset: { dx: number; dy: number },
+): { dx: number; dy: number } | null {
+  if (placeAllowed(state, id, offset)) {
+    return offset;
+  }
+  const rings = Array.from({ length: searchRings }, (_, ring) => (ring + 1) * searchStep);
+  const candidates = rings.flatMap((radius) => Array.from({ length: searchAngles }, (_, step) => {
+    const angle = (step / searchAngles) * Math.PI * 2;
+    return {
+      dx: Math.round(offset.dx + Math.cos(angle) * radius),
+      dy: Math.round(offset.dy + Math.sin(angle) * radius),
+    };
+  }));
+  return candidates.find((candidate) => placeAllowed(state, id, candidate)) ?? null;
 }
 
 export function reduce(state: BoardState, action: BoardAction): BoardState {

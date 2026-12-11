@@ -1,5 +1,6 @@
 import {
-  focusScale, initialState, layoutOf, placeAllowed, reduce, type BoardState, type ZoomDirection,
+  focusScale, initialState, layoutOf, nearestFree, placeAllowed, reduce,
+  type BoardState, type ZoomDirection,
 } from './board';
 import {
   edgeGeometry, lensOf, renderBoard, surfaceTransform,
@@ -264,9 +265,11 @@ export function bindBoard(root: BoardRoot, catalog: Catalog, keys?: KeySource): 
     }
     state = reduce(state, { type: 'dragging', id });
   };
-  // Drop where the card may rest, else back to the last place it could; a cancel goes home.
+  // Drop where the pointer is, or on the nearest free place when that one is taken; a cancel
+  // goes home.
   const putDown = (press: Press & { id: string }, cancel: boolean): void => {
-    const target = cancel ? press.start : press.valid;
+    const free = cancel ? null : nearestFree(state, press.id, press.offset);
+    const target = cancel ? press.start : free ?? press.valid;
     const missed = { dx: press.offset.dx - target.dx, dy: press.offset.dy - target.dy };
     state = reduce(reduce(state, { type: 'place', id: press.id, ...target }), { type: 'dragging', id: null });
     paint(true);
@@ -279,10 +282,10 @@ export function bindBoard(root: BoardRoot, catalog: Catalog, keys?: KeySource): 
     let message = `${titleOf(press.id)} movido.`;
     if (cancel) {
       message = `Movimento de ${titleOf(press.id)} cancelado.`;
-    } else if (sameOffset(target, press.start) && !sameOffset(press.offset, target)) {
-      message = `${titleOf(press.id)} voltou ao lugar: o destino estava ocupado.`;
-    } else if (!sameOffset(press.offset, target)) {
-      message = `${titleOf(press.id)} ficou no último lugar livre: o destino estava ocupado.`;
+    } else if (free && !sameOffset(press.offset, target)) {
+      message = `${titleOf(press.id)} encaixado no lugar livre mais próximo.`;
+    } else if (!free) {
+      message = `${titleOf(press.id)} ficou no último lugar livre: não há espaço perto do destino.`;
     }
     announce(message);
   };
@@ -475,6 +478,48 @@ export function bindBoard(root: BoardRoot, catalog: Catalog, keys?: KeySource): 
       dy: push(y, viewport?.clientHeight ?? 0),
     };
   };
+  // While the pointer rests near the edge, the board keeps moving, one step a frame.
+  type Frames = { requestAnimationFrame?(callback: () => void): number };
+  const frames = globalThis as Frames;
+  let lastPoint: BoardEvent | null = null;
+  let pushing = false;
+  const pushStep = (): boolean => {
+    const press = drag;
+    if (!press?.id || !press.live || !lastPoint) {
+      return false;
+    }
+    const push = edgePush(lastPoint);
+    if (push.dx === 0 && push.dy === 0) {
+      return false;
+    }
+    state = reduce(state, { type: 'pan', ...push });
+    applyView();
+    const moved = {
+      ...press,
+      id: press.id,
+      offset: {
+        dx: press.offset.dx - push.dx / state.zoom,
+        dy: press.offset.dy - push.dy / state.zoom,
+      },
+    };
+    moved.valid = moveLive(moved);
+    drag = moved;
+    return true;
+  };
+  const keepPushing = (): void => {
+    if (pushing || !frames.requestAnimationFrame) {
+      return;
+    }
+    pushing = true;
+    const tick = (): void => {
+      if (pushStep()) {
+        frames.requestAnimationFrame?.(tick);
+        return;
+      }
+      pushing = false;
+    };
+    frames.requestAnimationFrame(tick);
+  };
   root.addEventListener('pointermove', (event) => {
     if (!drag) {
       return;
@@ -497,22 +542,24 @@ export function bindBoard(root: BoardRoot, catalog: Catalog, keys?: KeySource): 
       pickUp(press.id);
     }
     if (press.live) {
-      const push = edgePush(event);
-      if (push.dx !== 0 || push.dy !== 0) {
-        state = reduce(state, { type: 'pan', ...push });
-        applyView();
-        press.offset = {
-          dx: press.offset.dx - push.dx / state.zoom,
-          dy: press.offset.dy - push.dy / state.zoom,
-        };
-      }
       press.valid = moveLive(press);
     }
     drag = press;
+    lastPoint = event;
+    if (!press.live) {
+      return;
+    }
+    if (frames.requestAnimationFrame) {
+      keepPushing();
+      return;
+    }
+    // Without animation frames (a test host) each move pushes once.
+    pushStep();
   });
   const release = (cancel: boolean): void => {
     const press = drag;
     drag = null;
+    lastPoint = null;
     // Only a real drag or pan spends the click that follows; a tap's click, when the browser
     // still sends one after the repaint, repeats the same focus and changes nothing.
     suppressClick = (press?.distance ?? 0) > 4;

@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import {
   bindBoard, type BoardEvent, type BoardRoot, type KeySource, type LiveNode,
 } from './attach';
-import { initialState, placeAllowed, reduce } from './board';
+import {
+  initialState, nearestFree, placeAllowed, reduce,
+} from './board';
 import type { Catalog, EntitySchema } from './types';
 
 function entity(id: string): EntitySchema {
@@ -150,22 +152,32 @@ describe('004/AC-023.1 drag and drop', () => {
     expect(view.status.textContent).toBe('Cards de volta às suas colunas.');
   });
 
-  it('returns a card dropped on another card to its last free place', () => {
+  it('fits a card dropped on another card into the nearest free place, on every side', () => {
     const view = dom();
     bindBoard(view.root, catalog);
     view.root.fire('pointerdown', { target: onCard });
     view.root.fire('pointermove', { target: null, movementX: 0, movementY: 60 });
     expect(view.card.attributes['data-blocked']).toBe('true');
     view.root.fire('pointerup', { target: null });
-    expect(view.status.textContent).toBe('account voltou ao lugar: o destino estava ocupado.');
-    expect(view.card.moves[0]?.[0]?.transform).toMatch(/^translate\(0px, \d+px\)$/u);
-    expect(view.root.innerHTML).not.toContain('data-act="reset-layout"');
-    view.root.fire('pointerdown', { target: onCard });
-    view.root.fire('pointermove', { target: null, movementX: 300, movementY: 0 });
-    view.root.fire('pointermove', { target: null, movementX: -300, movementY: 60 });
-    view.root.fire('pointerup', { target: null });
-    expect(view.status.textContent).toBe('account ficou no último lugar livre: o destino estava ocupado.');
+    expect(view.status.textContent).toBe('account encaixado no lugar livre mais próximo.');
+    expect(view.card.moves[0]?.[0]?.transform).toMatch(/^translate\(-?\d+px, -?\d+px\)$/u);
     expect(view.root.innerHTML).toContain('data-act="reset-layout"');
+    const moves: [number, number][] = [[-400, 0], [0, -400], [400, 0], [0, 400]];
+    moves.forEach(([dx, dy]) => {
+      view.root.fire('pointerdown', { target: onCard });
+      view.root.fire('pointermove', { target: null, movementX: dx, movementY: dy });
+      view.root.fire('pointerup', { target: null });
+      expect(view.status.textContent).toBe('account movido.');
+    });
+  });
+
+  it('finds the nearest free place, or none within reach', () => {
+    const state = initialState(catalog);
+    const free = nearestFree(state, 'account', { dx: 0, dy: 60 });
+    expect(free).not.toBeNull();
+    expect(placeAllowed(state, 'account', free ?? { dx: 0, dy: 60 })).toBe(true);
+    expect(nearestFree(state, 'account', { dx: 500, dy: 0 })).toEqual({ dx: 500, dy: 0 });
+    expect(nearestFree(state, 'missing', { dx: 0, dy: 0 })).toBeNull();
   });
 
   it('cancels a drag with Escape or a cancelled pointer, and Escape alone closes the focus', () => {
@@ -217,6 +229,55 @@ describe('004/AC-023.1 drag and drop', () => {
     });
     expect(view.surface.style?.transform).not.toBe(pushed);
     view.root.fire('pointerup', { target: null });
+  });
+
+  it('keeps moving the board, frame by frame, while the card rests at the edge', () => {
+    const queue: (() => void)[] = [];
+    const host = globalThis as { requestAnimationFrame?: (callback: () => void) => number };
+    host.requestAnimationFrame = (callback) => queue.push(callback);
+    try {
+      const view = dom();
+      bindBoard(view.root, catalog);
+      view.root.fire('pointerdown', { target: onCard });
+      view.root.fire('pointermove', {
+        target: null, movementX: 2, movementY: 0, clientX: 990, clientY: 300,
+      });
+      expect(queue).toHaveLength(0);
+      view.root.fire('pointermove', {
+        target: null, movementX: 20, movementY: 0, clientX: 990, clientY: 300,
+      });
+      view.root.fire('pointermove', {
+        target: null, movementX: 1, movementY: 0, clientX: 991, clientY: 300,
+      });
+      expect(queue).toHaveLength(1);
+      const seen = new Set<string | undefined>();
+      [1, 2, 3].forEach(() => {
+        queue.shift()?.();
+        seen.add(view.surface.style?.transform);
+      });
+      expect(seen.size).toBe(3);
+      expect(queue).toHaveLength(1);
+      view.root.fire('pointermove', {
+        target: null, movementX: -400, movementY: 0, clientX: 500, clientY: 300,
+      });
+      queue.shift()?.();
+      expect(queue).toHaveLength(0);
+      view.root.fire('pointerup', { target: null });
+      view.root.fire('pointermove', {
+        target: null, movementX: 5, movementY: 0, clientX: 990, clientY: 300,
+      });
+      expect(queue).toHaveLength(0);
+    } finally {
+      delete host.requestAnimationFrame;
+    }
+  });
+
+  it('frames the whole board with cards moved above or left of its origin', () => {
+    const moved = reduce(initialState(catalog), {
+      type: 'place', id: 'account', dx: -900, dy: -300,
+    });
+    const framed = reduce(moved, { type: 'overview' });
+    expect(framed.panX).toBeGreaterThan(reduce(initialState(catalog), { type: 'overview' }).panX);
   });
 
   it('pans and zooms the board in place, without repainting it', () => {
