@@ -59,7 +59,7 @@ A program import is a command over a local file. It does not fetch a catalog hos
 | NFR-006 | Architecture test | Domain package imports no client |
 | NFR-007 | Phase B Playwright suite on the Postgres e2e job of CI | Every AC through the real screen, API, and Postgres |
 
-Decision rules that must not be dropped: detached copy, 24-hour draft, history is not a target, Epley never writes a load, suggestion requires acceptance, bar 10 kg, rest and plates on the server, feed without loads, no leaderboard, public pages `noindex` until launch, confirmed values only after launch, change set without media, name guard, no log for a member without an account, group time zone, operator cannot open a session.
+Decision rules that must not be dropped: detached copy, 24-hour draft, the previous set is history and does not fill the next inputs, Epley never writes a load, completion writes the history-backed target and the next set stays empty, bar 10 kg, rest and plates on the server, feed without loads, public pages `noindex` until launch, confirmed values only after launch, change set without media, name guard, no log for a member without an account, group time zone, operator cannot open a session.
 
 ## 4. Data model
 
@@ -115,7 +115,7 @@ The training feature runs on the real stack, not on a demo (AGENTS.md section 9)
 
 | Risk | Mitigation |
 | --- | --- |
-| A suggestion is read as a prescribed load | FR-005 writes the target only on accept. FR-014 labels it. The next set starts empty. |
+| A suggestion is read as a prescribed load | FR-005 writes the target when the session is completed, from that session's history only. FR-014 labels it. The next set starts empty. |
 | A post leaks a load | The post query does not select those columns. AC-008.1. |
 | A public page indexes an unconfirmed nutrient or a benchmark name | `noindex` until launch. Name guard on the file. No source key in the public body. |
 | An import rewrites a started routine | The copy has no foreign key to the program. AC-002.2. |

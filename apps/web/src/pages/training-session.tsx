@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useParams } from 'react-router';
 import {
-  Check, Share2, Timer, X,
+  Check, Share2, Timer,
 } from 'lucide-react';
 import type { SetInput } from '@x-nurse/contracts';
 import { trainingSetKinds } from '@x-nurse/contracts';
@@ -108,19 +108,6 @@ export function TrainingSessionPage() {
     queryFn: () => api.trainingSuggestions(token, id),
     enabled: session.data?.status === 'completed',
   });
-  const accept = useMutation({
-    mutationFn: (exercise: string) => api.acceptSuggestion(token, id, exercise),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['training-suggestions', token, id] });
-    },
-  });
-  const dismiss = useMutation({
-    mutationFn: (exercise: string) => api.dismissSuggestion(token, id, exercise),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['training-suggestions', token, id] });
-    },
-  });
-
   const { data } = session;
   const submitSet = () => {
     const input: SetInput = {
@@ -344,25 +331,10 @@ export function TrainingSessionPage() {
                     <span className="flex-1">
                       {suggestion.exerciseName}: sugestão de {kg(suggestion.suggestedLoadKg)}
                       <span className="text-subtle"> (estimativa)</span>
+                      {suggestion.lineId
+                        ? '. Gravada como alvo da rotina ao concluir a sessão.'
+                        : '. O histórico sustenta a carga, mas não há linha na rotina, então nada foi gravado.'}
                     </span>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      data-testid={`accept-${suggestion.exerciseName}`}
-                      disabled={!suggestion.lineId || accept.isPending}
-                      onClick={() => accept.mutate(suggestion.exerciseName)}
-                    >
-                      <Check /> Aceitar
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      data-testid={`dismiss-${suggestion.exerciseName}`}
-                      disabled={dismiss.isPending}
-                      onClick={() => dismiss.mutate(suggestion.exerciseName)}
-                    >
-                      <X /> Dispensar
-                    </Button>
                   </li>
                 ))}
               </ul>

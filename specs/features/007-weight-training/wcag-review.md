@@ -24,8 +24,8 @@ Date: 2026-12-06. Reviewer: agent F4 (implementation window 4).
   control or value.
 - **Errors (3.3.1, 3.3.3).** Form refusals render `role="alert"` with a Portuguese message
   naming the problem ("Série recusada. Revise os valores.", "Carga indisponível com a sua
-  barra e anilhas."); the suggestion accept control is disabled with a reason visible in
-  context when no routine line matches.
+  barra e anilhas."); a completed session shows the suggestion as already stored, with no
+  accept or dismiss control.
 - **Status messages (4.1.3).** Async outcomes use `role="status"` ("Ajustes salvos.",
   "Peso registrado.", "Dados de treino apagados.").
 - **Language (3.1.1).** Screens ship in Portuguese (`pt-BR` number and date formats) inside

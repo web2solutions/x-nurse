@@ -43,6 +43,41 @@ test('AC-005.1 the male of 30 years, 180 cm, and 80 kg has a basal rate of 1780.
   await expect(page.getByTestId('nutrition-basal')).toContainText('1780.0 kcal');
 });
 
+test('AC-005.4 the target names the training weight day and ignores the profile weight', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const a = await ac0051Male(request, 'weightday');
+  const profile = await request.put(`${api}/v1/app/profile`, {
+    headers: bearer(a.token),
+    data: {
+      name: 'Peso',
+      contactEmail: null,
+      mobilePhone: null,
+      weightKg: 99,
+      heightCm: 180,
+      biologicalSex: 'male',
+      dateOfBirth: thirtyYearsAgo(),
+      activityLevel: 'moderate',
+      trainingType: 'weight_training',
+      goals: '',
+      healthNotes: '',
+    },
+  });
+  expect(profile.status()).toBe(200);
+
+  const target = await request.get(`${api}/v1/app/nutrition/target`, { headers: bearer(a.token) });
+  const body = await target.json() as { weightKg: number; weightDay: string };
+  expect(body.weightKg).toBe(80);
+  expect(body.weightDay).toMatch(/^\d{4}-\d{2}-\d{2}$/u);
+
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  await page.getByTestId('nutrition-nav-meta').click();
+  const source = page.getByTestId('nutrition-weight-source');
+  await expect(source).toContainText(`Peso de ${body.weightDay}: 80 kg`);
+  await expect(source).toContainText('Treinos');
+  await expect(source).not.toContainText('99');
+});
+
 test('AC-005.2 sex other or a missing weight shows no calories and names the missing input', async ({ page, request }) => {
   test.setTimeout(120_000);
   const other = await member(request, 'other');

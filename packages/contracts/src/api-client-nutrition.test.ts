@@ -72,7 +72,7 @@ describe('api client nutrition calls (008/T-103)', () => {
       [204, null],
       [200, { localDay: '2026-12-06', entries: [entry] }],
       [200, {
-        settings, profile, weightKg: 80, basalRate: 1780, missing: [], target: null,
+        settings, profile, weightKg: 80, weightDay: '2026-12-06', basalRate: 1780, missing: [], target: null,
       }],
       [200, settings],
       [200, settings],

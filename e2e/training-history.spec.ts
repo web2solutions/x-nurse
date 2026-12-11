@@ -211,7 +211,7 @@ test('AC-005.2 a work set below the high end suggests the highest work-set load 
   expect(list[0]!.suggestedLoadKg).toBe(100);
 });
 
-test('AC-005.3 accepting a suggestion writes the routine target and the next inputs are empty', async ({ page, request }) => {
+test('AC-005.3 completing a session writes the routine target and the next inputs are empty', async ({ page, request }) => {
   test.setTimeout(120_000);
   const { email, token } = await member(request, 'accept');
   const { routineId, dayId } = await routineWithLine(request, token, {
@@ -227,17 +227,12 @@ test('AC-005.3 accepting a suggestion writes the routine target and the next inp
   });
   await completeSession(request, token, sessionId);
 
-  await signInMemberUi(page, email);
-  await page.goto(`/treinos/sessao/${sessionId}`);
-  const accepted = page.waitForResponse((res) => res.url().includes('/suggestions/accept') && res.status() === 200);
-  await page.getByTestId('accept-Desenvolvimento militar').click();
-  await accepted;
-
   const routine = await request.get(`${api}/v1/app/training/routines/${routineId}`, {
     headers: bearer(token),
   });
   expect(JSON.stringify(await routine.json())).toContain('"targetLoadKg":102.5');
 
+  await signInMemberUi(page, email);
   const next = await openDraft(request, token);
   await page.goto(`/treinos/sessao/${next}`);
   await expect(page.getByTestId('set-load')).toHaveValue('');
@@ -264,9 +259,8 @@ test(
 
     await signInMemberUi(page, email);
     await page.goto(`/treinos/sessao/${sessionId}`);
-    const dismissed = page.waitForResponse((res) => res.url().includes('/suggestions/dismiss') && res.status() === 200);
-    await page.getByTestId('dismiss-Rosca direta').click();
-    await dismissed;
+    await expect(page.getByTestId('dismiss-Rosca direta')).toHaveCount(0);
+    await expect(page.getByTestId('accept-Rosca direta')).toHaveCount(0);
 
     const routine = await request.get(`${api}/v1/app/training/routines/${routineId}`, {
       headers: bearer(token),

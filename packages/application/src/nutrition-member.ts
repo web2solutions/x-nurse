@@ -85,6 +85,8 @@ export type TargetComputation = {
   readonly settings: NutritionSettingsView;
   readonly profile: NutritionProfileView;
   readonly weightKg: number | null;
+  /** The local day of the weight record the target used. Profile weight is not a source. */
+  readonly weightDay: string | null;
   readonly basalRate: number | null;
   readonly missing: readonly string[];
   readonly target: TargetResult | null;
@@ -113,6 +115,11 @@ export interface NutritionMeasurementPort {
 
 export interface NutritionWeightPort {
   latestUpTo(memberId: string, localDay: string): Promise<number | null>;
+  /** The same record as latestUpTo, with the day it was written (XNU-120). */
+  latestReading(
+    memberId: string,
+    localDay: string,
+  ): Promise<{ weightKg: number; localDay: string } | null>;
 }
 
 /** Who may write a diary: only the member themselves, on their own account. */
@@ -242,7 +249,9 @@ export default class NutritionMember {
   /** The basal rate and the computed macros, or the missing inputs (008/AC-005.2). */
   async target(memberId: string, localDay: string): Promise<TargetComputation> {
     const profile = await this.#profiles.read(memberId);
-    const weightKg = await this.#weights.latestUpTo(memberId, localDay);
+    const reading = await this.#weights.latestReading(memberId, localDay);
+    const weightKg = reading?.weightKg ?? null;
+    const weightDay = reading?.localDay ?? null;
     const settings = await this.settings(memberId);
     const basal = MifflinStJeor.basalRate({
       biologicalSex: profile.biologicalSex ?? 'other',
@@ -253,7 +262,13 @@ export default class NutritionMember {
     });
     if (!basal.ok) {
       return {
-        settings, profile, weightKg, basalRate: null, missing: basal.missing, target: null,
+        settings,
+        profile,
+        weightKg,
+        weightDay,
+        basalRate: null,
+        missing: basal.missing,
+        target: null,
       };
     }
     const computed = DailyTarget.compute({
@@ -268,7 +283,13 @@ export default class NutritionMember {
       weightKg: weightKg as number,
     });
     return {
-      settings, profile, weightKg, basalRate: basal.rate, missing: [], target: computed,
+      settings,
+      profile,
+      weightKg,
+      weightDay,
+      basalRate: basal.rate,
+      missing: [],
+      target: computed,
     };
   }
 

@@ -397,5 +397,9 @@ describe('nutrition stores on Postgres (008/T-102, FR-001..FR-016)', () => {
     await expect(weights.latestUpTo(memberA, '2026-12-07')).resolves.toBe(82.5);
     await expect(weights.latestUpTo(memberA, '2026-12-09')).resolves.toBe(81.0);
     await expect(weights.latestUpTo(memberA, '2026-12-04')).resolves.toBeNull();
+    await expect(weights.latestReading(memberA, '2026-12-07')).resolves.toEqual({
+      weightKg: 82.5, localDay: '2026-12-05',
+    });
+    await expect(weights.latestReading(memberA, '2026-12-04')).resolves.toBeNull();
   });
 });
