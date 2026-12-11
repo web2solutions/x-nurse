@@ -78,7 +78,7 @@ test('sign-in brand, honest nav, coming soon vs 404, session chip, and dead cont
   const menu = page.getByRole('navigation', { name: 'Principal' });
   await expect(menu.getByText('em breve')).toHaveCount(0);
   await expect(menu.getByRole('link')).toHaveText([
-    'Painel', 'Contas', 'Catálogo', 'Treinos', 'Alimentos', 'Auditoria',
+    'Painel', 'Contas', 'Catálogo', 'Treinos', 'Alimentos', 'Auditoria', 'Operadores',
   ]);
 
   // A former placeholder and a typo URL both land on the real 404 (in-app navigation: a reload

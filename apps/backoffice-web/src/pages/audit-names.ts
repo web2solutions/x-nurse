@@ -5,6 +5,7 @@ const actionNames: Record<string, string> = {
   operator_sign_in: 'Entrou no backoffice',
   operator_sign_out: 'Saiu do backoffice',
   operator_second_factor_enrolled: 'Ativou o segundo fator',
+  operator_invite_accepted: 'Aceitou o convite de operador',
   'catalog:read': 'Leu o catálogo',
   'catalog:write': 'Alterou o catálogo',
   'catalog:import': 'Importou o catálogo',

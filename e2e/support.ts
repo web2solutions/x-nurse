@@ -28,6 +28,26 @@ export async function confirmationLink(request: APIRequestContext, email: string
   return link;
 }
 
+/** The operator invite link from the real e-mail Mailpit received (003/FR-004). */
+export async function operatorInviteLink(
+  request: APIRequestContext,
+  email: string,
+): Promise<string> {
+  let link = '';
+  await expect.poll(async () => {
+    const search = await request.get(`${mailpit}/api/v1/search`, { params: { query: `to:${email}` } });
+    const { messages } = await search.json() as { messages: { ID: string }[] };
+    if (messages.length === 0) {
+      return '';
+    }
+    const message = await request.get(`${mailpit}/api/v1/message/${messages[0]!.ID}`);
+    const { Text } = await message.json() as { Text: string };
+    link = /https?:\/\/\S+\/convite#[\w-]+/u.exec(Text)?.[0] ?? '';
+    return link;
+  }, { timeout: 15_000 }).not.toBe('');
+  return link;
+}
+
 /** Signs up through the customer screens, confirms by e-mail, and signs in. */
 export async function signUpCustomer(page: Page, request: APIRequestContext): Promise<string> {
   const email = `e2e-${randomUUID()}@example.test`;

@@ -131,6 +131,7 @@ jobs:
       E2E_SITE_PRODUCTION: '1'
       ALLOWED_ORIGINS: http://127.0.0.1:5176,http://127.0.0.1:5177,http://127.0.0.1:3100
       APP_ORIGIN: http://127.0.0.1:5176
+      BACKOFFICE_ORIGIN: http://127.0.0.1:5177
       ACCESS_TOKEN_SECRET: ci-only-access-secret-not-a-real-secret-000000
       MAILPIT_URL: http://127.0.0.1:8025
       MAIL_FROM: no-reply@x-nurse.local

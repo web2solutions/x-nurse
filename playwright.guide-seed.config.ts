@@ -18,6 +18,7 @@ const env = {
   API_PORT: String(ports.api),
   API_ORIGIN: origins.api,
   APP_ORIGIN: origins.web,
+  BACKOFFICE_ORIGIN: origins.backoffice,
   ALLOWED_ORIGINS: [origins.web, origins.site].join(','),
   ATTEMPT_LIMIT_SCALE: '50',
 } as Record<string, string>;

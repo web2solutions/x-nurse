@@ -13,6 +13,7 @@ const env = {
   API_PORT: String(ports.api),
   API_ORIGIN: origins.api,
   APP_ORIGIN: origins.web,
+  BACKOFFICE_ORIGIN: origins.backoffice,
   APP_URL: origins.web,
   SITE_URL: origins.site,
   NEXT_PUBLIC_APP_URL: origins.web,
