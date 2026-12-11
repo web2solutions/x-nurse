@@ -555,6 +555,15 @@ describe('api composition root', { timeout: 120_000 }, () => {
         .status).toBe(404);
       expect(await (await call('GET', '/v1/public/catalog/categories/nada/pairs')).json())
         .toEqual({ pairs: [] });
+      expect(await (await call('GET', '/v1/admin/legal', undefined, root)).json())
+        .toEqual({ documents: [] });
+      const legalText = { bodyPt: 'Termos completos em português.', bodyEn: 'Full terms in English.' };
+      expect((await call('POST', '/v1/admin/legal/terms', legalText, root)).status).toBe(201);
+      expect((await (await call('GET', '/v1/public/legal')).json() as { documents: unknown[] })
+        .documents).toHaveLength(1);
+      expect((await call('GET', '/v1/app/legal/pending')).status).toBe(401);
+      expect((await call('POST', '/v1/app/legal/accept', { kind: 'terms', version: 1 })).status)
+        .toBe(401);
     } finally {
       await new Promise((resolve) => { server.close(resolve); });
       await container.close();

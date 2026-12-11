@@ -79,7 +79,7 @@ test('sign-in brand, honest nav, coming soon vs 404, session chip, and dead cont
   await expect(menu.getByText('em breve')).toHaveCount(0);
   await expect(menu.getByRole('link')).toHaveText([
     'Painel', 'Contas', 'Exclusões', 'Feedback', 'Catálogo', 'Treinos', 'Alimentos', 'Categorias',
-    'Glossário', 'Artigos', 'Notícias', 'Auditoria', 'Operadores',
+    'Glossário', 'Artigos', 'Notícias', 'Termos', 'Auditoria', 'Operadores',
   ]);
 
   // A former placeholder and a typo URL both land on the real 404 (in-app navigation: a reload
@@ -194,7 +194,9 @@ test('publishing asks for confirmation, refused fields are highlighted, and unsa
   await page.getByRole('button', { name: 'Sair sem salvar' }).click();
   await expect(page).toHaveURL(/\/catalogo$/u);
 
-  // A saved draft with both summaries publishes after confirmation.
+  // A saved draft with both summaries publishes after confirmation. The catalog pages its list,
+  // so the draft is found by name rather than on the first page.
+  await page.getByLabel('Buscar por nome ou slug').fill(`E2E Visual ${suffix}`);
   await page.getByRole('link', { name: `E2E Visual ${suffix}` }).click();
   await page.getByLabel('Resumo (EN)').fill('Summary published by the test.');
   await page.getByRole('button', { name: 'Salvar rascunho' }).click();

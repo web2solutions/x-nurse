@@ -57,6 +57,10 @@ import {
   type PublicEntryView, type PublicationView, pairListSchema, pairPaths,
   type ComparisonPairView,
 } from './content';
+import {
+  legalDocumentListSchema, legalPaths, type LegalDocumentView, type LegalKindValue,
+  type LegalPublishInput,
+} from './legal';
 import ApiFailure from './api-failure';
 import {
   adminOperatorListSchema, adminOperatorSchema, operatorInviteResultSchema, operatorPaths,
@@ -579,6 +583,44 @@ export default class ApiClient {
   async publicEditorial(kind: EditorialKindValue): Promise<PublicEntryView[]> {
     const path = catalogPath(contentPaths.publicEntries, { kind });
     return publicEntryListSchema.parse(await this.#get(path)).entries;
+  }
+
+  /** Every terms and privacy version, newest first (super admin, 003/FR-024). */
+  async adminLegal(token: string): Promise<LegalDocumentView[]> {
+    const body = await this.#get(legalPaths.adminDocuments, token);
+    return legalDocumentListSchema.parse(body).documents;
+  }
+
+  /** Publishes the next version of a document; returns every version. */
+  async adminPublishLegal(
+    token: string,
+    kind: LegalKindValue,
+    input: LegalPublishInput,
+  ): Promise<LegalDocumentView[]> {
+    const path = catalogPath(legalPaths.adminPublish, { kind });
+    const body = await this.#post(path, input, ApiClient.#bearer(token));
+    return legalDocumentListSchema.parse(body).documents;
+  }
+
+  /** The current terms and privacy texts (no session). */
+  async publicLegal(): Promise<LegalDocumentView[]> {
+    return legalDocumentListSchema.parse(await this.#get(legalPaths.publicDocuments)).documents;
+  }
+
+  /** The current versions the signed-in account still has to accept. */
+  async legalPending(token: string): Promise<LegalDocumentView[]> {
+    return legalDocumentListSchema.parse(await this.#get(legalPaths.appPending, token)).documents;
+  }
+
+  /** Accepts one version; returns what is still pending. */
+  async acceptLegal(
+    token: string,
+    kind: LegalKindValue,
+    version: number,
+  ): Promise<LegalDocumentView[]> {
+    const input = { kind, version };
+    const body = await this.#post(legalPaths.appAccept, input, ApiClient.#bearer(token));
+    return legalDocumentListSchema.parse(body).documents;
   }
 
   /** Suggested comparison pairs of a product category (003/FR-028). */

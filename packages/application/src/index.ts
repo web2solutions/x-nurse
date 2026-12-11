@@ -187,6 +187,10 @@ export { default as FeedbackDesk, feedbackCategories, feedbackStates } from './f
 export { default as ContentCategories, categoryKinds } from './content-categories';
 export { default as EditorialDesk, editorialKinds, editorialSpecs } from './editorial';
 export { default as ComparisonPairs, pairLimit } from './comparison-pairs';
+export { default as LegalDocuments, legalKinds } from './legal-documents';
+export type {
+  LegalDocument, LegalDocumentStore, LegalKind, LegalResult, LegalText,
+} from './legal-documents';
 export type {
   ComparisonPair, ComparisonPairStore, PairOutcome, PairResult,
 } from './comparison-pairs';

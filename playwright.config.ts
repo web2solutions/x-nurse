@@ -81,7 +81,22 @@ export default defineConfig({
     baseURL: origins.web,
     trace: 'retain-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  // 003/FR-024: publishing a terms version changes what every account must accept, so that spec
+  // runs in its own project once the rest of the suite is done.
+  projects: [
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'] },
+      // A project testIgnore replaces the top-level one, so it repeats those folders.
+      testIgnore: ['empty-catalog/**', 'guide-seed/**', /legal-acceptance\.spec\.ts$/u],
+    },
+    {
+      name: 'legal',
+      use: { ...devices['Desktop Chrome'] },
+      testMatch: /legal-acceptance\.spec\.ts$/u,
+      dependencies: ['chromium'],
+    },
+  ],
   // Never reuse a running server, not even locally (XNU-135): a server left over from another
   // checkout or an interrupted run can serve another database or another tree, and the suite
   // would prove nothing. An occupied port fails fast instead of being silently reused.

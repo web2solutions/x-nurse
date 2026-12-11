@@ -351,3 +351,10 @@ export type {
   CategoryKindValue, ContentCategoryInput, ContentCategoryView, EditorialEntryView,
   EditorialFieldValues, EditorialKindValue, PublicEntryView, PublicationView, ComparisonPairView,
 } from './content';
+export {
+  legalAcceptInputSchema, legalDocumentListSchema, legalDocumentSchema, legalKindSchema,
+  legalPaths, legalPublishInputSchema,
+} from './legal';
+export type {
+  LegalDocumentView, LegalKindValue, LegalPublishInput,
+} from './legal';

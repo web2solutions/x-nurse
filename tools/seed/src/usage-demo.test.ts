@@ -132,7 +132,10 @@ describe('demo accounts (006/FR-023)', () => {
                   (SELECT count(*)::int FROM glossary_terms WHERE origin = 'import'
                      AND definition_pt IS NULL) AS drafts,
                   (SELECT count(*)::int FROM guide_articles) AS articles,
-                  (SELECT count(*)::int FROM news_items) AS news`,
+                  (SELECT count(*)::int FROM news_items) AS news,
+                  (SELECT count(*)::int FROM legal_documents) AS legal,
+                  (SELECT count(*)::int FROM accounts a WHERE NOT EXISTS (
+                     SELECT 1 FROM legal_acceptances l WHERE l.account_id = a.id)) AS unaccepted`,
         );
         expect(support).toEqual([{
           sealed: 5,
@@ -143,6 +146,8 @@ describe('demo accounts (006/FR-023)', () => {
           articles: 1,
           news: 1,
           drafts: expect.any(Number),
+          legal: 2,
+          unaccepted: 0,
         }]);
         expect(again.accounts).toBe(0);
         expect(again.items).toBe(0);

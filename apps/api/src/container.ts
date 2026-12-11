@@ -8,13 +8,13 @@ import {
   PostgresBackofficeReadStore, PostgresCatalogStore, PostgresGroupStore, PostgresInventoryStore,
   PostgresMemberProfileStore, PostgresMemberStore, PostgresOperatorStore, PostgresRevealStore,
   PostgresDeletionStore, PostgresCoachStore, PostgresFeedbackStore, PostgresContentCategoryStore,
-  PostgresEditorialStore, PostgresComparisonPairStore,
+  PostgresEditorialStore, PostgresComparisonPairStore, PostgresLegalDocumentStore,
   PostgresScheduleStore, PostgresStackStore, RandomTokens, SystemClock, UuidSource,
 } from '@x-nurse/adapters';
 import {
   AccountSearch, AccountSupport, AttemptLimits, AuditQuery, CatalogEditor, CloseAccount,
   CustomerRecovery, DeletionRequests, FeedbackDesk, ContentCategories, EditorialDesk,
-  ComparisonPairs,
+  ComparisonPairs, LegalDocuments,
   CustomerSessions, CustomerSignUp, DashboardSummary, DoseSchedule, GroupSettingsEditor,
   HealthReveals, InventoryKeeper, MemberDirectory, OperatorAdmin, OperatorSignIn, ProfileBook,
   type AuthPorts,
@@ -23,6 +23,7 @@ import {
   adminAuthPaths, appAuthPaths, auditPaths, backofficePaths, catalogPaths,
   coachPaths, groupPaths, inventoryPaths, memberPaths, nutritionPaths, operatorPaths, profilePaths,
   schedulePaths, stackPaths, trainingPaths, deletionPaths, feedbackPaths, contentPaths, pairPaths,
+  legalPaths,
 } from '@x-nurse/contracts';
 import type { Sequelize } from 'sequelize';
 import ApiConfig, { type Env } from './api-config';
@@ -42,6 +43,7 @@ import FeedbackController from './feedback-controller';
 import ContentController from './content-controller';
 import EditorialController from './editorial-controller';
 import PairsController from './pairs-controller';
+import LegalController from './legal-controller';
 import RevealController from './reveal-controller';
 import HealthController from './health-controller';
 import CustomerGate from './customer-gate';
@@ -181,6 +183,11 @@ export default class Container {
       clock,
       saveAudit: (row) => auditStore.audit(row),
     }), operators);
+    const legal = new LegalController(new LegalDocuments({
+      store: new PostgresLegalDocumentStore(this.sequelize),
+      clock,
+      saveAudit: (row) => auditStore.audit(row),
+    }), operators, gate);
     const pairs = new PairsController(new ComparisonPairs({
       store: new PostgresComparisonPairStore(this.sequelize),
       ids: ports.ids,
@@ -376,6 +383,11 @@ export default class Container {
       .add('POST', pairPaths.adminPairs, (request) => pairs.add(request))
       .add('DELETE', pairPaths.adminPair, (request) => pairs.remove(request))
       .add('GET', pairPaths.publicPairs, (request) => pairs.visible(request))
+      .add('GET', legalPaths.adminDocuments, (request) => legal.history(request))
+      .add('POST', legalPaths.adminPublish, (request) => legal.publish(request))
+      .add('GET', legalPaths.publicDocuments, () => legal.current())
+      .add('GET', legalPaths.appPending, (request) => legal.pending(request))
+      .add('POST', legalPaths.appAccept, (request) => legal.accept(request))
       .add('GET', backofficePaths.adminDashboard, (request) => reads.dashboard(request))
       .add('GET', trainingPaths.memberPrograms, (request) => training.programs(request))
       .add('POST', trainingPaths.memberStartProgram, (request) => training.startProgram(request))

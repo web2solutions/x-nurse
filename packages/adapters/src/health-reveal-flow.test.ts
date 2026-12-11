@@ -173,4 +173,60 @@ describe('health reveal on Postgres (003/FR-012)', () => {
     });
     expect(masked).toEqual([]);
   });
+  // Review follow-up: the reveal role sees only the protocol and dose note of the reveal's own
+  // member, even when a reveal row names a dose of another member.
+  it('scopes the reveal policies to the member of the open reveal', async () => {
+    const [[group]] = await database.query('SELECT group_id FROM members WHERE id = :memberId', {
+      replacements: { memberId },
+    }) as [{ group_id: string }[], unknown];
+    const other = randomUUID();
+    const otherProtocol = randomUUID();
+    const otherDose = randomUUID();
+    await database.query(
+      `INSERT INTO members (id, group_id, name, role) VALUES (:other, :groupId, 'Bia', 'dependent');
+       INSERT INTO protocols (id, group_id, kind, member_id)
+         VALUES (:otherProtocol, :groupId, 'peptide', :other);
+       INSERT INTO scheduled_doses (id, group_id, protocol_id, state, due_on, note)
+         VALUES (:otherDose, :groupId, :otherProtocol, 'pending', '2026-12-10', :note)`,
+      {
+        replacements: {
+          other, otherProtocol, otherDose, groupId: group!.group_id, note: vault.seal('outra'),
+        },
+      },
+    );
+    const opened = await reveals.reveal(support, {
+      accountId, kind: 'dose_note', itemId: doseId, justification: 'Cliente pediu ajuda no chamado 7',
+    });
+    if (opened.status !== 'revealed') throw new Error('reveal refused');
+    // A forged reveal names the other member's dose with this member: the policy refuses it.
+    const forged = randomUUID();
+    await database.query(
+      `INSERT INTO health_reveals (id, operator_id, member_id, item_kind, item_id,
+         justification, revealed_at, expires_at)
+       SELECT :forged, operator_id, member_id, item_kind, :otherDose, justification,
+              revealed_at, expires_at FROM health_reveals WHERE id = :id`,
+      { replacements: { forged, otherDose, id: opened.id } },
+    );
+    const seen = async (revealId: string) => database.transaction(async (transaction) => {
+      await database.query('SET LOCAL ROLE app_reveal', { transaction });
+      await database.query(
+        `SELECT set_config('app.reveal_id', :revealId, true),
+                set_config('app.operator_id', :operatorId, true),
+                set_config('app.at', :at, true)`,
+        {
+          replacements: { revealId, operatorId: support.operatorId, at: now.toISOString() },
+          transaction,
+        },
+      );
+      const [protocols] = await database.query('SELECT member_id FROM protocols', { transaction });
+      const [doses] = await database.query('SELECT id FROM scheduled_doses', { transaction });
+      return { protocols, doses };
+    });
+    await expect(seen(opened.id)).resolves.toEqual({
+      protocols: [{ member_id: memberId }], doses: [{ id: doseId }],
+    });
+    await expect(seen(forged)).resolves.toEqual({
+      protocols: [{ member_id: memberId }], doses: [],
+    });
+  });
 });
