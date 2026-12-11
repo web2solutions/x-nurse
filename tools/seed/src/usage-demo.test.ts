@@ -19,7 +19,7 @@ import {
 import { dryRunDatabase } from '@x-nurse/adapters/testing';
 import { describe, expect, it } from 'vitest';
 import PeptideCards from './peptide-cards.ts';
-import UsageDemo, { requireSeedStep } from './usage-demo.ts';
+import UsageDemo, { demoOperators, requireSeedStep } from './usage-demo.ts';
 
 const key = `k1:${Buffer.alloc(32, 4).toString('base64')}`;
 
@@ -141,8 +141,12 @@ describe('demo accounts (006/FR-023)', () => {
              (SELECT count(*)::int FROM operators) AS operators`,
         );
         expect(counts).toEqual([{
-          accounts: 5, items: 40, protocols: 40, routines: 5, meals: 25, settings: 5, operators: 1,
+          accounts: 5, items: 40, protocols: 40, routines: 5, meals: 25, settings: 5, operators: 5,
         }]);
+        const [operators] = await stocked.query("SELECT email, array_to_string(roles, ',') AS roles FROM operators ORDER BY email");
+        expect(operators).toEqual(demoOperators
+          .map((operator) => ({ email: operator.email, roles: operator.roles.join(',') }))
+          .sort((a, b) => a.email.localeCompare(b.email)));
       } finally {
         await close();
       }

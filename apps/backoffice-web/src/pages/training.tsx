@@ -341,7 +341,7 @@ export function TrainingAdminPage() {
   useEffect(() => { void load(); }, [load]);
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6">
+    <div className="space-y-6">
       <PageHeader
         title="Treinos"
         description="Programas e exercícios importados, confirmação de campos e publicação."

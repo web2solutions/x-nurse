@@ -60,12 +60,14 @@ test('support searches a real account and the dashboard shows aggregates only (X
   await expect(row).toBeVisible();
   await expect(row.getByText('Verificação pendente')).toBeVisible();
 
-  // The detail panel is the real row; the health reveal stays a declared, disabled gap (T-110).
+  // The detail drawer is the real row; health values never reach this screen.
   await row.click();
-  await expect(page.getByText('Dados de saúde (cifrados)')).toBeVisible();
-  const reveal = page.getByRole('button', { name: 'Revelar com motivo' });
-  await expect(reveal).toBeDisabled();
-  await expect(page.getByText(/chega em 003\/T-110/u)).toBeVisible();
+  const detail = page.getByTestId('account-detail');
+  await expect(detail).toBeVisible();
+  await expect(detail.getByText('Dados de saúde (cifrados)')).toBeVisible();
+  await expect(detail.getByText(customerEmail).first()).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(detail).toHaveCount(0);
 
   // AC-021.1: the dashboard shows aggregates and no customer datum at all. The operator
   // session lives in memory only (003/FR-002), so we navigate in the app, never by reload.
@@ -104,9 +106,12 @@ test('support searches a real account and the dashboard shows aggregates only (X
     .getByRole('row', { name: new RegExp(`^${today} `, 'u') });
   await expect(todayRow.getByRole('cell', { name: /^\d+$/u })).toBeAttached();
   await expect(todayRow.getByRole('cell', { name: /^\d+$/u })).not.toHaveText('0');
-  await expect(page.getByText('Atividade recente')).toBeVisible();
-  // The feed is the real audit trail of this very session: the accounts read above is in it.
-  await expect(page.getByRole('cell', { name: 'Consultou as contas' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Atividade recente' })).toBeVisible();
+  // The feed is the real audit trail of this very session, changes only: the sign-in is in it,
+  // the accounts read above is not (audit of 2026-12-11, finding 7).
+  const feed = page.getByTestId('recent-activity');
+  await expect(feed.getByRole('cell', { name: 'Entrou no backoffice' }).first()).toBeVisible();
+  await expect(feed.getByRole('cell', { name: 'Consultou as contas' })).toHaveCount(0);
   await expect(page.getByText(customerEmail)).toHaveCount(0);
 });
 

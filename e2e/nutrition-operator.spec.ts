@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type APIRequestContext } from '@playwright/test';
+import { totp } from './training-support';
 import {
   api, bearer, createOperator, db, foodSnapshotFile, importFoods, member, operatorToken,
   resetAttempts, seedFood, signInCatalogEditorUi, site,
@@ -319,16 +320,30 @@ test('AC-016.2 a catalog editor is denied the member diary', async ({ request })
   expect(body).not.toContain('entries');
 });
 
+/** Signs in a role that must enroll the second factor at first sign-in (003/FR-002). */
+async function enrolledToken(request: APIRequestContext, email: string): Promise<string> {
+  const first = await request.post(`${api}/v1/admin/auth/sign-in`, {
+    data: { email, password: 'operator long password' },
+  });
+  const enroll = await first.json() as { status: string; ticket: string; secret: string };
+  expect(enroll.status).toBe('enroll');
+  const enrolled = await request.post(`${api}/v1/admin/auth/enroll`, {
+    data: { ticket: enroll.ticket, code: totp(enroll.secret) },
+  });
+  expect(enrolled.status()).toBe(200);
+  return (await enrolled.json() as { token: string }).token;
+}
+
 // 003 section 6.1: catalog work belongs to the super admin and the catalog editor; support only
 // reads the product catalog and never touches the shared food catalog.
 test('XNU-67 the super admin works the food catalog and support is denied it', async ({ request }) => {
   test.setTimeout(120_000);
-  const admin = await operatorToken(request, createOperator('super admin'));
+  const admin = await enrolledToken(request, createOperator('super admin'));
   const listed = await request.get(`${api}/v1/admin/nutrition/foods`, { headers: bearer(admin) });
   expect(listed.status()).toBe(200);
   expect(Array.isArray((await listed.json() as { foods: unknown[] }).foods)).toBe(true);
 
-  const support = await operatorToken(request, createOperator('support'));
+  const support = await enrolledToken(request, createOperator('support'));
   const denied = await request.get(`${api}/v1/admin/nutrition/foods`, { headers: bearer(support) });
   expect(denied.status()).toBe(403);
   expect(await denied.json()).toEqual({ code: 'role_denied', fields: [] });

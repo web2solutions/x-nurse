@@ -136,7 +136,7 @@ export function DataTable<Row>({
                         type="button"
                         onClick={() => toggle(column.key)}
                         className="inline-flex items-center gap-1 rounded uppercase tracking-wider hover:text-foreground focus-visible:outline-2 focus-visible:outline-focus"
-                        aria-label={`${InterfaceCopy.text(copy, 'sortBy')} ${column.header}`}
+                        title={`${InterfaceCopy.text(copy, 'sortBy')} ${column.header}`}
                       >
                         {column.header}
                         {active === 'ascending' ? <ArrowUp className="size-3" aria-hidden /> : null}

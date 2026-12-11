@@ -85,7 +85,10 @@ test('AC-018.1 the super admin filters the audit by one operator and only that o
   await expectOnlyOperator(page, editor);
   await expect(page.getByTestId('audit-page')).toHaveText('Página 1 de 1');
 
-  // The action filter narrows the same trail.
+  // Reads are left out by default; the operator asks for them, then the action filter narrows
+  // the same trail.
+  await expect(page.getByRole('cell', { name: 'Leu o catálogo' })).toHaveCount(0);
+  await page.getByLabel('Só alterações e recusas').uncheck();
   await page.getByLabel('Ação').fill('catalog');
   await page.getByRole('button', { name: 'Aplicar' }).click();
   await expectOnlyOperator(page, editor);

@@ -25,6 +25,14 @@ const estimateNutrients = [
 
 const draftNutrients = ['calories', 'protein', 'carbohydrate', 'fat'] as const;
 
+/** Labels of the nutrients a new food starts with, with the unit of the stored value. */
+const draftNutrientLabels: Record<(typeof draftNutrients)[number], string> = {
+  calories: 'Calorias (kcal)',
+  protein: 'Proteína (g)',
+  carbohydrate: 'Carboidrato (g)',
+  fat: 'Gordura (g)',
+};
+
 /** The Portuguese message for a refused estimate, keyed by the domain reason (008/FR-012). */
 function refusalMessage(reason: string | undefined): string {
   const messages: Record<string, string> = {
@@ -534,7 +542,7 @@ function CreateFoodCard({ onChanged, onError }: {
             )}
           </Field>
           {draftNutrients.map((key) => (
-            <Field key={key} label={`Nutriente: ${key}`}>
+            <Field key={key} label={draftNutrientLabels[key]}>
               {(id) => (
                 <Input
                   id={id}
@@ -584,7 +592,7 @@ export function NutritionAdminPage() {
   useEffect(() => { void load(); }, [load]);
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6">
+    <div className="space-y-6">
       <PageHeader
         title="Alimentos"
         description="Catálogo compartilhado: nomes, proveniência, conflitos e estimativas."
