@@ -136,5 +136,7 @@ describe('compound snapshot (006/FR-022)', () => {
     expect(CompoundSnapshot.load([sarm]).rejected[0]?.reason).toBe(
       'the type is not a steroid or a supplement',
     );
+    const withoutSynonyms = CompoundSnapshot.load([{ ...row, synonyms: null }]);
+    expect(withoutSynonyms.ready[0]?.profile.synonyms).toEqual([]);
   });
 });

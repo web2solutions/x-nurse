@@ -96,6 +96,31 @@ describe('seed command (006/FR-021, FR-022)', () => {
       rmSync(listed.dir, { recursive: true, force: true });
     }
     expect(await cli.run({}, '/x', '/y')).toMatchObject({ code: 2 });
+
+    const extras = files([], []);
+    try {
+      const unread = await cli.run(
+        { DATABASE_URL: 'postgres://unused' },
+        extras.compounds,
+        extras.foods,
+        '/no/sarms.json',
+        extras.foods,
+      );
+      expect(unread.code).toBe(2);
+      expect(unread.out).toContain('nothing written');
+      writeFileSync(extras.compounds, JSON.stringify([]));
+      writeFileSync(path.join(extras.dir, 'not-a-list.json'), '{}');
+      const shape = await cli.run(
+        { DATABASE_URL: 'postgres://unused' },
+        extras.compounds,
+        extras.foods,
+        path.join(extras.dir, 'not-a-list.json'),
+      );
+      expect(shape.code).toBe(2);
+      expect(shape.out).toContain('not a list');
+    } finally {
+      rmSync(extras.dir, { recursive: true, force: true });
+    }
   });
 
   it('loads the compound snapshot and the food snapshot, then changes nothing the second time', async () => {
