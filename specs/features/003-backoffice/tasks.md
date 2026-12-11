@@ -102,14 +102,14 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/backoffice-we
 - [ ] T-102
 - [ ] T-103
 - [ ] T-104 (partial, XNU-80: catalog screen denies affiliate finance and the API audits it, `e2e/catalog-publish.spec.ts` AC-003.1; other guarded screens open)
-- [ ] T-105
+- [x] T-105 (XNU-67: invite by e-mail, accept, regrant, deactivate and reactivate on Postgres; last super admin refused by a database trigger; `e2e/operators.spec.ts`, `operator-admin-flow.test.ts` AC-004.1)
 - [ ] T-106
 - [ ] T-107 (partial, XNU-80: list, draft, bilingual publish rule, archive on Postgres with e2e; version restore, every product type form, and import edit marks open)
 - [ ] T-108
 - [ ] T-109 (partial, XNU-94: search by e-mail or identifier on the real API and the real screen, health data absent from the answer, denied roles audited before any read; `e2e/backoffice-real-reads.spec.ts`; reveal, deletion, resend, filters, export, and pagination stay open)
-- [ ] T-110
-- [ ] T-111
-- [ ] T-112
+- [x] T-110 (XNU-67: masked list, justified reveal for 5 to 60 minutes, app_reveal role with reveal-bound policies, audited reads; `e2e/health-reveal.spec.ts`, `health-reveal-flow.test.ts` AC-012.1)
+- [x] T-111 (XNU-67: request with reason, e-mail confirmation, completion by typing the e-mail through CloseAccount, 7-day expiry; `e2e/deletion-requests.spec.ts`, `deletion-request-flow.test.ts` AC-013.1; member-only deletion stays with 002/FR-017)
+- [x] T-112 (XNU-67: resend confirmation and send recovery from Contas, no password control; `e2e/backoffice-real-reads.spec.ts`, `account-support-flow.test.ts`)
 - [ ] T-113
 - [ ] T-114
 - [x] T-115 (XNU-83: audit query filters, pagination, detail and CSV export on Postgres; `e2e/audit.spec.ts` AC-018.1 and §6.1 read-own)

@@ -123,6 +123,11 @@ describe('demo accounts (006/FR-023)', () => {
           accounts: 0, operator: true, items: 0, routines: 0, meals: 0,
         });
         const again = await new UsageDemo().apply(stocked, stocked, env);
+        const [support] = await stocked.query(
+          `SELECT (SELECT count(*)::int FROM profiles WHERE sealed IS NOT NULL) AS sealed,
+                  (SELECT count(*)::int FROM deletion_requests) AS deletions`,
+        );
+        expect(support).toEqual([{ sealed: 5, deletions: 1 }]);
         expect(again.accounts).toBe(0);
         expect(again.items).toBe(0);
 
