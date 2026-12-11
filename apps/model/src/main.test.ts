@@ -5,7 +5,10 @@ import type { Catalog } from './types';
 const emptyCatalog: Catalog = { readAt: 't', entities: [], errors: [] };
 
 type Host = {
-  document?: { getElementById(id: string): { innerHTML: string } | null };
+  document?: {
+    getElementById(id: string): { innerHTML: string } | null;
+    addEventListener?(type: string, listener: (event: { key?: string }) => void): void;
+  };
   innerWidth?: number;
   fetch?: typeof fetch;
 };
@@ -40,6 +43,16 @@ describe('model boot', () => {
       setTimeout(resolve, 0);
     });
     expect(root.innerHTML).toContain('data-exclusions');
+    const keyTypes: string[] = [];
+    host.document = {
+      getElementById: () => root,
+      addEventListener: (type) => { keyTypes.push(type); },
+    };
+    boot(() => Promise.resolve(emptyCatalog));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
+    expect(keyTypes).toEqual(['keydown']);
     host.innerWidth = 900;
     const calls: (RequestInit | undefined)[] = [];
     host.fetch = (async (_input: unknown, init?: RequestInit) => {
