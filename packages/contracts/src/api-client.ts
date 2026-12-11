@@ -30,6 +30,8 @@ import {
   backofficePaths,
   type AdminAccountSearch,
   type AdminDashboard,
+  supportMailSchema,
+  type SupportMail,
 } from './backoffice';
 import ApiFailure from './api-failure';
 import {
@@ -355,6 +357,18 @@ export default class ApiClient {
       ? backofficePaths.adminAccounts
       : `${backofficePaths.adminAccounts}?q=${encodeURIComponent(trimmed)}`;
     return adminAccountSearchSchema.parse(await this.#get(path, token));
+  }
+
+  /** Support resends the confirmation link of an unconfirmed account (003/FR-014). */
+  async adminResendConfirmation(token: string, accountId: string): Promise<SupportMail> {
+    const path = catalogPath(backofficePaths.adminResendConfirmation, { id: accountId });
+    return supportMailSchema.parse(await this.#post(path, {}, ApiClient.#bearer(token)));
+  }
+
+  /** Support sends a password-recovery link; support never sees or sets a password (FR-014). */
+  async adminSendRecovery(token: string, accountId: string): Promise<SupportMail> {
+    const path = catalogPath(backofficePaths.adminSendRecovery, { id: accountId });
+    return supportMailSchema.parse(await this.#post(path, {}, ApiClient.#bearer(token)));
   }
 
   /** Every operator for the super admin (003/FR-004); never a password or a secret. */

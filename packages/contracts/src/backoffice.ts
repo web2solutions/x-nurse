@@ -8,7 +8,14 @@ import { z } from 'zod';
 export const backofficePaths = {
   adminAccounts: '/v1/admin/accounts',
   adminDashboard: '/v1/admin/dashboard',
+  adminResendConfirmation: '/v1/admin/accounts/:id/resend-confirmation',
+  adminSendRecovery: '/v1/admin/accounts/:id/send-recovery',
 } as const;
+
+/** The answer of a support mail (003/FR-014): false when the mail failed and can be retried. */
+export const supportMailSchema = z.object({ mailSent: z.boolean() });
+
+export type SupportMail = z.infer<typeof supportMailSchema>;
 
 export const adminAccountSchema = z.object({
   id: z.string(),

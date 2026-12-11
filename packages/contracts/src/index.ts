@@ -136,9 +136,10 @@ export {
   adminDashboardSchema,
   backofficePaths,
   dayCountSchema,
+  supportMailSchema,
 } from './backoffice';
 export type {
-  AdminAccount, AdminAccountSearch, AdminDashboard, DayCount,
+  AdminAccount, AdminAccountSearch, AdminDashboard, DayCount, SupportMail,
 } from './backoffice';
 export {
   acceptInviteInputSchema,

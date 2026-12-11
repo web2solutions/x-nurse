@@ -10,9 +10,9 @@ import {
   PostgresScheduleStore, PostgresStackStore, RandomTokens, SystemClock, UuidSource,
 } from '@x-nurse/adapters';
 import {
-  AccountSearch, AttemptLimits, AuditQuery, CatalogEditor, CustomerRecovery, CustomerSessions,
-  CustomerSignUp, DashboardSummary, DoseSchedule, GroupSettingsEditor, InventoryKeeper,
-  MemberDirectory, OperatorAdmin, OperatorSignIn, ProfileBook,
+  AccountSearch, AccountSupport, AttemptLimits, AuditQuery, CatalogEditor, CustomerRecovery,
+  CustomerSessions, CustomerSignUp, DashboardSummary, DoseSchedule, GroupSettingsEditor,
+  InventoryKeeper, MemberDirectory, OperatorAdmin, OperatorSignIn, ProfileBook,
   type AuthPorts,
 } from '@x-nurse/application';
 import {
@@ -181,6 +181,7 @@ export default class Container {
       new AccountSearch(readsStore, (row) => readsStore.audit(row), clock),
       new DashboardSummary(readsStore, (row) => readsStore.audit(row), clock),
       operators,
+      new AccountSupport(ports, (row) => readsStore.audit(row)),
     );
     const training = new TrainingController({
       sequelize: this.sequelize,
@@ -292,6 +293,8 @@ export default class Container {
       .add('GET', auditPaths.adminAudit, (request) => audit.entries(request))
       .add('GET', auditPaths.adminAuditExport, (request) => audit.export(request))
       .add('GET', backofficePaths.adminAccounts, (request) => reads.accounts(request))
+      .add('POST', backofficePaths.adminResendConfirmation, (request) => reads.resendConfirmation(request))
+      .add('POST', backofficePaths.adminSendRecovery, (request) => reads.sendRecovery(request))
       .add('GET', backofficePaths.adminDashboard, (request) => reads.dashboard(request))
       .add('GET', trainingPaths.memberPrograms, (request) => training.programs(request))
       .add('POST', trainingPaths.memberStartProgram, (request) => training.startProgram(request))

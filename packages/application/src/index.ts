@@ -182,6 +182,8 @@ export { default as BackofficeTraining, confirmableProgramFields } from './backo
 export type { BackofficeResult } from './backoffice-training';
 export { default as localDayIn } from './member-local-day';
 export { default as AccountSearch } from './account-search';
+export { default as AccountSupport } from './account-support';
+export type { AccountSupportResult } from './account-support';
 export { accountQueryMaxLength, accountSearchPageSize } from './account-search';
 export type { AccountSearchResult } from './account-search';
 export { default as DashboardSummary } from './dashboard-summary';

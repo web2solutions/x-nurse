@@ -1,10 +1,12 @@
 import {
   useCallback, useEffect, useMemo, useRef, useState,
 } from 'react';
-import { Search, ShieldAlert, Users } from 'lucide-react';
 import {
-  Avatar, Button, DataTable, DetailDrawer, Facts, FilterBar, FilterField, Input, PageHeader,
-  Select, StatusBadge, type Column,
+  KeyRound, MailCheck, Search, ShieldAlert, Users,
+} from 'lucide-react';
+import {
+  Avatar, Button, ConfirmDialog, DataTable, DetailDrawer, Facts, FilterBar, FilterField, Input,
+  PageHeader, Select, StatusBadge, type Column,
 } from '@x-nurse/ui';
 import { ApiFailure, type AdminAccount, type AdminAccountSearch } from '@x-nurse/contracts';
 import { api } from '../api';
@@ -22,9 +24,32 @@ export function accountsFailure(failure: unknown): string {
     role_denied: 'Seu papel não permite consultar contas.',
     session_ended: 'Sua sessão terminou. Entre de novo.',
     validation_failed: 'Revise a busca destacada.',
+    already_confirmed: 'Esta conta já confirmou o e-mail.',
+    no_password: 'Esta conta não entra com senha; não há o que recuperar.',
+    not_found: 'A conta não existe mais.',
   };
   return messages[code] ?? 'Não foi possível concluir. Tente de novo.';
 }
+
+type SupportMail = 'confirmation' | 'recovery';
+
+type SupportCopy = { title: string; body: string; action: string; sent: string };
+
+const supportCopy: Record<SupportMail, SupportCopy> = {
+  confirmation: {
+    title: 'Reenviar a confirmação?',
+    body: 'A conta recebe um novo link de confirmação, válido por 24 horas.',
+    action: 'Reenviar confirmação',
+    sent: 'Link de confirmação enviado para',
+  },
+  recovery: {
+    title: 'Enviar o link de recuperação?',
+    body: 'A conta recebe um link para definir uma nova senha, válido por 1 hora. '
+      + 'Você não vê nem define a senha.',
+    action: 'Enviar recuperação de senha',
+    sent: 'Link de recuperação enviado para',
+  },
+};
 
 function shortId(id: string): string {
   return id.slice(0, 8);
@@ -114,6 +139,30 @@ export function AccountsPage() {
   const [result, setResult] = useState<AdminAccountSearch | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<AdminAccount | null>(null);
+  const [asking, setAsking] = useState<SupportMail | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const canSupport = session?.roles.some((role) => role === 'support' || role === 'super admin') ?? false;
+
+  const sendSupport = async () => {
+    if (!session || !selected || asking === null) {
+      return;
+    }
+    setBusy(true);
+    try {
+      const sent = asking === 'confirmation'
+        ? await api.adminResendConfirmation(session.token, selected.id)
+        : await api.adminSendRecovery(session.token, selected.id);
+      setNotice(sent.mailSent
+        ? `${supportCopy[asking].sent} ${selected.email}.`
+        : 'O envio de e-mail falhou. Tente de novo em instantes.');
+    } catch (failure) {
+      setNotice(accountsFailure(failure));
+    } finally {
+      setBusy(false);
+      setAsking(null);
+    }
+  };
   // A new search fires while the previous one may still be in flight; only the latest answer
   // may reach the table, so a stale page cannot overwrite the current query (003/FR-011).
   const requestSeq = useRef(0);
@@ -143,6 +192,16 @@ export function AccountsPage() {
 
   useEffect(() => { void load(); }, [load]);
 
+  // Searching the same text again refreshes the rows, so a change made elsewhere shows up.
+  const search = () => {
+    const next = typed.trim();
+    if (next === applied) {
+      void load();
+    } else {
+      setApplied(next);
+    }
+  };
+
   const rows = useMemo(
     () => (result?.accounts ?? []).filter((account) => status === '' || account.status === status),
     [result, status],
@@ -155,7 +214,7 @@ export function AccountsPage() {
     <div className="space-y-4">
       <PageHeader title="Contas" description={shown} />
       {error ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
-      <FilterBar label="Busca de contas" onApply={() => setApplied(typed.trim())}>
+      <FilterBar label="Busca de contas" onApply={search}>
         <FilterField label="E-mail ou identificador" grow>
           {(id) => (
             <span className="relative block">
@@ -196,7 +255,7 @@ export function AccountsPage() {
       />
       <DetailDrawer
         open={selected !== null}
-        onClose={() => setSelected(null)}
+        onClose={() => { setSelected(null); setNotice(null); }}
         title={selected?.email ?? ''}
         subtitle={selected ? <span className="font-mono">{`ID ${selected.id}`}</span> : undefined}
         testId="account-detail"
@@ -220,6 +279,28 @@ export function AccountsPage() {
                 { label: 'Protocolos', value: <span className="font-mono">{selected.protocols}</span> },
               ]}
             />
+            {canSupport ? (
+              <section className="space-y-3 rounded-lg border border-border bg-card p-4" aria-labelledby="support-mail-title">
+                <h3 id="support-mail-title" className="text-sm font-medium">Atendimento</h3>
+                <p className="text-xs text-muted">
+                  O cliente recebe o link por e-mail. O suporte nunca vê nem define a senha.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {selected.status === 'pending' ? (
+                    <Button variant="secondary" size="sm" onClick={() => { setNotice(null); setAsking('confirmation'); }}>
+                      <MailCheck className="size-4" aria-hidden />
+                      {supportCopy.confirmation.action}
+                    </Button>
+                  ) : (
+                    <Button variant="secondary" size="sm" onClick={() => { setNotice(null); setAsking('recovery'); }}>
+                      <KeyRound className="size-4" aria-hidden />
+                      {supportCopy.recovery.action}
+                    </Button>
+                  )}
+                </div>
+                {notice ? <p role="status" className="text-sm" data-testid="account-support-notice">{notice}</p> : null}
+              </section>
+            ) : null}
             <section className="rounded-lg border border-border bg-card p-4">
               <h3 className="flex items-center gap-2 text-sm font-medium">
                 <ShieldAlert className="size-4 text-accent" aria-hidden />
@@ -233,6 +314,15 @@ export function AccountsPage() {
           </div>
         ) : null}
       </DetailDrawer>
+      <ConfirmDialog
+        open={asking !== null}
+        title={asking ? supportCopy[asking].title : ''}
+        description={asking && selected ? `${supportCopy[asking].body} Destino: ${selected.email}.` : ''}
+        confirmLabel={asking ? supportCopy[asking].action : ''}
+        busy={busy}
+        onConfirm={() => { void sendSupport(); }}
+        onCancel={() => setAsking(null)}
+      />
     </div>
   );
 }

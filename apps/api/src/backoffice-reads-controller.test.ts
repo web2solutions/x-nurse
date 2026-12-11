@@ -1,7 +1,9 @@
 import {
   describe, expect, it,
 } from 'vitest';
-import type { AccountSearch, DashboardSummary, OperatorSignIn } from '@x-nurse/application';
+import type {
+  AccountSearch, AccountSupport, AccountSupportResult, DashboardSummary, OperatorSignIn,
+} from '@x-nurse/application';
 import type { ApiRequest } from './router';
 import BackofficeReadsController from './backoffice-reads-controller';
 
@@ -24,8 +26,37 @@ describe('backoffice reads controller (003/FR-011, FR-021)', () => {
       { search: async () => ({ status: 'denied' }) } as unknown as AccountSearch,
       { summarize: async () => ({ status: 'denied' }) } as unknown as DashboardSummary,
       operators,
+      {} as AccountSupport,
     );
     const answer = await controller.dashboard(request);
     expect(answer).toEqual({ status: 403, body: { code: 'role_denied', fields: [] } });
+  });
+
+  it('maps every support mail outcome (003/FR-014)', async () => {
+    const answers: AccountSupportResult[] = [
+      { status: 'sent', mailSent: false },
+      { status: 'denied' },
+      { status: 'not_found' },
+      { status: 'conflict', code: 'already_confirmed' },
+    ];
+    const support = {
+      resendConfirmation: async () => answers.shift()!,
+      sendRecovery: async () => answers.shift()!,
+    } as unknown as AccountSupport;
+    const controller = new BackofficeReadsController(
+      {} as AccountSearch,
+      {} as DashboardSummary,
+      operators,
+      support,
+    );
+    const at = (id: string): ApiRequest => ({ ...request, method: 'POST', params: { id } });
+    const id = '00000000-0000-4000-8000-000000000001';
+    expect(await controller.resendConfirmation(at(id)))
+      .toEqual({ status: 200, body: { mailSent: false } });
+    expect((await controller.sendRecovery(at(id))).status).toBe(403);
+    expect((await controller.resendConfirmation(at(id))).status).toBe(404);
+    expect(await controller.sendRecovery(at(id)))
+      .toEqual({ status: 409, body: { code: 'already_confirmed', fields: [] } });
+    expect((await controller.sendRecovery(at('nope'))).status).toBe(404);
   });
 });
