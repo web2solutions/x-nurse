@@ -189,6 +189,10 @@ export { default as EditorialDesk, editorialKinds, editorialSpecs } from './edit
 export { default as ComparisonPairs, pairLimit } from './comparison-pairs';
 export { default as LegalDocuments, legalKinds } from './legal-documents';
 export { default as AffiliateDesk } from './affiliate-desk';
+export { default as OperationsDesk } from './operations-desk';
+export type {
+  ExchangeRate, JobStatus, OperationsResult, OperationsStore, RunStatus, RunnableJob, ScheduledRun,
+} from './operations-desk';
 export type {
   AffiliateDetail, AffiliateResult, AffiliateStore, AffiliateSummary, Commission,
   CommissionDecision, CommissionState, DecisionOutcome, Payout, PayoutDecision, PayoutState,

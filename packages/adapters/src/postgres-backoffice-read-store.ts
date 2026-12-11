@@ -91,7 +91,7 @@ export default class PostgresBackofficeReadStore implements BackofficeReadStore 
         return rows[0]?.n ?? 0;
       };
       const [
-        accounts, groups, activeAccounts, items, activeProtocols, publishedProducts,
+        accounts, groups, activeAccounts, items, activeProtocols, publishedProducts, failedRuns,
       ] = await Promise.all([
         one('SELECT count(id)::int AS n FROM accounts'),
         one('SELECT count(id)::int AS n FROM groups'),
@@ -100,6 +100,11 @@ export default class PostgresBackofficeReadStore implements BackofficeReadStore 
         one('SELECT count(id)::int AS n FROM inventory_items'),
         one("SELECT count(id)::int AS n FROM protocols WHERE state = 'active'"),
         one("SELECT count(id)::int AS n FROM products WHERE lifecycle = 'published'"),
+        // Decision 0019 item 11: a run open for more than an hour counts as failed.
+        one(`SELECT count(id)::int AS n FROM scheduled_runs
+           WHERE started_at >= now() - interval '7 days'
+             AND (status IN ('failed', 'partial')
+               OR (status = 'running' AND started_at < now() - interval '1 hour'))`),
       ]);
       const signUpRows = await this.#query(
         transaction,
@@ -122,6 +127,7 @@ export default class PostgresBackofficeReadStore implements BackofficeReadStore 
         items,
         activeProtocols,
         publishedProducts,
+        failedRuns,
         signUpsPerDay: PostgresBackofficeReadStore.#series(signUpRows, 14),
         confirmedDosesPerDay: PostgresBackofficeReadStore.#series(doseRows, 14),
       };

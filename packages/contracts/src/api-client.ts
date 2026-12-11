@@ -65,6 +65,10 @@ import {
   affiliateDetailSchema, affiliateListSchema, affiliatePaths, type AffiliateDetailView,
   type AffiliateSummaryView, type CommissionDecisionInput, type PayoutDecisionInput,
 } from './affiliates';
+import {
+  exchangeRatesSchema, jobListSchema, jobRerunSchema, operationsPaths, type ExchangeRatesView,
+  type JobRerunView, type JobStatusView, type ManualRateInput,
+} from './operations';
 import ApiFailure from './api-failure';
 import {
   adminOperatorListSchema, adminOperatorSchema, operatorInviteResultSchema, operatorPaths,
@@ -587,6 +591,28 @@ export default class ApiClient {
   async publicEditorial(kind: EditorialKindValue): Promise<PublicEntryView[]> {
     const path = catalogPath(contentPaths.publicEntries, { kind });
     return publicEntryListSchema.parse(await this.#get(path)).entries;
+  }
+
+  /** Scheduled jobs with their recent runs (003/FR-019). */
+  async adminJobs(token: string): Promise<JobStatusView[]> {
+    return jobListSchema.parse(await this.#get(operationsPaths.adminJobs, token)).jobs;
+  }
+
+  /** Runs a job now; the new run comes back with its result (AC-019.1). */
+  async adminRerunJob(token: string, job: string): Promise<JobRerunView> {
+    const path = catalogPath(operationsPaths.adminJobRerun, { job });
+    return jobRerunSchema.parse(await this.#post(path, {}, ApiClient.#bearer(token)));
+  }
+
+  /** The exchange rate in use and the last 48 hours (003/FR-020). */
+  async adminRates(token: string): Promise<ExchangeRatesView> {
+    return exchangeRatesSchema.parse(await this.#get(operationsPaths.adminRates, token));
+  }
+
+  /** Records a manual rate with a reason for the current hour. */
+  async adminSetManualRate(token: string, input: ManualRateInput): Promise<ExchangeRatesView> {
+    const body = await this.#post(operationsPaths.adminRates, input, ApiClient.#bearer(token));
+    return exchangeRatesSchema.parse(body);
   }
 
   /** Affiliates with clicks, commissions, and balance (003/FR-016). */

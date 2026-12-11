@@ -24,6 +24,7 @@ const dashboard = {
   items: 60,
   activeProtocols: 9,
   publishedProducts: 302,
+  failedRuns: 1,
   signUpsPerDay: [{ day: '2026-12-07', count: 2 }],
   confirmedDosesPerDay: [{ day: '2026-12-07', count: 5 }],
 };

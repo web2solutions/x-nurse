@@ -322,6 +322,7 @@ export default class UsageDemo {
     await UsageDemo.#content(owner);
     await UsageDemo.#legal(owner);
     await UsageDemo.#affiliates(owner);
+    await UsageDemo.#operations(owner);
     const [members] = await owner.query(
       `SELECT a.id AS account_id, a.email, m.id AS member_id, m.group_id
          FROM accounts a JOIN members m ON m.account_id = a.id
@@ -445,6 +446,41 @@ export default class UsageDemo {
        SELECT a.id, d.kind, max(d.version), now() FROM accounts a CROSS JOIN legal_documents d
         GROUP BY a.id, d.kind
        ON CONFLICT DO NOTHING`,
+    );
+  }
+
+  /**
+   * Scheduled work and exchange rates for the operations screens (003/FR-019, FR-020): a week of
+   * daily draft sweeps with one failed run two days ago, and 24 hourly automatic rates with a
+   * manual rate on the latest hour. Nothing is written when a rate exists.
+   */
+  static async #operations(owner: Database): Promise<void> {
+    const [existing] = await owner.query('SELECT 1 FROM exchange_rates LIMIT 1');
+    if ((existing as unknown[]).length > 0) {
+      return;
+    }
+    await owner.query(
+      `INSERT INTO scheduled_runs (id, job, started_at, finished_at, affected, status, failures, error)
+       SELECT gen_random_uuid(), 'training-drafts',
+              date_trunc('day', now()) - (n || ' days')::interval + interval '3 hours',
+              date_trunc('day', now()) - (n || ' days')::interval + interval '3 hours 2 seconds',
+              CASE WHEN n = 2 THEN 0 ELSE n END,
+              CASE WHEN n = 2 THEN 'failed' ELSE 'succeeded' END,
+              CASE WHEN n = 2 THEN 1 ELSE 0 END,
+              CASE WHEN n = 2 THEN 'Tempo esgotado ao falar com o banco' END
+         FROM generate_series(1, 7) AS n`,
+    );
+    await owner.query(
+      `INSERT INTO exchange_rates (effective_hour, source, rate, recorded_at)
+       SELECT date_trunc('hour', now()) - (n || ' hours')::interval, 'automatic',
+              round((5.10 + sin(n / 4.0) * 0.05)::numeric, 4),
+              date_trunc('hour', now()) - (n || ' hours')::interval + interval '1 minute'
+         FROM generate_series(0, 23) AS n`,
+    );
+    await owner.query(
+      `INSERT INTO exchange_rates (effective_hour, source, rate, reason, recorded_at)
+       VALUES (date_trunc('hour', now()), 'manual', 5.1200,
+               'Fonte automática divergente; cotação conferida no Banco Central', now())`,
     );
   }
 

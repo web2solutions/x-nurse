@@ -1,0 +1,56 @@
+import { z } from 'zod';
+
+/** Scheduled work and the exchange rate (003/FR-019, FR-020). */
+export const operationsPaths = {
+  adminJobs: '/v1/admin/jobs',
+  adminJobRerun: '/v1/admin/jobs/:job/rerun',
+  adminRates: '/v1/admin/exchange-rates',
+} as const;
+
+export const scheduledRunSchema = z.object({
+  id: z.string(),
+  job: z.string(),
+  status: z.enum(['running', 'succeeded', 'partial', 'failed']),
+  startedAt: z.string(),
+  finishedAt: z.string().nullable(),
+  affected: z.number().int(),
+  failures: z.number().int(),
+  error: z.string().nullable(),
+  triggeredByEmail: z.string().nullable(),
+});
+
+export const jobStatusSchema = z.object({
+  job: z.string(),
+  last: scheduledRunSchema.nullable(),
+  recent: z.array(scheduledRunSchema),
+});
+
+export const jobListSchema = z.object({ jobs: z.array(jobStatusSchema) });
+
+export const jobRerunSchema = jobListSchema.extend({ run: scheduledRunSchema });
+
+export const exchangeRateSchema = z.object({
+  effectiveHour: z.string(),
+  source: z.enum(['automatic', 'manual']),
+  rate: z.number().positive(),
+  reason: z.string().nullable(),
+  recordedAt: z.string(),
+});
+
+export const exchangeRatesSchema = z.object({
+  current: exchangeRateSchema.nullable(),
+  history: z.array(exchangeRateSchema),
+});
+
+/** A manual USD to BRL rate; the reason says why the automatic source is not used. */
+export const manualRateSchema = z.object({
+  rate: z.number().positive().lt(1000),
+  reason: z.string().trim().min(10).max(500),
+});
+
+export type ScheduledRunView = z.infer<typeof scheduledRunSchema>;
+export type JobStatusView = z.infer<typeof jobStatusSchema>;
+export type JobRerunView = z.infer<typeof jobRerunSchema>;
+export type ExchangeRateView = z.infer<typeof exchangeRateSchema>;
+export type ExchangeRatesView = z.infer<typeof exchangeRatesSchema>;
+export type ManualRateInput = z.infer<typeof manualRateSchema>;

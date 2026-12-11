@@ -9,13 +9,13 @@ import {
   PostgresMemberProfileStore, PostgresMemberStore, PostgresOperatorStore, PostgresRevealStore,
   PostgresDeletionStore, PostgresCoachStore, PostgresFeedbackStore, PostgresContentCategoryStore,
   PostgresEditorialStore, PostgresComparisonPairStore, PostgresLegalDocumentStore,
-  PostgresAffiliateStore,
+  PostgresAffiliateStore, PostgresOperationsStore, PostgresSessionStore,
   PostgresScheduleStore, PostgresStackStore, RandomTokens, SystemClock, UuidSource,
 } from '@x-nurse/adapters';
 import {
   AccountSearch, AccountSupport, AttemptLimits, AuditQuery, CatalogEditor, CloseAccount,
   CustomerRecovery, DeletionRequests, FeedbackDesk, ContentCategories, EditorialDesk,
-  ComparisonPairs, LegalDocuments, AffiliateDesk,
+  ComparisonPairs, LegalDocuments, AffiliateDesk, OperationsDesk, TrainingSessions,
   CustomerSessions, CustomerSignUp, DashboardSummary, DoseSchedule, GroupSettingsEditor,
   HealthReveals, InventoryKeeper, MemberDirectory, OperatorAdmin, OperatorSignIn, ProfileBook,
   type AuthPorts,
@@ -24,7 +24,7 @@ import {
   adminAuthPaths, appAuthPaths, auditPaths, backofficePaths, catalogPaths,
   coachPaths, groupPaths, inventoryPaths, memberPaths, nutritionPaths, operatorPaths, profilePaths,
   schedulePaths, stackPaths, trainingPaths, deletionPaths, feedbackPaths, contentPaths, pairPaths,
-  legalPaths, affiliatePaths,
+  legalPaths, affiliatePaths, operationsPaths,
 } from '@x-nurse/contracts';
 import type { Sequelize } from 'sequelize';
 import ApiConfig, { type Env } from './api-config';
@@ -46,6 +46,7 @@ import EditorialController from './editorial-controller';
 import PairsController from './pairs-controller';
 import LegalController from './legal-controller';
 import AffiliateController from './affiliate-controller';
+import OperationsController from './operations-controller';
 import RevealController from './reveal-controller';
 import HealthController from './health-controller';
 import CustomerGate from './customer-gate';
@@ -190,6 +191,22 @@ export default class Container {
       clock,
       saveAudit: (row) => auditStore.audit(row),
     }), operators, (code) => `${config.appOrigin}/criar-conta?ref=${encodeURIComponent(code)}`);
+    // The jobs a super admin may run again (003/FR-019): the same work the scheduler runs.
+    const operations = new OperationsController(new OperationsDesk({
+      store: new PostgresOperationsStore(this.sequelize),
+      jobs: [{
+        name: 'training-drafts',
+        run: async () => ({
+          affected: await new PostgresSessionStore(this.sequelize, null).deleteStaleDrafts(
+            new Date(clock.now().getTime() - TrainingSessions.draftLifetimeMs),
+          ),
+          failures: 0,
+        }),
+      }],
+      ids: ports.ids,
+      clock,
+      saveAudit: (row) => auditStore.audit(row),
+    }), operators);
     const legal = new LegalController(new LegalDocuments({
       store: new PostgresLegalDocumentStore(this.sequelize),
       clock,
@@ -399,6 +416,10 @@ export default class Container {
       .add('GET', affiliatePaths.adminAffiliate, (request) => affiliates.detail(request))
       .add('POST', affiliatePaths.adminCommission, (request) => affiliates.commission(request))
       .add('POST', affiliatePaths.adminPayout, (request) => affiliates.payout(request))
+      .add('GET', operationsPaths.adminJobs, (request) => operations.jobs(request))
+      .add('POST', operationsPaths.adminJobRerun, (request) => operations.rerun(request))
+      .add('GET', operationsPaths.adminRates, (request) => operations.rates(request))
+      .add('POST', operationsPaths.adminRates, (request) => operations.setManualRate(request))
       .add('GET', backofficePaths.adminDashboard, (request) => reads.dashboard(request))
       .add('GET', trainingPaths.memberPrograms, (request) => training.programs(request))
       .add('POST', trainingPaths.memberStartProgram, (request) => training.startProgram(request))

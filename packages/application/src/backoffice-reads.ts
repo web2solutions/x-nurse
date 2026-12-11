@@ -34,6 +34,8 @@ export type DashboardNumbers = {
   items: number;
   activeProtocols: number;
   publishedProducts: number;
+  /** Failed or partial scheduled runs in the last 7 days, stale open runs included. */
+  failedRuns: number;
   signUpsPerDay: DayCount[];
   confirmedDosesPerDay: DayCount[];
 };

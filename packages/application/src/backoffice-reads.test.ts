@@ -29,6 +29,7 @@ const numbers: DashboardNumbers = {
   items: 60,
   activeProtocols: 9,
   publishedProducts: 302,
+  failedRuns: 1,
   signUpsPerDay: [{ day: '2026-12-07', count: 2 } satisfies DayCount],
   confirmedDosesPerDay: [{ day: '2026-12-07', count: 5 } satisfies DayCount],
 };
