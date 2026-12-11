@@ -442,12 +442,15 @@ export function bindBoard(root: BoardRoot, catalog: Catalog, keys?: KeySource): 
       return;
     }
     const origin = { dx: 0, dy: 0 };
-    drag = target?.('[data-surface]') ? {
+    // A press anywhere on the board's view, cards aside, grabs the stage: also past the edge of
+    // the content, in every corner of the view.
+    const onStage = Boolean(target?.('[data-viewport]') ?? target?.('[data-surface]'));
+    drag = onStage ? {
       id: null,
       distance: 0,
       field: null,
       relation: null,
-      lane: target('[data-lane]')?.getAttribute('data-lane') ?? '',
+      lane: target?.('[data-lane]')?.getAttribute('data-lane') ?? '',
       start: origin,
       offset: origin,
       valid: origin,

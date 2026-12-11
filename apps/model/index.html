@@ -75,7 +75,8 @@
       [data-zoom] button:first-child { border-radius: 999px 0 0 999px; }
       [data-zoom] button:last-child { border-radius: 0 999px 999px 0; }
       [data-workspace] { display: flex; flex: 1; min-height: 0; }
-      [data-viewport] { flex: 1; min-width: 0; height: auto; overflow: auto; cursor: grab; }
+      /* The stage moves by its transform only: no scrollbars, and touch drags pan it too. */
+      [data-viewport] { flex: 1; min-width: 0; height: auto; overflow: hidden; cursor: grab; touch-action: none; }
       [data-surface] { position: relative; transform-origin: 0 0; }
       [data-detail] {
         box-sizing: border-box;

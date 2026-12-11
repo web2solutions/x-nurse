@@ -280,6 +280,23 @@ describe('004/AC-023.1 drag and drop', () => {
     expect(framed.panX).toBeGreaterThan(reduce(initialState(catalog), { type: 'overview' }).panX);
   });
 
+  it('grabs the stage from anywhere in the view, past the content, in every direction', () => {
+    const view = dom();
+    bindBoard(view.root, catalog);
+    const corner = {
+      closest: (selector: string) => (selector === '[data-viewport]' ? { getAttribute: () => '' } : null),
+    };
+    const moves: [number, number][] = [[-40, -40], [40, -40], [40, 40], [-40, 40]];
+    moves.forEach(([dx, dy]) => {
+      const before = view.surface.style?.transform;
+      view.root.fire('pointerdown', { target: corner });
+      view.root.fire('pointermove', { target: null, movementX: dx, movementY: dy });
+      expect(view.surface.style?.transform).not.toBe(before);
+      view.root.fire('pointerup', { target: null });
+    });
+    expect(view.root.innerHTML).toContain('data-focus-kind="none"');
+  });
+
   it('pans and zooms the board in place, without repainting it', () => {
     const view = dom();
     bindBoard(view.root, catalog);
