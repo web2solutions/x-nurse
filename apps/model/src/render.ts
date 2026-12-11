@@ -10,7 +10,7 @@ import {
   type Placed,
 } from './layout';
 import {
-  focusGap, focusScale, layoutOf, visibleEntities, type BoardState, type Focus,
+  focusGap, focusScale, focusWidth, layoutOf, visibleEntities, type BoardState, type Focus,
 } from './board';
 import { areas, type Area, type EntitySchema } from './types';
 
@@ -435,6 +435,11 @@ function focusBarMarkup(state: BoardState): string {
  * The focused entity, large and with every row, beside its domain column so the column stays
  * clickable.
  */
+/** The board's pan and zoom as a CSS transform; the board animates between two of them. */
+export function surfaceTransform(view: Pick<BoardState, 'panX' | 'panY' | 'zoom'>): string {
+  return `translate(${Math.round(view.panX)}px, ${Math.round(view.panY)}px) scale(${view.zoom})`;
+}
+
 function focusCardMarkup(placed: readonly Placed[], state: BoardState): string {
   const { focus } = state;
   const item = focus?.kind === 'entity'
@@ -452,7 +457,7 @@ function focusCardMarkup(placed: readonly Placed[], state: BoardState): string {
   const gapBadge = gaps.length > 0
     ? `<span data-pill="gaps" title="${countLabel(gaps.length, 'lacuna', 'lacunas')}">${gaps.length}</span>` : '';
   const left = Math.round(item.x + cardWidth + focusGap);
-  return `<section data-focus-card="${escapeHtml(marker.id)}" data-area="${escapeHtml(marker.area)}" aria-label="${escapeHtml(entity.title)} em foco" style="left:${left}px;top:${Math.round(item.y)}px;width:${cardWidth}px;transform:scale(${focusScale})">`
+  return `<section data-focus-card="${escapeHtml(marker.id)}" data-area="${escapeHtml(marker.area)}" aria-label="${escapeHtml(entity.title)} em foco" style="left:${left}px;top:${Math.round(item.y)}px;width:${focusWidth}px;transform:scale(${focusScale})">`
     + `<header><h2>${escapeHtml(entity.title)}</h2>${flagMarkup(entity)}${gapBadge}`
     + '<button type="button" data-act="close-focus" aria-label="Fechar o foco">✕</button></header>'
     + `<p data-focus-summary>${escapeHtml(entity.description)}</p>`
@@ -566,7 +571,7 @@ export function renderBoard(state: BoardState): string {
   }).join('');
   // A hovered card is magnified back to reading size when the board is zoomed out.
   const lens = Math.min(5, Math.max(1, 1 / state.zoom)).toFixed(2);
-  const surfaceStyle = `transform: translate(${Math.round(state.panX)}px, ${Math.round(state.panY)}px) scale(${state.zoom}); --lens: ${lens}; width:${Math.round(size.width)}px; height:${Math.round(size.height)}px`;
+  const surfaceStyle = `transform: ${surfaceTransform(state)}; --lens: ${lens}; width:${Math.round(size.width)}px; height:${Math.round(size.height)}px`;
   return [
     `<div data-screen="model"${state.panning ? ' data-panning="true"' : ''}><header>`,
     '<div data-toolbar>',

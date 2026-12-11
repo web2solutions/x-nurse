@@ -23,7 +23,7 @@ surface — it has no backend and talks to no database.
 - Click a field, on a card or in the panel, to see everything the schema says about it. A relationship row on a card, or an entity in the panel, moves the focus to that entity.
 - With no entity selected, the side panel lists the **pending decisions**: every gap, grouped by entity, the entity with the most gaps first. Each group opens to show its gaps and a button to open the entity. **Só com lacunas** limits the board to those entities, and empty areas take no column.
 - A selected entity shows its summary and source, its gaps, the relationships it points to and the ones that point to it (each one opens the other entity), and then every field with its rule.
-- The wheel scrolls the panel. Drag the board to pan; Ctrl or Cmd with the wheel, or a trackpad pinch, zooms it.
+- Over the board, the wheel or a two-finger swipe pans it and Ctrl or Cmd with the wheel, or a trackpad pinch, zooms it; dragging the background pans too. The wheel scrolls the panel as usual. Moving between views glides unless the system asks for reduced motion.
 - **Sobre este canvas** holds the terms that are not entities and how the canvas reads the files.
 
 ## Run

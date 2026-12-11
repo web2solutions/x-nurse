@@ -1,7 +1,7 @@
 import {
-  initialState, reduce, type ZoomDirection,
+  focusScale, initialState, reduce, type BoardState, type ZoomDirection,
 } from './board';
-import { renderBoard } from './render';
+import { renderBoard, surfaceTransform } from './render';
 import { areas, type Area, type Catalog } from './types';
 
 export type PointTarget = {
@@ -14,6 +14,7 @@ export type BoardEvent = {
   key?: string;
   movementX?: number;
   movementY?: number;
+  deltaX?: number;
   deltaY?: number;
   ctrlKey?: boolean;
   metaKey?: boolean;
@@ -31,9 +32,30 @@ export type BoardRoot = {
     scrollTop?: number;
     clientWidth?: number;
     clientHeight?: number;
+    animate?(keyframes: Record<string, string | number>[], options: MotionOptions): unknown;
   } | null;
   addEventListener(type: string, listener: (event: BoardEvent) => void): void;
 };
+
+export type MotionOptions = { duration: number; easing: string };
+
+/** A move between two views glides; a hand-driven pan, drag, or wheel follows the pointer. */
+const glide: MotionOptions = { duration: 320, easing: 'cubic-bezier(.2, .7, .2, 1)' };
+
+type MotionHost = { matchMedia?(query: string): { matches: boolean } };
+
+function reducedMotion(): boolean {
+  const host = globalThis as MotionHost;
+  return host.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+}
+
+function focusKey(state: BoardState): string {
+  const { focus } = state;
+  if (!focus) {
+    return '';
+  }
+  return focus.kind === 'area' ? `area:${focus.area}` : `entity:${focus.id}`;
+}
 
 function isArea(value: string): value is Area {
   return (areas as readonly string[]).includes(value);
@@ -93,7 +115,29 @@ export function bindBoard(root: BoardRoot, catalog: Catalog, keys?: KeySource): 
   };
   // The board frames its scope in the viewport it is drawn in, so each paint measures it and
   // reframes when the size changed (the first paint, or a resized window).
-  const paint = (): void => {
+  let shown: Pick<BoardState, 'panX' | 'panY' | 'zoom'> | null = null;
+  let shownFocus = '';
+  const animate = (instant: boolean): void => {
+    const before = shown;
+    const focusBefore = shownFocus;
+    shown = { panX: state.panX, panY: state.panY, zoom: state.zoom };
+    shownFocus = focusKey(state);
+    if (instant || !before || reducedMotion()) {
+      return;
+    }
+    const from = surfaceTransform(before);
+    const to = surfaceTransform(state);
+    if (from !== to) {
+      root.querySelector?.('[data-surface]')?.animate?.([{ transform: from }, { transform: to }], glide);
+    }
+    if (shownFocus !== focusBefore) {
+      root.querySelector?.('[data-focus-card]')?.animate?.([
+        { opacity: 0, transform: `scale(${focusScale * 0.92})` },
+        { opacity: 1, transform: `scale(${focusScale})` },
+      ], glide);
+    }
+  };
+  const paint = (instant = false): void => {
     draw();
     const viewport = root.querySelector?.('[data-viewport]');
     const width = viewport?.clientWidth ?? 0;
@@ -103,6 +147,7 @@ export function bindBoard(root: BoardRoot, catalog: Catalog, keys?: KeySource): 
       state = reduce(state, { type: 'viewport', width, height });
       draw();
     }
+    animate(instant);
   };
   paint();
   root.addEventListener('input', (event) => {
@@ -247,7 +292,7 @@ export function bindBoard(root: BoardRoot, catalog: Catalog, keys?: KeySource): 
     } else {
       state = reduce(state, { type: 'pan', dx, dy });
     }
-    paint();
+    paint(true);
   });
   root.addEventListener('pointerup', () => {
     const press = drag;
@@ -279,16 +324,24 @@ export function bindBoard(root: BoardRoot, catalog: Catalog, keys?: KeySource): 
     }
   });
   root.addEventListener('wheel', (event) => {
+    const deltaX = event.deltaX ?? 0;
     const delta = event.deltaY ?? 0;
-    // A plain wheel scrolls the board or the side panel; Ctrl or Cmd with the wheel (a trackpad
-    // pinch sends ctrlKey) zooms, and only over the board.
+    // Over the board a plain wheel (or a two-finger trackpad swipe) pans it, and Ctrl or Cmd with
+    // the wheel (a trackpad pinch sends ctrlKey) zooms it. Elsewhere, such as the side panel, the
+    // page scrolls as usual.
     const overBoard = Boolean(event.target?.closest?.('[data-viewport]'));
-    if (delta === 0 || !overBoard || !(event.ctrlKey || event.metaKey)) {
+    if ((delta === 0 && deltaX === 0) || !overBoard) {
       return;
     }
     event.preventDefault?.();
-    const direction: ZoomDirection = delta > 0 ? 'out' : 'in';
-    state = reduce(state, { type: 'zoom', direction });
-    paint();
+    if (event.ctrlKey || event.metaKey) {
+      if (delta !== 0) {
+        state = reduce(state, { type: 'zoom', direction: delta > 0 ? 'out' : 'in' });
+        paint(true);
+      }
+      return;
+    }
+    state = reduce(state, { type: 'pan', dx: -deltaX, dy: -delta });
+    paint(true);
   });
 }

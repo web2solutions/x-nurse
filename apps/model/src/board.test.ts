@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import { bindBoard, type BoardEvent, type BoardRoot } from './attach';
 import {
-  focusGap, focusScale, initialState, layoutOf, reduce, visibleEntities,
+  focusCardHeight, focusGap, focusMinZoom, focusScale, focusWidth,
+  initialState, layoutOf, reduce, visibleEntities,
 } from './board';
 import {
   contentSize, fitBox, placeEntities,
@@ -128,10 +129,21 @@ describe('canvas interaction', () => {
     const revealed = reduce({ ...jumped, field: 'x' }, { type: 'reveal', id: 'blend', field: 'name' });
     expect(revealed).toMatchObject({ selected: 'blend', field: 'name', focus: { kind: 'entity', id: 'blend' } });
     expect(revealed.history).toHaveLength(2);
-    const span = 300 + focusGap + 300 * focusScale;
-    expect(revealed.zoom).toBe(1.2);
-    expect(revealed.panX).toBeCloseTo(view.width / 2 - ((blend?.x ?? 0) + span / 2) * 1.2);
-    expect(revealed.panY).toBeCloseTo(view.height / 5 - (blend?.y ?? 0) * 1.2);
+    const span = 300 + focusGap + focusWidth * focusScale;
+    if (!blend) {
+      throw new Error('blend is not on the board');
+    }
+    const tall = focusCardHeight(blend.entity) * focusScale;
+    const fit = Math.min(1.2, (view.width - 48) / span, (view.height - 48) / tall);
+    expect(revealed.zoom).toBeCloseTo(fit);
+    expect(revealed.panX).toBeCloseTo(view.width / 2 - ((blend?.x ?? 0) + span / 2) * fit);
+    const top = Math.max(24, (view.height - tall * fit) / 2);
+    expect(revealed.panY).toBeCloseTo(top - (blend?.y ?? 0) * fit);
+    const low = reduce(reduce(twoAreas, { type: 'viewport', width: 3000, height: 60 }), {
+      type: 'reveal', id: 'blend',
+    });
+    expect(low.zoom).toBe(focusMinZoom);
+    expect(low.panY).toBeCloseTo(24 - (blend?.y ?? 0) * focusMinZoom);
     const other = reduce(revealed, { type: 'reveal', id: 'account' });
     expect(other.history).toHaveLength(2);
     expect(other.field).toBeNull();
@@ -146,7 +158,8 @@ describe('canvas interaction', () => {
     expect(hidden).toMatchObject({ selected: 'nowhere', panX: 7, focus: null });
     const narrow = reduce(revealed, { type: 'viewport', width: 400, height: 300 });
     expect(narrow.viewport).toEqual({ width: 400, height: 300 });
-    expect(narrow.zoom).toBeCloseTo(352 / span);
+    expect(narrow.zoom).toBe(focusMinZoom);
+    expect(reduce(revealed, { type: 'viewport', width: 900, height: 2000 }).zoom).toBeCloseTo(852 / span);
     expect(reduce(twoAreas, { type: 'viewport', width: 0, height: 300 })).toBe(twoAreas);
     expect(reduce(revealed, { type: 'filter', query: '' }).focus).toBeNull();
     expect(reduce(revealed, { type: 'gaps-only', active: false }).focus).toBeNull();
@@ -297,6 +310,47 @@ describe('canvas interaction', () => {
     expect(root.innerHTML).toContain('data-focus-kind="entity"');
     onKey({ key: 'Escape' });
     expect(root.innerHTML).toContain('data-focus-kind="none"');
+  });
+
+  it('004/AC-022.1 glides between views and follows the hand on pan, drag, and wheel', () => {
+    const moves: { on: string; frames: Record<string, string | number>[] }[] = [];
+    const node = (on: string) => ({
+      animate: (frames: Record<string, string | number>[]) => {
+        moves.push({ on, frames });
+      },
+    });
+    const root = Object.assign(harness(), {
+      querySelector: (selector: string) => (selector === '[data-surface]' || selector === '[data-focus-card]'
+        ? node(selector) : null),
+    });
+    bindBoard(root, catalog());
+    expect(moves).toHaveLength(0);
+    root.fire('click', { target: { closest: closest({ '[data-open]': 'group' }) } });
+    expect(moves.map((move) => move.on)).toEqual(['[data-surface]', '[data-focus-card]']);
+    expect(moves[0]?.frames[1]?.transform).toMatch(/^translate\(/u);
+    expect(moves[1]?.frames[0]?.opacity).toBe(0);
+    moves.length = 0;
+    root.fire('click', { target: { closest: closest({ '[data-pick-field]': 'name' }) } });
+    expect(moves.filter((move) => move.on === '[data-focus-card]')).toHaveLength(0);
+    moves.length = 0;
+    const board = { closest: closest({ '[data-viewport]': '' }) };
+    const before = /translate\([^)]*\)/u.exec(root.innerHTML)?.[0];
+    root.fire('wheel', { target: board, deltaX: 10, deltaY: 30 });
+    expect(/translate\([^)]*\)/u.exec(root.innerHTML)?.[0]).not.toBe(before);
+    root.fire('wheel', { target: board, deltaX: 0, deltaY: 0 });
+    root.fire('wheel', { target: board, deltaX: 5, ctrlKey: true });
+    root.fire('pointerdown', { target: { closest: closest({ '[data-surface]': '' }) } });
+    root.fire('pointermove', { target: null, movementX: 20, movementY: 0 });
+    root.fire('pointerup', { target: null });
+    expect(moves).toHaveLength(0);
+    const host = globalThis as { matchMedia?: (query: string) => { matches: boolean } };
+    host.matchMedia = () => ({ matches: true });
+    try {
+      root.fire('click', { target: { closest: closest({ '[data-act]': 'overview' }) } });
+      expect(moves).toHaveLength(0);
+    } finally {
+      delete host.matchMedia;
+    }
   });
 
   it('binds pointer, wheel, and filter events to the board', () => {

@@ -280,12 +280,13 @@
         font-size: 11px; line-height: 19px; text-overflow: ellipsis; white-space: nowrap;
       }
       [data-hidden-hint] { color: #8a8175; font-style: italic; }
-      article[data-collapsible="true"]:hover,
-      article[data-collapsible="true"]:focus-visible { height: auto !important; padding-bottom: 4px; }
-      article[data-collapsible="true"]:hover [data-extra],
-      article[data-collapsible="true"]:focus-visible [data-extra] { display: table-row; }
-      article[data-collapsible="true"]:hover [data-hidden-bar],
-      article[data-collapsible="true"]:focus-visible [data-hidden-bar] { display: none; }
+      /* Under an entity focus, the focused card stays collapsed: its large copy shows it all. */
+      article[data-collapsible="true"]:not([data-focus-kind="entity"] [data-plane="1"]):hover,
+      article[data-collapsible="true"]:not([data-focus-kind="entity"] [data-plane="1"]):focus-visible { height: auto !important; padding-bottom: 4px; }
+      article[data-collapsible="true"]:not([data-focus-kind="entity"] [data-plane="1"]):hover [data-extra],
+      article[data-collapsible="true"]:not([data-focus-kind="entity"] [data-plane="1"]):focus-visible [data-extra] { display: table-row; }
+      article[data-collapsible="true"]:not([data-focus-kind="entity"] [data-plane="1"]):hover [data-hidden-bar],
+      article[data-collapsible="true"]:not([data-focus-kind="entity"] [data-plane="1"]):focus-visible [data-hidden-bar] { display: none; }
       /* Overview hover: the card under the pointer is magnified to reading size and raised; its
          neighbours and edges stay sharp (rules generated per entity); the rest recedes. */
       [data-surface] article, [data-surface] path, [data-surface] [data-lane] {

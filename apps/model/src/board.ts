@@ -2,6 +2,7 @@ import {
   boxesOverlap,
   cardBox,
   contentSize,
+  cardRowCount,
   cardWidth,
   columnGap,
   columnOffset,
@@ -11,6 +12,7 @@ import {
   minZoom,
   placeEntities,
   presentAreas,
+  rowHeight,
   titleBox,
   type Placed,
   type Viewport,
@@ -67,9 +69,20 @@ export type BoardAction =
   | { type: 'gaps-only'; active: boolean };
 
 /** Gap, in board pixels, between a domain column and the focused entity shown beside it. */
-export const focusGap = 40;
+export const focusGap = 32;
+/** The focused entity is wider than a column card, so its types are not cut. */
+export const focusWidth = Math.round(cardWidth * 1.5);
 /** The focused entity is drawn this much larger than the cards in its column. */
-export const focusScale = 1.15;
+export const focusScale = 1.1;
+/** Below this zoom the focused entity is no longer comfortable to read; the board pans instead. */
+export const focusMinZoom = 0.6;
+
+/** Height, in board pixels before scaling, of the focused entity: header, summary, every row. */
+export function focusCardHeight(entity: EntitySchema): number {
+  const charsPerLine = Math.max(1, Math.floor((focusWidth - 24) / 6.2));
+  const summaryLines = Math.ceil(entity.description.length / charsPerLine);
+  return 38 + 12 + summaryLines * 16 + 8 + cardRowCount(entity) * rowHeight;
+}
 
 /** Viewport assumed until the board is measured in the page. */
 export const defaultViewport: Viewport = { width: 1200, height: 760 };
@@ -113,7 +126,8 @@ function clampFrameZoom(value: number, max: number): number {
 
 /**
  * Pan and zoom for the focus. A domain: its column centred, from its title down. An entity: its
- * column and the large copy beside it centred, the entity a fifth of the way down the view.
+ * column and the large copy beside it centred, zoomed so the whole copy fits the view when it
+ * can be read there, and vertically centred (a taller copy starts at the top and the wheel pans).
  * No focus, or a focus with nothing visible: the whole board.
  */
 export function frame(state: BoardState): BoardState {
@@ -124,13 +138,16 @@ export function frame(state: BoardState): BoardState {
   if (focus?.kind === 'entity') {
     const card = cards.find((item) => item.entity['x-entity'].id === focus.id);
     if (card) {
-      const span = cardWidth + focusGap + cardWidth * focusScale;
-      const zoom = clampFrameZoom(room / span, 1.2);
+      const span = cardWidth + focusGap + focusWidth * focusScale;
+      const tall = focusCardHeight(card.entity) * focusScale;
+      const roomY = Math.max(1, height - frameMargin * 2);
+      const zoom = Math.min(1.2, Math.max(focusMinZoom, Math.min(room / span, roomY / tall)));
+      const top = Math.max(frameMargin, (height - tall * zoom) / 2);
       return {
         ...state,
         zoom,
         panX: width / 2 - (card.x + span / 2) * zoom,
-        panY: height / 5 - card.y * zoom,
+        panY: top - card.y * zoom,
       };
     }
   }
