@@ -7,11 +7,8 @@
   "additionalProperties": false,
   "x-entity": {
     "id": "food-confirmation",
-    "source": "008-nutrition FR-016, 003-backoffice FR-031",
-    "area": "catalog",
-    "gaps": [
-      "Spec 008 does not name which operator confirmed the field or when; the audit record of 002 may carry it"
-    ]
+    "source": "008-nutrition FR-016, 003-backoffice FR-031; decision 0019",
+    "area": "catalog"
   },
   "x-relations": [
     {
@@ -19,6 +16,12 @@
       "target": "food",
       "cardinality": "exactly-one",
       "rule": "Food"
+    },
+    {
+      "name": "confirmedBy",
+      "target": "operator",
+      "cardinality": "exactly-one",
+      "rule": "Operator who confirmed the value. The audit record keeps the event too"
     }
   ],
   "properties": {
@@ -32,16 +35,31 @@
       }
     },
     "confirmedValue": {
-      "type": ["number", "string", "null"],
+      "type": [
+        "number",
+        "string",
+        "null"
+      ],
       "description": "The value the operator confirmed; it becomes the working value",
       "x-field": {
         "obligation": "optional",
         "persistence": "stored",
         "rule": "The value the operator confirmed; it becomes the working value (008/FR-016)"
       }
+    },
+    "confirmedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the value was confirmed",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "When the value was confirmed"
+      }
     }
   },
   "required": [
-    "field"
+    "field",
+    "confirmedAt"
   ]
 }

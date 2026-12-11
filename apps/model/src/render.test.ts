@@ -60,9 +60,9 @@ describe('data model canvas', () => {
     expect(html).toContain('data-immutable');
     expect(html).toContain('data-generated');
     expect(article(html, 'supplier')).not.toContain('data-gaps');
-    const named = renderBoard(reduce(state, { type: 'select', id: 'idempotency-key' }));
+    const named = renderBoard(reduce(state, { type: 'select', id: 'exchange-rate' }));
     expect(named).toContain('nenhuma relação nomeada');
-    expect(article(named, 'idempotency-key')).not.toContain('nenhuma relação nomeada');
+    expect(article(named, 'exchange-rate')).not.toContain('nenhuma relação nomeada');
     expect(html).toContain('Lido em');
     expect(html).toContain('scale(1)');
   });
@@ -80,7 +80,7 @@ describe('data model canvas', () => {
     expect(detail).toContain('único: Across accounts');
     expect(detail).toContain('E-mail unique');
     expect(detail).toContain('data-field-row');
-    expect(detail).toContain('data-gaps');
+    expect(detail).not.toContain('data-gaps');
     expect(html).toContain('data-edge-label="1"');
     expect(html).toContain(
       'data-from="account" data-to="group" data-cardinality="exactly-one" data-active="true" data-quiet="false"',

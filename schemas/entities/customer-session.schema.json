@@ -2,18 +2,13 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://x-nurse.local/schemas/customer-session.schema.json",
   "title": "Customer session",
-  "description": "Short-lived credential carrying account and group, renewable until sign-out.",
+  "description": "Short-lived credential carrying account and group, renewable until sign-out. The renewal credential is stored only as a hash, replaced on every renewal; it is not a field here (004/AC-002.1).",
   "type": "object",
   "additionalProperties": false,
   "x-entity": {
     "id": "customer-session",
-    "source": "002-backend-plataforma §8",
-    "area": "identity",
-    "gaps": [
-      "Spec 002 does not say the credential is a database row. The platform decision says sessions use JWT.",
-      "The domain code stores hashed confirmation, recovery, and refresh tokens with an expiry. Spec 002 does not name that row.",
-      "Spec 002 FR-026 adds a renewal credential replaced at every renewal, where reuse ends every session of that sign-in. Spec 002 does not name its stored attributes."
-    ]
+    "source": "002-backend-plataforma §8; decision 0019",
+    "area": "identity"
   },
   "x-relations": [
     {
@@ -21,26 +16,72 @@
       "target": "account",
       "cardinality": "exactly-one",
       "rule": "Carries the account"
-    },
-    {
-      "name": "group",
-      "target": "group",
-      "cardinality": "exactly-one",
-      "rule": "Carries the group"
     }
   ],
   "properties": {
-    "renewalAllowed": {
-      "type": "boolean",
-      "description": "Renewable until sign-out. Signing out ends renewal",
+    "familyId": {
+      "type": "string",
+      "description": "Sign-in family. Reuse of a replaced renewal revokes the whole family",
       "x-field": {
         "obligation": "required",
         "persistence": "stored",
-        "rule": "Renewable until sign-out. Signing out ends renewal"
+        "rule": "Sign-in family. Reuse of a replaced renewal revokes the whole family"
+      }
+    },
+    "signedInAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Sign-in moment. A renewal lasts at most 30 days from it",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Sign-in moment. A renewal lasts at most 30 days from it"
+      }
+    },
+    "lastUsedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Last use. The session ends after 7 days without use",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Last use. The session ends after 7 days without use"
+      }
+    },
+    "replacedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When a renewal replaced this row",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "When a renewal replaced this row"
+      }
+    },
+    "revokedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the session was ended",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "When the session was ended"
+      }
+    },
+    "userAgent": {
+      "type": "string",
+      "description": "Device shown in the list of active sessions",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Device shown in the list of active sessions"
       }
     }
   },
   "required": [
-    "renewalAllowed"
+    "familyId",
+    "signedInAt",
+    "lastUsedAt",
+    "userAgent"
   ]
 }

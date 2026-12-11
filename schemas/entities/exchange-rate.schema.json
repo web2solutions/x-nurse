@@ -7,11 +7,8 @@
   "additionalProperties": false,
   "x-entity": {
     "id": "exchange-rate",
-    "source": "002-backend-plataforma §8",
-    "area": "platform",
-    "gaps": [
-      "Spec 003 lets a super admin record a manual rate with a reason. Spec 002 names value, effective date, and source, and does not name the reason. The domain row is keyed by hour and has no reason."
-    ]
+    "source": "002-backend-plataforma §8; decision 0019",
+    "area": "platform"
   },
   "x-relations": [],
   "properties": {
@@ -27,24 +24,33 @@
     "effectiveAt": {
       "type": "string",
       "format": "date-time",
-      "description": "Effective date",
+      "description": "Start of the hour the rate applies to. One rate per hour",
       "x-field": {
         "obligation": "required",
         "persistence": "stored",
-        "rule": "Effective date"
+        "rule": "Start of the hour the rate applies to. One rate per hour"
       }
     },
     "source": {
       "type": "string",
       "enum": [
-        "ptax",
+        "automatic",
         "manual"
       ],
-      "description": "Source is PTAX or manual",
+      "description": "Automatic or manual. A manual rate wins over the automatic rate of the same hour",
       "x-field": {
         "obligation": "required",
         "persistence": "stored",
-        "rule": "Source is PTAX or manual"
+        "rule": "Automatic or manual. A manual rate wins over the automatic rate of the same hour"
+      }
+    },
+    "reason": {
+      "type": "string",
+      "description": "Required for a manual rate",
+      "x-field": {
+        "obligation": "conditional",
+        "persistence": "stored",
+        "rule": "Required for a manual rate"
       }
     }
   },

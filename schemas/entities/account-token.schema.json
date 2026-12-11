@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/account-token.schema.json",
+  "title": "Account token",
+  "description": "Confirmation or recovery code of one account, stored only as a hash. The code is stored only as a hash, which is not a field here (004/AC-002.1).",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "account-token",
+    "source": "002-backend-plataforma §8; decision 0019",
+    "area": "identity"
+  },
+  "x-relations": [
+    {
+      "name": "account",
+      "target": "account",
+      "cardinality": "exactly-one",
+      "rule": "One account"
+    }
+  ],
+  "properties": {
+    "kind": {
+      "type": "string",
+      "enum": [
+        "confirmation",
+        "recovery"
+      ],
+      "description": "Confirmation or recovery",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Confirmation or recovery"
+      }
+    },
+    "expiresAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Expiry",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Expiry"
+      }
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the code was issued",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "When the code was issued"
+      }
+    }
+  },
+  "required": [
+    "kind",
+    "expiresAt",
+    "createdAt"
+  ]
+}

@@ -7,11 +7,8 @@
   "additionalProperties": false,
   "x-entity": {
     "id": "device-registration",
-    "source": "002-backend-plataforma §8",
-    "area": "identity",
-    "gaps": [
-      "The domain code stores token and platform only. It does not store the account or a validity field."
-    ]
+    "source": "002-backend-plataforma §8; decision 0019",
+    "area": "identity"
   },
   "x-relations": [
     {
@@ -40,19 +37,41 @@
         "rule": "Platform"
       }
     },
-    "validity": {
+    "createdAt": {
       "type": "string",
-      "description": "Validity. An invalid registration is removed",
+      "format": "date-time",
+      "description": "When the device registered",
       "x-field": {
         "obligation": "required",
         "persistence": "stored",
-        "rule": "Validity. An invalid registration is removed"
+        "rule": "When the device registered"
+      }
+    },
+    "lastSeenAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Last time the app reported this device",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Last time the app reported this device"
+      }
+    },
+    "invalidatedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Set when the push service refuses a send. Deleted 30 days later",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Set when the push service refuses a send. Deleted 30 days later"
       }
     }
   },
   "required": [
     "alertAddress",
     "platform",
-    "validity"
+    "createdAt",
+    "lastSeenAt"
   ]
 }

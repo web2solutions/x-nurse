@@ -7,11 +7,8 @@
   "additionalProperties": false,
   "x-entity": {
     "id": "catalog-draft",
-    "source": "003-backoffice §8",
-    "area": "catalog",
-    "gaps": [
-      "Spec 003 does not list the draft attributes beyond the unpublished change and its subject. Spec 002 calls the same idea a catalog version."
-    ]
+    "source": "003-backoffice §8; decision 0019",
+    "area": "catalog"
   },
   "x-relations": [
     {
@@ -43,6 +40,24 @@
       "target": "guide-article",
       "cardinality": "zero-or-one",
       "rule": "Unpublished change to a product, guide, glossary term, guide article, or news item"
+    },
+    {
+      "name": "createdBy",
+      "target": "operator",
+      "cardinality": "exactly-one",
+      "rule": "Operator who created the draft"
+    },
+    {
+      "name": "editedBy",
+      "target": "operator",
+      "cardinality": "exactly-one",
+      "rule": "Operator who last edited the draft"
+    },
+    {
+      "name": "publication",
+      "target": "publication",
+      "cardinality": "zero-or-one",
+      "rule": "Publishing creates an immutable publication, the version"
     }
   ],
   "properties": {
@@ -61,9 +76,56 @@
         "persistence": "stored",
         "rule": "Product, guide, glossary term, guide article, or news item"
       }
+    },
+    "content": {
+      "type": "object",
+      "description": "Proposed content, as a snapshot of the subject",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Proposed content, as a snapshot of the subject"
+      }
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "published",
+        "discarded"
+      ],
+      "description": "Draft, published, or discarded",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Draft, published, or discarded"
+      }
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the draft was created",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "When the draft was created"
+      }
+    },
+    "editedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the draft was last edited",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "When the draft was last edited"
+      }
     }
   },
   "required": [
-    "subjectKind"
+    "subjectKind",
+    "content",
+    "state",
+    "createdAt",
+    "editedAt"
   ]
 }

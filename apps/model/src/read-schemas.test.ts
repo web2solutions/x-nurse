@@ -18,6 +18,9 @@ import {
 
 const expectedIds = [
   'account',
+  'account-token',
+  'operator-session',
+  'lab-result-proposal',
   'profile',
   'group',
   'member',
@@ -214,8 +217,12 @@ describe('entity schemas', () => {
     expect(account?.properties.email?.['x-field']?.obligation).toBe('required');
     expect(account?.properties.email?.['x-field']?.unique).toBe('Across accounts');
     expect(account?.properties.passwordHash).toBeUndefined();
-    expect(account?.['x-entity'].gaps?.join(' ')).toContain('passwordHash');
-    expect(account?.['x-entity'].gaps?.join(' ')).toContain('emailConfirmed');
+    expect(account?.properties.emailConfirmedAt?.['x-field']?.obligation).toBe('conditional');
+    expect(account?.['x-entity'].gaps ?? []).toEqual([]);
+    const secrets = /password|secret|(token|renewal)Hash|^hash$/i;
+    catalog.entities.forEach((entity) => {
+      Object.keys(entity.properties).forEach((name) => expect(name).not.toMatch(secrets));
+    });
     const item = catalog.entities.find((entity) => entity['x-entity'].id === 'inventory-item');
     expect(item?.properties.remaining?.['x-field']?.persistence).toBe('derived');
     expect(item?.properties.low?.['x-field']?.persistence).toBe('derived');

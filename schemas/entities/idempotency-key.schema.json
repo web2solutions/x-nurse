@@ -7,13 +7,17 @@
   "additionalProperties": false,
   "x-entity": {
     "id": "idempotency-key",
-    "source": "002-backend-plataforma §8",
-    "area": "platform",
-    "gaps": [
-      "The plan stores the response for a bounded time. The domain type stores group, key, response, and expiry. Spec 002 names only the client-sent identifier."
-    ]
+    "source": "002-backend-plataforma §8; decision 0019",
+    "area": "platform"
   },
-  "x-relations": [],
+  "x-relations": [
+    {
+      "name": "group",
+      "target": "group",
+      "cardinality": "exactly-one",
+      "rule": "The group that sent the write"
+    }
+  ],
   "properties": {
     "key": {
       "type": "string",
@@ -23,9 +27,40 @@
         "persistence": "stored",
         "rule": "Client-sent identifier"
       }
+    },
+    "requestHash": {
+      "type": "string",
+      "description": "Hash of the request. The same key with another body is refused with 422",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Hash of the request. The same key with another body is refused with 422"
+      }
+    },
+    "response": {
+      "type": "string",
+      "description": "Stored response returned on a repeat",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Stored response returned on a repeat"
+      }
+    },
+    "expiresAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "24 hours after the first request",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "24 hours after the first request"
+      }
     }
   },
   "required": [
-    "key"
+    "key",
+    "requestHash",
+    "response",
+    "expiresAt"
   ]
 }

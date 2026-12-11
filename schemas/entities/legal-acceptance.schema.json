@@ -7,11 +7,8 @@
   "additionalProperties": false,
   "x-entity": {
     "id": "legal-acceptance",
-    "source": "001-dominio-mvp §8",
-    "area": "identity",
-    "gaps": [
-      "Spec 003 requires the customer to accept a newly published version. Spec 001 stores the two moments and does not name a version."
-    ]
+    "source": "001-dominio-mvp §8; decision 0019",
+    "area": "identity"
   },
   "x-relations": [
     {
@@ -22,29 +19,42 @@
     }
   ],
   "properties": {
-    "termsAcceptedAt": {
+    "document": {
       "type": "string",
-      "format": "date-time",
-      "description": "Terms accepted at. Required before using the account",
+      "enum": [
+        "terms",
+        "privacy"
+      ],
+      "description": "Terms or privacy",
       "x-field": {
         "obligation": "required",
         "persistence": "stored",
-        "rule": "Terms accepted at. Required before using the account"
+        "rule": "Terms or privacy"
       }
     },
-    "privacyAcceptedAt": {
+    "version": {
       "type": "string",
-      "format": "date-time",
-      "description": "Privacy accepted at. Required before using the account",
+      "description": "Accepted version. A newly published version blocks the app until accepted",
       "x-field": {
         "obligation": "required",
         "persistence": "stored",
-        "rule": "Privacy accepted at. Required before using the account"
+        "rule": "Accepted version. A newly published version blocks the app until accepted"
+      }
+    },
+    "acceptedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the version was accepted",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "When the version was accepted"
       }
     }
   },
   "required": [
-    "termsAcceptedAt",
-    "privacyAcceptedAt"
+    "document",
+    "version",
+    "acceptedAt"
   ]
 }

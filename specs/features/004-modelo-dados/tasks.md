@@ -6,7 +6,7 @@
 
 | ID | Task | Covers | Depends on | Verification |
 | --- | --- | --- | --- | --- |
-| T-001 | Catalog test for the entity mapping, excluded terms, Account fields, inventory derived flags, and Account gaps | FR-001, FR-002, FR-003, AC-001.1, AC-002.1, AC-002.2, AC-003.1, NFR-002 | — | `apps/model/src/read-schemas.test.ts` |
+| T-001 | Catalog test for the entity mapping, excluded terms, Account fields, inventory derived flags, the closed gaps of decision 0019, and no sign-in secret as a field | FR-001, FR-002, FR-003, AC-001.1, AC-002.1, AC-002.2, AC-003.1, NFR-002 | — | `apps/model/src/read-schemas.test.ts` |
 | T-002 | Schema documents under `schemas/entities/` | FR-001, FR-002, FR-003 | T-001 | T-001 passes |
 | T-003 | Reader that re-reads disk, reports a bad file, and marks the response `no-store` | FR-007, FR-009, AC-007.1, AC-007.2, AC-009.1 | T-002 | `read-schemas.test.ts` second-read and error cases |
 | T-004 | Canvas markup for every entity, field characteristics, nested fields, edges, and exclusions | FR-004, FR-005, FR-006, FR-010, AC-004.1, AC-005.1, AC-005.2, AC-006.1, AC-010.1 | T-003 | `apps/model/src/render.test.ts` |

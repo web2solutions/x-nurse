@@ -3,7 +3,7 @@
 - **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-03
-- **Last updated:** 2026-12-07
+- **Last updated:** 2026-12-11
 - **Related:** [001-dominio-mvp](../001-dominio-mvp/spec.md), [002-backend-plataforma](../002-backend-plataforma/spec.md), [003-backoffice](../003-backoffice/spec.md), [005-public-site](../005-public-site/spec.md), [006-seed-and-catalog-import](../006-seed-and-catalog-import/spec.md), [0003](../../decisions/0003-modelo-dados.md)
 
 The development team keeps one JSON Schema document per stored data entity of the product and
@@ -139,7 +139,7 @@ not its own entity.
 - **AC-001.1** — Given the schema directory, when the catalog is read, then it contains exactly the entities in the mapping except the pending schemas, and none of the excluded terms. When the task for a pending schema has landed, that entity is in the directory and is no longer pending.
 - **AC-002.1** — Given the Account schema, when its fields are read, then e-mail is required and unique, and no sign-in secret is a field.
 - **AC-002.2** — Given the Inventory item schema, when its fields are read, then remaining, low, and expired are derived, and low and expired are not stored states.
-- **AC-003.1** — Given the Account schema, when its gaps are read, then they record that spec 001 does not name the sign-in attributes that spec 002 requires and that the domain code currently stores on the account.
+- **AC-003.1** — Given a schema whose spec is silent on an attribute, when its gaps are read, then each gap states that silence and no field is invented for it. Given the schemas after decision 0019, when the catalog is read, then no entity has an open gap, the Account names its confirmation moment, and no sign-in secret is a field.
 - **AC-004.1** — Given the full catalog, when the canvas is drawn, then every entity title is present.
 - **AC-004.2** — Given the full catalog, when the entities are placed, then no two cards occupy the same space and each area title sits above the cards in its column.
 - **AC-005.1** — Given the Account entity, when it is selected, then the detail panel shows the e-mail field's type, its obligation, its uniqueness, and its rule.
@@ -212,3 +212,4 @@ None. The owner directed this feature on 2026-12-03 and stated the requirements 
 | 2026-12-06 | Pending schemas stay out of the exact-match check until 007/T-029, 008/T-037, 001/T-133, and 003/T-130 add the files | Eduardo Almeida |
 | 2026-12-06 | The training and nutrition schema tasks come before every task that stores one of those rows, including T-002 | Eduardo Almeida |
 | 2026-12-07 | 007/T-029 landed: the fourteen training schemas joined the directory and left the pending list (XNU-84) | Kimi for Eduardo Almeida |
+| 2026-12-11 | The owner answered the 28 open gaps (decision 0019). The schemas state the answers, add the account token, operator session, and lab result proposal entities, and keep sign-in secrets out of the fields. AC-003.1 now states the gap rule in general. | Claude Code for Eduardo Almeida |

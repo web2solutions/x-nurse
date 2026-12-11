@@ -7,11 +7,8 @@
   "additionalProperties": false,
   "x-entity": {
     "id": "product",
-    "source": "006-seed-and-catalog-import §8; 001-dominio-mvp §8 Product",
-    "area": "catalog",
-    "gaps": [
-      "Spec 002 says a compounded product created by a group belongs only to that group. Neither spec 001 nor spec 006 names a group attribute. The domain code stores compounded and groupId."
-    ]
+    "source": "006-seed-and-catalog-import §8; 001-dominio-mvp §8 Product; decision 0019",
+    "area": "catalog"
   },
   "x-relations": [
     {
@@ -43,6 +40,18 @@
       "target": "molecule-description",
       "cardinality": "many",
       "rule": "Text about one atom, bond, or region of the molecule"
+    },
+    {
+      "name": "creatorGroup",
+      "target": "group",
+      "cardinality": "zero-or-one",
+      "rule": "Group that created the product. Empty for catalog products"
+    },
+    {
+      "name": "reviewedBy",
+      "target": "operator",
+      "cardinality": "zero-or-one",
+      "rule": "Catalog editor who made a group product public or kept it private"
     }
   ],
   "properties": {
@@ -791,6 +800,38 @@
         "obligation": "unspecified",
         "persistence": "stored",
         "rule": "Last operator edit; a later import skips the product unless forced (006/FR-010)"
+      }
+    },
+    "compounded": {
+      "type": "boolean",
+      "description": "Set for a compounded product created by a group",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Set for a compounded product created by a group"
+      }
+    },
+    "visibility": {
+      "type": "string",
+      "enum": [
+        "group",
+        "public"
+      ],
+      "description": "For a group product: group (only its creator group sees it) or public, chosen by a catalog editor",
+      "x-field": {
+        "obligation": "conditional",
+        "persistence": "stored",
+        "rule": "For a group product: group (only its creator group sees it) or public, chosen by a catalog editor"
+      }
+    },
+    "reviewedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When a catalog editor reviewed a group product",
+      "x-field": {
+        "obligation": "conditional",
+        "persistence": "stored",
+        "rule": "When a catalog editor reviewed a group product"
       }
     }
   },

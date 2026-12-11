@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/lab-result-proposal.schema.json",
+  "title": "Lab result proposal",
+  "description": "Automatic reading of a lab file, kept sealed until the person confirms or discards it.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "lab-result-proposal",
+    "source": "001-dominio-mvp §8; decision 0019",
+    "area": "progress"
+  },
+  "x-relations": [
+    {
+      "name": "member",
+      "target": "member",
+      "cardinality": "exactly-one",
+      "rule": "One member"
+    }
+  ],
+  "properties": {
+    "file": {
+      "type": "string",
+      "description": "Lab file the proposal was read from",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Lab file the proposal was read from"
+      }
+    },
+    "proposedResults": {
+      "type": "object",
+      "description": "Proposed analytes, values, and units. Sealed like other health data. Not customer data until confirmed",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Proposed analytes, values, and units. Sealed like other health data. Not customer data until confirmed"
+      }
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the proposal was read",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "When the proposal was read"
+      }
+    },
+    "expiresAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "5 days after creation. Deleted when confirmed, discarded, or expired",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "5 days after creation. Deleted when confirmed, discarded, or expired"
+      }
+    }
+  },
+  "required": [
+    "file",
+    "proposedResults",
+    "createdAt",
+    "expiresAt"
+  ]
+}

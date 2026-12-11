@@ -7,11 +7,8 @@
   "additionalProperties": false,
   "x-entity": {
     "id": "payout",
-    "source": "001-dominio-mvp §8",
-    "area": "affiliate",
-    "gaps": [
-      "Spec 003 records a reason on reject, and a paid date plus an external reference when marked paid. Spec 001 names the requested amount and the states only."
-    ]
+    "source": "001-dominio-mvp §8; decision 0019",
+    "area": "affiliate"
   },
   "x-relations": [
     {
@@ -44,6 +41,34 @@
         "obligation": "required",
         "persistence": "stored",
         "rule": "Requested, approved, rejected, paid"
+      }
+    },
+    "rejectionReason": {
+      "type": "string",
+      "description": "Required when the payout is rejected",
+      "x-field": {
+        "obligation": "conditional",
+        "persistence": "stored",
+        "rule": "Required when the payout is rejected"
+      }
+    },
+    "paidAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Required when the payout is paid",
+      "x-field": {
+        "obligation": "conditional",
+        "persistence": "stored",
+        "rule": "Required when the payout is paid"
+      }
+    },
+    "externalReference": {
+      "type": "string",
+      "description": "Required when the payout is paid, such as the transfer id",
+      "x-field": {
+        "obligation": "conditional",
+        "persistence": "stored",
+        "rule": "Required when the payout is paid, such as the transfer id"
       }
     }
   },
