@@ -3,14 +3,14 @@ import {
 } from 'react';
 import { Archive, Check, Rocket } from 'lucide-react';
 import {
-  Badge, Button, Card, CardContent, CardHeader, CardTitle, Field, Input, PageHeader,
-  TBody, TD, TH, THead, TR, Table,
+  Badge, Button, Field, Input, PageHeader, Panel, TBody, TD, TH, THead, TR, Table,
 } from '@x-nurse/ui';
 import {
   ApiFailure, type AdminExercise, type AdminProgram,
 } from '@x-nurse/contracts';
 import { api } from '../api';
 import { useOfficeSession } from '../session';
+import { canWriteCatalog } from './catalog';
 
 const confirmable = ['title', 'days'] as const;
 
@@ -58,7 +58,10 @@ function trainingFailure(failure: unknown): string {
   return messages[code] ?? 'Não foi possível concluir. Tente de novo.';
 }
 
-function LaunchSwitchCard({ onError }: { onError: (message: string | null) => void }) {
+function LaunchSwitchCard({ onError, writer }: {
+  onError: (message: string | null) => void;
+  writer: boolean;
+}) {
   const { session } = useOfficeSession();
   const [launched, setLaunched] = useState<boolean | null>(null);
   const [password, setPassword] = useState('');
@@ -94,11 +97,8 @@ function LaunchSwitchCard({ onError }: { onError: (message: string | null) => vo
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Lançamento público</CardTitle>
-      </CardHeader>
-      <CardContent>
+    <Panel title="Lançamento público" testId="launch-panel">
+      <div className="px-5 pb-5">
         <p className="mb-3 text-sm" data-testid="launch-scope">
           {launchScope}
         </p>
@@ -113,9 +113,12 @@ function LaunchSwitchCard({ onError }: { onError: (message: string | null) => vo
             {launchEffects(launched)}
           </p>
         )}
-        <p className="mb-3 text-sm" data-testid="launch-confirm-hint">
-          {launchConfirmHint(launched)}
-        </p>
+        {writer ? (
+          <p className="mb-3 text-sm" data-testid="launch-confirm-hint">
+            {launchConfirmHint(launched)}
+          </p>
+        ) : null}
+        {writer ? (
         <form onSubmit={submit} className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
           <Field label="Confirme com sua senha de operador" >
             {(id) => (
@@ -134,12 +137,16 @@ function LaunchSwitchCard({ onError }: { onError: (message: string | null) => vo
             <Rocket /> {launched ? 'Tirar do ar' : 'Colocar no ar'}
           </Button>
         </form>
-      </CardContent>
-    </Card>
+        ) : null}
+      </div>
+    </Panel>
   );
 }
 
-function ProgramRow({ program, onChanged, onError }: {
+function ProgramRow({
+  program, onChanged, onError, writer,
+}: {
+  writer: boolean;
   program: AdminProgram;
   onChanged: () => void;
   onError: (message: string | null) => void;
@@ -167,6 +174,7 @@ function ProgramRow({ program, onChanged, onError }: {
       <TD>
         <Input
           aria-label="Título do programa"
+          readOnly={!writer}
           data-testid={`program-title-${program.id}`}
           value={title}
           onChange={(event) => setTitle(event.target.value)}
@@ -184,6 +192,7 @@ function ProgramRow({ program, onChanged, onError }: {
                 type="checkbox"
                 data-testid={`confirm-${field}-${program.id}`}
                 checked={program.confirmedFields.includes(field)}
+                disabled={!writer}
                 onChange={(event) => toggleField(field, event.target.checked)}
               />
               {field === 'title' ? 'título confirmado' : 'estrutura confirmada'}
@@ -197,6 +206,7 @@ function ProgramRow({ program, onChanged, onError }: {
           : <Badge variant="success">ativo</Badge>}
         {program.operatorEditedAt ? <Badge variant="info">editado</Badge> : null}
       </TD>
+      {writer ? (
       <TD>
         <div className="flex gap-2">
           <Button
@@ -224,11 +234,15 @@ function ProgramRow({ program, onChanged, onError }: {
           ) : null}
         </div>
       </TD>
+      ) : null}
     </TR>
   );
 }
 
-function ExerciseRow({ exercise, onChanged, onError }: {
+function ExerciseRow({
+  exercise, onChanged, onError, writer,
+}: {
+  writer: boolean;
   exercise: AdminExercise;
   onChanged: () => void;
   onError: (message: string | null) => void;
@@ -255,6 +269,7 @@ function ExerciseRow({ exercise, onChanged, onError }: {
       <TD>
         <Input
           aria-label="Músculo principal"
+          readOnly={!writer}
           data-testid={`muscle-${exercise.id}`}
           value={muscle}
           onChange={(event) => setMuscle(event.target.value)}
@@ -269,6 +284,7 @@ function ExerciseRow({ exercise, onChanged, onError }: {
       <TD>
         <Input
           aria-label="Equipamento"
+          readOnly={!writer}
           data-testid={`equipment-${exercise.id}`}
           value={equipment}
           onChange={(event) => setEquipment(event.target.value)}
@@ -279,6 +295,7 @@ function ExerciseRow({ exercise, onChanged, onError }: {
           ? <Badge variant="secondary">aposentado</Badge>
           : <Badge variant="success">ativo</Badge>}
       </TD>
+      {writer ? (
       <TD>
         <div className="flex gap-2">
           <Button
@@ -311,6 +328,7 @@ function ExerciseRow({ exercise, onChanged, onError }: {
           ) : null}
         </div>
       </TD>
+      ) : null}
     </TR>
   );
 }
@@ -340,6 +358,7 @@ export function TrainingAdminPage() {
   }, [session]);
   useEffect(() => { void load(); }, [load]);
 
+  const writer = canWriteCatalog(session?.roles ?? []);
   return (
     <div className="space-y-6">
       <PageHeader
@@ -351,9 +370,13 @@ export function TrainingAdminPage() {
           {error}
         </p>
       ) : null}
-      <LaunchSwitchCard onError={setError} />
-      <Card>
-        <CardHeader><CardTitle>Programas importados</CardTitle></CardHeader>
+      {writer ? null : (
+        <p className="rounded-lg border border-border bg-surface p-3 text-sm text-muted" data-testid="training-read-only">
+          Seu papel lê os treinos, mas não os altera.
+        </p>
+      )}
+      <LaunchSwitchCard onError={setError} writer={writer} />
+      <Panel title="Programas importados">
         <Table>
           <THead>
             <TR>
@@ -361,7 +384,7 @@ export function TrainingAdminPage() {
               <TH>Estrutura</TH>
               <TH>Confirmações</TH>
               <TH>Estado</TH>
-              <TH>Ações</TH>
+              {writer ? <TH>Ações</TH> : null}
             </TR>
           </THead>
           <TBody>
@@ -371,16 +394,16 @@ export function TrainingAdminPage() {
                 program={program}
                 onChanged={() => { void load(); }}
                 onError={setError}
+                writer={writer}
               />
             ))}
           </TBody>
         </Table>
         {programs?.length === 0 ? (
-          <CardContent><p className="text-sm text-subtle">Nenhum programa importado ainda.</p></CardContent>
+          <p className="px-5 pb-5 text-sm text-subtle">Nenhum programa importado ainda.</p>
         ) : null}
-      </Card>
-      <Card>
-        <CardHeader><CardTitle>Biblioteca de exercícios</CardTitle></CardHeader>
+      </Panel>
+      <Panel title="Biblioteca de exercícios">
         <Table>
           <THead>
             <TR>
@@ -388,7 +411,7 @@ export function TrainingAdminPage() {
               <TH>Músculo principal</TH>
               <TH>Equipamento</TH>
               <TH>Estado</TH>
-              <TH>Ações</TH>
+              {writer ? <TH>Ações</TH> : null}
             </TR>
           </THead>
           <TBody>
@@ -398,14 +421,15 @@ export function TrainingAdminPage() {
                 exercise={exercise}
                 onChanged={() => { void load(); }}
                 onError={setError}
+                writer={writer}
               />
             ))}
           </TBody>
         </Table>
         {exercises?.length === 0 ? (
-          <CardContent><p className="text-sm text-subtle">Nenhum exercício importado ainda.</p></CardContent>
+          <p className="px-5 pb-5 text-sm text-subtle">Nenhum exercício importado ainda.</p>
         ) : null}
-      </Card>
+      </Panel>
     </div>
   );
 }
