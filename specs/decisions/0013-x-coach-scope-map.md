@@ -214,6 +214,10 @@ A correção da ordem, no mesmo dia, mantém estes itens fora de implementação
 | Importar um diário de treino a partir da fonte de nutrição | Essa fonte não tem série, repetição e carga. Não se inventam. Não há importação. |
 | Guardar diário ou treino só em `localStorage` ou IndexedDB | Os registos continuam no servidor. |
 
+## Prática ao escrever e ao rever
+
+A ordem do dono em 2026-12-08 aplica-se ao escrever código e ao rever código. A regra está na secção 10 de `AGENTS.md`. São oito exigências: boa prática de programação, boas práticas de JavaScript, boas práticas de TypeScript com tipos fortes e coerentes (sem tipo frouxo nem tipos contraditórios numa fronteira), boas práticas de CSS, boas práticas de UX, boas práticas de UI, código limpo, e casos de borda procurados e mitigados nos testes. Esta secção não abre nem agenda nenhum item da secção adiada.
+
 ## Consequências
 
 - O trabalho aceite que falta está em XNU-114, XNU-115, XNU-116, XNU-117, XNU-118 e XNU-119, todas filhas de XNU-113.

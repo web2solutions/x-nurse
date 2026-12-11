@@ -90,13 +90,36 @@ const noticeEn = 'This is not a prescription, not a dose offer, and not a substi
  */
 export default class CompoundSnapshot {
   static load(payload: unknown): { ready: CatalogSnapshotDraft[]; rejected: SnapshotRejection[] } {
+    return CompoundSnapshot.#collect(
+      payload,
+      (type) => type === 'steroid' || type === 'supplement',
+      'the type is not a steroid or a supplement',
+    );
+  }
+
+  /** SARMs and supplies from the separate seed (006/FR-024). Steroids stay in `load`. */
+  static loadExtras(
+    payload: unknown,
+  ): { ready: CatalogSnapshotDraft[]; rejected: SnapshotRejection[] } {
+    return CompoundSnapshot.#collect(
+      payload,
+      (type) => type === 'SARM' || type === 'supply',
+      'the type is not a SARM or a supply',
+    );
+  }
+
+  static #collect(
+    payload: unknown,
+    accept: (type: string) => boolean,
+    typeReason: string,
+  ): { ready: CatalogSnapshotDraft[]; rejected: SnapshotRejection[] } {
     if (!Array.isArray(payload)) {
       return { ready: [], rejected: [{ name: '', reason: 'the compound snapshot is not a list' }] };
     }
     const ready: CatalogSnapshotDraft[] = [];
     const rejected: SnapshotRejection[] = [];
     payload.forEach((item) => {
-      const parsed = CompoundSnapshot.#row(item);
+      const parsed = CompoundSnapshot.#row(item, accept, typeReason);
       if (typeof parsed === 'string') {
         rejected.push({ name: CompoundSnapshot.#name(item), reason: parsed });
         return;
@@ -110,7 +133,11 @@ export default class CompoundSnapshot {
     return isRecord(item) && typeof item.name === 'string' ? item.name : '';
   }
 
-  static #row(item: unknown): CompoundRow | string {
+  static #row(
+    item: unknown,
+    accept: (type: string) => boolean,
+    typeReason: string,
+  ): CompoundRow | string {
     if (!isRecord(item)) {
       return 'the record is not an object';
     }
@@ -118,8 +145,8 @@ export default class CompoundSnapshot {
     if (typeof name !== 'string' || name.trim() === '') {
       return 'the name is missing';
     }
-    if (type !== 'steroid' && type !== 'supplement') {
-      return 'the type is not a steroid or a supplement';
+    if (typeof type !== 'string' || !accept(type)) {
+      return typeReason;
     }
     if (typeof slug !== 'string' || !slugPattern.test(slug) || slug.length > 120) {
       return 'the slug is not usable';
@@ -136,12 +163,12 @@ export default class CompoundSnapshot {
     return {
       slug: row.slug,
       name: row.name,
-      type: row.type as 'steroid' | 'supplement',
+      type: row.type as CatalogSnapshotDraft['type'],
       categorySlug: row.categorySlug,
       categoryNameEn: row.categoryNameEn,
       categoryNamePt: row.categoryNamePt,
-      halfLife: row.halfLife,
-      primaryRoute: row.primaryRoute,
+      halfLife: row.halfLife ?? null,
+      primaryRoute: row.primaryRoute ?? null,
       texts: {
         summary: {
           pt: CompoundSnapshot.#summary(row, 'pt'),
@@ -256,10 +283,13 @@ export default class CompoundSnapshot {
   }
 
   static #kind(type: string, language: 'pt' | 'en'): string {
-    if (type === 'steroid') {
-      return language === 'pt' ? 'esteroide' : 'steroid';
-    }
-    return language === 'pt' ? 'suplemento' : 'supplement';
+    const labels: Record<string, [string, string]> = {
+      steroid: ['esteroide', 'steroid'],
+      SARM: ['SARM', 'SARM'],
+      supply: ['insumo', 'supply'],
+    };
+    const pair = labels[type] ?? ['suplemento', 'supplement'];
+    return language === 'pt' ? pair[0] : pair[1];
   }
 
   static #route(route: string | null, language: 'pt' | 'en'): string | null {

@@ -54,6 +54,9 @@ import {
   type ProductInput,
   type ProductType,
 } from './catalog';
+import {
+  stackListSchema, stackPaths, stackSchema, type Stack, type StackSummary,
+} from './stacks';
 import { healthResponseSchema, type HealthResponse } from './health';
 import {
   inventoryItemSchema,
@@ -375,6 +378,22 @@ export default class ApiClient {
 
   async publicCategories(): Promise<Category[]> {
     return categoryListSchema.parse(await this.#get(catalogPaths.publicCategories)).categories;
+  }
+
+  async publicStacks(): Promise<StackSummary[]> {
+    return stackListSchema.parse(await this.#get(stackPaths.publicStacks)).stacks;
+  }
+
+  /** A published stack, or null when no published stack has this slug. */
+  async publicStack(slug: string): Promise<Stack | null> {
+    try {
+      return stackSchema.parse(await this.#get(catalogPath(stackPaths.publicStack, { slug })));
+    } catch (failure) {
+      if (failure instanceof ApiFailure && failure.status === 404) {
+        return null;
+      }
+      throw failure;
+    }
   }
 
   async inventory(token: string, archived = false): Promise<InventoryItem[]> {

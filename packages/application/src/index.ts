@@ -48,6 +48,10 @@ export type {
   PublicCatalogStore, SaveOutcome,
 } from './catalog-ports';
 export { CatalogProfile } from './catalog-ports';
+export type {
+  StackCatalogStore, StackDraft, StackMemberDraft, StackMemberView, StackPhaseDraft, StackSpan,
+  StackSummary, StackView, StackWriteReport,
+} from './stack-ports';
 export { default as InventoryKeeper } from './inventory-keeper';
 export type {
   InventoryRefusal, InventoryResult, NewItemInput,

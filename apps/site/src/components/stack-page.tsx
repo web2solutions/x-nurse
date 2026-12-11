@@ -1,0 +1,86 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import type { Stack } from '@x-nurse/contracts';
+import { PageHeader, cn } from '@x-nurse/ui';
+import { catalog } from '../lib/catalog';
+import {
+  barBox, categoryLabel, doseLabel, horizon, memberHref, riskLabel,
+} from '../lib/stack-timeline';
+
+function overlaps(
+  member: Stack['members'][number],
+  phase: Stack['phases'][number] | undefined,
+): boolean {
+  if (!phase || member.weekFrom === null || member.weekTo === null) return true;
+  return member.span === phase.span
+    && member.weekFrom <= phase.weekTo
+    && member.weekTo >= phase.weekFrom;
+}
+
+/** Phase selector and one bar per member. The dose stays next to the bar. */
+export async function StackPage({ slug, phaseIndex }: { slug: string; phaseIndex: number }) {
+  const stack = await catalog.publicStack(slug);
+  if (!stack) notFound();
+  const phase = stack.phases[phaseIndex];
+  const members = stack.members.filter((member) => overlaps(member, phase));
+  const total = horizon(members.map((member) => member.weekTo));
+  const risk = riskLabel(stack.risk);
+  return (
+    <div className="mx-auto w-full max-w-5xl px-4 py-10">
+      <PageHeader
+        eyebrow={stack.categories.map(categoryLabel).join(' · ') || 'Stack'}
+        title={stack.name}
+        description={stack.summary}
+      />
+      {risk ? <p className="mt-4 text-sm text-muted">Risco descrito: {risk}</p> : null}
+      {stack.phases.length > 0 ? (
+        <nav aria-label="Fases" className="mt-6 flex flex-wrap gap-2">
+          {stack.phases.map((item, index) => (
+            <Link
+              key={item.label}
+              href={index === 0 ? `/stacks/${stack.slug}` : `/stacks/${stack.slug}?fase=${index}`}
+              aria-current={index === phaseIndex ? 'true' : undefined}
+              className={cn(
+                'rounded-full border px-3 py-1 text-xs',
+                index === phaseIndex ? 'border-primary/40 bg-primary/10 text-primary' : 'border-border text-muted',
+              )}
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+      ) : null}
+      {members.length === 0 ? (
+        <p className="mt-8 text-sm text-muted">Esta ficha não traz uma tabela de protocolo.</p>
+      ) : (
+        <ol className="mt-8 space-y-4">
+          {members.map((member) => {
+            const href = memberHref(member.slug, member.productType);
+            const dose = doseLabel(member.doseMin, member.doseMax, member.unit);
+            const box = member.weekFrom !== null && member.weekTo !== null && total > 0
+              ? barBox(member.weekFrom, member.weekTo, total)
+              : null;
+            const name = href
+              ? <Link href={href} className="font-medium hover:text-primary">{member.name}</Link>
+              : <span className="font-medium">{member.name}</span>;
+            return (
+              <li key={`${member.slug}-${member.weekFrom}-${dose}`} className="rounded-xl border border-border p-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  {name}
+                  <span className="font-mono text-sm">{dose}</span>
+                </div>
+                {member.frequency ? <p className="mt-1 text-sm text-muted">{member.frequency}</p> : null}
+                {box ? (
+                  <div className="mt-3 h-2 rounded-full bg-muted/40" aria-hidden>
+                    <div className="h-full rounded-full bg-primary" style={box} />
+                  </div>
+                ) : null}
+                {member.note ? <p className="mt-2 text-sm text-muted">{member.note}</p> : null}
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </div>
+  );
+}

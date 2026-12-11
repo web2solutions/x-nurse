@@ -96,6 +96,31 @@ describe('seed command (006/FR-021, FR-022)', () => {
       rmSync(listed.dir, { recursive: true, force: true });
     }
     expect(await cli.run({}, '/x', '/y')).toMatchObject({ code: 2 });
+
+    const extras = files([], []);
+    try {
+      const unread = await cli.run(
+        { DATABASE_URL: 'postgres://unused' },
+        extras.compounds,
+        extras.foods,
+        '/no/sarms.json',
+        extras.foods,
+      );
+      expect(unread.code).toBe(2);
+      expect(unread.out).toContain('nothing written');
+      writeFileSync(extras.compounds, JSON.stringify([]));
+      writeFileSync(path.join(extras.dir, 'not-a-list.json'), '{}');
+      const shape = await cli.run(
+        { DATABASE_URL: 'postgres://unused' },
+        extras.compounds,
+        extras.foods,
+        path.join(extras.dir, 'not-a-list.json'),
+      );
+      expect(shape.code).toBe(2);
+      expect(shape.out).toContain('not a list');
+    } finally {
+      rmSync(extras.dir, { recursive: true, force: true });
+    }
   });
 
   it('loads the compound snapshot and the food snapshot, then changes nothing the second time', async () => {
@@ -196,6 +221,8 @@ describe('seed command (006/FR-021, FR-022)', () => {
         accounts: 0, items: 0, routines: 0, meals: 0,
       });
       expect(JSON.parse(second.out).compounds.created).toBe(0);
+      expect(JSON.parse(second.out).sarms).toMatchObject({ created: 0, updated: 0 });
+      expect(JSON.parse(second.out).stacks).toMatchObject({ created: 0, updated: 0 });
     } finally {
       await database.close();
     }
@@ -223,6 +250,62 @@ describe('seed command (006/FR-021, FR-022)', () => {
       expect(closed).toEqual(['owner', 'db']);
     } finally {
       rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('imports an explicit SARM file and keeps a stack dose range on the second run', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    const { dir, compounds, foods } = files([compound], [food]);
+    const extras = path.join(dir, 'sarms.json');
+    const stacks = path.join(dir, 'stacks.json');
+    writeFileSync(extras, JSON.stringify([{
+      ...compound,
+      slug: 'ostarine',
+      name: 'Ostarine',
+      type: 'SARM',
+      categorySlug: 'sarms',
+      externalId: 'ext-ostarine',
+    }]));
+    writeFileSync(stacks, JSON.stringify([{
+      slug: 'recomp',
+      name: 'Recomp',
+      categories: ['muscle-gain'],
+      summary: 'Short summary.',
+      phases: [{
+        label: 'Semanas 1–8', weekFrom: 1, weekTo: 8, span: 'week',
+      }],
+      members: [{
+        slug: 'ostarine',
+        name: 'Ostarine',
+        span: 'week',
+        weekFrom: 1,
+        weekTo: 8,
+        doseMin: 20,
+        doseMax: 25,
+        unit: 'mg',
+        frequency: 'Once daily (AM)',
+      }],
+    }]));
+    try {
+      const cli = new SeedCli(() => database, async () => {});
+      const env = { DATABASE_URL: 'postgres://unused' };
+      const first = await cli.run(env, compounds, foods, extras, stacks);
+      expect(first.code, first.out).toBe(0);
+      expect(JSON.parse(first.out)).toMatchObject({
+        sarms: { created: 1, rejected: 0 },
+        stacks: { created: 1, rejected: 0 },
+      });
+      const shown = await new PostgresCatalogStore(database).publicView().publishedProduct('ostarine');
+      expect(shown?.type).toBe('SARM');
+      const second = await cli.run(env, compounds, foods, extras, stacks);
+      expect(JSON.parse(second.out)).toMatchObject({
+        sarms: { created: 0, unchanged: 1 },
+        stacks: { created: 0, unchanged: 1 },
+      });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+      await database.close();
     }
   });
 

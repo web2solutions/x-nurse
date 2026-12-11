@@ -7,7 +7,7 @@ import {
   MailpitMailer, nodeHmacSha1, PostgresAttemptStore, PostgresAuditStore, PostgresAuthStore,
   PostgresBackofficeReadStore, PostgresCatalogStore, PostgresGroupStore, PostgresInventoryStore,
   PostgresMemberProfileStore, PostgresMemberStore, PostgresOperatorStore,
-  PostgresScheduleStore, RandomTokens, SystemClock, UuidSource,
+  PostgresScheduleStore, PostgresStackStore, RandomTokens, SystemClock, UuidSource,
 } from '@x-nurse/adapters';
 import {
   AccountSearch, AttemptLimits, AuditQuery, CatalogEditor, CustomerRecovery, CustomerSessions,
@@ -18,7 +18,7 @@ import {
 import {
   adminAuthPaths, appAuthPaths, auditPaths, backofficePaths, catalogPaths,
   coachPaths, groupPaths, inventoryPaths, memberPaths, nutritionPaths, profilePaths,
-  schedulePaths, trainingPaths,
+  schedulePaths, stackPaths, trainingPaths,
 } from '@x-nurse/contracts';
 import type { Sequelize } from 'sequelize';
 import ApiConfig, { type Env } from './api-config';
@@ -28,6 +28,7 @@ import AuditController from './audit-controller';
 import AuthController from './auth-controller';
 import BackofficeReadsController from './backoffice-reads-controller';
 import CatalogController from './catalog-controller';
+import StackController from './stack-controller';
 import GroupController from './group-controller';
 import MemberController from './member-controller';
 import ProfileController from './profile-controller';
@@ -106,12 +107,14 @@ export default class Container {
     });
     const admin = new AdminAuthController(operators, limits);
     const catalogStore = new PostgresCatalogStore(this.sequelize);
+    const nameGuard = PublicNameGuard.load(env, env.HOME);
     const catalog = new CatalogController(
       new CatalogEditor(catalogStore, clock, ports.ids),
       operators,
       catalogStore.publicView(),
-      new PublicCatalogProjection(PublicNameGuard.load(env, env.HOME)),
+      new PublicCatalogProjection(nameGuard),
     );
+    const stacks = new StackController(new PostgresStackStore(this.sequelize), nameGuard);
     const gate = new CustomerGate(sessions, readAccess);
     const inventoryStore = new PostgresInventoryStore(this.sequelize);
     // One health-field key ring seals every health field at rest (002/T-114, decision 0012).
@@ -210,6 +213,8 @@ export default class Container {
       .add('GET', catalogPaths.publicProducts, (request) => catalog.publicProducts(request))
       .add('GET', catalogPaths.publicProduct, (request) => catalog.publicProduct(request))
       .add('GET', catalogPaths.publicCategories, () => catalog.publicCategories())
+      .add('GET', stackPaths.publicStacks, () => stacks.list())
+      .add('GET', stackPaths.publicStack, (request) => stacks.one(request.params?.slug ?? ''))
       .add('GET', inventoryPaths.items, (request) => inventory.list(request, false))
       .add('GET', inventoryPaths.archive, (request) => inventory.list(request, true))
       .add('POST', inventoryPaths.items, (request) => inventory.add(request))

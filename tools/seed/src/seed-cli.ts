@@ -1,9 +1,12 @@
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { ImportFoodsFromFile, type SnapshotFilePort } from '@x-nurse/application';
-import { PostgresCatalogSnapshotStore, PostgresFoodImportStore } from '@x-nurse/adapters';
+import {
+  PostgresCatalogSnapshotStore, PostgresFoodImportStore, PostgresStackStore,
+} from '@x-nurse/adapters';
 import CompoundSnapshot from './compound-snapshot.ts';
 import PeptideCards from './peptide-cards.ts';
+import StackFile from './stack-file.ts';
 import UsageDemo from './usage-demo.ts';
 
 export type SeedCliEnv = Record<string, string | undefined>;
@@ -14,6 +17,8 @@ const disk: SnapshotFilePort = { read: (path) => readFile(path, 'utf8') };
 
 const compoundsDefault = new URL('../data/compounds.json', import.meta.url);
 const foodsDefault = new URL('../data/foods.json', import.meta.url);
+const sarmsDefault = new URL('../../../seed/sarms-supplies.json', import.meta.url);
+const stacksDefault = new URL('../../../seed/stacks.json', import.meta.url);
 
 /**
  * `pnpm seed` (006/FR-021, FR-022). Both files are read before any write. The running
@@ -38,6 +43,8 @@ export default class SeedCli {
     env: SeedCliEnv,
     compoundsFile: string | URL = compoundsDefault,
     foodsFile: string | URL = foodsDefault,
+    extrasFile?: string | URL,
+    stacksFile?: string | URL,
   ): Promise<{ code: number; out: string }> {
     const databaseUrl = env.DATABASE_URL;
     if (!databaseUrl) {
@@ -67,7 +74,28 @@ export default class SeedCli {
     if (!Array.isArray(compoundPayload) || !Array.isArray(foodPayload)) {
       return { code: 2, out: 'seed: a snapshot file is not a list; nothing written.\n' };
     }
+    const committed = compoundsPath === fileURLToPath(compoundsDefault);
+    const extrasPath = SeedCli.#extra(extrasFile, committed ? sarmsDefault : null);
+    const stacksPath = SeedCli.#extra(stacksFile, committed ? stacksDefault : null);
+    let extrasPayload: unknown = [];
+    let stacksPayload: unknown = [];
+    try {
+      if (extrasPath) {
+        extrasPayload = JSON.parse(await readFile(extrasPath, 'utf8'));
+      }
+      if (stacksPath) {
+        stacksPayload = JSON.parse(await readFile(stacksPath, 'utf8'));
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'unreadable';
+      return { code: 2, out: `seed: ${message}; nothing written.\n` };
+    }
+    if (!Array.isArray(extrasPayload) || !Array.isArray(stacksPayload)) {
+      return { code: 2, out: 'seed: a snapshot file is not a list; nothing written.\n' };
+    }
     const loaded = CompoundSnapshot.load(compoundPayload);
+    const extras = CompoundSnapshot.loadExtras(extrasPayload);
+    const stackRows = StackFile.load(stacksPayload);
     const sequelize = this.#open(databaseUrl);
     const ownerUrl = env.MIGRATION_DATABASE_URL;
     const owner = ownerUrl ? this.#open(ownerUrl) : null;
@@ -77,8 +105,10 @@ export default class SeedCli {
       ? PeptideCards.drafts()
       : [];
     try {
-      const catalog = await new PostgresCatalogSnapshotStore(sequelize)
-        .apply([...referencePeptides, ...loaded.ready], new Date());
+      const catalogStore = new PostgresCatalogSnapshotStore(sequelize);
+      const catalog = await catalogStore.apply([...referencePeptides, ...loaded.ready], new Date());
+      const sarms = await catalogStore.apply(extras.ready, new Date());
+      const stacks = await new PostgresStackStore(sequelize).apply(stackRows.ready, new Date());
       const foods = new ImportFoodsFromFile(disk, new PostgresFoodImportStore(sequelize));
       const food = await foods.run(foodsPath);
       const demo = await new UsageDemo().apply(sequelize, owner, env);
@@ -89,6 +119,19 @@ export default class SeedCli {
           unchanged: catalog.unchanged.length,
           skipped: catalog.skipped.length,
           rejected: loaded.rejected.length,
+        },
+        sarms: {
+          created: sarms.created.length,
+          updated: sarms.updated.length,
+          unchanged: sarms.unchanged.length,
+          skipped: sarms.skipped.length,
+          rejected: extras.rejected.length,
+        },
+        stacks: {
+          created: stacks.created.length,
+          updated: stacks.updated.length,
+          unchanged: stacks.unchanged.length,
+          rejected: stackRows.rejected.length,
         },
         foods: {
           upserts: food.upserts,
@@ -118,6 +161,13 @@ export default class SeedCli {
   static #path(file: string | URL): string {
     return file instanceof URL ? fileURLToPath(file) : file;
   }
+
+  static #extra(explicit: string | URL | undefined, fallback: URL | null): string | null {
+    if (explicit) {
+      return SeedCli.#path(explicit);
+    }
+    return fallback ? fileURLToPath(fallback) : null;
+  }
 }
 
 export async function runSeedCommand(
@@ -130,14 +180,19 @@ export async function runSeedCommand(
   const { createSequelize } = await import('@x-nurse/adapters');
   const compounds = argv[2];
   const foods = argv[3];
+  const extras = argv[4];
+  const stacks = argv[5];
+  const file = (value: string | undefined): URL | undefined => (
+    value
+      ? pathToFileURL(value.startsWith('/') ? value : `${process.cwd()}/${value}`)
+      : undefined
+  );
   const result = await new SeedCli(createSequelize).run(
     env,
-    compounds
-      ? pathToFileURL(compounds.startsWith('/') ? compounds : `${process.cwd()}/${compounds}`)
-      : undefined,
-    foods
-      ? pathToFileURL(foods.startsWith('/') ? foods : `${process.cwd()}/${foods}`)
-      : undefined,
+    file(compounds),
+    file(foods),
+    file(extras),
+    file(stacks),
   );
   write(result.out);
   return result.code;

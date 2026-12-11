@@ -119,4 +119,24 @@ describe('compound snapshot (006/FR-022)', () => {
       expect(plan.upserts.some((food) => food.namePt === name)).toBe(true);
     });
   });
+
+  it('imports a SARM and a supply, and leaves a peptide out of that file', () => {
+    const sarm = {
+      ...row, slug: 'ostarine', name: 'Ostarine', type: 'SARM', categorySlug: 'sarms',
+    };
+    const supply = {
+      ...row, slug: 'enclomiphene', name: 'Enclomiphene', type: 'supply', categorySlug: 'insumos',
+    };
+    const loaded = CompoundSnapshot.loadExtras([sarm, supply, { ...row, type: 'peptide' }]);
+    expect(loaded.rejected.map((item) => item.reason)).toEqual(['the type is not a SARM or a supply']);
+    expect(loaded.ready.map((item) => item.type)).toEqual(['SARM', 'supply']);
+    expect(loaded.ready[0]?.texts.summary?.pt).toContain('SARM');
+    expect(loaded.ready[0]?.texts.summary?.pt?.startsWith('Não é prescrição')).toBe(true);
+    expect(loaded.ready[1]?.texts.summary?.pt).toContain('insumo');
+    expect(CompoundSnapshot.load([sarm]).rejected[0]?.reason).toBe(
+      'the type is not a steroid or a supplement',
+    );
+    const withoutSynonyms = CompoundSnapshot.load([{ ...row, synonyms: null }]);
+    expect(withoutSynonyms.ready[0]?.profile.synonyms).toEqual([]);
+  });
 });

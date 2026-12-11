@@ -24,13 +24,19 @@ export function categoryName(categories: Category[], id: string | null): string 
 
 export type { Category, Product, ProductType };
 
-/** A public catalog list page. Peptides, steroids, and supplements each have their own. */
-export type CatalogSection = { type: 'peptide' | 'steroid' | 'supplement'; href: string; label: string };
+/** A public catalog list page. Each product type that has a public list has one. */
+export type CatalogSection = {
+  type: ProductType;
+  href: string;
+  label: string;
+};
 
 const sections: CatalogSection[] = [
   { type: 'peptide', href: '/peptideos', label: 'Peptídeos' },
   { type: 'steroid', href: '/esteroides', label: 'Esteroides' },
+  { type: 'SARM', href: '/sarms', label: 'SARMs' },
   { type: 'supplement', href: '/suplementos', label: 'Suplementos' },
+  { type: 'supply', href: '/insumos', label: 'Insumos' },
 ];
 
 /** The catalog section a product type lists under, or undefined when no public page lists it. */
