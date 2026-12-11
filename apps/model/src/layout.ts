@@ -9,7 +9,8 @@ export const cardWidth = 300;
 export const columnGap = 56;
 export const rowGap = 28;
 export const columnHeader = 56;
-export const minZoom = 0.65;
+/** Low enough to frame the whole board in one view. */
+export const minZoom = 0.2;
 export const rowHeight = 19;
 
 export type FieldView = {
@@ -250,10 +251,27 @@ export function contentSize(placed: readonly Placed[]): { width: number; height:
   return { width: width + 48, height: height + 48 };
 }
 
-export function fitZoom(viewportWidth: number, contentWidth: number): number {
-  if (viewportWidth < 1 || contentWidth < 1) {
-    return 1;
-  }
-  const scale = (viewportWidth - 32) / contentWidth;
-  return Math.min(1, Math.max(minZoom, scale));
+export type Viewport = { width: number; height: number };
+export type Frame = { zoom: number; panX: number; panY: number };
+
+/** Margin, in screen pixels, between a framed box and the viewport edge. */
+export const frameMargin = 24;
+
+/**
+ * Zoom and pan that show the whole box in the viewport, no larger than `maxZoom`. The box is
+ * centred; a box taller than the viewport at the smallest zoom starts at its top.
+ */
+export function fitBox(box: Box, viewport: Viewport, maxZoom: number): Frame {
+  const roomX = Math.max(1, viewport.width - frameMargin * 2);
+  const roomY = Math.max(1, viewport.height - frameMargin * 2);
+  const wanted = Math.min(roomX / Math.max(1, box.width), roomY / Math.max(1, box.height));
+  const zoom = Math.min(maxZoom, Math.max(minZoom, wanted));
+  const fitsTall = box.height * zoom <= roomY;
+  return {
+    zoom,
+    panX: (viewport.width - box.width * zoom) / 2 - box.x * zoom,
+    panY: fitsTall
+      ? (viewport.height - box.height * zoom) / 2 - box.y * zoom
+      : frameMargin - box.y * zoom,
+  };
 }

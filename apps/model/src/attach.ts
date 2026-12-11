@@ -1,4 +1,6 @@
-import { initialState, reduce, type ZoomDirection } from './board';
+import {
+  initialState, reduce, type ZoomDirection,
+} from './board';
 import { renderBoard } from './render';
 import { areas, type Area, type Catalog } from './types';
 
@@ -27,6 +29,8 @@ export type BoardRoot = {
     focus?(): void;
     setSelectionRange?(start: number, end: number): void;
     scrollTop?: number;
+    clientWidth?: number;
+    clientHeight?: number;
   } | null;
   addEventListener(type: string, listener: (event: BoardEvent) => void): void;
 };
@@ -42,18 +46,27 @@ function zoomDirection(act: string): ZoomDirection | null {
   if (act === 'zoom-out') {
     return 'out';
   }
-  if (act === 'zoom-reset') {
-    return 'reset';
-  }
   return null;
 }
 
-export function bindBoard(root: BoardRoot, catalog: Catalog, viewportWidth = 1280): void {
+/** Where Escape is heard from: the whole page, so it works without focus inside the board. */
+export type KeySource = {
+  addEventListener(type: 'keydown', listener: (event: { key?: string }) => void): void;
+};
+
+export function bindBoard(root: BoardRoot, catalog: Catalog, keys?: KeySource): void {
   let state = initialState(catalog);
-  let drag: { id: string | null; distance: number } | null = null;
+  // A press on a card is a tap (lock the focus on it) unless it moves far enough to be a drag.
+  let drag: {
+    id: string | null;
+    distance: number;
+    field: string | null;
+    relation: string | null;
+    lane: string;
+  } | null = null;
   let suppressClick = false;
   let paintedPanel: string | null = null;
-  const paint = (): void => {
+  const draw = (): void => {
     const view = root;
     const active = view.activeElement ?? null;
     const focusedEntity = active?.getAttribute('data-entity') ?? null;
@@ -78,13 +91,39 @@ export function bindBoard(root: BoardRoot, catalog: Catalog, viewportWidth = 128
       input?.setSelectionRange?.(Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER);
     }
   };
+  // The board frames its scope in the viewport it is drawn in, so each paint measures it and
+  // reframes when the size changed (the first paint, or a resized window).
+  const paint = (): void => {
+    draw();
+    const viewport = root.querySelector?.('[data-viewport]');
+    const width = viewport?.clientWidth ?? 0;
+    const height = viewport?.clientHeight ?? 0;
+    const known = state.viewport;
+    if (width > 0 && height > 0 && (width !== known.width || height !== known.height)) {
+      state = reduce(state, { type: 'viewport', width, height });
+      draw();
+    }
+  };
   paint();
   root.addEventListener('input', (event) => {
     state = reduce(state, { type: 'filter', query: event.target?.value ?? '' });
     paint();
   });
+  const closeFocus = (): void => {
+    state = reduce(state, { type: 'close-focus' });
+    paint();
+  };
+  keys?.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      closeFocus();
+    }
+  });
   root.addEventListener('keydown', (event) => {
     const key = event.key ?? '';
+    if (key === 'Escape' && !keys) {
+      closeFocus();
+      return;
+    }
     if (key !== 'Enter' && key !== ' ') {
       return;
     }
@@ -93,16 +132,15 @@ export function bindBoard(root: BoardRoot, catalog: Catalog, viewportWidth = 128
       return;
     }
     event.preventDefault?.();
-    state = reduce(state, { type: 'select', id: entity });
+    state = reduce(state, { type: 'reveal', id: entity });
     paint();
   });
   root.addEventListener('click', (event) => {
-    const onSurface = Boolean(event.target?.closest?.('[data-surface]'));
-    if (suppressClick && onSurface) {
+    // A drag or pan just ended; the click the browser sends after it is not a click.
+    if (suppressClick) {
       suppressClick = false;
       return;
     }
-    suppressClick = false;
     const pick = event.target?.closest?.('[data-pick-field]') ?? null;
     const pickedField = pick?.getAttribute('data-pick-field');
     const pickedEntity = pick?.getAttribute('data-pick-entity');
@@ -120,7 +158,12 @@ export function bindBoard(root: BoardRoot, catalog: Catalog, viewportWidth = 128
     const act = event.target?.closest?.('[data-act]')?.getAttribute('data-act') ?? '';
     const direction = zoomDirection(act);
     if (direction) {
-      state = reduce(state, { type: 'zoom', direction, viewportWidth });
+      state = reduce(state, { type: 'zoom', direction });
+      paint();
+      return;
+    }
+    if (act === 'close-focus' || act === 'overview') {
+      state = reduce(state, { type: act });
       paint();
       return;
     }
@@ -142,33 +185,40 @@ export function bindBoard(root: BoardRoot, catalog: Catalog, viewportWidth = 128
       return;
     }
     const entity = event.target?.closest?.('[data-entity]')?.getAttribute('data-entity') ?? null;
-    state = reduce(state, { type: 'select', id: entity });
-    paint();
+    if (entity) {
+      state = reduce(state, { type: 'reveal', id: entity });
+      paint();
+    }
   });
   root.addEventListener('pointerdown', (event) => {
-    const dragId = event.target?.closest?.('[data-drag]')?.getAttribute('data-drag');
-    const relationTarget = event.target?.closest?.('[data-card-relation]')?.getAttribute('data-open');
-    if (dragId && relationTarget) {
-      // A relationship row on a card goes to the entity it points to, instead of grabbing the card.
-      state = reduce(state, { type: 'reveal', id: relationTarget });
-      paint();
+    suppressClick = false;
+    const target = event.target?.closest?.bind(event.target);
+    if (target?.('[data-focus-card]')) {
+      // The large focused card is read and clicked, never dragged or panned from.
+      drag = null;
       return;
     }
+    const dragId = target?.('[data-drag]')?.getAttribute('data-drag');
     if (dragId) {
-      drag = { id: dragId, distance: 0 };
-      state = reduce(state, { type: 'dragging', id: dragId });
-      // The repaint below replaces the card, so the click that follows lands on the root: pick the
-      // field here, while the pressed row is still the target.
-      const pickedRow = event.target?.closest?.('[data-pick-field]')?.getAttribute('data-pick-field') ?? null;
-      state = reduce(state, { type: 'select', id: dragId, field: pickedRow });
-      paint();
+      drag = {
+        id: dragId,
+        distance: 0,
+        field: target?.('[data-pick-field]')?.getAttribute('data-pick-field') ?? null,
+        relation: target?.('[data-card-relation]')?.getAttribute('data-open') ?? null,
+        lane: '',
+      };
       if (typeof event.pointerId === 'number') {
         event.currentTarget?.setPointerCapture?.(event.pointerId);
       }
       return;
     }
-    const surface = event.target?.closest?.('[data-surface]');
-    drag = surface ? { id: null, distance: 0 } : null;
+    drag = target?.('[data-surface]') ? {
+      id: null,
+      distance: 0,
+      field: null,
+      relation: null,
+      lane: target('[data-lane]')?.getAttribute('data-lane') ?? '',
+    } : null;
     if (drag) {
       state = reduce(state, { type: 'panning', active: true });
       paint();
@@ -185,6 +235,9 @@ export function bindBoard(root: BoardRoot, catalog: Catalog, viewportWidth = 128
     }
     drag.distance += Math.abs(dx) + Math.abs(dy);
     if (drag.id) {
+      if (state.dragging !== drag.id && drag.distance > 4) {
+        state = reduce(state, { type: 'dragging', id: drag.id });
+      }
       state = reduce(state, {
         type: 'move',
         id: drag.id,
@@ -197,9 +250,29 @@ export function bindBoard(root: BoardRoot, catalog: Catalog, viewportWidth = 128
     paint();
   });
   root.addEventListener('pointerup', () => {
-    suppressClick = (drag?.distance ?? 0) > 4;
+    const press = drag;
     drag = null;
-    const next = reduce(reduce(state, { type: 'dragging', id: null }), { type: 'panning', active: false });
+    // Only a real drag or pan spends the click that follows; a tap's click, when the browser
+    // still sends one after the repaint, repeats the same focus and changes nothing.
+    suppressClick = (press?.distance ?? 0) > 4;
+    if (press?.id && press.distance <= 4) {
+      // A tap on a relationship row goes to the entity it points to; anywhere else on the card
+      // locks the focus on the card, on the pressed field when there is one.
+      state = press.relation
+        ? reduce(state, { type: 'reveal', id: press.relation })
+        : reduce(state, { type: 'reveal', id: press.id, field: press.field });
+      state = reduce(state, { type: 'dragging', id: null });
+      paint();
+      return;
+    }
+    let next = reduce(reduce(state, { type: 'dragging', id: null }), { type: 'panning', active: false });
+    if (press && isArea(press.lane) && press.distance <= 4) {
+      // A tap on a domain column, outside its cards, locks the focus on that domain.
+      next = reduce(next, { type: 'jump', area: press.lane });
+      state = next;
+      paint();
+      return;
+    }
     if (next.dragging !== state.dragging || next.panning !== state.panning) {
       state = next;
       paint();
@@ -215,7 +288,7 @@ export function bindBoard(root: BoardRoot, catalog: Catalog, viewportWidth = 128
     }
     event.preventDefault?.();
     const direction: ZoomDirection = delta > 0 ? 'out' : 'in';
-    state = reduce(state, { type: 'zoom', direction, viewportWidth });
+    state = reduce(state, { type: 'zoom', direction });
     paint();
   });
 }

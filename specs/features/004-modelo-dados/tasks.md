@@ -23,7 +23,8 @@
 | T-015 | Secondary header text in a closed disclosure, local read time, counts on the area jumps | FR-017, AC-017.1, AC-010.1 | T-012 | `apps/model/src/render.test.ts` |
 | T-016 | Collapsed cards with the hidden-rows bar and hover or focus expansion | FR-018, AC-018.1 | T-012 | `apps/model/src/render.test.ts` |
 | T-017 | Pickable fields with every schema fact in the panel | FR-019, AC-019.1 | T-012 | `apps/model/src/render.test.ts`, `apps/model/src/board.test.ts` |
-| T-018 | Opening an entity pans the board to its card | FR-020, AC-020.1 | T-014 | `apps/model/src/board.test.ts` |
+| T-018 | Opening an entity locks the focus on it | FR-020, AC-020.1 | T-014 | `apps/model/src/board.test.ts` |
+| T-019 | Locked focus by domain or entity, three planes, trail with close and Esc, whole-board start, overview hover | FR-021, AC-021.1 | T-018 | `apps/model/src/board.test.ts`, `apps/model/src/render.test.ts`, `apps/model/src/layout.test.ts` |
 
 ## Progress
 
@@ -45,6 +46,7 @@
 - [x] T-016
 - [x] T-017
 - [x] T-018
+- [x] T-019
 
 ## Done when
 

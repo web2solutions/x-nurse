@@ -204,6 +204,30 @@ describe('data model canvas', () => {
     expect(reduce(state, { type: 'select', id: 'account' }).field).toBeNull();
   });
 
+  it('004/AC-021.1 puts the focused entity first, its domain second, and the rest third', () => {
+    const entityFocus = renderBoard(reduce(state, { type: 'reveal', id: 'account' }));
+    expect(entityFocus).toContain('data-focus-kind="entity"');
+    expect(entityFocus).toContain('<article data-plane="1" data-collapsible');
+    expect(entityFocus).toMatch(/<article data-plane="1"[^>]*data-entity="account"/u);
+    expect(entityFocus).toMatch(/<article data-plane="2"[^>]*data-area="identity"/u);
+    expect(entityFocus).toMatch(/<article data-plane="3"[^>]*data-area="catalog"/u);
+    expect(entityFocus).toContain('<section data-lane="identity" data-plane="2"');
+    expect(entityFocus).toContain('<section data-lane="catalog" data-plane="3"');
+    expect(entityFocus).toMatch(/data-from="account" data-to="group"[^>]*data-plane="1"/u);
+    expect(entityFocus).toContain('<section data-focus-card="account"');
+    expect(entityFocus).toContain('<strong aria-current="true">Account</strong>');
+    const areaFocus = renderBoard(reduce(state, { type: 'jump', area: 'identity' }));
+    expect(areaFocus).toContain('<section data-lane="identity" data-plane="1"');
+    expect(areaFocus).toMatch(/<article data-plane="1"[^>]*data-area="identity"/u);
+    expect(areaFocus).not.toContain('data-focus-card');
+    expect(areaFocus).toContain('data-jump="identity" aria-current="true"');
+    expect(areaFocus).toMatch(/data-from="account" data-to="group"[^>]*data-plane="1"/u);
+    expect(areaFocus.slice(areaFocus.indexOf('data-decisions'))).not.toContain('data-area="catalog"');
+    const none = renderBoard(state);
+    expect(none).toContain('data-focus-hint');
+    expect(none).not.toContain('data-plane=');
+  });
+
   it('004/AC-015.1 lists every gap as a pending decision, most gaps first', () => {
     const html = renderBoard(state);
     const panel = html.slice(html.indexOf('data-decisions'));
@@ -254,7 +278,7 @@ describe('data model canvas', () => {
     expect(about).toContain('data-excluded="adherence"');
     expect(about).not.toContain('open');
     const identity = catalog.entities.filter((item) => item['x-entity'].area === 'identity').length;
-    expect(html).toContain(`data-jump="identity">Identidade <span data-jump-count>${identity}</span>`);
+    expect(html).toContain(`data-jump="identity" aria-pressed="false">Identidade <span data-jump-count>${identity}</span>`);
     expect(html).toContain('<time datetime=');
     expect(readAtLabel('not a date')).toBe('not a date');
     expect(readAtLabel('2026-12-10T23:41:39.822Z')).toMatch(/2026|26/u);

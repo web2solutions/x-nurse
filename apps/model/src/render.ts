@@ -9,7 +9,9 @@ import {
   type FieldView,
   type Placed,
 } from './layout';
-import { layoutOf, visibleEntities, type BoardState } from './board';
+import {
+  focusGap, focusScale, layoutOf, visibleEntities, type BoardState, type Focus,
+} from './board';
 import { areas, type Area, type EntitySchema } from './types';
 
 const areaLabel: Record<string, string> = {
@@ -38,11 +40,35 @@ export function escapeHtml(value: string): string {
     .replaceAll('"', '&quot;');
 }
 
+/**
+ * Depth of a card under the locked focus: 1 the main scene, 2 its domain behind it, 3 the other
+ * domains furthest back. Without a focus every card is on the same plane (0).
+ */
+function planeOf(
+  entity: EntitySchema,
+  focus: Focus | null,
+  catalog: readonly EntitySchema[],
+): number {
+  if (!focus) {
+    return 0;
+  }
+  const { id, area } = entity['x-entity'];
+  if (focus.kind === 'area') {
+    return area === focus.area ? 1 : 3;
+  }
+  if (id === focus.id) {
+    return 1;
+  }
+  const focusArea = catalog.find((item) => item['x-entity'].id === focus.id)?.['x-entity'].area;
+  return area === focusArea ? 2 : 3;
+}
+
 function edgeMarkup(
   placed: readonly Placed[],
   selected: string | null,
   width: number,
   height: number,
+  focus: Focus | null,
 ): string {
   const byId = new Map(placed.map((item) => [item.entity['x-entity'].id, item]));
   const paths = placed.flatMap((from) => from.entity['x-relations'].flatMap((relation, index) => {
@@ -62,8 +88,12 @@ function edgeMarkup(
     const active = selected === from.entity['x-entity'].id || selected === relation.target;
     const d = `M ${Math.round(x1)} ${Math.round(y1)} C ${Math.round(bend)} ${Math.round(y1)}, ${Math.round(bend)} ${Math.round(y2)}, ${Math.round(x2)} ${Math.round(y2)}`;
     const quiet = active ? 'false' : 'true';
+    const ends = [from.entity['x-entity'].area, to.entity['x-entity'].area]
+      .filter((area) => focus?.kind === 'area' && area === focus.area).length;
+    const plane = focus?.kind === 'area' ? 3 - ends : 2 * Number(!active) + 1;
+    const planeAttr = focus ? ` data-plane="${plane}"` : '';
     const label = cardinalityLabel[relation.cardinality] ?? relation.cardinality;
-    const path = `<path d="${d}" data-from="${escapeHtml(from.entity['x-entity'].id)}" data-to="${escapeHtml(relation.target)}" data-cardinality="${escapeHtml(relation.cardinality)}" data-active="${active ? 'true' : 'false'}" data-quiet="${quiet}"></path>`;
+    const path = `<path d="${d}" data-from="${escapeHtml(from.entity['x-entity'].id)}" data-to="${escapeHtml(relation.target)}" data-cardinality="${escapeHtml(relation.cardinality)}" data-active="${active ? 'true' : 'false'}" data-quiet="${quiet}"${planeAttr}></path>`;
     if (!active) {
       return [path];
     }
@@ -260,6 +290,7 @@ function cardMarkup(
   dragging: boolean,
   titles: ReadonlyMap<string, string>,
   pickedField: string | null,
+  plane: number,
 ): string {
   const { entity } = item;
   const marker = entity['x-entity'];
@@ -283,14 +314,28 @@ function cardMarkup(
     .map((relation, index) => hide(cardRelationMarkup(relation, titles), fields.length + index))
     .join('');
   const bar = collapses ? hiddenBarMarkup(fields.slice(collapsedRows), relationList.length - Math.max(0, collapsedRows - fields.length)) : '';
-  return `<article data-collapsible="${collapses ? 'true' : 'false'}" data-entity="${escapeHtml(marker.id)}" data-drag="${escapeHtml(marker.id)}" data-area="${escapeHtml(marker.area)}" tabindex="0" role="button" aria-pressed="${pressedAttr}" aria-label="Abrir detalhes de ${escapeHtml(entity.title)}" title="${escapeHtml(entity.description)}"${selectedAttr}${draggingAttr} style="left:${Math.round(item.x)}px;top:${Math.round(item.y)}px;width:${cardWidth}px;height:${Math.round(item.height)}px">`
+  const planeAttr = plane > 0 ? ` data-plane="${plane}"` : '';
+  return `<article${planeAttr} data-collapsible="${collapses ? 'true' : 'false'}" data-entity="${escapeHtml(marker.id)}" data-drag="${escapeHtml(marker.id)}" data-area="${escapeHtml(marker.area)}" tabindex="0" role="button" aria-pressed="${pressedAttr}" aria-label="Abrir detalhes de ${escapeHtml(entity.title)}" title="${escapeHtml(entity.description)}"${selectedAttr}${draggingAttr} style="left:${Math.round(item.x)}px;top:${Math.round(item.y)}px;width:${cardWidth}px;height:${Math.round(item.height)}px">`
     + `<header><h2>${escapeHtml(entity.title)}</h2>${flagMarkup(entity)}${gapBadge}</header>`
     + `<table data-field-names><tbody>${rows}</tbody>${
       relations ? `<tbody data-card-relations>${relations}</tbody>` : ''
     }</table>${bar}</article>`;
 }
 
-function laneMarkup(placed: readonly Placed[]): string {
+function lanePlane(area: Area, state: BoardState): string {
+  const { focus } = state;
+  if (!focus) {
+    return '';
+  }
+  const focusArea = focus.kind === 'area' ? focus.area : state.catalog.entities
+    .find((item) => item['x-entity'].id === focus.id)?.['x-entity'].area;
+  if (area !== focusArea) {
+    return ' data-plane="3"';
+  }
+  return ` data-plane="${focus.kind === 'area' ? 1 : 2}"`;
+}
+
+function laneMarkup(placed: readonly Placed[], state: BoardState): string {
   const stats = new Map<Area, { count: number; bottom: number }>();
   placed.forEach((item) => {
     const { area } = item.entity['x-entity'];
@@ -302,14 +347,16 @@ function laneMarkup(placed: readonly Placed[]): string {
   });
   const present = presentAreas(placed.map((item) => item.entity));
   return [...stats.entries()].map(([area, info]) => (
-    `<section data-lane="${escapeHtml(area)}" style="left:${columnOffset(area, present)}px;width:${cardWidth}px;height:${Math.round(info.bottom + 20)}px">`
+    `<section data-lane="${escapeHtml(area)}"${lanePlane(area, state)} style="left:${columnOffset(area, present)}px;width:${cardWidth}px;height:${Math.round(info.bottom + 20)}px">`
     + `<p data-area-title="${escapeHtml(area)}">${escapeHtml(areaLabel[area] ?? area)} <span data-lane-count>${info.count}</span></p>`
     + '</section>'
   )).join('');
 }
 
 function decisionsMarkup(state: BoardState): string {
+  const { focus } = state;
   const pending = visibleEntities(state)
+    .filter((entity) => focus?.kind !== 'area' || entity['x-entity'].area === focus.area)
     .map((entity) => ({ entity, gaps: entity['x-entity'].gaps ?? [] }))
     .filter((item) => item.gaps.length > 0)
     .sort((a, b) => b.gaps.length - a.gaps.length || a.entity.title.localeCompare(b.entity.title));
@@ -366,14 +413,96 @@ function detailMarkup(state: BoardState): string {
   ].join('');
 }
 
+/** Where the focus is locked, as a trail back to the whole board, and how to leave it. */
+function focusBarMarkup(state: BoardState): string {
+  const { focus } = state;
+  if (!focus) {
+    return '<p data-focus-bar data-focus-hint>Clique numa entidade ou num domínio para focar. Esc volta.</p>';
+  }
+  const entity = focus.kind === 'entity'
+    ? state.catalog.entities.find((item) => item['x-entity'].id === focus.id) : undefined;
+  const area = focus.kind === 'area' ? focus.area : entity?.['x-entity'].area;
+  const crumbs = [
+    '<button type="button" data-act="overview">Tudo</button>',
+    area ? `<button type="button" data-jump="${area}" aria-current="${focus.kind === 'area' ? 'true' : 'false'}">${escapeHtml(areaLabel[area] ?? area)}</button>` : '',
+    entity ? `<strong aria-current="true">${escapeHtml(entity.title)}</strong>` : '',
+  ].filter(Boolean).join('<span aria-hidden="true">›</span>');
+  return `<nav data-focus-bar aria-label="Foco">${crumbs}`
+    + '<button type="button" data-act="close-focus" data-close-focus aria-label="Fechar o foco e voltar à vista anterior">✕ Fechar <kbd>Esc</kbd></button></nav>';
+}
+
+/**
+ * The focused entity, large and with every row, beside its domain column so the column stays
+ * clickable.
+ */
+function focusCardMarkup(placed: readonly Placed[], state: BoardState): string {
+  const { focus } = state;
+  const item = focus?.kind === 'entity'
+    ? placed.find((card) => card.entity['x-entity'].id === focus.id) : undefined;
+  if (!item) {
+    return '';
+  }
+  const { entity } = item;
+  const marker = entity['x-entity'];
+  const titles = new Map(state.catalog.entities.map((other) => [other['x-entity'].id, other.title]));
+  const rows = fieldViews(entity.properties)
+    .map((field) => fieldRowMarkup(field, marker.id, field.name === state.field)).join('');
+  const relations = entity['x-relations'].map((relation) => cardRelationMarkup(relation, titles)).join('');
+  const gaps = marker.gaps ?? [];
+  const gapBadge = gaps.length > 0
+    ? `<span data-pill="gaps" title="${countLabel(gaps.length, 'lacuna', 'lacunas')}">${gaps.length}</span>` : '';
+  const left = Math.round(item.x + cardWidth + focusGap);
+  return `<section data-focus-card="${escapeHtml(marker.id)}" data-area="${escapeHtml(marker.area)}" aria-label="${escapeHtml(entity.title)} em foco" style="left:${left}px;top:${Math.round(item.y)}px;width:${cardWidth}px;transform:scale(${focusScale})">`
+    + `<header><h2>${escapeHtml(entity.title)}</h2>${flagMarkup(entity)}${gapBadge}`
+    + '<button type="button" data-act="close-focus" aria-label="Fechar o foco">✕</button></header>'
+    + `<p data-focus-summary>${escapeHtml(entity.description)}</p>`
+    + `<table data-field-names><tbody>${rows}</tbody>${relations ? `<tbody data-card-relations>${relations}</tbody>` : ''}</table>`
+    + '</section>';
+}
+
+/**
+ * Hover focus without repainting: while a card is hovered, it and its neighbours (and the edges
+ * between them) stay sharp and everything else recedes. While a domain lane is hovered, the other
+ * domains recede. The rules are generated per entity and per area, in plain CSS.
+ */
+function focusRulesMarkup(placed: readonly Placed[]): string {
+  const ids = new Set(placed.map((item) => item.entity['x-entity'].id));
+  const neighbours = new Map<string, Set<string>>();
+  placed.forEach((item) => {
+    const from = item.entity['x-entity'].id;
+    item.entity['x-relations'].forEach((relation) => {
+      if (!ids.has(relation.target)) {
+        return;
+      }
+      neighbours.set(from, (neighbours.get(from) ?? new Set()).add(relation.target));
+      neighbours.set(relation.target, (neighbours.get(relation.target) ?? new Set()).add(from));
+    });
+  });
+  const cssId = (value: string): string => value.replace(/[^a-z0-9-]/giu, '');
+  const entityRules = [...neighbours.entries()].map(([id, others]) => {
+    const key = cssId(id);
+    // Single quotes keep these selectors apart from the markup's own data-entity="…" attributes.
+    const keep = [...others].map((other) => `[data-entity='${cssId(other)}']`)
+      .concat(`path[data-from='${key}']`, `path[data-to='${key}']`).join(',');
+    return `[data-surface]:has([data-entity='${key}']:hover) :is(${keep}){opacity:1;filter:none}`;
+  });
+  const areaRules = presentAreas(placed.map((item) => item.entity)).map((area) => (
+    `[data-surface]:has([data-lane='${area}']:hover) article:not([data-area='${area}']){opacity:.25;filter:grayscale(1)}`
+  ));
+  return `<style data-focus-rules>${entityRules.concat(areaRules).join('')}</style>`;
+}
+
 function areaJumpMarkup(state: BoardState): string {
+  const { focus } = state;
+  const focusArea = focus?.kind === 'area' ? focus.area : state.catalog.entities
+    .find((item) => focus?.kind === 'entity' && item['x-entity'].id === focus.id)?.['x-entity'].area;
   const counts = new Map<string, number>();
   visibleEntities(state).forEach((entity) => {
     const { area } = entity['x-entity'];
     counts.set(area, (counts.get(area) ?? 0) + 1);
   });
   return `<nav data-areas aria-label="Ir para área">${areas.map((area) => (
-    `<button type="button" data-jump="${area}">${areaLabel[area] ?? area} <span data-jump-count>${counts.get(area) ?? 0}</span></button>`
+    `<button type="button" data-jump="${area}" aria-pressed="${focusArea === area ? 'true' : 'false'}">${areaLabel[area] ?? area} <span data-jump-count>${counts.get(area) ?? 0}</span></button>`
   )).join('')}</nav>`;
 }
 
@@ -398,10 +527,17 @@ function errorMarkup(state: BoardState): string {
 export function renderBoard(state: BoardState): string {
   const placed = layoutOf(state);
   const size = contentSize(placed);
-  const edges = edgeMarkup(placed, state.selected, size.width, size.height);
+  const edges = edgeMarkup(placed, state.selected, size.width, size.height, state.focus);
   const titles = new Map(state.catalog.entities.map((item) => [item['x-entity'].id, item.title]));
   const cards = placed.map((item) => (
-    cardMarkup(item, state.selected, state.dragging === item.entity['x-entity'].id, titles, state.field)
+    cardMarkup(
+      item,
+      state.selected,
+      state.dragging === item.entity['x-entity'].id,
+      titles,
+      state.field,
+      planeOf(item.entity, state.focus, state.catalog.entities),
+    )
   )).join('');
   const empty = placed.length === 0 ? '<p data-empty role="status">Nenhuma entidade corresponde ao filtro.</p>' : '';
   const relationCount = state.catalog.entities.reduce((sum, entity) => sum + entity['x-relations'].length, 0);
@@ -428,7 +564,9 @@ export function renderBoard(state: BoardState): string {
     const separator = index === excluded.length - 2 ? ' e ' : ', ';
     return `${span}${separator}`;
   }).join('');
-  const surfaceStyle = `transform: translate(${Math.round(state.panX)}px, ${Math.round(state.panY)}px) scale(${state.zoom}); width:${Math.round(size.width)}px; height:${Math.round(size.height)}px`;
+  // A hovered card is magnified back to reading size when the board is zoomed out.
+  const lens = Math.min(5, Math.max(1, 1 / state.zoom)).toFixed(2);
+  const surfaceStyle = `transform: translate(${Math.round(state.panX)}px, ${Math.round(state.panY)}px) scale(${state.zoom}); --lens: ${lens}; width:${Math.round(size.width)}px; height:${Math.round(size.height)}px`;
   return [
     `<div data-screen="model"${state.panning ? ' data-panning="true"' : ''}><header>`,
     '<div data-toolbar>',
@@ -440,11 +578,12 @@ export function renderBoard(state: BoardState): string {
     '</div>',
     '<div data-zoom>',
     '<button type="button" data-act="zoom-out" aria-label="Diminuir">−</button>',
-    '<button type="button" data-act="zoom-reset">Ajustar</button>',
+    `<span data-zoom-level>${Math.round(state.zoom * 100)}%</span>`,
     '<button type="button" data-act="zoom-in" aria-label="Aumentar">+</button>',
     '</div>',
     '</div>',
     areaJumpMarkup(state),
+    focusBarMarkup(state),
     `<p data-legend data-board-legend>${legend}</p>`,
     '<details data-about><summary>Sobre este canvas</summary>',
     '<p data-lede>Entidades lidas dos schemas ao abrir. Recarregar mostra a versão atual dos arquivos.</p>',
@@ -452,7 +591,7 @@ export function renderBoard(state: BoardState): string {
     '</details>',
     `</header>${errorMarkup(state)}${empty}`,
     '<div data-workspace><div data-viewport>',
-    `<div data-surface style="${surfaceStyle}">${laneMarkup(placed)}${edges}${cards}</div>`,
+    `<div data-surface data-focus-kind="${state.focus?.kind ?? 'none'}" style="${surfaceStyle}">${focusRulesMarkup(placed)}${laneMarkup(placed, state)}${edges}${cards}${focusCardMarkup(placed, state)}</div>`,
     `</div>${detailMarkup(state)}</div></div>`,
   ].join('');
 }

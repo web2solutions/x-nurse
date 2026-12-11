@@ -78,7 +78,8 @@ field rule, and relationship in one place, so model decisions are made from memo
 | FR-016 | The detail panel lists the relationships that leave the entity and the ones that point at it, each by the other entity's title, name, and cardinality. Choosing one selects the other entity. | Must |
 | FR-018 | A card with more than seven rows shows its first six and a bar that counts the hidden fields (with how many are required or derived) and relationships. Hovering the card, or focusing it from the keyboard, expands it over its neighbours to every row. | Must |
 | FR-019 | A field row on a card or in the panel can be picked. The panel then shows every fact the schema holds about it: rule, description, type, obligation, persistence, uniqueness, unit, origin, format, enum values, limits, read-only, and its subfields, each one pickable. | Must |
-| FR-020 | Opening an entity from the panel (decisions, relations) or from a relationship row on a card selects it and pans the board so its card sits near the top left at the current zoom. An area jump also respects the zoom. | Must |
+| FR-020 | Opening an entity from the panel (decisions, relations) or from a relationship row on a card locks the focus on it (FR-021). The area buttons lock the focus on their domain. | Must |
+| FR-021 | The board opens on the whole model, framed to fit the viewport. A click on an entity, or on a domain (its button or its column), locks the focus: a domain's column is centred and the other domains recede to a third plane; an entity is shown large, with every row, beside its domain column, which stays on a second plane and clickable, while the other domains recede to a third plane. A trail (Tudo › domain › entity) shows the focus; its close button or Esc returns to the view before the focus, and Tudo leaves every focus. With no focus, hovering a card magnifies it to reading size and dims everything but it and its neighbours. Ctrl or Cmd with the wheel still zooms by hand. | Must |
 | FR-017 | Secondary header text (how the canvas reads the files and the terms that are not entities) sits in a closed disclosure. The read time is shown in local date and time. Each area jump shows its entity count. | Must |
 
 ### Entity mapping
@@ -168,7 +169,8 @@ not its own entity.
 - **AC-016.1** — Given Group is selected, when the detail panel is drawn, then it lists the relationship from Account to Group as incoming, by Account's title. Choosing it selects Account.
 - **AC-018.1** — Given Inventory item has more than seven rows, when the canvas is drawn, then its card shows six rows and a bar such as `+25 campos (1 derivado) · +5 relações`, and the other rows are marked to show on hover. Alert preference, with fewer rows, has no bar.
 - **AC-019.1** — Given the e-mail field of Account is picked, when the panel is drawn, then the panel shows the field's rule, its type, `obrigatório`, and `Único: Across accounts`, and the row is highlighted on the card and in the list. Every field of every schema can be picked without an error.
-- **AC-020.1** — Given the board at zoom 0.5, when Blend component is opened, then the board pans so the card's corner sits 48 px from the viewport corner, and the entity is selected with no field picked.
+- **AC-020.1** — Given the board, when Blend component is opened from the panel, then the focus is locked on it, it is selected with no field picked, and the board frames its column and the large copy beside it.
+- **AC-021.1** — Given the whole board, when Catálogo is clicked and then Food, then the Catálogo column is centred with the other domains on the third plane, then Food is shown large beside the column with Catálogo on the second plane; Esc returns to the Catálogo view and Esc again to the whole board.
 - **AC-017.1** — Given the canvas, when it is drawn, then the terms that are not entities sit inside a closed disclosure, and each area jump carries its entity count.
 
 ## 7. Non-functional requirements
@@ -226,5 +228,6 @@ None. The owner directed this feature on 2026-12-03 and stated the requirements 
 | 2026-12-06 | Pending schemas stay out of the exact-match check until 007/T-029, 008/T-037, 001/T-133, and 003/T-130 add the files | Eduardo Almeida |
 | 2026-12-06 | The training and nutrition schema tasks come before every task that stores one of those rows, including T-002 | Eduardo Almeida |
 | 2026-12-07 | 007/T-029 landed: the fourteen training schemas joined the directory and left the pending list (XNU-84) | Kimi for Eduardo Almeida |
+| 2026-12-10 | Locked focus by domain or entity with three planes, a trail with close and Esc back to the previous view, the board opening on the whole model, and hover magnification in the overview (FR-020 revised, FR-021, XNU-151). | Claude Code |
 | 2026-12-10 | Collapsed cards with a hidden-rows bar and hover expansion, pickable fields with every schema fact in the panel, and opening an entity pans the board to it (FR-018 to FR-020, XNU-151). | Claude Code |
 | 2026-12-10 | Cards become compact field tables with marks and relationship rows, a pending-decisions panel, a gap toggle, two-way relations, a quieter header, and a wheel that scrolls (FR-014 to FR-017, XNU-151). The owner asked for a canvas that is read and decided on quickly, with every field still on the board. | Claude Code |

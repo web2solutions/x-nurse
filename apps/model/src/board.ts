@@ -1,15 +1,19 @@
 import {
   boxesOverlap,
   cardBox,
-  columnOffset,
   contentSize,
+  cardWidth,
+  columnGap,
+  columnOffset,
   fieldViews,
-  fitZoom,
+  fitBox,
+  frameMargin,
   minZoom,
   placeEntities,
   presentAreas,
   titleBox,
   type Placed,
+  type Viewport,
 } from './layout';
 import {
   type Area,
@@ -30,25 +34,45 @@ export type BoardState = {
   panning: boolean;
   offsets: Record<string, { dx: number; dy: number }>;
   gapsOnly: boolean;
+  /** The locked focus: a domain, or an entity shown large beside its domain column. */
+  focus: Focus | null;
+  /** Views to return to, one per focus step; closing the focus pops the last one. */
+  history: Snapshot[];
+  viewport: Viewport;
 };
 
-export type ZoomDirection = 'in' | 'out' | 'reset';
+export type Focus = { kind: 'area'; area: Area } | { kind: 'entity'; id: string };
+
+export type Snapshot = Pick<BoardState, 'focus' | 'panX' | 'panY' | 'zoom' | 'selected' | 'field'>;
+
+export type ZoomDirection = 'in' | 'out';
 
 export type BoardAction =
   | { type: 'filter'; query: string }
-  | { type: 'zoom'; direction: ZoomDirection; viewportWidth: number }
+  | { type: 'zoom'; direction: ZoomDirection }
+  /** Leave the focus for the view before it (Esc, or the close button). */
+  | { type: 'close-focus' }
+  /** Leave every focus and frame the whole board. */
+  | { type: 'overview' }
+  | { type: 'viewport'; width: number; height: number }
   | { type: 'pan'; dx: number; dy: number }
   | { type: 'move'; id: string; dx: number; dy: number }
   | { type: 'select'; id: string | null; field?: string | null }
+  /** Lock the focus on a domain. */
   | { type: 'jump'; area: Area }
-  /** Select an entity and pan the board so its card sits near the top left. */
-  | { type: 'reveal'; id: string }
+  /** Lock the focus on an entity (optionally on one of its fields) and select it. */
+  | { type: 'reveal'; id: string; field?: string | null }
   | { type: 'dragging'; id: string | null }
   | { type: 'panning'; active: boolean }
   | { type: 'gaps-only'; active: boolean };
 
-/** Screen gap between the viewport corner and a revealed card. */
-const revealMargin = 48;
+/** Gap, in board pixels, between a domain column and the focused entity shown beside it. */
+export const focusGap = 40;
+/** The focused entity is drawn this much larger than the cards in its column. */
+export const focusScale = 1.15;
+
+/** Viewport assumed until the board is measured in the page. */
+export const defaultViewport: Viewport = { width: 1200, height: 760 };
 
 function clampZoom(value: number): number {
   return Math.min(2, Math.max(minZoom, value));
@@ -71,8 +95,92 @@ export function visibleEntities(state: BoardState): EntitySchema[] {
   });
 }
 
-export function initialState(catalog: Catalog): BoardState {
+export function layoutOf(state: BoardState): Placed[] {
+  return placeEntities(visibleEntities(state)).map((item) => {
+    const offset = state.offsets[item.entity['x-entity'].id] ?? { dx: 0, dy: 0 };
+    return {
+      entity: item.entity,
+      x: item.x + offset.dx,
+      y: item.y + offset.dy,
+      height: item.height,
+    };
+  });
+}
+
+function clampFrameZoom(value: number, max: number): number {
+  return Math.min(max, Math.max(minZoom, value));
+}
+
+/**
+ * Pan and zoom for the focus. A domain: its column centred, from its title down. An entity: its
+ * column and the large copy beside it centred, the entity a fifth of the way down the view.
+ * No focus, or a focus with nothing visible: the whole board.
+ */
+export function frame(state: BoardState): BoardState {
+  const cards = layoutOf(state);
+  const { width, height } = state.viewport;
+  const room = Math.max(1, width - frameMargin * 2);
+  const { focus } = state;
+  if (focus?.kind === 'entity') {
+    const card = cards.find((item) => item.entity['x-entity'].id === focus.id);
+    if (card) {
+      const span = cardWidth + focusGap + cardWidth * focusScale;
+      const zoom = clampFrameZoom(room / span, 1.2);
+      return {
+        ...state,
+        zoom,
+        panX: width / 2 - (card.x + span / 2) * zoom,
+        panY: height / 5 - card.y * zoom,
+      };
+    }
+  }
+  if (focus?.kind === 'area' && cards.some((item) => item.entity['x-entity'].area === focus.area)) {
+    const present = presentAreas(cards.map((item) => item.entity));
+    const x = columnOffset(focus.area, present);
+    const zoom = clampFrameZoom(room / (cardWidth + columnGap * 2), 1);
+    return {
+      ...state, zoom, panX: width / 2 - (x + cardWidth / 2) * zoom, panY: frameMargin,
+    };
+  }
+  return { ...state, ...fitBox({ x: 0, y: 0, ...contentSize(cards) }, state.viewport, 1) };
+}
+
+function snapshot(state: BoardState): Snapshot {
   return {
+    focus: state.focus,
+    panX: state.panX,
+    panY: state.panY,
+    zoom: state.zoom,
+    selected: state.selected,
+    field: state.field,
+  };
+}
+
+/**
+ * Lock a focus. Moving between two entities (or two domains) replaces the step; a new kind adds
+ * one.
+ */
+function focusOn(
+  state: BoardState,
+  focus: Focus,
+  selected: string | null,
+  field: string | null,
+): BoardState {
+  const sameKind = state.focus?.kind === focus.kind;
+  const history = sameKind ? state.history : [...state.history, snapshot(state)];
+  return frame({
+    ...state, focus, history, selected, field,
+  });
+}
+
+function overview(state: BoardState): BoardState {
+  return frame({
+    ...state, focus: null, history: [], selected: null, field: null,
+  });
+}
+
+export function initialState(catalog: Catalog, viewport: Viewport = defaultViewport): BoardState {
+  return frame({
     catalog,
     filter: '',
     panX: 24,
@@ -84,18 +192,9 @@ export function initialState(catalog: Catalog): BoardState {
     panning: false,
     offsets: {},
     gapsOnly: false,
-  };
-}
-
-export function layoutOf(state: BoardState): Placed[] {
-  return placeEntities(visibleEntities(state)).map((item) => {
-    const offset = state.offsets[item.entity['x-entity'].id] ?? { dx: 0, dy: 0 };
-    return {
-      entity: item.entity,
-      x: item.x + offset.dx,
-      y: item.y + offset.dy,
-      height: item.height,
-    };
+    focus: null,
+    history: [],
+    viewport,
   });
 }
 
@@ -115,42 +214,41 @@ function moveIsBlocked(cards: readonly Placed[], id: string): boolean {
 
 export function reduce(state: BoardState, action: BoardAction): BoardState {
   if (action.type === 'filter') {
-    return {
-      ...state, filter: action.query, selected: null, field: null,
-    };
+    return overview({ ...state, filter: action.query });
   }
   if (action.type === 'zoom') {
-    if (action.direction === 'reset') {
-      const size = contentSize(placeEntities(visibleEntities(state)));
-      return {
-        ...state,
-        zoom: fitZoom(action.viewportWidth, size.width),
-        panX: 24,
-        panY: 24,
-      };
-    }
     const factor = action.direction === 'in' ? 1.1 : 1 / 1.1;
     return { ...state, zoom: clampZoom(state.zoom * factor) };
+  }
+  if (action.type === 'overview') {
+    return overview(state);
+  }
+  if (action.type === 'close-focus') {
+    const previous = state.history.at(-1);
+    if (!previous) {
+      return state.focus ? overview(state) : state;
+    }
+    return { ...state, ...previous, history: state.history.slice(0, -1) };
+  }
+  if (action.type === 'viewport') {
+    if (action.width < 1 || action.height < 1) {
+      return state;
+    }
+    return frame({ ...state, viewport: { width: action.width, height: action.height } });
   }
   if (action.type === 'jump') {
     const present = presentAreas(visibleEntities(state));
     if (!present.includes(action.area)) {
       return state;
     }
-    return { ...state, panX: 24 - columnOffset(action.area, present) * state.zoom, panY: 24 };
+    return focusOn(state, { kind: 'area', area: action.area }, null, null);
   }
   if (action.type === 'reveal') {
-    const card = layoutOf(state).find((item) => item.entity['x-entity'].id === action.id);
-    if (!card) {
+    const visible = visibleEntities(state).some((item) => item['x-entity'].id === action.id);
+    if (!visible) {
       return { ...state, selected: action.id, field: null };
     }
-    return {
-      ...state,
-      selected: action.id,
-      field: null,
-      panX: revealMargin - card.x * state.zoom,
-      panY: revealMargin - card.y * state.zoom,
-    };
+    return focusOn(state, { kind: 'entity', id: action.id }, action.id, action.field ?? null);
   }
   if (action.type === 'pan') {
     return { ...state, panX: state.panX + action.dx, panY: state.panY + action.dy };
@@ -162,9 +260,7 @@ export function reduce(state: BoardState, action: BoardAction): BoardState {
     return { ...state, panning: action.active };
   }
   if (action.type === 'gaps-only') {
-    return {
-      ...state, gapsOnly: action.active, selected: null, field: null, offsets: {},
-    };
+    return overview({ ...state, gapsOnly: action.active, offsets: {} });
   }
   if (action.type === 'move') {
     const current = state.offsets[action.id] ?? { dx: 0, dy: 0 };
