@@ -69,7 +69,7 @@ type MotionHost = { matchMedia?(query: string): { matches: boolean } };
 
 function reducedMotion(): boolean {
   const host = globalThis as MotionHost;
-  return host.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  return host.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false;
 }
 
 function focusKey(state: BoardState): string {

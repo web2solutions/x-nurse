@@ -384,6 +384,8 @@ describe('canvas interaction', () => {
     } finally {
       delete host.matchMedia;
     }
+    root.fire('click', { target: { closest: closest({ '[data-open]': 'group' }) } });
+    expect(moves.map((move) => move.on)).toContain('[data-surface]');
   });
 
   it('binds pointer, wheel, and filter events to the board', () => {
