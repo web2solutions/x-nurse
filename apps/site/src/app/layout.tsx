@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import './globals.css';
 import { SiteHeader } from '../components/site-header';
 import { SiteFooter } from '../components/site-footer';
-import { publishedSections } from '../lib/catalog';
+import { catalog, publishedSections } from '../lib/catalog';
 
 const inter = localFont({
   src: [
@@ -36,7 +36,14 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const catalogs = (await publishedSections()).map(({ href, label }) => ({ href, label }));
+  const [sections, stacks] = await Promise.all([
+    publishedSections(),
+    catalog.publicStacks().catch(() => []),
+  ]);
+  const catalogs = [
+    ...sections.map(({ href, label }) => ({ href, label })),
+    ...(stacks.length > 0 ? [{ href: '/stacks', label: 'Stacks' }] : []),
+  ];
   return (
     <html lang="pt-BR">
       <body className={`${inter.variable} ${orbitron.variable} public-site flex min-h-dvh flex-col`}>

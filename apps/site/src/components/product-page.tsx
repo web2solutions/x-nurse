@@ -29,7 +29,7 @@ import { compareHref } from '../lib/compare';
 import { CompareToggle, CompareTray } from './compare-tray';
 import './guide.css';
 
-type Section = 'peptideos' | 'esteroides' | 'suplementos';
+type Section = 'peptideos' | 'esteroides' | 'suplementos' | 'sarms' | 'insumos';
 type Scalar = string | number | null;
 type Guide = {
   scalars: Record<string, Scalar>;
@@ -142,12 +142,16 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
     suplementos: ['/suplementos', 'Suplementos'],
     esteroides: ['/esteroides', 'Esteroides'],
     peptideos: ['/peptideos', 'Peptídeos'],
+    sarms: ['/sarms', 'SARMs'],
+    insumos: ['/insumos', 'Insumos'],
   };
   const back = backs[section];
   const guideKinds: Partial<Record<typeof p.type, string>> = {
     steroid: 'esteroides',
     supplement: 'suplementos',
     peptide: 'peptídeos',
+    SARM: 'SARMs',
+    supply: 'insumos',
   };
   const guideKind = guideKinds[p.type] ?? 'peptídeos';
   const summary = localText(p.texts, 'summary') || view.text('summary');

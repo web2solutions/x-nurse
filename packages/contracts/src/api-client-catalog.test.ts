@@ -120,4 +120,51 @@ describe('api client catalog calls (XNU-80)', () => {
     expect(catalogPath('/a/:id/b', { id: 'x/y' })).toBe('/a/x%2Fy/b');
     expect(catalogPath('/a/:id', {})).toBe('/a/');
   });
+
+  it('reads public stacks and maps an unknown slug to null', async () => {
+    const summary = {
+      slug: 'recomp',
+      name: 'Recomp',
+      categories: ['muscle-gain'],
+      risk: 'Moderate',
+      summary: 'Short.',
+      weekFrom: 1,
+      weekTo: 8,
+      span: 'week',
+    };
+    const detail = {
+      ...summary,
+      phases: [{
+        label: 'Semanas 1–8', weekFrom: 1, weekTo: 8, span: 'week',
+      }],
+      members: [{
+        slug: 'ostarine',
+        name: 'Ostarine',
+        weekFrom: 1,
+        weekTo: 8,
+        span: 'week',
+        doseMin: 20,
+        doseMax: 25,
+        unit: 'mg',
+        frequency: 'Once daily (AM)',
+        note: null,
+        productType: 'SARM',
+      }],
+    };
+    const { api, calls } = client([
+      [200, { stacks: [summary] }],
+      [200, detail],
+      [404, { code: 'not_found' }],
+    ]);
+    await expect(api.publicStacks()).resolves.toEqual([summary]);
+    await expect(api.publicStack('recomp')).resolves.toMatchObject({
+      members: [{ doseMin: 20, doseMax: 25 }],
+    });
+    await expect(api.publicStack('missing')).resolves.toBeNull();
+    expect(calls.map((call) => call.url.replace('http://api.test', ''))).toEqual([
+      '/v1/public/stacks',
+      '/v1/public/stacks/recomp',
+      '/v1/public/stacks/missing',
+    ]);
+  });
 });

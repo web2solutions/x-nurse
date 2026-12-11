@@ -1,0 +1,2086 @@
+[
+  {
+    "slug": "aesthetic-lean-bulk-sarm",
+    "name": "Aesthetic Lean Bulk SARM Stack",
+    "categories": [
+      "aesthetics"
+    ],
+    "risk": "Moderate",
+    "summary": "Serious lean bulk stack: RAD-140 for mass, LGD-4033 for density, MK-677 for recovery, enclomiphene on-cycle, TUDCA support, and real PCT. For advanced body recomp.",
+    "phases": [
+      {
+        "label": "Semanas 1–8",
+        "weekFrom": 1,
+        "weekTo": 8,
+        "span": "week"
+      },
+      {
+        "label": "Semanas 1–12",
+        "weekFrom": 1,
+        "weekTo": 12,
+        "span": "week"
+      },
+      {
+        "label": "Semanas 9–12",
+        "weekFrom": 9,
+        "weekTo": 12,
+        "span": "week"
+      }
+    ],
+    "members": [
+      {
+        "slug": "rad-140",
+        "name": "RAD-140",
+        "weekFrom": 1,
+        "weekTo": 8,
+        "span": "week",
+        "doseMin": 15.0,
+        "doseMax": 15.0,
+        "unit": "mg",
+        "frequency": "AM daily",
+        "note": "Take with food for best GI tolerance"
+      },
+      {
+        "slug": "lgd-4033",
+        "name": "LGD-4033",
+        "weekFrom": 1,
+        "weekTo": 8,
+        "span": "week",
+        "doseMin": 10.0,
+        "doseMax": 10.0,
+        "unit": "mg",
+        "frequency": "AM daily",
+        "note": "Can be co-dosed with RAD-140"
+      },
+      {
+        "slug": "mk-677",
+        "name": "MK-677",
+        "weekFrom": 1,
+        "weekTo": 8,
+        "span": "week",
+        "doseMin": 25.0,
+        "doseMax": 25.0,
+        "unit": "mg",
+        "frequency": "PM daily",
+        "note": "Dose ~1 hour before bed to maximize sleep quality"
+      },
+      {
+        "slug": "enclomiphene",
+        "name": "Enclomiphene",
+        "weekFrom": 1,
+        "weekTo": 8,
+        "span": "week",
+        "doseMin": 12.5,
+        "doseMax": 12.5,
+        "unit": "mg",
+        "frequency": "AM daily",
+        "note": "Supports LH/FSH during suppression"
+      },
+      {
+        "slug": "tudca",
+        "name": "TUDCA",
+        "weekFrom": 1,
+        "weekTo": 12,
+        "span": "week",
+        "doseMin": 500.0,
+        "doseMax": 500.0,
+        "unit": "mg",
+        "frequency": "AM & PM",
+        "note": "Split 250 mg with breakfast / dinner for GI comfort"
+      },
+      {
+        "slug": "enclomiphene",
+        "name": "Enclomiphene",
+        "weekFrom": 9,
+        "weekTo": 12,
+        "span": "week",
+        "doseMin": 12.5,
+        "doseMax": 12.5,
+        "unit": "mg",
+        "frequency": "AM daily",
+        "note": "Run full 4 weeks post-cycle for robust restart"
+      }
+    ]
+  },
+  {
+    "slug": "attia-cardiometabolic-core",
+    "name": "Attia Cardiometabolic Core (Med 3.0)",
+    "categories": [
+      "recovery"
+    ],
+    "risk": "Low",
+    "summary": "The most evidence-based longevity stack: rosuvastatin, ezetimibe, telmisartan, and empagliflozin for ApoB-driven cardiovascular risk, BP, & healthspan.",
+    "phases": [
+      {
+        "label": "Semanas 1–52",
+        "weekFrom": 1,
+        "weekTo": 52,
+        "span": "week"
+      }
+    ],
+    "members": [
+      {
+        "slug": "rosuvastatin",
+        "name": "Rosuvastatin",
+        "weekFrom": 1,
+        "weekTo": 52,
+        "span": "week",
+        "doseMin": 5.0,
+        "doseMax": 10.0,
+        "unit": "mg",
+        "frequency": "Once daily (AM)",
+        "note": "Standard starting dose. May be taken with or without food."
+      },
+      {
+        "slug": "ezetimibe",
+        "name": "Ezetimibe",
+        "weekFrom": 1,
+        "weekTo": 52,
+        "span": "week",
+        "doseMin": 10.0,
+        "doseMax": 10.0,
+        "unit": "mg",
+        "frequency": "Once daily (AM)",
+        "note": "Usually administered at the same time as rosuvastatin."
+      },
+      {
+        "slug": "telmisartan",
+        "name": "Telmisartan",
+        "weekFrom": 1,
+        "weekTo": 52,
+        "span": "week",
+        "doseMin": 40.0,
+        "doseMax": 40.0,
+        "unit": "mg",
+        "frequency": "Once daily (AM)",
+        "note": "Dose can adjust to 80 mg for persistent BP >120/80."
+      },
+      {
+        "slug": "empagliflozin",
+        "name": "Empagliflozin",
+        "weekFrom": 1,
+        "weekTo": 52,
+        "span": "week",
+        "doseMin": 10.0,
+        "doseMax": 10.0,
+        "unit": "mg",
+        "frequency": "Once daily (AM)",
+        "note": "Morning preferred; may be dosed with or without food."
+      }
+    ]
+  },
+  {
+    "slug": "beachmaxx-tan-sex-stack",
+    "name": "Beachmaxx (Tan + Sex Stack)",
+    "categories": [
+      "hormone"
+    ],
+    "risk": "Moderate",
+    "summary": "The Beachmaxx stack: Melanotan-1 for clean tanning, PT-141 for libido, tadalafil for blood flow. Rapid, side-effect-minimized beach prep for aesthetics-focused users.",
+    "phases": [
+      {
+        "label": "Semanas 1–4",
+        "weekFrom": 1,
+        "weekTo": 4,
+        "span": "week"
+      },
+      {
+        "label": "Semanas 5–12",
+        "weekFrom": 5,
+        "weekTo": 12,
+        "span": "week"
+      }
+    ],
+    "members": [
+      {
+        "slug": "melanotan-1",
+        "name": "Melanotan-1",
+        "weekFrom": 1,
+        "weekTo": 4,
+        "span": "week",
+        "doseMin": 0.5,
+        "doseMax": 0.5,
+        "unit": "mg",
+        "frequency": "Daily (SubQ)",
+        "note": "Titrate to 0.5 mg by day 3 if well-tolerated."
+      },
+      {
+        "slug": "uv-exposure",
+        "name": "UV Exposure",
+        "weekFrom": 1,
+        "weekTo": 4,
+        "span": "week",
+        "doseMin": 10.0,
+        "doseMax": 15.0,
+        "unit": "min",
+        "frequency": "2–3x per week",
+        "note": "/light Low-dose sunlight/tanning bed 4–8h post-injection."
+      },
+      {
+        "slug": "melanotan-1",
+        "name": "Melanotan-1",
+        "weekFrom": 5,
+        "weekTo": 12,
+        "span": "week",
+        "doseMin": 1.0,
+        "doseMax": 1.0,
+        "unit": "mg",
+        "frequency": "1–2x per week",
+        "note": "Maintenance; dose after any extended sun exposure."
+      },
+      {
+        "slug": "pt-141",
+        "name": "PT-141",
+        "weekFrom": 5,
+        "weekTo": 12,
+        "span": "week",
+        "doseMin": 1.0,
+        "doseMax": 1.75,
+        "unit": "mg",
+        "frequency": "1–3x per week (PRN)",
+        "note": "SubQ injection 2–6h before desired effect; max 2mg/dose."
+      },
+      {
+        "slug": "tadalafil",
+        "name": "Tadalafil",
+        "weekFrom": 5,
+        "weekTo": 12,
+        "span": "week",
+        "doseMin": 5.0,
+        "doseMax": 5.0,
+        "unit": "mg",
+        "frequency": "Daily (oral)",
+        "note": "Same time each day; decouple from meals if desired."
+      }
+    ]
+  },
+  {
+    "slug": "classic-aesthetic-steroid-blast",
+    "name": "Classic Aesthetic Steroid Blast",
+    "categories": [
+      "aesthetics"
+    ],
+    "risk": "High",
+    "summary": "The classic photoshoot-ready AAS stack: testosterone base, masteron for detail, primobolan for dry tissue, plus AI and TUDCA support. Full-scope PCT for clean recovery.",
+    "phases": [
+      {
+        "label": "Semanas 1–12",
+        "weekFrom": 1,
+        "weekTo": 12,
+        "span": "week"
+      },
+      {
+        "label": "Semanas 13–16",
+        "weekFrom": 13,
+        "weekTo": 16,
+        "span": "week"
+      }
+    ],
+    "members": [
+      {
+        "slug": "testosterone",
+        "name": "Testosterone",
+        "weekFrom": 1,
+        "weekTo": 12,
+        "span": "week",
+        "doseMin": 350.0,
+        "doseMax": 500.0,
+        "unit": "mg",
+        "frequency": "2x per week (IM)",
+        "note": "Enanthate/cypionate, split dose"
+      },
+      {
+        "slug": "masteron",
+        "name": "Masteron",
+        "weekFrom": 1,
+        "weekTo": 12,
+        "span": "week",
+        "doseMin": 300.0,
+        "doseMax": 400.0,
+        "unit": "mg",
+        "frequency": "2x per week (IM)",
+        "note": "Enanthate for injection match"
+      },
+      {
+        "slug": "primobolan",
+        "name": "Primobolan",
+        "weekFrom": 1,
+        "weekTo": 12,
+        "span": "week",
+        "doseMin": 600.0,
+        "doseMax": 800.0,
+        "unit": "mg",
+        "frequency": "2x per week (IM)",
+        "note": "Full enanthate dosing"
+      },
+      {
+        "slug": "aromasin",
+        "name": "Aromasin",
+        "weekFrom": 1,
+        "weekTo": 12,
+        "span": "week",
+        "doseMin": 12.5,
+        "doseMax": 12.5,
+        "unit": "mg",
+        "frequency": "2–3x per week",
+        "note": "Adjust per E2 (bloodwork + symptoms)"
+      },
+      {
+        "slug": "tudca",
+        "name": "TUDCA",
+        "weekFrom": 1,
+        "weekTo": 12,
+        "span": "week",
+        "doseMin": 500.0,
+        "doseMax": 500.0,
+        "unit": "mg",
+        "frequency": "Once daily (AM)",
+        "note": "With food, not immediately pre-injection"
+      },
+      {
+        "slug": "enclomiphene",
+        "name": "Enclomiphene",
+        "weekFrom": 13,
+        "weekTo": 16,
+        "span": "week",
+        "doseMin": 12.5,
+        "doseMax": 12.5,
+        "unit": "mg",
+        "frequency": "Once daily",
+        "note": "Start 2 days after last AAS shot"
+      }
+    ]
+  },
+  {
+    "slug": "deep-sleep-architecture-stack",
+    "name": "Deep Sleep Architecture Stack",
+    "categories": [
+      "cognitive"
+    ],
+    "risk": "Low",
+    "summary": "Four non-overlapping sleep enhancers: magnesium L-threonate, glycine, apigenin, and low-dose melatonin. Stack to maximize deep and REM sleep architecture without redundancy or grogginess.",
+    "phases": [
+      {
+        "label": "Semanas 1–8",
+        "weekFrom": 1,
+        "weekTo": 8,
+        "span": "week"
+      }
+    ],
+    "members": [
+      {
+        "slug": "magnesium-l-threonate",
+        "name": "Magnesium L-threonate",
+        "weekFrom": 1,
+        "weekTo": 8,
+        "span": "week",
+        "doseMin": 2.0,
+        "doseMax": 2.0,
+        "unit": "g",
+        "frequency": "PM (1–2 h pre-bed)",
+        "note": "Use Magtein-grade, split if GI upset"
+      },
+      {
+        "slug": "glycine",
+        "name": "Glycine",
+        "weekFrom": 1,
+        "weekTo": 8,
+        "span": "week",
+        "doseMin": 3.0,
+        "doseMax": 3.0,
+        "unit": "g",
+        "frequency": "30–60 min pre-bed",
+        "note": "Mix with water or juice"
+      },
+      {
+        "slug": "apigenin",
+        "name": "Apigenin",
+        "weekFrom": 1,
+        "weekTo": 8,
+        "span": "week",
+        "doseMin": 50.0,
+        "doseMax": 50.0,
+        "unit": "mg",
+        "frequency": "30–60 min pre-bed",
+        "note": "With fat for absorption"
+      },
+      {
+        "slug": "melatonin",
+        "name": "Melatonin",
+        "weekFrom": 1,
+        "weekTo": 8,
+        "span": "week",
+        "doseMin": 0.3,
+        "doseMax": 1.0,
+        "unit": "mg",
+        "frequency": "30–60 min pre-bed",
+        "note": "Avoid >1 mg unless shifting schedule"
+      }
+    ]
+  },
+  {
+    "slug": "dry-look-stack",
+    "name": "Dry Look Stack",
+    "categories": [
+      "aesthetics"
+    ],
+    "risk": "Moderate",
+    "summary": "Hard, dense physique with minimal water retention. For those chasing a conditioned aesthetic without the bulk.",
+    "phases": [
+      {
+        "label": "Semanas 1–8",
+        "weekFrom": 1,
+        "weekTo": 8,
+        "span": "week"
+      },
+      {
+        "label": "Semanas 9–12",
+        "weekFrom": 9,
+        "weekTo": 12,
+        "span": "week"
+      }
+    ],
+    "members": [
+      {
+        "slug": "ac-262",
+        "name": "AC-262",
+        "weekFrom": 1,
+        "weekTo": 8,
+        "span": "week",
+        "doseMin": 15.0,
+        "doseMax": 25.0,
+        "unit": "mg",
+        "frequency": "Daily Oral"
+      },
+      {
+        "slug": "cjc-1295-ipamorelin",
+        "name": "CJC-1295 / Ipamorelin",
+        "weekFrom": 1,
+        "weekTo": 8,
+        "span": "week",
+        "doseMin": 100.0,
+        "doseMax": 200.0,
+        "unit": "mcg",
+        "frequency": "2× daily SubQ (AM + pre-sleep)",
+        "note": "each"
+      },
+      {
+        "slug": "anavar-oxandrolone",
+        "name": "Anavar (Oxandrolone)",
+        "weekFrom": 1,
+        "weekTo": 8,
+        "span": "week",
+        "doseMin": 40.0,
+        "doseMax": 60.0,
+        "unit": "mg",
+        "frequency": "Daily Oral (split AM/PM)"
+      },
+      {
+        "slug": "proviron-mesterolone",
+        "name": "Proviron (Mesterolone)",
+        "weekFrom": 1,
+        "weekTo": 8,
+        "span": "week",
+        "doseMin": 25.0,
+        "doseMax": 50.0,
+        "unit": "mg",
+        "frequency": "Daily Oral"
+      },
+      {
+        "slug": "anastrozole",
+        "name": "Anastrozole",
+        "weekFrom": 1,
+        "weekTo": 8,
+        "span": "week",
+        "doseMin": 0.5,
+        "doseMax": 0.5,
+        "unit": "mg",
+        "frequency": "Every other day"
+      },
+      {
+        "slug": "nolvadex",
+        "name": "Nolvadex",
+        "weekFrom": 9,
+        "weekTo": 12,
+        "span": "week",
+        "doseMin": 20.0,
+        "doseMax": 20.0,
+        "unit": "mg",
+        "frequency": "Daily Oral (PCT)"
+      }
+    ]
+  },
+  {
+    "slug": "face-max-stack",
+    "name": "Face Max Stack",
+    "categories": [
+      "aesthetics"
+    ],
+    "risk": "Moderate",
+    "summary": "Skin quality, collagen density, jawline definition, and hair optimization — for maximising facial aesthetics.",
+    "phases": [],
+    "members": [
+      {
+        "slug": "bpc-157",
+        "name": "BPC-157",
+        "span": "week",
+        "doseMin": 250.0,
+        "doseMax": 500.0,
+        "unit": "mcg",
+        "frequency": "Daily",
+        "note": "SubQ or oral"
+      },
+      {
+        "slug": "cjc-1295-ipamorelin",
+        "name": "CJC-1295 / Ipamorelin",
+        "span": "week",
+        "doseMin": 100.0,
+        "doseMax": 200.0,
+        "unit": "mcg",
+        "frequency": "2× daily SubQ (AM + pre-sleep)",
+        "note": "each SubQ"
+      },
+      {
+        "slug": "finasteride",
+        "name": "Finasteride",
+        "span": "week",
+        "doseMin": 1.0,
+        "doseMax": 1.0,
+        "unit": "mg",
+        "frequency": "Daily",
+        "note": "Oral"
+      },
+      {
+        "slug": "retinol-vitamin-a",
+        "name": "Retinol (Vitamin A)",
+        "span": "week",
+        "doseMin": 0.25,
+        "doseMax": 1.0,
+        "unit": "%",
+        "frequency": "Nightly",
+        "note": "cream Topical"
+      }
+    ]
+  },
+  {
+    "slug": "finasteride-topical-minoxidil",
+    "name": "Finasteride + Topical Minoxidil",
+    "categories": [
+      "aesthetics"
+    ],
+    "risk": "Moderate",
+    "summary": "Compare oral prescription finasteride 1 mg and men's 5% topical minoxidil solution for male androgenetic alopecia, including interactions, label directions, and observation checkpoints.",
+    "phases": [],
+    "members": []
+  },
+  {
+    "slug": "first-sarm-cycle-recomp",
+    "name": "First SARM Cycle (Recomp)",
+    "categories": [
+      "muscle-gain"
+    ],
+    "risk": "Moderate",
+    "summary": "Entry-level SARM stack for recomp: ostarine for lean gains, cardarine for endurance & fat loss, enclomiphene for smooth HPTA recovery. Clean results, minimal crash.",
+    "phases": [
+      {
+        "label": "Semanas 1–8",
+        "weekFrom": 1,
+        "weekTo": 8,
+        "span": "week"
+      },
+      {
+        "label": "Semanas 9–12",
+        "weekFrom": 9,
+        "weekTo": 12,
+        "span": "week"
+      }
+    ],
+    "members": [
+      {
+        "slug": "ostarine",
+        "name": "Ostarine",
+        "weekFrom": 1,
+        "weekTo": 8,
+        "span": "week",
+        "doseMin": 20.0,
+        "doseMax": 25.0,
+        "unit": "mg",
+        "frequency": "Once daily (AM)",
+        "note": "Take with water, best absorbed on empty stomach"
+      },
+      {
+        "slug": "cardarine",
+        "name": "Cardarine",
+        "weekFrom": 1,
+        "weekTo": 8,
+        "span": "week",
+        "doseMin": 10.0,
+        "doseMax": 20.0,
+        "unit": "mg",
+        "frequency": "Once daily (AM)",
+        "note": "Divide dose if >10 mg for GI comfort"
+      },
+      {
+        "slug": "enclomiphene",
+        "name": "Enclomiphene",
+        "weekFrom": 1,
+        "weekTo": 8,
+        "span": "week",
+        "doseMin": 12.5,
+        "doseMax": 12.5,
+        "unit": "mg",
+        "frequency": "Once daily (AM)",
+        "note": "Consistent timing daily; do not skip"
+      },
+      {
+        "slug": "enclomiphene",
+        "name": "Enclomiphene",
+        "weekFrom": 9,
+        "weekTo": 12,
+        "span": "week",
+        "doseMin": 12.5,
+        "doseMax": 12.5,
+        "unit": "mg",
+        "frequency": "Once daily (AM)",
+        "note": "Take with water, same time every day"
+      }
+    ]
+  },
+  {
+    "slug": "gh-pulse-pair",
+    "name": "GH Pulse Pair (CJC-1295 + Ipamorelin)",
+    "categories": [
+      "recovery"
+    ],
+    "risk": "Low",
+    "summary": "The lowest-risk peptide GH protocol: CJC-1295 (no DAC) with ipamorelin for natural GH pulses, improved recovery, skin, fat loss, and deep sleep. 12-week cycle.",
+    "phases": [
+      {
+        "label": "Semanas 1–12",
+        "weekFrom": 1,
+        "weekTo": 12,
+        "span": "week"
+      }
+    ],
+    "members": [
+      {
+        "slug": "cjc-1295",
+        "name": "CJC-1295",
+        "weekFrom": 1,
+        "weekTo": 12,
+        "span": "week",
+        "doseMin": 100.0,
+        "doseMax": 100.0,
+        "unit": "mcg",
+        "frequency": "2–3x daily, SubQ",
+        "note": "Always paired 1:1 with ipamorelin"
+      },
+      {
+        "slug": "ipamorelin",
+        "name": "Ipamorelin",
+        "weekFrom": 1,
+        "weekTo": 12,
+        "span": "week",
+        "doseMin": 100.0,
+        "doseMax": 100.0,
+        "unit": "mcg",
+        "frequency": "2–3x daily, SubQ",
+        "note": "Administer together, same syringe"
+      }
+    ]
+  },
+  {
+    "slug": "hairmaxx-triple",
+    "name": "Hairmaxx Triple",
+    "categories": [
+      "aesthetics"
+    ],
+    "risk": "Moderate",
+    "summary": "Hairmaxx Triple: dutasteride, RU58841, and minoxidil — the three-part AGA assault hitting DHT systemically, blocking scalp ARs, and driving regrowth. Timeline, protocol, and risks here.",
+    "phases": [
+      {
+        "label": "Semanas 1–24",
+        "weekFrom": 1,
+        "weekTo": 24,
+        "span": "week"
+      }
+    ],
+    "members": [
+      {
+        "slug": "dutasteride",
+        "name": "Dutasteride",
+        "weekFrom": 1,
+        "weekTo": 24,
+        "span": "week",
+        "doseMin": 0.5,
+        "doseMax": 0.5,
+        "unit": "mg",
+        "frequency": "2x/week",
+        "note": "oral Mondays+Thursdays; AM or PM with food."
+      },
+      {
+        "slug": "ru58841",
+        "name": "RU58841",
+        "weekFrom": 1,
+        "weekTo": 24,
+        "span": "week",
+        "doseMin": 50.0,
+        "doseMax": 50.0,
+        "unit": "mg",
+        "frequency": "Daily (PM)",
+        "note": "topical (5% solution) Applied to dry scalp after minoxidil."
+      },
+      {
+        "slug": "minoxidil",
+        "name": "Minoxidil",
+        "weekFrom": 1,
+        "weekTo": 24,
+        "span": "week",
+        "doseMin": 1.0,
+        "doseMax": 1.0,
+        "unit": "mL",
+        "frequency": "Daily (AM)",
+        "note": "topical (5% solution) Let dry fully before RU; can split to AM+PM."
+      }
+    ]
+  },
+  {
+    "slug": "hpta-restart-protocol",
+    "name": "HPTA Restart Protocol",
+    "categories": [
+      "recovery"
+    ],
+    "risk": "Moderate",
+    "summary": "Hierarchical restart protocol for a crashed HPTA: kisspeptin, gonadorelin, and enclomiphene in a layered stack covering every axis node. Practical, literature-backed dosing.",
+    "phases": [
+      {
+        "label": "Semanas 1–4",
+        "weekFrom": 1,
+        "weekTo": 4,
+        "span": "week"
+      },
+      {
+        "label": "Semanas 1–8",
+        "weekFrom": 1,
+        "weekTo": 8,
+        "span": "week"
+      }
+    ],
+    "members": [
+      {
+        "slug": "gonadorelin",
+        "name": "Gonadorelin",
+        "weekFrom": 1,
+        "weekTo": 4,
+        "span": "week",
+        "doseMin": 150.0,
+        "doseMax": 150.0,
+        "unit": "mcg",
+        "frequency": "1x daily (AM)",
+        "note": "SubQ, ideally fasted or morning"
+      },
+      {
+        "slug": "kisspeptin",
+        "name": "Kisspeptin",
+        "weekFrom": 1,
+        "weekTo": 4,
+        "span": "week",
+        "doseMin": 100.0,
+        "doseMax": 100.0,
+        "unit": "mcg",
+        "frequency": "1x daily (PM)",
+        "note": "SubQ, 8-12 hours after gonadorelin"
+      },
+      {
+        "slug": "enclomiphene",
+        "name": "Enclomiphene",
+        "weekFrom": 1,
+        "weekTo": 8,
+        "span": "week",
+        "doseMin": 12.5,
+        "doseMax": 12.5,
+        "unit": "mg",
+        "frequency": "1x daily (AM)",
+        "note": "Oral, take at same time each day"
+      }
+    ]
+  },
+  {
+    "slug": "huberman-natural-t-stack",
+    "name": "Huberman Natural T Stack",
+    "categories": [
+      "hormone"
+    ],
+    "risk": "Low",
+    "summary": "Huberman's natural T stack maximizes free and total testosterone from four angles—tongkat, fadogia, ashwagandha, boron—with minimal risk, real bloodwork impact, and a year-round protocol.",
+    "phases": [
+      {
+        "label": "Semanas 1–12",
+        "weekFrom": 1,
+        "weekTo": 12,
+        "span": "week"
+      },
+      {
+        "label": "Semanas 1–8",
+        "weekFrom": 1,
+        "weekTo": 8,
+        "span": "week"
+      }
+    ],
+    "members": [
+      {
+        "slug": "tongkat-ali",
+        "name": "Tongkat Ali",
+        "weekFrom": 1,
+        "weekTo": 12,
+        "span": "week",
+        "doseMin": 400.0,
+        "doseMax": 400.0,
+        "unit": "mg",
+        "frequency": "Daily",
+        "note": "Use a standardized extract (e.g., Physta, LJ100); take in AM with or without food."
+      },
+      {
+        "slug": "fadogia-agrestis",
+        "name": "Fadogia Agrestis",
+        "weekFrom": 1,
+        "weekTo": 8,
+        "span": "week",
+        "doseMin": 600.0,
+        "doseMax": 600.0,
+        "unit": "mg",
+        "frequency": "Daily",
+        "note": "8 weeks on, then 2 weeks off per Huberman protocol. Always co-run with tongkat."
+      },
+      {
+        "slug": "ashwagandha-ksm-66",
+        "name": "Ashwagandha (KSM-66)",
+        "weekFrom": 1,
+        "weekTo": 12,
+        "span": "week",
+        "doseMin": 600.0,
+        "doseMax": 600.0,
+        "unit": "mg",
+        "frequency": "Daily",
+        "note": "Split AM/PM or take all at once. Use KSM-66 or another standardized extract."
+      },
+      {
+        "slug": "boron",
+        "name": "Boron",
+        "weekFrom": 1,
+        "weekTo": 12,
+        "span": "week",
+        "doseMin": 10.0,
+        "doseMax": 10.0,
+        "unit": "mg",
+        "frequency": "Daily",
+        "note": "Boron glycinate or calcium fructoborate preferred. Take with food."
+      }
+    ]
+  },
+  {
+    "slug": "iq-maxxing-stack",
+    "name": "IQ MAXXING Stack",
+    "categories": [
+      "cognitive"
+    ],
+    "risk": "Moderate",
+    "summary": "Flmodafinil, bromantane, dihexa, and daily neuro-stack for top cognitive output. Advanced research-based cycle for knowledge workers pushing focus and memory.",
+    "phases": [
+      {
+        "label": "Semanas 1–12",
+        "weekFrom": 1,
+        "weekTo": 12,
+        "span": "week"
+      },
+      {
+        "label": "Semanas 1–6",
+        "weekFrom": 1,
+        "weekTo": 6,
+        "span": "week"
+      },
+      {
+        "label": "Semanas 7–12",
+        "weekFrom": 7,
+        "weekTo": 12,
+        "span": "week"
+      }
+    ],
+    "members": [
+      {
+        "slug": "creatine-monohydrate",
+        "name": "Creatine Monohydrate",
+        "weekFrom": 1,
+        "weekTo": 12,
+        "span": "week",
+        "doseMin": 5.0,
+        "doseMax": 5.0,
+        "unit": "g",
+        "frequency": "Daily",
+        "note": "Increase to 7.5–10 g for high-bulk/veg protocols"
+      },
+      {
+        "slug": "omega-3-epa-dha",
+        "name": "Omega-3 (EPA+DHA)",
+        "weekFrom": 1,
+        "weekTo": 12,
+        "span": "week",
+        "doseMin": 2.0,
+        "doseMax": 4.0,
+        "unit": "g",
+        "frequency": "Daily",
+        "note": "rTG form preferred; dose by EPA+DHA, not 'fish oil'"
+      },
+      {
+        "slug": "vitamin-d3",
+        "name": "Vitamin D3",
+        "weekFrom": 1,
+        "weekTo": 12,
+        "span": "week",
+        "doseMin": 5000.0,
+        "doseMax": 5000.0,
+        "unit": "IU",
+        "frequency": "Daily",
+        "note": "Dose with fat; target 40–60 ng/mL 25(OH)D"
+      },
+      {
+        "slug": "vitamin-k2-mk-7",
+        "name": "Vitamin K2 (MK-7)",
+        "weekFrom": 1,
+        "weekTo": 12,
+        "span": "week",
+        "doseMin": 180.0,
+        "doseMax": 320.0,
+        "unit": "ug",
+        "frequency": "Daily",
+        "note": "MK-7 form; avoid concurrent warfarin"
+      },
+      {
+        "slug": "nac",
+        "name": "NAC",
+        "weekFrom": 1,
+        "weekTo": 12,
+        "span": "week",
+        "doseMin": 600.0,
+        "doseMax": 1200.0,
+        "unit": "mg",
+        "frequency": "Daily",
+        "note": "Split AM/PM with food for GI comfort"
+      },
+      {
+        "slug": "l-theanine",
+        "name": "L-Theanine",
+        "weekFrom": 1,
+        "weekTo": 12,
+        "span": "week",
+        "doseMin": 100.0,
+        "doseMax": 200.0,
+        "unit": "mg",
+        "frequency": "1–2x/day",
+        "note": "AM (stimulant smoothing), PM (sleep)"
+      },
+      {
+        "slug": "bacopa-cdri-08-etc",
+        "name": "Bacopa (CDRI-08, etc.)",
+        "weekFrom": 1,
+        "weekTo": 12,
+        "span": "week",
+        "doseMin": 320.0,
+        "doseMax": 450.0,
+        "unit": "mg",
+        "frequency": "Daily",
+        "note": "Standardized extract (>50% bacosides), empty stomach"
+      },
+      {
+        "slug": "ashwagandha-ksm-66",
+        "name": "Ashwagandha (KSM-66)",
+        "weekFrom": 1,
+        "weekTo": 12,
+        "span": "week",
+        "doseMin": 300.0,
+        "doseMax": 600.0,
+        "unit": "mg",
+        "frequency": "Daily",
+        "note": "AM or PM; continuous use, cycle at 6–12w intervals"
+      },
+      {
+        "slug": "magnesium-l-threonate",
+        "name": "Magnesium L-Threonate",
+        "weekFrom": 1,
+        "weekTo": 12,
+        "span": "week",
+        "doseMin": 2.0,
+        "doseMax": 2.0,
+        "unit": "g",
+        "frequency": "Daily",
+        "note": "(MgT eq) PM preferred, split for GI tolerance"
+      },
+      {
+        "slug": "glycine",
+        "name": "Glycine",
+        "weekFrom": 1,
+        "weekTo": 12,
+        "span": "week",
+        "doseMin": 3.0,
+        "doseMax": 5.0,
+        "unit": "g",
+        "frequency": "PM (pre-bed)",
+        "note": "Can scale to 10–15 g if also for collagen/joints"
+      },
+      {
+        "slug": "apigenin",
+        "name": "Apigenin",
+        "weekFrom": 1,
+        "weekTo": 12,
+        "span": "week",
+        "doseMin": 50.0,
+        "doseMax": 50.0,
+        "unit": "mg",
+        "frequency": "PM",
+        "note": "With fat – sleep and estrogen management"
+      },
+      {
+        "slug": "flmodafinil",
+        "name": "Flmodafinil",
+        "weekFrom": 1,
+        "weekTo": 12,
+        "span": "week",
+        "doseMin": 50.0,
+        "doseMax": 150.0,
+        "unit": "mg",
+        "frequency": "3x/week (Mon/Wed/Fri)",
+        "note": "AM only; cut-off after 11am for sleep"
+      },
+      {
+        "slug": "l-tyrosine",
+        "name": "L-Tyrosine",
+        "weekFrom": 1,
+        "weekTo": 12,
+        "span": "week",
+        "doseMin": 500.0,
+        "doseMax": 2000.0,
+        "unit": "mg",
+        "frequency": "With Flmodafinil dose",
+        "note": "Empty stomach; consider 2x split for bigger sessions"
+      },
+      {
+        "slug": "cdp-choline",
+        "name": "CDP-Choline",
+        "weekFrom": 1,
+        "weekTo": 12,
+        "span": "week",
+        "doseMin": 200.0,
+        "doseMax": 300.0,
+        "unit": "mg",
+        "frequency": "With Flmodafinil dose",
+        "note": "Can adjust upward if cognitive load is extreme"
+      },
+      {
+        "slug": "bromantane",
+        "name": "Bromantane",
+        "weekFrom": 1,
+        "weekTo": 12,
+        "span": "week",
+        "doseMin": 50.0,
+        "doseMax": 100.0,
+        "unit": "mg",
+        "frequency": "3x/week (Tue/Thu/Sat)",
+        "note": "AM/early PM; do not exceed 400 mg/wk."
+      },
+      {
+        "slug": "dihexa-oral-sublingual",
+        "name": "Dihexa (oral/sublingual)",
+        "weekFrom": 1,
+        "weekTo": 6,
+        "span": "week",
+        "doseMin": 8.0,
+        "doseMax": 16.0,
+        "unit": "mg",
+        "frequency": "Daily",
+        "note": "Titrate from 8 mg up; cycle max 6w"
+      },
+      {
+        "slug": "quercetin-phytosome-form",
+        "name": "Quercetin (phytosome form)",
+        "weekFrom": 1,
+        "weekTo": 6,
+        "span": "week",
+        "doseMin": 250.0,
+        "doseMax": 500.0,
+        "unit": "mg",
+        "frequency": "Daily",
+        "note": "Lecithin-phytosome form for BBB penetration"
+      },
+      {
+        "slug": "lion-s-mane",
+        "name": "Lion's Mane",
+        "weekFrom": 7,
+        "weekTo": 12,
+        "span": "week",
+        "doseMin": 1000.0,
+        "doseMax": 1000.0,
+        "unit": "mg",
+        "frequency": "Daily",
+        "note": "Dual-extract, fruiting body only; empty stomach"
+      }
+    ]
+  },
+  {
+    "slug": "methylene-blue-cognitive-stack",
+    "name": "Methylene Blue Cognitive Stack",
+    "categories": [
+      "cognitive"
+    ],
+    "risk": "Low",
+    "summary": "Two-pronged cognitive protocol: methylene blue for mitochondrial ATP, modafinil for sharp dopaminergic drive. Low-risk, practical stack for sustained focus.",
+    "phases": [
+      {
+        "label": "Semanas 1–8",
+        "weekFrom": 1,
+        "weekTo": 8,
+        "span": "week"
+      }
+    ],
+    "members": [
+      {
+        "slug": "methylene-blue",
+        "name": "Methylene Blue",
+        "weekFrom": 1,
+        "weekTo": 8,
+        "span": "week",
+        "doseMin": 10.0,
+        "doseMax": 10.0,
+        "unit": "mg",
+        "frequency": "AM daily",
+        "note": "Sublingual or oral. Take on an empty stomach."
+      },
+      {
+        "slug": "modafinil",
+        "name": "Modafinil",
+        "weekFrom": 1,
+        "weekTo": 8,
+        "span": "week",
+        "doseMin": 100.0,
+        "doseMax": 200.0,
+        "unit": "mg",
+        "frequency": "AM daily",
+        "note": "Start at 100 mg, titrate to 200 mg if well-tolerated."
+      }
+    ]
+  },
+  {
+    "slug": "mitochondrial-renewal-stack",
+    "name": "Mitochondrial Renewal Stack",
+    "categories": [
+      "recovery"
+    ],
+    "risk": "Low",
+    "summary": "Target mitochondrial health from three angles: urolithin A for mitophagy, MOTS-c for metabolic flexibility, and 5-Amino-1MQ for NAD+ and bodycomposition. Low risk, cumulative benefits.",
+    "phases": [
+      {
+        "label": "Semanas 1–8",
+        "weekFrom": 1,
+        "weekTo": 8,
+        "span": "week"
+      }
+    ],
+    "members": [
+      {
+        "slug": "urolithin-a",
+        "name": "Urolithin A",
+        "weekFrom": 1,
+        "weekTo": 8,
+        "span": "week",
+        "doseMin": 500.0,
+        "doseMax": 1000.0,
+        "unit": "mg",
+        "frequency": "1x daily",
+        "note": "Take with a fat-containing meal."
+      },
+      {
+        "slug": "mots-c",
+        "name": "MOTS-c",
+        "weekFrom": 1,
+        "weekTo": 8,
+        "span": "week",
+        "doseMin": 10.0,
+        "doseMax": 10.0,
+        "unit": "mg",
+        "frequency": "Mon/Wed/Fri",
+        "note": "SubQ injection, 3x/week; do not dose daily."
+      },
+      {
+        "slug": "5-amino-1mq",
+        "name": "5-Amino-1MQ",
+        "weekFrom": 1,
+        "weekTo": 8,
+        "span": "week",
+        "doseMin": 50.0,
+        "doseMax": 150.0,
+        "unit": "mg",
+        "frequency": "1x daily",
+        "note": "Oral, can split dose AM/PM for GI comfort."
+      }
+    ]
+  },
+  {
+    "slug": "mr-happy-stack",
+    "name": "Mr. Happy Stack",
+    "categories": [
+      "cognitive"
+    ],
+    "risk": "Low",
+    "summary": "The Mr. Happy Stack (CDP-choline + uridine + Lion's Mane): the classic Longecity protocol for mood, drive, and neurogenesis. Low risk, compound synergy, real world effects.",
+    "phases": [
+      {
+        "label": "Semanas 1–12",
+        "weekFrom": 1,
+        "weekTo": 12,
+        "span": "week"
+      }
+    ],
+    "members": [
+      {
+        "slug": "cdp-choline",
+        "name": "CDP-choline",
+        "weekFrom": 1,
+        "weekTo": 12,
+        "span": "week",
+        "doseMin": 250.0,
+        "doseMax": 250.0,
+        "unit": "mg",
+        "frequency": "1x AM",
+        "note": "Take with or without food."
+      },
+      {
+        "slug": "uridine-tau",
+        "name": "Uridine (TAU)",
+        "weekFrom": 1,
+        "weekTo": 12,
+        "span": "week",
+        "doseMin": 150.0,
+        "doseMax": 150.0,
+        "unit": "mg",
+        "frequency": "1x AM",
+        "note": "Triacetyluridine preferred; UMP sublingual is alt."
+      },
+      {
+        "slug": "lion-s-mane",
+        "name": "Lion's Mane",
+        "weekFrom": 1,
+        "weekTo": 12,
+        "span": "week",
+        "doseMin": 1000.0,
+        "doseMax": 1000.0,
+        "unit": "mg",
+        "frequency": "1x AM",
+        "note": "Dual-extracted fruiting body ONLY, not mycelium."
+      }
+    ]
+  },
+  {
+    "slug": "mtor-autophagy-pulse",
+    "name": "mTOR/Autophagy Pulse Protocol",
+    "categories": [
+      "recovery"
+    ],
+    "risk": "Moderate",
+    "summary": "The proven longevity duo: weekly rapamycin pulses inhibit mTOR, while daily metformin activates AMPK. Complementary anti-aging pathways, robust data, practical doses.",
+    "phases": [
+      {
+        "label": "Semanas 1–24",
+        "weekFrom": 1,
+        "weekTo": 24,
+        "span": "week"
+      }
+    ],
+    "members": [
+      {
+        "slug": "metformin",
+        "name": "Metformin",
+        "weekFrom": 1,
+        "weekTo": 24,
+        "span": "week",
+        "doseMin": 500.0,
+        "doseMax": 500.0,
+        "unit": "mg",
+        "frequency": "1-2x/day",
+        "note": "Start with 500 mg daily, increase to 500 mg twice daily as tolerated"
+      },
+      {
+        "slug": "rapamycin",
+        "name": "Rapamycin",
+        "weekFrom": 1,
+        "weekTo": 24,
+        "span": "week",
+        "doseMin": 4.0,
+        "doseMax": 6.0,
+        "unit": "mg",
+        "frequency": "1x/week",
+        "note": "Take as a single oral pulse, same day each week"
+      }
+    ]
+  },
+  {
+    "slug": "natty-plus-protocol",
+    "name": "Natty Plus Protocol",
+    "categories": [
+      "recovery"
+    ],
+    "risk": "Moderate",
+    "summary": "Push beyond natural limits with natty-safe SARMs, GH secretagogues, healing peptides & testosterone optimization. Maximize muscle, recovery, & health without AAS.",
+    "phases": [],
+    "members": [
+      {
+        "slug": "creatine",
+        "name": "Creatine",
+        "span": "week",
+        "doseMin": 5.0,
+        "doseMax": 10.0,
+        "unit": "g",
+        "frequency": "Once daily",
+        "note": "Mix in water, can split if needed"
+      },
+      {
+        "slug": "ashwagandha-ksm-66",
+        "name": "Ashwagandha (KSM-66)",
+        "span": "week",
+        "doseMin": 600.0,
+        "doseMax": 600.0,
+        "unit": "mg",
+        "frequency": "Once daily",
+        "note": "Take with food, morning or night"
+      },
+      {
+        "slug": "tongkat-ali",
+        "name": "Tongkat Ali",
+        "span": "week",
+        "doseMin": 400.0,
+        "doseMax": 400.0,
+        "unit": "mg",
+        "frequency": "Once daily",
+        "note": "Standardized extract (eurycomanone)"
+      },
+      {
+        "slug": "fadogia-agrestis",
+        "name": "Fadogia Agrestis",
+        "span": "week",
+        "doseMin": 600.0,
+        "doseMax": 600.0,
+        "unit": "mg",
+        "frequency": "Once daily",
+        "note": "8 weeks on, 2 weeks off (see notes)"
+      },
+      {
+        "slug": "tudca",
+        "name": "TUDCA",
+        "span": "week",
+        "doseMin": 500.0,
+        "doseMax": 500.0,
+        "unit": "mg",
+        "frequency": "Once daily",
+        "note": "Split into two doses if GI issues"
+      },
+      {
+        "slug": "nac",
+        "name": "NAC",
+        "span": "week",
+        "doseMin": 600.0,
+        "doseMax": 600.0,
+        "unit": "mg",
+        "frequency": "Once daily",
+        "note": "Run separately from orals"
+      },
+      {
+        "slug": "berberine",
+        "name": "Berberine",
+        "span": "week",
+        "doseMin": 500.0,
+        "doseMax": 500.0,
+        "unit": "mg",
+        "frequency": "3x daily",
+        "note": "With meals, spaced AM/noon/PM"
+      },
+      {
+        "slug": "mk-677",
+        "name": "MK-677",
+        "span": "week",
+        "doseMin": 25.0,
+        "doseMax": 25.0,
+        "unit": "mg",
+        "frequency": "Once daily",
+        "note": "Evening dosing recommended for best sleep/GH pulse"
+      },
+      {
+        "slug": "ac-262",
+        "name": "AC-262",
+        "span": "week",
+        "doseMin": 20.0,
+        "doseMax": 20.0,
+        "unit": "mg",
+        "frequency": "Once daily",
+        "note": "Take AM or split AM/PM if desired"
+      },
+      {
+        "slug": "retatrutide",
+        "name": "Retatrutide",
+        "span": "week",
+        "doseMin": 2.0,
+        "doseMax": 4.0,
+        "unit": "mg",
+        "frequency": "Once weekly",
+        "note": "Start at 2mg, titrate up to 4mg as tolerated"
+      },
+      {
+        "slug": "berberine",
+        "name": "Berberine",
+        "span": "week",
+        "doseMin": 500.0,
+        "doseMax": 500.0,
+        "unit": "mg",
+        "frequency": "3x daily",
+        "note": "Stacked for glucose/lipid management"
+      },
+      {
+        "slug": "bpc-157",
+        "name": "BPC-157",
+        "span": "week",
+        "doseMin": 500.0,
+        "doseMax": 500.0,
+        "unit": "mcg",
+        "frequency": "Daily (AM)",
+        "note": "SubQ or oral; site inject for injury"
+      },
+      {
+        "slug": "tb-500",
+        "name": "TB-500",
+        "span": "week",
+        "doseMin": 2.0,
+        "doseMax": 2.0,
+        "unit": "mg",
+        "frequency": "2x/week (e.g. Mon/Thu)",
+        "note": "SubQ, systemic; maintain rotation site"
+      },
+      {
+        "slug": "ac-262",
+        "name": "AC-262",
+        "span": "week",
+        "doseMin": 20.0,
+        "doseMax": 20.0,
+        "unit": "mg",
+        "frequency": "Once daily",
+        "note": "Resume immediately after Recovery"
+      },
+      {
+        "slug": "mk-677",
+        "name": "MK-677",
+        "span": "week",
+        "doseMin": 25.0,
+        "doseMax": 25.0,
+        "unit": "mg",
+        "frequency": "Once daily",
+        "note": "Continue as per GH Axis phase"
+      },
+      {
+        "slug": "enclomiphene",
+        "name": "Enclomiphene",
+        "span": "week",
+        "doseMin": 12.5,
+        "doseMax": 12.5,
+        "unit": "mg",
+        "frequency": "Once daily",
+        "note": "Take in AM with food"
+      },
+      {
+        "slug": "tongkat-ali",
+        "name": "Tongkat Ali",
+        "span": "week",
+        "doseMin": 400.0,
+        "doseMax": 400.0,
+        "unit": "mg",
+        "frequency": "Once daily",
+        "note": "Continue (Foundation ongoing)"
+      },
+      {
+        "slug": "ashwagandha",
+        "name": "Ashwagandha",
+        "span": "week",
+        "doseMin": 600.0,
+        "doseMax": 600.0,
+        "unit": "mg",
+        "frequency": "Once daily",
+        "note": "Continue (Foundation ongoing)"
+      },
+      {
+        "slug": "nac",
+        "name": "NAC",
+        "span": "week",
+        "doseMin": 600.0,
+        "doseMax": 600.0,
+        "unit": "mg",
+        "frequency": "Once daily",
+        "note": "Continue (Foundation ongoing)"
+      }
+    ]
+  },
+  {
+    "slug": "russian-nootropic-pair",
+    "name": "Russian Nootropic Pair (Selank + Semax)",
+    "categories": [
+      "cognitive"
+    ],
+    "risk": "Low",
+    "summary": "Run Selank and Semax together for non-sedating anxiolysis, focus, BDNF and mood lift. Classic Russian nootropic pair, clean intranasal protocol, low risk.",
+    "phases": [
+      {
+        "label": "Semanas 1–4",
+        "weekFrom": 1,
+        "weekTo": 4,
+        "span": "week"
+      }
+    ],
+    "members": [
+      {
+        "slug": "selank",
+        "name": "Selank",
+        "weekFrom": 1,
+        "weekTo": 4,
+        "span": "week",
+        "doseMin": 300.0,
+        "doseMax": 300.0,
+        "unit": "mcg",
+        "frequency": "2x daily",
+        "note": "/nostril AM upon waking, and mid-afternoon"
+      },
+      {
+        "slug": "semax",
+        "name": "Semax",
+        "weekFrom": 1,
+        "weekTo": 4,
+        "span": "week",
+        "doseMin": 300.0,
+        "doseMax": 300.0,
+        "unit": "mcg",
+        "frequency": "2x daily",
+        "note": "/nostril Alternate nostril from Selank, same timing"
+      }
+    ]
+  },
+  {
+    "slug": "senolytic-pulse-dq",
+    "name": "Senolytic Pulse (D+Q Protocol)",
+    "categories": [
+      "recovery"
+    ],
+    "risk": "Moderate",
+    "summary": "Real Mayo Clinic senolytic protocol: dasatinib + quercetin pulsed for 2–3 days to clear senescent cells, reduce inflammation, and optimize healthspan—no chronic drug exposure.",
+    "phases": [
+      {
+        "label": "Dias 1–3",
+        "weekFrom": 1,
+        "weekTo": 3,
+        "span": "day"
+      }
+    ],
+    "members": [
+      {
+        "slug": "dasatinib",
+        "name": "Dasatinib",
+        "weekFrom": 1,
+        "weekTo": 3,
+        "span": "day",
+        "doseMin": 100.0,
+        "doseMax": 100.0,
+        "unit": "mg",
+        "frequency": "Once daily, AM",
+        "note": "(oral) Single morning dose"
+      },
+      {
+        "slug": "quercetin",
+        "name": "Quercetin",
+        "weekFrom": 1,
+        "weekTo": 3,
+        "span": "day",
+        "doseMin": 1000.0,
+        "doseMax": 1000.0,
+        "unit": "mg",
+        "frequency": "Once daily, AM",
+        "note": "(oral; phytosome preferred) Take both together, with/without food"
+      }
+    ]
+  },
+  {
+    "slug": "shredded-stack",
+    "name": "Shredded Stack",
+    "categories": [
+      "fat-loss"
+    ],
+    "risk": "Moderate",
+    "summary": "Maximum fat loss while preserving lean muscle. Designed for a cut phase with aggressive caloric deficit.",
+    "phases": [
+      {
+        "label": "Semanas 1–2",
+        "weekFrom": 1,
+        "weekTo": 2,
+        "span": "week"
+      },
+      {
+        "label": "Semanas 3–4",
+        "weekFrom": 3,
+        "weekTo": 4,
+        "span": "week"
+      },
+      {
+        "label": "Semanas 5–12",
+        "weekFrom": 5,
+        "weekTo": 12,
+        "span": "week"
+      },
+      {
+        "label": "Semanas 1–12",
+        "weekFrom": 1,
+        "weekTo": 12,
+        "span": "week"
+      },
+      {
+        "label": "Semanas 3–12",
+        "weekFrom": 3,
+        "weekTo": 12,
+        "span": "week"
+      }
+    ],
+    "members": [
+      {
+        "slug": "retatrutide",
+        "name": "Retatrutide",
+        "weekFrom": 1,
+        "weekTo": 2,
+        "span": "week",
+        "doseMin": 2.0,
+        "doseMax": 2.0,
+        "unit": "mg",
+        "frequency": "Weekly SubQ",
+        "note": "Titration phase"
+      },
+      {
+        "slug": "retatrutide",
+        "name": "Retatrutide",
+        "weekFrom": 3,
+        "weekTo": 4,
+        "span": "week",
+        "doseMin": 4.0,
+        "doseMax": 4.0,
+        "unit": "mg",
+        "frequency": "Weekly SubQ",
+        "note": "—"
+      },
+      {
+        "slug": "retatrutide",
+        "name": "Retatrutide",
+        "weekFrom": 5,
+        "weekTo": 12,
+        "span": "week",
+        "doseMin": 6.0,
+        "doseMax": 8.0,
+        "unit": "mg",
+        "frequency": "Weekly SubQ",
+        "note": "Maintenance"
+      },
+      {
+        "slug": "mots-c",
+        "name": "MOTS-c",
+        "weekFrom": 1,
+        "weekTo": 12,
+        "span": "week",
+        "doseMin": 10.0,
+        "doseMax": 10.0,
+        "unit": "mg",
+        "frequency": "2× weekly SubQ",
+        "note": "Mitochondrial support — fat oxidation"
+      },
+      {
+        "slug": "ac-262",
+        "name": "AC-262",
+        "weekFrom": 3,
+        "weekTo": 12,
+        "span": "week",
+        "doseMin": 15.0,
+        "doseMax": 25.0,
+        "unit": "mg",
+        "frequency": "Daily Oral",
+        "note": "Lean-mass preservation in a deficit"
+      },
+      {
+        "slug": "enclomiphene",
+        "name": "Enclomiphene",
+        "weekFrom": 1,
+        "weekTo": 12,
+        "span": "week",
+        "doseMin": 12.5,
+        "doseMax": 25.0,
+        "unit": "mg",
+        "frequency": "Daily Oral",
+        "note": "Maintain endogenous testosterone"
+      }
+    ]
+  },
+  {
+    "slug": "sinclair-nad-sirtuin-stack",
+    "name": "Sinclair NAD+/Sirtuin Stack",
+    "categories": [
+      "recovery"
+    ],
+    "risk": "Low",
+    "summary": "Sinclair's NAD+/sirtuin stack: NMN for NAD+, resveratrol for SIRT1 activation, and spermidine for autophagy. Three independent levers for clean daily longevity support.",
+    "phases": [
+      {
+        "label": "Semanas 1–24",
+        "weekFrom": 1,
+        "weekTo": 24,
+        "span": "week"
+      }
+    ],
+    "members": [
+      {
+        "slug": "nmn",
+        "name": "NMN",
+        "weekFrom": 1,
+        "weekTo": 24,
+        "span": "week",
+        "doseMin": 500.0,
+        "doseMax": 500.0,
+        "unit": "mg",
+        "frequency": "AM daily",
+        "note": "Take with or without food"
+      },
+      {
+        "slug": "trans-resveratrol",
+        "name": "Trans-resveratrol",
+        "weekFrom": 1,
+        "weekTo": 24,
+        "span": "week",
+        "doseMin": 500.0,
+        "doseMax": 500.0,
+        "unit": "mg",
+        "frequency": "AM daily",
+        "note": "See formulation note below"
+      },
+      {
+        "slug": "spermidine",
+        "name": "Spermidine",
+        "weekFrom": 1,
+        "weekTo": 24,
+        "span": "week",
+        "doseMin": 2.0,
+        "doseMax": 2.0,
+        "unit": "mg",
+        "frequency": "AM daily",
+        "note": "Any time; food optional"
+      }
+    ]
+  },
+  {
+    "slug": "skinmaxx-reset",
+    "name": "Skinmaxx Reset Protocol",
+    "categories": [
+      "aesthetics"
+    ],
+    "risk": "Moderate",
+    "summary": "Definitive acne and skin texture protocol: 16-week isotretinoin for lasting oil reduction and acne clearance, then tretinoin maintenance for ongoing collagen and glow. Unsurpassed results for looksmaxxers and bodybuilders.",
+    "phases": [
+      {
+        "label": "Semanas 1–16",
+        "weekFrom": 1,
+        "weekTo": 16,
+        "span": "week"
+      }
+    ],
+    "members": [
+      {
+        "slug": "isotretinoin",
+        "name": "Isotretinoin",
+        "weekFrom": 1,
+        "weekTo": 16,
+        "span": "week",
+        "doseMin": 0.5,
+        "doseMax": 1.0,
+        "unit": "mg",
+        "frequency": "Daily",
+        "note": "/kg/day Take with a fatty meal, same time each day"
+      }
+    ]
+  },
+  {
+    "slug": "tesamorelin-vat-reduction",
+    "name": "Tesamorelin VAT Reduction Stack",
+    "categories": [
+      "aesthetics"
+    ],
+    "risk": "Moderate",
+    "summary": "Target and reduce visceral fat with tesamorelin plus ipamorelin. Mechanistic VAT loss, preserved lean mass, and improved metabolic markers — clinical-grade stack for serious recomp.",
+    "phases": [
+      {
+        "label": "Semanas 1–16",
+        "weekFrom": 1,
+        "weekTo": 16,
+        "span": "week"
+      }
+    ],
+    "members": [
+      {
+        "slug": "tesamorelin",
+        "name": "Tesamorelin",
+        "weekFrom": 1,
+        "weekTo": 16,
+        "span": "week",
+        "doseMin": 2.0,
+        "doseMax": 2.0,
+        "unit": "mg",
+        "frequency": "Once daily SC",
+        "note": "AM, fasted (preferably same time each day)"
+      },
+      {
+        "slug": "ipamorelin",
+        "name": "Ipamorelin",
+        "weekFrom": 1,
+        "weekTo": 16,
+        "span": "week",
+        "doseMin": 300.0,
+        "doseMax": 300.0,
+        "unit": "mcg",
+        "frequency": "Once daily SC",
+        "note": "Stack in same syringe as tesamorelin if desired, also AM fasted"
+      }
+    ]
+  },
+  {
+    "slug": "testosterone-npp-primobolan",
+    "name": "Testosterone + NPP + Primobolan",
+    "categories": [],
+    "risk": "High",
+    "summary": "Reference guide for an intermediate Testosterone Enanthate, NPP (nandrolone phenylpropionate), and Primobolan Depot stack, covering dosing, interactions, and PCT.",
+    "phases": [],
+    "members": []
+  },
+  {
+    "slug": "testosterone-primobolan-anavar",
+    "name": "Testosterone + Primobolan + Anavar",
+    "categories": [
+      "muscle-gain"
+    ],
+    "risk": "High",
+    "summary": "Compare testosterone, methenolone (Primobolan), and oxandrolone (Anavar): interactions, estradiol uncertainty, lipid and liver risks, and PCT evidence limits.",
+    "phases": [],
+    "members": []
+  },
+  {
+    "slug": "testosterone-trenbolone-masteron",
+    "name": "Testosterone + Trenbolone + Masteron (TTM)",
+    "categories": [
+      "aesthetics"
+    ],
+    "risk": "High",
+    "summary": "Compare testosterone, trenbolone, and drostanolone (Masteron). Review interactions, estradiol misconceptions, trenbolone uncertainties, and HPG suppression.",
+    "phases": [],
+    "members": []
+  },
+  {
+    "slug": "thymosin-alpha-1-ll-37",
+    "name": "Winter Shift Stack",
+    "categories": [
+      "recovery"
+    ],
+    "risk": "High",
+    "summary": "Explore the Winter Shift Stack, its TA1 and LL-37 pairing, and the switch to TA1 alone after recovery. See both stages on the flu-season timeline.",
+    "phases": [],
+    "members": []
+  },
+  {
+    "slug": "tony-huge-dry-aesthetic-sarm",
+    "name": "Tony Huge Dry Aesthetic SARM Stack",
+    "categories": [
+      "aesthetics"
+    ],
+    "risk": "High",
+    "summary": "Hard, dry, vascular: AC-262, S-23, YK-11 for muscle hardness, enclomiphene for suppression, TUDCA for liver. The Enhanced Athlete-inspired SARM protocol, step-by-step.",
+    "phases": [
+      {
+        "label": "Semanas 1–8",
+        "weekFrom": 1,
+        "weekTo": 8,
+        "span": "week"
+      },
+      {
+        "label": "Semanas 1–12",
+        "weekFrom": 1,
+        "weekTo": 12,
+        "span": "week"
+      },
+      {
+        "label": "Semanas 9–12",
+        "weekFrom": 9,
+        "weekTo": 12,
+        "span": "week"
+      }
+    ],
+    "members": [
+      {
+        "slug": "ac-262",
+        "name": "AC-262",
+        "weekFrom": 1,
+        "weekTo": 8,
+        "span": "week",
+        "doseMin": 20.0,
+        "doseMax": 20.0,
+        "unit": "mg",
+        "frequency": "Daily AM",
+        "note": "Oral, standard dose"
+      },
+      {
+        "slug": "s-23",
+        "name": "S-23",
+        "weekFrom": 1,
+        "weekTo": 8,
+        "span": "week",
+        "doseMin": 10.0,
+        "doseMax": 10.0,
+        "unit": "mg",
+        "frequency": "Daily (split AM/PM)",
+        "note": "Potent, full agonist"
+      },
+      {
+        "slug": "yk-11",
+        "name": "YK-11",
+        "weekFrom": 1,
+        "weekTo": 8,
+        "span": "week",
+        "doseMin": 10.0,
+        "doseMax": 10.0,
+        "unit": "mg",
+        "frequency": "Daily (split AM/PM)",
+        "note": "Steroidal, myostatin suppression"
+      },
+      {
+        "slug": "enclomiphene",
+        "name": "Enclomiphene",
+        "weekFrom": 1,
+        "weekTo": 8,
+        "span": "week",
+        "doseMin": 12.5,
+        "doseMax": 12.5,
+        "unit": "mg",
+        "frequency": "Daily AM",
+        "note": "On-cycle LH/FSH support"
+      },
+      {
+        "slug": "tudca",
+        "name": "TUDCA",
+        "weekFrom": 1,
+        "weekTo": 12,
+        "span": "week",
+        "doseMin": 500.0,
+        "doseMax": 500.0,
+        "unit": "mg",
+        "frequency": "Daily AM",
+        "note": "With food; full 12 weeks"
+      },
+      {
+        "slug": "enclomiphene",
+        "name": "Enclomiphene",
+        "weekFrom": 9,
+        "weekTo": 12,
+        "span": "week",
+        "doseMin": 25.0,
+        "doseMax": 25.0,
+        "unit": "mg",
+        "frequency": "Daily AM",
+        "note": "Step up to 25 mg for four weeks"
+      }
+    ]
+  },
+  {
+    "slug": "topical-skin-renewal",
+    "name": "Topical Skin Renewal Stack",
+    "categories": [
+      "aesthetics"
+    ],
+    "risk": "Low",
+    "summary": "Elite topical skin stack: tretinoin for turnover, GHK-Cu for collagen and skin elasticity, and BPC-157 for barrier repair. Protocols for true synergy, not fluff.",
+    "phases": [],
+    "members": [
+      {
+        "slug": "tretinoin",
+        "name": "Tretinoin",
+        "span": "week",
+        "doseMin": 0.025,
+        "doseMax": 0.05,
+        "unit": "%",
+        "frequency": "PM, 1x/day",
+        "note": "(pea-sized) Start at 0.025%; bump to 0.05% in week 4–6 if no irritation. Use sandwich method (moisturizer, tret, moisturizer) for first month."
+      },
+      {
+        "slug": "ghk-cu",
+        "name": "GHK-Cu",
+        "span": "week",
+        "doseMin": 1.0,
+        "doseMax": 2.0,
+        "unit": "%",
+        "frequency": "AM & PM",
+        "note": "serum, thin layer Apply to clean, dry skin before other serums/moisturizers."
+      },
+      {
+        "slug": "bpc-157",
+        "name": "BPC-157",
+        "span": "week",
+        "doseMin": 250.0,
+        "doseMax": 250.0,
+        "unit": "mcg",
+        "frequency": "AM & PM",
+        "note": "(0.25 mg) After GHK-Cu, before moisturizer — spot-treat problem areas."
+      }
+    ]
+  },
+  {
+    "slug": "wolverine-healing-protocol",
+    "name": "Wolverine Healing Protocol",
+    "categories": [
+      "recovery"
+    ],
+    "risk": "Low",
+    "summary": "The gold-standard healing stack: BPC-157 and TB-500 for injury recovery, tendon and ligament repair, and gut healing. Cycles, dosing, and real-world protocols.",
+    "phases": [
+      {
+        "label": "Semanas 1–6",
+        "weekFrom": 1,
+        "weekTo": 6,
+        "span": "week"
+      }
+    ],
+    "members": [
+      {
+        "slug": "bpc-157",
+        "name": "BPC-157",
+        "weekFrom": 1,
+        "weekTo": 6,
+        "span": "week",
+        "doseMin": 250.0,
+        "doseMax": 500.0,
+        "unit": "mcg",
+        "frequency": "Daily (SC or oral)",
+        "note": "Administered SC adjacent to the injury, or via the oral route for GI issues"
+      },
+      {
+        "slug": "tb-500",
+        "name": "TB-500",
+        "weekFrom": 1,
+        "weekTo": 6,
+        "span": "week",
+        "doseMin": 2.0,
+        "doseMax": 2.5,
+        "unit": "mg",
+        "frequency": "2x weekly (SC)",
+        "note": "Space doses evenly; inject into abdomen or rotate SC sites"
+      }
+    ]
+  }
+]

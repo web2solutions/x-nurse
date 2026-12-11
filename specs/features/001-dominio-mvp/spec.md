@@ -273,7 +273,7 @@ The catalog follows the model of spec 006 §8: product, product guide, reconstit
 
 | Attribute | Rule |
 | --- | --- |
-| Type | Peptide, steroid, SARM, supplement, supply. The compound snapshot imports steroids and supplements, and x-synth imports peptides (spec 006). Operators create SARMs and supplies (spec 003). |
+| Type | Peptide, steroid, SARM, supplement, supply. The compound snapshot imports steroids and supplements, x-synth imports peptides, and the SARM and supply seed imports those two types (spec 006). Operators can still create any type (spec 003). A stack is not a product: it cites products by slug and is informative, not a prescription and not an offer (spec 006). |
 | Catalog attributes | Spec 006 §8: identity and chemistry, classification, usage facts, lifecycle, content origin and import date |
 | Inventory defaults | Form, default quantity and unit, default reconstitution volume (empty if not reconstituted), needs refrigeration. The import fills them from the x-synth vial size, storage temperature, and primary route when present; operators complete the rest before publishing. |
 | Shelf life in days | Sealed and reconstituted, in days, used for inventory expiry. The catalog text stays for display (spec 006 §8). |
@@ -609,3 +609,4 @@ Nothing is open in this spec.
 | 2026-12-06 | Owner: shelf life in days for expiry and half-life in hours for the simulator, next to the catalog texts (XNU-35 gaps) | Eduardo Almeida |
 | 2026-12-06 | Amendment from the ASVS Level 2 checklist (XNU-36), approved by the owner: active sessions on the account screen (FR-048) and data export (FR-049) | Claude for Eduardo Almeida |
 | 2026-12-06 | Accepted decision 0007: the member cycle estimate stays on the member (FR-050) and the product record names every matched citation (FR-051) | Eduardo Almeida |
+| 2026-12-10 | SARMs and supplies are imported, and a stack is an informative entity rather than a product (spec 006, FR-024) | Grok for Eduardo Almeida |

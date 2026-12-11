@@ -69,3 +69,4 @@ export {
 } from './import-guides-cli';
 export { default as PostgresGuideStore } from './postgres-guide-store';
 export { default as PostgresCatalogSnapshotStore } from './postgres-catalog-snapshot-store';
+export { default as PostgresStackStore } from './postgres-stack-store';
