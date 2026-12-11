@@ -25,6 +25,10 @@
     ],
     "taper": [ { "weekFrom": 1, "dose": 2, "unit": "mg" }, { "weekFrom": 3, "dose": 1, "unit": "mg" } ],
     "cycle": { "weeksMin": 8, "weeksMax": 16, "plateauWeek": 12, "offWeeks": 4 },
+    "cycles": [
+      { "label": "Ciclo fictício curto", "weeksMin": 8, "weeksMax": 16, "plateauWeek": 12, "offWeeks": 4, "dose": "X–Y (fictício)", "note": "Nota fictícia" },
+      { "label": "Uso contínuo fictício", "weeksMin": null, "weeksMax": null, "plateauWeek": null, "offWeeks": null, "dose": "Z (fictício)", "note": null }
+    ],
     "onset": [
       { "weekFrom": 1, "weekTo": 2, "effect": "Efeito fictício inicial", "area": "appetite" },
       { "weekFrom": 4, "weekTo": 8, "effect": "Efeito fictício intermediário", "area": "fatLoss" },

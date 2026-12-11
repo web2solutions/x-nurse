@@ -68,6 +68,13 @@ const cycleSchema = z.object({
   offWeeks: week.nullable().default(null),
 });
 
+/** One described way of using the compound. Several may coexist; none replaces another. */
+const cycleOptionSchema = cycleSchema.extend({
+  label: label(80),
+  dose: label(60).nullable().default(null),
+  note,
+});
+
 const onsetSchema = z.object({
   weekFrom: week,
   weekTo: week.nullable().default(null),
@@ -145,6 +152,7 @@ export const guideInsightsSchema = z.object({
   titration: z.array(titrationSchema).max(16).default([]),
   taper: z.array(taperSchema).max(10).default([]),
   cycle: cycleSchema.nullable().default(null),
+  cycles: z.array(cycleOptionSchema).max(12).default([]),
   onset: z.array(onsetSchema).max(16).default([]),
   sideEffects: z.array(sideEffectSchema).max(30).default([]),
   mistakes: z.array(mistakeSchema).max(12).default([]),
