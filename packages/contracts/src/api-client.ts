@@ -50,8 +50,11 @@ import {
   type FeedbackEntryView, type FeedbackInputValue, type FeedbackStateValue,
 } from './feedback';
 import {
-  contentCategoryListSchema, contentCategorySchema, contentPaths,
+  contentCategoryListSchema, contentCategorySchema, contentPaths, editorialEntrySchema,
+  editorialListSchema, publicationListSchema, publicEntryListSchema,
   type CategoryKindValue, type ContentCategoryInput, type ContentCategoryView,
+  type EditorialEntryView, type EditorialFieldValues, type EditorialKindValue,
+  type PublicEntryView, type PublicationView,
 } from './content';
 import ApiFailure from './api-failure';
 import {
@@ -518,6 +521,63 @@ export default class ApiClient {
   ): Promise<void> {
     const path = catalogPath(contentPaths.adminCategory, { kind, id });
     await this.#post(path, undefined, ApiClient.#bearer(token), 'DELETE');
+  }
+
+  /** Glossary terms, guide articles, or news with their state and version (003/FR-025). */
+  async adminEditorial(token: string, kind: EditorialKindValue): Promise<EditorialEntryView[]> {
+    const path = catalogPath(contentPaths.adminEntries, { kind });
+    return editorialListSchema.parse(await this.#get(path, token)).entries;
+  }
+
+  /** Creates (id null) or saves the working copy; the public does not change. */
+  async adminSaveEditorial(
+    token: string,
+    kind: EditorialKindValue,
+    id: string | null,
+    draft: { slug: string; fields: EditorialFieldValues },
+  ): Promise<EditorialEntryView> {
+    const path = id === null
+      ? catalogPath(contentPaths.adminEntries, { kind })
+      : catalogPath(contentPaths.adminEntry, { kind, id });
+    const body = await this.#post(path, draft, ApiClient.#bearer(token), id === null ? 'POST' : 'PUT');
+    return editorialEntrySchema.parse(body);
+  }
+
+  /** Publishes, withdraws, or restores a version into the working copy (FR-009). */
+  async adminEditorialAction(
+    token: string,
+    kind: EditorialKindValue,
+    id: string,
+    action: 'publish' | 'withdraw' | { restore: number },
+  ): Promise<EditorialEntryView> {
+    const paths = {
+      publish: contentPaths.adminEntryPublish,
+      withdraw: contentPaths.adminEntryWithdraw,
+    };
+    const restoring = typeof action === 'object';
+    const template = restoring ? contentPaths.adminEntryRestore : paths[action];
+    const path = catalogPath(template, { kind, id });
+    const body = await this.#post(
+      path,
+      restoring ? { version: action.restore } : {},
+      ApiClient.#bearer(token),
+    );
+    return editorialEntrySchema.parse(body);
+  }
+
+  async adminEditorialHistory(
+    token: string,
+    kind: EditorialKindValue,
+    id: string,
+  ): Promise<PublicationView[]> {
+    const path = catalogPath(contentPaths.adminEntryHistory, { kind, id });
+    return publicationListSchema.parse(await this.#get(path, token)).publications;
+  }
+
+  /** What the public sees: the latest visible publication of each published entry. */
+  async publicEditorial(kind: EditorialKindValue): Promise<PublicEntryView[]> {
+    const path = catalogPath(contentPaths.publicEntries, { kind });
+    return publicEntryListSchema.parse(await this.#get(path)).entries;
   }
 
   /** The account confirms the deletion with the mailed link (no session). */

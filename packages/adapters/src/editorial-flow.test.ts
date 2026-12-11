@@ -1,0 +1,160 @@
+import { EditorialDesk, type OperatorContext } from '@x-nurse/application';
+import type { Sequelize } from 'sequelize';
+import {
+  afterEach, beforeEach, describe, expect, it,
+} from 'vitest';
+import { dryRunDatabase } from './dry-run-database';
+import { migrateUp, migrationsDirectory } from './migrate';
+import PostgresAuditStore from './postgres-audit-store';
+import PostgresEditorialStore from './postgres-editorial-store';
+import UuidSource from './uuid-source';
+
+const editor: OperatorContext = {
+  operatorId: '00000000-0000-4000-8000-0000000000ed', roles: ['catalog editor'], origin: 'test',
+};
+const support: OperatorContext = { ...editor, roles: ['support'] };
+
+// 003/FR-009, FR-010, FR-025, FR-026 on a real Postgres engine: publishing refuses missing
+// texts by name, every publish is a version, restoring copies a version into the working copy
+// without touching the public or the history, and scheduled news shows only when its time comes.
+describe('editorial content on Postgres', () => {
+  let database: Sequelize;
+  let now: Date;
+  let desk: EditorialDesk;
+
+  beforeEach(async () => {
+    database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    await database.query(
+      `INSERT INTO operators (id, email, password_hash, roles)
+       VALUES (:id, 'editor@example.com', 'x', ARRAY['catalog editor'])`,
+      { replacements: { id: editor.operatorId } },
+    );
+    now = new Date('2026-12-11T10:00:00Z');
+    const audit = new PostgresAuditStore(database);
+    desk = new EditorialDesk({
+      store: new PostgresEditorialStore(database),
+      ids: new UuidSource(),
+      clock: { now: () => now },
+      saveAudit: (row) => audit.audit(row),
+    });
+  }, 60_000);
+
+  afterEach(async () => {
+    await database.close();
+  });
+
+  it('refuses a glossary draft without definitions, then versions and restores it (AC-025.1, AC-009.1)', async () => {
+    const made = await desk.create(editor, 'term', {
+      slug: 'meia-vida', fields: { termPt: 'Meia-vida', termEn: 'Half-life', bogus: 'x' },
+    });
+    expect(made).toMatchObject({ status: 'ok', entry: { state: 'draft', version: 0, origin: 'operator' } });
+    if (made.status !== 'ok') return;
+    expect(made.entry.fields).toEqual({
+      categoryId: null, termPt: 'Meia-vida', termEn: 'Half-life', definitionPt: null, definitionEn: null,
+    });
+    const { id } = made.entry;
+    await expect(desk.publish(editor, 'term', id))
+      .resolves.toEqual({ status: 'incomplete', missing: ['definitionPt', 'definitionEn'] });
+
+    const texts = (pt: string) => ({
+      termPt: 'Meia-vida', termEn: 'Half-life', definitionPt: pt, definitionEn: 'Time to halve.',
+    });
+    await desk.save(editor, 'term', id, { slug: 'meia-vida', fields: texts('Primeira versão.') });
+    await expect(desk.publish(editor, 'term', id)).resolves.toMatchObject({ status: 'ok', entry: { version: 1 } });
+    now = new Date('2026-12-11T11:00:00Z');
+    await desk.save(editor, 'term', id, { slug: 'meia-vida', fields: texts('Segunda versão.') });
+    await desk.publish(editor, 'term', id);
+    now = new Date('2026-12-11T12:00:00Z');
+    await desk.save(editor, 'term', id, { slug: 'meia-vida', fields: texts('Terceira versão.') });
+    await desk.publish(editor, 'term', id);
+
+    now = new Date('2026-12-11T13:00:00Z');
+    const restored = await desk.restore(editor, 'term', id, 1);
+    expect(restored).toMatchObject({
+      status: 'ok',
+      entry: {
+        state: 'published', version: 3, changed: true, fields: { definitionPt: 'Primeira versão.' },
+      },
+    });
+    const history = await desk.history(support, 'term', id);
+    expect(history.status === 'ok' && history.publications.map((entry) => [entry.version, entry.fields.definitionPt]))
+      .toEqual([[3, 'Terceira versão.'], [2, 'Segunda versão.'], [1, 'Primeira versão.']]);
+    expect(history.status === 'ok' && history.publications[0]?.publishedByEmail).toBe('editor@example.com');
+    const visible = await desk.visible('term');
+    expect(visible.map((entry) => [entry.version, entry.fields.definitionPt])).toEqual([[3, 'Terceira versão.']]);
+
+    await desk.withdraw(editor, 'term', id);
+    await expect(desk.visible('term')).resolves.toEqual([]);
+  });
+
+  it('names the missing Portuguese body of an article (AC-026.1)', async () => {
+    const [category] = await database.query(
+      `INSERT INTO guide_categories (id, slug, name_en, name_pt)
+       VALUES ('00000000-0000-4000-8000-0000000000c1', 'preparo', 'Prep', 'Preparo') RETURNING id`,
+    );
+    const categoryId = (category as { id: string }[])[0]!.id;
+    const made = await desk.create(editor, 'article', {
+      slug: 'como-reconstituir',
+      fields: {
+        categoryId,
+        titlePt: 'Como reconstituir',
+        titleEn: 'How to reconstitute',
+        summaryPt: 'Resumo',
+        summaryEn: 'Summary',
+        bodyEn: 'Body',
+        articleDate: '2026-12-01',
+        relatedProducts: [],
+        relatedTerms: ['00000000-0000-4000-8000-0000000000aa', '00000000-0000-4000-8000-0000000000aa'],
+      },
+    });
+    expect(made).toMatchObject({
+      status: 'ok', entry: { fields: { articleDate: '2026-12-01', relatedTerms: ['00000000-0000-4000-8000-0000000000aa'] } },
+    });
+    if (made.status !== 'ok') return;
+    await expect(desk.publish(editor, 'article', made.entry.id))
+      .resolves.toEqual({ status: 'incomplete', missing: ['bodyPt'] });
+    await expect(desk.create(editor, 'article', { slug: 'como-reconstituir', fields: {} }))
+      .resolves.toEqual({ status: 'conflict', code: 'slug_taken' });
+  });
+
+  it('shows scheduled news only when its time arrives (AC-010.1)', async () => {
+    const made = await desk.create(editor, 'news', {
+      slug: 'nova-regra',
+      fields: {
+        titlePt: 'Nova regra',
+        titleEn: 'New rule',
+        summaryPt: 'Resumo',
+        summaryEn: 'Summary',
+        source: 'Agência',
+        destination: 'https://example.com/regra',
+        newsDate: '2026-12-12',
+        scheduledAt: '2026-12-12T09:00:00Z',
+      },
+    });
+    if (made.status !== 'ok') throw new Error('not created');
+    await expect(desk.publish(editor, 'news', made.entry.id)).resolves.toMatchObject({ status: 'ok' });
+    // The policy compares with the database clock: a schedule in the past shows, one in the
+    // future does not.
+    await expect(desk.visible('news')).resolves.toEqual([]);
+    await database.query("UPDATE publications SET visible_from = now() - interval '1 minute'");
+    await expect(desk.visible('news')).resolves.toMatchObject([{ slug: 'nova-regra', fields: { scheduledAt: '2026-12-12T09:00:00Z' } }]);
+  });
+
+  it('lets support read and refuses its writes', async () => {
+    await expect(desk.list(support, 'news')).resolves.toEqual({ status: 'ok', entries: [] });
+    const unknown = '00000000-0000-4000-8000-0000000000ff';
+    await expect(desk.create(support, 'news', { slug: 'x', fields: {} })).resolves.toEqual({ status: 'denied' });
+    await expect(desk.save(support, 'news', unknown, { slug: 'x', fields: {} })).resolves.toEqual({ status: 'denied' });
+    await expect(desk.publish(support, 'news', unknown)).resolves.toEqual({ status: 'denied' });
+    await expect(desk.withdraw(support, 'news', unknown)).resolves.toEqual({ status: 'denied' });
+    await expect(desk.restore(support, 'news', unknown, 1)).resolves.toEqual({ status: 'denied' });
+    await expect(desk.history({ ...support, roles: ['affiliate finance'] }, 'news', unknown))
+      .resolves.toEqual({ status: 'denied' });
+    await expect(desk.publish(editor, 'news', unknown)).resolves.toEqual({ status: 'not_found' });
+    await expect(desk.withdraw(editor, 'news', unknown)).resolves.toEqual({ status: 'not_found' });
+    await expect(desk.history(editor, 'news', unknown)).resolves.toEqual({ status: 'not_found' });
+    await expect(desk.restore(editor, 'news', unknown, 1)).resolves.toEqual({ status: 'not_found' });
+    await expect(desk.save(editor, 'news', unknown, { slug: 'x', fields: {} })).resolves.toEqual({ status: 'not_found' });
+  });
+});

@@ -185,6 +185,11 @@ export { default as AccountSearch } from './account-search';
 export { default as AccountSupport } from './account-support';
 export { default as FeedbackDesk, feedbackCategories, feedbackStates } from './feedback';
 export { default as ContentCategories, categoryKinds } from './content-categories';
+export { default as EditorialDesk, editorialKinds, editorialSpecs } from './editorial';
+export type {
+  Draft as EditorialDraft, EditorialEntry, EditorialFields, EditorialKind, EditorialResult,
+  EditorialState, EditorialStore, FieldValue, PublicEntry, Publication,
+} from './editorial';
 export type {
   CategoryFields, CategoryKind, CategoryResult, ContentCategory, ContentCategoryStore,
 } from './content-categories';

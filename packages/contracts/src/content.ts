@@ -4,6 +4,13 @@ import { z } from 'zod';
 export const contentPaths = {
   adminCategories: '/v1/admin/content/categories/:kind',
   adminCategory: '/v1/admin/content/categories/:kind/:id',
+  adminEntries: '/v1/admin/editorial/:kind',
+  adminEntry: '/v1/admin/editorial/:kind/:id',
+  adminEntryPublish: '/v1/admin/editorial/:kind/:id/publish',
+  adminEntryWithdraw: '/v1/admin/editorial/:kind/:id/withdraw',
+  adminEntryHistory: '/v1/admin/editorial/:kind/:id/history',
+  adminEntryRestore: '/v1/admin/editorial/:kind/:id/restore',
+  publicEntries: '/v1/public/editorial/:kind',
 } as const;
 
 const slug = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/u).max(120);
@@ -33,3 +40,91 @@ export const contentCategoryListSchema = z.object({ categories: z.array(contentC
 export type CategoryKindValue = z.infer<typeof categoryKindSchema>;
 export type ContentCategoryView = z.infer<typeof contentCategorySchema>;
 export type ContentCategoryInput = z.input<typeof contentCategoryInputSchema>;
+
+/** Glossary terms, guide articles, and news (003/FR-009, FR-010, FR-025, FR-026). */
+export const editorialKindSchema = z.enum(['term', 'article', 'news']);
+
+const words = (max: number) => z.string().max(max).nullable().optional();
+const id = z.string().uuid();
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/u).nullable().optional();
+
+export const editorialFieldSchemas = {
+  term: z.object({
+    categoryId: id.nullable().optional(),
+    termPt: words(120),
+    termEn: words(120),
+    definitionPt: words(2000),
+    definitionEn: words(2000),
+  }),
+  article: z.object({
+    categoryId: id.nullable().optional(),
+    titlePt: words(200),
+    titleEn: words(200),
+    summaryPt: words(600),
+    summaryEn: words(600),
+    bodyPt: words(40_000),
+    bodyEn: words(40_000),
+    articleDate: day,
+    relatedProducts: z.array(id).max(20).optional(),
+    relatedTerms: z.array(id).max(40).optional(),
+  }),
+  news: z.object({
+    titlePt: words(200),
+    titleEn: words(200),
+    summaryPt: words(600),
+    summaryEn: words(600),
+    source: words(200),
+    destination: z.string().max(2000).regex(/^https:\/\/\S+$/u).nullable()
+      .optional()
+      .or(z.literal('').transform(() => null)),
+    newsDate: day,
+    scheduledAt: z.iso.datetime().nullable().optional(),
+  }),
+} as const;
+
+const fieldValue = z.union([z.string(), z.array(z.string()), z.null()]);
+
+export const editorialEntrySchema = z.object({
+  id: z.string(),
+  kind: editorialKindSchema,
+  slug: z.string(),
+  state: z.enum(['draft', 'published', 'archived']),
+  fields: z.record(z.string(), fieldValue),
+  origin: z.enum(['operator', 'import']),
+  updatedAt: z.string(),
+  publishedAt: z.string().nullable(),
+  version: z.number().int(),
+  changed: z.boolean(),
+});
+
+export const editorialListSchema = z.object({ entries: z.array(editorialEntrySchema) });
+
+export const publicationSchema = z.object({
+  version: z.number().int(),
+  slug: z.string(),
+  fields: z.record(z.string(), fieldValue),
+  publishedAt: z.string(),
+  publishedByEmail: z.string().nullable(),
+  visibleFrom: z.string(),
+});
+
+export const publicationListSchema = z.object({ publications: z.array(publicationSchema) });
+
+export const publicEntrySchema = z.object({
+  slug: z.string(),
+  version: z.number().int(),
+  visibleFrom: z.string(),
+  fields: z.record(z.string(), fieldValue),
+});
+
+export const publicEntryListSchema = z.object({ entries: z.array(publicEntrySchema) });
+
+export const restoreInputSchema = z.object({ version: z.number().int().min(1) });
+
+export const editorialDraftSchema = z.object({ slug, fields: z.record(z.string(), z.unknown()) });
+
+export type EditorialKindValue = z.infer<typeof editorialKindSchema>;
+export type EditorialEntryView = z.infer<typeof editorialEntrySchema>;
+export type PublicationView = z.infer<typeof publicationSchema>;
+export type PublicEntryView = z.infer<typeof publicEntrySchema>;
+export type EditorialFieldValues = Record<string, string | string[] | null>;

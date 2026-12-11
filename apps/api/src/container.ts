@@ -8,11 +8,12 @@ import {
   PostgresBackofficeReadStore, PostgresCatalogStore, PostgresGroupStore, PostgresInventoryStore,
   PostgresMemberProfileStore, PostgresMemberStore, PostgresOperatorStore, PostgresRevealStore,
   PostgresDeletionStore, PostgresCoachStore, PostgresFeedbackStore, PostgresContentCategoryStore,
+  PostgresEditorialStore,
   PostgresScheduleStore, PostgresStackStore, RandomTokens, SystemClock, UuidSource,
 } from '@x-nurse/adapters';
 import {
   AccountSearch, AccountSupport, AttemptLimits, AuditQuery, CatalogEditor, CloseAccount,
-  CustomerRecovery, DeletionRequests, FeedbackDesk, ContentCategories,
+  CustomerRecovery, DeletionRequests, FeedbackDesk, ContentCategories, EditorialDesk,
   CustomerSessions, CustomerSignUp, DashboardSummary, DoseSchedule, GroupSettingsEditor,
   HealthReveals, InventoryKeeper, MemberDirectory, OperatorAdmin, OperatorSignIn, ProfileBook,
   type AuthPorts,
@@ -38,6 +39,7 @@ import ProfileController from './profile-controller';
 import DeletionController from './deletion-controller';
 import FeedbackController from './feedback-controller';
 import ContentController from './content-controller';
+import EditorialController from './editorial-controller';
 import RevealController from './reveal-controller';
 import HealthController from './health-controller';
 import CustomerGate from './customer-gate';
@@ -167,6 +169,12 @@ export default class Container {
     }), operators, gate);
     const content = new ContentController(new ContentCategories({
       store: new PostgresContentCategoryStore(this.sequelize),
+      ids: ports.ids,
+      clock,
+      saveAudit: (row) => auditStore.audit(row),
+    }), operators);
+    const editorial = new EditorialController(new EditorialDesk({
+      store: new PostgresEditorialStore(this.sequelize),
       ids: ports.ids,
       clock,
       saveAudit: (row) => auditStore.audit(row),
@@ -348,6 +356,14 @@ export default class Container {
       .add('POST', contentPaths.adminCategories, (request) => content.createCategory(request))
       .add('PUT', contentPaths.adminCategory, (request) => content.updateCategory(request))
       .add('DELETE', contentPaths.adminCategory, (request) => content.deleteCategory(request))
+      .add('GET', contentPaths.adminEntries, (request) => editorial.list(request))
+      .add('POST', contentPaths.adminEntries, (request) => editorial.create(request))
+      .add('PUT', contentPaths.adminEntry, (request) => editorial.save(request))
+      .add('POST', contentPaths.adminEntryPublish, (request) => editorial.publish(request))
+      .add('POST', contentPaths.adminEntryWithdraw, (request) => editorial.withdraw(request))
+      .add('GET', contentPaths.adminEntryHistory, (request) => editorial.history(request))
+      .add('POST', contentPaths.adminEntryRestore, (request) => editorial.restore(request))
+      .add('GET', contentPaths.publicEntries, (request) => editorial.visible(request))
       .add('GET', backofficePaths.adminDashboard, (request) => reads.dashboard(request))
       .add('GET', trainingPaths.memberPrograms, (request) => training.programs(request))
       .add('POST', trainingPaths.memberStartProgram, (request) => training.startProgram(request))

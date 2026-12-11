@@ -342,8 +342,11 @@ export type {
 } from './feedback';
 export {
   categoryKindSchema, contentCategoryInputSchema, contentCategoryListSchema,
-  contentCategorySchema, contentPaths,
+  contentCategorySchema, contentPaths, editorialDraftSchema, editorialEntrySchema,
+  editorialFieldSchemas, editorialKindSchema, editorialListSchema, publicationListSchema,
+  publicationSchema, publicEntryListSchema, publicEntrySchema, restoreInputSchema,
 } from './content';
 export type {
-  CategoryKindValue, ContentCategoryInput, ContentCategoryView,
+  CategoryKindValue, ContentCategoryInput, ContentCategoryView, EditorialEntryView,
+  EditorialFieldValues, EditorialKindValue, PublicEntryView, PublicationView,
 } from './content';

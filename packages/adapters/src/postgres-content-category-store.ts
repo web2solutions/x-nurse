@@ -16,7 +16,8 @@ const tables: Record<CategoryKind, { table: string; usage: string; color: string
   },
   guide: {
     table: 'guide_categories',
-    usage: '0',
+    usage: `((SELECT count(*)::int FROM glossary_terms t WHERE t.category_id = c.id)
+      + (SELECT count(*)::int FROM guide_articles a WHERE a.category_id = c.id))`,
     color: 'NULL::text',
   },
 };
