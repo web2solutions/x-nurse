@@ -3,7 +3,7 @@ import {
 } from 'bun:test';
 import { spawnSync } from 'node:child_process';
 import {
-  copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync,
+  copyFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync,
 } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -52,6 +52,72 @@ describe('010/AC-002.1, AC-002.2: tooling runtime guard and production exemption
     expect(result.status).not.toBe(0);
     expect(result.stdout).toBe('');
     expect(result.stderr).toContain('Engineering commands require Bun');
+  });
+
+  it('guards a real Node child of a manual Bun preload without sourcing the engineering shell', () => {
+    const node = new EngineeringProcess().nodeExecutable();
+    const result = spawnSync(process.execPath, ['--no-env-file', '--preload', preload, '-e', [
+      'const { spawnSync } = require("node:child_process");',
+      `const child = spawnSync(${JSON.stringify(node)}, ["-e", "process.stdout.write('must not run')"], { env: process.env, encoding: "utf8" });`,
+      'console.log(JSON.stringify({ status: child.status, stdout: child.stdout, stderr: child.stderr, options: process.env.NODE_OPTIONS, marker: process.env.XNU_TOOLING_RUNTIME }));',
+    ].join('\n')], {
+      encoding: 'utf8',
+      env: { ...process.env, NODE_OPTIONS: '--trace-warnings', XNU_TOOLING_RUNTIME: '' },
+    });
+    expect(result.status, result.stderr).toBe(0);
+    const observed = JSON.parse(result.stdout) as {
+      status: number; stdout: string; stderr: string; options: string; marker: string;
+    };
+    expect(observed.status).not.toBe(0);
+    expect(observed.stdout).toBe('');
+    expect(observed.stderr).toContain('Engineering commands require Bun');
+    expect(observed.options).toBe(`--trace-warnings --require="${realpathSync(preload)}"`);
+    expect(observed.marker).toBe('required');
+  });
+
+  it('keeps manual preload inheritance idempotent when the guard is evaluated twice', () => {
+    const options = `--trace-warnings --require="${preload}"`;
+    const result = spawnSync(process.execPath, ['--no-env-file', '--preload', preload, '-e', [
+      'const { readFileSync } = require("node:fs");',
+      'const { runInNewContext } = require("node:vm");',
+      'const initial = process.env.NODE_OPTIONS;',
+      `runInNewContext(readFileSync(${JSON.stringify(preload)}, "utf8"), { require, __dirname: ${JSON.stringify(path.dirname(preload))}, __filename: ${JSON.stringify(preload)}, process });`,
+      'console.log(JSON.stringify({ initial, final: process.env.NODE_OPTIONS, marker: process.env.XNU_TOOLING_RUNTIME }));',
+    ].join('\n')], {
+      encoding: 'utf8',
+      env: { ...process.env, NODE_OPTIONS: options, XNU_TOOLING_RUNTIME: '' },
+    });
+    expect(result.status, result.stderr).toBe(0);
+    expect(JSON.parse(result.stdout)).toEqual({
+      initial: options,
+      final: options,
+      marker: 'required',
+    });
+  });
+
+  it('still launches the real Node production host after a manual Bun preload', () => {
+    const node = new EngineeringProcess().nodeExecutable();
+    const helper = fileURLToPath(new URL('../../tooling/engineering-process.mjs', import.meta.url));
+    const applicationGuard = fileURLToPath(new URL('../../tooling/application-runtime.cjs', import.meta.url));
+    const caller = path.join(root, 'caller.cjs');
+    writeFileSync(caller, 'process.env.XNU_CALLER_PRELOAD = "kept";');
+    const options = `--trace-warnings --require="${caller}"`;
+    const result = spawnSync(process.execPath, ['--no-env-file', '--preload', preload, '-e', [
+      `import Engine from ${JSON.stringify(helper)};`,
+      'import { spawnSync } from "node:child_process";',
+      `const environment = new Engine(${JSON.stringify(root)}).applicationEnvironment("node");`,
+      `const child = spawnSync(${JSON.stringify(node)}, ["--require", ${JSON.stringify(applicationGuard)}, "-e", "process.stdout.write('production ran ' + process.env.XNU_CALLER_PRELOAD)"], { env: environment, encoding: "utf8" });`,
+      'console.log(JSON.stringify({ status: child.status, stdout: child.stdout, stderr: child.stderr, options: environment.NODE_OPTIONS, marker: environment.XNU_TOOLING_RUNTIME }));',
+    ].join('\n')], {
+      encoding: 'utf8',
+      env: {
+        ...process.env, NODE_OPTIONS: options, XNU_TOOLING_RUNTIME: '', XNU_NODE_EXECUTABLE: node,
+      },
+    });
+    expect(result.status, result.stderr).toBe(0);
+    expect(JSON.parse(result.stdout)).toEqual({
+      status: 0, stdout: 'production ran kept', stderr: '', options,
+    });
   });
 
   it('rejects a mismatched Bun pin', () => {

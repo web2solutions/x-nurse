@@ -7,7 +7,7 @@ canonical lockfile. The application continues to run on Node.js in production.
 From the repository root:
 
 ```sh
-bun --bun install --frozen-lockfile
+bun run install:frozen
 bun run toolchain:check
 bun run dev
 bun run test -- packages/domain/src/vial.test.ts
@@ -52,3 +52,31 @@ ports are separate from the three production acceptance contexts.
 keep cancellation local to each command's descendants. Regression tests kill real wrapper
 processes, require their children and grandchildren to stop, and verify an unrelated
 process survives. The production Node start commands do not acquire a Bun dependency.
+
+## Frozen dependency installation
+
+Use `bun run install:frozen`, including in a checkout with no installed dependencies. The
+Bun-only wrapper uses built-in modules, invokes the actual native frozen installer and gives
+that child a private `node` launcher that executes the pinned Bun with the runtime guard.
+This covers trusted dependency lifecycles, which native `bun --bun install` can otherwise
+run with Node. The launcher exists only in a private temporary directory and is removed
+on success, error and interruption. The actual Node application executable is captured
+before the child PATH changes; the parent shell and production application PATH stay intact.
+
+Before starting the package manager, the wrapper requires `trustedDependencies` to be
+exactly `["argon2"]`; an expanded or missing list is refused before any lifecycle executes.
+After installation it also fails when Bun reports blocked untrusted lifecycle scripts.
+There is no command-line or environment trust-policy bypass.
+
+The wrapper accepts no additional flags, preserves the installer exit status and keeps
+`NODE_OPTIONS` as a fail-closed Node fallback tripwire. Its Bun `--no-orphans` policy owns
+descendants during shutdown. It supports the project's verified macOS and Linux hosts.
+Use `XNU_TOOLING_ATTESTATION_FILE` to capture actual Bun lifecycle runtime metadata without
+recording arguments, environment values or secrets. The regression fixture proves a real
+trusted dependency was installed, executes its script, checks frozen metadata twice, and
+verifies failure status, interrupt cleanup and isolation from an unrelated process.
+
+On macOS, the Bun development Vite servers use a bounded 100 ms polling interval because
+native filesystem notifications were unreliable in isolated worktrees. Other platforms
+and runtimes retain native defaults. The real browser smoke verifies that a stylesheet
+edit reaches the page while preserving the DOM and an unsaved form value.

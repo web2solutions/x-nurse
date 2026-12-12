@@ -9,7 +9,7 @@ import { hashPassword } from './passwords';
 export type OperatorEnv = Record<string, string | undefined>;
 
 /**
- * Owner tool `pnpm operator:create`: creates one operator as the migration owner. The password
+ * Owner tool `bun run operator:create`: creates one operator as the migration owner. The password
  * comes from OPERATOR_PASSWORD, never from the command line. Super admins and support enroll a
  * second factor at their first sign-in (003/FR-002).
  */

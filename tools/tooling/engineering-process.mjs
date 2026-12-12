@@ -67,9 +67,14 @@ export default class EngineeringProcess {
     const result = { ...environment, XNU_APPLICATION_RUNTIME: runtime };
     delete result.XNU_TOOLING_RUNTIME;
     if (runtime === 'node') result.PATH = this.nodeApplicationPath(environment);
-    const token = `--require="${this.guard}"`;
-    if (result.NODE_OPTIONS?.includes(token)) {
-      result.NODE_OPTIONS = result.NODE_OPTIONS.replace(token, '').trim();
+    if (result.NODE_OPTIONS) {
+      const owned = new Set([this.guard]);
+      try { owned.add(realpathSync(this.guard)); } catch { /* A fixture may not have a guard. */ }
+      result.NODE_OPTIONS = result.NODE_OPTIONS.replace(/(^|\s)--require="([^"]+)"/gu, (token, prefix, preload) => {
+        if (owned.has(preload)) return prefix;
+        try { if (owned.has(realpathSync(preload))) return prefix; } catch { /* Preserve other caller preloads. */ }
+        return token;
+      }).trim();
       if (!result.NODE_OPTIONS) delete result.NODE_OPTIONS;
     }
     return Object.fromEntries(Object.entries(result).filter(([, value]) => typeof value === 'string'));

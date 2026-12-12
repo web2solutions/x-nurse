@@ -84,3 +84,46 @@ before it ran. Existing mixed dependencies had hidden the failure. The mitigatio
 builtin-only frozen installer with a process-local lifecycle launcher, pinned-runtime
 evidence and cleanup. Two clean frozen installs and Argon2 hash/verify under Bun and Node
 remain mandatory. No machine-wide alias or production runtime change is allowed.
+
+### F-22: clean prepare entry point
+
+The pinned Husky 9.1.7 package provides `bin.js`, not the originally selected `bin.mjs`.
+The canonical prepare command now uses the actual locked entry point. A genuinely fresh
+installation and normal hooks verify the correction without changing the package version.
+
+### F-23: manual command inheritance
+
+A manual Bun preload validated its own engine but did not activate the Node fallback
+tripwire for children unless the engineering shell had been sourced. The validated guard
+now propagates its scoped marker and its own preload idempotently. Production launchers
+remove only that guard, including physical-path aliases, and preserve caller options.
+Actual Node-child rejection and actual Node-host exemption regressions cover both paths.
+
+### F-24: development hot updates
+
+The real Bun development browser smoke passed authentication and profile persistence,
+but an actual stylesheet edit did not reach the connected Vite client. The test retains
+its hot-update and no-reload assertions and restores source bytes in `finally`. A bounded
+watcher compatibility mitigation is being probed; this remains a merge blocker until
+the real browser edit loop passes.
+
+The watcher probe reproduced unreliable native events in this macOS worktree with both
+Node and Bun, so the finding is not attributed exclusively to Bun. The selected Bun-on-
+macOS development configuration uses a bounded 100 ms poll in all five Vite applications;
+other runtimes/platforms retain native defaults. The isolated browser probe applied two
+updates in 167 ms while preserving DOM and unsaved form state. The full product smoke
+remains the acceptance proof.
+
+### F-25: trust must be checked before execution
+
+Checking blocked scripts after installation is insufficient if a changed root manifest
+explicitly trusts an unapproved dependency. The builtin-only installer now rejects any
+trusted dependency list other than `["argon2"]` before launching the package manager.
+A regression proves that neither the approved nor the unapproved lifecycle executes on
+that refused manifest. Post-install blocked-script validation remains an additional gate.
+
+### F-26: editor launch configuration
+
+The editor launch configuration still selected the former package manager. Its four
+entries now use the same Bun workspace commands as the documented developer workflow.
+Current CLI comments were updated; historical migration comments remain unchanged.

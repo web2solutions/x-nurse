@@ -45,7 +45,7 @@ jobs:
       - name: Install
         run: |
           . ./tools/toolchain/environment.sh
-          bun --bun install --frozen-lockfile
+          bun run install:frozen
           git diff --exit-code -- package.json bun.lock '**/package.json'
 
       - name: Verify the canonical tooling runtime and production boundary
@@ -215,7 +215,7 @@ jobs:
       - name: Install
         run: |
           . ./tools/toolchain/environment.sh
-          bun --bun install --frozen-lockfile
+          bun run install:frozen
           git diff --exit-code -- package.json bun.lock '**/package.json'
 
       - name: Migrate the database

@@ -20,7 +20,7 @@ export const peptideInsightsSeedFile = path.resolve(
 );
 
 /**
- * `pnpm seed` (XNU-135). Loads seed/peptide-guide.json before the public catalog is served.
+ * `bun run seed` (XNU-135). Loads seed/peptide-guide.json before the public catalog is served.
  * A missing deny-list or a guarded name stops before any write. GUIDE_SEED=off skips this
  * for the isolated e2e databases.
  */
