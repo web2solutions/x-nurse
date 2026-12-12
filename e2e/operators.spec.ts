@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test, type Page } from '@playwright/test';
+import {
+  expect, test, type Locator, type Page,
+} from '@playwright/test';
 import { origins } from './origins';
 import { createOperator, operatorInviteLink, operatorPassword } from './support';
 import { totp } from './training-support';
@@ -27,6 +29,32 @@ async function signIn(page: Page, email: string, password: string, enroll: boole
   await expect(page).toHaveURL(/\/painel$/u);
 }
 
+async function firstPage(previous: Locator, left: number): Promise<void> {
+  if (left === 0 || !await previous.isVisible() || !await previous.isEnabled()) {
+    return;
+  }
+  await previous.click();
+  await firstPage(previous, left - 1);
+}
+
+async function findRow(row: Locator, next: Locator, left: number): Promise<Locator> {
+  if (await row.count() > 0 || left === 0) {
+    await expect(row).toBeVisible();
+    return row;
+  }
+  await expect(next).toBeEnabled();
+  await next.click();
+  return findRow(row, next, left - 1);
+}
+
+/** The operators table pages at 25. Other specs leave rows behind, so walk the pages. */
+async function showOperator(page: Page, email: string): Promise<Locator> {
+  const table = page.getByTestId('operators-table');
+  const row = table.getByTestId(`operator-row-${email}`);
+  await firstPage(table.getByRole('button', { name: 'Anterior' }), 10);
+  return findRow(row, table.getByRole('button', { name: 'Próxima' }), 10);
+}
+
 test('XNU-67 the super admin invites, regrants and deactivates', async ({ page, request }) => {
   test.setTimeout(180_000);
   const root = createOperator('super admin');
@@ -34,7 +62,7 @@ test('XNU-67 the super admin invites, regrants and deactivates', async ({ page, 
   const menu = page.getByRole('navigation', { name: 'Principal' });
   await menu.getByRole('link', { name: 'Operadores' }).click();
   await expect(page).toHaveURL(/\/operadores$/u);
-  await expect(page.getByTestId(`operator-row-${root}`)).toBeVisible();
+  await showOperator(page, root);
 
   // Invite with one role; the row shows the pending invite.
   const email = `e2e-invite-${randomUUID()}@example.test`;
@@ -45,7 +73,7 @@ test('XNU-67 the super admin invites, regrants and deactivates', async ({ page, 
   await drawer.getByLabel('Editor de catálogo').check();
   await drawer.getByRole('button', { name: 'Enviar convite' }).click();
   await expect(page.getByTestId('operators-notice')).toHaveText(`Convite enviado para ${email}.`);
-  const row = page.getByTestId(`operator-row-${email}`);
+  const row = await showOperator(page, email);
   await expect(row).toContainText('Convite pendente');
   await expect(row).toContainText('Editor de catálogo');
 
@@ -74,6 +102,7 @@ test('XNU-67 the super admin invites, regrants and deactivates', async ({ page, 
   // The super admin's list reloads in-app (a reload would end the in-memory session).
   await menu.getByRole('link', { name: 'Painel' }).click();
   await menu.getByRole('link', { name: 'Operadores' }).click();
+  await showOperator(page, email);
   await expect(row).toContainText('Ativo');
 
   // Grant support as well, after a confirmation.
@@ -100,7 +129,7 @@ test('XNU-67 the super admin invites, regrants and deactivates', async ({ page, 
 
   // The super admin's own row offers no deactivation.
   await detail.getByRole('button', { name: 'Fechar' }).click();
-  await page.getByTestId(`operator-row-${root}`).click();
+  await (await showOperator(page, root)).click();
   await expect(detail.getByRole('button', { name: 'Desativar' })).toHaveCount(0);
   await expect(detail).toContainText('Esta é a sua conta');
 });
