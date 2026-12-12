@@ -92,14 +92,19 @@ vulnerabilities in 836 checked packages. Normal commit hooks passed for commit `
 ## Performance and remaining delivery gates
 
 The historical focused filter contained a nonexistent filename. The actual preselected
-workload is two files and twelve cases. Three quiet paired samples produced medians
-1.207112 s before and 0.087292 s after (92.77% lower). The first full-suite pair was
-359.476736 s before and 321.423897 s after, with all 1,033 cases passing on both sides.
-This is one pair, not a final full-suite median.
+workload is two files and twelve cases. Early focused and no-coverage full-suite samples
+remain exploratory: the native checkout still had a local `.env`. They are not used as
+final acceptance medians or migration speed claims.
 
-Remaining measurements use the final source/dependency tree: two complete-suite pairs
-and three paired complete-check workloads, with bounded concurrency, equal cache
-conditions, exact source/lock hashes, phase durations, case/skip counts and peak child RSS.
-No complete-gate performance claim is made until that finite matrix passes. Latest-head
-independent review, resolved comments, green CI, merge to main and non-forced dev
-fast-forward remain mandatory. Their release record is the PR, Linear and shared memory.
+The refined final method, recorded in plan.md before execution, uses three paired focused
+samples and three paired complete-check workloads from the final source/dependency tree.
+The coverage-enabled full-suite component is reported separately from those same runs,
+including exact reconciliation of all baseline case identities and native regression
+additions. This removes six duplicate full-suite executions while preserving the focused
+20% target, complete-check 5% limit, all quality/security gates and raw coverage scope.
+
+The matrix records bounded concurrency, cache conditions, source/lock hashes, phase
+durations, case/skip counts and peak child RSS. No complete-gate performance claim is
+made until it passes. Latest-head independent review, resolved comments, green CI, merge
+to main and non-forced dev fast-forward remain mandatory. The PR, Linear and shared
+memory record the final integration state.

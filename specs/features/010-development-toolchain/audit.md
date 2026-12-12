@@ -127,3 +127,20 @@ that refused manifest. Post-install blocked-script validation remains an additio
 The editor launch configuration still selected the former package manager. Its four
 entries now use the same Bun workspace commands as the documented developer workflow.
 Current CLI comments were updated; historical migration comments remain unchanged.
+
+### F-27: physical line bounds
+
+A syntactically valid LCOV record could claim a covered line beyond the actual source
+length. A new regression first reproduced the false 100% result. CoveragePolicy now
+validates every in-scope position against physical source lines before aggregation,
+including trailing newlines and CRLF. Existing duplicate-worker, path, exact-99% and
+98.999% cases remain unchanged. The reviewer must confirm this mitigation on the next head.
+
+### F-28: workflow expression availability
+
+GitHub rejected `runner.temp` in job-level environment definitions before starting any
+job. The two job-wide runtime reports now use absolute `github.workspace` log paths,
+which are valid in that context and ignored by git. Artifact paths match them; the
+development step retains its valid step-level runner path. Actual GitHub CI validation
+and both required jobs remain merge gates. The rejected run is
+[48949010686](https://github.com/web2solutions/x-nurse/actions/runs/48949010686).

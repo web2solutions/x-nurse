@@ -176,8 +176,10 @@ on the same host/CPU budget. Record exact commits, resolved package sets, test i
 OS/architecture, engine versions, cache conditions, environment shape (no values), concurrency,
 elapsed time and peak RSS. Report cold installation separately from warm installation;
 do not present one run as a median. Use three paired warm runs for a representative focused
-subset, the full suite without coverage and full checks; alternate order and avoid competing
-heavy agent runs. Choose the subset from baseline timings before seeing migrated results,
+subset and complete checks; alternate order and avoid competing heavy agent runs. Extract
+the full-suite phase with coverage as a separate metric from those same complete-check
+runs, reconciling baseline case identities and native regression additions with structured
+reports. This avoids six redundant complete-suite executions while preserving every gate. Choose the subset from baseline timings before seeing migrated results,
 including domain/application cases, rather than cherry-picking the fastest new result. Test
 semantics stay equal across the pair, with instrumentation changes disclosed separately.
 
@@ -251,3 +253,13 @@ One approved, independently reviewed PR to main; CI remains the merge gate. Roll
 whole toolchain change together through a reviewed revert; no database rollback is needed.
 Do not keep a stale second lockfile as a fallback. Implementation is approved and in progress. Completion requires the passing evidence in
 `verification.md`; planning documents and partial probes do not establish delivery.
+
+## Measurement procedure refinement (2026-12-12)
+
+The final matrix uses three paired complete-check samples plus three paired focused
+samples in a hermetic environment. Its coverage-enabled full-suite phase is reported
+separately, with exact baseline case reconciliation and additional native tests disclosed.
+The earlier no-coverage pair and focused samples are exploratory because the native
+checkout still had a local `.env`; they are not final acceptance medians. The refinement
+removes duplicate full-suite runs and does not change AC-007.2, the focused 20% target,
+the complete-check 5% limit, test scope, coverage policy or any security gate.
