@@ -182,10 +182,16 @@ export function AffiliatesPage() {
       setCommission(listed.commissionCents);
       setCommissionInput(formatCommission(listed.commissionCents));
       setMessage(listed.commissionCents === 0
-        ? 'Comissão desligada: novos cadastros não geram comissão.'
-        : `Novos cadastros pelo link geram ${money(listed.commissionCents)} de comissão.`);
+        ? t(
+          'Comissão desligada: novos cadastros não geram comissão.',
+          'Commission off: new sign-ups earn no commission.',
+        )
+        : t(
+          `Novos cadastros pelo link geram ${money(listed.commissionCents)} de comissão.`,
+          `New sign-ups through the link earn ${money(listed.commissionCents)} in commission.`,
+        ));
     } catch (failure) {
-      setMessage(affiliateFailure(failure));
+      setMessage(affiliateFailure(failure, t));
     } finally {
       setSavingCommission(false);
     }
