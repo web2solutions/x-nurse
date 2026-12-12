@@ -100,12 +100,23 @@ export async function accountId(client: Db, email: string): Promise<string> {
   return rows[0]!.id;
 }
 
-/** Puts the second account in the first one's group, as accepting an invite would (001). */
+/**
+ * Puts the second account in the first one's group, as accepting an invite would (001).
+ * The member row moves with the account and stops being owner, so the one-owner index holds
+ * and the legal gate can resolve the customer in the new group (003/FR-024).
+ */
 export async function shareGroup(
   client: Db,
   ownerEmail: string,
   memberEmail: string,
 ): Promise<void> {
+  await client.query(
+    `UPDATE members
+     SET group_id = (SELECT group_id FROM accounts WHERE email = $1),
+         role = 'partner'
+     WHERE account_id = (SELECT id FROM accounts WHERE email = $2)`,
+    [ownerEmail, memberEmail],
+  );
   await client.query(
     'UPDATE accounts SET group_id = (SELECT group_id FROM accounts WHERE email = $1) WHERE email = $2',
     [ownerEmail, memberEmail],

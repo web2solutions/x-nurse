@@ -115,7 +115,7 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/backoffice-we
 - [x] T-115 (XNU-83: audit query filters, pagination, detail and CSV export on Postgres; `e2e/audit.spec.ts` AC-018.1 and §6.1 read-own)
 - [ ] T-116
 - [ ] T-117 (partial, XNU-94: aggregate cards and the 14-day series on the real API with no personal data (AC-021.1); `e2e/backoffice-real-reads.spec.ts`; scheduled-work health stays open for T-116)
-- [ ] T-118
+- [x] T-118 (XNU-67: terms and privacy versions published by the super admin; acceptance recorded per version at sign-up and on the customer app's acceptance screen, which holds the app until accepted; `e2e/legal-acceptance.spec.ts` across both apps, run in its own Playwright project after the suite; `legal-documents-flow.test.ts`)
 - [ ] T-119
 - [ ] T-120
 - [ ] T-121

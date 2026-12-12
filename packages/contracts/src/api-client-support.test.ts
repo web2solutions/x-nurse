@@ -218,3 +218,36 @@ describe('api client comparison pairs (003/FR-028)', () => {
     expect(JSON.parse(calls[1]!.body!)).toEqual({ products: [id, id] });
   });
 });
+
+describe('api client terms and privacy (003/FR-024)', () => {
+  it('calls the legal routes', async () => {
+    const document = {
+      kind: 'terms',
+      version: 1,
+      bodyPt: 'texto',
+      bodyEn: 'text',
+      changeNote: null,
+      publishedAt: '2026-12-11T10:00:00.000Z',
+      publishedByEmail: null,
+      acceptances: 0,
+    };
+    const list = { documents: [document] };
+    const { api, calls } = client([
+      [200, list], [201, list], [200, list], [200, list], [200, { documents: [] }],
+    ]);
+    const input = { bodyPt: 'p'.repeat(25), bodyEn: 'e'.repeat(25), changeNote: null };
+    await expect(api.adminLegal('t')).resolves.toHaveLength(1);
+    await expect(api.adminPublishLegal('t', 'terms', input)).resolves.toHaveLength(1);
+    await expect(api.publicLegal()).resolves.toHaveLength(1);
+    await expect(api.legalPending('c')).resolves.toHaveLength(1);
+    await expect(api.acceptLegal('c', 'terms', 1)).resolves.toEqual([]);
+    expect(calls.map((call) => `${call.method} ${call.url}`)).toEqual([
+      'GET /v1/admin/legal',
+      'POST /v1/admin/legal/terms',
+      'GET /v1/public/legal',
+      'GET /v1/app/legal/pending',
+      'POST /v1/app/legal/accept',
+    ]);
+    expect(JSON.parse(calls[4]!.body!)).toEqual({ kind: 'terms', version: 1 });
+  });
+});

@@ -78,6 +78,14 @@ export default class PostgresAuthStore implements AuthStore {
            VALUES (:tokenHash, :id, :tokenKind, :tokenExpiresAt)`,
           values,
         );
+        // The sign-up form asks for the terms and privacy acceptance (003/FR-024): the account
+        // starts with the versions current at this moment.
+        await this.#run(
+          transaction,
+          `INSERT INTO legal_acceptances (account_id, kind, version, accepted_at)
+           SELECT :id, kind, max(version), now() FROM legal_documents GROUP BY kind`,
+          values,
+        );
       });
       return 'created';
     } catch (error) {

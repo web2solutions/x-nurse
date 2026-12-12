@@ -5,6 +5,7 @@ import { Navigate, Outlet, useLocation } from 'react-router';
 import type { SessionResponse, SignInRequest } from '@x-nurse/contracts';
 import { api } from './api';
 import { PageSkeleton } from './skeletons';
+import { LegalGate } from './legal-gate';
 
 type SessionState =
   | { status: 'checking' }
@@ -74,9 +75,12 @@ export function useSession(): SessionApi {
   return session;
 }
 
-/** Routes behind sign-in: waits for the renewal check, then sends signed-out people to /entrar. */
+/**
+ * Routes behind sign-in: waits for the renewal check, sends signed-out people to /entrar, and
+ * holds the app until the current terms and privacy versions are accepted (003/FR-024).
+ */
 export function RequireSession() {
-  const { state } = useSession();
+  const { state, signOut } = useSession();
   const { pathname } = useLocation();
   if (state.status === 'checking') {
     return <PageSkeleton />;
@@ -84,5 +88,9 @@ export function RequireSession() {
   if (state.status === 'signed_out') {
     return <Navigate to="/entrar" replace state={{ from: pathname }} />;
   }
-  return <Outlet />;
+  return (
+    <LegalGate token={state.session.accessToken} onSignOut={() => { void signOut(); }}>
+      <Outlet />
+    </LegalGate>
+  );
 }

@@ -320,6 +320,7 @@ export default class UsageDemo {
   static async #supportCases(owner: Database): Promise<void> {
     await UsageDemo.#feedback(owner);
     await UsageDemo.#content(owner);
+    await UsageDemo.#legal(owner);
     const [members] = await owner.query(
       `SELECT a.id AS account_id, a.email, m.id AS member_id, m.group_id
          FROM accounts a JOIN members m ON m.account_id = a.id
@@ -414,6 +415,35 @@ export default class UsageDemo {
          'https://x-nurse.app/guia', current_date)
        ON CONFLICT (slug) DO NOTHING`,
       { replacements: { id: randomUUID() } },
+    );
+  }
+
+  /**
+   * Terms of use and privacy policy, version 1 each (003/FR-024), accepted by every demo
+   * account so the app opens; a super admin publishing version 2 then shows the acceptance
+   * screen. Nothing is written when a version already exists.
+   */
+  static async #legal(owner: Database): Promise<void> {
+    const documents = [
+      ['terms', 'Termos de uso de demonstração do x-nurse. O app organiza a rotina do grupo e não substitui orientação profissional.',
+        'x-nurse demo terms of use. The app organizes the group routine and does not replace professional advice.'],
+      ['privacy', 'Política de privacidade de demonstração. Dados de saúde ficam cifrados e só são abertos pelo suporte com justificativa registrada.',
+        'Demo privacy policy. Health data stays encrypted and support opens it only with a recorded justification.'],
+    ];
+    await documents.reduce(async (previous, [kind, pt, en]) => {
+      await previous;
+      await owner.query(
+        `INSERT INTO legal_documents (kind, version, body_pt, body_en, published_at)
+         SELECT :kind, 1, :pt, :en, now()
+          WHERE NOT EXISTS (SELECT 1 FROM legal_documents WHERE kind = :kind)`,
+        { replacements: { kind, pt, en } },
+      );
+    }, Promise.resolve());
+    await owner.query(
+      `INSERT INTO legal_acceptances (account_id, kind, version, accepted_at)
+       SELECT a.id, d.kind, max(d.version), now() FROM accounts a CROSS JOIN legal_documents d
+        GROUP BY a.id, d.kind
+       ON CONFLICT DO NOTHING`,
     );
   }
 
