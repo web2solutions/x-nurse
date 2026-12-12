@@ -28,7 +28,7 @@ class InstallFixture {
 
   readonly report = path.join(this.root, 'lifecycle.jsonl');
 
-  readonly environment = {
+  readonly environment: Record<string, string | undefined> = {
     ...process.env,
     XNU_LIFECYCLE_REPORT: this.report,
     XNU_TOOLING_ATTESTATION_FILE: path.join(this.root, 'runtime.jsonl'),
