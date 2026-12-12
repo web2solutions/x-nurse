@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      XNU_TOOLING_ATTESTATION_FILE: ${{ runner.temp }}/tooling-runtime-checks.jsonl
+      XNU_TOOLING_ATTESTATION_FILE: ${{ github.workspace }}/tooling-runtime-checks.log
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -107,7 +107,7 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: tooling-runtime-checks
-          path: ${{ runner.temp }}/tooling-runtime-checks.jsonl
+          path: ${{ github.workspace }}/tooling-runtime-checks.log
           retention-days: 7
 
   # AGENTS.md section 9: done means a Playwright test through the real UI and API on real Postgres.
@@ -174,7 +174,7 @@ jobs:
       API_ORIGIN: http://127.0.0.1:8788
       E2E_SITE_PRODUCTION: '1'
       E2E_APPLICATION_RUNTIME: node
-      XNU_TOOLING_ATTESTATION_FILE: ${{ runner.temp }}/tooling-runtime-e2e.jsonl
+      XNU_TOOLING_ATTESTATION_FILE: ${{ github.workspace }}/tooling-runtime-e2e.log
       ALLOWED_ORIGINS: http://127.0.0.1:5176,http://127.0.0.1:5177,http://127.0.0.1:3100
       APP_ORIGIN: http://127.0.0.1:5176
       BACKOFFICE_ORIGIN: http://127.0.0.1:5177
@@ -320,6 +320,6 @@ jobs:
         with:
           name: tooling-runtime-e2e
           path: |
-            ${{ runner.temp }}/tooling-runtime-e2e.jsonl
+            ${{ github.workspace }}/tooling-runtime-e2e.log
             ${{ runner.temp }}/tooling-runtime-development.jsonl
           retention-days: 7

@@ -53,6 +53,20 @@ describe('010/FR-004 native global line coverage policy', () => {
     expect(() => new CoveragePolicy(root).check(report)).toThrow(/unseen\.ts/u);
   });
 
+  test('010/AC-004.2 rejects covered line positions beyond the physical source', () => {
+    const root = fixture();
+    source(root, 'seen.ts', 'export const seen = 1;\n');
+    [2, 999_999].forEach((line) => {
+      const report = lcov(root, 'seen.ts', [line], 1);
+      expect(() => new CoveragePolicy(root).check(report)).toThrow(/line.*range|range.*line/u);
+    });
+    source(root, 'seen.ts', 'export const seen = 1;\r\nexport const next = 2;\r\n');
+    const valid = lcov(root, 'seen.ts', [1, 2], 2);
+    expect(new CoveragePolicy(root).check(valid).covered).toBe(2);
+    const invalid = lcov(root, 'seen.ts', [3], 1);
+    expect(() => new CoveragePolicy(root).check(invalid)).toThrow(/line.*range|range.*line/u);
+  });
+
   test('010/AC-004.2 permits explicit type-only files without treating them as covered code', () => {
     const root = fixture();
     source(root, 'seen.ts', 'export const seen = 1;');
