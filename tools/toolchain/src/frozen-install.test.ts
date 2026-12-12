@@ -86,7 +86,7 @@ it('010/AC-001.1, AC-002.1 runs trusted lifecycle JavaScript with Bun and preser
   const lock = readFileSync(path.join(fixture.root, 'bun.lock'));
   const parentPath = process.env.PATH;
   const first = fixture.run();
-  expect(first.status).toBe(0);
+  expect(first.status, first.stderr || first.stdout).toBe(0);
   expect(existsSync(path.join(fixture.root, 'node_modules/argon2/package.json'))).toBe(true);
   const [record] = fixture.records();
   expect(record).toMatchObject({ executable: process.execPath, bunVersion: process.versions.bun });
@@ -96,7 +96,8 @@ it('010/AC-001.1, AC-002.1 runs trusted lifecycle JavaScript with Bun and preser
   expect(process.env.PATH).toBe(parentPath);
   expect(existsSync(record.shim)).toBe(false);
   expect(readFileSync(path.join(fixture.root, 'runtime.jsonl'), 'utf8')).toContain(process.execPath);
-  expect(fixture.run().status).toBe(0);
+  const second = fixture.run();
+  expect(second.status, second.stderr || second.stdout).toBe(0);
   expect(readFileSync(path.join(fixture.root, 'package.json'))).toEqual(manifest);
   expect(readFileSync(path.join(fixture.root, 'bun.lock'))).toEqual(lock);
 });

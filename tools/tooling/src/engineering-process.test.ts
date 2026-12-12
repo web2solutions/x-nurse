@@ -183,7 +183,7 @@ describe('010/AC-002.1 tooling launches and production application boundary', ()
       'console.log(JSON.stringify({ bunError: bun.error?.code, native: native.stdout, node: process.execPath, childBun: child.stdout.trim() }));',
     ].join('\n')], { env: environment, encoding: 'utf8' });
     expect(result.status, result.stderr).toBe(0);
-    expect(JSON.parse(result.stdout)).toEqual({
+    expect(JSON.parse(result.stdout), result.stdout).toEqual({
       bunError: 'ENOENT', native: 'native works', node, childBun: 'false',
     });
     expect(JSON.parse(readFileSync(evidence, 'utf8')).applicationRuntime).toBe('node');

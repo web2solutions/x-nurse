@@ -96,8 +96,14 @@ it('010/T-017 validates shell syntax and refuses sync from a non-main branch', (
     const result = spawnSync('bash', ['-n', `.circleci/${name}.sh`], { encoding: 'utf8' });
     expect(result.status, result.stderr).toBe(0);
   });
+  // A runner that exports BASH_ENV (CircleCI) makes every spawned bash source the
+  // engineering shell, whose own `git rev-parse` would trip the shim below; the git
+  // calls under test are the ones sync-dev.sh itself makes, so drop the runner hooks.
+  const runner = Object.fromEntries(
+    Object.entries(process.env).filter(([key]) => key !== 'BASH_ENV' && key !== 'ENV'),
+  );
   const refused = spawnSync('bash', ['.circleci/sync-dev.sh'], {
-    env: { ...process.env, CIRCLE_BRANCH: 'feature', CIRCLE_SHA1: 'a'.repeat(40) }, encoding: 'utf8',
+    env: { ...runner, CIRCLE_BRANCH: 'feature', CIRCLE_SHA1: 'a'.repeat(40) }, encoding: 'utf8',
   });
   expect(refused.status).not.toBe(0);
   const fixture = mkdtempSync(path.join(tmpdir(), 'xnu missing sync credential '));
@@ -106,7 +112,7 @@ it('010/T-017 validates shell syntax and refuses sync from a non-main branch', (
     writeFileSync(path.join(fixture, 'git'), `#!/bin/sh\nprintf called > '${called}'\nexit 99\n`, { mode: 0o700 });
     const missing = spawnSync('bash', ['.circleci/sync-dev.sh'], {
       env: {
-        ...process.env,
+        ...runner,
         PATH: `${fixture}${path.delimiter}${process.env.PATH ?? ''}`,
         CIRCLE_BRANCH: 'main',
         CIRCLE_SHA1: 'a'.repeat(40),
