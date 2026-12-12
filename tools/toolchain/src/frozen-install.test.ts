@@ -191,6 +191,19 @@ setInterval(() => {}, 1000);
     await delay(25);
     await waitForLifecycle(deadline);
   };
+  // Reaping is asynchronous: the installer has exited once its cleanup ran, but the
+  // kernel may still schedule the dying descendants. Poll instead of a fixed sleep so a
+  // loaded host cannot turn correct cleanup into a false failure.
+  const waitForDeath = async (pid: number, deadline: number): Promise<void> => {
+    try {
+      process.kill(pid, 0);
+    } catch {
+      return;
+    }
+    if (Date.now() > deadline) throw new Error(`Process ${pid} survived the installer interrupt.`);
+    await delay(25);
+    await waitForDeath(pid, deadline);
+  };
   try {
     await waitForLifecycle(Date.now() + 15_000);
     const [record] = fixture.records();
@@ -202,9 +215,10 @@ setInterval(() => {}, 1000);
     if (child.exitCode !== 130) throw new Error(`Interrupted install returned ${child.exitCode}: ${output}`);
     expect(child.exitCode).toBe(130);
     expect(existsSync(record.shim)).toBe(false);
-    expect(() => process.kill(record.pid, 0)).toThrow();
+    const deathDeadline = Date.now() + 10_000;
+    await waitForDeath(record.pid, deathDeadline);
     const descendant = Number(readFileSync(`${fixture.report}.descendant`, 'utf8'));
-    expect(() => process.kill(descendant, 0)).toThrow();
+    await waitForDeath(descendant, deathDeadline);
     expect(untouched.exitCode).toBeNull();
   } finally {
     if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
