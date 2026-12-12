@@ -11,23 +11,33 @@ import {
   type ScheduledRunView,
 } from '@x-nurse/contracts';
 import { api } from '../api';
+import { useLanguage, type OfficeLanguage } from '../language';
 import { useOfficeSession } from '../session';
 
 type Tone = 'success' | 'warning' | 'neutral' | 'danger' | 'info';
-const runStates: Record<ScheduledRunView['status'], [Tone, string]> = {
-  running: ['info', 'Em execução'],
-  succeeded: ['success', 'Concluída'],
-  partial: ['warning', 'Parcial'],
-  failed: ['danger', 'Falhou'],
-};
+type Translate = (pt: string, en: string) => string;
 
-/** Portuguese names of the scheduled jobs; a job without one shows its id. */
-const jobNames: Record<string, string> = {
-  'training-drafts': 'Limpeza de rascunhos de treino (24 h)',
-};
+function runStates(t: Translate): Record<ScheduledRunView['status'], [Tone, string]> {
+  return {
+    running: ['info', t('Em execução', 'Running')],
+    succeeded: ['success', t('Concluída', 'Succeeded')],
+    partial: ['warning', t('Parcial', 'Partial')],
+    failed: ['danger', t('Falhou', 'Failed')],
+  };
+}
 
-const when = (value: string | null) => (value === null ? '—'
-  : new Date(value).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }));
+/** The names of the scheduled jobs, in the interface language; a job without one shows its id. */
+function jobName(job: string, t: Translate): string {
+  const names: Record<string, [string, string]> = {
+    'training-drafts': ['Limpeza de rascunhos de treino (24 h)', 'Training draft cleanup (24 h)'],
+  };
+  const known = names[job];
+  return known ? t(known[0], known[1]) : job;
+}
+
+function when(value: string, language: OfficeLanguage): string {
+  return new Date(value).toLocaleString(language === 'en' ? 'en-US' : 'pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+}
 
 /** How long a run took, in seconds or minutes. */
 export function duration(run: ScheduledRunView): string {
@@ -38,16 +48,16 @@ export function duration(run: ScheduledRunView): string {
   return ms < 60_000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.round(ms / 60_000)} min`;
 }
 
-/** The Portuguese message for a refused operations call. */
-export function operationsFailure(failure: unknown): string {
+/** The message for a refused operations call, in the interface language. */
+export function operationsFailure(failure: unknown, t: Translate): string {
   const code = failure instanceof ApiFailure ? failure.code : 'unexpected';
   const messages: Record<string, string> = {
-    validation_failed: 'Informe uma cotação maior que zero e um motivo de 10 a 500 caracteres.',
-    role_denied: 'Só o super admin acessa rotinas e câmbio.',
-    session_ended: 'Sua sessão terminou. Entre de novo.',
-    not_found: 'Rotina desconhecida. Atualize a página.',
+    validation_failed: t('Informe uma cotação maior que zero e um motivo de 10 a 500 caracteres.', 'Enter a rate above zero and a reason of 10 to 500 characters.'),
+    role_denied: t('Só o super admin acessa rotinas e câmbio.', 'Only the super admin reaches scheduled work and exchange rates.'),
+    session_ended: t('Sua sessão terminou. Entre de novo.', 'Your session ended. Sign in again.'),
+    not_found: t('Rotina desconhecida. Atualize a página.', 'Unknown job. Refresh the page.'),
   };
-  return messages[code] ?? 'Não foi possível concluir. Tente de novo.';
+  return messages[code] ?? t('Não foi possível concluir. Tente de novo.', 'It did not work. Try again.');
 }
 
 /**
@@ -56,6 +66,7 @@ export function operationsFailure(failure: unknown): string {
  */
 export function JobsPage() {
   const { session } = useOfficeSession();
+  const { language, t } = useLanguage();
   const [jobs, setJobs] = useState<JobStatusView[] | null>(null);
   const [asking, setAsking] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -69,9 +80,9 @@ export function JobsPage() {
       setJobs(await api.adminJobs(session.token));
     } catch (failure) {
       setJobs([]);
-      setMessage(operationsFailure(failure));
+      setMessage(operationsFailure(failure, t));
     }
-  }, [session]);
+  }, [session, t]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -83,10 +94,10 @@ export function JobsPage() {
     try {
       const result = await api.adminRerunJob(session.token, asking);
       setJobs(result.jobs);
-      const [, label] = runStates[result.run.status];
-      setMessage(`Nova execução: ${label.toLowerCase()}, ${result.run.affected} itens.`);
+      const [, label] = runStates(t)[result.run.status];
+      setMessage(t(`Nova execução: ${label.toLowerCase()}, ${result.run.affected} itens.`, `New run: ${label.toLowerCase()}, ${result.run.affected} items.`));
     } catch (failure) {
-      setMessage(operationsFailure(failure));
+      setMessage(operationsFailure(failure, t));
     } finally {
       setBusy(false);
       setAsking(null);
@@ -94,55 +105,55 @@ export function JobsPage() {
   };
 
   const columns: Column<ScheduledRunView>[] = [
-    { key: 'started', header: 'Início', cell: (run) => when(run.startedAt) },
+    { key: 'started', header: t('Início', 'Started'), cell: (run) => when(run.startedAt, language) },
     {
       key: 'status',
-      header: 'Situação',
+      header: t('Situação', 'State'),
       cell: (run) => {
-        const [tone, label] = runStates[run.status];
+        const [tone, label] = runStates(t)[run.status];
         return <StatusBadge tone={tone}>{label}</StatusBadge>;
       },
     },
     {
-      key: 'duration', header: 'Duração', align: 'end', cell: duration,
+      key: 'duration', header: t('Duração', 'Duration'), align: 'end', cell: duration,
     },
     {
-      key: 'affected', header: 'Itens', align: 'end', cell: (run) => <span className="tabular-nums">{run.affected}</span>,
+      key: 'affected', header: t('Itens', 'Items'), align: 'end', cell: (run) => <span className="tabular-nums">{run.affected}</span>,
     },
     {
-      key: 'failures', header: 'Falhas', align: 'end', cell: (run) => <span className="tabular-nums">{run.failures}</span>,
+      key: 'failures', header: t('Falhas', 'Failures'), align: 'end', cell: (run) => <span className="tabular-nums">{run.failures}</span>,
     },
     {
       key: 'by',
-      header: 'Origem',
+      header: t('Origem', 'Origin'),
       hideBelow: 'md',
-      cell: (run) => <span className="text-muted">{run.triggeredByEmail ?? 'Agendada'}</span>,
+      cell: (run) => <span className="text-muted">{run.triggeredByEmail ?? t('Agendada', 'Scheduled')}</span>,
     },
   ];
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Rotinas" description="Trabalho agendado, com a última execução e as falhas." />
+      <PageHeader title={t('Rotinas', 'Scheduled work')} description={t('Trabalho agendado, com a última execução e as falhas.', 'Scheduled work, with the last run and its failures.')} />
       {message ? <p role="status" data-testid="jobs-message" className="rounded-lg border border-border bg-card p-3 text-sm">{message}</p> : null}
-      {jobs === null ? <p className="text-sm text-muted">Carregando…</p> : null}
+      {jobs === null ? <p className="text-sm text-muted">{t('Carregando…', 'Loading…')}</p> : null}
       {jobs?.map((job) => (
         <Panel
           key={job.job}
-          title={jobNames[job.job] ?? job.job}
+          title={jobName(job.job, t)}
           description={job.last
-            ? `Última execução ${when(job.last.startedAt)} · ${runStates[job.last.status][1]}`
-            : 'Nunca executada.'}
-          actions={<Button size="sm" variant="secondary" onClick={() => setAsking(job.job)}>Executar agora</Button>}
+            ? t(`Última execução ${when(job.last.startedAt, language)} · ${runStates(t)[job.last.status][1]}`, `Last run ${when(job.last.startedAt, language)} · ${runStates(t)[job.last.status][1]}`)
+            : t('Nunca executada.', 'Never ran.')}
+          actions={<Button size="sm" variant="secondary" onClick={() => setAsking(job.job)}>{t('Executar agora', 'Run now')}</Button>}
           testId={`job-${job.job}`}
         >
-          {job.last?.error ? <p className="mb-3 text-sm text-danger">{`Erro: ${job.last.error}`}</p> : null}
+          {job.last?.error ? <p className="mb-3 text-sm text-danger">{t(`Erro: ${job.last.error}`, `Error: ${job.last.error}`)}</p> : null}
           <DataTable
-            caption={`Execuções recentes de ${jobNames[job.job] ?? job.job}`}
+            caption={t(`Execuções recentes de ${jobName(job.job, t)}`, `Recent runs of ${jobName(job.job, t)}`)}
             columns={columns}
             rows={job.recent}
             rowKey={(run) => run.id}
             rowTestId={(run) => `run-${run.id}`}
-            empty={{ icon: <CalendarClock />, title: 'Nenhuma execução', description: 'A primeira execução aparece aqui.' }}
+            empty={{ icon: <CalendarClock />, title: t('Nenhuma execução', 'No run'), description: t('A primeira execução aparece aqui.', 'The first run appears here.') }}
           />
         </Panel>
       ))}
@@ -150,16 +161,16 @@ export function JobsPage() {
         open={asking !== null}
         onCancel={() => setAsking(null)}
         onConfirm={() => { void rerun(); }}
-        title="Executar a rotina agora?"
-        description={asking ? `${jobNames[asking] ?? asking} roda fora do horário e fica registrada com seu nome.` : ''}
-        confirmLabel="Executar"
+        title={t('Executar a rotina agora?', 'Run this job now?')}
+        description={asking ? t(`${jobName(asking, t)} roda fora do horário e fica registrada com seu nome.`, `${jobName(asking, t)} runs off schedule and is recorded under your name.`) : ''}
+        confirmLabel={t('Executar', 'Run')}
         busy={busy}
       />
     </div>
   );
 }
 
-const rateText = (rate: ExchangeRateView) => rate.rate.toLocaleString('pt-BR', {
+const rateText = (rate: ExchangeRateView, language: OfficeLanguage) => rate.rate.toLocaleString(language === 'en' ? 'en-US' : 'pt-BR', {
   minimumFractionDigits: 4, maximumFractionDigits: 6,
 });
 
@@ -170,6 +181,7 @@ const rateText = (rate: ExchangeRateView) => rate.rate.toLocaleString('pt-BR', {
  */
 export function RatesPage() {
   const { session } = useOfficeSession();
+  const { language, t } = useLanguage();
   const [rates, setRates] = useState<ExchangeRatesView | null>(null);
   const [rate, setRate] = useState('');
   const [reason, setReason] = useState('');
@@ -185,9 +197,9 @@ export function RatesPage() {
       setRates(await api.adminRates(session.token));
     } catch (failure) {
       setRates({ current: null, history: [] });
-      setMessage(operationsFailure(failure));
+      setMessage(operationsFailure(failure, t));
     }
-  }, [session]);
+  }, [session, t]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -210,9 +222,9 @@ export function RatesPage() {
       setRates(await api.adminSetManualRate(session.token, { rate: value, reason: reason.trim() }));
       setRate('');
       setReason('');
-      setMessage('Cotação manual registrada para a hora atual.');
+      setMessage(t('Cotação manual registrada para a hora atual.', 'Manual rate recorded for the current hour.'));
     } catch (failure) {
-      setMessage(operationsFailure(failure));
+      setMessage(operationsFailure(failure, t));
     } finally {
       setBusy(false);
       setConfirming(false);
@@ -220,44 +232,44 @@ export function RatesPage() {
   };
 
   const columns: Column<ExchangeRateView>[] = [
-    { key: 'hour', header: 'Hora', cell: (row) => when(row.effectiveHour) },
+    { key: 'hour', header: t('Hora', 'Hour'), cell: (row) => when(row.effectiveHour, language) },
     {
       key: 'source',
-      header: 'Origem',
+      header: t('Origem', 'Source'),
       cell: (row) => (row.source === 'manual'
-        ? <StatusBadge tone="warning">Manual</StatusBadge>
-        : <StatusBadge tone="neutral">Automática</StatusBadge>),
+        ? <StatusBadge tone="warning">{t('Manual', 'Manual')}</StatusBadge>
+        : <StatusBadge tone="neutral">{t('Automática', 'Automatic')}</StatusBadge>),
     },
     {
-      key: 'rate', header: 'USD → BRL', align: 'end', cell: (row) => <span className="tabular-nums">{rateText(row)}</span>,
+      key: 'rate', header: 'USD → BRL', align: 'end', cell: (row) => <span className="tabular-nums">{rateText(row, language)}</span>,
     },
     {
-      key: 'reason', header: 'Motivo', hideBelow: 'md', cell: (row) => <span className="text-muted">{row.reason ?? '—'}</span>,
+      key: 'reason', header: t('Motivo', 'Reason'), hideBelow: 'md', cell: (row) => <span className="text-muted">{row.reason ?? '—'}</span>,
     },
   ];
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Câmbio" description="Cotação do dólar usada nos preços, com o histórico das últimas 48 horas." />
+      <PageHeader title={t('Câmbio', 'Exchange rate')} description={t('Cotação do dólar usada nos preços, com o histórico das últimas 48 horas.', 'The dollar rate used in prices, with the last 48 hours of history.')} />
       {message ? <p role="status" data-testid="rates-message" className="rounded-lg border border-border bg-card p-3 text-sm">{message}</p> : null}
       <div className="grid gap-4 lg:grid-cols-[1fr_1.4fr]">
-        <Panel title="Cotação em uso" testId="rate-current">
+        <Panel title={t('Cotação em uso', 'Rate in use')} testId="rate-current">
           {rates?.current ? (
             <div className="space-y-1">
-              <p className="font-display text-3xl tabular-nums">{`R$ ${rateText(rates.current)}`}</p>
+              <p className="font-display text-3xl tabular-nums">{`R$ ${rateText(rates.current, language)}`}</p>
               <p className="text-sm text-muted">
-                {`${rates.current.source === 'manual' ? 'Manual' : 'Automática'} · hora ${when(rates.current.effectiveHour)}`}
+                {`${rates.current.source === 'manual' ? t('Manual', 'Manual') : t('Automática', 'Automatic')} · ${t('hora', 'hour')} ${when(rates.current.effectiveHour, language)}`}
               </p>
-              {rates.current.reason ? <p className="text-sm text-muted">{`Motivo: ${rates.current.reason}`}</p> : null}
+              {rates.current.reason ? <p className="text-sm text-muted">{t(`Motivo: ${rates.current.reason}`, `Reason: ${rates.current.reason}`)}</p> : null}
             </div>
-          ) : <p className="text-sm text-muted">{rates === null ? 'Carregando…' : 'Nenhuma cotação registrada.'}</p>}
+          ) : <p className="text-sm text-muted">{rates === null ? t('Carregando…', 'Loading…') : t('Nenhuma cotação registrada.', 'No rate recorded.')}</p>}
         </Panel>
-        <Panel title="Registrar cotação manual" description="Use quando a fonte automática falhar. Vale para a hora atual.">
+        <Panel title={t('Registrar cotação manual', 'Record a manual rate')} description={t('Use quando a fonte automática falhar. Vale para a hora atual.', 'Use it when the automatic source fails. It holds for the current hour.')}>
           <form onSubmit={ask} className="space-y-3">
-            <Field label="Cotação (1 USD em BRL)">
+            <Field label={t('Cotação (1 USD em BRL)', 'Rate (1 USD in BRL)')}>
               {(id) => <Input id={id} inputMode="decimal" value={rate} onChange={(event) => setRate(event.target.value)} />}
             </Field>
-            <Field label="Motivo" hint="De 10 a 500 caracteres. Fica no histórico e na auditoria.">
+            <Field label={t('Motivo', 'Reason')} hint={t('De 10 a 500 caracteres. Fica no histórico e na auditoria.', '10 to 500 characters. Kept in the history and the audit.')}>
               {(id) => (
                 <Textarea
                   id={id}
@@ -269,26 +281,26 @@ export function RatesPage() {
               )}
             </Field>
             <div className="flex justify-end">
-              <Button type="submit" disabled={!ready || busy}>Registrar cotação</Button>
+              <Button type="submit" disabled={!ready || busy}>{t('Registrar cotação', 'Record rate')}</Button>
             </div>
           </form>
         </Panel>
       </div>
       <DataTable
-        caption="Histórico de cotações"
+        caption={t('Histórico de cotações', 'Rate history')}
         columns={columns}
         rows={rates?.history ?? []}
         rowKey={(row) => `${row.effectiveHour}-${row.source}`}
         testId="rates-history"
-        empty={{ icon: <Coins />, title: 'Sem histórico', description: 'As cotações das últimas 48 horas aparecem aqui.' }}
+        empty={{ icon: <Coins />, title: t('Sem histórico', 'No history'), description: t('As cotações das últimas 48 horas aparecem aqui.', 'The rates of the last 48 hours appear here.') }}
       />
       <ConfirmDialog
         open={confirming}
         onCancel={() => setConfirming(false)}
         onConfirm={() => { void save(); }}
-        title="Registrar cotação manual?"
-        description={`1 USD = R$ ${rate} passa a valer na hora atual, no lugar da automática.`}
-        confirmLabel="Registrar"
+        title={t('Registrar cotação manual?', 'Record a manual rate?')}
+        description={t(`1 USD = R$ ${rate} passa a valer na hora atual, no lugar da automática.`, `1 USD = R$ ${rate} takes effect for the current hour, replacing the automatic one.`)}
+        confirmLabel={t('Registrar', 'Record')}
         busy={busy}
       />
     </div>

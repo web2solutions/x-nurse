@@ -12,8 +12,9 @@ import {
   type AuditEntry, type AuditFilterInput, type AuditPage as AuditResult,
 } from '@x-nurse/contracts';
 import { api } from '../api';
+import { useLanguage } from '../language';
 import { useOfficeSession } from '../session';
-import { roleLabels } from '../areas';
+import { roleLabels, roleLabelsEn } from '../areas';
 import { actionName, auditFailure, formatWhen } from './audit-names';
 
 export { auditFailure } from './audit-names';
@@ -38,6 +39,8 @@ function values(record: Record<string, string> | null) {
  */
 export function AuditPage() {
   const { session } = useOfficeSession();
+  const { language, t } = useLanguage();
+  const labels = language === 'en' ? roleLabelsEn : roleLabels;
   const isAdmin = session?.roles.includes('super admin') ?? false;
   const [operator, setOperator] = useState('');
   const [action, setAction] = useState('');
@@ -70,10 +73,10 @@ export function AuditPage() {
       }
     } catch (failure) {
       if (seq === requestSeq.current) {
-        setError(auditFailure(failure));
+        setError(auditFailure(failure, t));
       }
     }
-  }, [session, applied, page]);
+  }, [session, applied, page, t]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -116,7 +119,7 @@ export function AuditPage() {
       link.click();
       URL.revokeObjectURL(url);
     } catch (failure) {
-      setError(auditFailure(failure));
+      setError(auditFailure(failure, t));
     } finally {
       setExporting(false);
     }
@@ -127,27 +130,27 @@ export function AuditPage() {
 
   const columns: Column<AuditEntry>[] = [
     {
-      key: 'at', header: 'Quando', className: 'w-44 whitespace-nowrap font-mono text-xs text-muted', cell: (entry) => formatWhen(entry.at),
+      key: 'at', header: t('Quando', 'When'), className: 'w-44 whitespace-nowrap font-mono text-xs text-muted', cell: (entry) => formatWhen(entry.at, language),
     },
     {
-      key: 'operator', header: 'Operador', className: 'max-w-56 truncate', cell: (entry) => entry.operatorEmail ?? entry.operatorId,
+      key: 'operator', header: t('Operador', 'Operator'), className: 'max-w-56 truncate', cell: (entry) => entry.operatorEmail ?? entry.operatorId,
     },
     {
       key: 'roles',
-      header: 'Papel',
+      header: t('Papel', 'Role'),
       hideBelow: 'xl',
-      cell: (entry) => <span className="text-xs text-muted">{entry.roles.map((role) => roleLabels[role] ?? role).join(', ')}</span>,
+      cell: (entry) => <span className="text-xs text-muted">{entry.roles.map((role) => labels[role] ?? role).join(', ')}</span>,
     },
-    { key: 'action', header: 'Ação', cell: (entry) => actionName(entry.action) },
+    { key: 'action', header: t('Ação', 'Action'), cell: (entry) => actionName(entry.action, language) },
     {
-      key: 'target', header: 'Alvo', hideBelow: 'lg', className: 'max-w-64 truncate font-mono text-xs text-muted', cell: (entry) => entry.target,
+      key: 'target', header: t('Alvo', 'Target'), hideBelow: 'lg', className: 'max-w-64 truncate font-mono text-xs text-muted', cell: (entry) => entry.target,
     },
     {
       key: 'result',
-      header: 'Resultado',
+      header: t('Resultado', 'Result'),
       cell: (entry) => (
         <StatusBadge tone={entry.result === 'allowed' ? 'success' : 'danger'}>
-          {entry.result === 'allowed' ? 'Permitido' : 'Negado'}
+          {entry.result === 'allowed' ? t('Permitido', 'Allowed') : t('Negado', 'Denied')}
         </StatusBadge>
       ),
     },
@@ -155,28 +158,31 @@ export function AuditPage() {
       key: 'detail',
       header: '',
       align: 'end',
-      cell: (entry) => <Button variant="ghost" size="sm" onClick={() => setDetail(entry)}>Detalhes</Button>,
+      cell: (entry) => <Button variant="ghost" size="sm" onClick={() => setDetail(entry)}>{t('Detalhes', 'Details')}</Button>,
     },
   ];
 
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Auditoria"
+        title={t('Auditoria', 'Audit trail')}
         description={result
-          ? `${result.total.toLocaleString('pt-BR')} registros neste filtro · ${isAdmin ? 'todos os operadores' : 'somente as suas ações'} · retenção de 5 anos`
-          : 'Carregando…'}
-        actions={<Button variant="outline" onClick={() => { void exportCsv(); }} disabled={exporting}><Download /> Exportar</Button>}
+          ? t(
+            `${result.total.toLocaleString('pt-BR')} registros neste filtro · ${isAdmin ? 'todos os operadores' : 'somente as suas ações'} · retenção de 5 anos`,
+            `${result.total.toLocaleString('en-US')} records in this filter · ${isAdmin ? 'every operator' : 'only your own actions'} · 5-year retention`,
+          )
+          : t('Carregando…', 'Loading…')}
+        actions={<Button variant="outline" onClick={() => { void exportCsv(); }} disabled={exporting}><Download /> {t('Exportar', 'Export')}</Button>}
       />
       {error ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
-      <FilterBar label="Filtros da auditoria" onApply={apply}>
-        <FilterField label="De">{(id) => <Input id={id} type="date" value={from} max={to || undefined} onChange={(event) => setFrom(event.target.value)} className="h-9" />}</FilterField>
-        <FilterField label="Até">{(id) => <Input id={id} type="date" value={to} min={from || undefined} onChange={(event) => setTo(event.target.value)} className="h-9" />}</FilterField>
+      <FilterBar label={t('Filtros da auditoria', 'Audit filters')} onApply={apply}>
+        <FilterField label={t('De', 'From')}>{(id) => <Input id={id} type="date" value={from} max={to || undefined} onChange={(event) => setFrom(event.target.value)} className="h-9" />}</FilterField>
+        <FilterField label={t('Até', 'To')}>{(id) => <Input id={id} type="date" value={to} min={from || undefined} onChange={(event) => setTo(event.target.value)} className="h-9" />}</FilterField>
         {isAdmin ? (
-          <FilterField label="Operador" grow>{(id) => <Input id={id} value={operator} onChange={(event) => setOperator(event.target.value)} placeholder="e-mail do operador" className="h-9" />}</FilterField>
+          <FilterField label={t('Operador', 'Operator')} grow>{(id) => <Input id={id} value={operator} onChange={(event) => setOperator(event.target.value)} placeholder={t('e-mail do operador', 'operator e-mail')} className="h-9" />}</FilterField>
         ) : null}
-        <FilterField label="Ação">{(id) => <Input id={id} value={action} onChange={(event) => setAction(event.target.value)} placeholder="ex.: catalog" className="h-9" />}</FilterField>
-        <FilterField label="Alvo">{(id) => <Input id={id} value={target} onChange={(event) => setTarget(event.target.value)} placeholder="ex.: produto" className="h-9" />}</FilterField>
+        <FilterField label={t('Ação', 'Action')}>{(id) => <Input id={id} value={action} onChange={(event) => setAction(event.target.value)} placeholder="ex.: catalog" className="h-9" />}</FilterField>
+        <FilterField label={t('Alvo', 'Target')}>{(id) => <Input id={id} value={target} onChange={(event) => setTarget(event.target.value)} placeholder={t('ex.: produto', 'e.g.: product')} className="h-9" />}</FilterField>
         <label className="flex h-9 items-center gap-2 rounded-lg border border-input px-3 text-sm">
           <input
             type="checkbox"
@@ -188,13 +194,13 @@ export function AuditPage() {
             }}
             className="size-4 accent-primary"
           />
-          Só alterações e recusas
+          {t('Só alterações e recusas', 'Changes and denials only')}
         </label>
-        <Button type="submit" variant="secondary" size="sm" className="h-9"><Filter /> Aplicar</Button>
-        {filtered ? <Button variant="ghost" size="sm" className="h-9" onClick={clear}><X /> Limpar</Button> : null}
+        <Button type="submit" variant="secondary" size="sm" className="h-9"><Filter /> {t('Aplicar', 'Apply')}</Button>
+        {filtered ? <Button variant="ghost" size="sm" className="h-9" onClick={clear}><X /> {t('Limpar', 'Clear')}</Button> : null}
       </FilterBar>
       <DataTable
-        caption="Registros da auditoria"
+        caption={t('Registros da auditoria', 'Audit records')}
         columns={columns}
         rows={result?.entries ?? []}
         rowKey={(entry) => entry.id}
@@ -203,12 +209,12 @@ export function AuditPage() {
         testId="audit-table"
         empty={{
           icon: <ScrollText />,
-          title: result ? 'Nenhum registro' : 'Carregando…',
-          description: result ? 'Nenhuma ação neste filtro. Amplie o período ou limpe os filtros.' : undefined,
+          title: result ? t('Nenhum registro', 'No record') : t('Carregando…', 'Loading…'),
+          description: result ? t('Nenhuma ação neste filtro. Amplie o período ou limpe os filtros.', 'No action in this filter. Widen the period or clear the filters.') : undefined,
         }}
         serverPage={(
           <>
-            <span data-testid="audit-page">{`Página ${result?.page ?? 1} de ${pages}`}</span>
+            <span data-testid="audit-page">{t(`Página ${result?.page ?? 1} de ${pages}`, `Page ${result?.page ?? 1} of ${pages}`)}</span>
             <Pager page={result?.page ?? 1} pages={pages} onPage={setPage} />
           </>
         )}
@@ -216,29 +222,29 @@ export function AuditPage() {
       <DetailDrawer
         open={detail !== null}
         onClose={() => setDetail(null)}
-        title="Detalhe do evento"
-        subtitle={detail ? actionName(detail.action) : undefined}
+        title={t('Detalhe do evento', 'Event detail')}
+        subtitle={detail ? actionName(detail.action, language) : undefined}
       >
         {detail ? (
           <Facts
             items={[
-              { label: 'Quando', value: <span className="font-mono text-xs">{formatWhen(detail.at)}</span> },
-              { label: 'Operador', value: detail.operatorEmail ?? detail.operatorId },
-              { label: 'Papéis', value: detail.roles.map((role) => roleLabels[role] ?? role).join(', ') },
-              { label: 'Ação', value: <span className="font-mono text-xs">{detail.action}</span> },
-              { label: 'Alvo', value: <span className="font-mono text-xs">{detail.target}</span> },
+              { label: t('Quando', 'When'), value: <span className="font-mono text-xs">{formatWhen(detail.at, language)}</span> },
+              { label: t('Operador', 'Operator'), value: detail.operatorEmail ?? detail.operatorId },
+              { label: t('Papéis', 'Roles'), value: detail.roles.map((role) => labels[role] ?? role).join(', ') },
+              { label: t('Ação', 'Action'), value: <span className="font-mono text-xs">{detail.action}</span> },
+              { label: t('Alvo', 'Target'), value: <span className="font-mono text-xs">{detail.target}</span> },
               {
-                label: 'Resultado',
+                label: t('Resultado', 'Result'),
                 value: (
                   <StatusBadge tone={detail.result === 'allowed' ? 'success' : 'danger'}>
-                    {detail.result === 'allowed' ? 'Permitido' : 'Negado'}
+                    {detail.result === 'allowed' ? t('Permitido', 'Allowed') : t('Negado', 'Denied')}
                   </StatusBadge>
                 ),
               },
-              { label: 'Origem', value: <span className="font-mono text-xs">{detail.origin}</span> },
-              { label: 'Correlação', value: <span className="font-mono text-xs" data-testid="audit-correlation">{detail.correlationId}</span> },
-              { label: 'Antes', value: values(detail.before) },
-              { label: 'Depois', value: values(detail.after) },
+              { label: t('Origem', 'Origin'), value: <span className="font-mono text-xs">{detail.origin}</span> },
+              { label: t('Correlação', 'Correlation'), value: <span className="font-mono text-xs" data-testid="audit-correlation">{detail.correlationId}</span> },
+              { label: t('Antes', 'Before'), value: values(detail.before) },
+              { label: t('Depois', 'After'), value: values(detail.after) },
             ]}
           />
         ) : null}
