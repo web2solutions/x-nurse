@@ -83,8 +83,15 @@ export default class FrozenInstaller {
     if (result.status !== 0) {
       throw new Error('Cannot validate Bun lifecycle trust policy; inspect bun pm untrusted.');
     }
-    if (/Found 0 untrusted dependencies with scripts\./u.test(result.stdout)) return;
-    if (result.stdout.includes('These dependencies had their lifecycle scripts blocked during install.')) {
+    // A colored parent (a bun test worker exports FORCE_COLOR) makes bun bold the
+    // untrusted count; strip SGR sequences before matching the policy sentences.
+    const report = result.stdout.split('\u001b[').map((piece, index) => {
+      if (index === 0) return piece;
+      const end = piece.indexOf('m');
+      return end === -1 ? piece : piece.slice(end + 1);
+    }).join('');
+    if (/Found 0 untrusted dependencies with scripts\./u.test(report)) return;
+    if (report.includes('These dependencies had their lifecycle scripts blocked during install.')) {
       throw new Error('Frozen installation found blocked lifecycle scripts. Inspect bun pm untrusted and the approved trust policy.');
     }
     throw new Error('Cannot validate Bun lifecycle trust policy; inspect bun pm untrusted.');

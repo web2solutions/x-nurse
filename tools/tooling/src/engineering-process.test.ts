@@ -170,7 +170,11 @@ describe('010/AC-002.1 tooling launches and production application boundary', ()
     const node = new EngineeringProcess().nodeExecutable();
     const bunDirectory = path.dirname(process.execPath);
     const originalPath = [shim, bunDirectory, path.dirname(node), native].join(path.delimiter);
-    const original = { ...process.env, PATH: originalPath, XNU_NODE_EXECUTABLE: node };
+    // CircleCI runs the suite under a TTY, so workers export FORCE_COLOR and a child
+    // Node colors primitive console.log output; the probe prints an explicit string.
+    const original = {
+      ...process.env, PATH: originalPath, XNU_NODE_EXECUTABLE: node, FORCE_COLOR: '1',
+    };
     const execution = new EngineeringProcess(process.cwd(), original, process.execPath);
     const environment = execution.applicationEnvironment('node', {
       ...original, XNU_TOOLING_ATTESTATION_FILE: evidence,
@@ -179,7 +183,7 @@ describe('010/AC-002.1 tooling launches and production application boundary', ()
       'const { spawnSync } = require("node:child_process");',
       'const bun = spawnSync("bun", ["--version"]);',
       'const native = spawnSync("xnu-native-sentinel", [], { encoding: "utf8" });',
-      'const child = spawnSync("node", ["-e", "console.log(Boolean(process.versions.bun))"], { encoding: "utf8" });',
+      'const child = spawnSync("node", ["-e", "console.log(String(Boolean(process.versions.bun)))"], { encoding: "utf8" });',
       'console.log(JSON.stringify({ bunError: bun.error?.code, native: native.stdout, node: process.execPath, childBun: child.stdout.trim() }));',
     ].join('\n')], { env: environment, encoding: 'utf8' });
     expect(result.status, result.stderr).toBe(0);

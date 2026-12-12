@@ -82,6 +82,9 @@ afterEach(() => {
 
 it('010/AC-001.1, AC-002.1 runs trusted lifecycle JavaScript with Bun and preserves frozen metadata twice', () => {
   const fixture = new InstallFixture();
+  // A colored parent (CircleCI runs bun test under a TTY, so workers export FORCE_COLOR)
+  // makes `bun pm untrusted` bold the count; trust validation must still read it.
+  fixture.environment.FORCE_COLOR = '1';
   const manifest = readFileSync(path.join(fixture.root, 'package.json'));
   const lock = readFileSync(path.join(fixture.root, 'bun.lock'));
   const parentPath = process.env.PATH;
