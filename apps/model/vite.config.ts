@@ -8,7 +8,13 @@ function mount(server: ViteDevServer | PreviewServer): void {
 }
 
 export default defineConfig({
-  server: { host: '127.0.0.1', port: 5175 },
+  server: {
+    host: '127.0.0.1',
+    port: 5175,
+    // Native filesystem events can stall in macOS worktrees under Bun.
+    watch: process.versions.bun && process.platform === 'darwin'
+      ? { usePolling: true, interval: 100 } : {},
+  },
   preview: { host: '127.0.0.1', port: 5175 },
   build: { outDir: 'dist', emptyOutDir: true },
   plugins: [{

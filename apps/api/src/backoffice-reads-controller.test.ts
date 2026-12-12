@@ -1,6 +1,6 @@
 import {
   describe, expect, it,
-} from 'vitest';
+} from 'bun:test';
 import type {
   AccountSearch, AccountSupport, AccountSupportResult, DashboardSummary, OperatorSignIn,
 } from '@x-nurse/application';

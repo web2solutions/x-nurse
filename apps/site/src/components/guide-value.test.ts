@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { presentGuideScalar } from './guide-value';
 
 describe('guide scalar presentation (XNU-135)', () => {

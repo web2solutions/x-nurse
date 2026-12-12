@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite --host 127.0.0.1 --port 5176",
-    "build": "tsc -p tsconfig.json && vite build"
+    "dev": "bun --no-orphans --preload ../../tools/toolchain/runtime.cjs --bun vite --host 127.0.0.1 --port 5176",
+    "build": "bun --no-orphans --preload ../../tools/toolchain/runtime.cjs --bun tsc -p tsconfig.json && bun --no-orphans --preload ../../tools/toolchain/runtime.cjs --bun vite build"
   },
   "dependencies": {
     "@tanstack/react-query": "5.108.6",

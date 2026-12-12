@@ -9,7 +9,7 @@ const { site } = origins;
 
 test.beforeAll(() => {
   const database = new URL(process.env.MIGRATION_DATABASE_URL ?? 'postgres://invalid.invalid/').pathname;
-  expect(!!process.env.CI || /^\/xnurse_e2e_\d+$/u.test(database), 'Run seeded visual checks through pnpm e2e on an isolated database.').toBe(true);
+  expect(!!process.env.CI || /^\/xnurse_e2e_\d+$/u.test(database), 'Run seeded visual checks through bun run e2e on an isolated database.').toBe(true);
 });
 
 test('public routes expose the approved visual shell and honest home preview', async ({ page }) => {

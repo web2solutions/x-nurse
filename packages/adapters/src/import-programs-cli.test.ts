@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { dryRunDatabase } from './dry-run-database';
 import ImportProgramsCli, { loadGuard } from './import-programs-cli';
 import { migrateUp, migrationsDirectory } from './migrate';

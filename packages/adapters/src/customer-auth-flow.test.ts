@@ -5,7 +5,7 @@ import type { OperationalLog } from '@x-nurse/domain';
 import type { Sequelize } from 'sequelize';
 import {
   afterEach, beforeEach, describe, expect, it,
-} from 'vitest';
+} from 'bun:test';
 import HmacAccessIssuer from './access-issuer';
 import { authorizeAccess } from './access-token';
 import ArgonHasher from './argon-hasher';

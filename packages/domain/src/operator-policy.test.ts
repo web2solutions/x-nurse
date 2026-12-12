@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import OperatorPolicy from './operator-policy';
 import TotpVerifier, { type HmacSha1 } from './totp';
 

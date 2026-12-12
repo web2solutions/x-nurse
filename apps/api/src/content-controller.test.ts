@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import type { ContentCategories, ContentCategory, OperatorSignIn } from '@x-nurse/application';
 import ContentController from './content-controller';
 import { answer } from './operator-call';

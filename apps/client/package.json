@@ -7,11 +7,11 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "dev": "vite --host 127.0.0.1 --port 5173",
-    "build": "vite build --mode web && vite build --mode pwa && vite build --mode store",
-    "build:web": "vite build --mode web",
-    "build:pwa": "vite build --mode pwa",
-    "build:store": "vite build --mode store"
+    "dev": "bun --no-orphans --preload ../../tools/toolchain/runtime.cjs --bun vite --host 127.0.0.1 --port 5173",
+    "build": "bun run --no-orphans build:web && bun run --no-orphans build:pwa && bun run --no-orphans build:store",
+    "build:web": "bun --no-orphans --preload ../../tools/toolchain/runtime.cjs --bun vite build --mode web",
+    "build:pwa": "bun --no-orphans --preload ../../tools/toolchain/runtime.cjs --bun vite build --mode pwa",
+    "build:store": "bun --no-orphans --preload ../../tools/toolchain/runtime.cjs --bun vite build --mode store"
   },
   "dependencies": {
     "@ionic/core": "9.0.14",
@@ -22,7 +22,6 @@
   "devDependencies": {
     "@capacitor/core": "8.6.3",
     "vite": "8.4.0",
-    "vite-plugin-pwa": "2.0.0",
-    "vitest": "5.1.2"
+    "vite-plugin-pwa": "2.0.0"
   }
 }

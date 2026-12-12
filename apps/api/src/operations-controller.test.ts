@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import type { OperationsDesk, OperatorSignIn } from '@x-nurse/application';
 import OperationsController from './operations-controller';
 import type { ApiRequest } from './router';

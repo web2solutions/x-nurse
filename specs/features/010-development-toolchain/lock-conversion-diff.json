@@ -1,0 +1,23 @@
+{
+  "beforePackageRecords": 908,
+  "afterPackageRecords": 923,
+  "removed": [],
+  "added": [
+    "@x-nurse/adapters@workspace:packages/adapters",
+    "@x-nurse/api@workspace:apps/api",
+    "@x-nurse/application@workspace:packages/application",
+    "@x-nurse/backoffice-web@workspace:apps/backoffice-web",
+    "@x-nurse/backoffice@workspace:apps/backoffice",
+    "@x-nurse/client@workspace:apps/client",
+    "@x-nurse/contracts@workspace:packages/contracts",
+    "@x-nurse/domain@workspace:packages/domain",
+    "@x-nurse/fixtures@workspace:packages/fixtures",
+    "@x-nurse/i18n@workspace:packages/i18n",
+    "@x-nurse/model@workspace:apps/model",
+    "@x-nurse/seed@workspace:tools/seed",
+    "@x-nurse/site@workspace:apps/site",
+    "@x-nurse/ui@workspace:packages/ui",
+    "@x-nurse/web@workspace:apps/web"
+  ],
+  "integrityChanges": []
+}

@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
+import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 
 import {
   api, backoffice, bearer, db, memberToken, newEmail, signUpMember, site,
@@ -211,14 +212,7 @@ export function importFoods(file: string, extraEnv: Record<string, string> = {})
   const root = fileURLToPath(new URL('..', import.meta.url));
   const result = spawnSync(
     process.execPath,
-    [
-      '--env-file-if-exists=.env',
-      '--experimental-strip-types',
-      '--import',
-      './tools/node-ts/register.mjs',
-      'packages/adapters/src/import-foods-cli.ts',
-      file,
-    ],
+    new EngineeringProcess().cliArguments('packages/adapters/src/import-foods-cli.ts', [file]),
     {
       cwd: root, env: { ...process.env, ...extraEnv }, stdio: 'pipe', encoding: 'utf8',
     },

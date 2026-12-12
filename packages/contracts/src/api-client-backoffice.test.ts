@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import ApiClient from './api-client';
 import ApiFailure from './api-failure';
 
@@ -10,7 +10,7 @@ const account = {
   members: 2,
   items: 3,
   protocols: 1,
-  status: 'active',
+  status: 'active' as const,
   createdAt: '2026-12-07T10:00:00.000Z',
   lastAccess: '2026-12-07T11:00:00.000Z',
 };

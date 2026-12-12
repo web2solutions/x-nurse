@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
 import pg from 'pg';
+import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import { origins } from './origins';
 
 // S2 (XNU-80) and decision 0020 (XNU-67): the catalog is role-gated. A denied role does not see
@@ -14,7 +15,7 @@ const password = 'operator long password';
 
 function createOperator(roles: string): string {
   const email = `e2e-catalog-${randomUUID()}@example.test`;
-  execFileSync('pnpm', ['--filter', '@x-nurse/adapters', 'operator:create'], {
+  execFileSync(process.execPath, new EngineeringProcess().cliArguments('packages/adapters/src/operator-cli.ts'), {
     env: {
       ...process.env, OPERATOR_EMAIL: email, OPERATOR_PASSWORD: password, OPERATOR_ROLES: roles,
     },

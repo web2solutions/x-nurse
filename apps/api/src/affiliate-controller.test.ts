@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import type { AffiliateDesk, OperatorSignIn } from '@x-nurse/application';
 import AffiliateController from './affiliate-controller';
 import type { ApiRequest } from './router';

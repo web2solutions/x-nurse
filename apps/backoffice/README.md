@@ -16,11 +16,11 @@ features go to `apps/backoffice-web`.
 ## Run
 
 ```sh
-pnpm --filter @x-nurse/backoffice dev     # http://127.0.0.1:5174
-pnpm --filter @x-nurse/backoffice build
+bun run --filter @x-nurse/backoffice dev     # http://127.0.0.1:5174
+bun run --filter @x-nurse/backoffice build
 ```
 
-Note: the root `pnpm dev` stack and the Playwright harness start `apps/backoffice-web`
+Note: the root `bun run dev` stack and the Playwright harness start `apps/backoffice-web`
 (port 5177), not this app. This app is not part of the running product.
 
 ## Layout
@@ -33,7 +33,7 @@ src/
 │   deletion.ts, feedback.ts, jobs.ts, terms.ts, resend.ts, reveal.ts
 │                        # one module per backoffice area, each with its .test.ts
 ├── guards.ts, session.ts, origin.ts, confirm.ts, a11y.ts, copy.ts, dashboard.ts
-└── *.test.ts            # vitest unit tests next to each module
+└── *.test.ts            # bun:test unit tests next to each module
 ```
 
 ## Workspace dependencies

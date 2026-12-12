@@ -1,12 +1,12 @@
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 
 const cli = path.join(path.dirname(fileURLToPath(import.meta.url)), 'cli.ts');
 
 function run(env: Record<string, string>, ...args: string[]) {
-  return spawnSync(process.execPath, ['--experimental-strip-types', '--no-warnings', cli, ...args], {
+  return spawnSync(process.execPath, ['--no-env-file', cli, ...args], {
     encoding: 'utf8',
     env: { PATH: process.env.PATH ?? '', ...env },
   });

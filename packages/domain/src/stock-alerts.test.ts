@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { planAlerts } from './stock-alerts';
 
 describe('stock alerts', () => {

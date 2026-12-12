@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import {
   barBox, categoryLabel, doseLabel, horizon, memberHref, riskLabel,
 } from './stack-timeline';

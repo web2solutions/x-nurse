@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 
 import LaunchSwitch from './launch-switch';
 import PublicTrainingPages from './public-training-pages';

@@ -4,7 +4,7 @@ The original customer app prototype: an Ionic-flavored, framework-free TypeScrip
 with Capacitor configuration for store builds. **Being retired:** decision 0005 made
 [`apps/web`](../web/README.md) (React SPA) the customer web app, and the Ionic work
 continues later as `apps/mobile`. This app remains as a tested reference of the customer
-screens; it is not part of the running product (the root `pnpm dev` stack does not start
+screens; it is not part of the running product (the root `bun run dev` stack does not start
 it).
 
 ## Stack
@@ -19,13 +19,13 @@ it).
 ## Run
 
 ```sh
-pnpm --filter @x-nurse/client dev           # http://127.0.0.1:5173 (proxies /v1 to 127.0.0.1:8788)
+bun run --filter @x-nurse/client dev           # http://127.0.0.1:5173 (proxies /v1 to 127.0.0.1:8788)
 
 # Three build targets, one per mode (vite.config.ts):
-pnpm --filter @x-nurse/client build:web     # dist/web
-pnpm --filter @x-nurse/client build:pwa     # dist/pwa  (PWA manifest + service worker)
-pnpm --filter @x-nurse/client build:store   # dist/store (Capacitor webDir; no PWA plugin)
-pnpm --filter @x-nurse/client build         # all three
+bun run --filter @x-nurse/client build:web     # dist/web
+bun run --filter @x-nurse/client build:pwa     # dist/pwa  (PWA manifest + service worker)
+bun run --filter @x-nurse/client build:store   # dist/store (Capacitor webDir; no PWA plugin)
+bun run --filter @x-nurse/client build         # all three
 ```
 
 ## Layout

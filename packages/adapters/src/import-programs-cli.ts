@@ -33,7 +33,7 @@ export function loadGuard(env: ImportCliEnv, home: string): NameGuard | null {
 }
 
 /**
- * Owner tool `pnpm import:programs <file>` (007/T-107): applies a program change set as the
+ * Owner tool `bun run import:programs <file>` (007/T-107): applies a program change set as the
  * app_operator database role. A deny-list hit anywhere in the file stops before any write and
  * exits non-zero; the report names the counts, never the matched text (constitution IX).
  */

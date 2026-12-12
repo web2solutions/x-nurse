@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import ApiClient from './api-client';
 
 type Call = { url: string; method: string; body: string | null };
@@ -22,9 +22,9 @@ const request = {
   id,
   accountId: id,
   accountEmail: 'ana@example.com',
-  state: 'pending_confirmation',
+  state: 'pending_confirmation' as const,
   reason: 'motivo bem longo',
-  requestedVia: 'support',
+  requestedVia: 'support' as const,
   requestedByOperatorEmail: 'agent@example.com',
   requestedAt: '2026-12-11T10:00:00.000Z',
   expiresAt: '2026-12-18T10:00:00.000Z',
@@ -115,7 +115,7 @@ describe('api client feedback calls (003/FR-015)', () => {
 describe('api client content categories (003/FR-027)', () => {
   it('lists, creates, updates and deletes categories', async () => {
     const category = {
-      id, kind: 'guide', slug: 'preparo', nameEn: 'Prep', namePt: 'Preparo', color: null, usage: 0,
+      id, kind: 'guide' as const, slug: 'preparo', nameEn: 'Prep', namePt: 'Preparo', color: null, usage: 0,
     };
     const { api, calls } = client([
       [200, { categories: [category] }],

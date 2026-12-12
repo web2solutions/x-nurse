@@ -2,6 +2,7 @@ import { createHmac, randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
 import pg from 'pg';
+import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import { origins } from './origins';
 
 // S1 part 2 (XNU-79, 003/FR-002): an operator created by the owner tool signs in to the
@@ -33,7 +34,7 @@ async function signInWithPassword(page: Page, email: string) {
 test('an operator enrolls a second factor, signs in with a fresh code, and a reused code is refused', async ({ page }) => {
   test.setTimeout(120_000);
   const email = `e2e-operator-${randomUUID()}@example.test`;
-  execFileSync('pnpm', ['--filter', '@x-nurse/adapters', 'operator:create'], {
+  execFileSync(process.execPath, new EngineeringProcess().cliArguments('packages/adapters/src/operator-cli.ts'), {
     env: {
       ...process.env, OPERATOR_EMAIL: email, OPERATOR_PASSWORD: password, OPERATOR_ROLES: 'super admin',
     },

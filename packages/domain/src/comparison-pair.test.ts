@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import ComparisonPair from './comparison-pair';
 
 describe('ComparisonPair (005/FR-007)', () => {

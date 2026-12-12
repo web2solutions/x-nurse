@@ -4,7 +4,6 @@
     "apps/*/src/**/*.ts",
     "packages/*/src/**/*.ts",
     "tools/*/src/**/*.ts",
-    "vitest.config.ts",
     "apps/client/vite.config.ts",
     "apps/backoffice/vite.config.ts",
     "apps/model/vite.config.ts",
@@ -14,7 +13,15 @@
     "playwright.public-review.config.ts",
     "playwright.empty-catalog.config.ts",
     "playwright.guide-seed.config.ts",
-    "e2e/**/*.ts"
+    "playwright.development.config.ts",
+    "e2e/**/*.ts",
+    "tools/tooling/test-setup.ts",
+    "tools/toolchain/install.mjs"
   ],
-  "exclude": ["apps/site"]
+  "exclude": [
+    "apps/site"
+  ],
+  "compilerOptions": {
+    "allowJs": true
+  }
 }

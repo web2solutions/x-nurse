@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import DayClock from './day-clock';
 
 describe('guide timing clock', () => {

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 
 import BackofficeTraining from './backoffice-training';
 import type { OperatorContext } from './catalog-editor';

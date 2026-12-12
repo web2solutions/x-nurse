@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import PublishedText from './published-text';
 
 describe('005/NFR-007: public scientific previews', () => {

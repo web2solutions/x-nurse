@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
 import type { ProductInput } from '@x-nurse/contracts';
+import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import { origins } from './origins';
 
 // Shared steps of the end-to-end tests. They drive the real API and read real mail; nothing
@@ -72,7 +73,7 @@ export async function signUpCustomer(page: Page, request: APIRequestContext): Pr
 /** Creates an operator with the owner tool and returns its e-mail. */
 export function createOperator(roles: string): string {
   const email = `e2e-operator-${randomUUID()}@example.test`;
-  execFileSync('pnpm', ['--filter', '@x-nurse/adapters', 'operator:create'], {
+  execFileSync(process.execPath, new EngineeringProcess().cliArguments('packages/adapters/src/operator-cli.ts'), {
     env: {
       ...process.env,
       OPERATOR_EMAIL: email,

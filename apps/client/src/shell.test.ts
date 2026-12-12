@@ -2,10 +2,10 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { buildTargets, outDirFor } from '../vite.config';
 import { appRoutes, paymentRoutes } from './routes';
-import { mount } from './shell';
+import { mount } from './index';
 
 const clientRoot = fileURLToPath(new URL('..', import.meta.url));
 
@@ -19,7 +19,7 @@ describe('client shell', () => {
     expect(root.innerHTML).toContain('data-screen="/sign-in"');
     expect(root.innerHTML.includes('checkout')).toBe(false);
     buildTargets.forEach((target) => {
-      execFileSync('pnpm', ['exec', 'vite', 'build', '--mode', target], {
+      execFileSync(process.execPath, ['--bun', 'vite', 'build', '--mode', target], {
         cwd: clientRoot,
         stdio: 'pipe',
       });

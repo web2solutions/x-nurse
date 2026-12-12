@@ -1,5 +1,5 @@
 import { LogRedaction } from '@x-nurse/domain';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 
 import AttemptLimits from './attempt-limits';
 import TrainingFeed from './training-feed';

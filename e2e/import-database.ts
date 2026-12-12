@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { expect } from '@playwright/test';
 import pg from 'pg';
+import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 
 /**
  * A real, disposable Postgres database for 007/AC-010.3. A program change set has no
@@ -35,7 +36,7 @@ export default async function withImportDatabase(
     owner.pathname = `/${name}`;
     login.pathname = `/${name}`;
     const env = { MIGRATION_DATABASE_URL: owner.toString(), DATABASE_URL: login.toString() };
-    const migration = spawnSync('pnpm', ['db:migrate'], {
+    const migration = spawnSync(process.execPath, new EngineeringProcess().cliArguments('packages/adapters/src/migrate-cli.ts'), {
       cwd: fileURLToPath(new URL('..', import.meta.url)),
       env: { ...process.env, ...env },
       encoding: 'utf8',
