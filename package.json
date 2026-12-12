@@ -25,7 +25,8 @@
     "operator:create": "pnpm --filter @x-nurse/adapters operator:create",
     "import:programs": "pnpm --filter @x-nurse/adapters import:programs",
     "import:foods": "pnpm --filter @x-nurse/adapters import:foods",
-    "seed": "pnpm --filter @x-nurse/seed seed && pnpm --filter @x-nurse/adapters seed:guide"
+    "seed": "pnpm --filter @x-nurse/seed seed && pnpm --filter @x-nurse/adapters seed:guide",
+    "readme:linear": "node tools/readme/linear-status.mjs"
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",
