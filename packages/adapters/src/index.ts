@@ -49,6 +49,7 @@ export { default as PostgresContentCategoryStore } from './postgres-content-cate
 export { default as PostgresEditorialStore } from './postgres-editorial-store';
 export { default as PostgresComparisonPairStore } from './postgres-comparison-pair-store';
 export { default as PostgresLegalDocumentStore } from './postgres-legal-document-store';
+export { default as PostgresAffiliateStore } from './postgres-affiliate-store';
 export { default as PostgresProgramStore } from './postgres-program-store';
 export { default as PostgresExerciseStore } from './postgres-exercise-store';
 export { default as PostgresLaunchStore } from './postgres-launch-store';

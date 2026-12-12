@@ -251,3 +251,37 @@ describe('api client terms and privacy (003/FR-024)', () => {
     expect(JSON.parse(calls[4]!.body!)).toEqual({ kind: 'terms', version: 1 });
   });
 });
+
+describe('api client affiliates (003/FR-016, FR-017)', () => {
+  it('calls the affiliate routes', async () => {
+    const summary = {
+      id,
+      code: 'parceira',
+      link: 'https://app.test/criar-conta?ref=parceira',
+      accountEmail: 'p@example.com',
+      createdAt: '2026-12-11T10:00:00.000Z',
+      clicks: 1,
+      signUps: 1,
+      pendingCents: 0,
+      balanceCents: 0,
+      paidCents: 0,
+      openPayouts: 0,
+    };
+    const detail = { ...summary, commissions: [], payouts: [] };
+    const { api, calls } = client([
+      [200, { affiliates: [summary] }], [200, detail], [200, detail], [200, detail],
+    ]);
+    await expect(api.adminAffiliates('t')).resolves.toHaveLength(1);
+    await expect(api.adminAffiliate('t', id)).resolves.toMatchObject({ code: 'parceira' });
+    await api.adminDecideCommission('t', id, id, { action: 'approve' });
+    await api.adminDecidePayout('t', id, id, {
+      action: 'pay', paidAt: '2026-12-10', externalReference: 'PIX-1',
+    });
+    expect(calls.map((call) => `${call.method} ${call.url}`)).toEqual([
+      'GET /v1/admin/affiliates',
+      `GET /v1/admin/affiliates/${id}`,
+      `POST /v1/admin/affiliates/${id}/commissions/${id}`,
+      `POST /v1/admin/affiliates/${id}/payouts/${id}`,
+    ]);
+  });
+});

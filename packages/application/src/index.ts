@@ -188,6 +188,11 @@ export { default as ContentCategories, categoryKinds } from './content-categorie
 export { default as EditorialDesk, editorialKinds, editorialSpecs } from './editorial';
 export { default as ComparisonPairs, pairLimit } from './comparison-pairs';
 export { default as LegalDocuments, legalKinds } from './legal-documents';
+export { default as AffiliateDesk } from './affiliate-desk';
+export type {
+  AffiliateDetail, AffiliateResult, AffiliateStore, AffiliateSummary, Commission,
+  CommissionDecision, CommissionState, DecisionOutcome, Payout, PayoutDecision, PayoutState,
+} from './affiliate-desk';
 export type {
   LegalDocument, LegalDocumentStore, LegalKind, LegalResult, LegalText,
 } from './legal-documents';

@@ -358,3 +358,11 @@ export {
 export type {
   LegalDocumentView, LegalKindValue, LegalPublishInput,
 } from './legal';
+export {
+  affiliateDetailSchema, affiliateListSchema, affiliatePaths, affiliateSummarySchema,
+  commissionDecisionSchema, commissionSchema, payoutDecisionSchema, payoutSchema,
+} from './affiliates';
+export type {
+  AffiliateDetailView, AffiliateSummaryView, CommissionDecisionInput, CommissionView,
+  PayoutDecisionInput, PayoutView,
+} from './affiliates';

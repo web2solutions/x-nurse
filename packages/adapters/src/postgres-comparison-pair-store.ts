@@ -35,7 +35,7 @@ export default class PostgresComparisonPairStore implements ComparisonPairStore 
   list(categoryId: string): Promise<ComparisonPair[]> {
     return this.#as('app_operator', async (transaction) => {
       const [rows] = await this.#sequelize.query(
-        `${select} WHERE p.category_id = :categoryId ORDER BY p.created_at`,
+        `${select} WHERE p.category_id = :categoryId ORDER BY p.created_at, p.id`,
         { replacements: { categoryId }, transaction },
       );
       return (rows as Row[]).map(view);
@@ -99,7 +99,7 @@ export default class PostgresComparisonPairStore implements ComparisonPairStore 
       // app_public sees only published products, so a pair with an archived product drops out.
       const [rows] = await this.#sequelize.query(
         `${select} JOIN product_categories c ON c.id = p.category_id
-          WHERE c.slug = :categorySlug ORDER BY p.created_at LIMIT 6`,
+          WHERE c.slug = :categorySlug ORDER BY p.created_at, p.id LIMIT 6`,
         { replacements: { categorySlug }, transaction },
       );
       return (rows as Row[]).map(view);

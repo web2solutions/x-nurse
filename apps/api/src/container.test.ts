@@ -562,6 +562,13 @@ describe('api composition root', { timeout: 120_000 }, () => {
       expect((await (await call('GET', '/v1/public/legal')).json() as { documents: unknown[] })
         .documents).toHaveLength(1);
       expect((await call('GET', '/v1/app/legal/pending')).status).toBe(401);
+      expect(await (await call('GET', '/v1/admin/affiliates', undefined, root)).json())
+        .toEqual({ affiliates: [] });
+      expect((await call('GET', `/v1/admin/affiliates/${missing}`, undefined, root)).status).toBe(404);
+      expect((await call('POST', `/v1/admin/affiliates/${missing}/commissions/${missing}`, { action: 'approve' }, root))
+        .status).toBe(404);
+      expect((await call('POST', `/v1/admin/affiliates/${missing}/payouts/${missing}`, { action: 'approve' }, root))
+        .status).toBe(404);
       expect((await call('POST', '/v1/app/legal/accept', { kind: 'terms', version: 1 })).status)
         .toBe(401);
     } finally {
