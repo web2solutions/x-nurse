@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "vitest run",
-    "seed": "node --env-file-if-exists=../../.env --experimental-strip-types --import ../node-ts/register.mjs src/seed-cli.ts"
+    "test": "bun test --no-orphans --preload ../../tools/toolchain/runtime.cjs --isolate --timeout=120000",
+    "seed": "bun --no-orphans --no-env-file --preload ../../tools/toolchain/runtime.cjs --preload ../../tools/tooling/optional-env.mjs src/seed-cli.ts"
   },
   "dependencies": {
     "@x-nurse/adapters": "workspace:*",
@@ -15,7 +15,6 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@types/sanitize-html": "2.16.2",
-    "vitest": "5.1.2"
+    "@types/sanitize-html": "2.16.2"
   }
 }

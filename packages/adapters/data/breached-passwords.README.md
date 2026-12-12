@@ -23,7 +23,7 @@ lexicographically, one digest per line. The sort lets the checker binary-search 
 file. To regenerate after a source update:
 
 ```sh
-node -e "const{createHash}=require('node:crypto');const{readFileSync,writeFileSync}=require('node:fs');\
+bun -e "const{createHash}=require('node:crypto');const{readFileSync,writeFileSync}=require('node:fs');\
 const l=readFileSync('xato-net-10-million-passwords-100000.txt','utf8').split('\n').filter((x)=>x.length>0);\
 const h=[...new Set(l.map((p)=>createHash('sha1').update(p,'utf8').digest('hex')))].sort();\
 writeFileSync('breached-passwords.sha1.txt',h.join('\n')+'\n')"
@@ -32,7 +32,7 @@ writeFileSync('breached-passwords.sha1.txt',h.join('\n')+'\n')"
 ## Check
 
 ```sh
-node -e "const{createHash}=require('node:crypto');const{readFileSync}=require('node:fs');\
+bun -e "const{createHash}=require('node:crypto');const{readFileSync}=require('node:fs');\
 const s=new Set(readFileSync('breached-passwords.sha1.txt','utf8').split('\n'));\
 console.log('123456 breached:', s.has(createHash('sha1').update('123456','utf8').digest('hex')))"
 ```

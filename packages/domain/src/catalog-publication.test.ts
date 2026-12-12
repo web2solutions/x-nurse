@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import CatalogPublication from './catalog-publication';
 
 describe('catalog publication (005/FR-023, AC-023.1)', () => {

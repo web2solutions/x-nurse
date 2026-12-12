@@ -1,0 +1,311 @@
+{
+  "task": "XNU-160",
+  "requirement": "010/FR-001, AC-001.1, AC-001.2",
+  "base_sha": "55d2afa1ea05d541afb5d6df50fb34ac2a583f70",
+  "bun_version": "1.4.5",
+  "command": "bun --bun install --lockfile-only --ignore-scripts",
+  "before_sha256": "5b3bf61bfba2c3c27337f84ef546ca7d38f745736b49650ffa00506bd67593a7",
+  "after_sha256": "5a2c8dfbec0e0f2d31c1b3d5434f42e290cc3413b3cbd04c7b177d09cf002b70",
+  "before_external_placement_count": 933,
+  "after_external_placement_count": 911,
+  "before_unique_resolutions": 910,
+  "after_unique_resolutions": 888,
+  "retained_unique_resolutions_with_identical_full_record": 888,
+  "added_resolutions": [],
+  "retained_metadata_changes": [],
+  "removed_resolutions": [
+    {
+      "resolved": "@bcoe/v8-coverage@1.0.2",
+      "integrity": "sha512-6zABk/ECA/QYSCQ1NGiVwwbQerUCZ+TQbp64Q3AgmfNvurHH0j8TtXa1qbShXA6qqkpAj4V5W8pP6mLe1mcMqA==",
+      "classification": "obsolete_test_runner_or_coverage_dependency",
+      "before_placements": [
+        "@bcoe/v8-coverage"
+      ],
+      "reachable_from_removed_runner": [
+        "@vitest/coverage-v8",
+        "@bcoe/v8-coverage"
+      ]
+    },
+    {
+      "resolved": "@types/chai@5.2.3",
+      "integrity": "sha512-Mw558oeA9fFbv65/y4mHtXDs9bPnFMZAL/jxdPFUpOHHIXX91mcgEHbS5Lahr+pwZFR8A7GQleRWeI6cGFC2UA==",
+      "classification": "obsolete_test_runner_or_coverage_dependency",
+      "before_placements": [
+        "@types/chai"
+      ],
+      "reachable_from_removed_runner": [
+        "vitest",
+        "@types/chai"
+      ]
+    },
+    {
+      "resolved": "@types/deep-eql@4.0.2",
+      "integrity": "sha512-c9h9dVVMigMPc4bwTvC5dxqtqJZwQPePsWjPlpSOnojbor6pGqdk541lfA7AqFQr5pB1BRdq0juY9db81BwyFw==",
+      "classification": "obsolete_test_runner_or_coverage_dependency",
+      "before_placements": [
+        "@types/deep-eql"
+      ],
+      "reachable_from_removed_runner": [
+        "vitest",
+        "@types/chai",
+        "@types/deep-eql"
+      ]
+    },
+    {
+      "resolved": "@vitest/coverage-v8@5.1.2",
+      "integrity": "sha512-VG0JLv0T4kr1fR6QAfe8PTou+Frc4t0u4j+oKgDH3djJpFawzBfGyX14/z56NXoCTNem3OEphzCJhc4DkE62xQ==",
+      "classification": "obsolete_test_runner_or_coverage_dependency",
+      "before_placements": [
+        "@vitest/coverage-v8"
+      ],
+      "reachable_from_removed_runner": [
+        "@vitest/coverage-v8"
+      ]
+    },
+    {
+      "resolved": "@vitest/istanbul-lib-coverage@2.1.1",
+      "integrity": "sha512-pF9nMHHuyQzyEXdkWX3d4wElEKjymfL5TEoofegJn/jK2WjmTLOcJKfJ7/YwYGYdbZf8Ebrt4VDUoBPiTuO9zg==",
+      "classification": "obsolete_test_runner_or_coverage_dependency",
+      "before_placements": [
+        "@vitest/istanbul-lib-coverage"
+      ],
+      "reachable_from_removed_runner": [
+        "@vitest/coverage-v8",
+        "@vitest/istanbul-lib-coverage"
+      ]
+    },
+    {
+      "resolved": "@vitest/istanbul-lib-report@2.1.1",
+      "integrity": "sha512-Qba+8OpQQAbWrmq3u1olh6jqE/vyW4OYJe6TLrrTBpXhjJhbY7Os69wyVvMQmNA64KJhGd5nQ/c7l4io8tPCHQ==",
+      "classification": "obsolete_test_runner_or_coverage_dependency",
+      "before_placements": [
+        "@vitest/istanbul-lib-report"
+      ],
+      "reachable_from_removed_runner": [
+        "@vitest/coverage-v8",
+        "@vitest/istanbul-lib-report"
+      ]
+    },
+    {
+      "resolved": "@vitest/mocker@5.1.2",
+      "integrity": "sha512-UGc97wUIy0Ji2+9GxzHEJiOhiwkaukgE7VYcUNnjpX3sWnwQ8XogmNXX4WyOukxYgKb8Nh2XFa7KId0ZjpmVhQ==",
+      "classification": "obsolete_test_runner_or_coverage_dependency",
+      "before_placements": [
+        "@vitest/mocker"
+      ],
+      "reachable_from_removed_runner": [
+        "vitest",
+        "@vitest/mocker"
+      ]
+    },
+    {
+      "resolved": "@vitest/spy@5.1.2",
+      "integrity": "sha512-PQl0/3+p9GaY71+MHywN6oyHfLhVDD5kcbm7oNRldA2F0ExMU3S8RQdnpteJ9gFAdK5P6KCgE6LqCpUgy57KzA==",
+      "classification": "obsolete_test_runner_or_coverage_dependency",
+      "before_placements": [
+        "@vitest/spy"
+      ],
+      "reachable_from_removed_runner": [
+        "vitest",
+        "@vitest/mocker",
+        "@vitest/spy"
+      ]
+    },
+    {
+      "resolved": "assertion-error@2.0.1",
+      "integrity": "sha512-Izi8RQcffqCeNVgFigKli1ssklIbpHnCYc6AknXGYoB6grJqyeby7jv12JUQgmTAnIDnbck1uxksT4dzN3PWBA==",
+      "classification": "obsolete_test_runner_or_coverage_dependency",
+      "before_placements": [
+        "assertion-error"
+      ],
+      "reachable_from_removed_runner": [
+        "vitest",
+        "@types/chai",
+        "assertion-error"
+      ]
+    },
+    {
+      "resolved": "ast-v8-to-istanbul@1.0.8",
+      "integrity": "sha512-lPdpagk13ANXV+HClJEpCZM7kUsl5XcvgqKzZhaj6Ve1ZFICcY2sGhAN1n1vT0tML6EclT7bfVgTxqL57Gkpow==",
+      "classification": "obsolete_test_runner_or_coverage_dependency",
+      "before_placements": [
+        "ast-v8-to-istanbul"
+      ],
+      "reachable_from_removed_runner": [
+        "@vitest/coverage-v8",
+        "ast-v8-to-istanbul"
+      ]
+    },
+    {
+      "resolved": "chai@6.3.0",
+      "integrity": "sha512-XWAtwJ6OHO+tj0EKCs0Y2UamnyOxseZWltU4x2U2wh8g4AigdjwvtUjvLP2tqkA/avxHEtzxNaqGq/YGNwckKg==",
+      "classification": "obsolete_test_runner_or_coverage_dependency",
+      "before_placements": [
+        "chai"
+      ],
+      "reachable_from_removed_runner": [
+        "vitest",
+        "chai"
+      ]
+    },
+    {
+      "resolved": "es-module-lexer@2.3.2",
+      "integrity": "sha512-poHGpORABojJJucnV9KbOavETW8lBVnphkW77ER5/BQ5Fz7oXSoCNek7IH3vR5nRjdsEz926ibFYX8KtLQmdyw==",
+      "classification": "obsolete_test_runner_or_coverage_dependency",
+      "before_placements": [
+        "es-module-lexer"
+      ],
+      "reachable_from_removed_runner": [
+        "vitest",
+        "es-module-lexer"
+      ]
+    },
+    {
+      "resolved": "estree-walker@3.0.3",
+      "integrity": "sha512-7RUKfXgSMMkzt6ZuXmqapOurLGPPfgj6l9uRZ7lRGolvk0y2yocc35LdcxKC5PQZdn2DMqioAQ2NoWcrTKmm6g==",
+      "classification": "obsolete_test_runner_or_coverage_dependency",
+      "before_placements": [
+        "estree-walker"
+      ],
+      "reachable_from_removed_runner": [
+        "vitest",
+        "@vitest/mocker",
+        "estree-walker"
+      ]
+    },
+    {
+      "resolved": "expect-type@1.4.0",
+      "integrity": "sha512-KfYbmpRm0VbLjEvVa9yGwCi9GI34xvi7A/HXYWQO65CSD2u3MczUJSuwXKFIxlGsgBQizV9q5J9NHj4VG0n+pA==",
+      "classification": "obsolete_test_runner_or_coverage_dependency",
+      "before_placements": [
+        "expect-type"
+      ],
+      "reachable_from_removed_runner": [
+        "vitest",
+        "expect-type"
+      ]
+    },
+    {
+      "resolved": "js-tokens@10.0.2",
+      "integrity": "sha512-DXL98F5NsFBwDz7kcb4UUlrg9ePDgBCPjK4inUYi5gahxsTrKNW8Oh6F3WAuh7hntbP41EL/DkUYccRsDfLQLQ==",
+      "classification": "obsolete_test_runner_or_coverage_dependency",
+      "before_placements": [
+        "js-tokens"
+      ],
+      "reachable_from_removed_runner": [
+        "@vitest/coverage-v8",
+        "ast-v8-to-istanbul",
+        "js-tokens"
+      ]
+    },
+    {
+      "resolved": "magicast@0.5.5",
+      "integrity": "sha512-UicdXN8zQ3JHlxVq+28afMXPr1z7WNY6+7EJnzTdQWkTAlMLF5fNCCKxJHBQwGaNGR11581EiQmQzx73+MvszA==",
+      "classification": "obsolete_test_runner_or_coverage_dependency",
+      "before_placements": [
+        "magicast"
+      ],
+      "reachable_from_removed_runner": [
+        "@vitest/coverage-v8",
+        "magicast"
+      ]
+    },
+    {
+      "resolved": "obug@3.0.0",
+      "integrity": "sha512-5vvB5+W7ePv+p3uqxi+RcW1XAzLW0/hxt3/4X4Lc4qHudzOhmBiBwOY6DRob4WnanAEGvNcLjF+KNOufrUoEQw==",
+      "classification": "obsolete_test_runner_or_coverage_dependency",
+      "before_placements": [
+        "obug"
+      ],
+      "reachable_from_removed_runner": [
+        "vitest",
+        "obug"
+      ]
+    },
+    {
+      "resolved": "std-env@4.3.0",
+      "integrity": "sha512-OtU/EgQ1kIm5KwqQpBC6ZEMXrZRui11w8zgfTWp8cdO9B8OaPsbA8bTHO2P+HNo1VlUTGMVBwPhydu6poeXiag==",
+      "classification": "obsolete_test_runner_or_coverage_dependency",
+      "before_placements": [
+        "std-env"
+      ],
+      "reachable_from_removed_runner": [
+        "vitest",
+        "std-env"
+      ]
+    },
+    {
+      "resolved": "tinybench@6.2.5",
+      "integrity": "sha512-b/8GRMdnY4cqkfCLyaFpTGIv1qwfi3oT0mWaepwT++6Z/ZrYehNfZZ2JDKVLKGhNoEkS3IIB1ELtCT0XS5DtOA==",
+      "classification": "obsolete_test_runner_or_coverage_dependency",
+      "before_placements": [
+        "tinybench"
+      ],
+      "reachable_from_removed_runner": [
+        "vitest",
+        "tinybench"
+      ]
+    },
+    {
+      "resolved": "tinyrainbow@3.2.0",
+      "integrity": "sha512-LgO3D9yZJjApUiuUfl9iFAwrtaX4+lok3wJIqttGoKCHlWUqHqbQpnxCf82L8FjgKsh4iGo78hqJwgL8F6To2A==",
+      "classification": "obsolete_test_runner_or_coverage_dependency",
+      "before_placements": [
+        "tinyrainbow"
+      ],
+      "reachable_from_removed_runner": [
+        "@vitest/coverage-v8",
+        "tinyrainbow"
+      ]
+    },
+    {
+      "resolved": "vitest@5.1.2",
+      "integrity": "sha512-VIa2wXV208WraXUbzH+dQUrGcFpPuaiRA8HlhXS8R6/sy9cynw6OMqGj8fmAlH1hot7huTCtWUE14+FdXU3eLw==",
+      "classification": "obsolete_test_runner_or_coverage_dependency",
+      "before_placements": [
+        "vitest"
+      ],
+      "reachable_from_removed_runner": [
+        "vitest"
+      ]
+    },
+    {
+      "resolved": "why-is-node-running@3.2.1",
+      "integrity": "sha512-Tb2FUhB4vUsGQlfSquQLYkApkuPAFQXGFzxWKHHumVz2dK+X1RUm/HnID4+TfIGYJ1kTcwOaCk/buYCEJr6YjQ==",
+      "classification": "obsolete_test_runner_or_coverage_dependency",
+      "before_placements": [
+        "why-is-node-running"
+      ],
+      "reachable_from_removed_runner": [
+        "vitest",
+        "why-is-node-running"
+      ]
+    }
+  ],
+  "relocations": [
+    {
+      "resolved": "estree-walker@2.0.2",
+      "integrity": "sha512-Rfkk/Mp/DL7JVje3u18FxFujQlTNR2q6QfMSMB7AvCBx91NGj/ba3kCfza0f6dVDbw7YlRf/nDrn7pQrCCyQ/w==",
+      "before_placements": [
+        "@rollup/pluginutils/estree-walker"
+      ],
+      "after_placements": [
+        "estree-walker"
+      ],
+      "classification": "existing_resolution_hoisted_after_runner_removal"
+    },
+    {
+      "resolved": "js-tokens@4.0.0",
+      "integrity": "sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ==",
+      "before_placements": [
+        "@babel/code-frame/js-tokens"
+      ],
+      "after_placements": [
+        "js-tokens"
+      ],
+      "classification": "existing_resolution_hoisted_after_runner_removal"
+    }
+  ],
+  "workspace_metadata_rule": "Removed vitest and @vitest/coverage-v8 only; existing remaining dependency versions, integrity, platform, dependency and peer metadata retained.",
+  "frozen_lockfile_only_recheck": "Passed with no lock drift; no node_modules installation performed. Fresh lifecycle and frozen-install-twice acceptance remains root verification."
+}

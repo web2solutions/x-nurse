@@ -1,5 +1,5 @@
 import { LocalCalendar } from '@x-nurse/domain';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 
 import TrainingSessions from './training-sessions';
 import {

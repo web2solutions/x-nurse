@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import MolecularStructure from './molecular-structure';
 
 const sdf = `Example\n calculated\n\n  3  2  0  0  0  0            999 V2000

@@ -18,53 +18,97 @@ jobs:
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      XNU_TOOLING_ATTESTATION_FILE: ${{ runner.temp }}/tooling-runtime-checks.jsonl
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-          cache: pnpm
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        id: bun
+        with:
+          bun-version-file: .bun-version
+
+      - name: Cache Bun package downloads
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-${{ runner.arch }}-bun-${{ steps.bun.outputs.bun-version }}-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-bun-${{ steps.bun.outputs.bun-version }}-
 
       - name: Install
-        run: pnpm install --frozen-lockfile
+        run: |
+          . ./tools/toolchain/environment.sh
+          bun --bun install --frozen-lockfile
+          git diff --exit-code -- package.json bun.lock '**/package.json'
+
+      - name: Verify the canonical tooling runtime and production boundary
+        run: |
+          . ./tools/toolchain/environment.sh
+          bun run toolchain:check
 
       - name: Lint
-        run: pnpm lint
+        run: |
+          . ./tools/toolchain/environment.sh
+          bun run lint
 
       - name: Typecheck
         run: |
-          pnpm typecheck
-          pnpm --filter @x-nurse/site exec tsc --noEmit -p tsconfig.json
-          pnpm --filter @x-nurse/web exec tsc --noEmit -p tsconfig.json
-          pnpm --filter @x-nurse/backoffice-web exec tsc --noEmit -p tsconfig.json
+          . ./tools/toolchain/environment.sh
+          bun run typecheck
+          bun run typecheck:production
+          bun --preload ./tools/toolchain/runtime.cjs --bun ./node_modules/typescript/bin/tsc --noEmit -p apps/site/tsconfig.json
+          bun --preload ./tools/toolchain/runtime.cjs --bun ./node_modules/typescript/bin/tsc --noEmit -p apps/web/tsconfig.json
+          bun --preload ./tools/toolchain/runtime.cjs --bun ./node_modules/typescript/bin/tsc --noEmit -p apps/backoffice-web/tsconfig.json
 
       - name: Tests with the 99% line threshold and the architecture test
         env:
           CI: 'true'
-        run: pnpm test
+        run: |
+          . ./tools/toolchain/environment.sh
+          bun run test:coverage
 
       - name: Secret scan
-        run: pnpm secrets
+        run: |
+          . ./tools/toolchain/environment.sh
+          bun run secrets
 
       - name: Dependency audit
-        run: pnpm audit
+        run: |
+          . ./tools/toolchain/environment.sh
+          bun audit
 
       - name: Build the web apps
         run: |
-          pnpm --filter @x-nurse/site build
-          pnpm --filter @x-nurse/web build
-          pnpm --filter @x-nurse/backoffice-web build
+          . ./tools/toolchain/environment.sh
+          bun run --filter @x-nurse/site build
+          bun run --filter @x-nurse/web build
+          bun run --filter @x-nurse/backoffice-web build
 
       # Fails closed when the NAME_GUARD_PATTERNS secret is missing.
       - name: Confidential-name guard on commits not yet on dev
         env:
           NAME_GUARD_PATTERNS: ${{ secrets.NAME_GUARD_PATTERNS }}
-        run: pnpm guard history
+        run: |
+          . ./tools/toolchain/environment.sh
+          bun run guard history
+
+      - name: Require tooling runtime evidence
+        run: test -s "$XNU_TOOLING_ATTESTATION_FILE"
+
+      - name: Keep tooling runtime evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: tooling-runtime-checks
+          path: ${{ runner.temp }}/tooling-runtime-checks.jsonl
+          retention-days: 7
 
   # AGENTS.md section 9: done means a Playwright test through the real UI and API on real Postgres.
   e2e:
@@ -129,6 +173,8 @@ jobs:
       API_PORT: '8788'
       API_ORIGIN: http://127.0.0.1:8788
       E2E_SITE_PRODUCTION: '1'
+      E2E_APPLICATION_RUNTIME: node
+      XNU_TOOLING_ATTESTATION_FILE: ${{ runner.temp }}/tooling-runtime-e2e.jsonl
       ALLOWED_ORIGINS: http://127.0.0.1:5176,http://127.0.0.1:5177,http://127.0.0.1:3100
       APP_ORIGIN: http://127.0.0.1:5176
       BACKOFFICE_ORIGIN: http://127.0.0.1:5177
@@ -139,7 +185,7 @@ jobs:
       OPERATOR_SECRET_KEY: AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=
       # CI-only health-field master key (32 bytes of 0x02); never used outside the CI database.
       HEALTH_FIELD_KEYS: 'k1:AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI='
-      # Same deny-list as the checks job: `pnpm import:programs` (007/T-107) fails
+      # Same deny-list as the checks job: `bun run import:programs` (007/T-107) fails
       # closed without it, which turns every e2e spec that imports programs red.
       NAME_GUARD_PATTERNS: ${{ secrets.NAME_GUARD_PATTERNS }}
       JOB_SECRET: ci-only-job-secret-not-a-real-secret-0000000000
@@ -149,21 +195,38 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-          cache: pnpm
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        id: bun
+        with:
+          bun-version-file: .bun-version
+
+      - name: Cache Bun package downloads
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-${{ runner.arch }}-bun-${{ steps.bun.outputs.bun-version }}-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-bun-${{ steps.bun.outputs.bun-version }}-
 
       - name: Install
-        run: pnpm install --frozen-lockfile
+        run: |
+          . ./tools/toolchain/environment.sh
+          bun --bun install --frozen-lockfile
+          git diff --exit-code -- package.json bun.lock '**/package.json'
 
       - name: Migrate the database
-        run: pnpm db:migrate
+        run: |
+          . ./tools/toolchain/environment.sh
+          bun run db:migrate
 
       - name: Install Chromium for Playwright
-        run: pnpm exec playwright install --with-deps chromium
+        run: |
+          . ./tools/toolchain/environment.sh
+          bun --preload ./tools/toolchain/runtime.cjs --bun ./node_modules/@playwright/test/cli.js install --with-deps chromium
 
       - name: Build the public site for browser tests
         env:
@@ -171,22 +234,40 @@ jobs:
           API_ORIGIN: http://127.0.0.1:8788
           NEXT_PUBLIC_APP_URL: http://127.0.0.1:5176
           NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3100
-        run: pnpm --filter @x-nurse/site build --webpack
+        run: |
+          . ./tools/toolchain/environment.sh
+          bun run --filter @x-nurse/site build --webpack
 
       - name: End-to-end tests
-        run: pnpm e2e
+        run: |
+          . ./tools/toolchain/environment.sh
+          bun run e2e
 
       - name: Migrate the guide-seed database
         env:
           MIGRATION_DATABASE_URL: postgres://xnurse:xnurse-ci@127.0.0.1:5434/xnurse
           DATABASE_URL: postgres://xnurse_api:xnurse-api-ci-pass@127.0.0.1:5434/xnurse
-        run: pnpm db:migrate
+        run: |
+          . ./tools/toolchain/environment.sh
+          bun run db:migrate
+
+      - name: Build the public site for guide-seed browser tests
+        env:
+          NODE_ENV: production
+          API_ORIGIN: http://127.0.0.1:8868
+          NEXT_PUBLIC_APP_URL: http://127.0.0.1:5256
+          NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3180
+        run: |
+          . ./tools/toolchain/environment.sh
+          bun run --filter @x-nurse/site build --webpack
 
       - name: End-to-end tests on the seeded peptide guide
         env:
           MIGRATION_DATABASE_URL: postgres://xnurse:xnurse-ci@127.0.0.1:5434/xnurse
           DATABASE_URL: postgres://xnurse_api:xnurse-api-ci-pass@127.0.0.1:5434/xnurse
-        run: pnpm e2e:guide-seed
+        run: |
+          . ./tools/toolchain/environment.sh
+          bun run e2e:guide-seed
 
       - name: Build the public site for empty-catalog browser tests
         env:
@@ -194,13 +275,29 @@ jobs:
           API_ORIGIN: http://127.0.0.1:8828
           NEXT_PUBLIC_APP_URL: http://127.0.0.1:5216
           NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3140
-        run: pnpm --filter @x-nurse/site build --webpack
+        run: |
+          . ./tools/toolchain/environment.sh
+          bun run --filter @x-nurse/site build --webpack
 
       - name: End-to-end tests on an empty catalog
         env:
           EMPTY_CATALOG_MIGRATION_DATABASE_URL: postgres://xnurse:xnurse-ci@127.0.0.1:5433/xnurse
           EMPTY_CATALOG_DATABASE_URL: postgres://xnurse_api:xnurse-api-ci-pass@127.0.0.1:5433/xnurse
-        run: pnpm e2e:empty-catalog
+        run: |
+          . ./tools/toolchain/environment.sh
+          bun run e2e:empty-catalog
+
+      - name: Bun-hosted development browser smoke
+        env:
+          E2E_APPLICATION_RUNTIME: bun
+          E2E_SITE_PRODUCTION: '0'
+          E2E_SUITE: development
+          XNU_TOOLING_ATTESTATION_FILE: ${{ runner.temp }}/tooling-runtime-development.jsonl
+        run: |
+          . ./tools/toolchain/environment.sh
+          bun run e2e --config playwright.development.config.ts
+          git diff --exit-code -- apps/web/src/styles.css
+          test -s "$XNU_TOOLING_ATTESTATION_FILE"
 
       - name: Keep the Playwright report
         if: failure()
@@ -211,4 +308,18 @@ jobs:
             playwright-report/
             playwright-report-empty-catalog/
             playwright-report-guide-seed/
+            playwright-report-development/
+          retention-days: 7
+
+      - name: Require tooling runtime evidence
+        run: test -s "$XNU_TOOLING_ATTESTATION_FILE"
+
+      - name: Keep tooling runtime evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: tooling-runtime-e2e
+          path: |
+            ${{ runner.temp }}/tooling-runtime-e2e.jsonl
+            ${{ runner.temp }}/tooling-runtime-development.jsonl
           retention-days: 7

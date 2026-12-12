@@ -5,7 +5,7 @@ import {
 import type { Sequelize } from 'sequelize';
 import {
   afterEach, beforeEach, describe, expect, it,
-} from 'vitest';
+} from 'bun:test';
 import { dryRunDatabase } from './dry-run-database';
 import { withGroup } from './group-access';
 import HealthFieldVault from './health-field-vault';

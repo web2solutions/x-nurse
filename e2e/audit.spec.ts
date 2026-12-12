@@ -1,6 +1,7 @@
 import { createHmac, randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
+import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import { origins } from './origins';
 
 // T-115 (XNU-83, 003/FR-018, AC-018.1): two operators act, the super admin filters the audit
@@ -12,7 +13,7 @@ const password = 'operator long password';
 
 function createOperator(roles: string): string {
   const email = `e2e-audit-${randomUUID()}@example.test`;
-  execFileSync('pnpm', ['--filter', '@x-nurse/adapters', 'operator:create'], {
+  execFileSync(process.execPath, new EngineeringProcess().cliArguments('packages/adapters/src/operator-cli.ts'), {
     env: {
       ...process.env, OPERATOR_EMAIL: email, OPERATOR_PASSWORD: password, OPERATOR_ROLES: roles,
     },

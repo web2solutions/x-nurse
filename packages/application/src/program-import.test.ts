@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 
 import ProgramImporter from './program-importer';
 import StartProgram from './start-program';

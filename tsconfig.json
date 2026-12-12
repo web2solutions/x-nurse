@@ -9,5 +9,10 @@
     "apps/site",
     "apps/web",
     "apps/backoffice-web"
-  ]
+  ],
+  "compilerOptions": {
+    "types": [
+      "bun"
+    ]
+  }
 }

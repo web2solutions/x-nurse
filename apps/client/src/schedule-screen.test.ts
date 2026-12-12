@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import {
   confirmDose, groupDay, recordAdHoc, recordBatch, rejectDose, restoreRejected, undoDose,
 } from './schedule-screen';

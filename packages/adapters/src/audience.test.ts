@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { authorizeAccess, signAccessToken } from './access-token';
 
 const secret = 'test-only-secret';

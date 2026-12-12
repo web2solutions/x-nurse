@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import ApiClient, { type FetchLike } from './api-client';
 
 function answering(status: number, body: unknown, seen: string[] = []): FetchLike {
@@ -11,14 +11,14 @@ function answering(status: number, body: unknown, seen: string[] = []): FetchLik
 describe('api client', () => {
   it('reads the health answer from the API base url', async () => {
     const seen: string[] = [];
-    const body = { status: 'ok', database: 'ok' };
+    const body = { status: 'ok', database: 'ok' } as const;
     const client = new ApiClient('http://api.test/', answering(200, body, seen));
     await expect(client.health()).resolves.toEqual(body);
     expect(seen).toEqual(['http://api.test/v1/health']);
   });
 
   it('returns the degraded answer when the database is unavailable', async () => {
-    const body = { status: 'degraded', database: 'unavailable' };
+    const body = { status: 'degraded', database: 'unavailable' } as const;
     await expect(new ApiClient('', answering(503, body)).health()).resolves.toEqual(body);
   });
 
@@ -453,7 +453,7 @@ describe('training api client (007)', () => {
     };
     const memberPost = {
       id: 'post-1',
-      area: 'blog',
+      area: 'blog' as const,
       title: 'Nota',
       body: 'Texto',
       createdAt: '2026-12-08T00:00:00.000Z',

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { locales } from '@x-nurse/i18n';
 import { renderFlow } from './copy';
 

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { DoseParser, GuideModel, type GuideInput } from './guide-model';
 
 function guide(patch: Partial<GuideInput> & {

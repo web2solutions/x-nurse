@@ -1,4 +1,6 @@
-// pnpm e2e:guide-seed (XNU-135, must-fix 2): proves the peptide-guide seed end to end — the
+import EngineeringProcess from '../tooling/engineering-process.mjs';
+import '../tooling/optional-env.mjs';
+// bun run e2e:guide-seed (XNU-135, must-fix 2): proves the peptide-guide seed end to end — the
 // API boots with GUIDE_SEED on, imports seed/peptide-guide.json into an isolated database,
 // and the public site renders the imported guide. The main suite keeps GUIDE_SEED=off, so
 // this proof needs a database of its own: xnurse_guide_seed_<offset>.
@@ -11,36 +13,24 @@
 //
 // CI is unchanged: its Postgres service is already dedicated to the job, so the wrapper only
 // forwards to playwright there.
-import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
-
-// Values already set (CI) win over .env, as in playwright.config.ts.
-if (existsSync(`${root}.env`)) {
-  process.loadEnvFile(`${root}.env`);
-}
+const tooling = new EngineeringProcess(root);
 
 function fail(message) {
   process.stderr.write(`e2e:guide-seed: ${message}\n`);
   process.exit(1);
 }
 
-function step(command, args, env) {
-  const result = spawnSync(command, args, { cwd: root, env, stdio: 'inherit' });
-  if (result.status !== 0) {
-    process.exit(result.status ?? 1);
-  }
-}
 
 const env = { ...process.env, E2E_SUITE: 'guide-seed' };
 delete env.GUIDE_SEED;
 
 if (process.env.CI) {
-  step('pnpm', ['exec', 'playwright', 'test', '-c', 'playwright.guide-seed.config.ts', ...process.argv.slice(2)], env);
+  tooling.playwright(['test', '-c', 'playwright.guide-seed.config.ts', ...process.argv.slice(2)], env);
   process.exit(0);
 }
 
@@ -90,5 +80,5 @@ const isolatedEnv = {
   API_LOG_FILE: process.env.API_LOG_FILE ?? join(root, 'test-results', 'api-requests-guide-seed.log'),
 };
 
-step('pnpm', ['db:migrate'], isolatedEnv);
-step('pnpm', ['exec', 'playwright', 'test', '-c', 'playwright.guide-seed.config.ts', ...process.argv.slice(2)], isolatedEnv);
+tooling.step(['run', 'db:migrate'], isolatedEnv);
+tooling.playwright(['test', '-c', 'playwright.guide-seed.config.ts', ...process.argv.slice(2)], isolatedEnv);

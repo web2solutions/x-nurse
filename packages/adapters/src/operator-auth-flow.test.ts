@@ -3,7 +3,7 @@ import { TotpVerifier } from '@x-nurse/domain';
 import type { Sequelize } from 'sequelize';
 import {
   afterEach, beforeEach, describe, expect, it,
-} from 'vitest';
+} from 'bun:test';
 import AesSecretBox from './aes-secret-box';
 import nodeHmacSha1 from './node-hmac-sha1';
 import ArgonHasher from './argon-hasher';

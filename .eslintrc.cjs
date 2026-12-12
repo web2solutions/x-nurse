@@ -18,13 +18,14 @@ module.exports = {
     'tools/architecture/fixtures/',
   ],
   rules: {
+    'import/extensions': ['error', 'ignorePackages', { mjs: 'always', js: 'never', jsx: 'never', ts: 'never', tsx: 'never' }],
     'import/no-extraneous-dependencies': ['error', {
       devDependencies: [
-        'vitest.config.ts',
         'playwright.config.ts',
         'playwright.public-review.config.ts',
         'playwright.empty-catalog.config.ts',
         'playwright.guide-seed.config.ts',
+        'playwright.development.config.ts',
         'e2e/**',
         'apps/client/vite.config.ts',
         'apps/backoffice/vite.config.ts',
@@ -38,10 +39,10 @@ module.exports = {
   },
   overrides: [
     {
-      // Node runs these tools with --experimental-strip-types, which needs explicit extensions.
+      // Tool entry points use explicit extensions without a bundler's module resolution.
       files: ['tools/*/src/**/*.ts'],
       rules: {
-        'import/extensions': ['error', 'ignorePackages', { ts: 'always' }],
+        'import/extensions': ['error', 'ignorePackages', { ts: 'always', mjs: 'always' }],
       },
     },
   ],

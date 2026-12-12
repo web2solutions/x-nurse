@@ -1,6 +1,6 @@
 import {
   afterEach, beforeEach, describe, expect, it,
-} from 'vitest';
+} from 'bun:test';
 import type { Sequelize } from 'sequelize';
 import { type CustomerContext, GroupSettingsEditor } from '@x-nurse/application';
 import { migrateUp, migrationsDirectory } from './migrate';

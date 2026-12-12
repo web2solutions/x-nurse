@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 
 import BodyFatReport from './body-fat';
 import BodyFatGuard, { type BodyFatInputs } from './body-fat-inputs';

@@ -1,4 +1,6 @@
-// pnpm e2e (XNU-135): local end-to-end runs never touch the shared development database.
+import EngineeringProcess from '../tooling/engineering-process.mjs';
+import '../tooling/optional-env.mjs';
+// bun run e2e (XNU-135): local end-to-end runs never touch the shared development database.
 // Every seed the suites write (accounts, operators, published products) lands in a database
 // of its own, so the public catalog the development servers serve stays free of test data.
 //
@@ -11,33 +13,20 @@
 //
 // CI is unchanged: its Postgres service is already dedicated to the job, so the wrapper only
 // forwards to playwright there.
-import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
-
-// Values already set (CI) win over .env, as in playwright.config.ts.
-if (existsSync(`${root}.env`)) {
-  process.loadEnvFile(`${root}.env`);
-}
+const tooling = new EngineeringProcess(root);
 
 function fail(message) {
   process.stderr.write(`e2e: ${message}\n`);
   process.exit(1);
 }
 
-function step(command, args, env) {
-  const result = spawnSync(command, args, { cwd: root, env, stdio: 'inherit' });
-  if (result.status !== 0) {
-    process.exit(result.status ?? 1);
-  }
-}
-
 if (process.env.CI) {
-  step('pnpm', ['exec', 'playwright', 'test', ...process.argv.slice(2)], process.env);
+  tooling.playwright(['test', ...process.argv.slice(2)], process.env);
   process.exit(0);
 }
 
@@ -91,5 +80,5 @@ const env = {
   API_LOG_FILE: process.env.API_LOG_FILE ?? join(root, 'test-results', 'api-requests.log'),
 };
 
-step('pnpm', ['db:migrate'], env);
-step('pnpm', ['exec', 'playwright', 'test', ...process.argv.slice(2)], env);
+tooling.step(['run', 'db:migrate'], env);
+tooling.playwright(['test', ...process.argv.slice(2)], env);

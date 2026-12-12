@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import GuideCategoryVocabulary from './guide-category-vocabulary';
 import GuideImporter, { type GuideSeedRecord, type GuideSeedStore, type GuideWrite } from './guide-importer';
 

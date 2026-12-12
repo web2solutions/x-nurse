@@ -1,5 +1,5 @@
 import type { Server } from 'node:http';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import {
   hashPassword, migrateUp, migrationsDirectory,
   PostgresFoodStore, PostgresWeightStore,

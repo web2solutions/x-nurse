@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
+import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import { bearer, member } from './nutrition-support';
 import { origins } from './origins';
 
@@ -74,15 +75,7 @@ test('AC-022.1 a seeded steroid, supplement, and food show through the real prod
     nutrients: { calories: 100, protein: 3 },
   }]));
   const root = fileURLToPath(new URL('..', import.meta.url));
-  const seeded = spawnSync(process.execPath, [
-    '--env-file-if-exists=.env',
-    '--experimental-strip-types',
-    '--import',
-    './tools/node-ts/register.mjs',
-    'tools/seed/src/seed-cli.ts',
-    compounds,
-    foods,
-  ], {
+  const seeded = spawnSync(process.execPath, new EngineeringProcess().cliArguments('tools/seed/src/seed-cli.ts', [compounds, foods]), {
     cwd: root, env: process.env, encoding: 'utf8',
   });
   expect(seeded.status, `${seeded.stdout}\n${seeded.stderr}`).toBe(0);

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import type { StackCatalogStore, StackSummary, StackView } from '@x-nurse/application';
 import PublicNameGuard from './public-name-guard';
 import StackController from './stack-controller';

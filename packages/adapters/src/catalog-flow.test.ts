@@ -2,7 +2,7 @@ import { CatalogEditor, type OperatorContext, type ProductDraft } from '@x-nurse
 import type { Sequelize } from 'sequelize';
 import {
   afterEach, beforeEach, describe, expect, it,
-} from 'vitest';
+} from 'bun:test';
 import { dryRunDatabase } from './dry-run-database';
 import { migrateUp, migrationsDirectory } from './migrate';
 import PostgresCatalogStore from './postgres-catalog-store';

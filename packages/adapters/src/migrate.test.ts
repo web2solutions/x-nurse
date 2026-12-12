@@ -1,13 +1,13 @@
 import {
   describe, expect, it,
-} from 'vitest';
+} from 'bun:test';
 import { dryRunDatabase as pgliteDatabase } from './dry-run-database';
 import { createSequelize, migrateDown, migrateUp } from './migrate';
 import { runMigrateCli } from './migrate-cli';
 
 const sampleDirectory = new URL('../migrations-sample/', import.meta.url);
 
-describe('migration pipeline', { timeout: 120_000 }, () => {
+describe('migration pipeline', () => {
   it('uses Postgres when the pipeline is given a database url', async () => {
     const sequelize = createSequelize('postgres://pipeline:pipeline@127.0.0.1:1/x_nurse');
     expect(sequelize.getDialect()).toBe('postgres');

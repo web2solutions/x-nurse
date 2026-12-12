@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { DiaryEntry, Food, type FoodProps } from '@x-nurse/domain';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 
 import LogDiaryEntry, { type DiaryEntryStore, type DiaryFoodReader } from './log-diary-entry';
 

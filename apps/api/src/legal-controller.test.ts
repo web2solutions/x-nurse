@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import type { LegalDocuments, OperatorSignIn } from '@x-nurse/application';
 import LegalController from './legal-controller';
 import type CustomerGate from './customer-gate';

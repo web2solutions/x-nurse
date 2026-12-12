@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { dryRunDatabase } from './dry-run-database';
 import { insertAuditEvent } from './audit-log';
 import { migrateDown, migrateUp } from './migrate';

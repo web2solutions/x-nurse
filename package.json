@@ -2,38 +2,45 @@
   "name": "x-nurse",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@11.20.0",
+  "packageManager": "bun@1.4.5",
   "engines": {
-    "node": ">=22"
+    "node": ">=22",
+    "bun": "1.4.5"
   },
   "scripts": {
-    "lint": "eslint . --ext .js,.jsx,.ts,.tsx",
-    "test": "vitest run",
-    "typecheck": "tsc --noEmit",
-    "typecheck:site": "tsc --noEmit -p apps/site/tsconfig.json",
-    "db:migrate": "pnpm --filter @x-nurse/adapters migrate",
-    "db:migrate:undo": "pnpm --filter @x-nurse/adapters migrate:undo",
-    "secrets": "node --experimental-strip-types packages/adapters/src/secret-scan.ts",
-    "model": "pnpm --filter @x-nurse/model dev",
-    "prepare": "husky",
-    "arch": "vitest run tools/architecture --coverage.enabled=false",
-    "guard": "node --experimental-strip-types tools/name-guard/src/cli.ts",
-    "dev": "node tools/dev/dev.mjs",
-    "e2e": "node tools/e2e/local-database.mjs",
-    "e2e:empty-catalog": "node tools/e2e/empty-catalog.mjs",
-    "e2e:guide-seed": "node tools/e2e/guide-seed.mjs",
-    "operator:create": "pnpm --filter @x-nurse/adapters operator:create",
-    "import:programs": "pnpm --filter @x-nurse/adapters import:programs",
-    "import:foods": "pnpm --filter @x-nurse/adapters import:foods",
-    "seed": "pnpm --filter @x-nurse/seed seed && pnpm --filter @x-nurse/adapters seed:guide"
+    "lint": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs ./node_modules/eslint/bin/eslint.js . --ext .js,.jsx,.ts,.tsx",
+    "test": "bun test --isolate --parallel=4 --timeout=120000",
+    "typecheck": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs ./node_modules/typescript/bin/tsc --noEmit",
+    "typecheck:site": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs ./node_modules/typescript/bin/tsc --noEmit -p apps/site/tsconfig.json",
+    "db:migrate": "bun run --filter @x-nurse/adapters migrate",
+    "db:migrate:undo": "bun run --filter @x-nurse/adapters migrate:undo",
+    "secrets": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs packages/adapters/src/secret-scan.ts",
+    "model": "bun run --filter @x-nurse/model dev",
+    "prepare": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs ./node_modules/husky/bin.mjs",
+    "arch": "bun test --isolate --timeout=120000 tools/architecture",
+    "guard": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/name-guard/src/cli.ts",
+    "dev": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/dev/dev.mjs",
+    "e2e": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/e2e/local-database.mjs",
+    "e2e:empty-catalog": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/e2e/empty-catalog.mjs",
+    "e2e:guide-seed": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/e2e/guide-seed.mjs",
+    "operator:create": "bun run --filter @x-nurse/adapters operator:create",
+    "import:programs": "bun run --filter @x-nurse/adapters import:programs",
+    "import:foods": "bun run --filter @x-nurse/adapters import:foods",
+    "seed": "bun run --filter @x-nurse/seed seed && bun run --filter @x-nurse/adapters seed:guide",
+    "test:watch": "bun test --watch --isolate --timeout=120000",
+    "test:coverage": "bun test --isolate --parallel=4 --timeout=120000 --coverage --coverage-reporter=lcov && bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/test-coverage/src/cli.ts",
+    "toolchain:check": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/toolchain/src/check.ts",
+    "audit": "bun audit",
+    "typecheck:production": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs ./node_modules/typescript/bin/tsc --noEmit -p tsconfig.production.json"
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-angular": "21.3.0",
     "@playwright/test": "1.65.2",
+    "@types/bun": "1.4.5",
+    "@types/node": "26.6.11",
     "@typescript-eslint/eslint-plugin": "7.18.0",
     "@typescript-eslint/parser": "7.18.0",
-    "@vitest/coverage-v8": "5.1.2",
     "dependency-cruiser": "18.9.0",
     "eslint": "8.57.1",
     "eslint-config-airbnb-base": "15.0.0",
@@ -41,7 +48,21 @@
     "eslint-plugin-import": "2.32.0",
     "husky": "9.1.7",
     "pg": "8.16.3",
-    "typescript": "5.9.3",
-    "vitest": "5.1.2"
+    "typescript": "5.9.3"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "tools/*"
+  ],
+  "trustedDependencies": [
+    "argon2"
+  ],
+  "overrides": {
+    "cross-spawn@>=7.0.0 <7.1.1": "^7.1.1",
+    "uuid@<11.1.1": "^11.1.1",
+    "minimatch@>=7.0.0 <11.0.8": "^11.0.8",
+    "glob@>=9.0.0 <14.0.6": "^14.0.6",
+    "rimraf@<4": "^6.0.0"
   }
 }

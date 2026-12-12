@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import type { Product } from '@x-nurse/contracts';
 import {
   citedDoses, compareHref, compareSlugs, doseMcg, guideList, guideText, logAxis, massLabel,

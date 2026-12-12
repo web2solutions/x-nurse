@@ -2,7 +2,7 @@ import { AttemptLimits } from '@x-nurse/application';
 import type { Sequelize } from 'sequelize';
 import {
   afterEach, beforeEach, describe, expect, it,
-} from 'vitest';
+} from 'bun:test';
 import { dryRunDatabase } from './dry-run-database';
 import { migrateUp, migrationsDirectory } from './migrate';
 import PostgresAttemptStore from './postgres-attempt-store';

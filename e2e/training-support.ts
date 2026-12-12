@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
 import pg from 'pg';
+import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 
 import { origins } from './origins';
 
@@ -127,13 +128,7 @@ export function createOperator(roles: string): string {
   const email = `e2e-training-${randomUUID()}@example.test`;
   const created = spawnSync(
     process.execPath,
-    [
-      '--env-file-if-exists=.env',
-      '--experimental-strip-types',
-      '--import',
-      './tools/node-ts/register.mjs',
-      'packages/adapters/src/operator-cli.ts',
-    ],
+    new EngineeringProcess().cliArguments('packages/adapters/src/operator-cli.ts'),
     {
       cwd: fileURLToPath(new URL('..', import.meta.url)),
       env: {
@@ -311,20 +306,12 @@ export function changeSetFile(programs: unknown[]): string {
 }
 
 /** Runs the real import command against the real database; answers both output streams — the
- * CLI writes its summary to stderr. Node is invoked directly because the pnpm shim swallows
- * piped output. */
+ * CLI writes its summary to stderr. Bun invokes the locked CLI directly. */
 export function importPrograms(file: string, extraEnv: Record<string, string> = {}): string {
   const root = fileURLToPath(new URL('..', import.meta.url));
   const result = spawnSync(
     process.execPath,
-    [
-      '--env-file-if-exists=.env',
-      '--experimental-strip-types',
-      '--import',
-      './tools/node-ts/register.mjs',
-      'packages/adapters/src/import-programs-cli.ts',
-      file,
-    ],
+    new EngineeringProcess().cliArguments('packages/adapters/src/import-programs-cli.ts', [file]),
     {
       cwd: root, env: { ...process.env, ...extraEnv }, stdio: 'pipe', encoding: 'utf8',
     },

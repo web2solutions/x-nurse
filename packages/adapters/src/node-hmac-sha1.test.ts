@@ -1,5 +1,5 @@
 import { TotpVerifier } from '@x-nurse/domain';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import nodeHmacSha1 from './node-hmac-sha1';
 
 describe('node:crypto HMAC-SHA-1 (XNU-76, ASVS 6.2.2)', () => {

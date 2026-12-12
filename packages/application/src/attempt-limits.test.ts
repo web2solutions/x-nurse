@@ -1,6 +1,6 @@
 import {
   describe, expect, it,
-} from 'vitest';
+} from 'bun:test';
 import AttemptLimits, {
   type AttemptRule, type AttemptStore, type LimitedAction,
 } from './attempt-limits';
