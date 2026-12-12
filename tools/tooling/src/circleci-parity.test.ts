@@ -1,5 +1,9 @@
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import {
+  existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { YAML } from 'bun';
 import { expect, it } from 'bun:test';
 
@@ -52,17 +56,22 @@ it('010/T-018 isolates the write key in the main-only job after both required ga
   expect(configuration.workflows).toMatchObject({
     CI: {
       jobs: [
-        'checks', 'e2e', { 'sync-dev': { requires: ['checks', 'e2e'], filters: { branches: { only: 'main' } } } },
+        'checks', 'e2e', {
+          'sync-dev': { context: 'x-nurse-dev-sync', requires: ['checks', 'e2e'], filters: { branches: { only: 'main' } } },
+        },
       ],
     },
   });
-  expect(configuration.jobs['sync-dev']!.steps.some((step) => step.add_ssh_keys)).toBe(true);
+  expect(configuration.jobs['sync-dev']!.steps.some((step) => step.add_ssh_keys)).toBe(false);
   const synchronization = readFileSync('.circleci/sync-dev.sh', 'utf8');
   expect(synchronization).toContain('git merge-base --is-ancestor origin/dev "$CIRCLE_SHA1"');
   expect(synchronization).toContain('git push origin "$CIRCLE_SHA1:refs/heads/dev"');
   expect(synchronization).toContain('StrictHostKeyChecking=yes');
   expect(synchronization).toContain('IdentitiesOnly=yes');
   expect(synchronization).not.toContain('--force');
+  expect(synchronization).toContain('XNU_DEV_SYNC_SSH_KEY:?');
+  expect(synchronization.indexOf('unset XNU_DEV_SYNC_SSH_KEY')).toBeLessThan(synchronization.indexOf('git fetch'));
+  expect(synchronization).toContain('trap \'rm -rf -- "$key_dir"\' EXIT');
 });
 
 it('010/T-017 validates shell syntax and refuses sync from a non-main branch', () => {
@@ -74,4 +83,24 @@ it('010/T-017 validates shell syntax and refuses sync from a non-main branch', (
     env: { ...process.env, CIRCLE_BRANCH: 'feature', CIRCLE_SHA1: 'a'.repeat(40) }, encoding: 'utf8',
   });
   expect(refused.status).not.toBe(0);
+  const fixture = mkdtempSync(path.join(tmpdir(), 'xnu missing sync credential '));
+  const called = path.join(fixture, 'git-called');
+  try {
+    writeFileSync(path.join(fixture, 'git'), `#!/bin/sh\nprintf called > '${called}'\nexit 99\n`, { mode: 0o700 });
+    const missing = spawnSync('bash', ['.circleci/sync-dev.sh'], {
+      env: {
+        ...process.env,
+        PATH: `${fixture}${path.delimiter}${process.env.PATH ?? ''}`,
+        CIRCLE_BRANCH: 'main',
+        CIRCLE_SHA1: 'a'.repeat(40),
+        XNU_DEV_SYNC_SSH_KEY: '',
+      },
+      encoding: 'utf8',
+    });
+    expect(missing.status).not.toBe(0);
+    expect(missing.stderr).toContain('restricted dev-sync context credential is missing');
+    expect(existsSync(called)).toBe(false);
+  } finally {
+    rmSync(fixture, { recursive: true, force: true });
+  }
 });
