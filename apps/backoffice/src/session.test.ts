@@ -1,5 +1,5 @@
 import { TotpVerifier } from '@x-nurse/domain';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { createOperatorDesk, idleLimitMs } from './session';
 
 describe('operator session', () => {

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { confirmWithStock } from './rules';
 import LocalCalendar from './local-calendar';
 

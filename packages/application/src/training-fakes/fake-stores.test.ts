@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 
 import FakeAttemptStore from './fake-attempt-store';
 import FakeFeedStore from './fake-feed-store';

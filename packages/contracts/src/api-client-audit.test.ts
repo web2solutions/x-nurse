@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import ApiClient from './api-client';
 import ApiFailure from './api-failure';
 
@@ -9,7 +9,7 @@ const entry = {
   roles: ['catalog editor'],
   action: 'catalog:read',
   target: 'products',
-  result: 'allowed',
+  result: 'allowed' as const,
   at: '2026-12-07T10:00:00.000Z',
   origin: '127.0.0.1 test',
   correlationId: 'c-1',

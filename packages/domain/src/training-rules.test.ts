@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 
 import LoadSuggestion from './load-suggestion';
 import LogRedaction from './log-redaction';

@@ -1,7 +1,7 @@
 import type { Sequelize, Transaction } from 'sequelize';
 import {
   afterEach, beforeEach, describe, expect, it,
-} from 'vitest';
+} from 'bun:test';
 import { dryRunDatabase } from './dry-run-database';
 import { withAccount } from './group-access';
 import { migrateDown, migrateUp, migrationsDirectory } from './migrate';

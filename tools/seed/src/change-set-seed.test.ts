@@ -6,7 +6,7 @@ import {
 import { dryRunDatabase } from '@x-nurse/adapters/testing';
 import {
   afterEach, beforeEach, describe, expect, it,
-} from 'vitest';
+} from 'bun:test';
 import ChangeSetSeed from './change-set-seed.ts';
 
 const operator: OperatorContext = {

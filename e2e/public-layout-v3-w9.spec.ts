@@ -7,7 +7,7 @@ import { db } from './training-support';
 // compare entry on the sheet (G23).
 test('the sheet groups questions by topic, maps the cited sites and starts a comparison', async ({ page, request }) => {
   const database = new URL(process.env.MIGRATION_DATABASE_URL ?? 'postgres://invalid.invalid/').pathname;
-  expect(!!process.env.CI || /^\/xnurse_e2e_\d+$/u.test(database), 'Use the isolated pnpm e2e database.').toBe(true);
+  expect(!!process.env.CI || /^\/xnurse_e2e_\d+$/u.test(database), 'Use the isolated bun run e2e database.').toBe(true);
   const scenario = await publishProduct(request, {
     sealedShelfDays: null, reconstitutedShelfDays: null,
   });

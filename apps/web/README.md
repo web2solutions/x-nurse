@@ -20,11 +20,11 @@ prescribes and it is not a store.
 
 ## Run
 
-Usually through the root stack (`pnpm dev`), which starts it on port 5176. Standalone:
+Usually through the root stack (`bun run dev`), which starts it on port 5176. Standalone:
 
 ```sh
-pnpm --filter @x-nurse/web dev      # http://127.0.0.1:5176
-pnpm --filter @x-nurse/web build    # tsc + vite build
+bun run --filter @x-nurse/web dev      # http://127.0.0.1:5176
+bun run --filter @x-nurse/web build    # tsc + vite build
 ```
 
 In end-to-end runs the port moves by `E2E_PORT_OFFSET` (see `e2e/origins.ts`); Playwright

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import LocaleNegotiator from './locale-negotiator';
 
 describe('LocaleNegotiator (005/FR-016)', () => {

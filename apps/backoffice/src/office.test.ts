@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { openOffice } from './office';
-import { renderBackoffice } from './shell';
+import { renderBackoffice } from './index';
 
 describe('backoffice desk', () => {
   it('signs in and runs the desk', async () => {

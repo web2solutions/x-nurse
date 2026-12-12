@@ -4,7 +4,7 @@ import { publishProduct } from './support';
 
 // XNU-99, 005/FR-001: the home shows only real catalog data. The empty-catalog states of
 // AC-002.4 need a database where nothing is published, so they run in the isolated suite
-// e2e/empty-catalog (`pnpm e2e:empty-catalog`, XNU-112), not on this shared database.
+// e2e/empty-catalog (`bun run e2e:empty-catalog`, XNU-112), not on this shared database.
 
 const { site } = origins;
 

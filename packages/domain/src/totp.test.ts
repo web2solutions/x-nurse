@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import TotpVerifier, { type HmacSha1 } from './totp';
 
 /** Web Crypto HMAC-SHA-1: a vetted implementation for the tests; the API passes node:crypto. */

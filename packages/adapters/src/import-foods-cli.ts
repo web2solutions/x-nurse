@@ -10,7 +10,7 @@ export type ImportFoodsCliEnv = Record<string, string | undefined>;
 const diskFile: SnapshotFilePort = { read: (path) => readFile(path, 'utf8') };
 
 /**
- * Owner tool `pnpm import:foods <file>` (008/T-107, FR-018): applies the food snapshot
+ * Owner tool `bun run import:foods <file>` (008/T-107, FR-018): applies the food snapshot
  * as the app_operator database role. The module graph has no HTTP client aimed at the
  * outside source and no model SDK; a missing file stops before any write (008/AC-018.1).
  */

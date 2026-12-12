@@ -4,7 +4,7 @@ import {
 import type { Sequelize } from 'sequelize';
 import {
   afterEach, beforeEach, describe, expect, it,
-} from 'vitest';
+} from 'bun:test';
 import { dryRunDatabase } from './dry-run-database';
 import HealthFieldVault from './health-field-vault';
 import { migrateUp, migrationsDirectory } from './migrate';
@@ -233,7 +233,7 @@ describe('inventory on Postgres (XNU-81, 001/FR-007..FR-009, FR-020, FR-046)', (
       .resolves.toEqual({ status: 'refused', code: 'quantity_invalid' });
 
     await expect(inventory.list(other, false)).resolves.toEqual([]);
-    const missing = { status: 'not_found' };
+    const missing = { status: 'not_found' } as const;
     await expect(inventory.reconstitute(other, needs.value.id, { volumeMl: 1 }))
       .resolves.toEqual(missing);
     await expect(inventory.open(other, added.value.id)).resolves.toEqual(missing);

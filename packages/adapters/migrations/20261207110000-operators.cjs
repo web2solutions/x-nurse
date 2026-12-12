@@ -1,6 +1,6 @@
 // Operators and their sessions (S1 part 2, 003/FR-002, AC-002.1 to AC-002.4).
 //
-// Operators are created by the owner tool `pnpm operator:create`, which runs as the migration
+// Operators are created by the owner tool `bun run operator:create`, which runs as the migration
 // owner. The API reads and updates them only as app_auth. The second-factor secret is stored
 // sealed with AES-256-GCM under OPERATOR_SECRET_KEY, never in clear text. totp_last_step makes
 // each code single-use. Sessions keep only a hash of the bearer token and end after 30 minutes

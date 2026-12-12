@@ -27,9 +27,16 @@ This project is spec-driven. Before planning or writing any code:
   `rtk grep`, `rtk find`, `rtk ls`, `rtk read`, `rtk diff`, `rtk test <cmd>`, `rtk err <cmd>`,
   `rtk docker`, `rtk tsc`, `rtk vitest`, `rtk jest`, `rtk pnpm`.
 - For any other command, wrap it with `rtk proxy <command>` (for example
-  `rtk proxy bun run <script>`, `rtk proxy npm run <script>`).
+  `rtk proxy bun run <script>`, `rtk proxy bun test <file>`).
+- Install dependencies with `rtk proxy bun run install:frozen`; its private launcher keeps
+  trusted dependency lifecycle scripts on the pinned Bun runtime.
 - Fall back to the raw command only when `rtk` would hide output the task needs verbatim
   (for example a full log requested by the user); say so when you do.
+
+The canonical JavaScript/TypeScript engineering runtime is the Bun version in
+`.bun-version`; invoke project scripts with `rtk proxy bun run <script>`. Node remains the
+explicit production application host. Engineering commands must not silently fall back to
+Node or restore a second package-manager lockfile (spec 010, decision 0021).
 
 ## 2. Caveman — compress agent prose
 

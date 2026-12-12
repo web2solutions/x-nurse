@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import type { ComparisonPairs, OperatorSignIn } from '@x-nurse/application';
 import PairsController from './pairs-controller';
 import type { ApiRequest } from './router';

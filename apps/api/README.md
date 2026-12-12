@@ -6,7 +6,7 @@ site (`apps/site`, server-side) through one versioned HTTP contract under `/v1`.
 
 ## Stack
 
-- Node.js 22+, run directly on TypeScript sources (`--experimental-strip-types`, via
+- Node.js 22+ in production, run directly on TypeScript sources (`--experimental-strip-types`, via
   `tools/node-ts/register.mjs`) — no build step.
 - No web framework: routing is the project's own `Router` class (`src/router.ts`); every
   handler is an object-oriented controller wired by constructor injection in
@@ -20,15 +20,18 @@ site (`apps/site`, server-side) through one versioned HTTP contract under `/v1`.
 Everything starts together with the root script:
 
 ```sh
-pnpm dev        # creates .env, starts Postgres (docker compose), migrates, runs api+web+backoffice+site
+bun run dev        # creates .env, starts Postgres (docker compose), migrates, runs api+web+backoffice+site
 ```
 
 Or just the API, once `.env` exists and Postgres is migrated:
 
 ```sh
-pnpm db:migrate
-pnpm --filter @x-nurse/api start
+bun run db:migrate
+bun run --filter @x-nurse/api dev    # Bun development host
 ```
+
+Production retains the explicit Node entry point: `bun run --filter @x-nurse/api start`
+(or its `node` command from `package.json` when Bun is absent from the application host).
 
 Default listen address: `http://127.0.0.1:8788` (`API_HOST`/`API_PORT`). Liveness:
 `GET /v1/health`. In end-to-end runs every port moves by `E2E_PORT_OFFSET`

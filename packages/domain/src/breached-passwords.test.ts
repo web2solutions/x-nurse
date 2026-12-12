@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import BreachedPasswords from './breached-passwords';
 
 // The digest function is a port: the tests inject a fixed table, so the unit test proves

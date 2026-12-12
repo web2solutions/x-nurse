@@ -1,7 +1,7 @@
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { bundledBreachedPasswords, loadBreachedPasswords, sha1Hex } from './breached-passwords';
 
 // The bundled list is the real refusal data of 002/FR-027; these tests pin both the

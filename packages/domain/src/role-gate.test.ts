@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { ruleErrorMessage } from '@x-nurse/i18n';
 import OperatorGate, { type AuditRow, type OperatorGateInput } from './operator-gate';
 import {

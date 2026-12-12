@@ -18,7 +18,7 @@ services:
       timeout: 3s
       retries: 30
 
-  # Isolated database of the empty-catalog suite (XNU-112, `pnpm e2e:empty-catalog`). It lives in
+  # Isolated database of the empty-catalog suite (XNU-112, `bun run e2e:empty-catalog`). It lives in
   # memory, so every start is a fresh cluster with no published product.
   postgres-empty-catalog:
     profiles: ['empty-catalog']

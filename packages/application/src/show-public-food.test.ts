@@ -1,5 +1,5 @@
 import { Food, type FoodProps, type NutrientEstimateRecord } from '@x-nurse/domain';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 
 import ShowPublicFood, { type PublicFoodReader } from './show-public-food';
 

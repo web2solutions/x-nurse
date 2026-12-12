@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 
 import TrainingWeight from './training-weight';
 import { FakeWeightStore, fixedClock } from './training-fakes';

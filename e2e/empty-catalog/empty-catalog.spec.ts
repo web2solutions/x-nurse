@@ -3,7 +3,7 @@ import { origins } from '../origins';
 import { publishProduct, signUpCustomer } from '../support';
 
 // XNU-112: the empty-catalog states, proven on the isolated database of
-// `pnpm e2e:empty-catalog`, where no suite publishes a product. Real screens, real API,
+// `bun run e2e:empty-catalog`, where no suite publishes a product. Real screens, real API,
 // real Postgres. The site test publishes one supplement and archives it again, so the
 // database is back to no published product when it ends.
 

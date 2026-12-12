@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { confirmationMessage, recoveryMessage } from './auth-mail-messages';
 import GmailMailer from './gmail-mailer';
 import { verifyGoogleIdToken } from './google-id-token';

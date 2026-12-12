@@ -85,7 +85,7 @@ type MolecularProof = {
 const test = base.extend<{ molecular: MolecularProof }>({
   molecular: async ({ page, request }, use) => {
     const database = new URL(process.env.MIGRATION_DATABASE_URL ?? 'postgres://invalid.invalid/').pathname;
-    expect(!!process.env.CI || /^\/xnurse_e2e_\d+$/u.test(database), 'Use the isolated pnpm e2e database.').toBe(true);
+    expect(!!process.env.CI || /^\/xnurse_e2e_\d+$/u.test(database), 'Use the isolated bun run e2e database.').toBe(true);
     const geometry = `${structure.split('\n').slice(3).join('\n').trimEnd()}\n`;
     expect(createHash('sha256').update(geometry).digest('hex')).toBe('42bb7fd85385e3ba78a9d1d0f7c8312408054a458c3ab45c93359a2dc3d70302');
     const scenario = await publishProduct(request, {

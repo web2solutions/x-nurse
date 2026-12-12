@@ -6,7 +6,7 @@ import type { OperationalLog } from '@x-nurse/domain';
 import type { Sequelize } from 'sequelize';
 import {
   afterEach, beforeEach, describe, expect, it,
-} from 'vitest';
+} from 'bun:test';
 import { dryRunDatabase } from './dry-run-database';
 import { migrateUp, migrationsDirectory } from './migrate';
 import PostgresAuditStore from './postgres-audit-store';

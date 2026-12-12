@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PostgresCatalogStore, migrateUp, migrationsDirectory } from '@x-nurse/adapters';
 import { dryRunDatabase } from '@x-nurse/adapters/testing';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import SeedCli, { runSeedCommand } from './seed-cli.ts';
 
 const compound = {
@@ -331,9 +331,7 @@ describe('seed command (006/FR-021, FR-022)', () => {
   it('exits before opening a database when DATABASE_URL is absent', () => {
     const root = fileURLToPath(new URL('../../..', import.meta.url));
     const result = spawnSync(process.execPath, [
-      '--experimental-strip-types',
-      '--import',
-      './tools/node-ts/register.mjs',
+      '--no-env-file',
       'tools/seed/src/seed-cli.ts',
     ], {
       cwd: root,

@@ -18,6 +18,9 @@ export default defineConfig(({ mode }) => ({
     emptyOutDir: true,
   },
   server: {
+    // Native filesystem events can stall in macOS worktrees under Bun.
+    watch: process.versions.bun && process.platform === 'darwin'
+      ? { usePolling: true, interval: 100 } : {},
     host: '127.0.0.1',
     port: 5173,
     proxy: {

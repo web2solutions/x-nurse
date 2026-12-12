@@ -1,6 +1,7 @@
 import { createHmac, randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
+import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import { origins } from './origins';
 
 // 009/FR-001, FR-003, FR-008 (XNU-83 visual wave) and decision 0020 (XNU-67): the backoffice
@@ -25,7 +26,7 @@ function totp(secret: string, at = new Date()): string {
 
 function createOperator(roles: string): string {
   const email = `e2e-visual-${randomUUID()}@example.test`;
-  execFileSync('pnpm', ['--filter', '@x-nurse/adapters', 'operator:create'], {
+  execFileSync(process.execPath, new EngineeringProcess().cliArguments('packages/adapters/src/operator-cli.ts'), {
     env: {
       ...process.env, OPERATOR_EMAIL: email, OPERATOR_PASSWORD: password, OPERATOR_ROLES: roles,
     },

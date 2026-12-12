@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import type {
   AffiliateProgram, AttemptLimits, ProgramResult, ProgramView,
 } from '@x-nurse/application';

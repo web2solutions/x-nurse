@@ -1,13 +1,16 @@
+import './tools/tooling/optional-env.mjs';
 import { defineConfig, devices } from '@playwright/test';
+import EngineeringProcess from './tools/tooling/engineering-process.mjs';
 import { origins, ports } from './e2e/origins';
 
-// XNU-112: the empty-catalog suite. Run it with `pnpm e2e:empty-catalog`, which migrates the
+// XNU-112: the empty-catalog suite. Run it with `bun run e2e:empty-catalog`, which migrates the
 // isolated database and points DATABASE_URL at it before this file loads. Real screens, real
 // API, real Postgres, as in playwright.config.ts, on a database where nothing is published.
 if (process.env.E2E_SUITE !== 'empty-catalog') {
-  throw new Error('Run the empty-catalog suite with `pnpm e2e:empty-catalog`.');
+  throw new Error('Run the empty-catalog suite with `bun run e2e:empty-catalog`.');
 }
 
+const tooling = new EngineeringProcess();
 const env = {
   ...process.env,
   API_PORT: String(ports.api),
@@ -43,23 +46,20 @@ export default defineConfig({
   // Never reuse a running server: one started by the main suite reads the shared database.
   webServer: [
     {
-      command: 'pnpm --filter @x-nurse/api start',
+      ...tooling.api(env),
       url: `${origins.api}/v1/health`,
-      env,
       reuseExistingServer: false,
       timeout: 60_000,
     },
     {
-      command: `pnpm --filter @x-nurse/web exec vite --host 127.0.0.1 --port ${ports.web} --strictPort`,
+      ...tooling.vite('web', env, ports.web),
       url: origins.web,
-      env,
       reuseExistingServer: false,
       timeout: 60_000,
     },
     {
-      command: `pnpm --filter @x-nurse/site exec next ${siteMode} --hostname 127.0.0.1 --port ${ports.site}`,
+      ...tooling.site(process.env.E2E_SITE_PRODUCTION === '1' ? { ...env, NODE_ENV: 'production' } : env, siteMode, ports.site),
       url: `${origins.site}/calculadoras`,
-      env: process.env.E2E_SITE_PRODUCTION === '1' ? { ...env, NODE_ENV: 'production' } : env,
       reuseExistingServer: false,
       // A cold Next compile on a busy machine can take more than two minutes.
       timeout: 180_000,

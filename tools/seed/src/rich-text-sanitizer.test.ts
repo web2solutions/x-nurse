@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import RichTextSanitizer from './rich-text-sanitizer.ts';
 
 describe('RichTextSanitizer (006/T-011, FR-008, AC-008.1)', () => {

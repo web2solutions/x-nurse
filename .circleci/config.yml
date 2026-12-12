@@ -1,0 +1,287 @@
+# 010/FR-005–008, ADR0022, XNU-161: complete Bun tooling and Node production proof.
+version: '2.1'
+executors:
+  linux:
+    machine:
+      image: ubuntu-2404:2026.12.1
+    resource_class: large
+    working_directory: ~/project
+jobs:
+  checks:
+    executor: linux
+    environment:
+      CI: 'true'
+      XNU_TOOLING_ATTESTATION_FILE: /tmp/tooling-runtime-checks.jsonl
+    steps:
+      - checkout:
+          method: full
+      - run:
+          name: Fetch complete integration history
+          command: |-
+            if [ "$(git rev-parse --is-shallow-repository)" = true ]; then git fetch --unshallow origin; fi
+            git fetch origin main dev
+      - restore_cache:
+          keys:
+            - v1-xnu-linux-amd64-node22.23.1-bun-{{ checksum ".bun-version" }}-{{ checksum "bun.lock" }}
+            - v1-xnu-linux-amd64-node22.23.1-bun-{{ checksum ".bun-version" }}-
+      - run:
+          name: Install verified Bun and Node application host
+          command: bash .circleci/bootstrap.sh
+      - run:
+          name: Install
+          command: |
+            . ./tools/toolchain/environment.sh
+            bun run install:frozen
+            git diff --exit-code -- package.json bun.lock '**/package.json'
+          no_output_timeout: 20m
+      - save_cache:
+          key: v1-xnu-linux-amd64-node22.23.1-bun-{{ checksum ".bun-version" }}-{{ checksum "bun.lock" }}
+          paths:
+            - ~/.cache/xnu-toolchain-downloads
+            - ~/.bun/install/cache
+      - run:
+          name: Verify the canonical tooling runtime and production boundary
+          command: |
+            . ./tools/toolchain/environment.sh
+            bun run toolchain:check
+          no_output_timeout: 20m
+      - run:
+          name: Lint
+          command: |
+            . ./tools/toolchain/environment.sh
+            bun run lint
+          no_output_timeout: 20m
+      - run:
+          name: Typecheck
+          command: |
+            . ./tools/toolchain/environment.sh
+            bun run typecheck
+            bun run typecheck:production
+            bun --preload ./tools/toolchain/runtime.cjs --bun ./node_modules/typescript/bin/tsc --noEmit -p apps/site/tsconfig.json
+            bun --preload ./tools/toolchain/runtime.cjs --bun ./node_modules/typescript/bin/tsc --noEmit -p apps/web/tsconfig.json
+            bun --preload ./tools/toolchain/runtime.cjs --bun ./node_modules/typescript/bin/tsc --noEmit -p apps/backoffice-web/tsconfig.json
+          no_output_timeout: 20m
+      - run:
+          name: Tests with the 99% line threshold and the architecture test
+          command: |
+            . ./tools/toolchain/environment.sh
+            bun run test:coverage
+          no_output_timeout: 20m
+          environment:
+            CI: 'true'
+      - run:
+          name: Secret scan
+          command: |
+            . ./tools/toolchain/environment.sh
+            bun run secrets
+          no_output_timeout: 20m
+      - run:
+          name: Dependency audit
+          command: |
+            . ./tools/toolchain/environment.sh
+            bun audit
+          no_output_timeout: 20m
+      - run:
+          name: Build the web apps
+          command: |
+            . ./tools/toolchain/environment.sh
+            bun run --filter @x-nurse/site build
+            bun run --filter @x-nurse/web build
+            bun run --filter @x-nurse/backoffice-web build
+          no_output_timeout: 20m
+      - run:
+          name: Confidential-name guard on commits not yet on dev
+          command: |
+            . ./tools/toolchain/environment.sh
+            bun run guard history
+          no_output_timeout: 20m
+      - run:
+          name: Require tooling runtime evidence
+          command: test -s "$XNU_TOOLING_ATTESTATION_FILE"
+          no_output_timeout: 20m
+      - store_artifacts:
+          path: /tmp/tooling-runtime-checks.jsonl
+  e2e:
+    executor: linux
+    environment:
+      CI: 'true'
+      MIGRATION_DATABASE_URL: postgres://xnurse:xnurse-ci@127.0.0.1:5432/xnurse
+      DATABASE_URL: postgres://xnurse_api:xnurse-api-ci-pass@127.0.0.1:5432/xnurse
+      API_HOST: 127.0.0.1
+      API_PORT: '8788'
+      API_ORIGIN: http://127.0.0.1:8788
+      E2E_SITE_PRODUCTION: '1'
+      E2E_APPLICATION_RUNTIME: node
+      ALLOWED_ORIGINS: http://127.0.0.1:5176,http://127.0.0.1:5177,http://127.0.0.1:3100
+      APP_ORIGIN: http://127.0.0.1:5176
+      BACKOFFICE_ORIGIN: http://127.0.0.1:5177
+      ACCESS_TOKEN_SECRET: ci-only-access-secret-not-a-real-secret-000000
+      MAILPIT_URL: http://127.0.0.1:8025
+      MAIL_FROM: no-reply@x-nurse.local
+      OPERATOR_SECRET_KEY: AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=
+      HEALTH_FIELD_KEYS: k1:AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=
+      JOB_SECRET: ci-only-job-secret-not-a-real-secret-0000000000
+      XNU_TOOLING_ATTESTATION_FILE: /tmp/tooling-runtime-e2e.jsonl
+    steps:
+      - checkout:
+          method: full
+      - run:
+          name: Fetch complete integration history
+          command: |-
+            if [ "$(git rev-parse --is-shallow-repository)" = true ]; then git fetch --unshallow origin; fi
+            git fetch origin main dev
+      - restore_cache:
+          keys:
+            - v1-xnu-linux-amd64-node22.23.1-bun-{{ checksum ".bun-version" }}-{{ checksum "bun.lock" }}
+            - v1-xnu-linux-amd64-node22.23.1-bun-{{ checksum ".bun-version" }}-
+      - run:
+          name: Install verified Bun and Node application host
+          command: bash .circleci/bootstrap.sh
+      - run:
+          name: Install
+          command: |
+            . ./tools/toolchain/environment.sh
+            bun run install:frozen
+            git diff --exit-code -- package.json bun.lock '**/package.json'
+          no_output_timeout: 20m
+      - save_cache:
+          key: v1-xnu-linux-amd64-node22.23.1-bun-{{ checksum ".bun-version" }}-{{ checksum "bun.lock" }}
+          paths:
+            - ~/.cache/xnu-toolchain-downloads
+            - ~/.bun/install/cache
+      - run:
+          name: Start isolated Postgres services and Mailpit
+          command: bash .circleci/services.sh
+          no_output_timeout: 5m
+      - run:
+          name: Migrate the database
+          command: |
+            . ./tools/toolchain/environment.sh
+            bun run db:migrate
+          no_output_timeout: 20m
+      - run:
+          name: Install Chromium for Playwright
+          command: |
+            . ./tools/toolchain/environment.sh
+            bun --preload ./tools/toolchain/runtime.cjs --bun ./node_modules/@playwright/test/cli.js install --with-deps chromium
+          no_output_timeout: 20m
+      - run:
+          name: Build the public site for browser tests
+          command: |
+            . ./tools/toolchain/environment.sh
+            bun run --filter @x-nurse/site build --webpack
+          no_output_timeout: 20m
+          environment:
+            NODE_ENV: production
+            API_ORIGIN: http://127.0.0.1:8788
+            NEXT_PUBLIC_APP_URL: http://127.0.0.1:5176
+            NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3100
+      - run:
+          name: End-to-end tests
+          command: |
+            . ./tools/toolchain/environment.sh
+            timeout --signal=TERM --kill-after=10s 30m bun run e2e
+          no_output_timeout: 20m
+      - run:
+          name: Migrate the guide-seed database
+          command: |
+            . ./tools/toolchain/environment.sh
+            bun run db:migrate
+          no_output_timeout: 20m
+          environment:
+            MIGRATION_DATABASE_URL: postgres://xnurse:xnurse-ci@127.0.0.1:5434/xnurse
+            DATABASE_URL: postgres://xnurse_api:xnurse-api-ci-pass@127.0.0.1:5434/xnurse
+      - run:
+          name: Build the public site for guide-seed browser tests
+          command: |
+            . ./tools/toolchain/environment.sh
+            bun run --filter @x-nurse/site build --webpack
+          no_output_timeout: 20m
+          environment:
+            NODE_ENV: production
+            API_ORIGIN: http://127.0.0.1:8868
+            NEXT_PUBLIC_APP_URL: http://127.0.0.1:5256
+            NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3180
+      - run:
+          name: End-to-end tests on the seeded peptide guide
+          command: |
+            . ./tools/toolchain/environment.sh
+            timeout --signal=TERM --kill-after=10s 30m bun run e2e:guide-seed
+          no_output_timeout: 20m
+          environment:
+            MIGRATION_DATABASE_URL: postgres://xnurse:xnurse-ci@127.0.0.1:5434/xnurse
+            DATABASE_URL: postgres://xnurse_api:xnurse-api-ci-pass@127.0.0.1:5434/xnurse
+      - run:
+          name: Build the public site for empty-catalog browser tests
+          command: |
+            . ./tools/toolchain/environment.sh
+            bun run --filter @x-nurse/site build --webpack
+          no_output_timeout: 20m
+          environment:
+            NODE_ENV: production
+            API_ORIGIN: http://127.0.0.1:8828
+            NEXT_PUBLIC_APP_URL: http://127.0.0.1:5216
+            NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3140
+      - run:
+          name: End-to-end tests on an empty catalog
+          command: |
+            . ./tools/toolchain/environment.sh
+            timeout --signal=TERM --kill-after=10s 30m bun run e2e:empty-catalog
+          no_output_timeout: 20m
+          environment:
+            EMPTY_CATALOG_MIGRATION_DATABASE_URL: postgres://xnurse:xnurse-ci@127.0.0.1:5433/xnurse
+            EMPTY_CATALOG_DATABASE_URL: postgres://xnurse_api:xnurse-api-ci-pass@127.0.0.1:5433/xnurse
+      - run:
+          name: Bun-hosted development browser smoke
+          command: |
+            . ./tools/toolchain/environment.sh
+            timeout --signal=TERM --kill-after=10s 30m bun run e2e --config playwright.development.config.ts
+            git diff --exit-code -- apps/web/src/styles.css
+            test -s "$XNU_TOOLING_ATTESTATION_FILE"
+          no_output_timeout: 20m
+          environment:
+            E2E_APPLICATION_RUNTIME: bun
+            E2E_SITE_PRODUCTION: '0'
+            E2E_SUITE: development
+            XNU_TOOLING_ATTESTATION_FILE: /tmp/tooling-runtime-development.jsonl
+      - run:
+          name: Require tooling runtime evidence
+          command: test -s "$XNU_TOOLING_ATTESTATION_FILE"
+          no_output_timeout: 20m
+      - store_artifacts:
+          path: playwright-report
+      - store_artifacts:
+          path: playwright-report-empty-catalog
+      - store_artifacts:
+          path: playwright-report-guide-seed
+      - store_artifacts:
+          path: playwright-report-development
+      - store_artifacts:
+          path: /tmp/tooling-runtime-e2e.jsonl
+      - store_artifacts:
+          path: /tmp/tooling-runtime-development.jsonl
+      - run:
+          name: Close only owned CI service containers
+          when: always
+          command: docker rm --force xnu-postgres xnu-postgres-empty xnu-postgres-guide xnu-mailpit > /dev/null
+  sync-dev:
+    executor: linux
+    steps:
+      - checkout:
+          method: full
+      - run:
+          name: Fast-forward dev to the current tested main commit
+          command: bash .circleci/sync-dev.sh
+workflows:
+  CI:
+    jobs:
+      - checks
+      - e2e
+      - sync-dev:
+          context: x-nurse-dev-sync
+          requires:
+            - checks
+            - e2e
+          filters:
+            branches:
+              only: main

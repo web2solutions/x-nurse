@@ -19,13 +19,16 @@ no commerce.
 
 ## Run
 
-Usually through the root stack (`pnpm dev`), which starts it on port 3100. Standalone:
+Usually through the root stack (`bun run dev`), which starts it on port 3100. Standalone:
 
 ```sh
-pnpm --filter @x-nurse/site dev      # http://127.0.0.1:3100
-pnpm --filter @x-nurse/site build
-pnpm --filter @x-nurse/site start
+bun run --filter @x-nurse/site dev      # http://127.0.0.1:3100
+bun run --filter @x-nurse/site build
+bun run --filter @x-nurse/site start
 ```
+
+Development and builds execute under the pinned Bun runtime. Production `start` selects
+Node explicitly, including the Bun-built Next output.
 
 In end-to-end runs the port moves by `E2E_PORT_OFFSET` (see `e2e/origins.ts`); Playwright
 waits on `/calculadoras`.

@@ -1,2 +1,3 @@
-pnpm guard message "$1"
-pnpm exec commitlint --edit "$1"
+. ./tools/toolchain/environment.sh
+bun run guard message "$1"
+bun --preload ./tools/toolchain/runtime.cjs --bun ./node_modules/@commitlint/cli/cli.js --edit "$1"

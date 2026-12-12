@@ -21,7 +21,7 @@ const sarmsDefault = new URL('../../../seed/sarms-supplies.json', import.meta.ur
 const stacksDefault = new URL('../../../seed/stacks.json', import.meta.url);
 
 /**
- * `pnpm seed` (006/FR-021, FR-022). Both files are read before any write. The running
+ * `bun run seed` (006/FR-021, FR-022). Both files are read before any write. The running
  * command never opens a network connection: the compound snapshot and the food snapshot
  * are files. A missing or unreadable file stops the run. The food stage still makes no
  * call to an outside source.

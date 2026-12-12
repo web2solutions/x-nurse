@@ -1,12 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import ApiClient from './api-client';
 import ApiFailure from './api-failure';
 
 const operator = {
   id: '00000000-0000-4000-8000-000000000001',
   email: 'op@example.com',
-  roles: ['support'],
-  status: 'invited',
+  roles: ['support' as const],
+  status: 'invited' as const,
   secondFactor: false,
   createdAt: '2026-12-11T10:00:00.000Z',
   inviteExpiresAt: '2026-12-18T10:00:00.000Z',

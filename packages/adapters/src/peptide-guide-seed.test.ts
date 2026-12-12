@@ -14,7 +14,7 @@ import {
   peptideGuideStringKeys,
   peptideGuideTextKeys,
 } from '@x-nurse/domain';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import type { Sequelize } from 'sequelize';
 import { dryRunDatabase } from './dry-run-database';
 import ImportGuidesCli, { peptideGuideSeedFile } from './import-guides-cli';

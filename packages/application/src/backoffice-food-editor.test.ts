@@ -1,7 +1,7 @@
 import {
   DiaryAccessPolicy, Food, FoodImporter, type FoodProps, type NutrientEstimateRecord,
 } from '@x-nurse/domain';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 
 import BackofficeFoodEditor, { type BackofficeFoodStore } from './backoffice-food-editor';
 

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { ruleErrorMessage, validationErrorMessage } from '@x-nurse/i18n';
 import {
   acceptInvitation,

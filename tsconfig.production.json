@@ -1,0 +1,18 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": [
+      "node"
+    ]
+  },
+  "exclude": [
+    "apps/site",
+    "apps/web",
+    "apps/backoffice-web",
+    "**/*.test.ts",
+    "tools/architecture/**",
+    "tools/test-coverage/**",
+    "tools/toolchain/**",
+    "tools/tooling/**"
+  ]
+}

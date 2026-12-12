@@ -1,6 +1,6 @@
 import {
   describe, expect, it,
-} from 'vitest';
+} from 'bun:test';
 import AffiliateProgram, {
   type AffiliateProgramStore, type OwnAffiliate,
 } from './affiliate-program';

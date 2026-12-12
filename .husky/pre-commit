@@ -6,6 +6,8 @@ case "$branch" in
     ;;
 esac
 
-pnpm guard staged
-pnpm lint
-pnpm arch
+. ./tools/toolchain/environment.sh
+bun run toolchain:check
+bun run guard staged
+bun run lint
+bun run arch

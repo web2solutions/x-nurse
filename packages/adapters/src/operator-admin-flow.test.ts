@@ -5,7 +5,7 @@ import type { OperationalLog } from '@x-nurse/domain';
 import type { Sequelize } from 'sequelize';
 import {
   afterEach, beforeEach, describe, expect, it,
-} from 'vitest';
+} from 'bun:test';
 import AesSecretBox from './aes-secret-box';
 import ArgonHasher from './argon-hasher';
 import { dryRunDatabase } from './dry-run-database';
