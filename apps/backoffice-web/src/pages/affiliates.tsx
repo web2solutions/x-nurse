@@ -1,5 +1,5 @@
 import {
-  type FormEvent, useCallback, useEffect, useState,
+  type FormEvent, useCallback, useEffect, useRef, useState,
 } from 'react';
 import { HandCoins } from 'lucide-react';
 import {
@@ -23,6 +23,7 @@ const states: Record<string, [Tone, string]> = {
 };
 
 const money = (cents: number) => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const formatCommission = (cents: number) => (cents / 100).toFixed(2).replace('.', ',');
 const when = (value: string | null) => (value === null ? '—'
   : new Date(value).toLocaleDateString('pt-BR', { dateStyle: 'short' }));
 const today = () => new Date().toISOString().slice(0, 10);
@@ -86,6 +87,9 @@ export function AffiliatesPage() {
   const [commission, setCommission] = useState<number | null>(null);
   const [commissionInput, setCommissionInput] = useState('');
   const [savingCommission, setSavingCommission] = useState(false);
+  // The operator's typing wins over any in-flight reload: a background load (StrictMode
+  // double-mount, refresh after a decision) must not reset the input being edited.
+  const commissionTouched = useRef(false);
 
   const load = useCallback(async () => {
     if (!session) {
@@ -94,8 +98,10 @@ export function AffiliatesPage() {
     try {
       const listed = await api.adminAffiliates(session.token);
       setRows(listed.affiliates);
-      setCommission(listed.commissionCents);
-      setCommissionInput((listed.commissionCents / 100).toFixed(2).replace('.', ','));
+      setCommission((known) => (commissionTouched.current ? known : listed.commissionCents));
+      setCommissionInput((known) => (commissionTouched.current
+        ? known
+        : formatCommission(listed.commissionCents)));
     } catch (failure) {
       setRows([]);
       setMessage(affiliateFailure(failure));
@@ -161,8 +167,10 @@ export function AffiliatesPage() {
     setSavingCommission(true);
     try {
       const listed = await api.adminSetCommission(session.token, commissionValue);
+      commissionTouched.current = false;
       setRows(listed.affiliates);
       setCommission(listed.commissionCents);
+      setCommissionInput(formatCommission(listed.commissionCents));
       setMessage(listed.commissionCents === 0
         ? 'Comissão desligada: novos cadastros não geram comissão.'
         : `Novos cadastros pelo link geram ${money(listed.commissionCents)} de comissão.`);
@@ -288,7 +296,10 @@ export function AffiliatesPage() {
               inputMode="decimal"
               className="w-32"
               value={commissionInput}
-              onChange={(event) => setCommissionInput(event.target.value)}
+              onChange={(event) => {
+                commissionTouched.current = true;
+                setCommissionInput(event.target.value);
+              }}
             />
           )}
         </Field>
