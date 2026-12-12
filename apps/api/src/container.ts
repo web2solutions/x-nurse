@@ -10,12 +10,14 @@ import {
   PostgresDeletionStore, PostgresCoachStore, PostgresFeedbackStore, PostgresContentCategoryStore,
   PostgresEditorialStore, PostgresComparisonPairStore, PostgresLegalDocumentStore,
   PostgresAffiliateStore, PostgresOperationsStore, PostgresSessionStore,
+  PostgresAffiliateProgramStore,
   PostgresScheduleStore, PostgresStackStore, RandomTokens, SystemClock, UuidSource,
 } from '@x-nurse/adapters';
 import {
   AccountSearch, AccountSupport, AttemptLimits, AuditQuery, CatalogEditor, CloseAccount,
   CustomerRecovery, DeletionRequests, FeedbackDesk, ContentCategories, EditorialDesk,
   ComparisonPairs, LegalDocuments, AffiliateDesk, OperationsDesk, TrainingSessions,
+  AffiliateProgram,
   CustomerSessions, CustomerSignUp, DashboardSummary, DoseSchedule, GroupSettingsEditor,
   HealthReveals, InventoryKeeper, MemberDirectory, OperatorAdmin, OperatorSignIn, ProfileBook,
   type AuthPorts,
@@ -47,6 +49,7 @@ import PairsController from './pairs-controller';
 import LegalController from './legal-controller';
 import AffiliateController from './affiliate-controller';
 import OperationsController from './operations-controller';
+import AffiliateProgramController from './affiliate-program-controller';
 import RevealController from './reveal-controller';
 import HealthController from './health-controller';
 import CustomerGate from './customer-gate';
@@ -186,11 +189,15 @@ export default class Container {
       clock,
       saveAudit: (row) => auditStore.audit(row),
     }), operators);
+    const affiliateLink = (code: string) => `${config.appOrigin}/criar-conta?ref=${encodeURIComponent(code)}`;
     const affiliates = new AffiliateController(new AffiliateDesk({
       store: new PostgresAffiliateStore(this.sequelize),
       clock,
       saveAudit: (row) => auditStore.audit(row),
-    }), operators, (code) => `${config.appOrigin}/criar-conta?ref=${encodeURIComponent(code)}`);
+    }), operators, affiliateLink);
+    const affiliateProgram = new AffiliateProgramController(new AffiliateProgram({
+      store: new PostgresAffiliateProgramStore(this.sequelize), ids: ports.ids, clock,
+    }), gate, limits, affiliateLink);
     // The jobs a super admin may run again (003/FR-019): the same work the scheduler runs.
     const operations = new OperationsController(new OperationsDesk({
       store: new PostgresOperationsStore(this.sequelize),
@@ -416,6 +423,11 @@ export default class Container {
       .add('GET', affiliatePaths.adminAffiliate, (request) => affiliates.detail(request))
       .add('POST', affiliatePaths.adminCommission, (request) => affiliates.commission(request))
       .add('POST', affiliatePaths.adminPayout, (request) => affiliates.payout(request))
+      .add('PUT', affiliatePaths.adminCommissionSetting, (request) => affiliates.setCommission(request))
+      .add('GET', affiliatePaths.appAffiliate, (request) => affiliateProgram.view(request))
+      .add('POST', affiliatePaths.appAffiliate, (request) => affiliateProgram.activate(request))
+      .add('POST', affiliatePaths.appPayouts, (request) => affiliateProgram.requestPayout(request))
+      .add('POST', affiliatePaths.publicClick, (request) => affiliateProgram.click(request))
       .add('GET', operationsPaths.adminJobs, (request) => operations.jobs(request))
       .add('POST', operationsPaths.adminJobRerun, (request) => operations.rerun(request))
       .add('GET', operationsPaths.adminRates, (request) => operations.rates(request))

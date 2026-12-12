@@ -160,7 +160,24 @@ export function SignInPage() {
   );
 }
 
+/** The affiliate code of the link, when it could name one (001/FR-037). */
+function referralFrom(search: string): string | null {
+  const code = (new URLSearchParams(search).get('ref') ?? '').trim().toLowerCase();
+  return /^[a-z0-9]+(-[a-z0-9]+)*$/u.test(code) && code.length >= 3 && code.length <= 32 ? code : null;
+}
+
 export function SignUpPage() {
+  const { search } = useLocation();
+  const [referral] = useState(() => referralFrom(search));
+  const clicked = useRef(false);
+  // AC-037.1: opening the link records one click for the affiliate. A failure never blocks
+  // sign-up; the API answers the same whether or not the code exists.
+  useEffect(() => {
+    if (referral && !clicked.current) {
+      clicked.current = true;
+      api.recordAffiliateClick(referral).catch(() => {});
+    }
+  }, [referral]);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -174,6 +191,7 @@ export function SignUpPage() {
         email: field(e.currentTarget, 'email'),
         password: field(e.currentTarget, 'password'),
         timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        ...(referral ? { ref: referral } : {}),
       });
       setSent(true);
     } catch (failure) {
@@ -200,6 +218,11 @@ export function SignUpPage() {
         <Notice tone="success" title="Verifique seu e-mail">Enviamos um link de confirmação. Ele vale por 24 horas.</Notice>
       ) : (
         <form onSubmit={submit} className="space-y-4">
+          {referral ? (
+            <p data-testid="referral-note" className="rounded-lg border border-border bg-card p-3 text-sm text-muted">
+              Você chegou pelo convite <span className="font-mono text-foreground">{referral}</span>.
+            </p>
+          ) : null}
           <Field label="E-mail">{(id) => <Input id={id} name="email" type="email" autoComplete="email" required maxLength={254} />}</Field>
           <Field label="Senha" hint="De 12 a 128 caracteres. Frases longas são mais fortes.">{(id) => <Password id={id} autoComplete="new-password" onChange={(e) => setPassword(e.currentTarget.value)} />}</Field>
           <PasswordStrengthMeter password={password} />

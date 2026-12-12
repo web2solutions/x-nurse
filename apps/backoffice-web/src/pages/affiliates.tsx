@@ -1,5 +1,5 @@
 import {
-  type FormEvent, useCallback, useEffect, useState,
+  type FormEvent, useCallback, useEffect, useRef, useState,
 } from 'react';
 import { HandCoins } from 'lucide-react';
 import {
@@ -23,6 +23,7 @@ const states: Record<string, [Tone, string]> = {
 };
 
 const money = (cents: number) => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const formatCommission = (cents: number) => (cents / 100).toFixed(2).replace('.', ',');
 const when = (value: string | null) => (value === null ? '—'
   : new Date(value).toLocaleDateString('pt-BR', { dateStyle: 'short' }));
 const today = () => new Date().toISOString().slice(0, 10);
@@ -83,13 +84,24 @@ export function AffiliatesPage() {
   const [reference, setReference] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [commission, setCommission] = useState<number | null>(null);
+  const [commissionInput, setCommissionInput] = useState('');
+  const [savingCommission, setSavingCommission] = useState(false);
+  // The operator's typing wins over any in-flight reload: a background load (StrictMode
+  // double-mount, refresh after a decision) must not reset the input being edited.
+  const commissionTouched = useRef(false);
 
   const load = useCallback(async () => {
     if (!session) {
       return;
     }
     try {
-      setRows(await api.adminAffiliates(session.token));
+      const listed = await api.adminAffiliates(session.token);
+      setRows(listed.affiliates);
+      setCommission((known) => (commissionTouched.current ? known : listed.commissionCents));
+      setCommissionInput((known) => (commissionTouched.current
+        ? known
+        : formatCommission(listed.commissionCents)));
     } catch (failure) {
       setRows([]);
       setMessage(affiliateFailure(failure));
@@ -126,11 +138,11 @@ export function AffiliatesPage() {
     setBusy(true);
     try {
       const { token } = session;
-      const commission = commissionDecision(action, reason, paidAt);
-      const payout = payoutDecision(action, reason, paidAt, reference);
+      const commissionChange = commissionDecision(action, reason, paidAt);
+      const payoutChange = payoutDecision(action, reason, paidAt, reference);
       const next = target.kind === 'commission'
-        ? await api.adminDecideCommission(token, current.id, target.id, commission)
-        : await api.adminDecidePayout(token, current.id, target.id, payout);
+        ? await api.adminDecideCommission(token, current.id, target.id, commissionChange)
+        : await api.adminDecidePayout(token, current.id, target.id, payoutChange);
       setCurrent(next);
       setMessage({ approve: 'Aprovado.', reject: 'Rejeitado com o motivo registrado.', pay: 'Marcado como pago.' }[action]);
       setAsking(null);
@@ -140,6 +152,32 @@ export function AffiliatesPage() {
       setAsking(null);
     } finally {
       setBusy(false);
+    }
+  };
+
+  const commissionValue = Math.round(Number(commissionInput.replace(',', '.')) * 100);
+  const commissionReady = Number.isInteger(commissionValue) && commissionValue >= 0
+    && commissionValue <= 100_000 && commissionValue !== commission;
+
+  const saveCommission = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!session || !commissionReady) {
+      return;
+    }
+    setSavingCommission(true);
+    try {
+      const listed = await api.adminSetCommission(session.token, commissionValue);
+      commissionTouched.current = false;
+      setRows(listed.affiliates);
+      setCommission(listed.commissionCents);
+      setCommissionInput(formatCommission(listed.commissionCents));
+      setMessage(listed.commissionCents === 0
+        ? 'Comissão desligada: novos cadastros não geram comissão.'
+        : `Novos cadastros pelo link geram ${money(listed.commissionCents)} de comissão.`);
+    } catch (failure) {
+      setMessage(affiliateFailure(failure));
+    } finally {
+      setSavingCommission(false);
     }
   };
 
@@ -242,7 +280,33 @@ export function AffiliatesPage() {
   return (
     <div className="space-y-4">
       <PageHeader title="Afiliados" description={rows === null ? 'Carregando…' : `${rows.length} afiliados`} />
-      {message && current === null ? <p role="status" className="rounded-lg border border-border bg-card p-3 text-sm">{message}</p> : null}
+      {message && current === null ? <p role="status" data-testid="affiliates-message" className="rounded-lg border border-border bg-card p-3 text-sm">{message}</p> : null}
+      <form
+        onSubmit={(event) => { void saveCommission(event); }}
+        className="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-card p-4"
+        data-testid="commission-setting"
+      >
+        <Field
+          label="Comissão por cadastro (R$)"
+          hint={commission === 0 ? 'Desligada: cadastros pelo link não geram comissão.' : 'Vale para os próximos cadastros pelo link.'}
+        >
+          {(id) => (
+            <Input
+              id={id}
+              inputMode="decimal"
+              className="w-32"
+              value={commissionInput}
+              onChange={(event) => {
+                commissionTouched.current = true;
+                setCommissionInput(event.target.value);
+              }}
+            />
+          )}
+        </Field>
+        <Button type="submit" variant="secondary" disabled={!commissionReady || savingCommission}>
+          Salvar comissão
+        </Button>
+      </form>
       <DataTable
         caption="Afiliados"
         columns={columns}

@@ -60,6 +60,9 @@ export type DecisionOutcome = 'decided' | 'not_found' | 'invalid_transition';
 
 export interface AffiliateStore {
   list(): Promise<AffiliateSummary[]>;
+  /** The commission per sign-up in cents; 0 means sign-ups create no commission. */
+  commissionCents(): Promise<number>;
+  setCommissionCents(cents: number, by: string, at: Date): Promise<void>;
   find(id: string): Promise<AffiliateDetail | null>;
   /** Applies the decision under a row lock when `from` is the current state. */
   decideCommission(
@@ -128,11 +131,29 @@ export default class AffiliateDesk {
 
   async list(
     operator: OperatorContext,
-  ): Promise<AffiliateResult<{ affiliates: AffiliateSummary[] }>> {
+  ): Promise<AffiliateResult<{ affiliates: AffiliateSummary[]; commissionCents: number }>> {
     if (!await this.#allowed(operator, 'affiliates')) {
       return { status: 'denied' };
     }
-    return { status: 'ok', affiliates: await this.#store.list() };
+    const [affiliates, commissionCents] = await Promise.all([
+      this.#store.list(), this.#store.commissionCents(),
+    ]);
+    return { status: 'ok', affiliates, commissionCents };
+  }
+
+  /** Sets the commission per sign-up (002/FR-020): 0 to 100000 cents, 0 turns it off. */
+  async setCommission(
+    operator: OperatorContext,
+    cents: number,
+  ): Promise<AffiliateResult<{ affiliates: AffiliateSummary[]; commissionCents: number }>> {
+    if (!Number.isInteger(cents) || cents < 0 || cents > 100_000) {
+      return { status: 'invalid', fields: ['commissionCents'] };
+    }
+    if (!await this.#allowed(operator, `affiliate-commission:${cents}`)) {
+      return { status: 'denied' };
+    }
+    await this.#store.setCommissionCents(cents, operator.operatorId, this.#clock.now());
+    return this.list(operator);
   }
 
   async detail(

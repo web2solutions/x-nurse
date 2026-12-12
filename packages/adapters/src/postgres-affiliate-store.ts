@@ -187,6 +187,25 @@ export default class PostgresAffiliateStore implements AffiliateStore {
     });
   }
 
+  commissionCents(): Promise<number> {
+    return this.#operator(async (transaction) => {
+      const [rows] = await this.#sequelize.query(
+        'SELECT affiliate_commission_cents AS cents FROM backoffice_settings WHERE id = 1',
+        { transaction },
+      );
+      return Number((rows as { cents: number }[])[0]?.cents ?? 0);
+    });
+  }
+
+  async setCommissionCents(cents: number, by: string, at: Date): Promise<void> {
+    await this.#operator((transaction) => this.#sequelize.query(
+      `UPDATE backoffice_settings
+          SET affiliate_commission_cents = :cents, updated_at = :at, updated_by = :by
+        WHERE id = 1`,
+      { replacements: { cents, by, at }, transaction },
+    ));
+  }
+
   async #operator<T>(work: (transaction: Transaction) => Promise<T>): Promise<T> {
     return this.#sequelize.transaction(async (transaction) => {
       await this.#sequelize.query('SET LOCAL ROLE app_operator', { transaction });

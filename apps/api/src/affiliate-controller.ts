@@ -1,7 +1,9 @@
 import type {
   AffiliateDesk, AffiliateDetail, AffiliateSummary, OperatorSignIn,
 } from '@x-nurse/application';
-import { commissionDecisionSchema, payoutDecisionSchema } from '@x-nurse/contracts';
+import {
+  commissionDecisionSchema, commissionSettingSchema, payoutDecisionSchema,
+} from '@x-nurse/contracts';
 import {
   answer, asOperator, fail, uuidPattern,
 } from './operator-call';
@@ -52,7 +54,25 @@ export default class AffiliateController {
   list(request: ApiRequest): Promise<ApiResponse> {
     return asOperator(this.#operators, request, async (operator) => answer(
       await this.#desk.list(operator),
-      (value) => ({ affiliates: value.affiliates.map((entry) => this.#summary(entry)) }),
+      (value) => ({
+        affiliates: value.affiliates.map((entry) => this.#summary(entry)),
+        commissionCents: value.commissionCents,
+      }),
+    ));
+  }
+
+  /** PUT /v1/admin/affiliate-commission */
+  setCommission(request: ApiRequest): Promise<ApiResponse> {
+    const parsed = commissionSettingSchema.safeParse(request.body);
+    if (!parsed.success) {
+      return Promise.resolve(fail(400, 'validation_failed', ['commissionCents']));
+    }
+    return asOperator(this.#operators, request, async (operator) => answer(
+      await this.#desk.setCommission(operator, parsed.data.commissionCents),
+      (value) => ({
+        affiliates: value.affiliates.map((entry) => this.#summary(entry)),
+        commissionCents: value.commissionCents,
+      }),
     ));
   }
 

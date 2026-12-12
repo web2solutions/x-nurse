@@ -15,7 +15,8 @@ export interface AttemptStore {
 }
 
 export type LimitedAction =
-  | 'sign_in' | 'operator_sign_in' | 'sign_up' | 'confirm' | 'recovery' | 'follow_request' | 'comment';
+  | 'sign_in' | 'operator_sign_in' | 'sign_up' | 'confirm' | 'recovery' | 'follow_request' | 'comment'
+  | 'affiliate_click';
 
 const windowMs = 15 * 60 * 1000;
 
@@ -30,6 +31,8 @@ const addressLimits: Record<LimitedAction, number> = {
   // 007/FR-008: follow requests and comments use the 002/FR-021 limits; over them nothing saves.
   follow_request: 20,
   comment: 100,
+  // 001/AC-037.1: a click is recorded per open of a link; a script cannot inflate the count.
+  affiliate_click: 60,
 };
 
 /** Failed attempts per account within 15 minutes; only the sign-in actions have one. */

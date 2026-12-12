@@ -563,7 +563,7 @@ describe('api composition root', { timeout: 120_000 }, () => {
         .documents).toHaveLength(1);
       expect((await call('GET', '/v1/app/legal/pending')).status).toBe(401);
       expect(await (await call('GET', '/v1/admin/affiliates', undefined, root)).json())
-        .toEqual({ affiliates: [] });
+        .toEqual({ affiliates: [], commissionCents: 0 });
       const jobs = await (await call('GET', '/v1/admin/jobs', undefined, root)).json() as {
         jobs: { job: string }[];
       };
