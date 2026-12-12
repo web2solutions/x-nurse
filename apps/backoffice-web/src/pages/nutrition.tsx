@@ -13,7 +13,10 @@ import {
   type EstimateView, type FoodDraftInput, type FoodView, type ProvenanceView,
 } from '@x-nurse/contracts';
 import { api } from '../api';
+import { useLanguage } from '../language';
 import { useOfficeSession } from '../session';
+
+type Translate = (pt: string, en: string) => string;
 
 /** Nutrients the estimate form offers; the full list lives in the domain (008). */
 const estimateNutrients = [
@@ -28,58 +31,67 @@ const estimateNutrients = [
 const draftNutrients = ['calories', 'protein', 'carbohydrate', 'fat'] as const;
 
 /** Labels of the nutrients a new food starts with, with the unit of the stored value. */
-const draftNutrientLabels: Record<(typeof draftNutrients)[number], string> = {
-  calories: 'Calorias (kcal)',
-  protein: 'Proteína (g)',
-  carbohydrate: 'Carboidrato (g)',
-  fat: 'Gordura (g)',
-};
-
-/** The Portuguese message for a refused estimate, keyed by the domain reason (008/FR-012). */
-function refusalMessage(reason: string | undefined): string {
-  const messages: Record<string, string> = {
-    'not-a-gap': 'Este nutriente já tem valor. Estimativas servem apenas para dados ausentes.',
-    negative: 'A estimativa não pode ser negativa.',
-    'outside-bounds': 'A estimativa está fora dos limites enviados.',
-    'calorie-mismatch': 'A estimativa não passa na checagem de calorias.',
+function draftNutrientLabel(nutrient: (typeof draftNutrients)[number], t: Translate): string {
+  const labels: Record<(typeof draftNutrients)[number], [string, string]> = {
+    calories: ['Calorias (kcal)', 'Calories (kcal)'],
+    protein: ['Proteína (g)', 'Protein (g)'],
+    carbohydrate: ['Carboidrato (g)', 'Carbohydrate (g)'],
+    fat: ['Gordura (g)', 'Fat (g)'],
   };
-  return messages[reason ?? ''] ?? 'Não foi possível concluir. Tente de novo.';
+  const [pt, en] = labels[nutrient];
+  return t(pt, en);
 }
 
-/** The Portuguese message for a refused nutrition admin call. */
-function nutritionFailure(failure: unknown): string {
+/** The message for a refused estimate, keyed by the domain reason (008/FR-012). */
+function refusalMessage(reason: string | undefined, t: Translate): string {
+  const messages: Record<string, [string, string]> = {
+    'not-a-gap': ['Este nutriente já tem valor. Estimativas servem apenas para dados ausentes.', 'This nutrient already has a value. Estimates only fill missing data.'],
+    negative: ['A estimativa não pode ser negativa.', 'The estimate cannot be negative.'],
+    'outside-bounds': ['A estimativa está fora dos limites enviados.', 'The estimate is outside the sent bounds.'],
+    'calorie-mismatch': ['A estimativa não passa na checagem de calorias.', 'The estimate fails the calorie check.'],
+  };
+  const [pt, en] = messages[reason ?? ''] ?? ['', ''];
+  return pt === '' ? t('Não foi possível concluir. Tente de novo.', 'It did not work. Try again.') : t(pt, en);
+}
+
+/** The message for a refused nutrition admin call, in the interface language. */
+function nutritionFailure(failure: unknown, t: Translate): string {
   const code = failure instanceof ApiFailure ? failure.code : 'unexpected';
   if (code === 'refused') {
-    return refusalMessage(failure instanceof ApiFailure ? failure.fields[0] : undefined);
+    return refusalMessage(failure instanceof ApiFailure ? failure.fields[0] : undefined, t);
   }
   const messages: Record<string, string> = {
-    role_denied: 'Seu papel não permite esta ação.',
-    session_ended: 'Sua sessão terminou. Entre de novo.',
-    validation_failed: 'Revise os campos destacados.',
-    not_found: 'Alimento não encontrado.',
+    role_denied: t('Seu papel não permite esta ação.', 'Your role does not allow this action.'),
+    session_ended: t('Sua sessão terminou. Entre de novo.', 'Your session ended. Sign in again.'),
+    validation_failed: t('Revise os campos destacados.', 'Review the highlighted fields.'),
+    not_found: t('Alimento não encontrado.', 'Food not found.'),
   };
-  return messages[code] ?? 'Não foi possível concluir. Tente de novo.';
+  return messages[code] ?? t('Não foi possível concluir. Tente de novo.', 'It did not work. Try again.');
 }
 
 /** The provenance state badges of one field (003/FR-031). The imported badge needs the
  * food-level origin evidence: a manual creation never carries it, no matter what the
  * snapshot column holds (XNU-123). */
-function fieldBadges(field: ProvenanceView['fields'][number], origin: ProvenanceView['origin']) {
+function fieldBadges(
+  field: ProvenanceView['fields'][number],
+  origin: ProvenanceView['origin'],
+  t: Translate,
+) {
   const badges = [];
   if (field.working !== null) {
-    badges.push(<Badge key="working" variant="info">valor de trabalho</Badge>);
+    badges.push(<Badge key="working" variant="info">{t('valor de trabalho', 'working value')}</Badge>);
   }
   if (origin === 'imported' && field.snapshot !== null) {
-    badges.push(<Badge key="snapshot" variant="secondary">importado</Badge>);
+    badges.push(<Badge key="snapshot" variant="secondary">{t('importado', 'imported')}</Badge>);
   }
   if (field.confirmed) {
-    badges.push(<Badge key="confirmed" variant="success">confirmado</Badge>);
+    badges.push(<Badge key="confirmed" variant="success">{t('confirmado', 'confirmed')}</Badge>);
   }
   if (field.conflict) {
-    badges.push(<Badge key="conflict" variant="warning">em conflito</Badge>);
+    badges.push(<Badge key="conflict" variant="warning">{t('em conflito', 'in conflict')}</Badge>);
   }
   if (field.gap) {
-    badges.push(<Badge key="gap" variant="danger">sem dado</Badge>);
+    badges.push(<Badge key="gap" variant="danger">{t('sem dado', 'no data')}</Badge>);
   }
   return badges;
 }
@@ -93,22 +105,23 @@ function EstimateRow({
   onError: (message: string | null) => void;
 }) {
   const { session } = useOfficeSession();
+  const { t } = useLanguage();
   const accept = async () => {
     try {
       await api.adminAcceptFoodEstimate(session!.token, foodId, estimate.nutrient);
       onError(null);
       onChanged();
     } catch (failure) {
-      onError(nutritionFailure(failure));
+      onError(nutritionFailure(failure, t));
     }
   };
   return (
     <TR data-testid={`estimate-${estimate.nutrient}`}>
       <TD>{estimate.nutrient}</TD>
-      <TD>{estimate.value} (min {estimate.minimum}, max {estimate.maximum})</TD>
+      <TD>{estimate.value} ({t('mín', 'min')} {estimate.minimum}, {t('máx', 'max')} {estimate.maximum})</TD>
       <TD>
         <Badge variant={estimate.state === 'accepted' ? 'success' : 'warning'}>
-          {estimate.state === 'accepted' ? 'aceita' : 'pendente'}
+          {estimate.state === 'accepted' ? t('aceita', 'accepted') : t('pendente', 'pending')}
         </Badge>
       </TD>
       <TD>
@@ -119,7 +132,7 @@ function EstimateRow({
             data-testid={`estimate-accept-${estimate.nutrient}`}
             onClick={() => { void accept(); }}
           >
-            <Check /> Aceitar
+            <Check /> {t('Aceitar', 'Accept')}
           </Button>
         ) : null}
       </TD>
@@ -133,6 +146,7 @@ function ProvenancePanel({ food, onChanged, onError }: {
   onError: (message: string | null) => void;
 }) {
   const { session } = useOfficeSession();
+  const { t } = useLanguage();
   const [provenance, setProvenance] = useState<ProvenanceView | null>(null);
   const [field, setField] = useState('');
   const [chosen, setChosen] = useState<'working' | 'snapshot'>('working');
@@ -150,9 +164,9 @@ function ProvenancePanel({ food, onChanged, onError }: {
       setProvenance(await api.adminFoodProvenance(session.token, food.id));
       onError(null);
     } catch (failure) {
-      onError(nutritionFailure(failure));
+      onError(nutritionFailure(failure, t));
     }
-  }, [session, food.id, onError]);
+  }, [session, food.id, onError, t]);
   useEffect(() => { void load(); }, [load]);
 
   const confirm = async (event: FormEvent<HTMLFormElement>) => {
@@ -163,7 +177,7 @@ function ProvenancePanel({ food, onChanged, onError }: {
       await load();
       onChanged();
     } catch (failure) {
-      onError(nutritionFailure(failure));
+      onError(nutritionFailure(failure, t));
     }
   };
 
@@ -185,12 +199,12 @@ function ProvenancePanel({ food, onChanged, onError }: {
       onChanged();
     } catch (failure) {
       // The refusal explanation stays next to the estimate form (009/FR-008).
-      setEstimateError(nutritionFailure(failure));
+      setEstimateError(nutritionFailure(failure, t));
     }
   };
 
   if (!provenance) {
-    return <p className="text-sm text-subtle">Carregando proveniência…</p>;
+    return <p className="text-sm text-subtle">{t('Carregando proveniência…', 'Loading provenance…')}</p>;
   }
   // XNU-127 (003/FR-031, 008/FR-014): confirmation is explicit, never automatic, and not
   // limited to conflicts — every present, still unconfirmed value is offered, so a manually
@@ -205,19 +219,19 @@ function ProvenancePanel({ food, onChanged, onError }: {
       <div className="flex flex-wrap gap-1" data-testid={`provenance-flags-${food.id}`}>
         {provenance.origin === 'manual' ? (
           <Badge variant="secondary" data-testid={`provenance-origin-manual-${food.id}`}>
-            criado manualmente
+            {t('criado manualmente', 'created manually')}
           </Badge>
         ) : (
           <Badge variant="info" data-testid={`provenance-origin-imported-${food.id}`}>
-            importado
+            {t('importado', 'imported')}
           </Badge>
         )}
         {provenance.flags.map((flag) => <Badge key={flag} variant="warning">{flag}</Badge>)}
-        {provenance.servingMarkedDefault ? <Badge variant="info">porção padrão marcada</Badge> : null}
+        {provenance.servingMarkedDefault ? <Badge variant="info">{t('porção padrão marcada', 'default serving marked')}</Badge> : null}
       </div>
       <Table>
         <THead>
-          <TR><TH>Campo</TH><TH>Valor de trabalho</TH><TH>Importado</TH><TH>Estado</TH></TR>
+          <TR><TH>{t('Campo', 'Field')}</TH><TH>{t('Valor de trabalho', 'Working value')}</TH><TH>{t('Importado', 'Imported')}</TH><TH>{t('Estado', 'State')}</TH></TR>
         </THead>
         <TBody>
           {provenance.fields.map((entry) => (
@@ -225,13 +239,13 @@ function ProvenancePanel({ food, onChanged, onError }: {
               <TD>{entry.field}</TD>
               <TD>{entry.working ?? '—'}</TD>
               <TD>{entry.snapshot ?? '—'}</TD>
-              <TD><div className="flex flex-wrap gap-1">{fieldBadges(entry, provenance.origin)}</div></TD>
+              <TD><div className="flex flex-wrap gap-1">{fieldBadges(entry, provenance.origin, t)}</div></TD>
             </TR>
           ))}
         </TBody>
       </Table>
       <form onSubmit={confirm} className="grid gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end">
-        <Field label="Confirmar campo">
+        <Field label={t('Confirmar campo', 'Confirm field')}>
           {(id) => (
             <Select
               id={id}
@@ -240,14 +254,14 @@ function ProvenancePanel({ food, onChanged, onError }: {
               onChange={(event) => setField(event.target.value)}
               required
             >
-              <option value="">Escolha o campo…</option>
+              <option value="">{t('Escolha o campo…', 'Choose the field…')}</option>
               {confirmable.map((entry) => (
                 <option key={entry.field} value={entry.field}>{entry.field}</option>
               ))}
             </Select>
           )}
         </Field>
-        <Field label="Valor escolhido">
+        <Field label={t('Valor escolhido', 'Chosen value')}>
           {(id) => (
             <Select
               id={id}
@@ -255,20 +269,20 @@ function ProvenancePanel({ food, onChanged, onError }: {
               value={chosen}
               onChange={(event) => setChosen(event.target.value as 'working' | 'snapshot')}
             >
-              <option value="working">valor de trabalho</option>
-              <option value="snapshot">importado</option>
+              <option value="working">{t('valor de trabalho', 'working value')}</option>
+              <option value="snapshot">{t('importado', 'imported')}</option>
             </Select>
           )}
         </Field>
         <Button type="submit" variant="outline" data-testid={`confirm-save-${food.id}`} disabled={!field}>
-          <Check /> Confirmar
+          <Check /> {t('Confirmar', 'Confirm')}
         </Button>
       </form>
       <form
         onSubmit={submitEstimate}
         className="grid gap-3 sm:grid-cols-[1fr_auto_auto_auto_auto] sm:items-end"
       >
-        <Field label="Nutriente da estimativa">
+        <Field label={t('Nutriente da estimativa', 'Estimate nutrient')}>
           {(id) => (
             <Select
               id={id}
@@ -280,7 +294,7 @@ function ProvenancePanel({ food, onChanged, onError }: {
             </Select>
           )}
         </Field>
-        <Field label="Valor">
+        <Field label={t('Valor', 'Value')}>
           {(id) => (
             <Input
               id={id}
@@ -292,7 +306,7 @@ function ProvenancePanel({ food, onChanged, onError }: {
             />
           )}
         </Field>
-        <Field label="Mínimo aceito">
+        <Field label={t('Mínimo aceito', 'Accepted minimum')}>
           {(id) => (
             <Input
               id={id}
@@ -304,7 +318,7 @@ function ProvenancePanel({ food, onChanged, onError }: {
             />
           )}
         </Field>
-        <Field label="Máximo aceito">
+        <Field label={t('Máximo aceito', 'Accepted maximum')}>
           {(id) => (
             <Input
               id={id}
@@ -317,7 +331,7 @@ function ProvenancePanel({ food, onChanged, onError }: {
           )}
         </Field>
         <Button type="submit" variant="secondary" data-testid={`estimate-submit-${food.id}`}>
-          <Plus /> Enviar estimativa
+          <Plus /> {t('Enviar estimativa', 'Submit estimate')}
         </Button>
       </form>
       {estimateError ? (
@@ -332,7 +346,7 @@ function ProvenancePanel({ food, onChanged, onError }: {
       {provenance.estimates.length > 0 ? (
         <Table>
           <THead>
-            <TR><TH>Nutriente</TH><TH>Estimativa</TH><TH>Estado</TH><TH>Ações</TH></TR>
+            <TR><TH>{t('Nutriente', 'Nutrient')}</TH><TH>{t('Estimativa', 'Estimate')}</TH><TH>{t('Estado', 'State')}</TH><TH>{t('Ações', 'Actions')}</TH></TR>
           </THead>
           <TBody>
             {provenance.estimates.map((estimate) => (
@@ -357,6 +371,7 @@ function FoodRow({ food, onChanged, onError }: {
   onError: (message: string | null) => void;
 }) {
   const { session } = useOfficeSession();
+  const { t } = useLanguage();
   const [namePt, setNamePt] = useState(food.namePt ?? '');
   const [nameEn, setNameEn] = useState(food.nameEn ?? '');
   const [open, setOpen] = useState(false);
@@ -367,7 +382,7 @@ function FoodRow({ food, onChanged, onError }: {
       onError(null);
       onChanged();
     } catch (failure) {
-      onError(nutritionFailure(failure));
+      onError(nutritionFailure(failure, t));
     }
   };
 
@@ -376,13 +391,13 @@ function FoodRow({ food, onChanged, onError }: {
       <TR data-testid={`food-row-${food.id}`}>
         <TD>
           <Input
-            aria-label="Nome em português"
+            aria-label={t('Nome em português', 'Name in Portuguese')}
             data-testid={`food-name-pt-${food.id}`}
             value={namePt}
             onChange={(event) => setNamePt(event.target.value)}
           />
           <Input
-            aria-label="Nome em inglês"
+            aria-label={t('Nome em inglês', 'Name in English')}
             data-testid={`food-name-en-${food.id}`}
             className="mt-1"
             value={nameEn}
@@ -393,7 +408,7 @@ function FoodRow({ food, onChanged, onError }: {
         <TD>
           <div className="flex flex-wrap gap-1">
             {food.flags.map((flag) => <Badge key={flag} variant="warning">{flag}</Badge>)}
-            {food.retired ? <Badge variant="secondary">aposentado</Badge> : <Badge variant="success">ativo</Badge>}
+            {food.retired ? <Badge variant="secondary">{t('aposentado', 'retired')}</Badge> : <Badge variant="success">{t('ativo', 'active')}</Badge>}
           </div>
         </TD>
         <TD>
@@ -408,7 +423,7 @@ function FoodRow({ food, onChanged, onError }: {
                 nameEn: nameEn.trim() || null,
               }))}
             >
-              <Check /> Salvar
+              <Check /> {t('Salvar', 'Save')}
             </Button>
             <Button
               size="sm"
@@ -416,7 +431,7 @@ function FoodRow({ food, onChanged, onError }: {
               data-testid={`provenance-${food.id}`}
               onClick={() => setOpen((current) => !current)}
             >
-              Proveniência
+              {t('Proveniência', 'Provenance')}
             </Button>
             {food.retired ? null : (
               <Button
@@ -425,7 +440,7 @@ function FoodRow({ food, onChanged, onError }: {
                 data-testid={`retire-food-${food.id}`}
                 onClick={() => void run(() => api.adminRetireFood(session!.token, food.id))}
               >
-                <Archive /> Aposentar
+                <Archive /> {t('Aposentar', 'Retire')}
               </Button>
             )}
           </div>
@@ -453,6 +468,7 @@ function CreateFoodCard({ onChanged, onError, onClose }: {
   onClose: () => void;
 }) {
   const { session } = useOfficeSession();
+  const { t } = useLanguage();
   const [namePt, setNamePt] = useState('');
   const [nameEn, setNameEn] = useState('');
   const [category, setCategory] = useState<string>(foodCategories[0]);
@@ -485,24 +501,24 @@ function CreateFoodCard({ onChanged, onError, onClose }: {
       onError(null);
       onChanged();
     } catch (failure) {
-      onError(nutritionFailure(failure));
+      onError(nutritionFailure(failure, t));
     }
   };
 
   return (
     <Panel
-      title="Novo alimento"
-      description="O alimento nasce no catálogo com a proveniência do operador."
+      title={t('Novo alimento', 'New food')}
+      description={t('O alimento nasce no catálogo com a proveniência do operador.', 'The food enters the catalog with the operator provenance.')}
       testId="create-food"
       actions={(
-        <Button type="button" variant="ghost" size="icon" aria-label="Fechar novo alimento" onClick={onClose}>
+        <Button type="button" variant="ghost" size="icon" aria-label={t('Fechar novo alimento', 'Close new food')} onClick={onClose}>
           <X />
         </Button>
       )}
     >
       <div className="px-5 pb-5">
         <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
-          <Field label="Nome em português">
+          <Field label={t('Nome em português', 'Name in Portuguese')}>
             {(id) => (
               <Input
                 id={id}
@@ -512,7 +528,7 @@ function CreateFoodCard({ onChanged, onError, onClose }: {
               />
             )}
           </Field>
-          <Field label="Nome em inglês">
+          <Field label={t('Nome em inglês', 'Name in English')}>
             {(id) => (
               <Input
                 id={id}
@@ -522,7 +538,7 @@ function CreateFoodCard({ onChanged, onError, onClose }: {
               />
             )}
           </Field>
-          <Field label="Categoria">
+          <Field label={t('Categoria', 'Category')}>
             {(id) => (
               <Select
                 id={id}
@@ -534,7 +550,7 @@ function CreateFoodCard({ onChanged, onError, onClose }: {
               </Select>
             )}
           </Field>
-          <Field label="Unidade da porção">
+          <Field label={t('Unidade da porção', 'Serving unit')}>
             {(id) => (
               <Select
                 id={id}
@@ -546,7 +562,7 @@ function CreateFoodCard({ onChanged, onError, onClose }: {
               </Select>
             )}
           </Field>
-          <Field label="Gramas da porção">
+          <Field label={t('Gramas da porção', 'Serving grams')}>
             {(id) => (
               <Input
                 id={id}
@@ -558,7 +574,7 @@ function CreateFoodCard({ onChanged, onError, onClose }: {
             )}
           </Field>
           {draftNutrients.map((key) => (
-            <Field key={key} label={draftNutrientLabels[key]}>
+            <Field key={key} label={draftNutrientLabel(key, t)}>
               {(id) => (
                 <Input
                   id={id}
@@ -579,7 +595,7 @@ function CreateFoodCard({ onChanged, onError, onClose }: {
               data-testid="create-submit"
               disabled={!namePt.trim() && !nameEn.trim()}
             >
-              <Plus /> Criar alimento
+              <Plus /> {t('Criar alimento', 'Create food')}
             </Button>
           </div>
         </form>
@@ -591,6 +607,7 @@ function CreateFoodCard({ onChanged, onError, onClose }: {
 /** Nutrition backoffice (008/T-105): food catalog provenance, estimates, and confirmation. */
 export function NutritionAdminPage() {
   const { session } = useOfficeSession();
+  const { t } = useLanguage();
   const [foods, setFoods] = useState<FoodView[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
@@ -609,19 +626,19 @@ export function NutritionAdminPage() {
       setFoods(await api.adminNutritionFoods(session.token));
       setError(null);
     } catch (failure) {
-      setError(nutritionFailure(failure));
+      setError(nutritionFailure(failure, t));
     }
-  }, [session]);
+  }, [session, t]);
   useEffect(() => { void load(); }, [load]);
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Alimentos"
-        description="Catálogo compartilhado: nomes, proveniência, conflitos e estimativas."
+        title={t('Alimentos', 'Foods')}
+        description={t('Catálogo compartilhado: nomes, proveniência, conflitos e estimativas.', 'Shared catalog: names, provenance, conflicts, and estimates.')}
         actions={creating ? null : (
           <Button type="button" onClick={() => setCreating(true)}>
-            <Plus /> Novo alimento
+            <Plus /> {t('Novo alimento', 'New food')}
           </Button>
         )}
       />
@@ -641,8 +658,8 @@ export function NutritionAdminPage() {
           onClose={() => setCreating(false)}
         />
       ) : null}
-      <FilterBar label="Busca de alimentos">
-        <FilterField label="Buscar por nome em português ou inglês" grow>
+      <FilterBar label={t('Busca de alimentos', 'Food search')}>
+        <FilterField label={t('Buscar por nome em português ou inglês', 'Search by name in Portuguese or English')} grow>
           {(id) => (
             <span className="relative block">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle" aria-hidden />
@@ -652,19 +669,19 @@ export function NutritionAdminPage() {
                 className="h-9 pl-9"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="ex.: abacate"
+                placeholder={t('ex.: abacate', 'e.g.: avocado')}
               />
             </span>
           )}
         </FilterField>
         <p className="self-end pb-2 text-sm text-muted" data-testid="food-count" aria-live="polite">
-          {foods ? `${shown.length} de ${foods.length} alimentos` : 'Carregando…'}
+          {foods ? t(`${shown.length} de ${foods.length} alimentos`, `${shown.length} of ${foods.length} foods`) : t('Carregando…', 'Loading…')}
         </p>
       </FilterBar>
-      <Panel title="Catálogo de alimentos">
+      <Panel title={t('Catálogo de alimentos', 'Food catalog')}>
         <Table>
           <THead>
-            <TR><TH>Nomes</TH><TH>Categoria</TH><TH>Estado</TH><TH>Ações</TH></TR>
+            <TR><TH>{t('Nomes', 'Names')}</TH><TH>{t('Categoria', 'Category')}</TH><TH>{t('Estado', 'State')}</TH><TH>{t('Ações', 'Actions')}</TH></TR>
           </THead>
           <TBody>
             {shown.map((food) => (
@@ -678,10 +695,10 @@ export function NutritionAdminPage() {
           </TBody>
         </Table>
         {foods?.length === 0 ? (
-          <p className="px-5 pb-5 text-sm text-subtle">Nenhum alimento no catálogo ainda.</p>
+          <p className="px-5 pb-5 text-sm text-subtle">{t('Nenhum alimento no catálogo ainda.', 'No food in the catalog yet.')}</p>
         ) : null}
         {foods && foods.length > 0 && shown.length === 0 ? (
-          <p className="px-5 pb-5 text-sm text-subtle">Nenhum alimento com esse nome.</p>
+          <p className="px-5 pb-5 text-sm text-subtle">{t('Nenhum alimento com esse nome.', 'No food with that name.')}</p>
         ) : null}
       </Panel>
     </div>

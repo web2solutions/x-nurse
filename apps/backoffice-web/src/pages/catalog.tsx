@@ -11,45 +11,62 @@ import {
   ApiFailure, type Category, type Lifecycle, type Product, type ProductType,
 } from '@x-nurse/contracts';
 import { api } from '../api';
+import { useLanguage, type OfficeLanguage } from '../language';
 import { useOfficeSession } from '../session';
 
-export const productStatus = {
-  published: ['success', 'Publicado'],
-  draft: ['warning', 'Rascunho'],
-  archived: ['secondary', 'Arquivado'],
+export const productStatusTones = {
+  published: 'success',
+  draft: 'warning',
+  archived: 'neutral',
 } as const;
 
-const statusTone = { published: 'success', draft: 'warning', archived: 'neutral' } as const;
+type Translate = (pt: string, en: string) => string;
+
+/** The status label of a product in the interface language. */
+export function productStatusLabel(lifecycle: Lifecycle, t: Translate): string {
+  const labels: Record<Lifecycle, [string, string]> = {
+    published: ['Publicado', 'Published'],
+    draft: ['Rascunho', 'Draft'],
+    archived: ['Arquivado', 'Archived'],
+  };
+  const [pt, en] = labels[lifecycle];
+  return t(pt, en);
+}
 
 /** Catalog writes belong to the super admin and the catalog editor; support only reads (§6.1). */
 export function canWriteCatalog(roles: readonly string[]): boolean {
   return roles.includes('super admin') || roles.includes('catalog editor');
 }
 
-export const typeNames: Record<ProductType, string> = {
-  peptide: 'Peptídeo',
-  steroid: 'Esteroide',
-  SARM: 'SARM',
-  supplement: 'Suplemento',
-  supply: 'Insumo',
-};
+/** The product type name in the interface language. */
+export function typeName(type: ProductType, language: OfficeLanguage): string {
+  const names: Record<ProductType, Record<OfficeLanguage, string>> = {
+    peptide: { pt: 'Peptídeo', en: 'Peptide' },
+    steroid: { pt: 'Esteroide', en: 'Steroid' },
+    SARM: { pt: 'SARM', en: 'SARM' },
+    supplement: { pt: 'Suplemento', en: 'Supplement' },
+    supply: { pt: 'Insumo', en: 'Supply' },
+  };
+  return names[type][language];
+}
 
-/** The Portuguese message for a refused catalog call. */
-export function catalogFailure(failure: unknown): string {
+/** The message for a refused catalog call, in the interface language. */
+export function catalogFailure(failure: unknown, t: Translate): string {
   const code = failure instanceof ApiFailure ? failure.code : 'unexpected';
   const messages: Record<string, string> = {
-    role_denied: 'Seu papel não permite esta ação no catálogo.',
-    session_ended: 'Sua sessão terminou. Entre de novo.',
-    slug_taken: 'Este slug já está em uso.',
-    category_missing: 'Escolha uma categoria existente.',
-    validation_failed: 'Revise os campos destacados.',
-    not_found: 'Item não encontrado.',
+    role_denied: t('Seu papel não permite esta ação no catálogo.', 'Your role does not allow this action in the catalog.'),
+    session_ended: t('Sua sessão terminou. Entre de novo.', 'Your session ended. Sign in again.'),
+    slug_taken: t('Este slug já está em uso.', 'This slug is already in use.'),
+    category_missing: t('Escolha uma categoria existente.', 'Choose an existing category.'),
+    validation_failed: t('Revise os campos destacados.', 'Review the highlighted fields.'),
+    not_found: t('Item não encontrado.', 'Item not found.'),
   };
-  return messages[code] ?? 'Não foi possível concluir. Tente de novo.';
+  return messages[code] ?? t('Não foi possível concluir. Tente de novo.', 'It did not work. Try again.');
 }
 
 function NewCategory({ onCreated, count }: { onCreated: () => void; count: number }) {
   const { session } = useOfficeSession();
+  const { t } = useLanguage();
   const [error, setError] = useState<string | null>(null);
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -66,16 +83,16 @@ function NewCategory({ onCreated, count }: { onCreated: () => void; count: numbe
       form.reset();
       onCreated();
     } catch (failure) {
-      setError(catalogFailure(failure));
+      setError(catalogFailure(failure, t));
     }
   };
   return (
-    <Panel title="Nova categoria" description={`${count} categorias no catálogo. O nome aparece no site em português e em inglês.`}>
+    <Panel title={t('Nova categoria', 'New category')} description={t(`${count} categorias no catálogo. O nome aparece no site em português e em inglês.`, `${count} categories in the catalog. The name shows on the site in Portuguese and in English.`)}>
       <form onSubmit={submit} className="grid gap-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
-        <Field label="Nome da categoria (PT)">{(id) => <Input id={id} name="namePt" required maxLength={120} />}</Field>
-        <Field label="Nome da categoria (EN)">{(id) => <Input id={id} name="nameEn" required maxLength={120} />}</Field>
-        <Field label="Slug da categoria">{(id) => <Input id={id} name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" className="font-mono" />}</Field>
-        <Button type="submit" variant="secondary"><Plus /> Criar categoria</Button>
+        <Field label={t('Nome da categoria (PT)', 'Category name (PT)')}>{(id) => <Input id={id} name="namePt" required maxLength={120} />}</Field>
+        <Field label={t('Nome da categoria (EN)', 'Category name (EN)')}>{(id) => <Input id={id} name="nameEn" required maxLength={120} />}</Field>
+        <Field label={t('Slug da categoria', 'Category slug')}>{(id) => <Input id={id} name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" className="font-mono" />}</Field>
+        <Button type="submit" variant="secondary"><Plus /> {t('Criar categoria', 'Create category')}</Button>
       </form>
       {error ? <p role="alert" className="mt-3 text-sm text-danger">{error}</p> : null}
     </Panel>
@@ -85,6 +102,7 @@ function NewCategory({ onCreated, count }: { onCreated: () => void; count: numbe
 /** The product catalog (003/FR-006): filters, a paged sortable table, and the editors' actions. */
 export function CatalogPage() {
   const { session } = useOfficeSession();
+  const { language, t } = useLanguage();
   const writer = canWriteCatalog(session?.roles ?? []);
   const [type, setType] = useState<ProductType | ''>('');
   const [lifecycle, setLifecycle] = useState<Lifecycle | ''>('');
@@ -107,15 +125,15 @@ export function CatalogPage() {
       setCategories(known);
       setError(null);
     } catch (failure) {
-      setError(catalogFailure(failure));
+      setError(catalogFailure(failure, t));
     }
-  }, [session, type, lifecycle]);
+  }, [session, type, lifecycle, t]);
 
   useEffect(() => { void load(); }, [load]);
 
   const categoryName = useCallback((id: string | null) => (
-    id ? categories.find((category) => category.id === id)?.namePt ?? '—' : 'Não consta no guia'
-  ), [categories]);
+    id ? categories.find((category) => category.id === id)?.namePt ?? '—' : t('Não consta no guia', 'Not in the guide')
+  ), [categories, t]);
 
   const needle = text.trim().toLocaleLowerCase('pt-BR');
   const rows = useMemo(() => (products ?? []).filter((product) => (
@@ -125,7 +143,7 @@ export function CatalogPage() {
   const columns = useMemo<Column<Product>[]>(() => [
     {
       key: 'name',
-      header: 'Produto',
+      header: t('Produto', 'Product'),
       sortValue: (product) => product.name,
       cell: (product) => (
         <span className="block min-w-0">
@@ -135,11 +153,11 @@ export function CatalogPage() {
       ),
     },
     {
-      key: 'type', header: 'Tipo', sortValue: (product) => typeNames[product.type], cell: (product) => typeNames[product.type],
+      key: 'type', header: t('Tipo', 'Type'), sortValue: (product) => typeName(product.type, language), cell: (product) => typeName(product.type, language),
     },
     {
       key: 'category',
-      header: 'Categoria',
+      header: t('Categoria', 'Category'),
       hideBelow: 'lg',
       className: 'max-w-64 truncate text-muted',
       sortValue: (product) => categoryName(product.categoryId),
@@ -147,29 +165,29 @@ export function CatalogPage() {
     },
     {
       key: 'evidence',
-      header: 'Evidência',
+      header: t('Evidência', 'Evidence'),
       hideBelow: 'xl',
       sortValue: (product) => product.facts.evidenceGrade,
       cell: (product) => (product.facts.evidenceGrade ? <Badge variant="outline">{product.facts.evidenceGrade}</Badge> : <span className="text-subtle">—</span>),
     },
     {
       key: 'status',
-      header: 'Status',
+      header: t('Status', 'Status'),
       sortValue: (product) => product.lifecycle,
       cell: (product) => (
-        <StatusBadge tone={statusTone[product.lifecycle]}>
-          {productStatus[product.lifecycle][1]}
+        <StatusBadge tone={productStatusTones[product.lifecycle]}>
+          {productStatusLabel(product.lifecycle, t)}
         </StatusBadge>
       ),
     },
     {
       key: 'updated',
-      header: 'Atualizado',
+      header: t('Atualizado', 'Updated'),
       hideBelow: 'md',
       sortValue: (product) => new Date(product.updatedAt),
-      cell: (product) => <span className="tabular-nums text-muted">{new Date(product.updatedAt).toLocaleDateString('pt-BR')}</span>,
+      cell: (product) => <span className="tabular-nums text-muted">{new Date(product.updatedAt).toLocaleDateString(language === 'en' ? 'en-US' : 'pt-BR')}</span>,
     },
-  ], [categoryName]);
+  ], [categoryName, language, t]);
 
   const counts = useMemo(() => {
     const all = products ?? [];
@@ -182,13 +200,13 @@ export function CatalogPage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Catálogo"
-        description={products ? `${rows.length} produtos neste filtro` : 'Carregando…'}
-        actions={writer ? <Link to="/catalogo/novo" className={buttonVariants()}><Plus /> Novo produto</Link> : null}
+        title={t('Catálogo', 'Catalog')}
+        description={products ? t(`${rows.length} produtos neste filtro`, `${rows.length} products in this filter`) : t('Carregando…', 'Loading…')}
+        actions={writer ? <Link to="/catalogo/novo" className={buttonVariants()}><Plus /> {t('Novo produto', 'New product')}</Link> : null}
       />
       {error ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
-      <FilterBar label="Filtros do catálogo">
-        <FilterField label="Buscar por nome ou slug" grow>
+      <FilterBar label={t('Filtros do catálogo', 'Catalog filters')}>
+        <FilterField label={t('Buscar por nome ou slug', 'Search by name or slug')} grow>
           {(id) => (
             <span className="relative block">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle" aria-hidden />
@@ -196,34 +214,34 @@ export function CatalogPage() {
             </span>
           )}
         </FilterField>
-        <FilterField label="Tipo">
+        <FilterField label={t('Tipo', 'Type')}>
           {(id) => (
             <Select id={id} className="h-9" value={type} onChange={(event) => setType(event.target.value as ProductType | '')}>
-              <option value="">Todos os tipos</option>
-              {Object.entries(typeNames).map(([value, label]) => (
-                <option key={value} value={value}>{label}</option>
+              <option value="">{t('Todos os tipos', 'All types')}</option>
+              {(['peptide', 'steroid', 'SARM', 'supplement', 'supply'] as ProductType[]).map((value) => (
+                <option key={value} value={value}>{typeName(value, language)}</option>
               ))}
             </Select>
           )}
         </FilterField>
-        <FilterField label="Status">
+        <FilterField label={t('Status', 'Status')}>
           {(id) => (
             <Select id={id} className="h-9" value={lifecycle} onChange={(event) => setLifecycle(event.target.value as Lifecycle | '')}>
-              <option value="">Todos os status</option>
-              {Object.entries(productStatus).map(([value, [, label]]) => (
-                <option key={value} value={value}>{label}</option>
+              <option value="">{t('Todos os status', 'All statuses')}</option>
+              {(['published', 'draft', 'archived'] as Lifecycle[]).map((value) => (
+                <option key={value} value={value}>{productStatusLabel(value, t)}</option>
               ))}
             </Select>
           )}
         </FilterField>
         {products ? (
           <p className="ml-auto self-center text-xs text-muted" data-testid="catalog-counts">
-            {`${counts.published} publicados · ${counts.draft} rascunhos`}
+            {t(`${counts.published} publicados · ${counts.draft} rascunhos`, `${counts.published} published · ${counts.draft} drafts`)}
           </p>
         ) : null}
       </FilterBar>
       <DataTable
-        caption="Produtos do catálogo"
+        caption={t('Produtos do catálogo', 'Catalog products')}
         columns={columns}
         rows={rows}
         rowKey={(product) => product.id}
@@ -231,9 +249,9 @@ export function CatalogPage() {
         testId="catalog-table"
         empty={{
           icon: <PackageOpen />,
-          title: products ? 'Nenhum produto' : 'Carregando…',
-          description: products ? 'Nenhum produto neste filtro. Ajuste os filtros ou crie um produto.' : undefined,
-          action: products && writer ? <Link to="/catalogo/novo" className={buttonVariants({ variant: 'outline' })}><Plus /> Novo produto</Link> : undefined,
+          title: products ? t('Nenhum produto', 'No product') : t('Carregando…', 'Loading…'),
+          description: products ? t('Nenhum produto neste filtro. Ajuste os filtros ou crie um produto.', 'No product in this filter. Adjust the filters or create a product.') : undefined,
+          action: products && writer ? <Link to="/catalogo/novo" className={buttonVariants({ variant: 'outline' })}><Plus /> {t('Novo produto', 'New product')}</Link> : undefined,
         }}
       />
       {writer ? <NewCategory count={categories.length} onCreated={() => { void load(); }} /> : null}

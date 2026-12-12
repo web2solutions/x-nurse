@@ -10,88 +10,53 @@ import {
   ApiFailure, type DeletionRequestView, type DeletionState,
 } from '@x-nurse/contracts';
 import { api } from '../api';
+import { useLanguage, type OfficeLanguage } from '../language';
 import { useOfficeSession } from '../session';
 
 type Tone = 'success' | 'warning' | 'neutral' | 'danger';
 
-export const deletionStateLabel: Record<DeletionState, [tone: Tone, label: string]> = {
-  pending_confirmation: ['warning', 'Aguardando confirmação'],
-  confirmed: ['danger', 'Confirmado pela conta'],
-  completed: ['neutral', 'Concluído'],
-  cancelled: ['neutral', 'Cancelado'],
-  expired: ['neutral', 'Expirado'],
-};
+type Translate = (pt: string, en: string) => string;
 
-/** The Portuguese message for a refused deletion call. */
-export function deletionFailure(failure: unknown): string {
+/** The state badge of a deletion request in the interface language. */
+export function deletionStateLabel(
+  state: DeletionState,
+  t: Translate,
+): [tone: Tone, label: string] {
+  const labels: Record<DeletionState, [Tone, string, string]> = {
+    pending_confirmation: ['warning', 'Aguardando confirmação', 'Awaiting confirmation'],
+    confirmed: ['danger', 'Confirmado pela conta', 'Confirmed by the account'],
+    completed: ['neutral', 'Concluído', 'Completed'],
+    cancelled: ['neutral', 'Cancelado', 'Cancelled'],
+    expired: ['neutral', 'Expirado', 'Expired'],
+  };
+  const [tone, pt, en] = labels[state];
+  return [tone, t(pt, en)];
+}
+
+/** The message for a refused deletion call, in the interface language. */
+export function deletionFailure(failure: unknown, t: Translate): string {
   const code = failure instanceof ApiFailure ? failure.code : 'unexpected';
   const fields = failure instanceof ApiFailure ? failure.fields : [];
   if (code === 'validation_failed' && fields.includes('confirmEmail')) {
-    return 'O e-mail digitado não é o da conta.';
+    return t('O e-mail digitado não é o da conta.', 'The typed e-mail is not the account e-mail.');
   }
   const messages: Record<string, string> = {
-    role_denied: 'Seu papel não permite tratar exclusões.',
-    session_ended: 'Sua sessão terminou. Entre de novo.',
-    validation_failed: 'Escreva um motivo de 10 a 500 caracteres.',
-    open_exists: 'Esta conta já tem um pedido de exclusão aberto.',
-    not_confirmed: 'A conta ainda não confirmou o pedido pelo e-mail.',
-    closed: 'Este pedido já foi encerrado.',
-    close_conflict: 'O grupo da conta mudou enquanto a exclusão rodava. Tente de novo.',
-    not_found: 'Pedido ou conta não encontrado. Atualize a lista.',
+    role_denied: t('Seu papel não permite tratar exclusões.', 'Your role does not allow handling deletions.'),
+    session_ended: t('Sua sessão terminou. Entre de novo.', 'Your session ended. Sign in again.'),
+    validation_failed: t('Escreva um motivo de 10 a 500 caracteres.', 'Write a reason of 10 to 500 characters.'),
+    open_exists: t('Esta conta já tem um pedido de exclusão aberto.', 'This account already has an open deletion request.'),
+    not_confirmed: t('A conta ainda não confirmou o pedido pelo e-mail.', 'The account has not confirmed the request by e-mail yet.'),
+    closed: t('Este pedido já foi encerrado.', 'This request is already closed.'),
+    close_conflict: t('O grupo da conta mudou enquanto a exclusão rodava. Tente de novo.', 'The account group changed while the deletion ran. Try again.'),
+    not_found: t('Pedido ou conta não encontrado. Atualize a lista.', 'Request or account not found. Refresh the list.'),
   };
-  return messages[code] ?? 'Não foi possível concluir. Tente de novo.';
+  return messages[code] ?? t('Não foi possível concluir. Tente de novo.', 'It did not work. Try again.');
 }
 
-function when(value: string | null): string {
+function when(value: string | null, language: OfficeLanguage): string {
   return value === null ? '—'
-    : new Date(value).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+    : new Date(value).toLocaleString(language === 'en' ? 'en-US' : 'pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 }
-
-const columns: Column<DeletionRequestView>[] = [
-  {
-    key: 'account',
-    header: 'Conta',
-    sortValue: (request) => request.accountEmail ?? request.accountId,
-    cell: (request) => (
-      <span className="min-w-0">
-        <span className="block truncate font-medium">{request.accountEmail ?? 'Dados apagados'}</span>
-        <span className="block font-mono text-[11px] text-subtle">{`ID ${request.accountId.slice(0, 8)}`}</span>
-      </span>
-    ),
-  },
-  {
-    key: 'state',
-    header: 'Situação',
-    sortValue: (request) => request.state,
-    cell: (request) => {
-      const [tone, label] = deletionStateLabel[request.state];
-      return <StatusBadge tone={tone}>{label}</StatusBadge>;
-    },
-  },
-  {
-    key: 'by',
-    header: 'Pedido por',
-    hideBelow: 'md',
-    sortValue: (request) => request.requestedByOperatorEmail ?? '',
-    cell: (request) => (
-      <span className="text-muted">{request.requestedVia === 'app' ? 'A própria conta' : request.requestedByOperatorEmail ?? '—'}</span>
-    ),
-  },
-  {
-    key: 'requested',
-    header: 'Pedido em',
-    hideBelow: 'lg',
-    sortValue: (request) => request.requestedAt,
-    cell: (request) => <span className="tabular-nums text-muted">{when(request.requestedAt)}</span>,
-  },
-  {
-    key: 'expires',
-    header: 'Expira',
-    hideBelow: 'xl',
-    sortValue: (request) => request.expiresAt,
-    cell: (request) => <span className="tabular-nums text-muted">{request.state === 'pending_confirmation' ? when(request.expiresAt) : '—'}</span>,
-  },
-];
 
 /**
  * Account deletion requests (003/FR-013, AC-013.1). Support follows each request from the
@@ -100,6 +65,7 @@ const columns: Column<DeletionRequestView>[] = [
  */
 export function DeletionsPage() {
   const { session } = useOfficeSession();
+  const { language, t } = useLanguage();
   const [requests, setRequests] = useState<DeletionRequestView[] | null>(null);
   const [state, setState] = useState<'' | DeletionState>('');
   const [selected, setSelected] = useState<DeletionRequestView | null>(null);
@@ -120,9 +86,9 @@ export function DeletionsPage() {
       ));
       setError(null);
     } catch (failure) {
-      setError(deletionFailure(failure));
+      setError(deletionFailure(failure, t));
     }
-  }, [session]);
+  }, [session, t]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -130,6 +96,52 @@ export function DeletionsPage() {
     () => (requests ?? []).filter((request) => state === '' || request.state === state),
     [requests, state],
   );
+
+  const columns: Column<DeletionRequestView>[] = [
+    {
+      key: 'account',
+      header: t('Conta', 'Account'),
+      sortValue: (request) => request.accountEmail ?? request.accountId,
+      cell: (request) => (
+        <span className="min-w-0">
+          <span className="block truncate font-medium">{request.accountEmail ?? t('Dados apagados', 'Data erased')}</span>
+          <span className="block font-mono text-[11px] text-subtle">{`ID ${request.accountId.slice(0, 8)}`}</span>
+        </span>
+      ),
+    },
+    {
+      key: 'state',
+      header: t('Situação', 'State'),
+      sortValue: (request) => request.state,
+      cell: (request) => {
+        const [tone, label] = deletionStateLabel(request.state, t);
+        return <StatusBadge tone={tone}>{label}</StatusBadge>;
+      },
+    },
+    {
+      key: 'by',
+      header: t('Pedido por', 'Requested by'),
+      hideBelow: 'md',
+      sortValue: (request) => request.requestedByOperatorEmail ?? '',
+      cell: (request) => (
+        <span className="text-muted">{request.requestedVia === 'app' ? t('A própria conta', 'The account itself') : request.requestedByOperatorEmail ?? '—'}</span>
+      ),
+    },
+    {
+      key: 'requested',
+      header: t('Pedido em', 'Requested at'),
+      hideBelow: 'lg',
+      sortValue: (request) => request.requestedAt,
+      cell: (request) => <span className="tabular-nums text-muted">{when(request.requestedAt, language)}</span>,
+    },
+    {
+      key: 'expires',
+      header: t('Expira', 'Expires'),
+      hideBelow: 'xl',
+      sortValue: (request) => request.expiresAt,
+      cell: (request) => <span className="tabular-nums text-muted">{request.state === 'pending_confirmation' ? when(request.expiresAt, language) : '—'}</span>,
+    },
+  ];
 
   const act = async (typed?: string) => {
     if (!session || !selected || asking === null) {
@@ -139,15 +151,15 @@ export function DeletionsPage() {
     try {
       if (asking === 'cancel') {
         await api.adminCancelDeletion(session.token, selected.id);
-        setNotice('Pedido cancelado. Nada foi excluído.');
+        setNotice(t('Pedido cancelado. Nada foi excluído.', 'Request cancelled. Nothing was deleted.'));
       } else {
         await api.adminCompleteDeletion(session.token, selected.id, typed ?? '');
-        setNotice('Exclusão concluída. A conta não existe mais; a auditoria guarda quem pediu e por quê.');
+        setNotice(t('Exclusão concluída. A conta não existe mais; a auditoria guarda quem pediu e por quê.', 'Deletion completed. The account no longer exists; the audit keeps who asked and why.'));
       }
       setAsking(null);
       await load();
     } catch (failure) {
-      setNotice(deletionFailure(failure));
+      setNotice(deletionFailure(failure, t));
       setAsking(null);
     } finally {
       setBusy(false);
@@ -155,28 +167,30 @@ export function DeletionsPage() {
   };
 
   const open = selected !== null && (selected.state === 'pending_confirmation' || selected.state === 'confirmed');
-  const shown = requests === null ? 'Carregando…' : `${requests.length} ${requests.length === 1 ? 'pedido' : 'pedidos'}`;
+  const shown = requests === null
+    ? t('Carregando…', 'Loading…')
+    : t(`${requests.length} ${requests.length === 1 ? 'pedido' : 'pedidos'}`, `${requests.length} ${requests.length === 1 ? 'request' : 'requests'}`);
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Exclusões" description={shown} />
+      <PageHeader title={t('Exclusões', 'Deletions')} description={shown} />
       {error ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
       {notice ? <p role="status" className="rounded-lg border border-border bg-card p-3 text-sm" data-testid="deletions-notice">{notice}</p> : null}
-      <FilterBar label="Filtro de exclusões" onApply={() => { void load(); }}>
-        <FilterField label="Situação">
+      <FilterBar label={t('Filtro de exclusões', 'Deletion filter')} onApply={() => { void load(); }}>
+        <FilterField label={t('Situação', 'State')}>
           {(id) => (
             <Select id={id} className="h-9" value={state} onChange={(event) => setState(event.target.value as typeof state)}>
-              <option value="">Todas</option>
-              {Object.entries(deletionStateLabel).map(([value, [, label]]) => (
-                <option key={value} value={value}>{label}</option>
+              <option value="">{t('Todas', 'All')}</option>
+              {(['pending_confirmation', 'confirmed', 'completed', 'cancelled', 'expired'] as DeletionState[]).map((value) => (
+                <option key={value} value={value}>{deletionStateLabel(value, t)[1]}</option>
               ))}
             </Select>
           )}
         </FilterField>
-        <Button type="submit" variant="secondary" size="sm" className="h-9">Atualizar</Button>
+        <Button type="submit" variant="secondary" size="sm" className="h-9">{t('Atualizar', 'Refresh')}</Button>
       </FilterBar>
       <DataTable
-        caption="Pedidos de exclusão de conta"
+        caption={t('Pedidos de exclusão de conta', 'Account deletion requests')}
         columns={columns}
         rows={rows}
         rowKey={(request) => request.id}
@@ -186,61 +200,61 @@ export function DeletionsPage() {
         testId="deletions-table"
         empty={{
           icon: <Trash2 />,
-          title: 'Nenhum pedido',
-          description: requests === null ? 'Carregando…' : 'Peça uma exclusão pela tela Contas.',
+          title: t('Nenhum pedido', 'No request'),
+          description: requests === null ? t('Carregando…', 'Loading…') : t('Peça uma exclusão pela tela Contas.', 'Request a deletion from the Accounts screen.'),
         }}
       />
       <DetailDrawer
         open={selected !== null}
         onClose={() => setSelected(null)}
-        title={selected?.accountEmail ?? 'Conta excluída'}
-        subtitle={selected ? <span className="font-mono">{`Pedido ${selected.id}`}</span> : undefined}
+        title={selected?.accountEmail ?? t('Conta excluída', 'Deleted account')}
+        subtitle={selected ? <span className="font-mono">{t(`Pedido ${selected.id}`, `Request ${selected.id}`)}</span> : undefined}
         testId="deletion-detail"
       >
         {selected ? (
           <div className="space-y-6">
-            <StatusBadge tone={deletionStateLabel[selected.state][0]} testId="deletion-state">
-              {deletionStateLabel[selected.state][1]}
+            <StatusBadge tone={deletionStateLabel(selected.state, t)[0]} testId="deletion-state">
+              {deletionStateLabel(selected.state, t)[1]}
             </StatusBadge>
             <Facts
               items={[
-                { label: 'Motivo', value: selected.reason },
-                { label: 'Pedido por', value: selected.requestedVia === 'app' ? 'A própria conta' : selected.requestedByOperatorEmail ?? '—' },
-                { label: 'Pedido em', value: when(selected.requestedAt) },
-                { label: 'Expira', value: when(selected.expiresAt) },
-                { label: 'Confirmado em', value: when(selected.confirmedAt) },
-                { label: 'Encerrado em', value: when(selected.closedAt) },
+                { label: t('Motivo', 'Reason'), value: selected.reason },
+                { label: t('Pedido por', 'Requested by'), value: selected.requestedVia === 'app' ? t('A própria conta', 'The account itself') : selected.requestedByOperatorEmail ?? '—' },
+                { label: t('Pedido em', 'Requested at'), value: when(selected.requestedAt, language) },
+                { label: t('Expira', 'Expires'), value: when(selected.expiresAt, language) },
+                { label: t('Confirmado em', 'Confirmed at'), value: when(selected.confirmedAt, language) },
+                { label: t('Encerrado em', 'Closed at'), value: when(selected.closedAt, language) },
               ]}
             />
             {open ? (
               <div className="flex flex-wrap gap-2">
-                <Button variant="ghost" size="sm" onClick={() => setAsking('cancel')}>Cancelar pedido</Button>
+                <Button variant="ghost" size="sm" onClick={() => setAsking('cancel')}>{t('Cancelar pedido', 'Cancel request')}</Button>
                 <Button variant="destructive" size="sm" disabled={selected.state !== 'confirmed'} onClick={() => setAsking('complete')}>
-                  Concluir exclusão
+                  {t('Concluir exclusão', 'Complete deletion')}
                 </Button>
               </div>
             ) : null}
             {selected.state === 'pending_confirmation' ? (
-              <p className="text-xs text-muted">A conclusão libera quando a conta confirmar pelo link do e-mail.</p>
+              <p className="text-xs text-muted">{t('A conclusão libera quando a conta confirmar pelo link do e-mail.', 'Completion unlocks when the account confirms through the e-mail link.')}</p>
             ) : null}
           </div>
         ) : null}
       </DetailDrawer>
       <ConfirmDialog
         open={asking === 'cancel'}
-        title="Cancelar este pedido de exclusão?"
-        description="O link enviado deixa de valer e nada é excluído."
-        confirmLabel="Cancelar pedido"
+        title={t('Cancelar este pedido de exclusão?', 'Cancel this deletion request?')}
+        description={t('O link enviado deixa de valer e nada é excluído.', 'The sent link stops working and nothing is deleted.')}
+        confirmLabel={t('Cancelar pedido', 'Cancel request')}
         busy={busy}
         onConfirm={() => { void act(); }}
         onCancel={() => setAsking(null)}
       />
       <TypeToConfirmDialog
         open={asking === 'complete'}
-        title="Excluir esta conta?"
-        description="A conta e os dados dela são apagados e isso não pode ser desfeito. Se outro membro tem conta, o grupo passa para ele."
+        title={t('Excluir esta conta?', 'Delete this account?')}
+        description={t('A conta e os dados dela são apagados e isso não pode ser desfeito. Se outro membro tem conta, o grupo passa para ele.', 'The account and its data are erased and this cannot be undone. If another member has an account, the group passes to them.')}
         target={selected?.accountEmail ?? ''}
-        confirmLabel="Excluir conta"
+        confirmLabel={t('Excluir conta', 'Delete account')}
         busy={busy}
         onConfirm={(typed) => { void act(typed); }}
         onCancel={() => setAsking(null)}
