@@ -119,6 +119,10 @@ describe('editorial content on Postgres', () => {
   });
 
   it('shows scheduled news only when its time arrives (AC-010.1)', async () => {
+    // The fixture schedule must stay in the future no matter when the suite runs: a hardcoded
+    // timestamp becomes "the past" at some point in the day and the first assertion flips.
+    // The publication store keeps timestamptz second precision, so trim the milliseconds.
+    const scheduledAt = new Date(Date.now() + 60 * 60 * 1000).toISOString().replace(/\.\d{3}Z$/, 'Z');
     const made = await desk.create(editor, 'news', {
       slug: 'nova-regra',
       fields: {
@@ -128,8 +132,8 @@ describe('editorial content on Postgres', () => {
         summaryEn: 'Summary',
         source: 'Agência',
         destination: 'https://example.com/regra',
-        newsDate: '2026-12-12',
-        scheduledAt: '2026-12-12T09:00:00Z',
+        newsDate: scheduledAt.slice(0, 10),
+        scheduledAt,
       },
     });
     if (made.status !== 'ok') throw new Error('not created');
@@ -138,7 +142,7 @@ describe('editorial content on Postgres', () => {
     // future does not.
     await expect(desk.visible('news')).resolves.toEqual([]);
     await database.query("UPDATE publications SET visible_from = now() - interval '1 minute'");
-    await expect(desk.visible('news')).resolves.toMatchObject([{ slug: 'nova-regra', fields: { scheduledAt: '2026-12-12T09:00:00Z' } }]);
+    await expect(desk.visible('news')).resolves.toMatchObject([{ slug: 'nova-regra', fields: { scheduledAt } }]);
   });
 
   it('lets support read and refuses its writes', async () => {
