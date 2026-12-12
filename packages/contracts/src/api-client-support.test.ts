@@ -269,9 +269,14 @@ describe('api client affiliates (003/FR-016, FR-017)', () => {
     };
     const detail = { ...summary, commissions: [], payouts: [] };
     const { api, calls } = client([
-      [200, { affiliates: [summary] }], [200, detail], [200, detail], [200, detail],
+      [200, { affiliates: [summary], commissionCents: 2000 }],
+      [200, { affiliates: [summary], commissionCents: 3000 }],
+      [200, detail], [200, detail], [200, detail],
     ]);
-    await expect(api.adminAffiliates('t')).resolves.toHaveLength(1);
+    await expect(api.adminAffiliates('t')).resolves.toMatchObject({
+      affiliates: [summary], commissionCents: 2000,
+    });
+    await expect(api.adminSetCommission('t', 3000)).resolves.toMatchObject({ commissionCents: 3000 });
     await expect(api.adminAffiliate('t', id)).resolves.toMatchObject({ code: 'parceira' });
     await api.adminDecideCommission('t', id, id, { action: 'approve' });
     await api.adminDecidePayout('t', id, id, {
@@ -279,9 +284,41 @@ describe('api client affiliates (003/FR-016, FR-017)', () => {
     });
     expect(calls.map((call) => `${call.method} ${call.url}`)).toEqual([
       'GET /v1/admin/affiliates',
+      'PUT /v1/admin/affiliate-commission',
       `GET /v1/admin/affiliates/${id}`,
       `POST /v1/admin/affiliates/${id}/commissions/${id}`,
       `POST /v1/admin/affiliates/${id}/payouts/${id}`,
+    ]);
+  });
+
+  it('calls the affiliate own-side routes (001/FR-037, 002/FR-020)', async () => {
+    const own = {
+      code: 'parceira',
+      link: 'https://app.test/criar-conta?ref=parceira',
+      createdAt: '2026-12-11T10:00:00.000Z',
+      clicks: 1,
+      signUps: 1,
+      pendingCents: 2000,
+      availableCents: 0,
+      paidCents: 0,
+      commissions: [],
+      payouts: [],
+    };
+    const { api, calls } = client([
+      [200, { affiliate: own }], [200, { affiliate: own }], [200, { affiliate: null }],
+      [200, { affiliate: own }], [204, null],
+    ]);
+    await expect(api.myAffiliate('t')).resolves.toMatchObject({ code: 'parceira' });
+    await expect(api.activateAffiliate('t', 'parceira')).resolves.toMatchObject({ clicks: 1 });
+    await expect(api.myAffiliate('t')).resolves.toBeNull();
+    await expect(api.requestPayout('t', 1500)).resolves.toMatchObject({ pendingCents: 2000 });
+    await api.recordAffiliateClick('parceira');
+    expect(calls.map((call) => `${call.method} ${call.url}`)).toEqual([
+      'GET /v1/app/affiliate',
+      'POST /v1/app/affiliate',
+      'GET /v1/app/affiliate',
+      'POST /v1/app/affiliate/payouts',
+      'POST /v1/public/affiliates/parceira/clicks',
     ]);
   });
 });

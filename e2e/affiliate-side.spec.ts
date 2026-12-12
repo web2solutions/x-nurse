@@ -1,0 +1,107 @@
+import { randomUUID } from 'node:crypto';
+import { expect, test } from '@playwright/test';
+import { origins } from './origins';
+import { createOperator, operatorPassword, signUpCustomer } from './support';
+
+// 001/FR-037, 002/FR-020, AC-037.1 (XNU-157): the affiliate's own side on the real screens,
+// the real API and real Postgres. Finance sets the sign-up commission; the customer activates
+// a code and copies the link; another person opens the link (the click is recorded) and signs
+// up through it (the pending commission is created); finance approves it; the affiliate asks
+// for a payout up to the available balance, and everything stays after leaving and coming back.
+
+const { backoffice, api } = origins;
+
+test('XNU-157 affiliate side: link, click, commission at sign-up, payout request (AC-037.1)', async ({ page, request, browser }) => {
+  test.setTimeout(300_000);
+  const code = `e2e-${randomUUID().slice(0, 8)}`;
+
+  // 002/FR-020: finance turns the sign-up commission on through the backoffice screen.
+  const finance = createOperator('affiliate finance');
+  await page.goto(`${backoffice}/entrar`);
+  await page.getByLabel('E-mail').fill(finance);
+  await page.getByLabel('Senha').fill(operatorPassword);
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await expect(page).toHaveURL(/\/painel$/u);
+  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Afiliados' }).click();
+  const setting = page.getByTestId('commission-setting');
+  // The first load fills the input with the stored amount; wait for it before typing.
+  await expect(setting.getByLabel('Comissão por cadastro (R$)')).toHaveValue('0,00');
+  await setting.getByLabel('Comissão por cadastro (R$)').fill('20,00');
+  await setting.getByRole('button', { name: 'Salvar comissão' }).click();
+  await expect(page.getByTestId('affiliates-message'))
+    .toHaveText(/geram R\$\s*20,00 de comissão\./u);
+
+  // The customer activates a code on the referral screen and sees the link.
+  const affiliate = await browser.newPage();
+  await signUpCustomer(affiliate, request);
+  await affiliate.goto('/indicar');
+  await affiliate.getByLabel('Código').fill(code);
+  await affiliate.getByRole('button', { name: 'Ativar código' }).click();
+  await expect(affiliate.getByTestId('referral-notice')).toContainText('Código ativado');
+  await expect(affiliate.getByTestId('referral-link')).toContainText(`/criar-conta?ref=${code}`);
+
+  // AC-037.1: another person opens the link; the click is recorded and the page says so, and
+  // the sign-up through the link creates the pending commission with the account.
+  const invited = await browser.newPage();
+  await invited.goto(`/criar-conta?ref=${code}`);
+  await expect(invited.getByTestId('referral-note')).toContainText(code);
+  await invited.getByLabel('E-mail').fill(`e2e-${randomUUID()}@example.test`);
+  await invited.getByLabel('Senha', { exact: true }).fill('uma frase longa e segura');
+  await invited.getByRole('checkbox').check();
+  await invited.getByRole('button', { name: 'Criar conta' }).click();
+  await expect(invited.getByText('Verifique seu e-mail')).toBeVisible();
+  await invited.close();
+
+  // The affiliate follows the numbers: one click, one sign-up, the pending commission.
+  await affiliate.reload();
+  const numbers = affiliate.getByTestId('referral-numbers');
+  await expect(numbers).toContainText('Cliques');
+  await expect(numbers.getByText('1', { exact: true }).first()).toBeVisible();
+  await expect(affiliate.getByTestId('my-commission')).toHaveText(/R\$\s*20,00/u);
+  await expect(affiliate.getByTestId('my-commission')).toContainText('Em análise');
+  await expect(affiliate.getByTestId('referral-available')).toHaveText(/R\$\s*0,00/u);
+
+  // The click route answers the same for a code that does not exist.
+  const unknown = await request.post(`${api}/v1/public/affiliates/ninguem/clicks`);
+  expect(unknown.status()).toBe(204);
+
+  // Finance approves the commission; the balance becomes available.
+  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Painel' }).click();
+  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Afiliados' }).click();
+  await page.getByTestId(`affiliate-row-${code}`).click();
+  const detail = page.getByTestId('affiliate-detail');
+  await detail.getByRole('tab', { name: /Comissões/u }).click();
+  await detail.getByRole('button', { name: 'Aprovar' }).click();
+  await page.getByRole('dialog', { name: 'Aprovar comissão?' })
+    .getByRole('button', { name: 'Aprovar' }).click();
+  await expect(detail.getByTestId('affiliate-balance')).toHaveText(/20,00/u);
+
+  // The affiliate cannot ask for more than the balance, and asks for part of it.
+  await affiliate.reload();
+  await expect(affiliate.getByTestId('referral-available')).toHaveText(/R\$\s*20,00/u);
+  const requestButton = affiliate.getByRole('button', { name: 'Pedir saque' });
+  await affiliate.getByLabel('Valor (R$)').fill('25,00');
+  await expect(requestButton).toBeDisabled();
+  await affiliate.getByLabel('Valor (R$)').fill('15,00');
+  await requestButton.click();
+  await expect(affiliate.getByTestId('referral-notice')).toContainText('Saque solicitado');
+  await expect(affiliate.getByTestId('referral-available')).toHaveText(/R\$\s*5,00/u);
+  const payouts = affiliate.locator('[data-testid^="my-payout-"]');
+  await expect(payouts).toHaveCount(1);
+  await expect(payouts.first()).toHaveText(/R\$\s*15,00/u);
+  await expect(payouts.first()).toContainText('Solicitado');
+
+  // Everything stays: leave the screen and come back.
+  await affiliate.goto('/hoje');
+  await affiliate.getByRole('link', { name: 'Indicar amigos' }).click();
+  await expect(affiliate.getByTestId('referral-link')).toContainText(`/criar-conta?ref=${code}`);
+  await expect(affiliate.locator('[data-testid^="my-payout-"]')).toHaveCount(1);
+  await affiliate.close();
+
+  // An account without an activated code sees the activation card, never another affiliate.
+  const stranger = await browser.newPage();
+  await signUpCustomer(stranger, request);
+  await stranger.goto('/indicar');
+  await expect(stranger.getByText('Ative seu código de convite')).toBeVisible();
+  await stranger.close();
+});

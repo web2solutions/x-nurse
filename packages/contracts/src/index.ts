@@ -361,10 +361,11 @@ export type {
 export {
   affiliateDetailSchema, affiliateListSchema, affiliatePaths, affiliateSummarySchema,
   commissionDecisionSchema, commissionSchema, payoutDecisionSchema, payoutSchema,
+  activateAffiliateSchema, commissionSettingSchema, ownAffiliateSchema, payoutRequestSchema,
 } from './affiliates';
 export type {
   AffiliateDetailView, AffiliateSummaryView, CommissionDecisionInput, CommissionView,
-  PayoutDecisionInput, PayoutView,
+  PayoutDecisionInput, PayoutView, AffiliateListView, OwnAffiliateView,
 } from './affiliates';
 export {
   exchangeRateSchema, exchangeRatesSchema, jobListSchema, jobRerunSchema, jobStatusSchema,

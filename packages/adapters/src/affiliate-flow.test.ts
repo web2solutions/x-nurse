@@ -134,6 +134,21 @@ describe('affiliate finance on Postgres (003/FR-016, FR-017)', () => {
       .resolves.toEqual({ status: 'not_found' });
   });
 
+  it('sets the commission per sign-up and lists it back (002/FR-020)', async () => {
+    await expect(desk.setCommission(finance, -1)).resolves.toEqual({
+      status: 'invalid', fields: ['commissionCents'],
+    });
+    await expect(desk.setCommission(finance, 100_001)).resolves.toEqual({
+      status: 'invalid', fields: ['commissionCents'],
+    });
+    await expect(desk.setCommission({ ...finance, roles: ['catalog editor'] }, 2000))
+      .resolves.toEqual({ status: 'denied' });
+    const saved = await desk.setCommission(finance, 2000);
+    expect(saved.status === 'ok' && saved.commissionCents).toBe(2000);
+    const listed = await desk.list(finance);
+    expect(listed.status === 'ok' && listed.commissionCents).toBe(2000);
+  });
+
   it('refuses other roles, unknown affiliates, and rows without their required fields', async () => {
     const editor = { ...finance, roles: ['catalog editor'] };
     await expect(desk.list(editor)).resolves.toEqual({ status: 'denied' });

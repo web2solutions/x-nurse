@@ -83,13 +83,19 @@ export function AffiliatesPage() {
   const [reference, setReference] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [commission, setCommission] = useState<number | null>(null);
+  const [commissionInput, setCommissionInput] = useState('');
+  const [savingCommission, setSavingCommission] = useState(false);
 
   const load = useCallback(async () => {
     if (!session) {
       return;
     }
     try {
-      setRows(await api.adminAffiliates(session.token));
+      const listed = await api.adminAffiliates(session.token);
+      setRows(listed.affiliates);
+      setCommission(listed.commissionCents);
+      setCommissionInput((listed.commissionCents / 100).toFixed(2).replace('.', ','));
     } catch (failure) {
       setRows([]);
       setMessage(affiliateFailure(failure));
@@ -126,11 +132,11 @@ export function AffiliatesPage() {
     setBusy(true);
     try {
       const { token } = session;
-      const commission = commissionDecision(action, reason, paidAt);
-      const payout = payoutDecision(action, reason, paidAt, reference);
+      const commissionChange = commissionDecision(action, reason, paidAt);
+      const payoutChange = payoutDecision(action, reason, paidAt, reference);
       const next = target.kind === 'commission'
-        ? await api.adminDecideCommission(token, current.id, target.id, commission)
-        : await api.adminDecidePayout(token, current.id, target.id, payout);
+        ? await api.adminDecideCommission(token, current.id, target.id, commissionChange)
+        : await api.adminDecidePayout(token, current.id, target.id, payoutChange);
       setCurrent(next);
       setMessage({ approve: 'Aprovado.', reject: 'Rejeitado com o motivo registrado.', pay: 'Marcado como pago.' }[action]);
       setAsking(null);
@@ -140,6 +146,30 @@ export function AffiliatesPage() {
       setAsking(null);
     } finally {
       setBusy(false);
+    }
+  };
+
+  const commissionValue = Math.round(Number(commissionInput.replace(',', '.')) * 100);
+  const commissionReady = Number.isInteger(commissionValue) && commissionValue >= 0
+    && commissionValue <= 100_000 && commissionValue !== commission;
+
+  const saveCommission = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!session || !commissionReady) {
+      return;
+    }
+    setSavingCommission(true);
+    try {
+      const listed = await api.adminSetCommission(session.token, commissionValue);
+      setRows(listed.affiliates);
+      setCommission(listed.commissionCents);
+      setMessage(listed.commissionCents === 0
+        ? 'Comissão desligada: novos cadastros não geram comissão.'
+        : `Novos cadastros pelo link geram ${money(listed.commissionCents)} de comissão.`);
+    } catch (failure) {
+      setMessage(affiliateFailure(failure));
+    } finally {
+      setSavingCommission(false);
     }
   };
 
@@ -242,7 +272,30 @@ export function AffiliatesPage() {
   return (
     <div className="space-y-4">
       <PageHeader title="Afiliados" description={rows === null ? 'Carregando…' : `${rows.length} afiliados`} />
-      {message && current === null ? <p role="status" className="rounded-lg border border-border bg-card p-3 text-sm">{message}</p> : null}
+      {message && current === null ? <p role="status" data-testid="affiliates-message" className="rounded-lg border border-border bg-card p-3 text-sm">{message}</p> : null}
+      <form
+        onSubmit={(event) => { void saveCommission(event); }}
+        className="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-card p-4"
+        data-testid="commission-setting"
+      >
+        <Field
+          label="Comissão por cadastro (R$)"
+          hint={commission === 0 ? 'Desligada: cadastros pelo link não geram comissão.' : 'Vale para os próximos cadastros pelo link.'}
+        >
+          {(id) => (
+            <Input
+              id={id}
+              inputMode="decimal"
+              className="w-32"
+              value={commissionInput}
+              onChange={(event) => setCommissionInput(event.target.value)}
+            />
+          )}
+        </Field>
+        <Button type="submit" variant="secondary" disabled={!commissionReady || savingCommission}>
+          Salvar comissão
+        </Button>
+      </form>
       <DataTable
         caption="Afiliados"
         columns={columns}

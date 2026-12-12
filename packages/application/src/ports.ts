@@ -28,6 +28,11 @@ export type NewAccount = {
   email: string;
   timeZone: string;
   passwordHash: string;
+  /**
+   * The affiliate code of the link the person signed up through (002/FR-020); the commission is
+   * created with the account when a known code and a commission amount exist.
+   */
+  referralCode?: string | null;
 };
 
 export type EmailToken = { hash: string; kind: 'confirmation' | 'recovery'; expiresAt: Date };
