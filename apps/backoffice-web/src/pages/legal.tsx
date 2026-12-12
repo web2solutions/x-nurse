@@ -51,6 +51,7 @@ export function LegalPage() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [sitePending, setSitePending] = useState(false);
 
   const versions = (documents ?? []).filter((entry) => entry.kind === kind);
   const current = versions[0] ?? null;
@@ -93,12 +94,20 @@ export function LegalPage() {
       const next = await api.adminPublishLegal(session.token, kind, {
         bodyPt, bodyEn, changeNote: changeNote.trim() === '' ? null : changeNote,
       });
-      setDocuments(next);
-      const version = next.find((entry) => entry.kind === kind)?.version ?? 0;
-      setNotice(t(
-        `${kindLabel[language][kind]} publicados como versão ${version}. Clientes aceitam no próximo acesso.`,
-        `${kindLabel[language][kind]} published as version ${version}. Customers accept it on their next visit.`,
-      ));
+      setDocuments(next.documents);
+      // 002/FR-024: without the site's confirmation the version stays and the screen reads
+      // the update as pending until a retry succeeds.
+      if (next.siteRefresh === 'pending') {
+        setSitePending(true);
+        setNotice(null);
+      } else {
+        setSitePending(false);
+        const version = next.documents.find((entry) => entry.kind === kind)?.version ?? 0;
+        setNotice(t(
+          `${kindLabel[language][kind]} publicados como versão ${version}. Clientes aceitam no próximo acesso.`,
+          `${kindLabel[language][kind]} published as version ${version}. Customers accept it on their next visit.`,
+        ));
+      }
     } catch (failure) {
       setProblem(legalFailure(failure, t));
     } finally {
@@ -106,6 +115,23 @@ export function LegalPage() {
       setBusy(false);
     }
   };
+
+  // The pending notice polls the queue read; success shows as soon as a retry clears the scope.
+  useEffect(() => {
+    if (!sitePending || !session) {
+      return undefined;
+    }
+    const scope = `legal:${kind}`;
+    const timer = window.setInterval(() => {
+      void api.adminSiteRefresh(session.token).then((status) => {
+        if (!status.scopes.includes(scope)) {
+          setSitePending(false);
+          setNotice('Site atualizado. A nova versão está no ar.');
+        }
+      }, () => undefined);
+    }, 2_000);
+    return () => window.clearInterval(timer);
+  }, [sitePending, session, kind]);
 
   const changed = current === null
     || bodyPt.trim() !== current.bodyPt
@@ -124,6 +150,14 @@ export function LegalPage() {
         tabs={[{ id: 'terms', label: kindLabel[language].terms }, { id: 'privacy', label: kindLabel[language].privacy }]}
       />
       {notice ? <p role="status" data-testid="legal-notice" className="rounded-lg border border-success/30 bg-success/10 p-3 text-sm">{notice}</p> : null}
+      {sitePending ? (
+        <p role="alert" data-testid="site-refresh-pending" className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm text-warning">
+          {t(
+            'Atualização do site pendente: a tela avisa quando a próxima tentativa confirmar.',
+            'Site update pending: the screen announces when the next attempt confirms.',
+          )}
+        </p>
+      ) : null}
       {problem ? <p role="alert" data-testid="legal-problem" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{problem}</p> : null}
       {documents === null ? <p className="text-sm text-muted">{t('Carregando versões…', 'Loading versions…')}</p> : (
       <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">

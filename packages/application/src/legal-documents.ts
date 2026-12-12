@@ -1,5 +1,7 @@
 import { OperatorGate, type AuditRow, type OperatorRole } from '@x-nurse/domain';
 import type { OperatorContext } from './catalog-editor';
+import type SiteRefresh from './site-refresh';
+import type { SiteRefreshState } from './site-refresh';
 
 export const legalKinds = ['terms', 'privacy'] as const;
 export type LegalKind = (typeof legalKinds)[number];
@@ -36,6 +38,12 @@ export type LegalResult<T> =
   | { status: 'denied' }
   | { status: 'conflict'; code: 'version_outdated' };
 
+/** A public-content write also reports the site refresh (002/FR-024). */
+export type LegalWriteResult = LegalResult<{
+  documents: LegalDocument[];
+  siteRefresh: SiteRefreshState;
+}>;
+
 /**
  * Terms of use and privacy policy (003/FR-024; 001 "Legal acceptance"). A super admin publishes
  * a new version in Portuguese and English; every account then has to accept it before using
@@ -48,13 +56,17 @@ export default class LegalDocuments {
 
   readonly #gate: OperatorGate;
 
+  readonly #site: SiteRefresh | null;
+
   constructor(ports: {
     store: LegalDocumentStore;
     clock: { now(): Date };
     saveAudit: (row: AuditRow) => Promise<void>;
+    site?: SiteRefresh | null;
   }) {
     this.#store = ports.store;
     this.#clock = ports.clock;
+    this.#site = ports.site ?? null;
     this.#gate = new OperatorGate(ports.saveAudit);
   }
 
@@ -69,7 +81,7 @@ export default class LegalDocuments {
     operator: OperatorContext,
     kind: LegalKind,
     text: LegalText,
-  ): Promise<LegalResult<{ documents: LegalDocument[] }>> {
+  ): Promise<LegalWriteResult> {
     if (!await this.#allowed(operator, `legal:${kind}:publish`)) {
       return { status: 'denied' };
     }
@@ -78,7 +90,8 @@ export default class LegalDocuments {
       bodyEn: text.bodyEn.trim(),
       changeNote: text.changeNote?.trim() || null,
     }, operator.operatorId, this.#clock.now());
-    return { status: 'ok', documents: await this.#store.history() };
+    const siteRefresh = this.#site ? await this.#site.confirm(`legal:${kind}`) : 'confirmed';
+    return { status: 'ok', documents: await this.#store.history(), siteRefresh };
   }
 
   current(): Promise<LegalDocument[]> {

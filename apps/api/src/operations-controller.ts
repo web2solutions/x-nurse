@@ -1,6 +1,8 @@
+import { timingSafeEqual } from 'node:crypto';
 import type {
-  ExchangeRate, JobStatus, OperationsDesk, OperatorSignIn, ScheduledRun,
+  ExchangeRate, JobStatus, OperationsDesk, OperatorSignIn, ScheduledRun, SiteRefresh,
 } from '@x-nurse/application';
+import type { PostgresJobRuns } from '@x-nurse/adapters';
 import { manualRateSchema } from '@x-nurse/contracts';
 import { answer, asOperator, fail } from './operator-call';
 import type { ApiRequest, ApiResponse } from './router';
@@ -34,9 +36,28 @@ export default class OperationsController {
 
   readonly #operators: OperatorSignIn;
 
-  constructor(desk: OperationsDesk, operators: OperatorSignIn) {
+  readonly #site: {
+    refresh: SiteRefresh;
+    jobRuns: PostgresJobRuns;
+    jobSecret: string;
+    clock: { now(): Date };
+    ids: { next(): string };
+  };
+
+  constructor(
+    desk: OperationsDesk,
+    operators: OperatorSignIn,
+    site: {
+      refresh: SiteRefresh;
+      jobRuns: PostgresJobRuns;
+      jobSecret: string;
+      clock: { now(): Date };
+      ids: { next(): string };
+    },
+  ) {
     this.#desk = desk;
     this.#operators = operators;
+    this.#site = site;
   }
 
   /** GET /v1/admin/jobs */
@@ -45,6 +66,47 @@ export default class OperationsController {
       await this.#desk.jobs(operator),
       (value) => ({ jobs: jobs(value) }),
     ));
+  }
+
+  /** GET /v1/admin/site-refresh — the pending state the editor screens poll (003/FR-029). */
+  siteRefreshStatus(request: ApiRequest): Promise<ApiResponse> {
+    return asOperator(this.#operators, request, async () => {
+      const overview = await this.#site.refresh.overview();
+      return {
+        status: 200,
+        body: {
+          pending: overview.pending.length,
+          scopes: overview.pending.map((item) => item.scope),
+          lastSucceededAt: overview.latest?.status === 'succeeded'
+            ? (overview.latest.succeededAt ?? overview.latest.updatedAt).toISOString()
+            : null,
+        },
+      };
+    });
+  }
+
+  /** POST /v1/jobs/site-refresh — the retry sweep pg_cron calls every minute; the job secret
+   * authorizes it, never a member or operator token (002/FR-024). */
+  async sweepSiteRefresh(request: ApiRequest): Promise<ApiResponse> {
+    const header = request.headers.authorization ?? '';
+    const token = header.startsWith('Bearer ') ? header.slice(7) : '';
+    const expected = Buffer.from(this.#site.jobSecret);
+    const actual = Buffer.from(token);
+    if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
+      return fail(401, 'session_ended');
+    }
+    const startedAt = this.#site.clock.now();
+    const { affected, failures } = await this.#site.refresh.sweep();
+    await this.#site.jobRuns.record({
+      id: this.#site.ids.next(),
+      job: 'site-refresh',
+      startedAt,
+      finishedAt: this.#site.clock.now(),
+      affected,
+      failures,
+      status: failures > 0 ? 'partial' : 'succeeded',
+    });
+    return { status: 200, body: { affected, failures } };
   }
 
   /** POST /v1/admin/jobs/:job/rerun */

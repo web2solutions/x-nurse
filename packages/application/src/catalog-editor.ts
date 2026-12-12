@@ -5,6 +5,8 @@ import type {
   CatalogStore, CategoryRecord, Lifecycle, ProductDraft, ProductRecord, ProductType,
 } from './catalog-ports';
 import type { Clock, IdSource } from './ports';
+import type SiteRefresh from './site-refresh';
+import type { SiteRefreshState } from './site-refresh';
 
 /** The signed-in operator behind a catalog call. */
 export type OperatorContext = {
@@ -18,6 +20,14 @@ export type Denied = { status: 'denied' };
 export type CatalogResult<T> =
 | Denied
 | { status: 'ok'; value: T }
+| { status: 'not_found' }
+| { status: 'conflict'; code: 'slug_taken' | 'category_missing' }
+| { status: 'incomplete'; missing: string[] };
+
+/** A public-content write (publish, archive) also reports the site refresh (002/FR-024). */
+export type CatalogPublishResult =
+| Denied
+| { status: 'ok'; value: ProductRecord; siteRefresh: SiteRefreshState }
 | { status: 'not_found' }
 | { status: 'conflict'; code: 'slug_taken' | 'category_missing' }
 | { status: 'incomplete'; missing: string[] };
@@ -38,12 +48,15 @@ export default class CatalogEditor {
 
   readonly #gate: OperatorGate;
 
+  readonly #site: SiteRefresh | null;
+
   readonly #publication = new CatalogPublication();
 
-  constructor(store: CatalogStore, clock: Clock, ids: IdSource) {
+  constructor(store: CatalogStore, clock: Clock, ids: IdSource, site: SiteRefresh | null = null) {
     this.#store = store;
     this.#clock = clock;
     this.#ids = ids;
+    this.#site = site;
     this.#gate = new OperatorGate((row) => store.audit(row));
   }
 
@@ -102,7 +115,7 @@ export default class CatalogEditor {
     return this.#save(operator, id, draft, false);
   }
 
-  async publish(operator: OperatorContext, id: string): Promise<CatalogResult<ProductRecord>> {
+  async publish(operator: OperatorContext, id: string): Promise<CatalogPublishResult> {
     if (!await this.#allowed(operator, 'catalog:write', `product:${id}:publish`)) {
       return { status: 'denied' };
     }
@@ -115,11 +128,13 @@ export default class CatalogEditor {
       return { status: 'incomplete', missing };
     }
     await this.#store.setLifecycle(id, 'published', this.#clock.now());
-    return this.#reload(id);
+    const siteRefresh = await this.#confirmSite();
+    const result = await this.#reload(id);
+    return result.status === 'ok' ? { ...result, siteRefresh } : result;
   }
 
   /** Archiving removes the product from the catalog for new items (003/FR-008). */
-  async archive(operator: OperatorContext, id: string): Promise<CatalogResult<ProductRecord>> {
+  async archive(operator: OperatorContext, id: string): Promise<CatalogPublishResult> {
     if (!await this.#allowed(operator, 'catalog:write', `product:${id}:archive`)) {
       return { status: 'denied' };
     }
@@ -127,7 +142,9 @@ export default class CatalogEditor {
       return { status: 'not_found' };
     }
     await this.#store.setLifecycle(id, 'archived', this.#clock.now());
-    return this.#reload(id);
+    const siteRefresh = await this.#confirmSite();
+    const result = await this.#reload(id);
+    return result.status === 'ok' ? { ...result, siteRefresh } : result;
   }
 
   async #save(
@@ -147,6 +164,14 @@ export default class CatalogEditor {
       return { status: 'conflict', code: outcome };
     }
     return this.#reload(id);
+  }
+
+  /**
+   * The signed site refresh of a public-content write (002/FR-024). Without a refresher (the
+   * layout prototypes and pure catalog tests) the write reads as confirmed.
+   */
+  async #confirmSite(): Promise<SiteRefreshState> {
+    return this.#site ? this.#site.confirm('catalog') : 'confirmed';
   }
 
   async #reload(id: string): Promise<CatalogResult<ProductRecord>> {

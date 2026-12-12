@@ -51,6 +51,16 @@ export default class ApiConfig {
   /** Shared secret of the /v1/jobs/* routes (002/plan); never a member or operator token. */
   readonly jobSecret: string;
 
+  /** Origin of the public site; the signed refresh call goes here (002/FR-024). */
+  readonly siteOrigin: string;
+
+  /**
+   * HMAC secrets of the signed site refresh call, newest first (005/FR-019). One or two
+   * entries: during a rotation the site accepts the previous secret until it is replaced.
+   * Each is at least 32 characters and lives only in the host secret store (ASVS 6.4.2).
+   */
+  readonly siteRefreshSecrets: readonly string[];
+
   /**
    * Where the request log is appended when set. A line is the method, the path, and the
    * status — never a body value like a load, a repetition count, a rest, or plates (007/FR-011).
@@ -117,8 +127,22 @@ export default class ApiConfig {
     if (jobSecret.length < 32) {
       throw new Error('JOB_SECRET is required, at least 32 characters; pg_cron sends it to /v1/jobs/*.');
     }
+    const siteRaw = env.SITE_URL?.trim() ?? '';
+    if (!URL.canParse(siteRaw)) {
+      throw new Error('SITE_URL must be the origin of the public site; the signed refresh call goes there.');
+    }
+    const siteSecrets = (env.SITE_REFRESH_SECRET ?? '')
+      .split(',')
+      .map((value) => value.trim());
+    if (siteSecrets.length < 1 || siteSecrets.length > 2
+      || siteSecrets.some((value) => value.length < 32)) {
+      throw new Error('SITE_REFRESH_SECRET is required: one or two comma-separated HMAC secrets '
+        + 'of at least 32 characters.');
+    }
     this.operatorSecretKey = operatorKey;
     this.jobSecret = jobSecret;
+    this.siteOrigin = new URL(siteRaw).origin;
+    this.siteRefreshSecrets = Object.freeze(siteSecrets);
     this.healthFieldKeys = ApiConfig.#parseHealthFieldKeys(env.HEALTH_FIELD_KEYS ?? '');
     const scale = Number(env.ATTEMPT_LIMIT_SCALE ?? '1');
     this.attemptLimitScale = Number.isInteger(scale) && scale >= 1 ? scale : 1;

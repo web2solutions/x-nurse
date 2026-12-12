@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import ApiClient from './api-client';
+import type { LegalDocumentView } from './legal';
 
 type Call = { url: string; method: string; body: string | null };
 
@@ -221,7 +222,7 @@ describe('api client comparison pairs (003/FR-028)', () => {
 
 describe('api client terms and privacy (003/FR-024)', () => {
   it('calls the legal routes', async () => {
-    const document = {
+    const document: LegalDocumentView = {
       kind: 'terms',
       version: 1,
       bodyPt: 'texto',
@@ -233,11 +234,12 @@ describe('api client terms and privacy (003/FR-024)', () => {
     };
     const list = { documents: [document] };
     const { api, calls } = client([
-      [200, list], [201, list], [200, list], [200, list], [200, { documents: [] }],
+      [200, list], [201, { ...list, siteRefresh: 'confirmed' }], [200, list], [200, list], [200, { documents: [] }],
     ]);
     const input = { bodyPt: 'p'.repeat(25), bodyEn: 'e'.repeat(25), changeNote: null };
     await expect(api.adminLegal('t')).resolves.toHaveLength(1);
-    await expect(api.adminPublishLegal('t', 'terms', input)).resolves.toHaveLength(1);
+    await expect(api.adminPublishLegal('t', 'terms', input))
+      .resolves.toEqual({ documents: [document], siteRefresh: 'confirmed' });
     await expect(api.publicLegal()).resolves.toHaveLength(1);
     await expect(api.legalPending('c')).resolves.toHaveLength(1);
     await expect(api.acceptLegal('c', 'terms', 1)).resolves.toEqual([]);

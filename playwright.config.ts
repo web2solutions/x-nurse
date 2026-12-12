@@ -46,6 +46,10 @@ const env = {
   // keep production values, so the suite still proves the limiter (007/AC-008.9, AC-008.12).
   ATTEMPT_LIMIT_SCALE: '50',
   GUIDE_SEED: 'off',
+  // XNU-156: the API signs site refresh calls and the site verifies the signature; CI has no
+  // .env, so a deterministic local-only secret keeps the signed round-trip real there too.
+  SITE_REFRESH_SECRET: process.env.SITE_REFRESH_SECRET
+    ?? 'e2e-local-only-site-refresh-secret-0123456789abcdef',
 } as Record<string, string>;
 
 // A cached Turbopack development manifest can return 404 before reaching a published route.

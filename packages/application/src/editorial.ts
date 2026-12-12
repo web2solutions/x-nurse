@@ -1,5 +1,7 @@
 import { OperatorGate, type AuditRow, type OperatorRole } from '@x-nurse/domain';
 import type { OperatorContext } from './catalog-editor';
+import type SiteRefresh from './site-refresh';
+import type { SiteRefreshState } from './site-refresh';
 
 export const editorialKinds = ['term', 'article', 'news'] as const;
 export type EditorialKind = (typeof editorialKinds)[number];
@@ -97,6 +99,12 @@ export type EditorialResult<T> =
   | { status: 'incomplete'; missing: string[] }
   | { status: 'conflict'; code: 'slug_taken' };
 
+/** A public-content write also reports the site refresh (002/FR-024). */
+export type EditorialWriteResult = EditorialResult<{
+  entry: EditorialEntry;
+  siteRefresh: SiteRefreshState;
+}>;
+
 const blank = (value: FieldValue | undefined) => value === undefined || value === null
   || (typeof value === 'string' && value.trim() === '') || (Array.isArray(value) && value.length === 0);
 
@@ -115,15 +123,19 @@ export default class EditorialDesk {
 
   readonly #gate: OperatorGate;
 
+  readonly #site: SiteRefresh | null;
+
   constructor(ports: {
     store: EditorialStore;
     ids: { next(): string };
     clock: { now(): Date };
     saveAudit: (row: AuditRow) => Promise<void>;
+    site?: SiteRefresh | null;
   }) {
     this.#store = ports.store;
     this.#ids = ports.ids;
     this.#clock = ports.clock;
+    this.#site = ports.site ?? null;
     this.#gate = new OperatorGate(ports.saveAudit);
   }
 
@@ -190,7 +202,7 @@ export default class EditorialDesk {
     operator: OperatorContext,
     kind: EditorialKind,
     id: string,
-  ): Promise<EditorialResult<{ entry: EditorialEntry }>> {
+  ): Promise<EditorialWriteResult> {
     if (!await this.#allowed(operator, 'catalog:write', `${kind}:${id}:publish`)) {
       return { status: 'denied' };
     }
@@ -208,7 +220,7 @@ export default class EditorialDesk {
     await this.#store.publish(kind, id, {
       id: this.#ids.next(), by: operator.operatorId, at, visibleFrom,
     });
-    return this.#found(kind, id);
+    return this.#withRefresh(kind, id, `editorial:${kind}`);
   }
 
   /** Withdraws a published entry from the public (news) or archives it (terms, articles). */
@@ -216,12 +228,15 @@ export default class EditorialDesk {
     operator: OperatorContext,
     kind: EditorialKind,
     id: string,
-  ): Promise<EditorialResult<{ entry: EditorialEntry }>> {
+  ): Promise<EditorialWriteResult> {
     if (!await this.#allowed(operator, 'catalog:write', `${kind}:${id}:withdraw`)) {
       return { status: 'denied' };
     }
     const saved = await this.#store.setState(kind, id, 'archived', operator.operatorId, this.#clock.now());
-    return saved ? this.#found(kind, id) : { status: 'not_found' };
+    if (!saved) {
+      return { status: 'not_found' };
+    }
+    return this.#withRefresh(kind, id, `editorial:${kind}`);
   }
 
   async history(
@@ -276,6 +291,20 @@ export default class EditorialDesk {
   ): Promise<EditorialResult<{ entry: EditorialEntry }>> {
     const entry = await this.#store.find(kind, id);
     return entry ? { status: 'ok', entry } : { status: 'not_found' };
+  }
+
+  /**
+   * The signed site refresh of a public-content write (002/FR-024). Without a refresher (pure
+   * desk tests) the write reads as confirmed.
+   */
+  async #withRefresh(
+    kind: EditorialKind,
+    id: string,
+    scope: string,
+  ): Promise<EditorialWriteResult> {
+    const siteRefresh = this.#site ? await this.#site.confirm(scope) : 'confirmed';
+    const found = await this.#found(kind, id);
+    return found.status === 'ok' ? { ...found, siteRefresh } : found;
   }
 
   async #allowed(

@@ -51,7 +51,7 @@ export default class LegalController {
         bodyEn: input.data.bodyEn,
         changeNote: input.data.changeNote ?? null,
       }),
-      (value) => list(value.documents),
+      (value) => ({ ...list(value.documents), siteRefresh: value.siteRefresh }),
       201,
     ));
   }

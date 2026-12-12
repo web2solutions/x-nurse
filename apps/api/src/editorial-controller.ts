@@ -142,7 +142,7 @@ export default class EditorialController {
     work: (
       operator: Parameters<Parameters<typeof asOperator>[2]>[0],
       target: NonNullable<Target>,
-    ) => ReturnType<EditorialDesk['publish']>,
+    ) => ReturnType<EditorialDesk['publish']> | ReturnType<EditorialDesk['restore']>,
   ): Promise<ApiResponse> {
     const target = EditorialController.#target(request);
     if (!target) {
@@ -150,7 +150,10 @@ export default class EditorialController {
     }
     return asOperator(this.#operators, request, async (operator) => answer(
       await work(operator, target),
-      (value) => entryView(value.entry),
+      (value) => ({
+        ...entryView(value.entry),
+        ...('siteRefresh' in value ? { siteRefresh: value.siteRefresh } : {}),
+      }),
     ));
   }
 

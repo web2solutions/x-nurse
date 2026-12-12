@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { siteRefreshStateSchema } from './operations';
 
 /** Terms of use and privacy policy versions and acceptance (003/FR-024). */
 export const legalPaths = {
@@ -23,6 +24,11 @@ export const legalDocumentSchema = z.object({
 });
 
 export const legalDocumentListSchema = z.object({ documents: z.array(legalDocumentSchema) });
+
+/** A terms or privacy publish answer: the documents plus the site refresh (002/FR-024). */
+export const legalPublishSchema = legalDocumentListSchema.extend({
+  siteRefresh: siteRefreshStateSchema,
+});
 
 export const legalPublishInputSchema = z.object({
   bodyPt: z.string().trim().min(20).max(100_000),

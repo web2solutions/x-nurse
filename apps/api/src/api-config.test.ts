@@ -8,6 +8,8 @@ const auth = {
   OPERATOR_SECRET_KEY: Buffer.alloc(32, 1).toString('base64'),
   HEALTH_FIELD_KEYS: 'k1:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=',
   JOB_SECRET: 'test-only-job-secret-0123456789abcdef',
+  SITE_URL: 'http://127.0.0.1:3100',
+  SITE_REFRESH_SECRET: 'test-only-refresh-secret-0123456789abcdef',
 };
 
 describe('api config', () => {
@@ -57,6 +59,23 @@ describe('api config', () => {
       HEALTH_FIELD_KEYS: 'k1:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=,k1:AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=',
     })).toThrow('unique');
     expect(() => new ApiConfig({ ...auth, DATABASE_URL: 'x', JOB_SECRET: 'short' })).toThrow('JOB_SECRET');
+    expect(() => new ApiConfig({ ...auth, DATABASE_URL: 'x', SITE_URL: 'nope' })).toThrow('SITE_URL');
+    expect(() => new ApiConfig({ ...auth, DATABASE_URL: 'x', SITE_REFRESH_SECRET: 'short' }))
+      .toThrow('SITE_REFRESH_SECRET');
+    expect(() => new ApiConfig({
+      ...auth,
+      DATABASE_URL: 'x',
+      SITE_REFRESH_SECRET: `${'a'.repeat(32)},${'b'.repeat(32)},${'c'.repeat(32)}`,
+    })).toThrow('SITE_REFRESH_SECRET');
+    expect(new ApiConfig({
+      ...auth,
+      DATABASE_URL: 'x',
+      SITE_URL: 'http://site.test/path',
+      SITE_REFRESH_SECRET: `${'b'.repeat(32)},${'a'.repeat(32)}`,
+    })).toMatchObject({
+      siteOrigin: 'http://site.test',
+      siteRefreshSecrets: ['b'.repeat(32), 'a'.repeat(32)],
+    });
   });
 
   it('parses the health field key ring with the last id sealing new values', () => {
