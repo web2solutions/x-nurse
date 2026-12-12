@@ -3,7 +3,7 @@
 - **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-06
-- **Last updated:** 2026-12-08
+- **Last updated:** 2026-12-11
 - **Related:** decision 0007, 001-dominio-mvp, 002-backend-plataforma, 003-backoffice, 005-public-site, 008-nutrition
 
 Weight training for x-coach. Decision 0007 is accepted. The owner approved this spec on 2026-12-06. Linear tracks the work (label "007 Weight training"). Implementation follows the prerequisites in plan §10.
@@ -19,13 +19,13 @@ A signed-in member needs routines, sessions, and history for weight training, pl
 - A member keeps routines and sessions on the server, in the group's time zone.
 - A published program can be copied into a routine that stays detached from the catalog.
 - History, volume, and personal records use only that member's completed work.
-- A next-load suggestion is accepted by the member or it does not change the routine.
+- Completing a session writes the history-backed next load onto the routine line. The next session's set inputs stay empty.
 - A completed session can be published to accepted followers without loads or measurements.
 - Library exercises and published programs have public pages whose indexing and contents follow the launch switch.
 
 ## 3. Non-goals
 
-- A leaderboard, a public ranking count, or any automatic write of the next load.
+- Filling the next session's set inputs from a suggestion, or writing a load the member's history does not support.
 - Importing another person's logged session or a social post as a program.
 - Video or images, until the owner supplies media this product has the right to ship.
 - The member publishing a routine back into the shared catalog.
@@ -62,7 +62,7 @@ A signed-in member needs routines, sessions, and history for weight training, pl
 ### Scenario 3: Suggestion and feed
 
 1. After completion, the product suggests a next load from that session.
-2. Nothing changes until the member accepts. The next session's sets still start empty.
+2. Completion writes that suggestion as the routine line's target load. The next session's sets still start empty. There is no separate accept or dismiss step.
 3. The member may publish the completed session. Accepted followers see the post without loads. A pending follower sees nothing.
 
 ## 6. Functional requirements
@@ -73,7 +73,7 @@ A signed-in member needs routines, sessions, and history for weight training, pl
 | FR-002 | Starting a program copies it into a new routine owned by that member. The copy keeps the days and lines and stores the exercise name as it was. It keeps no link to the program. A later catalog edit, rename, or retirement does not change the copy. The member can also build a routine with one or more days without starting a program, and can reorder, add, and remove lines. | Must |
 | FR-003 | A session is a draft or completed, owned by one member and one local day. A completed session is an ordered list of exercises, each with ordered sets. A set stores the load in kilograms (0 to 1000 inclusive, at most three decimal places), the reps (integer 0 to 100), the kind (work, warm-up, drop, or failure), an optional RPE integer from 1 to 10, and the superset group when sets are grouped. The exercise name and the primary muscle are copied onto the set. Completing a session with no sets is refused. A draft is excluded from history, volume, records, the previous-set display, suggestions, and the feed. | Must |
 | FR-004 | The set being logged shows that member's latest completed set for the same exercise, with its load, reps, and kind, labeled as history. It does not fill the inputs and it is not a target. Volume for a muscle is the count of completed work sets whose snapshotted primary muscle is that muscle. Warm-up, drop, and failure sets are not counted. An exercise with no primary muscle is excluded. A personal record is that member's best load, best reps at a load, or best estimated one-rep max, taken from completed work, drop, and failure sets. Warm-up sets are excluded. The estimate is load × (1 + reps / 30) for reps ≥ 1, shown to one decimal place, halves away from zero, and labeled estimated. Reps of 0 have no estimate. The estimate never writes a target load. | Must |
-| FR-005 | After a completed session, each exercise in it that has a work set may show one suggested next load, computed only from that member's sets in that session. Let L be the highest work-set load of that exercise in that session. If the session line has a rep range and every work set's reps is at least the high end, the suggestion is L plus the member's load step. Otherwise the suggestion is L. The step is a member preference, starts at 2.5 kg, must be greater than 0, and the member can change it. Accepting writes the suggestion as that routine line's target load and does not fill any set. Dismissing leaves the target unchanged. Completing a session does not write the target. A free session with no routine line can be dismissed and cannot be accepted into a new routine. The next session's set inputs start empty. The Epley estimate is not the suggestion. The screen states that the suggestion is not a prescription. | Must |
+| FR-005 | After a completed session, each exercise in it that has a work set may show one suggested next load, computed only from that member's sets in that session. Let L be the highest work-set load of that exercise in that session. If the session line has a rep range and every work set's reps is at least the high end, the suggestion is L plus the member's load step. Otherwise the suggestion is L. The step is a member preference, starts at 2.5 kg, must be greater than 0, and the member can change it. Completing the session writes that suggestion as the routine line's target load and does not fill any set. A free session with no routine line writes no target. The next session's set inputs start empty. The Epley estimate is not the suggestion. The screen states that the suggestion is not a prescription, and that completion already stored the target when a routine line exists. | Must |
 | FR-006 | Training preferences are server records. The bar weight starts at 10 kg and the member can change it to a value from 0 to 1000 kg. The rest timer and the plate calculator write onto the set when the member uses them. Rest is the elapsed whole seconds, from 0 to 86400. Unused, the rest field stays empty. The plate breakdown stores the bar weight, the plates on one side, and the remainder. Plates, heaviest first, are 25, 20, 15, 10, 5, 2.5, and 1.25 kg. Arithmetic is in integer grams. The per-side mass is half of load minus bar. If the load is below the bar, or the difference does not split into two equal gram amounts, no plate is invented: the remainder is the whole difference. Otherwise plates are taken greedily and anything under 1.25 kg stays the remainder. Both sides use that same list. | Must |
 | FR-007 | Body weight logged from training writes the existing weight record of spec 001: one row per member per local day. A second log on that day updates the row. It does not create a training-specific weight table. A weight above 700 kg is refused, as in spec 001. | Must |
 | FR-008 | The member may publish one completed session. Publishing is off unless they turn it on for that session. The post includes the local date, the routine title if it has one, the exercise names, the set count, and the reps. It does not include load, rest, plates, RPE, meals, measurements, or body weight. Only followers that member has accepted can see the post. A follow starts pending. A pending or rejected follower sees nothing. The member can revoke a follower, and a follower can withdraw. Either one removes access immediately. A comment is plain text of 1 to 280 characters after trimming, with no attachment and no fetched link. It is stored and rendered as escaped plain text, never as HTML. The author can delete any comment on their own post. Comments and reactions are visible only to accepted followers. Each follower has at most one reaction on a post. No response includes a reaction count or a ranking. A follow starts only from a link or code the author shares. There is no member search. A code that does not match gets the same denial as a request to an account the caller cannot see. Rejection or revocation blocks that account from every code until the author lifts the block for that account. Issuing a new code invalidates the earlier ones. Follow requests and comments use the rate limits of 002/FR-021, and exceeding them saves nothing. This feed is not the group feed of 001/FR-025. There is no leaderboard. | Must |
@@ -103,8 +103,8 @@ A signed-in member needs routines, sessions, and history for weight training, pl
 - **AC-004.5** — Given a warm-up at 200 kg and a work set at 100 kg, when the best load is read, then it is 100 kg.
 - **AC-005.1** — Given a line whose rep range ends at 8, every work set at 8 or more, a top load of 100 kg, and a step of 2.5 kg, when the session is completed, then the suggestion is 102.5 kg.
 - **AC-005.2** — Given one work set below the high end, when the session is completed, then the suggestion equals that session's highest work-set load.
-- **AC-005.3** — Given a suggestion, when the member accepts it, then the routine line's target load is the suggestion and the next session's set inputs are empty.
-- **AC-005.4** — Given a suggestion, when the member dismisses it, then the target load is unchanged.
+- **AC-005.3** — Given a suggestion on a routine line, when the session is completed, then the routine line's target load is the suggestion, the next session's set inputs are empty, and the screen has no accept control.
+- **AC-005.4** — Given a completed session that already wrote a target, when the member opens it, then there is no dismiss control and the target load stays the suggestion completion wrote.
 - **AC-005.5** — Reversed by decision 0014. Given a completed session whose history supports a load, when the member does not press accept, then that load is already the target. A session with no work set writes no target. Dismiss does not erase the target the completion wrote.
 - **AC-006.1** — Given a member's first training use, when preferences are read, then the bar is 10 kg and the step is 2.5 kg.
 - **AC-006.2** — Given those preferences, when the member sets the bar to 15 kg and the step to 5 kg, then both are stored on the server.
@@ -168,7 +168,7 @@ A signed-in member needs routines, sessions, and history for weight training, pl
 | Term | Meaning |
 | --- | --- |
 | Program | Shared template. Title, ordered days, source key, external id, retired or not, operator-edited or not. |
-| Routine | A member's detached copy or their own plan. Ordered days and lines. Optional target load per line, empty until a suggestion is accepted. |
+| Routine | A member's detached copy or their own plan. Ordered days and lines. Optional target load per line, empty until a completed session writes a history-backed suggestion. |
 | Session | Draft or completed. Member, local day, optional routine day. Deleted while still a draft after 24 hours without an update. |
 | Set | Order, snapshotted exercise name, snapshotted primary muscle, load kg, reps, kind, optional RPE, optional superset, optional rest seconds, optional plate breakdown. |
 | Plate breakdown | Bar kg, plates per side, remainder kg. Empty when the calculator was not used. |
@@ -206,9 +206,9 @@ Normalization of an exercise name changes case, collapses whitespace, and treats
 
 ## 11. Open questions
 
-None. The owner settled these choices in decision 0007 on 2026-12-06: detached program copy, 24-hour drafts, suggestion accepted before it becomes a target, bar starting at 10 kg, rest and plates stored on the session, feed without loads for accepted followers, comments and one reaction without a count, no leaderboard, public pages before launch with `noindex`, and only confirmed values after launch.
+None. The owner settled these choices in decision 0007 on 2026-12-06, and decision 0014 on 2026-12-08 reversed the accept-before-target rule: detached program copy, 24-hour drafts, completion writes the history-backed target and the next set stays empty, bar starting at 10 kg, rest and plates stored on the session, feed without loads for accepted followers, comments and one reaction without a count, public pages before launch with `noindex`, and only confirmed values after launch.
 
-The load step starts at 2.5 kg so the accepted suggestion has one defined increase. It is a preference, not a prescription, and the member can change it. No target is written unless they accept.
+The load step starts at 2.5 kg so the suggestion written on completion has one defined increase. It is a preference, not a prescription, and the member can change it. Completion writes the target from that session's history. It does not fill the next set.
 
 ## 12. Changelog
 
@@ -221,3 +221,4 @@ The load step starts at 2.5 kg so the accepted suggestion has one defined increa
 | 2026-12-06 | NFR-007: every acceptance criterion is proven by a Playwright test through the real screen, API, and Postgres, as AGENTS.md section 9 requires. | Eduardo Almeida |
 | 2026-12-06 | Approved by the owner | Eduardo Almeida |
 | 2026-12-07 | Done: PR #35 merged as cef180b; every acceptance criterion is green on main through Playwright against Postgres (T-110..T-117 checked, NFR-007 added to the Phase B covers). | Eduardo Almeida |
+| 2026-12-11 | FR-005, AC-005.3, and AC-005.4 follow the 2026-12-08 amendment: completion writes the target, and the screen has no accept or dismiss step. | Eduardo Almeida |

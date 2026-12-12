@@ -278,6 +278,7 @@ describe('nutrition routes (008/T-103)', () => {
         };
       };
       expect(targetBody.basalRate).toBe(1780);
+      expect(targetBody).toMatchObject({ weightKg: 80, weightDay: '2026-12-05' });
       expect(targetBody.settings.factor).toBe(1.2);
       expect(targetBody.target.dayCalories).toBe(2136);
       expect(targetBody.target.proteinGrams).toBe(144);

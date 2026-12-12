@@ -233,6 +233,7 @@ export default class NutritionController {
         settings: computed.settings,
         profile: computed.profile,
         weightKg: computed.weightKg,
+        weightDay: computed.weightDay,
         basalRate: computed.basalRate,
         missing: [...computed.missing],
         target: computed.target,

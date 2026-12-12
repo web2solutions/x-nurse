@@ -80,10 +80,12 @@ describe('comparison pairs on Postgres (003/FR-028)', () => {
 
     const listed = await pairs.list(editor, category);
     expect(listed.status === 'ok' && listed.pairs).toHaveLength(6);
-    const firstPair = listed.status === 'ok' ? listed.pairs[0]! : null;
-    const removed = await pairs.remove(editor, category, firstPair!.id);
+    const kept = listed.status === 'ok'
+      ? listed.pairs.find((pair) => pair.first.id !== p[3] && pair.second.id !== p[3])
+      : null;
+    const removed = await pairs.remove(editor, category, kept!.id);
     expect(removed.status === 'ok' && removed.pairs).toHaveLength(5);
-    await expect(pairs.remove(editor, category, firstPair!.id)).resolves.toEqual({ status: 'not_found' });
+    await expect(pairs.remove(editor, category, kept!.id)).resolves.toEqual({ status: 'not_found' });
 
     await database.query("UPDATE products SET lifecycle = 'archived' WHERE id = :id", { replacements: { id: p[3] } });
     const shown = await pairs.visible('peptideos');

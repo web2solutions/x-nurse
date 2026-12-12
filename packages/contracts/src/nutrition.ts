@@ -160,6 +160,7 @@ export const targetViewSchema = z.object({
   settings: settingsViewSchema,
   profile: profileViewSchema,
   weightKg: z.number().nullable(),
+  weightDay: localDay.nullable(),
   basalRate: z.number().nullable(),
   missing: z.array(z.string()),
   target: z.object({

@@ -76,6 +76,11 @@ export function NutritionTargetPage() {
                   Os macros passam das calorias do dia; o carboidrato ficou em zero.
                 </p>
               )}
+              {view?.weightDay ? (
+                <p data-testid="nutrition-weight-source">
+                  {`Peso de ${view.weightDay}: ${view.weightKg} kg, registrado em Treinos. O peso do perfil não entra nesta conta.`}
+                </p>
+              ) : null}
             </CardContent>
           </Card>
         </div>
