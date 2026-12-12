@@ -3,7 +3,7 @@ version: '2.1'
 executors:
   linux:
     machine:
-      image: ubuntu-2404:2026.11.1
+      image: ubuntu-2404:2026.12.1
     resource_class: large
     working_directory: ~/project
 jobs:
