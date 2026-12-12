@@ -116,6 +116,7 @@ new image-approval round and instructed implementation of the approved public ex
 | 0019 | Answers to the data model's open gaps | Accepted |
 | 0021 | Bun tooling with Node.js production | Accepted |
 | 0020 | Backoffice workspace layout: operator shell and workspace kit | Accepted |
+| 0022 | CircleCI continuous integration | Accepted |
 
 ## Security
 

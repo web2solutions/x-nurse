@@ -27,6 +27,8 @@ one PR; no intermediate cutover reaches main.
 | T-014 | Run the finite paired benchmark; mitigate bottlenecks using bounded workers/startup changes; attach workload and source/coverage comparisons. | FR-007; AC-007.2; NFR-003 | T-006/012/013 | Three paired focused and complete-check samples: 20% faster matched focused subset; covered full-suite phase and baseline case reconciliation reported separately; full-check median within 5%; cold install separate |
 | T-015 | Rebase onto latest main, preserve other agents' additions, publish one implementation PR naming XNU-160 and qualified010/001/002 requirements. | FR-001–008; NFR-001–004 | T-014 | Latest-head independent review, resolved comments, green checks/e2e, no conflicts; macOS/Linux and Node-only app-host evidence linked |
 | T-016 | Merge under AGENTS section8, non-forced fast-forward dev, verify refs/core.bare, update spec/index/Linear/ai-memory and shared handoff. | FR-008; AC-008.1; NFR-004 | T-015 | Matching main/dev or explicit divergence stop; release record names exact commits and reports |
+| T-017 | Configure CircleCI after Bun implementation, preserving every checks/e2e gate, exact toolchains, service isolation, secrets and evidence. | FR-005–008; AC-005.1/006.1/008.1; NFR-001/004 | T-012 | Configuration validation, automated gate parity and real CircleCI checks/e2e pass; XNU-161 |
+| T-018 | Retire Actions after CircleCI proof and validate the final candidate with current branch checks and independent review. | FR-008; AC-008.1; NFR-001/004 | T-017 | No active Actions workflow; final CircleCI-only head green; PR/operations documentation identify the provider |
 
 ## Progress
 
@@ -46,6 +48,8 @@ one PR; no intermediate cutover reaches main.
 - [ ] T-014
 - [ ] T-015
 - [ ] T-016
+- [ ] T-017
+- [ ] T-018
 
 ## Done when
 

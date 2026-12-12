@@ -144,3 +144,16 @@ which are valid in that context and ignored by git. Artifact paths match them; t
 development step retains its valid step-level runner path. Actual GitHub CI validation
 and both required jobs remain merge gates. The rejected run is
 [48949010686](https://github.com/web2solutions/x-nurse/actions/runs/48949010686).
+
+### F-29: inherited browser-launcher environment
+
+The first valid CI run passed the complete checks job, but its browser job failed before
+API readiness. Playwright overlays application environment values onto its guarded parent.
+Deleting the owned preload and marker therefore restored both from the parent. The launcher
+now supplies explicit empty overrides, while preserving unrelated caller options and
+preloads. A real Node child regression reproduced the failure before the change. The
+launcher and guard suites then passed 23 cases with 80 assertions. An additional real
+Playwright regression reproduced RED on the earlier head and passed with the fix: two
+actual Node HTTP hosts and one Bun host, third-party preload preserved, and unexpected
+Node tooling fallback still blocked. Full remote browser
+acceptance remains required; no runtime guard or browser assertion was weakened.

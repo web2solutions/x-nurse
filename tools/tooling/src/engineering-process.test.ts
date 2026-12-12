@@ -104,7 +104,7 @@ describe('010/AC-002.1 tooling launches and production application boundary', ()
     const execution = new EngineeringProcess(root, original, process.execPath);
     const environment = execution.applicationEnvironment('node');
     expect(environment.NODE_OPTIONS).toBe('--trace-warnings  --max-old-space-size=2048');
-    expect(environment.XNU_TOOLING_RUNTIME).toBeUndefined();
+    expect(environment.XNU_TOOLING_RUNTIME).toBe('');
     expect(environment.XNU_APPLICATION_RUNTIME).toBe('node');
     expect(environment.KEEP).toBe('yes');
     expect(original.XNU_TOOLING_RUNTIME).toBe('required');
@@ -114,6 +114,27 @@ describe('010/AC-002.1 tooling launches and production application boundary', ()
     const environment = { XNU_NODE_EXECUTABLE: process.execPath };
     const execution = new EngineeringProcess(process.cwd(), environment, process.execPath);
     expect(() => execution.nodeExecutable()).toThrow('Node executable');
+  });
+
+  it('010/AC-006.1 starts real Node after a browser launcher overlays application env onto guarded parent env', () => {
+    const node = new EngineeringProcess().nodeExecutable();
+    const parent = {
+      ...process.env,
+      XNU_NODE_EXECUTABLE: node,
+      XNU_TOOLING_RUNTIME: 'required',
+      NODE_OPTIONS: `--require="${path.resolve('tools/toolchain/runtime.cjs')}"`,
+    };
+    const launch = new EngineeringProcess(process.cwd(), parent).api(parent);
+    // Playwright's web-server launcher inherits the parent before applying these overrides.
+    const result = spawnSync(node, [
+      '--require', path.resolve('tools/tooling/application-runtime.cjs'),
+      '-e', 'console.log(JSON.stringify({ runtime: process.versions.bun ?? "node", marker: process.env.XNU_TOOLING_RUNTIME }));',
+    ], { env: { ...parent, ...launch.env }, encoding: 'utf8' });
+    expect(result.status, result.stderr).toBe(0);
+    expect(JSON.parse(result.stdout)).toEqual({ runtime: 'node', marker: '' });
+    expect(launch.env.NODE_OPTIONS).toBe('');
+    expect(parent.XNU_TOOLING_RUNTIME).toBe('required');
+    expect(parent.NODE_OPTIONS).toContain('runtime.cjs');
   });
 
   it('uses the API workspace and explicit Node host, never a Bun shim', () => {

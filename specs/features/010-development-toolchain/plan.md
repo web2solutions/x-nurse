@@ -4,7 +4,7 @@
 - **Status:** Approved
 - **Author:** Codex
 - **Last updated:** 2026-12-12
-- **Linear:** [XNU-160](https://linear.app/jumentix/issue/XNU-160)
+- **Linear:** [XNU-160](https://linear.app/jumentix/issue/XNU-160), [XNU-161](https://linear.app/jumentix/issue/XNU-161)
 
 ## 1. Constitution check
 
@@ -17,7 +17,7 @@
 | VII. Simplicity | Pass | One toolchain, one PR, existing frameworks and adapters |
 | VIII. Recorded choices | Pass | Accepted ADR0021; accepted ADR0001/0005/0018 remain in force |
 | IX. Neutral artifacts | Pass | External product references omitted from versioned material |
-| X. Linear | Pass | One owning issue, no parallel backlog |
+| X. Linear | Pass | XNU-160 owns tooling; XNU-161 owns the provider migration; no parallel backlog |
 | XI. Code standard | Pass | Strict typing/SOLID/hexagonal boundaries; JS/TS skills apply to implementation |
 | XII. Real databases | Pass | PGlite locally; real Postgres browser acceptance in CI |
 
@@ -52,8 +52,8 @@ is the chosen migration strategy; a renamed wrapper is not evidence of its execu
    pnpm policy before changing installation. Preserve workspace globs `apps/*`, `packages/*`,
    `tools/*`, every `workspace:*`, overrides, release-age rules/exceptions and argon2 trust.
 2. Set `.bun-version`, root `packageManager`, Bun engine requirement and `bunfig.toml`.
-   Proposed initial pin is1.4.2; check advisories and pin a necessary patched version with
-   evidence. Keep Node's production engine declaration. Use `linker = "isolated"` to catch
+   The selected pin is 1.4.5 after checking the patched release and advisories. Keep Node's
+   production engine declaration. Use `linker = "isolated"` to catch
    undeclared dependencies; fix discovered workspace dependencies explicitly.
 3. In the isolated migration copy, first snapshot effective pnpm policy and hand-map root
    workspaces/overrides/trust/age settings. Remove `pnpm-workspace.yaml` from that copy before
@@ -148,9 +148,13 @@ production typing/architecture must still detect accidental runtime use of Bun g
 
 ### E. CI, hooks and developer feedback
 
-- Replace pnpm setup/cache/install with a SHA-pinned Bun setup action reading `.bun-version`;
-  use frozen installation in both jobs. Retain Node 22 setup for production acceptance.
-- Keep required job identities `checks` and `e2e` to preserve branch protection. Within them,
+- The owner selected CircleCI on 2026-12-12 (ADR0022, XNU-161), under approved FR-008.
+  Finish Bun implementation, then migrate the provider in this same atomic PR. Validate
+  configuration and gate parity before running the real connected project. Keep Actions
+  until replacement checks/e2e pass; then remove the workflow and prove the final head.
+- Install the exact `.bun-version` with checksum verification in a pinned execution image;
+  use frozen installation in both jobs. Retain Node 22 for production acceptance.
+- Keep job identities `checks` and `e2e` and inspect required status contexts. Within them,
   run all engineering commands with Bun. Emit tool/child runtime metadata without secrets.
 - The `checks` job keeps strict root/site/web/backoffice typing, ESLint, architecture,
   full native tests/coverage, secret scan, resolved dependency audit and all existing builds.
@@ -195,7 +199,7 @@ Keep one PR with reviewable commits: (1) approved spec/ADR plus regression tests
 (2) dependency/workspace and native-runner migration, (3) commands/children and runtime
 boundary, (4) hooks/CI/docs/evidence. These are internal commits, not separate PRs or a
 partially delivered intermediate release. Subtasks in tasks.md trace requirements; XNU-160
-is the sole backlog item. Reviewer confirms latest head, no must-fix/open threads, all CI
+and XNU-161 own the toolchain and provider work respectively. Reviewer confirms latest head, no must-fix/open threads, all CI
 green and no conflict before merge. Then non-forced fast-forward dev to main; stop/report
 divergence and verify primary `core.bare=false` under AGENTS.md.
 
@@ -245,7 +249,8 @@ resolve it within the same scope or obtain an explicit owner scope change.
 ## 8. Decisions
 
 [Accepted ADR0021](../../decisions/0021-bun-tooling-node-production.md), accepted
-ADR0001/0005/0018 and constitution XII. Do not edit accepted decisions in substance.
+ADR0001/0005/0018, [ADR0022](../../decisions/0022-circleci-continuous-integration.md)
+and constitution XII. Do not edit accepted decisions in substance.
 
 ## 9. Rollout
 

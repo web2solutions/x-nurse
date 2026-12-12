@@ -116,7 +116,7 @@ describe('010/AC-002.1, AC-002.2: tooling runtime guard and production exemption
     });
     expect(result.status, result.stderr).toBe(0);
     expect(JSON.parse(result.stdout)).toEqual({
-      status: 0, stdout: 'production ran kept', stderr: '', options,
+      status: 0, stdout: 'production ran kept', stderr: '', options, marker: '',
     });
   });
 
