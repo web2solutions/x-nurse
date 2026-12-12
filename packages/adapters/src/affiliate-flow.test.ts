@@ -108,7 +108,7 @@ describe('affiliate finance on Postgres (003/FR-016, FR-017)', () => {
       action: 'pay', paidAt: new Date('2027-01-01T00:00:00Z'),
     })).resolves.toEqual({ status: 'invalid', fields: ['paidAt'] });
     const paid = await desk.decideCommission(finance, affiliateId, commission, {
-      action: 'pay', paidAt: new Date('2026-12-10T00:00:00Z'),
+      action: 'pay', paidAt: new Date('2026-12-11T12:00:00Z'),
     });
     expect(paid.status === 'ok' && paid.affiliate.balanceCents).toBe(0);
 

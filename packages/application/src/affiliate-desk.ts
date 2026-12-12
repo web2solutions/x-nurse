@@ -207,7 +207,11 @@ export default class AffiliateDesk {
     return affiliate ? { status: 'ok', affiliate } : { status: 'not_found' };
   }
 
-  /** A rejection needs a reason; a payment needs a date not in the future (and a reference). */
+  /**
+   * A rejection needs a reason. A payment needs a calendar day that is not after today, plus a
+   * reference for a payout. The API stores the day at noon UTC so the date does not shift in
+   * Brazil; comparing that instant with the clock would refuse a payment made in the morning.
+   */
   static #invalid(decision: CommissionDecision | PayoutDecision, now: Date): string[] {
     if (decision.action === 'reject') {
       const { length } = decision.reason.trim();
@@ -215,7 +219,8 @@ export default class AffiliateDesk {
     }
     if (decision.action === 'pay') {
       const fields: string[] = [];
-      if (Number.isNaN(decision.paidAt.getTime()) || decision.paidAt.getTime() > now.getTime()) {
+      const paidDay = decision.paidAt.toISOString().slice(0, 10);
+      if (Number.isNaN(decision.paidAt.getTime()) || paidDay > now.toISOString().slice(0, 10)) {
         fields.push('paidAt');
       }
       if ('externalReference' in decision) {
