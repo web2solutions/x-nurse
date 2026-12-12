@@ -34,8 +34,9 @@ for `bun --preload <file> run <script>` without executing the script. `bun run <
 invokes the canonical manifest command, whose actual JavaScript entry carries its guard.
 
 Production application hosts use an explicit Node executable captured before Bun's scoped
-`--bun` shim. Test launchers remove only their own engineering marker/preload for those
-hosts, preserving unrelated caller options. Do not inject an engineering-only guard into
+`--bun` shim. Test launchers override only their own engineering marker/preload for those
+hosts, preserving unrelated caller options. Empty overrides prevent browser launchers from
+restoring the guarded parent environment. Do not inject an engineering-only guard into
 the standalone production `start` command.
 
 The policy checker rejects floating pins, legacy lockfiles, weakened workspace/security
@@ -80,3 +81,21 @@ On macOS, the Bun development Vite servers use a bounded 100 ms polling interval
 native filesystem notifications were unreliable in isolated worktrees. Other platforms
 and runtimes retain native defaults. The real browser smoke verifies that a stylesheet
 edit reaches the page while preserving the DOM and an unsaved form value.
+
+## Continuous integration
+
+Decision 0022 selects CircleCI. Its `checks` and `e2e` jobs use the same frozen installer,
+runtime guard and complete verification commands as local development. The browser job
+uses three isolated PostgreSQL databases, Mailpit and Node production hosts, followed by
+the Bun development/HMR smoke. Runtime evidence and failure reports are retained as job
+artifacts; caches contain downloaded packages only.
+
+The main-only `sync-dev` job runs after both verification jobs pass. It checks the tested
+commit against current main and requires a fast-forward before pushing only to dev. Its
+repository-scoped write key is separate from the read-only checkout key and is loaded only
+in that job. A diverged dev branch fails rather than being overwritten. Private guard
+patterns live in CircleCI project settings; never put their values in configuration or logs.
+
+The Actions workflows are retained during replacement validation and removed only after
+the CircleCI jobs pass. The final delivery must prove the CircleCI-only candidate; a setup
+template or configuration-validation result alone does not establish working CI.

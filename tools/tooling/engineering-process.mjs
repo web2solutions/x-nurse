@@ -64,8 +64,9 @@ export default class EngineeringProcess {
   }
 
   applicationEnvironment(runtime, environment = this.environment) {
-    const result = { ...environment, XNU_APPLICATION_RUNTIME: runtime };
-    delete result.XNU_TOOLING_RUNTIME;
+    // Browser launchers overlay these values onto their parent environment. Empty strings
+    // must override inherited tooling settings; omission would restore the Node tripwire.
+    const result = { ...environment, XNU_APPLICATION_RUNTIME: runtime, XNU_TOOLING_RUNTIME: '' };
     if (runtime === 'node') result.PATH = this.nodeApplicationPath(environment);
     if (result.NODE_OPTIONS) {
       const owned = new Set([this.guard]);
@@ -75,8 +76,8 @@ export default class EngineeringProcess {
         try { if (owned.has(realpathSync(preload))) return prefix; } catch { /* Preserve other caller preloads. */ }
         return token;
       }).trim();
-      if (!result.NODE_OPTIONS) delete result.NODE_OPTIONS;
     }
+    result.NODE_OPTIONS ??= '';
     return Object.fromEntries(Object.entries(result).filter(([, value]) => typeof value === 'string'));
   }
 
