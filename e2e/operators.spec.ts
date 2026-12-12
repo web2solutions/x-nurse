@@ -50,6 +50,9 @@ async function findRow(row: Locator, next: Locator, left: number): Promise<Locat
 /** The operators table pages at 25. Other specs leave rows behind, so walk the pages. */
 async function showOperator(page: Page, email: string): Promise<Locator> {
   const table = page.getByTestId('operators-table');
+  // The pager is absent while the list is still loading, and also when one page holds every row.
+  await expect(page.getByRole('heading', { name: 'Operadores' }).locator('..').locator('p'))
+    .toHaveText(/^\d+ operadores?$/u);
   const row = table.getByTestId(`operator-row-${email}`);
   await firstPage(table.getByRole('button', { name: 'Anterior' }), 10);
   return findRow(row, table.getByRole('button', { name: 'Próxima' }), 10);
