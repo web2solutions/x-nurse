@@ -74,6 +74,23 @@ it('010/T-018 isolates the write key in the main-only job after both required ga
   expect(synchronization).toContain('trap \'rm -rf -- "$key_dir"\' EXIT');
 });
 
+it('010/T-017 preserves the caller PATH in the BASH_ENV export (XNU-161)', () => {
+  const bootstrap = readFileSync('.circleci/bootstrap.sh', 'utf8');
+  // A baked literal PATH in BASH_ENV clobbers the package .bin prefixes the package
+  // manager injects for non-interactive lifecycle shells; on CircleCI that failed the
+  // trusted argon2 install with `cross-env: command not found` (exit 127).
+  expect(bootstrap).not.toContain('"$bun_bin:$node_bin:$PATH"');
+  expect(bootstrap).toContain('"$bun_bin:$node_bin:\\$PATH"');
+  const probe = spawnSync('bash', ['-c', [
+    'bun_bin=/ci/bun node_bin=/ci/node',
+    'PATH="/ws/node_modules/.bin:/shim:/usr/bin:/bin"',
+    "line=$(printf 'case \":$PATH:\" in *\":%s:\"*) ;; *) export PATH=\"%s\" ;; esac\\n' \"$bun_bin\" \"$bun_bin:$node_bin:\\$PATH\")",
+    'eval "$line"',
+    'case ":$PATH:" in *":/ws/node_modules/.bin:"*) exit 0;; *) exit 1;; esac',
+  ].join('; ')], { encoding: 'utf8' });
+  expect(probe.status, probe.stderr).toBe(0);
+});
+
 it('010/T-017 validates shell syntax and refuses sync from a non-main branch', () => {
   ['bootstrap', 'services', 'sync-dev'].forEach((name) => {
     const result = spawnSync('bash', ['-n', `.circleci/${name}.sh`], { encoding: 'utf8' });

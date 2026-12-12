@@ -26,7 +26,11 @@ test "$("$bun_bin/bun" --version)" = "$bun_version"
 test "$("$node_bin/node" --version)" = "v$node_version"
 : "${BASH_ENV:?CircleCI BASH_ENV is required}"
 {
-  printf 'export PATH=%q\n' "$bun_bin:$node_bin:$PATH"
+  # Prepend to the incoming PATH instead of replacing it: every non-interactive bash
+  # sources BASH_ENV, including dependency lifecycle children, and a baked PATH would
+  # clobber the package .bin prefixes the package manager injected for those children.
+  printf 'case ":$PATH:" in *":%s:"*) ;; *) export PATH="%s" ;; esac\n' \
+    "$bun_bin" "$bun_bin:$node_bin:\$PATH"
   printf 'export XNU_NODE_EXECUTABLE=%q\n' "$node_bin/node"
   printf 'export API_LOG_FILE=%q\n' "$task_root/api-requests.log"
   printf '. %q\n' "$task_root/tools/toolchain/environment.sh"
