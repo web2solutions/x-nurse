@@ -16,7 +16,7 @@ export default async function Page() {
       <PageHeader
         eyebrow="Catálogo"
         title="Stacks"
-        description="Combinações informativas. Não são prescrição nem oferta de dose."
+        description="Fases, compostos e duração de cada combinação publicada."
       />
       <ul className="mt-8 divide-y divide-border rounded-xl border border-border">
         {stacks.map((stack) => {

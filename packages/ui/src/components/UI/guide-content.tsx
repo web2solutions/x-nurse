@@ -8,7 +8,7 @@ import PublishedText from '../../published-text';
 import { faqTopic, faqTopics } from '../../guide-topics';
 import useFocusTrap from './use-focus-trap';
 import {
-  ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, FileText, Search, X,
+  ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, Search, X,
 } from 'lucide-react';
 
 const labels: Record<string, string> = {
@@ -85,8 +85,8 @@ export function GuideDisclosure({ title, content, open = false }: { title: strin
 }
 
 /**
- * Long published prose as preview cards; the full text opens in one reading drawer.
- * Every topic stays in the document (hidden while closed), so nothing is removed.
+ * Published prose as one line per topic. The full text opens in the reading drawer.
+ * Every topic stays in the document, so nothing is removed.
  */
 export function FullText({ topics, title }: { topics: { title: string; content: string }[]; title: string }) {
   const [open, setOpen] = useState<number | null>(null);
@@ -94,9 +94,8 @@ export function FullText({ topics, title }: { topics: { title: string; content: 
   const bodyRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const cards = useMemo(() => topics.map((topic) => ({
-    ...topic, teaser: PublishedText.short(topic.content), minutes: PublishedText.minutes(topic.content),
+    ...topic, teaser: PublishedText.short(topic.content),
   })), [topics]);
-  const total = cards.reduce((sum, card) => sum + card.minutes, 0);
   useEffect(() => {
     if (open === null) return undefined;
     const previous = document.body.style.overflow;
@@ -109,15 +108,15 @@ export function FullText({ topics, title }: { topics: { title: string; content: 
     bodyRef.current?.querySelector(`[data-topic="${index}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   };
   return <div data-testid="full-text">
-    <div className="guide-fill-3 items-stretch">
-      {cards.map((card, index) => <button type="button" key={card.title} data-testid="full-text-card" aria-haspopup="dialog" onClick={() => setOpen(index)}
-        className="group flex min-h-32 flex-col gap-2 rounded-2xl border border-border bg-card/70 p-4 text-left transition hover:border-accent">
-        <span className="flex items-center justify-between gap-3"><span className="text-sm font-semibold">{card.title}</span><FileText className="size-4 shrink-0 text-muted group-hover:text-accent" aria-hidden /></span>
-        <span className="line-clamp-3 text-xs leading-relaxed text-muted">{card.teaser}</span>
-        <span className="mt-auto font-mono text-[10px] uppercase tracking-widest text-subtle">{card.minutes} min de leitura</span>
-      </button>)}
-    </div>
-    <p className="mt-3 text-xs text-muted"><button type="button" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-border px-3 hover:border-accent" onClick={() => setOpen(0)}><BookOpen className="size-4" aria-hidden />Texto completo · {cards.length} {cards.length === 1 ? 'tópico' : 'tópicos'} · {total} min</button></p>
+    <ul className="divide-y divide-border border-y border-border">
+      {cards.map((card, index) => <li key={card.title}>
+        <button type="button" data-testid="full-text-card" aria-haspopup="dialog" onClick={() => setOpen(index)}
+          className="flex w-full items-baseline gap-3 py-1.5 text-left text-sm hover:text-accent">
+          <span className="shrink-0 text-[11px] font-semibold uppercase text-muted">{card.title}</span>
+          <span className="min-w-0 truncate">{card.teaser}</span>
+        </button>
+      </li>)}
+    </ul>
     <div className={open === null ? 'hidden' : 'fixed inset-0 z-50 flex items-end justify-end md:items-stretch'}>
       <button type="button" tabIndex={-1} aria-label="Fechar texto completo" className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setOpen(null)} />
       <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
@@ -131,7 +130,7 @@ export function FullText({ topics, title }: { topics: { title: string; content: 
         </nav> : null}
         <div ref={bodyRef} className="min-h-0 flex-1 space-y-8 overflow-y-auto overscroll-contain p-5 [scrollbar-width:thin]">
           {cards.map((card, index) => <section key={card.title} data-topic={index} className="scroll-mt-4">
-            <h4 className="mb-3 flex items-baseline justify-between gap-3 text-base font-semibold"><span>{card.title}</span><span className="font-mono text-[10px] font-normal text-subtle">{card.minutes} min</span></h4>
+            <h4 className="mb-2 text-sm font-semibold">{card.title}</h4>
             <GuideText content={card.content} />
           </section>)}
         </div>

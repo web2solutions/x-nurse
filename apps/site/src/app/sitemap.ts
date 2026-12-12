@@ -22,6 +22,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/',
     ...catalogs,
     ...(stacks.length > 0 ? ['/stacks'] : []),
+    '/busca',
     '/calculadoras',
     '/guia',
     '/guia/reconstituicao',

@@ -64,6 +64,42 @@ export function bodySites(text: string): BodySite[] {
     .map(({ site: { pattern, ...site } }) => site);
 }
 
+export type ApplicationArea = BodySite & { cited: boolean };
+
+const documented = sites.map(({ pattern, ...site }) => site);
+
+/**
+ * Subcutaneous technique shows every documented area. The ones the record names are cited.
+ * Any other technique keeps only the areas its own text names.
+ */
+export function applicationAreas(text: string): ApplicationArea[] {
+  const cited = new Set(bodySites(text).map((site) => site.label));
+  if (!/subcut/iu.test(text)) {
+    return bodySites(text).map((site) => ({ ...site, cited: true }));
+  }
+  return documented.map((site) => ({ ...site, cited: cited.has(site.label) }));
+}
+
+export type FigureMark = ApplicationArea & { caption: boolean };
+
+/** The same documented area on both sides of the body. A midline area stays one mark. */
+export function figureMarks(areas: ApplicationArea[]): FigureMark[] {
+  return areas.flatMap((area) => {
+    if (area.label === 'Glúteo') {
+      return [
+        { ...area, cx: 86, caption: true },
+        { ...area, cx: 114, caption: false },
+      ];
+    }
+    const twin = 200 - area.cx;
+    if (Math.abs(twin - area.cx) < 12) return [{ ...area, caption: true }];
+    return [
+      { ...area, caption: true },
+      { ...area, cx: twin, caption: false },
+    ];
+  });
+}
+
 /** Needle angles the text states in degrees (45°, 90 graus), deduplicated and sorted. */
 export function needleAngles(text: string): number[] {
   // A range ("45–90°") names both ends.

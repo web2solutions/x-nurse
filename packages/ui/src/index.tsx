@@ -5,6 +5,8 @@ export * from './components/layout';
 export * from './components/interactive';
 export * from './components/shell';
 export { MolecularExplorer } from './components/UI/molecular-explorer';
+export { BlendMoleculeTabs } from './components/UI/blend-molecules';
+export type { MoleculeTab } from './components/UI/blend-molecules';
 export { GuideText, GuideDisclosure, FullText, GuideStepper, GuideQuestions, GuideDocument } from './components/UI/guide-content';
 export { PreparationArt, MaterialsGrid, StorageWidget, TechniqueWidget, PublishedRows } from './components/UI/guide-visuals';
 export { default as PublishedText } from './published-text';

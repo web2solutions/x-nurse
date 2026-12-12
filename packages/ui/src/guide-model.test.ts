@@ -41,6 +41,14 @@ describe('DoseParser (005/FR-003: numbers only from structured fields)', () => {
     expect(DoseParser.format(250)).toBe('250 mcg');
     expect(DoseParser.format(1500)).toBe('1,5 mg');
   });
+
+  it('reads a thousands separator without turning 1.000 mcg into 1 mcg', () => {
+    expect(DoseParser.dose('1.000 mcg')?.mcg).toBe(1000);
+    expect(DoseParser.dose('2.000 mcg')?.mcg).toBe(2000);
+    expect(DoseParser.dose('1,5 mg')?.mcg).toBe(1500);
+    expect(DoseParser.range('500 – 1.000 mcg')).toMatchObject({ min: { mcg: 500 }, max: { mcg: 1000 } });
+    expect(DoseParser.range('1.500 – 2.000 mcg')).toMatchObject({ min: { mcg: 1500 }, max: { mcg: 2000 } });
+  });
 });
 
 describe('GuideModel static readers', () => {
@@ -59,6 +67,8 @@ describe('GuideModel static readers', () => {
 
   it('translates levels, routes, frequencies and short English terms', () => {
     expect(GuideModel.level('Beginner Protocol')).toBe('Iniciante');
+    expect(GuideModel.level('Titration')).toBe('Titragem');
+    expect(GuideModel.level('titragem')).toBe('Titragem');
     expect(GuideModel.level('Custom')).toBe('Custom');
     expect(GuideModel.route('subcutaneous')).toBe('Subcutânea');
     expect(GuideModel.route('Other')).toBe('Other');
@@ -102,6 +112,8 @@ describe('GuideModel static readers', () => {
     expect(GuideModel.perDay('1x/dia · em jejum')).toBe(1);
     expect(GuideModel.perDay('2–3x/semana · dias de não-treino')).toBeCloseTo(2 / 7);
     expect(GuideModel.perDay('Once weekly')).toBeCloseTo(1 / 7);
+    expect(GuideModel.perDay('Uma vez por semana')).toBeCloseTo(1 / 7);
+    expect(GuideModel.perDay('1x por semana')).toBeCloseTo(1 / 7);
     expect(GuideModel.perDay('Once every 48 hours')).toBe(0.5);
     expect(GuideModel.perDay('Every 2 weeks')).toBeCloseTo(1 / 14);
     expect(GuideModel.perDay('Every 3 days')).toBeCloseTo(1 / 3);
@@ -315,5 +327,171 @@ describe('GuideModel field readers', () => {
     expect(model.vialMg()).toBe(5);
     expect(model.waterMl()).toBe(2);
     expect(new GuideModel(guide({ scalar: { vialSize: '5 mg + 5 mg' }, reconstitution: [{ ml: 'x' }] })).waterMl()).toBeNull();
+  });
+});
+
+describe('route delivery', () => {
+  const tier = (route: string, label = route) => ({
+    key: label,
+    label,
+    dose: null,
+    doseText: '',
+    frequency: 'Diária',
+    duration: '',
+    route,
+    source: '',
+    community: false,
+  });
+
+  it('draws a syringe only for an injectable route', () => {
+    expect(GuideModel.injectable('oral')).toBe(false);
+    expect(GuideModel.injectable('Oral')).toBe(false);
+    expect(GuideModel.injectable('')).toBe(false);
+    expect(GuideModel.injectable('mystery')).toBe(false);
+    expect(GuideModel.injectable('topical')).toBe(false);
+    expect(GuideModel.injectable('subcutaneous')).toBe(true);
+    expect(GuideModel.injectable('Subcutânea')).toBe(true);
+    expect(GuideModel.injectable('im')).toBe(true);
+    expect(GuideModel.injectable('iv')).toBe(true);
+    const oral = GuideModel.drawnVolume('Oral', 50000, 50, 2, 1);
+    const skin = GuideModel.drawnVolume('Subcutânea', 50000, 50, 2, 1);
+    expect(oral).toBeNull();
+    expect(skin).toEqual({
+      ml: 2, units: 200, perVial: 1, days: 1,
+    });
+  });
+
+  it('picks the published subcutaneous tier for a peptide cycle', () => {
+    const oral = tier('Oral', 'oral');
+    const subq = tier('Subcutânea', 'subq');
+    const second = tier('Subcutânea', 'second');
+    const muscle = tier('Intramuscular', 'im');
+    expect(GuideModel.peptideCycleTier([oral, subq], 0)).toBe(subq);
+    expect(GuideModel.peptideCycleTier([oral, subq, second], 2)).toBe(second);
+    expect(GuideModel.peptideCycleTier([oral, muscle], 1)).toBeNull();
+    expect(GuideModel.peptideCycleTier([subq, muscle], 1)).toBe(subq);
+  });
+});
+
+describe('suggested cycle doses', () => {
+  it('keeps a community card that sits near the cited usual dose', () => {
+    const model = new GuideModel(guide({
+      protocolTiers: [
+        {
+          name: 'beginner', dose: '100 mcg', sourceType: 'community', route: 'subcutaneous',
+        },
+        {
+          name: 'moderate', dose: '250 mcg', sourceType: 'community', route: 'subcutaneous',
+        },
+      ],
+    }));
+    const shown = GuideModel.suggestedTiers(model.tiers(), model.objectives());
+    expect(shown.map((tier) => tier.dose?.max.mcg)).toEqual([100, 250]);
+  });
+
+  it('keeps the community card and adds the cycle ranges around the cited usual dose', () => {
+    const model = new GuideModel(guide({
+      protocolTiers: [
+        {
+          name: 'beginner', dose: '100 mcg', sourceType: 'community', route: 'subcutaneous',
+        },
+        {
+          name: 'moderate', dose: '250 mcg', sourceType: 'community', route: 'subcutaneous',
+        },
+        {
+          name: 'aggressive', dose: '500 mcg', sourceType: 'community', route: 'subcutaneous',
+        },
+      ],
+      text: {
+        dosingByObjective: JSON.stringify([
+          {
+            objective: 'Antioxidação local (uso tópico ou SC) 1x/dia via SC',
+            dose: '500 – 1.000 mcg',
+            frequency: '1x/dia via SC',
+          },
+          {
+            objective: 'Fibroblastos 1x/dia via SC',
+            dose: '1.000 – 1.500 mcg',
+            frequency: '1x/dia via SC',
+          },
+          {
+            objective: 'Reparo 1x/dia via SC',
+            dose: '1.500 – 2.000 mcg',
+            frequency: '1x/dia via SC',
+          },
+        ]),
+      },
+    }));
+    const shown = GuideModel.suggestedTiers(model.tiers(), model.objectives());
+    expect(shown.filter((tier) => tier.community).map((tier) => tier.dose?.max.mcg)).toEqual([
+      100, 250, 500,
+    ]);
+    expect(shown.map((tier) => tier.dose?.max.mcg)).toEqual([100, 250, 500, 1000, 1500, 2000]);
+    expect(shown[3]?.route).toBe('Subcutânea');
+    expect(GuideModel.cycleDoses(shown, model.objectives(), '2 mg')).toEqual([
+      100, 250, 500, 1000, 1500, 2000,
+    ]);
+    expect(GuideModel.citedPhase(shown, '2 mg')).toBe(5);
+  });
+
+  it('keeps the oral phases and adds the subcutaneous line without injecting the oral amounts', () => {
+    const model = new GuideModel(guide({
+      protocolTiers: [
+        {
+          name: 'Beginner', dose: '50 mg', route: 'oral', sourceType: 'community',
+        },
+        {
+          name: 'Moderate', dose: '100 mg', route: 'oral', sourceType: 'community',
+        },
+        {
+          name: 'Aggressive', dose: '150 mg', route: 'oral', sourceType: 'community',
+        },
+      ],
+      text: {
+        dosingProtocol: JSON.stringify([
+          {
+            level: 'Iniciante', dose: '50 mg', route: 'Oral', frequency: '1x/dia',
+          },
+          {
+            level: 'Subcutâneo', dose: '2–5 mg', route: 'SC', frequency: '1x/dia',
+          },
+        ]),
+        dosingByObjective: JSON.stringify([
+          {
+            objective: 'Suporte metabólico',
+            dose: '50 – 100 mg',
+            frequency: '1x/dia via SC ou oral',
+          },
+        ]),
+      },
+    }));
+    const shown = GuideModel.suggestedTiers(model.tiers(), model.objectives());
+    const mixed = shown.find((tier) => tier.route === 'Oral ou subcutânea');
+    expect(mixed?.doseText).toBe('50 – 100 mg');
+    expect(GuideModel.injectable('Oral ou subcutânea')).toBe(false);
+    expect(GuideModel.drawnVolume('Oral ou subcutânea', 50_000, 50, 2, 1)).toBeNull();
+    const skin = shown.find((tier) => tier.route === 'Subcutânea');
+    expect(skin?.dose?.min.mcg).toBe(2000);
+    expect(skin?.dose?.max.mcg).toBe(5000);
+    expect(shown.filter((tier) => tier.route === 'Oral').map((tier) => tier.dose?.max.mcg)).toEqual([
+      50_000, 100_000, 150_000,
+    ]);
+    expect(GuideModel.syringeDoses(shown, '5-10 mg')).toEqual([2000, 5000]);
+    expect(GuideModel.oralAmounts(shown)).toEqual(['50 mg', '100 mg', '150 mg', '50 – 100 mg']);
+  });
+
+  it('picks the diluent that puts the most marks on a 1 mL syringe', () => {
+    const hundred = GuideModel.draw(100, 2, 2000);
+    expect(hundred?.marks).toBe(4);
+    expect(hundred?.ml).toBeCloseTo(0.04);
+    expect(hundred?.mgPerMl).toBe(50);
+    expect(hundred?.perVial).toBe(50);
+    expect(GuideModel.easiestWaterMl(100, 2000)).toBe(3);
+    expect(GuideModel.draw(100, 3, 2000)?.marks).toBe(6);
+    expect(GuideModel.hardToRead(GuideModel.draw(100, 0.5, 2000)?.marks ?? 0)).toBe(true);
+    expect(GuideModel.easiestWaterMl(5, 2000)).toBe(2.5);
+    expect(GuideModel.waterReads(5, 2000).some((row) => row.waterMl === 3)).toBe(false);
+    expect(GuideModel.doseStep(2)).toBe(0.2);
+    expect(GuideModel.doseStep(2000)).toBe(200);
   });
 });

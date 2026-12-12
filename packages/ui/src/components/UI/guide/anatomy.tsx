@@ -14,7 +14,10 @@ export function GuidePhoto({ mediaKey, className, children }: { mediaKey: MediaK
   </figure>;
 }
 
-export type FigureSite = { label: string; cx: number; cy: number; rx: number; ry: number; order?: number; on?: boolean };
+export type FigureSite = {
+  label: string; cx: number; cy: number; rx: number; ry: number;
+  order?: number; on?: boolean; cited?: boolean; caption?: boolean;
+};
 
 /**
  * Anatomical figure in a neutral sculpted tone (no face, no identity), drawn in the 200 x 240 box
@@ -31,72 +34,129 @@ export function AnatomyFigure({ view = 'frente', build = { fat: 0, muscle: 0 }, 
   return <svg viewBox="0 0 200 240" className={`mx-auto max-w-full ${className}`} role="img" aria-label={label}>
     <defs>
       <linearGradient id={`${id}-skin`} x1="0" x2="1">
-        <stop offset="0" stopColor="#5d6a80" /><stop offset=".32" stopColor="#aeb8c8" /><stop offset=".5" stopColor="#c9d1dd" />
-        <stop offset=".68" stopColor="#aeb8c8" /><stop offset="1" stopColor="#5d6a80" />
+        <stop offset="0" stopColor="#a67c5d" /><stop offset=".16" stopColor="#e4c4a8" /><stop offset=".4" stopColor="#f4dfcf" />
+        <stop offset=".55" stopColor="#efd3bf" /><stop offset=".82" stopColor="#d2aa8c" /><stop offset="1" stopColor="#9a704f" />
       </linearGradient>
       <linearGradient id={`${id}-arm`} x1="0" x2="1">
-        <stop offset="0" stopColor="#56627a" /><stop offset=".5" stopColor="#b8c1cf" /><stop offset="1" stopColor="#56627a" />
+        <stop offset="0" stopColor="#9a704f" /><stop offset=".45" stopColor="#f0d5c0" /><stop offset="1" stopColor="#b4896a" />
       </linearGradient>
-      <radialGradient id={`${id}-light`} cx=".42" cy=".28" r=".55"><stop offset="0" stopColor="#ffffff" stopOpacity=".35" /><stop offset="1" stopColor="#ffffff" stopOpacity="0" /></radialGradient>
-      <radialGradient id={`${id}-head`} cx=".4" cy=".35" r=".7"><stop offset="0" stopColor="#d3dae4" /><stop offset="1" stopColor="#5d6a80" /></radialGradient>
-      <radialGradient id={`${id}-floor`} cx=".5" cy=".5" r=".5"><stop offset="0" stopColor="#000" stopOpacity=".45" /><stop offset="1" stopColor="#000" stopOpacity="0" /></radialGradient>
+      <radialGradient id={`${id}-form`} cx=".4" cy=".18" r=".75">
+        <stop offset="0" stopColor="#fff" stopOpacity=".34" /><stop offset=".5" stopColor="#fff" stopOpacity="0" />
+        <stop offset="1" stopColor="#6b3f28" stopOpacity=".22" />
+      </radialGradient>
+      <radialGradient id={`${id}-head`} cx=".38" cy=".32" r=".72">
+        <stop offset="0" stopColor="#f7e6d8" /><stop offset=".7" stopColor="#e2bfa6" /><stop offset="1" stopColor="#a67c5d" />
+      </radialGradient>
+      <filter id={`${id}-ground`} x="-20%" y="-40%" width="140%" height="180%">
+        <feGaussianBlur stdDeviation="1.4" />
+      </filter>
     </defs>
-    <ellipse cx="100" cy="236" rx="46" ry="5" fill={`url(#${id}-floor)`} />
-    {arms.map((d) => <path key={d.slice(0, 12)} d={d} fill={`url(#${id}-arm)`} stroke="#3e4a5f" strokeWidth=".6" />)}
-    <path d={torso} fill={`url(#${id}-skin)`} stroke="#3e4a5f" strokeWidth=".6" />
-    <path d={torso} fill={`url(#${id}-light)`} />
-    <path d="M93 36q7 4 14 0v8q-7 4-14 0Z" fill="#7e8aa0" />
-    <ellipse cx="100" cy="22" rx="12.5" ry="15.5" fill={`url(#${id}-head)`} stroke="#3e4a5f" strokeWidth=".6" />
-    <g fill="none" stroke="#3a4558" strokeWidth=".7" strokeLinecap="round" opacity=".55">
+    <ellipse cx="100" cy="234" rx="42" ry="4.5" fill="#000" opacity=".35" filter={`url(#${id}-ground)`} />
+    {arms.map((d) => <path key={d.slice(0, 12)} d={d} fill={`url(#${id}-arm)`} stroke="#8d6248" strokeWidth=".45" />)}
+    <path d={torso} fill={`url(#${id}-skin)`} stroke="#8d6248" strokeWidth=".45" />
+    <path d={torso} fill={`url(#${id}-form)`} />
+    <path d="M93 36q7 5 14 0v7q-7 5-14 0Z" fill="#c99578" />
+    <ellipse cx="100" cy="39" rx="9" ry="2.4" fill="#6b3f28" opacity=".16" />
+    <ellipse cx="100" cy="22" rx="12.5" ry="15.5" fill={`url(#${id}-head)`} stroke="#8d6248" strokeWidth=".45" />
+    <ellipse cx="87.5" cy="24" rx="2.1" ry="3.6" fill="#d7b093" />
+    <ellipse cx="112.5" cy="24" rx="2.1" ry="3.6" fill="#c49a7c" />
+    <g fill="none" stroke="#8d5e45" strokeWidth=".55" strokeLinecap="round" opacity=".4">
       {AnatomyModel.contours(view, shape).map((d) => <path key={d} d={d} />)}
     </g>
-    {abs > 0 ? <g fill="none" stroke="#3a4558" strokeWidth=".6" opacity={abs}>
-      <path d="M90 95q10 2 20 0M91 105q9 2 18 0" />
+    {abs > 0 ? <g fill="none" stroke="#8d5e45" strokeWidth=".45" opacity={abs}>
+      <path d="M90 95q10 2.4 20 0M91 105q9 2.2 18 0M93 115q7 1.6 14 0" />
     </g> : null}
-    {view === 'frente' ? <ellipse cx="100" cy="112" rx="1.4" ry="2" fill="#3a4558" opacity=".7" /> : null}
-    {sites.map((site) => <g key={site.label}>
-      <ellipse cx={site.cx} cy={site.cy} rx={site.rx} ry={site.ry} fill="#4265f9" fillOpacity={site.on ? 0.75 : 0.28} stroke="#38bdf8" strokeWidth={site.on ? 2.5 : 1} strokeDasharray={site.on ? undefined : '3 2'} />
-      {site.order ? <text x={site.cx} y={site.cy + 4} fill="#f8fafc" fontSize="11" fontWeight="700" textAnchor="middle" stroke="#0b1424" strokeWidth=".6" paintOrder="stroke">{site.order}</text> : null}
-    </g>)}
+    {view === 'frente' ? <g fill="none" stroke="#8d5e45" strokeWidth=".5" strokeLinecap="round" opacity=".38">
+      <path d="M76 56q24 7 48 0" />
+      <path d="M100 60v24" />
+      <path d="M84 80q16 7 32 0" />
+      <ellipse cx="100" cy="112" rx="1.5" ry="2.2" fill="#7a5340" stroke="none" opacity=".75" />
+      <ellipse cx="88" cy="186" rx="3.2" ry="2.2" fill="#fff" stroke="none" opacity=".22" />
+      <ellipse cx="112" cy="186" rx="3.2" ry="2.2" fill="#fff" stroke="none" opacity=".22" />
+    </g> : <g fill="none" stroke="#8d5e45" strokeWidth=".55" strokeLinecap="round" opacity=".42">
+      <path d="M100 46v86" />
+      <path d="M78 70q10 16 8 34M122 70q-10 16-8 34" />
+      <path d="M82 132q18 12 36 0" />
+      <ellipse cx="90" cy="118" rx="9" ry="7" fill="#6b3f28" stroke="none" opacity=".1" />
+      <ellipse cx="110" cy="118" rx="9" ry="7" fill="#6b3f28" stroke="none" opacity=".1" />
+    </g>}
+    {sites.map((site) => {
+      const sideLabel = site.cx > 108 || site.cx < 92;
+      const anchor = site.cx > 108 ? 'start' : site.cx < 92 ? 'end' : 'middle';
+      const labelX = site.cx > 108 ? site.cx + site.rx + 3 : site.cx < 92 ? site.cx - site.rx - 3 : site.cx;
+      const labelY = sideLabel ? site.cy + 3 : site.cy + site.ry + 10;
+      return <g key={`${site.label}-${site.cx}`}>
+        <ellipse cx={site.cx} cy={site.cy} rx={site.rx} ry={site.ry} fill="#4265f9" fillOpacity={site.on ? 0.82 : site.cited === false ? 0.42 : 0.62} stroke="#7dd3fc" strokeWidth={site.on ? 2.4 : 1.8} strokeDasharray={site.cited === false && !site.on ? '4 2' : undefined} />
+        {site.order ? <text x={site.cx} y={site.cy + 4} fill="#f8fafc" fontSize="11" fontWeight="700" textAnchor="middle" stroke="#0b1424" strokeWidth=".6" paintOrder="stroke">{site.order}</text> : null}
+        {site.caption === false ? null : <text x={labelX} y={labelY} fill="#e8eef8" fontSize="8" fontWeight="600" textAnchor={anchor} stroke="#0b1424" strokeWidth="2" paintOrder="stroke">{site.label}</text>}
+      </g>;
+    })}
   </svg>;
 }
 
-const LAYERS = [
-  { name: 'Epiderme', y: 34, h: 5, fill: '#e3bfa2' },
-  { name: 'Derme', y: 39, h: 15, fill: '#d6917f' },
-  { name: 'Tecido subcutâneo', y: 54, h: 44, fill: '#efd38c' },
-  { name: 'Músculo', y: 98, h: 42, fill: '#a9454a' },
-] as const;
+const FAT_LOBULES: [number, number, number, number][] = [
+  [28, 66, 12, 8], [52, 74, 14, 9], [78, 64, 11, 7], [100, 78, 15, 10],
+  [126, 68, 13, 8], [150, 80, 16, 9], [176, 66, 12, 8], [200, 76, 14, 10],
+  [224, 64, 11, 7], [40, 88, 13, 8], [70, 90, 12, 7], [108, 92, 14, 6],
+  [142, 90, 13, 7], [178, 88, 15, 8], [214, 90, 12, 7], [246, 78, 10, 8],
+];
 
 /** Skin cross-section with the needle at each stated angle; deeper angles reach further. */
 export function SkinSection({ angles }: { angles: number[] }) {
   const id = gid(useId());
-  const colors = ['#4265f9', '#38bdf8'];
+  const colors = ['#1d4ed8', '#0e7490'];
   return <figure className="rounded-xl border border-border bg-background/40 p-3">
-    <svg viewBox="0 0 260 140" className="h-auto w-full" role="img" aria-label={`Corte da pele com a agulha a ${angles.map((angle) => `${angle}°`).join(' e ')}: epiderme, derme, tecido subcutâneo e músculo`}>
+    <svg viewBox="0 0 260 150" className="h-auto w-full" role="img" aria-label={`Corte da pele com a agulha a ${angles.map((angle) => `${angle}°`).join(' e ')}: epiderme, derme, tecido subcutâneo e músculo`}>
       <defs>
-        <pattern id={`${id}-fat`} width="14" height="12" patternUnits="userSpaceOnUse"><circle cx="7" cy="6" r="5.4" fill="#f6e2a8" stroke="#d9b866" strokeWidth=".6" /></pattern>
-        <pattern id={`${id}-muscle`} width="6" height="8" patternUnits="userSpaceOnUse"><path d="M0 4h6" stroke="#8a3439" strokeWidth="1" /></pattern>
+        <linearGradient id={`${id}-dermis`} x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor="#e7b5a4" /><stop offset="1" stopColor="#c48478" />
+        </linearGradient>
+        <linearGradient id={`${id}-fat`} x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor="#f8e7b8" /><stop offset="1" stopColor="#e2c27a" />
+        </linearGradient>
+        <linearGradient id={`${id}-muscle`} x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor="#c45a58" /><stop offset="1" stopColor="#7a2e34" />
+        </linearGradient>
+        <linearGradient id={`${id}-steel`} x1="0" x2="1">
+          <stop offset="0" stopColor="#94a3b8" /><stop offset=".45" stopColor="#f8fafc" /><stop offset="1" stopColor="#64748b" />
+        </linearGradient>
+        <clipPath id={`${id}-tissue`}><rect x="0" y="34" width="260" height="116" /></clipPath>
       </defs>
-      {LAYERS.map((layer) => <rect key={layer.name} x="0" y={layer.y} width="260" height={layer.h} fill={layer.fill} />)}
-      <rect x="0" y="54" width="260" height="44" fill={`url(#${id}-fat)`} opacity=".9" />
-      <rect x="0" y="98" width="260" height="42" fill={`url(#${id}-muscle)`} opacity=".7" />
-      <path d="M0 34q20-2 40 0t40 0 40 0 40 0 40 0 40 0 20 0" fill="none" stroke="#b68c6e" strokeWidth="1" />
-      {LAYERS.map((layer) => <text key={layer.name} x="6" y={layer.y + Math.min(layer.h, 14) - 3} fontSize="8" fill="#1f2937" opacity=".85">{layer.h > 6 ? layer.name : ''}</text>)}
-      <text x="6" y="31" fontSize="8" fill="#94a3b8">Epiderme</text>
+      <rect x="0" y="39" width="260" height="15" fill={`url(#${id}-dermis)`} />
+      <rect x="0" y="54" width="260" height="44" fill="#f3ddb0" />
+      <g clipPath={`url(#${id}-tissue)`}>
+        {FAT_LOBULES.map(([cx, cy, rx, ry]) => <ellipse key={`${cx}-${cy}`} cx={cx} cy={cy} rx={rx} ry={ry} fill={`url(#${id}-fat)`} stroke="#c9a15a" strokeWidth=".4" />)}
+      </g>
+      <path d="M0 54h260M0 98h260" stroke="#b08968" strokeWidth=".6" opacity=".7" />
+      <rect x="0" y="98" width="260" height="52" fill={`url(#${id}-muscle)`} />
+      {[0, 1, 2, 3, 4, 5].map((band) => <g key={band} opacity=".45">
+        <path d={`M${band * 44} 104q22 6 44 0v40q-22 5-44 0Z`} fill="#922f36" />
+        <path d={`M${band * 44 + 8} 112h28M${band * 44 + 10} 122h24M${band * 44 + 8} 132h28`} stroke="#f3c1c1" strokeWidth=".6" />
+      </g>)}
+      <path d="M0 34q18-3 36 0t36 0 36 0 36 0 36 0 36 0 44 0v6H0Z" fill="#f0c7b4" />
+      <path d="M0 34q18-3 36 0t36 0 36 0 36 0 36 0 36 0 44 0" fill="none" stroke="#a67862" strokeWidth=".8" />
+      <path d="M210 34c2 6 1 12-1 16" fill="none" stroke="#6b3a32" strokeWidth=".7" />
+      <path d="M214 48c6 2 10 1 14-2" fill="none" stroke="#9a4038" strokeWidth=".5" opacity=".7" />
+      <g fontSize="8" fill="#1c1917">
+        <text x="6" y="30">Epiderme</text>
+        <text x="6" y="49">Derme</text>
+        <text x="6" y="78">Tecido subcutâneo</text>
+        <text x="6" y="112" fill="#fff7f7">Músculo</text>
+      </g>
       {angles.map((angle, index) => {
-        const entry: [number, number] = [150 + index * 40, 34];
-        const { tip, tail } = AnatomyModel.needle(angle, entry, angle >= 75 ? 46 : 30, 34);
-        const color = colors[index % colors.length];
+        const entry: [number, number] = [132 + index * 46, 34];
+        const depth = angle >= 75 ? 48 : 32;
+        const { tip, tail } = AnatomyModel.needle(angle, entry, depth, 36);
+        const color = colors[index % colors.length] ?? '#1d4ed8';
         return <g key={angle}>
-          <path d={`M${tail[0]} ${tail[1]}L${tip[0]} ${tip[1]}`} stroke="#d5dde8" strokeWidth="2.2" strokeLinecap="round" />
-          <circle cx={tail[0]} cy={tail[1]} r="3.5" fill={color} />
-          <circle cx={tip[0]} cy={tip[1]} r="3" fill="none" stroke={color} strokeWidth="1.2" />
-          <text x={tail[0] + 6} y={Math.max(10, tail[1] + 3)} fontSize="10" fontWeight="700" fill={color}>{angle}°</text>
+          <path d={`M${tail[0]} ${tail[1]}L${tip[0]} ${tip[1]}`} stroke={`url(#${id}-steel)`} strokeWidth="2.4" strokeLinecap="round" />
+          <path d={`M${tip[0]} ${tip[1]}l${angle >= 75 ? -1.2 : 2.4} ${angle >= 75 ? -5 : -3.2}`} stroke="#e2e8f0" strokeWidth="1.1" strokeLinecap="round" />
+          <rect x={tail[0] - 3.2} y={tail[1] - 4} width="6.4" height="7" rx="1.4" fill={color} transform={`rotate(${90 - angle} ${tail[0]} ${tail[1]})`} />
+          <text x={tail[0] + 8} y={Math.max(12, tail[1] - 2)} fontSize="11" fontWeight="700" fill={color}>{angle}°</text>
         </g>;
       })}
     </svg>
-    <figcaption className="mt-1 text-center text-[11px] text-muted">Ângulo citado no texto · ilustração da profundidade</figcaption>
+    <figcaption className="mt-1 text-center text-[11px] text-muted">Ângulo citado no texto. A ponta fica no tecido subcutâneo; o ângulo maior desce mais fundo.</figcaption>
   </figure>;
 }
 

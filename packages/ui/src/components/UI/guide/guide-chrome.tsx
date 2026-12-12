@@ -112,6 +112,11 @@ export function GuideNav({ links }: { links: GuideLink[] }) {
   const go = (id: string) => {
     setSheet(false);
     setActive(id);
+    const next = `#${id}`;
+    if (window.location.hash !== next) {
+      window.location.hash = next;
+      return;
+    }
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
   const arrow = 'grid size-9 shrink-0 place-items-center rounded-xl border border-border bg-card text-muted transition hover:text-foreground disabled:opacity-30';
@@ -158,34 +163,49 @@ export function GuideNav({ links }: { links: GuideLink[] }) {
 }
 
 /** Share this public page or print it. Nothing about the reader is sent anywhere. */
-export function ShareBar({ title }: { title: string }) {
+export function ShareBar({ title, dock = false }: { title: string; dock?: boolean }) {
   const [url, setUrl] = useState('');
   const [message, setMessage] = useState('');
+  const [open, setOpen] = useState(false);
   useEffect(() => { setUrl(window.location.href.split('#')[0]); }, []);
   const text = `${title} — guia informativo`;
   const action = 'inline-flex min-h-10 items-center gap-2 rounded-xl border border-border bg-card/70 px-3 text-xs font-medium text-foreground transition hover:border-accent';
-  return <div className="flex flex-wrap items-center gap-2 print:hidden" role="group" aria-label="Compartilhar esta ficha">
-    <span className="mr-1 inline-flex items-center gap-1.5 text-xs text-muted"><Share2 className="size-3.5" aria-hidden />Compartilhar</span>
-    <a className={action} href={`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>
-    <a className={action} href={`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer"><Send className="size-3.5" aria-hidden />Telegram</a>
-    <button type="button" className={action} onClick={async () => {
-      try {
-        await navigator.clipboard.writeText(url || window.location.href);
-        setMessage('Link da ficha copiado.');
-      } catch { setMessage('Não foi possível copiar. Copie o endereço do navegador.'); }
-    }}>{message.startsWith('Link') ? <Check className="size-3.5" aria-hidden /> : <Link2 className="size-3.5" aria-hidden />}Copiar link</button>
-    <button type="button" className={action} onClick={() => window.print()}><Printer className="size-3.5" aria-hidden />Imprimir ou PDF</button>
-    {message ? <p role="status" className="w-full text-xs text-accent">{message}</p> : null}
+  const actions = (
+    <>
+      <a className={action} href={`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+      <a className={action} href={`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer"><Send className="size-3.5" aria-hidden />Telegram</a>
+      <button type="button" className={action} onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(url || window.location.href);
+          setMessage('Link da ficha copiado.');
+        } catch { setMessage('Não foi possível copiar. Copie o endereço do navegador.'); }
+      }}>{message.startsWith('Link') ? <Check className="size-3.5" aria-hidden /> : <Link2 className="size-3.5" aria-hidden />}Copiar link</button>
+      <button type="button" className={action} onClick={() => window.print()}><Printer className="size-3.5" aria-hidden />Imprimir ou PDF</button>
+      {message ? <p role="status" className="text-xs text-accent">{message}</p> : null}
+    </>
+  );
+  if (!dock) {
+    return <div className="flex flex-wrap items-center gap-2 print:hidden" role="group" aria-label="Compartilhar esta ficha">
+      <span className="mr-1 inline-flex items-center gap-1.5 text-xs text-muted"><Share2 className="size-3.5" aria-hidden />Compartilhar</span>
+      {actions}
+    </div>;
+  }
+  return <div className="fixed bottom-4 right-3 z-40 print:hidden md:bottom-auto md:top-28">
+    {open ? <div className="absolute bottom-12 right-0 flex w-44 flex-col gap-1.5 rounded-xl border border-border bg-background p-2 shadow-xl md:bottom-auto md:right-12 md:top-0" role="group" aria-label="Compartilhar esta ficha">{actions}</div> : null}
+    <button type="button" className="grid size-11 place-items-center rounded-full border border-border bg-card text-foreground shadow-lg" aria-expanded={open} aria-label={open ? 'Fechar compartilhar' : 'Compartilhar esta ficha'} onClick={() => setOpen(!open)}>
+      <Share2 className="size-4" aria-hidden />
+    </button>
   </div>;
 }
 
-/** Copies one stored value, with a readable fallback when the clipboard is refused. */
+/** Copies one stored value. The label stays on the button; the status appears only after the click. */
 export function CopyValue({ value, label }: { value: string; label: string }) {
   const [state, setState] = useState<'idle' | 'done' | 'failed'>('idle');
-  return <button type="button" aria-label={`Copiar ${label}`} onClick={async () => {
+  const status = state === 'done' ? 'Copiado' : state === 'failed' ? 'Selecione e copie' : 'Copiar';
+  return <button type="button" aria-label={`${status} ${label}`} onClick={async () => {
     try { await navigator.clipboard.writeText(value); setState('done'); } catch { setState('failed'); }
-  }} className="inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-[11px] text-muted hover:text-accent">
+  }} className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg px-1.5 text-[11px] text-muted hover:text-accent">
     {state === 'done' ? <Check className="size-3.5" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
-    <span aria-live="polite">{state === 'done' ? 'Copiado' : state === 'failed' ? 'Selecione e copie' : 'Copiar'}</span>
+    <span className={state === 'idle' ? 'sr-only' : undefined} aria-live="polite">{status}</span>
   </button>;
 }

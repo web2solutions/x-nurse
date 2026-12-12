@@ -1,19 +1,21 @@
 import Link from 'next/link';
 import {
   ArrowRight, Atom, Beaker, CalendarCheck, Calculator, Dna, Droplets,
-  FlaskConical, Package, Pill, Search, ShieldCheck, Users,
+  FlaskConical, Package, Pill, ShieldCheck, Users,
 } from 'lucide-react';
 import { Badge, buttonVariants, cn } from '@x-nurse/ui';
 import { ProductCard } from '../components/product-card';
+import { SiteSearch } from '../components/site-search';
 import { Faq } from '../components/faq';
 import { HeroArt } from '../components/illustrations';
 import {
   catalog, categoryName, publishedSections, sectionOf,
 } from '../lib/catalog';
+import { loadSearchRecords } from '../lib/search-data';
 import { APP_URL } from '../lib/urls';
 import { FeatureExplorer } from '../components/UI/feature-explorer';
 import { SequenceStrip, ToolsGrid } from '../components/home-blocks';
-import { DoseLab, GoalFinder, type LabVial } from '../components/home-lab';
+import { GoalFinder } from '../components/home-lab';
 
 const features = [
   { icon: <Package />, title: 'Estoque com validade', text: 'Frascos lacrados e reconstituídos, quanto resta e quando vence.' },
@@ -27,8 +29,8 @@ const categoryIcons = [Beaker, Dna, Droplets, FlaskConical, Atom, Pill];
 export const dynamic = 'force-dynamic';
 
 export default async function Home() {
-  const [all, categories, sections] = await Promise.all([
-    catalog.publicProducts(), catalog.publicCategories(), publishedSections(),
+  const [all, categories, sections, records] = await Promise.all([
+    catalog.publicProducts(), catalog.publicCategories(), publishedSections(), loadSearchRecords(),
   ]);
   // Only products a public catalog page lists are shown or counted here (005/FR-002).
   const products = all.filter((p) => sectionOf(p.type));
@@ -54,11 +56,6 @@ export default async function Home() {
     if (!homes.has(p.categoryId)) homes.set(p.categoryId, sectionOf(p.type)!.href);
   });
   const listed = categories.filter((c) => counts.has(c.id));
-  // H1: only presentations published as a plain "N mg" feed the lab; doses never do.
-  const vials: LabVial[] = products.flatMap((p) => {
-    const match = p.type === 'peptide' ? /^(\d+(?:[.,]\d+)?)\s*mg$/iu.exec(p.facts.vialSize ?? '') : null;
-    return match ? [{ slug: p.slug, name: p.name, mg: Number((match[1] ?? '').replace(',', '.')) }] : [];
-  }).slice(0, 6);
   const goals = listed.map((c) => ({
     slug: c.slug,
     name: c.namePt,
@@ -83,14 +80,9 @@ export default async function Home() {
               do seu grupo. Grátis, em português e inglês.
             </p>
             {search ? (
-              <form action={search} className="mt-8 flex max-w-xl gap-2" role="search">
-                <label htmlFor="q" className="sr-only">Buscar no catálogo</label>
-                <div className="relative flex-1">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-                  <input id="q" name="q" placeholder="Buscar BPC-157, semaglutida, creatina…" className="h-12 w-full rounded-lg border border-input bg-surface pl-10 pr-3 text-sm placeholder:text-muted" />
-                </div>
-                <button type="submit" className={buttonVariants({ size: 'lg' })}>Buscar</button>
-              </form>
+              <div className="mt-8 max-w-xl">
+                <SiteSearch records={records} variant="hero" />
+              </div>
             ) : null}
             <div className="mt-6 flex flex-wrap gap-3 text-sm">
               <a href={`${APP_URL}/criar-conta`} className={buttonVariants({ size: 'lg' })}>Começar grátis <ArrowRight /></a>
@@ -120,13 +112,6 @@ export default async function Home() {
           </dl>
         </section>
       ) : null}
-
-      <section className="mx-auto max-w-7xl px-4 pt-16 lg:px-8 lg:pt-20" aria-labelledby="laboratorio">
-        <p className="public-kicker">Laboratório</p>
-        <h2 id="laboratorio" className="public-display mt-1 text-2xl font-semibold tracking-tight">Veja a conta da seringa ao vivo</h2>
-        <p className="mt-2 max-w-2xl text-sm text-muted">Mude o frasco, o diluente e a quantidade. Tudo é calculado no seu navegador.</p>
-        <div className="mt-6"><DoseLab vials={vials} /></div>
-      </section>
 
       <section className="mx-auto max-w-7xl px-4 py-16 lg:px-8 lg:py-20">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

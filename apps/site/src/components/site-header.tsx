@@ -3,10 +3,12 @@
 import { useId, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Menu, Search, X } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import {
   Button, buttonVariants, cn,
 } from '@x-nurse/ui';
+import { SiteSearch } from './site-search';
+import type { SearchRecord } from '../lib/search';
 import { APP_URL } from '../lib/urls';
 
 type NavLink = { href: string; label: string };
@@ -29,18 +31,22 @@ function Brand() {
  * 005/FR-002: the server passes only the catalogs that have a published item, so a section
  * without published content stays out of the navigation until it exists.
  */
-export function SiteHeader({ catalogs }: { catalogs: NavLink[] }) {
+export function SiteHeader({
+  catalogs, records,
+}: {
+  catalogs: NavLink[];
+  records: SearchRecord[];
+}) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const menuId = useId();
   const links = [...catalogs, { href: '/calculadoras', label: 'Calculadoras' }, { href: '/guia', label: 'Guia' }];
-  const search = catalogs[0]?.href;
   return (
     // Solid background: a translucent blurred header smears the logo over scrolled content.
     <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur-xl" data-design="public-shell">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-4 lg:px-8">
         <Link href="/" aria-label="X-Coach, início"><Brand /></Link>
-        <nav aria-label="Principal" className="hidden flex-1 items-center gap-1 lg:flex">
+        <nav aria-label="Principal" className="hidden min-w-0 flex-1 items-center gap-1 overflow-x-auto lg:flex">
           {links.map((l) => (
             <Link
               key={l.href}
@@ -51,8 +57,10 @@ export function SiteHeader({ catalogs }: { catalogs: NavLink[] }) {
             </Link>
           ))}
         </nav>
+        <div className="min-w-[9.5rem] flex-1 lg:max-w-xs lg:flex-none">
+          <SiteSearch records={records} />
+        </div>
         <div className="ml-auto flex items-center gap-2">
-          {search ? <Link href={search} aria-label="Buscar no catálogo" className={buttonVariants({ variant: 'ghost', size: 'icon' })}><Search /></Link> : null}
           <a href={`${APP_URL}/entrar`} className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'hidden md:inline-flex')}>Entrar</a>
           <a href={`${APP_URL}/criar-conta`} className={buttonVariants({ size: 'sm' })}>Criar conta grátis</a>
           <Button variant="ghost" size="icon" className="lg:hidden" aria-label={open ? 'Fechar menu' : 'Abrir menu'} aria-expanded={open} aria-controls={menuId} onClick={() => setOpen(!open)}>

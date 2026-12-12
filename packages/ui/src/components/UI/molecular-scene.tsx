@@ -33,7 +33,13 @@ export default class MolecularScene {
 
   readonly #center: THREE.Vector3;
 
-  readonly #distance: number;
+  readonly #view = new THREE.Vector3(0, 0, 1);
+
+  #span = 8;
+
+  #distance = 8;
+
+  #opened = false;
 
   #frame = 0;
 
@@ -71,7 +77,13 @@ export default class MolecularScene {
         (a) => new THREE.Vector3(a.x, a.y, a.z),
       ));
       this.#center = bounds.getCenter(new THREE.Vector3());
-      this.#distance = Math.max(bounds.getSize(new THREE.Vector3()).length() * 1.6, 8);
+      const size = bounds.getSize(new THREE.Vector3());
+      const lengths = [size.x, size.y, size.z];
+      const shortest = lengths.indexOf(Math.min(...lengths));
+      this.#view.set(shortest === 0 ? 1 : 0, shortest === 1 ? 1 : 0, shortest === 2 ? 1 : 0);
+      const across = lengths.filter((_, index) => index !== shortest);
+      this.#span = Math.max(across[0] ?? 0, across[1] ?? 0, 1);
+      this.#distance = this.#frameDistance();
       this.#scene.add(new THREE.AmbientLight('#dbeafe', 1.8));
       const key = new THREE.DirectionalLight('#ffffff', 3);
       key.position.set(10, 18, 30);
@@ -138,13 +150,27 @@ export default class MolecularScene {
     if (hit) this.onSelect(hit.object.userData as NonNullable<MolecularSelection>);
   };
 
+  /** Distance that puts the chain across about two thirds of the shorter side. */
+  #frameDistance(): number {
+    const half = (35 * Math.PI) / 360;
+    const width = this.host.clientWidth;
+    const height = this.host.clientHeight;
+    const aspect = width > 0 && height > width ? width / height : 1;
+    return Math.max((this.#span * 3) / (4 * Math.tan(half) * aspect), 8);
+  }
+
   #fit = () => {
     const width = this.host.clientWidth;
     const height = this.host.clientHeight;
     if (!width || !height) return;
     this.#camera.aspect = width / height;
-    this.#camera.updateProjectionMatrix();
     this.#renderer.setSize(width, height);
+    if (!this.#opened) {
+      this.#opened = true;
+      this.center();
+      return;
+    }
+    this.#camera.updateProjectionMatrix();
     this.#dirty = true;
   };
 
@@ -176,10 +202,17 @@ export default class MolecularScene {
   };
 
   center(): void {
-    this.#camera.position.set(0, 0, this.#distance);
+    this.#distance = this.#frameDistance();
+    this.#controls.maxDistance = this.#distance * 3;
+    const alongY = this.#view.y === 1;
+    this.#camera.up.set(0, alongY ? 0 : 1, alongY ? 1 : 0);
+    this.#camera.position.copy(this.#view).multiplyScalar(this.#distance);
     this.#controls.target.set(0, 0, 0);
     this.#camera.lookAt(0, 0, 0);
+    this.#camera.far = Math.max(2000, this.#distance * 8);
+    this.#camera.updateProjectionMatrix();
     this.#controls.update();
+    this.#dirty = true;
   }
 
   navigate(action: 'left' | 'right' | 'up' | 'down' | 'in' | 'out'): void {

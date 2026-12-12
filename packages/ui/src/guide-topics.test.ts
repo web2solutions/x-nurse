@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import {
-  bodySites, faqTopic, faqTopics, mentionsRotation, needleAngles,
+  applicationAreas, bodySites, faqTopic, faqTopics, figureMarks, mentionsRotation, needleAngles,
 } from './guide-topics';
 
 describe('faq topics', () => {
@@ -30,6 +30,26 @@ describe('body map', () => {
       .toEqual(['Coxa', 'Abdômen', 'Glúteo']);
     expect(bodySites('Aplicação no deltoide.')[0]).toMatchObject({ label: 'Braço', side: 'costas' });
     expect(bodySites('sem local')).toEqual([]);
+  });
+
+  it('lists every documented subcutaneous area and marks the ones the record cites', () => {
+    const areas = applicationAreas('Aplicação subcutânea: pince a pele do abdômen ou coxa.');
+    expect(areas.map((area) => area.label)).toEqual([
+      'Abdômen', 'Coxa', 'Flanco', 'Braço', 'Glúteo',
+    ]);
+    expect(areas.filter((area) => area.cited).map((area) => area.label)).toEqual([
+      'Abdômen', 'Coxa',
+    ]);
+    expect(applicationAreas('Aplicar no deltoide.').map((area) => area.label)).toEqual(['Braço']);
+  });
+
+  it('draws a bilateral area on both sides and keeps the abdomen on the midline', () => {
+    const marks = figureMarks(applicationAreas('Aplicação subcutânea no abdômen.'));
+    expect(marks.filter((mark) => mark.label === 'Abdômen')).toHaveLength(1);
+    expect(marks.filter((mark) => mark.label === 'Coxa').map((mark) => mark.cx).sort((a, b) => a - b))
+      .toEqual([87, 113]);
+    expect(marks.filter((mark) => mark.label === 'Glúteo')).toHaveLength(2);
+    expect(marks.filter((mark) => mark.caption)).toHaveLength(5);
   });
 
   it('reads stated needle angles and rotation', () => {

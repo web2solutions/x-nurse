@@ -1,0 +1,257 @@
+import type { Category, Product, StackSummary } from '@x-nurse/contracts';
+import {
+  categoryName, localText, productHref, sectionOf,
+} from './catalog';
+import { routeLabel } from './catalog-query';
+import type { GlossaryTerm } from './glossary';
+
+/** Public kinds a person can search. Pages and glossary sit beside the catalogs. */
+export const searchKinds = [
+  'peptide', 'steroid', 'SARM', 'supplement', 'supply', 'stack', 'glossario', 'pagina',
+] as const;
+
+export type SearchKind = (typeof searchKinds)[number];
+
+export const searchKindLabel: Record<SearchKind, string> = {
+  peptide: 'Peptídeo',
+  steroid: 'Esteroide',
+  SARM: 'SARM',
+  supplement: 'Suplemento',
+  supply: 'Insumo',
+  stack: 'Stack',
+  glossario: 'Glossário',
+  pagina: 'Página',
+};
+
+export const searchKindGroup: Record<SearchKind, string> = {
+  peptide: 'Peptídeos',
+  steroid: 'Esteroides',
+  SARM: 'SARMs',
+  supplement: 'Suplementos',
+  supply: 'Insumos',
+  stack: 'Stacks',
+  glossario: 'Glossário',
+  pagina: 'Páginas',
+};
+
+/** One published item the header and the search page both rank. */
+export type SearchRecord = {
+  id: string;
+  kind: SearchKind;
+  title: string;
+  href: string;
+  hint: string;
+  snippet: string;
+  keywords: string;
+};
+
+const kindOrder: Array<{ kind: SearchKind; href: string; label: string }> = [
+  { kind: 'peptide', href: '/peptideos', label: 'Peptídeos' },
+  { kind: 'steroid', href: '/esteroides', label: 'Esteroides' },
+  { kind: 'SARM', href: '/sarms', label: 'SARMs' },
+  { kind: 'supplement', href: '/suplementos', label: 'Suplementos' },
+  { kind: 'supply', href: '/insumos', label: 'Insumos' },
+  { kind: 'stack', href: '/stacks', label: 'Stacks' },
+];
+
+const fold = (value: string): string => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+const compact = (value: string): string => fold(value).replace(/[^a-z0-9]+/gu, '');
+
+const clip = (value: string, max: number): string => (
+  value.length > max ? value.slice(0, max) : value
+);
+
+const isKind = (value: string): value is SearchKind => (
+  (searchKinds as readonly string[]).includes(value)
+);
+
+/** A kind from the address, or empty when the value is not one we publish. */
+export function searchKind(value: string | undefined): SearchKind | '' {
+  const raw = (value ?? '').trim();
+  return isKind(raw) ? raw : '';
+}
+
+/** The search address for a query and an optional kind. */
+export function searchHref(query: string, kind: SearchKind | '' = ''): string {
+  const params = new URLSearchParams();
+  const q = query.trim();
+  if (q) params.set('q', q);
+  if (kind) params.set('tipo', kind);
+  const search = params.toString();
+  return search ? `/busca?${search}` : '/busca';
+}
+
+const pages: SearchRecord[] = [
+  {
+    id: 'pagina:calculadoras',
+    kind: 'pagina',
+    title: 'Calculadoras',
+    href: '/calculadoras',
+    hint: 'Ferramentas',
+    snippet: 'Reconstituição, concentração e marcas na seringa.',
+    keywords: fold('calculadora reconstituição diluição seringa dose água frasco'),
+  },
+  {
+    id: 'pagina:guia',
+    kind: 'pagina',
+    title: 'Guia',
+    href: '/guia',
+    hint: 'Como ler as fichas',
+    snippet: 'Como o catálogo organiza evidência, preparo e faixas.',
+    keywords: fold('guia ficha evidência preparo'),
+  },
+  {
+    id: 'pagina:reconstituicao',
+    kind: 'pagina',
+    title: 'Guia de reconstituição',
+    href: '/guia/reconstituicao',
+    hint: 'Preparo',
+    snippet: 'Como misturar o pó com o diluente e conferir a concentração.',
+    keywords: fold('reconstituição diluente água bacteriostática concentração'),
+  },
+  {
+    id: 'pagina:glossario',
+    kind: 'pagina',
+    title: 'Glossário',
+    href: '/glossario',
+    hint: 'Termos',
+    snippet: 'Palavras das fichas em linguagem simples.',
+    keywords: fold('glossário termos das fichas'),
+  },
+];
+
+function productRecord(product: Product, categories: Category[]): SearchRecord | null {
+  if (!sectionOf(product.type)) return null;
+  const named = product.categoryId ? categoryName(categories, product.categoryId) : '';
+  const category = named === 'Não consta no guia' ? '' : named;
+  const summary = localText(product.texts, 'summary');
+  const route = routeLabel(product.facts.primaryRoute);
+  const grade = product.facts.evidenceGrade;
+  const hint = [
+    searchKindLabel[product.type],
+    category,
+    route,
+    grade ? `Evidência ${grade}` : '',
+    product.facts.halfLife ? `Meia-vida ${product.facts.halfLife}` : '',
+  ].filter(Boolean).join(' · ');
+  const extras = [
+    ...product.profile.synonyms,
+    product.index?.synonyms,
+    product.index?.casNumber,
+    product.index?.peptideClass,
+    product.profile.productClass,
+    product.index?.mechanism,
+    summary,
+    product.facts.commonDose,
+    product.facts.regulatoryStatus,
+    route,
+    category,
+    compact(product.index?.casNumber ?? ''),
+  ].filter(Boolean).join(' ');
+  return {
+    id: `${product.type}:${product.slug}`,
+    kind: product.type,
+    title: product.name,
+    href: productHref(product),
+    hint,
+    snippet: clip(summary, 180),
+    keywords: fold(clip(extras, 700)),
+  };
+}
+
+function stackRecord(stack: StackSummary): SearchRecord {
+  const span = stack.weekFrom != null && stack.weekTo != null
+    ? `${stack.weekFrom}–${stack.weekTo}`
+    : '';
+  return {
+    id: `stack:${stack.slug}`,
+    kind: 'stack',
+    title: stack.name,
+    href: `/stacks/${stack.slug}`,
+    hint: ['Stack', ...stack.categories, span].filter(Boolean).join(' · '),
+    snippet: clip(stack.summary, 180),
+    keywords: fold([stack.summary, stack.risk, ...stack.categories].filter(Boolean).join(' ')),
+  };
+}
+
+function termRecord(term: GlossaryTerm): SearchRecord {
+  return {
+    id: `glossario:${term.id}`,
+    kind: 'glossario',
+    title: term.term,
+    href: `/glossario#${term.id}`,
+    hint: `Glossário · ${term.group}`,
+    snippet: clip(term.text, 180),
+    keywords: fold(term.text),
+  };
+}
+
+/** Every public row the typeahead and the search page share. */
+export function buildSearchIndex(source: {
+  products: Product[];
+  categories: Category[];
+  stacks: StackSummary[];
+  terms: GlossaryTerm[];
+}): SearchRecord[] {
+  return [
+    ...source.products.flatMap((product) => {
+      const record = productRecord(product, source.categories);
+      return record ? [record] : [];
+    }),
+    ...source.stacks.map(stackRecord),
+    ...source.terms.map(termRecord),
+    ...pages,
+  ];
+}
+
+/** Nav entries for kinds that actually have a published row, in catalog order. */
+export function catalogsFromRecords(
+  records: SearchRecord[],
+): Array<{ href: string; label: string }> {
+  return kindOrder
+    .filter((item) => records.some((record) => record.kind === item.kind))
+    .map(({ href, label }) => ({ href, label }));
+}
+
+const haystackOf = (record: SearchRecord): string => (
+  `${fold(record.title)}\n${record.keywords}\n${compact(record.title)}`
+);
+
+const scoreOf = (record: SearchRecord, query: string, token: string): number => {
+  const title = fold(record.title);
+  if (title === query) return 0;
+  if (title.startsWith(query)) return 10;
+  if (title.split(/[^a-z0-9]+/u).some((word) => word.startsWith(query))) return 20;
+  if (title.includes(query)) return 30;
+  if (title.includes(token)) return 40;
+  return 50;
+};
+
+/**
+ * Records whose title or published text contains every word.
+ * A title match ranks ahead of a match that only lives in the rest of the ficha.
+ */
+export function matchSearch(
+  records: SearchRecord[],
+  query: string,
+  kind: SearchKind | '' = '',
+  limit = Number.POSITIVE_INFINITY,
+): SearchRecord[] {
+  const text = fold(query.trim());
+  const tokens = text.split(/\s+/u).filter(Boolean);
+  if (!tokens.length) return [];
+  const ranked = records.flatMap((record) => {
+    if (kind && record.kind !== kind) return [];
+    const haystack = haystackOf(record);
+    const hits = tokens.every((token) => {
+      const folded = haystack.includes(token);
+      const bare = compact(token);
+      return folded || (bare.length > 0 && haystack.includes(bare));
+    });
+    if (!hits) return [];
+    return [{ record, score: scoreOf(record, text, tokens[0] ?? '') }];
+  });
+  ranked.sort((a, b) => a.score - b.score || a.record.title.localeCompare(b.record.title, 'pt-BR'));
+  return ranked.slice(0, limit).map((row) => row.record);
+}

@@ -7,11 +7,13 @@ export {
 } from './components/UI/guide/guide-chrome';
 export { GlanceTiles, GradeLadder, AlignmentCard, ReviewMeta } from './components/UI/guide/guide-overview';
 export { SequenceBeads } from './components/UI/guide/sequence-beads';
-export { GuideSyncProvider, usePhase } from './components/UI/guide/guide-sync';
+export { GuideSyncProvider, usePhase, usePreparation } from './components/UI/guide/guide-sync';
+export type { PreparationState } from './components/UI/guide/guide-sync';
 export { SyringeArt, syringeFor } from './components/UI/guide/syringe';
 export { CitedSyringe, DoseMatrix, DoseSpectrum } from './components/UI/guide/guide-dose';
+export { UsageBoard } from './components/UI/guide/guide-usage';
 export { SafetyBoard } from './components/UI/guide/guide-safety';
-export { CycleStrip, CyclePlanner, RouteMatrix, TimingClock, TermChain, EffectsTimeline, BenefitsExplorer, LevelsChart } from './components/UI/guide/guide-research';
+export { CycleStrip, CyclePlanner, RouteMatrix, TimingClock, TermChain, EffectsTimeline, BenefitsExplorer, LevelsChart, SentenceRead } from './components/UI/guide/guide-research';
 export { ComboNetwork, ReferenceList, TechDetails, DiscardDate, BlendPicker } from './components/UI/guide/guide-extras';
 export { InsightsModel } from './insights-model';
 export {
@@ -23,3 +25,6 @@ export type { Build, BodyView } from './anatomy-model';
 export { GuideMedia, GUIDE_MEDIA } from './guide-media';
 export type { MediaKey, MediaEntry } from './guide-media';
 export { AnatomyFigure, GuidePhoto, SkinSection, VialArt } from './components/UI/guide/anatomy';
+export { StepWizard } from './components/UI/guide/step-wizard';
+export type { WizardStepContent } from './components/UI/guide/step-wizard';
+export { publishedSentences, wizardFromHash, wizardHash } from './step-wizard';

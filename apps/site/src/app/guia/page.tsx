@@ -74,7 +74,7 @@ function ChainExplorer({ products }: { products: Product[] }) {
 
 const journey = [
   {
-    icon: Search, title: 'Pesquisar', text: 'Busque por nome, sinônimo ou CAS no catálogo.', href: '/peptideos',
+    icon: Search, title: 'Pesquisar', text: 'Busque por nome, sinônimo ou CAS no catálogo.', href: '/busca',
   },
   {
     icon: GitCompare, title: 'Comparar', text: 'Marque até quatro fichas e veja os dados lado a lado.', href: '/peptideos',

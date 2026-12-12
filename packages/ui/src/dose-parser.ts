@@ -16,7 +16,10 @@ export class DoseParser {
   static #range = /(\d+(?:[.,]\d+)?)\s*(mcg|µg|ug|mg)?\s*(?:–|-|a|to)\s*(\d+(?:[.,]\d+)?)\s*(mcg|µg|ug|mg)\b/iu;
 
   static #number(value: string): number {
-    return Number(value.replace(',', '.'));
+    const text = value.trim();
+    if (/^\d{1,3}(?:\.\d{3})+$/u.test(text)) return Number(text.replaceAll('.', ''));
+    if (/^\d{1,3}(?:,\d{3})+$/u.test(text)) return Number(text.replaceAll(',', ''));
+    return Number(text.replace(',', '.'));
   }
 
   static #unit(value: string): 'mcg' | 'mg' {

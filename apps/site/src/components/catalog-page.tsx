@@ -130,7 +130,7 @@ const pages: Partial<Record<ProductType, {
     base: '/esteroides',
     title: 'Esteroides',
     singular: 'esteroide',
-    description: 'Fichas de referência. Meia-vida, via e classe. Não é prescrição nem oferta de dose.',
+    description: 'Meia-vida, via, classe e ciclo de cada esteroide publicado.',
   },
   supplement: {
     base: '/suplementos',
@@ -142,13 +142,13 @@ const pages: Partial<Record<ProductType, {
     base: '/sarms',
     title: 'SARMs',
     singular: 'SARM',
-    description: 'Fichas de referência. Meia-vida, via e classe. Não é prescrição nem oferta de dose.',
+    description: 'Meia-vida, via, classe e frequência de cada SARM publicado.',
   },
   supply: {
     base: '/insumos',
     title: 'Insumos',
     singular: 'insumo',
-    description: 'Fichas de referência. Meia-vida, via e classe. Não é prescrição nem oferta de dose.',
+    description: 'Via, classe e uso descrito de cada insumo publicado.',
   },
 };
 

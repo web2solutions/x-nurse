@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import { productSchema, type Product } from '@x-nurse/contracts';
 import {
-  applyQuery, facetsOf, halfLifeHours, initialOf, queryHref, readQuery, residueCount, routeLabel,
+  applyQuery, facetsOf, frequencyLabel, halfLifeHours, initialOf, queryHref, readQuery,
+  residueCount, routeLabel,
   searchText,
 } from './catalog-query';
 
@@ -120,7 +121,12 @@ describe('C1–C8: public catalog query', () => {
     expect(residueCount('  ')).toBeNull();
     expect(residueCount(null)).toBeNull();
     expect(routeLabel('Subcutaneous')).toBe('Subcutânea');
+    expect(routeLabel('SubQ')).toBe('Subcutânea');
+    expect(routeLabel('IM')).toBe('Intramuscular');
     expect(routeLabel('inhaled')).toBe('inhaled');
     expect(routeLabel(null)).toBe('');
+    expect(frequencyLabel('once-daily')).toBe('Uma vez ao dia');
+    expect(frequencyLabel('with food')).toBe('with food');
+    expect(frequencyLabel(null)).toBe('');
   });
 });

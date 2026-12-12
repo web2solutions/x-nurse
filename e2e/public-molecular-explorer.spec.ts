@@ -182,11 +182,13 @@ test('009/AC-013.1, 009/AC-014.2, 009/AC-015.1, 009/AC-018.2: DSIP inspection an
   await explorer.getByRole('button', { name: 'Mostrar H', exact: true }).click();
   await expect(atoms.locator('option')).toHaveCount(109);
   await expect.poll(async () => (await viewport.capture()).equals(withoutHydrogens)).toBe(false);
-  const unlabeled = await viewport.capture();
+  const labeled = await viewport.capture();
+  await expect(explorer.getByRole('button', { name: 'Rótulos', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await explorer.getByRole('button', { name: 'Rótulos', exact: true }).click();
+  await expect(explorer.getByRole('button', { name: 'Rótulos', exact: true })).toHaveAttribute('aria-pressed', 'false');
+  await expect.poll(async () => (await viewport.capture()).equals(labeled)).toBe(false);
   await explorer.getByRole('button', { name: 'Rótulos', exact: true }).click();
   await expect(explorer.getByRole('button', { name: 'Rótulos', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await expect.poll(async () => (await viewport.capture()).equals(unlabeled)).toBe(false);
-  await explorer.getByRole('button', { name: 'Rótulos', exact: true }).click();
   await explorer.getByRole('button', { name: 'Girar', exact: true }).click();
   await explorer.getByRole('button', { name: 'Desempenho da vista', exact: true }).click();
   const performance = explorer.getByRole('button', { name: /FPS · ocultar desempenho/u });

@@ -65,30 +65,34 @@ test('005/AC-003.1, 005/NFR-007, 009/AC-008.1, 009/AC-009.1, 009/AC-017.2: guide
     await expect(page.getByText('848.8 g/mol', { exact: true })).toBeVisible();
     await expect(page.getByTestId('molecular-explorer')).toHaveCount(0);
     await expect(page.locator('#evidencia')).toContainText(guide.scalars.evidenceNote);
-    await page.locator('#visao-geral').getByRole('button', { name: /Descrição e contexto/u }).click();
-    const overviewText = page.locator('#visao-geral').getByRole('dialog');
-    await expect(overviewText.getByRole('heading', { name: 'Contexto do registro', exact: true })).toBeVisible();
-    await expect(overviewText.locator('strong', { hasText: 'Texto preservado' })).toHaveText('Texto preservado');
-    await overviewText.getByRole('button', { name: 'Fechar texto completo', exact: true }).click();
-    await expect(overviewText).toBeHidden();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Contexto do registro', exact: true })).toHaveCount(0);
+    await expect(page.getByText('Texto preservado', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('Descrição e contexto', { exact: true })).toHaveCount(0);
     const citations = page.locator('#citacoes');
     await expect(citations.getByRole('link', { name: 'DOI 10.0000/guide-test', exact: true })).toHaveAttribute('href', 'https://doi.org/10.0000/guide-test');
     await expect(page.locator('#evidencia')).toContainText('Cuidado descrito no registro.');
     await expect(page.locator('#guide-sentinel, #evidencia img, #evidencia [onerror], #evidencia a[href^="javascript:"]')).toHaveCount(0);
     expect(await page.evaluate(() => 'guideSentinel' in globalThis)).toBe(false);
     expect(forbiddenRequests).toEqual([]);
-    const steps = page.locator('#calculo').getByTestId('guide-stepper');
+    const guideNav = page.getByRole('navigation', { name: 'Nesta ficha' });
+    await guideNav.getByRole('link', { name: 'Preparo' }).click();
+    const steps = page.getByTestId('guide-stepper');
     await expect(steps).toContainText('Conferir o rótulo do registro.');
     await steps.getByRole('button', { name: 'Próxima', exact: true }).click();
     await expect(steps).toContainText('Conferir a informação da segunda etapa.');
     await expect(page.getByRole('list', { name: 'Materiais descritos' })).toContainText('Material publicado B');
-    // 009/AC-010.1: the published example never fills the visitor's local calculator.
-    await expect(page.getByLabel('Dose (mcg)', { exact: true })).toHaveValue('');
-    await expect(page.getByLabel('Frasco (mg)', { exact: true })).toHaveValue('');
+    await guideNav.getByRole('link', { name: 'Dosagem' }).click();
+    // The calculator opens on the cited usual amount. The worked syringe example stays separate.
+    await expect(page.getByLabel('Dose sugerida no ciclo ou valor livre')).toHaveValue('777 mcg');
+    await expect(page.getByRole('button', { name: '5 mg', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByText('A dose que você informa não é uma prescrição.')).toBeVisible();
     const ranges = page.locator('#faixas');
     await ranges.getByRole('button', { name: /Registro B/u }).click();
     await expect(ranges.locator('dl')).toContainText('Semanal');
-    await expect(ranges.getByRole('img', { name: '100 mcg descritos', exact: true })).toBeVisible();
+    await expect(ranges.getByRole('button', { name: /Registro A/u })).toContainText('100 mcg');
+    await expect(ranges.getByRole('button', { name: /Registro B/u })).toContainText('200 mcg');
+    await guideNav.getByRole('link', { name: 'Conservação' }).click();
     await page.getByRole('button', { name: 'Reconstituído', exact: true }).click();
     await expect(page.locator('#armazenamento')).toContainText('30 dias');
     await page.getByRole('searchbox', { name: 'Qual é sua dúvida?', exact: true }).fill('bibliografia');
@@ -117,7 +121,7 @@ test('005/AC-003.1, 005/NFR-007, 009/AC-008.1, 009/AC-009.1, 009/AC-017.2: guide
     await client.query('UPDATE products SET guide=$1::jsonb WHERE slug=$2', [JSON.stringify(emptyDescription), scenario.slug]);
     await page.reload();
     await expect(page.getByText('Descrição e contexto', { exact: true })).toHaveCount(0);
-    await expect(page.locator('#visao-geral').getByTestId('full-text-card')).toHaveCount(1);
+    await expect(page.locator('#visao-geral')).toContainText('Resumo curto publicado');
   } finally {
     await client.end();
     await scenario.archive();

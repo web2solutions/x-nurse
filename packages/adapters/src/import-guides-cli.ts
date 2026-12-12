@@ -19,6 +19,11 @@ export const peptideInsightsSeedFile = path.resolve(
   fileURLToPath(new URL('../../../seed/peptide-guide-insights.json', import.meta.url)),
 );
 
+/** Sold vial masses keyed by slug. Milligrams only, merged into each guide before the import. */
+export const peptideVialSeedFile = path.resolve(
+  fileURLToPath(new URL('../../../seed/offered-vial-mg.json', import.meta.url)),
+);
+
 /**
  * `bun run seed` (XNU-135). Loads seed/peptide-guide.json before the public catalog is served.
  * A missing deny-list or a guarded name stops before any write. GUIDE_SEED=off skips this
@@ -41,6 +46,7 @@ export default class ImportGuidesCli {
     env: ImportCliEnv,
     file: string | undefined,
     insightsFile: string | undefined = undefined,
+    vialFile: string | undefined = undefined,
   ): Promise<{ code: number; out: string }> {
     const databaseUrl = env.DATABASE_URL;
     if (!databaseUrl) {
@@ -62,10 +68,19 @@ export default class ImportGuidesCli {
     if (!insights) {
       return { code: 2, out: 'import:guides: the insights file is not an object by slug.\n' };
     }
+    const vials = vialFile && existsSync(vialFile)
+      ? ImportGuidesCli.#vials(readFileSync(vialFile, 'utf8')) : {};
+    if (!vials) {
+      return { code: 2, out: 'import:guides: the vial file is not masses by slug.\n' };
+    }
     const parsed: GuideChangeSet = {
       guides: seed.guides.map((guide) => {
         const extra = insights[guide.slug];
-        return extra ? { ...guide, insights: extra } : guide;
+        const masses = vials[guide.slug];
+        const withMasses = masses
+          ? { ...guide, scalars: { ...guide.scalars, offeredVialMg: masses } }
+          : guide;
+        return extra ? { ...withMasses, insights: extra } : withMasses;
       }),
     };
     const sequelize = this.#open(databaseUrl);
@@ -103,6 +118,27 @@ export default class ImportGuidesCli {
     }
   }
 
+  static #vials(raw: string): Record<string, string> | null {
+    try {
+      const value: unknown = JSON.parse(raw);
+      if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+        return null;
+      }
+      const entries = Object.entries(value);
+      const kept = entries.flatMap(([slug, item]) => (
+        slug !== '' && typeof item === 'string' && /^[\d.]+(?:, [\d.]+)*$/u.test(item)
+          ? [[slug, item] as const]
+          : []
+      ));
+      if (kept.length !== entries.length) {
+        return null;
+      }
+      return Object.fromEntries(kept);
+    } catch {
+      return null;
+    }
+  }
+
   static #insights(raw: string): Record<string, Record<string, unknown>> | null {
     try {
       const value: unknown = JSON.parse(raw);
@@ -120,7 +156,7 @@ export default class ImportGuidesCli {
     const { createSequelize } = await import('./migrate');
     const file = argv[2] ?? peptideGuideSeedFile;
     const result = await new ImportGuidesCli(createSequelize)
-      .run(env, file, argv[3] ?? peptideInsightsSeedFile);
+      .run(env, file, argv[3] ?? peptideInsightsSeedFile, argv[4] ?? peptideVialSeedFile);
     process.stderr.write(result.out);
     return result.code;
   }

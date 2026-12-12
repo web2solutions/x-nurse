@@ -1,5 +1,6 @@
 import {
   createSequelize, ImportGuidesCli, peptideGuideSeedFile, peptideInsightsSeedFile,
+  peptideVialSeedFile,
 } from '@x-nurse/adapters';
 import Container from './container';
 
@@ -10,6 +11,7 @@ if (process.env.GUIDE_SEED !== 'off') {
     process.env,
     peptideGuideSeedFile,
     peptideInsightsSeedFile,
+    peptideVialSeedFile,
   );
   if (seeded.code !== 0) {
     process.stderr.write(seeded.out);

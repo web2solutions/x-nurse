@@ -3,7 +3,6 @@
 import {
   useCallback, useEffect, useId, useMemo, useRef, useState,
 } from 'react';
-import { scaleLinear } from 'd3-scale';
 import {
   Atom, Crosshair, Maximize2, Minimize2, Minus, Plus, RotateCcw, Ruler, X,
 } from 'lucide-react';
@@ -13,10 +12,57 @@ import type MolecularScene from './molecular-scene';
 import type { MolecularDisplay, MolecularSelection } from './molecular-scene';
 
 const elements: Record<string, { name: string; color: string }> = {
-  C: { name: 'Carbono', color: '#94a3b8' }, H: { name: 'Hidrogênio', color: '#f1f5f9' },
+  C: { name: 'Carbono', color: '#64748b' }, H: { name: 'Hidrogênio', color: '#f8fafc' },
   N: { name: 'Nitrogênio', color: '#4265f9' }, O: { name: 'Oxigênio', color: '#f43f5e' },
   S: { name: 'Enxofre', color: '#facc15' }, P: { name: 'Fósforo', color: '#fb923c' },
 };
+
+const HILL = ['C', 'H', 'N', 'O', 'S', 'P'];
+
+function compositionOf(atoms: readonly { element: string }[]): [string, number][] {
+  const counts = new Map<string, number>();
+  atoms.forEach((atom) => counts.set(atom.element, (counts.get(atom.element) ?? 0) + 1));
+  const rank = (element: string) => {
+    const index = HILL.indexOf(element);
+    return index === -1 ? HILL.length : index;
+  };
+  return [...counts.entries()].sort((left, right) => {
+    const byHill = rank(left[0]) - rank(right[0]);
+    return byHill || right[1] - left[1] || left[0].localeCompare(right[0]);
+  });
+}
+
+function CompositionChart({ atoms }: { atoms: readonly { element: string }[] }) {
+  const composition = compositionOf(atoms);
+  if (!composition.length) return null;
+  const total = composition.reduce((sum, [, count]) => sum + count, 0);
+  const summary = composition.map(([element, count]) => `${count} átomos de ${elements[element]?.name ?? element}`).join(', ');
+  return <section className="mt-4 border-t border-border pt-4" aria-label="O que forma esta molécula">
+    <div className="flex items-baseline justify-between gap-3">
+      <h4 className="text-sm font-medium">Composição</h4>
+      <p className="font-mono text-xs tabular-nums text-muted">{total} átomos</p>
+    </div>
+    <div className="mt-3 flex h-3 gap-0.5" role="img" aria-label={summary}>
+      {composition.map(([element, count], index) => {
+        const end = index === composition.length - 1;
+        return <div key={element} className={`h-full ${index === 0 ? 'rounded-l-full' : ''} ${end ? 'rounded-r-full' : ''}`} style={{ flex: `${count} 1 0`, background: elements[element]?.color ?? '#c084fc' }} />;
+      })}
+    </div>
+    <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+      {composition.map(([element, count]) => {
+        const name = elements[element]?.name ?? element;
+        return <li key={element} className="min-w-0 rounded-xl border border-border px-3 py-2" aria-label={`${count} átomos de ${name}`}>
+          <p className="flex items-center gap-2">
+            <span className="size-2.5 shrink-0 rounded-full" style={{ background: elements[element]?.color ?? '#c084fc' }} aria-hidden />
+            <span className="font-mono text-xs text-muted">{element}</span>
+            <span className="ml-auto font-mono text-base tabular-nums">{count}</span>
+          </p>
+          <p className="mt-1 truncate text-[11px] text-muted">{name}</p>
+        </li>;
+      })}
+    </ul>
+  </section>;
+}
 
 /** One source, camera and selection owner; equivalent native selectors remain usable without WebGL. */
 export function MolecularExplorer({ name, structure, sequence, calculated, origin }: {
@@ -32,7 +78,7 @@ export function MolecularExplorer({ name, structure, sequence, calculated, origi
   const [measured, setMeasured] = useState<number[]>([]);
   const [style, setStyle] = useState<MolecularDisplay['style']>('both');
   const [hydrogen, setHydrogen] = useState(true);
-  const [labels, setLabels] = useState(false);
+  const [labels, setLabels] = useState(true);
   const [motion, setMotion] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [fps, setFps] = useState(0);
@@ -122,16 +168,12 @@ export function MolecularExplorer({ name, structure, sequence, calculated, origi
   const bond = selection?.kind === 'bond' ? model?.bonds.find((b) => b.id === selection.id) : null;
   const distance = model && measured.length === 2 ? model.distance(measured[0], measured[1]) : null;
   const residues = sequence?.split(/[-\s]+/u).filter(Boolean) ?? [];
-  const composition = model ? Object.entries(model.atoms.reduce<Record<string, number>>((counts, a) => ({
-    ...counts, [a.element]: (counts[a.element] ?? 0) + 1,
-  }), {})) : [];
-  const scale = scaleLinear().domain([0, model?.atoms.length ?? 1]).range([0, 100]);
   const clear = () => { setSelection(null); setMeasured([]); setResidue(null); };
   const toggleExpand = () => {
     setExpanded((value) => !value);
     if (expanded) requestAnimationFrame(() => expandButton.current?.focus());
   };
-  const tool = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-border bg-surface px-3 py-2 text-xs font-medium text-foreground transition hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-40';
+  const tool = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-border bg-surface px-3 py-2 text-xs font-medium text-foreground transition hover:border-accent aria-pressed:border-accent aria-pressed:bg-accent/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-40';
 
   return (
     <div ref={root} data-testid="molecular-explorer" data-render-state={model ? status : 'invalid'}
@@ -207,12 +249,14 @@ export function MolecularExplorer({ name, structure, sequence, calculated, origi
               </select>
             </label>
           </div>
-          <div aria-live="polite" aria-atomic="true" className="min-h-24 rounded-xl border border-accent/20 bg-accent/5 p-4 text-sm" data-testid="molecular-inspector">
-            {atom ? <><p className="font-semibold">{elements[atom.element]?.name ?? atom.element} · átomo {atom.id}</p><p className="mt-2 font-mono text-xs text-muted">x {atom.x.toFixed(3)} · y {atom.y.toFixed(3)} · z {atom.z.toFixed(3)} Å</p></> : null}
-            {bond ? <><p className="font-semibold">Ligação {bond.id}</p><p className="mt-2 text-muted">Átomos {bond.from} e {bond.to} · {({ 1: 'simples', 2: 'dupla', 3: 'tripla', 4: 'aromática' } as Record<number, string>)[bond.order]}</p></> : null}
-            {!atom && !bond ? <p className="text-muted">{residue === null ? 'Sua seleção aparece aqui.' : `${residues[residue]} · posição ${residue + 1}. O registro não associa este resíduo a átomos específicos.`}</p> : null}
-            {mode === 'measure' ? <p className="mt-3 border-t border-accent/20 pt-3 font-mono text-accent" data-testid="molecular-distance">{distance === null ? `${measured.length}/2 átomos escolhidos` : `${distance.toFixed(3)} Å`}</p> : null}
-          </div>
+          {atom || bond || residue !== null || mode === 'measure' ? (
+            <div aria-live="polite" aria-atomic="true" className="rounded-xl border border-accent/20 bg-accent/5 p-4 text-sm" data-testid="molecular-inspector">
+              {atom ? <><p className="font-semibold">{elements[atom.element]?.name ?? atom.element} · átomo {atom.id}</p><p className="mt-2 font-mono text-xs text-muted">x {atom.x.toFixed(3)} · y {atom.y.toFixed(3)} · z {atom.z.toFixed(3)} Å</p></> : null}
+              {bond ? <><p className="font-semibold">Ligação {bond.id}</p><p className="mt-2 text-muted">Átomos {bond.from} e {bond.to} · {({ 1: 'simples', 2: 'dupla', 3: 'tripla', 4: 'aromática' } as Record<number, string>)[bond.order]}</p></> : null}
+              {!atom && !bond && residue !== null ? <p className="text-muted">{`${residues[residue]} · posição ${residue + 1}. O registro não associa este resíduo a átomos específicos.`}</p> : null}
+              {mode === 'measure' ? <p className="mt-3 border-t border-accent/20 pt-3 font-mono text-accent" data-testid="molecular-distance">{distance === null ? `${measured.length}/2 átomos escolhidos` : `${distance.toFixed(3)} Å`}</p> : null}
+            </div>
+          ) : null}
           <details className="text-xs text-muted"><summary className="cursor-pointer py-2 text-foreground">Como explorar</summary><p className="mt-2 leading-relaxed">Arraste para girar. Use dois dedos ou o botão direito para mover. A roda e os botões +/− ajustam o zoom. No teclado, foque a vista: setas giram, Shift + setas movem e +/− ajustam o zoom. Escolha átomos e ligações pelos campos acima. Ligações aromáticas têm um traço contínuo e outro pontilhado.</p></details>
           <p className="border-t border-border pt-3 text-xs leading-relaxed text-muted">{calculated ? 'Geometria calculada. Não representa uma estrutura experimental nem permite concluir efeitos no organismo.' : 'Geometria do registro publicado. A forma, por si só, não demonstra efeitos no organismo.'}</p>
           {origin ? <details className="text-xs text-muted"><summary className="cursor-pointer py-2 text-foreground">Origem do modelo</summary><p className="mt-2 break-words leading-relaxed">Origem registrada: {origin}</p></details> : null}
@@ -226,9 +270,7 @@ export function MolecularExplorer({ name, structure, sequence, calculated, origi
           className="flex min-h-12 items-center gap-2 rounded-xl border border-border bg-surface px-3 text-sm hover:border-accent aria-pressed:border-accent aria-pressed:bg-accent/10"
           onClick={() => { clear(); setResidue(index); }}><span className="text-[10px] text-muted">{index + 1}</span><span className="font-mono">{value}</span></button>)}</div>
       </section> : null}
-      {composition.length ? <details className="mt-5 border-t border-border pt-3 text-sm"><summary className="cursor-pointer py-2 font-medium">O que forma esta molécula</summary>
-        <div className="mt-3 space-y-2">{composition.map(([element, count]) => <div key={element} className="grid grid-cols-[90px_1fr_40px] items-center gap-3 text-xs"><span>{elements[element]?.name ?? element}</span><svg viewBox="0 0 100 5" role="img" aria-label={`${count} átomos de ${elements[element]?.name ?? element}`} className="w-full"><rect width="100" height="5" rx="2.5" fill="#243249" /><rect width={scale(count)} height="5" rx="2.5" fill={elements[element]?.color ?? '#c084fc'} /></svg><span className="text-right font-mono">{count}</span></div>)}</div>
-      </details> : null}
+      {model ? <CompositionChart atoms={model.atoms} /> : null}
     </div>
   );
 }

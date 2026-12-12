@@ -13,6 +13,14 @@ import {
 export { DoseParser, formatNumber };
 export type { Dose, DoseRange, GuideScalar };
 
+/** One draw on a U-100 syringe: 100 marks are 1 mL. */
+export type SyringeDraw = {
+  ml: number;
+  marks: number;
+  perVial: number;
+  mgPerMl: number;
+};
+
 export type GuideInput = {
   scalars: Record<string, GuideScalar>;
   texts: Record<string, { pt: string | null; en: string | null }>;
@@ -66,6 +74,8 @@ const levelLabels: Record<string, string> = {
   maintenance: 'Manutenção',
   manutenção: 'Manutenção',
   initiation: 'Início',
+  titration: 'Titragem',
+  titragem: 'Titragem',
   target: 'Alvo',
   standard: 'Padrão',
   usual: 'Usual',
@@ -94,7 +104,9 @@ const routeLabels: Record<string, string> = {
   intravenous: 'Intravenosa',
   transdermal: 'Transdérmica',
   sc: 'Subcutânea',
+  subq: 'Subcutânea',
   im: 'Intramuscular',
+  iv: 'Intravenosa',
 };
 
 const frequencyLabels: Record<string, string> = {
@@ -151,6 +163,101 @@ export class GuideModel {
 
   static route(raw: string): string {
     return routeLabels[raw.trim().toLowerCase()] ?? raw.trim();
+  }
+
+  /** Subcutaneous, intramuscular and intravenous. An empty or unknown route is not an injection. */
+  static injectable(route: string): boolean {
+    const label = GuideModel.route(route).toLocaleLowerCase('pt');
+    return label === 'subcutânea' || label === 'intramuscular' || label === 'intravenosa';
+  }
+
+  static subcutaneous(route: string): boolean {
+    return GuideModel.route(route).toLocaleLowerCase('pt') === 'subcutânea';
+  }
+
+  /**
+   * The published subcutaneous tier for a peptide cycle. The selected tier wins when it is
+   * subcutaneous; otherwise the first subcutaneous tier. An oral tier is never rewritten as one.
+   */
+  static peptideCycleTier(tiers: Tier[], selected: number): Tier | null {
+    const current = tiers[selected];
+    if (current && GuideModel.subcutaneous(current.route)) return current;
+    return tiers.find((tier) => GuideModel.subcutaneous(tier.route)) ?? null;
+  }
+
+  /**
+   * Syringe mark for one cited amount. Only an injectable route is converted; the arithmetic
+   * uses the published vial and water, and returns nothing when either is missing.
+   */
+  static drawnVolume(
+    route: string,
+    mcg: number | null,
+    vialMg: number | null,
+    waterMl: number | null,
+    perDay: number | null,
+  ): { ml: number; units: number; perVial: number; days: number | null } | null {
+    if (!GuideModel.injectable(route) || mcg === null || !(mcg > 0) || !vialMg || !waterMl) {
+      return null;
+    }
+    const ml = mcg / ((vialMg * 1000) / waterMl);
+    const perVial = Math.floor((vialMg * 1000) / mcg);
+    return {
+      ml,
+      units: ml * 100,
+      perVial,
+      days: perDay ? Math.floor(perVial / perDay) : null,
+    };
+  }
+
+  /** Bacteriostatic water volumes, in mL. A water vial holds at most 3 mL. */
+  static readonly waterChoices = [0.5, 1, 1.5, 2, 2.5, 3];
+
+  /** The house default. More water makes a small dose easier to read. */
+  static readonly defaultWaterMl = 2;
+
+  /** Marks for one mass dose. Nothing when the inputs cannot make a positive volume. */
+  static draw(vialMg: number, waterMl: number, doseMcg: number): SyringeDraw | null {
+    if (!(vialMg > 0) || !(waterMl > 0) || !(doseMcg > 0)) return null;
+    const mgPerMl = vialMg / waterMl;
+    const ml = (doseMcg / 1000) / mgPerMl;
+    if (!Number.isFinite(mgPerMl) || !Number.isFinite(ml) || !(ml > 0)) return null;
+    return {
+      ml,
+      marks: ml * 100,
+      perVial: Math.floor((vialMg * 1000) / doseMcg),
+      mgPerMl,
+    };
+  }
+
+  /**
+   * Water volumes whose draw still fits a 1 mL syringe, richest mark count first.
+   * The first one is the easiest to read.
+   */
+  static waterReads(vialMg: number, doseMcg: number): { waterMl: number; draw: SyringeDraw }[] {
+    return GuideModel.waterChoices.flatMap((waterMl) => {
+      const drawn = GuideModel.draw(vialMg, waterMl, doseMcg);
+      if (!drawn || drawn.ml > 1) return [];
+      return [{ waterMl, draw: drawn }];
+    }).sort((left, right) => right.draw.marks - left.draw.marks);
+  }
+
+  /** The volume with the most marks that still fits in 1 mL. */
+  static easiestWaterMl(vialMg: number, doseMcg: number): number | null {
+    return GuideModel.waterReads(vialMg, doseMcg)[0]?.waterMl ?? null;
+  }
+
+  /** Under two marks, the stopper is hard to line up on the barrel. */
+  static hardToRead(marks: number): boolean {
+    return marks < 2;
+  }
+
+  /** One tenth of the amount, snapped onto 1, 2, 2.5, 5 or 10 times a power of ten. */
+  static doseStep(value: number): number {
+    if (!(value > 0) || !Number.isFinite(value)) return 1;
+    const raw = value / 10;
+    const pow = 10 ** Math.floor(Math.log10(raw));
+    const factor = [1, 2, 2.5, 5, 10].find((item) => item * pow >= raw) ?? 10;
+    return factor * pow;
   }
 
   static frequency(raw: string): string {
@@ -235,27 +342,17 @@ export class GuideModel {
   }
 
   tiers(): Tier[] {
-    const tiers = this.guide?.protocolTiers ?? [];
-    const levels = GuideModel.json(this.text('dosingProtocol'));
-    const fallback = Array.isArray(levels) ? levels as Record<string, GuideScalar>[] : [];
-    const rows = tiers.length ? tiers : fallback;
-    return rows.flatMap((row, index) => {
-      const name = String(row.name ?? row.level ?? '').trim();
-      const doseText = String(row.dose ?? '').trim();
-      if (!name && !doseText) return [];
-      const source = String(row.sourceType ?? '').trim();
-      return [{
-        key: `${index}-${name}`,
-        label: name ? GuideModel.level(name) : `Faixa ${index + 1}`,
-        dose: DoseParser.range(doseText),
-        doseText,
-        frequency: GuideModel.frequency(String(row.frequency ?? '')),
-        duration: GuideModel.terms(String(row.duration ?? '')),
-        route: GuideModel.route(String(row.route ?? '')),
-        source,
-        community: /community|comunidade/iu.test(source),
-      }];
-    });
+    const published = GuideModel.#tierRows(this.guide?.protocolTiers ?? [], 'tier');
+    const parsed = GuideModel.json(this.text('dosingProtocol'));
+    const levels = Array.isArray(parsed)
+      ? GuideModel.#tierRows(parsed as Record<string, GuideScalar>[], 'level')
+      : [];
+    if (!published.length) return levels;
+    const known = new Set(published.map((tier) => GuideModel.#tierKey(tier)));
+    return [
+      ...published,
+      ...levels.filter((tier) => !known.has(GuideModel.#tierKey(tier))),
+    ];
   }
 
   objectives(): Objective[] {
@@ -274,6 +371,138 @@ export class GuideModel {
         objective, dose: DoseParser.range(doseText), doseText, frequency,
       }];
     });
+  }
+
+  /**
+   * Every published range stays available: protocol tiers (community or studied) and any
+   * objective range that is not already the same interval. Nothing is dropped or invented.
+   */
+  static suggestedTiers(tiers: Tier[], objectives: Objective[]): Tier[] {
+    const known = new Set(tiers.flatMap((tier) => (
+      tier.dose ? [`${tier.dose.min.mcg}-${tier.dose.max.mcg}`] : []
+    )));
+    const cycle = objectives.flatMap((item, index) => {
+      if (!item.dose) return [];
+      const key = `${item.dose.min.mcg}-${item.dose.max.mcg}`;
+      if (known.has(key)) return [];
+      known.add(key);
+      return [{
+        key: `cycle-${index}`,
+        label: GuideModel.#cycleLabel(item.objective, index),
+        dose: item.dose,
+        doseText: item.doseText,
+        frequency: item.frequency,
+        duration: '',
+        route: GuideModel.#cycleRoute(`${item.frequency} ${item.objective}`),
+        source: 'cycle',
+        community: false,
+      }];
+    });
+    return cycle.length ? [...tiers, ...cycle] : tiers;
+  }
+
+  /** Index of the range that contains the cited usual dose. Others stay selectable. */
+  static citedPhase(tiers: Tier[], commonDose: string): number {
+    const usual = DoseParser.dose(commonDose)?.mcg;
+    if (!usual) return 0;
+    const contains = tiers.findIndex((tier) => (
+      tier.dose !== null && tier.dose.min.mcg <= usual && usual <= tier.dose.max.mcg
+    ));
+    if (contains >= 0) return contains;
+    let best = 0;
+    let gap = Number.POSITIVE_INFINITY;
+    tiers.forEach((tier, index) => {
+      if (!tier.dose) return;
+      const distance = Math.abs(tier.dose.max.mcg - usual);
+      if (distance < gap) {
+        gap = distance;
+        best = index;
+      }
+    });
+    return best;
+  }
+
+  /** Endpoints of injectable tiers only. An oral amount never becomes a syringe option. */
+  static syringeDoses(tiers: Tier[], commonDose = ''): number[] {
+    const injectable = tiers.filter((tier) => GuideModel.injectable(tier.route) && tier.dose);
+    const amounts = injectable.flatMap((tier) => (
+      tier.dose ? [tier.dose.min.mcg, tier.dose.max.mcg] : []
+    ));
+    const usual = DoseParser.dose(commonDose)?.mcg;
+    const cited = usual !== undefined && injectable.some((tier) => (
+      tier.dose !== null && tier.dose.min.mcg <= usual && usual <= tier.dose.max.mcg
+    ));
+    if (cited && usual) amounts.push(usual);
+    return [...new Set(amounts.filter((value) => value > 0))].sort((left, right) => left - right);
+  }
+
+  /** Published amounts whose route names oral use, including a mixed line. */
+  static oralAmounts(tiers: Tier[]): string[] {
+    const seen = new Set<string>();
+    return tiers.flatMap((tier) => {
+      const text = tier.doseText.trim();
+      if (!text || !/oral/iu.test(tier.route) || seen.has(text)) return [];
+      seen.add(text);
+      return [text];
+    });
+  }
+
+  /** Distinct cycle amounts, in micrograms, for the dose control. */
+  static cycleDoses(tiers: Tier[], objectives: Objective[], commonDose: string): number[] {
+    const amounts = [
+      ...tiers.flatMap((tier) => (tier.dose ? [tier.dose.min.mcg, tier.dose.max.mcg] : [])),
+      ...objectives.flatMap((item) => (item.dose ? [item.dose.min.mcg, item.dose.max.mcg] : [])),
+    ];
+    const usual = DoseParser.dose(commonDose)?.mcg;
+    if (usual) amounts.push(usual);
+    return [...new Set(amounts.filter((value) => value > 0))].sort((left, right) => left - right);
+  }
+
+  static #cycleLabel(objective: string, index: number): string {
+    const head = objective.split('(')[0]?.trim() ?? '';
+    if (!head) return `Faixa ${index + 1}`;
+    return head.length > 48 ? `${head.slice(0, 45).trim()}…` : head;
+  }
+
+  static #tierRows(rows: Record<string, GuideScalar>[], prefix: string): Tier[] {
+    return rows.flatMap((row, index) => {
+      const name = String(row.name ?? row.level ?? '').trim();
+      const doseText = String(row.dose ?? '').trim();
+      if (!name && !doseText) return [];
+      const source = String(row.sourceType ?? '').trim();
+      return [{
+        key: `${prefix}-${index}-${name}`,
+        label: name ? GuideModel.level(name) : `Faixa ${index + 1}`,
+        dose: DoseParser.range(doseText),
+        doseText,
+        frequency: GuideModel.frequency(String(row.frequency ?? '')),
+        duration: GuideModel.terms(String(row.duration ?? '')),
+        route: GuideModel.route(String(row.route ?? '')),
+        source,
+        community: /community|comunidade/iu.test(source),
+      }];
+    });
+  }
+
+  static #tierKey(tier: Tier): string {
+    const route = tier.route.toLocaleLowerCase('pt');
+    if (!tier.dose) return `${tier.doseText}|${route}`;
+    return `${tier.dose.min.mcg}-${tier.dose.max.mcg}|${route}`;
+  }
+
+  static #cycleRoute(text: string): string {
+    const value = text.toLocaleLowerCase('pt');
+    const oral = /\boral\b/u.test(value);
+    const skin = /\bsc\b|subcut/u.test(value);
+    const muscle = /\bim\b|intramusc/u.test(value);
+    const vein = /\biv\b|intraven/u.test(value);
+    if (oral && skin) return 'Oral ou subcutânea';
+    if (oral && (muscle || vein)) return 'Oral ou injetável';
+    if (skin) return 'Subcutânea';
+    if (muscle) return 'Intramuscular';
+    if (vein) return 'Intravenosa';
+    if (oral) return 'Oral';
+    return '';
   }
 
   routes(): RoutePlan[] {
@@ -451,7 +680,7 @@ export class GuideModel {
     const text = frequency.toLowerCase();
     if (!text.trim() || /as needed|research only|no schedule|reconstitution|conforme/u.test(text)) return null;
     const words: Record<string, number> = {
-      once: 1, twice: 2, three: 3, four: 4,
+      once: 1, twice: 2, three: 3, four: 4, 'uma vez': 1,
     };
     const count = (raw: string) => words[raw] ?? Number(raw.replace(',', '.'));
     const every = text.match(/every\s+(\d+)(?:\s*[–-]\s*\d+)?\s*(hours|days|weeks)/u);
@@ -460,9 +689,9 @@ export class GuideModel {
       if (every[2] === 'hours') return 24 / amount;
       return 1 / (amount * (every[2] === 'weeks' ? 7 : 1));
     }
-    const daily = text.match(/(once|twice|three|four|\d+)\s*(?:[–-]\s*\d+\s*)?(?:x|times)?\s*(?:\/|per|ao|por)?\s*(?:day|dia|daily)/u);
+    const daily = text.match(/(uma vez|once|twice|three|four|\d+)\s*(?:[–-]\s*\d+\s*)?(?:x|vezes|times)?\s*(?:\/|per|ao|por)?\s*(?:day|dia|daily)/u);
     if (daily) return count((daily[1] ?? ''));
-    const weekly = text.match(/(once|twice|three|\d+)\s*(?:[–-]\s*\d+\s*)?(?:x|times)?\s*(?:\/|per|por)?\s*(?:week|semana|weekly)/u);
+    const weekly = text.match(/(uma vez|once|twice|three|\d+)\s*(?:[–-]\s*\d+\s*)?(?:x|vezes|times)?\s*(?:\/|per|por)?\s*(?:week|semana|weekly)/u);
     if (weekly) return count((weekly[1] ?? '')) / 7;
     if (/every other day|alternate days|dias alternados/u.test(text)) return 0.5;
     if (/biweekly/u.test(text)) return 1 / 14;

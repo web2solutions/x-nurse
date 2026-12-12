@@ -1,25 +1,44 @@
 import Link from 'next/link';
 import {
-  ArrowUpRight, Atom, Clock, Scale, Syringe,
+  ArrowUpRight, Atom, CalendarRange, Clock, Repeat, Scale, Syringe,
 } from 'lucide-react';
 import { Badge, PublishedText } from '@x-nurse/ui';
+import { cardLead } from '../lib/card-copy';
 import { localText, productHref, type Product } from '../lib/catalog';
-import { residueCount, routeLabel } from '../lib/catalog-query';
+import { frequencyLabel, residueCount, routeLabel } from '../lib/catalog-query';
 import { ProductGlyph } from './illustrations';
 
 export const gradeVariant = (g: string | null) => ({
   A: 'success', B: 'default', C: 'warning', D: 'danger',
 } as const)[g as 'A'] ?? 'secondary';
 
+const sameText = (left: string, right: string): boolean => (
+  left.localeCompare(right, 'pt', { sensitivity: 'accent' }) === 0
+);
+
+const cycleLabel = (min: number | null, max: number | null): string | null => {
+  if (min === null || max === null || max < min) return null;
+  return min === max ? `${min} sem` : `${min}–${max} sem`;
+};
+
 export function ProductCard({ p, category }: { p: Product; category: string }) {
+  const lead = cardLead(PublishedText.plain(localText(p.texts, 'summary')))
+    || cardLead(p.index?.mechanism ?? '');
+  const klass = p.profile.productClass;
+  const residues = residueCount(p.index?.sequence);
   const facts: [typeof Clock, string, string | null][] = [
     [Clock, 'Meia-vida', p.facts.halfLife],
     [Syringe, 'Via', routeLabel(p.facts.primaryRoute) || null],
-    [Scale, 'Massa molar', p.index?.molarMass
+    [Atom, 'Classe', klass && !sameText(klass, category) ? klass : null],
+    [Repeat, 'Frequência', frequencyLabel(p.profile.doseFrequency) || null],
+    [CalendarRange, 'Ciclo', cycleLabel(p.profile.cycleMinWeeks, p.profile.cycleMaxWeeks)],
+    [Scale, 'Massa', p.index?.molarMass
       ? `${p.index.molarMass.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} g/mol` : null],
-    [Atom, 'Sequência', residueCount(p.index?.sequence) ? `${residueCount(p.index?.sequence)} resíduos` : null],
+    [Atom, 'Sequência', residues ? `${residues} resíduos` : null],
   ];
-  const shownFacts = facts.filter(([, , value]) => value);
+  const shownFacts = facts
+    .filter((entry): entry is [typeof Clock, string, string] => entry[2] !== null)
+    .slice(0, 4);
   return (
     <Link href={productHref(p)} className="public-surface-hover group flex w-full flex-col overflow-hidden rounded-2xl border border-border bg-card transition-colors hover:bg-elevated/40" data-design="product-card">
       <div className="relative flex h-32 items-center justify-center border-b border-border bg-surface">
@@ -45,12 +64,16 @@ export function ProductCard({ p, category }: { p: Product; category: string }) {
           </div>
           <ArrowUpRight className="size-4 shrink-0 text-muted transition-colors group-hover:text-primary" aria-hidden />
         </div>
-        <p className="mt-2 line-clamp-2 text-sm text-muted">{PublishedText.plain(localText(p.texts, 'summary'))}</p>
+        {lead ? <p className="mt-2 line-clamp-2 text-sm text-muted">{lead}</p> : null}
         {shownFacts.length ? (
-          <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-border pt-4 text-xs">
+          <dl className="mt-4 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-border pt-4">
             {shownFacts.map(([Icon, label, value]) => (
-              <div key={label} className="flex items-center gap-1.5 text-muted">
-                <Icon className="size-3.5" aria-hidden /><dt className="sr-only">{label}</dt><dd className="truncate">{value}</dd>
+              <div key={label} className="min-w-0">
+                <dt className="text-[11px] uppercase tracking-wide text-muted">{label}</dt>
+                <dd className="mt-0.5 flex items-center gap-1.5 text-sm">
+                  <Icon className="size-3.5 shrink-0 text-primary" aria-hidden />
+                  <span className="truncate">{value}</span>
+                </dd>
               </div>
             ))}
           </dl>

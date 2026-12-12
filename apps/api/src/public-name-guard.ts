@@ -19,12 +19,17 @@ export default class PublicNameGuard {
 
   /** Removes only denied identity tokens; surrounding facts and units remain. */
   redact(text: string): string {
-    return this.#patterns.reduce((current, pattern) => (
+    const stripped = this.#patterns.reduce((current, pattern) => (
       current.replace(
         new RegExp(`\\s*(?:\\b(?:da|do|de|by|from)\\s+)?${PublicNameGuard.escape(pattern)}\\s*`, 'giu'),
         ' ',
       )
     ), text);
+    return stripped
+      .replace(/\(\s*\)/gu, '')
+      .replace(/[^\S\n]{2,}/gu, ' ')
+      .replace(/[^\S\n]+([,.;:!?])/gu, '$1')
+      .trim();
   }
 
   static load(env: PublicGuardEnv, home = os.homedir()): PublicNameGuard | null {

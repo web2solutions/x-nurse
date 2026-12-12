@@ -29,6 +29,14 @@ describe('005/FR-003, 005/FR-025: public guide read contract', () => {
     expect(result.gaps).toEqual(['internal.path']);
   });
 
+  it('keeps a published list of vial masses', () => {
+    const result = peptideGuideSchema.parse({
+      ...guide,
+      scalars: { ...guide.scalars, offeredVialMg: '50, 100' },
+    });
+    expect(result.scalars.offeredVialMg).toBe('50, 100');
+  });
+
   it('rejects malformed known content rather than coercing it into useful data', () => {
     const invalidScalar = { ...guide, scalars: { molarMass: {} } };
     const invalidText = { ...guide, texts: { summary: { pt: 4, en: null } } };

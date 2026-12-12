@@ -32,9 +32,12 @@ const ladder = [
 export function GradeLadder({ title, grade, kind }: { title: string; grade: string | null; kind: 'evidence' | 'safety' }) {
   const step = GuideModel.gradeStep(grade);
   const safetyLabels = ['Muito restrita', 'Restrita', 'Moderada', 'Boa', 'Ampla'];
-  return <figure className="min-w-0 rounded-2xl border border-border bg-card/60 p-5" data-testid={`grade-${kind}`}>
-    <figcaption className="flex items-baseline justify-between gap-3"><span className="text-xs text-muted">{title}</span><span className="font-mono text-lg font-semibold">{grade ?? '—'}</span></figcaption>
-    <ol className="mt-4 grid grid-cols-5 gap-1.5" aria-label={step ? `${title}: nível ${step} de 5` : `${title}: não classificado`}>
+  if (step === null) {
+    return <p className="py-1.5 text-sm text-muted" data-testid={`grade-${kind}`}>{title}. O registro não traz esta classificação.</p>;
+  }
+  return <figure className="min-w-0 py-1" data-testid={`grade-${kind}`}>
+    <figcaption className="flex items-baseline justify-between gap-3"><span className="text-[11px] uppercase text-muted">{title}</span><span className="font-mono text-sm font-semibold">{grade}</span></figcaption>
+    <ol className="mt-1.5 grid grid-cols-5 gap-1" aria-label={`${title}: nível ${step} de 5`}>
       {ladder.map((item) => {
         const on = step !== null && item.step <= step;
         return <li key={item.step} className="min-w-0">
@@ -43,7 +46,7 @@ export function GradeLadder({ title, grade, kind }: { title: string; grade: stri
         </li>;
       })}
     </ol>
-    <p className="mt-3 text-xs leading-relaxed text-muted">{step === null ? 'O registro não traz esta classificação.' : kind === 'safety' ? `Margem de segurança descrita: ${safetyLabels[step - 1].toLowerCase()}.` : `${ladder[step - 1].label}: ${ladder[step - 1].hint.toLowerCase()}.`}</p>
+    <p className="mt-1.5 text-xs text-muted">{kind === 'safety' ? `Margem de segurança descrita: ${safetyLabels[step - 1].toLowerCase()}.` : `${ladder[step - 1].label}: ${ladder[step - 1].hint.toLowerCase()}.`}</p>
   </figure>;
 }
 
@@ -59,12 +62,12 @@ export function AlignmentCard({ alignment, consensus, communityTiers, studiedTie
 }) {
   const known = alignmentText[alignment.trim().toLowerCase()];
   if (!known && !consensus && !communityTiers && !studiedTiers) return null;
-  return <section aria-labelledby="alinhamento" className="rounded-2xl border border-border bg-card/60 p-5">
-    <h3 id="alinhamento" className="text-sm font-semibold">Ciência e comunidade</h3>
-    <div className="mt-4 grid gap-3 sm:grid-cols-2">
-      <div className="rounded-xl border border-accent/25 bg-accent/5 p-4"><p className="text-[11px] uppercase tracking-wider text-accent">Pesquisa</p><p className="mt-1 font-mono text-2xl font-semibold">{studiedTiers}</p><p className="text-xs text-muted">{studiedTiers === 1 ? 'faixa com origem em estudo' : 'faixas com origem em estudo'}</p></div>
-      <div className="rounded-xl border border-info/25 bg-info/5 p-4"><p className="text-[11px] uppercase tracking-wider text-info">Comunidade</p><p className="mt-1 font-mono text-2xl font-semibold">{communityTiers}</p><p className="text-xs text-muted">{communityTiers === 1 ? 'faixa relatada pela comunidade' : 'faixas relatadas pela comunidade'}</p></div>
-    </div>
+  return <section aria-labelledby="alinhamento" className="min-w-0 py-1">
+    <h3 id="alinhamento" className="text-[11px] font-semibold uppercase text-muted">Ciência e comunidade</h3>
+    <dl className="mt-1 divide-y divide-border border-y border-border text-sm">
+      <div className="grid grid-cols-[9rem_minmax(0,1fr)] gap-3 py-1.5"><dt className="text-[11px] uppercase text-muted">Pesquisa</dt><dd className="font-mono">{studiedTiers} {studiedTiers === 1 ? 'faixa com origem em estudo' : 'faixas com origem em estudo'}</dd></div>
+      <div className="grid grid-cols-[9rem_minmax(0,1fr)] gap-3 py-1.5"><dt className="text-[11px] uppercase text-muted">Comunidade</dt><dd className="font-mono">{communityTiers} {communityTiers === 1 ? 'faixa relatada pela comunidade' : 'faixas relatadas pela comunidade'}</dd></div>
+    </dl>
     {known ? <p className="mt-4 text-sm"><strong className={known.tone}>{known.label}.</strong> <span className="text-muted">{known.text}</span></p> : null}
     {consensus ? <p className="mt-3 border-l-2 border-info pl-3 text-xs leading-relaxed text-muted">{consensus}</p> : null}
   </section>;

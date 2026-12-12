@@ -334,6 +334,8 @@ describe('005/FR-025, 009/FR-001: public catalog identity projection', () => {
     expect(PublicNameGuard.load({ NAME_GUARD_PATTERNS: '  ' }, '/none')).toBeNull();
     expect(new PublicNameGuard(['blockedbrand']).redact('A solução da blockedbrand é descrita.'))
       .toBe('A solução é descrita.');
+    expect(new PublicNameGuard(['blockedbrand']).redact('Retatrutide (blockedbrand) é descrito.'))
+      .toBe('Retatrutide é descrito.');
   });
 
   it('loads the default external file and keeps malformed JSON text readable', () => {

@@ -1,14 +1,17 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { scaleLinear } from 'd3-scale';
 import {
-  Beaker, ClipboardCheck, Droplets, FlaskConical, ShieldCheck, Snowflake, Syringe,
+  ClipboardCheck, Droplets, FlaskConical, ShieldCheck, Snowflake, Syringe,
 } from 'lucide-react';
+import { GuideModel } from '../../guide-model';
+import PublishedText from '../../published-text';
+import { publishedSentences } from '../../step-wizard';
 import { GuideDisclosure, GuideText } from './guide-content';
 import { AnatomyFigure, GuidePhoto, SkinSection, VialArt } from './guide/anatomy';
 import {
-  bodySites, mentionsRotation, needleAngles, type BodySide, type BodySite,
+  applicationAreas, bodySites, figureMarks, mentionsRotation, needleAngles,
+  type ApplicationArea, type BodySide,
 } from '../../guide-topics';
 
 /** Editorial diagram of the preparation: sealed powder, diluent down the glass, clear solution, syringe. */
@@ -63,37 +66,83 @@ export function StorageWidget({ temperature, sealedDays, mixedDays, sealedText, 
   </div>;
 }
 
+/** Sentences the body figure has not already drawn. */
+function figureLeft(content: string, rotationShown: boolean): string {
+  return publishedSentences(PublishedText.plain(content)).filter((sentence) => {
+    if (/sering|est[eé]ril|agulha/iu.test(sentence)) return true;
+    if (/rod[ií]zio|rotacion|altern|irrit/iu.test(sentence)) return !rotationShown;
+    if (/abd[oô]men|coxa|bra[cç]o|flanco|gl[uú]teo|subcut|local/iu.test(sentence)) return false;
+    return true;
+  }).join(' ');
+}
+
 export function TechniqueWidget({ content, additional }: { content: string; additional?: string }) {
   const all = `${content} ${additional ?? ''}`;
-  const named = bodySites(content);
+  const areas = applicationAreas(all);
+  const named = bodySites(all);
+  const subcutaneous = /subcut/iu.test(all);
   const angles = needleAngles(all);
   const rotation = mentionsRotation(all) && named.length > 1;
-  const hasBack = named.some((site) => site.side === 'costas');
+  const hasBack = areas.some((site) => site.side === 'costas');
   const [selected, setSelected] = useState<string | null>(null);
-  const [side, setSide] = useState<BodySide>(named[0]?.side ?? 'frente');
-  const pick = (site: BodySite) => {
+  const [side, setSide] = useState<BodySide>(areas[0]?.side ?? 'frente');
+  const pick = (site: ApplicationArea) => {
     setSelected(site.label);
     setSide(site.side);
   };
-  const shown = named.filter((site) => site.side === side);
+  const shown = areas.filter((site) => site.side === side);
+  const marksFor = (list: ApplicationArea[]) => figureMarks(list).map((region) => ({
+    ...region,
+    order: region.caption && rotation
+      ? named.findIndex((site) => site.label === region.label) + 1 || undefined
+      : undefined,
+    on: selected === region.label,
+  }));
+  const bothSides = subcutaneous && hasBack && areas.some((site) => site.side === 'frente');
+  const leftover = areas.length ? figureLeft(content, rotation) : '';
   const sideButton = 'min-h-9 rounded-lg px-3 text-xs aria-pressed:bg-accent/15 aria-pressed:text-accent';
-  return <div className="grid gap-6 md:grid-cols-[280px_minmax(0,1fr)]">
+  const figureLabel = subcutaneous
+    ? 'Áreas documentadas para aplicação subcutânea'
+    : 'Locais citados no registro';
+  const viewCard = (view: BodySide, list: ApplicationArea[]) => (
+    <div className="rounded-2xl border border-border bg-background/50 p-4">
+      <p className="mb-2 text-center text-xs font-medium text-foreground">{view === 'frente' ? 'Frente' : 'Costas'}</p>
+      <GuidePhoto mediaKey={view === 'frente' ? 'body-front' : 'body-back'}>
+        <AnatomyFigure view={view} className="h-72" label={`${figureLabel}, vista ${view === 'frente' ? 'da frente' : 'das costas'}`} sites={marksFor(list)} />
+      </GuidePhoto>
+      <ul className="mt-2 flex flex-wrap justify-center gap-1.5" aria-label={view === 'frente' ? 'Áreas da frente' : 'Áreas das costas'}>
+        {list.map((region) => <li key={region.label} className="rounded-full border border-border px-2 py-0.5 text-[11px] text-muted">{region.label}{region.cited ? ' · citado' : ''}</li>)}
+      </ul>
+    </div>
+  );
+  return <div className="grid gap-6 md:grid-cols-[minmax(0,460px)_minmax(0,1fr)]">
     <div className="space-y-4">
-      <div className="rounded-2xl border border-border bg-background/50 p-5">
+      {bothSides ? <div className="space-y-3">
+        <div className="flex justify-center gap-1 lg:hidden" role="group" aria-label="Vista do corpo">
+          {(['frente', 'costas'] as const).map((value) => <button key={value} type="button" className={sideButton} aria-pressed={side === value} onClick={() => setSide(value)}>{value === 'frente' ? 'Frente' : 'Costas'}</button>)}
+        </div>
+        <div className="hidden gap-3 lg:grid lg:grid-cols-2">
+          {viewCard('frente', areas.filter((site) => site.side === 'frente'))}
+          {viewCard('costas', areas.filter((site) => site.side === 'costas'))}
+        </div>
+        <div className="lg:hidden">{viewCard(side, areas.filter((site) => site.side === side))}</div>
+      </div> : <div className="rounded-2xl border border-border bg-background/50 p-5">
         {hasBack ? <div className="mb-3 flex justify-center gap-1" role="group" aria-label="Vista do corpo">
           {(['frente', 'costas'] as const).map((value) => <button key={value} type="button" className={sideButton} aria-pressed={side === value} onClick={() => setSide(value)}>{value === 'frente' ? 'Frente' : 'Costas'}</button>)}
         </div> : null}
-        <GuidePhoto mediaKey={side === 'frente' ? 'body-front' : 'body-back'}><AnatomyFigure view={side} className="h-72" label={`Diagrama corporal ilustrativo dos locais citados no texto, vista ${side === 'frente' ? 'de frente' : 'de costas'}`} sites={shown.map((region) => ({ ...region, order: rotation ? named.indexOf(region) + 1 : undefined, on: selected === region.label }))} /></GuidePhoto>
-        <p className="text-center text-[11px] text-muted">Ilustração dos locais citados · sem registro pessoal</p>
-      </div>
+        <GuidePhoto mediaKey={side === 'frente' ? 'body-front' : 'body-back'}><AnatomyFigure view={side} className="h-72" label={figureLabel} sites={marksFor(shown)} /></GuidePhoto>
+      </div>}
+      <p className="text-center text-[11px] text-muted">{subcutaneous ? 'As cinco áreas documentadas para aplicação subcutânea. O preenchido é o local citado no registro; o tracejado é a mesma via, nos dois lados do corpo.' : 'Ilustração dos locais citados · sem registro pessoal'}</p>
     </div>
     <div className="min-w-0">
-      {named.length ? <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Locais citados">{named.map((region) => <button key={region.label} type="button" onClick={() => pick(region)} aria-pressed={selected === region.label} className="min-h-10 rounded-xl border border-border px-4 text-sm aria-pressed:border-accent aria-pressed:bg-accent/10">{region.label}</button>)}</div> : null}
+      {areas.length ? <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label={subcutaneous ? 'Áreas documentadas para aplicação subcutânea' : 'Locais citados'}>{areas.map((region) => <button key={region.label} type="button" onClick={() => pick(region)} aria-pressed={selected === region.label} className="min-h-10 rounded-xl border border-border px-4 text-sm aria-pressed:border-accent aria-pressed:bg-accent/10">{region.label}{region.cited && subcutaneous ? <span className="ml-1.5 text-[10px] text-accent">citado</span> : null}</button>)}</div> : null}
       {selected ? <p className="mb-4 text-sm text-accent" role="status">{selected} destacado na ilustração.</p> : null}
       {rotation ? <ol className="mb-4 flex flex-wrap gap-2 text-xs text-muted" aria-label="Ordem de rodízio na ordem do texto">
         {named.map((region, index) => <li key={region.label} className="rounded-full border border-border px-3 py-1"><span className="font-mono text-accent">{index + 1}</span> {region.label}</li>)}
       </ol> : null}
-      <GuideText content={content} />
+      {areas.length ? (
+        leftover ? <p className="text-sm leading-relaxed">{leftover}</p> : null
+      ) : <GuideText content={content} />}
       {angles.length ? <div className="mt-5 max-w-xl"><GuidePhoto mediaKey="skin-section"><SkinSection angles={angles} /></GuidePhoto></div> : null}
       {additional && additional !== content ? <div className="mt-4"><GuideDisclosure title="Etapas descritas no registro" content={additional} /></div> : null}
     </div>
@@ -113,19 +162,26 @@ export function PublishedRows({ rows, title }: { rows: Record<string, string | n
     community: 'Relato da comunidade', Beginner: 'Iniciante', Moderate: 'Moderada',
     Aggressive: 'Avançada', Daily: 'Diária', subcutaneous: 'Subcutânea',
   };
-  const values = rows.map((item) => typeof item.dose === 'string' ? item.dose.match(/^(\d+(?:[.,]\d+)?)\s*(mcg|µg|mg)$/iu) : null);
-  const numeric = values.length > 0 && values.every(Boolean);
-  const amounts = values.map((value) => (value ? Number(value[1].replace(',', '.')) * (value[2].toLowerCase() === 'mg' ? 1000 : 1) : 0));
-  const scale = scaleLinear().domain([0, Math.max(...amounts, 1)]).range([0, 100]);
+  const show = (key: string, value: string) => {
+    const text = translated[value] ?? value;
+    if (key === 'name' || key === 'level') return GuideModel.level(text);
+    if (key === 'frequency') return GuideModel.frequency(text);
+    if (key === 'route') return GuideModel.route(text);
+    return text;
+  };
   return <div>
-    <h3 className="mb-4 flex items-center gap-2 text-base font-semibold"><Beaker className="size-4 text-accent" aria-hidden />{title}</h3>
-    <div className="guide-fill-3 !gap-3" role="group" aria-label={title}>
-      {rows.map((item, index) => <button type="button" key={index} aria-pressed={selected === index} onClick={() => setSelected(index)} className="min-w-0 rounded-2xl border border-border bg-background/40 p-4 text-left aria-pressed:border-accent aria-pressed:bg-accent/5">
-        <p className="text-xs text-muted">{String(translated[String(item.name)] ?? item.name ?? `Registro ${index + 1}`)}</p><p className="mt-2 break-words font-mono text-xl font-semibold">{String(item.dose ?? item.vial ?? item.concentration ?? index + 1)}</p>
-        {numeric ? <svg viewBox="0 0 100 4" role="img" aria-label={`${amounts[index]} mcg descritos`} className="mt-4 w-full"><rect width="100" height="4" rx="2" fill="#243249" /><rect width={scale(amounts[index])} height="4" rx="2" fill="#38bdf8" /></svg> : null}
-      </button>)}
+    <h3 className="mb-2 text-sm font-semibold">{title}</h3>
+    <div className="flex flex-wrap gap-1.5" role="group" aria-label={title}>
+      {rows.map((item, index) => {
+        const rawName = String(item.name ?? `Registro ${index + 1}`);
+        const name = GuideModel.level(translated[rawName] ?? rawName);
+        const value = String(item.dose ?? item.vial ?? item.concentration ?? '');
+        return <button type="button" key={index} aria-pressed={selected === index} onClick={() => setSelected(index)} className="min-h-9 rounded-full border border-border px-3 text-left text-xs aria-pressed:border-accent aria-pressed:bg-accent/10">
+          <span className="text-muted">{name}</span>
+          {value ? <span className="ml-2 font-mono font-semibold text-foreground">{value}</span> : null}
+        </button>;
+      })}
     </div>
-    {numeric ? <p className="mt-3 text-xs text-muted">Quantidade citada, em mcg. Comparação entre registros; não é uma dose pessoal.</p> : null}
-    <dl className="mt-4 grid gap-4 rounded-xl border border-border bg-background/30 p-5 sm:grid-cols-2" aria-live="polite">{Object.entries(row).filter(([, value]) => value !== null && value !== '').map(([key, value]) => <div key={key}><dt className="text-xs text-muted">{known[key] ?? 'Detalhe'}</dt><dd className="mt-1 break-words text-sm">{translated[String(value)] ?? String(value)}</dd></div>)}</dl>
+    <dl className="mt-2 divide-y divide-border border-y border-border text-sm" aria-live="polite">{Object.entries(row).filter(([, value]) => value !== null && value !== '').map(([key, value]) => <div key={key} className="grid grid-cols-[9rem_minmax(0,1fr)] gap-3 py-1.5"><dt className="text-[11px] uppercase text-muted">{known[key] ?? 'Detalhe'}</dt><dd className="break-words">{show(key, String(value))}</dd></div>)}</dl>
   </div>;
 }

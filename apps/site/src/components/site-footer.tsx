@@ -24,6 +24,7 @@ const fixedCols: { title: string; links: FooterLink[] }[] = [
   {
     title: 'Aprender',
     links: [
+      { label: 'Busca', href: '/busca' },
       { label: 'Guia', href: '/guia' },
       { label: 'Reconstituição', href: '/guia/reconstituicao' },
       { label: 'Glossário', href: '/glossario' },

@@ -1,0 +1,161 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { Search } from 'lucide-react';
+import { cn } from '@x-nurse/ui';
+import {
+  matchSearch, searchHref, searchKindGroup, searchKindLabel, searchKinds,
+  type SearchKind, type SearchRecord,
+} from '../lib/search';
+
+function KindChip({
+  label, count, pressed, onClick,
+}: {
+  label: string;
+  count: number;
+  pressed: boolean;
+  onClick: () => void;
+}) {
+  const tone = pressed
+    ? 'border-primary bg-primary text-primary-foreground'
+    : 'border-border text-muted hover:text-foreground';
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      onClick={onClick}
+      className={cn('rounded-full border px-3 py-1.5 text-sm', tone)}
+    >
+      {label}
+      <span className="ml-1.5 font-mono text-xs opacity-80">{count}</span>
+    </button>
+  );
+}
+
+const catalogHref: Partial<Record<SearchKind, string>> = {
+  peptide: '/peptideos',
+  steroid: '/esteroides',
+  SARM: '/sarms',
+  supplement: '/suplementos',
+  supply: '/insumos',
+  stack: '/stacks',
+  glossario: '/glossario',
+};
+
+/** The search page: the field filters the list on each key, and the address keeps the query. */
+export function SearchScreen({
+  records,
+  initialQuery,
+  initialKind,
+}: {
+  records: SearchRecord[];
+  initialQuery: string;
+  initialKind: SearchKind | '';
+}) {
+  const [query, setQuery] = useState(initialQuery);
+  const [kind, setKind] = useState<SearchKind | ''>(initialKind);
+  const present = searchKinds.filter((item) => records.some((record) => record.kind === item));
+  const found = useMemo(() => matchSearch(records, query, kind), [records, query, kind]);
+  const shown = found.slice(0, 40);
+  const counts = useMemo(() => {
+    const all = matchSearch(records, query);
+    const tally = new Map<SearchKind, number>();
+    all.forEach((record) => tally.set(record.kind, (tally.get(record.kind) ?? 0) + 1));
+    return tally;
+  }, [records, query]);
+  const allCount = query.trim()
+    ? [...counts.values()].reduce((sum, value) => sum + value, 0)
+    : records.length;
+
+  useEffect(() => {
+    const handle = window.setTimeout(() => {
+      const next = searchHref(query, kind);
+      if (`${window.location.pathname}${window.location.search}` !== next) {
+        window.history.replaceState(null, '', next);
+      }
+    }, 180);
+    return () => window.clearTimeout(handle);
+  }, [query, kind]);
+
+  return (
+    <div>
+      <p className="public-kicker">Busca</p>
+      <h1 className="public-display mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
+        Buscar no catálogo
+      </h1>
+      <p className="mt-3 max-w-2xl text-muted">
+        Nome, sinônimo, número CAS, categoria, via ou um trecho da ficha.
+        O resultado muda a cada letra.
+      </p>
+      <form role="search" className="relative mt-6" onSubmit={(event) => event.preventDefault()}>
+        <label htmlFor="busca-q" className="sr-only">Buscar no catálogo</label>
+        <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted" aria-hidden />
+        <input
+          id="busca-q"
+          type="search"
+          autoComplete="off"
+          value={query}
+          placeholder="Buscar BPC-157, semaglutida, creatina…"
+          className="h-14 w-full rounded-2xl border border-input bg-surface pl-12 pr-4 text-base placeholder:text-muted"
+          onChange={(event) => setQuery(event.target.value)}
+        />
+      </form>
+      <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Tipo de resultado">
+        <KindChip
+          label="Tudo"
+          count={allCount}
+          pressed={kind === ''}
+          onClick={() => setKind('')}
+        />
+        {present.map((item) => {
+          const inKind = records.filter((record) => record.kind === item).length;
+          const count = query.trim() ? (counts.get(item) ?? 0) : inKind;
+          return (
+            <KindChip
+              key={item}
+              label={searchKindGroup[item]}
+              count={count}
+              pressed={kind === item}
+              onClick={() => setKind(item)}
+            />
+          );
+        })}
+      </div>
+      <p className="mt-5 text-sm text-muted" aria-live="polite">
+        {query.trim()
+          ? `${found.length} ${found.length === 1 ? 'resultado' : 'resultados'}`
+          : 'Digite para ver fichas, stacks, termos e páginas.'}
+      </p>
+      {query.trim() && found.length === 0 ? (
+        <p className="mt-6 rounded-2xl border border-border bg-background/40 p-6 text-sm text-muted">
+          Nada publicado contém esse texto. Tente o nome comercial, o CAS ou uma palavra do resumo.
+        </p>
+      ) : null}
+      {shown.length ? (
+        <ul className="mt-4 divide-y divide-border overflow-hidden rounded-2xl border border-border">
+          {shown.map((hit) => (
+            <li key={hit.id}>
+              <Link href={hit.href} className="block px-4 py-3 hover:bg-elevated/50">
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-primary">{searchKindLabel[hit.kind]}</span>
+                <span className="mt-0.5 block font-semibold">{hit.title}</span>
+                <span className="mt-0.5 block text-xs text-muted">{hit.hint}</span>
+                {hit.snippet ? <span className="mt-1 block text-sm leading-6 text-muted">{hit.snippet}</span> : null}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {found.length > shown.length ? (
+        <p className="mt-3 text-sm text-muted">
+          {`Mostrando ${shown.length} de ${found.length}. Acrescente uma palavra para afunilar.`}
+        </p>
+      ) : null}
+      {!query.trim() && kind && catalogHref[kind] ? (
+        <p className="mt-4 text-sm">
+          <Link href={catalogHref[kind]} className="text-primary hover:underline">Abrir a lista completa</Link>
+        </p>
+      ) : null}
+    </div>
+  );
+}

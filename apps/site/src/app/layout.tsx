@@ -4,7 +4,8 @@ import type { ReactNode } from 'react';
 import './globals.css';
 import { SiteHeader } from '../components/site-header';
 import { SiteFooter } from '../components/site-footer';
-import { catalog, publishedSections } from '../lib/catalog';
+import { catalogsFromRecords } from '../lib/search';
+import { loadSearchRecords } from '../lib/search-data';
 
 const inter = localFont({
   src: [
@@ -36,19 +37,13 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const [sections, stacks] = await Promise.all([
-    publishedSections(),
-    catalog.publicStacks().catch(() => []),
-  ]);
-  const catalogs = [
-    ...sections.map(({ href, label }) => ({ href, label })),
-    ...(stacks.length > 0 ? [{ href: '/stacks', label: 'Stacks' }] : []),
-  ];
+  const records = await loadSearchRecords();
+  const catalogs = catalogsFromRecords(records);
   return (
     <html lang="pt-BR">
       <body className={`${inter.variable} ${orbitron.variable} public-site flex min-h-dvh flex-col`}>
         <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground">Pular para o conteúdo</a>
-        <SiteHeader catalogs={catalogs} />
+        <SiteHeader catalogs={catalogs} records={records} />
         <div id="conteudo" className="flex flex-1 flex-col">{children}</div>
         <SiteFooter catalogs={catalogs} />
       </body>

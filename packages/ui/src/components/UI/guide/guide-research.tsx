@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { GuideModel, type RoutePlan, type Rhythm, type Stage, type StudyKind, type Tier } from '../../../guide-model';
 import DayClock, { type FoodNote } from '../../../day-clock';
-import { usePhase } from './guide-sync';
+import { usePhase, usePreparation } from './guide-sync';
 
 const n = GuideModel.number;
 
@@ -42,18 +42,50 @@ function ics(start: Date, days: number[], title: string): string {
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//X-Coach//Planejador local//PT', ...events, 'END:VCALENDAR'].join('\r\n');
 }
 
+const weekdays = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];
+
+function noonToday(): Date {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
+}
+
+function shiftDay(date: Date, days: number): Date {
+  const copy = new Date(date);
+  copy.setDate(copy.getDate() + days);
+  return copy;
+}
+
+function dayLabel(date: Date): string {
+  const day = String(date.getDate()).padStart(2, '0');
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  return `${day}/${month}/${date.getFullYear()}`;
+}
+
+function plannerDose(mcg: number): string {
+  if (mcg >= 1000) return `${n(mcg / 1000)} mg`;
+  return `${n(mcg)} mcg`;
+}
+
 /**
  * Local planner: from a start date and the published rhythm, lists the days and how many vials
  * the period uses. Nothing leaves the browser; the .ics file is built in memory.
  */
-export function CyclePlanner({ name, tiers, rhythms, vialMg, appHref }: {
+export function CyclePlanner({ name, tiers, rhythms, vialMg, appHref, subcutaneous = false }: {
   name: string; tiers: Tier[]; rhythms: Rhythm[]; vialMg: number | null; appHref: string;
+  subcutaneous?: boolean;
 }) {
   const { phase, setPhase } = usePhase();
-  const [start, setStart] = useState('');
+  const prep = usePreparation();
+  const [start, setStart] = useState(noonToday);
   const [weeks, setWeeks] = useState(8);
-  const tier = tiers[Math.min(phase, Math.max(0, tiers.length - 1))];
-  const rhythm = rhythms[Math.min(phase, Math.max(0, rhythms.length - 1))];
+  const tier = subcutaneous
+    ? GuideModel.peptideCycleTier(tiers, phase)
+    : tiers[Math.min(phase, Math.max(0, tiers.length - 1))];
+  const tierIndex = tier ? Math.max(0, tiers.indexOf(tier)) : 0;
+  const rhythm = rhythms[Math.min(tierIndex, Math.max(0, rhythms.length - 1))];
+  const choices = (subcutaneous
+    ? tiers.flatMap((item, index) => (GuideModel.subcutaneous(item.route) ? [{ item, index }] : []))
+    : tiers.map((item, index) => ({ item, index })));
   const perDay = tier ? GuideModel.perDay(tier.frequency) : null;
   const plan = useMemo(() => {
     if (!perDay) return [];
@@ -67,12 +99,27 @@ export function CyclePlanner({ name, tiers, rhythms, vialMg, appHref }: {
   }, [perDay, weeks, rhythm]);
   if (!tier || !perDay) return null;
   const doses = plan.length * Math.max(1, perDay);
-  const mcg = tier.dose ? (tier.dose.min.mcg + tier.dose.max.mcg) / 2 : null;
-  const vials = mcg && vialMg ? Math.ceil((doses * mcg) / (vialMg * 1000)) : null;
-  const startDate = start ? new Date(`${start}T12:00:00`) : null;
+  const tierMcg = tier.dose ? (tier.dose.min.mcg + tier.dose.max.mcg) / 2 : null;
+  const mcg = prep && prep.doseMcg > 0 && GuideModel.injectable(tier.route)
+    ? prep.doseMcg
+    : tierMcg;
+  const mass = prep && prep.vialMg > 0 ? prep.vialMg : vialMg;
+  const vials = mcg && mass && GuideModel.injectable(tier.route)
+    ? Math.ceil((doses * mcg) / (mass * 1000)) : null;
+  const shownDose = prep && prep.doseMcg > 0 && GuideModel.injectable(tier.route)
+    ? plannerDose(prep.doseMcg)
+    : tier.doseText;
+  const lead = (start.getDay() + 6) % 7;
+  const cells: { key: string; day: string; dose: string }[] = [];
+  for (let index = 0; index < lead; index += 1) cells.push({ key: `vazio-${index}`, day: '', dose: '' });
+  for (let offset = 0; offset < weeks * 7; offset += 1) {
+    const on = plan.includes(offset);
+    const date = shiftDay(start, offset);
+    const day = `${date.getDate()}/${date.getMonth() + 1}`;
+    cells.push({ key: `dia-${offset}`, day, dose: on ? shownDose : '' });
+  }
   const download = () => {
-    if (!startDate) return;
-    const blob = new Blob([ics(startDate, plan, `${name} · ${tier.label}`)], { type: 'text/calendar' });
+    const blob = new Blob([ics(start, plan, `${name} · ${tier.label}`)], { type: 'text/calendar' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
     link.download = `${name.toLowerCase().replace(/[^a-z0-9]+/gu, '-')}-plano.ics`;
@@ -80,26 +127,32 @@ export function CyclePlanner({ name, tiers, rhythms, vialMg, appHref }: {
     URL.revokeObjectURL(link.href);
   };
   return <section className="guide-panel" aria-labelledby="planejador" data-testid="cycle-planner">
-    <h3 id="planejador" className="text-lg font-semibold">Planejador local</h3>
-    <p className="mt-1 text-xs text-muted">Simulação no seu navegador a partir da fase descrita. Nada é enviado.</p>
-    <div className="mt-4 grid gap-3 sm:grid-cols-3">
-      <label className="text-xs text-muted">Fase<select value={phase} onChange={(event) => setPhase(Number(event.target.value))} className="mt-1 block min-h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground">{tiers.map((item, index) => <option key={item.key} value={index}>{item.label}</option>)}</select></label>
-      <label className="text-xs text-muted">Início<input type="date" value={start} onChange={(event) => setStart(event.target.value)} className="mt-1 block min-h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground" /></label>
-      <label className="text-xs text-muted">Semanas: <span className="font-mono text-foreground">{weeks}</span><input type="range" min={1} max={24} value={weeks} onChange={(event) => setWeeks(Number(event.target.value))} className="mt-3 block w-full accent-[var(--color-accent)]" /></label>
+    <h3 id="planejador" className="text-sm font-semibold">Planejador</h3>
+    <div className="mt-2 grid gap-2 sm:grid-cols-3">
+      <label className="text-xs text-muted">Fase<select value={tierIndex} onChange={(event) => setPhase(Number(event.target.value))} className="mt-1 block min-h-9 w-full rounded-lg border border-border bg-card px-2 text-sm text-foreground">{choices.map(({ item, index }) => <option key={item.key} value={index}>{item.label}{item.route ? ` · ${item.route}` : ''}</option>)}</select></label>
+      <div className="text-xs text-muted">Início
+        <div className="mt-1 flex items-center gap-1">
+          <button type="button" className="inline-flex size-9 items-center justify-center rounded-lg border border-border text-base" aria-label="Dia anterior" onClick={() => setStart((current) => shiftDay(current, -1))}>−</button>
+          <p className="font-mono text-sm text-foreground">{dayLabel(start)}</p>
+          <button type="button" className="inline-flex size-9 items-center justify-center rounded-lg border border-border text-base" aria-label="Dia seguinte" onClick={() => setStart((current) => shiftDay(current, 1))}>+</button>
+        </div>
+      </div>
+      <label className="text-xs text-muted">Semanas: <span className="font-mono text-foreground">{weeks}</span><input type="range" min={1} max={24} value={weeks} onChange={(event) => setWeeks(Number(event.target.value))} className="mt-2 block w-full accent-[var(--color-accent)]" /></label>
     </div>
-    <dl className="mt-5 grid grid-cols-3 gap-3 text-center">
-      <div className="rounded-xl border border-border p-3"><dt className="text-[11px] text-muted">Dias de uso</dt><dd className="font-mono text-xl">{plan.length}</dd></div>
-      <div className="rounded-xl border border-border p-3"><dt className="text-[11px] text-muted">Aplicações</dt><dd className="font-mono text-xl">{doses}</dd></div>
-      <div className="rounded-xl border border-border p-3"><dt className="text-[11px] text-muted">Frascos</dt><dd className="font-mono text-xl">{vials ?? '—'}</dd></div>
-    </dl>
-    <div className="mt-4 grid grid-cols-7 gap-1" aria-label="Primeiras quatro semanas do plano" role="img">
-      {Array.from({ length: 28 }, (_, day) => <span key={day} className={`h-5 rounded ${plan.includes(day) ? 'bg-accent/60' : 'bg-border/40'}`} />)}
+    <div className="mt-2" aria-label="Calendário do plano a partir da data escolhida">
+      <div className="grid grid-cols-7 text-center text-[10px] uppercase text-muted" aria-hidden>{weekdays.map((day) => <span key={day}>{day}</span>)}</div>
+      <div className="mt-1 grid grid-cols-7 gap-px">
+        {cells.map((cell) => (cell.day ? <span key={cell.key} className={`flex min-h-8 flex-col items-center justify-center px-0.5 text-center leading-none ${cell.dose ? 'bg-accent/15 text-foreground' : 'text-muted'}`} aria-label={cell.dose ? `${cell.day}, ${cell.dose}` : cell.day}>
+          <span className="font-mono text-[10px]">{cell.day}</span>
+          {cell.dose ? <span className="mt-0.5 max-w-full truncate font-mono text-[10px] text-accent" title={cell.dose}>{cell.dose}</span> : null}
+        </span> : <span key={cell.key} />))}
+      </div>
     </div>
-    <div className="mt-5 flex flex-wrap gap-2">
-      <button type="button" disabled={!startDate} onClick={download} className="min-h-10 rounded-xl border border-border px-4 text-xs font-medium transition hover:border-accent disabled:opacity-50">Baixar calendário (.ics)</button>
-      <a href={appHref} className="inline-flex min-h-10 items-center rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground">Levar para minha agenda</a>
+    <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+      <p className="font-mono text-xs">{plan.length} dias · {doses} aplicações · {vials ?? '—'} frascos</p>
+      <button type="button" onClick={download} className="min-h-9 rounded-lg border border-border px-3 text-xs font-medium transition hover:border-accent">Baixar calendário</button>
+      <a href={appHref} className="inline-flex min-h-9 items-center rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground">Levar para minha agenda</a>
     </div>
-    {!startDate ? <p className="mt-2 text-[11px] text-muted">Escolha uma data de início para baixar o calendário.</p> : null}
   </section>;
 }
 
@@ -124,6 +177,38 @@ export function RouteMatrix({ routes }: { routes: RoutePlan[] }) {
 
 const foodLabels: Record<FoodNote, string> = { jejum: 'Em jejum', 'com refeição': 'Com refeição', 'longe da comida': 'Longe da comida' };
 
+/** The same day as the dial, stretched across the free width. Night, day, night. */
+function DayTrack({ found, anytime, doses }: { found: Moment[]; anytime: boolean; doses: number[] }) {
+  return <div className={`relative min-h-28 flex-1 overflow-hidden rounded-xl border ${anytime ? 'border-dashed border-accent' : 'border-border'}`}>
+    <div className="absolute inset-0 flex" aria-hidden>
+      <span className="w-1/4 bg-indigo-400/40" />
+      <span className="w-1/2 bg-amber-300/50" />
+      <span className="w-1/4 bg-indigo-400/40" />
+    </div>
+    <p className="absolute inset-x-0 top-2 flex text-[10px] font-semibold uppercase tracking-wide text-muted" aria-hidden>
+      <span className="w-1/4 pl-2">Noite</span>
+      <span className="w-1/2 text-center">Dia</span>
+      <span className="w-1/4 pr-2 text-right">Noite</span>
+    </p>
+    <p className="absolute inset-x-0 bottom-2 flex justify-between px-2 font-mono text-[10px] text-muted" aria-hidden>
+      <span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>24h</span>
+    </p>
+    {doses.map((hour) => <span key={`d${hour}`} data-pro className="absolute top-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-accent bg-background" style={{ left: `${(hour / 24) * 100}%` }} />)}
+    {found.map((moment) => {
+      const at = (moment.hour / 24) * 100;
+      const towardStart = at < 55;
+      return <span key={moment.label} className="absolute inset-y-0" style={{ left: `${at}%` }}>
+        <span className="absolute inset-y-3 w-px bg-accent" aria-hidden />
+        <span className={`absolute top-1/2 flex -translate-y-1/2 items-center gap-1 whitespace-nowrap rounded-full border border-accent/40 bg-background/80 px-2 py-0.5 text-xs ${towardStart ? 'left-2' : 'right-2'}`}>
+          <span className="size-2 rounded-full bg-accent" aria-hidden />
+          <span className="font-mono text-accent">{DayClock.label(moment.hour)}</span>
+          {moment.label}
+        </span>
+      </span>;
+    })}
+  </div>;
+}
+
 /** A 24-hour dial with the moments the published text names and, in Profissional, the modelled interval. */
 export function TimingClock({ text, perDay }: { text: string; perDay?: number | null }) {
   const found = DayClock.moments(text);
@@ -132,8 +217,9 @@ export function TimingClock({ text, perDay }: { text: string; perDay?: number | 
   const doses = perDay && perDay > 1 ? DayClock.doses(perDay, found[0]?.hour ?? 8) : [];
   if (!text || (!found.length && !notes.length && !anytime)) return null;
   const hours = [0, 3, 6, 9, 12, 15, 18, 21];
-  return <figure data-testid="timing-clock" className="grid items-center gap-6 sm:grid-cols-[220px_minmax(0,1fr)]">
-    <svg viewBox="0 0 200 200" className="mx-auto w-full max-w-[220px]" role="img" aria-label={`Relógio de 24 horas: ${found.map((m) => `${m.label} (${DayClock.label(m.hour)})`).join(', ') || (anytime ? 'qualquer hora do dia' : 'sem horário citado')}`}>
+  const spoken = found.map((moment) => `${moment.label} (${DayClock.label(moment.hour)})`).join(', ') || (anytime ? 'qualquer hora do dia' : 'sem horário citado');
+  return <figure data-testid="timing-clock" className="grid items-stretch gap-4 sm:grid-cols-[13.75rem_minmax(0,1fr)]">
+    <svg viewBox="0 0 200 200" className="mx-auto aspect-square w-full max-w-[13.75rem] self-center" role="img" aria-label={`Relógio de 24 horas: ${spoken}`}>
       <circle cx="100" cy="100" r="92" className="fill-card stroke-border" />
       <path d={DayClock.arc(6, 18, 78)} className="fill-none stroke-amber-300/50" strokeWidth="10" strokeLinecap="round" />
       <path d={DayClock.arc(18, 6, 78)} className="fill-none stroke-indigo-400/40" strokeWidth="10" strokeLinecap="round" />
@@ -148,63 +234,154 @@ export function TimingClock({ text, perDay }: { text: string; perDay?: number | 
       <circle cx="100" cy="100" r="3" className="fill-accent" />
       <text x="100" y="124" textAnchor="middle" className="fill-subtle text-[8px] uppercase tracking-widest">24 h</text>
     </svg>
-    <div className="min-w-0">
+    <div className="flex h-full min-w-0 flex-col rounded-xl border border-border p-3">
       <figcaption className="text-sm font-semibold">Horário descrito</figcaption>
-      <ul className="mt-3 flex flex-wrap gap-2" aria-label="Momentos citados">
-        {found.map((moment) => <li key={moment.label} className="rounded-full border border-accent/40 bg-accent/10 px-3 py-1 text-xs"><span className="font-mono text-accent">{DayClock.label(moment.hour)}</span> {moment.label}</li>)}
+      <div className="mt-3 flex min-h-28 flex-1 flex-col">
+        <DayTrack found={found} anytime={anytime} doses={doses} />
+      </div>
+      {anytime || notes.length ? <ul className="mt-3 flex flex-wrap gap-2" aria-label="Momentos citados">
         {anytime ? <li className="rounded-full border border-accent/40 bg-accent/10 px-3 py-1 text-xs">Qualquer hora do dia</li> : null}
         {notes.map((note) => <li key={note} className="rounded-full border border-border px-3 py-1 text-xs">{foodLabels[note]}</li>)}
-      </ul>
+      </ul> : null}
       {doses.length ? <p data-pro className="mt-3 text-xs text-muted">Círculos tracejados: {doses.length} aplicações por dia espaçadas a cada {Math.round(24 / doses.length)} h (modelo do intervalo, não um horário prescrito).</p> : null}
-      <p className="mt-3 text-xs leading-relaxed text-muted">{text}</p>
-      <p className="mt-2 text-[10px] text-subtle">Horários aproximados a partir das palavras do texto (manhã, noite…).</p>
+      <p className="mt-3 text-sm leading-snug">{text}</p>
+      <p className="mt-1 text-[10px] text-subtle">Horários aproximados a partir das palavras do texto (manhã, noite…).</p>
     </div>
   </figure>;
 }
 
-/** Key terms of the mechanism; choosing one highlights the sentences that use it. */
-export function TermChain({ text }: { text: string }) {
-  const sentences = useMemo(() => text.split(/(?<=[.;])\s+/u).filter(Boolean), [text]);
-  const terms = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const match of text.matchAll(/\b([A-Z][A-Za-z0-9-]{1,14}|[a-zà-ú]{6,}(?:ção|ina|ase|or|ores|ismo))\b/gu)) {
-      const term = match[1];
-      if (/^(O|A|Os|As|Em|De|Do|Da|Para|Por|Com|Uma|Este|Esta|Essa|Esse|The|This)$/u.test(term)) continue;
-      counts.set(term, (counts.get(term) ?? 0) + 1);
-    }
-    return [...counts.entries()].filter(([, count]) => count > 1 || counts.size < 10).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([term]) => term);
-  }, [text]);
-  const [term, setTerm] = useState<string | null>(null);
-  if (!sentences.length) return null;
-  return <div data-testid="term-chain">
-    {terms.length ? <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Termos do mecanismo">
-      {terms.map((item, index) => <span key={item} className="inline-flex items-center gap-1.5">
-        <button type="button" aria-pressed={term === item} onClick={() => setTerm(term === item ? null : item)} className="min-h-9 rounded-full border border-border px-3 text-xs transition hover:border-accent aria-pressed:border-accent aria-pressed:bg-accent/10">{item}</button>
-        {index < terms.length - 1 ? <span className="text-subtle" aria-hidden>→</span> : null}
-      </span>)}
-    </div> : null}
-    <p className="mt-4 text-sm leading-relaxed">
-      {sentences.map((sentence, index) => <span key={index} className={term && !sentence.includes(term) ? 'text-subtle' : term ? 'rounded bg-accent/10 text-foreground' : 'text-muted'}>{sentence} </span>)}
-    </p>
+function markPattern(): RegExp {
+  return /ATCUN|VEGF|NF-κB|TNF-α|IL-1β|IL-6|GHK-Cu|SOD|Cu²\+|log K\s*~\s*\d+/gu;
+}
+
+function sentenceChip(text: string): string {
+  const ratio = text.match(/(\d+)\s*:\s*(\d+)/u);
+  if (ratio) return `${ratio[1]}:${ratio[2]}`;
+  const named = text.match(markPattern());
+  if (named) return named[0];
+  const measure = text.match(/\d+(?:[.,]\d+)?(?:\s*[–-]\s*\d+(?:[.,]\d+)?)?\s*(?:mg|mcg|%|semanas?|dias?|meses)/iu);
+  if (measure) return measure[0].replace(/\s+/gu, ' ').trim();
+  const head = text.split(/[—–.:]/u)[0]?.trim() ?? text;
+  return head.split(/\s+/u).slice(0, 3).join(' ');
+}
+
+function sentenceMarks(text: string): string[] {
+  const found: string[] = [];
+  for (const match of text.matchAll(markPattern())) {
+    if (!found.includes(match[0])) found.push(match[0]);
+  }
+  return found.slice(0, 6);
+}
+
+/** One published sentence at a time. Every sentence stays one press away. */
+function SentenceDeck({ label, items }: { label: string; items: { key: string; text: string; mark?: string }[] }) {
+  const [picked, setPicked] = useState(0);
+  const index = Math.min(picked, Math.max(0, items.length - 1));
+  const item = items[index];
+  if (!item) return null;
+  const marks = sentenceMarks(item.text);
+  const face = <div className="rounded-xl border border-border p-3">
+    {item.mark ? <p className="text-[11px] font-semibold uppercase tracking-wide text-accent">{item.mark}</p> : null}
+    {marks.length ? <ul className="flex flex-wrap gap-1" aria-hidden>{marks.map((mark) => <li key={mark} className="rounded-md border border-border px-1.5 py-0.5 font-mono text-[11px]">{mark}</li>)}</ul> : null}
+    <p className={`${item.mark || marks.length ? 'mt-2' : ''} text-sm leading-snug`}>{item.text}</p>
+  </div>;
+  if (items.length === 1) return face;
+  const step = 'inline-flex size-9 items-center justify-center rounded-lg border border-border text-base';
+  return <div>
+    <div role="tablist" aria-label={label} className="flex flex-wrap gap-1">
+      {items.map((entry, itemIndex) => <button key={entry.key} type="button" role="tab" aria-selected={itemIndex === index} aria-label={entry.text} onClick={() => setPicked(itemIndex)} className="min-h-9 rounded-lg border border-border px-2 py-1 text-left text-[11px] leading-tight aria-selected:border-accent aria-selected:bg-accent/10">
+        <span className="font-mono text-[10px] text-muted">{itemIndex + 1}</span>
+        <span className="ml-1 font-medium">{sentenceChip(entry.text)}</span>
+      </button>)}
+    </div>
+    <div role="tabpanel" className="mt-3">{face}</div>
+    <div className="mt-2 flex items-center justify-between gap-2">
+      <button type="button" className={step} aria-label={`${label}: anterior`} onClick={() => setPicked((current) => (current + items.length - 1) % items.length)}>−</button>
+      <p className="font-mono text-xs">{index + 1}/{items.length}</p>
+      <button type="button" className={step} aria-label={`${label}: seguinte`} onClick={() => setPicked((current) => (current + 1) % items.length)}>+</button>
+    </div>
   </div>;
 }
 
-/** Published stages as lanes; both timelines render when both exist and differ. */
+/** Plain published prose, one sentence at a time. A single sentence stays a line. */
+export function SentenceRead({ text, label }: { text: string; label: string }) {
+  const sentences = text.split(/\s*(?:›|(?<=[.;!?]))\s+/u).map((part) => part.trim()).filter((part) => part.length > 1);
+  if (!sentences.length) return null;
+  if (sentences.length === 1) return <p className="text-sm leading-snug">{sentences[0]}</p>;
+  return <SentenceDeck label={label} items={sentences.map((sentence, index) => ({ key: String(index), text: sentence }))} />;
+}
+
+/** The mechanism, one published sentence at a time, with the names that sentence already uses. */
+export function TermChain({ text }: { text: string }) {
+  const sentences = useMemo(() => text.split(/(?<=[.;])\s+/u).map((part) => part.trim()).filter(Boolean), [text]);
+  if (!sentences.length) return null;
+  return <div data-testid="term-chain">
+    <SentenceDeck label="Como é investigado" items={sentences.map((sentence, index) => ({ key: String(index), text: sentence }))} />
+  </div>;
+}
+
+function stageAt(item: Stage, itemIndex: number, count: number, end: number): number {
+  if (item.from !== null && end > 0) return ((item.from - 1) / end) * 100;
+  if (end > 0 && itemIndex === count - 1) return 100;
+  if (count <= 1) return 0;
+  return (itemIndex / (count - 1)) * 100;
+}
+
+/** One axis. Each published stage is a point on it; the open point keeps its sentence. */
 export function EffectsTimeline({ stages, title }: { stages: Stage[]; title: string }) {
+  const [picked, setPicked] = useState(0);
   if (!stages.length) return null;
-  const spanned = stages.filter((stage) => stage.to !== null);
-  const end = spanned.length ? Math.max(...spanned.map((stage) => stage.to ?? 0)) : 0;
-  return <figure data-testid="effects-timeline">
+  const index = Math.min(picked, stages.length - 1);
+  const stage = stages[index];
+  const spanned = stages.filter((item) => item.to !== null);
+  const end = spanned.length ? Math.max(...spanned.map((item) => item.to ?? 0)) : 0;
+  if (!stage) return null;
+  const from = stage.from;
+  const to = stage.to;
+  const ranged = end > 0 && from !== null && to !== null;
+  const rangeLeft = ranged ? ((from - 1) / end) * 100 : 0;
+  const rangeWidth = ranged ? Math.max(1.5, ((to - from + 1) / end) * 100) : 0;
+  const step = 'inline-flex size-9 items-center justify-center rounded-lg border border-border text-base';
+  const node = (item: Stage, itemIndex: number, vertical: boolean) => {
+    const on = itemIndex === index;
+    const at = stageAt(item, itemIndex, stages.length, end);
+    const edge = at <= 2 ? '' : at >= 98 ? '-translate-x-full' : '-translate-x-1/2';
+    const dot = <span className={`size-3 shrink-0 rounded-full border-2 ${on ? 'border-accent bg-accent' : 'border-muted bg-background'}`} />;
+    if (vertical) {
+      return <li key={`${item.label}-${itemIndex}`} className="relative">
+        <button type="button" aria-pressed={on} onClick={() => setPicked(itemIndex)} className="flex items-center gap-3 text-left">
+          <span className={`absolute top-0.5 -left-6 size-3 rounded-full border-2 ${on ? 'border-accent bg-accent' : 'border-muted bg-background'}`} />
+          <span className={`text-xs font-semibold ${on ? 'text-accent' : 'text-muted'}`}>{item.label}</span>
+        </button>
+      </li>;
+    }
+    return <li key={`${item.label}-${itemIndex}`} className={`absolute top-0 ${edge}`} style={{ left: `${at}%` }}>
+      <button type="button" aria-pressed={on} onClick={() => setPicked(itemIndex)} className="flex flex-col items-center">
+        {dot}
+        <span className={`mt-3 w-max max-w-28 text-center text-xs font-semibold leading-tight ${on ? 'text-accent' : 'text-muted'}`}>{item.label}</span>
+      </button>
+    </li>;
+  };
+  return <figure data-testid="effects-timeline" className="rounded-xl border border-border p-3">
     <figcaption className="text-sm font-semibold">{title}</figcaption>
-    <ol className="mt-4 space-y-3">
-      {stages.map((stage, index) => <li key={`${stage.label}-${index}`} className="grid gap-2 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-4">
-        <div><p className="text-xs font-semibold text-accent">{stage.label}</p>{stage.detail ? <p className="text-[11px] text-muted">{stage.detail}</p> : null}</div>
-        <div className="min-w-0">
-          {end && stage.from !== null && stage.to !== null ? <span className="relative mb-2 block h-1.5 rounded-full bg-border/50" aria-hidden><span className="absolute h-full rounded-full bg-accent/70" style={{ left: `${((stage.from - 1) / end) * 100}%`, width: `${Math.max(2, ((stage.to - stage.from + 1) / end) * 100)}%` }} /></span> : null}
-          <p className="text-sm leading-relaxed text-muted">{stage.text}</p>
-        </div>
-      </li>)}
+    <div className="relative mt-4 hidden h-20 md:block">
+      <span className="absolute top-[5px] right-0 left-0 h-px bg-border" aria-hidden />
+      {ranged ? <span className="absolute top-[4px] h-0.5 rounded-full bg-accent" style={{ left: `${rangeLeft}%`, width: `${rangeWidth}%` }} aria-hidden /> : null}
+      <ol className="relative h-full">{stages.map((item, itemIndex) => node(item, itemIndex, false))}</ol>
+    </div>
+    <ol className="relative mt-4 space-y-3 border-l border-border pl-5 md:hidden">
+      {stages.map((item, itemIndex) => node(item, itemIndex, true))}
     </ol>
+    <div className="mt-3 rounded-xl border border-border p-3">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-accent">{stage.label}</p>
+      {stage.detail ? <p className="mt-1 text-[11px] text-muted">{stage.detail}</p> : null}
+      <p className="mt-1 text-sm leading-snug">{stage.text}</p>
+    </div>
+    {stages.length > 1 ? <div className="mt-2 flex items-center justify-between gap-2">
+      <button type="button" className={step} aria-label="Etapa anterior" onClick={() => setPicked((current) => (current + stages.length - 1) % stages.length)}>−</button>
+      <p className="font-mono text-xs">{index + 1}/{stages.length}</p>
+      <button type="button" className={step} aria-label="Etapa seguinte" onClick={() => setPicked((current) => (current + 1) % stages.length)}>+</button>
+    </div> : null}
   </figure>;
 }
 
@@ -218,45 +395,80 @@ export function BenefitsExplorer({ items }: { items: string[] }) {
   if (!items.length) return null;
   const shown = filter === 'all' ? tagged : tagged.filter((item) => item.kind === filter);
   return <div data-testid="benefits-explorer">
-    {kinds.length > 1 ? <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Filtrar por tipo de estudo">
+    {kinds.length > 1 ? <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Filtrar por tipo de estudo">
       {(['all', ...kinds] as const).map((kind) => <button type="button" key={kind} aria-pressed={filter === kind} onClick={() => setFilter(kind)} className="min-h-9 rounded-full border border-border px-3 text-xs transition hover:border-accent aria-pressed:border-accent aria-pressed:bg-accent/10">
         {kind === 'all' ? `Todos (${items.length})` : `${studyLabels[kind]} (${tagged.filter((item) => item.kind === kind).length})`}
       </button>)}
     </div> : null}
-    <ul className="guide-fill-2 !gap-3">
-      {shown.map((item) => <li key={item.text} className="rounded-2xl border border-border bg-card/50 p-4 text-sm leading-relaxed">
-        <span className="mb-2 inline-block rounded-full bg-accent/10 px-2 py-0.5 text-[10px] text-accent">{studyLabels[item.kind]}</span>
-        <p>{item.text}</p>
-      </li>)}
-    </ul>
+    <SentenceDeck key={filter} label="Efeitos descritos" items={shown.map((item) => ({
+      key: item.text,
+      text: item.text,
+      mark: item.kind === 'unspecified' ? undefined : studyLabels[item.kind],
+    }))} />
   </div>;
 }
 
+function clockAmount(hours: number): string {
+  if (hours >= 24 && Math.abs(hours / 24 - Math.round(hours / 24)) < 1e-6) {
+    const days = Math.round(hours / 24);
+    return `${n(days, 0)} ${days === 1 ? 'dia' : 'dias'}`;
+  }
+  const whole = Math.abs(hours - Math.round(hours)) < 1e-6;
+  const text = whole ? n(Math.round(hours), 0) : n(hours, 1);
+  return `${text} ${Math.abs(hours - 1) < 1e-9 ? 'hora' : 'horas'}`;
+}
+
 /**
- * Computed model of relative levels under repeated doses from the published half-life.
- * Clearly labelled as a model, with a table equivalent.
+ * Computed model of relative levels from the published half-life.
+ * One dose shows the decay; several doses show whether the model stacks.
  */
 export function LevelsChart({ halfLifeHours, halfLifeText, intervalHours }: { halfLifeHours: number; halfLifeText: string; intervalHours: number }) {
-  const span = Math.max(intervalHours * 5, halfLifeHours * 6);
+  const [windowed, setWindowed] = useState<'one' | 'repeat'>('one');
+  const repeatSpan = Math.max(intervalHours * 5, halfLifeHours * 6);
+  const oneSpan = halfLifeHours * 8 < intervalHours ? halfLifeHours * 8 : intervalHours;
+  const span = windowed === 'one' ? oneSpan : repeatSpan;
   const points = GuideModel.levels(halfLifeHours, intervalHours, span);
-  const peak = Math.max(...points.map((point) => point.level));
-  const path = points.map((point, index) => `${index ? 'L' : 'M'}${(point.t / span) * 400},${120 - (point.level / peak) * 110}`).join(' ');
-  const trough = points.filter((point) => point.t > span - intervalHours).reduce((min, point) => Math.min(min, point.level), Infinity);
-  const ratio = peak > 0 ? trough / peak : 0;
-  const unit = span > 72 ? 'dias' : 'horas';
-  const scale = (hours: number) => (unit === 'dias' ? n(hours / 24, 1) : n(hours, 1));
-  return <figure data-testid="levels-chart">
+  const full = GuideModel.levels(halfLifeHours, intervalHours, repeatSpan);
+  const peak = Math.max(...points.map((point) => point.level), 1e-9);
+  const fullPeak = Math.max(...full.map((point) => point.level), 1e-9);
+  const plotX = (at: number) => 36 + (at / span) * 356;
+  const line = (source: { t: number; level: number }[], top: number) => source.map((point, index) => {
+    const y = 112 - (point.level / top) * 96;
+    return `${index ? 'L' : 'M'}${plotX(point.t)},${y}`;
+  }).join(' ');
+  const path = line(points, peak);
+  const trough = full.filter((point) => point.t > repeatSpan - intervalHours).reduce((min, point) => Math.min(min, point.level), Infinity);
+  const ratio = fullPeak > 0 && Number.isFinite(trough) ? trough / fullPeak : 0;
+  const before = ratio < 0.01 ? '0% do pico, de volta à base' : `${n(ratio * 100, 0)}% do pico`;
+  const ticks: number[] = [];
+  if (windowed === 'repeat') {
+    for (let at = intervalHours; at < span - intervalHours * 0.05; at += intervalHours) ticks.push(at);
+  }
+  const halfX = plotX(halfLifeHours);
+  const showHalf = halfLifeHours > 0 && halfLifeHours < span * 0.98;
+  const choice = 'min-h-9 rounded-lg border px-3 text-xs font-medium';
+  return <figure data-testid="levels-chart" className="rounded-xl border border-border p-3">
     <figcaption className="flex flex-wrap items-baseline justify-between gap-2"><span className="text-sm font-semibold">Níveis ao longo do tempo</span><span className="rounded-full border border-warning/40 px-2 py-0.5 text-[10px] text-warning">modelo calculado — não é medição</span></figcaption>
-    <svg viewBox="0 0 400 130" className="mt-4 h-auto w-full" role="img" aria-label={`Modelo com meia-vida de ${halfLifeText} e uma dose a cada ${scale(intervalHours)} ${unit}`}>
-      <line x1="0" x2="400" y1="120" y2="120" className="stroke-border" />
+    <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Janela do modelo">
+      <button type="button" aria-pressed={windowed === 'one'} className={`${choice} ${windowed === 'one' ? 'border-accent bg-accent/10 text-foreground' : 'border-border text-muted'}`} onClick={() => setWindowed('one')}>Uma dose</button>
+      <button type="button" aria-pressed={windowed === 'repeat'} className={`${choice} ${windowed === 'repeat' ? 'border-accent bg-accent/10 text-foreground' : 'border-border text-muted'}`} onClick={() => setWindowed('repeat')}>Várias doses</button>
+    </div>
+    <svg viewBox="0 0 400 128" className="mt-3 h-auto w-full" role="img" aria-label={`Modelo com meia-vida de ${halfLifeText} e uma dose a cada ${clockAmount(intervalHours)}`}>
+      <line x1={plotX(0)} x2={plotX(span)} y1="112" y2="112" className="stroke-border" />
+      <text x="0" y="16" className="fill-muted font-mono text-[9px]">pico</text>
+      <text x="0" y="112" className="fill-muted font-mono text-[9px]">base</text>
+      {showHalf ? <line x1={halfX} x2={halfX} y1="16" y2="112" className="stroke-warning" strokeDasharray="3 3" /> : null}
+      {showHalf ? <text x={Math.min(halfX + 4, 360)} y="28" className="fill-warning font-mono text-[9px]">½</text> : null}
+      {ticks.map((at) => <line key={at} x1={plotX(at)} x2={plotX(at)} y1="104" y2="112" className="stroke-muted" />)}
+      <path d={`${path} L${plotX(span)},112 L${plotX(0)},112 Z`} className="fill-accent/15" />
       <path d={path} fill="none" className="stroke-accent" strokeWidth="2" />
     </svg>
-    <div className="flex justify-between font-mono text-[10px] text-subtle" aria-hidden><span>0</span><span>{scale(span)} {unit}</span></div>
-    <table className="mt-4 w-full text-left text-xs"><tbody>
-      <tr className="border-t border-border"><th scope="row" className="py-2 font-medium text-muted">Meia-vida publicada</th><td className="py-2 font-mono">{halfLifeText}</td></tr>
-      <tr className="border-t border-border"><th scope="row" className="py-2 font-medium text-muted">Intervalo usado no modelo</th><td className="py-2 font-mono">{scale(intervalHours)} {unit}</td></tr>
-      <tr className="border-t border-border"><th scope="row" className="py-2 font-medium text-muted">Vale / pico no fim do período</th><td className="py-2 font-mono">{n(ratio * 100, 0)}%</td></tr>
+    <div className="flex justify-between font-mono text-[10px] text-subtle" aria-hidden><span>0</span><span>{clockAmount(span)}</span></div>
+    {windowed === 'one' && oneSpan < intervalHours ? <p className="mt-2 text-xs leading-snug text-muted">A curva mostra {clockAmount(oneSpan)} após uma dose. A dose seguinte, no modelo, entra em {clockAmount(intervalHours)}.</p> : null}
+    <table className="mt-3 w-full text-left text-xs"><tbody>
+      <tr className="border-t border-border"><th scope="row" className="py-2 font-medium text-muted">Meia-vida descrita</th><td className="py-2">{halfLifeText}</td></tr>
+      <tr className="border-t border-border"><th scope="row" className="py-2 font-medium text-muted">Intervalo usado no modelo</th><td className="py-2 font-mono">{clockAmount(intervalHours)}</td></tr>
+      <tr className="border-t border-border"><th scope="row" className="py-2 font-medium text-muted">Antes da dose seguinte</th><td className="py-2 font-mono">{before}</td></tr>
     </tbody></table>
-    <p className="mt-3 text-xs leading-relaxed text-muted">{ratio < 0.05 ? 'Com esta meia-vida, quase nada resta antes da próxima dose: o nível sobe e desce a cada aplicação.' : ratio < 0.5 ? 'Parte do composto permanece entre doses; o nível oscila bastante.' : 'O composto se acumula entre doses e o nível tende a ficar mais estável.'} A curva usa só a meia-vida e o intervalo; absorção e resposta individual não entram.</p>
   </figure>;
 }

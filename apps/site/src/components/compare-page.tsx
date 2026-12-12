@@ -11,9 +11,33 @@ import { halfLifeHours, residueCount, routeLabel } from '../lib/catalog-query';
 import {
   citedDoses, compareSlugs, guideList, guideText, logAxis, massLabel, scalarText,
 } from '../lib/compare';
+import { cardLead } from '../lib/card-copy';
 import { gradeVariant } from './product-card';
 
 const palette = ['#4265f9', '#22c55e', '#f59e0b', '#ec4899'];
+
+function CompareCard({ product, color }: { product: Product; color: string }) {
+  const lead = cardLead(PublishedText.plain(
+    localText(product.texts, 'summary') || (guideText(product.guide, 'summary') ?? ''),
+  ));
+  return (
+    <article className="public-surface flex flex-col p-5" style={{ borderTop: `3px solid ${color}` }}>
+      <h2 className="public-display text-xl font-semibold">
+        <Link href={productHref(product)} className="hover:text-primary">{product.name}</Link>
+      </h2>
+      <div className="mt-2 flex flex-wrap gap-1.5">
+        {[['Evidência', product.facts.evidenceGrade], ['Segurança', product.facts.safetyGrade]]
+          .map(([label, grade]) => (
+            grade ? <Badge key={label} variant={gradeVariant(grade)}>{`${label} ${grade}`}</Badge> : null
+          ))}
+      </div>
+      {lead ? <p className="mt-3 line-clamp-4 text-sm text-muted">{lead}</p> : null}
+      <Link href={productHref(product)} className="mt-auto pt-4 text-sm text-primary hover:underline">
+        Ver ficha completa
+      </Link>
+    </article>
+  );
+}
 
 const difficulty: Record<string, string> = {
   beginner: 'Iniciante', intermediate: 'Intermediária', advanced: 'Avançada',
@@ -206,16 +230,7 @@ export async function ComparePage({ pair, base }: { pair: string; base: '/peptid
       {missing ? <p className="mt-3 text-xs text-muted">{missing === 1 ? 'Um item pedido não está publicado' : `${missing} itens pedidos não estão publicados`} e ficou fora da comparação.</p> : null}
       <div className="mt-8 grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 15rem), 1fr))' }}>
         {products.map((p, i) => (
-          <article key={p.id} className="public-surface flex flex-col p-5" style={{ borderTop: `3px solid ${palette[i]}` }}>
-            <h2 className="public-display text-xl font-semibold"><Link href={productHref(p)} className="hover:text-primary">{p.name}</Link></h2>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {[['Evidência', p.facts.evidenceGrade], ['Segurança', p.facts.safetyGrade]].map(([label, grade]) => (
-                grade ? <Badge key={label} variant={gradeVariant(grade)}>{`${label} ${grade}`}</Badge> : null
-              ))}
-            </div>
-            <p className="mt-3 line-clamp-4 text-sm text-muted">{PublishedText.plain(localText(p.texts, 'summary') || (guideText(p.guide, 'summary') ?? ''))}</p>
-            <Link href={productHref(p)} className="mt-auto pt-4 text-sm text-primary hover:underline">Ver ficha completa</Link>
-          </article>
+          <CompareCard key={p.id} product={p} color={palette[i] ?? '#4265f9'} />
         ))}
       </div>
       <section aria-labelledby="dados" className="mt-8">

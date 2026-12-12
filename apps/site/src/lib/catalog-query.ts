@@ -29,7 +29,9 @@ export type CatalogParams = Partial<Record<keyof CatalogQuery, string | string[]
 
 const routes: Record<string, string> = {
   subcutaneous: 'Subcutânea',
+  subq: 'Subcutânea',
   intramuscular: 'Intramuscular',
+  im: 'Intramuscular',
   intravenous: 'Intravenosa',
   oral: 'Oral',
   nasal: 'Nasal',
@@ -39,9 +41,25 @@ const routes: Record<string, string> = {
   transdermal: 'Transdérmica',
 };
 
+const frequencies: Record<string, string> = {
+  'once-daily': 'Uma vez ao dia',
+  'twice-daily': 'Duas vezes ao dia',
+  'three-times-daily': 'Três vezes ao dia',
+  'twice-weekly': 'Duas vezes por semana',
+  'three-times-weekly': 'Três vezes por semana',
+  weekly: 'Uma vez por semana',
+  'as-needed': 'Quando necessário',
+};
+
 /** Portuguese label for a published route value; unknown values are shown as published. */
 export function routeLabel(value: string | null | undefined): string {
   return routes[(value ?? '').trim().toLowerCase()] ?? value ?? '';
+}
+
+/** Portuguese label for a published dose frequency; unknown values are shown as published. */
+export function frequencyLabel(value: string | null | undefined): string {
+  const raw = (value ?? '').trim();
+  return frequencies[raw.toLowerCase()] ?? raw;
 }
 
 const first = (value: string | string[] | undefined): string => (

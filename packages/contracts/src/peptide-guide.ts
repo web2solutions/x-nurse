@@ -9,7 +9,8 @@ const scalarKeys = new Set([
   'frequencyPt', 'routeEn', 'routePt', 'routesEn', 'routesPt', 'concentration', 'shelfLife',
   'reconstShelfLife', 'mixedShelfBasis', 'mixedShelfWhyEn', 'mixedShelfWhyPt', 'scienceAlignment',
   'evidenceNote', 'reviewedAt', 'moleculeFormat', 'moleculeSource', 'moleculeStatus',
-  'moleculeStructure', 'halfLife', 'vialSize', 'commonDose', 'primaryRoute', 'storageTemperature',
+  'moleculeStructure', 'halfLife', 'vialSize', 'offeredVialMg', 'commonDose', 'primaryRoute',
+  'storageTemperature',
   'regulatoryStatus', 'evidenceGrade', 'safetyGrade', 'references',
 ]);
 const textKeys = new Set([

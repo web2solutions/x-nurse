@@ -11,7 +11,7 @@ import { CopyValue } from './guide-chrome';
  */
 export function ComboNetwork({ name, combos, hrefFor }: { name: string; combos: Combo[]; hrefFor: Record<string, string> }) {
   const [group, setGroup] = useState<'all' | Combo['group']>('all');
-  const [focus, setFocus] = useState<string | null>(null);
+  const [focus, setFocus] = useState<string>(combos[0]?.name ?? '');
   if (!combos.length) return null;
   const shown = combos.filter((combo) => group === 'all' || combo.group === group);
   const place = (combo: Combo, index: number, list: Combo[]) => {
@@ -21,7 +21,7 @@ export function ComboNetwork({ name, combos, hrefFor }: { name: string; combos: 
     const angle = (position / Math.max(1, ring.length)) * Math.PI * 2 - Math.PI / 2 + (combo.group === 'supplement' ? 0.3 : 0);
     return { x: 200 + Math.cos(angle) * radius, y: 200 + Math.sin(angle) * radius, index };
   };
-  const current = combos.find((combo) => combo.name === focus);
+  const current = shown.find((combo) => combo.name === focus) ?? shown[0] ?? null;
   const groups = [...new Set(combos.map((combo) => combo.group))];
   return <div data-testid="combo-network">
     {groups.length > 1 ? <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Filtrar combinações">
@@ -33,8 +33,8 @@ export function ComboNetwork({ name, combos, hrefFor }: { name: string; combos: 
         <circle cx="200" cy="200" r="165" fill="none" className="stroke-border" strokeDasharray="3 5" />
         {shown.map((combo, index) => {
           const point = place(combo, index, shown);
-          const on = focus === combo.name;
-          return <g key={combo.name} className="cursor-pointer" onClick={() => setFocus(on ? null : combo.name)}>
+          const on = current?.name === combo.name;
+          return <g key={combo.name} className="cursor-pointer" onClick={() => setFocus(combo.name)}>
             <line x1="200" y1="200" x2={point.x} y2={point.y} className={on ? 'stroke-accent' : 'stroke-border'} strokeWidth={on ? 2 : 1} />
             <circle cx={point.x} cy={point.y} r={on ? 9 : 7} className={combo.group === 'peptide' ? 'fill-accent' : 'fill-info'} />
             <text x={point.x} y={point.y + (point.y > 200 ? 22 : -14)} textAnchor="middle" className="fill-foreground text-[11px]">{combo.name.length > 18 ? `${combo.name.slice(0, 17)}…` : combo.name}</text>
@@ -43,21 +43,15 @@ export function ComboNetwork({ name, combos, hrefFor }: { name: string; combos: 
         <circle cx="200" cy="200" r="34" className="fill-primary/25 stroke-primary" strokeWidth="2" />
         <text x="200" y="204" textAnchor="middle" className="fill-foreground text-[12px] font-semibold">{name.length > 12 ? `${name.slice(0, 11)}…` : name}</text>
       </svg>
-      <div>
-        {current ? <p className="mb-3 rounded-xl border border-accent/30 bg-accent/5 p-3 text-sm"><strong>{current.name}.</strong> <span className="text-muted">{current.reason || 'Associação citada sem justificativa no registro.'}</span></p> : null}
-        <ul className="guide-fill-2 !gap-2">
-          {shown.map((combo) => {
-            const href = hrefFor[combo.name.toLowerCase()];
-            return <li key={combo.name} className="rounded-xl border border-border bg-card/50 p-3 text-sm">
-              <div className="flex items-start justify-between gap-2">
-                <button type="button" onClick={() => setFocus(combo.name)} className="text-left font-medium hover:text-accent">{combo.name}</button>
-                <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] ${combo.group === 'peptide' ? 'bg-accent/10 text-accent' : 'bg-info/10 text-info'}`}>{combo.group === 'peptide' ? 'peptídeo' : 'suplemento'}</span>
-              </div>
-              {combo.reason ? <p className="mt-1 text-xs leading-relaxed text-muted">{combo.reason}</p> : null}
-              {href ? <a href={href} className="mt-2 inline-block text-xs text-accent hover:underline">Ver ficha</a> : null}
-            </li>;
-          })}
-        </ul>
+      <div className="min-w-0">
+        <div role="tablist" aria-label="Combinações descritas" className="flex flex-wrap gap-1">
+          {shown.map((combo) => <button key={combo.name} type="button" role="tab" aria-selected={current?.name === combo.name} aria-label={combo.reason ? `${combo.name}. ${combo.reason}` : combo.name} onClick={() => setFocus(combo.name)} className="min-h-9 rounded-lg border border-border px-2 text-left text-[11px] aria-selected:border-accent aria-selected:bg-accent/10">{combo.name}</button>)}
+        </div>
+        {current ? <div role="tabpanel" className="mt-3 rounded-xl border border-border p-3">
+          <p className="flex items-center gap-2 text-sm font-semibold">{current.name}<span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${current.group === 'peptide' ? 'bg-accent/10 text-accent' : 'bg-info/10 text-info'}`}>{current.group === 'peptide' ? 'peptídeo' : 'suplemento'}</span></p>
+          <p className="mt-2 text-sm leading-snug">{current.reason || 'Associação citada sem justificativa no registro.'}</p>
+          {hrefFor[current.name.toLowerCase()] ? <a href={hrefFor[current.name.toLowerCase()]} className="mt-2 inline-block text-xs text-accent hover:underline">Ver ficha</a> : null}
+        </div> : null}
       </div>
     </div>
   </div>;
@@ -89,30 +83,85 @@ export function ReferenceList({ references }: { references: Reference[] }) {
   </div>;
 }
 
-/** Stored identifiers with copy buttons and public database links. */
-export function TechDetails({ rows }: { rows: { label: string; value: string; href?: string }[] }) {
-  if (!rows.length) return null;
-  return <dl className="guide-fill-3 !gap-3" data-testid="tech-details">
-    {rows.map((row) => <div key={row.label} className="min-w-0 rounded-xl border border-border bg-card/50 p-4">
-      <dt className="flex items-center justify-between gap-2 text-xs text-muted">{row.label}<CopyValue value={row.value} label={row.label} /></dt>
-      <dd className="mt-1 break-words font-mono text-sm">{row.href ? <a href={row.href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-accent">{row.value}<ExternalLink className="size-3" aria-hidden /></a> : row.value}</dd>
-    </div>)}
-  </dl>;
+type DetailRow = {
+  label: string;
+  value: string;
+  href?: string;
+  copy?: boolean;
+  formula?: boolean;
+  phrase?: boolean;
+  wide?: boolean;
+};
+
+function FormulaText({ value }: { value: string }) {
+  const chemical = /^[A-Za-z0-9()[\]+\-·.]+$/u.test(value) && /\d/u.test(value);
+  if (!chemical) return <span className="font-mono text-base">{value}</span>;
+  return <span className="font-mono text-lg leading-none tracking-tight">{value.split(/(\d+)/u).map((part, index) => (
+    /\d/u.test(part) ? <sub key={`${part}-${index}`} className="text-[0.65em]">{part}</sub> : <span key={`${part}-${index}`}>{part}</span>
+  ))}</span>;
 }
 
-/** Discard date from a mixing date and the published shelf range. Local only. */
+function FactValue({ row }: { row: DetailRow }) {
+  if (row.formula) return <FormulaText value={row.value} />;
+  if (!row.href) return row.value;
+  return <a href={row.href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-accent">{row.value}<ExternalLink className="size-3 shrink-0" aria-hidden /></a>;
+}
+
+function FactTile({ row }: { row: DetailRow }) {
+  let valueClass = 'mt-1 break-words font-mono text-sm';
+  if (row.formula) valueClass = 'mt-1';
+  else if (row.phrase) valueClass = 'mt-1 text-sm leading-snug';
+  return <div className="bg-card px-3 py-3">
+    <div className="flex items-start justify-between gap-2">
+      <dt className="text-[11px] leading-4 text-muted">{row.label}</dt>
+      {row.copy ? <CopyValue value={row.value} label={row.label} /> : null}
+    </div>
+    <dd className={valueClass}><FactValue row={row} /></dd>
+  </div>;
+}
+
+/** Chemical identity: formula up front, short facts in a grid, long phrases on their own row. */
+export function TechDetails({ rows }: { rows: DetailRow[] }) {
+  if (!rows.length) return null;
+  const lead = rows.filter((row) => row.formula);
+  const wide = rows.filter((row) => row.wide && !row.formula);
+  const cells = rows.filter((row) => !row.formula && !row.wide);
+  return <div className="mt-3 overflow-hidden rounded-xl border border-border bg-border" data-testid="tech-details">
+    <dl className="grid gap-px">
+      {lead.map((row) => <FactTile key={row.label} row={row} />)}
+      {cells.length ? <div className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-px">{cells.map((row) => <FactTile key={row.label} row={row} />)}</div> : null}
+      {wide.map((row) => <FactTile key={row.label} row={row} />)}
+    </dl>
+  </div>;
+}
+
+function noonToday(): Date {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
+}
+
+function shiftDay(date: Date, days: number): Date {
+  const copy = new Date(date);
+  copy.setDate(copy.getDate() + days);
+  return copy;
+}
+
+function dayLabel(date: Date): string {
+  return date.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+/** Discard day from a mixing day and the published shelf range. Starts today. Local only. */
 export function DiscardDate({ minDays, maxDays }: { minDays: number; maxDays: number }) {
-  const [mixed, setMixed] = useState('');
-  const date = mixed ? new Date(`${mixed}T12:00:00`) : null;
-  const add = (days: number) => {
-    if (!date) return '';
-    const copy = new Date(date);
-    copy.setDate(copy.getDate() + days);
-    return copy.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
-  };
-  return <div className="rounded-2xl border border-border bg-card/50 p-4" data-testid="discard-date">
-    <label className="text-xs text-muted">Data em que o frasco foi preparado<input type="date" value={mixed} onChange={(event) => setMixed(event.target.value)} className="mt-1 block min-h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground" /></label>
-    <p className="mt-3 text-sm" aria-live="polite">{date ? (minDays === maxDays ? <>Descarte descrito em <strong className="font-mono">{add(maxDays)}</strong>.</> : <>Descarte descrito entre <strong className="font-mono">{add(minDays)}</strong> e <strong className="font-mono">{add(maxDays)}</strong>.</>) : <span className="text-muted">Escolha a data para ver o descarte pelo prazo de {minDays === maxDays ? `${maxDays}` : `${minDays}–${maxDays}`} dias.</span>}</p>
+  const [mixed, setMixed] = useState(noonToday);
+  const step = 'inline-flex size-10 items-center justify-center rounded-xl border border-border text-lg';
+  return <div className="py-2" data-testid="discard-date">
+    <p className="text-xs text-muted">Data em que o frasco foi preparado</p>
+    <div className="mt-1 flex items-center gap-2">
+      <button type="button" className={step} aria-label="Dia anterior" onClick={() => setMixed((current) => shiftDay(current, -1))}>−</button>
+      <p className="font-mono text-sm">{dayLabel(mixed)}</p>
+      <button type="button" className={step} aria-label="Dia seguinte" onClick={() => setMixed((current) => shiftDay(current, 1))}>+</button>
+    </div>
+    <p className="mt-3 text-sm" aria-live="polite">{minDays === maxDays ? <>Descarte descrito em <strong className="font-mono">{dayLabel(shiftDay(mixed, maxDays))}</strong>.</> : <>Descarte descrito entre <strong className="font-mono">{dayLabel(shiftDay(mixed, minDays))}</strong> e <strong className="font-mono">{dayLabel(shiftDay(mixed, maxDays))}</strong>.</>}</p>
   </div>;
 }
 

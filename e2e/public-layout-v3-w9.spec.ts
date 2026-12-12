@@ -50,6 +50,7 @@ test('the sheet groups questions by topic, maps the cited sites and starts a com
     await page.goto(`${origins.site}/peptideos/${scenario.slug}#pergunta-8`);
     await expect(page.locator('#pergunta-8')).toHaveAttribute('open', '');
 
+    await page.getByRole('navigation', { name: 'Nesta ficha' }).getByRole('link', { name: 'Aplicação' }).click();
     const technique = page.locator('#tecnica');
     await expect(technique.getByRole('list', { name: 'Ordem de rodízio na ordem do texto' })).toContainText('1 Abdômen');
     await expect(technique.getByRole('img', { name: /^Corte da pele com a agulha a 45° e 90°/u })).toBeVisible();
