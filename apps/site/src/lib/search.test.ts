@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { productSchema, type Product, type StackSummary } from '@x-nurse/contracts';
 import {
   buildSearchIndex, catalogsFromRecords, matchSearch, searchHref, searchKind,

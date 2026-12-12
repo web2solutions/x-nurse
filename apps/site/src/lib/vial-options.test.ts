@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import {
   concentrationMgPerMl, diluentChoices, startingWater, vialOptionsMg,
 } from './vial-options';
