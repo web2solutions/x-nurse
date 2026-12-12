@@ -1,14 +1,23 @@
 #!/usr/bin/env bash
+set +x
 set -euo pipefail
 : "${CIRCLE_SHA1:?Tested commit is required}"
 test "${CIRCLE_BRANCH:-}" = main
 [[ "$CIRCLE_SHA1" =~ ^[a-f0-9]{40}$ ]]
 fingerprint='SHA256:p9JOfZpuBsxDHI/yFLPOwc1jPTWxLHxAn1FETDGe/FQ'
-key_file="$HOME/.ssh/id_rsa_4733e6a7180d80a42b26e7ceff3ad804"
-if [ ! -f "$key_file" ]; then
-  echo 'The dedicated dev-sync write key is missing.' >&2
-  exit 1
-fi
+sync_private_key=${XNU_DEV_SYNC_SSH_KEY:?The restricted dev-sync context credential is missing}
+export -n sync_private_key
+unset XNU_DEV_SYNC_SSH_KEY
+umask 077
+key_dir=$(mktemp -d "${TMPDIR:-/tmp}/xnu-dev-sync.XXXXXX")
+trap 'rm -rf -- "$key_dir"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+chmod 0700 "$key_dir"
+key_file="$key_dir/key"
+printf '%s\n' "$sync_private_key" > "$key_file"
+unset sync_private_key
+chmod 0600 "$key_file"
 test "$(ssh-keygen -lf "$key_file" -E sha256 | awk '{print $2}')" = "$fingerprint"
 export GIT_SSH_COMMAND="ssh -i '$key_file' -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes"
 git remote set-url origin git@github.com:web2solutions/x-nurse.git

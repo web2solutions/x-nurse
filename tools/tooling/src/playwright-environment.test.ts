@@ -12,6 +12,8 @@ it('010/AC-002.1, AC-006.1 real Playwright webServer overlays exempt only applic
   const root = process.cwd();
   const execution = new EngineeringProcess(root);
   const node = execution.nodeExecutable();
+  const parentWorker = process.env.JEST_WORKER_ID;
+  const parentGuard = process.env.XNU_TOOLING_RUNTIME;
   const fixture = mkdtempSync(path.join(tmpdir(), 'xnu playwright env '));
   // Reserve distinct ephemeral ports together; a collision after release fails closed
   // because Playwright never reuses an existing server.
@@ -69,6 +71,7 @@ import { test, expect } from ${JSON.stringify(path.join(root, 'node_modules/@pla
 import { spawnSync } from 'node:child_process';
 test('real application boundaries under an inherited engineering guard', async ({ request }) => {
   expect(Boolean(process.versions.bun)).toBe(true);
+  expect(process.env.JEST_WORKER_ID).toBeUndefined();
   const forbidden = spawnSync(${JSON.stringify(node)}, ['-e', 'process.stdout.write("must not run")'],
     { env: process.env, encoding: 'utf8' });
   expect(forbidden.status).not.toBe(0);
@@ -101,19 +104,25 @@ test('real application boundaries under an inherited engineering guard', async (
         path.join(fixture, 'playwright.config.mjs')])}`,
     ].join('\n');
     const evidence = path.join(fixture, 'runtime.jsonl');
+    const environment: NodeJS.ProcessEnv = {
+      ...process.env,
+      PATH: [path.dirname(node), '/usr/bin', '/bin'].join(path.delimiter),
+      NODE_OPTIONS: '',
+      XNU_NODE_EXECUTABLE: node,
+      XNU_TOOLING_ATTESTATION_FILE: evidence,
+    };
+    // Bun's isolated unit worker exposes Jest compatibility metadata. The nested
+    // Playwright runner owns its own workers; keep the sourced engineering guard intact.
+    delete environment.JEST_WORKER_ID;
     const result = spawnSync('sh', ['-c', command], {
       cwd: root,
-      env: {
-        ...process.env,
-        PATH: [path.dirname(node), '/usr/bin', '/bin'].join(path.delimiter),
-        NODE_OPTIONS: '',
-        XNU_NODE_EXECUTABLE: node,
-        XNU_TOOLING_ATTESTATION_FILE: evidence,
-      },
+      env: environment,
       encoding: 'utf8',
       timeout: 30_000,
     });
     expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
+    expect(process.env.JEST_WORKER_ID).toBe(parentWorker);
+    expect(process.env.XNU_TOOLING_RUNTIME).toBe(parentGuard);
     expect(result.stdout).toContain('1 passed');
     const records = readFileSync(evidence, 'utf8').trim().split('\n')
       .map((line) => JSON.parse(line) as { applicationRuntime?: string });

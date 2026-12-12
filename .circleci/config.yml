@@ -269,9 +269,6 @@ jobs:
     steps:
       - checkout:
           method: full
-      - add_ssh_keys:
-          fingerprints:
-            - SHA256:p9JOfZpuBsxDHI/yFLPOwc1jPTWxLHxAn1FETDGe/FQ
       - run:
           name: Fast-forward dev to the current tested main commit
           command: bash .circleci/sync-dev.sh
@@ -281,6 +278,7 @@ workflows:
       - checks
       - e2e
       - sync-dev:
+          context: x-nurse-dev-sync
           requires:
             - checks
             - e2e
