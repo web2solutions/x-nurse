@@ -9,37 +9,40 @@ import {
   ApiFailure, type RevealedContent, type RevealKind, type RevealsListingView, type SealedItemView,
 } from '@x-nurse/contracts';
 import { api } from '../api';
+import { useLanguage, type OfficeLanguage } from '../language';
 
-const kindLabel: Record<RevealKind, string> = {
-  dose_note: 'Nota de dose',
-  health_profile: 'Perfil de saúde',
-  lab_result: 'Exame',
-  measurement: 'Medida',
+type Translate = (pt: string, en: string) => string;
+
+const kindLabel: Record<RevealKind, Record<OfficeLanguage, string>> = {
+  dose_note: { pt: 'Nota de dose', en: 'Dose note' },
+  health_profile: { pt: 'Perfil de saúde', en: 'Health profile' },
+  lab_result: { pt: 'Exame', en: 'Lab result' },
+  measurement: { pt: 'Medida', en: 'Measurement' },
 };
 
-const fieldLabel: Record<string, string> = {
-  note: 'Nota',
-  weightKg: 'Peso (kg)',
-  heightCm: 'Altura (cm)',
-  biologicalSex: 'Sexo biológico',
-  dateOfBirth: 'Nascimento',
-  goals: 'Objetivos',
-  healthNotes: 'Notas de saúde',
+const fieldLabel: Record<string, Record<OfficeLanguage, string>> = {
+  note: { pt: 'Nota', en: 'Note' },
+  weightKg: { pt: 'Peso (kg)', en: 'Weight (kg)' },
+  heightCm: { pt: 'Altura (cm)', en: 'Height (cm)' },
+  biologicalSex: { pt: 'Sexo biológico', en: 'Biological sex' },
+  dateOfBirth: { pt: 'Nascimento', en: 'Date of birth' },
+  goals: { pt: 'Objetivos', en: 'Goals' },
+  healthNotes: { pt: 'Notas de saúde', en: 'Health notes' },
 };
 
 const minutesChoices = [5, 10, 15, 20, 30, 45, 60];
 
-/** The Portuguese message for a refused reveal call. */
-export function revealFailure(failure: unknown): string {
+/** The message for a refused reveal call, in the interface language. */
+export function revealFailure(failure: unknown, t: Translate): string {
   const code = failure instanceof ApiFailure ? failure.code : 'unexpected';
   const messages: Record<string, string> = {
-    role_denied: 'Seu papel não permite revelar dados de saúde.',
-    session_ended: 'Sua sessão terminou. Entre de novo.',
-    validation_failed: 'Escreva um motivo de 10 a 500 caracteres.',
-    not_found: 'Este item não existe mais.',
-    reveal_expired: 'A revelação expirou; o conteúdo voltou a ficar oculto.',
+    role_denied: t('Seu papel não permite revelar dados de saúde.', 'Your role does not allow revealing health data.'),
+    session_ended: t('Sua sessão terminou. Entre de novo.', 'Your session ended. Sign in again.'),
+    validation_failed: t('Escreva um motivo de 10 a 500 caracteres.', 'Write a reason of 10 to 500 characters.'),
+    not_found: t('Este item não existe mais.', 'This item no longer exists.'),
+    reveal_expired: t('A revelação expirou; o conteúdo voltou a ficar oculto.', 'The reveal expired; the content is hidden again.'),
   };
-  return messages[code] ?? 'Não foi possível concluir. Tente de novo.';
+  return messages[code] ?? t('Não foi possível concluir. Tente de novo.', 'It did not work. Try again.');
 }
 
 type Shown = { content: RevealedContent; expiresAt: string };
@@ -48,8 +51,8 @@ function itemKey(item: Pick<SealedItemView, 'kind' | 'itemId'>): string {
   return `${item.kind}:${item.itemId}`;
 }
 
-function clock(value: string): string {
-  return new Date(value).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+function clock(value: string, language: OfficeLanguage): string {
+  return new Date(value).toLocaleTimeString(language === 'en' ? 'en-US' : 'pt-BR', { hour: '2-digit', minute: '2-digit' });
 }
 
 /**
@@ -60,6 +63,7 @@ function clock(value: string): string {
 export function HealthRevealPanel({
   token, accountId, superAdmin,
 }: { token: string; accountId: string; superAdmin: boolean }) {
+  const { language, t } = useLanguage();
   const reasonId = useId();
   const minutesId = useId();
   const [listing, setListing] = useState<RevealsListingView | null>(null);
@@ -76,9 +80,9 @@ export function HealthRevealPanel({
       setListing(found);
       setMinutes(found.revealMinutes);
     } catch (failure) {
-      setNotice(revealFailure(failure));
+      setNotice(revealFailure(failure, t));
     }
-  }, [token, accountId]);
+  }, [token, accountId, t]);
 
   useEffect(() => {
     setShown({});
@@ -97,11 +101,11 @@ export function HealthRevealPanel({
       setShown((current) => Object.fromEntries(
         Object.entries(current).filter(([, entry]) => new Date(entry.expiresAt).getTime() > now),
       ));
-      setNotice('A revelação expirou; o conteúdo voltou a ficar oculto.');
+      setNotice(t('A revelação expirou; o conteúdo voltou a ficar oculto.', 'The reveal expired; the content is hidden again.'));
       void load();
     }, Math.max(0, next - Date.now()));
     return () => window.clearTimeout(timer);
-  }, [shown, load]);
+  }, [shown, load, t]);
 
   const show = async (item: SealedItemView, reveal: { id: string; expiresAt: string }) => {
     try {
@@ -109,7 +113,7 @@ export function HealthRevealPanel({
       const entry: Shown = { content, expiresAt: reveal.expiresAt };
       setShown((current) => ({ ...current, [itemKey(item)]: entry }));
     } catch (failure) {
-      setNotice(revealFailure(failure));
+      setNotice(revealFailure(failure, t));
       void load();
     }
   };
@@ -124,12 +128,12 @@ export function HealthRevealPanel({
         kind: asking.kind, itemId: asking.itemId, justification: reason.trim(),
       });
       await show(asking, reveal);
-      setNotice(`Revelado até ${clock(reveal.expiresAt)}. A leitura ficou registrada na auditoria.`);
+      setNotice(t(`Revelado até ${clock(reveal.expiresAt, language)}. A leitura ficou registrada na auditoria.`, `Revealed until ${clock(reveal.expiresAt, language)}. The read was recorded in the audit.`));
       setAsking(null);
       setReason('');
       void load();
     } catch (failure) {
-      setNotice(revealFailure(failure));
+      setNotice(revealFailure(failure, t));
     } finally {
       setBusy(false);
     }
@@ -138,9 +142,9 @@ export function HealthRevealPanel({
   const saveMinutes = async () => {
     try {
       const saved = await api.adminSetRevealMinutes(token, minutes);
-      setNotice(`Duração da revelação: ${saved} minutos.`);
+      setNotice(t(`Duração da revelação: ${saved} minutos.`, `Reveal duration: ${saved} minutes.`));
     } catch (failure) {
-      setNotice(revealFailure(failure));
+      setNotice(revealFailure(failure, t));
     }
   };
 
@@ -151,14 +155,14 @@ export function HealthRevealPanel({
     <section className="space-y-3 rounded-lg border border-border bg-card p-4" aria-labelledby="reveal-title" data-testid="health-reveal">
       <h3 id="reveal-title" className="flex items-center gap-2 text-sm font-medium">
         <ShieldAlert className="size-4 text-accent" aria-hidden />
-        Dados de saúde (cifrados)
+        {t('Dados de saúde (cifrados)', 'Health data (sealed)')}
       </h3>
       <p className="text-xs text-muted">
-        {`Ficam ocultos. Revelar exige um motivo, vale por ${listing?.revealMinutes ?? 15} minutos e fica na auditoria.`}
+        {t(`Ficam ocultos. Revelar exige um motivo, vale por ${listing?.revealMinutes ?? 15} minutos e fica na auditoria.`, `Stay hidden. Revealing needs a reason, lasts ${listing?.revealMinutes ?? 15} minutes, and is recorded in the audit.`)}
       </p>
-      {listing === null ? <p className="text-xs text-muted">Carregando…</p> : null}
+      {listing === null ? <p className="text-xs text-muted">{t('Carregando…', 'Loading…')}</p> : null}
       {listing && listing.items.length === 0 ? (
-        <p className="text-sm text-muted" data-testid="reveal-empty">Esta conta não tem dados de saúde guardados.</p>
+        <p className="text-sm text-muted" data-testid="reveal-empty">{t('Esta conta não tem dados de saúde guardados.', 'This account has no health data stored.')}</p>
       ) : null}
       <ul className="space-y-2">
         {(listing?.items ?? []).map((item) => {
@@ -167,22 +171,22 @@ export function HealthRevealPanel({
             <li key={itemKey(item)} className="rounded-md border border-border p-3" data-testid={`reveal-item-${item.itemId}`}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-sm">
-                  <span className="font-medium">{kindLabel[item.kind]}</span>
-                  <span className="text-muted">{` · ${item.memberName} · ${new Date(`${item.onDay}T00:00:00`).toLocaleDateString('pt-BR')}`}</span>
+                  <span className="font-medium">{kindLabel[item.kind][language]}</span>
+                  <span className="text-muted">{` · ${item.memberName} · ${new Date(`${item.onDay}T00:00:00`).toLocaleDateString(language === 'en' ? 'en-US' : 'pt-BR')}`}</span>
                 </span>
                 {visible ? (
-                  <StatusBadge tone="warning">{`Visível até ${clock(visible.expiresAt)}`}</StatusBadge>
+                  <StatusBadge tone="warning">{t(`Visível até ${clock(visible.expiresAt, language)}`, `Visible until ${clock(visible.expiresAt, language)}`)}</StatusBadge>
                 ) : null}
                 {!visible && item.reveal ? (
                   <Button variant="secondary" size="sm" onClick={() => { void show(item, item.reveal!); }}>
                     <Eye className="size-4" aria-hidden />
-                    Ver
+                    {t('Ver', 'View')}
                   </Button>
                 ) : null}
                 {!visible && !item.reveal ? (
                   <Button variant="secondary" size="sm" onClick={() => { setNotice(null); setAsking(item); }}>
                     <EyeOff className="size-4" aria-hidden />
-                    Revelar
+                    {t('Revelar', 'Reveal')}
                   </Button>
                 ) : null}
               </div>
@@ -190,13 +194,13 @@ export function HealthRevealPanel({
                 <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm" data-testid="revealed-content">
                   {visible.content.fields.map((field) => (
                     <div key={field.field} className="contents">
-                      <dt className="text-muted">{fieldLabel[field.field] ?? field.field}</dt>
+                      <dt className="text-muted">{fieldLabel[field.field]?.[language] ?? field.field}</dt>
                       <dd>{field.value}</dd>
                     </div>
                   ))}
                 </dl>
               ) : (
-                <p className="mt-1 font-mono text-xs text-subtle" aria-label="Conteúdo oculto">••••••••</p>
+                <p className="mt-1 font-mono text-xs text-subtle" aria-label={t('Conteúdo oculto', 'Hidden content')}>••••••••</p>
               )}
             </li>
           );
@@ -204,25 +208,25 @@ export function HealthRevealPanel({
       </ul>
       {superAdmin && listing ? (
         <div className="flex flex-wrap items-end gap-2 border-t border-border pt-3">
-          <label htmlFor={minutesId} className="text-xs font-medium">Duração da revelação</label>
+          <label htmlFor={minutesId} className="text-xs font-medium">{t('Duração da revelação', 'Reveal duration')}</label>
           <Select id={minutesId} className="h-8 w-32" value={minutes} onChange={(event) => setMinutes(Number(event.target.value))}>
-            {minutesChoices.map((choice) => <option key={choice} value={choice}>{`${choice} minutos`}</option>)}
+            {minutesChoices.map((choice) => <option key={choice} value={choice}>{t(`${choice} minutos`, `${choice} minutes`)}</option>)}
           </Select>
-          <Button variant="ghost" size="sm" onClick={() => { void saveMinutes(); }}>Salvar duração</Button>
+          <Button variant="ghost" size="sm" onClick={() => { void saveMinutes(); }}>{t('Salvar duração', 'Save duration')}</Button>
         </div>
       ) : null}
       {notice ? <p role="status" className="text-sm" data-testid="reveal-notice">{notice}</p> : null}
       <ConfirmDialog
         open={asking !== null}
-        title="Revelar este dado de saúde?"
-        description={asking ? `${kindLabel[asking.kind]} de ${asking.memberName}. O motivo e a leitura ficam registrados.` : ''}
-        confirmLabel="Revelar"
+        title={t('Revelar este dado de saúde?', 'Reveal this health datum?')}
+        description={asking ? t(`${kindLabel[asking.kind][language]} de ${asking.memberName}. O motivo e a leitura ficam registrados.`, `${kindLabel[asking.kind][language]} of ${asking.memberName}. The reason and the read are recorded.`) : ''}
+        confirmLabel={t('Revelar', 'Reveal')}
         busy={busy || !reasonOk}
         onConfirm={() => { void open(); }}
         onCancel={() => { setAsking(null); setReason(''); }}
       >
         <div className="flex flex-col gap-1.5">
-          <label htmlFor={reasonId} className="text-sm font-medium">Motivo da revelação</label>
+          <label htmlFor={reasonId} className="text-sm font-medium">{t('Motivo da revelação', 'Reason for the reveal')}</label>
           <textarea
             id={reasonId}
             className="min-h-24 rounded-md border border-border bg-background p-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -231,7 +235,7 @@ export function HealthRevealPanel({
             onChange={(event) => setReason(event.target.value)}
             aria-describedby={`${reasonId}-hint`}
           />
-          <span id={`${reasonId}-hint`} className="text-xs text-muted">{`${reasonLength}/500 · mínimo de 10 caracteres`}</span>
+          <span id={`${reasonId}-hint`} className="text-xs text-muted">{t(`${reasonLength}/500 · mínimo de 10 caracteres`, `${reasonLength}/500 · minimum of 10 characters`)}</span>
         </div>
       </ConfirmDialog>
     </section>

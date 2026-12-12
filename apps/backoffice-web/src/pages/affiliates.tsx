@@ -11,33 +11,38 @@ import {
   type CommissionView, type PayoutDecisionInput, type PayoutView,
 } from '@x-nurse/contracts';
 import { api } from '../api';
+import { useLanguage, type OfficeLanguage } from '../language';
 import { useOfficeSession } from '../session';
 
 type Tone = 'success' | 'warning' | 'neutral' | 'danger' | 'info';
-const states: Record<string, [Tone, string]> = {
-  pending: ['warning', 'Pendente'],
-  requested: ['warning', 'Solicitado'],
-  approved: ['info', 'Aprovado'],
-  rejected: ['danger', 'Rejeitado'],
-  paid: ['success', 'Pago'],
-};
+type Translate = (pt: string, en: string) => string;
+
+function states(t: Translate): Record<string, [Tone, string]> {
+  return {
+    pending: ['warning', t('Pendente', 'Pending')],
+    requested: ['warning', t('Solicitado', 'Requested')],
+    approved: ['info', t('Aprovado', 'Approved')],
+    rejected: ['danger', t('Rejeitado', 'Rejected')],
+    paid: ['success', t('Pago', 'Paid')],
+  };
+}
 
 const money = (cents: number) => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-const when = (value: string | null) => (value === null ? '—'
-  : new Date(value).toLocaleDateString('pt-BR', { dateStyle: 'short' }));
+const when = (value: string | null, language: OfficeLanguage) => (value === null ? '—'
+  : new Date(value).toLocaleDateString(language === 'en' ? 'en-US' : 'pt-BR', { dateStyle: 'short' }));
 const today = () => new Date().toISOString().slice(0, 10);
 
-/** The Portuguese message for a refused affiliate call. */
-export function affiliateFailure(failure: unknown): string {
+/** The message for a refused affiliate call, in the interface language. */
+export function affiliateFailure(failure: unknown, t: Translate): string {
   const code = failure instanceof ApiFailure ? failure.code : 'unexpected';
   const messages: Record<string, string> = {
-    invalid_transition: 'Esse item mudou de situação. Atualize e tente de novo.',
-    validation_failed: 'Revise o motivo, a data e a referência.',
-    role_denied: 'Seu papel não decide comissões e saques.',
-    session_ended: 'Sua sessão terminou. Entre de novo.',
-    not_found: 'Item não encontrado. Atualize a lista.',
+    invalid_transition: t('Esse item mudou de situação. Atualize e tente de novo.', 'This item changed state. Refresh and try again.'),
+    validation_failed: t('Revise o motivo, a data e a referência.', 'Review the reason, the date, and the reference.'),
+    role_denied: t('Seu papel não decide comissões e saques.', 'Your role does not decide commissions and payouts.'),
+    session_ended: t('Sua sessão terminou. Entre de novo.', 'Your session ended. Sign in again.'),
+    not_found: t('Item não encontrado. Atualize a lista.', 'Item not found. Refresh the list.'),
   };
-  return messages[code] ?? 'Não foi possível concluir. Tente de novo.';
+  return messages[code] ?? t('Não foi possível concluir. Tente de novo.', 'It did not work. Try again.');
 }
 
 type Target = { kind: 'commission' | 'payout'; id: string; amountCents: number };
@@ -74,6 +79,7 @@ type Asking = { target: Target; action: Action } | null;
  */
 export function AffiliatesPage() {
   const { session } = useOfficeSession();
+  const { language, t } = useLanguage();
   const [rows, setRows] = useState<AffiliateSummaryView[] | null>(null);
   const [current, setCurrent] = useState<AffiliateDetailView | null>(null);
   const [tab, setTab] = useState<'commissions' | 'payouts'>('payouts');
@@ -92,9 +98,9 @@ export function AffiliatesPage() {
       setRows(await api.adminAffiliates(session.token));
     } catch (failure) {
       setRows([]);
-      setMessage(affiliateFailure(failure));
+      setMessage(affiliateFailure(failure, t));
     }
-  }, [session]);
+  }, [session, t]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -106,7 +112,7 @@ export function AffiliatesPage() {
     try {
       setCurrent(await api.adminAffiliate(session.token, row.id));
     } catch (failure) {
-      setMessage(affiliateFailure(failure));
+      setMessage(affiliateFailure(failure, t));
     }
   };
 
@@ -132,11 +138,15 @@ export function AffiliatesPage() {
         ? await api.adminDecideCommission(token, current.id, target.id, commission)
         : await api.adminDecidePayout(token, current.id, target.id, payout);
       setCurrent(next);
-      setMessage({ approve: 'Aprovado.', reject: 'Rejeitado com o motivo registrado.', pay: 'Marcado como pago.' }[action]);
+      setMessage({
+        approve: t('Aprovado.', 'Approved.'),
+        reject: t('Rejeitado com o motivo registrado.', 'Rejected with the reason recorded.'),
+        pay: t('Marcado como pago.', 'Marked as paid.'),
+      }[action]);
       setAsking(null);
       await load();
     } catch (failure) {
-      setMessage(affiliateFailure(failure));
+      setMessage(affiliateFailure(failure, t));
       setAsking(null);
     } finally {
       setBusy(false);
@@ -146,7 +156,7 @@ export function AffiliatesPage() {
   const columns: Column<AffiliateSummaryView>[] = [
     {
       key: 'code',
-      header: 'Afiliado',
+      header: t('Afiliado', 'Affiliate'),
       sortValue: (row) => row.code,
       cell: (row) => (
         <span className="min-w-0">
@@ -156,20 +166,20 @@ export function AffiliatesPage() {
       ),
     },
     {
-      key: 'clicks', header: 'Cliques', align: 'end', hideBelow: 'md', sortValue: (row) => row.clicks, cell: (row) => <span className="tabular-nums">{row.clicks}</span>,
+      key: 'clicks', header: t('Cliques', 'Clicks'), align: 'end', hideBelow: 'md', sortValue: (row) => row.clicks, cell: (row) => <span className="tabular-nums">{row.clicks}</span>,
     },
     {
-      key: 'signUps', header: 'Cadastros', align: 'end', hideBelow: 'md', sortValue: (row) => row.signUps, cell: (row) => <span className="tabular-nums">{row.signUps}</span>,
+      key: 'signUps', header: t('Cadastros', 'Sign-ups'), align: 'end', hideBelow: 'md', sortValue: (row) => row.signUps, cell: (row) => <span className="tabular-nums">{row.signUps}</span>,
     },
     {
-      key: 'pending', header: 'Pendente', align: 'end', hideBelow: 'lg', sortValue: (row) => row.pendingCents, cell: (row) => <span className="tabular-nums text-muted">{money(row.pendingCents)}</span>,
+      key: 'pending', header: t('Pendente', 'Pending'), align: 'end', hideBelow: 'lg', sortValue: (row) => row.pendingCents, cell: (row) => <span className="tabular-nums text-muted">{money(row.pendingCents)}</span>,
     },
     {
-      key: 'balance', header: 'Saldo a pagar', align: 'end', sortValue: (row) => row.balanceCents, cell: (row) => <span className="tabular-nums font-medium">{money(row.balanceCents)}</span>,
+      key: 'balance', header: t('Saldo a pagar', 'Balance to pay'), align: 'end', sortValue: (row) => row.balanceCents, cell: (row) => <span className="tabular-nums font-medium">{money(row.balanceCents)}</span>,
     },
     {
       key: 'payouts',
-      header: 'Saques abertos',
+      header: t('Saques abertos', 'Open payouts'),
       align: 'end',
       sortValue: (row) => row.openPayouts,
       cell: (row) => (row.openPayouts > 0 ? <StatusBadge tone="warning">{String(row.openPayouts)}</StatusBadge> : <span className="text-subtle">—</span>),
@@ -183,15 +193,15 @@ export function AffiliatesPage() {
     }
     return (
       <span className="flex flex-wrap justify-end gap-1">
-        {waiting ? <Button size="sm" variant="secondary" onClick={() => ask(target, 'approve')}>Aprovar</Button> : null}
-        {waiting ? <Button size="sm" variant="ghost" onClick={() => ask(target, 'reject')}>Rejeitar</Button> : null}
-        {state === 'approved' ? <Button size="sm" variant="secondary" onClick={() => ask(target, 'pay')}>Marcar como pago</Button> : null}
+        {waiting ? <Button size="sm" variant="secondary" onClick={() => ask(target, 'approve')}>{t('Aprovar', 'Approve')}</Button> : null}
+        {waiting ? <Button size="sm" variant="ghost" onClick={() => ask(target, 'reject')}>{t('Rejeitar', 'Reject')}</Button> : null}
+        {state === 'approved' ? <Button size="sm" variant="secondary" onClick={() => ask(target, 'pay')}>{t('Marcar como pago', 'Mark as paid')}</Button> : null}
       </span>
     );
   };
 
   const item = (entry: CommissionView | PayoutView, kind: Target['kind']) => {
-    const [tone, label] = states[entry.state]!;
+    const [tone, label] = states(t)[entry.state]!;
     const at = 'createdAt' in entry ? entry.createdAt : entry.requestedAt;
     return (
       <li key={entry.id} data-testid={`${kind}-${entry.id}`} className="space-y-1 rounded-lg border border-border p-3 text-sm">
@@ -200,14 +210,14 @@ export function AffiliatesPage() {
           <StatusBadge tone={tone}>{label}</StatusBadge>
         </span>
         <span className="block text-[11px] text-subtle">
-          {`${kind === 'commission' ? 'Cadastro em' : 'Pedido em'} ${when(at)}`}
-          {entry.decidedByEmail ? ` · decidido por ${entry.decidedByEmail}` : ''}
+          {`${kind === 'commission' ? t('Cadastro em', 'Sign-up at') : t('Pedido em', 'Requested at')} ${when(at, language)}`}
+          {entry.decidedByEmail ? ` · ${t('decidido por', 'decided by')} ${entry.decidedByEmail}` : ''}
         </span>
-        {entry.rejectionReason ? <span className="block text-muted">{`Motivo: ${entry.rejectionReason}`}</span> : null}
+        {entry.rejectionReason ? <span className="block text-muted">{t(`Motivo: ${entry.rejectionReason}`, `Reason: ${entry.rejectionReason}`)}</span> : null}
         {entry.paidAt ? (
           <span className="block text-muted">
-            {`Pago em ${when(entry.paidAt)}`}
-            {'externalReference' in entry && entry.externalReference ? ` · ref. ${entry.externalReference}` : ''}
+            {`${t('Pago em', 'Paid on')} ${when(entry.paidAt, language)}`}
+            {'externalReference' in entry && entry.externalReference ? ` · ${t('ref.', 'ref.')} ${entry.externalReference}` : ''}
           </span>
         ) : null}
         {actions({ kind, id: entry.id, amountCents: entry.amountCents }, entry.state)}
@@ -223,13 +233,19 @@ export function AffiliatesPage() {
     : <ol className="space-y-2">{entries.map((entry) => item(entry, kind))}</ol>);
 
   const asked = asking ? {
-    approve: 'Aprovar', reject: 'Rejeitar', pay: 'Marcar como pago',
+    approve: t('Aprovar', 'Approve'),
+    reject: t('Rejeitar', 'Reject'),
+    pay: t('Marcar como pago', 'Mark as paid'),
   }[asking.action] : '';
   const commissionTitles = {
-    approve: 'Aprovar comissão?', reject: 'Rejeitar comissão?', pay: 'Marcar comissão como paga?',
+    approve: t('Aprovar comissão?', 'Approve commission?'),
+    reject: t('Rejeitar comissão?', 'Reject commission?'),
+    pay: t('Marcar comissão como paga?', 'Mark commission as paid?'),
   };
   const payoutTitles = {
-    approve: 'Aprovar saque?', reject: 'Rejeitar saque?', pay: 'Marcar saque como pago?',
+    approve: t('Aprovar saque?', 'Approve payout?'),
+    reject: t('Rejeitar saque?', 'Reject payout?'),
+    pay: t('Marcar saque como pago?', 'Mark payout as paid?'),
   };
   let title = '';
   if (asking) {
@@ -241,10 +257,10 @@ export function AffiliatesPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Afiliados" description={rows === null ? 'Carregando…' : `${rows.length} afiliados`} />
+      <PageHeader title={t('Afiliados', 'Affiliates')} description={rows === null ? t('Carregando…', 'Loading…') : t(`${rows.length} afiliados`, `${rows.length} affiliates`)} />
       {message && current === null ? <p role="status" className="rounded-lg border border-border bg-card p-3 text-sm">{message}</p> : null}
       <DataTable
-        caption="Afiliados"
+        caption={t('Afiliados', 'Affiliates')}
         columns={columns}
         rows={rows ?? []}
         rowKey={(row) => row.id}
@@ -254,8 +270,8 @@ export function AffiliatesPage() {
         testId="affiliates-table"
         empty={{
           icon: <HandCoins />,
-          title: 'Nenhum afiliado',
-          description: rows === null ? 'Carregando…' : 'Afiliados aparecem aqui quando uma conta ativa o link.',
+          title: t('Nenhum afiliado', 'No affiliate'),
+          description: rows === null ? t('Carregando…', 'Loading…') : t('Afiliados aparecem aqui quando uma conta ativa o link.', 'Affiliates appear here when an account activates the link.'),
         }}
       />
       <DetailDrawer
@@ -269,26 +285,26 @@ export function AffiliatesPage() {
           <div className="space-y-5">
             {message ? <p role="status" data-testid="affiliate-message" className="rounded-lg border border-border bg-card p-3 text-sm">{message}</p> : null}
             <Facts items={[
-              { label: 'Link', value: <span className="break-all font-mono text-xs">{current.link}</span> },
-              { label: 'Cliques', value: String(current.clicks) },
-              { label: 'Cadastros', value: String(current.signUps) },
-              { label: 'Pendente', value: money(current.pendingCents) },
-              { label: 'Saldo a pagar', value: <span data-testid="affiliate-balance">{money(current.balanceCents)}</span> },
-              { label: 'Pago', value: money(current.paidCents) },
+              { label: t('Link', 'Link'), value: <span className="break-all font-mono text-xs">{current.link}</span> },
+              { label: t('Cliques', 'Clicks'), value: String(current.clicks) },
+              { label: t('Cadastros', 'Sign-ups'), value: String(current.signUps) },
+              { label: t('Pendente', 'Pending'), value: money(current.pendingCents) },
+              { label: t('Saldo a pagar', 'Balance to pay'), value: <span data-testid="affiliate-balance">{money(current.balanceCents)}</span> },
+              { label: t('Pago', 'Paid'), value: money(current.paidCents) },
             ]}
             />
             <Tabs
-              label="Movimentos"
+              label={t('Movimentos', 'Movements')}
               value={tab}
               onChange={setTab}
               tabs={[
-                { id: 'payouts', label: `Saques (${current.payouts.length})` },
-                { id: 'commissions', label: `Comissões (${current.commissions.length})` },
+                { id: 'payouts', label: t(`Saques (${current.payouts.length})`, `Payouts (${current.payouts.length})`) },
+                { id: 'commissions', label: t(`Comissões (${current.commissions.length})`, `Commissions (${current.commissions.length})`) },
               ]}
             />
-            {tab === 'payouts' ? movements(current.payouts, 'payout', 'Nenhum saque pedido.') : null}
+            {tab === 'payouts' ? movements(current.payouts, 'payout', t('Nenhum saque pedido.', 'No payout requested.')) : null}
             {tab === 'commissions'
-              ? movements(current.commissions, 'commission', 'Nenhuma comissão.')
+              ? movements(current.commissions, 'commission', t('Nenhuma comissão.', 'No commission.'))
               : null}
           </div>
         ) : null}
@@ -297,11 +313,11 @@ export function AffiliatesPage() {
         open={asking !== null}
         onClose={() => setAsking(null)}
         title={title}
-        description={asking ? `Valor: ${money(asking.target.amountCents)}.` : undefined}
+        description={asking ? t(`Valor: ${money(asking.target.amountCents)}.`, `Amount: ${money(asking.target.amountCents)}.`) : undefined}
       >
         <form onSubmit={(event) => { void decide(event); }} className="space-y-4">
           {asking?.action === 'reject' ? (
-            <Field label="Motivo da rejeição" hint="Obrigatório. Fica no histórico e no aviso ao afiliado.">
+            <Field label={t('Motivo da rejeição', 'Rejection reason')} hint={t('Obrigatório. Fica no histórico e no aviso ao afiliado.', 'Required. Kept in the history and in the notice to the affiliate.')}>
               {(id) => (
                 <Textarea
                   id={id}
@@ -315,11 +331,11 @@ export function AffiliatesPage() {
           ) : null}
           {asking?.action === 'pay' ? (
             <>
-              <Field label="Data do pagamento">
+              <Field label={t('Data do pagamento', 'Payment date')}>
                 {(id) => <Input id={id} type="date" max={today()} required value={paidAt} onChange={(event) => setPaidAt(event.target.value)} />}
               </Field>
               {asking.target.kind === 'payout' ? (
-                <Field label="Referência externa" hint="Identificador da transferência, por exemplo o código do Pix.">
+                <Field label={t('Referência externa', 'External reference')} hint={t('Identificador da transferência, por exemplo o código do Pix.', 'The transfer identifier, for example the Pix code.')}>
                   {(id) => (
                     <Input
                       id={id}
@@ -333,7 +349,7 @@ export function AffiliatesPage() {
             </>
           ) : null}
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="ghost" onClick={() => setAsking(null)}>Cancelar</Button>
+            <Button type="button" variant="ghost" onClick={() => setAsking(null)}>{t('Cancelar', 'Cancel')}</Button>
             <Button type="submit" disabled={busy || !ready}>{asked}</Button>
           </div>
         </form>

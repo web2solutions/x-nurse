@@ -12,7 +12,7 @@ import {
 import { api } from '../api';
 import { useOfficeSession } from '../session';
 import { roleLabels, roleLabelsEn } from '../areas';
-import { useLanguage } from '../language';
+import { useLanguage, type OfficeLanguage } from '../language';
 import { actionName, formatWhen } from './audit-names';
 
 function dayLabel(day: string): string {
@@ -74,12 +74,13 @@ function DayChart({
 const activityColumns = (
   t: (pt: string, en: string) => string,
   labels: Record<string, string>,
+  language: OfficeLanguage,
 ): Column<AuditEntry>[] => [
   {
     key: 'at',
     header: t('Quando', 'When'),
     className: 'w-44 whitespace-nowrap font-mono text-xs text-muted',
-    cell: (entry) => formatWhen(entry.at),
+    cell: (entry) => formatWhen(entry.at, language),
   },
   {
     key: 'operator',
@@ -91,7 +92,7 @@ const activityColumns = (
       </span>
     ),
   },
-  { key: 'action', header: t('Ação', 'Action'), cell: (entry) => actionName(entry.action) },
+  { key: 'action', header: t('Ação', 'Action'), cell: (entry) => actionName(entry.action, language) },
   {
     key: 'target', header: t('Alvo', 'Target'), hideBelow: 'lg', className: 'max-w-56 truncate font-mono text-xs text-muted', cell: (entry) => entry.target,
   },
@@ -200,7 +201,7 @@ export function DashboardPage() {
         </div>
         <DataTable
           caption={t('Atividade recente', 'Recent activity')}
-          columns={activityColumns(t, language === 'en' ? roleLabelsEn : roleLabels)}
+          columns={activityColumns(t, language === 'en' ? roleLabelsEn : roleLabels, language)}
           rows={activity ?? []}
           rowKey={(entry) => entry.id}
           pageSize={10}
