@@ -10,126 +10,77 @@ import {
 } from '@x-nurse/ui';
 import { ApiFailure, type AdminAccount, type AdminAccountSearch } from '@x-nurse/contracts';
 import { api } from '../api';
+import { useLanguage, type OfficeLanguage } from '../language';
 import { useOfficeSession } from '../session';
 import { HealthRevealPanel } from './health-reveal';
 import { deletionFailure } from './deletions';
 
-const statusLabel: Record<AdminAccount['status'], [tone: 'success' | 'warning', label: string]> = {
-  active: ['success', 'Ativa'],
-  pending: ['warning', 'Verificação pendente'],
-};
+type Translate = (pt: string, en: string) => string;
 
-/** The Portuguese message for a refused accounts call. */
-export function accountsFailure(failure: unknown): string {
+function statusLabel(
+  state: AdminAccount['status'],
+  t: Translate,
+): [tone: 'success' | 'warning', label: string] {
+  return state === 'active'
+    ? ['success', t('Ativa', 'Active')]
+    : ['warning', t('Verificação pendente', 'Pending verification')];
+}
+
+/** The message for a refused accounts call, in the interface language. */
+export function accountsFailure(failure: unknown, t: Translate): string {
   const code = failure instanceof ApiFailure ? failure.code : 'unexpected';
   const messages: Record<string, string> = {
-    role_denied: 'Seu papel não permite consultar contas.',
-    session_ended: 'Sua sessão terminou. Entre de novo.',
-    validation_failed: 'Revise a busca destacada.',
-    already_confirmed: 'Esta conta já confirmou o e-mail.',
-    no_password: 'Esta conta não entra com senha; não há o que recuperar.',
-    not_found: 'A conta não existe mais.',
+    role_denied: t('Seu papel não permite consultar contas.', 'Your role does not allow reading accounts.'),
+    session_ended: t('Sua sessão terminou. Entre de novo.', 'Your session ended. Sign in again.'),
+    validation_failed: t('Revise a busca destacada.', 'Fix the highlighted search.'),
+    already_confirmed: t('Esta conta já confirmou o e-mail.', 'This account already confirmed the e-mail.'),
+    no_password: t('Esta conta não entra com senha; não há o que recuperar.', 'This account does not sign in with a password; there is nothing to recover.'),
+    not_found: t('A conta não existe mais.', 'The account no longer exists.'),
   };
-  return messages[code] ?? 'Não foi possível concluir. Tente de novo.';
+  return messages[code] ?? t('Não foi possível concluir. Tente de novo.', 'It did not work. Try again.');
 }
 
 type SupportMail = 'confirmation' | 'recovery';
 
 const deletionMin = 10;
 
-type SupportCopy = { title: string; body: string; action: string; sent: string };
-
-const supportCopy: Record<SupportMail, SupportCopy> = {
-  confirmation: {
-    title: 'Reenviar a confirmação?',
-    body: 'A conta recebe um novo link de confirmação, válido por 24 horas.',
-    action: 'Reenviar confirmação',
-    sent: 'Link de confirmação enviado para',
-  },
-  recovery: {
-    title: 'Enviar o link de recuperação?',
-    body: 'A conta recebe um link para definir uma nova senha, válido por 1 hora. '
-      + 'Você não vê nem define a senha.',
-    action: 'Enviar recuperação de senha',
-    sent: 'Link de recuperação enviado para',
-  },
-};
+function supportMailCopy(
+  mail: SupportMail,
+  t: Translate,
+): { title: string; body: string; action: string; sent: string } {
+  return mail === 'confirmation'
+    ? {
+      title: t('Reenviar a confirmação?', 'Resend the confirmation?'),
+      body: t('A conta recebe um novo link de confirmação, válido por 24 horas.', 'The account receives a new confirmation link, valid for 24 hours.'),
+      action: t('Reenviar confirmação', 'Resend confirmation'),
+      sent: t('Link de confirmação enviado para', 'Confirmation link sent to'),
+    }
+    : {
+      title: t('Enviar o link de recuperação?', 'Send the recovery link?'),
+      body: t('A conta recebe um link para definir uma nova senha, válido por 1 hora. Você não vê nem define a senha.', 'The account receives a link to set a new password, valid for 1 hour. You never see or set the password.'),
+      action: t('Enviar recuperação de senha', 'Send password recovery'),
+      sent: t('Link de recuperação enviado para', 'Recovery link sent to'),
+    };
+}
 
 function shortId(id: string): string {
   return id.slice(0, 8);
 }
 
-function formatDay(value: string): string {
-  return new Date(`${value.slice(0, 10)}T00:00:00`).toLocaleDateString('pt-BR');
+function formatDay(value: string, language: OfficeLanguage): string {
+  return new Date(`${value.slice(0, 10)}T00:00:00`).toLocaleDateString(language === 'en' ? 'en-US' : 'pt-BR');
 }
 
-function formatAccess(value: string | null): string {
-  return value === null ? 'Nunca' : new Date(value).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+function formatAccess(value: string | null, language: OfficeLanguage, t: Translate): string {
+  if (value === null) {
+    return t('Nunca', 'Never');
+  }
+  return new Date(value).toLocaleString(language === 'en' ? 'en-US' : 'pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 }
 
-function members(count: number): string {
-  return `${count} ${count === 1 ? 'membro' : 'membros'}`;
+function members(count: number, t: Translate): string {
+  return `${count} ${count === 1 ? t('membro', 'member') : t('membros', 'members')}`;
 }
-
-const columns: Column<AdminAccount>[] = [
-  {
-    key: 'email',
-    header: 'Conta',
-    sortValue: (account) => account.email,
-    cell: (account) => (
-      <span className="flex min-w-0 items-center gap-3">
-        <Avatar name={account.email} className="size-7 text-[11px]" />
-        <span className="min-w-0">
-          <span className="block truncate font-medium">{account.email}</span>
-          <span className="block font-mono text-[11px] text-subtle">{`ID ${shortId(account.id)}`}</span>
-        </span>
-      </span>
-    ),
-  },
-  {
-    key: 'group',
-    header: 'Grupo',
-    hideBelow: 'md',
-    sortValue: (account) => account.members,
-    cell: (account) => (
-      <span className="text-muted">
-        <span className="font-mono text-xs">{shortId(account.groupId)}</span>
-        {` · ${members(account.members)}`}
-      </span>
-    ),
-  },
-  {
-    key: 'status',
-    header: 'Status',
-    sortValue: (account) => account.status,
-    cell: (account) => {
-      const [tone, label] = statusLabel[account.status];
-      return <StatusBadge tone={tone}>{label}</StatusBadge>;
-    },
-  },
-  {
-    key: 'usage',
-    header: 'Itens · protocolos',
-    hideBelow: 'xl',
-    align: 'end',
-    sortValue: (account) => account.items,
-    cell: (account) => <span className="font-mono text-xs tabular-nums">{`${account.items} · ${account.protocols}`}</span>,
-  },
-  {
-    key: 'created',
-    header: 'Criada',
-    hideBelow: 'lg',
-    sortValue: (account) => account.createdAt,
-    cell: (account) => <span className="tabular-nums text-muted">{formatDay(account.createdAt)}</span>,
-  },
-  {
-    key: 'access',
-    header: 'Último acesso',
-    hideBelow: 'lg',
-    sortValue: (account) => account.lastAccess,
-    cell: (account) => <span className="text-muted">{formatAccess(account.lastAccess)}</span>,
-  },
-];
 
 /**
  * Customer accounts for support (003/FR-011): search by e-mail or id, filter by status, and a
@@ -137,6 +88,7 @@ const columns: Column<AdminAccount>[] = [
  */
 export function AccountsPage() {
   const { session } = useOfficeSession();
+  const { language, t } = useLanguage();
   const [typed, setTyped] = useState('');
   const [applied, setApplied] = useState('');
   const [status, setStatus] = useState<'' | AdminAccount['status']>('');
@@ -158,12 +110,12 @@ export function AccountsPage() {
       const reason = deletionReason.trim();
       const made = await api.adminRequestDeletion(session.token, selected.id, reason);
       setNotice(made.mailSent
-        ? `Pedido de exclusão registrado. ${selected.email} recebeu o link de confirmação.`
-        : 'Pedido registrado, mas o e-mail falhou. Cancele e peça de novo em instantes.');
+        ? t(`Pedido de exclusão registrado. ${selected.email} recebeu o link de confirmação.`, `Deletion request recorded. ${selected.email} received the confirmation link.`)
+        : t('Pedido registrado, mas o e-mail falhou. Cancele e peça de novo em instantes.', 'Request recorded, but the e-mail failed. Cancel and ask again in a moment.'));
       setDeleting(false);
       setDeletionReason('');
     } catch (failure) {
-      setNotice(deletionFailure(failure));
+      setNotice(deletionFailure(failure, t));
     } finally {
       setBusy(false);
     }
@@ -180,10 +132,10 @@ export function AccountsPage() {
         ? await api.adminResendConfirmation(session.token, selected.id)
         : await api.adminSendRecovery(session.token, selected.id);
       setNotice(sent.mailSent
-        ? `${supportCopy[asking].sent} ${selected.email}.`
-        : 'O envio de e-mail falhou. Tente de novo em instantes.');
+        ? `${supportMailCopy(asking, t).sent} ${selected.email}.`
+        : t('O envio de e-mail falhou. Tente de novo em instantes.', 'The e-mail send failed. Try again in a moment.'));
     } catch (failure) {
-      setNotice(accountsFailure(failure));
+      setNotice(accountsFailure(failure, t));
     } finally {
       setBusy(false);
       setAsking(null);
@@ -211,10 +163,10 @@ export function AccountsPage() {
       setError(null);
     } catch (failure) {
       if (seq === requestSeq.current) {
-        setError(accountsFailure(failure));
+        setError(accountsFailure(failure, t));
       }
     }
-  }, [session, applied]);
+  }, [session, applied, t]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -228,45 +180,105 @@ export function AccountsPage() {
     }
   };
 
+  const columns: Column<AdminAccount>[] = [
+    {
+      key: 'email',
+      header: t('Conta', 'Account'),
+      sortValue: (account) => account.email,
+      cell: (account) => (
+        <span className="flex min-w-0 items-center gap-3">
+          <Avatar name={account.email} className="size-7 text-[11px]" />
+          <span className="min-w-0">
+            <span className="block truncate font-medium">{account.email}</span>
+            <span className="block font-mono text-[11px] text-subtle">{`ID ${shortId(account.id)}`}</span>
+          </span>
+        </span>
+      ),
+    },
+    {
+      key: 'group',
+      header: t('Grupo', 'Group'),
+      hideBelow: 'md',
+      sortValue: (account) => account.members,
+      cell: (account) => (
+        <span className="text-muted">
+          <span className="font-mono text-xs">{shortId(account.groupId)}</span>
+          {` · ${members(account.members, t)}`}
+        </span>
+      ),
+    },
+    {
+      key: 'status',
+      header: t('Status', 'Status'),
+      sortValue: (account) => account.status,
+      cell: (account) => {
+        const [tone, label] = statusLabel(account.status, t);
+        return <StatusBadge tone={tone}>{label}</StatusBadge>;
+      },
+    },
+    {
+      key: 'usage',
+      header: t('Itens · protocolos', 'Items · protocols'),
+      hideBelow: 'xl',
+      align: 'end',
+      sortValue: (account) => account.items,
+      cell: (account) => <span className="font-mono text-xs tabular-nums">{`${account.items} · ${account.protocols}`}</span>,
+    },
+    {
+      key: 'created',
+      header: t('Criada', 'Created'),
+      hideBelow: 'lg',
+      sortValue: (account) => account.createdAt,
+      cell: (account) => <span className="tabular-nums text-muted">{formatDay(account.createdAt, language)}</span>,
+    },
+    {
+      key: 'access',
+      header: t('Último acesso', 'Last access'),
+      hideBelow: 'lg',
+      sortValue: (account) => account.lastAccess,
+      cell: (account) => <span className="text-muted">{formatAccess(account.lastAccess, language, t)}</span>,
+    },
+  ];
+
   const rows = useMemo(
     () => (result?.accounts ?? []).filter((account) => status === '' || account.status === status),
     [result, status],
   );
-  const shown = result === null ? 'Carregando…'
-    : `${result.total} ${result.total === 1 ? 'conta' : 'contas'}${applied === '' ? '' : ` para “${applied}”`}`;
+  const shown = result === null ? t('Carregando…', 'Loading…')
+    : `${result.total} ${result.total === 1 ? t('conta', 'account') : t('contas', 'accounts')}${applied === '' ? '' : ` ${t('para', 'for')} “${applied}”`}`;
   const capped = result !== null && result.total > result.accounts.length;
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Contas" description={shown} />
+      <PageHeader title={t('Contas', 'Accounts')} description={shown} />
       {error ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
-      <FilterBar label="Busca de contas" onApply={search}>
-        <FilterField label="E-mail ou identificador" grow>
+      <FilterBar label={t('Busca de contas', 'Account search')} onApply={search}>
+        <FilterField label={t('E-mail ou identificador', 'E-mail or identifier')} grow>
           {(id) => (
             <span className="relative block">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle" aria-hidden />
-              <Input id={id} aria-label="Buscar contas" type="search" placeholder="cliente@exemplo.com" className="h-9 pl-9" value={typed} onChange={(event) => setTyped(event.target.value)} />
+              <Input id={id} aria-label={t('Buscar contas', 'Search accounts')} type="search" placeholder="cliente@exemplo.com" className="h-9 pl-9" value={typed} onChange={(event) => setTyped(event.target.value)} />
             </span>
           )}
         </FilterField>
-        <FilterField label="Status">
+        <FilterField label={t('Status', 'Status')}>
           {(id) => (
             <Select id={id} className="h-9" value={status} onChange={(event) => setStatus(event.target.value as typeof status)}>
-              <option value="">Todos</option>
-              <option value="active">Ativa</option>
-              <option value="pending">Verificação pendente</option>
+              <option value="">{t('Todos', 'All')}</option>
+              <option value="active">{t('Ativa', 'Active')}</option>
+              <option value="pending">{t('Verificação pendente', 'Pending verification')}</option>
             </Select>
           )}
         </FilterField>
-        <Button type="submit" variant="secondary" size="sm" className="h-9">Buscar</Button>
+        <Button type="submit" variant="secondary" size="sm" className="h-9">{t('Buscar', 'Search')}</Button>
       </FilterBar>
       {capped ? (
         <p className="text-xs text-muted" data-testid="accounts-capped">
-          {`Mostrando as ${result.accounts.length} contas mais recentes de ${result.total}. Refine a busca para encontrar as demais.`}
+          {t(`Mostrando as ${result.accounts.length} contas mais recentes de ${result.total}. Refine a busca para encontrar as demais.`, `Showing the ${result.accounts.length} most recent accounts of ${result.total}. Refine the search to find the rest.`)}
         </p>
       ) : null}
       <DataTable
-        caption="Contas de clientes"
+        caption={t('Contas de clientes', 'Customer accounts')}
         columns={columns}
         rows={rows}
         rowKey={(account) => account.id}
@@ -275,8 +287,8 @@ export function AccountsPage() {
         testId="accounts-table"
         empty={{
           icon: <Users />,
-          title: 'Nenhuma conta',
-          description: result === null ? 'Carregando…' : 'Nenhuma conta encontrada para esta busca.',
+          title: t('Nenhuma conta', 'No accounts'),
+          description: result === null ? t('Carregando…', 'Loading…') : t('Nenhuma conta encontrada para esta busca.', 'No account found for this search.'),
         }}
       />
       <DetailDrawer
@@ -290,44 +302,44 @@ export function AccountsPage() {
           <div className="space-y-6">
             <div className="flex items-center gap-3">
               <Avatar name={selected.email} className="size-11 text-sm" />
-              <StatusBadge tone={statusLabel[selected.status][0]}>
-                {statusLabel[selected.status][1]}
+              <StatusBadge tone={statusLabel(selected.status, t)[0]}>
+                {statusLabel(selected.status, t)[1]}
               </StatusBadge>
             </div>
             <Facts
               items={[
-                { label: 'E-mail', value: <span className="font-mono text-xs">{selected.email}</span> },
-                { label: 'Grupo', value: <span><span className="font-mono text-xs">{shortId(selected.groupId)}</span>{` · ${members(selected.members)}`}</span> },
-                { label: 'Fuso', value: selected.groupTimeZone ?? '—' },
-                { label: 'Cadastrada em', value: formatDay(selected.createdAt) },
-                { label: 'Último acesso', value: formatAccess(selected.lastAccess) },
-                { label: 'Itens', value: <span className="font-mono">{selected.items}</span> },
-                { label: 'Protocolos', value: <span className="font-mono">{selected.protocols}</span> },
+                { label: t('E-mail', 'E-mail'), value: <span className="font-mono text-xs">{selected.email}</span> },
+                { label: t('Grupo', 'Group'), value: <span><span className="font-mono text-xs">{shortId(selected.groupId)}</span>{` · ${members(selected.members, t)}`}</span> },
+                { label: t('Fuso', 'Time zone'), value: selected.groupTimeZone ?? '—' },
+                { label: t('Cadastrada em', 'Signed up'), value: formatDay(selected.createdAt, language) },
+                { label: t('Último acesso', 'Last access'), value: formatAccess(selected.lastAccess, language, t) },
+                { label: t('Itens', 'Items'), value: <span className="font-mono">{selected.items}</span> },
+                { label: t('Protocolos', 'Protocols'), value: <span className="font-mono">{selected.protocols}</span> },
               ]}
             />
             {canSupport ? (
               <section className="space-y-3 rounded-lg border border-border bg-card p-4" aria-labelledby="support-mail-title">
-                <h3 id="support-mail-title" className="text-sm font-medium">Atendimento</h3>
+                <h3 id="support-mail-title" className="text-sm font-medium">{t('Atendimento', 'Support')}</h3>
                 <p className="text-xs text-muted">
-                  O cliente recebe o link por e-mail. O suporte nunca vê nem define a senha.
+                  {t('O cliente recebe o link por e-mail. O suporte nunca vê nem define a senha.', 'The customer receives the link by e-mail. Support never sees or sets the password.')}
                 </p>
                 <div className="flex flex-wrap gap-2">
                   {selected.status === 'pending' ? (
                     <Button variant="secondary" size="sm" onClick={() => { setNotice(null); setAsking('confirmation'); }}>
                       <MailCheck className="size-4" aria-hidden />
-                      {supportCopy.confirmation.action}
+                      {supportMailCopy('confirmation', t).action}
                     </Button>
                   ) : (
                     <Button variant="secondary" size="sm" onClick={() => { setNotice(null); setAsking('recovery'); }}>
                       <KeyRound className="size-4" aria-hidden />
-                      {supportCopy.recovery.action}
+                      {supportMailCopy('recovery', t).action}
                     </Button>
                   )}
                 </div>
                 <div className="border-t border-border pt-3">
                   <Button variant="ghost" size="sm" className="text-danger" onClick={() => { setNotice(null); setDeleting(true); }}>
                     <Trash2 className="size-4" aria-hidden />
-                    Pedir exclusão da conta
+                    {t('Pedir exclusão da conta', 'Request account deletion')}
                   </Button>
                 </div>
                 {notice ? <p role="status" className="text-sm" data-testid="account-support-notice">{notice}</p> : null}
@@ -345,30 +357,30 @@ export function AccountsPage() {
       </DetailDrawer>
       <ConfirmDialog
         open={deleting}
-        title="Pedir a exclusão desta conta?"
-        description={selected ? `${selected.email} recebe um link para confirmar, válido por 7 dias. A exclusão só acontece depois, na tela Exclusões.` : ''}
-        confirmLabel="Registrar pedido"
+        title={t('Pedir a exclusão desta conta?', 'Request the deletion of this account?')}
+        description={selected ? t(`${selected.email} recebe um link para confirmar, válido por 7 dias. A exclusão só acontece depois, na tela Exclusões.`, `${selected.email} receives a link to confirm, valid for 7 days. The deletion only happens afterwards, on the Deletions screen.`) : ''}
+        confirmLabel={t('Registrar pedido', 'Record request')}
         destructive
         busy={busy || deletionReason.trim().length < deletionMin}
         onConfirm={() => { void requestDeletion(); }}
         onCancel={() => { setDeleting(false); setDeletionReason(''); }}
       >
         <label className="flex flex-col gap-1.5 text-sm font-medium">
-          Motivo do pedido
+          {t('Motivo do pedido', 'Reason for the request')}
           <textarea
             className="min-h-24 rounded-md border border-border bg-background p-2 text-sm font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             maxLength={500}
             value={deletionReason}
             onChange={(event) => setDeletionReason(event.target.value)}
           />
-          <span className="text-xs font-normal text-muted">{`${deletionReason.trim().length}/500 · mínimo de ${deletionMin} caracteres`}</span>
+          <span className="text-xs font-normal text-muted">{t(`${deletionReason.trim().length}/500 · mínimo de ${deletionMin} caracteres`, `${deletionReason.trim().length}/500 · minimum of ${deletionMin} characters`)}</span>
         </label>
       </ConfirmDialog>
       <ConfirmDialog
         open={asking !== null}
-        title={asking ? supportCopy[asking].title : ''}
-        description={asking && selected ? `${supportCopy[asking].body} Destino: ${selected.email}.` : ''}
-        confirmLabel={asking ? supportCopy[asking].action : ''}
+        title={asking ? supportMailCopy(asking, t).title : ''}
+        description={asking && selected ? `${supportMailCopy(asking, t).body} ${t('Destino', 'Destination')}: ${selected.email}.` : ''}
+        confirmLabel={asking ? supportMailCopy(asking, t).action : ''}
         busy={busy}
         onConfirm={() => { void sendSupport(); }}
         onCancel={() => setAsking(null)}

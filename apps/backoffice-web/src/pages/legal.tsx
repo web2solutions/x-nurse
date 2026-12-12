@@ -8,23 +8,30 @@ import {
   ApiFailure, type LegalDocumentView, type LegalKindValue,
 } from '@x-nurse/contracts';
 import { api } from '../api';
+import { useLanguage, type OfficeLanguage } from '../language';
 import { useOfficeSession } from '../session';
 
-const kindLabel: Record<LegalKindValue, string> = { terms: 'Termos de uso', privacy: 'Política de privacidade' };
+const kindLabel: Record<OfficeLanguage, Record<LegalKindValue, string>> = {
+  pt: { terms: 'Termos de uso', privacy: 'Política de privacidade' },
+  en: { terms: 'Terms of use', privacy: 'Privacy policy' },
+};
 
-/** The Portuguese message for a refused terms call. */
-export function legalFailure(failure: unknown): string {
+/** The message for a refused terms call, in the interface language. */
+export function legalFailure(
+  failure: unknown,
+  t: (pt: string, en: string) => string,
+): string {
   const code = failure instanceof ApiFailure ? failure.code : 'unexpected';
   const messages: Record<string, string> = {
-    role_denied: 'Só o super admin publica termos e privacidade.',
-    session_ended: 'Sua sessão terminou. Entre de novo.',
-    validation_failed: 'Os dois textos precisam de pelo menos 20 caracteres.',
+    role_denied: t('Só o super admin publica termos e privacidade.', 'Only the super admin publishes terms and privacy.'),
+    session_ended: t('Sua sessão terminou. Entre de novo.', 'Your session ended. Sign in again.'),
+    validation_failed: t('Os dois textos precisam de pelo menos 20 caracteres.', 'Both texts need at least 20 characters.'),
   };
-  return messages[code] ?? 'Não foi possível concluir. Tente de novo.';
+  return messages[code] ?? t('Não foi possível concluir. Tente de novo.', 'It did not work. Try again.');
 }
 
-function when(value: string): string {
-  return new Date(value).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+function when(value: string, language: OfficeLanguage): string {
+  return new Date(value).toLocaleString(language === 'en' ? 'en-US' : 'pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 }
 
 /**
@@ -34,6 +41,7 @@ function when(value: string): string {
  */
 export function LegalPage() {
   const { session } = useOfficeSession();
+  const { language, t } = useLanguage();
   const [kind, setKind] = useState<LegalKindValue>('terms');
   const [documents, setDocuments] = useState<LegalDocumentView[] | null>(null);
   const [bodyPt, setBodyPt] = useState('');
@@ -55,9 +63,9 @@ export function LegalPage() {
       setDocuments(await api.adminLegal(session.token));
     } catch (failure) {
       setDocuments([]);
-      setProblem(legalFailure(failure));
+      setProblem(legalFailure(failure, t));
     }
-  }, [session]);
+  }, [session, t]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -87,9 +95,12 @@ export function LegalPage() {
       });
       setDocuments(next);
       const version = next.find((entry) => entry.kind === kind)?.version ?? 0;
-      setNotice(`${kindLabel[kind]} publicados como versão ${version}. Clientes aceitam no próximo acesso.`);
+      setNotice(t(
+        `${kindLabel[language][kind]} publicados como versão ${version}. Clientes aceitam no próximo acesso.`,
+        `${kindLabel[language][kind]} published as version ${version}. Customers accept it on their next visit.`,
+      ));
     } catch (failure) {
-      setProblem(legalFailure(failure));
+      setProblem(legalFailure(failure, t));
     } finally {
       setAsking(false);
       setBusy(false);
@@ -103,32 +114,32 @@ export function LegalPage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Termos e privacidade"
-        description="Cada publicação cria uma versão nova. Clientes precisam aceitá-la para continuar usando o app."
+        title={t('Termos e privacidade', 'Terms and privacy')}
+        description={t('Cada publicação cria uma versão nova. Clientes precisam aceitá-la para continuar usando o app.', 'Each publish creates a new version. Customers must accept it to keep using the app.')}
       />
       <Tabs
-        label="Documento"
+        label={t('Documento', 'Document')}
         value={kind}
         onChange={(value) => { setKind(value); setNotice(null); setProblem(null); }}
-        tabs={[{ id: 'terms', label: 'Termos de uso' }, { id: 'privacy', label: 'Privacidade' }]}
+        tabs={[{ id: 'terms', label: kindLabel[language].terms }, { id: 'privacy', label: kindLabel[language].privacy }]}
       />
       {notice ? <p role="status" data-testid="legal-notice" className="rounded-lg border border-success/30 bg-success/10 p-3 text-sm">{notice}</p> : null}
       {problem ? <p role="alert" data-testid="legal-problem" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{problem}</p> : null}
-      {documents === null ? <p className="text-sm text-muted">Carregando versões…</p> : (
+      {documents === null ? <p className="text-sm text-muted">{t('Carregando versões…', 'Loading versions…')}</p> : (
       <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <form onSubmit={review} className="space-y-4 rounded-xl border border-border bg-card p-4">
           <p className="text-sm text-muted" data-testid="legal-current">
             {current
-              ? `Versão atual: ${current.version}, publicada em ${when(current.publishedAt)}.`
-              : 'Nenhuma versão publicada ainda.'}
+              ? t(`Versão atual: ${current.version}, publicada em ${when(current.publishedAt, language)}.`, `Current version: ${current.version}, published on ${when(current.publishedAt, language)}.`)
+              : t('Nenhuma versão publicada ainda.', 'No version published yet.')}
           </p>
-          <Field label="Texto em português">
+          <Field label={t('Texto em português', 'Portuguese text')}>
             {(id) => <Textarea id={id} lang="pt" rows={12} required minLength={20} value={bodyPt} onChange={(event) => setBodyPt(event.target.value)} />}
           </Field>
-          <Field label="Texto em inglês">
+          <Field label={t('Texto em inglês', 'English text')}>
             {(id) => <Textarea id={id} lang="en" rows={12} required minLength={20} value={bodyEn} onChange={(event) => setBodyEn(event.target.value)} />}
           </Field>
-          <Field label="Resumo da mudança" hint="Opcional. Aparece para o cliente no aviso de aceite.">
+          <Field label={t('Resumo da mudança', 'Change summary')} hint={t('Opcional. Aparece para o cliente no aviso de aceite.', 'Optional. Shown to the customer in the acceptance notice.')}>
             {(id) => (
               <Input
                 id={id}
@@ -139,21 +150,21 @@ export function LegalPage() {
             )}
           </Field>
           <div className="flex justify-end">
-            <Button type="submit" disabled={busy || !changed}>Publicar nova versão</Button>
+            <Button type="submit" disabled={busy || !changed}>{t('Publicar nova versão', 'Publish new version')}</Button>
           </div>
         </form>
         <section aria-labelledby="legal-history" className="space-y-2">
-          <h2 id="legal-history" className="text-sm font-semibold">Versões publicadas</h2>
-          {versions.length === 0 ? <p className="text-sm text-muted">Nenhuma versão.</p> : (
+          <h2 id="legal-history" className="text-sm font-semibold">{t('Versões publicadas', 'Published versions')}</h2>
+          {versions.length === 0 ? <p className="text-sm text-muted">{t('Nenhuma versão.', 'No version yet.')}</p> : (
             <ol className="space-y-2" data-testid="legal-history-list">
               {versions.map((entry, index) => (
                 <li key={entry.version} className="space-y-1 rounded-lg border border-border p-3 text-sm">
                   <span className="flex items-center justify-between gap-2">
-                    <span className="font-medium">{`Versão ${entry.version}`}</span>
-                    {index === 0 ? <StatusBadge tone="success">Atual</StatusBadge> : null}
+                    <span className="font-medium">{t(`Versão ${entry.version}`, `Version ${entry.version}`)}</span>
+                    {index === 0 ? <StatusBadge tone="success">{t('Atual', 'Current')}</StatusBadge> : null}
                   </span>
-                  <span className="block text-[11px] text-subtle">{`${when(entry.publishedAt)} · ${entry.publishedByEmail ?? 'Operador removido'}`}</span>
-                  <span className="block text-[11px] text-subtle">{`${entry.acceptances} ${entry.acceptances === 1 ? 'aceite' : 'aceites'}`}</span>
+                  <span className="block text-[11px] text-subtle">{`${when(entry.publishedAt, language)} · ${entry.publishedByEmail ?? t('Operador removido', 'Removed operator')}`}</span>
+                  <span className="block text-[11px] text-subtle">{`${entry.acceptances} ${entry.acceptances === 1 ? t('aceite', 'acceptance') : t('aceites', 'acceptances')}`}</span>
                   {entry.changeNote ? <span className="block text-muted">{entry.changeNote}</span> : null}
                 </li>
               ))}
@@ -164,9 +175,9 @@ export function LegalPage() {
       )}
       <ConfirmDialog
         open={asking}
-        title={`Publicar ${kindLabel[kind].toLowerCase()}?`}
-        description="A versão nova vale na hora. Todo cliente vai precisar aceitá-la antes de continuar usando o app. Versões publicadas não podem ser editadas."
-        confirmLabel="Publicar"
+        title={t(`Publicar ${kindLabel[language][kind].toLowerCase()}?`, `Publish ${kindLabel[language][kind].toLowerCase()}?`)}
+        description={t('A versão nova vale na hora. Todo cliente vai precisar aceitá-la antes de continuar usando o app. Versões publicadas não podem ser editadas.', 'The new version takes effect immediately. Every customer must accept it before continuing to use the app. Published versions cannot be edited.')}
+        confirmLabel={t('Publicar', 'Publish')}
         busy={busy}
         onConfirm={() => { void publish(); }}
         onCancel={() => setAsking(false)}

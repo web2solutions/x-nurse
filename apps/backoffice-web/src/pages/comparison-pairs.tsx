@@ -8,23 +8,27 @@ import {
   ApiFailure, type ComparisonPairView, type ContentCategoryView,
 } from '@x-nurse/contracts';
 import { api } from '../api';
+import { useLanguage } from '../language';
 import { useOfficeSession } from '../session';
 
 const limit = 6;
 
-/** The Portuguese message for a refused pair call. */
-export function pairFailure(failure: unknown): string {
+/** The message for a refused pair call, in the interface language. */
+export function pairFailure(
+  failure: unknown,
+  t: (pt: string, en: string) => string,
+): string {
   const code = failure instanceof ApiFailure ? failure.code : 'unexpected';
   const messages: Record<string, string> = {
-    pair_limit: `Esta categoria já tem ${limit} pares. Remova um antes de adicionar outro.`,
-    pair_exists: 'Este par já está na lista.',
-    same_product: 'Escolha dois produtos diferentes.',
-    not_eligible: 'Os dois produtos precisam estar publicados e nesta categoria.',
-    role_denied: 'Seu papel só lê os pares.',
-    session_ended: 'Sua sessão terminou. Entre de novo.',
-    not_found: 'Categoria ou par não encontrado. Atualize a lista.',
+    pair_limit: t(`Esta categoria já tem ${limit} pares. Remova um antes de adicionar outro.`, `This category already has ${limit} pairs. Remove one before adding another.`),
+    pair_exists: t('Este par já está na lista.', 'This pair is already in the list.'),
+    same_product: t('Escolha dois produtos diferentes.', 'Choose two different products.'),
+    not_eligible: t('Os dois produtos precisam estar publicados e nesta categoria.', 'Both products must be published and in this category.'),
+    role_denied: t('Seu papel só lê os pares.', 'Your role only reads the pairs.'),
+    session_ended: t('Sua sessão terminou. Entre de novo.', 'Your session ended. Sign in again.'),
+    not_found: t('Categoria ou par não encontrado. Atualize a lista.', 'Category or pair not found. Refresh the list.'),
   };
-  return messages[code] ?? 'Não foi possível concluir. Tente de novo.';
+  return messages[code] ?? t('Não foi possível concluir. Tente de novo.', 'It did not work. Try again.');
 }
 
 /**
@@ -37,6 +41,7 @@ export function PairsDrawer({ category, writer, onClose }: {
   onClose: () => void;
 }) {
   const { session } = useOfficeSession();
+  const { t } = useLanguage();
   const [pairs, setPairs] = useState<ComparisonPairView[]>([]);
   const [products, setProducts] = useState<{ id: string; name: string }[]>([]);
   const [first, setFirst] = useState('');
@@ -60,9 +65,9 @@ export function PairsDrawer({ category, writer, onClose }: {
       setProducts(published.filter((product) => product.categoryId === category.id)
         .map((product) => ({ id: product.id, name: product.name })));
     } catch (failure) {
-      setMessage(pairFailure(failure));
+      setMessage(pairFailure(failure, t));
     }
-  }, [session, category]);
+  }, [session, category, t]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -74,11 +79,11 @@ export function PairsDrawer({ category, writer, onClose }: {
     setBusy(true);
     try {
       setPairs(await api.adminAddPair(session.token, category.id, [first, second]));
-      setMessage('Par adicionado.');
+      setMessage(t('Par adicionado.', 'Pair added.'));
       setFirst('');
       setSecond('');
     } catch (failure) {
-      setMessage(pairFailure(failure));
+      setMessage(pairFailure(failure, t));
     } finally {
       setBusy(false);
     }
@@ -91,9 +96,9 @@ export function PairsDrawer({ category, writer, onClose }: {
     setBusy(true);
     try {
       setPairs(await api.adminRemovePair(session.token, category.id, pair.id));
-      setMessage('Par removido.');
+      setMessage(t('Par removido.', 'Pair removed.'));
     } catch (failure) {
-      setMessage(pairFailure(failure));
+      setMessage(pairFailure(failure, t));
     } finally {
       setBusy(false);
     }
@@ -102,7 +107,7 @@ export function PairsDrawer({ category, writer, onClose }: {
   const choose = (value: string, onChange: (next: string) => void, label: string) => (
     <Field label={label}>{(id) => (
       <Select id={id} required value={value} onChange={(event) => onChange(event.target.value)}>
-        <option value="">Escolha um produto</option>
+        <option value="">{t('Escolha um produto', 'Choose a product')}</option>
         {products.map((product) => (
           <option key={product.id} value={product.id}>{product.name}</option>
         ))}
@@ -115,20 +120,20 @@ export function PairsDrawer({ category, writer, onClose }: {
     <DetailDrawer
       open={category !== null}
       onClose={onClose}
-      title={category ? `Pares de ${category.namePt}` : ''}
-      subtitle={`${pairs.length} de ${limit} pares sugeridos no site`}
+      title={category ? t(`Pares de ${category.namePt}`, `${category.namePt} pairs`) : ''}
+      subtitle={t(`${pairs.length} de ${limit} pares sugeridos no site`, `${pairs.length} of ${limit} pairs suggested on the site`)}
       testId="pairs-drawer"
     >
       <div className="space-y-6">
         {message ? <p role="status" data-testid="pairs-message" className="rounded-lg border border-border bg-card p-3 text-sm">{message}</p> : null}
-        {pairs.length === 0 ? <p className="text-sm text-muted">Nenhum par sugerido ainda.</p> : (
+        {pairs.length === 0 ? <p className="text-sm text-muted">{t('Nenhum par sugerido ainda.', 'No suggested pair yet.')}</p> : (
           <ol className="space-y-2" data-testid="pairs-list">
             {pairs.map((pair) => (
               <li key={pair.id} className="flex items-center justify-between gap-2 rounded-lg border border-border p-3 text-sm">
                 <span>{`${pair.first.name} × ${pair.second.name}`}</span>
                 {writer ? (
-                  <Button variant="ghost" size="sm" disabled={busy} aria-label={`Remover ${pair.first.name} × ${pair.second.name}`} onClick={() => { void remove(pair); }}>
-                    Remover
+                  <Button variant="ghost" size="sm" disabled={busy} aria-label={t(`Remover ${pair.first.name} × ${pair.second.name}`, `Remove ${pair.first.name} × ${pair.second.name}`)} onClick={() => { void remove(pair); }}>
+                    {t('Remover', 'Remove')}
                   </Button>
                 ) : null}
               </li>
@@ -137,14 +142,14 @@ export function PairsDrawer({ category, writer, onClose }: {
         )}
         {writer ? (
           <form onSubmit={(event) => { void add(event); }} className="space-y-3">
-            <h3 className="text-sm font-semibold">Adicionar par</h3>
+            <h3 className="text-sm font-semibold">{t('Adicionar par', 'Add pair')}</h3>
             {products.length < 2 ? (
-              <p className="text-sm text-muted">A categoria precisa de dois produtos publicados para formar um par.</p>
+              <p className="text-sm text-muted">{t('A categoria precisa de dois produtos publicados para formar um par.', 'The category needs two published products to form a pair.')}</p>
             ) : null}
-            {choose(first, setFirst, 'Primeiro produto')}
-            {choose(second, setSecond, 'Segundo produto')}
+            {choose(first, setFirst, t('Primeiro produto', 'First product'))}
+            {choose(second, setSecond, t('Segundo produto', 'Second product'))}
             <div className="flex justify-end">
-              <Button type="submit" disabled={busy || first === '' || second === ''}>Adicionar par</Button>
+              <Button type="submit" disabled={busy || first === '' || second === ''}>{t('Adicionar par', 'Add pair')}</Button>
             </div>
           </form>
         ) : null}
