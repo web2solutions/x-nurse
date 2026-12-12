@@ -10,6 +10,7 @@ import { ApiFailure, type AdminSignInResponse } from '@x-nurse/contracts';
 import { api } from '../api';
 import { devLogin } from '../dev-login';
 import { useOfficeSession } from '../session';
+import { LanguageSwitch, useLanguage } from '../language';
 
 type Step =
   | { kind: 'password' }
@@ -48,6 +49,7 @@ function BrandArt() {
 export function OfficeSignIn() {
   const go = useNavigate();
   const { start } = useOfficeSession();
+  const { t } = useLanguage();
   const [step, setStep] = useState<Step>({ kind: 'password' });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -85,13 +87,22 @@ export function OfficeSignIn() {
       }
     } catch (failure) {
       if (failure instanceof ApiFailure && failure.code === 'rate_limited') {
-        setError('Muitas tentativas. Aguarde 15 minutos e tente de novo.');
+        setError(t(
+          'Muitas tentativas. Aguarde 15 minutos e tente de novo.',
+          'Too many attempts. Wait 15 minutes and try again.',
+        ));
       } else if (step.kind === 'password') {
-        setError('E-mail ou senha incorretos.');
+        setError(t('E-mail ou senha incorretos.', 'Wrong e-mail or password.'));
       } else if (step.kind === 'code') {
-        setError('Código inválido ou já usado. Aguarde um novo código no app autenticador e tente de novo.');
+        setError(t(
+          'Código inválido ou já usado. Aguarde um novo código no app autenticador e tente de novo.',
+          'Invalid or used code. Wait for a new code in the authenticator app and try again.',
+        ));
       } else {
-        setError('Código inválido ou já usado. Se a janela de ativação expirou, volte e entre de novo para gerar uma nova chave.');
+        setError(t(
+          'Código inválido ou já usado. Se a janela de ativação expirou, volte e entre de novo para gerar uma nova chave.',
+          'Invalid or used code. If the setup window expired, go back and sign in again for a new key.',
+        ));
       }
     } finally {
       setBusy(false);
@@ -112,10 +123,16 @@ export function OfficeSignIn() {
   };
 
   const titles = {
-    password: ['Entrar no backoffice', 'Use sua conta de operador.'],
-    code: ['Verificação em duas etapas', 'Digite o código de 6 dígitos do seu app autenticador.'],
-    enroll: ['Ative a verificação em duas etapas', 'Obrigatória para o seu papel antes de qualquer tela.'],
-  } as const;
+    password: [t('Entrar no backoffice', 'Sign in to the backoffice'), t('Use sua conta de operador.', 'Use your operator account.')],
+    code: [
+      t('Verificação em duas etapas', 'Two-step verification'),
+      t('Digite o código de 6 dígitos do seu app autenticador.', 'Enter the 6-digit code from your authenticator app.'),
+    ],
+    enroll: [
+      t('Ative a verificação em duas etapas', 'Turn on two-step verification'),
+      t('Obrigatória para o seu papel antes de qualquer tela.', 'Your role needs it before any screen.'),
+    ],
+  };
   const [title, description] = titles[step.kind];
   const login = devLogin('operator');
 
@@ -125,27 +142,36 @@ export function OfficeSignIn() {
       illustration={<BrandArt />}
       aside={(
         <div className="max-w-md space-y-4">
-          <p className="flex items-center gap-2 text-sm font-medium text-primary"><ShieldAlert className="size-4" aria-hidden />Acesso restrito a operadores</p>
-          <p className="text-sm text-muted">Toda entrada fica registrada na auditoria com operador, horário e origem.</p>
-          <p className="font-mono text-[11px] uppercase tracking-widest text-subtle">x-nurse · operação · sessão de 30 min</p>
+          <p className="flex items-center gap-2 text-sm font-medium text-primary"><ShieldAlert className="size-4" aria-hidden />{t('Acesso restrito a operadores', 'Operators only')}</p>
+          <p className="text-sm text-muted">
+            {t(
+              'Toda entrada fica registrada na auditoria com operador, horário e origem.',
+              'Every sign-in is audited with the operator, time, and origin.',
+            )}
+          </p>
+          <p className="font-mono text-[11px] uppercase tracking-widest text-subtle">{t('x-nurse · operação · sessão de 30 min', 'x-nurse · operations · 30 min session')}</p>
         </div>
       )}
     >
+      <div className="mb-4 flex justify-end"><LanguageSwitch /></div>
       <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
       <p className="mt-1 text-sm text-muted">{description}</p>
       <form onSubmit={submit} className="mt-8 space-y-4">
         {step.kind === 'password' ? (
           <>
-            <Field label="E-mail">{(id) => <Input id={id} name="email" type="email" autoComplete="username" required maxLength={254} defaultValue={login?.email} />}</Field>
-            <Field label="Senha">{(id) => <Input id={id} name="password" type="password" autoComplete="current-password" required minLength={12} maxLength={128} defaultValue={login?.password} />}</Field>
-            {login ? <p className="text-xs text-muted">Ambiente local: a conta de operador já está preenchida. O primeiro acesso pede o segundo fator.</p> : null}
-            <Button type="submit" className="w-full" disabled={busy}><KeyRound /> Continuar</Button>
+            <Field label={t('E-mail', 'E-mail')}>{(id) => <Input id={id} name="email" type="email" autoComplete="username" required maxLength={254} defaultValue={login?.email} />}</Field>
+            <Field label={t('Senha', 'Password')}>{(id) => <Input id={id} name="password" type="password" autoComplete="current-password" required minLength={12} maxLength={128} defaultValue={login?.password} />}</Field>
+            {login ? <p className="text-xs text-muted">{t(
+              'Ambiente local: a conta de operador já está preenchida. O primeiro acesso pede o segundo fator.',
+              'Local environment: the operator account is filled in. The first sign-in asks for the second factor.',
+            )}</p> : null}
+            <Button type="submit" className="w-full" disabled={busy}><KeyRound /> {t('Continuar', 'Continue')}</Button>
           </>
         ) : (
           <>
             {step.kind === 'enroll' ? (
               <div className="space-y-3 rounded-lg border border-border p-4 text-sm">
-                <p>Adicione esta conta no seu app autenticador. Chave para digitar:</p>
+                <p>{t('Adicione esta conta no seu app autenticador. Chave para digitar:', 'Add this account to your authenticator app. Key to type:')}</p>
                 <div className="flex items-start gap-2">
                   <code data-testid="totp-secret" className="flex-1 break-all font-mono text-base">{step.secret}</code>
                   <Button
@@ -156,15 +182,15 @@ export function OfficeSignIn() {
                     onClick={() => { void copySecret(); }}
                   >
                     {copied ? <Check className="text-success" /> : <Copy />}
-                    {copied ? 'Copiada' : 'Copiar chave'}
+                    {copied ? t('Copiada', 'Copied') : t('Copiar chave', 'Copy key')}
                   </Button>
                 </div>
-                <a href={step.uri} className="inline-block text-primary hover:underline">Abrir no app autenticador</a>
+                <a href={step.uri} className="inline-block text-primary hover:underline">{t('Abrir no app autenticador', 'Open in the authenticator app')}</a>
               </div>
             ) : null}
-            <Field label="Código">{(id) => <Input id={id} name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required className="text-center font-mono text-2xl tracking-[0.5em]" />}</Field>
-            <Button type="submit" className="w-full" disabled={busy}><ShieldCheck /> Verificar</Button>
-            <Button type="button" variant="ghost" className="w-full" onClick={() => { setStep({ kind: 'password' }); setError(null); }}>Voltar</Button>
+            <Field label={t('Código', 'Code')}>{(id) => <Input id={id} name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required className="text-center font-mono text-2xl tracking-[0.5em]" />}</Field>
+            <Button type="submit" className="w-full" disabled={busy}><ShieldCheck /> {t('Verificar', 'Verify')}</Button>
+            <Button type="button" variant="ghost" className="w-full" onClick={() => { setStep({ kind: 'password' }); setError(null); }}>{t('Voltar', 'Back')}</Button>
           </>
         )}
         {error ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}

@@ -2,6 +2,7 @@ import {
   createBrowserRouter, Navigate, RouterProvider,
 } from 'react-router';
 import { OfficeShell } from './shell';
+import { LanguageProvider } from './language';
 import { OfficeSignIn } from './pages/sign-in';
 import { OfficeSessionProvider, RequireOperator } from './session';
 import { DashboardPage } from './pages/dashboard';
@@ -58,8 +59,10 @@ const router = createBrowserRouter([
 
 export function App() {
   return (
-    <OfficeSessionProvider>
-      <RouterProvider router={router} />
-    </OfficeSessionProvider>
+    <LanguageProvider>
+      <OfficeSessionProvider>
+        <RouterProvider router={router} />
+      </OfficeSessionProvider>
+    </LanguageProvider>
   );
 }

@@ -100,7 +100,7 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/backoffice-we
 
 - [ ] T-101
 - [ ] T-102
-- [ ] T-103
+- [ ] T-103 (partial, XNU-67: language switch kept on the device, document language, sign-in, menu, shell, kit and dashboard in English (AC-023.1), `e2e/backoffice-language.spec.ts`; the area screens are XNU-159)
 - [ ] T-104 (partial, XNU-80: catalog screen denies affiliate finance and the API audits it, `e2e/catalog-publish.spec.ts` AC-003.1; other guarded screens open)
 - [x] T-105 (XNU-67: invite by e-mail, accept, regrant, deactivate and reactivate on Postgres; last super admin refused by a database trigger; `e2e/operators.spec.ts`, `operator-admin-flow.test.ts` AC-004.1)
 - [ ] T-106

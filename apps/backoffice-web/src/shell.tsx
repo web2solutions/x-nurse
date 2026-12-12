@@ -8,8 +8,9 @@ import {
 } from '@x-nurse/ui';
 import { RouterLink } from './router-link';
 import { useOfficeSession } from './session';
+import { LanguageSwitch, useLanguage } from './language';
 import {
-  allowed, areaOf, menuFor, roleLabels,
+  allowed, areaLabel, areaOf, menuFor, roleLabels, roleLabelsEn,
 } from './areas';
 
 const WARN_WITHIN_MS = 5 * 60 * 1000;
@@ -22,6 +23,7 @@ function formatRemaining(ms: number): string {
 /** Countdown of the in-memory 30-minute session; turns amber before the operator is signed out. */
 function SessionChip() {
   const { expiresAt } = useOfficeSession();
+  const { t } = useLanguage();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const tick = setInterval(() => setNow(Date.now()), 1000);
@@ -35,14 +37,22 @@ function SessionChip() {
   return (
     <span
       data-testid="session-countdown"
-      title="Sua sessão termina após 30 minutos sem atividade."
+      title={t(
+        'Sua sessão termina após 30 minutos sem atividade.',
+        'Your session ends after 30 minutes without activity.',
+      )}
       className={cn(
         'flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-xs tabular-nums',
         warning ? 'border-warning/40 bg-warning/10 text-warning' : 'border-border bg-card text-muted',
       )}
     >
       <Timer className="size-3.5" aria-hidden />
-      <span className="sr-only">Tempo restante da sessão (termina após 30 minutos sem atividade): </span>
+      <span className="sr-only">
+        {t(
+          'Tempo restante da sessão (termina após 30 minutos sem atividade): ',
+          'Session time left (ends after 30 minutes without activity): ',
+        )}
+      </span>
       {formatRemaining(remaining)}
     </span>
   );
@@ -52,8 +62,10 @@ function SessionChip() {
 function OperatorAccount() {
   const { session, signOut } = useOfficeSession();
   const go = useNavigate();
+  const { language, t } = useLanguage();
+  const labels = language === 'en' ? roleLabelsEn : roleLabels;
   const email = session?.email ?? '';
-  const roles = (session?.roles ?? []).map((role) => roleLabels[role] ?? role).join(', ');
+  const roles = (session?.roles ?? []).map((role) => labels[role] ?? role).join(', ');
   return (
     <>
       <div
@@ -70,8 +82,8 @@ function OperatorAccount() {
       <Button
         variant="ghost"
         size="icon"
-        aria-label="Sair"
-        title="Sair"
+        aria-label={t('Sair', 'Sign out')}
+        title={t('Sair', 'Sign out')}
         onClick={() => { void signOut().then(() => go('/entrar', { replace: true })); }}
       >
         <LogOut />
@@ -86,6 +98,7 @@ export function OfficeShell() {
   // Every screen change asks the API; after 30 idle minutes it answers 401 and the guard
   // sends the operator back to sign in (003/AC-002.3).
   useEffect(() => { void check(); }, [pathname, check]);
+  const { language, t } = useLanguage();
   const roles = session?.roles ?? [];
   const area = areaOf(pathname);
   return (
@@ -94,27 +107,28 @@ export function OfficeShell() {
       Link={RouterLink}
       brand={<Logo suffix="backoffice" />}
       trail={<Logo className="[&>span]:sr-only" />}
-      nav={menuFor(roles)}
+      nav={menuFor(roles, language)}
       topbar={(
         <div className="flex min-w-0 items-center gap-2 text-sm">
           <span className="hidden text-subtle sm:inline">Backoffice</span>
           {area ? (
             <>
               <span className="hidden text-subtle sm:inline" aria-hidden>/</span>
-              <span className="truncate font-medium">{area.label}</span>
+              <span className="truncate font-medium">{areaLabel(area, language)}</span>
             </>
           ) : null}
         </div>
       )}
       account={(
         <>
+          <LanguageSwitch />
           <SessionChip />
           <OperatorAccount />
         </>
       )}
     >
       {area && !allowed(roles, area) ? (
-        <DeniedPanel action={<Link to="/painel" className={buttonVariants({ variant: 'outline' })}>Ir para o painel</Link>} />
+        <DeniedPanel action={<Link to="/painel" className={buttonVariants({ variant: 'outline' })}>{t('Ir para o painel', 'Go to the dashboard')}</Link>} />
       ) : <Outlet />}
     </OperatorShell>
   );
