@@ -88,6 +88,7 @@ export const adminDashboardSchema = z.object({
   items: z.number().int().nonnegative(),
   activeProtocols: z.number().int().nonnegative(),
   publishedProducts: z.number().int().nonnegative(),
+  failedRuns: z.number().int().nonnegative(),
   signUpsPerDay: z.array(dayCountSchema),
   confirmedDosesPerDay: z.array(dayCountSchema),
 });

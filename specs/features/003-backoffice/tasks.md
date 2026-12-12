@@ -113,8 +113,8 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/backoffice-we
 - [x] T-113 (XNU-67: customer sends from `/feedback` in the app; support filters by state, adds notes, and moves new, read, resolved, archived on Postgres; contact e-mail joined only when allowed; `e2e/feedback.spec.ts`, `feedback-flow.test.ts` AC-015.1)
 - [x] T-114 (XNU-67: affiliate list with clicks, sign-ups, pending, balance and paid; commission and payout decisions with a required reason to reject and date plus external reference to pay, enforced by the use case and by table checks; `e2e/affiliates.spec.ts` AC-017.1, `affiliate-flow.test.ts`; the affiliate's own side is XNU-157)
 - [x] T-115 (XNU-83: audit query filters, pagination, detail and CSV export on Postgres; `e2e/audit.spec.ts` AC-018.1 and §6.1 read-own)
-- [ ] T-116
-- [ ] T-117 (partial, XNU-94: aggregate cards and the 14-day series on the real API with no personal data (AC-021.1); `e2e/backoffice-real-reads.spec.ts`; scheduled-work health stays open for T-116)
+- [x] T-116 (XNU-67: Rotinas lists each job with its last run, duration, items and failures, reads a run open for over an hour as failed, and re-runs it with the operator recorded (AC-019.1); Câmbio shows the rate in use and 48 hours of history and records a manual rate with a reason that wins its hour; `e2e/operations.spec.ts`, `operations-flow.test.ts`; the automatic rate source is XNU-158)
+- [x] T-117 (XNU-94, XNU-67: aggregate cards and the 14-day series on the real API with no personal data (AC-021.1), plus failed and partial scheduled runs of the last 7 days; `e2e/backoffice-real-reads.spec.ts`, `e2e/operations.spec.ts`)
 - [x] T-118 (XNU-67: terms and privacy versions published by the super admin; acceptance recorded per version at sign-up and on the customer app's acceptance screen, which holds the app until accepted; `e2e/legal-acceptance.spec.ts` across both apps, run in its own Playwright project after the suite; `legal-documents-flow.test.ts`)
 - [ ] T-119
 - [ ] T-120

@@ -366,3 +366,11 @@ export type {
   AffiliateDetailView, AffiliateSummaryView, CommissionDecisionInput, CommissionView,
   PayoutDecisionInput, PayoutView,
 } from './affiliates';
+export {
+  exchangeRateSchema, exchangeRatesSchema, jobListSchema, jobRerunSchema, jobStatusSchema,
+  manualRateSchema, operationsPaths, scheduledRunSchema,
+} from './operations';
+export type {
+  ExchangeRateView, ExchangeRatesView, JobRerunView, JobStatusView, ManualRateInput,
+  ScheduledRunView,
+} from './operations';

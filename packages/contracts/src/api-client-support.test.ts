@@ -285,3 +285,43 @@ describe('api client affiliates (003/FR-016, FR-017)', () => {
     ]);
   });
 });
+
+describe('api client operations (003/FR-019, FR-020)', () => {
+  it('calls the job and exchange rate routes', async () => {
+    const run = {
+      id,
+      job: 'training-drafts',
+      status: 'succeeded',
+      startedAt: '2026-12-11T10:00:00.000Z',
+      finishedAt: '2026-12-11T10:00:01.000Z',
+      affected: 2,
+      failures: 0,
+      error: null,
+      triggeredByEmail: 'root@example.com',
+    };
+    const jobs = [{ job: 'training-drafts', last: run, recent: [run] }];
+    const rates = {
+      current: {
+        effectiveHour: '2026-12-11T10:00:00.000Z',
+        source: 'manual',
+        rate: 5.2,
+        reason: 'Fonte fora do ar',
+        recordedAt: '2026-12-11T10:05:00.000Z',
+      },
+      history: [],
+    };
+    const { api, calls } = client([
+      [200, { jobs }], [200, { jobs, run }], [200, rates], [200, rates],
+    ]);
+    await expect(api.adminJobs('t')).resolves.toHaveLength(1);
+    await expect(api.adminRerunJob('t', 'training-drafts')).resolves.toMatchObject({ run: { affected: 2 } });
+    await expect(api.adminRates('t')).resolves.toMatchObject({ current: { rate: 5.2 } });
+    await api.adminSetManualRate('t', { rate: 5.2, reason: 'Fonte fora do ar' });
+    expect(calls.map((call) => `${call.method} ${call.url}`)).toEqual([
+      'GET /v1/admin/jobs',
+      'POST /v1/admin/jobs/training-drafts/rerun',
+      'GET /v1/admin/exchange-rates',
+      'POST /v1/admin/exchange-rates',
+    ]);
+  });
+});

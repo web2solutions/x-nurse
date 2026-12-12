@@ -139,7 +139,9 @@ describe('demo accounts (006/FR-023)', () => {
                   (SELECT count(*)::int FROM affiliates) AS affiliates,
                   (SELECT count(*)::int FROM affiliate_clicks) AS clicks,
                   (SELECT count(*)::int FROM affiliate_commissions) AS commissions,
-                  (SELECT count(*)::int FROM affiliate_payouts) AS payouts`,
+                  (SELECT count(*)::int FROM affiliate_payouts) AS payouts,
+                  (SELECT count(*)::int FROM scheduled_runs WHERE status = 'failed') AS failedRuns,
+                  (SELECT count(*)::int FROM exchange_rates) AS rates`,
         );
         expect(support).toEqual([{
           sealed: 5,
@@ -156,6 +158,8 @@ describe('demo accounts (006/FR-023)', () => {
           clicks: 25,
           commissions: 3,
           payouts: 2,
+          failedruns: 1,
+          rates: 25,
         }]);
         expect(again.accounts).toBe(0);
         expect(again.items).toBe(0);

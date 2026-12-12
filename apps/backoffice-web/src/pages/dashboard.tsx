@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import {
-  Activity, BookCheck, Package, ScrollText, UserPlus, Users,
+  Activity, BookCheck, Package, ScrollText, TriangleAlert, UserPlus, Users,
 } from 'lucide-react';
 import {
   DataTable, PageHeader, Panel, StatCard, StatusBadge, buttonVariants, type Column,
@@ -142,13 +142,21 @@ export function DashboardPage() {
         description={dashboard ? `Números agregados, sem dado de cliente · ${count(dashboard.accounts)} contas no total` : 'Carregando…'}
       />
       {error ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 2xl:grid-cols-7">
         <StatCard label="Contas" value={count(dashboard?.accounts)} icon={<Users />} />
         <StatCard label="Ativas em 30 dias" value={count(dashboard?.activeAccounts)} icon={<Activity />} tone="success" />
         <StatCard label="Grupos" value={count(dashboard?.groups)} icon={<UserPlus />} />
         <StatCard label="Itens registrados" value={count(dashboard?.items)} icon={<Package />} tone="accent" />
         <StatCard label="Protocolos ativos" value={count(dashboard?.activeProtocols)} icon={<ScrollText />} tone="accent" />
         <StatCard label="Produtos publicados" value={count(dashboard?.publishedProducts)} icon={<BookCheck />} tone="success" />
+        <div data-testid="dashboard-failed-runs-card">
+          <StatCard
+            label="Falhas de rotinas (7 dias)"
+            value={count(dashboard?.failedRuns)}
+            icon={<TriangleAlert />}
+            tone={dashboard && dashboard.failedRuns > 0 ? 'danger' : 'success'}
+          />
+        </div>
       </div>
       {dashboard ? (
         <div className="grid gap-4 lg:grid-cols-2">
