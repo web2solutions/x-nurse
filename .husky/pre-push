@@ -3,9 +3,12 @@
 # green gates (specs/decisions/0018, which also documents the ssh-idle SIGPIPE 141 that
 # only ssh keepalive fixes — git spawns the transport before this hook starts).
 cat > /dev/null
-pnpm guard history < /dev/null
-pnpm lint < /dev/null
-pnpm typecheck < /dev/null
-pnpm typecheck:site < /dev/null
-pnpm test < /dev/null
-pnpm secrets < /dev/null
+. ./tools/toolchain/environment.sh
+bun run toolchain:check < /dev/null
+bun run guard history < /dev/null
+bun run lint < /dev/null
+bun run typecheck < /dev/null
+bun run typecheck:production < /dev/null
+bun run typecheck:site < /dev/null
+bun run test:coverage < /dev/null
+bun run secrets < /dev/null

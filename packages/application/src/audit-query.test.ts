@@ -1,7 +1,7 @@
 import type { AuditRow } from '@x-nurse/domain';
 import {
   describe, expect, it,
-} from 'vitest';
+} from 'bun:test';
 import AuditQuery, {
   type AuditEntryRecord, type AuditSearch, type AuditStore,
 } from './audit-query';

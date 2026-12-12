@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { saveClientProfile, type ClientProfile } from './profile';
 
 const profile: ClientProfile = {

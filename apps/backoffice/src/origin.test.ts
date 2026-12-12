@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { outDir, serviceWorker } from '../vite.config';
 import {
   adminCookie,
@@ -28,7 +28,7 @@ describe('backoffice origin', () => {
     expect(serviceWorker).toBe(false);
     const source = readFileSync(path.join(root, 'index.html'), 'utf8');
     expect(source).toContain('content="noindex, nofollow"');
-    execFileSync('pnpm', ['exec', 'vite', 'build'], { cwd: root, stdio: 'pipe' });
+    execFileSync(process.execPath, ['--bun', 'vite', 'build'], { cwd: root, stdio: 'pipe' });
     const built = readFileSync(path.join(root, outDir, 'index.html'), 'utf8');
     expect(built).toContain('content="noindex, nofollow"');
     expect(existsSync(path.join(root, outDir, 'sw.js'))).toBe(false);

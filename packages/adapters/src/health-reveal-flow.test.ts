@@ -3,7 +3,7 @@ import { HealthReveals, type OperatorContext } from '@x-nurse/application';
 import type { Sequelize } from 'sequelize';
 import {
   afterEach, beforeEach, describe, expect, it,
-} from 'vitest';
+} from 'bun:test';
 import { dryRunDatabase } from './dry-run-database';
 import HealthFieldVault from './health-field-vault';
 import { migrateUp, migrationsDirectory } from './migrate';

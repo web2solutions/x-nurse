@@ -11,7 +11,7 @@ const fixture = JSON.parse(readFileSync(new URL('../seed/fixtures/guide-insights
 
 test('009/FR-009 published guide insights render their sections; a guide without them shows none', async ({ page, request }) => {
   const database = new URL(process.env.MIGRATION_DATABASE_URL ?? 'postgres://invalid.invalid/').pathname;
-  expect(!!process.env.CI || /^\/xnurse_e2e_\d+$/u.test(database), 'Use the isolated pnpm e2e database.').toBe(true);
+  expect(!!process.env.CI || /^\/xnurse_e2e_\d+$/u.test(database), 'Use the isolated bun run e2e database.').toBe(true);
   const shelf = { sealedShelfDays: null, reconstitutedShelfDays: null };
   const withInsights = await publishProduct(request, shelf);
   const without = await publishProduct(request, shelf);

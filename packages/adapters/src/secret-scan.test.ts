@@ -5,7 +5,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
   afterEach, describe, expect, it,
-} from 'vitest';
+} from 'bun:test';
 import {
   reportTrackedSecrets,
   scanTrackedFiles,

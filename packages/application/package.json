@@ -8,8 +8,5 @@
   },
   "dependencies": {
     "@x-nurse/domain": "workspace:*"
-  },
-  "devDependencies": {
-    "vitest": "5.1.2"
   }
 }

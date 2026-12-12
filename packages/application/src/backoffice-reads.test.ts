@@ -1,7 +1,7 @@
 import type { AuditRow } from '@x-nurse/domain';
 import {
   describe, expect, it,
-} from 'vitest';
+} from 'bun:test';
 import AccountSearch, { accountQueryMaxLength } from './account-search';
 import DashboardSummary from './dashboard-summary';
 import type {

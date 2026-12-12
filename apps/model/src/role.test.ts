@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 
 import { entitySchemaDirectory, readSchemas } from './read-schemas';
 import { areaRole, entityRole, fieldRole } from './role';

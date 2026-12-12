@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { dryRunDatabase } from './dry-run-database';
 import { accountTimeZone, findInventoryItem, withGroup } from './group-access';
 import { migrateDown, migrateUp } from './migrate';

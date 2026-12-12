@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { guideInsights } from './guide-insights';
 
 describe('guide v4 insights on the site', () => {

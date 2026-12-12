@@ -12,7 +12,7 @@ surface — it has no backend and talks to no database.
   (`src/main.ts`, `src/attach.ts`, `src/render.ts`).
 - A small dev-server endpoint serves the schemas as `/entities.json`
   (`src/catalog-http.ts`), read from disk by `src/read-schemas.ts`.
-- vitest for the unit tests beside each module.
+- bun:test for the unit tests beside each module.
 
 ## Reading the board
 
@@ -31,9 +31,9 @@ surface — it has no backend and talks to no database.
 ## Run
 
 ```sh
-pnpm model                              # root shortcut
-pnpm --filter @x-nurse/model dev        # http://127.0.0.1:5175
-pnpm --filter @x-nurse/model preview    # serve the build on the same port
+bun run model                              # root shortcut
+bun run --filter @x-nurse/model dev        # http://127.0.0.1:5175
+bun run --filter @x-nurse/model preview    # serve the build on the same port
 ```
 
 ## Layout
@@ -48,7 +48,7 @@ src/
 ├── attach.ts        # DOM binding and interaction
 ├── render.ts        # HTML rendering (with escaping)
 ├── types.ts         # Catalog, EntitySchema, Area, Cardinality, Obligation, Persistence
-└── *.test.ts        # vitest unit tests
+└── *.test.ts        # bun:test unit tests
 ```
 
 The schemas themselves live at the repository root:

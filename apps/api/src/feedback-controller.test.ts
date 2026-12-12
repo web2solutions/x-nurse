@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import type { FeedbackDesk, FeedbackEntry, OperatorSignIn } from '@x-nurse/application';
 import type CustomerGate from './customer-gate';
 import FeedbackController from './feedback-controller';

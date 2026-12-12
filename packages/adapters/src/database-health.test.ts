@@ -1,11 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import DatabaseHealth from './database-health';
 import { dryRunDatabase } from './dry-run-database';
 import { migrateDown, migrateUp } from './migrate';
 
 const migrationsDirectory = new URL('../migrations/', import.meta.url);
 
-describe('database health', { timeout: 120_000 }, () => {
+describe('database health', () => {
   it('reports unmigrated until a migration is applied, then ok', async () => {
     const sequelize = await dryRunDatabase();
     try {
@@ -28,7 +28,7 @@ describe('database health', { timeout: 120_000 }, () => {
   });
 });
 
-describe('audit privileges', { timeout: 120_000 }, () => {
+describe('audit privileges', () => {
   it('keeps operator audit rows away from the customer role', async () => {
     const sequelize = await dryRunDatabase();
     try {

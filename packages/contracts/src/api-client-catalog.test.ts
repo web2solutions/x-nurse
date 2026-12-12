@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import ApiClient from './api-client';
 import ApiFailure from './api-failure';
 import { catalogPath } from './catalog';
@@ -130,7 +130,7 @@ describe('api client catalog calls (XNU-80)', () => {
       summary: 'Short.',
       weekFrom: 1,
       weekTo: 8,
-      span: 'week',
+      span: 'week' as const,
     };
     const detail = {
       ...summary,
@@ -142,7 +142,7 @@ describe('api client catalog calls (XNU-80)', () => {
         name: 'Ostarine',
         weekFrom: 1,
         weekTo: 8,
-        span: 'week',
+        span: 'week' as const,
         doseMin: 20,
         doseMax: 25,
         unit: 'mg',

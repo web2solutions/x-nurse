@@ -146,7 +146,7 @@ class PublishedCatalogScenario {
 
 test.beforeEach(async () => {
   const database = new URL(process.env.MIGRATION_DATABASE_URL ?? 'postgres://invalid.invalid/').pathname;
-  expect(!!process.env.CI || /^\/xnurse_e2e_\d+$/u.test(database), 'Use pnpm e2e; seeded public visual checks refuse the shared development database.').toBe(true);
+  expect(!!process.env.CI || /^\/xnurse_e2e_\d+$/u.test(database), 'Use bun run e2e; seeded public visual checks refuse the shared development database.').toBe(true);
   const client = await db();
   try {
     await resetAttempts(client);

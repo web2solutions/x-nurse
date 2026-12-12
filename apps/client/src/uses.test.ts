@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { adjustDose, copyMemberUse, phaseDose } from './uses';
 
 describe('member uses', () => {

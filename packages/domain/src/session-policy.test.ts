@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import PasswordPolicy from './password-policy';
 import SessionPolicy from './session-policy';
 

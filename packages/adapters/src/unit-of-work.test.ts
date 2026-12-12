@@ -8,7 +8,7 @@ import {
   type GroupWrites,
   type UnitOfWork,
 } from '@x-nurse/domain';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { dryRunDatabase } from './dry-run-database';
 import { withGroup } from './group-access';
 import { migrateDown, migrateUp } from './migrate';
@@ -68,7 +68,7 @@ async function seedGroup(sequelize: Sequelize): Promise<void> {
   );
 }
 
-describe('unit of work', { timeout: 120_000 }, () => {
+describe('unit of work', () => {
   it('rolls back a dose confirmation when the dose update fails', async () => {
     const sequelize = await dryRunDatabase();
     try {

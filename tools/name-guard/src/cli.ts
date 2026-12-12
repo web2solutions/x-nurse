@@ -5,7 +5,7 @@ import NameGuardCommand from './name-guard-command.ts';
 import PatternSource from './pattern-source.ts';
 
 /*
- * Entry of `pnpm guard staged | message <file> | history` (constitution IX, XNU-1).
+ * Entry of `bun run guard staged | message <file> | history` (constitution IX, XNU-1).
  * Fails closed: without a blocked-name list, nothing passes.
  */
 const patterns = new PatternSource(process.env, os.homedir()).load();

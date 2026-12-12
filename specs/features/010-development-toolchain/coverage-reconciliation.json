@@ -1,0 +1,4989 @@
+{
+  "baselineCommit": "55d2afa1ea05d541afb5d6df50fb34ac2a583f70",
+  "baselineTotals": {
+    "total": 11761,
+    "covered": 11651,
+    "skipped": 0,
+    "pct": 99.06
+  },
+  "nativeTotals": {
+    "covered": 27238,
+    "total": 27383
+  },
+  "executableFiles": 384,
+  "typeOnlyFiles": [
+    "packages/application/src/backoffice-reads.ts",
+    "packages/application/src/group-ports.ts",
+    "packages/application/src/inventory-ports.ts",
+    "packages/application/src/member-ports.ts",
+    "packages/application/src/operator-ports.ts",
+    "packages/application/src/ports.ts",
+    "packages/application/src/profile-ports.ts",
+    "packages/application/src/schedule-ports.ts",
+    "packages/application/src/stack-ports.ts"
+  ],
+  "files": [
+    {
+      "file": "apps/api/src/admin-auth-controller.ts",
+      "baseline": {
+        "total": 32,
+        "covered": 31,
+        "skipped": 0,
+        "pct": 96.87
+      },
+      "native": {
+        "covered": 50,
+        "total": 51
+      }
+    },
+    {
+      "file": "apps/api/src/affiliate-controller.ts",
+      "baseline": {
+        "total": 37,
+        "covered": 36,
+        "skipped": 0,
+        "pct": 97.29
+      },
+      "native": {
+        "covered": 80,
+        "total": 81
+      }
+    },
+    {
+      "file": "apps/api/src/api-config.ts",
+      "baseline": {
+        "total": 67,
+        "covered": 66,
+        "skipped": 0,
+        "pct": 98.5
+      },
+      "native": {
+        "covered": 91,
+        "total": 92
+      }
+    },
+    {
+      "file": "apps/api/src/api-server.ts",
+      "baseline": {
+        "total": 60,
+        "covered": 60,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 98,
+        "total": 98
+      }
+    },
+    {
+      "file": "apps/api/src/audit-controller.ts",
+      "baseline": {
+        "total": 73,
+        "covered": 65,
+        "skipped": 0,
+        "pct": 89.04
+      },
+      "native": {
+        "covered": 111,
+        "total": 120
+      }
+    },
+    {
+      "file": "apps/api/src/auth-controller.ts",
+      "baseline": {
+        "total": 78,
+        "covered": 73,
+        "skipped": 0,
+        "pct": 93.58
+      },
+      "native": {
+        "covered": 116,
+        "total": 121
+      }
+    },
+    {
+      "file": "apps/api/src/backoffice-reads-controller.ts",
+      "baseline": {
+        "total": 40,
+        "covered": 40,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 84,
+        "total": 84
+      }
+    },
+    {
+      "file": "apps/api/src/catalog-controller.ts",
+      "baseline": {
+        "total": 61,
+        "covered": 60,
+        "skipped": 0,
+        "pct": 98.36
+      },
+      "native": {
+        "covered": 152,
+        "total": 154
+      }
+    },
+    {
+      "file": "apps/api/src/coach-controller.ts",
+      "baseline": {
+        "total": 82,
+        "covered": 81,
+        "skipped": 0,
+        "pct": 98.78
+      },
+      "native": {
+        "covered": 222,
+        "total": 223
+      }
+    },
+    {
+      "file": "apps/api/src/container.ts",
+      "baseline": {
+        "total": 292,
+        "covered": 287,
+        "skipped": 0,
+        "pct": 98.28
+      },
+      "native": {
+        "covered": 474,
+        "total": 474
+      }
+    },
+    {
+      "file": "apps/api/src/content-controller.ts",
+      "baseline": {
+        "total": 30,
+        "covered": 30,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 50,
+        "total": 50
+      }
+    },
+    {
+      "file": "apps/api/src/customer-gate.ts",
+      "baseline": {
+        "total": 11,
+        "covered": 11,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 20,
+        "total": 20
+      }
+    },
+    {
+      "file": "apps/api/src/deletion-controller.ts",
+      "baseline": {
+        "total": 46,
+        "covered": 46,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 95,
+        "total": 95
+      }
+    },
+    {
+      "file": "apps/api/src/editorial-controller.ts",
+      "baseline": {
+        "total": 57,
+        "covered": 57,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 116,
+        "total": 116
+      }
+    },
+    {
+      "file": "apps/api/src/feedback-controller.ts",
+      "baseline": {
+        "total": 48,
+        "covered": 48,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 88,
+        "total": 88
+      }
+    },
+    {
+      "file": "apps/api/src/group-controller.ts",
+      "baseline": {
+        "total": 13,
+        "covered": 12,
+        "skipped": 0,
+        "pct": 92.3
+      },
+      "native": {
+        "covered": 27,
+        "total": 28
+      }
+    },
+    {
+      "file": "apps/api/src/health-controller.ts",
+      "baseline": {
+        "total": 5,
+        "covered": 5,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 9,
+        "total": 9
+      }
+    },
+    {
+      "file": "apps/api/src/index.ts",
+      "baseline": {
+        "total": 0,
+        "covered": 0,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 3,
+        "total": 3
+      }
+    },
+    {
+      "file": "apps/api/src/inventory-controller.ts",
+      "baseline": {
+        "total": 27,
+        "covered": 27,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 74,
+        "total": 74
+      }
+    },
+    {
+      "file": "apps/api/src/legal-controller.ts",
+      "baseline": {
+        "total": 24,
+        "covered": 24,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 53,
+        "total": 53
+      }
+    },
+    {
+      "file": "apps/api/src/member-controller.ts",
+      "baseline": {
+        "total": 29,
+        "covered": 28,
+        "skipped": 0,
+        "pct": 96.55
+      },
+      "native": {
+        "covered": 78,
+        "total": 79
+      }
+    },
+    {
+      "file": "apps/api/src/nutrition-controller.ts",
+      "baseline": {
+        "total": 258,
+        "covered": 255,
+        "skipped": 0,
+        "pct": 98.83
+      },
+      "native": {
+        "covered": 484,
+        "total": 488
+      }
+    },
+    {
+      "file": "apps/api/src/operations-controller.ts",
+      "baseline": {
+        "total": 19,
+        "covered": 19,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 52,
+        "total": 52
+      }
+    },
+    {
+      "file": "apps/api/src/operator-admin-controller.ts",
+      "baseline": {
+        "total": 63,
+        "covered": 60,
+        "skipped": 0,
+        "pct": 95.23
+      },
+      "native": {
+        "covered": 122,
+        "total": 127
+      }
+    },
+    {
+      "file": "apps/api/src/operator-call.ts",
+      "baseline": {
+        "total": 17,
+        "covered": 17,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 35,
+        "total": 35
+      }
+    },
+    {
+      "file": "apps/api/src/pairs-controller.ts",
+      "baseline": {
+        "total": 24,
+        "covered": 24,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 41,
+        "total": 41
+      }
+    },
+    {
+      "file": "apps/api/src/profile-controller.ts",
+      "baseline": {
+        "total": 13,
+        "covered": 12,
+        "skipped": 0,
+        "pct": 92.3
+      },
+      "native": {
+        "covered": 27,
+        "total": 28
+      }
+    },
+    {
+      "file": "apps/api/src/public-catalog-projection.ts",
+      "baseline": {
+        "total": 123,
+        "covered": 123,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 220,
+        "total": 220
+      }
+    },
+    {
+      "file": "apps/api/src/public-name-guard.ts",
+      "baseline": {
+        "total": 31,
+        "covered": 30,
+        "skipped": 0,
+        "pct": 96.77
+      },
+      "native": {
+        "covered": 47,
+        "total": 48
+      }
+    },
+    {
+      "file": "apps/api/src/reveal-controller.ts",
+      "baseline": {
+        "total": 57,
+        "covered": 57,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 92,
+        "total": 92
+      }
+    },
+    {
+      "file": "apps/api/src/router.ts",
+      "baseline": {
+        "total": 35,
+        "covered": 35,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 48,
+        "total": 48
+      }
+    },
+    {
+      "file": "apps/api/src/schedule-controller.ts",
+      "baseline": {
+        "total": 35,
+        "covered": 35,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 75,
+        "total": 75
+      }
+    },
+    {
+      "file": "apps/api/src/stack-controller.ts",
+      "baseline": {
+        "total": 12,
+        "covered": 11,
+        "skipped": 0,
+        "pct": 91.66
+      },
+      "native": {
+        "covered": 18,
+        "total": 19
+      }
+    },
+    {
+      "file": "apps/api/src/training-controller.ts",
+      "baseline": {
+        "total": 275,
+        "covered": 271,
+        "skipped": 0,
+        "pct": 98.54
+      },
+      "native": {
+        "covered": 580,
+        "total": 585
+      }
+    },
+    {
+      "file": "apps/backoffice/src/a11y.ts",
+      "baseline": {
+        "total": 20,
+        "covered": 20,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 29,
+        "total": 29
+      }
+    },
+    {
+      "file": "apps/backoffice/src/accounts.ts",
+      "baseline": {
+        "total": 3,
+        "covered": 3,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 5,
+        "total": 5
+      }
+    },
+    {
+      "file": "apps/backoffice/src/affiliates.ts",
+      "baseline": {
+        "total": 5,
+        "covered": 5,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 8,
+        "total": 8
+      }
+    },
+    {
+      "file": "apps/backoffice/src/audit.ts",
+      "baseline": {
+        "total": 4,
+        "covered": 4,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 8,
+        "total": 8
+      }
+    },
+    {
+      "file": "apps/backoffice/src/catalog.ts",
+      "baseline": {
+        "total": 52,
+        "covered": 52,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 99,
+        "total": 99
+      }
+    },
+    {
+      "file": "apps/backoffice/src/confirm.ts",
+      "baseline": {
+        "total": 2,
+        "covered": 2,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 3,
+        "total": 3
+      }
+    },
+    {
+      "file": "apps/backoffice/src/copy.ts",
+      "baseline": {
+        "total": 3,
+        "covered": 3,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 7,
+        "total": 7
+      }
+    },
+    {
+      "file": "apps/backoffice/src/dashboard.ts",
+      "baseline": {
+        "total": 2,
+        "covered": 2,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 3,
+        "total": 3
+      }
+    },
+    {
+      "file": "apps/backoffice/src/deletion.ts",
+      "baseline": {
+        "total": 10,
+        "covered": 10,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 30,
+        "total": 30
+      }
+    },
+    {
+      "file": "apps/backoffice/src/feedback.ts",
+      "baseline": {
+        "total": 7,
+        "covered": 7,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 13,
+        "total": 13
+      }
+    },
+    {
+      "file": "apps/backoffice/src/guards.ts",
+      "baseline": {
+        "total": 9,
+        "covered": 9,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 32,
+        "total": 32
+      }
+    },
+    {
+      "file": "apps/backoffice/src/index.ts",
+      "baseline": {
+        "total": 0,
+        "covered": 0,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 2,
+        "total": 2
+      }
+    },
+    {
+      "file": "apps/backoffice/src/jobs.ts",
+      "baseline": {
+        "total": 5,
+        "covered": 5,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 26,
+        "total": 26
+      }
+    },
+    {
+      "file": "apps/backoffice/src/main.ts",
+      "baseline": {
+        "total": 15,
+        "covered": 14,
+        "skipped": 0,
+        "pct": 93.33
+      },
+      "native": {
+        "covered": 18,
+        "total": 18
+      }
+    },
+    {
+      "file": "apps/backoffice/src/news.ts",
+      "baseline": {
+        "total": 26,
+        "covered": 26,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 57,
+        "total": 57
+      }
+    },
+    {
+      "file": "apps/backoffice/src/office.ts",
+      "baseline": {
+        "total": 49,
+        "covered": 49,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 141,
+        "total": 141
+      }
+    },
+    {
+      "file": "apps/backoffice/src/operators.ts",
+      "baseline": {
+        "total": 19,
+        "covered": 19,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 34,
+        "total": 34
+      }
+    },
+    {
+      "file": "apps/backoffice/src/origin.ts",
+      "baseline": {
+        "total": 8,
+        "covered": 8,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 21,
+        "total": 21
+      }
+    },
+    {
+      "file": "apps/backoffice/src/resend.ts",
+      "baseline": {
+        "total": 2,
+        "covered": 2,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 3,
+        "total": 3
+      }
+    },
+    {
+      "file": "apps/backoffice/src/reveal.ts",
+      "baseline": {
+        "total": 11,
+        "covered": 11,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 25,
+        "total": 25
+      }
+    },
+    {
+      "file": "apps/backoffice/src/session.ts",
+      "baseline": {
+        "total": 34,
+        "covered": 34,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 57,
+        "total": 57
+      }
+    },
+    {
+      "file": "apps/backoffice/src/shell.ts",
+      "baseline": {
+        "total": 2,
+        "covered": 2,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 4,
+        "total": 4
+      }
+    },
+    {
+      "file": "apps/backoffice/src/terms.ts",
+      "baseline": {
+        "total": 7,
+        "covered": 7,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 12,
+        "total": 12
+      }
+    },
+    {
+      "file": "apps/client/src/account.ts",
+      "baseline": {
+        "total": 75,
+        "covered": 75,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 114,
+        "total": 114
+      }
+    },
+    {
+      "file": "apps/client/src/affiliate-screen.ts",
+      "baseline": {
+        "total": 5,
+        "covered": 5,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 9,
+        "total": 9
+      }
+    },
+    {
+      "file": "apps/client/src/alerts-screen.ts",
+      "baseline": {
+        "total": 5,
+        "covered": 5,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 11,
+        "total": 11
+      }
+    },
+    {
+      "file": "apps/client/src/calculator-screen.ts",
+      "baseline": {
+        "total": 7,
+        "covered": 7,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 22,
+        "total": 22
+      }
+    },
+    {
+      "file": "apps/client/src/catalog-screen.ts",
+      "baseline": {
+        "total": 2,
+        "covered": 2,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 4,
+        "total": 4
+      }
+    },
+    {
+      "file": "apps/client/src/compare-screen.ts",
+      "baseline": {
+        "total": 3,
+        "covered": 3,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 10,
+        "total": 10
+      }
+    },
+    {
+      "file": "apps/client/src/copy.ts",
+      "baseline": {
+        "total": 2,
+        "covered": 2,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 8,
+        "total": 8
+      }
+    },
+    {
+      "file": "apps/client/src/delete-screen.ts",
+      "baseline": {
+        "total": 3,
+        "covered": 3,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 8,
+        "total": 8
+      }
+    },
+    {
+      "file": "apps/client/src/free-screen.ts",
+      "baseline": {
+        "total": 11,
+        "covered": 11,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 18,
+        "total": 18
+      }
+    },
+    {
+      "file": "apps/client/src/group.ts",
+      "baseline": {
+        "total": 10,
+        "covered": 10,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 20,
+        "total": 20
+      }
+    },
+    {
+      "file": "apps/client/src/household.ts",
+      "baseline": {
+        "total": 304,
+        "covered": 302,
+        "skipped": 0,
+        "pct": 99.34
+      },
+      "native": {
+        "covered": 701,
+        "total": 703
+      }
+    },
+    {
+      "file": "apps/client/src/index.ts",
+      "baseline": {
+        "total": 0,
+        "covered": 0,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 3,
+        "total": 3
+      }
+    },
+    {
+      "file": "apps/client/src/inventory-screen.ts",
+      "baseline": {
+        "total": 14,
+        "covered": 14,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 35,
+        "total": 35
+      }
+    },
+    {
+      "file": "apps/client/src/lab-screen.ts",
+      "baseline": {
+        "total": 7,
+        "covered": 7,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 34,
+        "total": 34
+      }
+    },
+    {
+      "file": "apps/client/src/main.ts",
+      "baseline": {
+        "total": 48,
+        "covered": 46,
+        "skipped": 0,
+        "pct": 95.83
+      },
+      "native": {
+        "covered": 64,
+        "total": 64
+      }
+    },
+    {
+      "file": "apps/client/src/members.ts",
+      "baseline": {
+        "total": 12,
+        "covered": 12,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 28,
+        "total": 28
+      }
+    },
+    {
+      "file": "apps/client/src/news-screen.ts",
+      "baseline": {
+        "total": 7,
+        "covered": 7,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 13,
+        "total": 13
+      }
+    },
+    {
+      "file": "apps/client/src/order-screen.ts",
+      "baseline": {
+        "total": 10,
+        "covered": 10,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 21,
+        "total": 21
+      }
+    },
+    {
+      "file": "apps/client/src/outcome.ts",
+      "baseline": {
+        "total": 4,
+        "covered": 4,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 5,
+        "total": 5
+      }
+    },
+    {
+      "file": "apps/client/src/profile.ts",
+      "baseline": {
+        "total": 8,
+        "covered": 8,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 17,
+        "total": 17
+      }
+    },
+    {
+      "file": "apps/client/src/progress-screen.ts",
+      "baseline": {
+        "total": 5,
+        "covered": 5,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 12,
+        "total": 12
+      }
+    },
+    {
+      "file": "apps/client/src/proposal-screen.ts",
+      "baseline": {
+        "total": 6,
+        "covered": 6,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 20,
+        "total": 20
+      }
+    },
+    {
+      "file": "apps/client/src/protocol-screen.ts",
+      "baseline": {
+        "total": 14,
+        "covered": 14,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 35,
+        "total": 35
+      }
+    },
+    {
+      "file": "apps/client/src/public-screen.ts",
+      "baseline": {
+        "total": 3,
+        "covered": 3,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 8,
+        "total": 8
+      }
+    },
+    {
+      "file": "apps/client/src/quantity.ts",
+      "baseline": {
+        "total": 10,
+        "covered": 10,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 20,
+        "total": 20
+      }
+    },
+    {
+      "file": "apps/client/src/routes.ts",
+      "baseline": {
+        "total": 5,
+        "covered": 5,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 30,
+        "total": 30
+      }
+    },
+    {
+      "file": "apps/client/src/schedule-screen.ts",
+      "baseline": {
+        "total": 17,
+        "covered": 17,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 42,
+        "total": 42
+      }
+    },
+    {
+      "file": "apps/client/src/shell.ts",
+      "baseline": {
+        "total": 5,
+        "covered": 5,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 8,
+        "total": 8
+      }
+    },
+    {
+      "file": "apps/client/src/simulator-screen.ts",
+      "baseline": {
+        "total": 4,
+        "covered": 4,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 9,
+        "total": 9
+      }
+    },
+    {
+      "file": "apps/client/src/sites.ts",
+      "baseline": {
+        "total": 5,
+        "covered": 5,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 18,
+        "total": 18
+      }
+    },
+    {
+      "file": "apps/client/src/uses.ts",
+      "baseline": {
+        "total": 4,
+        "covered": 4,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 22,
+        "total": 22
+      }
+    },
+    {
+      "file": "apps/client/src/windows.ts",
+      "baseline": {
+        "total": 5,
+        "covered": 5,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 15,
+        "total": 15
+      }
+    },
+    {
+      "file": "apps/model/src/attach.ts",
+      "baseline": {
+        "total": 348,
+        "covered": 346,
+        "skipped": 0,
+        "pct": 99.42
+      },
+      "native": {
+        "covered": 413,
+        "total": 415
+      }
+    },
+    {
+      "file": "apps/model/src/board.ts",
+      "baseline": {
+        "total": 126,
+        "covered": 126,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 211,
+        "total": 211
+      }
+    },
+    {
+      "file": "apps/model/src/catalog-http.ts",
+      "baseline": {
+        "total": 9,
+        "covered": 9,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 13,
+        "total": 13
+      }
+    },
+    {
+      "file": "apps/model/src/layout.ts",
+      "baseline": {
+        "total": 102,
+        "covered": 102,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 176,
+        "total": 176
+      }
+    },
+    {
+      "file": "apps/model/src/main.ts",
+      "baseline": {
+        "total": 23,
+        "covered": 23,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 31,
+        "total": 31
+      }
+    },
+    {
+      "file": "apps/model/src/read-schemas.ts",
+      "baseline": {
+        "total": 96,
+        "covered": 95,
+        "skipped": 0,
+        "pct": 98.95
+      },
+      "native": {
+        "covered": 140,
+        "total": 141
+      }
+    },
+    {
+      "file": "apps/model/src/render.ts",
+      "baseline": {
+        "total": 262,
+        "covered": 262,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 492,
+        "total": 492
+      }
+    },
+    {
+      "file": "apps/model/src/role.ts",
+      "baseline": {
+        "total": 115,
+        "covered": 115,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 173,
+        "total": 173
+      }
+    },
+    {
+      "file": "apps/model/src/types.ts",
+      "baseline": {
+        "total": 1,
+        "covered": 1,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 10,
+        "total": 10
+      }
+    },
+    {
+      "file": "packages/adapters/src/access-issuer.ts",
+      "baseline": {
+        "total": 5,
+        "covered": 5,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 13,
+        "total": 13
+      }
+    },
+    {
+      "file": "packages/adapters/src/access-token.ts",
+      "baseline": {
+        "total": 22,
+        "covered": 22,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 42,
+        "total": 42
+      }
+    },
+    {
+      "file": "packages/adapters/src/aes-secret-box.ts",
+      "baseline": {
+        "total": 15,
+        "covered": 15,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 22,
+        "total": 22
+      }
+    },
+    {
+      "file": "packages/adapters/src/api-login.ts",
+      "baseline": {
+        "total": 28,
+        "covered": 28,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 49,
+        "total": 49
+      }
+    },
+    {
+      "file": "packages/adapters/src/argon-hasher.ts",
+      "baseline": {
+        "total": 4,
+        "covered": 4,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 8,
+        "total": 8
+      }
+    },
+    {
+      "file": "packages/adapters/src/audit-log.ts",
+      "baseline": {
+        "total": 6,
+        "covered": 6,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 26,
+        "total": 26
+      }
+    },
+    {
+      "file": "packages/adapters/src/auth-mail-messages.ts",
+      "baseline": {
+        "total": 5,
+        "covered": 5,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 25,
+        "total": 25
+      }
+    },
+    {
+      "file": "packages/adapters/src/breached-passwords.ts",
+      "baseline": {
+        "total": 8,
+        "covered": 8,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 15,
+        "total": 15
+      }
+    },
+    {
+      "file": "packages/adapters/src/database-health.ts",
+      "baseline": {
+        "total": 8,
+        "covered": 8,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 15,
+        "total": 15
+      }
+    },
+    {
+      "file": "packages/adapters/src/envelope.ts",
+      "baseline": {
+        "total": 34,
+        "covered": 34,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 58,
+        "total": 58
+      }
+    },
+    {
+      "file": "packages/adapters/src/file-grant.ts",
+      "baseline": {
+        "total": 19,
+        "covered": 19,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 30,
+        "total": 30
+      }
+    },
+    {
+      "file": "packages/adapters/src/gmail-mailer.ts",
+      "baseline": {
+        "total": 11,
+        "covered": 11,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 30,
+        "total": 30
+      }
+    },
+    {
+      "file": "packages/adapters/src/google-id-token.ts",
+      "baseline": {
+        "total": 10,
+        "covered": 10,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 14,
+        "total": 14
+      }
+    },
+    {
+      "file": "packages/adapters/src/group-access.ts",
+      "baseline": {
+        "total": 28,
+        "covered": 28,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 58,
+        "total": 58
+      }
+    },
+    {
+      "file": "packages/adapters/src/health-field-vault.ts",
+      "baseline": {
+        "total": 22,
+        "covered": 22,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 36,
+        "total": 36
+      }
+    },
+    {
+      "file": "packages/adapters/src/idempotency-store.ts",
+      "baseline": {
+        "total": 9,
+        "covered": 9,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 35,
+        "total": 35
+      }
+    },
+    {
+      "file": "packages/adapters/src/import-foods-cli.ts",
+      "baseline": {
+        "total": 24,
+        "covered": 20,
+        "skipped": 0,
+        "pct": 83.33
+      },
+      "native": {
+        "covered": 41,
+        "total": 45
+      }
+    },
+    {
+      "file": "packages/adapters/src/import-guides-cli.ts",
+      "baseline": {
+        "total": 49,
+        "covered": 48,
+        "skipped": 0,
+        "pct": 97.95
+      },
+      "native": {
+        "covered": 92,
+        "total": 93
+      }
+    },
+    {
+      "file": "packages/adapters/src/import-programs-cli.ts",
+      "baseline": {
+        "total": 43,
+        "covered": 36,
+        "skipped": 0,
+        "pct": 83.72
+      },
+      "native": {
+        "covered": 67,
+        "total": 74
+      }
+    },
+    {
+      "file": "packages/adapters/src/index.ts",
+      "baseline": {
+        "total": 0,
+        "covered": 0,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 65,
+        "total": 65
+      }
+    },
+    {
+      "file": "packages/adapters/src/mailpit-mailer.ts",
+      "baseline": {
+        "total": 11,
+        "covered": 11,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 33,
+        "total": 33
+      }
+    },
+    {
+      "file": "packages/adapters/src/migrate-cli.ts",
+      "baseline": {
+        "total": 18,
+        "covered": 17,
+        "skipped": 0,
+        "pct": 94.44
+      },
+      "native": {
+        "covered": 32,
+        "total": 33
+      }
+    },
+    {
+      "file": "packages/adapters/src/migrate.ts",
+      "baseline": {
+        "total": 5,
+        "covered": 5,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 22,
+        "total": 22
+      }
+    },
+    {
+      "file": "packages/adapters/src/node-hmac-sha1.ts",
+      "baseline": {
+        "total": 2,
+        "covered": 2,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 4,
+        "total": 4
+      }
+    },
+    {
+      "file": "packages/adapters/src/operator-cli.ts",
+      "baseline": {
+        "total": 28,
+        "covered": 25,
+        "skipped": 0,
+        "pct": 89.28
+      },
+      "native": {
+        "covered": 43,
+        "total": 46
+      }
+    },
+    {
+      "file": "packages/adapters/src/passwords.ts",
+      "baseline": {
+        "total": 5,
+        "covered": 5,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 13,
+        "total": 13
+      }
+    },
+    {
+      "file": "packages/adapters/src/postgres-affiliate-store.ts",
+      "baseline": {
+        "total": 33,
+        "covered": 33,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 127,
+        "total": 127
+      }
+    },
+    {
+      "file": "packages/adapters/src/postgres-attempt-store.ts",
+      "baseline": {
+        "total": 29,
+        "covered": 29,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 72,
+        "total": 72
+      }
+    },
+    {
+      "file": "packages/adapters/src/postgres-audit-store.ts",
+      "baseline": {
+        "total": 41,
+        "covered": 40,
+        "skipped": 0,
+        "pct": 97.56
+      },
+      "native": {
+        "covered": 86,
+        "total": 87
+      }
+    },
+    {
+      "file": "packages/adapters/src/postgres-auth-store.ts",
+      "baseline": {
+        "total": 58,
+        "covered": 57,
+        "skipped": 0,
+        "pct": 98.27
+      },
+      "native": {
+        "covered": 182,
+        "total": 183
+      }
+    },
+    {
+      "file": "packages/adapters/src/postgres-backoffice-read-store.ts",
+      "baseline": {
+        "total": 33,
+        "covered": 32,
+        "skipped": 0,
+        "pct": 96.96
+      },
+      "native": {
+        "covered": 116,
+        "total": 117
+      }
+    },
+    {
+      "file": "packages/adapters/src/postgres-catalog-snapshot-store.ts",
+      "baseline": {
+        "total": 86,
+        "covered": 86,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 307,
+        "total": 308
+      }
+    },
+    {
+      "file": "packages/adapters/src/postgres-catalog-store.ts",
+      "baseline": {
+        "total": 72,
+        "covered": 71,
+        "skipped": 0,
+        "pct": 98.61
+      },
+      "native": {
+        "covered": 263,
+        "total": 264
+      }
+    },
+    {
+      "file": "packages/adapters/src/postgres-coach-store.ts",
+      "baseline": {
+        "total": 88,
+        "covered": 88,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 270,
+        "total": 271
+      }
+    },
+    {
+      "file": "packages/adapters/src/postgres-comparison-pair-store.ts",
+      "baseline": {
+        "total": 30,
+        "covered": 30,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 73,
+        "total": 73
+      }
+    },
+    {
+      "file": "packages/adapters/src/postgres-content-category-store.ts",
+      "baseline": {
+        "total": 35,
+        "covered": 35,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 100,
+        "total": 100
+      }
+    },
+    {
+      "file": "packages/adapters/src/postgres-deletion-store.ts",
+      "baseline": {
+        "total": 23,
+        "covered": 23,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 83,
+        "total": 83
+      }
+    },
+    {
+      "file": "packages/adapters/src/postgres-diary-store.ts",
+      "baseline": {
+        "total": 38,
+        "covered": 38,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 118,
+        "total": 118
+      }
+    },
+    {
+      "file": "packages/adapters/src/postgres-editorial-store.ts",
+      "baseline": {
+        "total": 73,
+        "covered": 70,
+        "skipped": 0,
+        "pct": 95.89
+      },
+      "native": {
+        "covered": 219,
+        "total": 223
+      }
+    },
+    {
+      "file": "packages/adapters/src/postgres-exercise-store.ts",
+      "baseline": {
+        "total": 17,
+        "covered": 17,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 71,
+        "total": 71
+      }
+    },
+    {
+      "file": "packages/adapters/src/postgres-feed-store.ts",
+      "baseline": {
+        "total": 52,
+        "covered": 50,
+        "skipped": 0,
+        "pct": 96.15
+      },
+      "native": {
+        "covered": 222,
+        "total": 231
+      }
+    },
+    {
+      "file": "packages/adapters/src/postgres-feedback-store.ts",
+      "baseline": {
+        "total": 24,
+        "covered": 24,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 91,
+        "total": 91
+      }
+    },
+    {
+      "file": "packages/adapters/src/postgres-food-import-store.ts",
+      "baseline": {
+        "total": 56,
+        "covered": 55,
+        "skipped": 0,
+        "pct": 98.21
+      },
+      "native": {
+        "covered": 168,
+        "total": 169
+      }
+    },
+    {
+      "file": "packages/adapters/src/postgres-food-store.ts",
+      "baseline": {
+        "total": 80,
+        "covered": 78,
+        "skipped": 0,
+        "pct": 97.5
+      },
+      "native": {
+        "covered": 239,
+        "total": 241
+      }
+    },
+    {
+      "file": "packages/adapters/src/postgres-group-store.ts",
+      "baseline": {
+        "total": 7,
+        "covered": 7,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 22,
+        "total": 22
+      }
+    },
+    {
+      "file": "packages/adapters/src/postgres-guide-store.ts",
+      "baseline": {
+        "total": 34,
+        "covered": 34,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 70,
+        "total": 70
+      }
+    },
+    {
+      "file": "packages/adapters/src/postgres-inventory-store.ts",
+      "baseline": {
+        "total": 25,
+        "covered": 25,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 96,
+        "total": 96
+      }
+    },
+    {
+      "file": "packages/adapters/src/postgres-job-runs.ts",
+      "baseline": {
+        "total": 4,
+        "covered": 4,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 12,
+        "total": 12
+      }
+    },
+    {
+      "file": "packages/adapters/src/postgres-launch-store.ts",
+      "baseline": {
+        "total": 14,
+        "covered": 14,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 46,
+        "total": 46
+      }
+    },
+    {
+      "file": "packages/adapters/src/postgres-legal-document-store.ts",
+      "baseline": {
+        "total": 25,
+        "covered": 25,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 81,
+        "total": 81
+      }
+    },
+    {
+      "file": "packages/adapters/src/postgres-measurement-store.ts",
+      "baseline": {
+        "total": 35,
+        "covered": 35,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 90,
+        "total": 90
+      }
+    },
+    {
+      "file": "packages/adapters/src/postgres-member-profile-store.ts",
+      "baseline": {
+        "total": 20,
+        "covered": 20,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 61,
+        "total": 61
+      }
+    },
+    {
+      "file": "packages/adapters/src/postgres-member-store.ts",
+      "baseline": {
+        "total": 21,
+        "covered": 21,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 73,
+        "total": 73
+      }
+    },
+    {
+      "file": "packages/adapters/src/postgres-nutrition-settings-store.ts",
+      "baseline": {
+        "total": 10,
+        "covered": 10,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 48,
+        "total": 48
+      }
+    },
+    {
+      "file": "packages/adapters/src/postgres-operations-store.ts",
+      "baseline": {
+        "total": 15,
+        "covered": 14,
+        "skipped": 0,
+        "pct": 93.33
+      },
+      "native": {
+        "covered": 59,
+        "total": 60
+      }
+    },
+    {
+      "file": "packages/adapters/src/postgres-operator-store.ts",
+      "baseline": {
+        "total": 52,
+        "covered": 51,
+        "skipped": 0,
+        "pct": 98.07
+      },
+      "native": {
+        "covered": 168,
+        "total": 169
+      }
+    },
+    {
+      "file": "packages/adapters/src/postgres-preferences-store.ts",
+      "baseline": {
+        "total": 14,
+        "covered": 14,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 55,
+        "total": 55
+      }
+    },
+    {
+      "file": "packages/adapters/src/postgres-profile-store.ts",
+      "baseline": {
+        "total": 18,
+        "covered": 18,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 57,
+        "total": 57
+      }
+    },
+    {
+      "file": "packages/adapters/src/postgres-program-store.ts",
+      "baseline": {
+        "total": 57,
+        "covered": 56,
+        "skipped": 0,
+        "pct": 98.24
+      },
+      "native": {
+        "covered": 194,
+        "total": 195
+      }
+    },
+    {
+      "file": "packages/adapters/src/postgres-reveal-store.ts",
+      "baseline": {
+        "total": 22,
+        "covered": 22,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 83,
+        "total": 83
+      }
+    },
+    {
+      "file": "packages/adapters/src/postgres-routine-store.ts",
+      "baseline": {
+        "total": 33,
+        "covered": 33,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 138,
+        "total": 138
+      }
+    },
+    {
+      "file": "packages/adapters/src/postgres-schedule-store.ts",
+      "baseline": {
+        "total": 98,
+        "covered": 95,
+        "skipped": 0,
+        "pct": 96.93
+      },
+      "native": {
+        "covered": 287,
+        "total": 290
+      }
+    },
+    {
+      "file": "packages/adapters/src/postgres-session-store.ts",
+      "baseline": {
+        "total": 35,
+        "covered": 34,
+        "skipped": 0,
+        "pct": 97.14
+      },
+      "native": {
+        "covered": 151,
+        "total": 154
+      }
+    },
+    {
+      "file": "packages/adapters/src/postgres-stack-store.ts",
+      "baseline": {
+        "total": 74,
+        "covered": 73,
+        "skipped": 0,
+        "pct": 98.64
+      },
+      "native": {
+        "covered": 256,
+        "total": 257
+      }
+    },
+    {
+      "file": "packages/adapters/src/postgres-weight-store.ts",
+      "baseline": {
+        "total": 19,
+        "covered": 18,
+        "skipped": 0,
+        "pct": 94.73
+      },
+      "native": {
+        "covered": 51,
+        "total": 52
+      }
+    },
+    {
+      "file": "packages/adapters/src/profile-health.ts",
+      "baseline": {
+        "total": 12,
+        "covered": 12,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 61,
+        "total": 63
+      }
+    },
+    {
+      "file": "packages/adapters/src/random-tokens.ts",
+      "baseline": {
+        "total": 4,
+        "covered": 4,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 8,
+        "total": 8
+      }
+    },
+    {
+      "file": "packages/adapters/src/secret-scan.ts",
+      "baseline": {
+        "total": 23,
+        "covered": 22,
+        "skipped": 0,
+        "pct": 95.65
+      },
+      "native": {
+        "covered": 44,
+        "total": 45
+      }
+    },
+    {
+      "file": "packages/adapters/src/system-clock.ts",
+      "baseline": {
+        "total": 2,
+        "covered": 2,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 6,
+        "total": 6
+      }
+    },
+    {
+      "file": "packages/adapters/src/unit-of-work.ts",
+      "baseline": {
+        "total": 27,
+        "covered": 27,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 70,
+        "total": 70
+      }
+    },
+    {
+      "file": "packages/adapters/src/usage-guard.ts",
+      "baseline": {
+        "total": 8,
+        "covered": 8,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 12,
+        "total": 12
+      }
+    },
+    {
+      "file": "packages/adapters/src/uuid-source.ts",
+      "baseline": {
+        "total": 2,
+        "covered": 2,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 5,
+        "total": 5
+      }
+    },
+    {
+      "file": "packages/application/src/account-search.ts",
+      "baseline": {
+        "total": 12,
+        "covered": 12,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 35,
+        "total": 35
+      }
+    },
+    {
+      "file": "packages/application/src/account-support.ts",
+      "baseline": {
+        "total": 34,
+        "covered": 34,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 68,
+        "total": 68
+      }
+    },
+    {
+      "file": "packages/application/src/affiliate-desk.ts",
+      "baseline": {
+        "total": 50,
+        "covered": 50,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 104,
+        "total": 104
+      }
+    },
+    {
+      "file": "packages/application/src/attempt-limits.ts",
+      "baseline": {
+        "total": 19,
+        "covered": 19,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 41,
+        "total": 41
+      }
+    },
+    {
+      "file": "packages/application/src/audit-query.ts",
+      "baseline": {
+        "total": 15,
+        "covered": 15,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 46,
+        "total": 46
+      }
+    },
+    {
+      "file": "packages/application/src/backoffice-food-editor.ts",
+      "baseline": {
+        "total": 45,
+        "covered": 44,
+        "skipped": 0,
+        "pct": 97.77
+      },
+      "native": {
+        "covered": 78,
+        "total": 79
+      }
+    },
+    {
+      "file": "packages/application/src/backoffice-training.ts",
+      "baseline": {
+        "total": 77,
+        "covered": 77,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 137,
+        "total": 137
+      }
+    },
+    {
+      "file": "packages/application/src/catalog-editor.ts",
+      "baseline": {
+        "total": 52,
+        "covered": 52,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 95,
+        "total": 95
+      }
+    },
+    {
+      "file": "packages/application/src/catalog-ports.ts",
+      "baseline": {
+        "total": 1,
+        "covered": 1,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 25,
+        "total": 25
+      }
+    },
+    {
+      "file": "packages/application/src/close-account.ts",
+      "baseline": {
+        "total": 9,
+        "covered": 9,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 24,
+        "total": 24
+      }
+    },
+    {
+      "file": "packages/application/src/coach-scope.ts",
+      "baseline": {
+        "total": 3,
+        "covered": 3,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 13,
+        "total": 13
+      }
+    },
+    {
+      "file": "packages/application/src/comparison-pairs.ts",
+      "baseline": {
+        "total": 27,
+        "covered": 27,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 66,
+        "total": 66
+      }
+    },
+    {
+      "file": "packages/application/src/content-categories.ts",
+      "baseline": {
+        "total": 30,
+        "covered": 30,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 75,
+        "total": 75
+      }
+    },
+    {
+      "file": "packages/application/src/customer-recovery.ts",
+      "baseline": {
+        "total": 27,
+        "covered": 27,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 52,
+        "total": 52
+      }
+    },
+    {
+      "file": "packages/application/src/customer-sessions.ts",
+      "baseline": {
+        "total": 52,
+        "covered": 52,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 98,
+        "total": 99
+      }
+    },
+    {
+      "file": "packages/application/src/customer-sign-up.ts",
+      "baseline": {
+        "total": 30,
+        "covered": 30,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 66,
+        "total": 66
+      }
+    },
+    {
+      "file": "packages/application/src/dashboard-summary.ts",
+      "baseline": {
+        "total": 8,
+        "covered": 8,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 27,
+        "total": 27
+      }
+    },
+    {
+      "file": "packages/application/src/deletion-requests.ts",
+      "baseline": {
+        "total": 57,
+        "covered": 56,
+        "skipped": 0,
+        "pct": 98.24
+      },
+      "native": {
+        "covered": 104,
+        "total": 105
+      }
+    },
+    {
+      "file": "packages/application/src/dose-schedule.ts",
+      "baseline": {
+        "total": 177,
+        "covered": 171,
+        "skipped": 0,
+        "pct": 96.61
+      },
+      "native": {
+        "covered": 334,
+        "total": 340
+      }
+    },
+    {
+      "file": "packages/application/src/editorial.ts",
+      "baseline": {
+        "total": 67,
+        "covered": 64,
+        "skipped": 0,
+        "pct": 95.52
+      },
+      "native": {
+        "covered": 152,
+        "total": 155
+      }
+    },
+    {
+      "file": "packages/application/src/exercise-video.ts",
+      "baseline": {
+        "total": 13,
+        "covered": 13,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 25,
+        "total": 25
+      }
+    },
+    {
+      "file": "packages/application/src/feedback.ts",
+      "baseline": {
+        "total": 33,
+        "covered": 33,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 73,
+        "total": 73
+      }
+    },
+    {
+      "file": "packages/application/src/group-settings-editor.ts",
+      "baseline": {
+        "total": 11,
+        "covered": 11,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 20,
+        "total": 20
+      }
+    },
+    {
+      "file": "packages/application/src/guide-category-vocabulary.ts",
+      "baseline": {
+        "total": 5,
+        "covered": 5,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 29,
+        "total": 29
+      }
+    },
+    {
+      "file": "packages/application/src/guide-importer.ts",
+      "baseline": {
+        "total": 43,
+        "covered": 42,
+        "skipped": 0,
+        "pct": 97.67
+      },
+      "native": {
+        "covered": 75,
+        "total": 76
+      }
+    },
+    {
+      "file": "packages/application/src/health-reveals.ts",
+      "baseline": {
+        "total": 53,
+        "covered": 53,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 110,
+        "total": 110
+      }
+    },
+    {
+      "file": "packages/application/src/import-foods-from-file.ts",
+      "baseline": {
+        "total": 24,
+        "covered": 24,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 40,
+        "total": 40
+      }
+    },
+    {
+      "file": "packages/application/src/index.ts",
+      "baseline": {
+        "total": 0,
+        "covered": 0,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 57,
+        "total": 57
+      }
+    },
+    {
+      "file": "packages/application/src/invalid-snapshot-file.ts",
+      "baseline": {
+        "total": 2,
+        "covered": 2,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 4,
+        "total": 4
+      }
+    },
+    {
+      "file": "packages/application/src/inventory-keeper.ts",
+      "baseline": {
+        "total": 107,
+        "covered": 105,
+        "skipped": 0,
+        "pct": 98.13
+      },
+      "native": {
+        "covered": 209,
+        "total": 211
+      }
+    },
+    {
+      "file": "packages/application/src/launch-switch.ts",
+      "baseline": {
+        "total": 14,
+        "covered": 14,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 29,
+        "total": 29
+      }
+    },
+    {
+      "file": "packages/application/src/legal-documents.ts",
+      "baseline": {
+        "total": 18,
+        "covered": 18,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 49,
+        "total": 49
+      }
+    },
+    {
+      "file": "packages/application/src/log-diary-entry.ts",
+      "baseline": {
+        "total": 16,
+        "covered": 16,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 39,
+        "total": 39
+      }
+    },
+    {
+      "file": "packages/application/src/manage-food-catalog.ts",
+      "baseline": {
+        "total": 44,
+        "covered": 44,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 82,
+        "total": 82
+      }
+    },
+    {
+      "file": "packages/application/src/member-directory.ts",
+      "baseline": {
+        "total": 41,
+        "covered": 40,
+        "skipped": 0,
+        "pct": 97.56
+      },
+      "native": {
+        "covered": 88,
+        "total": 89
+      }
+    },
+    {
+      "file": "packages/application/src/member-local-day.ts",
+      "baseline": {
+        "total": 2,
+        "covered": 2,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 4,
+        "total": 4
+      }
+    },
+    {
+      "file": "packages/application/src/member-writing.ts",
+      "baseline": {
+        "total": 12,
+        "covered": 12,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 28,
+        "total": 28
+      }
+    },
+    {
+      "file": "packages/application/src/missing-snapshot-file.ts",
+      "baseline": {
+        "total": 2,
+        "covered": 2,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 4,
+        "total": 4
+      }
+    },
+    {
+      "file": "packages/application/src/nutrition-member.ts",
+      "baseline": {
+        "total": 78,
+        "covered": 77,
+        "skipped": 0,
+        "pct": 98.71
+      },
+      "native": {
+        "covered": 213,
+        "total": 214
+      }
+    },
+    {
+      "file": "packages/application/src/operations-desk.ts",
+      "baseline": {
+        "total": 55,
+        "covered": 55,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 102,
+        "total": 102
+      }
+    },
+    {
+      "file": "packages/application/src/operator-admin.ts",
+      "baseline": {
+        "total": 81,
+        "covered": 81,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 141,
+        "total": 141
+      }
+    },
+    {
+      "file": "packages/application/src/operator-sign-in.ts",
+      "baseline": {
+        "total": 75,
+        "covered": 75,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 111,
+        "total": 111
+      }
+    },
+    {
+      "file": "packages/application/src/profile-book.ts",
+      "baseline": {
+        "total": 18,
+        "covered": 18,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 45,
+        "total": 45
+      }
+    },
+    {
+      "file": "packages/application/src/program-importer.ts",
+      "baseline": {
+        "total": 99,
+        "covered": 99,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 187,
+        "total": 187
+      }
+    },
+    {
+      "file": "packages/application/src/public-training-pages.ts",
+      "baseline": {
+        "total": 45,
+        "covered": 45,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 88,
+        "total": 88
+      }
+    },
+    {
+      "file": "packages/application/src/record-citations.ts",
+      "baseline": {
+        "total": 14,
+        "covered": 14,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 21,
+        "total": 21
+      }
+    },
+    {
+      "file": "packages/application/src/save-cycle-estimate.ts",
+      "baseline": {
+        "total": 6,
+        "covered": 6,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 26,
+        "total": 26
+      }
+    },
+    {
+      "file": "packages/application/src/show-public-food.ts",
+      "baseline": {
+        "total": 7,
+        "covered": 7,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 16,
+        "total": 16
+      }
+    },
+    {
+      "file": "packages/application/src/start-program.ts",
+      "baseline": {
+        "total": 41,
+        "covered": 41,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 103,
+        "total": 103
+      }
+    },
+    {
+      "file": "packages/application/src/suggestion-box.ts",
+      "baseline": {
+        "total": 53,
+        "covered": 51,
+        "skipped": 0,
+        "pct": 96.22
+      },
+      "native": {
+        "covered": 95,
+        "total": 97
+      }
+    },
+    {
+      "file": "packages/application/src/training-fakes/fake-attempt-store.ts",
+      "baseline": {
+        "total": 9,
+        "covered": 9,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 14,
+        "total": 14
+      }
+    },
+    {
+      "file": "packages/application/src/training-fakes/fake-exercise-store.ts",
+      "baseline": {
+        "total": 10,
+        "covered": 10,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 19,
+        "total": 19
+      }
+    },
+    {
+      "file": "packages/application/src/training-fakes/fake-feed-store.ts",
+      "baseline": {
+        "total": 50,
+        "covered": 50,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 80,
+        "total": 80
+      }
+    },
+    {
+      "file": "packages/application/src/training-fakes/fake-launch-store.ts",
+      "baseline": {
+        "total": 3,
+        "covered": 3,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 9,
+        "total": 9
+      }
+    },
+    {
+      "file": "packages/application/src/training-fakes/fake-preferences-store.ts",
+      "baseline": {
+        "total": 7,
+        "covered": 7,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 13,
+        "total": 13
+      }
+    },
+    {
+      "file": "packages/application/src/training-fakes/fake-program-store.ts",
+      "baseline": {
+        "total": 23,
+        "covered": 23,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 41,
+        "total": 41
+      }
+    },
+    {
+      "file": "packages/application/src/training-fakes/fake-routine-store.ts",
+      "baseline": {
+        "total": 20,
+        "covered": 19,
+        "skipped": 0,
+        "pct": 95
+      },
+      "native": {
+        "covered": 29,
+        "total": 30
+      }
+    },
+    {
+      "file": "packages/application/src/training-fakes/fake-session-store.ts",
+      "baseline": {
+        "total": 28,
+        "covered": 28,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 42,
+        "total": 42
+      }
+    },
+    {
+      "file": "packages/application/src/training-fakes/fake-weight-store.ts",
+      "baseline": {
+        "total": 4,
+        "covered": 4,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 8,
+        "total": 8
+      }
+    },
+    {
+      "file": "packages/application/src/training-fakes/helpers.ts",
+      "baseline": {
+        "total": 15,
+        "covered": 15,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 20,
+        "total": 20
+      }
+    },
+    {
+      "file": "packages/application/src/training-fakes/index.ts",
+      "baseline": {
+        "total": 0,
+        "covered": 0,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 10,
+        "total": 10
+      }
+    },
+    {
+      "file": "packages/application/src/training-feed.ts",
+      "baseline": {
+        "total": 120,
+        "covered": 120,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 206,
+        "total": 206
+      }
+    },
+    {
+      "file": "packages/application/src/training-insights.ts",
+      "baseline": {
+        "total": 9,
+        "covered": 9,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 20,
+        "total": 20
+      }
+    },
+    {
+      "file": "packages/application/src/training-ports.ts",
+      "baseline": {
+        "total": 1,
+        "covered": 1,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 1,
+        "total": 1
+      }
+    },
+    {
+      "file": "packages/application/src/training-preferences.ts",
+      "baseline": {
+        "total": 19,
+        "covered": 19,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 40,
+        "total": 40
+      }
+    },
+    {
+      "file": "packages/application/src/training-privacy.ts",
+      "baseline": {
+        "total": 23,
+        "covered": 23,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 52,
+        "total": 52
+      }
+    },
+    {
+      "file": "packages/application/src/training-rank.ts",
+      "baseline": {
+        "total": 2,
+        "covered": 2,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 6,
+        "total": 6
+      }
+    },
+    {
+      "file": "packages/application/src/training-sessions.ts",
+      "baseline": {
+        "total": 53,
+        "covered": 53,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 101,
+        "total": 101
+      }
+    },
+    {
+      "file": "packages/application/src/training-weight.ts",
+      "baseline": {
+        "total": 9,
+        "covered": 9,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 15,
+        "total": 15
+      }
+    },
+    {
+      "file": "packages/contracts/src/admin-auth.ts",
+      "baseline": {
+        "total": 6,
+        "covered": 6,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 30,
+        "total": 30
+      }
+    },
+    {
+      "file": "packages/contracts/src/admin-routes.ts",
+      "baseline": {
+        "total": 4,
+        "covered": 4,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 66,
+        "total": 66
+      }
+    },
+    {
+      "file": "packages/contracts/src/affiliates.ts",
+      "baseline": {
+        "total": 10,
+        "covered": 10,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 56,
+        "total": 56
+      }
+    },
+    {
+      "file": "packages/contracts/src/api-client.ts",
+      "baseline": {
+        "total": 408,
+        "covered": 407,
+        "skipped": 0,
+        "pct": 99.75
+      },
+      "native": {
+        "covered": 826,
+        "total": 827
+      }
+    },
+    {
+      "file": "packages/contracts/src/api-failure.ts",
+      "baseline": {
+        "total": 5,
+        "covered": 5,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 10,
+        "total": 10
+      }
+    },
+    {
+      "file": "packages/contracts/src/audit.ts",
+      "baseline": {
+        "total": 17,
+        "covered": 17,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 41,
+        "total": 41
+      }
+    },
+    {
+      "file": "packages/contracts/src/auth.ts",
+      "baseline": {
+        "total": 13,
+        "covered": 13,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 44,
+        "total": 44
+      }
+    },
+    {
+      "file": "packages/contracts/src/backoffice.ts",
+      "baseline": {
+        "total": 13,
+        "covered": 13,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 65,
+        "total": 65
+      }
+    },
+    {
+      "file": "packages/contracts/src/catalog.ts",
+      "baseline": {
+        "total": 22,
+        "covered": 22,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 131,
+        "total": 131
+      }
+    },
+    {
+      "file": "packages/contracts/src/coach.ts",
+      "baseline": {
+        "total": 10,
+        "covered": 10,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 65,
+        "total": 65
+      }
+    },
+    {
+      "file": "packages/contracts/src/content.ts",
+      "baseline": {
+        "total": 27,
+        "covered": 26,
+        "skipped": 0,
+        "pct": 96.29
+      },
+      "native": {
+        "covered": 117,
+        "total": 117
+      }
+    },
+    {
+      "file": "packages/contracts/src/deletions.ts",
+      "baseline": {
+        "total": 8,
+        "covered": 8,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 36,
+        "total": 36
+      }
+    },
+    {
+      "file": "packages/contracts/src/feedback.ts",
+      "baseline": {
+        "total": 10,
+        "covered": 10,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 39,
+        "total": 39
+      }
+    },
+    {
+      "file": "packages/contracts/src/group.ts",
+      "baseline": {
+        "total": 2,
+        "covered": 2,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 9,
+        "total": 9
+      }
+    },
+    {
+      "file": "packages/contracts/src/guide-insights.ts",
+      "baseline": {
+        "total": 29,
+        "covered": 29,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 138,
+        "total": 138
+      }
+    },
+    {
+      "file": "packages/contracts/src/health.ts",
+      "baseline": {
+        "total": 1,
+        "covered": 1,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 5,
+        "total": 5
+      }
+    },
+    {
+      "file": "packages/contracts/src/index.ts",
+      "baseline": {
+        "total": 0,
+        "covered": 0,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 28,
+        "total": 28
+      }
+    },
+    {
+      "file": "packages/contracts/src/inventory.ts",
+      "baseline": {
+        "total": 11,
+        "covered": 11,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 51,
+        "total": 51
+      }
+    },
+    {
+      "file": "packages/contracts/src/legal.ts",
+      "baseline": {
+        "total": 6,
+        "covered": 6,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 29,
+        "total": 29
+      }
+    },
+    {
+      "file": "packages/contracts/src/members.ts",
+      "baseline": {
+        "total": 8,
+        "covered": 8,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 30,
+        "total": 30
+      }
+    },
+    {
+      "file": "packages/contracts/src/nutrition.ts",
+      "baseline": {
+        "total": 46,
+        "covered": 46,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 241,
+        "total": 241
+      }
+    },
+    {
+      "file": "packages/contracts/src/openapi.ts",
+      "baseline": {
+        "total": 26,
+        "covered": 25,
+        "skipped": 0,
+        "pct": 96.15
+      },
+      "native": {
+        "covered": 94,
+        "total": 97
+      }
+    },
+    {
+      "file": "packages/contracts/src/operations.ts",
+      "baseline": {
+        "total": 8,
+        "covered": 8,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 39,
+        "total": 39
+      }
+    },
+    {
+      "file": "packages/contracts/src/operators.ts",
+      "baseline": {
+        "total": 9,
+        "covered": 9,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 37,
+        "total": 37
+      }
+    },
+    {
+      "file": "packages/contracts/src/parse-body.ts",
+      "baseline": {
+        "total": 11,
+        "covered": 11,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 30,
+        "total": 30
+      }
+    },
+    {
+      "file": "packages/contracts/src/peptide-guide.ts",
+      "baseline": {
+        "total": 24,
+        "covered": 24,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 54,
+        "total": 54
+      }
+    },
+    {
+      "file": "packages/contracts/src/profile.ts",
+      "baseline": {
+        "total": 3,
+        "covered": 3,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 18,
+        "total": 18
+      }
+    },
+    {
+      "file": "packages/contracts/src/schedule.ts",
+      "baseline": {
+        "total": 14,
+        "covered": 14,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 96,
+        "total": 96
+      }
+    },
+    {
+      "file": "packages/contracts/src/stacks.ts",
+      "baseline": {
+        "total": 8,
+        "covered": 8,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 42,
+        "total": 42
+      }
+    },
+    {
+      "file": "packages/contracts/src/training.ts",
+      "baseline": {
+        "total": 67,
+        "covered": 67,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 286,
+        "total": 286
+      }
+    },
+    {
+      "file": "packages/domain/src/activity-factor.ts",
+      "baseline": {
+        "total": 8,
+        "covered": 8,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 16,
+        "total": 16
+      }
+    },
+    {
+      "file": "packages/domain/src/affiliate.ts",
+      "baseline": {
+        "total": 13,
+        "covered": 13,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 26,
+        "total": 26
+      }
+    },
+    {
+      "file": "packages/domain/src/assume-dose.ts",
+      "baseline": {
+        "total": 10,
+        "covered": 10,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 22,
+        "total": 22
+      }
+    },
+    {
+      "file": "packages/domain/src/audience.ts",
+      "baseline": {
+        "total": 4,
+        "covered": 4,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 8,
+        "total": 8
+      }
+    },
+    {
+      "file": "packages/domain/src/audit-log.ts",
+      "baseline": {
+        "total": 12,
+        "covered": 12,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 34,
+        "total": 34
+      }
+    },
+    {
+      "file": "packages/domain/src/blend.ts",
+      "baseline": {
+        "total": 7,
+        "covered": 7,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 15,
+        "total": 15
+      }
+    },
+    {
+      "file": "packages/domain/src/body-fat-inputs.ts",
+      "baseline": {
+        "total": 10,
+        "covered": 10,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 22,
+        "total": 22
+      }
+    },
+    {
+      "file": "packages/domain/src/body-fat.ts",
+      "baseline": {
+        "total": 7,
+        "covered": 7,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 26,
+        "total": 26
+      }
+    },
+    {
+      "file": "packages/domain/src/breached-passwords.ts",
+      "baseline": {
+        "total": 14,
+        "covered": 14,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 20,
+        "total": 20
+      }
+    },
+    {
+      "file": "packages/domain/src/catalog-publication.ts",
+      "baseline": {
+        "total": 10,
+        "covered": 10,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 13,
+        "total": 13
+      }
+    },
+    {
+      "file": "packages/domain/src/catalog.ts",
+      "baseline": {
+        "total": 2,
+        "covered": 2,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 5,
+        "total": 5
+      }
+    },
+    {
+      "file": "packages/domain/src/comparison-pair.ts",
+      "baseline": {
+        "total": 7,
+        "covered": 7,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 14,
+        "total": 14
+      }
+    },
+    {
+      "file": "packages/domain/src/curve.ts",
+      "baseline": {
+        "total": 11,
+        "covered": 11,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 22,
+        "total": 22
+      }
+    },
+    {
+      "file": "packages/domain/src/customer-auth.ts",
+      "baseline": {
+        "total": 90,
+        "covered": 90,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 165,
+        "total": 165
+      }
+    },
+    {
+      "file": "packages/domain/src/cycle-estimate.ts",
+      "baseline": {
+        "total": 143,
+        "covered": 142,
+        "skipped": 0,
+        "pct": 99.3
+      },
+      "native": {
+        "covered": 199,
+        "total": 200
+      }
+    },
+    {
+      "file": "packages/domain/src/daily-target.ts",
+      "baseline": {
+        "total": 15,
+        "covered": 15,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 41,
+        "total": 41
+      }
+    },
+    {
+      "file": "packages/domain/src/day-feed.ts",
+      "baseline": {
+        "total": 2,
+        "covered": 2,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 3,
+        "total": 3
+      }
+    },
+    {
+      "file": "packages/domain/src/delete-account.ts",
+      "baseline": {
+        "total": 10,
+        "covered": 10,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 13,
+        "total": 13
+      }
+    },
+    {
+      "file": "packages/domain/src/deurenberg-body-fat.ts",
+      "baseline": {
+        "total": 7,
+        "covered": 7,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 11,
+        "total": 11
+      }
+    },
+    {
+      "file": "packages/domain/src/devices.ts",
+      "baseline": {
+        "total": 4,
+        "covered": 4,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 9,
+        "total": 9
+      }
+    },
+    {
+      "file": "packages/domain/src/diary-access.ts",
+      "baseline": {
+        "total": 8,
+        "covered": 8,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 15,
+        "total": 15
+      }
+    },
+    {
+      "file": "packages/domain/src/diary-entry.ts",
+      "baseline": {
+        "total": 20,
+        "covered": 20,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 42,
+        "total": 42
+      }
+    },
+    {
+      "file": "packages/domain/src/dose-state.ts",
+      "baseline": {
+        "total": 2,
+        "covered": 2,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 3,
+        "total": 3
+      }
+    },
+    {
+      "file": "packages/domain/src/epley.ts",
+      "baseline": {
+        "total": 5,
+        "covered": 5,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 7,
+        "total": 7
+      }
+    },
+    {
+      "file": "packages/domain/src/exchange-rate.ts",
+      "baseline": {
+        "total": 6,
+        "covered": 6,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 9,
+        "total": 9
+      }
+    },
+    {
+      "file": "packages/domain/src/exercise-name.ts",
+      "baseline": {
+        "total": 1,
+        "covered": 1,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 3,
+        "total": 3
+      }
+    },
+    {
+      "file": "packages/domain/src/food-importer.ts",
+      "baseline": {
+        "total": 109,
+        "covered": 109,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 204,
+        "total": 204
+      }
+    },
+    {
+      "file": "packages/domain/src/food.ts",
+      "baseline": {
+        "total": 44,
+        "covered": 44,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 155,
+        "total": 155
+      }
+    },
+    {
+      "file": "packages/domain/src/group-clock.ts",
+      "baseline": {
+        "total": 5,
+        "covered": 5,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 7,
+        "total": 7
+      }
+    },
+    {
+      "file": "packages/domain/src/idempotency.ts",
+      "baseline": {
+        "total": 13,
+        "covered": 13,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 21,
+        "total": 21
+      }
+    },
+    {
+      "file": "packages/domain/src/index.ts",
+      "baseline": {
+        "total": 0,
+        "covered": 0,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 84,
+        "total": 84
+      }
+    },
+    {
+      "file": "packages/domain/src/interpreter.ts",
+      "baseline": {
+        "total": 6,
+        "covered": 6,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 14,
+        "total": 14
+      }
+    },
+    {
+      "file": "packages/domain/src/inventory-life.ts",
+      "baseline": {
+        "total": 5,
+        "covered": 5,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 14,
+        "total": 14
+      }
+    },
+    {
+      "file": "packages/domain/src/jackson-pollock-body-fat.ts",
+      "baseline": {
+        "total": 20,
+        "covered": 20,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 40,
+        "total": 40
+      }
+    },
+    {
+      "file": "packages/domain/src/job-run.ts",
+      "baseline": {
+        "total": 4,
+        "covered": 4,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 16,
+        "total": 16
+      }
+    },
+    {
+      "file": "packages/domain/src/linkable.ts",
+      "baseline": {
+        "total": 3,
+        "covered": 3,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 5,
+        "total": 5
+      }
+    },
+    {
+      "file": "packages/domain/src/load-suggestion.ts",
+      "baseline": {
+        "total": 6,
+        "covered": 6,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 11,
+        "total": 11
+      }
+    },
+    {
+      "file": "packages/domain/src/local-calendar.ts",
+      "baseline": {
+        "total": 11,
+        "covered": 11,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 24,
+        "total": 24
+      }
+    },
+    {
+      "file": "packages/domain/src/locale-negotiator.ts",
+      "baseline": {
+        "total": 9,
+        "covered": 9,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 13,
+        "total": 13
+      }
+    },
+    {
+      "file": "packages/domain/src/log-redaction.ts",
+      "baseline": {
+        "total": 9,
+        "covered": 9,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 14,
+        "total": 14
+      }
+    },
+    {
+      "file": "packages/domain/src/measurement.ts",
+      "baseline": {
+        "total": 28,
+        "covered": 28,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 56,
+        "total": 56
+      }
+    },
+    {
+      "file": "packages/domain/src/member-portability.ts",
+      "baseline": {
+        "total": 4,
+        "covered": 4,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 12,
+        "total": 12
+      }
+    },
+    {
+      "file": "packages/domain/src/mifflin-st-jeor.ts",
+      "baseline": {
+        "total": 33,
+        "covered": 33,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 43,
+        "total": 43
+      }
+    },
+    {
+      "file": "packages/domain/src/muscle-volume.ts",
+      "baseline": {
+        "total": 15,
+        "covered": 15,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 24,
+        "total": 24
+      }
+    },
+    {
+      "file": "packages/domain/src/navy-body-fat.ts",
+      "baseline": {
+        "total": 17,
+        "covered": 17,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 24,
+        "total": 24
+      }
+    },
+    {
+      "file": "packages/domain/src/nutrient-estimate.ts",
+      "baseline": {
+        "total": 13,
+        "covered": 13,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 29,
+        "total": 29
+      }
+    },
+    {
+      "file": "packages/domain/src/nutrition-audit.ts",
+      "baseline": {
+        "total": 6,
+        "covered": 6,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 24,
+        "total": 24
+      }
+    },
+    {
+      "file": "packages/domain/src/operator-auth.ts",
+      "baseline": {
+        "total": 22,
+        "covered": 22,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 34,
+        "total": 34
+      }
+    },
+    {
+      "file": "packages/domain/src/operator-gate.ts",
+      "baseline": {
+        "total": 12,
+        "covered": 12,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 34,
+        "total": 34
+      }
+    },
+    {
+      "file": "packages/domain/src/operator-policy.ts",
+      "baseline": {
+        "total": 5,
+        "covered": 5,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 8,
+        "total": 8
+      }
+    },
+    {
+      "file": "packages/domain/src/password-policy.ts",
+      "baseline": {
+        "total": 6,
+        "covered": 6,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 8,
+        "total": 8
+      }
+    },
+    {
+      "file": "packages/domain/src/peptide-guide.ts",
+      "baseline": {
+        "total": 51,
+        "covered": 51,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 161,
+        "total": 161
+      }
+    },
+    {
+      "file": "packages/domain/src/personal-record.ts",
+      "baseline": {
+        "total": 11,
+        "covered": 11,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 30,
+        "total": 31
+      }
+    },
+    {
+      "file": "packages/domain/src/phases.ts",
+      "baseline": {
+        "total": 12,
+        "covered": 12,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 16,
+        "total": 16
+      }
+    },
+    {
+      "file": "packages/domain/src/plates.ts",
+      "baseline": {
+        "total": 13,
+        "covered": 13,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 20,
+        "total": 20
+      }
+    },
+    {
+      "file": "packages/domain/src/portion.ts",
+      "baseline": {
+        "total": 13,
+        "covered": 13,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 20,
+        "total": 20
+      }
+    },
+    {
+      "file": "packages/domain/src/previous-set.ts",
+      "baseline": {
+        "total": 7,
+        "covered": 7,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 16,
+        "total": 16
+      }
+    },
+    {
+      "file": "packages/domain/src/product-citation.ts",
+      "baseline": {
+        "total": 16,
+        "covered": 16,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 31,
+        "total": 31
+      }
+    },
+    {
+      "file": "packages/domain/src/protocol-calendar.ts",
+      "baseline": {
+        "total": 52,
+        "covered": 52,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 94,
+        "total": 94
+      }
+    },
+    {
+      "file": "packages/domain/src/protocol-life.ts",
+      "baseline": {
+        "total": 21,
+        "covered": 21,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 44,
+        "total": 44
+      }
+    },
+    {
+      "file": "packages/domain/src/public-feed.ts",
+      "baseline": {
+        "total": 10,
+        "covered": 10,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 24,
+        "total": 24
+      }
+    },
+    {
+      "file": "packages/domain/src/public-food-page.ts",
+      "baseline": {
+        "total": 40,
+        "covered": 40,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 87,
+        "total": 87
+      }
+    },
+    {
+      "file": "packages/domain/src/rate-limit.ts",
+      "baseline": {
+        "total": 5,
+        "covered": 5,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 17,
+        "total": 17
+      }
+    },
+    {
+      "file": "packages/domain/src/records.ts",
+      "baseline": {
+        "total": 10,
+        "covered": 10,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 21,
+        "total": 21
+      }
+    },
+    {
+      "file": "packages/domain/src/role-gate.ts",
+      "baseline": {
+        "total": 11,
+        "covered": 11,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 57,
+        "total": 57
+      }
+    },
+    {
+      "file": "packages/domain/src/rounding.ts",
+      "baseline": {
+        "total": 4,
+        "covered": 4,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 6,
+        "total": 6
+      }
+    },
+    {
+      "file": "packages/domain/src/rules.ts",
+      "baseline": {
+        "total": 105,
+        "covered": 105,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 208,
+        "total": 208
+      }
+    },
+    {
+      "file": "packages/domain/src/schedule.ts",
+      "baseline": {
+        "total": 9,
+        "covered": 9,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 19,
+        "total": 19
+      }
+    },
+    {
+      "file": "packages/domain/src/session-policy.ts",
+      "baseline": {
+        "total": 18,
+        "covered": 18,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 21,
+        "total": 21
+      }
+    },
+    {
+      "file": "packages/domain/src/spending.ts",
+      "baseline": {
+        "total": 4,
+        "covered": 4,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 9,
+        "total": 9
+      }
+    },
+    {
+      "file": "packages/domain/src/stock-alerts.ts",
+      "baseline": {
+        "total": 2,
+        "covered": 2,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 5,
+        "total": 5
+      }
+    },
+    {
+      "file": "packages/domain/src/totp.ts",
+      "baseline": {
+        "total": 50,
+        "covered": 50,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 70,
+        "total": 70
+      }
+    },
+    {
+      "file": "packages/domain/src/training-program.ts",
+      "baseline": {
+        "total": 20,
+        "covered": 20,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 24,
+        "total": 24
+      }
+    },
+    {
+      "file": "packages/domain/src/training-records.ts",
+      "baseline": {
+        "total": 2,
+        "covered": 2,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 3,
+        "total": 3
+      }
+    },
+    {
+      "file": "packages/domain/src/training-set.ts",
+      "baseline": {
+        "total": 20,
+        "covered": 20,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 27,
+        "total": 27
+      }
+    },
+    {
+      "file": "packages/domain/src/unit-of-work.ts",
+      "baseline": {
+        "total": 15,
+        "covered": 15,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 41,
+        "total": 41
+      }
+    },
+    {
+      "file": "packages/domain/src/use-log.ts",
+      "baseline": {
+        "total": 4,
+        "covered": 4,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 12,
+        "total": 12
+      }
+    },
+    {
+      "file": "packages/domain/src/vial.ts",
+      "baseline": {
+        "total": 15,
+        "covered": 15,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 43,
+        "total": 43
+      }
+    },
+    {
+      "file": "packages/fixtures/src/index.ts",
+      "baseline": {
+        "total": 15,
+        "covered": 15,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 379,
+        "total": 379
+      }
+    },
+    {
+      "file": "packages/i18n/src/index.ts",
+      "baseline": {
+        "total": 6,
+        "covered": 6,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 99,
+        "total": 99
+      }
+    },
+    {
+      "file": "packages/i18n/src/screens.ts",
+      "baseline": {
+        "total": 3,
+        "covered": 3,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 43,
+        "total": 43
+      }
+    },
+    {
+      "file": "packages/ui/src/anatomy-model.ts",
+      "baseline": {
+        "total": 44,
+        "covered": 44,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 77,
+        "total": 77
+      }
+    },
+    {
+      "file": "packages/ui/src/cn.ts",
+      "baseline": {
+        "total": 1,
+        "covered": 1,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 4,
+        "total": 4
+      }
+    },
+    {
+      "file": "packages/ui/src/day-clock.ts",
+      "baseline": {
+        "total": 18,
+        "covered": 18,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 39,
+        "total": 39
+      }
+    },
+    {
+      "file": "packages/ui/src/dose-parser.ts",
+      "baseline": {
+        "total": 25,
+        "covered": 25,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 36,
+        "total": 36
+      }
+    },
+    {
+      "file": "packages/ui/src/focus-trap.ts",
+      "baseline": {
+        "total": 7,
+        "covered": 7,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 9,
+        "total": 9
+      }
+    },
+    {
+      "file": "packages/ui/src/guide-media.ts",
+      "baseline": {
+        "total": 8,
+        "covered": 8,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 20,
+        "total": 20
+      }
+    },
+    {
+      "file": "packages/ui/src/guide-model.ts",
+      "baseline": {
+        "total": 213,
+        "covered": 213,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 349,
+        "total": 349
+      }
+    },
+    {
+      "file": "packages/ui/src/guide-topics.ts",
+      "baseline": {
+        "total": 23,
+        "covered": 23,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 52,
+        "total": 52
+      }
+    },
+    {
+      "file": "packages/ui/src/insights-model.ts",
+      "baseline": {
+        "total": 62,
+        "covered": 62,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 129,
+        "total": 129
+      }
+    },
+    {
+      "file": "packages/ui/src/interface-copy.ts",
+      "baseline": {
+        "total": 3,
+        "covered": 3,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 49,
+        "total": 49
+      }
+    },
+    {
+      "file": "packages/ui/src/key-cycle.ts",
+      "baseline": {
+        "total": 11,
+        "covered": 11,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 26,
+        "total": 26
+      }
+    },
+    {
+      "file": "packages/ui/src/molecular-structure.ts",
+      "baseline": {
+        "total": 25,
+        "covered": 25,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 47,
+        "total": 47
+      }
+    },
+    {
+      "file": "packages/ui/src/published-text.ts",
+      "baseline": {
+        "total": 31,
+        "covered": 31,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 46,
+        "total": 46
+      }
+    },
+    {
+      "file": "packages/ui/src/residues.ts",
+      "baseline": {
+        "total": 12,
+        "covered": 12,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 86,
+        "total": 86
+      }
+    },
+    {
+      "file": "packages/ui/src/table-view.ts",
+      "baseline": {
+        "total": 37,
+        "covered": 37,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 53,
+        "total": 53
+      }
+    },
+    {
+      "file": "tools/architecture/src/exported-function-scanner.ts",
+      "baseline": {
+        "total": 33,
+        "covered": 33,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 46,
+        "total": 46
+      }
+    },
+    {
+      "file": "tools/name-guard/src/name-guard-command.ts",
+      "baseline": {
+        "total": 31,
+        "covered": 31,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 41,
+        "total": 41
+      }
+    },
+    {
+      "file": "tools/name-guard/src/name-guard.ts",
+      "baseline": {
+        "total": 22,
+        "covered": 22,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 29,
+        "total": 29
+      }
+    },
+    {
+      "file": "tools/name-guard/src/pattern-source.ts",
+      "baseline": {
+        "total": 9,
+        "covered": 9,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 16,
+        "total": 16
+      }
+    },
+    {
+      "file": "tools/seed/src/change-set-seed.ts",
+      "baseline": {
+        "total": 80,
+        "covered": 80,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 118,
+        "total": 118
+      }
+    },
+    {
+      "file": "tools/seed/src/compound-snapshot.ts",
+      "baseline": {
+        "total": 83,
+        "covered": 83,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 211,
+        "total": 211
+      }
+    },
+    {
+      "file": "tools/seed/src/deny-list-guard.ts",
+      "baseline": {
+        "total": 19,
+        "covered": 19,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 32,
+        "total": 32
+      }
+    },
+    {
+      "file": "tools/seed/src/peptide-cards.ts",
+      "baseline": {
+        "total": 4,
+        "covered": 4,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 31,
+        "total": 31
+      }
+    },
+    {
+      "file": "tools/seed/src/product-mapper.ts",
+      "baseline": {
+        "total": 79,
+        "covered": 79,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 316,
+        "total": 316
+      }
+    },
+    {
+      "file": "tools/seed/src/rich-text-sanitizer.ts",
+      "baseline": {
+        "total": 2,
+        "covered": 2,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 12,
+        "total": 12
+      }
+    },
+    {
+      "file": "tools/seed/src/seed-cli.ts",
+      "baseline": {
+        "total": 77,
+        "covered": 76,
+        "skipped": 0,
+        "pct": 98.7
+      },
+      "native": {
+        "covered": 156,
+        "total": 157
+      }
+    },
+    {
+      "file": "tools/seed/src/stack-file.ts",
+      "baseline": {
+        "total": 97,
+        "covered": 97,
+        "skipped": 0,
+        "pct": 100
+      },
+      "native": {
+        "covered": 137,
+        "total": 137
+      }
+    },
+    {
+      "file": "tools/seed/src/usage-demo.ts",
+      "baseline": {
+        "total": 205,
+        "covered": 203,
+        "skipped": 0,
+        "pct": 99.02
+      },
+      "native": {
+        "covered": 590,
+        "total": 592
+      }
+    },
+    {
+      "file": "tools/test-coverage/src/cli.ts",
+      "baseline": null,
+      "native": {
+        "covered": 8,
+        "total": 13
+      }
+    },
+    {
+      "file": "tools/test-coverage/src/coverage-policy.ts",
+      "baseline": null,
+      "native": {
+        "covered": 35,
+        "total": 35
+      }
+    },
+    {
+      "file": "tools/test-coverage/src/lcov-report.ts",
+      "baseline": null,
+      "native": {
+        "covered": 57,
+        "total": 59
+      }
+    },
+    {
+      "file": "tools/test-coverage/src/source-inventory.ts",
+      "baseline": null,
+      "native": {
+        "covered": 46,
+        "total": 53
+      }
+    },
+    {
+      "file": "tools/toolchain/src/check.ts",
+      "baseline": null,
+      "native": {
+        "covered": 8,
+        "total": 14
+      }
+    },
+    {
+      "file": "tools/toolchain/src/toolchain-policy.ts",
+      "baseline": null,
+      "native": {
+        "covered": 156,
+        "total": 156
+      }
+    }
+  ]
+}

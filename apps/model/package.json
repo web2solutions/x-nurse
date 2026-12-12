@@ -4,12 +4,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite --host 127.0.0.1 --port 5175",
-    "build": "vite build",
-    "preview": "vite preview --host 127.0.0.1 --port 5175"
+    "dev": "bun --no-orphans --preload ../../tools/toolchain/runtime.cjs --bun vite --host 127.0.0.1 --port 5175",
+    "build": "bun --no-orphans --preload ../../tools/toolchain/runtime.cjs --bun vite build",
+    "preview": "bun --no-orphans --preload ../../tools/toolchain/runtime.cjs --bun vite preview --host 127.0.0.1 --port 5175"
   },
   "devDependencies": {
-    "vite": "8.4.0",
-    "vitest": "5.1.2"
+    "vite": "8.4.0"
   }
 }

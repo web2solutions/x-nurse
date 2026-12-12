@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 
 import { flowKeys, flowText } from './screens';
 import { locales } from './index';

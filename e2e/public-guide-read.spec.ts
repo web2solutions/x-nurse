@@ -13,7 +13,7 @@ test('005/AC-003.1, 005/AC-003.2, 005/FR-025: optional imported guide reads real
   expect(publicNameGuardConfigured, 'The browser proof requires an explicit test deny-list.').toBe(true);
   expect(blockedMarker, 'The harness must provide a fictitious public-copy marker.').toBeTruthy();
   const database = new URL(process.env.MIGRATION_DATABASE_URL ?? 'postgres://invalid.invalid/').pathname;
-  expect(!!process.env.CI || /^\/xnurse_e2e_\d+$/u.test(database), 'Use the isolated pnpm e2e database.').toBe(true);
+  expect(!!process.env.CI || /^\/xnurse_e2e_\d+$/u.test(database), 'Use the isolated bun run e2e database.').toBe(true);
   const scenario = await publishProduct(request, {
     sealedShelfDays: null, reconstitutedShelfDays: null,
   });

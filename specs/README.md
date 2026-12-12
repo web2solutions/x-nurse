@@ -81,6 +81,7 @@ Only `Approved` (or later) specs may be implemented.
 | 007 | Weight training | Done | Eduardo Almeida |
 | 008 | Nutrition | Done | Eduardo Almeida |
 | 009 | Interface experience across product surfaces | Implementing | Eduardo Almeida |
+| 010 | Faster development and verification | Implementing | Eduardo Almeida |
 
 009 retains its approved baseline. The
 [molecular-explorer amendment](features/009-interface-experience/amendment-molecular-explorer.md)
@@ -113,6 +114,7 @@ new image-approval round and instructed implementation of the approved public ex
 | 0017 | Official public identity, color and typography (supersedes the old color in 0008 only) | Accepted |
 | 0018 | The pre-push hook no longer dies after green gates | Accepted |
 | 0019 | Answers to the data model's open gaps | Accepted |
+| 0021 | Bun tooling with Node.js production | Accepted |
 | 0020 | Backoffice workspace layout: operator shell and workspace kit | Accepted |
 
 ## Security

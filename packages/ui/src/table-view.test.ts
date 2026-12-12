@@ -1,9 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import TableView from './table-view';
 
 type Row = { name: string; count: number | null; at?: Date | undefined; on?: boolean };
 
-const rows: Row[] = [
+const rows: [Row, Row, Row, Row, Row] = [
   {
     name: 'Beta', count: 2, at: new Date('2026-12-02'), on: true,
   },

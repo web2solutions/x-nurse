@@ -2,11 +2,11 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import ExportedFunctionScanner from './exported-function-scanner.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
-const depcruise = path.join(root, 'node_modules/.bin/depcruise');
+const depcruise = path.join(root, 'node_modules/dependency-cruiser/bin/dependency-cruiser.mjs');
 const config = path.join(root, '.dependency-cruiser.cjs');
 
 type Violation = { rule: { name: string }; from: string; to: string };
@@ -14,7 +14,7 @@ type Violation = { rule: { name: string }; from: string; to: string };
 function violations(cwd: string, targets: string[]): string[] {
   let output: string;
   try {
-    output = execFileSync(depcruise, [...targets, '--config', config, '--output-type', 'json'], {
+    output = execFileSync(process.execPath, [depcruise, ...targets, '--config', config, '--output-type', 'json'], {
       cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024,
     });
   } catch (error) {
@@ -44,8 +44,8 @@ describe('architecture (decision 0005, constitution XI, XNU-37)', () => {
 
   it('has no layer violation outside the known list, and the known list has no stale entry', async () => {
     const found = violations(root, ['apps', 'packages', 'tools']);
-    await expect(`${JSON.stringify(found, null, 2)}\n`)
-      .toMatchFileSnapshot('../known-violations.json');
+    expect(`${JSON.stringify(found, null, 2)}\n`)
+      .toBe(readFileSync(path.join(root, 'tools/architecture/known-violations.json'), 'utf8'));
   }, 120_000);
 
   it('has no exported function in the core layers outside the known list', async () => {
@@ -62,7 +62,7 @@ describe('architecture (decision 0005, constitution XI, XNU-37)', () => {
           found[path.relative(root, file)] = names;
         }
       });
-    await expect(`${JSON.stringify(found, null, 2)}\n`)
-      .toMatchFileSnapshot('../known-exported-functions.json');
+    expect(`${JSON.stringify(found, null, 2)}\n`)
+      .toBe(readFileSync(path.join(root, 'tools/architecture/known-exported-functions.json'), 'utf8'));
   });
 });

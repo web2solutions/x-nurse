@@ -1,9 +1,9 @@
 import { createHmac } from 'node:crypto';
 import type { Server } from 'node:http';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { hashPassword, migrateUp, migrationsDirectory } from '@x-nurse/adapters';
 import { dryRunDatabase } from '@x-nurse/adapters/testing';
-import Container from './container';
+import { Container } from './index';
 
 const env = {
   DATABASE_URL: 'postgres://unused',
@@ -37,7 +37,7 @@ function listen(server: Server): Promise<string> {
   });
 }
 
-describe('api composition root', { timeout: 120_000 }, () => {
+describe('api composition root', () => {
   it('answers /v1/health from the migrated database with security and CORS headers', async () => {
     const database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);
@@ -385,7 +385,7 @@ describe('api composition root', { timeout: 120_000 }, () => {
       expect((await post('/v1/admin/auth/enroll', { ticket: 1 })).status).toBe(400);
       expect((await post('/v1/admin/auth/enroll', { ticket: enroll.ticket, code: '000000' })).status).toBe(401);
       const code = totp(enroll.secret, new Date());
-      const enrolled = await post('/v1/admin/auth/enroll', { ticket: enroll.ticket, code });
+      const enrolled = await post('/v1/admin/auth/enroll', { ticket: enroll.ticket, code }, { 'user-agent': 'e2e' });
       expect(enrolled.status).toBe(200);
       const session = await enrolled.json() as { token: string; email: string; roles: string[] };
       expect(session).toMatchObject({ email: 'root@example.com', roles: ['super admin'] });
@@ -402,7 +402,7 @@ describe('api composition root', { timeout: 120_000 }, () => {
       const [audit] = await database.query(
         "SELECT origin FROM audit_events WHERE action = 'operator_second_factor_enrolled'",
       );
-      expect((audit as { origin: string }[])[0]!.origin).toBe('127.0.0.1 node');
+      expect((audit as { origin: string }[])[0]!.origin).toBe('127.0.0.1 e2e');
     } finally {
       await new Promise((resolve) => { server.close(resolve); });
       await container.close();

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import type { HealthReveals, OperatorSignIn } from '@x-nurse/application';
 import RevealController from './reveal-controller';
 import type { ApiRequest } from './router';

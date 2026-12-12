@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import type { CitationDraft, OwnedMember } from '@x-nurse/domain';
 import OperatorPermission, {
   CloseAccount,

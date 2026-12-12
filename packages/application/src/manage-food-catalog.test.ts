@@ -1,5 +1,5 @@
 import { Food, type FoodProps } from '@x-nurse/domain';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 
 import ManageFoodCatalog, { type FoodCatalogStore, type FoodDraft } from './manage-food-catalog';
 

@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { Sequelize } from 'sequelize';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { CloseAccount, SaveCycleEstimate } from '@x-nurse/application';
 import { deleteAccount } from '@x-nurse/domain';
 import { dryRunDatabase } from './dry-run-database';

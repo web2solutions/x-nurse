@@ -1,0 +1,18 @@
+# Node remains the application host in production; JS tools select Bun explicitly.
+[run]
+bun = false
+noOrphans = true
+
+[install]
+linker = "isolated"
+exact = true
+minimumReleaseAge = 86400
+minimumReleaseAgeExcludes = ["@commitlint/cli@21.3.0", "@commitlint/config-angular@21.3.0", "@commitlint/config-conventional@21.3.0", "@commitlint/config-validator@21.3.0", "@commitlint/ensure@21.3.0", "@commitlint/format@21.3.0", "@commitlint/is-ignored@21.3.0", "@commitlint/lint@21.3.0", "@commitlint/load@21.3.0", "@commitlint/parse@21.3.0", "@commitlint/read@21.3.0", "@commitlint/resolve-extends@21.3.0", "@commitlint/rules@21.3.0", "@commitlint/types@21.3.0", "@tanstack/query-core@5.108.6", "@tanstack/react-query@5.108.6"]
+
+[test]
+preload = ["./tools/toolchain/runtime.cjs", "./tools/tooling/test-setup.ts"]
+pathIgnorePatterns = ["e2e/**", "node_modules/**", "**/node_modules/**", "**/dist/**"]
+coverageReporter = ["text", "lcov"]
+coverageSkipTestFiles = true
+coverageIgnoreSourcemaps = false
+coveragePathIgnorePatterns = ["**/*.test.ts", "packages/adapters/src/dry-run-database.ts", "tools/name-guard/src/cli.ts", "apps/api/src/serve.ts"]

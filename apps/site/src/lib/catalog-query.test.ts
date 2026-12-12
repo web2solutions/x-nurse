@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { productSchema, type Product } from '@x-nurse/contracts';
 import {
   applyQuery, facetsOf, halfLifeHours, initialOf, queryHref, readQuery, residueCount, routeLabel,

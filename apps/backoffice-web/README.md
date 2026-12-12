@@ -18,15 +18,15 @@ prototype in `apps/backoffice` (decision 0005) and is not distributed to custome
 
 ## Run
 
-Usually through the root stack (`pnpm dev`), which starts it on port 5177. Standalone:
+Usually through the root stack (`bun run dev`), which starts it on port 5177. Standalone:
 
 ```sh
-pnpm --filter @x-nurse/backoffice-web dev     # http://127.0.0.1:5177
-pnpm --filter @x-nurse/backoffice-web build   # tsc + vite build
+bun run --filter @x-nurse/backoffice-web dev     # http://127.0.0.1:5177
+bun run --filter @x-nurse/backoffice-web build   # tsc + vite build
 ```
 
 In end-to-end runs the port moves by `E2E_PORT_OFFSET` (see `e2e/origins.ts`). A test
-operator is created with `pnpm operator:create`.
+operator is created with `bun run operator:create`.
 
 ## Layout
 

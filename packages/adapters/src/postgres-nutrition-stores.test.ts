@@ -1,6 +1,6 @@
 import {
   afterEach, beforeEach, describe, expect, it,
-} from 'vitest';
+} from 'bun:test';
 import type { Sequelize } from 'sequelize';
 import {
   DiaryEntry,
@@ -203,7 +203,8 @@ describe('nutrition stores on Postgres (008/T-102, FR-001..FR-016)', () => {
     );
     const existing = await imports.existingFoods();
     expect(existing.flatMap((state) => state.gaps)).toContain('calories');
-    expect(existing.flatMap((state) => state.flags)).toEqual(['twin', 'flagged']);
+    const rawFlags: string[] = existing.flatMap((state) => state.flags);
+    expect(rawFlags).toEqual(['twin', 'flagged']);
   });
 
   it('rolls the whole import back when one row fails (006/FR-021)', async () => {

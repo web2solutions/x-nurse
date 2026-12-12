@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { residueInfo, residueLegend, sequenceTokens } from './residues';
 
 describe('residues (009/FR-009)', () => {

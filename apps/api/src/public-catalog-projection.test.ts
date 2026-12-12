@@ -3,7 +3,7 @@ import {
 } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { CatalogProfile, type ProductRecord } from '@x-nurse/application';
 import PublicCatalogProjection from './public-catalog-projection';
 import PublicNameGuard from './public-name-guard';

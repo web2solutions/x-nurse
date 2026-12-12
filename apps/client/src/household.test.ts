@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { householdPassword, openHousehold } from './household';
 import { appRoutes } from './routes';
 import { renderShell } from './shell';

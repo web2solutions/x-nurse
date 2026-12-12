@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { adHocPending, logAdHoc, logRetroactiveBatch } from './use-log';
 
 describe('use log', () => {
