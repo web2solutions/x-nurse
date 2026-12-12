@@ -8,7 +8,7 @@
     "bun": "1.4.5"
   },
   "scripts": {
-    "lint": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs ./node_modules/eslint/bin/eslint.js . --ext .js,.jsx,.ts,.tsx",
+    "lint": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs ./node_modules/eslint/bin/eslint.js . tools/toolchain/install.mjs --ext .js,.jsx,.ts,.tsx",
     "test": "bun test --isolate --parallel=4 --timeout=120000",
     "typecheck": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs ./node_modules/typescript/bin/tsc --noEmit",
     "typecheck:site": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs ./node_modules/typescript/bin/tsc --noEmit -p apps/site/tsconfig.json",
@@ -16,7 +16,7 @@
     "db:migrate:undo": "bun run --filter @x-nurse/adapters migrate:undo",
     "secrets": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs packages/adapters/src/secret-scan.ts",
     "model": "bun run --filter @x-nurse/model dev",
-    "prepare": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs ./node_modules/husky/bin.mjs",
+    "prepare": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs ./node_modules/husky/bin.js",
     "arch": "bun test --isolate --timeout=120000 tools/architecture",
     "guard": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/name-guard/src/cli.ts",
     "dev": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/dev/dev.mjs",
@@ -31,7 +31,8 @@
     "test:coverage": "bun test --isolate --parallel=4 --timeout=120000 --coverage --coverage-reporter=lcov && bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/test-coverage/src/cli.ts",
     "toolchain:check": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/toolchain/src/check.ts",
     "audit": "bun audit",
-    "typecheck:production": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs ./node_modules/typescript/bin/tsc --noEmit -p tsconfig.production.json"
+    "typecheck:production": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs ./node_modules/typescript/bin/tsc --noEmit -p tsconfig.production.json",
+    "install:frozen": "bun --no-env-file --no-orphans --preload ./tools/toolchain/runtime.cjs tools/toolchain/install.mjs"
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",

@@ -219,7 +219,7 @@ JSON. Generate fresh reports for the tested commit; do not commit secrets or tes
 
 ## 5. Interfaces and contracts
 
-Expected developer commands are `bun --bun install --frozen-lockfile`, `bun run dev`,
+Expected developer commands are `bun run install:frozen`, `bun run dev`,
 `bun run test -- <path>`, `bun run test:watch`,
 `bun run test:coverage`, `bun run lint`, `bun run typecheck`, `bun run e2e`,
 `bun run e2e:empty-catalog` and `bun run e2e:guide-seed`. Confirm script argument forwarding

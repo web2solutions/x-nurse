@@ -15,9 +15,13 @@
     "playwright.guide-seed.config.ts",
     "playwright.development.config.ts",
     "e2e/**/*.ts",
-    "tools/tooling/test-setup.ts"
+    "tools/tooling/test-setup.ts",
+    "tools/toolchain/install.mjs"
   ],
   "exclude": [
     "apps/site"
-  ]
+  ],
+  "compilerOptions": {
+    "allowJs": true
+  }
 }

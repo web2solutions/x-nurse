@@ -27,7 +27,9 @@ This project is spec-driven. Before planning or writing any code:
   `rtk grep`, `rtk find`, `rtk ls`, `rtk read`, `rtk diff`, `rtk test <cmd>`, `rtk err <cmd>`,
   `rtk docker`, `rtk tsc`, `rtk vitest`, `rtk jest`, `rtk pnpm`.
 - For any other command, wrap it with `rtk proxy <command>` (for example
-  `rtk proxy bun run <script>`, `rtk proxy bun run <script>`).
+  `rtk proxy bun run <script>`, `rtk proxy bun test <file>`).
+- Install dependencies with `rtk proxy bun run install:frozen`; its private launcher keeps
+  trusted dependency lifecycle scripts on the pinned Bun runtime.
 - Fall back to the raw command only when `rtk` would hide output the task needs verbatim
   (for example a full log requested by the user); say so when you do.
 

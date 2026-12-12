@@ -7,7 +7,12 @@ export default defineConfig(({ mode }) => {
   const api = env.API_ORIGIN || 'http://127.0.0.1:8788';
   return {
     plugins: [react(), tailwindcss()],
-    server: { proxy: { '/v1': { target: api, changeOrigin: false } } },
+    server: {
+      // Native filesystem events can stall in macOS worktrees under Bun.
+      watch: process.versions.bun && process.platform === 'darwin'
+        ? { usePolling: true, interval: 100 } : {},
+      proxy: { '/v1': { target: api, changeOrigin: false } },
+    },
     preview: { proxy: { '/v1': { target: api, changeOrigin: false } } },
   };
 });

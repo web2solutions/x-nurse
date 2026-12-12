@@ -19,6 +19,16 @@ class RuntimeGuard {
       || !/^bun(?:\.exe)?$/u.test(this.filePath.basename(runtime.execPath))) {
       throw new Error(`Engineering commands require Bun ${expected}; a Node fallback is not allowed.`);
     }
+    runtime.env.XNU_TOOLING_RUNTIME = 'required';
+    const guard = this.fileSystem.realpathSync(this.filePath.resolve(__dirname, 'runtime.cjs'));
+    const token = `--require="${guard}"`;
+    const options = runtime.env.NODE_OPTIONS ?? '';
+    const inherited = [...options.matchAll(/(?:^|\s)--require="([^"]+)"/gu)].some((match) => {
+      try { return this.fileSystem.realpathSync(match[1]) === guard; } catch { return false; }
+    });
+    if (!inherited) {
+      runtime.env.NODE_OPTIONS = `${options ? `${options} ` : ''}${token}`;
+    }
     if (runtime.env.XNU_TOOLING_ATTESTATION_FILE) {
       this.fileSystem.appendFileSync(runtime.env.XNU_TOOLING_ATTESTATION_FILE, `${JSON.stringify({
         pid: runtime.pid,
