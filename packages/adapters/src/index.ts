@@ -51,6 +51,7 @@ export { default as PostgresComparisonPairStore } from './postgres-comparison-pa
 export { default as PostgresLegalDocumentStore } from './postgres-legal-document-store';
 export { default as PostgresAffiliateStore } from './postgres-affiliate-store';
 export { default as PostgresOperationsStore } from './postgres-operations-store';
+export { default as PostgresAffiliateProgramStore } from './postgres-affiliate-program-store';
 export { default as PostgresProgramStore } from './postgres-program-store';
 export { default as PostgresExerciseStore } from './postgres-exercise-store';
 export { default as PostgresLaunchStore } from './postgres-launch-store';

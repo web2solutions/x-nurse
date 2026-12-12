@@ -41,8 +41,12 @@ describe('affiliate controller (003/FR-016, FR-017)', () => {
   it('serializes the list and detail with the link, and validates ids and decisions', async () => {
     const seen: unknown[] = [];
     const desk = {
-      list: async () => ({ status: 'ok', affiliates: [affiliate] }),
+      list: async () => ({ status: 'ok', affiliates: [affiliate], commissionCents: 2000 }),
       detail: async () => ({ status: 'ok', affiliate }),
+      setCommission: async (_o: unknown, cents: number) => {
+        seen.push(cents);
+        return { status: 'ok', affiliates: [affiliate], commissionCents: cents };
+      },
       decideCommission: async (_o: unknown, _a: string, _i: string, decision: unknown) => {
         seen.push(decision);
         return { status: 'ok', affiliate };
@@ -78,6 +82,13 @@ describe('affiliate controller (003/FR-016, FR-017)', () => {
       { action: 'pay', paidAt: new Date('2026-12-10T12:00:00Z'), externalReference: 'PIX-1' },
       { action: 'reject', reason: 'motivo' },
     ]);
+    // 002/FR-020: the commission per sign-up setting, validated and serialized.
+    expect((await controller.setCommission(call({}, { commissionCents: -1 }))).status).toBe(400);
+    expect((await controller.setCommission(call({}, { commissionCents: 'vinte' }))).status).toBe(400);
+    expect(await controller.setCommission(call({}, { commissionCents: 3000 }))).toMatchObject({
+      status: 200, body: { commissionCents: 3000, affiliates: [{ code: 'parceira' }] },
+    });
+    expect((await controller.setCommission(call({}, { commissionCents: 3000 }, 'bad'))).status).toBe(401);
     expect((await controller.list(call({}, undefined, 'bad'))).status).toBe(401);
   });
 });

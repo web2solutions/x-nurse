@@ -49,11 +49,18 @@ export async function operatorInviteLink(
   return lastLink(request, email, 'convite');
 }
 
-/** Signs up through the customer screens, confirms by e-mail, and signs in. */
-export async function signUpCustomer(page: Page, request: APIRequestContext): Promise<string> {
+/**
+ * Signs up through the customer screens, confirms by e-mail, and signs in. `startPath` opens a
+ * different sign-up entry, such as an affiliate link (`/criar-conta?ref=<code>`, 001/FR-037).
+ */
+export async function signUpCustomer(
+  page: Page,
+  request: APIRequestContext,
+  startPath = '/criar-conta',
+): Promise<string> {
   const email = `e2e-${randomUUID()}@example.test`;
   const password = 'uma frase longa e segura';
-  await page.goto('/criar-conta');
+  await page.goto(startPath);
   await page.getByLabel('E-mail').fill(email);
   await page.getByLabel('Senha', { exact: true }).fill(password);
   await page.getByRole('checkbox').check();

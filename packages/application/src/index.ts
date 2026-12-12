@@ -190,6 +190,10 @@ export { default as ComparisonPairs, pairLimit } from './comparison-pairs';
 export { default as LegalDocuments, legalKinds } from './legal-documents';
 export { default as AffiliateDesk } from './affiliate-desk';
 export { default as OperationsDesk } from './operations-desk';
+export { default as AffiliateProgram } from './affiliate-program';
+export type {
+  AffiliateProgramStore, OwnAffiliate, OwnCommission, OwnPayout, ProgramResult, ProgramView,
+} from './affiliate-program';
 export type {
   ExchangeRate, JobStatus, OperationsResult, OperationsStore, RunStatus, RunnableJob, ScheduledRun,
 } from './operations-desk';

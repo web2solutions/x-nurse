@@ -62,8 +62,9 @@ import {
   type LegalPublishInput,
 } from './legal';
 import {
-  affiliateDetailSchema, affiliateListSchema, affiliatePaths, type AffiliateDetailView,
-  type AffiliateSummaryView, type CommissionDecisionInput, type PayoutDecisionInput,
+  affiliateDetailSchema, affiliateListSchema, affiliatePaths, ownAffiliateSchema,
+  type AffiliateDetailView, type AffiliateListView, type CommissionDecisionInput,
+  type OwnAffiliateView, type PayoutDecisionInput,
 } from './affiliates';
 import {
   exchangeRatesSchema, jobListSchema, jobRerunSchema, operationsPaths, type ExchangeRatesView,
@@ -616,9 +617,43 @@ export default class ApiClient {
   }
 
   /** Affiliates with clicks, commissions, and balance (003/FR-016). */
-  async adminAffiliates(token: string): Promise<AffiliateSummaryView[]> {
-    const body = await this.#get(affiliatePaths.adminAffiliates, token);
-    return affiliateListSchema.parse(body).affiliates;
+  async adminAffiliates(token: string): Promise<AffiliateListView> {
+    return affiliateListSchema.parse(await this.#get(affiliatePaths.adminAffiliates, token));
+  }
+
+  /** Sets the commission per sign-up; 0 turns sign-up commissions off (002/FR-020). */
+  async adminSetCommission(token: string, commissionCents: number): Promise<AffiliateListView> {
+    const body = await this.#post(
+      affiliatePaths.adminCommissionSetting,
+      { commissionCents },
+      ApiClient.#bearer(token),
+      'PUT',
+    );
+    return affiliateListSchema.parse(body);
+  }
+
+  /** The account's affiliate, or null before activation (001/FR-037). */
+  async myAffiliate(token: string): Promise<OwnAffiliateView> {
+    return ownAffiliateSchema.parse(await this.#get(affiliatePaths.appAffiliate, token)).affiliate;
+  }
+
+  async activateAffiliate(token: string, code: string): Promise<OwnAffiliateView> {
+    const body = await this.#post(affiliatePaths.appAffiliate, { code }, ApiClient.#bearer(token));
+    return ownAffiliateSchema.parse(body).affiliate;
+  }
+
+  async requestPayout(token: string, amountCents: number): Promise<OwnAffiliateView> {
+    const body = await this.#post(
+      affiliatePaths.appPayouts,
+      { amountCents },
+      ApiClient.#bearer(token),
+    );
+    return ownAffiliateSchema.parse(body).affiliate;
+  }
+
+  /** Records a click on an affiliate link; the answer never says whether the code exists. */
+  async recordAffiliateClick(code: string): Promise<void> {
+    await this.#post(catalogPath(affiliatePaths.publicClick, { code }), {});
   }
 
   async adminAffiliate(token: string, id: string): Promise<AffiliateDetailView> {

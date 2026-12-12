@@ -6,6 +6,8 @@ export const signUpRequestSchema = z.object({
   email: z.string().max(254),
   password: z.string().max(1024),
   timeZone: z.string().max(64),
+  /** The affiliate code of the link the person came through (002/FR-020). */
+  ref: z.string().max(64).optional(),
 });
 
 export const confirmRequestSchema = z.object({ token: z.string().min(1).max(256) });

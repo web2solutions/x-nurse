@@ -1,7 +1,9 @@
 import { LocalCalendar, PasswordPolicy, writeOperationalLog } from '@x-nurse/domain';
 import type { AuthPorts, EmailToken } from './ports';
 
-export type SignUpInput = { email: string; password: string; timeZone: string };
+export type SignUpInput = {
+  email: string; password: string; timeZone: string; ref?: string | undefined;
+};
 
 export type SignUpResult =
   | { status: 'confirmation_required' }
@@ -49,6 +51,7 @@ export default class CustomerSignUp {
       email,
       timeZone: input.timeZone,
       passwordHash: await hasher.hash(input.password),
+      referralCode: CustomerSignUp.#referral(input.ref),
     }, record);
     if (created === 'created') {
       try {
@@ -58,6 +61,14 @@ export default class CustomerSignUp {
       }
     }
     return { status: 'confirmation_required' };
+  }
+
+  /** A link code that could name an affiliate, or null; a bad code never blocks sign-up. */
+  static #referral(ref: string | undefined): string | null {
+    const code = (ref ?? '').trim().toLowerCase();
+    return code.length >= 3 && code.length <= 32 && /^[a-z0-9]+(-[a-z0-9]+)*$/u.test(code)
+      ? code
+      : null;
   }
 
   async confirm(token: string): Promise<'confirmed' | 'rejected'> {
