@@ -4,7 +4,8 @@
 // issues by workflow state, and rewrites the block delimited by the markers
 // <!-- LINEAR-STATUS:START --> and <!-- LINEAR-STATUS:END --> in the root README.md.
 //
-// Auth: LINEAR_API_KEY, or a token file at LINEAR_TOKEN_FILE (default ~/.linear).
+// Auth: LINEAR_API_KEY, or a token file at LINEAR_TOKEN_FILE. The default matches the
+// linear-xnu helper used by every agent on this repo: $HOME/apps/.linear, then ~/.linear.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -34,11 +35,16 @@ function token() {
   if (process.env.LINEAR_API_KEY) {
     return process.env.LINEAR_API_KEY.trim();
   }
-  const file = process.env.LINEAR_TOKEN_FILE ?? join(homedir(), '.linear');
-  if (!existsSync(file)) {
+  const candidates = [
+    process.env.LINEAR_TOKEN_FILE,
+    join(homedir(), 'apps', '.linear'),
+    join(homedir(), '.linear'),
+  ].filter(Boolean);
+  const file = candidates.find((candidate) => existsSync(candidate));
+  if (!file) {
     process.stderr.write(
       'readme:linear: no LINEAR_API_KEY and no token file at '
-      + `${file} (set LINEAR_TOKEN_FILE to point at one)\n`,
+      + `${candidates.join(' or ')} (set LINEAR_TOKEN_FILE to point at one)\n`,
     );
     process.exit(1);
   }
