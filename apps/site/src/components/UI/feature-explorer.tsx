@@ -75,7 +75,7 @@ export function FeatureExplorer({ catalogHref }: { catalogHref?: string }) {
             ))}
           </svg>
           <ol className="grid grid-cols-3 gap-3 text-center text-xs text-muted">
-            {feature.labels.map((label) => <li key={label}>{label}</li>)}
+            {feature.labels.map((label) => <li key={label} className="min-w-0">{label}</li>)}
           </ol>
         </div>
         <h2 className="mt-6 text-xl">{feature.heading}</h2>

@@ -73,17 +73,17 @@ export function SiteFooter({ catalogs }: { catalogs: FooterLink[] }) {
   return (
     <footer className="relative mt-20 border-t border-border bg-surface" data-design="public-footer">
       <div className="pointer-events-none absolute inset-0 bg-grid opacity-20" aria-hidden />
-      <div className="relative mx-auto grid max-w-7xl grid-cols-2 gap-8 px-4 py-10 lg:grid-cols-[1.2fr_repeat(4,1fr)] lg:gap-10 lg:py-14 lg:px-8">
-        <div className="col-span-2 space-y-3 lg:col-span-1">
+      <div className="relative mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-[1.2fr_repeat(4,1fr)] lg:gap-10 lg:py-14 lg:px-8">
+        <div className="space-y-3 sm:col-span-2 lg:col-span-1">
           <Brand />
           <p className="max-w-xs text-sm text-muted">Estoque, reconstituição, protocolos e doses em um só lugar, para você e seu grupo. Gratuito.</p>
         </div>
         {cols.map((c) => (
-          <div key={c.title}>
+          <div key={c.title} className="min-w-0">
             <h2 className="mb-3 text-xs font-medium uppercase tracking-wider text-muted">{c.title}</h2>
             <ul className="space-y-2 text-sm">
               {c.links.map((l) => (
-                <li key={l.label} className="flex items-center gap-2">
+                <li key={l.label} className="flex min-w-0 flex-wrap items-center gap-2">
                   <Link href={l.href} className="text-muted hover:text-foreground">{l.label}</Link>
                   {l.soon ? (
                     <span className="rounded border border-border bg-elevated px-1.5 py-px text-[10px] font-medium uppercase tracking-wide text-muted">Em breve</span>

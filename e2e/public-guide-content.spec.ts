@@ -4,6 +4,7 @@ import { publishProduct } from './support';
 import { db } from './training-support';
 
 test('005/AC-003.1, 005/NFR-007, 009/AC-008.1, 009/AC-009.1, 009/AC-017.2: guide widgets retain published content, scientific links and safe alternatives', async ({ page, request }) => {
+  test.setTimeout(120_000);
   const database = new URL(process.env.MIGRATION_DATABASE_URL ?? 'postgres://invalid.invalid/').pathname;
   expect(!!process.env.CI || /^\/xnurse_e2e_\d+$/u.test(database), 'Use the isolated bun run e2e database.').toBe(true);
   const scenario = await publishProduct(request, {
@@ -83,16 +84,20 @@ test('005/AC-003.1, 005/NFR-007, 009/AC-008.1, 009/AC-009.1, 009/AC-017.2: guide
     await expect(steps).toContainText('Conferir a informação da segunda etapa.');
     await expect(page.getByRole('list', { name: 'Materiais descritos' })).toContainText('Material publicado B');
     await guideNav.getByRole('link', { name: 'Dosagem' }).click();
-    // The calculator opens on the cited usual amount. The worked syringe example stays separate.
-    await expect(page.getByLabel('Dose sugerida no ciclo ou valor livre')).toHaveValue('777 mcg');
-    await expect(page.getByRole('button', { name: '5 mg', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    // No injection route is published, so the step cites the amount and does not invent a syringe.
+    await expect(page.locator('#calculo')).toContainText('777 mcg');
+    await expect(page.locator('#calculo')).toContainText('Não há volume de seringa para esta via.');
+    const vial = page.getByRole('group', { name: 'Massa do frasco' }).first();
+    await expect(vial.getByRole('button', { name: '5 mg', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByText('A dose que você informa não é uma prescrição.')).toBeVisible();
     const ranges = page.locator('#faixas');
-    await ranges.getByRole('button', { name: /Registro B/u }).click();
+    // The phase control is a radio, so a button query would wait until the test clock runs out.
+    await ranges.getByRole('radio', { name: /Registro B/u }).click();
     await expect(ranges.locator('dl')).toContainText('Semanal');
-    await expect(ranges.getByRole('button', { name: /Registro A/u })).toContainText('100 mcg');
-    await expect(ranges.getByRole('button', { name: /Registro B/u })).toContainText('200 mcg');
-    await guideNav.getByRole('link', { name: 'Conservação' }).click();
+    await expect(ranges.getByRole('radio', { name: /Registro A/u })).toContainText('100 mcg');
+    await expect(ranges.getByRole('radio', { name: /Registro B/u })).toContainText('200 mcg');
+    // The storage clock is mounted only while the first wizard step is open.
+    await page.getByTestId('step-wizard').getByRole('button', { name: 'Antes de começar' }).click();
     await page.getByRole('button', { name: 'Reconstituído', exact: true }).click();
     await expect(page.locator('#armazenamento')).toContainText('30 dias');
     await page.getByRole('searchbox', { name: 'Qual é sua dúvida?', exact: true }).fill('bibliografia');

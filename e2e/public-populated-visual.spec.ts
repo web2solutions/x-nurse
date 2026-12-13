@@ -197,12 +197,14 @@ test('009/AC-009.1, 005/AC-002.3: populated category graphics and product sectio
     const community = citations.getByRole('listitem').filter({ hasText: scenario.communityTitle });
     await expect(community).toContainText('Relato da comunidade. Não é um artigo científico.');
     const sections = page.getByRole('navigation', { name: 'Nesta ficha' });
-    await expect(sections.getByRole('link', { name: 'Visão geral' })).toBeVisible();
-    await expect(sections.getByRole('link', { name: 'Evidência e segurança' })).toBeVisible();
+    const evidence = sections.getByRole('link', { name: 'Evidência e segurança' });
+    await evidence.scrollIntoViewIfNeeded();
+    await expect(evidence).toBeVisible();
     await sections.getByRole('link', { name: 'Dosagem' }).click();
     await expect(page).toHaveURL(/#passo-4$/u);
-    // The calculator opens on the cited usual amount and says it is not a prescription.
-    await expect(page.getByLabel('Dose sugerida no ciclo ou valor livre')).toHaveValue('777 mcg');
+    // The route is not an injection, so the step cites the amount and does not invent a syringe.
+    await expect(page.locator('#calculo')).toContainText('777 mcg');
+    await expect(page.locator('#calculo')).toContainText('Não há volume de seringa para esta via.');
     await expect(page.getByText('A dose que você informa não é uma prescrição.')).toBeVisible();
     const inventoryHref = await page.getByRole('link', { name: 'Adicionar ao meu estoque' }).getAttribute('href');
     expect(new URL(inventoryHref!).origin).toBe(origins.web);

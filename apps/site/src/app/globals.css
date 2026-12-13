@@ -20,12 +20,16 @@
 /* Public visual wave — additive composition for every existing public route.
  * Runtime data, links, and feature behavior remain owned by the page components. */
 @layer components {
-  .public-site h1 { font-family: var(--font-display); font-weight: 700; letter-spacing: -.025em; text-wrap: balance; }
-  .public-site h2, .public-site h3 { font-family: var(--font-sans); font-weight: 600; letter-spacing: -.015em; text-wrap: balance; }
+  .public-site h1 { font-family: var(--font-display); font-weight: 700; letter-spacing: -.025em; text-wrap: wrap; max-width: 100%; }
+  .public-site h2, .public-site h3 { font-family: var(--font-sans); font-weight: 600; letter-spacing: -.015em; text-wrap: wrap; max-width: 100%; }
   .public-site :is(h1, h2, h3, p, dd) { overflow-wrap: anywhere; }
   .public-site main a:not([class*="bg-"]):not([class*="border-"]):hover { color: var(--color-primary-text); }
   .public-site input::placeholder { color: var(--color-subtle); }
-  .public-site .public-display { font-family: var(--font-display); font-weight: 700; letter-spacing: -.025em; text-wrap: balance; }
+  .public-site .public-display { font-family: var(--font-display); font-weight: 700; letter-spacing: -.025em; text-wrap: wrap; max-width: 100%; }
+  /* 009/NFR-001: enlarged text reflows inside the viewport. A nowrap control or an
+   * unbreakable label must not widen the page. */
+  .public-site { overflow-wrap: anywhere; }
+  .public-site :where(a, button) { white-space: normal; }
   .public-kicker { color: var(--color-accent); font-family: var(--font-sans); font-size: .75rem; font-weight: 600; letter-spacing: .12em; line-height: 1.5; text-transform: uppercase; }
   .public-hero {
     position: relative;
@@ -90,6 +94,8 @@
     overflow-wrap: anywhere;
     text-align: center;
   }
+  .public-site :is(a, button) { max-width: 100%; white-space: normal; }
+  .public-site :where(input, select, textarea) { max-width: 100%; min-width: 0; }
   .public-site [data-design="public-footer"] > .grid {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
   }
@@ -113,3 +119,8 @@
   .catalog-draw { animation: none; stroke-dashoffset: 0; }
   .catalog-slide, .catalog-grow { animation: none; transform: none; opacity: 1; }
 }
+
+/* Unlayered so it wins over nowrap utilities. Flex items otherwise grow to a long word. */
+.public-site :is(header, footer, #conteudo, main) { min-width: 0; max-width: 100%; }
+.public-site :is(a, button) { max-width: 100%; white-space: normal; }
+.public-site :where(input, select, textarea) { min-width: 0; max-width: 100%; }

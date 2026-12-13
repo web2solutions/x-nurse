@@ -73,7 +73,7 @@ export function SiteSearch({
             aria-activedescendant={visible && chosen ? `${listId}-${active}` : undefined}
             placeholder={variant === 'hero' ? 'Buscar BPC-157, semaglutida, creatina…' : 'Buscar no catálogo'}
             className={cn(
-              'w-full rounded-lg border border-input bg-surface pl-10 pr-9 text-sm placeholder:text-muted',
+              'w-full min-w-0 rounded-lg border border-input bg-surface pl-10 pr-9 text-sm placeholder:text-muted',
               variant === 'hero' ? 'h-12' : 'h-10',
             )}
             value={query}
