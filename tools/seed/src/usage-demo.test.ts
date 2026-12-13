@@ -29,6 +29,7 @@ const extra: CatalogSnapshotDraft[] = [
   ['vitamin-c', 'Vitamin C', 'supplement'],
   ['vitamin-e', 'Vitamin E', 'supplement'],
   ['magnesium-taurate', 'Magnesium Taurate', 'supplement'],
+  ['creatine', 'Creatine Monohydrate', 'supplement'],
 ].map(([slug, name, type]) => ({
   slug: slug!,
   name: name!,
@@ -45,7 +46,25 @@ const extra: CatalogSnapshotDraft[] = [
   profile: CatalogProfile.blank(),
 }));
 
-const foods = ['Aveia', 'Filé de Frango', 'Arroz Branco', 'Feijão Carioca', 'Banana'].map((namePt) => ({
+const foods = [
+  'Aveia',
+  'Filé de Frango',
+  'Arroz Branco',
+  'Feijão Carioca',
+  'Banana',
+  'Ovo de Galinha',
+  'Peito de Peru',
+  'Batata Doce',
+  'Brócolis',
+  'Iogurte Natural',
+  'Tofu',
+  'Camarão',
+  'Espinafre',
+  'Laranja',
+  'Amendoim',
+  'Ricota',
+  'Cenoura',
+].map((namePt) => ({
   sourceId: namePt,
   namePt,
   nameEn: namePt,
@@ -109,14 +128,14 @@ describe('demo accounts (006/FR-023)', () => {
       await expect(demo.apply(database, null, {})).rejects.toThrow('HEALTH_FIELD_KEYS');
       await expect(demo.apply(database, null, { HEALTH_FIELD_KEYS: 'k1:short' }))
         .rejects.toThrow('32 bytes');
-      await expect(demo.apply(database, null, { HEALTH_FIELD_KEYS: key })).rejects.toThrow('meal foods');
+      await expect(demo.apply(database, null, { HEALTH_FIELD_KEYS: key })).rejects.toThrow('demo foods');
 
       const { database: stocked, close } = await ready();
       try {
         const env = { HEALTH_FIELD_KEYS: key };
         const first = await new UsageDemo().apply(stocked, null, env);
         expect(first).toMatchObject({
-          skipped: null, accounts: 12, operator: false, items: 96, routines: 12, meals: 60,
+          skipped: null, accounts: 12, operator: false, items: 108, routines: 12, meals: 1500,
         });
         const withOperator = await new UsageDemo().apply(stocked, stocked, env);
         expect(withOperator).toMatchObject({
@@ -174,8 +193,8 @@ describe('demo accounts (006/FR-023)', () => {
              (SELECT count(*)::int FROM inventory_items WHERE state = 'in_use') AS items,
              (SELECT count(*)::int FROM protocols WHERE state = 'active') AS protocols,
              (SELECT count(*)::int FROM protocols
-                WHERE state = 'active' AND dose_mg = 1 AND first_time = '08:00'
-                  AND second_time IS NULL) AS scheduled,
+                WHERE state = 'active' AND dose_mg IS NOT NULL
+                  AND first_time IS NOT NULL) AS scheduled,
              (SELECT count(*)::int FROM routines) AS routines,
              (SELECT count(*)::int FROM diary_entries) AS meals,
              (SELECT count(*)::int FROM nutrition_settings) AS settings,
@@ -185,11 +204,48 @@ describe('demo accounts (006/FR-023)', () => {
           accounts: 12,
           items: 96,
           protocols: 96,
-          scheduled: 60,
+          scheduled: 96,
           routines: 12,
-          meals: 60,
+          meals: 1500,
           settings: 12,
           operators: 5,
+        }]);
+        const [rich] = await stocked.query(
+          `SELECT
+             (SELECT count(*)::int FROM training_sessions WHERE status = 'completed') AS sessions,
+             (SELECT count(*)::int FROM training_sets) AS sets,
+             (SELECT count(*)::int FROM measurements) AS measurements,
+             (SELECT count(*)::int FROM weight_records) AS weights,
+             (SELECT count(DISTINCT local_day)::int FROM diary_entries) AS diarydays,
+             (SELECT count(*)::int FROM programs WHERE source_key = 'demo-seed') AS programs,
+             (SELECT count(*)::int FROM inventory_items WHERE state IN ('empty', 'discarded')) AS archived,
+             (SELECT count(*)::int FROM inventory_items i WHERE i.state = 'in_use'
+                AND (SELECT COALESCE(sum(u.quantity), 0) FROM usage_logs u
+                  WHERE u.item_id = i.id AND u.kind <> 'reconstitution') * 4 > i.total_mg) AS lowstock,
+             (SELECT count(*)::int FROM follows WHERE status = 'accepted') AS follows,
+             (SELECT count(*)::int FROM session_posts) AS posts,
+             (SELECT count(*)::int FROM session_reactions) AS reactions,
+             (SELECT count(*)::int FROM session_comments) AS comments,
+             (SELECT count(*)::int FROM member_posts) AS writings,
+             (SELECT count(*)::int FROM members) AS members,
+             (SELECT count(*)::int FROM groups WHERE name <> '') AS namedgroups`,
+        );
+        expect(rich).toEqual([{
+          sessions: 144,
+          sets: expect.any(Number),
+          measurements: 96,
+          weights: 1080,
+          diarydays: 31,
+          programs: 2,
+          archived: 12,
+          lowstock: expect.any(Number),
+          follows: 12,
+          posts: 48,
+          reactions: 48,
+          comments: 12,
+          writings: 24,
+          members: 24,
+          namedgroups: 12,
         }]);
         const [operators] = await stocked.query("SELECT email, array_to_string(roles, ',') AS roles FROM operators ORDER BY email");
         expect(operators).toEqual(demoOperators

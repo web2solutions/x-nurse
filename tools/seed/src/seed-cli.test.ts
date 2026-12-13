@@ -166,7 +166,7 @@ describe('seed command (006/FR-021, FR-022)', () => {
         foods,
       );
       expect(result.code).toBe(2);
-      expect(result.out).toContain('meal foods');
+      expect(result.out).toContain('demo foods');
       const catalog = new PostgresCatalogStore(database).publicView();
       const peptide = await catalog.publishedProduct('bpc-157');
       expect(peptide?.texts.summary?.pt?.startsWith('Não é prescrição')).toBe(true);
@@ -207,9 +207,9 @@ describe('seed command (006/FR-021, FR-022)', () => {
       expect(report.demo).toMatchObject({
         skipped: null,
         accounts: 12,
-        items: 96,
+        items: 108,
         routines: 12,
-        meals: 60,
+        meals: 1500,
       });
       const second = await cli.run(
         env,

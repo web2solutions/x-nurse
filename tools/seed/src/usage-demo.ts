@@ -1,13 +1,18 @@
 import { randomUUID } from 'node:crypto';
 import {
+  AttemptLimits,
   CustomerSignUp,
   DoseSchedule,
   InventoryKeeper,
   LogDiaryEntry,
+  MemberWriting,
   NutritionMember,
+  ProgramImporter,
   StartProgram,
+  TrainingFeed,
   TrainingSessions,
   type AccountRecord,
+  type ChangeSetRow,
   type CustomerContext,
 } from '@x-nurse/application';
 import {
@@ -15,14 +20,20 @@ import {
   bundledBreachedPasswords,
   hashPassword,
   HealthFieldVault,
+  PostgresAttemptStore,
   PostgresAuthStore,
   PostgresCatalogStore,
+  PostgresCoachStore,
   PostgresDiaryStore,
   PostgresExerciseStore,
+  PostgresFeedStore,
   PostgresFoodStore,
+  PostgresGroupStore,
   PostgresInventoryStore,
   PostgresMeasurementStore,
+  PostgresMemberStore,
   PostgresNutritionSettingsStore,
+  PostgresPreferencesStore,
   PostgresProfileStore,
   PostgresProgramStore,
   PostgresRoutineStore,
@@ -203,6 +214,134 @@ const meals: readonly { name: string; grams: number }[] = [
   { name: 'Banana', grams: 100 },
 ];
 
+/** The wider diary pool (011/FR-007): thirty days rotate over these foods, three to five
+ * per day, so the diary history looks like real eating, not a repeated menu. */
+const diaryPool: readonly { name: string; grams: number }[] = [
+  { name: 'Ovo de Galinha', grams: 120 },
+  { name: 'Peito de Peru', grams: 120 },
+  { name: 'Batata Doce', grams: 180 },
+  { name: 'Brócolis', grams: 90 },
+  { name: 'Iogurte Natural', grams: 170 },
+  { name: 'Tofu', grams: 130 },
+  { name: 'Camarão', grams: 140 },
+  { name: 'Espinafre', grams: 60 },
+  { name: 'Laranja', grams: 130 },
+  { name: 'Amendoim', grams: 30 },
+  { name: 'Ricota', grams: 80 },
+  { name: 'Cenoura', grams: 70 },
+];
+
+/** Dose and time per stocked product (011/FR-007): the agenda shows complete rows and
+ * Hoje has a real day of doses. Frequencies stay daily; weekly items would drift out of
+ * the demo day. */
+const schedulePlan: Record<string, { doseMg: number; times: string[] }> = {
+  'bpc-157': { doseMg: 0.5, times: ['08:00'] },
+  'tb-500': { doseMg: 0.5, times: ['08:00'] },
+  ipamorelin: { doseMg: 0.2, times: ['08:00', '21:00'] },
+  anavar: { doseMg: 20, times: ['09:00'] },
+  testosterone: { doseMg: 100, times: ['09:00'] },
+  'vitamin-c': { doseMg: 500, times: ['09:00'] },
+  'vitamin-e': { doseMg: 100, times: ['09:00'] },
+  'magnesium-taurate': { doseMg: 300, times: ['21:00'] },
+};
+
+/** Usage entries per product when the item is first stocked (011/FR-007): ipamorelin
+ * falls below the 25% alert and everything shows a real remaining quantity. */
+const usagePlan: Record<string, number[]> = {
+  'bpc-157': [0.5, 0.5, 0.5, 0.5],
+  'tb-500': [0.5, 0.5],
+  ipamorelin: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
+  anavar: [20, 20, 20, 20, 20],
+  testosterone: [100, 100, 100],
+  'vitamin-c': [30, 30],
+  'vitamin-e': [25],
+  'magnesium-taurate': [50, 50],
+};
+
+/** One finished item per account (011/FR-007): the Arquivo tab of Estoque has content. */
+const archivedStock = { slug: 'creatine', peptide: false, totalMg: 5000 } as const;
+
+/** Completed sessions per account (011/FR-007): twelve sessions over six weeks, alternating
+ * the two routine days, with work sets whose loads creep up the way a log does. */
+const sessionDaysAgo = [41, 38, 34, 31, 27, 24, 20, 17, 13, 10, 6, 3] as const;
+
+const measurementDaysAgo = [49, 42, 35, 28, 21, 14, 7, 0] as const;
+
+/** Two catalog programs (011/FR-008), upserted by source key, so Treinos shows the
+ * published section populated. Written by the seed itself, so no deny-list term. */
+const demoPrograms: ChangeSetRow[] = [
+  {
+    sourceKey: 'demo-seed',
+    externalId: 'forca-base-5x5',
+    title: 'Força base 5×5',
+    days: [
+      {
+        label: 'Dia A',
+        exercises: [
+          {
+            name: 'Agachamento', sets: 5, repLow: 5, repHigh: 5, rest: 180, primaryMuscle: 'legs', equipment: 'barbell',
+          },
+          {
+            name: 'Supino reto', sets: 5, repLow: 5, repHigh: 5, rest: 150, primaryMuscle: 'chest', equipment: 'barbell',
+          },
+          {
+            name: 'Remada curvada', sets: 5, repLow: 5, repHigh: 5, rest: 150, primaryMuscle: 'back', equipment: 'barbell',
+          },
+        ],
+      },
+      {
+        label: 'Dia B',
+        exercises: [
+          {
+            name: 'Levantamento terra', sets: 3, repLow: 5, repHigh: 5, rest: 240, primaryMuscle: 'back', equipment: 'barbell',
+          },
+          {
+            name: 'Desenvolvimento', sets: 5, repLow: 5, repHigh: 5, rest: 150, primaryMuscle: 'shoulders', equipment: 'barbell',
+          },
+          {
+            name: 'Barra fixa', sets: 3, repLow: 6, repHigh: 10, rest: 120, primaryMuscle: 'back', equipment: 'bodyweight',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    sourceKey: 'demo-seed',
+    externalId: 'hipertrofia-abcd',
+    title: 'Hipertrofia ABCD',
+    days: [
+      {
+        label: 'Peito e tríceps',
+        exercises: [
+          {
+            name: 'Supino inclinado', sets: 4, repLow: 8, repHigh: 12, rest: 90, primaryMuscle: 'chest', equipment: 'dumbbell',
+          },
+          {
+            name: 'Crucifixo', sets: 3, repLow: 10, repHigh: 15, rest: 60, primaryMuscle: 'chest', equipment: 'machine',
+          },
+          {
+            name: 'Tríceps corda', sets: 3, repLow: 10, repHigh: 15, rest: 60, primaryMuscle: 'arms', equipment: 'cable',
+          },
+        ],
+      },
+      {
+        label: 'Costas e bíceps',
+        exercises: [
+          {
+            name: 'Puxada alta', sets: 4, repLow: 8, repHigh: 12, rest: 90, primaryMuscle: 'back', equipment: 'cable',
+          },
+          {
+            name: 'Remada sentada', sets: 3, repLow: 10, repHigh: 12, rest: 90, primaryMuscle: 'back', equipment: 'cable',
+          },
+          {
+            name: 'Rosca direta', sets: 3, repLow: 10, repHigh: 15, rest: 60, primaryMuscle: 'arms', equipment: 'barbell',
+          },
+        ],
+      },
+    ],
+  },
+];
+
 const trainingDays = [
   {
     label: 'Dia A',
@@ -274,21 +413,31 @@ const empty: DemoReport = {
 
 async function catalogReady(database: Database): Promise<boolean> {
   const catalog = new PostgresCatalogStore(database).publicView();
-  const found = await Promise.all(stock.map((item) => catalog.publishedProduct(item.slug)));
+  const slugs = [...stock.map((item) => item.slug), archivedStock.slug];
+  const found = await Promise.all(slugs.map((slug) => catalog.publishedProduct(slug)));
   return found.every((product) => product !== null);
 }
 
-async function mealFoods(database: Database): Promise<{ id: string; grams: number }[]> {
+async function findFoods(
+  database: Database,
+  wanted: readonly { name: string; grams: number }[],
+): Promise<{ id: string; grams: number }[]> {
   const store = new PostgresFoodStore(database);
-  const rows = await Promise.all(meals.map(async (meal) => {
+  const rows = await Promise.all(wanted.map(async (meal) => {
     const hits = await store.search(meal.name);
     const food = hits.find((hit) => hit.namePt === meal.name);
     return food ? { id: food.id, grams: meal.grams } : null;
   }));
   if (rows.some((row) => row === null)) {
-    throw new Error('seed: the demo meal foods are not in the food snapshot.');
+    throw new Error(`seed: the demo foods are not in the food snapshot (${
+      wanted.filter((_meal, index) => rows[index] === null).map((meal) => meal.name).join(', ')
+    }).`);
   }
   return rows as { id: string; grams: number }[];
+}
+
+async function mealFoods(database: Database): Promise<{ id: string; grams: number }[]> {
+  return findFoods(database, meals);
 }
 
 /** The local operators: one per role of 003 section 6.1, plus one that holds two roles. */
@@ -369,15 +518,20 @@ export default class UsageDemo {
     }
     const vault = new HealthFieldVault(UsageDemo.#keys(env.HEALTH_FIELD_KEYS ?? ''));
     const foods = await mealFoods(database);
+    const pool = await findFoods(database, diaryPool);
     const report = { ...empty };
+    const accountIds: string[] = [];
     await people.reduce(async (previous, person) => {
       await previous;
-      const counts = await this.#person(database, vault, person, foods);
+      const counts = await this.#person(database, vault, person, foods, pool);
+      accountIds.push(counts.accountId);
       report.accounts += counts.accounts;
       report.items += counts.items;
       report.meals += counts.meals;
       report.routines += counts.routines;
     }, Promise.resolve());
+    await this.#social(database, accountIds);
+    await UsageDemo.#programs(database, this.#clock, this.#ids);
     if (owner) {
       const created = await demoOperators.reduce(async (previous, operator) => (
         await previous && insertOperator(owner, operator.email, UsageDemo.password, operator.roles)
@@ -694,7 +848,8 @@ export default class UsageDemo {
     vault: HealthFieldVault,
     person: Person,
     foods: { id: string; grams: number }[],
-  ): Promise<Pick<DemoReport, 'accounts' | 'items' | 'meals' | 'routines'>> {
+    pool: { id: string; grams: number }[],
+  ): Promise<Pick<DemoReport, 'accounts' | 'items' | 'meals' | 'routines'> & { accountId: string }> {
     const { account, created } = await this.#account(database, person.email);
     requireSeedStep(account.memberId !== null, `seed: ${person.email} has no member.`);
     const customer: CustomerContext = {
@@ -706,11 +861,15 @@ export default class UsageDemo {
       role: account.memberRole ?? 'owner',
     };
     const items = await this.#stock(database, vault, customer);
-    await this.#doses(database, vault, customer);
-    const loggedMeals = await this.#nutrition(database, vault, account.id, person, foods);
+    await this.#schedules(database, vault, customer);
+    await this.#groupExtras(database, customer, person);
+    const loggedMeals = await this.#nutrition(database, vault, account.id, person, foods, pool);
     const routines = await this.#training(database, account.id, person.title);
-    await this.#activity(database, vault, customer, account.id, person);
+    await this.#activity(database, vault, customer);
+    await this.#trainingHistory(database, account.id);
+    await this.#writings(database, account.id);
     return {
+      accountId: account.id,
       accounts: created,
       items,
       meals: loggedMeals,
@@ -774,13 +933,17 @@ export default class UsageDemo {
       this.#ids,
       new PostgresScheduleStore(database, vault),
     );
-    const owned = new Set((await inventory.list(customer, false)).map((item) => item.productId));
+    // The archived item must not be stocked again on a later run, so the owned set reads
+    // both the active and the archived lists.
+    const owned = new Set([
+      ...(await inventory.list(customer, false)),
+      ...(await inventory.list(customer, true)),
+    ].map((item) => item.productId));
     let addedCount = 0;
-    await stock.reduce(async (previous, item) => {
-      await previous;
+    const stockOne = async (item: { slug: string; peptide: boolean; totalMg: number }) => {
       const product = await catalog.publishedProduct(item.slug);
-      if (product && owned.has(product.id)) {
-        return;
+      if (!product || owned.has(product.id)) {
+        return null;
       }
       const added = await inventory.add(customer, {
         productSlug: item.slug,
@@ -797,16 +960,67 @@ export default class UsageDemo {
         `seed: ${item.slug} was not opened (${opened.status}).`,
       );
       addedCount += 1;
+      return added.value.id;
+    };
+    await stock.reduce(async (previous, item) => {
+      await previous;
+      const itemId = await stockOne(item);
+      if (itemId === null) {
+        return;
+      }
+      // Real consumption (011/FR-007): the remaining column and the 25% alert read as a
+      // working stock, not a shelf of full vials.
+      await (usagePlan[item.slug] ?? []).reduce(async (chain, amountMg) => {
+        await chain;
+        const used = await inventory.use(customer, itemId, amountMg);
+        requireSeedStep(used.status === 'ok', `seed: ${item.slug} usage failed (${used.status}).`);
+      }, Promise.resolve());
     }, Promise.resolve());
+    // Backfill for items an older seed stocked without usage (011/FR-007): only an item
+    // nobody ever touched (remaining still equals the total) receives the planned
+    // consumption, so real member entries are never double-counted and a second run
+    // changes nothing.
+    const slugByProduct = new Map<string, string>();
+    await stock.map((item) => item.slug).reduce(async (previous, slug) => {
+      await previous;
+      const product = await catalog.publishedProduct(slug);
+      if (product) {
+        slugByProduct.set(product.id, slug);
+      }
+    }, Promise.resolve());
+    const active = await inventory.list(customer, false);
+    await active.reduce(async (previous, item) => {
+      await previous;
+      const slug = slugByProduct.get(item.productId ?? '');
+      const plan = slug ? usagePlan[slug] : undefined;
+      if (!plan || item.state !== 'in_use' || item.remainingMg !== item.totalMg) {
+        return;
+      }
+      await plan.reduce(async (chain, amountMg) => {
+        await chain;
+        const used = await inventory.use(customer, item.id, amountMg);
+        requireSeedStep(used.status === 'ok', `seed: ${slug ?? ''} backfill usage failed (${used.status}).`);
+      }, Promise.resolve());
+    }, Promise.resolve());
+    const archivedId = await stockOne(archivedStock);
+    if (archivedId !== null) {
+      const used = await inventory.use(customer, archivedId, 500);
+      requireSeedStep(used.status === 'ok', `seed: archived item usage failed (${used.status}).`);
+      const finished = await inventory.finish(customer, archivedId);
+      requireSeedStep(
+        finished.status === 'ok',
+        `seed: archived item was not finished (${finished.status}).`,
+      );
+    }
     return addedCount;
   }
 
   /**
-   * Gives each open cycle a daily 08:00 slot when the catalog published no dose.
-   * One milligram is a demo quantity, the same kind of fixture as the vial mass,
-   * and it is not written back onto the product.
+   * Real schedules on the ad-hoc cycles the stocking opens (011/FR-007): dose and times,
+   * so Agenda has no dash-only rows and Hoje shows a full day of doses. A protocol that
+   * already has times is left alone, so a later run changes nothing.
    */
-  async #doses(
+  async #schedules(
     database: Database,
     vault: HealthFieldVault,
     customer: CustomerContext,
@@ -817,23 +1031,73 @@ export default class UsageDemo {
       this.#clock,
       this.#ids,
     );
-    const open = await schedule.protocols(customer);
-    await open.reduce(async (previous, protocol) => {
+    const catalog = new PostgresCatalogStore(database).publicView();
+    const slugByProduct = new Map<string, string>();
+    await [...stock.map((item) => item.slug), archivedStock.slug].reduce(async (previous, slug) => {
       await previous;
-      if (protocol.state !== 'active' || (protocol.doseMg !== null && protocol.times.length > 0)) {
+      const product = await catalog.publishedProduct(slug);
+      if (product) {
+        slugByProduct.set(product.id, slug);
+      }
+    }, Promise.resolve());
+    const protocols = await schedule.protocols(customer);
+    await protocols.reduce(async (previous, protocol) => {
+      await previous;
+      const slug = slugByProduct.get(protocol.productId);
+      const plan = slug ? schedulePlan[slug] : undefined;
+      // The archived creatine keeps no agenda row: its protocol is completed, not dosed.
+      if (slug === archivedStock.slug && protocol.state !== 'completed') {
+        const ended = await schedule.setState(customer, protocol.id, 'completed');
+        requireSeedStep(
+          ended.status === 'ok' || (ended.status === 'refused' && ended.code === 'state_unchanged'),
+          'seed: the archived protocol was not completed.',
+        );
+        return;
+      }
+      if (!plan || protocol.times.length > 0 || protocol.state === 'completed') {
         return;
       }
       const edited = await schedule.edit(customer, protocol.id, {
         itemId: protocol.itemId,
-        doseMg: 1,
+        doseMg: plan.doseMg,
         frequency: 'daily',
-        times: ['08:00'],
+        weekdays: [],
+        times: plan.times,
       });
       requireSeedStep(
         edited.status === 'ok',
-        `seed: ${protocol.name} dose was not scheduled (${edited.status}).`,
+        `seed: the schedule for ${slug ?? protocol.name} failed (${
+          edited.status === 'refused' ? edited.code : edited.status
+        }).`,
       );
     }, Promise.resolve());
+  }
+
+  /**
+   * A named group with a dependent member (011/FR-007): Grupo e membros and the member
+   * pickers have real content. Existing names and members are kept.
+   */
+  async #groupExtras(
+    database: Database,
+    customer: CustomerContext,
+    person: Person,
+  ): Promise<void> {
+    const groups = new PostgresGroupStore(database);
+    const settings = await groups.settings(customer.groupId);
+    if (settings && settings.name.trim() === '') {
+      await groups.save(customer.groupId, { ...settings, name: `Grupo ${person.title}` });
+    }
+    const members = new PostgresMemberStore(database);
+    const existing = await members.members(customer.groupId);
+    if (existing.length < 2) {
+      await members.insert(customer.groupId, {
+        id: this.#ids.next(),
+        name: person.sex === 'female' ? 'Parceiro de treino' : 'Parceira de treino',
+        role: 'dependent',
+        notes: 'Membro de demonstração do seed local.',
+        active: true,
+      });
+    }
   }
 
   async #nutrition(
@@ -842,6 +1106,7 @@ export default class UsageDemo {
     accountId: string,
     person: Person,
     foods: { id: string; grams: number }[],
+    pool: { id: string; grams: number }[],
   ): Promise<number> {
     const nutrition = new NutritionMember({
       profiles: new PostgresProfileStore(database, vault, this.#clock),
@@ -859,34 +1124,99 @@ export default class UsageDemo {
       });
       const settings = await nutrition.updateSettings(accountId, { goal: person.goal });
       requireSeedStep(settings.status === 'ok', `seed: ${person.email} nutrition settings were refused.`);
-      await new PostgresWeightStore(database).upsert(
-        accountId,
-        UsageDemo.#day(this.#clock.now()),
-        person.weight,
-        this.#clock.now(),
-      );
     }
+    await UsageDemo.#weightHistory(database, accountId, person);
+    await UsageDemo.#measurementHistory(database, accountId, person);
     const entries = new PostgresDiaryStore(database);
     const diary = new LogDiaryEntry(new PostgresFoodStore(database).memberReader(), entries);
     const today = UsageDemo.#day(this.#clock.now());
-    const logged = await entries.list(accountId, today);
-    if (logged.length > 0) {
-      return 0;
-    }
     let loggedCount = 0;
-    await foods.reduce(async (previous, food) => {
+    const logDay = async (
+      localDay: string,
+      dayFoods: { id: string; grams: number }[],
+    ): Promise<void> => {
+      const logged = await entries.list(accountId, localDay);
+      if (logged.length > 0) {
+        return;
+      }
+      await dayFoods.reduce(async (previous, food) => {
+        await previous;
+        const result = await diary.log({
+          memberId: accountId,
+          localDay,
+          foodId: food.id,
+          quantity: food.grams,
+          unit: 'g' as PortionUnit,
+        });
+        requireSeedStep(result.status === 'ok', `seed: a demo meal was not logged (${result.status}).`);
+        loggedCount += 1;
+      }, Promise.resolve());
+    };
+    // Thirty past days, three to five foods each, rotating over the pool (011/FR-007).
+    await Array.from({ length: 30 }, (_unused, back) => back + 1).reduce(async (previous, back) => {
       await previous;
-      const result = await diary.log({
-        memberId: accountId,
-        localDay: today,
-        foodId: food.id,
-        quantity: food.grams,
-        unit: 'g' as PortionUnit,
-      });
-      requireSeedStep(result.status === 'ok', `seed: a demo meal was not logged (${result.status}).`);
-      loggedCount += 1;
+      const count = 3 + (back % 3);
+      const dayFoods = Array.from({ length: count }, (_unused, index) => (
+        pool[(back * 5 + index * 7) % pool.length]!
+      ));
+      await logDay(UsageDemo.#day(UsageDemo.#daysAgo(back)), dayFoods);
     }, Promise.resolve());
+    await logDay(today, foods);
     return loggedCount;
+  }
+
+  /** Ninety days of weight (011/FR-007): a gentle trend toward the goal plus a small
+   * deterministic wave, upserted day by day so a later run rewrites the same values. */
+  static async #weightHistory(
+    database: Database,
+    accountId: string,
+    person: Person,
+  ): Promise<void> {
+    const weights = new PostgresWeightStore(database);
+    const drift = { 'lose-fat': 4, 'gain-muscle': -3 }[person.goal] ?? 0;
+    const backs = Array.from({ length: 90 }, (_unused, index) => 89 - index);
+    await backs.reduce(async (previous, back) => {
+      await previous;
+      const progress = (89 - back) / 89;
+      const wave = Math.sin((89 - back) / 4) * 0.4;
+      const kg = Math.round((person.weight + drift * (1 - progress) + wave) * 10) / 10;
+      const at = UsageDemo.#daysAgo(back);
+      await weights.upsert(accountId, UsageDemo.#day(at), kg, at);
+    }, Promise.resolve());
+  }
+
+  /** Eight weekly measurement days (011/FR-007): waist, hip, neck and skinfolds in a
+   * plausible band for the person's sex and weight. An existing day is kept. */
+  static async #measurementHistory(
+    database: Database,
+    accountId: string,
+    person: Person,
+  ): Promise<void> {
+    const store = new PostgresMeasurementStore(database);
+    const female = person.sex === 'female';
+    const baseWaist = (female ? 68 : 84) + (person.weight - (female ? 60 : 80)) * 0.5;
+    await measurementDaysAgo.reduce(async (previous, back, index) => {
+      await previous;
+      const day = UsageDemo.#day(UsageDemo.#daysAgo(back));
+      if (await store.read(accountId, day) !== null) {
+        return;
+      }
+      const ease = index * (female ? 0.2 : 0.3);
+      await store.save(accountId, day, {
+        values: {
+          waistCm: Math.round((baseWaist - ease) * 10) / 10,
+          neckCm: female ? 32 : 39,
+          hipCm: Math.round(((female ? 96 : 100) - ease) * 10) / 10,
+          chestMm: Math.max(4, Math.round((female ? 8 : 10) - ease)),
+          tricepsMm: Math.max(4, Math.round((female ? 14 : 10) - ease)),
+          subscapularMm: Math.max(5, Math.round(12 - ease)),
+          abdomenMm: Math.max(6, Math.round((female ? 18 : 16) - ease)),
+          suprailiacMm: Math.max(5, Math.round(12 - ease)),
+          thighMm: Math.max(5, Math.round((female ? 16 : 10) - ease)),
+        },
+        manualBodyFatPercent: null,
+      });
+    }, Promise.resolve());
   }
 
   async #training(
@@ -909,14 +1239,16 @@ export default class UsageDemo {
     return 1;
   }
 
-  /** Protocols, confirmed doses, one finished session, measurements, and a weight trail.
-   * A later run leaves protocols and sessions that already exist. */
+  /**
+   * Today's doses read as taken except the last one (011/FR-007): Hoje opens lived-in.
+   * A protocol the schedule plan already dosed keeps its own dose and times; only an
+   * open one gets the 0.25 mg 08:00 fallback. A later run with a taken dose changes
+   * nothing.
+   */
   async #activity(
     database: Database,
     vault: HealthFieldVault,
     customer: CustomerContext,
-    accountId: string,
-    person: Person,
   ): Promise<void> {
     const inventory = new PostgresInventoryStore(database);
     const schedule = new DoseSchedule(
@@ -926,17 +1258,20 @@ export default class UsageDemo {
       this.#ids,
     );
     const planned = await schedule.today(customer);
-    if (!planned.doses.some((dose) => dose.state === 'taken')) {
-      const protocols = await schedule.protocols(customer);
-      const chosen = (await inventory.items(customer.groupId, false))
-        .filter((item) => item.state === 'in_use')
-        .slice(0, 3);
-      const scheduled = await chosen.reduce(async (previous, item) => {
-        const ids = await previous;
-        const protocol = protocols.find((row) => row.itemId === item.id && row.state === 'active');
-        if (!protocol) {
-          return ids;
-        }
+    if (planned.doses.some((dose) => dose.state === 'taken')) {
+      return;
+    }
+    const protocols = await schedule.protocols(customer);
+    const chosen = (await inventory.items(customer.groupId, false))
+      .filter((item) => item.state === 'in_use')
+      .slice(0, 3);
+    const scheduled = await chosen.reduce(async (previous, item) => {
+      const ids = await previous;
+      const protocol = protocols.find((row) => row.itemId === item.id && row.state === 'active');
+      if (!protocol) {
+        return ids;
+      }
+      if (protocol.times.length === 0) {
         const edited = await schedule.edit(customer, protocol.id, {
           itemId: item.id,
           doseMg: 0.25,
@@ -948,83 +1283,218 @@ export default class UsageDemo {
           edited.status === 'ok',
           `seed: protocol ${protocol.name} was not scheduled (${edited.status}).`,
         );
-        return [...ids, protocol.id];
-      }, Promise.resolve([] as string[]));
-      const day = await schedule.today(customer);
-      const pending = day.doses.filter((dose) => (
-        dose.state === 'pending' && scheduled.includes(dose.protocolId)
-      ));
-      await pending.slice(0, Math.max(0, pending.length - 1)).reduce(async (previous, dose) => {
-        await previous;
-        const decided = await schedule.confirm(customer, dose.id);
-        requireSeedStep(decided.status === 'ok', `seed: ${dose.name} was not confirmed.`);
-      }, Promise.resolve());
-    }
+      }
+      return [...ids, protocol.id];
+    }, Promise.resolve([] as string[]));
+    const day = await schedule.today(customer);
+    const pending = day.doses.filter((dose) => (
+      dose.state === 'pending' && scheduled.includes(dose.protocolId)
+    ));
+    await pending.slice(0, Math.max(0, pending.length - 1)).reduce(async (previous, dose) => {
+      await previous;
+      const decided = await schedule.confirm(customer, dose.id);
+      requireSeedStep(decided.status === 'ok', `seed: ${dose.name} was not confirmed.`);
+    }, Promise.resolve());
+  }
 
+  /**
+   * Twelve completed sessions over six weeks (011/FR-007), alternating the routine days,
+   * with work sets whose loads creep up. Histórico, recordes, volume and Ranking read
+   * them. An account with any completed session is left as it is.
+   */
+  async #trainingHistory(database: Database, accountId: string): Promise<void> {
+    const routines = await new StartProgram(
+      new PostgresProgramStore(database),
+      new PostgresRoutineStore(database),
+      this.#clock,
+      this.#ids,
+    ).routines(accountId);
+    const days = routines[0]?.days ?? [];
+    if (days.length === 0) {
+      return;
+    }
+    const sessionsStore = new PostgresSessionStore(database, accountId);
     const sessions = new TrainingSessions(
-      new PostgresSessionStore(database, accountId),
+      sessionsStore,
       new PostgresRoutineStore(database),
       new PostgresExerciseStore(database),
       this.#clock,
       this.#ids,
       (at) => UsageDemo.#day(at),
     );
-    if ((await sessions.history(accountId)).length === 0) {
-      const opened = await sessions.openDraft(accountId, {});
-      if (opened.status !== 'ok') {
-        throw new Error('seed: the training session was not opened.');
-      }
-      const sets = [
-        ['Agachamento', 60],
-        ['Supino reto', 40],
-        ['Remada curvada', 40],
-      ] as const;
-      await sets.reduce(async (previous, [name, load]) => {
-        await previous;
-        const logged = await sessions.logSet(accountId, opened.value.id, {
-          exerciseName: name,
-          loadKg: load,
-          reps: 8,
-          kind: 'work',
-        });
-        requireSeedStep(logged.status === 'ok', `seed: set ${name} was refused.`);
-      }, Promise.resolve());
-      const done = await sessions.complete(accountId, opened.value.id);
-      requireSeedStep(done.status === 'ok', 'seed: the training session was not completed.');
+    if ((await sessions.history(accountId)).length > 0) {
+      return;
     }
-
-    const today = UsageDemo.#day(this.#clock.now());
-    const weights = new PostgresWeightStore(database);
-    await Array.from({ length: 14 }, (_, index) => index).reduce(async (previous, index) => {
+    await sessionDaysAgo.reduce(async (previous, back, sessionIndex) => {
       await previous;
-      const ago = 13 - index;
-      await weights.upsert(
-        accountId,
-        UsageDemo.#shift(today, -ago),
-        Math.round((person.weight - ago * 0.1) * 10) / 10,
-        this.#clock.now(),
+      const at = UsageDemo.#daysAgo(back, 19);
+      const dated = new TrainingSessions(
+        sessionsStore,
+        new PostgresRoutineStore(database),
+        new PostgresExerciseStore(database),
+        { now: () => at },
+        this.#ids,
+        (date) => UsageDemo.#day(date),
       );
+      const day = days[sessionIndex % days.length]!;
+      const opened = await dated.openDraft(accountId, { routineDayId: day.id });
+      requireSeedStep(opened.status === 'ok', `seed: a demo session did not open (${opened.status}).`);
+      await day.lines.reduce(async (chain, line, lineIndex) => {
+        await chain;
+        await Array.from({ length: line.setCount }, (_unused, setIndex) => setIndex)
+          .reduce(async (sets, setIndex) => {
+            await sets;
+            const load = Math.round((20 + lineIndex * 12 + sessionIndex * 1.25) * 2) / 2;
+            const reps = Math.max(line.repLow, line.repHigh - (setIndex % 2));
+            const logged = await dated.logSet(accountId, opened.value.id, {
+              exerciseName: line.exerciseName,
+              loadKg: load,
+              reps,
+              kind: 'work',
+            });
+            requireSeedStep(logged.status === 'ok', `seed: a demo set was refused (${logged.status}).`);
+          }, Promise.resolve());
+      }, Promise.resolve());
+      const done = await dated.complete(accountId, opened.value.id);
+      requireSeedStep(done.status === 'ok', `seed: a demo session did not complete (${done.status}).`);
     }, Promise.resolve());
-    const nutrition = new NutritionMember({
-      profiles: new PostgresProfileStore(database, vault, this.#clock),
-      settings: new PostgresNutritionSettingsStore(database),
-      measurements: new PostgresMeasurementStore(database),
-      weights,
-    });
-    const measured = await nutrition.saveMeasurement(accountId, today, {
-      values: {
-        waistCm: Math.round(person.height * 0.45),
-        neckCm: Math.round(person.height * 0.22),
-        hipCm: Math.round(person.height * 0.55),
-      },
-    });
-    requireSeedStep(measured.status === 'ok', `seed: ${person.email} measurements were refused.`);
   }
 
-  static #shift(day: string, days: number): string {
-    const date = new Date(`${day}T12:00:00Z`);
-    date.setUTCDate(date.getUTCDate() + days);
-    return date.toISOString().slice(0, 10);
+  /** One text per writing area (011/FR-007): Aparência and Blogs no longer open empty. */
+  async #writings(database: Database, accountId: string): Promise<void> {
+    const coach = new PostgresCoachStore(database);
+    const writing = new MemberWriting({
+      nextId: () => this.#ids.next(),
+      save: (post) => coach.savePost(post),
+      list: (area) => coach.listPosts(area),
+    });
+    const texts = [
+      {
+        area: 'looksmaxxing' as const,
+        title: 'Rotina de cuidados da manhã',
+        body: 'Limpeza, hidratante e protetor antes do treino. Revisão semanal do que mudou.',
+      },
+      {
+        area: 'blog' as const,
+        title: 'Primeiras quatro semanas de ciclo',
+        body: 'Peso estável, sono melhorou com o magnésio à noite. Agenda de doses sem falta até aqui.',
+      },
+    ];
+    await texts.reduce(async (previous, text) => {
+      await previous;
+      const mine = (await writing.list(text.area)).filter((post) => post.accountId === accountId);
+      if (mine.length > 0) {
+        return;
+      }
+      const written = await writing.write(accountId, text.area, text.title, text.body);
+      requireSeedStep(written.status === 'ok', `seed: a demo text was refused (${text.area}).`);
+    }, Promise.resolve());
+  }
+
+  /**
+   * The social ring (011/FR-007): every account follows the next one, posts its first
+   * sessions, and reacts and comments on the follower's posts. Social and Ranking come
+   * alive. Only missing pieces are written, so a later run adds nothing.
+   */
+  async #social(database: Database, accountIds: string[]): Promise<void> {
+    if (accountIds.length < 2) {
+      return;
+    }
+    await accountIds.reduce(async (previous, authorId, index) => {
+      await previous;
+      const followerId = accountIds[(index + 1) % accountIds.length]!;
+      // The session store only serves reads and writes under an account scope, so the
+      // feed and the history reader are built per author.
+      const feed = new TrainingFeed(
+        new PostgresFeedStore(database, authorId),
+        new PostgresSessionStore(database, authorId),
+        new PostgresPreferencesStore(database),
+        new AttemptLimits(new PostgresAttemptStore(database), this.#clock),
+        this.#clock,
+        this.#ids,
+        () => randomUUID().replace(/-/gu, '').slice(0, 8).toUpperCase(),
+      );
+      const sessions = new TrainingSessions(
+        new PostgresSessionStore(database, authorId),
+        new PostgresRoutineStore(database),
+        new PostgresExerciseStore(database),
+        this.#clock,
+        this.#ids,
+        (at) => UsageDemo.#day(at),
+      );
+      const follows = await feed.followsOfMember(followerId);
+      const existing = follows.find((follow) => follow.authorId === authorId
+        && follow.followerId === followerId
+        && follow.status === 'accepted');
+      if (!existing) {
+        const code = await feed.issueCode(authorId);
+        const requested = await feed.request(followerId, code);
+        requireSeedStep(requested.status === 'ok', `seed: a demo follow was refused (${requested.status}).`);
+        const answered = await feed.answer(authorId, requested.value.id, 'accepted');
+        requireSeedStep(answered.status === 'ok', 'seed: a demo follow was not accepted.');
+      }
+      const history = await sessions.history(authorId);
+      // Reactions and comments are written by the follower, and row-level security only
+      // lets the scoped account insert its own rows, so the reactor gets its own feed.
+      const reactor = new TrainingFeed(
+        new PostgresFeedStore(database, followerId),
+        new PostgresSessionStore(database, followerId),
+        new PostgresPreferencesStore(database),
+        new AttemptLimits(new PostgresAttemptStore(database), this.#clock),
+        this.#clock,
+        this.#ids,
+        () => randomUUID().replace(/-/gu, '').slice(0, 8).toUpperCase(),
+      );
+      await history.slice(0, 4).reduce(async (chain, session, postIndex) => {
+        await chain;
+        const published = await feed.publish(authorId, session.id);
+        if (published.status !== 'ok') {
+          return;
+        }
+        await reactor.react(followerId, published.value.id, 'like');
+        if (postIndex === 0) {
+          const comment = await reactor.comment(
+            followerId,
+            published.value.id,
+            'Treino sólido, segue assim!',
+          );
+          requireSeedStep(comment.status === 'ok', 'seed: a demo comment was refused.');
+        }
+      }, Promise.resolve());
+    }, Promise.resolve());
+  }
+
+  /**
+   * The two catalog programs (011/FR-008) through the real importer, upserted by source
+   * key: a later run updates the same rows. The text is written by the seed itself, so
+   * the deny-list guard is a plain pass-through check, not a file.
+   */
+  static async #programs(
+    database: Database,
+    clock: SystemClock,
+    ids: UuidSource,
+  ): Promise<void> {
+    const importer = new ProgramImporter(
+      new PostgresProgramStore(database),
+      new PostgresExerciseStore(database),
+      { denied: () => false },
+      clock,
+      ids,
+    );
+    const applied = await importer.apply({ programs: [...demoPrograms] });
+    requireSeedStep(applied.status === 'ok', 'seed: the demo programs were denied.');
+    requireSeedStep(
+      applied.report.rejected.length === 0,
+      `seed: a demo program was rejected (${applied.report.rejected[0]?.field ?? '?'}).`,
+    );
+  }
+
+  static #daysAgo(back: number, hour = 8): Date {
+    // Zone-stable: the calendar day is computed in the demo zone, not in the process
+    // zone, so a test runner on UTC around midnight lands on the same days as a dev
+    // machine in São Paulo. The zone has no daylight-saving shifts since 2019.
+    const day = UsageDemo.#day(new Date(Date.now() - back * 24 * 60 * 60 * 1000));
+    return new Date(`${day}T${String(hour).padStart(2, '0')}:00:00-03:00`);
   }
 
   static #day(at: Date): string {
