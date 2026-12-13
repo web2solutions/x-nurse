@@ -121,7 +121,7 @@ export function EstimatePage() {
             <div className="space-y-2">
               <Field label="Dose" hint="Número e unidade juntos: mcg, mg, g ou UI. Uma faixa usa hífen, como 250-500 mcg.">
                 {(id) => (
-                  <Input id={id} name="dose" value={dose} autoComplete="off" onChange={(event) => setDose(event.target.value)} />
+                  <Input id={id} name="dose" placeholder="500 mcg" value={dose} autoComplete="off" onChange={(event) => setDose(event.target.value)} />
                 )}
               </Field>
               <Choices options={doseChoices} onPick={setDose} />
@@ -129,7 +129,7 @@ export function EstimatePage() {
             <div className="space-y-2">
               <Field label="Frequência" hint="A conta lê: diária, duas vezes ao dia, três vezes ao dia, dia sim dia não, semanal, duas vezes por semana, ou de 1 a 7 vezes por semana.">
                 {(id) => (
-                  <Input id={id} name="frequency" value={frequency} autoComplete="off" onChange={(event) => setFrequency(event.target.value)} />
+                  <Input id={id} name="frequency" placeholder="diária" value={frequency} autoComplete="off" onChange={(event) => setFrequency(event.target.value)} />
                 )}
               </Field>
               <Choices options={frequencyChoices} onPick={setFrequency} />
@@ -137,7 +137,7 @@ export function EstimatePage() {
             <div className="space-y-2">
               <Field label="Duração" hint="Número e unidade: dias, semanas ou meses. Uma faixa usa hífen, como 4-8 semanas. Mês conta 30 dias.">
                 {(id) => (
-                  <Input id={id} name="duration" value={duration} autoComplete="off" onChange={(event) => setDuration(event.target.value)} />
+                  <Input id={id} name="duration" placeholder="28 dias" value={duration} autoComplete="off" onChange={(event) => setDuration(event.target.value)} />
                 )}
               </Field>
               <Choices options={durationChoices} onPick={setDuration} />
@@ -145,7 +145,7 @@ export function EstimatePage() {
             <div className="space-y-2">
               <Field label="Frasco" hint="Conteúdo de um frasco, com unidade: mcg, mg ou g.">
                 {(id) => (
-                  <Input id={id} name="vial" value={vial} autoComplete="off" onChange={(event) => setVial(event.target.value)} />
+                  <Input id={id} name="vial" placeholder="10 mg" value={vial} autoComplete="off" onChange={(event) => setVial(event.target.value)} />
                 )}
               </Field>
               <Choices options={vialChoices} onPick={setVial} />

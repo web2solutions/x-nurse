@@ -6,6 +6,7 @@ import {
 } from '@x-nurse/ui';
 import { api } from '../api';
 import { MeasureBars } from '../measure-bars';
+import { formatDay, formatKg, formatNumber } from '../format';
 import {
   missingLabels, NutritionNav, nutritionNotice, useToken,
 } from './nutrition-hooks';
@@ -59,7 +60,9 @@ export function NutritionTargetPage() {
             </CardHeader>
             <CardContent>
               <p data-testid="nutrition-basal" className="text-2xl font-semibold">
-                {view?.basalRate?.toFixed(1)} kcal
+                {view?.basalRate !== undefined && view.basalRate !== null
+                  ? `${formatNumber(view.basalRate)} kcal`
+                  : '—'}
               </p>
             </CardContent>
           </Card>
@@ -68,21 +71,21 @@ export function NutritionTargetPage() {
               <CardTitle>Meta do dia</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3 text-sm" data-testid="nutrition-target-macros">
-              <p>{`${macros.dayCalories} kcal por dia`}</p>
-              <p>{`Proteína ${macros.proteinGrams.toFixed(1)} g`}</p>
-              <p>{`Gordura ${macros.fatGrams.toFixed(1)} g`}</p>
-              <p>{`Carboidrato ${macros.carbohydrateGrams.toFixed(1)} g`}</p>
+              <p>{`${formatNumber(macros.dayCalories, 0)} kcal por dia`}</p>
+              <p>{`Proteína ${formatNumber(macros.proteinGrams)} g`}</p>
+              <p>{`Gordura ${formatNumber(macros.fatGrams)} g`}</p>
+              <p>{`Carboidrato ${formatNumber(macros.carbohydrateGrams)} g`}</p>
               <MeasureBars
                 caption="Gramas da meta"
                 items={[
                   {
-                    key: 'protein', label: 'Proteína', value: macros.proteinGrams, text: `${macros.proteinGrams.toFixed(1)} g`,
+                    key: 'protein', label: 'Proteína', value: macros.proteinGrams, text: `${formatNumber(macros.proteinGrams)} g`,
                   },
                   {
-                    key: 'fat', label: 'Gordura', value: macros.fatGrams, text: `${macros.fatGrams.toFixed(1)} g`,
+                    key: 'fat', label: 'Gordura', value: macros.fatGrams, text: `${formatNumber(macros.fatGrams)} g`,
                   },
                   {
-                    key: 'carbohydrate', label: 'Carboidrato', value: macros.carbohydrateGrams, text: `${macros.carbohydrateGrams.toFixed(1)} g`,
+                    key: 'carbohydrate', label: 'Carboidrato', value: macros.carbohydrateGrams, text: `${formatNumber(macros.carbohydrateGrams)} g`,
                   },
                 ]}
               />
@@ -91,10 +94,10 @@ export function NutritionTargetPage() {
                   caption="Calorias"
                   items={[
                     {
-                      key: 'basal', label: 'Taxa basal', value: view.basalRate, text: `${view.basalRate.toFixed(1)} kcal`,
+                      key: 'basal', label: 'Taxa basal', value: view.basalRate, text: `${formatNumber(view.basalRate)} kcal`,
                     },
                     {
-                      key: 'day', label: 'Meta do dia', value: macros.dayCalories, text: `${macros.dayCalories} kcal`,
+                      key: 'day', label: 'Meta do dia', value: macros.dayCalories, text: `${formatNumber(macros.dayCalories, 0)} kcal`,
                     },
                   ]}
                 />
@@ -106,7 +109,7 @@ export function NutritionTargetPage() {
               )}
               {view?.weightDay ? (
                 <p data-testid="nutrition-weight-source">
-                  {`Peso de ${view.weightDay}: ${view.weightKg} kg, registrado em Treinos. O peso do perfil não entra nesta conta.`}
+                  {`Peso de ${formatDay(view.weightDay ?? '')}: ${formatKg(view.weightKg ?? 0)}, registrado em Treinos. O peso do perfil não entra nesta conta.`}
                 </p>
               ) : null}
             </CardContent>

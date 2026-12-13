@@ -113,7 +113,9 @@ export function TrainingSocialPage() {
               data-testid={`incoming-${follow.followerId}`}
               className="flex flex-wrap items-center gap-2 rounded-lg border border-border p-2.5 text-sm"
             >
-              <span className="flex-1 font-mono text-xs">{follow.followerId}</span>
+              <span className="flex-1 font-mono text-xs" title={follow.followerId}>
+                {`Seguidor ····${follow.followerId.slice(-4)}`}
+              </span>
               <Badge variant={follow.blockedAt ? 'danger' : 'default'}>
                 {follow.blockedAt ? 'bloqueado' : statusLabels[follow.status]}
               </Badge>
@@ -183,7 +185,9 @@ export function TrainingSocialPage() {
               data-testid={`outgoing-${follow.authorId}`}
               className="flex flex-wrap items-center gap-2 rounded-lg border border-border p-2.5 text-sm"
             >
-              <span className="flex-1 font-mono text-xs">{follow.authorId}</span>
+              <span className="flex-1 font-mono text-xs" title={follow.authorId}>
+                {`Autor ····${follow.authorId.slice(-4)}`}
+              </span>
               <Badge variant="default">{statusLabels[follow.status]}</Badge>
               {follow.status === 'accepted' ? (
                 <Button

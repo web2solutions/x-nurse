@@ -5,6 +5,7 @@ import {
 } from '@x-nurse/ui';
 import { api } from '../api';
 import { MeasureBars } from '../measure-bars';
+import { formatDay, formatNumber } from '../format';
 import {
   bodyFatRow, formulaLabels, NutritionNav, nutritionNotice, useToken,
 } from './nutrition-hooks';
@@ -34,6 +35,15 @@ export function NutritionMeasurementsPage() {
   const bodyFat = useQuery({
     queryKey: ['nutrition-body-fat', token],
     queryFn: () => api.nutritionBodyFat(token),
+  });
+  // The history (011/AC-007.1) reads the member's own export, the only route that lists
+  // past measurement days; the diary part of the payload is ignored.
+  const history = useQuery({
+    queryKey: ['nutrition-measurement-history', token],
+    queryFn: async () => (await api.nutritionExport(token)).measurements
+      .slice()
+      .sort((a, b) => b.localDay.localeCompare(a.localDay))
+      .slice(0, 8),
   });
   const [values, setValues] = useState<Record<string, string>>({});
   const [manual, setManual] = useState('');
@@ -144,6 +154,37 @@ export function NutritionMeasurementsPage() {
                 ))}
               </>
             )}
+          </CardContent>
+        </Card>
+      </section>
+
+      <section aria-label="Histórico de medidas" className="space-y-3">
+        <Card>
+          <CardHeader>
+            <CardTitle>Histórico de medidas</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2 text-sm" data-testid="measurement-history">
+            {(history.data ?? []).length === 0 ? (
+              <p className="text-subtle">Nenhuma medida registrada ainda. Os dias salvos aparecem aqui.</p>
+            ) : (history.data ?? []).map((row) => (
+              <div
+                key={row.localDay}
+                data-testid={`measurement-history-${row.localDay}`}
+                className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-border px-3 py-2"
+              >
+                <span className="font-medium tabular-nums">{formatDay(row.localDay)}</span>
+                <span className="text-subtle">
+                  {[
+                    row.values.waistCm != null ? `Cintura ${formatNumber(row.values.waistCm)} cm` : null,
+                    row.values.hipCm != null ? `Quadril ${formatNumber(row.values.hipCm)} cm` : null,
+                    row.values.neckCm != null ? `Pescoço ${formatNumber(row.values.neckCm)} cm` : null,
+                    row.manualBodyFatPercent != null
+                      ? `Gordura ${formatNumber(row.manualBodyFatPercent)}%`
+                      : null,
+                  ].filter(Boolean).join(' · ')}
+                </span>
+              </div>
+            ))}
           </CardContent>
         </Card>
       </section>

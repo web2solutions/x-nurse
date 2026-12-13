@@ -3,7 +3,7 @@ import {
 } from 'react';
 import { useNavigate } from 'react-router';
 import {
-  Check, Pause, Pencil, Play, Plus,
+  Check, Pause, Pencil, Play, Plus, Trash2,
 } from 'lucide-react';
 import {
   Badge, Button, Card, Dialog, Field, Input, PageHeader, Select, TBody, TD, TH, THead,
@@ -241,7 +241,7 @@ export function SchedulePage({ title = 'Agenda' }: { title?: string }) {
                         {protocol.state === 'paused' ? <Button size="sm" variant="secondary" onClick={() => { void run(() => api.protocolState(token, protocol.id, 'resume'), 'Protocolo retomado.'); }}><Play /> Retomar</Button> : null}
                         {protocol.state === 'active' || protocol.state === 'paused' ? <Button size="sm" variant="ghost" onClick={() => { void run(() => api.protocolState(token, protocol.id, 'complete'), 'Protocolo concluído.'); }}><Check /> Concluir</Button> : null}
                         {protocol.state === 'completed' ? <Button size="sm" variant="secondary" onClick={() => { void run(() => api.reuseProtocol(token, protocol.id), 'Rascunho criado a partir do protocolo concluído.'); }}>Reutilizar</Button> : null}
-                        <Button size="sm" variant="ghost" onClick={() => { void run(async () => { await api.deleteProtocol(token, protocol.id); return protocol; }, 'Protocolo excluído.'); }}>Excluir</Button>
+                        <Button size="sm" variant="ghost" aria-label={`Excluir ${protocol.name}`} onClick={() => { void run(async () => { await api.deleteProtocol(token, protocol.id); return protocol; }, 'Protocolo excluído.'); }}><Trash2 /> Excluir</Button>
                       </div>
                     </TD>
                   </TR>

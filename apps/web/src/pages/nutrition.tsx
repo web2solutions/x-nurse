@@ -14,7 +14,8 @@ import {
 } from '@x-nurse/ui';
 import { api } from '../api';
 import { MeasureBars } from '../measure-bars';
-import { nutrientLabel } from '../nutrient-labels';
+import { formatNumber, formatNutrient } from '../format';
+import { relevantNutrients } from '../nutrients';
 import { NutritionNav, nutritionNotice, useToken } from './nutrition-hooks';
 
 const units = ['g', 'oz', 'lb', 'scoop', 'unit'] as const;
@@ -84,13 +85,13 @@ export function NutritionPage() {
   const fatTotal = summed(entries, 'fat');
   const macroBars = [
     proteinTotal === null ? null : {
-      key: 'protein', label: 'Proteína', value: proteinTotal, text: `${proteinTotal.toFixed(1)} g`,
+      key: 'protein', label: 'Proteína', value: proteinTotal, text: `${formatNumber(proteinTotal)} g`,
     },
     carbohydrateTotal === null ? null : {
-      key: 'carbohydrate', label: 'Carboidrato', value: carbohydrateTotal, text: `${carbohydrateTotal.toFixed(1)} g`,
+      key: 'carbohydrate', label: 'Carboidrato', value: carbohydrateTotal, text: `${formatNumber(carbohydrateTotal)} g`,
     },
     fatTotal === null ? null : {
-      key: 'fat', label: 'Gordura', value: fatTotal, text: `${fatTotal.toFixed(1)} g`,
+      key: 'fat', label: 'Gordura', value: fatTotal, text: `${formatNumber(fatTotal)} g`,
     },
   ].filter((item): item is {
     key: string; label: string; value: number; text: string;
@@ -195,12 +196,14 @@ export function NutritionPage() {
           <Card>
             <CardHeader>
               <CardTitle data-testid="nutrition-totals">
-                {`Proteína ${(proteinTotal ?? 0).toFixed(1)} g · ${(calorieTotal ?? 0).toFixed(0)} kcal`}
+                {`Proteína ${formatNumber(proteinTotal ?? 0)} g · ${formatNumber(calorieTotal ?? 0, 0)} kcal`}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               {macroBars.length > 0 ? <MeasureBars caption="Macros do dia" items={macroBars} /> : null}
-              {entries.map((entry) => (
+              {entries.map((entry) => {
+                const relevant = relevantNutrients(entry.nutrients);
+                return (
                 <div
                   key={entry.id}
                   data-testid={`diary-entry-${entry.id}`}
@@ -208,16 +211,26 @@ export function NutritionPage() {
                 >
                   <span className="min-w-40 font-medium">{entry.foodName ?? 'Alimento indisponível'}</span>
                   <span className="text-subtle">
-                    proteína {(entry.nutrients.protein ?? 0).toFixed(1)} g ·
-                    {' '}{(entry.nutrients.calories ?? 0).toFixed(0)} kcal
+                    proteína {formatNumber(entry.nutrients.protein ?? 0)} g ·
+                    {' '}{formatNumber(entry.nutrients.calories ?? 0, 0)} kcal
                   </span>
-                  <span className="text-xs text-subtle" data-testid={`diary-detail-${entry.id}`}>
-                    {Object.entries(entry.nutrients)
-                      .filter(([key, value]) => value !== null
-                        && !['calories', 'protein', 'carbohydrate', 'fat'].includes(key))
-                      .map(([key, value]) => `${nutrientLabel(key)} ${value!.toFixed(1)} g`)
-                      .join(' · ') || '—'}
-                  </span>
+                  {relevant.length > 0 ? (
+                    <details
+                      className="group text-xs text-subtle"
+                      data-testid={`diary-detail-${entry.id}`}
+                    >
+                      <summary className="cursor-pointer list-none rounded px-1 underline decoration-dotted underline-offset-2 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
+                        {`${relevant.length === 1 ? '1 nutriente' : `${relevant.length} nutrientes`}`}
+                      </summary>
+                      <span className="mt-1 block">
+                        {relevant
+                          .map((line) => `${line.label} ${formatNutrient(line.value)} ${line.unit}`)
+                          .join(' · ')}
+                      </span>
+                    </details>
+                  ) : (
+                    <span className="text-xs text-subtle" data-testid={`diary-detail-${entry.id}`}>—</span>
+                  )}
                   <label className="flex items-center gap-1 text-xs text-subtle">
                     Gramas
                     <Input
@@ -256,7 +269,8 @@ export function NutritionPage() {
                     <Trash2 />
                   </Button>
                 </div>
-              ))}
+                );
+              })}
             </CardContent>
           </Card>
         )}
