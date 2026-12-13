@@ -3,7 +3,7 @@
 - **Spec:** [spec.md](spec.md) (Approved by the owner on 2026-12-06)
 - **Status:** Approved
 - **Author:** Eduardo Almeida
-- **Last updated:** 2026-12-06
+- **Last updated:** 2026-12-12
 
 This plan describes how spec 007 will be built after the owner approves it. It adds no behavior the spec does not ask for. It follows decision 0005 and decision 0007.
 
@@ -51,6 +51,7 @@ A program import is a command over a local file. It does not fetch a catalog hos
 | FR-012 | Group clock on the session day | AC-012.1 |
 | FR-013 | Backoffice program and exercise editor | AC-013.1 through AC-013.3 |
 | FR-014 | Notice copy on record and suggestion screens | AC-014.1 |
+| FR-015 | `PublicTrainingPages.catalogs()` as the single visibility projection; two public list routes; server-rendered catalog screens and footer links | AC-015.1 through AC-015.4, T-030 through T-032, T-118 |
 | NFR-001 | Row scope and encryption already required for doses | AC-011.1, AC-011.2, AC-013.3 |
 | NFR-002 | Log redaction and a client-storage scan | AC-006.5, AC-011.6 |
 | NFR-003 | Coverage gate | Suite report |
@@ -83,7 +84,7 @@ Member routes under `/v1/app`: list and start programs; create and edit routines
 
 Operator routes under `/v1/admin`: edit and retire a program or library exercise; read provenance; set the launch switch (super admin). No session route.
 
-Public routes under `/v1/public`: one exercise, one program. The response includes `robots` and the labeled values the spec allows. The sitemap builder of spec 005 omits these paths while the switch is off, and omits a page with no confirmed field while it is on.
+Public routes under `/v1/public`: one exercise, one program, and the exercise and program catalog summaries. Detail responses include `robots` and the labeled values the spec allows. Catalog responses include `robots` and only the identifier and display title or name needed for navigation. The sitemap builder of spec 005 omits all training paths while the switch is off; while it is on, it lists only eligible details and nonempty catalogs.
 
 Job route: `POST /v1/jobs/training-drafts` with the job secret.
 
@@ -121,6 +122,7 @@ The training feature runs on the real stack, not on a demo (AGENTS.md section 9)
 | An import rewrites a started routine | The copy has no foreign key to the program. AC-002.2. |
 | The feature ships as domain rules without a real screen, API, or table | Phase B tasks and NFR-007: each acceptance criterion closes only with a Playwright test on Postgres. |
 | A draft inflates a record | Drafts are filtered out of every derived query. The job deletes them. |
+| A catalog links a hidden detail or leaks an import identifier | One application projection controls catalog and sitemap visibility; list contracts contain only public id and display text. T-030 and T-118 cover retirement, launch, empty catalogs, and forbidden fields. |
 
 ## 8. Decisions
 

@@ -46,6 +46,17 @@ test.beforeEach(async ({ request }) => {
   expect(products, 'the isolated catalog database must have no published product').toEqual([]);
 });
 
+test('007/AC-015.2 empty training catalogs explain the absence and stay out of the sitemap', async ({ page }) => {
+  await page.goto(`${site}/exercicios`);
+  await expect(page.getByTestId('empty-exercises')).toContainText('Nenhum exercício público disponível');
+  expect(await page.content()).toContain('noindex');
+  await page.goto(`${site}/programas`);
+  await expect(page.getByTestId('empty-programs')).toContainText('Nenhum programa público disponível');
+  expect(await page.content()).toContain('noindex');
+  expect(await sitemapPaths(page)).not.toContain('/exercicios');
+  expect(await sitemapPaths(page)).not.toContain('/programas');
+});
+
 test('XNU-102 add item explains that no product is published yet', async ({ page, request }) => {
   test.setTimeout(120_000);
   await signUpCustomer(page, request);

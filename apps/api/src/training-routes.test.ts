@@ -551,6 +551,13 @@ describe('training routes (007/T-103)', () => {
       expect((await call('GET', '/v1/public/exercicios/desconhecido')).status).toBe(404);
       expect((await call('GET', `/v1/public/programas/${'0'.repeat(8)}-0000-4000-8000-000000000000`)).status)
         .toBe(404);
+      // 007/AC-015.1 and AC-015.4: real summaries, no source identifiers or member fields.
+      expect(await (await call('GET', '/v1/public/programas')).json()).toEqual({
+        robots: 'noindex', programs: [{ id: PROGRAM_ID, title: 'Força 5x5' }],
+      });
+      expect(await (await call('GET', '/v1/public/exercicios')).json()).toEqual({
+        robots: 'noindex', exercises: [{ name: 'Supino', normalizedName: 'supino' }],
+      });
       expect(await (await call('GET', '/v1/public/training/sitemap')).json()).toEqual({ entries: [] });
 
       await rig.database.query(
@@ -563,8 +570,16 @@ describe('training routes (007/T-103)', () => {
       );
       const shown = await call('GET', `/v1/public/programas/${PROGRAM_ID}`);
       expect(await shown.json()).toMatchObject({ robots: 'index' });
+      expect(await (await call('GET', '/v1/public/programas')).json()).toEqual({
+        robots: 'index', programs: [{ id: PROGRAM_ID, title: 'Força 5x5' }],
+      });
+      expect(await (await call('GET', '/v1/public/exercicios')).json()).toEqual({
+        robots: 'index', exercises: [{ name: 'Supino', normalizedName: 'supino' }],
+      });
       const sitemap = await call('GET', '/v1/public/training/sitemap');
-      expect(await sitemap.json()).toEqual({ entries: [`/programas/${PROGRAM_ID}`] });
+      expect(await sitemap.json()).toEqual({
+        entries: ['/programas', `/programas/${PROGRAM_ID}`, '/exercicios', '/exercicios/supino'],
+      });
     } finally {
       await stopRig(rig);
     }

@@ -629,7 +629,17 @@ export default class TrainingController {
     });
   }
 
-  // Public routes: the exercise and program pages, and the sitemap entries.
+  // Public routes: catalogs, exercise and program pages, and the sitemap entries.
+
+  async publicPrograms(): Promise<ApiResponse> {
+    const { robots, programs } = await this.#publicPages().catalogs();
+    return ok({ robots, programs });
+  }
+
+  async publicExercises(): Promise<ApiResponse> {
+    const { robots, exercises } = await this.#publicPages().catalogs();
+    return ok({ robots, exercises });
+  }
 
   async publicProgram(request: ApiRequest): Promise<ApiResponse> {
     const result = await this.#publicPages().programPage(request.params?.id ?? '');

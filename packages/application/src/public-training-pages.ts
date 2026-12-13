@@ -29,6 +29,12 @@ export type ExercisePageView = {
   values: LabeledValue[];
 };
 
+export type TrainingCatalogsView = {
+  robots: 'noindex' | 'index';
+  programs: { id: string; title: string }[];
+  exercises: { name: string; normalizedName: string }[];
+};
+
 export type PageResult<T> = { status: 'ok'; value: T } | { status: 'not_found' };
 
 /**
@@ -115,25 +121,41 @@ export default class PublicTrainingPages {
     return { status: 'ok', value: { robots: 'noindex', values } };
   }
 
-  /** Empty while the switch is off; afterwards only pages with a confirmed field. */
+  /**
+   * Navigation summaries for both public catalogs (007/FR-015). The stores exclude retired rows;
+   * after launch the same confirmation rules drive the catalogs, detail eligibility, and sitemap.
+   */
+  async catalogs(): Promise<TrainingCatalogsView> {
+    const launched = await this.#launched();
+    const programs = (await this.#programs.listCatalog())
+      .filter((program) => !launched || program.confirmedFields.length > 0)
+      .map((program) => ({
+        id: program.id,
+        title: !launched || program.confirmedFields.includes('title')
+          ? program.title
+          : 'Programa de treino',
+      }))
+      .sort((left, right) => left.title.localeCompare(right.title, 'pt-BR'));
+    // The operator-made library name is already a confirmed public field (FR-009); muscle
+    // confirmation controls that value on the detail, never whether the exercise can be listed.
+    const exercises = (await this.#exercises.listLibrary())
+      .map((exercise) => ({ name: exercise.name, normalizedName: exercise.normalizedName }))
+      .sort((left, right) => left.name.localeCompare(right.name, 'pt-BR'));
+    return { robots: launched ? 'index' : 'noindex', programs, exercises };
+  }
+
+  /** Empty while off; afterwards only nonempty catalogs and their eligible detail pages. */
   async sitemapEntries(): Promise<string[]> {
-    if (!await this.#launched()) {
+    const catalogs = await this.catalogs();
+    if (catalogs.robots === 'noindex') {
       return [];
     }
-    const entries: string[] = [];
-    const programs = await this.#programs.listCatalog();
-    programs.forEach((program) => {
-      if (program.confirmedFields.length > 0) {
-        entries.push(`/programas/${program.id}`);
-      }
-    });
-    const exercises = await this.#exercises.listLibrary();
-    exercises.forEach((exercise) => {
-      if (exercise.muscleConfirmed) {
-        entries.push(`/exercicios/${exercise.normalizedName}`);
-      }
-    });
-    return entries;
+    return [
+      ...(catalogs.programs.length > 0 ? ['/programas'] : []),
+      ...catalogs.programs.map((program) => `/programas/${program.id}`),
+      ...(catalogs.exercises.length > 0 ? ['/exercicios'] : []),
+      ...catalogs.exercises.map((exercise) => `/exercicios/${exercise.normalizedName}`),
+    ];
   }
 
   async #launched(): Promise<boolean> {

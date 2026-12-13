@@ -128,8 +128,8 @@ export async function TrainingProgramPage({ id }: { id: string }) {
   return (
     <main className="mx-auto w-full max-w-5xl px-4 py-8 lg:px-8" data-design="public-training">
       <nav aria-label="Trilha" className="mb-6 text-sm text-muted">
-        <Link href="/" className="inline-flex items-center gap-1 hover:text-foreground">
-          <ArrowLeft className="size-4" aria-hidden />Início
+        <Link href="/programas" className="inline-flex items-center gap-1 hover:text-foreground">
+          <ArrowLeft className="size-4" aria-hidden />Programas
         </Link>
       </nav>
       <TrainingHeader badge="Programa de treino" title={title} />
@@ -180,8 +180,8 @@ export async function TrainingExercisePage({ name }: { name: string }) {
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-8 lg:px-8" data-design="public-training">
       <nav aria-label="Trilha" className="mb-6 text-sm text-muted">
-        <Link href="/" className="inline-flex items-center gap-1 hover:text-foreground">
-          <ArrowLeft className="size-4" aria-hidden />Início
+        <Link href="/exercicios" className="inline-flex items-center gap-1 hover:text-foreground">
+          <ArrowLeft className="size-4" aria-hidden />Exercícios
         </Link>
       </nav>
       <TrainingHeader badge="Exercício" title={title} />

@@ -3,12 +3,14 @@
 - **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-06
-- **Last updated:** 2026-12-11
-- **Related:** decision 0007, 001-dominio-mvp, 002-backend-plataforma, 003-backoffice, 005-public-site, 008-nutrition
+- **Last updated:** 2026-12-12
+- **Related:** decision 0007, 001-dominio-mvp, 002-backend-plataforma, 003-backoffice, 005-public-site, 008-nutrition, XNU-164
 
 Weight training for x-coach. Decision 0007 is accepted. The owner approved this spec on 2026-12-06. Linear tracks the work (label "007 Weight training"). Implementation follows the prerequisites in plan §10.
 
 Amendment 2026-12-08, decision 0014. Completing a session writes the history-backed load suggestion without a separate accept step. Epley still does not set the next load. A post includes the reaction count of its stored rows. A ranking of completed sessions and reactions exists. An exercise video is a server row; the page states when no rights-cleared file is stored. Diary and training stay server records.
+
+Amendment 2026-12-12, XNU-164. The owner requested activation of the footer entries shown as “Em breve”. Public exercise and program catalog pages connect visitors to the existing detail pages. The launch, confirmation, retirement, indexing, sitemap, and privacy rules of FR-009 apply to both catalogs and details.
 
 ## 1. Problem
 
@@ -22,6 +24,7 @@ A signed-in member needs routines, sessions, and history for weight training, pl
 - Completing a session writes the history-backed next load onto the routine line. The next session's set inputs stay empty.
 - A completed session can be published to accepted followers without loads or measurements.
 - Library exercises and published programs have public pages whose indexing and contents follow the launch switch.
+- Visitors can browse real exercise and program catalogs and open their public detail pages from the site footer.
 
 ## 3. Non-goals
 
@@ -83,6 +86,7 @@ A signed-in member needs routines, sessions, and history for weight training, pl
 | FR-012 | The session day is the group's time zone, not the UTC date. A session logged just before local midnight stays on that local day. | Must |
 | FR-013 | A catalog editor can edit and retire a shared program and a library exercise, including the primary muscle and the equipment. The edit is what makes the next import skip that program (FR-010). Provenance for imported fields is 003/FR-031. An operator cannot open a member's session, routine, post, or measurement. | Must |
 | FR-014 | History, records, and the load suggestion are labeled as the member's own record or as a suggestion. They are not labeled as a prescription. | Must |
+| FR-015 | The public site has an exercise catalog at `/exercicios` and a program catalog at `/programas`, and the footer links to them without an “Em breve” badge. Each catalog reads the current shared catalog through the public API and links only to a detail page a visitor can open. Before launch, every non-retired public detail is listed and both catalogs send `noindex` and stay out of the sitemap. After launch, a catalog lists only pages eligible under FR-009, may be indexed, and enters the sitemap only when it has at least one entry. Catalog responses contain only the public identifier and display title or name needed for navigation: no source key, external source id, host, raw page, media, or member data. An empty catalog shows an honest empty state. | Must |
 
 ### Acceptance criteria
 
@@ -150,6 +154,10 @@ A signed-in member needs routines, sessions, and history for weight training, pl
 - **AC-013.2** — Given a published program, when the editor retires it, then members no longer see it in the catalog.
 - **AC-013.3** — Given a member session, when a catalog editor requests it, then access is denied.
 - **AC-014.1** — Given a record and a suggestion on screen, when the text is read, then each is labeled as history or a suggestion and neither is labeled as a prescription.
+- **AC-015.1** — Given a non-retired exercise and program before launch, when a visitor opens either catalog from the footer, then its real title or name links to the existing detail, the response is `noindex`, and neither catalog nor detail is added to the sitemap.
+- **AC-015.2** — Given a retired or nonexistent record, when a catalog is read, then it has no link to that record; given an empty catalog, then the page explains that no public entry is available instead of inventing one.
+- **AC-015.3** — Given launch is on, when programs and exercises have different confirmation states, then each catalog contains only the detail pages eligible under FR-009, and a nonempty catalog and its entries are in the sitemap.
+- **AC-015.4** — Given a catalog API response or rendered page, when its fields and text are inspected, then no source key, external source id, host, raw page, media, or member value is present.
 
 ## 7. Non-functional requirements
 
@@ -168,6 +176,7 @@ A signed-in member needs routines, sessions, and history for weight training, pl
 | Term | Meaning |
 | --- | --- |
 | Program | Shared template. Title, ordered days, source key, external id, retired or not, operator-edited or not. |
+| Public training catalog | A visitor-facing list of navigation summaries for currently visible exercise or program details. It follows the same launch and retirement rules as the detail. |
 | Routine | A member's detached copy or their own plan. Ordered days and lines. Optional target load per line, empty until a completed session writes a history-backed suggestion. |
 | Session | Draft or completed. Member, local day, optional routine day. Deleted while still a draft after 24 hours without an update. |
 | Set | Order, snapshotted exercise name, snapshotted primary muscle, load kg, reps, kind, optional RPE, optional superset, optional rest seconds, optional plate breakdown. |
@@ -222,3 +231,5 @@ The load step starts at 2.5 kg so the suggestion written on completion has one d
 | 2026-12-06 | Approved by the owner | Eduardo Almeida |
 | 2026-12-07 | Done: PR #35 merged as cef180b; every acceptance criterion is green on main through Playwright against Postgres (T-110..T-117 checked, NFR-007 added to the Phase B covers). | Eduardo Almeida |
 | 2026-12-11 | FR-005, AC-005.3, and AC-005.4 follow the 2026-12-08 amendment: completion writes the target, and the screen has no accept or dismiss step. | Eduardo Almeida |
+| 2026-12-12 | XNU-164: the owner requested activation of the training footer links. FR-015 and AC-015.1 through AC-015.4 add real public catalogs while preserving launch, indexing, sitemap, and privacy controls. | Eduardo Almeida |
+| 2026-12-12 | XNU-164: T-030 through T-032 and T-118 pass. Real Postgres browser proofs cover navigation, detail access, retirement, launch, sitemap, privacy, empty states, and mobile/desktop overflow; status returns to Done. | Eduardo Almeida |
