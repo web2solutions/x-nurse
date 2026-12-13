@@ -1,6 +1,6 @@
 # Spec 012: Customer area coming-soon modules
 
-- **Status:** Approved
+- **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-13
 - **Last updated:** 2026-12-13
