@@ -2,16 +2,6 @@
 @import "@x-nurse/ui/styles.css";
 @source "../../../packages/ui/src";
 
-/*
- * Nav links to planned-but-unbuilt routes carry aria-disabled="true" (see router-link.tsx).
- * They stay clickable and land on a designed coming-soon page, but read as pending in
- * every navigation surface (sidebar already dims them; this keeps the mobile bottom
- * bar consistent with the sidebar).
- */
-nav a[aria-disabled="true"] {
-  opacity: 0.6;
-}
-
 /* Subtle route transition: opacity/transform only, so it never causes layout shift. */
 @keyframes route-enter {
   from {

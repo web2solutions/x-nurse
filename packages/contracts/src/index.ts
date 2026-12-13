@@ -142,7 +142,7 @@ export {
   weightRecordSchema,
 } from './progress';
 export type {
-  AddPhoto, ProgressList, ProgressPhoto, PutWeight, WeightRecord,
+  AddPhoto, PhotoAngle, ProgressList, ProgressPhoto, PutWeight, WeightRecord,
 } from './progress';
 export {
   analyteInputSchema,

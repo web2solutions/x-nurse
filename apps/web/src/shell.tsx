@@ -2,7 +2,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router';
 import {
   Apple,
   CalendarDays, ClipboardList, Dumbbell, FlaskConical, Home, LineChart, LogOut,
-  Gift, MessageSquare, Newspaper, Package, Settings, Sparkles, Trophy,
+  Gift, MessageSquare, Newspaper, Package, Receipt, Settings, Sparkles, Trophy,
   Share2, UserRound, Users,
 } from 'lucide-react';
 import {

@@ -8,7 +8,8 @@ import {
   Select,
 } from '@x-nurse/ui';
 import {
-  ApiFailure, type Member, type PhotoAngle, type ProgressPhoto, type WeightRecord,
+  ApiFailure, type Member, type PhotoAngle, photoContentTypes, type ProgressPhoto,
+  type WeightRecord,
 } from '@x-nurse/contracts';
 import { api } from '../api';
 import { useSession } from '../session';
@@ -251,7 +252,10 @@ export function ProgressPage() {
         memberId,
         angle: String(data.get('angle') ?? 'front') as PhotoAngle,
         note: String(data.get('note') ?? '') || null,
-        file: { contentType: file.type, dataBase64 },
+        file: {
+          contentType: file.type as (typeof photoContentTypes)[number],
+          dataBase64,
+        },
       }))
       .then(async () => {
         setPhotoDay(null);

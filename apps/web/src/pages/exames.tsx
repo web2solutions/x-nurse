@@ -6,7 +6,7 @@ import {
   Select, TBody, TD, TH, THead, TR, Table,
 } from '@x-nurse/ui';
 import {
-  ApiFailure, type LabResult, type Member,
+  ApiFailure, type LabResult, labFileContentTypes, type Member,
 } from '@x-nurse/contracts';
 import { api } from '../api';
 import { useSession } from '../session';
@@ -152,7 +152,10 @@ export function ExamsPage() {
     }));
     setError(null);
     setNotice(null);
-    const send = (payload: { contentType: string; dataBase64: string } | null) => api.addExam(
+    const send = (payload: {
+      contentType: (typeof labFileContentTypes)[number];
+      dataBase64: string;
+    } | null) => api.addExam(
       token,
       {
         memberId,
@@ -171,7 +174,10 @@ export function ExamsPage() {
     const fail = (problem: unknown) => setError(failure(problem));
     if (source !== 'typed' && file instanceof File && file.size > 0) {
       readFile(file)
-        .then((dataBase64) => send({ contentType: file.type, dataBase64 }).then(done, fail))
+        .then((dataBase64) => send({
+          contentType: file.type as (typeof labFileContentTypes)[number],
+          dataBase64,
+        }).then(done, fail))
         .catch(() => setError('Não foi possível ler o arquivo.'));
       return;
     }
