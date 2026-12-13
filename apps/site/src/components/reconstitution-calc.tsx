@@ -162,9 +162,9 @@ function FreeCalc({ initial }: { initial: { vialMg: number; waterMl: number; dos
     <div className="grid items-start gap-5 md:grid-cols-2">
       <div className="min-w-0 space-y-4">
         <div className="grid grid-cols-1 gap-2">
-          <Field label="Frasco (mg)">{(id) => <Input id={id} type="number" min={0} step="0.5" value={vialText} onChange={(event) => setVialText(event.target.value)} />}</Field>
-          <Field label="Água (ml)">{(id) => <Input id={id} type="number" min={0} step="0.5" value={waterText} onChange={(event) => setWaterText(event.target.value)} />}</Field>
-          <Field label="Dose (mcg)">{(id) => <Input id={id} type="number" min={0} step="10" value={doseText} onChange={(event) => setDoseText(event.target.value)} />}</Field>
+          <Field label="Frasco (mg)">{(id) => <Input id={id} type="text" inputMode="decimal" value={vialText} onChange={(event) => setVialText(event.target.value)} />}</Field>
+          <Field label="Água (ml)">{(id) => <Input id={id} type="text" inputMode="decimal" value={waterText} onChange={(event) => setWaterText(event.target.value)} />}</Field>
+          <Field label="Dose (mcg)">{(id) => <Input id={id} type="text" inputMode="decimal" value={doseText} onChange={(event) => setDoseText(event.target.value)} />}</Field>
         </div>
         {precise ? (
           <WaterBars
@@ -195,8 +195,8 @@ function FreeCalc({ initial }: { initial: { vialMg: number; waterMl: number; dos
               ? `Seringa de 100 unidades marcada em ${drawn.marks.toFixed(1)} unidades`
               : 'Não cabe numa seringa de 1 mL.'}
           />
-          <details className="border-t border-border pt-3 text-sm">
-            <summary className="cursor-pointer text-primary">Entender o cálculo</summary>
+          <details className="rounded-xl bg-surface px-3 py-3 text-sm">
+            <summary className="cursor-pointer text-primary-text">Entender o cálculo</summary>
             <p className="mt-3 leading-relaxed text-muted">
               {`${vial} mg ÷ ${water} mL = ${drawn.mgPerMl.toFixed(2)} mg/mL. A quantidade de ${dose} mcg equivale a ${drawn.ml.toFixed(3)} mL, ou ${drawn.marks.toFixed(1)} unidades.`}
             </p>
@@ -444,8 +444,8 @@ function Planner({
               } catch { setLinkNote(href); }
             }}>Copiar link deste cálculo</button>
             {linkNote ? <p role="status" className="break-all text-xs text-muted">{linkNote}</p> : null}
-            <details className="border-t border-border pt-3 text-sm">
-              <summary className="cursor-pointer text-primary">Entender o cálculo</summary>
+            <details className="rounded-xl bg-surface px-3 py-3 text-sm">
+              <summary className="cursor-pointer text-primary-text">Entender o cálculo</summary>
               <p className="mt-3 leading-relaxed text-muted">
                 {`${vial} mg ÷ ${water} mL = ${drawn.mgPerMl.toFixed(2)} mg/mL. A quantidade de ${dose} mcg equivale a ${drawn.ml.toFixed(3)} mL. Na escala U-100, 1 mL corresponde a 100 marcas.`}
               </p>

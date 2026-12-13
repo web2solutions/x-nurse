@@ -85,7 +85,8 @@ test('005/AC-003.1, 005/NFR-007, 009/AC-008.1, 009/AC-009.1, 009/AC-017.2: guide
     await guideNav.getByRole('link', { name: 'Dosagem' }).click();
     // The calculator opens on the cited usual amount. The worked syringe example stays separate.
     await expect(page.getByLabel('Dose sugerida no ciclo ou valor livre')).toHaveValue('777 mcg');
-    await expect(page.getByRole('button', { name: '5 mg', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    const vial = page.getByRole('group', { name: 'Massa do frasco' }).first();
+    await expect(vial.getByRole('button', { name: '5 mg', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByText('A dose que você informa não é uma prescrição.')).toBeVisible();
     const ranges = page.locator('#faixas');
     await ranges.getByRole('button', { name: /Registro B/u }).click();

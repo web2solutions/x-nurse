@@ -39,8 +39,8 @@ export function Faq() {
         {items.map((i) => (
           <details key={i.q} className="public-surface-hover group rounded-xl border border-border bg-card p-4 open:border-primary/30">
             <summary className="cursor-pointer list-none text-sm font-medium marker:hidden [&::-webkit-details-marker]:hidden">
-              <span className="flex items-center justify-between gap-3">
-                {i.q}
+              <span className="flex min-w-0 items-center justify-between gap-3">
+                <span className="min-w-0">{i.q}</span>
                 <span aria-hidden className="text-primary transition-transform group-open:rotate-45">+</span>
               </span>
             </summary>

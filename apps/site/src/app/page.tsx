@@ -68,7 +68,7 @@ export default async function Home() {
       <section className="relative overflow-hidden border-b border-border py-1" data-design="public-home-hero">
         <div className="bg-grid absolute inset-0 opacity-60 [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]" aria-hidden />
         <HeroArt className="pointer-events-none absolute -right-24 top-1/2 hidden w-[520px] -translate-y-1/2 opacity-70 lg:block" />
-        <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:py-20 lg:grid-cols-[1.1fr_1fr] lg:px-8 lg:py-28">
+        <div className="relative mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] items-center gap-12 px-4 py-16 sm:py-20 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:px-8 lg:py-28">
           <div>
             {tally ? <Badge className="mb-5"><FlaskConical className="size-3" aria-hidden /> {tally}</Badge> : null}
             <p className="public-kicker mb-3">Catálogo público · dados editoriais</p>
@@ -85,8 +85,8 @@ export default async function Home() {
               </div>
             ) : null}
             <div className="mt-6 flex flex-wrap gap-3 text-sm">
-              <a href={`${APP_URL}/criar-conta`} className={buttonVariants({ size: 'lg' })}>Começar grátis <ArrowRight /></a>
-              <Link href="/calculadoras" className={buttonVariants({ variant: 'outline', size: 'lg' })}>Abrir calculadoras</Link>
+              <a href={`${APP_URL}/criar-conta`} className={cn(buttonVariants({ size: 'lg' }), 'h-auto max-w-full text-center')}>Começar grátis <ArrowRight /></a>
+              <Link href="/calculadoras" className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'h-auto max-w-full text-center')}>Abrir calculadoras</Link>
             </div>
           </div>
           <section className="min-w-0" aria-label="Como funciona">
@@ -114,7 +114,7 @@ export default async function Home() {
       ) : null}
 
       <section className="mx-auto max-w-7xl px-4 py-16 lg:px-8 lg:py-20">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {features.map((f) => (
             <div key={f.title} className="flex gap-4 rounded-xl border border-border bg-card p-5 transition-colors hover:border-primary/30">
               <span className="inline-flex h-fit rounded-lg bg-primary/10 p-2 text-primary [&_svg]:size-5">{f.icon}</span>
@@ -187,7 +187,7 @@ export default async function Home() {
           <ShieldCheck className="absolute -right-6 -top-6 size-40 text-primary/10" aria-hidden />
           <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Seus dados de saúde, cifrados.</h2>
           <p className="mt-3 max-w-xl text-muted">Peso, exames e fotos ficam cifrados por grupo. Nem o suporte vê sem um motivo registrado.</p>
-          <a href={`${APP_URL}/criar-conta`} className={cn(buttonVariants({ size: 'lg' }), 'mt-6')}>Criar conta grátis</a>
+          <a href={`${APP_URL}/criar-conta`} className={cn(buttonVariants({ size: 'lg' }), 'mt-6 h-auto max-w-full text-center')}>Criar conta grátis</a>
         </div>
       </section>
     </main>

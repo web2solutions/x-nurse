@@ -7,9 +7,20 @@ const API_ORIGIN = process.env.API_ORIGIN ?? 'http://127.0.0.1:8788';
 
 /**
  * Public catalog reads (005/FR-019). Every request goes to the API with `no-store`, so a product
- * an operator publishes shows on the next page load.
+ * an operator publishes shows on the next page load. One retry keeps a dropped socket from
+ * turning that load into an error page.
  */
-export const catalog = new ApiClient(API_ORIGIN, (input, init) => fetch(input, { ...init, cache: 'no-store' }));
+const readCatalog = async (input: string, init?: RequestInit): Promise<Response> => {
+  const load = () => fetch(input, { ...init, cache: 'no-store' });
+  try {
+    return await load();
+  } catch (error) {
+    if (!(error instanceof TypeError)) throw error;
+    return load();
+  }
+};
+
+export const catalog = new ApiClient(API_ORIGIN, readCatalog);
 
 /** The Portuguese text when present, else the English one. */
 export function localText(texts: Product['texts'], kind: 'summary' | 'description'): string {

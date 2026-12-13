@@ -44,8 +44,8 @@ export function SiteHeader({
   return (
     // Solid background: a translucent blurred header smears the logo over scrolled content.
     <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur-xl" data-design="public-shell">
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-4 lg:px-8">
-        <Link href="/" aria-label="X-Coach, início"><Brand /></Link>
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2 lg:h-16 lg:flex-nowrap lg:gap-6 lg:px-8">
+        <Link href="/" aria-label="X-Coach, início" className="shrink-0"><Brand /></Link>
         <nav aria-label="Principal" className="hidden min-w-0 flex-1 items-center gap-1 overflow-x-auto lg:flex">
           {links.map((l) => (
             <Link
@@ -57,7 +57,7 @@ export function SiteHeader({
             </Link>
           ))}
         </nav>
-        <div className="min-w-[9.5rem] flex-1 lg:max-w-xs lg:flex-none">
+        <div className="min-w-0 w-full flex-1 sm:w-auto lg:max-w-xs lg:flex-none">
           <SiteSearch records={records} />
         </div>
         <div className="ml-auto flex items-center gap-2">

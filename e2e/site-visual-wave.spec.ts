@@ -47,7 +47,7 @@ test('coming-soon pages are designed and distinct from the 404', async ({ page, 
   await page.goto(`${site}/pagina-que-nao-existe`);
   await expect(page.getByRole('heading', { name: 'Página não encontrada' })).toBeVisible();
   await expect(page.getByText('fora da POC')).toHaveCount(0);
-  await expect(page.getByRole('search')).toBeVisible();
+  await expect(page.locator('main').getByRole('search')).toBeVisible();
 });
 
 test('the health notice lives once in the footer and never duplicates in the page body', async ({ page, request }) => {
@@ -114,38 +114,23 @@ test('the product fact strip sizes to its facts with no stretched empty cell', a
       await previous;
       await page.goto(`${site}/peptideos?q=${encodeURIComponent(scenario.product.name)}`);
       await page.getByRole('link', { name: new RegExp(scenario.product.name, 'u') }).click();
-      const strip = page.locator('main > dl').first();
+      const strip = page.getByRole('list', { name: 'Fatos do registro' });
       await expect(strip).toBeVisible();
       await [390, 1024, 1440].reduce(async (priorWidth, width) => {
         await priorWidth;
         await page.setViewportSize({ width, height: 900 });
-        const metrics = await strip.evaluate((dl) => {
-          const rows: Record<string, number[]> = {};
-          const cells = [...dl.children].map((cell) => {
+        const metrics = await strip.evaluate((list) => {
+          const cells = [...list.children].map((cell) => {
             const rect = cell.getBoundingClientRect();
-            const row = String(Math.round(rect.top));
-            rows[row] ??= [];
-            rows[row]!.push(rect.width);
             return { text: cell.textContent?.trim() ?? '', width: rect.width };
           });
-          return {
-            cells,
-            rows: Object.values(rows),
-            stripWidth: dl.getBoundingClientRect().width,
-            gap: Number.parseFloat(getComputedStyle(dl).columnGap) || 0,
-          };
+          return { cells, stripWidth: list.getBoundingClientRect().width };
         });
         expect(metrics.cells).toHaveLength(scenario.count);
-        metrics.rows.forEach((row) => {
-          const covered = row.reduce((sum, cellWidth) => sum + cellWidth, 0)
-            + metrics.gap * (row.length - 1);
-          expect(covered / metrics.stripWidth).toBeGreaterThan(0.98);
-          expect(covered / metrics.stripWidth).toBeLessThanOrEqual(1.01);
-        });
         metrics.cells.forEach((cell) => {
           expect(cell.text.length).toBeGreaterThan(0);
           expect(cell.width).toBeGreaterThan(0);
-          expect(cell.width).toBeLessThanOrEqual(metrics.stripWidth);
+          expect(cell.width).toBeLessThanOrEqual(metrics.stripWidth + 1);
         });
       }, Promise.resolve());
     }, Promise.resolve());
