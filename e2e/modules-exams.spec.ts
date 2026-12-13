@@ -65,7 +65,7 @@ test('AC-020.1 AC-020.2 AC-020.3 typed and PDF results, unit check, edit, downlo
   await expect(page.getByRole('status')).toHaveText('Valores atualizados.');
   await expect(detail).toContainText('648');
   await detail.getByRole('button', { name: /fechar|close/iu }).click();
-  await scanned.click();
+  await scanned.getByRole('button', { name: 'Abrir' }).click();
   await detail.getByRole('button', { name: 'Excluir exame' }).click();
   await expect(page.getByRole('status')).toHaveText('Exame removido, com o arquivo dele.');
   await expect(page.getByTestId('exam-row')).toHaveCount(1);
