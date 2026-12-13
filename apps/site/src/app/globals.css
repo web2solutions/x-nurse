@@ -119,3 +119,7 @@
   .catalog-draw { animation: none; stroke-dashoffset: 0; }
   .catalog-slide, .catalog-grow { animation: none; transform: none; opacity: 1; }
 }
+
+/* Unlayered so it wins over nowrap utilities. Flex items otherwise grow to a long word. */
+.public-site :is(header, footer, #conteudo, main) { min-width: 0; max-width: 100%; }
+.public-site :is(a, button) { max-width: 100%; white-space: normal; }

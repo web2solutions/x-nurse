@@ -84,7 +84,7 @@ test('AC-019.1 an operator publishes a product and the site shows it on the next
   await visitor.goto(`${site}/peptideos/${slug}`);
   await expect(visitor.getByRole('heading', { level: 1 })).toHaveText(name);
   await expect(visitor.getByTestId('product-summary')).toHaveText('Resumo publicado pelo teste.');
-  await expect(visitor.getByText('4 horas')).toBeVisible();
+  await expect(visitor.getByRole('list', { name: 'Fatos do registro' })).toContainText('4 horas');
 
   // 005/AC-019.1: imported context must never hide a later real editorial update.
   const client = await db();

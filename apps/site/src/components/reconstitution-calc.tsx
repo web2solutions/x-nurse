@@ -20,7 +20,8 @@ function usable(raw: string): 'empty' | 'zero' | 'ok' | 'precision' {
   if (!trimmed) return 'empty';
   const value = Number(trimmed.replace(',', '.'));
   if (value === 0) return /^0+(?:[.,]0+)?$/u.test(trimmed) ? 'zero' : 'precision';
-  if (!Number.isFinite(value) || value < 0 || value >= 1e12) return 'precision';
+  // A positive value this small underflows the syringe draw into a fake zero.
+  if (!Number.isFinite(value) || value < 1e-6 || value >= 1e12) return 'precision';
   return 'ok';
 }
 
@@ -153,7 +154,8 @@ function FreeCalc({ initial }: { initial: { vialMg: number; waterMl: number; dos
   const dose = Number(doseText.replace(',', '.'));
   const drawn = kinds.every((kind) => kind === 'ok') ? GuideModel.draw(vial, water, dose) : null;
   const precise = drawn != null
-    && [drawn.mgPerMl, drawn.ml, drawn.marks].every((value) => value > 0 && value < 1e12);
+    && [drawn.mgPerMl, drawn.ml, drawn.marks].every((value) => value >= 1e-6 && value < 1e12)
+    && Number.isFinite(drawn.perVial);
   const status = kinds.some((kind) => kind === 'precision') || (kinds.every((kind) => kind === 'ok') && !precise)
     ? 'Estes valores passam da precisão do cálculo.'
     : 'Informe a massa do frasco, o diluente e a dose, todos maiores que zero.';
