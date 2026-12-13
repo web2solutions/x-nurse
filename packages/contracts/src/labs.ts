@@ -57,7 +57,10 @@ export const labResultSchema = z.object({
   createdAt: z.string(),
 });
 
-export const labListSchema = z.object({ results: z.array(labResultSchema) });
+export const labListSchema = z.object({
+  memberId: z.string(),
+  results: z.array(labResultSchema),
+});
 
 export type AnalyteInput = z.input<typeof analyteInputSchema>;
 export type LabResult = z.infer<typeof labResultSchema>;

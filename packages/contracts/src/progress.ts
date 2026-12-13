@@ -49,6 +49,7 @@ export const addPhotoSchema = z.object({
   file: photoFileSchema,
 });
 
+export type PhotoAngle = (typeof photoAngles)[number];
 export type ProgressPhoto = z.infer<typeof progressPhotoSchema>;
 export type WeightRecord = z.infer<typeof weightRecordSchema>;
 export type ProgressList = z.infer<typeof progressListSchema>;

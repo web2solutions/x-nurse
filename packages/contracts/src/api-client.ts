@@ -1718,10 +1718,13 @@ export default class ApiClient {
     await this.#post(path, {}, ApiClient.#bearer(token), 'DELETE');
   }
 
-  /** Lab results (012/FR-020, FR-021). */
-  async exams(token: string, memberId?: string): Promise<LabResult[]> {
+  /** Lab results (012/FR-020, FR-021); the answer names the member the list belongs to. */
+  async exams(
+    token: string,
+    memberId?: string,
+  ): Promise<{ memberId: string; results: LabResult[] }> {
     const query = memberId ? `?${new URLSearchParams({ memberId }).toString()}` : '';
-    return labListSchema.parse(await this.#get(`${labPaths.exams}${query}`, token)).results;
+    return labListSchema.parse(await this.#get(`${labPaths.exams}${query}`, token));
   }
 
   async addExam(token: string, input: NewLabResult): Promise<LabResult> {

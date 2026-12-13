@@ -25,6 +25,8 @@ const main: NavItem[] = [
 const track: NavItem[] = [
   { href: '/treinos/ranking', label: 'Ranking', icon: <Trophy /> },
   { href: '/progresso', label: 'Progresso', icon: <LineChart /> },
+  { href: '/exames', label: 'Exames', icon: <FlaskConical /> },
+  { href: '/pedidos', label: 'Pedidos e gastos', icon: <Receipt /> },
 ];
 const account: NavItem[] = [
   { href: '/perfil', label: 'Meu perfil', icon: <UserRound /> },
