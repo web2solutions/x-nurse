@@ -159,6 +159,8 @@ import {
   preferencesSchema,
   previousSetSchema,
   programPageSchema,
+  publicExerciseCatalogSchema,
+  publicProgramCatalogSchema,
   recordsSchema,
   routineListSchema,
   routineSchema,
@@ -185,6 +187,8 @@ import {
   type PreferencesInput,
   type ProgramPage,
   type ProgramPatch,
+  type PublicExerciseCatalog,
+  type PublicProgramCatalog,
   type RecordViewRow,
   type Routine,
   type RoutineInput,
@@ -1308,6 +1312,15 @@ export default class ApiClient {
   ): Promise<{ launched: boolean }> {
     const body = await this.#post(trainingPaths.adminLaunch, input, ApiClient.#bearer(token), 'PUT');
     return launchSchema.parse(body);
+  }
+
+  /** Public navigation summaries; no account, source identifiers, or member data (007/FR-015). */
+  async publicProgramCatalog(): Promise<PublicProgramCatalog> {
+    return publicProgramCatalogSchema.parse(await this.#get(trainingPaths.publicPrograms));
+  }
+
+  async publicExerciseCatalog(): Promise<PublicExerciseCatalog> {
+    return publicExerciseCatalogSchema.parse(await this.#get(trainingPaths.publicExercises));
   }
 
   /** A public program page with its robots directive, or null when it is not found. */

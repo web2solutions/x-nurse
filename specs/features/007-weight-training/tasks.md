@@ -2,7 +2,7 @@
 
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
-- **Last updated:** 2026-12-07
+- **Last updated:** 2026-12-12
 
 The owner approved spec 007 on 2026-12-06. Linear tracks the work (team XNU, label "007 Weight training"); Linear wins when it and this file disagree about the work. This file traces requirements to tests.
 
@@ -44,6 +44,9 @@ Write each test before the code that makes it pass. Check a box only when its ve
 | T-027 | WCAG check of the new screens | NFR-004 | T-016, T-026 | Automated check and the review note |
 | T-028 | Coverage of the training production code and the architecture import test | NFR-003, NFR-006 | T-020, T-024 | Suite report at 99%; domain imports no client |
 | T-029 | Schema files for the training entities in spec 004, before any training row is persisted. The catalog test includes them and excludes the personal record, the muscle volume, and the Epley estimate | 004/FR-001, 004/FR-002 | T-001 | `apps/model/src/read-schemas.test.ts` lists the new entities and no training row exists before this task |
+| T-030 | Failing tests for public catalog visibility, empty states, safe summary fields, and sitemap alignment before and after launch | FR-015, AC-015.1 to AC-015.4 | T-015 | Tests fail without the catalog projection |
+| T-031 | Public catalog use case, Zod contracts, typed client methods, controller handlers, and API routes | FR-015 | T-030 | Application, contract, and real-router API tests pass on PGlite |
+| T-032 | Server-rendered `/exercicios` and `/programas` pages, active footer links, metadata, empty states, and sitemap entries | FR-015 | T-031 | Typecheck and site tests pass; no fixture or hardcoded catalog data |
 
 ## Phase B: end to end
 
@@ -66,6 +69,7 @@ Each task ends with a Playwright test in `e2e/` that runs in the Postgres e2e jo
 | T-115 | e2e: public pages and the launch switch | AC-009.1 to AC-009.6, NFR-007 | T-105, T-106 | Playwright passes on Postgres; response headers and sitemap checked. Proof: `e2e/training-public.spec.ts`, one test per criterion whose title starts with the AC id; the box stays unchecked until that file is on `main` and green. |
 | T-116 | e2e: program import | AC-010.1 to AC-010.6, NFR-007 | T-107, T-104 | Playwright passes on Postgres after the command runs. Proof: `e2e/training-import.spec.ts`, one test per criterion whose title starts with the AC id; the box stays unchecked until that file is on `main` and green. |
 | T-117 | e2e: privacy, sharing, export, deletion, and logs | AC-011.1 to AC-011.7, NFR-007 | T-104, T-103 | Playwright passes on Postgres; client storage and the API log are inspected. Proof: `e2e/training-privacy.spec.ts`, one test per criterion whose title starts with the AC id; the box stays unchecked until that file is on `main` and green. |
+| T-118 | e2e: visitor opens real exercise and program catalogs from the footer, reaches details, sees honest empty states, and observes launch, sitemap, retirement, and forbidden-field rules | AC-015.1 to AC-015.4, NFR-007 | T-032 | Playwright passes through the real screens and API on Postgres. Proof: `e2e/training-catalogs.spec.ts` plus the isolated empty-state proof in `e2e/empty-catalog/empty-catalog.spec.ts`; every AC id is named. |
 ## Progress
 
 - [x] T-001
@@ -97,6 +101,9 @@ Each task ends with a Playwright test in `e2e/` that runs in the Postgres e2e jo
 - [x] T-027
 - [x] T-028
 - [x] T-029
+- [x] T-030
+- [x] T-031
+- [x] T-032
 
 - [x] T-101
 - [x] T-102
@@ -113,6 +120,7 @@ Each task ends with a Playwright test in `e2e/` that runs in the Postgres e2e jo
 - [x] T-115
 - [x] T-116
 - [x] T-117
+- [x] T-118
 
 XNU-142 maintains T-116's existing 007/AC-010.3 proof: first reproduce the global-count race
 with a real unrelated session, then isolate the rejected CLI import in a uniquely named,

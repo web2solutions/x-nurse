@@ -226,6 +226,17 @@ export const exercisePageSchema = z.object({
   robots: z.enum(['noindex', 'index']),
   values: z.array(labeledValueSchema),
 });
+/** FR-015 list contracts are strict so an accidental private field cannot pass unnoticed. */
+export const publicProgramCatalogSchema = z.object({
+  robots: z.enum(['noindex', 'index']),
+  programs: z.array(z.object({ id, title: text(120).min(1) }).strict()),
+}).strict();
+export const publicExerciseCatalogSchema = z.object({
+  robots: z.enum(['noindex', 'index']),
+  exercises: z.array(z.object({
+    name: text(120).min(1), normalizedName: text(120).min(1),
+  }).strict()),
+}).strict();
 export const sitemapSchema = z.object({ entries: z.array(z.string()) });
 
 export const launchSchema = z.object({ launched: z.boolean() });
@@ -285,6 +296,8 @@ export type TrainingPostView = z.infer<typeof postViewSchema>;
 export type TrainingComment = z.infer<typeof commentViewSchema>;
 export type ProgramPage = z.infer<typeof programPageSchema>;
 export type ExercisePage = z.infer<typeof exercisePageSchema>;
+export type PublicProgramCatalog = z.infer<typeof publicProgramCatalogSchema>;
+export type PublicExerciseCatalog = z.infer<typeof publicExerciseCatalogSchema>;
 export type AdminProgram = z.infer<typeof adminProgramSchema>;
 export type AdminExercise = z.infer<typeof adminExerciseSchema>;
 export type PlateBreakdownView = z.infer<typeof plateBreakdownSchema>;
@@ -337,7 +350,9 @@ export const trainingPaths = {
   adminExercise: '/v1/admin/training/exercises/:id',
   adminExerciseRetire: '/v1/admin/training/exercises/:id/retire',
   adminLaunch: '/v1/admin/training/launch',
+  publicPrograms: '/v1/public/programas',
   publicProgram: '/v1/public/programas/:id',
+  publicExercises: '/v1/public/exercicios',
   publicExercise: '/v1/public/exercicios/:name',
   publicSitemap: '/v1/public/training/sitemap',
   jobDrafts: '/v1/jobs/training-drafts',

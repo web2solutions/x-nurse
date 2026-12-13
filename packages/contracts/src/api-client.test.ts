@@ -29,6 +29,17 @@ describe('api client', () => {
       .rejects.toThrow();
   });
 
+  it('rejects extra private fields in public training catalog responses (007/AC-015.4)', async () => {
+    const programs = new ApiClient('', answering(200, {
+      robots: 'noindex', programs: [{ id: 'p1', title: 'P', sourceKey: 'private' }],
+    }));
+    const exercises = new ApiClient('', answering(200, {
+      robots: 'noindex', exercises: [{ name: 'E', normalizedName: 'e', memberId: 'private' }],
+    }));
+    await expect(programs.publicProgramCatalog()).rejects.toThrow();
+    await expect(exercises.publicExerciseCatalog()).rejects.toThrow();
+  });
+
   it('calls the customer auth routes and turns refusals into ApiFailure', async () => {
     const calls: { url: string; init: RequestInit | undefined }[] = [];
     const answers: [number, unknown][] = [
@@ -292,6 +303,8 @@ describe('training api client (007)', () => {
       [200, adminExercise],
       [200, { launched: false }],
       [200, { launched: true }],
+      [200, { robots: 'noindex', programs: [{ id: 'pr1', title: 'P' }] }],
+      [200, { robots: 'noindex', exercises: [{ name: 'Supino', normalizedName: 'supino' }] }],
       [200, { robots: 'index', values: [{ field: 'goal', label: 'working', value: 'x' }], structure: [{ label: 'A', lines: [line] }] }],
       [404, { code: 'not_found', fields: [] }],
       [200, { robots: 'noindex', values: [{ field: 'muscle', label: 'default', value: 'peito' }] }],
@@ -368,6 +381,12 @@ describe('training api client (007)', () => {
     await expect(client.adminTrainingLaunch('t')).resolves.toEqual({ launched: false });
     await expect(client.adminChangeTrainingLaunch('t', { password: 'p', launched: true }))
       .resolves.toEqual({ launched: true });
+    await expect(client.publicProgramCatalog()).resolves.toEqual({
+      robots: 'noindex', programs: [{ id: 'pr1', title: 'P' }],
+    });
+    await expect(client.publicExerciseCatalog()).resolves.toEqual({
+      robots: 'noindex', exercises: [{ name: 'Supino', normalizedName: 'supino' }],
+    });
     await expect(client.publicProgramPage('pr1')).resolves.toMatchObject({ robots: 'index' });
     await expect(client.publicProgramPage('gone')).resolves.toBeNull();
     await expect(client.publicExercisePage('Supino')).resolves.toMatchObject({ robots: 'noindex' });
@@ -425,6 +444,8 @@ describe('training api client (007)', () => {
       { url: 'http://api.test/v1/admin/training/exercises/e1/retire', method: 'POST' },
       { url: 'http://api.test/v1/admin/training/launch', method: 'GET' },
       { url: 'http://api.test/v1/admin/training/launch', method: 'PUT' },
+      { url: 'http://api.test/v1/public/programas', method: 'GET' },
+      { url: 'http://api.test/v1/public/exercicios', method: 'GET' },
       { url: 'http://api.test/v1/public/programas/pr1', method: 'GET' },
       { url: 'http://api.test/v1/public/programas/gone', method: 'GET' },
       { url: 'http://api.test/v1/public/exercicios/Supino', method: 'GET' },

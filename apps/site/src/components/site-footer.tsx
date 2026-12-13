@@ -33,10 +33,9 @@ const fixedCols: { title: string; links: FooterLink[] }[] = [
   {
     title: 'Treino',
     links: [
-      // 007/FR-009: the public exercise and program pages exist pre-launch (noindex), but there
-      // is no catalog landing yet, so the sections are badged like the other coming pages.
-      { label: 'Exercícios', href: '/em-breve?de=exercicios', soon: true },
-      { label: 'Programas', href: '/em-breve?de=programas', soon: true },
+      // 007/FR-015: both real catalogs remain reachable pre-launch with noindex.
+      { label: 'Exercícios', href: '/exercicios' },
+      { label: 'Programas', href: '/programas' },
     ],
   },
   {

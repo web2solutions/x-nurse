@@ -31,19 +31,22 @@ test.afterAll(async () => {
   await setLaunch(false);
 });
 
-test('the footer lists the training sections honestly as Em breve', async ({ page }) => {
+test('007/AC-015.1 the footer opens the real training catalogs without Em breve badges', async ({ page }) => {
+  test.setTimeout(120_000);
   await page.goto(`${site}/`);
   const footer = page.locator('footer');
   await expect(footer.getByRole('link', { name: 'Exercícios' })).toBeVisible();
   await expect(footer.getByRole('link', { name: 'Programas' })).toBeVisible();
-  // Guia and Glossário are real pages since layout v3 W7; the other five stay honestly badged.
-  await expect(footer.getByText('Em breve')).toHaveCount(5);
+  // Only Notícias, Sobre e Afiliados remain on the honest coming-soon list.
+  await expect(footer.getByText('Em breve')).toHaveCount(3);
 
-  const response = await page.goto(`${site}/em-breve?de=exercicios`);
-  expect(response?.status()).toBeLessThan(400);
-  await expect(page.getByRole('heading', { name: 'Exercícios está a caminho' })).toBeVisible();
-  await page.goto(`${site}/em-breve?de=programas`);
-  await expect(page.getByRole('heading', { name: 'Programas está a caminho' })).toBeVisible();
+  await footer.getByRole('link', { name: 'Exercícios' }).click();
+  await expect(page).toHaveURL(/\/exercicios$/u, { timeout: 30_000 });
+  await expect(page.getByRole('heading', { level: 1, name: 'Exercícios' })).toBeVisible();
+  await page.goto(`${site}/`);
+  await page.locator('footer').getByRole('link', { name: 'Programas' }).click();
+  await expect(page).toHaveURL(/\/programas$/u);
+  await expect(page.getByRole('heading', { level: 1, name: 'Programas' })).toBeVisible();
 });
 
 test('the exercise page renders its glyph, labeled values, and a single health notice', async ({ page }) => {

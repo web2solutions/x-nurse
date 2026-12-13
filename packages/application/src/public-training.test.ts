@@ -156,13 +156,73 @@ describe('PublicTrainingPages (007/T-015, FR-009)', () => {
     });
   });
 
-  it('lists only pages with a confirmed field in the sitemap once launched (AC-009.3)', async () => {
+  it('lists only pages with a confirmed field in the sitemap once launched (AC-009.3, AC-015.3)', async () => {
     const { launch, pages } = useCase([program({ confirmedFields: ['title', 'days'] })], [exercise({ muscleConfirmed: true })]);
     await launch.write({ launched: true, changedAt: new Date('2026-12-07T10:00:00Z') });
     const entries = await pages.sitemapEntries();
     expect(entries).toEqual([
+      '/programas',
       '/programas/00000000-0000-4000-8000-0000000000b1',
+      '/exercicios',
       '/exercicios/squat',
+    ]);
+  });
+
+  it('lists real navigation summaries before launch without source fields (AC-015.1, AC-015.4)', async () => {
+    const { pages } = useCase();
+    const result = await pages.catalogs();
+    expect(result).toEqual({
+      robots: 'noindex',
+      programs: [{ id: '00000000-0000-4000-8000-0000000000b1', title: 'Starter Strength' }],
+      exercises: [{ name: 'Squat', normalizedName: 'squat' }],
+    });
+    expect(JSON.stringify(result)).not.toContain('source-a');
+    expect(JSON.stringify(result)).not.toContain('ext-1');
+    expect(JSON.stringify(result)).not.toContain('http');
+  });
+
+  it('omits retired records and returns honest empty catalogs (AC-015.2)', async () => {
+    const retired = useCase(
+      [program({ retiredAt: new Date('2026-12-06T00:00:00Z') })],
+      [exercise({ retiredAt: new Date('2026-12-06T00:00:00Z') })],
+    );
+    await expect(retired.pages.catalogs()).resolves.toEqual({
+      robots: 'noindex', programs: [], exercises: [],
+    });
+    const empty = useCase([], []);
+    await expect(empty.pages.catalogs()).resolves.toEqual({
+      robots: 'noindex', programs: [], exercises: [],
+    });
+    await expect(empty.pages.sitemapEntries()).resolves.toEqual([]);
+  });
+
+  it('uses the same eligibility for catalogs, details, and sitemap after launch (AC-015.3)', async () => {
+    const visibleProgram = program({ confirmedFields: ['title'] });
+    const hiddenProgram = program({
+      id: '00000000-0000-4000-8000-0000000000b2', title: 'Unconfirmed', confirmedFields: [],
+    });
+    const visibleExercise = exercise({ muscleConfirmed: true });
+    const additionalExercise = exercise({
+      id: '00000000-0000-4000-8000-0000000000e2', name: 'Other', normalizedName: 'other', muscleConfirmed: false,
+    });
+    const { launch, pages } = useCase(
+      [visibleProgram, hiddenProgram],
+      [visibleExercise, additionalExercise],
+    );
+    await launch.write({ launched: true, changedAt: new Date('2026-12-07T10:00:00Z') });
+    await expect(pages.catalogs()).resolves.toEqual({
+      robots: 'index',
+      programs: [{ id: visibleProgram.id, title: 'Starter Strength' }],
+      exercises: [
+        { name: 'Other', normalizedName: 'other' },
+        { name: 'Squat', normalizedName: 'squat' },
+      ],
+    });
+    await expect(pages.programPage(hiddenProgram.id)).resolves.toEqual({ status: 'not_found' });
+    await expect(pages.exercisePage('other')).resolves.toMatchObject({ status: 'ok' });
+    await expect(pages.sitemapEntries()).resolves.toEqual([
+      '/programas', `/programas/${visibleProgram.id}`,
+      '/exercicios', '/exercicios/other', '/exercicios/squat',
     ]);
   });
 });
