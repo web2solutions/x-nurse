@@ -91,11 +91,13 @@ test('005/AC-003.1, 005/NFR-007, 009/AC-008.1, 009/AC-009.1, 009/AC-017.2: guide
     await expect(vial.getByRole('button', { name: '5 mg', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByText('A dose que você informa não é uma prescrição.')).toBeVisible();
     const ranges = page.locator('#faixas');
-    await ranges.getByRole('button', { name: /Registro B/u }).click();
+    // The phase control is a radio, so a button query would wait until the test clock runs out.
+    await ranges.getByRole('radio', { name: /Registro B/u }).click();
     await expect(ranges.locator('dl')).toContainText('Semanal');
-    await expect(ranges.getByRole('button', { name: /Registro A/u })).toContainText('100 mcg');
-    await expect(ranges.getByRole('button', { name: /Registro B/u })).toContainText('200 mcg');
-    await guideNav.getByRole('link', { name: 'Conservação' }).click();
+    await expect(ranges.getByRole('radio', { name: /Registro A/u })).toContainText('100 mcg');
+    await expect(ranges.getByRole('radio', { name: /Registro B/u })).toContainText('200 mcg');
+    // The storage clock is mounted only while the first wizard step is open.
+    await page.getByTestId('step-wizard').getByRole('button', { name: 'Antes de começar' }).click();
     await page.getByRole('button', { name: 'Reconstituído', exact: true }).click();
     await expect(page.locator('#armazenamento')).toContainText('30 dias');
     await page.getByRole('searchbox', { name: 'Qual é sua dúvida?', exact: true }).fill('bibliografia');
