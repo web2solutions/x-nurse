@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
-import { totp } from './training-support';
+import { totp, withLaunchState } from './training-support';
 import {
   api, bearer, createOperator, db, foodSnapshotFile, importFoods, member, operatorToken,
   resetAttempts, seedFood, signInCatalogEditorUi, site,
@@ -251,7 +251,6 @@ test('XNU-127 a non-conflicted value confirms and publishes', async ({ page, req
 
   const client = await db();
   let foodId = '';
-  let launched = false;
   try {
     const { rows } = await client.query<{ id: string }>(
       'SELECT id FROM foods WHERE name_pt = $1',
@@ -259,8 +258,6 @@ test('XNU-127 a non-conflicted value confirms and publishes', async ({ page, req
     );
     expect(rows).toHaveLength(1);
     foodId = rows[0]!.id;
-    const launch = await client.query<{ launched: boolean }>('SELECT launched FROM product_launch');
-    launched = launch.rows[0]?.launched ?? false;
   } finally {
     await client.end();
   }
@@ -296,19 +293,15 @@ test('XNU-127 a non-conflicted value confirms and publishes', async ({ page, req
   }
 
   // Publication rule (008/FR-014): with the launch switch on, the confirmed value shows and
-  // the still unconfirmed calorie is omitted.
-  const launchClient = await db();
-  try {
-    await launchClient.query('UPDATE product_launch SET launched = true');
+  // the still unconfirmed calorie is omitted. The switch is shared across parallel workers,
+  // so the read holds it through withLaunchState.
+  await withLaunchState(true, async () => {
     const res = await request.get(`${site}/alimentos/${foodId}`);
     expect(res.status()).toBe(200);
     const html = await res.text();
     expect(html).toContain('Proteína');
     expect(html).not.toContain('Calorias');
-  } finally {
-    await launchClient.query('UPDATE product_launch SET launched = $1', [launched]);
-    await launchClient.end();
-  }
+  });
 });
 
 test('AC-016.2 a catalog editor is denied the member diary', async ({ request }) => {

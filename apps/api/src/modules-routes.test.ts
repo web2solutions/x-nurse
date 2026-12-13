@@ -280,18 +280,19 @@ describe('modules routes (012/FR-001..FR-042)', () => {
       });
       const linkedConfirm = /confirmar#([\w-]+)/u.exec(JSON.parse(sent.at(-1)!).Text as string)![1];
       await call('POST', '/v1/app/auth/confirm', undefined, { token: linkedConfirm });
-      const [moved] = await database.query(
+      const [movedRows] = await database.query(
         `UPDATE accounts SET group_id = (SELECT group_id FROM accounts WHERE email = 'dono@example.com')
          WHERE email = 'theo@example.com' RETURNING id, group_id`,
-      ) as { id: string; group_id: string }[];
+      ) as [{ id: string; group_id: string }[], unknown];
+      const moved = movedRows[0]!;
       await database.query(
         'DELETE FROM members WHERE account_id = :accountId',
-        { replacements: { accountId: moved[0]!.id } },
+        { replacements: { accountId: moved.id } },
       );
       await database.query(
         `INSERT INTO members (id, group_id, account_id, name, role)
          VALUES ('00000000-0000-4000-8000-0000000000f1', :groupId, :accountId, 'Theo', 'dependent')`,
-        { replacements: { groupId: moved[0]!.group_id, accountId: moved[0]!.id } },
+        { replacements: { groupId: moved.group_id, accountId: moved.id } },
       );
       const linkedSigned = await call('POST', '/v1/app/auth/sign-in', undefined, {
         email: 'theo@example.com', password: 'correct horse battery',

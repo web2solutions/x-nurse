@@ -1,8 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test, type Page } from '@playwright/test';
+import {
+  expect, test, type APIRequestContext, type Page,
+} from '@playwright/test';
 import { origins } from './origins';
 import { createOperator, operatorPassword } from './support';
-import { db } from './training-support';
+import { api, db, jobSecret } from './training-support';
 
 // 005/T-036 (XNU-86): an operator publishes a product in the backoffice and the public site
 // shows it on the next load (AC-019.1); a product missing its English summary is refused and
@@ -36,6 +38,29 @@ async function startProduct(page: Page, suffix: string) {
   await page.getByLabel('Meia-vida').fill('4 horas');
 }
 
+/**
+ * A publish confirms in one of two visible terminals (003/FR-029): the immediate success
+ * status, or — when the site refresh queue answers pending — the recovered status the screen
+ * shows once the retry sweep clears the queue. Production's pg_cron runs that sweep every
+ * minute; the suite drives the same route itself so the pending terminal settles now, as
+ * site-refresh.spec.ts does. Either way the publish ends confirmed and the badge reads
+ * Publicado.
+ */
+async function expectPublishConfirmed(page: Page, request: APIRequestContext) {
+  await expect(page.getByTestId('product-status').first()).toHaveText('Publicado');
+  const confirmed = page.getByRole('status').filter({ hasText: /Produto publicado/u });
+  const pendingBanner = page.getByTestId('site-refresh-pending');
+  await expect(confirmed.or(pendingBanner)).toBeVisible();
+  if (await pendingBanner.isVisible()) {
+    const sweep = await request.post(`${api}/v1/jobs/site-refresh`, {
+      headers: { authorization: `Bearer ${jobSecret}` },
+    });
+    expect(sweep.status()).toBe(200);
+  }
+  await expect(page.getByRole('status').filter({ hasText: /Produto publicado|Site atualizado/u }).first())
+    .toBeVisible();
+}
+
 test('AC-023.1 publishing refuses a product missing its English summary and names the field', async ({ page }) => {
   test.setTimeout(120_000);
   const suffix = randomUUID().slice(0, 8);
@@ -56,7 +81,7 @@ test('AC-023.1 publishing refuses a product missing its English summary and name
   await expect(page.getByTestId('product-status')).toHaveText('Rascunho');
 });
 
-test('AC-019.1 an operator publishes a product and the site shows it on the next load', async ({ page, browser }) => {
+test('AC-019.1 an operator publishes a product and the site shows it on the next load', async ({ page, browser, request }) => {
   test.setTimeout(120_000);
   const suffix = randomUUID().slice(0, 8);
   const slug = `e2e-peptide-${suffix}`;
@@ -77,9 +102,7 @@ test('AC-019.1 an operator publishes a product and the site shows it on the next
 
   await page.getByRole('button', { name: 'Publicar' }).click();
   await page.getByRole('button', { name: 'Publicar no site' }).click();
-  await expect(page.getByRole('status'))
-    .toHaveText('Produto publicado. O site já mostra esta versão.');
-  await expect(page.getByTestId('product-status')).toHaveText('Publicado');
+  await expectPublishConfirmed(page, request);
 
   await visitor.goto(`${site}/peptideos/${slug}`);
   await expect(visitor.getByRole('heading', { level: 1 })).toHaveText(name);
@@ -114,7 +137,7 @@ test('AC-019.1 an operator publishes a product and the site shows it on the next
     await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
     await page.getByRole('button', { name: 'Publicar', exact: true }).click();
     await page.getByRole('button', { name: 'Publicar no site' }).click();
-    await expect(page.getByRole('status')).toHaveText('Produto publicado. O site já mostra esta versão.');
+    await expectPublishConfirmed(page, request);
     await visitor.goto(`${site}/peptideos/${slug}`);
     await expect(visitor.getByTestId('product-summary')).toHaveText('Resumo revisto pelo editor.');
     await expect(visitor.locator('meta[name="description"]')).toHaveAttribute('content', 'Resumo revisto pelo editor.');

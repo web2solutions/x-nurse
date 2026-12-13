@@ -1,63 +1,59 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import {
-  api, db, seedExercise, seedProgram, site,
+  api, db, seedExercise, seedProgram, site, withLaunchState,
 } from './training-support';
 
 // 007/T-118, XNU-164: public training catalogs through real screens, API, and Postgres.
-
-async function setLaunch(on: boolean): Promise<void> {
-  const client = await db();
-  try {
-    await client.query('UPDATE product_launch SET launched = $1', [on]);
-  } finally {
-    await client.end();
-  }
-}
-
-test.beforeEach(async () => {
-  await setLaunch(false);
-});
-
-test.afterAll(async () => {
-  await setLaunch(false);
-});
+// The launch-dependent tests hold the switch through withLaunchState: CI runs parallel
+// workers and an unlocked flip from another spec can land in the middle of a page load.
 
 test('AC-015.1 footer opens real noindex catalogs and their details before launch', async ({ page }) => {
   test.setTimeout(120_000);
-  const suffix = randomUUID().slice(0, 8);
-  const exerciseName = `Exercício catálogo ${suffix}`;
-  const programTitle = `Programa catálogo ${suffix}`;
-  const client = await db();
-  let programId = '';
-  try {
-    await seedExercise(client, { name: exerciseName, muscle: 'peito' });
-    programId = await seedProgram(client, { title: programTitle, days: [] });
-  } finally {
-    await client.end();
-  }
-  const normalized = exerciseName.toLowerCase();
+  await withLaunchState(false, async () => {
+    const suffix = randomUUID().slice(0, 8);
+    const exerciseName = `Exercício catálogo ${suffix}`;
+    const programTitle = `Programa catálogo ${suffix}`;
+    const client = await db();
+    let programId = '';
+    try {
+      await seedExercise(client, { name: exerciseName, muscle: 'peito' });
+      programId = await seedProgram(client, { title: programTitle, days: [] });
+    } finally {
+      await client.end();
+    }
+    const normalized = exerciseName.toLowerCase();
 
-  await page.goto(`${site}/`);
-  await page.locator('footer').getByRole('link', { name: 'Exercícios' }).click();
-  await expect(page).toHaveURL(/\/exercicios$/u, { timeout: 30_000 });
-  expect(await page.content()).toContain('noindex');
-  await page.getByRole('link', { name: new RegExp(exerciseName, 'u') }).click();
-  await expect(page.getByRole('heading', { level: 1, name: exerciseName })).toBeVisible();
+    await page.goto(`${site}/`);
+    await page.locator('footer').getByRole('link', { name: 'Exercícios' }).click();
+    await expect(page).toHaveURL(/\/exercicios$/u, { timeout: 30_000 });
+    expect(await page.content()).toContain('noindex');
+    // The site runs in dev mode here: a parallel run can trigger a recompile whose full
+    // reload cancels the in-flight client navigation, so the click retries until the
+    // detail URL commits; the heading assertion itself stays exact.
+    await expect(async () => {
+      await page.getByRole('link', { name: new RegExp(exerciseName, 'u') }).click();
+      await page.waitForURL(new RegExp(`/exercicios/${encodeURIComponent(normalized)}$`, 'u'), { timeout: 10_000 });
+    }).toPass({ timeout: 60_000 });
+    await expect(page.getByRole('heading', { level: 1, name: exerciseName })).toBeVisible();
 
-  await page.goto(`${site}/`);
-  await page.locator('footer').getByRole('link', { name: 'Programas' }).click();
-  await expect(page).toHaveURL(/\/programas$/u, { timeout: 30_000 });
-  expect(await page.content()).toContain('noindex');
-  await page.getByRole('link', { name: new RegExp(programTitle, 'u') }).click();
-  await expect(page.getByRole('heading', { level: 1, name: programTitle })).toBeVisible();
+    await page.goto(`${site}/`);
+    await page.locator('footer').getByRole('link', { name: 'Programas' }).click();
+    await expect(page).toHaveURL(/\/programas$/u, { timeout: 30_000 });
+    expect(await page.content()).toContain('noindex');
+    await expect(async () => {
+      await page.getByRole('link', { name: new RegExp(programTitle, 'u') }).click();
+      await page.waitForURL(new RegExp(`/programas/${programId}$`, 'u'), { timeout: 10_000 });
+    }).toPass({ timeout: 60_000 });
+    await expect(page.getByRole('heading', { level: 1, name: programTitle })).toBeVisible();
 
-  const sitemap = await page.request.get(`${site}/sitemap.xml`);
-  const xml = await sitemap.text();
-  expect(xml).not.toContain('/exercicios</loc>');
-  expect(xml).not.toContain('/programas</loc>');
-  expect(xml).not.toContain(`/exercicios/${normalized}`);
-  expect(xml).not.toContain(`/programas/${programId}`);
+    const sitemap = await page.request.get(`${site}/sitemap.xml`);
+    const xml = await sitemap.text();
+    expect(xml).not.toContain('/exercicios</loc>');
+    expect(xml).not.toContain('/programas</loc>');
+    expect(xml).not.toContain(`/exercicios/${normalized}`);
+    expect(xml).not.toContain(`/programas/${programId}`);
+  });
 });
 
 test('AC-015.2 retired records have no catalog link', async ({ page }) => {
@@ -83,38 +79,39 @@ test('AC-015.2 retired records have no catalog link', async ({ page }) => {
 
 test('AC-015.3 launched catalogs and sitemap include only eligible details', async ({ page }) => {
   test.setTimeout(120_000);
-  const suffix = randomUUID().slice(0, 8);
-  const visibleExercise = `Exercício elegível ${suffix}`;
-  const additionalExercise = `Exercício sem músculo confirmado ${suffix}`;
-  const visibleProgram = `Programa elegível ${suffix}`;
-  const hiddenProgram = `Programa não confirmado ${suffix}`;
-  const client = await db();
-  let visibleProgramId = '';
-  let hiddenProgramId = '';
-  try {
-    await seedExercise(client, { name: visibleExercise, muscle: 'peito', confirmed: true });
-    await seedExercise(client, { name: additionalExercise, muscle: 'peito', confirmed: false });
-    visibleProgramId = await seedProgram(client, { title: visibleProgram, days: [] });
-    hiddenProgramId = await seedProgram(client, { title: hiddenProgram, days: [] });
-    await client.query('UPDATE programs SET confirmed_fields = $2 WHERE id = $1', [visibleProgramId, ['title']]);
-    await setLaunch(true);
-  } finally {
-    await client.end();
-  }
+  await withLaunchState(true, async () => {
+    const suffix = randomUUID().slice(0, 8);
+    const visibleExercise = `Exercício elegível ${suffix}`;
+    const additionalExercise = `Exercício sem músculo confirmado ${suffix}`;
+    const visibleProgram = `Programa elegível ${suffix}`;
+    const hiddenProgram = `Programa não confirmado ${suffix}`;
+    const client = await db();
+    let visibleProgramId = '';
+    let hiddenProgramId = '';
+    try {
+      await seedExercise(client, { name: visibleExercise, muscle: 'peito', confirmed: true });
+      await seedExercise(client, { name: additionalExercise, muscle: 'peito', confirmed: false });
+      visibleProgramId = await seedProgram(client, { title: visibleProgram, days: [] });
+      hiddenProgramId = await seedProgram(client, { title: hiddenProgram, days: [] });
+      await client.query('UPDATE programs SET confirmed_fields = $2 WHERE id = $1', [visibleProgramId, ['title']]);
+    } finally {
+      await client.end();
+    }
 
-  await page.goto(`${site}/exercicios`);
-  expect(await page.content()).not.toContain('noindex');
-  await expect(page.getByText(visibleExercise)).toBeVisible();
-  await expect(page.getByText(additionalExercise)).toBeVisible();
-  await page.goto(`${site}/programas`);
-  await expect(page.getByText(visibleProgram)).toBeVisible();
-  await expect(page.getByText(hiddenProgram)).toHaveCount(0);
+    await page.goto(`${site}/exercicios`);
+    expect(await page.content()).not.toContain('noindex');
+    await expect(page.getByText(visibleExercise)).toBeVisible();
+    await expect(page.getByText(additionalExercise)).toBeVisible();
+    await page.goto(`${site}/programas`);
+    await expect(page.getByText(visibleProgram)).toBeVisible();
+    await expect(page.getByText(hiddenProgram)).toHaveCount(0);
 
-  const xml = await (await page.request.get(`${site}/sitemap.xml`)).text();
-  expect(xml).toContain('/exercicios</loc>');
-  expect(xml).toContain('/programas</loc>');
-  expect(xml).toContain(`/programas/${visibleProgramId}`);
-  expect(xml).not.toContain(`/programas/${hiddenProgramId}`);
+    const xml = await (await page.request.get(`${site}/sitemap.xml`)).text();
+    expect(xml).toContain('/exercicios</loc>');
+    expect(xml).toContain('/programas</loc>');
+    expect(xml).toContain(`/programas/${visibleProgramId}`);
+    expect(xml).not.toContain(`/programas/${hiddenProgramId}`);
+  });
 });
 
 test('007/NFR-004 catalog cards fit mobile and desktop without horizontal overflow', async ({ page }, testInfo) => {

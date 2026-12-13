@@ -40,6 +40,30 @@ export async function resetAttempts(client: Db): Promise<void> {
   await client.query('DELETE FROM auth_attempts');
 }
 
+/**
+ * 007/FR-009: product_launch is ONE row every public training and food page reads, and CI
+ * runs the suite on parallel workers, so one spec flipping the switch can land in the middle
+ * of another spec's page load. A launch-dependent test holds this advisory lock for its whole
+ * body and sets the state it needs inside the critical section, serializing the switch across
+ * workers; the state returns to off when the section ends, the resting state every suite
+ * expects. Every product_launch write in the e2e suites goes through this helper — an
+ * unlocked write would interleave into another worker's critical section.
+ */
+const LAUNCH_LOCK_KEY = 700_009;
+
+export async function withLaunchState<T>(launched: boolean, work: () => Promise<T>): Promise<T> {
+  const client = await db();
+  try {
+    await client.query('SELECT pg_advisory_lock($1::bigint)', [LAUNCH_LOCK_KEY]);
+    await client.query('UPDATE product_launch SET launched = $1', [launched]);
+    return await work();
+  } finally {
+    await client.query('UPDATE product_launch SET launched = false').catch(() => undefined);
+    await client.query('SELECT pg_advisory_unlock($1::bigint)', [LAUNCH_LOCK_KEY]).catch(() => undefined);
+    await client.end().catch(() => undefined);
+  }
+}
+
 /** Signs a member up through the API and confirms the account from the real Mailpit e-mail. */
 export async function signUpMember(
   request: APIRequestContext,
