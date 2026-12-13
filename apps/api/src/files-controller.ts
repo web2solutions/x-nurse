@@ -2,18 +2,18 @@ import type { ApiRequest, ApiResponse } from './router';
 
 const notFound = (): ApiResponse => ({ status: 404, body: { code: 'not_found', fields: [] } });
 
-/** The sealed file bytes of a group, opened (decision 0023). */
+/** The sealed file bytes of a group, opened (decision 0025). */
 interface FileDownloads {
   readFile(groupId: string, id: string): Promise<{ contentType: string; bytes: Buffer } | null>;
 }
 
-/** Verifies the signed download grant of decision 0023. */
+/** Verifies the signed download grant of decision 0025. */
 interface GrantCheck {
   verify(token: string, fileId: string): { groupId: string } | null;
 }
 
 /**
- * The file download of 012/FR-012 and FR-020 (decision 0023): no session; the grant in the query
+ * The file download of 012/FR-012 and FR-020 (decision 0025): no session; the grant in the query
  * is the authorization. A wrong, expired, or foreign grant reads exactly like a missing file, so
  * the route reveals nothing about what exists.
  */

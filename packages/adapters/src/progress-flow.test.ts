@@ -146,7 +146,7 @@ describe('weight records and progress photos on Postgres (012/FR-010, FR-011)', 
     await expect(fileCount(home.groupId)).resolves.toBe(0);
   });
 
-  it('AC-013.1 the download grant opens only its own file, for one hour (decision 0023)', async () => {
+  it('AC-013.1 the download grant opens only its own file, for one hour (decision 0025)', async () => {
     const clock = { now: () => now };
     const grants = new FileGrantIssuer('test-secret', clock);
     const fileId = '33333333-3333-4333-8333-333333333333';

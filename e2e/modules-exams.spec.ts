@@ -33,7 +33,7 @@ test('AC-020.1 AC-020.2 AC-020.3 typed and PDF results, unit check, edit, downlo
   await page.getByRole('button', { name: 'Salvar exame' }).click();
   await expect(page.getByRole('alert')).toHaveText('Testosterona total aceita só ng/dL, ng/mL ou nmol/L.');
 
-  // A PDF result carries its file, downloaded through the one-hour grant (decision 0023).
+  // A PDF result carries its file, downloaded through the one-hour grant (decision 0025).
   await page.getByLabel('Origem').selectOption('pdf');
   await page.getByLabel('Data de coleta').fill(today);
   await page.getByLabel('Analito').fill('Colesterol total');

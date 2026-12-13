@@ -61,6 +61,6 @@ export const progressPaths = {
   day: '/v1/app/progress/:day',
   photos: '/v1/app/progress/:day/photos',
   photo: '/v1/app/progress/photos/:id',
-  /** The grant-signed download of decision 0023; the query carries the grant, not a session. */
+  /** The grant-signed download of decision 0025; the query carries the grant, not a session. */
   file: '/v1/app/files/:id',
 } as const;

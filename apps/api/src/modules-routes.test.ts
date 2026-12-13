@@ -34,7 +34,7 @@ function listen(server: Server): Promise<string> {
 }
 
 // 012 (T-010): the five coming-soon modules over HTTP — protocol detail and adjustments,
-// progress, labs, orders, sharing, and the grant-signed file download of decision 0023.
+// progress, labs, orders, sharing, and the grant-signed file download of decision 0025.
 describe('modules routes (012/FR-001..FR-042)', () => {
   it('wires the five modules and maps every refusal', async () => {
     const database = await dryRunDatabase();

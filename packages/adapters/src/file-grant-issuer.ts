@@ -2,12 +2,12 @@ import type { Clock, FileGrants } from '@x-nurse/application';
 import { readFileGrant, signFileGrant } from './file-grant';
 
 /**
- * The download grants of decision 0023 (012/T-005): an HMAC-signed, one-hour ticket bound to the
+ * The download grants of decision 0025 (012/T-005): an HMAC-signed, one-hour ticket bound to the
  * group and the file path, so the download route needs no session and leaks nothing when the
  * ticket is wrong, expired, or copied to another file.
  */
 export default class FileGrantIssuer implements FileGrants {
-  /** One hour, as decision 0023 sets. */
+  /** One hour, as decision 0025 sets. */
   static readonly lifetimeMs = 60 * 60 * 1000;
 
   readonly #secret: string;

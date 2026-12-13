@@ -290,7 +290,7 @@ export default class Container {
       gate,
     );
     const doseSchedule = new DoseSchedule(scheduleStore, inventoryStore, clock, ports.ids);
-    // The five coming-soon modules of 012: files sealed in Postgres (decision 0023) with
+    // The five coming-soon modules of 012: files sealed in Postgres (decision 0025) with
     // one-hour signed download grants, then progress, labs, orders, and sharing on top.
     const fileStore = new PostgresFileStore(this.sequelize, vault);
     const fileGrants = new FileGrantIssuer(config.accessTokenSecret, clock);

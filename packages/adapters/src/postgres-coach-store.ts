@@ -313,7 +313,7 @@ export default class PostgresCoachStore {
 
   async #removeGroup(transaction: Transaction, groupId: string, accountId: string): Promise<void> {
     // inventory_items.order_item_id and purchase_order_items.inventory_item_id reference each
-    // other, so the link column goes first; the module tables of 012 follow (decision 0023).
+    // other, so the link column goes first; the module tables of 012 follow (decision 0025).
     await this.#query(
       transaction,
       'UPDATE inventory_items SET order_item_id = NULL WHERE group_id = :groupId',

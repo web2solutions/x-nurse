@@ -11,7 +11,7 @@ export type StoredFile = {
 };
 
 /**
- * The sealed group files of decision 0023 (012/T-004): bytes are base64-encoded and sealed with
+ * The sealed group files of decision 0025 (012/T-004): bytes are base64-encoded and sealed with
  * the health-field key ring, so the column never holds readable content. Every statement runs
  * as app_customer inside the caller's group.
  */

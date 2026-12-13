@@ -34,7 +34,7 @@ export interface SharingStore {
   memberName(groupId: string, memberId: string | null): Promise<string | null>;
 }
 
-/** The active-row lookup the public routes run as app_public (decision 0023 plan §4). */
+/** The active-row lookup the public routes run as app_public (decision 0025 plan §4). */
 export interface PublicSharingLookup {
   protocolLink(token: string): Promise<{ groupId: string; protocolId: string } | null>;
   calendarToken(token: string): Promise<{ groupId: string } | null>;

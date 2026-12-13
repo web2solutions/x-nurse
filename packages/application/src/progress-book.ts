@@ -65,7 +65,7 @@ export interface ProgressFileStore {
   deleteFiles(groupId: string, ids: string[]): Promise<void>;
 }
 
-/** Issues the short-lived download grant of a file (decision 0023). */
+/** Issues the short-lived download grant of a file (decision 0025). */
 export interface FileGrants {
   issue(groupId: string, fileId: string): string;
 }
