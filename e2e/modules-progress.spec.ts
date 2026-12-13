@@ -16,6 +16,8 @@ test('AC-010.1 AC-011.1 weights, photos, and the side-by-side compare', async ({
   const earlier = new Date(Date.now() - 7 * 86_400_000).toLocaleDateString('en-CA');
 
   await page.getByRole('link', { name: 'Progresso' }).first().click();
+  // The member picker fills itself from the group; saving before it does misses the member.
+  await expect(page.getByLabel('Membro')).not.toHaveValue('');
   await page.getByLabel('Dia').fill(earlier);
   await page.getByLabel('Peso (kg)').fill('71');
   await page.getByRole('button', { name: 'Salvar peso' }).click();
