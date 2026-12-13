@@ -28,4 +28,10 @@ describe('api server failures', () => {
       await new Promise((resolve) => { server.close(resolve); });
     }
   });
+
+  it('outlives the client keep-alive window so an idle socket never closes first', () => {
+    const server = new ApiServer(new Router(), []).create();
+    expect(server.keepAliveTimeout).toBe(75_000);
+    expect(server.headersTimeout).toBeGreaterThan(server.keepAliveTimeout);
+  });
 });

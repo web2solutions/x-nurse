@@ -31,7 +31,7 @@ export default class ApiServer {
   }
 
   create(): Server {
-    return createServer((request, response) => {
+    const server = createServer((request, response) => {
       this.#serve(request, response).catch(() => {
         if (response.headersSent) {
           response.destroy();
@@ -40,6 +40,13 @@ export default class ApiServer {
         ApiServer.#send(response, { status: 500, body: { code: 'internal', fields: [] } }, {});
       });
     });
+    // Outlive the client's idle keep-alive window: undici drops a socket after 4s idle,
+    // so Node's 5s default can close first and kill a queued request with UND_ERR_SOCKET
+    // ("fetch failed / other side closed", CI flake on 005/AC-019.1). headersTimeout must
+    // stay above keepAliveTimeout (Node http contract).
+    server.keepAliveTimeout = 75_000;
+    server.headersTimeout = 76_000;
+    return server;
   }
 
   async #serve(request: IncomingMessage, response: ServerResponse): Promise<void> {
