@@ -1,6 +1,6 @@
 // Spec 012 (012/T-001): the coming-soon modules' tables. Protocols gain the detail fields of
 // FR-001; dose adjustments record FR-004; member weight records, progress photos, lab results,
-// orders, protocol links, calendar tokens, and sealed group files land behind the group
+// purchase orders, protocol links, calendar tokens, and sealed group files land behind the group
 // row-level security policy of 20261208020000. The two token tables also get a public
 // active-only SELECT policy so the public routes of FR-040/FR-041 resolve a token without a
 // session; everything else they show is read group-scoped and filtered in the controller.
@@ -102,7 +102,7 @@ const statements = [
    )`,
   ...groupPolicy('lab_result_values'),
 
-  `CREATE TABLE orders (
+  `CREATE TABLE purchase_orders (
      id uuid PRIMARY KEY,
      group_id uuid NOT NULL REFERENCES groups (id),
      ordered_on date NOT NULL,
@@ -111,13 +111,13 @@ const statements = [
      notes text NOT NULL DEFAULT '' CHECK (char_length(notes) <= 500),
      created_at timestamptz NOT NULL DEFAULT now()
    )`,
-  'CREATE INDEX orders_group_day ON orders (group_id, ordered_on)',
-  ...groupPolicy('orders'),
+  'CREATE INDEX purchase_orders_group_day ON purchase_orders (group_id, ordered_on)',
+  ...groupPolicy('purchase_orders'),
 
-  `CREATE TABLE order_items (
+  `CREATE TABLE purchase_order_items (
      id uuid PRIMARY KEY,
      group_id uuid NOT NULL REFERENCES groups (id),
-     order_id uuid NOT NULL REFERENCES orders (id) ON DELETE CASCADE,
+     order_id uuid NOT NULL REFERENCES purchase_orders (id) ON DELETE CASCADE,
      position integer NOT NULL CHECK (position >= 0),
      product_id uuid REFERENCES products (id),
      product_name text NOT NULL CHECK (char_length(product_name) BETWEEN 1 AND 160),
@@ -127,11 +127,11 @@ const statements = [
      inventory_item_id uuid REFERENCES inventory_items (id),
      UNIQUE (order_id, position)
    )`,
-  ...groupPolicy('order_items'),
+  ...groupPolicy('purchase_order_items'),
 
   `ALTER TABLE inventory_items
      ADD COLUMN cost_usd numeric CHECK (cost_usd >= 0),
-     ADD COLUMN order_item_id uuid REFERENCES order_items (id)`,
+     ADD COLUMN order_item_id uuid REFERENCES purchase_order_items (id)`,
 
   `CREATE TABLE protocol_links (
      id uuid PRIMARY KEY,
@@ -161,8 +161,8 @@ const undo = [
   'DROP TABLE calendar_tokens',
   'DROP TABLE protocol_links',
   'ALTER TABLE inventory_items DROP COLUMN order_item_id, DROP COLUMN cost_usd',
-  'DROP TABLE order_items',
-  'DROP TABLE orders',
+  'DROP TABLE purchase_order_items',
+  'DROP TABLE purchase_orders',
   'DROP TABLE lab_result_values',
   'DROP TABLE lab_results',
   'DROP TABLE progress_photos',

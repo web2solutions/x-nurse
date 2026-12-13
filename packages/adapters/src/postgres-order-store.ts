@@ -31,7 +31,7 @@ export default class PostgresOrderStore implements OrderStore {
       const heads = await this.#query(
         transaction,
         `SELECT id, to_char(ordered_on, 'YYYY-MM-DD') AS ordered_on, state, notes, created_at
-         FROM orders ORDER BY ordered_on DESC, created_at DESC`,
+         FROM purchase_orders ORDER BY ordered_on DESC, created_at DESC`,
         {},
       ) as HeadRow[];
       return this.#withItems(transaction, heads);
@@ -43,7 +43,7 @@ export default class PostgresOrderStore implements OrderStore {
       const heads = await this.#query(
         transaction,
         `SELECT id, to_char(ordered_on, 'YYYY-MM-DD') AS ordered_on, state, notes, created_at
-         FROM orders WHERE id = :id`,
+         FROM purchase_orders WHERE id = :id`,
         { id },
       ) as HeadRow[];
       const [first] = await this.#withItems(transaction, heads);
@@ -59,7 +59,7 @@ export default class PostgresOrderStore implements OrderStore {
     await withGroup(this.#sequelize, groupId, async (transaction) => {
       await this.#query(
         transaction,
-        `INSERT INTO orders (id, group_id, ordered_on, notes, created_at)
+        `INSERT INTO purchase_orders (id, group_id, ordered_on, notes, created_at)
          VALUES (:id, :groupId, CAST(:orderedOn AS date), :notes, :createdAt)`,
         { ...row, groupId },
       );
@@ -67,7 +67,7 @@ export default class PostgresOrderStore implements OrderStore {
         await previous;
         await this.#query(
           transaction,
-          `INSERT INTO order_items (id, group_id, order_id, position, product_id, product_name,
+          `INSERT INTO purchase_order_items (id, group_id, order_id, position, product_id, product_name,
              quantity, content_mg, cost_usd)
            VALUES (:id, :groupId, :orderId, :position, :productId, :productName,
              :quantity, :contentMg, :costUsd)`,
@@ -86,7 +86,7 @@ export default class PostgresOrderStore implements OrderStore {
     return withGroup(this.#sequelize, groupId, async (transaction) => {
       const updated = await this.#query(
         transaction,
-        'UPDATE orders SET state = :to WHERE id = :id AND state IN (:from) RETURNING id',
+        'UPDATE purchase_orders SET state = :to WHERE id = :id AND state IN (:from) RETURNING id',
         { id, from, to },
       );
       return updated.length === 1;
@@ -101,7 +101,7 @@ export default class PostgresOrderStore implements OrderStore {
     return withGroup(this.#sequelize, groupId, async (transaction) => {
       const claimed = await this.#query(
         transaction,
-        `UPDATE orders SET state = 'received'
+        `UPDATE purchase_orders SET state = 'received'
          WHERE id = :id AND state IN ('open', 'in_transit') RETURNING id`,
         { id },
       );
@@ -121,7 +121,7 @@ export default class PostgresOrderStore implements OrderStore {
         );
         await this.#query(
           transaction,
-          'UPDATE order_items SET inventory_item_id = :itemId WHERE id = :orderItemId',
+          'UPDATE purchase_order_items SET inventory_item_id = :itemId WHERE id = :orderItemId',
           { itemId: item.itemId, orderItemId: item.orderItemId },
         );
       }, Promise.resolve());
@@ -159,7 +159,7 @@ export default class PostgresOrderStore implements OrderStore {
       transaction,
       `SELECT id, order_id, product_id, product_name, quantity, content_mg, cost_usd,
          inventory_item_id
-       FROM order_items WHERE order_id IN (:ids) ORDER BY position`,
+       FROM purchase_order_items WHERE order_id IN (:ids) ORDER BY position`,
       { ids: heads.map((head) => head.id) },
     ) as (ItemRow & { order_id: string })[];
     return heads.map((head) => ({
