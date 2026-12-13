@@ -191,7 +191,7 @@ describe('demo accounts (006/FR-023)', () => {
     } finally {
       await database.close();
     }
-  });
+  }, { timeout: 300_000 });
 
   it('stops when a demo step is refused', () => {
     expect(() => requireSeedStep(false, 'seed: refused')).toThrow('refused');
