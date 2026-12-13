@@ -83,6 +83,7 @@ Only `Approved` (or later) specs may be implemented.
 | 009 | Interface experience across product surfaces | Implementing | Eduardo Almeida |
 | 010 | Faster development and verification | Implementing | Eduardo Almeida |
 | 011 | Customer area audit and demo data density | Implementing | Eduardo Almeida |
+| 012 | Customer area coming-soon modules | Implementing | Eduardo Almeida |
 
 009 retains its approved baseline. The
 [molecular-explorer amendment](features/009-interface-experience/amendment-molecular-explorer.md)
@@ -120,6 +121,7 @@ new image-approval round and instructed implementation of the approved public ex
 | 0022 | CircleCI continuous integration | Accepted |
 | 0023 | Product philosophy: one coach for four professional roles | Accepted |
 | 0024 | Give the information; customer area from age 21, identified by AI | Accepted |
+| 0025 | Customer files in Postgres, sealed, behind signed grants | Accepted |
 
 ## Security
 
