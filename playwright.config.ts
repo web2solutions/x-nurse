@@ -77,7 +77,10 @@ export default defineConfig({
   testDir: 'e2e',
   // The empty-catalog suite uses its own database: `bun run e2e:empty-catalog`.
   // Separate configs/databases: bun run e2e:empty-catalog and bun run e2e:guide-seed.
-  testIgnore: ['empty-catalog/**', 'guide-seed/**', 'development/**'],
+  // The site-cache suite (XNU-165) keeps the site's tagged data cache ON, so this
+  // config — which turns it off — must not pick its spec up; only
+  // playwright.site-cache.config.ts (bun run e2e:site-cache) may run it.
+  testIgnore: ['empty-catalog/**', 'guide-seed/**', 'development/**', 'site-cache/**'],
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
@@ -96,7 +99,7 @@ export default defineConfig({
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
       // A project testIgnore replaces the top-level one, so it repeats those folders.
-      testIgnore: ['empty-catalog/**', 'guide-seed/**', 'development/**', /legal-acceptance\.spec\.ts$/u],
+      testIgnore: ['empty-catalog/**', 'guide-seed/**', 'development/**', 'site-cache/**', /legal-acceptance\.spec\.ts$/u],
     },
     {
       name: 'legal',
