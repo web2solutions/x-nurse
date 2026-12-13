@@ -177,6 +177,16 @@ describe('api client nutrition calls (008/T-103)', () => {
     expect(calls[7]!.url).toBe('http://api.test/v1/admin/nutrition/foods/f1/estimates/vitaminB9/accept');
   });
 
+  it('reads the public food bank without a session', async () => {
+    const row = {
+      id: 'f1', namePt: 'Arroz', nameEn: null, category: 'Grãos' as const,
+    };
+    const { api, calls } = client([[200, { foods: [row] }]]);
+    expect(await api.publicFoods('arroz')).toEqual([row]);
+    expect(calls[0]!.url).toBe('http://api.test/v1/public/alimentos?q=arroz');
+    expect(calls[0]!.auth).toBeNull();
+  });
+
   it('reads the public food page, answers null on 404, and lists the sitemap', async () => {
     const page = {
       noindex: false,

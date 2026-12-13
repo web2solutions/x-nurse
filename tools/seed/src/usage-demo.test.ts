@@ -173,6 +173,9 @@ describe('demo accounts (006/FR-023)', () => {
              (SELECT count(*)::int FROM accounts) AS accounts,
              (SELECT count(*)::int FROM inventory_items WHERE state = 'in_use') AS items,
              (SELECT count(*)::int FROM protocols WHERE state = 'active') AS protocols,
+             (SELECT count(*)::int FROM protocols
+                WHERE state = 'active' AND dose_mg = 1 AND first_time = '08:00'
+                  AND second_time IS NULL) AS scheduled,
              (SELECT count(*)::int FROM routines) AS routines,
              (SELECT count(*)::int FROM diary_entries) AS meals,
              (SELECT count(*)::int FROM nutrition_settings) AS settings,
@@ -182,6 +185,7 @@ describe('demo accounts (006/FR-023)', () => {
           accounts: 12,
           items: 96,
           protocols: 96,
+          scheduled: 60,
           routines: 12,
           meals: 60,
           settings: 12,

@@ -23,6 +23,7 @@ import { guideInsights } from '../lib/guide-insights';
 import {
   catalog, categoryName, localText, productHref, type Product,
 } from '../lib/catalog';
+import { guideBlocks, guideKindLabel, type GuideBlocks } from '../lib/guide-blocks';
 import { vialOptionsMg } from '../lib/vial-options';
 import { ApplicationWizard } from './application-wizard';
 import { HeroFacts } from './hero-facts';
@@ -297,6 +298,55 @@ function Topics({ topics, open = false }: {
   return <div className="guide-fill-2 items-start">{topics.map((topic) => <GuideDisclosure key={topic.title} {...topic} open={open} />)}</div>;
 }
 
+function PublishedRanges({ blocks }: { blocks: GuideBlocks }) {
+  if (!blocks.frequency && !blocks.route && !blocks.halfLife) return null;
+  return (
+    <dl data-testid="guide-range-record" className="mb-4 grid gap-2 text-sm sm:grid-cols-3">
+      {blocks.frequency ? (
+        <div>
+          <dt className="text-xs text-muted">Frequência descrita</dt>
+          <dd>{blocks.frequency}</dd>
+        </div>
+      ) : null}
+      {blocks.route ? (
+        <div>
+          <dt className="text-xs text-muted">Via descrita</dt>
+          <dd>{blocks.route}</dd>
+        </div>
+      ) : null}
+      {blocks.halfLife ? (
+        <div>
+          <dt className="text-xs text-muted">Meia-vida descrita</dt>
+          <dd>{blocks.halfLife}</dd>
+        </div>
+      ) : null}
+    </dl>
+  );
+}
+
+function PublishedCycle({ blocks }: { blocks: GuideBlocks }) {
+  if (!blocks.cycle) return null;
+  return (
+    <p data-testid="guide-cycle-record" className="mb-3 text-sm">
+      {`Ciclo descrito: ${blocks.cycle}. O registro não define uma duração para você.`}
+    </p>
+  );
+}
+
+function BlendLink({ slug, name, siblings }: {
+  slug: string; name: string; siblings: Product[];
+}) {
+  const match = siblings.find((item) => item.slug === slug);
+  const row = 'flex items-center justify-between gap-4 border-b border-border py-2 text-sm';
+  if (!match) return <span className={row}>{name}</span>;
+  return (
+    <Link className={`${row} hover:text-accent`} href={productHref(match)}>
+      <span>{name}</span>
+      <ArrowRight className="size-4 text-accent" aria-hidden />
+    </Link>
+  );
+}
+
 /** Server-rendered published content; client widgets own transient local interaction only. */
 export async function ProductPage({ slug, section }: { slug: string; section: Section }) {
   const p = await published(slug, section);
@@ -324,14 +374,7 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
     insumos: ['/insumos', 'Insumos'],
   };
   const back = backs[section];
-  const guideKinds: Partial<Record<typeof p.type, string>> = {
-    steroid: 'esteroides',
-    supplement: 'suplementos',
-    peptide: 'peptídeos',
-    SARM: 'SARMs',
-    supply: 'insumos',
-  };
-  const guideKind = guideKinds[p.type] ?? 'peptídeos';
+  const guideKind = guideKindLabel(p.type);
   const summary = localText(p.texts, 'summary') || view.text('summary');
   const description = localText(p.texts, 'description') || view.text('description');
   const summaryDetails = !!summary && GuideView.short(summary) !== summary;
@@ -433,6 +476,20 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
   const rhythms = view.model.rhythms();
   const routes = view.model.routes();
   const halfLifeHours = view.model.halfLifeHours(p.facts.halfLife ?? undefined);
+  const blocks = guideBlocks({
+    halfLife: p.facts.halfLife,
+    primaryRoute: p.facts.primaryRoute,
+    doseFrequency: p.profile.doseFrequency,
+    cycleMinWeeks: p.profile.cycleMinWeeks,
+    cycleMaxWeeks: p.profile.cycleMaxWeeks,
+    hasGuideRanges: hasRanges,
+    hasGuideCycle: Boolean(
+      view.text('cycleInfo') || timeline || rhythms.length || halfLifeHours || has.cycle,
+    ),
+    hasSubcutaneousTier: GuideModel.peptideCycleTier(shownTiers, 0) !== null,
+  });
+  const openRanges = blocks.showRanges;
+  const openCycle = blocks.showCycle;
   const firstPerDay = tiers.map((tier) => GuideModel.perDay(tier.frequency))
     .find((value) => value !== null) ?? null;
   const combos = view.model.combos();
@@ -473,7 +530,7 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
     return {
       slug: component.slug,
       name: component.name,
-      href: `/peptideos/${encodeURIComponent(component.slug)}`,
+      href: match ? productHref(match) : '',
       facts: ([['Meia-vida', match?.facts.halfLife], ['Apresentação', match?.facts.vialSize], ['Quantidade usual', match?.facts.commonDose]] as [string, string | null | undefined][])
         .flatMap(([label, value]) => (value ? [[label, value] as [string, string]] : [])),
     };
@@ -532,9 +589,7 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
   const namedNonInjection = /oral|tópic|topic|sublingual|nasal|transdérm|transderm/iu.test(
     `${factRoute} ${guideRoute}`,
   );
-  const injectable = hasSyringeRoute || (
-    !namedNonInjection && p.type === 'peptide' && (vials.length > 0 || preparation !== '')
-  );
+  const injectable = hasSyringeRoute;
   const allowMap = hasSyringeRoute || (
     !namedNonInjection && /agulha|abd[oô]men|coxa|gl[uú]teo|flanco|bra[cç]o/iu.test(technique)
   );
@@ -585,8 +640,8 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
     [showWizard ? 'passo-1' : '', 'Antes de começar'], [showWizard ? 'passo-2' : '', 'Preparo'],
     [showWizard ? 'passo-3' : '', 'Aplicação'], [showWizard ? 'passo-4' : '', 'Dosagem'],
     [hasStorage ? 'armazenamento' : '', 'Conservação'],
-    [hasRanges ? 'faixas' : '', 'Faixas descritas'],
-    [view.text('cycleInfo') || timeline || has.cycle ? 'ciclo' : '', 'Ciclo e pesquisa'], [has.results ? 'resultados' : '', 'Antes e depois'], [hasResearch || has.research ? 'pesquisa' : '', 'Pesquisa'],
+    [openRanges ? 'faixas' : '', 'Faixas descritas'],
+    [openCycle ? 'ciclo' : '', 'Ciclo e pesquisa'], [has.results ? 'resultados' : '', 'Antes e depois'], [hasResearch || has.research ? 'pesquisa' : '', 'Pesquisa'],
     [context.length || foodText ? 'contexto' : '', 'Interações'],
     [relations.length || combos.length || view.guide?.blendComponents?.length || has.synergy ? 'combinacoes' : '', 'Combinações'], [faq ? 'perguntas' : '', 'Perguntas'],
     ['citacoes', 'Citações'], [related.length ? 'relacionados' : '', 'Na mesma categoria'],
@@ -600,7 +655,7 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</gu, '\\u003c') }} />
     <nav aria-label="Trilha" className="mb-7 flex flex-wrap items-center gap-2 text-xs text-muted"><Link href={back[0]} className="inline-flex min-h-8 items-center gap-2 hover:text-foreground"><ArrowLeft className="size-3.5" aria-hidden />{back[1]}</Link><span aria-hidden>/</span><span>{categoryName(categories, p.categoryId)}</span><span aria-hidden>/</span><span className="text-foreground">{p.name}</span></nav>
     <header className="public-hero overflow-clip p-6 sm:p-9"><div className="relative z-10 grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(20rem,32rem)] lg:items-center">
-      <div><p className="public-kicker">Guia de {guideKind} · {categoryName(categories, p.categoryId)}</p><h1 className="public-display mt-4 text-4xl sm:text-6xl">{p.name}</h1>
+      <div><p className="public-kicker" data-testid="guide-kicker">Guia de {guideKind} · {categoryName(categories, p.categoryId)}</p><h1 className="public-display mt-4 text-4xl sm:text-6xl">{p.name}</h1>
         {p.profile.synonyms.length > 0 ? (
           <p className="mt-2 text-sm text-muted">Também chamado: {p.profile.synonyms.join(', ')}</p>
         ) : null}
@@ -619,7 +674,7 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
           injectable={injectable}
           presentation={p.facts.vialSize ?? ''}
           storage={temperature}
-          frequency={view.scalar('frequencyPt') || view.scalar('frequencyEn')}
+          frequency={view.scalar('frequencyPt') || view.scalar('frequencyEn') || blocks.frequency}
           afterDays={afterDays}
           afterText={afterMix}
         />
@@ -668,17 +723,19 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
         defaultDose={defaultDose}
         doseChoices={doseChoices}
         commonDose={p.facts.commonDose ?? ''}
-        frequency={view.scalar('frequencyPt') || view.scalar('frequencyEn')}
+        frequency={view.scalar('frequencyPt') || view.scalar('frequencyEn') || blocks.frequency}
         syringe={syringe ?? null}
       /> : null}
-      {hasRanges ? <GuideSection id="faixas" eyebrow="Registros informativos" title="Faixas, frequência e contexto" subtitle="São descrições do catálogo. Elas não determinam uma dose para você."><UsageBoard cards={recordCards.cards} notes={recordCards.notes} stages={stages} objectives={objectives} phaseAt={phaseAt} />{ins && has.protocol && !stages.length ? <div className="mb-5"><ProtocolStudio insights={ins} /></div> : null}{tiers.length ? <div className="mb-4"><DoseMatrix tiers={tiers} phrase={weeklyPhrase} vialMg={isBlend ? null : vialMg ?? null} vialOptions={isBlend ? [] : vials} /></div> : null}{!boardDraws && shownTiers.length + (shownTiers === tiers ? objectives.length : 0) > 1 ? <div className="mb-4"><DoseSpectrum tiers={shownTiers} objectives={shownTiers === tiers ? objectives : []} ceiling={view.scalar('doseCeiling')} /></div> : null}{extraRows.length ? <div className="mb-4"><PublishedRows rows={extraRows} title="Faixas descritas" /></div> : null}{routes.length ? <div className="mb-4"><RouteMatrix routes={routes} /></div> : null}{protocolLine ? <div className="mt-3"><SentenceRead text={protocolLine} label="Protocolo descrito" /></div> : null}</GuideSection> : null}
-      {view.text('cycleInfo') || timeline || rhythms.length || halfLifeHours || has.cycle ? <GuideSection id="ciclo" eyebrow="Tempo e acompanhamento" title="Ciclo e expectativas descritas" subtitle="O registro descreve um contexto. Ele não prevê sua resposta individual.">{ins && has.cycle ? <div className="mb-5"><CycleSimulator insights={ins} /></div> : null}{rhythms.length ? <div className="mb-3"><CycleStrip rhythms={rhythms} /></div> : null}{view.text('cycleInfo') && !ins?.cycles.length ? <div className="mb-3"><SentenceRead text={PublishedText.plain(view.text('cycleInfo'))} label="Ciclo descrito" /></div> : null}<div className="grid items-start gap-3 lg:grid-cols-2">{p.type === 'peptide' && GuideModel.peptideCycleTier(shownTiers, 0) ? <CyclePlanner subcutaneous name={p.name} tiers={shownTiers} rhythms={rhythms} vialMg={isBlend ? null : vialMg ?? null} appHref={`${APP_URL}/agenda`} /> : null}{halfLifeHours && firstPerDay ? <div><LevelsChart halfLifeHours={halfLifeHours} halfLifeText={p.facts.halfLife ?? ''} intervalHours={24 / firstPerDay} /></div> : null}</div>{expectationStages.length ? <div className="mt-3"><EffectsTimeline stages={expectationStages} title="O que o registro descreve ao longo do tempo" /></div> : null}{timelineStages.length ? <div className="mt-3"><EffectsTimeline stages={timelineStages} title="Linha do tempo do protocolo" /></div> : null}{timeline && !expectationStages.length && !timelineStages.length ? <div className="mt-3"><GuideStepper label="Linha do tempo do registro" content={timeline} illustration={<Clock className="size-8 text-accent" strokeWidth={1.5} />} /></div> : null}</GuideSection> : null}
+      {openRanges ? <GuideSection id="faixas" eyebrow="Registros informativos" title="Faixas, frequência e contexto" subtitle="São descrições do catálogo. Elas não determinam uma dose para você."><PublishedRanges blocks={blocks} /><UsageBoard cards={recordCards.cards} notes={recordCards.notes} stages={stages} objectives={objectives} phaseAt={phaseAt} />{ins && has.protocol && !stages.length ? <div className="mb-5"><ProtocolStudio insights={ins} /></div> : null}{tiers.length ? <div className="mb-4"><DoseMatrix tiers={tiers} phrase={weeklyPhrase} vialMg={isBlend ? null : vialMg ?? null} vialOptions={isBlend ? [] : vials} /></div> : null}{!boardDraws && shownTiers.length + (shownTiers === tiers ? objectives.length : 0) > 1 ? <div className="mb-4"><DoseSpectrum tiers={shownTiers} objectives={shownTiers === tiers ? objectives : []} ceiling={view.scalar('doseCeiling')} /></div> : null}{extraRows.length ? <div className="mb-4"><PublishedRows rows={extraRows} title="Faixas descritas" /></div> : null}{routes.length ? <div className="mb-4"><RouteMatrix routes={routes} /></div> : null}{protocolLine ? <div className="mt-3"><SentenceRead text={protocolLine} label="Protocolo descrito" /></div> : null}</GuideSection> : null}
+      {openCycle ? <GuideSection id="ciclo" eyebrow="Tempo e acompanhamento" title="Ciclo e expectativas descritas" subtitle="O registro descreve um contexto. Ele não prevê sua resposta individual."><PublishedCycle blocks={blocks} />{ins && has.cycle ? <div className="mb-5"><CycleSimulator insights={ins} /></div> : null}{rhythms.length ? <div className="mb-3"><CycleStrip rhythms={rhythms} /></div> : null}{view.text('cycleInfo') && !ins?.cycles.length ? <div className="mb-3"><SentenceRead text={PublishedText.plain(view.text('cycleInfo'))} label="Ciclo descrito" /></div> : null}<div className="grid items-start gap-3 lg:grid-cols-2">{blocks.showPlanner ? <CyclePlanner subcutaneous name={p.name} tiers={shownTiers} rhythms={rhythms} vialMg={isBlend ? null : vialMg ?? null} appHref={`${APP_URL}/agenda`} /> : null}{halfLifeHours && firstPerDay ? <div><LevelsChart halfLifeHours={halfLifeHours} halfLifeText={p.facts.halfLife ?? ''} intervalHours={24 / firstPerDay} /></div> : null}</div>{expectationStages.length ? <div className="mt-3"><EffectsTimeline stages={expectationStages} title="O que o registro descreve ao longo do tempo" /></div> : null}{timelineStages.length ? <div className="mt-3"><EffectsTimeline stages={timelineStages} title="Linha do tempo do protocolo" /></div> : null}{timeline && !expectationStages.length && !timelineStages.length ? <div className="mt-3"><GuideStepper label="Linha do tempo do registro" content={timeline} illustration={<Clock className="size-8 text-accent" strokeWidth={1.5} />} /></div> : null}</GuideSection> : null}
       {ins?.projection ? <GuideSection id="resultados" eyebrow="Resultados publicados" title="Antes e depois"><ResultProjector projection={ins.projection} /></GuideSection> : null}
       {hasResearch || has.research ? <GuideSection id="pesquisa" eyebrow="Pesquisa e mecanismo" title="O que está sendo investigado">{ins && has.research ? <div className="guide-fill-2 mb-5 items-start !gap-5"><PathwayFlow pathway={ins.pathway} /><TrialExplorer trials={ins.trials} /></div> : null}{mechanism ? <div className="mb-3"><h3 className="mb-3 text-sm font-semibold">Como é investigado</h3><TermChain text={mechanism} /></div> : null}{benefits.length ? <div className="mb-5"><h3 className="mb-3 text-sm font-semibold">Efeitos descritos</h3><BenefitsExplorer items={benefits} /></div> : null}<PublishedProse topics={research} /></GuideSection> : null}
       {context.length || foodText ? <GuideSection id="contexto" eyebrow="Contexto de leitura" title="Interações e alimentação">{foodText && clockOwns(foodText) ? <div className="mb-3"><TimingClock text={foodText} perDay={firstPerDay} /></div> : null}{foodText && !clockOwns(foodText) ? <p className="text-sm">{foodText}</p> : null}<PublishedProse topics={context} /></GuideSection> : null}
-      {relations.length || combos.length || view.guide?.blendComponents?.length || has.synergy ? <GuideSection id="combinacoes" eyebrow="Relações do catálogo" title="Componentes e combinações" subtitle="Uma associação descrita não é uma recomendação de uso conjunto.">{ins && has.synergy ? <div className="mb-5"><SynergyTable synergy={ins.synergy} hrefs={productHrefs} /></div> : null}{blend.length > 1 ? <div className="mb-3"><BlendPicker components={blend} /></div> : null}{combos.length ? <div className="mb-3"><ComboNetwork name={p.name} combos={combos} hrefFor={productHrefs} /></div> : null}{view.guide?.blendComponents?.length ? <ul className="mb-3 divide-y divide-border border-y border-border">{view.guide.blendComponents.map((component) => <li key={component.slug}><Link className="flex items-center justify-between gap-4 border-b border-border py-2 text-sm hover:text-accent" href={`/peptideos/${encodeURIComponent(component.slug)}`}><span>{component.name}</span><ArrowRight className="size-4 text-accent" aria-hidden /></Link></li>)}</ul> : null}<PublishedProse topics={relationProse} /></GuideSection> : null}
+      {relations.length || combos.length || view.guide?.blendComponents?.length || has.synergy ? <GuideSection id="combinacoes" eyebrow="Relações do catálogo" title="Componentes e combinações" subtitle="Uma associação descrita não é uma recomendação de uso conjunto.">{ins && has.synergy ? <div className="mb-5"><SynergyTable synergy={ins.synergy} hrefs={productHrefs} /></div> : null}{blend.length > 1 ? <div className="mb-3"><BlendPicker components={blend} /></div> : null}{combos.length ? <div className="mb-3"><ComboNetwork name={p.name} combos={combos} hrefFor={productHrefs} /></div> : null}{view.guide?.blendComponents?.length ? <ul className="mb-3 divide-y divide-border border-y border-border">{view.guide.blendComponents.map((component) => <li key={component.slug}><BlendLink slug={component.slug} name={component.name} siblings={siblings} /></li>)}</ul> : null}<PublishedProse topics={relationProse} /></GuideSection> : null}
       {faq ? <GuideSection id="perguntas" eyebrow="Dúvidas frequentes" title="Encontre sua resposta"><div className="guide-panel"><GuideQuestions content={faq} /></div></GuideSection> : null}
-      {!description && !view.guide && !hasEvidence ? <section className="guide-panel text-center"><FlaskConical className="mx-auto size-12 text-accent" aria-hidden /><h2 className="mt-4 text-xl font-semibold">Ficha em preparação</h2><p className="mt-3 text-sm text-muted">As informações disponíveis estão acima. A curadoria ainda não publicou a descrição completa.</p></section> : null}
+      {!description && !view.guide && !hasEvidence && !openRanges && !openCycle ? (
+        <section className="guide-panel text-center"><FlaskConical className="mx-auto size-12 text-accent" aria-hidden /><h2 className="mt-4 text-xl font-semibold">Ficha em preparação</h2><p className="mt-3 text-sm text-muted">As informações disponíveis estão acima. A curadoria ainda não publicou a descrição completa.</p></section>
+      ) : null}
       <GuideSection id="citacoes" eyebrow="Para aprofundar" title="Citações">{citations.length ? <ul className="divide-y divide-border border-y border-border">{citations.map((citation) => <li key={`${citation.chemicalKey}-${citation.publicId ?? citation.fact}`} className="border-b border-border py-2 text-sm"><p className="font-semibold">{citation.title || citation.chemicalKey}</p><p className="mt-2 leading-relaxed text-muted">{[citation.journal, citation.year, citation.publicId].filter((part) => part !== null && part !== '').join(' · ')}</p><p className="mt-3 flex flex-wrap items-center gap-2 text-[11px]">{citation.citationClass ? <span className="rounded-full border border-border px-2 py-0.5 text-muted">{citation.citationClass}</span> : null}{citationLink(citation.publicId) ? <a href={citationLink(citation.publicId)!} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">Abrir publicação</a> : null}</p>{citation.labeledCommunity ? <p className="mt-3 text-xs text-muted">Relato da comunidade. Não é um artigo científico.</p> : null}</li>)}</ul> : null}{!citations.length && !references ? <p className="text-sm text-muted">Nenhuma citação foi trazida para este composto. O catálogo não inventa uma.</p> : null}{references && parsedReferences.length ? <div className="guide-panel mt-4"><ReferenceList references={parsedReferences} /></div> : null}{references && !parsedReferences.length ? <div className="guide-panel mt-4"><h3 className="mb-4 text-sm font-semibold">Bibliografia do registro</h3><GuideText content={references} /></div> : null}</GuideSection>
       {related.length ? <GuideSection id="relacionados" eyebrow="Continue explorando" title="Na mesma categoria"><ul className="divide-y divide-border border-y border-border">{related.map((r) => <li key={r.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2 text-sm"><Link href={productHref(r)} className="font-semibold">{r.name}</Link><span className="text-xs text-muted">{categoryName(categories, r.categoryId)}</span><Link href={compareHref([p.slug, r.slug], back[0])} className="text-xs text-accent">Comparar</Link></li>)}</ul></GuideSection> : null}
       <CompareTray scope={p.type} base={back[0]} />

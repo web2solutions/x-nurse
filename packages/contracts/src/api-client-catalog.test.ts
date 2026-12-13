@@ -133,6 +133,7 @@ describe('api client catalog calls (XNU-80)', () => {
       weekFrom: 1,
       weekTo: 8,
       span: 'week' as const,
+      compounds: 1,
     };
     const detail = {
       ...summary,

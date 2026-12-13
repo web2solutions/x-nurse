@@ -4,7 +4,7 @@ import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '../..', '');
-  const api = env.API_ORIGIN || 'http://127.0.0.1:8788';
+  const api = process.env.API_ORIGIN || env.API_ORIGIN || 'http://127.0.0.1:8788';
   return {
     plugins: [react(), tailwindcss()],
     server: {

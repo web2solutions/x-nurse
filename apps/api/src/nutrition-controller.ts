@@ -507,7 +507,13 @@ export default class NutritionController {
     });
   }
 
-  // Public routes: the food page and the sitemap entries.
+  // Public routes: the food bank, the food page, and the sitemap entries.
+
+  /** Every non-retired food, by name. The answer has no source key. */
+  async publicFoods(request: ApiRequest): Promise<ApiResponse> {
+    const foods = await this.#stores().foods.listPublic(request.query.get('q') ?? '');
+    return ok({ foods });
+  }
 
   async publicFood(request: ApiRequest): Promise<ApiResponse> {
     const stores = this.#stores();

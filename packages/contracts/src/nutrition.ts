@@ -256,6 +256,18 @@ export const foodPageSchema = z.object({
   fields: z.array(publicFoodFieldSchema),
 });
 
+/** A row of the public food bank. Names and category only; no source key. */
+export const publicFoodSummarySchema = z.object({
+  id: z.string(),
+  namePt: z.string().nullable(),
+  nameEn: z.string().nullable(),
+  category: z.enum(foodCategories),
+});
+
+export const publicFoodListSchema = z.object({
+  foods: z.array(publicFoodSummarySchema),
+});
+
 export const nutritionSitemapSchema = z.object({ entries: z.array(z.string()) });
 
 export const nutritionPaths = {
@@ -279,6 +291,7 @@ export const nutritionPaths = {
   adminFoodProvenance: '/v1/admin/nutrition/foods/:id/provenance',
   adminFoodEstimates: '/v1/admin/nutrition/foods/:id/estimates',
   adminFoodEstimateAccept: '/v1/admin/nutrition/foods/:id/estimates/:nutrient/accept',
+  publicFoods: '/v1/public/alimentos',
   publicFood: '/v1/public/alimentos/:id',
   publicNutritionSitemap: '/v1/public/nutrition/sitemap',
 } as const;
@@ -289,6 +302,7 @@ export const nutritionPath = (path: string, params: Record<string, string>): str
   (_, name: string) => encodeURIComponent(params[name] ?? ''),
 );
 
+export type PublicFoodSummary = z.infer<typeof publicFoodSummarySchema>;
 export type FoodView = z.infer<typeof foodViewSchema>;
 export type DiaryEntryView = z.infer<typeof diaryEntryViewSchema>;
 export type SettingsView = z.infer<typeof settingsViewSchema>;

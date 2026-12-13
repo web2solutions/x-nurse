@@ -117,6 +117,8 @@ new image-approval round and instructed implementation of the approved public ex
 | 0021 | Bun tooling with Node.js production | Accepted |
 | 0020 | Backoffice workspace layout: operator shell and workspace kit | Accepted |
 | 0022 | CircleCI continuous integration | Accepted |
+| 0023 | Product philosophy: one coach for four professional roles | Accepted |
+| 0024 | Give the information; customer area from age 21, identified by AI | Accepted |
 
 ## Security
 

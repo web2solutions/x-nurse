@@ -47,6 +47,7 @@ export type StackSummary = {
   weekFrom: number | null;
   weekTo: number | null;
   span: StackSpan | null;
+  compounds: number;
 };
 
 export type StackWriteReport = {

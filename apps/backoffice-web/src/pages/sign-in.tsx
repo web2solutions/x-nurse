@@ -9,6 +9,7 @@ import {
 import { ApiFailure, type AdminSignInResponse } from '@x-nurse/contracts';
 import { api } from '../api';
 import { devLogin } from '../dev-login';
+import { enrollmentQr } from '../enrollment-qr';
 import { useOfficeSession } from '../session';
 import { LanguageSwitch, useLanguage } from '../language';
 
@@ -171,7 +172,21 @@ export function OfficeSignIn() {
           <>
             {step.kind === 'enroll' ? (
               <div className="space-y-3 rounded-lg border border-border p-4 text-sm">
-                <p>{t('Adicione esta conta no seu app autenticador. Chave para digitar:', 'Add this account to your authenticator app. Key to type:')}</p>
+                <p>{t(
+                  'Aponte a câmera do app autenticador para o QR code.',
+                  'Point your authenticator app camera at the QR code.',
+                )}</p>
+                <div
+                  className="mx-auto aspect-square w-56 rounded-lg bg-white p-3"
+                  data-testid="totp-qr"
+                  dangerouslySetInnerHTML={{
+                    __html: enrollmentQr(step.uri, t(
+                      'QR code para o app autenticador',
+                      'QR code for the authenticator app',
+                    )),
+                  }}
+                />
+                <p>{t('Se não puder escanear, digite a chave:', 'If you cannot scan, type the key:')}</p>
                 <div className="flex items-start gap-2">
                   <code data-testid="totp-secret" className="flex-1 break-all font-mono text-base">{step.secret}</code>
                   <Button

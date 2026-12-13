@@ -17,7 +17,7 @@ import {
 import { ProductCard, gradeVariant } from './product-card';
 import { CatalogMap } from './UI/catalog-map';
 import { CompareToggle, CompareTray } from './compare-tray';
-import { MoleculeArt } from './illustrations';
+import { CatalogHero } from './catalog-art';
 
 const chip = (active: boolean) => cn(
   'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs transition-colors',
@@ -124,31 +124,31 @@ const pages: Partial<Record<ProductType, {
     base: '/peptideos',
     title: 'Peptídeos',
     singular: 'peptídeo',
-    description: 'Dados de referência, meia-vida, reconstituição e evidência de cada peptídeo.',
+    description: 'Guia de leitura de cada peptídeo: dados de referência, meia-vida, reconstituição e evidência.',
   },
   steroid: {
     base: '/esteroides',
     title: 'Esteroides',
     singular: 'esteroide',
-    description: 'Meia-vida, via, classe e ciclo de cada esteroide publicado.',
+    description: 'Guia de leitura de cada esteroide: meia-vida, via, classe e ciclo descritos.',
   },
   supplement: {
     base: '/suplementos',
     title: 'Suplementos',
     singular: 'suplemento',
-    description: 'Formas, uso descrito e evidência dos suplementos publicados.',
+    description: 'Guia de leitura de cada suplemento: forma, via e uso descritos.',
   },
   SARM: {
     base: '/sarms',
     title: 'SARMs',
     singular: 'SARM',
-    description: 'Meia-vida, via, classe e frequência de cada SARM publicado.',
+    description: 'Guia de leitura de cada SARM: meia-vida, via, classe e frequência descritas.',
   },
   supply: {
     base: '/insumos',
     title: 'Insumos',
     singular: 'insumo',
-    description: 'Via, classe e uso descrito de cada insumo publicado.',
+    description: 'Guia de leitura de cada insumo: via, classe e uso descritos.',
   },
 };
 
@@ -213,7 +213,7 @@ export async function CatalogPage({ type, params }: { type: ProductType; params:
             ))}
           </dl>
         </div>
-        <MoleculeArt className="pointer-events-none hidden w-full opacity-80 lg:block" />
+        <CatalogHero type={type} className="pointer-events-none hidden w-full opacity-90 lg:block" />
       </section>
       <CatalogMap
         base={base}

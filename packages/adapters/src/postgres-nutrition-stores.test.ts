@@ -117,10 +117,14 @@ describe('nutrition stores on Postgres (008/T-102, FR-001..FR-016)', () => {
     // The member and public readers resolve the same row while it is not retired.
     expect((await store.memberReader().findById(id('1')))?.namePt).toBe('Arroz branco');
     expect((await store.publicReader().findById(id('1')))?.nameEn).toBe('White rice');
+    expect(await store.listPublic('arroz')).toEqual([{
+      id: id('1'), namePt: 'Arroz branco', nameEn: 'White rice', category: 'Grãos',
+    }]);
     // Retired: hidden from the member and the public roles, listed in the backoffice.
     await store.save(new Food({ ...food().props(), retired: true }));
     await expect(store.memberReader().findById(id('1'))).resolves.toBeNull();
     await expect(store.publicReader().findById(id('1'))).resolves.toBeNull();
+    await expect(store.listPublic()).resolves.toEqual([]);
     await expect(store.listForBackoffice()).resolves.toHaveLength(1);
   });
 

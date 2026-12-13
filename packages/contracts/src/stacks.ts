@@ -41,6 +41,7 @@ export const stackSummarySchema = stackSchema.omit({ phases: true, members: true
   weekFrom: z.number().int().nullable(),
   weekTo: z.number().int().nullable(),
   span: span.nullable(),
+  compounds: z.number().int().nonnegative(),
 });
 
 export const stackListSchema = z.object({ stacks: z.array(stackSummarySchema) });

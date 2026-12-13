@@ -7,6 +7,7 @@ import {
   Atom, Crosshair, Maximize2, Minimize2, Minus, Plus, RotateCcw, Ruler, X,
 } from 'lucide-react';
 import MolecularStructure from '../../molecular-structure';
+import { sequenceTokens } from '../../residues';
 import FocusTrap from '../../focus-trap';
 import type MolecularScene from './molecular-scene';
 import type { MolecularDisplay, MolecularSelection } from './molecular-scene';
@@ -78,7 +79,8 @@ export function MolecularExplorer({ name, structure, sequence, calculated, origi
   const [measured, setMeasured] = useState<number[]>([]);
   const [style, setStyle] = useState<MolecularDisplay['style']>('both');
   const [hydrogen, setHydrogen] = useState(true);
-  const [labels, setLabels] = useState(true);
+  const [labels, setLabels] = useState(false);
+  const [labelNotice, setLabelNotice] = useState(false);
   const [motion, setMotion] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [fps, setFps] = useState(0);
@@ -87,7 +89,7 @@ export function MolecularExplorer({ name, structure, sequence, calculated, origi
   const [retry, setRetry] = useState(0);
   const [residue, setResidue] = useState<number | null>(null);
   const parsed = useMemo(() => {
-    try { return { model: MolecularStructure.fromSdf(structure), error: '' }; } catch (error) {
+    try { return { model: MolecularStructure.read(structure), error: '' }; } catch (error) {
       return { model: null, error: error instanceof Error ? error.message : 'Estrutura indisponível.' };
     }
   }, [structure]);
@@ -167,7 +169,8 @@ export function MolecularExplorer({ name, structure, sequence, calculated, origi
   const atom = selection?.kind === 'atom' ? model?.atoms.find((a) => a.id === selection.id) : null;
   const bond = selection?.kind === 'bond' ? model?.bonds.find((b) => b.id === selection.id) : null;
   const distance = model && measured.length === 2 ? model.distance(measured[0], measured[1]) : null;
-  const residues = sequence?.split(/[-\s]+/u).filter(Boolean) ?? [];
+  const residues = sequence ? sequenceTokens(sequence) : [];
+  const residueCount = residues.length === 1 ? '1 aminoácido' : `${residues.length} aminoácidos`;
   const clear = () => { setSelection(null); setMeasured([]); setResidue(null); };
   const toggleExpand = () => {
     setExpanded((value) => !value);
@@ -199,7 +202,18 @@ export function MolecularExplorer({ name, structure, sequence, calculated, origi
         <button type="button" className={tool} aria-pressed={!hydrogen} onClick={() => {
           setHydrogen((value) => !value); clear();
         }}>{hydrogen ? 'Ocultar H' : 'Mostrar H'}</button>
-        <button type="button" className={tool} aria-pressed={labels} onClick={() => setLabels((value) => !value)}>Rótulos</button>
+        <button type="button" className={tool} aria-pressed={labels}
+          aria-describedby={labelNotice ? `${uid}-labels` : undefined}
+          onClick={() => {
+            if ((model?.atoms.length ?? 0) > 80) {
+              setLabels(false);
+              setLabelNotice(true);
+              return;
+            }
+            setLabelNotice(false);
+            setLabels((value) => !value);
+          }}>Rótulos</button>
+        {labelNotice ? <p id={`${uid}-labels`} role="status" className="basis-full text-xs text-muted">Os rótulos ficam só nos modelos pequenos.</p> : null}
         <button type="button" className={tool} aria-pressed={motion} onClick={() => setMotion((value) => !value)}><RotateCcw className="size-4" aria-hidden />{motion ? 'Pausar giro' : 'Girar'}</button>
         <button type="button" className={tool} onClick={() => controller.current?.center()} aria-label="Centralizar molécula"><Crosshair className="size-4" /></button>
         <button type="button" ref={expandButton} className={tool} onClick={toggleExpand} aria-label={expanded ? 'Recolher explorador' : 'Ampliar explorador'}>{expanded ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}</button>
@@ -265,7 +279,7 @@ export function MolecularExplorer({ name, structure, sequence, calculated, origi
       </div>
 
       {residues.length ? <section className="mt-5" aria-label="Sequência de aminoácidos">
-        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2"><h4 className="text-sm font-medium">Uma cadeia, {residues.length} aminoácidos</h4><span className="text-xs text-muted">Selecione uma posição</span></div>
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2"><h4 className="text-sm font-medium">Uma cadeia, {residueCount}</h4><span className="text-xs text-muted">Selecione uma posição</span></div>
         <div className="flex flex-wrap gap-2">{residues.map((value, index) => <button type="button" key={`${index}-${value}`} aria-pressed={residue === index}
           className="flex min-h-12 items-center gap-2 rounded-xl border border-border bg-surface px-3 text-sm hover:border-accent aria-pressed:border-accent aria-pressed:bg-accent/10"
           onClick={() => { clear(); setResidue(index); }}><span className="text-[10px] text-muted">{index + 1}</span><span className="font-mono">{value}</span></button>)}</div>

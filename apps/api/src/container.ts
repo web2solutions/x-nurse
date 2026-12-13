@@ -541,6 +541,7 @@ export default class Container {
       .add('POST', nutritionPaths.adminFoodConfirm, (request) => nutrition.adminConfirmFood(request))
       .add('POST', nutritionPaths.adminFoodEstimates, (request) => nutrition.adminSubmitEstimate(request))
       .add('POST', nutritionPaths.adminFoodEstimateAccept, (request) => nutrition.adminAcceptEstimate(request))
+      .add('GET', nutritionPaths.publicFoods, (request) => nutrition.publicFoods(request))
       .add('GET', nutritionPaths.publicFood, (request) => nutrition.publicFood(request))
       .add('GET', nutritionPaths.publicNutritionSitemap, () => nutrition.publicSitemap());
   }

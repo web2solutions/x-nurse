@@ -166,7 +166,7 @@ export function DiscardDate({ minDays, maxDays }: { minDays: number; maxDays: nu
 }
 
 /** Blend components: choose one to see its own published facts. */
-export function BlendPicker({ components }: { components: { slug: string; name: string; href: string; facts: [string, string][] }[] }) {
+export function BlendPicker({ components }: { components: { slug: string; name: string; href?: string; facts: [string, string][] }[] }) {
   const [current, setCurrent] = useState(0);
   if (!components.length) return null;
   const component = components[current];
@@ -176,7 +176,7 @@ export function BlendPicker({ components }: { components: { slug: string; name: 
     </div>
     <div role="tabpanel" className="mt-4 rounded-2xl border border-border bg-card/50 p-4">
       {component.facts.length ? <dl className="grid gap-3 sm:grid-cols-3">{component.facts.map(([label, value]) => <div key={label}><dt className="text-[11px] text-muted">{label}</dt><dd className="font-mono text-sm">{value}</dd></div>)}</dl> : <p className="text-xs text-muted">Este componente ainda não tem dados resumidos.</p>}
-      <a href={component.href} className="mt-4 inline-block text-xs text-accent hover:underline">Abrir a ficha de {component.name}</a>
+      {component.href ? <a href={component.href} className="mt-4 inline-block text-xs text-accent hover:underline">Abrir a ficha de {component.name}</a> : null}
     </div>
   </div>;
 }

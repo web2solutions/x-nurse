@@ -332,8 +332,9 @@ async function insertOperator(
  * Twelve local customer accounts and five operators (one per role, one with two roles). Each
  * customer stocks three peptides, two steroids, and three supplements, logs a meal day, keeps
  * a training plan, opens daily protocols, confirms doses, finishes a session, and records
- * two weeks of weight (006/FR-023).
- * Production never creates them. A second run changes nothing.
+ * two weeks of weight (006/FR-023). An open cycle with no dose gets a daily 08:00 slot.
+ * Production never creates them. A second run leaves what is already in place, and fills
+ * an open cycle that still has no dose or time.
  */
 export default class UsageDemo {
   static readonly password = 'x-nurse-local-seed';
@@ -705,6 +706,7 @@ export default class UsageDemo {
       role: account.memberRole ?? 'owner',
     };
     const items = await this.#stock(database, vault, customer);
+    await this.#doses(database, vault, customer);
     const loggedMeals = await this.#nutrition(database, vault, account.id, person, foods);
     const routines = await this.#training(database, account.id, person.title);
     await this.#activity(database, vault, customer, account.id, person);
@@ -797,6 +799,41 @@ export default class UsageDemo {
       addedCount += 1;
     }, Promise.resolve());
     return addedCount;
+  }
+
+  /**
+   * Gives each open cycle a daily 08:00 slot when the catalog published no dose.
+   * One milligram is a demo quantity, the same kind of fixture as the vial mass,
+   * and it is not written back onto the product.
+   */
+  async #doses(
+    database: Database,
+    vault: HealthFieldVault,
+    customer: CustomerContext,
+  ): Promise<void> {
+    const schedule = new DoseSchedule(
+      new PostgresScheduleStore(database, vault),
+      new PostgresInventoryStore(database),
+      this.#clock,
+      this.#ids,
+    );
+    const open = await schedule.protocols(customer);
+    await open.reduce(async (previous, protocol) => {
+      await previous;
+      if (protocol.state !== 'active' || (protocol.doseMg !== null && protocol.times.length > 0)) {
+        return;
+      }
+      const edited = await schedule.edit(customer, protocol.id, {
+        itemId: protocol.itemId,
+        doseMg: 1,
+        frequency: 'daily',
+        times: ['08:00'],
+      });
+      requireSeedStep(
+        edited.status === 'ok',
+        `seed: ${protocol.name} dose was not scheduled (${edited.status}).`,
+      );
+    }, Promise.resolve());
   }
 
   async #nutrition(

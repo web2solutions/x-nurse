@@ -16,8 +16,17 @@ describe('residues (009/FR-009)', () => {
 
   it('splits hyphenated, spaced and one-letter sequences', () => {
     expect(sequenceTokens('Trp-Ala-Gly')).toEqual(['Trp', 'Ala', 'Gly']);
+    expect(sequenceTokens('Ala-His-Lys')).toEqual(['Ala', 'His', 'Lys']);
     expect(sequenceTokens('WAG')).toEqual(['W', 'A', 'G']);
-    expect(sequenceTokens('Ac-LKKTETQ')).toEqual(['Ac', 'LKKTETQ']);
+    expect(sequenceTokens('FPTIPLSRLF')).toEqual([...('FPTIPLSRLF')]);
+    expect(sequenceTokens('Ac-LKKTETQ')).toEqual(['Ac', 'L', 'K', 'K', 'T', 'E', 'T', 'Q']);
+    expect(sequenceTokens('YNWNSFGLRF-NH2')).toEqual([...('YNWNSFGLRF'), 'NH2']);
+    expect(sequenceTokens('pGlu-EQLERALNSS')).toEqual(['pGlu', ...('EQLERALNSS')]);
+    expect(sequenceTokens('Ac-Met-Glu-NH2')).toEqual(['Ac', 'Met', 'Glu', 'NH2']);
+    expect(sequenceTokens('GLY')).toEqual(['GLY']);
+    expect(sequenceTokens('GG')).toEqual(['G', 'G']);
+    expect(sequenceTokens('D')).toEqual(['D']);
+    expect(sequenceTokens('D(KLAKLAK)2')).toEqual(['D(KLAKLAK)2']);
     expect(sequenceTokens('cyclo')).toEqual(['cyclo']);
     expect(sequenceTokens(' ')).toEqual([]);
   });
