@@ -126,19 +126,27 @@ export default class ProgressBook {
       memberId,
       weights.map((row) => row.day),
     );
-    const records = weights.map((row) => ({
-      ...row,
-      photos: photos
-        .filter((photo) => photo.day === row.day)
-        .map((photo) => ({
-          id: photo.id,
-          angle: photo.angle,
-          note: photo.note,
-          url: ProgressBook.#url(photo.fileId, this.#grants.issue(customer.groupId, photo.fileId)),
-          createdAt: photo.createdAt,
-        })),
-    }));
+    const records = weights.map((row) => this.#view(customer, row, photos));
     return { status: 'ok', value: { memberId, records } };
+  }
+
+  /** One day of one member, with its photos; the answer of a save (012/AC-010.1). */
+  async record(
+    customer: CustomerContext,
+    memberId: string,
+    day: string,
+  ): Promise<ProgressResult<RecordView>> {
+    const scoped = await this.#member(customer, memberId);
+    if (!scoped) {
+      return { status: 'not_found' };
+    }
+    const weights = await this.#store.weights(customer.groupId, scoped);
+    const row = weights.find((weight) => weight.day === day);
+    if (!row) {
+      return { status: 'not_found' };
+    }
+    const photos = await this.#store.photos(customer.groupId, scoped, [day]);
+    return { status: 'ok', value: this.#view(customer, row, photos) };
   }
 
   /** One record per member and day; saving again replaces weight and note (012/AC-010.1). */
@@ -233,6 +241,25 @@ export default class ProgressBook {
     }
     await this.#files.deleteFiles(customer.groupId, [fileId]);
     return { status: 'ok', value: null };
+  }
+
+  #view(
+    customer: CustomerContext,
+    row: WeightRow,
+    photos: (PhotoRow & { day: string })[],
+  ): RecordView {
+    return {
+      ...row,
+      photos: photos
+        .filter((photo) => photo.day === row.day)
+        .map((photo) => ({
+          id: photo.id,
+          angle: photo.angle,
+          note: photo.note,
+          url: ProgressBook.#url(photo.fileId, this.#grants.issue(customer.groupId, photo.fileId)),
+          createdAt: photo.createdAt,
+        })),
+    };
   }
 
   /** The member the caller may touch: anything for the owner, only their own otherwise. */

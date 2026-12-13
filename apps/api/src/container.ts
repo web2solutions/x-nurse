@@ -13,6 +13,8 @@ import {
   PostgresAffiliateProgramStore,
   PostgresScheduleStore, PostgresStackStore, RandomTokens, SystemClock, UuidSource,
   PostgresSiteRefreshQueue, HttpSiteCaller, PostgresJobRuns, HttpPtaxSource,
+  FileGrantIssuer, PostgresFileStore, PostgresLabStore, PostgresOrderStore, PostgresProgressStore,
+  PostgresSharingStore,
 } from '@x-nurse/adapters';
 import {
   AccountSearch, AccountSupport, AttemptLimits, AuditQuery, CatalogEditor, CloseAccount,
@@ -21,6 +23,7 @@ import {
   AffiliateProgram, SiteRefresh, HourlyRateRefresh,
   CustomerSessions, CustomerSignUp, DashboardSummary, DoseSchedule, GroupSettingsEditor,
   HealthReveals, InventoryKeeper, MemberDirectory, OperatorAdmin, OperatorSignIn, ProfileBook,
+  LabBook, OrderDesk, ProgressBook, ProtocolDesk, SharingDesk,
   type AuthPorts,
 } from '@x-nurse/application';
 import {
@@ -28,6 +31,7 @@ import {
   coachPaths, groupPaths, inventoryPaths, memberPaths, nutritionPaths, operatorPaths, profilePaths,
   schedulePaths, stackPaths, trainingPaths, deletionPaths, feedbackPaths, contentPaths, pairPaths,
   legalPaths, affiliatePaths, operationsPaths,
+  labPaths, orderPaths, progressPaths, sharingPaths,
 } from '@x-nurse/contracts';
 import type { Sequelize } from 'sequelize';
 import ApiConfig, { type Env } from './api-config';
@@ -57,6 +61,11 @@ import CustomerGate from './customer-gate';
 import InventoryController from './inventory-controller';
 import NutritionController from './nutrition-controller';
 import ScheduleController from './schedule-controller';
+import ProgressController from './progress-controller';
+import LabsController from './labs-controller';
+import OrdersController from './orders-controller';
+import SharingController from './sharing-controller';
+import FilesController from './files-controller';
 import CoachController from './coach-controller';
 import Router from './router';
 import TrainingController from './training-controller';
@@ -281,7 +290,50 @@ export default class Container {
       gate,
     );
     const doseSchedule = new DoseSchedule(scheduleStore, inventoryStore, clock, ports.ids);
-    const schedule = new ScheduleController(doseSchedule, gate);
+    // The five coming-soon modules of 012: files sealed in Postgres (decision 0023) with
+    // one-hour signed download grants, then progress, labs, orders, and sharing on top.
+    const fileStore = new PostgresFileStore(this.sequelize, vault);
+    const fileGrants = new FileGrantIssuer(config.accessTokenSecret, clock);
+    const files = new FilesController(fileStore, fileGrants);
+    const progress = new ProgressController(
+      new ProgressBook(
+        new PostgresProgressStore(this.sequelize, vault),
+        fileStore,
+        fileGrants,
+        ports.ids,
+        clock,
+      ),
+      gate,
+    );
+    const labs = new LabsController(
+      new LabBook(
+        new PostgresLabStore(this.sequelize, vault),
+        fileStore,
+        fileGrants,
+        ports.ids,
+        clock,
+      ),
+      gate,
+    );
+    const orders = new OrdersController(
+      new OrderDesk(
+        new PostgresOrderStore(this.sequelize),
+        catalogStore.publicView(),
+        ports.ids,
+        clock,
+      ),
+      gate,
+    );
+    const sharingStore = new PostgresSharingStore(this.sequelize);
+    const sharing = new SharingController(
+      new SharingDesk(sharingStore, sharingStore, scheduleStore, ports.ids, ports.tokens, clock),
+      gate,
+    );
+    const schedule = new ScheduleController(
+      doseSchedule,
+      new ProtocolDesk(scheduleStore, inventoryStore, clock),
+      gate,
+    );
     const coach = new CoachController({ sequelize: this.sequelize, gate, operators });
     const memberStore = new PostgresMemberStore(this.sequelize);
     const members = new MemberController(
@@ -389,6 +441,34 @@ export default class Container {
       .add('POST', schedulePaths.complete, (request) => schedule.setState(request, 'complete'))
       .add('DELETE', schedulePaths.protocol, (request) => schedule.remove(request))
       .add('POST', schedulePaths.reuse, (request) => schedule.reuse(request))
+      .add('PATCH', schedulePaths.detail, (request) => schedule.detail(request))
+      .add('GET', schedulePaths.adherence, (request) => schedule.adherence(request))
+      .add('GET', schedulePaths.adjustments, (request) => schedule.adjustments(request))
+      .add('GET', progressPaths.records, (request) => progress.list(request))
+      .add('PUT', progressPaths.day, (request) => progress.save(request))
+      .add('DELETE', progressPaths.day, (request) => progress.remove(request))
+      .add('POST', progressPaths.photos, (request) => progress.addPhoto(request))
+      .add('DELETE', progressPaths.photo, (request) => progress.removePhoto(request))
+      .add('GET', progressPaths.file, (request) => files.download(request))
+      .add('GET', labPaths.exams, (request) => labs.list(request))
+      .add('POST', labPaths.exams, (request) => labs.add(request))
+      .add('GET', labPaths.exam, (request) => labs.one(request))
+      .add('PUT', labPaths.exam, (request) => labs.edit(request))
+      .add('DELETE', labPaths.exam, (request) => labs.remove(request))
+      .add('GET', orderPaths.orders, (request) => orders.list(request))
+      .add('POST', orderPaths.orders, (request) => orders.create(request))
+      .add('POST', orderPaths.ship, (request) => orders.action(request, 'ship'))
+      .add('POST', orderPaths.receive, (request) => orders.action(request, 'receive'))
+      .add('POST', orderPaths.cancel, (request) => orders.action(request, 'cancel'))
+      .add('GET', orderPaths.spending, (request) => orders.spending(request))
+      .add('GET', orderPaths.rate, (request) => orders.rate(request))
+      .add('GET', sharingPaths.view, (request) => sharing.view(request))
+      .add('POST', sharingPaths.shareProtocol, (request) => sharing.shareProtocol(request))
+      .add('POST', sharingPaths.revokeLink, (request) => sharing.revokeLink(request))
+      .add('POST', sharingPaths.calendar, (request) => sharing.shareCalendar(request))
+      .add('POST', sharingPaths.revokeCalendar, (request) => sharing.revokeCalendar(request))
+      .add('GET', sharingPaths.publicProtocol, (request) => sharing.publicProtocol(request))
+      .add('GET', sharingPaths.publicCalendar, (request) => sharing.publicCalendar(request))
       .add('GET', coachPaths.rank, (request) => coach.rank(request))
       .add('POST', coachPaths.cycleEstimate, (request) => coach.cycleEstimate(request))
       .add('GET', coachPaths.memberCitations, (request) => coach.memberCitations(request))

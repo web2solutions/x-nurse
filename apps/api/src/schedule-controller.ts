@@ -1,5 +1,9 @@
-import type { DoseSchedule, ScheduleResult } from '@x-nurse/application';
-import { batchSchema, editDoseSchema, newProtocolSchema } from '@x-nurse/contracts';
+import type {
+  DeskResult, DoseSchedule, ProtocolDesk, ScheduleResult,
+} from '@x-nurse/application';
+import {
+  batchSchema, editDoseSchema, editProtocolDetailSchema, editProtocolSchema, newProtocolSchema,
+} from '@x-nurse/contracts';
 import CustomerGate from './customer-gate';
 import type { ApiRequest, ApiResponse } from './router';
 
@@ -13,10 +17,13 @@ const protocolStates = { pause: 'paused', resume: 'active', complete: 'completed
 export default class ScheduleController {
   readonly #schedule: DoseSchedule;
 
+  readonly #desk: ProtocolDesk;
+
   readonly #gate: CustomerGate;
 
-  constructor(schedule: DoseSchedule, gate: CustomerGate) {
+  constructor(schedule: DoseSchedule, desk: ProtocolDesk, gate: CustomerGate) {
     this.#schedule = schedule;
+    this.#desk = desk;
     this.#gate = gate;
   }
 
@@ -38,7 +45,8 @@ export default class ScheduleController {
 
   edit(request: ApiRequest): Promise<ApiResponse> {
     return this.#gate.run(request, async (customer) => {
-      const input = newProtocolSchema.safeParse(request.body);
+      // The edit schema adds the adjustment reason of 012/FR-004 to the protocol fields.
+      const input = editProtocolSchema.safeParse(request.body);
       if (!input.success) {
         return fail(400, 'validation_failed', CustomerGate.fields(input.error.issues));
       }
@@ -46,6 +54,46 @@ export default class ScheduleController {
         await this.#schedule.edit(customer, request.params?.id ?? '', input.data),
       );
     });
+  }
+
+  /** The detail fields of 012/FR-001: description, notes, and the planned end. */
+  detail(request: ApiRequest): Promise<ApiResponse> {
+    return this.#gate.run(request, async (customer) => {
+      const input = editProtocolDetailSchema.safeParse(request.body);
+      if (!input.success) {
+        return fail(400, 'validation_failed', CustomerGate.fields(input.error.issues));
+      }
+      const id = request.params?.id ?? '';
+      const saved = await this.#desk.updateDetail(customer, id, {
+        description: input.data.description,
+        notes: input.data.notes ?? null,
+        plannedEnd: input.data.plannedEnd ?? null,
+      });
+      if (saved.status !== 'ok') {
+        return ScheduleController.#deskAnswer(saved);
+      }
+      const protocol = (await this.#schedule.protocols(customer)).find((row) => row.id === id);
+      return protocol ? { status: 200, body: protocol } : fail(404, 'not_found');
+    });
+  }
+
+  /** The adherence of the last 30 days (012/FR-003). */
+  adherence(request: ApiRequest): Promise<ApiResponse> {
+    return this.#gate.run(request, async (customer) => {
+      const result = await this.#desk.adherence(customer, request.params?.id ?? '');
+      if (result.status !== 'ok') {
+        return ScheduleController.#deskAnswer(result);
+      }
+      return { status: 200, body: result.value };
+    });
+  }
+
+  /** The dose adjustments of the protocol, newest first (012/FR-004). */
+  adjustments(request: ApiRequest): Promise<ApiResponse> {
+    return this.#gate.run(request, async (customer) => ({
+      status: 200,
+      body: { adjustments: await this.#desk.adjustments(customer, request.params?.id ?? '') },
+    }));
   }
 
   remove(request: ApiRequest): Promise<ApiResponse> {
@@ -109,5 +157,12 @@ export default class ScheduleController {
       return fail(404, 'not_found');
     }
     return fail(409, result.code);
+  }
+
+  static #deskAnswer(result: DeskResult<unknown>): ApiResponse {
+    if (result.status === 'not_found') {
+      return fail(404, 'not_found');
+    }
+    return fail(409, result.status === 'refused' ? result.code : 'internal');
   }
 }

@@ -4,7 +4,8 @@ import {
 import type Router from './router';
 import type { ApiResponse } from './router';
 
-const maxBodyBytes = 1024 * 1024;
+// 8 MiB: the JSON envelope of a 5 MB base64 file (012/NFR-005) fits with room to spare.
+const maxBodyBytes = 8 * 1024 * 1024;
 
 const securityHeaders: Record<string, string> = {
   'content-type': 'application/json; charset=utf-8',
@@ -105,7 +106,16 @@ export default class ApiServer {
 
   static #send(response: ServerResponse, answer: ApiResponse, cors: Record<string, string>): void {
     response.writeHead(answer.status, { ...securityHeaders, ...cors, ...answer.headers });
-    response.end(answer.status === 204 ? undefined : JSON.stringify(answer.body));
+    if (answer.status === 204) {
+      response.end();
+      return;
+    }
+    // A Buffer body is a file download (012/FR-012); the controller set the content type.
+    if (Buffer.isBuffer(answer.body)) {
+      response.end(answer.body);
+      return;
+    }
+    response.end(JSON.stringify(answer.body));
   }
 
   static #readJson(request: IncomingMessage): Promise<unknown> {
