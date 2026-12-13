@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import { readdirSync, readFileSync, readlinkSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { origins, ports } from './origins';
 import { createOperator, operatorPassword } from './support';
@@ -38,8 +39,54 @@ async function startProduct(page: Page, suffix: string) {
   await page.getByLabel('Meia-vida').fill('4 horas');
 }
 
-/** The pid listening on the site port; the retry sweep needs it resumed in every path. */
+/**
+ * The pid of the process listening on the site port; the retry sweep needs it resumed in every
+ * path. The frozen process must be the socket holder itself (lsof semantics), not the dev-server
+ * wrapper. The Playwright CI image has no lsof, so Linux resolves the listener from /proc with
+ * plain fs: the LISTEN inode for the port, then the fd that owns it. macOS keeps lsof.
+ */
 function sitePid(): number {
+  if (process.platform === 'linux') {
+    const hexPort = ports.site.toString(16).toUpperCase().padStart(4, '0');
+    // local_address is HEXIP:HEXPORT; state 0A is LISTEN; column 10 is the socket inode.
+    const inodes = new Set(
+      ['/proc/net/tcp', '/proc/net/tcp6']
+        .map((table) => {
+          try {
+            return readFileSync(table, 'utf8');
+          } catch {
+            return '';
+          }
+        })
+        .flatMap((rows) => rows.split('\n').slice(1))
+        .map((row) => row.trim().split(/\s+/u))
+        .filter((cols) => cols[1]?.endsWith(`:${hexPort}`) && cols[3] === '0A' && cols[9] !== undefined)
+        .map((cols) => cols[9]),
+    );
+    const holder = readdirSync('/proc')
+      .filter((entry) => /^\d+$/u.test(entry))
+      .find((entry) => {
+        let targets: string[];
+        try {
+          targets = readdirSync(`/proc/${entry}/fd`).map((fd) => {
+            try {
+              return readlinkSync(`/proc/${entry}/fd/${fd}`);
+            } catch {
+              return '';
+            }
+          });
+        } catch {
+          // The process exited between listing and reading its fds.
+          return false;
+        }
+        return targets.some((target) => {
+          const inode = /^socket:\[(\d+)\]$/u.exec(target)?.[1];
+          return inode !== undefined && inodes.has(inode);
+        });
+      });
+    if (holder === undefined) throw new Error(`No listener found for the site port ${ports.site}.`);
+    return Number(holder);
+  }
   const out = execFileSync('lsof', ['-ti', `TCP:${ports.site}`, '-sTCP:LISTEN'], { encoding: 'utf8' });
   return Number(out.trim().split('\n')[0]);
 }
