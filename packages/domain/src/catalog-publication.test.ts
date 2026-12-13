@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
-import CatalogPublication from './catalog-publication';
+import CatalogPublication, { productTextKinds } from './catalog-publication';
 
-describe('catalog publication (005/FR-023, AC-023.1)', () => {
+describe('catalog publication (003/FR-007, 005/FR-023, AC-023.1)', () => {
   const rule = new CatalogPublication();
 
   it('names the missing English summary of a Portuguese-only product', () => {
@@ -15,5 +15,52 @@ describe('catalog publication (005/FR-023, AC-023.1)', () => {
     expect(rule.missingTexts({ summary: { pt: 'a', en: ' ' } })).toEqual(['summary.en']);
     expect(rule.missingTexts({ summary: { pt: 'a', en: 'b' }, description: { pt: 'c', en: 'd' } }))
       .toEqual([]);
+  });
+
+  it('names the missing language of a guide section written in one language only (AC-007.1)', () => {
+    expect(rule.missingTexts({
+      summary: { pt: 'a', en: 'b' },
+      mechanism: { pt: 'Mecanismo' },
+    })).toEqual(['mechanism.en']);
+    expect(rule.missingTexts({
+      summary: { pt: 'a', en: 'b' },
+      mechanism: { en: 'Mechanism' },
+    })).toEqual(['mechanism.pt']);
+    expect(rule.missingTexts({
+      summary: { pt: 'a', en: 'b' },
+      mechanism: { pt: 'Mecanismo', en: 'Mechanism' },
+      benefits: { pt: 'Benefícios', en: 'Benefits' },
+    })).toEqual([]);
+  });
+
+  it('covers every product guide text of the catalog model (006 §8)', () => {
+    expect(productTextKinds).toEqual([
+      'summary',
+      'description',
+      'mechanism',
+      'usageOverview',
+      'usageProtocol',
+      'dosingByObjective',
+      'dosingProtocol',
+      'titrationProtocol',
+      'cycleInfo',
+      'benefits',
+      'risks',
+      'contraindications',
+      'timeline',
+      'expectationTimeline',
+      'applicationTechnique',
+      'administrationSteps',
+      'storageInstructions',
+      'importantNotes',
+      'combinations',
+      'stacks',
+      'faq',
+      'reconstitutionSteps',
+      'requiredMaterials',
+      'drugInteractions',
+      'foodTiming',
+      'consensus',
+    ]);
   });
 });

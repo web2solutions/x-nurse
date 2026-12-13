@@ -81,7 +81,37 @@ export const productInputSchema = z.object({
   type: z.enum(productTypes),
   categoryId: z.string().min(1).max(64),
   facts: productFactsSchema,
-  texts: z.object({ summary: languages.optional(), description: languages.optional() }),
+  // Every product guide text of the catalog model (006 §8); each kind present must exist in
+  // both languages to publish (003/FR-007, 005/FR-023). Keep the kinds equal to
+  // productTextKinds of @x-nurse/domain and to the product_texts kind check.
+  texts: z.object({
+    summary: languages.optional(),
+    description: languages.optional(),
+    mechanism: languages.optional(),
+    usageOverview: languages.optional(),
+    usageProtocol: languages.optional(),
+    dosingByObjective: languages.optional(),
+    dosingProtocol: languages.optional(),
+    titrationProtocol: languages.optional(),
+    cycleInfo: languages.optional(),
+    benefits: languages.optional(),
+    risks: languages.optional(),
+    contraindications: languages.optional(),
+    timeline: languages.optional(),
+    expectationTimeline: languages.optional(),
+    applicationTechnique: languages.optional(),
+    administrationSteps: languages.optional(),
+    storageInstructions: languages.optional(),
+    importantNotes: languages.optional(),
+    combinations: languages.optional(),
+    stacks: languages.optional(),
+    faq: languages.optional(),
+    reconstitutionSteps: languages.optional(),
+    requiredMaterials: languages.optional(),
+    drugInteractions: languages.optional(),
+    foodTiming: languages.optional(),
+    consensus: languages.optional(),
+  }),
 });
 
 /** Short published guide fields a public list searches, sorts and shows on cards (C1–C5). */

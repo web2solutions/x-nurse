@@ -52,9 +52,13 @@ class GuideView {
 
   readonly model: GuideModel;
 
+  /** Operator-edited guide texts (product_texts); they prevail over the imported guide. */
+  readonly #texts: Product['texts'];
+
   constructor(readonly product: Product) {
     this.guide = (product as Product & { guide?: Guide }).guide;
     this.model = new GuideModel(this.guide);
+    this.#texts = product.texts;
   }
 
   /** A JSON string array as published, or nothing when the field is prose. */
@@ -62,7 +66,17 @@ class GuideView {
     return Array.isArray(GuideModel.json(this.text(key))) ? this.model.list(key) : [];
   }
 
+  /**
+   * The effective text of a guide section: the operator's edition wins over the imported
+   * guide (003/FR-007). The summary and description keep the same rule they already had.
+   */
   text(key: string): string {
+    const local = this.#texts as Record<string, { pt?: string; en?: string } | undefined>;
+    return local[key]?.pt?.trim() || local[key]?.en?.trim() || this.recordText(key);
+  }
+
+  /** The imported guide text alone, whatever the operator edited (the "record" fallback). */
+  recordText(key: string): string {
     return this.guide?.texts[key]?.pt?.trim() || this.guide?.texts[key]?.en?.trim() || '';
   }
 
@@ -382,8 +396,8 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
     ? [PublishedText.identity(summary)] : []);
   const overview = [
     ...(summaryDetails ? [{ title: 'Resumo completo', content: summary }] : []),
-    ...(view.text('summary') && view.text('summary') !== summary
-      ? [{ title: 'Resumo do registro', content: view.text('summary') }] : []),
+    ...(view.recordText('summary') && view.recordText('summary') !== summary
+      ? [{ title: 'Resumo do registro', content: view.recordText('summary') }] : []),
   ].filter(({ content }) => {
     if (!PublishedText.plain(content)) return false;
     const key = PublishedText.identity(content);
