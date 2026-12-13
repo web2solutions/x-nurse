@@ -259,6 +259,9 @@ export function ExamsPage() {
                       {`${exam.values.length} ${exam.values.length === 1 ? 'analito' : 'analitos'}`}
                     </Badge>
                   </p>
+                  <p className="text-sm text-muted">
+                    {exam.values.map((entry) => `${entry.analyte} ${entry.value} ${entry.unit}`).join(' · ')}
+                  </p>
                   <p className="text-xs text-muted">{exam.memberName}</p>
                 </div>
                 <Button size="sm" variant="outline" onClick={() => { setDetail(exam); setEditing(null); }}>

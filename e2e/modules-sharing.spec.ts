@@ -67,7 +67,7 @@ test('AC-040.1 AC-041.1 public protocol link and calendar token, revoked on dema
   expect(calendarToken).toBeTruthy();
   await visitor.goto(`/p/agenda/${calendarToken}`);
   const feed = visitor.getByTestId('public-calendar');
-  await expect(feed).toContainText('Próximos 7 dias');
+  await expect(visitor.getByRole('heading', { name: 'Próximos 7 dias' })).toBeVisible();
   await expect(feed).toContainText(product.name);
   await expect(feed).toContainText('08:00');
 

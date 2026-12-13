@@ -48,8 +48,10 @@ test('AC-010.1 AC-011.1 weights, photos, and the side-by-side compare', async ({
   await attach('side');
   await expect(record.locator('img')).toHaveCount(2);
 
-  await page.getByRole('checkbox', { name: /Comparar foto de/u }).nth(0).check();
-  await page.getByRole('checkbox', { name: /Comparar foto de/u }).nth(1).check();
+  // The checkbox is sr-only inside the photo label; clicking the photo toggles it.
+  await record.getByRole('img', { name: /Foto de Frente/u }).click();
+  await record.getByRole('img', { name: /Foto de Lado/u }).click();
+  await expect(page.getByTestId('compare-open')).toHaveText('Comparar (2)');
   await page.getByTestId('compare-open').click();
   const compare = page.getByRole('dialog');
   await expect(compare.getByTestId('compare-grid').locator('img')).toHaveCount(2);

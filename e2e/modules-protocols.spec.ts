@@ -42,6 +42,7 @@ test('AC-001.1 AC-003.1 AC-004.1 protocol detail, adherence, and a dose adjustme
   await expect(page.getByRole('status')).toHaveText('Detalhes salvos.');
 
   // A dose change asks for the reason and lands on the adjustment list (AC-004.1).
+  await dialog.getByRole('button', { name: 'Editar dose' }).click();
   await dialog.getByLabel('Nova dose (mg)').fill('1');
   await dialog.getByLabel('Motivo').selectOption('titration_up');
   await dialog.getByLabel('Nota do ajuste').fill('Tolerância boa.');
