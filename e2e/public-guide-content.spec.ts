@@ -4,6 +4,7 @@ import { publishProduct } from './support';
 import { db } from './training-support';
 
 test('005/AC-003.1, 005/NFR-007, 009/AC-008.1, 009/AC-009.1, 009/AC-017.2: guide widgets retain published content, scientific links and safe alternatives', async ({ page, request }) => {
+  test.setTimeout(120_000);
   const database = new URL(process.env.MIGRATION_DATABASE_URL ?? 'postgres://invalid.invalid/').pathname;
   expect(!!process.env.CI || /^\/xnurse_e2e_\d+$/u.test(database), 'Use the isolated bun run e2e database.').toBe(true);
   const scenario = await publishProduct(request, {

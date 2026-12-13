@@ -57,7 +57,7 @@ export function SiteHeader({
             </Link>
           ))}
         </nav>
-        <div className="min-w-0 w-full flex-1 sm:w-auto lg:max-w-xs lg:flex-none">
+        <div className="min-w-0 w-full basis-full sm:w-auto sm:basis-auto sm:flex-1 lg:max-w-xs lg:flex-none">
           <SiteSearch records={records} />
         </div>
         <div className="ml-auto flex items-center gap-2">
