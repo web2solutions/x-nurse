@@ -113,7 +113,7 @@ jobs:
   # AGENTS.md section 9: done means a Playwright test through the real UI and API on real Postgres.
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     services:
       postgres:
         image: postgres:16-alpine
@@ -151,6 +151,21 @@ jobs:
           POSTGRES_DB: xnurse
         ports:
           - 5434:5432
+        options: >-
+          --health-cmd "pg_isready -U xnurse -d xnurse"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+      # XNU-165: a fourth database for the site-cache suite. The site's tagged data cache stays
+      # on there, so no other suite's servers may read this database.
+      postgres-site-cache:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: xnurse
+          POSTGRES_PASSWORD: xnurse-ci
+          POSTGRES_DB: xnurse
+        ports:
+          - 5435:5432
         options: >-
           --health-cmd "pg_isready -U xnurse -d xnurse"
           --health-interval 2s
@@ -243,6 +258,32 @@ jobs:
           . ./tools/toolchain/environment.sh
           bun run e2e
 
+      - name: Migrate the site-cache database
+        env:
+          MIGRATION_DATABASE_URL: postgres://xnurse:xnurse-ci@127.0.0.1:5435/xnurse
+          DATABASE_URL: postgres://xnurse_api:xnurse-api-ci-pass@127.0.0.1:5435/xnurse
+        run: |
+          . ./tools/toolchain/environment.sh
+          bun run db:migrate
+
+      - name: Build the public site for site-cache browser tests
+        env:
+          NODE_ENV: production
+          API_ORIGIN: http://127.0.0.1:8948
+          NEXT_PUBLIC_APP_URL: http://127.0.0.1:5336
+          NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3260
+        run: |
+          . ./tools/toolchain/environment.sh
+          bun run --filter @x-nurse/site build --webpack
+
+      - name: End-to-end tests of the tagged site cache
+        env:
+          MIGRATION_DATABASE_URL: postgres://xnurse:xnurse-ci@127.0.0.1:5435/xnurse
+          DATABASE_URL: postgres://xnurse_api:xnurse-api-ci-pass@127.0.0.1:5435/xnurse
+        run: |
+          . ./tools/toolchain/environment.sh
+          bun run e2e:site-cache
+
       - name: Migrate the guide-seed database
         env:
           MIGRATION_DATABASE_URL: postgres://xnurse:xnurse-ci@127.0.0.1:5434/xnurse
@@ -308,6 +349,7 @@ jobs:
             playwright-report/
             playwright-report-empty-catalog/
             playwright-report-guide-seed/
+            playwright-report-site-cache/
             playwright-report-development/
           retention-days: 7
 

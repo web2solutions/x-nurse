@@ -2,8 +2,12 @@
 // checkout does not reuse servers another checkout already started on the default ports.
 // The empty-catalog suite (XNU-112) runs its own servers on its own database, 40 ports higher,
 // so it never reaches a server that reads the shared database. The guide-seed suite (XNU-135)
-// runs 80 ports higher for the same reason.
-const suiteOffsets: Record<string, number> = { 'empty-catalog': 40, 'guide-seed': 80, development: 120 };
+// runs 80 ports higher for the same reason. The site-cache suite (XNU-165) runs 160 ports
+// higher: it keeps the site's tagged data cache on, so it cannot share servers with a suite
+// that turns the cache off.
+const suiteOffsets: Record<string, number> = {
+  'empty-catalog': 40, 'guide-seed': 80, development: 120, 'site-cache': 160,
+};
 const suiteOffset = suiteOffsets[process.env.E2E_SUITE ?? ''] ?? 0;
 const offset = Number(process.env.E2E_PORT_OFFSET ?? '0') + suiteOffset;
 

@@ -50,6 +50,10 @@ const env = {
   // .env, so a deterministic local-only secret keeps the signed round-trip real there too.
   SITE_REFRESH_SECRET: process.env.SITE_REFRESH_SECRET
     ?? 'e2e-local-only-site-refresh-secret-0123456789abcdef',
+  // XNU-165: these suites write beside the publish flow (the real seed command, direct SQL
+  // fixtures), so the site's tagged data cache stays off here; the dedicated site-cache suite
+  // (bun run e2e:site-cache) keeps it on and proves AC-019.1/AC-019.2 against the real cache.
+  SITE_PUBLIC_READS_CACHE: 'off',
   // XNU-158: the hourly PTAX job reads this endpoint; the suite serves bulletins from an
   // in-process stub on this port (e2e/exchange-rate.spec.ts), so the job never leaves localhost.
   PTAX_URL: process.env.PTAX_URL ?? `http://127.0.0.1:${ports.ptaxStub}/ptax`,
