@@ -1,6 +1,7 @@
 import { flowText } from '@x-nurse/i18n';
 import type { BodyFatResultView } from '@x-nurse/contracts';
 import { Link, useLocation } from 'react-router';
+import { formatKg, formatNumber } from '../format';
 
 export { useToken } from './training-hooks';
 
@@ -56,8 +57,8 @@ export const missingLabels: Record<string, string> = {
 
 /** One body-fat result row: the label, the percent, and the lean mass when shown. */
 export function bodyFatRow(result: BodyFatResultView): string {
-  const percent = `${result.percent.toFixed(1)}%`;
+  const percent = `${formatNumber(result.percent)}%`;
   return result.leanMassKg === null
     ? percent
-    : `${percent} · massa magra ${result.leanMassKg.toFixed(1)} kg`;
+    : `${percent} · massa magra ${formatKg(result.leanMassKg)}`;
 }

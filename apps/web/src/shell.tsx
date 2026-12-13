@@ -62,7 +62,7 @@ export function CustomerShell() {
       Link={RouterLink}
       brand={<Logo />}
       nav={[{ items: main }, { title: 'Acompanhar', items: track }, { title: 'Conta', items: account }]}
-      mobileNav={[main[0]!, main[1]!, main[3]!, main[4]!]}
+      mobileNav={[main[0]!, main[1]!, main[3]!, main[5]!]}
       footer={(
         <div className="flex items-center gap-3 rounded-lg px-2 py-2">
           <Avatar name={email} />

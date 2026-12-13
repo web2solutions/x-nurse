@@ -40,7 +40,7 @@ test('AC-005.1 the male of 30 years, 180 cm, and 80 kg has a basal rate of 1780.
   await signInMemberUi(page, a.email);
   await openNutrition(page);
   await page.getByTestId('nutrition-nav-meta').click();
-  await expect(page.getByTestId('nutrition-basal')).toContainText('1780.0 kcal');
+  await expect(page.getByTestId('nutrition-basal')).toContainText('1.780,0 kcal');
 });
 
 test('AC-005.4 the target names the training weight day and ignores the profile weight', async ({ page, request }) => {
@@ -73,7 +73,9 @@ test('AC-005.4 the target names the training weight day and ignores the profile 
   await openNutrition(page);
   await page.getByTestId('nutrition-nav-meta').click();
   const source = page.getByTestId('nutrition-weight-source');
-  await expect(source).toContainText(`Peso de ${body.weightDay}: 80 kg`);
+  // 011/FR-002: the screen renders the date day/month/year and the weight with a decimal comma.
+  const [year, month, day] = body.weightDay.split('-');
+  await expect(source).toContainText(`Peso de ${day}/${month}/${year}: 80,0 kg`);
   await expect(source).toContainText('Treinos');
   await expect(source).not.toContainText('99');
 });
@@ -168,10 +170,10 @@ test('AC-007.1 lose-fat defaults compute 1636 kcal with macros 176.0/45.4/130.8'
   await openNutrition(page);
   await page.getByTestId('nutrition-nav-meta').click();
   const macros = page.getByTestId('nutrition-target-macros');
-  await expect(macros).toContainText('1636 kcal por dia');
-  await expect(macros).toContainText('Proteína 176.0 g');
-  await expect(macros).toContainText('Gordura 45.4 g');
-  await expect(macros).toContainText('Carboidrato 130.8 g');
+  await expect(macros).toContainText('1.636 kcal por dia');
+  await expect(macros).toContainText('Proteína 176,0 g');
+  await expect(macros).toContainText('Gordura 45,4 g');
+  await expect(macros).toContainText('Carboidrato 130,8 g');
   await expect(page.getByTestId('nutrition-inconsistent')).toHaveCount(0);
 });
 
@@ -186,7 +188,7 @@ test('AC-007.2 a fat share that makes carbohydrate energy negative zeroes the ca
   await openNutrition(page);
   await page.getByTestId('nutrition-nav-meta').click();
   const macros = page.getByTestId('nutrition-target-macros');
-  await expect(macros).toContainText('Carboidrato 0.0 g');
+  await expect(macros).toContainText('Carboidrato 0,0 g');
   await expect(page.getByTestId('nutrition-inconsistent')).toBeVisible();
 });
 

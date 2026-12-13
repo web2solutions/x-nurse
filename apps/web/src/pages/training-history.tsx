@@ -6,6 +6,7 @@ import {
 import { api } from '../api';
 import { MeasureBars } from '../measure-bars';
 import { ListEmpty } from '../empty';
+import { formatDay } from '../format';
 import { Skeleton } from '../skeletons';
 import { kg, useToken } from './training-hooks';
 
@@ -153,7 +154,7 @@ export function TrainingHistoryPage() {
               className="rounded-lg border border-border p-3 text-sm"
             >
               <p className="font-medium">
-                {session.localDay} · {session.routineTitle ?? 'Sessão livre'}
+                {formatDay(session.localDay)} · {session.routineTitle ?? 'Sessão livre'}
               </p>
               <p className="text-subtle">
                 {session.sets.length} séries · {session.status === 'completed' ? 'concluída' : 'rascunho'}

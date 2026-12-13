@@ -48,7 +48,7 @@ export function AppShell({
                 )}
               >
                 {item.icon}
-                <span className="flex-1">{item.label}</span>
+                <span className="flex-1 truncate" title={item.label}>{item.label}</span>
                 {item.poc ? (
                   <span className="rounded-full border border-input px-1.5 text-[10px] font-semibold uppercase tracking-wide text-subtle">
                     {InterfaceCopy.text(locale, 'comingSoon')}

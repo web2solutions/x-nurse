@@ -157,6 +157,11 @@ describe('coach routes', () => {
       const secondList = await secondPosts.json() as { posts: { title: string }[] };
       expect(secondList.posts[0]?.title).toBe('Nota');
 
+      // 011: the texts are the account's own; another member never lists them.
+      const outsider = await member(call, sent, 'outsider@example.com');
+      const outsiderPosts = await call('GET', '/v1/app/posts?area=looksmaxxing', outsider);
+      expect(await outsiderPosts.json()).toEqual({ posts: [] });
+
       const foods = new PostgresFoodStore(database);
       const foodId = foods.nextId();
       await foods.save(new Food({

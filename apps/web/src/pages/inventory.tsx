@@ -230,7 +230,12 @@ export function InventoryPage() {
                   : 0;
                 return (
                   <TR key={item.id} data-testid="inventory-row">
-                    <TD><p className="font-medium">{item.productName}</p><p className="font-mono text-xs text-subtle">{[item.nickname, item.batch ? `Lote ${item.batch}` : null].filter(Boolean).join(' · ') || '—'}</p></TD>
+                    <TD>
+                      <p className="font-medium">{item.productName}</p>
+                      {[item.nickname, item.batch ? `Lote ${item.batch}` : null].some(Boolean) ? (
+                        <p className="font-mono text-xs text-subtle">{[item.nickname, item.batch ? `Lote ${item.batch}` : null].filter(Boolean).join(' · ')}</p>
+                      ) : null}
+                    </TD>
                     <TD><Badge variant={variant}>{label}</Badge></TD>
                     <TD>
                       <div className="space-y-1.5">
