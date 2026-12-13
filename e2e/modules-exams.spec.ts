@@ -46,7 +46,7 @@ test('AC-020.1 AC-020.2 AC-020.3 typed and PDF results, unit check, edit, downlo
   await expect(page.getByRole('status')).toHaveText('Exame salvo.');
   const scanned = page.getByTestId('exam-row').filter({ hasText: 'Colesterol total' });
   await expect(scanned).toHaveCount(1);
-  await scanned.click();
+  await scanned.getByRole('button', { name: 'Abrir' }).click();
   const detail = page.getByRole('dialog');
   const href = await detail.getByTestId('exam-file').getAttribute('href');
   expect(href).toContain('/v1/app/files/');
@@ -58,7 +58,7 @@ test('AC-020.1 AC-020.2 AC-020.3 typed and PDF results, unit check, edit, downlo
 
   // Editing replaces the analytes; deleting removes the result and its file (AC-020.3).
   await detail.getByRole('button', { name: /fechar|close/iu }).click();
-  await typed.click();
+  await typed.getByRole('button', { name: 'Abrir' }).click();
   await detail.getByRole('button', { name: 'Editar valores' }).click();
   await detail.getByLabel('Valor').fill('648');
   await detail.getByRole('button', { name: 'Salvar valores' }).click();

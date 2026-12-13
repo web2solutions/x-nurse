@@ -169,7 +169,7 @@ export function ProtocolsPage() {
       weekday: protocol.weekday,
       weekdays: protocol.weekdays,
       intervalDays: protocol.intervalDays,
-      times: protocol.times,
+      times: protocol.times.length > 0 ? protocol.times : [String(data.get('time') ?? '08:00')],
       reason: String(data.get('reason') ?? 'manual') as (typeof adjustmentReasons)[number],
       reasonNote: String(data.get('reasonNote') ?? '') || null,
     }).then(async (saved) => {
@@ -391,6 +391,11 @@ export function ProtocolsPage() {
                   <Field label="Nota do ajuste">
                     {(id) => <Input id={id} name="reasonNote" maxLength={280} />}
                   </Field>
+                  {detail.protocol.times.length === 0 ? (
+                    <Field label="Horário da dose">
+                      {(id) => <Input id={id} name="time" type="time" required defaultValue="08:00" />}
+                    </Field>
+                  ) : null}
                   <Button type="submit" size="sm">Salvar dose</Button>
                 </form>
               ) : null}
