@@ -169,6 +169,9 @@ export default class InventoryKeeper {
         memberId: customer.memberId,
         memberEmail: null,
         kind: 'ad-hoc',
+        description: '',
+        notes: null,
+        plannedEnd: null,
       });
     }
     return this.#found(customer, id);

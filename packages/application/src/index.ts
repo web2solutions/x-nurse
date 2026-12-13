@@ -88,8 +88,9 @@ export type {
   NewProtocolInput, ScheduleRefusal, ScheduleResult,
 } from './dose-schedule';
 export type {
-  BatchWrite, DecideOutcome, DoseDecision, DoseOrigin, DoseRecord, DoseState, Frequency,
-  PlannedDose, ProtocolPatch, ProtocolRecord, ProtocolState, ScheduleStore,
+  AdjustmentReason, AdjustmentRecord, AdjustmentWrite, BatchWrite, DecideOutcome, DoseCounts,
+  DoseDecision, DoseOrigin, DoseRecord, DoseState, Frequency,
+  PlannedDose, ProtocolDetailPatch, ProtocolPatch, ProtocolRecord, ProtocolState, ScheduleStore,
 } from './schedule-ports';
 export { default as LogDiaryEntry } from './log-diary-entry';
 export type { DiaryEntryStore, DiaryFoodReader, LogResult } from './log-diary-entry';
@@ -294,3 +295,54 @@ export type {
   VideoRecord,
   VideoState,
 } from './coach-scope';
+export { default as ProtocolDesk } from './protocol-desk';
+export type { AdherenceView, DeskResult } from './protocol-desk';
+export {
+  default as ProgressBook, maxFileBytes, photoAngles, photoContentTypes,
+} from './progress-book';
+export type {
+  FileGrants,
+  PhotoRow,
+  ProgressFileStore,
+  ProgressResult,
+  ProgressStore,
+  WeightRow,
+} from './progress-book';
+export type { RecordView as ProgressRecordView } from './progress-book';
+export {
+  default as LabBook, labContentTypes, labSources, testosteroneUnits,
+} from './lab-book';
+export type {
+  AnalyteInput,
+  LabAnswer,
+  LabFileStore,
+  LabResultView,
+  LabRow,
+  LabSource,
+  LabStore,
+  LabValue,
+} from './lab-book';
+export { default as OrderDesk } from './order-desk';
+export type {
+  ArrivingItem,
+  MoneyView,
+  OrderAnswer,
+  OrderCatalog,
+  OrderItemInput,
+  OrderItemRow,
+  OrderRow,
+  OrderState,
+  OrderStore,
+  RateRow,
+  ResolvedItem,
+  SpendingView,
+} from './order-desk';
+export { default as SharingDesk } from './sharing-desk';
+export type {
+  CalendarRow,
+  LinkRow,
+  PublicCalendarDay,
+  PublicProtocolView,
+  PublicSharingLookup,
+  SharingStore,
+} from './sharing-desk';

@@ -2,7 +2,8 @@ import { LocalCalendar, ProtocolCalendar, logRetroactiveBatch } from '@x-nurse/d
 import type { CustomerContext, InventoryStore } from './inventory-ports';
 import type { Clock, IdSource } from './ports';
 import type {
-  DecideOutcome, DoseRecord, Frequency, ProtocolRecord, ProtocolState, ScheduleStore,
+  AdjustmentReason, DecideOutcome, DoseRecord, Frequency, ProtocolRecord, ProtocolState,
+  ScheduleStore,
 } from './schedule-ports';
 
 export type ScheduleRefusal =
@@ -33,6 +34,9 @@ export type NewProtocolInput = {
   intervalDays?: number | null | undefined;
   times: string[];
   state?: 'draft' | 'active' | undefined;
+  /** 012/FR-004: why the dose or frequency changed; recorded as an adjustment. */
+  reason?: AdjustmentReason | undefined;
+  reasonNote?: string | null | undefined;
 };
 
 const refused = (code: ScheduleRefusal) => ({ status: 'refused', code }) as const;
@@ -95,6 +99,9 @@ export default class DoseSchedule {
       memberId: null,
       memberEmail: null,
       kind: 'explicit',
+      description: '',
+      notes: null,
+      plannedEnd: null,
     };
     if (await this.#store.insertProtocol(customer.groupId, {
       ...row,
@@ -139,7 +146,24 @@ export default class DoseSchedule {
     if (!saved) {
       return refused('not_editable');
     }
-    await this.#store.dropPending(customer.groupId, id, await this.#today(customer));
+    const today = await this.#today(customer);
+    // 012/FR-004 (001/FR-017): a dose or frequency change is recorded as an adjustment.
+    const doseChanged = protocol.doseMg !== checked.value.doseMg;
+    const frequencyChanged = protocol.frequency !== checked.value.frequency;
+    if (doseChanged || frequencyChanged) {
+      await this.#store.insertAdjustment(customer.groupId, {
+        id: this.#ids.next(),
+        protocolId: id,
+        previousDoseMg: doseChanged ? protocol.doseMg : null,
+        newDoseMg: doseChanged ? checked.value.doseMg : null,
+        previousFrequency: frequencyChanged ? protocol.frequency : null,
+        newFrequency: frequencyChanged ? checked.value.frequency : null,
+        reason: input.reason ?? 'manual',
+        note: input.reasonNote?.trim() || null,
+        effectiveOn: today,
+      });
+    }
+    await this.#store.dropPending(customer.groupId, id, today);
     const next = await this.#store.protocol(customer.groupId, id);
     return next ? { status: 'ok', value: next } : { status: 'not_found' };
   }

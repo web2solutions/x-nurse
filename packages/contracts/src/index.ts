@@ -109,10 +109,16 @@ export {
 } from './members';
 export type { Invitation, Member, MemberInput } from './members';
 export {
+  adherenceSchema,
+  adjustmentListSchema,
+  adjustmentReasons,
+  adjustmentSchema,
   batchResultSchema,
   batchSchema,
   doseSchema,
   editDoseSchema,
+  editProtocolDetailSchema,
+  editProtocolSchema,
   newProtocolSchema,
   protocolListSchema,
   protocolSchema,
@@ -120,8 +126,68 @@ export {
   todaySchema,
 } from './schedule';
 export type {
-  Dose, NewProtocol, Protocol, Today,
+  Adherence, Adjustment, AdjustmentReason, Dose, EditProtocol, NewProtocol, Protocol,
+  ProtocolDetail, Today,
 } from './schedule';
+export {
+  addPhotoSchema,
+  daySchema,
+  photoAngles,
+  photoContentTypes,
+  photoFileSchema,
+  progressListSchema,
+  progressPaths,
+  progressPhotoSchema,
+  putWeightSchema,
+  weightRecordSchema,
+} from './progress';
+export type {
+  AddPhoto, ProgressList, ProgressPhoto, PutWeight, WeightRecord,
+} from './progress';
+export {
+  analyteInputSchema,
+  analyteSchema,
+  editLabResultSchema,
+  labFileContentTypes,
+  labFileSchema,
+  labListSchema,
+  labPaths,
+  labResultSchema,
+  labSources,
+  newLabResultSchema,
+} from './labs';
+export type {
+  AnalyteInput, LabResult, NewLabResult,
+} from './labs';
+export {
+  currentRateSchema,
+  moneySchema,
+  newOrderSchema,
+  orderItemInputSchema,
+  orderItemSchema,
+  orderListSchema,
+  orderPaths,
+  orderSchema,
+  orderStates,
+  rateViewSchema,
+  spendingSchema,
+} from './orders';
+export type {
+  NewOrder, Order, RateView, Spending,
+} from './orders';
+export {
+  calendarTokenSchema,
+  protocolLinkSchema,
+  publicCalendarSchema,
+  publicProtocolSchema,
+  sharedCalendarSchema,
+  sharedLinkSchema,
+  sharingPaths,
+  sharingViewSchema,
+} from './sharing';
+export type {
+  CalendarToken, ProtocolLink, PublicCalendar, PublicProtocol, SharingView,
+} from './sharing';
 export {
   auditEntrySchema,
   auditExportSchema,
