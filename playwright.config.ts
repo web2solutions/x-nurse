@@ -50,6 +50,9 @@ const env = {
   // .env, so a deterministic local-only secret keeps the signed round-trip real there too.
   SITE_REFRESH_SECRET: process.env.SITE_REFRESH_SECRET
     ?? 'e2e-local-only-site-refresh-secret-0123456789abcdef',
+  // XNU-158: the hourly PTAX job reads this endpoint; the suite serves bulletins from an
+  // in-process stub on this port (e2e/exchange-rate.spec.ts), so the job never leaves localhost.
+  PTAX_URL: process.env.PTAX_URL ?? `http://127.0.0.1:${ports.ptaxStub}/ptax`,
 } as Record<string, string>;
 
 // A cached Turbopack development manifest can return 404 before reaching a published route.

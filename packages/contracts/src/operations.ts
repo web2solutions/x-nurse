@@ -9,6 +9,8 @@ export const operationsPaths = {
   adminSiteRefresh: '/v1/admin/site-refresh',
   /** The retry sweep pg_cron calls with the job secret (002/FR-024). */
   jobSiteRefresh: '/v1/jobs/site-refresh',
+  /** The hourly PTAX refresh pg_cron calls with the job secret (002/FR-012). */
+  jobExchangeRate: '/v1/jobs/exchange-rate',
 } as const;
 
 /** A public-content write reads as confirmed or pending by the site refresh (002/FR-024). */

@@ -38,6 +38,10 @@ export interface OperationsStore {
   saveManualRate(rate: {
     effectiveHour: Date; rate: number; reason: string; at: Date;
   }): Promise<void>;
+  /** Records the automatic rate of an hour; a second automatic rate of that hour replaces it. */
+  saveAutomaticRate(rate: {
+    effectiveHour: Date; rate: number; at: Date;
+  }): Promise<void>;
 }
 
 /** A job the backoffice may run again: its name and the work it does. */

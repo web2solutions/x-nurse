@@ -51,6 +51,12 @@ export default class ApiConfig {
   /** Shared secret of the /v1/jobs/* routes (002/plan); never a member or operator token. */
   readonly jobSecret: string;
 
+  /**
+   * The PTAX bulletins endpoint the hourly rate job reads (002/FR-012); the official Central
+   * Bank OData service unless overridden (a local stub in the e2e suite).
+   */
+  readonly ptaxUrl: string;
+
   /** Origin of the public site; the signed refresh call goes here (002/FR-024). */
   readonly siteOrigin: string;
 
@@ -141,6 +147,12 @@ export default class ApiConfig {
     }
     this.operatorSecretKey = operatorKey;
     this.jobSecret = jobSecret;
+    const ptaxRaw = (env.PTAX_URL ?? 'https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1'
+      + '/odata/CotacaoDolarPeriodo').trim();
+    if (!URL.canParse(ptaxRaw)) {
+      throw new Error('PTAX_URL must be the PTAX bulletins endpoint the hourly rate job reads.');
+    }
+    this.ptaxUrl = ptaxRaw;
     this.siteOrigin = new URL(siteRaw).origin;
     this.siteRefreshSecrets = Object.freeze(siteSecrets);
     this.healthFieldKeys = ApiConfig.#parseHealthFieldKeys(env.HEALTH_FIELD_KEYS ?? '');

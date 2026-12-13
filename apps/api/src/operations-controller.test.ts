@@ -72,10 +72,17 @@ describe('operations controller (003/FR-019, FR-020)', () => {
       clock: { now: () => at },
       ids: { next: () => '00000000-0000-4000-8000-0000000000bf' },
     };
+    // 002/FR-012: the hourly PTAX refresh; the second run fails at the source and records
+    // the run as partial, so the Rotinas screen shows the failed hour.
+    const rateRuns = [{ affected: 1, failures: 0 }, { affected: 0, failures: 1 }];
+    const rates = {
+      run: async () => rateRuns.shift() ?? { affected: 0, failures: 0 },
+    };
     const controller = new OperationsController(
       desk,
       operators,
       site as unknown as ConstructorParameters<typeof OperationsController>[2],
+      rates as unknown as ConstructorParameters<typeof OperationsController>[3],
     );
     expect(await controller.jobs(call({}))).toEqual({
       status: 200,
@@ -127,5 +134,23 @@ describe('operations controller (003/FR-019, FR-020)', () => {
       status: 'partial',
     }]);
     expect((await controller.sweepSiteRefresh(call({}, undefined, 'bad'))).status).toBe(401);
+
+    // 002/FR-012, AC-012.1: the hourly refresh runs through the job route with the job secret,
+    // records the run, and a source failure reads as a partial run, never a silent skip.
+    expect(await controller.refreshExchangeRate(call({}, undefined, 'test-only-job-secret-0123456789abcdef')))
+      .toEqual({ status: 200, body: { affected: 1, failures: 0 } });
+    expect(runs[1]).toEqual({
+      id: '00000000-0000-4000-8000-0000000000bf',
+      job: 'exchange-rate',
+      startedAt: at,
+      finishedAt: at,
+      affected: 1,
+      failures: 0,
+      status: 'succeeded',
+    });
+    expect(await controller.refreshExchangeRate(call({}, undefined, 'test-only-job-secret-0123456789abcdef')))
+      .toEqual({ status: 200, body: { affected: 0, failures: 1 } });
+    expect(runs[2]).toMatchObject({ job: 'exchange-rate', failures: 1, status: 'partial' });
+    expect((await controller.refreshExchangeRate(call({}, undefined, 'bad'))).status).toBe(401);
   });
 });

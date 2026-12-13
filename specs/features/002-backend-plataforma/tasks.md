@@ -68,7 +68,7 @@ The tasks below were checked before 2026-12-06. A check means the domain rule an
 - [ ] T-017 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
 - [ ] T-018 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
 - [ ] T-019 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
-- [ ] T-020 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [x] T-020 (hourly PTAX job with stubbed source over the real /v1/jobs/exchange-rate route, one automatic row per hour, last rate kept on source failure: unit, Postgres flow, and e2e AC-012.1 in XNU-158)
 - [ ] T-021 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
 - [ ] T-022 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
 - [ ] T-023 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
@@ -153,7 +153,7 @@ Each task delivers persistence, the `/v1` API, and the tests named in Verificati
 - [ ] T-117
 - [ ] T-118
 - [ ] T-119
-- [ ] T-120
+- [x] T-120 (AC-012.1 route, flow, and e2e proof in XNU-158)
 - [ ] T-121
 - [ ] T-122
 - [ ] T-123
