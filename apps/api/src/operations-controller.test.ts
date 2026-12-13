@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import type { JobRunRow } from '@x-nurse/adapters';
 import type { OperationsDesk, OperatorSignIn } from '@x-nurse/application';
 import OperationsController from './operations-controller';
 import type { ApiRequest } from './router';
@@ -51,7 +52,31 @@ describe('operations controller (003/FR-019, FR-020)', () => {
         return { status: 'ok', current: rate, history: [rate] };
       },
     } as unknown as OperationsDesk;
-    const controller = new OperationsController(desk, operators);
+    const runs: JobRunRow[] = [];
+    const site = {
+      refresh: {
+        overview: async () => ({
+          pending: [{
+            scope: 'catalog', status: 'pending', attempts: 1, lastError: 'down', updatedAt: at, succeededAt: null,
+          }],
+          latest: {
+            scope: 'catalog', status: 'succeeded', attempts: 2, lastError: null, updatedAt: at, succeededAt: at,
+          },
+        }),
+        sweep: async () => ({ affected: 1, failures: 1 }),
+      },
+      jobRuns: {
+        record: async (row: JobRunRow) => { runs.push(row); },
+      },
+      jobSecret: 'test-only-job-secret-0123456789abcdef',
+      clock: { now: () => at },
+      ids: { next: () => '00000000-0000-4000-8000-0000000000bf' },
+    };
+    const controller = new OperationsController(
+      desk,
+      operators,
+      site as unknown as ConstructorParameters<typeof OperationsController>[2],
+    );
     expect(await controller.jobs(call({}))).toEqual({
       status: 200,
       body: {
@@ -80,5 +105,27 @@ describe('operations controller (003/FR-019, FR-020)', () => {
       .toMatchObject({ status: 200, body: { current: { recordedAt: at.toISOString() } } });
     expect(seen).toEqual(['training-drafts', { rate: 5.2, reason: 'Fonte fora do ar' }]);
     expect((await controller.jobs(call({}, undefined, 'bad'))).status).toBe(401);
+
+    // 003/FR-029: the status read shows pending scopes and the last success; the sweep runs with
+    // the job secret and records a partial run when a retry still fails.
+    expect(await controller.siteRefreshStatus(call({}))).toEqual({
+      status: 200,
+      body: { pending: 1, scopes: ['catalog'], lastSucceededAt: at.toISOString() },
+    });
+    expect((await controller.siteRefreshStatus(call({}, undefined, 'bad'))).status).toBe(401);
+    expect(await controller.sweepSiteRefresh(call({}, undefined, 'test-only-job-secret-0123456789abcdef')))
+      .toEqual({
+        status: 200, body: { affected: 1, failures: 1 },
+      });
+    expect(runs).toEqual([{
+      id: '00000000-0000-4000-8000-0000000000bf',
+      job: 'site-refresh',
+      startedAt: at,
+      finishedAt: at,
+      affected: 1,
+      failures: 1,
+      status: 'partial',
+    }]);
+    expect((await controller.sweepSiteRefresh(call({}, undefined, 'bad'))).status).toBe(401);
   });
 });

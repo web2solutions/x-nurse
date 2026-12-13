@@ -1,6 +1,6 @@
 import type {
-  CatalogEditor, CatalogResult, OperatorContext, OperatorSignIn, ProductDraft, ProductRecord,
-  PublicCatalogStore,
+  CatalogEditor, CatalogResult, CatalogPublishResult, OperatorContext, OperatorSignIn,
+  ProductDraft, ProductRecord, PublicCatalogStore,
 } from '@x-nurse/application';
 import {
   categoryInputSchema, lifecycles, peptideGuideSchema, productInputSchema, productTypes,
@@ -108,14 +108,14 @@ export default class CatalogController {
   }
 
   async publish(request: ApiRequest): Promise<ApiResponse> {
-    return this.#operator(request, async (operator) => CatalogController.#answer(
+    return this.#operator(request, async (operator) => CatalogController.#writeAnswer(
       await this.#catalog.publish(operator, request.params?.id ?? ''),
       CatalogController.#product,
     ));
   }
 
   async archive(request: ApiRequest): Promise<ApiResponse> {
-    return this.#operator(request, async (operator) => CatalogController.#answer(
+    return this.#operator(request, async (operator) => CatalogController.#writeAnswer(
       await this.#catalog.archive(operator, request.params?.id ?? ''),
       CatalogController.#product,
     ));
@@ -166,6 +166,28 @@ export default class CatalogController {
     switch (result.status) {
       case 'ok':
         return { status, body: body(result.value) };
+      case 'denied':
+        return fail(403, 'role_denied');
+      case 'not_found':
+        return fail(404, 'not_found');
+      case 'conflict':
+        return fail(409, result.code);
+      default:
+        return fail(422, 'translation_missing', result.missing);
+    }
+  }
+
+  /** The publish and archive answer: the product plus the site refresh state (002/FR-024). */
+  static #writeAnswer(
+    result: CatalogPublishResult,
+    body: (product: ProductRecord) => unknown,
+  ): ApiResponse {
+    switch (result.status) {
+      case 'ok':
+        return {
+          status: 200,
+          body: { ...(body(result.value) as object), siteRefresh: result.siteRefresh },
+        };
       case 'denied':
         return fail(403, 'role_denied');
       case 'not_found':

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { peptideGuideSchema } from './peptide-guide';
+import { siteRefreshStateSchema } from './operations';
 
 export { peptideGuideSchema } from './peptide-guide';
 
@@ -132,10 +133,16 @@ export const productSchema = productInputSchema.extend({
 export const productListSchema = z.object({ products: z.array(productSchema) });
 export const categoryListSchema = z.object({ categories: z.array(categorySchema) });
 
+/** A publish or archive answer: the product plus the site refresh state (002/FR-024). */
+export const publishedProductSchema = productSchema.extend({
+  siteRefresh: siteRefreshStateSchema,
+});
+
 export type CategoryInput = z.infer<typeof categoryInputSchema>;
 export type Category = z.infer<typeof categorySchema>;
 export type ProductInput = z.input<typeof productInputSchema>;
 export type Product = z.infer<typeof productSchema>;
+export type PublishedProduct = z.infer<typeof publishedProductSchema>;
 export type ProductIndex = z.infer<typeof productIndexSchema>;
 export type ProductType = (typeof productTypes)[number];
 export type Lifecycle = (typeof lifecycles)[number];

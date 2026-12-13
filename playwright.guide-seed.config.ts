@@ -28,6 +28,11 @@ const env = {
   NEXT_PUBLIC_SITE_URL: origins.site,
   ALLOWED_ORIGINS: [origins.web, origins.site].join(','),
   ATTEMPT_LIMIT_SCALE: '50',
+  // XNU-156: same deterministic CI-only secret as playwright.config.ts, so the API's
+  // fail-closed boot (SITE_REFRESH_SECRET required) starts on every suite, not only the main
+  // one; CI exports no secret of its own.
+  SITE_REFRESH_SECRET: process.env.SITE_REFRESH_SECRET
+    ?? 'e2e-local-only-site-refresh-secret-0123456789abcdef',
 } as Record<string, string>;
 
 export default defineConfig({

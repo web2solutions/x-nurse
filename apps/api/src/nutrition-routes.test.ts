@@ -18,6 +18,8 @@ const env = {
   OPERATOR_SECRET_KEY: Buffer.alloc(32, 3).toString('base64'),
   HEALTH_FIELD_KEYS: `k1:${Buffer.alloc(32, 4).toString('base64')}`,
   JOB_SECRET: 'test-only-job-secret-0123456789abcdef',
+  SITE_URL: 'http://127.0.0.1:3100',
+  SITE_REFRESH_SECRET: 'test-only-refresh-secret-0123456789abcdef',
 };
 
 const EDITOR_ID = '00000000-0000-4000-8000-000000000721';

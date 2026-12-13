@@ -13,6 +13,7 @@ import {
 } from '@x-nurse/ui';
 import {
   ApiFailure, productTypes, type Category, type Product, type ProductInput, type ProductType,
+  type PublishedProduct,
 } from '@x-nurse/contracts';
 import { api } from '../api';
 import { useLanguage } from '../language';
@@ -134,6 +135,8 @@ export function ProductEditorPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [message, setMessage] = useState<{ tone: 'danger' | 'success'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [sitePending, setSitePending] = useState(false);
+  const [siteRecovered, setSiteRecovered] = useState(false);
   const [confirmPublish, setConfirmPublish] = useState(false);
   const [confirmArchive, setConfirmArchive] = useState(false);
   const [invalid, setInvalid] = useState<string[]>([]);
@@ -175,7 +178,11 @@ export function ProductEditorPage() {
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
 
-  const run = async (work: () => Promise<Product>, done: string) => {
+  const run = async (
+    work: () => Promise<Product>,
+    done: string,
+    pending?: (saved: Product) => string | null,
+  ) => {
     setBusy(true);
     setMessage(null);
     try {
@@ -184,7 +191,15 @@ export function ProductEditorPage() {
       setInvalid([]);
       setFailureCode(null);
       setDirty(false);
-      setMessage({ tone: 'success', text: done });
+      const pendingText = pending?.(saved) ?? null;
+      if (pendingText) {
+        setSitePending(true);
+        setSiteRecovered(false);
+        setMessage({ tone: 'danger', text: pendingText });
+      } else {
+        setSitePending(false);
+        setMessage({ tone: 'success', text: done });
+      }
       if (creating) {
         go(`/catalogo/${saved.id}`, { replace: true });
       }
@@ -222,13 +237,41 @@ export function ProductEditorPage() {
     );
   };
 
+  // 002/FR-024, 003/FR-029: when the site does not confirm the refresh, the write stays
+  // published and the screen shows the update as pending until a retry succeeds.
+  const pendingText = (saved: Product) => (
+    (saved as PublishedProduct).siteRefresh === 'pending'
+      ? t(
+        'Publicado, mas o site ainda não confirmou a atualização. Fica pendente até a próxima tentativa.',
+        'Published, but the site has not confirmed the update yet. It stays pending until the next attempt.',
+      )
+      : null
+  );
+
   const publish = () => {
     setConfirmPublish(false);
     void run(
       () => api.adminPublish(session!.token, product!.id),
       t('Produto publicado. O site já mostra esta versão.', 'Product published. The site already shows this version.'),
+      pendingText,
     );
   };
+
+  // The pending banner polls the queue read; success shows as soon as a retry clears the scope.
+  useEffect(() => {
+    if (!sitePending || !session) {
+      return undefined;
+    }
+    const timer = window.setInterval(() => {
+      void api.adminSiteRefresh(session.token).then((status) => {
+        if (!status.scopes.includes('catalog')) {
+          setSitePending(false);
+          setSiteRecovered(true);
+        }
+      }, () => undefined);
+    }, 2_000);
+    return () => window.clearInterval(timer);
+  }, [sitePending, session]);
 
   if (!creating && !product) {
     return <p role={message ? 'alert' : 'status'} className="text-sm text-muted">{message?.text ?? t('Carregando…', 'Loading…')}</p>;
@@ -261,6 +304,28 @@ export function ProductEditorPage() {
       />
       {message ? (
         <p role={message.tone === 'danger' ? 'alert' : 'status'} className={message.tone === 'danger' ? 'rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger' : 'rounded-lg border border-success/30 bg-success/10 p-3 text-sm text-success'}>{message.text}</p>
+      ) : null}
+      {sitePending ? (
+        <p
+          role="alert"
+          data-testid="site-refresh-pending"
+          className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm text-warning"
+        >
+          {t(
+            'Atualização do site pendente: o público pode ainda ver a versão anterior.',
+            'Site update pending: the public may still see the previous version.',
+          )}
+          {' '}
+          {t(
+            'A tela avisa quando a próxima tentativa confirmar.',
+            'The screen announces when the next attempt confirms.',
+          )}
+        </p>
+      ) : null}
+      {siteRecovered ? (
+        <p role="status" data-testid="site-refresh-ok" className="rounded-lg border border-success/30 bg-success/10 p-3 text-sm text-success">
+          {t('Site atualizado. A versão publicada está no ar.', 'Site updated. The published version is live.')}
+        </p>
       ) : null}
       <form
         key={product?.updatedAt ?? 'new'}
@@ -391,7 +456,11 @@ export function ProductEditorPage() {
         onCancel={() => setConfirmArchive(false)}
         onConfirm={() => {
           setConfirmArchive(false);
-          void run(() => api.adminArchive(session!.token, product!.id), t('Produto arquivado.', 'Product archived.'));
+          void run(
+            () => api.adminArchive(session!.token, product!.id),
+            t('Produto arquivado.', 'Product archived.'),
+            pendingText,
+          );
         }}
       />
 

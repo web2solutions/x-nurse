@@ -59,8 +59,10 @@ describe('api client catalog calls (XNU-80)', () => {
       [200, product],
       [201, product],
       [200, product],
-      [200, { ...product, lifecycle: 'published', publishedAt: product.updatedAt }],
-      [200, { ...product, lifecycle: 'archived' }],
+      [200, {
+        ...product, lifecycle: 'published', publishedAt: product.updatedAt, siteRefresh: 'confirmed',
+      }],
+      [200, { ...product, lifecycle: 'archived', siteRefresh: 'confirmed' }],
     ]);
     await expect(api.adminCategories('t')).resolves.toEqual([category]);
     await expect(api.adminCreateCategory('t', {

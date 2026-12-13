@@ -51,15 +51,15 @@ import {
 } from './feedback';
 import {
   contentCategoryListSchema, contentCategorySchema, contentPaths, editorialEntrySchema,
-  editorialListSchema, publicationListSchema, publicEntryListSchema,
+  editorialListSchema, editorialWriteSchema, publicationListSchema, publicEntryListSchema,
   type CategoryKindValue, type ContentCategoryInput, type ContentCategoryView,
   type EditorialEntryView, type EditorialFieldValues, type EditorialKindValue,
   type PublicEntryView, type PublicationView, pairListSchema, pairPaths,
-  type ComparisonPairView,
+  type ComparisonPairView, type EditorialWriteView,
 } from './content';
 import {
-  legalDocumentListSchema, legalPaths, type LegalDocumentView, type LegalKindValue,
-  type LegalPublishInput,
+  legalDocumentListSchema, legalPaths, legalPublishSchema, type LegalDocumentView,
+  type LegalKindValue, type LegalPublishInput,
 } from './legal';
 import {
   affiliateDetailSchema, affiliateListSchema, affiliatePaths, ownAffiliateSchema,
@@ -67,8 +67,9 @@ import {
   type OwnAffiliateView, type PayoutDecisionInput,
 } from './affiliates';
 import {
-  exchangeRatesSchema, jobListSchema, jobRerunSchema, operationsPaths, type ExchangeRatesView,
-  type JobRerunView, type JobStatusView, type ManualRateInput,
+  exchangeRatesSchema, jobListSchema, jobRerunSchema, operationsPaths, siteRefreshStatusSchema,
+  type ExchangeRatesView, type JobRerunView, type JobStatusView, type ManualRateInput,
+  type SiteRefreshStateView, type SiteRefreshStatusView,
 } from './operations';
 import ApiFailure from './api-failure';
 import {
@@ -90,12 +91,14 @@ import {
   categorySchema,
   productListSchema,
   productSchema,
+  publishedProductSchema,
   type Category,
   type CategoryInput,
   type Lifecycle,
   type Product,
   type ProductInput,
   type ProductType,
+  type PublishedProduct,
 } from './catalog';
 import {
   stackListSchema, stackPaths, stackSchema, type Stack, type StackSummary,
@@ -364,14 +367,15 @@ export default class ApiClient {
     ));
   }
 
-  async adminPublish(token: string, id: string): Promise<Product> {
+  /** Publishes; the answer carries the site refresh state (002/FR-024). */
+  async adminPublish(token: string, id: string): Promise<PublishedProduct> {
     const path = catalogPath(catalogPaths.adminPublish, { id });
-    return productSchema.parse(await this.#post(path, {}, ApiClient.#bearer(token)));
+    return publishedProductSchema.parse(await this.#post(path, {}, ApiClient.#bearer(token)));
   }
 
-  async adminArchive(token: string, id: string): Promise<Product> {
+  async adminArchive(token: string, id: string): Promise<PublishedProduct> {
     const path = catalogPath(catalogPaths.adminArchive, { id });
-    return productSchema.parse(await this.#post(path, {}, ApiClient.#bearer(token)));
+    return publishedProductSchema.parse(await this.#post(path, {}, ApiClient.#bearer(token)));
   }
 
   /** One page of the audit trail (003/FR-018); the backend scopes it to the operator's role. */
@@ -561,13 +565,14 @@ export default class ApiClient {
     return editorialEntrySchema.parse(body);
   }
 
-  /** Publishes, withdraws, or restores a version into the working copy (FR-009). */
+  /** Publishes, withdraws, or restores a version into the working copy (FR-009). The write
+   * actions carry the site refresh state (002/FR-024); restore does not touch the site. */
   async adminEditorialAction(
     token: string,
     kind: EditorialKindValue,
     id: string,
     action: 'publish' | 'withdraw' | { restore: number },
-  ): Promise<EditorialEntryView> {
+  ): Promise<EditorialWriteView> {
     const paths = {
       publish: contentPaths.adminEntryPublish,
       withdraw: contentPaths.adminEntryWithdraw,
@@ -580,7 +585,7 @@ export default class ApiClient {
       restoring ? { version: action.restore } : {},
       ApiClient.#bearer(token),
     );
-    return editorialEntrySchema.parse(body);
+    return editorialWriteSchema.parse(body);
   }
 
   async adminEditorialHistory(
@@ -607,6 +612,11 @@ export default class ApiClient {
   async adminRerunJob(token: string, job: string): Promise<JobRerunView> {
     const path = catalogPath(operationsPaths.adminJobRerun, { job });
     return jobRerunSchema.parse(await this.#post(path, {}, ApiClient.#bearer(token)));
+  }
+
+  /** The site refresh queue read behind the backoffice pending state (003/FR-029). */
+  async adminSiteRefresh(token: string): Promise<SiteRefreshStatusView> {
+    return siteRefreshStatusSchema.parse(await this.#get(operationsPaths.adminSiteRefresh, token));
   }
 
   /** The exchange rate in use and the last 48 hours (003/FR-020). */
@@ -693,15 +703,15 @@ export default class ApiClient {
     return legalDocumentListSchema.parse(body).documents;
   }
 
-  /** Publishes the next version of a document; returns every version. */
+  /** Publishes the next version; the answer carries the site refresh (002/FR-024). */
   async adminPublishLegal(
     token: string,
     kind: LegalKindValue,
     input: LegalPublishInput,
-  ): Promise<LegalDocumentView[]> {
+  ): Promise<{ documents: LegalDocumentView[]; siteRefresh: SiteRefreshStateView }> {
     const path = catalogPath(legalPaths.adminPublish, { kind });
     const body = await this.#post(path, input, ApiClient.#bearer(token));
-    return legalDocumentListSchema.parse(body).documents;
+    return legalPublishSchema.parse(body);
   }
 
   /** The current terms and privacy texts (no session). */

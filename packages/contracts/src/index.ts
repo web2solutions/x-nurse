@@ -71,6 +71,7 @@ export {
   productListSchema,
   productSchema,
   productTypes,
+  publishedProductSchema,
 } from './catalog';
 export type { PeptideGuide } from './peptide-guide';
 export {
@@ -79,6 +80,7 @@ export {
 export type { GuideInsights } from './guide-insights';
 export type {
   Category, CategoryInput, Lifecycle, Product, ProductIndex, ProductInput, ProductType,
+  PublishedProduct,
 } from './catalog';
 export {
   stackListSchema, stackMemberSchema, stackPaths, stackPhaseSchema, stackSchema, stackSummarySchema,

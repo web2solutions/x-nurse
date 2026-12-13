@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { siteRefreshStateSchema } from './operations';
 
 /** Editorial content of the backoffice (003/FR-007, FR-009, FR-010, FR-024 to FR-029). */
 export const contentPaths = {
@@ -98,6 +99,12 @@ export const editorialEntrySchema = z.object({
 });
 
 export const editorialListSchema = z.object({ entries: z.array(editorialEntrySchema) });
+
+/** A publish or withdraw answer: the entry plus the site refresh state (002/FR-024). */
+export const editorialWriteSchema = editorialEntrySchema.extend({
+  siteRefresh: siteRefreshStateSchema.optional(),
+});
+export type EditorialWriteView = z.infer<typeof editorialWriteSchema>;
 
 export const publicationSchema = z.object({
   version: z.number().int(),

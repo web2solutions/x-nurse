@@ -14,6 +14,8 @@ const env = {
   OPERATOR_SECRET_KEY: Buffer.alloc(32, 3).toString('base64'),
   HEALTH_FIELD_KEYS: `k1:${Buffer.alloc(32, 4).toString('base64')}`,
   JOB_SECRET: 'test-only-job-secret-0123456789abcdef',
+  SITE_URL: 'http://127.0.0.1:3100',
+  SITE_REFRESH_SECRET: 'test-only-refresh-secret-0123456789abcdef',
 };
 
 /** RFC 6238 code for a base32 secret, as an authenticator app computes it. */
@@ -567,12 +569,18 @@ describe('api composition root', () => {
       const jobs = await (await call('GET', '/v1/admin/jobs', undefined, root)).json() as {
         jobs: { job: string }[];
       };
-      expect(jobs.jobs.map((entry) => entry.job)).toEqual(['training-drafts']);
+      expect(jobs.jobs.map((entry) => entry.job)).toEqual(['training-drafts', 'site-refresh']);
       const rerun = await call('POST', '/v1/admin/jobs/training-drafts/rerun', {}, root);
       expect(await rerun.json()).toMatchObject({ run: { status: 'succeeded', affected: 0 } });
       expect((await call('POST', '/v1/admin/jobs/unknown/rerun', {}, root)).status).toBe(404);
       expect(await (await call('GET', '/v1/admin/exchange-rates', undefined, root)).json())
         .toEqual({ current: null, history: [] });
+      const refresh = await call('GET', '/v1/admin/site-refresh', undefined, root);
+      expect(await refresh.json())
+        .toMatchObject({ pending: expect.any(Number), scopes: expect.any(Array) });
+      const sweep = await call('POST', '/v1/jobs/site-refresh', {}, 'test-only-job-secret-0123456789abcdef');
+      expect(sweep.status).toBe(200);
+      expect(await sweep.json()).toMatchObject({ affected: 0 });
       const manual = await call('POST', '/v1/admin/exchange-rates', {
         rate: 5.25, reason: 'Fonte automática fora do ar',
       }, root);

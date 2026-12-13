@@ -12,12 +12,13 @@ import {
   PostgresAffiliateStore, PostgresOperationsStore, PostgresSessionStore,
   PostgresAffiliateProgramStore,
   PostgresScheduleStore, PostgresStackStore, RandomTokens, SystemClock, UuidSource,
+  PostgresSiteRefreshQueue, HttpSiteCaller, PostgresJobRuns,
 } from '@x-nurse/adapters';
 import {
   AccountSearch, AccountSupport, AttemptLimits, AuditQuery, CatalogEditor, CloseAccount,
   CustomerRecovery, DeletionRequests, FeedbackDesk, ContentCategories, EditorialDesk,
   ComparisonPairs, LegalDocuments, AffiliateDesk, OperationsDesk, TrainingSessions,
-  AffiliateProgram,
+  AffiliateProgram, SiteRefresh,
   CustomerSessions, CustomerSignUp, DashboardSummary, DoseSchedule, GroupSettingsEditor,
   HealthReveals, InventoryKeeper, MemberDirectory, OperatorAdmin, OperatorSignIn, ProfileBook,
   type AuthPorts,
@@ -148,8 +149,19 @@ export default class Container {
     );
     const catalogStore = new PostgresCatalogStore(this.sequelize);
     const nameGuard = PublicNameGuard.load(env, env.HOME);
+    // The signed site refresh between a public-content write and its confirmation (002/FR-024):
+    // one call to the site, and a retry queue the sweep drains as app_job.
+    const siteRefresh = new SiteRefresh(
+      new PostgresSiteRefreshQueue(this.sequelize, 'app_operator', ports.ids),
+      new HttpSiteCaller(
+        fetchImpl,
+        `${config.siteOrigin}/internal/refresh`,
+        config.siteRefreshSecrets,
+      ),
+      clock,
+    );
     const catalog = new CatalogController(
-      new CatalogEditor(catalogStore, clock, ports.ids),
+      new CatalogEditor(catalogStore, clock, ports.ids, siteRefresh),
       operators,
       catalogStore.publicView(),
       new PublicCatalogProjection(nameGuard),
@@ -188,6 +200,7 @@ export default class Container {
       ids: ports.ids,
       clock,
       saveAudit: (row) => auditStore.audit(row),
+      site: siteRefresh,
     }), operators);
     const affiliateLink = (code: string) => `${config.appOrigin}/criar-conta?ref=${encodeURIComponent(code)}`;
     const affiliates = new AffiliateController(new AffiliateDesk({
@@ -209,15 +222,27 @@ export default class Container {
           ),
           failures: 0,
         }),
+      }, {
+        // The retry sweep of the site refresh queue (002/FR-024); pg_cron calls the same work
+        // through POST /v1/jobs/site-refresh.
+        name: 'site-refresh',
+        run: () => siteRefresh.sweep(),
       }],
       ids: ports.ids,
       clock,
       saveAudit: (row) => auditStore.audit(row),
-    }), operators);
+    }), operators, {
+      refresh: siteRefresh,
+      jobRuns: new PostgresJobRuns(this.sequelize),
+      jobSecret: config.jobSecret,
+      clock,
+      ids: ports.ids,
+    });
     const legal = new LegalController(new LegalDocuments({
       store: new PostgresLegalDocumentStore(this.sequelize),
       clock,
       saveAudit: (row) => auditStore.audit(row),
+      site: siteRefresh,
     }), operators, gate);
     const pairs = new PairsController(new ComparisonPairs({
       store: new PostgresComparisonPairStore(this.sequelize),
@@ -430,6 +455,8 @@ export default class Container {
       .add('POST', affiliatePaths.publicClick, (request) => affiliateProgram.click(request))
       .add('GET', operationsPaths.adminJobs, (request) => operations.jobs(request))
       .add('POST', operationsPaths.adminJobRerun, (request) => operations.rerun(request))
+      .add('GET', operationsPaths.adminSiteRefresh, (request) => operations.siteRefreshStatus(request))
+      .add('POST', operationsPaths.jobSiteRefresh, (request) => operations.sweepSiteRefresh(request))
       .add('GET', operationsPaths.adminRates, (request) => operations.rates(request))
       .add('POST', operationsPaths.adminRates, (request) => operations.setManualRate(request))
       .add('GET', backofficePaths.adminDashboard, (request) => reads.dashboard(request))

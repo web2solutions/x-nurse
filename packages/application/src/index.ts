@@ -41,8 +41,12 @@ export type {
 } from './attempt-limits';
 export { default as CatalogEditor } from './catalog-editor';
 export type {
-  CatalogResult, Denied, OperatorContext,
+  CatalogResult, CatalogPublishResult, Denied, OperatorContext,
 } from './catalog-editor';
+export { default as SiteRefresh } from './site-refresh';
+export type {
+  SiteCaller, SiteRefreshQueueItem, SiteRefreshQueueStore, SiteRefreshState,
+} from './site-refresh';
 export { auditRowCap, default as AuditQuery } from './audit-query';
 export type {
   AuditEntriesPage, AuditEntryRecord, AuditFilter, AuditQueryResult, AuditSearch, AuditStore,
@@ -202,14 +206,14 @@ export type {
   CommissionDecision, CommissionState, DecisionOutcome, Payout, PayoutDecision, PayoutState,
 } from './affiliate-desk';
 export type {
-  LegalDocument, LegalDocumentStore, LegalKind, LegalResult, LegalText,
+  LegalDocument, LegalDocumentStore, LegalKind, LegalResult, LegalText, LegalWriteResult,
 } from './legal-documents';
 export type {
   ComparisonPair, ComparisonPairStore, PairOutcome, PairResult,
 } from './comparison-pairs';
 export type {
   Draft as EditorialDraft, EditorialEntry, EditorialFields, EditorialKind, EditorialResult,
-  EditorialState, EditorialStore, FieldValue, PublicEntry, Publication,
+  EditorialState, EditorialStore, EditorialWriteResult, FieldValue, PublicEntry, Publication,
 } from './editorial';
 export type {
   CategoryFields, CategoryKind, CategoryResult, ContentCategory, ContentCategoryStore,

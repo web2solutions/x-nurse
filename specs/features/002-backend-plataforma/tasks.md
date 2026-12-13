@@ -166,7 +166,7 @@ Each task delivers persistence, the `/v1` API, and the tests named in Verificati
 - [ ] T-130
 - [ ] T-131
 - [ ] T-132
-- [ ] T-133
+- [x] T-133 (XNU-156: signed site refresh queue with one pending row per scope, `HttpSiteCaller` HMAC-SHA256 with 10s timeout, retry through `POST /v1/jobs/site-refresh` with the job secret, `site-refresh-flow.test.ts` of AC-024.1 against Postgres and `e2e/site-refresh.spec.ts` with the site stopped; pending state on the backoffice screens)
 - [ ] T-134
 - [ ] T-135
 - [x] T-136 (PR #34, XNU-89: offline breached list refused at sign-up, recovery reset, and operator provisioning, live strength indicator on the forms, container API test of AC-027.1 and Playwright e2e; CI checks and e2e green)

@@ -123,7 +123,7 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/backoffice-we
 - [x] T-123 (XNU-51: guide article editor with category, date, related products and terms; publish names the missing Portuguese body; `e2e/editorial.spec.ts` AC-026.1)
 - [x] T-124 (XNU-51: product categories with color and guide categories in both languages; create, rename, delete by typing the name; a category in use is disabled on screen and refused by the API with 409; `e2e/categories.spec.ts`, `content-categories-flow.test.ts` AC-027.1)
 - [x] T-125 (XNU-51: comparison pairs per product category, six at most, both products published and of the category, checked under the category row lock; public route for the site; `e2e/comparison-pairs.spec.ts`, `comparison-pairs-flow.test.ts` AC-028.1)
-- [ ] T-126
+- [x] T-126 (XNU-156: publish waits for the signed site refresh; after the 10-second timeout the write stays published and the screen reads pending until the retry sweep confirms, `e2e/site-refresh.spec.ts` AC-024.1 + AC-029.1 with the site stopped and recovered)
 - [ ] T-127
 - [ ] T-128
 - [ ] T-129

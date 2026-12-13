@@ -215,6 +215,7 @@ export function EditorialPage({ kind }: { kind: EditorialKindValue }) {
   const [notice, setNotice] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [preview, setPreview] = useState<'pt' | 'en' | null>(null);
+  const [sitePending, setSitePending] = useState(false);
 
   const load = useCallback(async () => {
     if (!session) {
@@ -308,12 +309,20 @@ export function EditorialPage({ kind }: { kind: EditorialKindValue }) {
     try {
       const entry = await api.adminEditorialAction(session.token, kind, current.id, asking);
       await keep(entry);
-      if (asking === 'publish') {
-        setNotice(t(`Publicado como versão ${entry.version}.`, `Published as version ${entry.version}.`));
-      } else if (asking === 'withdraw') {
-        setNotice(t('Retirado do ar. O histórico continua guardado.', 'Taken down. The history stays saved.'));
+      // 002/FR-024, 003/FR-029: without the site's confirmation the write stays and the
+      // screen reads the update as pending until a retry succeeds.
+      if (entry.siteRefresh === 'pending') {
+        setSitePending(true);
+        setNotice(null);
       } else {
-        setNotice(t(`Versão ${asking.restore} copiada para o rascunho. Publique para levá-la ao site.`, `Version ${asking.restore} copied to the draft. Publish to push it to the site.`));
+        setSitePending(false);
+        if (asking === 'publish') {
+          setNotice(t(`Publicado como versão ${entry.version}.`, `Published as version ${entry.version}.`));
+        } else if (asking === 'withdraw') {
+          setNotice(t('Retirado do ar. O histórico continua guardado.', 'Taken down. The history stays saved.'));
+        } else {
+          setNotice(t(`Versão ${asking.restore} copiada para o rascunho. Publique para levá-la ao site.`, `Version ${asking.restore} copied to the draft. Publish to push it to the site.`));
+        }
       }
     } catch (failure) {
       setProblem(editorialFailure(failure, kind, t));
@@ -322,6 +331,23 @@ export function EditorialPage({ kind }: { kind: EditorialKindValue }) {
       setBusy(false);
     }
   };
+
+  // The pending notice polls the queue read; success shows as soon as a retry clears the scope.
+  useEffect(() => {
+    if (!sitePending || !session) {
+      return undefined;
+    }
+    const scope = `editorial:${kind}`;
+    const timer = window.setInterval(() => {
+      void api.adminSiteRefresh(session.token).then((status) => {
+        if (!status.scopes.includes(scope)) {
+          setSitePending(false);
+          setNotice('Site atualizado. A alteração está no ar.');
+        }
+      }, () => undefined);
+    }, 2_000);
+    return () => window.clearInterval(timer);
+  }, [sitePending, session, kind]);
 
   const set = (name: string, value: string | string[] | null) => {
     if (!editing) return;
@@ -480,6 +506,14 @@ export function EditorialPage({ kind }: { kind: EditorialKindValue }) {
         {editing ? (
           <div className="space-y-6">
             {notice ? <p role="status" data-testid="editorial-notice" className="rounded-lg border border-success/30 bg-success/10 p-3 text-sm">{notice}</p> : null}
+            {sitePending ? (
+              <p role="alert" data-testid="site-refresh-pending" className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm text-warning">
+                {t(
+                  'Atualização do site pendente: a tela avisa quando a próxima tentativa confirmar.',
+                  'Site update pending: the screen announces when the next attempt confirms.',
+                )}
+              </p>
+            ) : null}
             {problem ? <p role="alert" data-testid="editorial-problem" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{problem}</p> : null}
             <form onSubmit={(event) => { void save(event); }} className="space-y-4">
               <Field label={t('Identificador', 'Identifier')} hint={t('Aparece no endereço da página. Letras minúsculas, números e hífens.', 'Shows in the page address. Lowercase letters, numbers, and hyphens.')}>

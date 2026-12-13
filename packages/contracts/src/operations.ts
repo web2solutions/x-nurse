@@ -5,7 +5,24 @@ export const operationsPaths = {
   adminJobs: '/v1/admin/jobs',
   adminJobRerun: '/v1/admin/jobs/:job/rerun',
   adminRates: '/v1/admin/exchange-rates',
+  /** The backoffice read of the site refresh queue (003/FR-029). */
+  adminSiteRefresh: '/v1/admin/site-refresh',
+  /** The retry sweep pg_cron calls with the job secret (002/FR-024). */
+  jobSiteRefresh: '/v1/jobs/site-refresh',
 } as const;
+
+/** A public-content write reads as confirmed or pending by the site refresh (002/FR-024). */
+export const siteRefreshStateSchema = z.enum(['confirmed', 'pending']);
+
+/** The queue read behind the backoffice pending state (003/FR-029). */
+export const siteRefreshStatusSchema = z.object({
+  pending: z.number().int(),
+  scopes: z.array(z.string()),
+  lastSucceededAt: z.string().nullable(),
+});
+
+export type SiteRefreshStateView = z.infer<typeof siteRefreshStateSchema>;
+export type SiteRefreshStatusView = z.infer<typeof siteRefreshStatusSchema>;
 
 export const scheduledRunSchema = z.object({
   id: z.string(),
