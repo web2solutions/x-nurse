@@ -263,7 +263,10 @@ export function NutritionSettingsPage() {
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
             <p className="text-subtle">Sexo, altura e nascimento vêm do perfil. Trocar o nível grava na hora. O fator só muda junto se você ainda não o editou.</p>
-            <p>{`Sexo: ${profile.data?.biologicalSex ? sexLabels[profile.data.biologicalSex] : '—'} · Altura: ${profile.data?.heightCm ?? '—'} cm`}</p>
+            <p className="flex flex-wrap gap-3">
+              <span>{`Sexo: ${profile.data?.biologicalSex ? sexLabels[profile.data.biologicalSex] : '—'}`}</span>
+              <span>{`Altura: ${profile.data?.heightCm ?? '—'} cm`}</span>
+            </p>
             <Field label="Nível de atividade">
               {(id) => (
                 <Select

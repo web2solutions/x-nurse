@@ -181,16 +181,6 @@ export function TodayPage() {
       {error ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
       {notice ? <p role="status" className="rounded-lg border border-success/30 bg-success/10 p-3 text-sm text-success">{notice}</p> : null}
 
-      {list.length > 0 ? (
-        <div className="space-y-2">
-          <p className="text-sm font-medium">Andamento do dia</p>
-          <Progress value={(taken / list.length) * 100} tone={taken === list.length ? 'success' : 'primary'} label={`${taken} de ${list.length} doses feitas`} />
-          <p className="text-xs text-subtle">
-            {`${taken} feitas · ${list.filter((dose) => dose.state === 'rejected').length} rejeitadas · ${list.filter((dose) => dose.state === 'pending').length} pendentes`}
-          </p>
-        </div>
-      ) : null}
-
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4">
         <StatCard label="Doses hoje" value={`${taken}/${list.length}`} icon={<Syringe />} />
         <StatCard label="Itens em uso" value={String(items.filter((item) => item.state === 'in_use').length)} hint={`${low.length} abaixo de 25%`} icon={<Package />} tone="accent" />
@@ -241,6 +231,15 @@ export function TodayPage() {
         <Card>
           <CardHeader><CardTitle className="flex items-center gap-2"><AlertTriangle className="size-4 text-warning" aria-hidden />Alertas de estoque</CardTitle></CardHeader>
           <CardContent className="space-y-4">
+            {list.length > 0 ? (
+              <div className="space-y-2">
+                <p className="text-sm font-medium">Andamento do dia</p>
+                <Progress value={(taken / list.length) * 100} tone={taken === list.length ? 'success' : 'primary'} label={`${taken} de ${list.length} doses feitas`} />
+                <p className="text-xs text-subtle">
+                  {`${taken} feitas · ${list.filter((dose) => dose.state === 'rejected').length} rejeitadas · ${list.filter((dose) => dose.state === 'pending').length} pendentes`}
+                </p>
+              </div>
+            ) : null}
             {low.length === 0 ? <p className="text-sm text-subtle">Nenhum item abaixo de 25%.</p> : null}
             {low.map((item) => {
               const percent = Math.round((item.remainingMg / item.totalMg) * 100);
