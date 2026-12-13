@@ -3,6 +3,8 @@ import type { Sequelize, Transaction } from 'sequelize';
 import { withGroup } from './group-access';
 import HealthFieldVault from './health-field-vault';
 
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
+
 /**
  * Member weight records and progress photos on Postgres (012/FR-010, FR-011). Notes are health
  * fields: sealed before they are written, opened after they are read (002/T-114).
@@ -144,6 +146,9 @@ export default class PostgresProgressStore implements ProgressStore {
   }
 
   async deletePhoto(groupId: string, photoId: string): Promise<string | null> {
+    if (!uuid.test(photoId)) {
+      return null;
+    }
     return withGroup(this.#sequelize, groupId, async (transaction) => {
       const removed = await this.#query(
         transaction,

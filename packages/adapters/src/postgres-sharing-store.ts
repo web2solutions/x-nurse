@@ -4,6 +4,8 @@ import type {
 import type { Sequelize, Transaction } from 'sequelize';
 import { withGroup } from './group-access';
 
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
+
 /**
  * Protocol links and calendar tokens (012/FR-040..FR-042). The app side runs group-scoped; the
  * public lookup runs as app_public and only sees active rows, by policy.
@@ -85,6 +87,9 @@ export default class PostgresSharingStore implements SharingStore, PublicSharing
   }
 
   async revokeLink(groupId: string, id: string): Promise<boolean> {
+    if (!uuid.test(id)) {
+      return false;
+    }
     return withGroup(this.#sequelize, groupId, async (transaction) => {
       const updated = await this.#query(
         transaction,

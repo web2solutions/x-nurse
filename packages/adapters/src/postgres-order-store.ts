@@ -4,6 +4,8 @@ import type {
 import type { Sequelize, Transaction } from 'sequelize';
 import { withGroup } from './group-access';
 
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
+
 type ItemRow = {
   id: string; product_id: string | null; product_name: string; quantity: string | number;
   content_mg: string | number; cost_usd: string | number; inventory_item_id: string | null;
@@ -39,6 +41,9 @@ export default class PostgresOrderStore implements OrderStore {
   }
 
   async order(groupId: string, id: string): Promise<OrderRow | null> {
+    if (!uuid.test(id)) {
+      return null;
+    }
     return withGroup(this.#sequelize, groupId, async (transaction) => {
       const heads = await this.#query(
         transaction,

@@ -5,6 +5,8 @@ import type { Sequelize, Transaction } from 'sequelize';
 import { withGroup } from './group-access';
 import HealthFieldVault from './health-field-vault';
 
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
+
 type LabResultRow = {
   id: string; member_id: string; member_name: string; collected_on: string;
   source: LabSource; file_id: string | null; file_content_type: string | null; created_at: Date;
@@ -80,6 +82,9 @@ export default class PostgresLabStore implements LabStore {
   }
 
   async result(groupId: string, id: string): Promise<LabRow | null> {
+    if (!uuid.test(id)) {
+      return null;
+    }
     const rows = await withGroup(this.#sequelize, groupId, (transaction) => this.#query(
       transaction,
       `${PostgresLabStore.#select} WHERE r.id = :id`,
@@ -108,6 +113,9 @@ export default class PostgresLabStore implements LabStore {
   }
 
   async replaceValues(groupId: string, resultId: string, values: LabValue[]): Promise<boolean> {
+    if (!uuid.test(resultId)) {
+      return false;
+    }
     return withGroup(this.#sequelize, groupId, async (transaction) => {
       const owned = await this.#query(
         transaction,
@@ -135,6 +143,9 @@ export default class PostgresLabStore implements LabStore {
   }
 
   async deleteResult(groupId: string, id: string): Promise<string | null> {
+    if (!uuid.test(id)) {
+      return null;
+    }
     return withGroup(this.#sequelize, groupId, async (transaction) => {
       const removed = await this.#query(
         transaction,
