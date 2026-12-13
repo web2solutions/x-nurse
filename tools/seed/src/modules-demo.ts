@@ -158,8 +158,11 @@ export default class ModulesDemo {
     const inventoryStore = new PostgresInventoryStore(database);
     const existing = await scheduleStore.protocols(customer.groupId);
     const [keptA, keptB] = existing;
-    if (keptA && (await scheduleStore.adjustments(customer.groupId, keptA.id)).length > 0) {
-      return { protocolId: keptA.id, count: 0, doses: 0 };
+    // The block marker is THIS demo's adjustment, not any adjustment: the 011 usage demo adds
+    // its own titration rows to the protocols it creates.
+    const marker = keptA ? await scheduleStore.adjustments(customer.groupId, keptA.id) : [];
+    if (marker.some((adjustment) => adjustment.note === 'Tolerância boa na segunda semana.')) {
+      return { protocolId: keptA?.id ?? null, count: 0, doses: 0 };
     }
     if (keptA) {
       const doses = await this.#history(owner, scheduleStore, inventoryStore, customer, {
