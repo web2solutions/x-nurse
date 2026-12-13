@@ -41,10 +41,10 @@ test('AC-040.1 AC-041.1 public protocol link and calendar token, revoked on dema
   await page.getByRole('button', { name: 'Gerar link' }).click();
   await expect(page.getByRole('status')).toHaveText('Link do protocolo pronto.');
   const linkRow = page.getByTestId('link-row').filter({ hasText: product.name });
-  await expect(linkRow).toContainText('/p/protocolo/');
   await expect(linkRow).toContainText('Ativo');
-  const linkText = await linkRow.innerText();
-  const token = /\/p\/protocolo\/([\w-]+)/u.exec(linkText)?.[1];
+  const linkAddress = await linkRow.getByLabel(/Endereço público/u).inputValue();
+  expect(linkAddress).toContain('/p/protocolo/');
+  const token = /\/p\/protocolo\/([\w-]+)/u.exec(linkAddress)?.[1];
   expect(token).toBeTruthy();
 
   const visitor = await browser.newPage();

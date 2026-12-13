@@ -13,6 +13,8 @@ test('AC-020.1 AC-020.2 AC-020.3 typed and PDF results, unit check, edit, downlo
   const today = new Date().toLocaleDateString('en-CA');
 
   await page.getByRole('link', { name: 'Exames' }).first().click();
+  // The member picker fills itself from the group; saving before it does misses the member.
+  await expect(page.getByLabel('Membro')).not.toHaveValue('');
   await page.getByLabel('Data de coleta').fill(today);
   await page.getByLabel('Analito').fill('Testosterona total');
   await page.getByLabel('Valor').fill('612');

@@ -22,7 +22,7 @@ test('AC-010.1 AC-011.1 weights, photos, and the side-by-side compare', async ({
   await expect(page.getByRole('status')).toHaveText('Peso salvo.');
 
   await page.getByLabel('Dia').fill(today);
-  await page.getByLabel('Peso (kg)').fill('70,5');
+  await page.getByLabel('Peso (kg)').fill('70.5');
   await page.getByLabel('Nota').fill('pós-treino');
   await page.getByRole('button', { name: 'Salvar peso' }).click();
   await expect(page.getByRole('status')).toHaveText('Peso salvo.');

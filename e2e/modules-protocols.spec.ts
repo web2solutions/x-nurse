@@ -34,7 +34,7 @@ test('AC-001.1 AC-003.1 AC-004.1 protocol detail, adherence, and a dose adjustme
   await protocol.getByRole('button', { name: 'Detalhes' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByTestId('protocol-adherence')).toContainText('Adesão dos últimos 30 dias');
-  await expect(dialog.getByTestId('adjustment-list')).toContainText('Nenhum ajuste registrado ainda.');
+  await expect(dialog.getByText('Nenhum ajuste registrado ainda.')).toBeVisible();
   await dialog.getByLabel('Descrição').fill('Ciclo de oito semanas.');
   await dialog.getByLabel('Notas').fill('Guardar na geladeira.');
   await dialog.getByLabel('Fim planejado').fill('2027-02-01');
