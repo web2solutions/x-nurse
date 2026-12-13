@@ -1,4 +1,6 @@
-import type { Category, Product, StackSummary } from '@x-nurse/contracts';
+import type {
+  Category, Product, PublicFoodSummary, StackSummary,
+} from '@x-nurse/contracts';
 import {
   categoryName, localText, productHref, sectionOf,
 } from './catalog';
@@ -7,7 +9,7 @@ import type { GlossaryTerm } from './glossary';
 
 /** Public kinds a person can search. Pages and glossary sit beside the catalogs. */
 export const searchKinds = [
-  'peptide', 'steroid', 'SARM', 'supplement', 'supply', 'stack', 'glossario', 'pagina',
+  'peptide', 'steroid', 'SARM', 'supplement', 'supply', 'food', 'stack', 'glossario', 'pagina',
 ] as const;
 
 export type SearchKind = (typeof searchKinds)[number];
@@ -18,6 +20,7 @@ export const searchKindLabel: Record<SearchKind, string> = {
   SARM: 'SARM',
   supplement: 'Suplemento',
   supply: 'Insumo',
+  food: 'Alimento',
   stack: 'Stack',
   glossario: 'Glossário',
   pagina: 'Página',
@@ -29,6 +32,7 @@ export const searchKindGroup: Record<SearchKind, string> = {
   SARM: 'SARMs',
   supplement: 'Suplementos',
   supply: 'Insumos',
+  food: 'Alimentos',
   stack: 'Stacks',
   glossario: 'Glossário',
   pagina: 'Páginas',
@@ -51,6 +55,7 @@ const kindOrder: Array<{ kind: SearchKind; href: string; label: string }> = [
   { kind: 'SARM', href: '/sarms', label: 'SARMs' },
   { kind: 'supplement', href: '/suplementos', label: 'Suplementos' },
   { kind: 'supply', href: '/insumos', label: 'Insumos' },
+  { kind: 'food', href: '/alimentos', label: 'Alimentos' },
   { kind: 'stack', href: '/stacks', label: 'Stacks' },
 ];
 
@@ -175,6 +180,22 @@ function stackRecord(stack: StackSummary): SearchRecord {
   };
 }
 
+function foodRecord(food: PublicFoodSummary): SearchRecord | null {
+  const title = food.namePt ?? food.nameEn ?? '';
+  if (!title) return null;
+  return {
+    id: `food:${food.id}`,
+    kind: 'food',
+    title,
+    href: `/alimentos/${encodeURIComponent(food.id)}`,
+    hint: `Alimento · ${food.category}`,
+    snippet: 'Composição descrita por 100 g.',
+    keywords: fold([food.namePt, food.nameEn, food.category].flatMap((part) => (
+      part ? [part] : []
+    )).join(' ')),
+  };
+}
+
 function termRecord(term: GlossaryTerm): SearchRecord {
   return {
     id: `glossario:${term.id}`,
@@ -193,10 +214,15 @@ export function buildSearchIndex(source: {
   categories: Category[];
   stacks: StackSummary[];
   terms: GlossaryTerm[];
+  foods?: PublicFoodSummary[];
 }): SearchRecord[] {
   return [
     ...source.products.flatMap((product) => {
       const record = productRecord(product, source.categories);
+      return record ? [record] : [];
+    }),
+    ...(source.foods ?? []).flatMap((food) => {
+      const record = foodRecord(food);
       return record ? [record] : [];
     }),
     ...source.stacks.map(stackRecord),

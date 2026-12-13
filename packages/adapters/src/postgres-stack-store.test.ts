@@ -92,6 +92,9 @@ describe('stack store (006/FR-024)', () => {
 
       const list = await store.published();
       expect(list.map((item) => item.slug)).toEqual(['first-sarm-cycle-recomp']);
+      expect(list[0]).toMatchObject({
+        compounds: 2, span: 'week', weekFrom: 1, weekTo: 8,
+      });
       expect(await store.publishedBySlug('missing')).toBeNull();
     } finally {
       await database.close();

@@ -89,10 +89,20 @@ export function residueInfo(token: string): { code: string; name: string; kind: 
     : { code: token, name: token, kind: 'other' };
 }
 
-/** Splits a published sequence (`Trp-Ala-Gly`, `WAG`) into residue tokens. */
+const oneLetterRun = /^[ACDEFGHIKLMNPQRSTVWY]+$/u;
+
+const namedThree = new Set(Object.keys(residueClasses).map((code) => code.toUpperCase()));
+
+/** A one-letter run opens into letters. A named three-letter code stays one residue. */
+function openToken(token: string): string[] {
+  const run = oneLetterRun.test(token) && token.length > 1 && !namedThree.has(token);
+  return run ? [...token] : [token];
+}
+
+/** Splits a published sequence (`Trp-Ala-Gly`, `WAG`, `YNWNSFGLRF-NH2`) into residue tokens. */
 export function sequenceTokens(sequence: string): string[] {
   const text = sequence.trim();
   if (!text) return [];
-  if (/[-\s]/u.test(text)) return text.split(/[-\s]+/u).filter(Boolean);
-  return /^[ACDEFGHIKLMNPQRSTVWY]+$/u.test(text) ? [...text] : [text];
+  const parts = /[-\s]/u.test(text) ? text.split(/[-\s]+/u).filter(Boolean) : [text];
+  return parts.flatMap(openToken);
 }

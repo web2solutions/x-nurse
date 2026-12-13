@@ -156,6 +156,47 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
     });
   }
 
+  /**
+   * The public food bank. Names and category only, so a source key never leaves the store.
+   * Retired rows stay hidden by the public policy.
+   */
+  async listPublic(query = ''): Promise<{
+    id: string;
+    namePt: string | null;
+    nameEn: string | null;
+    category: Food['category'];
+  }[]> {
+    const text = query.trim().replaceAll('%', '').replaceAll('_', '');
+    const needle = `%${text}%`;
+    const named = text === ''
+      ? ''
+      : `AND (name_pt ILIKE :needle OR name_en ILIKE :needle
+            OR EXISTS (
+              SELECT 1 FROM food_aliases a
+              WHERE a.food_id = f.id AND a.name ILIKE :needle
+            ))`;
+    return this.#as('app_public', async (transaction) => {
+      const rows = await this.#query(
+        transaction,
+        `SELECT id, name_pt, name_en, category FROM foods f
+         WHERE TRUE ${named}
+         ORDER BY name_pt, name_en`,
+        { needle },
+      ) as unknown as {
+        id: string;
+        name_pt: string | null;
+        name_en: string | null;
+        category: Food['category'];
+      }[];
+      return rows.map((row) => ({
+        id: row.id,
+        namePt: row.name_pt,
+        nameEn: row.name_en,
+        category: row.category,
+      }));
+    });
+  }
+
   /** Foods listed in the public sitemap: non-retired with a confirmed field (008/FR-014). */
   async listedFoodIds(): Promise<string[]> {
     return this.#as('app_public', async (transaction) => {

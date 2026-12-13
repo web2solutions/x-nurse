@@ -18,9 +18,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // 005/FR-002: a catalog list with no published item is left out of the page list.
   const catalogs = (await publishedSections()).map((section) => section.href);
   const stacks = await catalog.publicStacks().catch(() => [] as StackSummary[]);
+  const foods = await catalog.publicFoods().catch(() => []);
   const fixed = [
     '/',
     ...catalogs,
+    ...(foods.length > 0 ? ['/alimentos'] : []),
     ...(stacks.length > 0 ? ['/stacks'] : []),
     '/busca',
     '/calculadoras',

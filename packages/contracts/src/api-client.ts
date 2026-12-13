@@ -214,6 +214,7 @@ import {
   foodListSchema,
   foodPageSchema,
   foodViewSchema,
+  publicFoodListSchema,
   measurementViewSchema,
   nutritionExportSchema,
   nutritionPath,
@@ -230,6 +231,7 @@ import {
   type EstimateInput,
   type FoodDraftInput,
   type FoodPage,
+  type PublicFoodSummary,
   type FoodPatchInput,
   type FoodView,
   type MeasurementSaveInput,
@@ -1508,6 +1510,15 @@ export default class ApiClient {
     const path = nutritionPath(nutritionPaths.adminFoodEstimateAccept, { id, nutrient });
     const body = await this.#post(path, {}, ApiClient.#bearer(token));
     return foodViewSchema.parse(body);
+  }
+
+  /** The public food bank: name and category, never a source key. */
+  async publicFoods(query = ''): Promise<PublicFoodSummary[]> {
+    const q = query.trim();
+    const path = q
+      ? `${nutritionPaths.publicFoods}?q=${encodeURIComponent(q)}`
+      : nutritionPaths.publicFoods;
+    return publicFoodListSchema.parse(await this.#get(path)).foods;
   }
 
   /** A public food page with its indexing state, or null when it is not found. */

@@ -6,7 +6,7 @@ import { Badge, PublishedText } from '@x-nurse/ui';
 import { cardLead } from '../lib/card-copy';
 import { localText, productHref, type Product } from '../lib/catalog';
 import { frequencyLabel, residueCount, routeLabel } from '../lib/catalog-query';
-import { ProductGlyph } from './illustrations';
+import { CatalogGlyph } from './catalog-art';
 
 export const gradeVariant = (g: string | null) => ({
   A: 'success', B: 'default', C: 'warning', D: 'danger',
@@ -44,7 +44,7 @@ export function ProductCard({ p, category }: { p: Product; category: string }) {
       <div className="relative flex h-32 items-center justify-center border-b border-border bg-surface">
         <div className="bg-grid absolute inset-0 opacity-30" aria-hidden />
         <div className="relative grid size-20 place-items-center rounded-2xl border border-primary/25 bg-primary/10 transition-transform group-hover:scale-105">
-          <ProductGlyph seed={p.slug} className="size-14" />
+          <CatalogGlyph type={p.type} className="size-14" />
         </div>
         {p.index?.hasStructure ? (
           <span className="absolute left-3 top-3 rounded-full border border-border bg-background/80 px-2 py-0.5 text-[11px] text-muted">Estrutura 3D</span>

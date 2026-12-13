@@ -101,3 +101,15 @@
 @keyframes public-bead-in { from { opacity: 0; transform: translateY(6px) scale(0.85); } to { opacity: 1; transform: none; } }
 .public-bead { animation: public-bead-in 420ms cubic-bezier(.2,.8,.2,1) both; }
 @media (prefers-reduced-motion: reduce) { .public-bead { animation: none; } }
+
+/* Catalog heroes draw once. Reduced motion shows the finished figure. */
+@keyframes catalog-draw { to { stroke-dashoffset: 0; } }
+@keyframes catalog-slide { from { transform: translateX(22px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes catalog-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.catalog-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: catalog-draw 1.15s ease forwards; }
+.catalog-slide { animation: catalog-slide 1.3s ease both; }
+.catalog-grow { transform-box: fill-box; transform-origin: left center; animation: catalog-grow 0.9s ease both; }
+@media (prefers-reduced-motion: reduce) {
+  .catalog-draw { animation: none; stroke-dashoffset: 0; }
+  .catalog-slide, .catalog-grow { animation: none; transform: none; opacity: 1; }
+}

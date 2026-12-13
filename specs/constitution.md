@@ -89,6 +89,25 @@ The reasons are speed, isolation, and an end to shared-database flakes and
 collisions recorded when several agents tested against one container, such as the
 `auth_attempts` sign-in-limit flake and the `food_source_ids_pkey` collision.
 
+## XIII. One coach, four roles
+
+X-Coach is one coach. Technology carries, to a person who cannot pay several
+professionals at the same time, the work of four roles: nutrition, personal
+training, harm containment, and high-performance coaching. The phrase "x-pecial
+coach" names that idea. It is not a second public name. The visible wordmark stays
+X-Coach, as decision 0017 records it.
+
+Each role works from the published record and from what the person logged.
+Nutrition is the food record, the diary, and targets from the person's own numbers.
+Personal training is the person's routines, sessions, and history. Harm containment
+is the handling, risk, and regulatory status the catalog publishes. High-performance
+coaching is the published programs and the person's own progression.
+
+The coach gives access to that information. Withholding it leaves the person being
+coached to face the risk without the record. The customer area is only for a person
+aged 21 or older. Age verification is mandatory there, and AI identifies that age.
+Decision 0023 records the four roles. Decision 0024 records access and the age gate.
+
 ## Amendments
 
 | Date | Change | Approved by |
@@ -98,3 +117,5 @@ collisions recorded when several agents tested against one container, such as th
 | 2026-12-06 | Principle XI: object-oriented, SOLID code outside React components and OWASP ASVS level 2 | Eduardo Almeida |
 | 2026-12-06 | Whole constitution approved, with principles X and XI (XNU-8) | Eduardo Almeida |
 | 2026-12-08 | Principle XII: local test runs use PGlite; CI/CD keeps the real-Postgres gate | Eduardo Almeida |
+| 2026-12-13 | Principle XIII: one coach for nutrition, training, harm containment, and high performance | Eduardo Almeida |
+| 2026-12-13 | Principle XIII: give the information; the customer area is 21 or older, identified by AI | Eduardo Almeida |

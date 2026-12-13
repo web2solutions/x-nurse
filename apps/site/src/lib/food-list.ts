@@ -1,0 +1,81 @@
+import { foodCategories, type PublicFoodSummary } from '@x-nurse/contracts';
+
+export type FoodSort = 'nome' | 'categoria';
+export type FoodView = 'grade' | 'tabela';
+
+export type FoodQuery = {
+  q: string;
+  categoria: string;
+  ordem: FoodSort;
+  vista: FoodView;
+};
+
+export type FoodParams = Partial<Record<keyof FoodQuery, string | string[] | undefined>>;
+
+const knownCategories = new Set<string>(foodCategories);
+
+const first = (value: string | string[] | undefined): string => (
+  (Array.isArray(value) ? value[0] : value) ?? ''
+).trim();
+
+/** Reads the food-list URL. An unknown category is dropped, the same way the catalog drops one. */
+export function readFoodQuery(params: FoodParams): FoodQuery {
+  const categoria = first(params.categoria);
+  const ordem = first(params.ordem);
+  return {
+    q: first(params.q),
+    categoria: knownCategories.has(categoria) ? categoria : '',
+    ordem: ordem === 'categoria' ? 'categoria' : 'nome',
+    vista: first(params.vista) === 'tabela' ? 'tabela' : 'grade',
+  };
+}
+
+/** The list address after a filter change. Defaults stay off the URL. */
+export function foodHref(query: FoodQuery, change: Partial<FoodQuery> = {}): string {
+  const next = { ...query, ...change };
+  const params = new URLSearchParams();
+  if (next.q) params.set('q', next.q);
+  if (next.categoria) params.set('categoria', next.categoria);
+  if (next.ordem !== 'nome') params.set('ordem', next.ordem);
+  if (next.vista !== 'grade') params.set('vista', next.vista);
+  const search = params.toString();
+  return search ? `/alimentos?${search}` : '/alimentos';
+}
+
+/** Portuguese name, else English, else the placeholder for a row with neither. */
+export function foodTitle(food: PublicFoodSummary): string {
+  return food.namePt ?? food.nameEn ?? 'Alimento';
+}
+
+/** The English name when both names exist and differ. */
+export function foodOtherName(food: PublicFoodSummary): string | null {
+  if (food.namePt && food.nameEn && food.namePt !== food.nameEn) return food.nameEn;
+  return null;
+}
+
+/** The language the published row does not have, when exactly one name is present. */
+export function foodNameGap(food: PublicFoodSummary): 'português' | 'inglês' | null {
+  if (food.namePt && !food.nameEn) return 'inglês';
+  if (food.nameEn && !food.namePt) return 'português';
+  return null;
+}
+
+/**
+ * Category and order only. Text search stays on the API so an alias match is not dropped
+ * when the public names do not contain the query.
+ */
+export function narrowFoods(
+  foods: readonly PublicFoodSummary[],
+  query: Pick<FoodQuery, 'categoria' | 'ordem'>,
+): PublicFoodSummary[] {
+  return foods
+    .filter((food) => !query.categoria || food.category === query.categoria)
+    .slice()
+    .sort((left, right) => {
+      if (query.ordem === 'categoria') {
+        const byCategory = left.category.localeCompare(right.category, 'pt');
+        if (byCategory !== 0) return byCategory;
+      }
+      return foodTitle(left).localeCompare(foodTitle(right), 'pt');
+    });
+}

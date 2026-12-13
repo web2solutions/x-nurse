@@ -46,6 +46,7 @@ const stack: StackSummary = {
   weekFrom: 1,
   weekTo: 8,
   span: 'week',
+  compounds: 1,
 };
 
 const records = buildSearchIndex({
@@ -102,6 +103,19 @@ describe('public search', () => {
       { href: '/peptideos', label: 'Peptídeos' },
       { href: '/stacks', label: 'Stacks' },
     ]);
+    const withFood = buildSearchIndex({
+      products: [],
+      categories: [],
+      stacks: [],
+      terms: [],
+      foods: [{
+        id: 'f1', namePt: 'Arroz', nameEn: 'Rice', category: 'Grãos',
+      }],
+    });
+    expect(catalogsFromRecords(withFood)).toEqual([
+      { href: '/alimentos', label: 'Alimentos' },
+    ]);
+    expect(matchSearch(withFood, 'arroz')[0]?.href).toBe('/alimentos/f1');
     const bpc = records.find((row) => row.title === 'BPC-157');
     expect(bpc?.hint).toContain('Pele');
     expect(bpc?.hint).toContain('Subcutânea');

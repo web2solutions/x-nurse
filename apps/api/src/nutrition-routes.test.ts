@@ -627,6 +627,15 @@ describe('nutrition routes (008/T-103)', () => {
       expect(pageBody.listed).toBe(false);
       expect(pageBody.namePt).toBe('Arroz branco');
       expect(JSON.stringify(pageBody)).not.toContain('source');
+      const bank = await call('GET', '/v1/public/alimentos?q=Arroz');
+      expect(bank.status).toBe(200);
+      const bankBody = await bank.json() as {
+        foods: { id: string; namePt: string; nameEn: string; category: string }[];
+      };
+      expect(bankBody.foods).toEqual([{
+        id: foodId, namePt: 'Arroz branco', nameEn: 'White rice', category: 'Grãos',
+      }]);
+      expect(JSON.stringify(bankBody)).not.toContain('source');
       expect((await call('GET', `/v1/public/alimentos/${MISSING_ID}`)).status).toBe(404);
       expect(await (await call('GET', '/v1/public/nutrition/sitemap')).json())
         .toEqual({ entries: [] });
