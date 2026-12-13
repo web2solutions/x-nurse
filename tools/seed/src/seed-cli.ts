@@ -5,6 +5,7 @@ import {
   PostgresCatalogSnapshotStore, PostgresFoodImportStore, PostgresStackStore,
 } from '@x-nurse/adapters';
 import CompoundSnapshot from './compound-snapshot.ts';
+import ModulesDemo from './modules-demo.ts';
 import PeptideCards from './peptide-cards.ts';
 import StackFile from './stack-file.ts';
 import UsageDemo from './usage-demo.ts';
@@ -112,6 +113,8 @@ export default class SeedCli {
       const foods = new ImportFoodsFromFile(disk, new PostgresFoodImportStore(sequelize));
       const food = await foods.run(foodsPath);
       const demo = await new UsageDemo().apply(sequelize, owner, env);
+      // The five customer-area modules of 012 get their own demo block on the same accounts.
+      const modules = await new ModulesDemo().apply(sequelize, owner, env);
       const summary = {
         compounds: {
           created: catalog.created.length,
@@ -142,6 +145,7 @@ export default class SeedCli {
           nameConflicts: food.report.nameConflicts.length,
         },
         demo,
+        modules,
       };
       return { code: 0, out: `${JSON.stringify(summary)}\n` };
     } catch (error) {
