@@ -4,8 +4,12 @@ import {
 import type Router from './router';
 import type { ApiResponse } from './router';
 
+const maxBodyBytes = 1024 * 1024;
+
 // 8 MiB: the JSON envelope of a 5 MB base64 file (012/NFR-005) fits with room to spare.
-const maxBodyBytes = 8 * 1024 * 1024;
+// Only the upload routes get the larger envelope; everything else keeps the 1 MiB cap.
+const maxUploadBodyBytes = 8 * 1024 * 1024;
+const uploadPath = /^\/v1\/app\/(?:exams|progress\/[^/]+\/photos)$/u;
 
 const securityHeaders: Record<string, string> = {
   'content-type': 'application/json; charset=utf-8',
@@ -57,9 +61,11 @@ export default class ApiServer {
       response.end();
       return;
     }
+    const url = new URL(request.url ?? '/', 'http://api.local');
     let body: unknown;
     try {
-      body = await ApiServer.#readJson(request);
+      const limit = uploadPath.test(url.pathname) ? maxUploadBodyBytes : maxBodyBytes;
+      body = await ApiServer.#readJson(request, limit);
     } catch (error) {
       const large = error instanceof Error && error.message === tooLarge;
       const status = large ? 413 : 400;
@@ -69,7 +75,6 @@ export default class ApiServer {
       ApiServer.#send(response, { status, body: { code, fields: [] } }, { ...cors, ...close });
       return;
     }
-    const url = new URL(request.url ?? '/', 'http://api.local');
     const headers: Record<string, string> = {};
     Object.entries(request.headers).forEach(([name, value]) => {
       if (typeof value === 'string') {
@@ -118,13 +123,13 @@ export default class ApiServer {
     response.end(JSON.stringify(answer.body));
   }
 
-  static #readJson(request: IncomingMessage): Promise<unknown> {
+  static #readJson(request: IncomingMessage, limit: number): Promise<unknown> {
     return new Promise((resolve, reject) => {
       const chunks: Buffer[] = [];
       let size = 0;
       const onData = (chunk: Buffer) => {
         size += chunk.length;
-        if (size > maxBodyBytes) {
+        if (size > limit) {
           request.off('data', onData);
           request.resume();
           reject(new Error(tooLarge));
