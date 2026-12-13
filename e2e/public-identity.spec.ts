@@ -24,7 +24,8 @@ test('official identity keeps readable action, text and keyboard-focus colors', 
       }).reduce((sum, channel, index) => sum + channel * [0.2126, 0.7152, 0.0722][index]!, 0);
     const contrast = (a: string, b: string) => (Math.max(luminance(a), luminance(b)) + 0.05)
       / (Math.min(luminance(a), luminance(b)) + 0.05);
-    const explanation = document.querySelector('summary')!;
+    const region = document.querySelector('main [aria-live="polite"].bg-surface')!;
+    const explanation = region.querySelector('.text-muted') ?? region;
     const text = getComputedStyle(explanation).color;
     const card = getComputedStyle(explanation.closest('.bg-surface')!).backgroundColor;
     return {

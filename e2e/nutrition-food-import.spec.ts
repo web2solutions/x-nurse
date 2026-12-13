@@ -318,24 +318,15 @@ test('AC-011.7 an unknown category lands on Outros and the food is flagged', asy
 
 test('AC-018.1 a missing snapshot file stops the run before any write', async () => {
   test.setTimeout(120_000);
-  const client = await db();
-  let before = 0;
-  try {
-    const { rows } = await client.query<{ n: number }>('SELECT count(*)::int AS n FROM foods');
-    before = rows[0]!.n;
-  } finally {
-    await client.end();
-  }
-
-  const out = importFoods('/tmp/e2e-food-snapshot-that-does-not-exist.json');
+  // The CLI must read the snapshot before it touches the database. Pointing it at a
+  // database that does not exist turns any premature query or write into a connection
+  // error, so the missing-file message proves the stop happened first. A food count on
+  // the shared database cannot prove this: parallel suites import foods of their own.
+  const missing = '/tmp/e2e-food-snapshot-that-does-not-exist.json';
+  const url = new URL(process.env.DATABASE_URL ?? 'postgres://invalid.invalid/');
+  url.pathname = '/xnurse_e2e_missing_snapshot_guard';
+  const out = importFoods(missing, { DATABASE_URL: url.toString() });
   expect(out).toContain('exit:2');
   expect(out).toContain('nothing written');
-
-  const after = await db();
-  try {
-    const { rows } = await after.query<{ n: number }>('SELECT count(*)::int AS n FROM foods');
-    expect(rows[0]!.n).toBe(before);
-  } finally {
-    await after.end();
-  }
+  expect(out).toContain(`food snapshot file not found: ${missing}`);
 });
