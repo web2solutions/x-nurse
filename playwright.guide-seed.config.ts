@@ -33,6 +33,9 @@ const env = {
   // one; CI exports no secret of its own.
   SITE_REFRESH_SECRET: process.env.SITE_REFRESH_SECRET
     ?? 'e2e-local-only-site-refresh-secret-0123456789abcdef',
+  // XNU-165: reads stay no-store here, as in the main suite; the site-cache suite owns the
+  // cache-on proof.
+  SITE_PUBLIC_READS_CACHE: 'off',
 } as Record<string, string>;
 
 export default defineConfig({

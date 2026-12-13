@@ -23,6 +23,7 @@
     "e2e": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/e2e/local-database.mjs",
     "e2e:empty-catalog": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/e2e/empty-catalog.mjs",
     "e2e:guide-seed": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/e2e/guide-seed.mjs",
+    "e2e:site-cache": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/e2e/site-cache.mjs",
     "operator:create": "bun run --filter @x-nurse/adapters operator:create",
     "import:programs": "bun run --filter @x-nurse/adapters import:programs",
     "import:foods": "bun run --filter @x-nurse/adapters import:foods",

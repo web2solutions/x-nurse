@@ -50,6 +50,10 @@ const env = {
   // .env, so a deterministic local-only secret keeps the signed round-trip real there too.
   SITE_REFRESH_SECRET: process.env.SITE_REFRESH_SECRET
     ?? 'e2e-local-only-site-refresh-secret-0123456789abcdef',
+  // XNU-165: these suites write beside the publish flow (the real seed command, direct SQL
+  // fixtures), so the site's tagged data cache stays off here; the dedicated site-cache suite
+  // (bun run e2e:site-cache) keeps it on and proves AC-019.1/AC-019.2 against the real cache.
+  SITE_PUBLIC_READS_CACHE: 'off',
   // XNU-158: the hourly PTAX job reads this endpoint; the suite serves bulletins from an
   // in-process stub on this port (e2e/exchange-rate.spec.ts), so the job never leaves localhost.
   PTAX_URL: process.env.PTAX_URL ?? `http://127.0.0.1:${ports.ptaxStub}/ptax`,
@@ -73,7 +77,10 @@ export default defineConfig({
   testDir: 'e2e',
   // The empty-catalog suite uses its own database: `bun run e2e:empty-catalog`.
   // Separate configs/databases: bun run e2e:empty-catalog and bun run e2e:guide-seed.
-  testIgnore: ['empty-catalog/**', 'guide-seed/**', 'development/**'],
+  // The site-cache suite (XNU-165) keeps the site's tagged data cache ON, so this
+  // config — which turns it off — must not pick its spec up; only
+  // playwright.site-cache.config.ts (bun run e2e:site-cache) may run it.
+  testIgnore: ['empty-catalog/**', 'guide-seed/**', 'development/**', 'site-cache/**'],
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
@@ -92,7 +99,7 @@ export default defineConfig({
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
       // A project testIgnore replaces the top-level one, so it repeats those folders.
-      testIgnore: ['empty-catalog/**', 'guide-seed/**', 'development/**', /legal-acceptance\.spec\.ts$/u],
+      testIgnore: ['empty-catalog/**', 'guide-seed/**', 'development/**', 'site-cache/**', /legal-acceptance\.spec\.ts$/u],
     },
     {
       name: 'legal',

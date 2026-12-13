@@ -6,12 +6,51 @@ import {
 const API_ORIGIN = process.env.API_ORIGIN ?? 'http://127.0.0.1:8788';
 
 /**
- * Public catalog reads (005/FR-019). Every request goes to the API with `no-store`, so a product
- * an operator publishes shows on the next page load. One retry keeps a dropped socket from
- * turning that load into an error page.
+ * Refresh scopes tagged on a cached public read (005/T-026). The backoffice publish
+ * confirmations revalidate exactly these tags through the signed `POST /internal/refresh`
+ * (002/FR-024): catalog writes confirm `catalog`, editorial writes confirm `editorial:<kind>`,
+ * and legal writes confirm `legal:<kind>`. Every other public read (stacks, training, food)
+ * rides the `catalog` scope, whose confirmations also re-render those pages; revalidating more
+ * tags than needed only re-renders, it never serves stale content.
+ */
+export function cacheTagsFor(input: string): string[] {
+  const path = new URL(input).pathname;
+  if (path.startsWith('/v1/public/editorial/')) {
+    return [`editorial:${path.split('/')[4] ?? ''}`];
+  }
+  if (path.startsWith('/v1/public/legal')) {
+    return ['legal:privacy', 'legal:terms'];
+  }
+  return ['catalog'];
+}
+
+/** The FR-019 self-refresh bound: a page a refresh missed re-fetches on its own after this. */
+export const SELF_REVALIDATE_SECONDS = 60;
+
+/**
+ * The tagged data cache stays on in every real deployment. The e2e suites set
+ * `SITE_PUBLIC_READS_CACHE=off` (playwright configs): they write beside the publish flow —
+ * the real seed command and direct SQL fixtures — and a refresh the site never received must
+ * not turn those writes into staleness a test cannot wait out. The dedicated site-cache suite
+ * keeps the cache on and proves AC-019.1 and AC-019.2 against the real cache.
+ */
+const publicReadsCacheEnabled = () => process.env.SITE_PUBLIC_READS_CACHE !== 'off';
+
+/**
+ * Public catalog reads (005/FR-019) through the tagged data cache of T-026. A response is
+ * cached under its refresh scopes and invalidated by the signed `/internal/refresh` hook after
+ * a publish or archive, so the next load shows the change (AC-019.1); the 60-second revalidate
+ * re-fetches on its own a refresh the site missed while down (AC-019.2). One retry keeps a
+ * dropped socket from turning that load into an error page.
  */
 const readCatalog = async (input: string, init?: RequestInit): Promise<Response> => {
-  const load = () => fetch(input, { ...init, cache: 'no-store' });
+  const load = () => fetch(input, publicReadsCacheEnabled()
+    ? {
+      ...init,
+      cache: 'force-cache',
+      next: { tags: cacheTagsFor(input), revalidate: SELF_REVALIDATE_SECONDS },
+    }
+    : { ...init, cache: 'no-store' });
   try {
     return await load();
   } catch (error) {

@@ -29,6 +29,9 @@ const env = {
   // one; CI exports no secret of its own.
   SITE_REFRESH_SECRET: process.env.SITE_REFRESH_SECRET
     ?? 'e2e-local-only-site-refresh-secret-0123456789abcdef',
+  // XNU-165: this suite asserts the empty-catalog states on a live database; reads stay
+  // no-store here, as in the main suite.
+  SITE_PUBLIC_READS_CACHE: 'off',
 } as Record<string, string>;
 
 const siteMode = process.env.E2E_SITE_PRODUCTION === '1' ? 'start' : 'dev --webpack';

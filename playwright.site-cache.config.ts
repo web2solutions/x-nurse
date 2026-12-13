@@ -1,0 +1,79 @@
+import './tools/tooling/optional-env.mjs';
+import { defineConfig, devices } from '@playwright/test';
+import EngineeringProcess from './tools/tooling/engineering-process.mjs';
+import { origins, ports } from './e2e/origins';
+
+// XNU-165: the site-cache suite. Run it with `bun run e2e:site-cache`, which creates and
+// migrates an isolated database and points DATABASE_URL at it before this file loads. Unlike
+// every other suite, the site's tagged data cache stays ON here: this is the production read
+// path (005/FR-019, T-026) and the specs prove AC-019.1 (a publish revalidates the cached read)
+// and AC-019.2 (a missed write is picked up by the 60-second self-revalidate). Real screens,
+// real API, real Postgres, on a database no other suite touches.
+if (process.env.E2E_SUITE !== 'site-cache') {
+  throw new Error('Run the site-cache suite with `bun run e2e:site-cache`.');
+}
+
+const tooling = new EngineeringProcess();
+const env = {
+  ...process.env,
+  API_PORT: String(ports.api),
+  API_ORIGIN: origins.api,
+  APP_ORIGIN: origins.web,
+  BACKOFFICE_ORIGIN: origins.backoffice,
+  APP_URL: origins.web,
+  SITE_URL: origins.site,
+  NEXT_PUBLIC_APP_URL: origins.web,
+  NEXT_PUBLIC_SITE_URL: origins.site,
+  ALLOWED_ORIGINS: [origins.backoffice, origins.site].join(','),
+  ATTEMPT_LIMIT_SCALE: '50',
+  GUIDE_SEED: 'off',
+  // XNU-156: same deterministic CI-only secret as playwright.config.ts, so the API's
+  // fail-closed boot (SITE_REFRESH_SECRET required) starts on every suite, not only the main
+  // one; CI exports no secret of its own.
+  SITE_REFRESH_SECRET: process.env.SITE_REFRESH_SECRET
+    ?? 'e2e-local-only-site-refresh-secret-0123456789abcdef',
+  // Deliberately no SITE_PUBLIC_READS_CACHE: this suite keeps the tagged data cache on, the
+  // production default; e2e/site-cache/tagged-cache.spec.ts is the proof that owns it.
+} as Record<string, string>;
+
+const siteMode = process.env.E2E_SITE_PRODUCTION === '1' ? 'start' : 'dev --webpack';
+
+export default defineConfig({
+  testDir: 'e2e/site-cache',
+  fullyParallel: false,
+  workers: 1,
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI
+    ? [['github'], ['html', { open: 'never', outputFolder: 'playwright-report-site-cache' }]]
+    : 'list',
+  expect: { timeout: 15_000 },
+  use: {
+    baseURL: origins.backoffice,
+    trace: 'retain-on-failure',
+  },
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  // Never reuse a running server: one started by another suite reads another database and may
+  // run with the tagged data cache off.
+  webServer: [
+    {
+      ...tooling.api(env),
+      url: `${origins.api}/v1/health`,
+      reuseExistingServer: false,
+      timeout: 60_000,
+    },
+    {
+      ...tooling.vite('backoffice-web', env, ports.backoffice),
+      url: origins.backoffice,
+      reuseExistingServer: false,
+      timeout: 60_000,
+    },
+    {
+      ...tooling.site(process.env.E2E_SITE_PRODUCTION === '1' ? { ...env, NODE_ENV: 'production' } : env, siteMode, ports.site),
+      url: `${origins.site}/calculadoras`,
+      reuseExistingServer: false,
+      // A cold Next compile on a busy machine can take more than two minutes.
+      timeout: 180_000,
+    },
+  ],
+});
