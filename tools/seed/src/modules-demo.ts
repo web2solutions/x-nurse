@@ -143,7 +143,11 @@ export default class ModulesDemo {
     };
   }
 
-  /** Two protocols with detail, one adjustment, and 30 days of dose history (012/FR-001..004). */
+  /**
+   * Two protocols with detail, one adjustment, and 30 days of dose history (012/FR-001..004).
+   * The usage demo may already have created protocols; then the first two are enriched instead,
+   * and the adjustment row is the block's marker.
+   */
   async #protocols(
     database: Database,
     owner: Database,
@@ -153,9 +157,18 @@ export default class ModulesDemo {
     const scheduleStore = new PostgresScheduleStore(database, vault);
     const inventoryStore = new PostgresInventoryStore(database);
     const existing = await scheduleStore.protocols(customer.groupId);
-    if (existing.length > 0) {
-      const [first] = existing;
-      return { protocolId: first?.id ?? null, count: 0, doses: 0 };
+    const [keptA, keptB] = existing;
+    if (keptA && (await scheduleStore.adjustments(customer.groupId, keptA.id)).length > 0) {
+      return { protocolId: keptA.id, count: 0, doses: 0 };
+    }
+    if (keptA) {
+      const doses = await this.#history(owner, scheduleStore, inventoryStore, customer, {
+        protocolId: keptA.id,
+        itemId: keptA.itemId,
+        otherProtocolId: keptB?.id ?? null,
+        otherItemId: keptB?.itemId ?? null,
+      });
+      return { protocolId: keptA.id, count: 0, doses };
     }
     const catalog = new PostgresCatalogStore(database).publicView();
     const items = await inventoryStore.items(customer.groupId, false);
@@ -167,15 +180,15 @@ export default class ModulesDemo {
     const testosterone = await itemOf('testosterone');
     requireSeedStep(bpc !== null && testosterone !== null, 'seed: module demo stock is missing.');
     const schedule = new DoseSchedule(scheduleStore, inventoryStore, this.#clock, this.#ids);
-    const first = await schedule.create(customer, {
+    const createdA = await schedule.create(customer, {
       itemId: bpc.id,
       doseMg: 0.5,
       frequency: 'daily',
       times: ['08:00'],
       state: 'active',
     });
-    requireSeedStep(first.status === 'ok', 'seed: module demo protocol A was not created.');
-    const second = await schedule.create(customer, {
+    requireSeedStep(createdA.status === 'ok', 'seed: module demo protocol A was not created.');
+    const createdB = await schedule.create(customer, {
       itemId: testosterone.id,
       doseMg: 250,
       frequency: 'weekly',
@@ -184,19 +197,41 @@ export default class ModulesDemo {
       times: ['09:00'],
       state: 'active',
     });
-    requireSeedStep(second.status === 'ok', 'seed: module demo protocol B was not created.');
-    const protocolA = first.value.id;
-    const protocolB = second.value.id;
+    requireSeedStep(createdB.status === 'ok', 'seed: module demo protocol B was not created.');
+    const doses = await this.#history(owner, scheduleStore, inventoryStore, customer, {
+      protocolId: createdA.value.id,
+      itemId: bpc.id,
+      otherProtocolId: createdB.value.id,
+      otherItemId: testosterone.id,
+    });
+    return { protocolId: createdA.value.id, count: 2, doses };
+  }
+
+  /** Detail, one adjustment, and 30 days of dose history on two existing protocols. */
+  async #history(
+    owner: Database,
+    scheduleStore: PostgresScheduleStore,
+    inventoryStore: PostgresInventoryStore,
+    customer: CustomerContext,
+    target: {
+      protocolId: string;
+      itemId: string;
+      otherProtocolId: string | null;
+      otherItemId: string | null;
+    },
+  ): Promise<number> {
     await owner.query(
       'UPDATE protocols SET started_on = CAST(:day AS date) WHERE id = :id',
-      { replacements: { day: day(-40), id: protocolA } },
+      { replacements: { day: day(-40), id: target.protocolId } },
     );
-    await owner.query(
-      'UPDATE protocols SET started_on = CAST(:day AS date) WHERE id = :id',
-      { replacements: { day: day(-35), id: protocolB } },
-    );
+    if (target.otherProtocolId !== null) {
+      await owner.query(
+        'UPDATE protocols SET started_on = CAST(:day AS date) WHERE id = :id',
+        { replacements: { day: day(-35), id: target.otherProtocolId } },
+      );
+    }
     const desk = new ProtocolDesk(scheduleStore, inventoryStore, this.#clock);
-    const detail = await desk.updateDetail(customer, protocolA, {
+    const detail = await desk.updateDetail(customer, target.protocolId, {
       description: 'Recuperação pós-treino, ciclo de oito semanas.',
       notes: 'Guardar o frasco na geladeira; revisar a dose na sexta semana.',
       plannedEnd: day(+16),
@@ -204,7 +239,7 @@ export default class ModulesDemo {
     requireSeedStep(detail.status === 'ok', 'seed: module demo detail was not saved.');
     await scheduleStore.insertAdjustment(customer.groupId, {
       id: this.#ids.next(),
-      protocolId: protocolA,
+      protocolId: target.protocolId,
       previousDoseMg: 0.25,
       newDoseMg: 0.5,
       previousFrequency: null,
@@ -229,36 +264,36 @@ export default class ModulesDemo {
       {
         replacements: {
           groupId: customer.groupId,
-          protocolId: protocolA,
-          itemId: bpc.id,
+          protocolId: target.protocolId,
+          itemId: target.itemId,
           startDay: day(-29),
         },
       },
     );
-    const [weekly] = await owner.query(
-      `INSERT INTO scheduled_doses (id, group_id, state, protocol_id, item_id, due_on, due_time,
-         dose_mg, decided_at, origin)
-       SELECT gen_random_uuid(), :groupId, 'taken', :protocolId, :itemId,
-              CAST(:startDay AS date) + n, '09:00', 250,
-              (CAST(:startDay AS date) + n)::timestamptz + interval '9 hours', 'manual'
-         FROM generate_series(0, 27) AS n
-        WHERE extract(dow from CAST(:startDay AS date) + n) = 1
-       ON CONFLICT (protocol_id, due_on, due_time) WHERE protocol_id IS NOT NULL DO NOTHING
-       RETURNING id`,
-      {
-        replacements: {
-          groupId: customer.groupId,
-          protocolId: protocolB,
-          itemId: testosterone.id,
-          startDay: day(-28),
+    let weeklyCount = 0;
+    if (target.otherProtocolId !== null && target.otherItemId !== null) {
+      const [weekly] = await owner.query(
+        `INSERT INTO scheduled_doses (id, group_id, state, protocol_id, item_id, due_on, due_time,
+           dose_mg, decided_at, origin)
+         SELECT gen_random_uuid(), :groupId, 'taken', :protocolId, :itemId,
+                CAST(:startDay AS date) + n, '09:00', 250,
+                (CAST(:startDay AS date) + n)::timestamptz + interval '9 hours', 'manual'
+           FROM generate_series(0, 27) AS n
+          WHERE extract(dow from CAST(:startDay AS date) + n) = 1
+         ON CONFLICT (protocol_id, due_on, due_time) WHERE protocol_id IS NOT NULL DO NOTHING
+         RETURNING id`,
+        {
+          replacements: {
+            groupId: customer.groupId,
+            protocolId: target.otherProtocolId,
+            itemId: target.otherItemId,
+            startDay: day(-28),
+          },
         },
-      },
-    );
-    return {
-      protocolId: protocolA,
-      count: 2,
-      doses: (taken as unknown[]).length + (weekly as unknown[]).length,
-    };
+      );
+      weeklyCount = (weekly as unknown[]).length;
+    }
+    return (taken as unknown[]).length + weeklyCount;
   }
 
   /** Eight weekly weight records and two photos of the last one (012/FR-010, FR-011). */
