@@ -182,8 +182,11 @@ export default class CoachController {
 
   posts(request: ApiRequest): Promise<ApiResponse> {
     const area = request.query.get('area') === 'blog' ? 'blog' : 'looksmaxxing';
-    return this.#deps.gate.run(request, async () => {
-      const posts = await new MemberWriting(this.#posts()).list(area);
+    return this.#deps.gate.run(request, async (customer) => {
+      // 011: the screen reads "texts stored in your account", so the list is scoped to
+      // the requester; the store's area-wide list is a store concern, not the route's.
+      const posts = (await new MemberWriting(this.#posts()).list(area))
+        .filter((post) => post.accountId === customer.accountId);
       return {
         status: 200,
         body: {
