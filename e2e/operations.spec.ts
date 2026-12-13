@@ -38,6 +38,9 @@ test('XNU-67 super admin re-runs a failed job and records a manual rate (AC-019.
                'failed', 1, 'E2E: conexão perdida')`,
       [failedRun],
     );
+    // The rate table is shared across the suite and a previous spec may have left automatic
+    // rows dated ahead of now; the manual rate below must be the newest row to become current.
+    await owner.query('DELETE FROM exchange_rates');
   } finally {
     await owner.end();
   }

@@ -92,13 +92,18 @@ test('AC-012.1 the hourly PTAX job changes the current rate, keeps history with 
   test.setTimeout(180_000);
   const server = await startStub();
   // Rows and runs persist in the shared e2e database across suite runs; only this spec writes
-  // automatic rates, so clear them and keep every count below exact.
-  const wipe = await db();
-  try {
-    await wipe.query("DELETE FROM exchange_rates WHERE source = 'automatic'");
-  } finally {
-    await wipe.end();
-  }
+  // automatic rates. The bulletins are dated ahead of now so the "next hour" case is provable,
+  // which would leave a future-dated automatic row that outranks any manual rate a later spec
+  // registers (operations.spec.ts). Clean the table on the way in and on the way out.
+  const wipe = async () => {
+    const client = await db();
+    try {
+      await client.query("DELETE FROM exchange_rates WHERE source = 'automatic'");
+    } finally {
+      await client.end();
+    }
+  };
+  await wipe();
   try {
     // The job route authorizes the job secret only, never a member or operator token.
     const refused = await request.post(`${api}/v1/jobs/exchange-rate`, {
@@ -154,5 +159,6 @@ test('AC-012.1 the hourly PTAX job changes the current rate, keeps history with 
     await expect(job.locator('[data-testid^="run-"]').first()).toContainText('Parcial');
   } finally {
     server.close();
+    await wipe();
   }
 });
