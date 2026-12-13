@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { GuideModel, type RoutePlan, type Rhythm, type Stage, type StudyKind, type Tier } from '../../../guide-model';
-import DayClock, { type FoodNote } from '../../../day-clock';
+import DayClock, { type FoodNote, type Moment } from '../../../day-clock';
 import { usePhase, usePreparation } from './guide-sync';
 
 const n = GuideModel.number;
