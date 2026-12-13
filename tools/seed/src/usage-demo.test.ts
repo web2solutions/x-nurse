@@ -96,7 +96,7 @@ describe('demo accounts (006/FR-023)', () => {
     }
   });
 
-  it('skips until the catalog and the meal foods exist, then stocks five accounts once', async () => {
+  it('skips until the catalog and the meal foods exist, then stocks twelve accounts once', async () => {
     const database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);
     try {
@@ -116,7 +116,7 @@ describe('demo accounts (006/FR-023)', () => {
         const env = { HEALTH_FIELD_KEYS: key };
         const first = await new UsageDemo().apply(stocked, null, env);
         expect(first).toMatchObject({
-          skipped: null, accounts: 5, operator: false, items: 40, routines: 5, meals: 25,
+          skipped: null, accounts: 12, operator: false, items: 96, routines: 12, meals: 60,
         });
         const withOperator = await new UsageDemo().apply(stocked, stocked, env);
         expect(withOperator).toMatchObject({
@@ -144,7 +144,7 @@ describe('demo accounts (006/FR-023)', () => {
                   (SELECT count(*)::int FROM exchange_rates) AS rates`,
         );
         expect(support).toEqual([{
-          sealed: 5,
+          sealed: 12,
           deletions: 1,
           feedback: 4,
           notes: 1,
@@ -179,7 +179,13 @@ describe('demo accounts (006/FR-023)', () => {
              (SELECT count(*)::int FROM operators) AS operators`,
         );
         expect(counts).toEqual([{
-          accounts: 5, items: 40, protocols: 40, routines: 5, meals: 25, settings: 5, operators: 5,
+          accounts: 12,
+          items: 96,
+          protocols: 96,
+          routines: 12,
+          meals: 60,
+          settings: 12,
+          operators: 5,
         }]);
         const [operators] = await stocked.query("SELECT email, array_to_string(roles, ',') AS roles FROM operators ORDER BY email");
         expect(operators).toEqual(demoOperators

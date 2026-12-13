@@ -178,7 +178,7 @@ describe('seed command (006/FR-021, FR-022)', () => {
     }
   });
 
-  it('stocks the five demo accounts from the committed snapshots', async () => {
+  it('stocks the twelve demo accounts from the committed snapshots', async () => {
     const database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);
     try {
@@ -206,10 +206,10 @@ describe('seed command (006/FR-021, FR-022)', () => {
       expect(report.foods.upserts).toBeGreaterThan(200);
       expect(report.demo).toMatchObject({
         skipped: null,
-        accounts: 5,
-        items: 40,
-        routines: 5,
-        meals: 25,
+        accounts: 12,
+        items: 96,
+        routines: 12,
+        meals: 60,
       });
       const second = await cli.run(
         env,
@@ -226,7 +226,7 @@ describe('seed command (006/FR-021, FR-022)', () => {
     } finally {
       await database.close();
     }
-  }, 180_000);
+  }, 300_000);
 
   it('closes the migration connection when a write fails', async () => {
     const { dir, compounds, foods } = files([compound], [food]);

@@ -231,6 +231,15 @@ export function TodayPage() {
         <Card>
           <CardHeader><CardTitle className="flex items-center gap-2"><AlertTriangle className="size-4 text-warning" aria-hidden />Alertas de estoque</CardTitle></CardHeader>
           <CardContent className="space-y-4">
+            {list.length > 0 ? (
+              <div className="space-y-2">
+                <p className="text-sm font-medium">Andamento do dia</p>
+                <Progress value={(taken / list.length) * 100} tone={taken === list.length ? 'success' : 'primary'} label={`${taken} de ${list.length} doses feitas`} />
+                <p className="text-xs text-subtle">
+                  {`${taken} feitas · ${list.filter((dose) => dose.state === 'rejected').length} rejeitadas · ${list.filter((dose) => dose.state === 'pending').length} pendentes`}
+                </p>
+              </div>
+            ) : null}
             {low.length === 0 ? <p className="text-sm text-subtle">Nenhum item abaixo de 25%.</p> : null}
             {low.map((item) => {
               const percent = Math.round((item.remainingMg / item.totalMg) * 100);
@@ -250,9 +259,8 @@ export function TodayPage() {
       <Dialog open={editing !== null} onClose={() => setEditing(null)} title="Editar dose" description="A quantidade e a nota valem para esta dose pendente. A unidade do estoque é mg.">
         {editing ? (
           <form key={editing.id} onSubmit={saveDose} className="space-y-4">
-            <Field label="Dose (mg)">{(id) => <Input id={id} name="dose" inputMode="decimal" pattern="[0-9]+([.,][0-9]+)?" autoComplete="off" required defaultValue={String(editing.doseMg)} />}</Field>
-            <Field label="Unidade">{(id) => <Input id={id} name="unit" defaultValue="mg" readOnly />}</Field>
-            <Field label="Nota">{(id) => <Input id={id} name="note" maxLength={280} defaultValue={editing.note ?? ''} />}</Field>
+            <Field label="Dose (mg)" hint="A unidade do estoque é mg. Este número vale só para esta dose pendente.">{(id) => <Input id={id} name="dose" inputMode="decimal" pattern="[0-9]+([.,][0-9]+)?" autoComplete="off" required defaultValue={String(editing.doseMg)} />}</Field>
+            <Field label="Nota" hint="Opcional. Até 280 caracteres. Aparece ao lado da dose.">{(id) => <Input id={id} name="note" maxLength={280} defaultValue={editing.note ?? ''} />}</Field>
             <div className="flex justify-end gap-2">
               <Button type="button" variant="ghost" onClick={() => setEditing(null)}>Cancelar</Button>
               <Button type="submit">Salvar dose</Button>
@@ -261,7 +269,7 @@ export function TodayPage() {
         ) : null}
       </Dialog>
 
-      <Dialog open={batching} onClose={() => setBatching(false)} title="Lote retroativo" description="A soma é descontada do estoque. Se ela fecha a dose de hoje, essa dose fica confirmada.">
+      <Dialog open={batching} onClose={() => setBatching(false)} title="Confirmar lote" description="Duas aplicações já feitas, em mg. A soma sai do item em uso. Se ela fecha a dose de hoje, essa dose fica confirmada.">
         <form onSubmit={saveBatch} className="space-y-4">
           <Field label="Item em uso">{(id) => (
             <Select id={id} name="item" required defaultValue="">

@@ -2,7 +2,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router';
 import {
   Apple,
   CalendarDays, ClipboardList, Dumbbell, FlaskConical, Home, LineChart, LogOut,
-  Gift, MessageSquare, Newspaper, Package, Receipt, Settings, Sparkles, Trophy,
+  Gift, MessageSquare, Newspaper, Package, Settings, Sparkles, Trophy,
   Share2, UserRound, Users,
 } from 'lucide-react';
 import {
@@ -16,9 +16,7 @@ const main: NavItem[] = [
   { href: '/agenda', label: 'Agenda', icon: <CalendarDays /> },
   { href: '/estoque', label: 'Estoque', icon: <Package /> },
   { href: '/treinos', label: 'Treinos', icon: <Dumbbell /> },
-  {
-    href: '/protocolos', label: 'Protocolos', icon: <ClipboardList />, poc: true,
-  },
+  { href: '/protocolos', label: 'Protocolos', icon: <ClipboardList /> },
   { href: '/nutricao', label: 'Nutrição', icon: <Apple /> },
   { href: '/estimativa', label: 'Estimativa', icon: <FlaskConical /> },
   { href: '/aparencia', label: 'Aparência', icon: <Sparkles /> },
@@ -26,22 +24,12 @@ const main: NavItem[] = [
 ];
 const track: NavItem[] = [
   { href: '/treinos/ranking', label: 'Ranking', icon: <Trophy /> },
-  {
-    href: '/progresso', label: 'Progresso', icon: <LineChart />, poc: true,
-  },
-  {
-    href: '/exames', label: 'Exames', icon: <FlaskConical />, poc: true,
-  },
-  {
-    href: '/pedidos', label: 'Pedidos e gastos', icon: <Receipt />, poc: true,
-  },
+  { href: '/progresso', label: 'Progresso', icon: <LineChart /> },
 ];
 const account: NavItem[] = [
   { href: '/perfil', label: 'Meu perfil', icon: <UserRound /> },
   { href: '/grupo', label: 'Grupo e membros', icon: <Users /> },
-  {
-    href: '/compartilhar', label: 'Compartilhar', icon: <Share2 />, poc: true,
-  },
+  { href: '/compartilhar', label: 'Compartilhar', icon: <Share2 /> },
   { href: '/configuracoes', label: 'Configurações', icon: <Settings /> },
   { href: '/indicar', label: 'Indicar amigos', icon: <Gift /> },
   { href: '/feedback', label: 'Enviar feedback', icon: <MessageSquare /> },

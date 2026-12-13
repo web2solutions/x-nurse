@@ -2,12 +2,10 @@ import { expect, test } from '@playwright/test';
 import { signUpCustomer } from './support';
 
 // 009/FR-003, FR-008 (XNU-87): the rich-layout wave for the customer web app.
-// Pending routes show a badge and a designed coming-soon page; unknown URLs get a real
-// 404; the topbar names the screen; empty lists render designed empty
-// states; the locale is pt-BR end to end. After the schedule/inventory APIs landed,
-// the lists are the real ones: a fresh account sees the empty states derived from the
-// API responses. Everything runs against the real screen, real API, and real Postgres,
-// on the ports of e2e/origins.ts (E2E_PORT_OFFSET moves the whole stack).
+// Unknown URLs get a real 404; the topbar names the screen; empty lists render designed
+// empty states; the locale is pt-BR end to end. A fresh account sees the empty states
+// derived from the API responses. Everything runs against the real screen, real API, and
+// real Postgres, on the ports of e2e/origins.ts (E2E_PORT_OFFSET moves the whole stack).
 
 test('desktop: pending routes, real 404, topbar title, locale, and empty states', async ({ page, request }) => {
   test.setTimeout(90_000);
@@ -21,22 +19,18 @@ test('desktop: pending routes, real 404, topbar title, locale, and empty states'
   await expect(page.getByTestId('empty-doses')).toBeVisible();
   await expect(page.getByTestId('empty-doses')).toContainText('Nenhuma dose hoje');
 
-  // Pending nav items announce themselves and lead to a designed coming-soon page.
   const sidebar = page.getByRole('navigation', { name: 'Principal' });
-  const pending = sidebar.getByRole('link', { name: /Protocolos/u });
-  await expect(pending).toHaveAttribute('aria-disabled', 'true');
-  await expect(pending).toContainText(/em breve/iu);
-  // aria-disabled links are not actionable for Playwright; the destination is what matters.
-  await page.goto('/protocolos');
+  const protocols = sidebar.getByRole('link', { name: 'Protocolos' });
+  await expect(protocols).not.toHaveAttribute('aria-disabled', 'true');
+  await protocols.click();
   await expect(page).toHaveURL(/\/protocolos$/u);
-  await expect(page.getByTestId('coming-soon')).toBeVisible();
-  await expect(page.getByTestId('coming-soon')).toContainText('Em breve');
-  await expect(page.getByTestId('coming-soon')).not.toContainText('POC');
+  await expect(page.getByTestId('coming-soon')).toHaveCount(0);
   await expect(page.getByTestId('topbar-title')).toHaveText('Protocolos');
-  await page.getByRole('link', { name: 'Voltar para Hoje' }).click();
+  await expect(page.getByTestId('empty-protocols')).toContainText('Nenhum protocolo');
+  await sidebar.getByRole('link', { name: 'Hoje' }).click();
   await expect(page).toHaveURL(/\/hoje$/u);
 
-  // An unknown URL is a real 404, distinct from a coming-soon page.
+  // An unknown URL is a real 404.
   await page.goto('/rota-inexistente');
   await expect(page.getByTestId('not-found')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Página não encontrada' })).toBeVisible();
@@ -70,7 +64,7 @@ test('mobile: header carries the brand, and the bottom bar prioritizes Protocolo
   await expect(bar.getByRole('link', { name: 'Protocolos' })).toBeVisible();
   await expect(bar.getByRole('link', { name: 'Configurações' })).toHaveCount(0);
 
-  // The coming-soon page works on the narrow viewport as well.
   await page.goto('/protocolos');
-  await expect(page.getByTestId('coming-soon')).toBeVisible();
+  await expect(page.getByTestId('coming-soon')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Protocolos' })).toBeVisible();
 });

@@ -4,6 +4,7 @@ import {
   Button, Card, CardContent, CardHeader, CardTitle, Input, PageHeader,
 } from '@x-nurse/ui';
 import { api } from '../api';
+import { MeasureBars } from '../measure-bars';
 import {
   bodyFatRow, formulaLabels, NutritionNav, nutritionNotice, useToken,
 } from './nutrition-hooks';
@@ -124,11 +125,25 @@ export function NutritionMeasurementsPage() {
           <CardContent className="space-y-1 text-sm" data-testid="body-fat-results">
             {results.length === 0 ? (
               <p className="text-subtle">Complete as medidas para ver os resultados.</p>
-            ) : results.map((result) => (
-              <p key={result.formula} data-testid={`body-fat-${result.formula}`}>
-                {`${formulaLabels[result.formula] ?? result.formula}: ${bodyFatRow(result)}`}
-              </p>
-            ))}
+            ) : (
+              <>
+                <MeasureBars
+                  caption="Percentual por fórmula"
+                  scale={100}
+                  items={results.map((result) => ({
+                    key: result.formula,
+                    label: formulaLabels[result.formula] ?? result.formula,
+                    value: result.percent,
+                    text: bodyFatRow(result),
+                  }))}
+                />
+                {results.map((result) => (
+                  <p key={result.formula} data-testid={`body-fat-${result.formula}`}>
+                    {`${formulaLabels[result.formula] ?? result.formula}: ${bodyFatRow(result)}`}
+                  </p>
+                ))}
+              </>
+            )}
           </CardContent>
         </Card>
       </section>

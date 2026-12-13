@@ -143,7 +143,7 @@ test('AC-004.1 protein totals exclude leucine, which shows as detail', async ({ 
   await signInMemberUi(page, a.email);
   await openNutrition(page);
   await expect(page.getByTestId('nutrition-totals')).toContainText('Proteína 20.0 g');
-  await expect(page.getByTestId(`diary-detail-${entryId}`)).toContainText('leucine 2.0 g');
+  await expect(page.getByTestId(`diary-detail-${entryId}`)).toContainText('Leucina 2.0 g');
 });
 
 test('AC-010.1 logging a Suplementos food creates no stock movement, dose, or compound link', async ({ request }) => {

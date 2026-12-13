@@ -4,6 +4,7 @@ import {
   Card, EmptyState, PageHeader, TBody, TD, TH, THead, TR, Table,
 } from '@x-nurse/ui';
 import { api } from '../api';
+import { MeasureBars } from '../measure-bars';
 import { useSession } from '../session';
 
 /** Public ranking from completed sessions and reactions (XNU-129). */
@@ -29,6 +30,26 @@ export function RankingPage() {
         />
       ) : (
         <Card>
+          <div className="space-y-4 p-4">
+            <MeasureBars
+              caption="Sessões concluídas"
+              items={rows.map((row) => ({
+                key: row.accountId,
+                label: row.displayName,
+                value: row.completedSessions,
+                text: String(row.completedSessions),
+              }))}
+            />
+            <MeasureBars
+              caption="Reações"
+              items={rows.map((row) => ({
+                key: row.accountId,
+                label: row.displayName,
+                value: row.reactionCount,
+                text: String(row.reactionCount),
+              }))}
+            />
+          </div>
           <Table>
             <THead>
               <TR>

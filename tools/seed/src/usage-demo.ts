@@ -1,10 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import {
   CustomerSignUp,
+  DoseSchedule,
   InventoryKeeper,
   LogDiaryEntry,
   NutritionMember,
   StartProgram,
+  TrainingSessions,
   type AccountRecord,
   type CustomerContext,
 } from '@x-nurse/application';
@@ -16,6 +18,7 @@ import {
   PostgresAuthStore,
   PostgresCatalogStore,
   PostgresDiaryStore,
+  PostgresExerciseStore,
   PostgresFoodStore,
   PostgresInventoryStore,
   PostgresMeasurementStore,
@@ -24,6 +27,7 @@ import {
   PostgresProgramStore,
   PostgresRoutineStore,
   PostgresScheduleStore,
+  PostgresSessionStore,
   PostgresWeightStore,
   RandomTokens,
   SystemClock,
@@ -107,6 +111,76 @@ const people: readonly Person[] = [
     activity: 'active',
     goal: 'gain-muscle',
     title: 'Plano de condicionamento',
+  },
+  {
+    email: 'cliente-6@x-nurse.test',
+    sex: 'male',
+    birth: '1993-02-14',
+    height: 175,
+    weight: 76,
+    activity: 'moderate',
+    goal: 'lose-fat',
+    title: 'Plano de corte',
+  },
+  {
+    email: 'cliente-7@x-nurse.test',
+    sex: 'female',
+    birth: '1998-06-21',
+    height: 165,
+    weight: 61,
+    activity: 'active',
+    goal: 'gain-muscle',
+    title: 'Plano de volume',
+  },
+  {
+    email: 'cliente-8@x-nurse.test',
+    sex: 'male',
+    birth: '1979-12-02',
+    height: 180,
+    weight: 88,
+    activity: 'sedentary',
+    goal: 'lose-fat',
+    title: 'Plano de retorno',
+  },
+  {
+    email: 'cliente-9@x-nurse.test',
+    sex: 'female',
+    birth: '1991-08-30',
+    height: 172,
+    weight: 68,
+    activity: 'athlete',
+    goal: 'maintain',
+    title: 'Plano de manutenção',
+  },
+  {
+    email: 'cliente-10@x-nurse.test',
+    sex: 'male',
+    birth: '1986-05-17',
+    height: 177,
+    weight: 79,
+    activity: 'active',
+    goal: 'gain-muscle',
+    title: 'Plano de força curta',
+  },
+  {
+    email: 'cliente-11@x-nurse.test',
+    sex: 'female',
+    birth: '1994-10-11',
+    height: 160,
+    weight: 55,
+    activity: 'moderate',
+    goal: 'maintain',
+    title: 'Plano leve',
+  },
+  {
+    email: 'cliente-12@x-nurse.test',
+    sex: 'male',
+    birth: '1982-03-25',
+    height: 185,
+    weight: 94,
+    activity: 'athlete',
+    goal: 'gain-muscle',
+    title: 'Plano de carga',
   },
 ];
 
@@ -255,9 +329,10 @@ async function insertOperator(
 }
 
 /**
- * Five local customer accounts and five operators (one per role, one with two roles), each
- * customer stocking three peptides, two steroids, and three supplements, plus a meal day and
- * a training plan (006/FR-023).
+ * Twelve local customer accounts and five operators (one per role, one with two roles). Each
+ * customer stocks three peptides, two steroids, and three supplements, logs a meal day, keeps
+ * a training plan, opens daily protocols, confirms doses, finishes a session, and records
+ * two weeks of weight (006/FR-023).
  * Production never creates them. A second run changes nothing.
  */
 export default class UsageDemo {
@@ -632,6 +707,7 @@ export default class UsageDemo {
     const items = await this.#stock(database, vault, customer);
     const loggedMeals = await this.#nutrition(database, vault, account.id, person, foods);
     const routines = await this.#training(database, account.id, person.title);
+    await this.#activity(database, vault, customer, account.id, person);
     return {
       accounts: created,
       items,
@@ -794,6 +870,124 @@ export default class UsageDemo {
     const built = await programs.build(accountId, { title, days: trainingDays });
     requireSeedStep(built.status === 'ok', `seed: the training plan was not saved (${built.status}).`);
     return 1;
+  }
+
+  /** Protocols, confirmed doses, one finished session, measurements, and a weight trail.
+   * A later run leaves protocols and sessions that already exist. */
+  async #activity(
+    database: Database,
+    vault: HealthFieldVault,
+    customer: CustomerContext,
+    accountId: string,
+    person: Person,
+  ): Promise<void> {
+    const inventory = new PostgresInventoryStore(database);
+    const schedule = new DoseSchedule(
+      new PostgresScheduleStore(database, vault),
+      inventory,
+      this.#clock,
+      this.#ids,
+    );
+    const planned = await schedule.today(customer);
+    if (!planned.doses.some((dose) => dose.state === 'taken')) {
+      const protocols = await schedule.protocols(customer);
+      const chosen = (await inventory.items(customer.groupId, false))
+        .filter((item) => item.state === 'in_use')
+        .slice(0, 3);
+      const scheduled = await chosen.reduce(async (previous, item) => {
+        const ids = await previous;
+        const protocol = protocols.find((row) => row.itemId === item.id && row.state === 'active');
+        if (!protocol) {
+          return ids;
+        }
+        const edited = await schedule.edit(customer, protocol.id, {
+          itemId: item.id,
+          doseMg: 0.25,
+          frequency: 'daily',
+          times: ['08:00'],
+          weekdays: [],
+        });
+        requireSeedStep(
+          edited.status === 'ok',
+          `seed: protocol ${protocol.name} was not scheduled (${edited.status}).`,
+        );
+        return [...ids, protocol.id];
+      }, Promise.resolve([] as string[]));
+      const day = await schedule.today(customer);
+      const pending = day.doses.filter((dose) => (
+        dose.state === 'pending' && scheduled.includes(dose.protocolId)
+      ));
+      await pending.slice(0, Math.max(0, pending.length - 1)).reduce(async (previous, dose) => {
+        await previous;
+        const decided = await schedule.confirm(customer, dose.id);
+        requireSeedStep(decided.status === 'ok', `seed: ${dose.name} was not confirmed.`);
+      }, Promise.resolve());
+    }
+
+    const sessions = new TrainingSessions(
+      new PostgresSessionStore(database, accountId),
+      new PostgresRoutineStore(database),
+      new PostgresExerciseStore(database),
+      this.#clock,
+      this.#ids,
+      (at) => UsageDemo.#day(at),
+    );
+    if ((await sessions.history(accountId)).length === 0) {
+      const opened = await sessions.openDraft(accountId, {});
+      if (opened.status !== 'ok') {
+        throw new Error('seed: the training session was not opened.');
+      }
+      const sets = [
+        ['Agachamento', 60],
+        ['Supino reto', 40],
+        ['Remada curvada', 40],
+      ] as const;
+      await sets.reduce(async (previous, [name, load]) => {
+        await previous;
+        const logged = await sessions.logSet(accountId, opened.value.id, {
+          exerciseName: name,
+          loadKg: load,
+          reps: 8,
+          kind: 'work',
+        });
+        requireSeedStep(logged.status === 'ok', `seed: set ${name} was refused.`);
+      }, Promise.resolve());
+      const done = await sessions.complete(accountId, opened.value.id);
+      requireSeedStep(done.status === 'ok', 'seed: the training session was not completed.');
+    }
+
+    const today = UsageDemo.#day(this.#clock.now());
+    const weights = new PostgresWeightStore(database);
+    await Array.from({ length: 14 }, (_, index) => index).reduce(async (previous, index) => {
+      await previous;
+      const ago = 13 - index;
+      await weights.upsert(
+        accountId,
+        UsageDemo.#shift(today, -ago),
+        Math.round((person.weight - ago * 0.1) * 10) / 10,
+        this.#clock.now(),
+      );
+    }, Promise.resolve());
+    const nutrition = new NutritionMember({
+      profiles: new PostgresProfileStore(database, vault, this.#clock),
+      settings: new PostgresNutritionSettingsStore(database),
+      measurements: new PostgresMeasurementStore(database),
+      weights,
+    });
+    const measured = await nutrition.saveMeasurement(accountId, today, {
+      values: {
+        waistCm: Math.round(person.height * 0.45),
+        neckCm: Math.round(person.height * 0.22),
+        hipCm: Math.round(person.height * 0.55),
+      },
+    });
+    requireSeedStep(measured.status === 'ok', `seed: ${person.email} measurements were refused.`);
+  }
+
+  static #shift(day: string, days: number): string {
+    const date = new Date(`${day}T12:00:00Z`);
+    date.setUTCDate(date.getUTCDate() + days);
+    return date.toISOString().slice(0, 10);
   }
 
   static #day(at: Date): string {

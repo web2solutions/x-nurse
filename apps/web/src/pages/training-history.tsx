@@ -4,6 +4,7 @@ import {
   Table, TBody, TD, TH, THead, TR,
 } from '@x-nurse/ui';
 import { api } from '../api';
+import { MeasureBars } from '../measure-bars';
 import { ListEmpty } from '../empty';
 import { Skeleton } from '../skeletons';
 import { kg, useToken } from './training-hooks';
@@ -103,11 +104,22 @@ export function TrainingHistoryPage() {
     }
     return (
       <>
-        {rows.map((row) => (
-          <Badge key={row.muscle} variant="default" data-testid={`volume-${row.muscle}`}>
-            {row.muscle} · {row.workSets} séries de trabalho
-          </Badge>
-        ))}
+        <MeasureBars
+          caption="Séries de trabalho"
+          items={rows.map((row) => ({
+            key: row.muscle,
+            label: row.muscle,
+            value: row.workSets,
+            text: `${row.workSets} séries`,
+          }))}
+        />
+        <div className="flex flex-wrap gap-2">
+          {rows.map((row) => (
+            <Badge key={row.muscle} variant="default" data-testid={`volume-${row.muscle}`}>
+              {row.muscle} · {row.workSets} séries de trabalho
+            </Badge>
+          ))}
+        </div>
         {unclassified > 0 ? (
           <p className="w-full text-sm text-subtle" data-testid="volume-unclassified">
             {unclassified}
@@ -177,7 +189,7 @@ export function TrainingHistoryPage() {
 
       <Card>
         <CardHeader><CardTitle>Volume por músculo</CardTitle></CardHeader>
-        <CardContent className="flex flex-wrap gap-2">
+        <CardContent className="space-y-3">
           {volumeBadges()}
         </CardContent>
       </Card>

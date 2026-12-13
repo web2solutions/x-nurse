@@ -13,17 +13,30 @@ import {
   Select,
 } from '@x-nurse/ui';
 import { api } from '../api';
+import { MeasureBars } from '../measure-bars';
+import { nutrientLabel } from '../nutrient-labels';
 import { NutritionNav, nutritionNotice, useToken } from './nutrition-hooks';
 
 const units = ['g', 'oz', 'lb', 'scoop', 'unit'] as const;
 
 const unitLabels: Record<(typeof units)[number], string> = {
-  g: 'g',
-  oz: 'oz',
-  lb: 'lb',
-  scoop: 'scoop',
+  g: 'gramas (g)',
+  oz: 'onça (oz)',
+  lb: 'libra (lb)',
+  scoop: 'medida da embalagem (scoop)',
   unit: 'unidade',
 };
+
+function summed(
+  entries: { nutrients: Record<string, number | null> }[],
+  key: string,
+): number | null {
+  const values = entries
+    .map((entry) => entry.nutrients[key])
+    .filter((value): value is number => value !== null && value !== undefined);
+  if (!values.length) return null;
+  return values.reduce((total, value) => total + value, 0);
+}
 
 /** The member diary (008/FR-003): search, log, edit grams, delete, and the day totals. */
 export function NutritionPage() {
@@ -65,8 +78,23 @@ export function NutritionPage() {
   });
 
   const entries = diary.data ?? [];
-  const proteinTotal = entries.reduce((total, entry) => total + (entry.nutrients.protein ?? 0), 0);
-  const calorieTotal = entries.reduce((total, entry) => total + (entry.nutrients.calories ?? 0), 0);
+  const proteinTotal = summed(entries, 'protein');
+  const calorieTotal = summed(entries, 'calories');
+  const carbohydrateTotal = summed(entries, 'carbohydrate');
+  const fatTotal = summed(entries, 'fat');
+  const macroBars = [
+    proteinTotal === null ? null : {
+      key: 'protein', label: 'Proteína', value: proteinTotal, text: `${proteinTotal.toFixed(1)} g`,
+    },
+    carbohydrateTotal === null ? null : {
+      key: 'carbohydrate', label: 'Carboidrato', value: carbohydrateTotal, text: `${carbohydrateTotal.toFixed(1)} g`,
+    },
+    fatTotal === null ? null : {
+      key: 'fat', label: 'Gordura', value: fatTotal, text: `${fatTotal.toFixed(1)} g`,
+    },
+  ].filter((item): item is {
+    key: string; label: string; value: number; text: string;
+  } => item !== null);
   const failed = log.isError || edit.isError || remove.isError;
 
   return (
@@ -167,10 +195,11 @@ export function NutritionPage() {
           <Card>
             <CardHeader>
               <CardTitle data-testid="nutrition-totals">
-                {`Proteína ${proteinTotal.toFixed(1)} g · ${calorieTotal.toFixed(0)} kcal`}
+                {`Proteína ${(proteinTotal ?? 0).toFixed(1)} g · ${(calorieTotal ?? 0).toFixed(0)} kcal`}
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-2">
+            <CardContent className="space-y-3">
+              {macroBars.length > 0 ? <MeasureBars caption="Macros do dia" items={macroBars} /> : null}
               {entries.map((entry) => (
                 <div
                   key={entry.id}
@@ -186,21 +215,24 @@ export function NutritionPage() {
                     {Object.entries(entry.nutrients)
                       .filter(([key, value]) => value !== null
                         && !['calories', 'protein', 'carbohydrate', 'fat'].includes(key))
-                      .map(([key, value]) => `${key} ${value!.toFixed(1)} g`)
+                      .map(([key, value]) => `${nutrientLabel(key)} ${value!.toFixed(1)} g`)
                       .join(' · ') || '—'}
                   </span>
-                  <Input
-                    data-testid={`diary-grams-${entry.id}`}
-                    aria-label={`Gramas de ${entry.foodName ?? 'alimento'}`}
-                    className="w-24"
-                    type="number"
-                    min="0"
-                    value={editing[entry.id] ?? String(entry.grams)}
-                    onChange={(event) => setEditing({
-                      ...editing,
-                      [entry.id]: event.target.value,
-                    })}
-                  />
+                  <label className="flex items-center gap-1 text-xs text-subtle">
+                    Gramas
+                    <Input
+                      data-testid={`diary-grams-${entry.id}`}
+                      aria-label={`Gramas de ${entry.foodName ?? 'alimento'}`}
+                      className="w-24"
+                      type="number"
+                      min="0"
+                      value={editing[entry.id] ?? String(entry.grams)}
+                      onChange={(event) => setEditing({
+                        ...editing,
+                        [entry.id]: event.target.value,
+                      })}
+                    />
+                  </label>
                   <Button
                     variant="outline"
                     size="sm"
