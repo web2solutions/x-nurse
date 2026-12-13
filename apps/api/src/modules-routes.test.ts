@@ -272,6 +272,44 @@ describe('modules routes (012/FR-001..FR-042)', () => {
       expect((await call('POST', '/v1/app/sharing/calendar/revoke', token)).status).toBe(204);
       expect((await call('GET', `/v1/public/calendar/${calendarToken}`)).status).toBe(404);
       expect((await call('POST', '/v1/app/sharing/calendar/revoke', token)).status).toBe(404);
+
+      // A linked member (decision 0011): owner-only desks refuse with 403 owner_only, the
+      // member-scoped desks stay open (012/AC-042.1).
+      await call('POST', '/v1/app/auth/sign-up', undefined, {
+        email: 'theo@example.com', password: 'correct horse battery', timeZone: 'UTC',
+      });
+      const linkedConfirm = /confirmar#([\w-]+)/u.exec(JSON.parse(sent.at(-1)!).Text as string)![1];
+      await call('POST', '/v1/app/auth/confirm', undefined, { token: linkedConfirm });
+      const [moved] = await database.query(
+        `UPDATE accounts SET group_id = (SELECT group_id FROM accounts WHERE email = 'dono@example.com')
+         WHERE email = 'theo@example.com' RETURNING id, group_id`,
+      ) as { id: string; group_id: string }[];
+      await database.query(
+        'DELETE FROM members WHERE account_id = :accountId',
+        { replacements: { accountId: moved[0]!.id } },
+      );
+      await database.query(
+        `INSERT INTO members (id, group_id, account_id, name, role)
+         VALUES ('00000000-0000-4000-8000-0000000000f1', :groupId, :accountId, 'Theo', 'dependent')`,
+        { replacements: { groupId: moved[0]!.group_id, accountId: moved[0]!.id } },
+      );
+      const linkedSigned = await call('POST', '/v1/app/auth/sign-in', undefined, {
+        email: 'theo@example.com', password: 'correct horse battery',
+      });
+      const linkedToken = linkedSigned.body.accessToken as string;
+      const refusals = await Promise.all(
+        ['/v1/app/orders', '/v1/app/spending', '/v1/app/sharing']
+          .map((path) => call('GET', path, linkedToken)),
+      );
+      refusals.forEach((refused) => {
+        expect(refused.status).toBe(403);
+        expect(refused.body.code).toBe('owner_only');
+      });
+      const refusedShare = await call('POST', '/v1/app/sharing/calendar', linkedToken);
+      expect(refusedShare.status).toBe(403);
+      expect(refusedShare.body.code).toBe('owner_only');
+      expect((await call('GET', '/v1/app/progress', linkedToken)).status).toBe(200);
+      expect((await call('GET', '/v1/app/exams', linkedToken)).status).toBe(200);
     } finally {
       await new Promise((resolve) => { server.close(resolve); });
       await container.close();

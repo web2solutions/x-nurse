@@ -137,6 +137,8 @@ describe('protocol links and the calendar token on Postgres (012/FR-040..FR-042)
       },
       startedOn: '2026-12-07',
     });
+    // FR-040/NFR-002: free text (description, notes) never leaves the session.
+    expect(view).not.toHaveProperty('description');
     await expect(desk.publicProtocol('no-such-token')).resolves.toBeNull();
 
     // Another group never sees the link, and cannot share what it does not own.

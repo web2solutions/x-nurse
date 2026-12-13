@@ -146,7 +146,35 @@ describe('weight records and progress photos on Postgres (012/FR-010, FR-011)', 
     await expect(fileCount(home.groupId)).resolves.toBe(0);
   });
 
-  it('AC-013.1 the download grant opens only its own file, for one hour (decision 0025)', async () => {
+  it('AC-013.1 a linked member touches only their own records and photos', async () => {
+    const photo = { contentType: 'image/png', dataBase64: Buffer.from('png').toString('base64') };
+    await book.save(home, '2026-12-07', { memberId: home.memberId, weightKg: 70.5 });
+    await book.addPhoto(home, '2026-12-07', { memberId: home.memberId, angle: 'front', file: photo });
+    await book.save(dependent, '2026-12-07', { memberId: home.memberId, weightKg: 34.2 });
+    await book.addPhoto(dependent, '2026-12-07', { memberId: home.memberId, angle: 'side', file: photo });
+
+    // Even asking for the owner, the dependent's saves land on their own member (012/NFR-002).
+    const listed = await book.list(dependent, home.memberId);
+    if (listed.status !== 'ok') throw new Error('expected the list');
+    expect(listed.value.memberId).toBe(dependent.memberId);
+    expect(listed.value.records.map((row) => [row.day, row.weightKg, row.photos.length])).toEqual([
+      ['2026-12-07', 34.2, 1],
+    ]);
+    const ownerList = await book.list(home);
+    if (ownerList.status !== 'ok') throw new Error('expected the owner list');
+    expect(ownerList.value.records.map((row) => row.photos.length)).toEqual([1]);
+
+    // The dependent's photo id works for them; the owner's photo id is a not_found (012/NFR-002).
+    const ownPhoto = listed.value.records[0]!.photos[0]!.id;
+    const ownerPhoto = ownerList.value.records[0]!.photos[0]!.id;
+    await expect(book.removePhoto(dependent, ownerPhoto)).resolves.toEqual({ status: 'not_found' });
+    await expect(book.removePhoto(dependent, ownPhoto)).resolves.toEqual({ status: 'ok', value: null });
+    const ownerRecord = await book.record(home, home.memberId, '2026-12-07');
+    if (ownerRecord.status !== 'ok') throw new Error('expected the owner record');
+    expect(ownerRecord.value.photos.map((entry) => entry.id)).toEqual([ownerPhoto]);
+  });
+
+  it('AC-011.1 the download grant opens only its own file, for one hour (decision 0025)', async () => {
     const clock = { now: () => now };
     const grants = new FileGrantIssuer('test-secret', clock);
     const fileId = '33333333-3333-4333-8333-333333333333';

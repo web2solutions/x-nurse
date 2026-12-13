@@ -145,15 +145,16 @@ export default class PostgresProgressStore implements ProgressStore {
     });
   }
 
-  async deletePhoto(groupId: string, photoId: string): Promise<string | null> {
+  async deletePhoto(groupId: string, photoId: string, onlyMember?: string): Promise<string | null> {
     if (!uuid.test(photoId)) {
       return null;
     }
     return withGroup(this.#sequelize, groupId, async (transaction) => {
       const removed = await this.#query(
         transaction,
-        'DELETE FROM progress_photos WHERE id = :photoId RETURNING file_id',
-        { photoId },
+        `DELETE FROM progress_photos WHERE id = :photoId
+           AND (:onlyMember::uuid IS NULL OR member_id = :onlyMember) RETURNING file_id`,
+        { photoId, onlyMember: onlyMember ?? null },
       ) as { file_id: string }[];
       return removed[0]?.file_id ?? null;
     });

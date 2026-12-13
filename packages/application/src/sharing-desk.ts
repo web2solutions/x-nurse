@@ -42,7 +42,6 @@ export interface PublicSharingLookup {
 
 export type PublicProtocolView = {
   name: string;
-  description: string;
   substance: {
     product: string;
     doseMg: number | null;
@@ -143,7 +142,6 @@ export default class SharingDesk {
     }
     return {
       name: protocol.name,
-      description: protocol.description,
       substance: {
         product: protocol.name,
         doseMg: protocol.doseMg,

@@ -87,7 +87,6 @@ const calendar = { token: 'cal', active: true, createdAt: '2026-12-13T12:00:00.0
 
 const publicProtocol = {
   name: 'BPC-157',
-  description: '',
   substance: {
     product: 'BPC-157', doseMg: 0.5, frequency: 'daily', times: ['08:00'], weekdays: [], intervalDays: null,
   },

@@ -27,10 +27,10 @@ export const sharedLinkSchema = z.object({ link: protocolLinkSchema });
 
 export const sharedCalendarSchema = z.object({ calendar: calendarTokenSchema });
 
-/** What a protocol link releases (001 §8 Protocol link): name, substance, doses, and times. */
+/** What a protocol link releases (012/FR-040): name, substance, dose, frequency, and times.
+ * Free-text fields (description, notes) never leave the session (012/NFR-002). */
 export const publicProtocolSchema = z.object({
   name: z.string(),
-  description: z.string(),
   substance: z.object({
     product: z.string(),
     doseMg: z.number().nullable(),

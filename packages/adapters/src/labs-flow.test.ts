@@ -25,6 +25,11 @@ const other: CustomerContext = {
   groupId: '22222222-2222-4222-8222-222222222222',
   memberId: '00000000-0000-4000-8000-0000000000b2',
 };
+const dependent: CustomerContext = {
+  ...home,
+  memberId: '00000000-0000-4000-8000-0000000000b3',
+  role: 'dependent',
+};
 
 const vault = () => new HealthFieldVault({ k1: Buffer.alloc(32, 9) });
 const pdf = { contentType: 'application/pdf', dataBase64: Buffer.from('%PDF-1.4 demo').toString('base64') };
@@ -52,6 +57,10 @@ describe('lab results on Postgres (012/FR-020, FR-021)', () => {
         { replacements: customer },
       );
     }, Promise.resolve());
+    await database.query(
+      'INSERT INTO members (id, group_id, name, role) VALUES (:memberId, :groupId, \'Theo\', \'dependent\')',
+      { replacements: dependent },
+    );
     const clock = { now: () => new Date('2026-12-08T02:30:00Z') };
     book = new LabBook(
       new PostgresLabStore(database, vault()),
@@ -64,6 +73,36 @@ describe('lab results on Postgres (012/FR-020, FR-021)', () => {
 
   afterEach(async () => {
     await database.close();
+  });
+
+  it('AC-013.1 a linked member lists, reads, and deletes only their own results', async () => {
+    const ownerResult = await book.add(home, {
+      memberId: home.memberId,
+      collectedOn: '2026-12-01',
+      source: 'typed',
+      values: [{ analyte: 'Testosterona total', value: '612', unit: 'ng/dL' }],
+    });
+    if (ownerResult.status !== 'ok') throw new Error('expected the owner result');
+    // Even asking for the owner, the dependent's add lands on their own member (012/NFR-002).
+    const ownResult = await book.add(dependent, {
+      memberId: home.memberId,
+      collectedOn: '2026-12-02',
+      source: 'typed',
+      values: [{ analyte: 'Estradiol', value: '28', unit: 'pg/mL' }],
+    });
+    if (ownResult.status !== 'ok') throw new Error('expected the dependent result');
+    expect(ownResult.value.memberId).toBe(dependent.memberId);
+
+    const listed = await book.list(dependent, home.memberId);
+    if (listed.status !== 'ok') throw new Error('expected the list');
+    expect(listed.value.memberId).toBe(dependent.memberId);
+    expect(listed.value.results.map((row) => row.id)).toEqual([ownResult.value.id]);
+
+    // The owner's result is a not_found for the dependent, for reading and deleting alike.
+    await expect(book.one(dependent, ownerResult.value.id)).resolves.toEqual({ status: 'not_found' });
+    await expect(book.remove(dependent, ownerResult.value.id)).resolves.toEqual({ status: 'not_found' });
+    await expect(book.remove(dependent, ownResult.value.id)).resolves.toEqual({ status: 'ok', value: null });
+    await expect(book.one(home, ownerResult.value.id)).resolves.toMatchObject({ status: 'ok' });
   });
 
   it('AC-020.1 AC-020.2 adds typed and file results, checks the testosterone unit, and edits', async () => {

@@ -54,7 +54,9 @@ export interface ProgressStore {
     row: PhotoRow & { memberId: string; day: string },
   ): Promise<string | null>;
   /** Removes the photo; its file id comes back. */
-  deletePhoto(groupId: string, photoId: string): Promise<string | null>;
+  /** Deletes the photo; when onlyMember is set, the row must belong to that member, so a
+   * linked member cannot remove another member's photo by guessing the id (012/NFR-002). */
+  deletePhoto(groupId: string, photoId: string, onlyMember?: string): Promise<string | null>;
 }
 
 export interface ProgressFileStore {
@@ -235,7 +237,8 @@ export default class ProgressBook {
   }
 
   async removePhoto(customer: CustomerContext, photoId: string): Promise<ProgressResult<null>> {
-    const fileId = await this.#store.deletePhoto(customer.groupId, photoId);
+    const onlyMember = customer.role === 'owner' ? undefined : customer.memberId;
+    const fileId = await this.#store.deletePhoto(customer.groupId, photoId, onlyMember);
     if (!fileId) {
       return { status: 'not_found' };
     }

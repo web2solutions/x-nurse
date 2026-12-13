@@ -64,7 +64,6 @@ export function PublicProtocolPage() {
               <CardTitle>{view.name}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3" data-testid="public-protocol">
-              {view.description ? <p className="text-sm text-muted">{view.description}</p> : null}
               <dl className="space-y-2 text-sm">
                 <div className="flex justify-between gap-3">
                   <dt className="text-muted">Substância</dt>
