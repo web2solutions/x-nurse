@@ -2,9 +2,10 @@
  * The signed refresh hook the API calls after a public-content write (002/FR-024, 005/FR-019).
  * The call confirms with 204 only when HMAC-SHA256(secret, timestamp + body) verifies against
  * a rotation secret and the timestamp is at most 60 seconds old; then every affected tag is
- * revalidated. Pages that missed a refresh still serve fresh data because public catalog reads
- * are `no-store` at request time (005/T-025); the tags wire the tagged cache of T-026.
- * The revalidate sink is injected so the handler is testable without touching the cache.
+ * revalidated. Public reads are cached under those same tags (005/T-026, see lib/catalog.ts),
+ * so the revalidated page re-fetches on its next load; reads also self-revalidate after 60
+ * seconds, the bound FR-019 sets for a missed refresh. The revalidate sink is injected so the
+ * handler is testable without touching the cache.
  */
 
 const maxSkewSeconds = 60;

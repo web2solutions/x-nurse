@@ -96,7 +96,7 @@ not a finished task.
 - [ ] T-023
 - [ ] T-024
 - [ ] T-025 (partial, XNU-80: pages read the API with `no-store` at request time, e2e AC-019.1; tagged cache, refresh hook, and AC-019.2 open)
-- [ ] T-026 (partial, XNU-156: `/internal/refresh` route on the site, `site_refresh_queue`, signed caller, retry job, and backoffice pending state landed; tagged data cache of the pages open — pages still read the API with `no-store`)
+- [ ] T-026 (XNU-156 + XNU-165: `/internal/refresh` route, `site_refresh_queue`, signed caller, retry job, backoffice pending state, and the tagged data cache all landed — public reads are cached under the refresh scopes with a 60-second self-revalidate; box closes when the production CI e2e of T-036/T-037 stays green)
 - [ ] T-027
 - [ ] T-028
 - [ ] T-029
