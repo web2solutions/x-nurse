@@ -12,13 +12,13 @@ import {
   PostgresAffiliateStore, PostgresOperationsStore, PostgresSessionStore,
   PostgresAffiliateProgramStore,
   PostgresScheduleStore, PostgresStackStore, RandomTokens, SystemClock, UuidSource,
-  PostgresSiteRefreshQueue, HttpSiteCaller, PostgresJobRuns,
+  PostgresSiteRefreshQueue, HttpSiteCaller, PostgresJobRuns, HttpPtaxSource,
 } from '@x-nurse/adapters';
 import {
   AccountSearch, AccountSupport, AttemptLimits, AuditQuery, CatalogEditor, CloseAccount,
   CustomerRecovery, DeletionRequests, FeedbackDesk, ContentCategories, EditorialDesk,
   ComparisonPairs, LegalDocuments, AffiliateDesk, OperationsDesk, TrainingSessions,
-  AffiliateProgram, SiteRefresh,
+  AffiliateProgram, SiteRefresh, HourlyRateRefresh,
   CustomerSessions, CustomerSignUp, DashboardSummary, DoseSchedule, GroupSettingsEditor,
   HealthReveals, InventoryKeeper, MemberDirectory, OperatorAdmin, OperatorSignIn, ProfileBook,
   type AuthPorts,
@@ -212,8 +212,16 @@ export default class Container {
       store: new PostgresAffiliateProgramStore(this.sequelize), ids: ports.ids, clock,
     }), gate, limits, affiliateLink);
     // The jobs a super admin may run again (003/FR-019): the same work the scheduler runs.
+    const operationsStore = new PostgresOperationsStore(this.sequelize);
+    // The hourly USD-BRL refresh (002/FR-012): the Central Bank PTAX source and one automatic
+    // rate row per bulletin hour; a failed source keeps the last rate and its time.
+    const hourlyRateRefresh = new HourlyRateRefresh({
+      source: new HttpPtaxSource(fetchImpl, config.ptaxUrl),
+      store: operationsStore,
+      clock,
+    });
     const operations = new OperationsController(new OperationsDesk({
-      store: new PostgresOperationsStore(this.sequelize),
+      store: operationsStore,
       jobs: [{
         name: 'training-drafts',
         run: async () => ({
@@ -227,6 +235,11 @@ export default class Container {
         // through POST /v1/jobs/site-refresh.
         name: 'site-refresh',
         run: () => siteRefresh.sweep(),
+      }, {
+        // The hourly PTAX refresh (002/FR-012); pg_cron calls the same work through
+        // POST /v1/jobs/exchange-rate.
+        name: 'exchange-rate',
+        run: () => hourlyRateRefresh.run(),
       }],
       ids: ports.ids,
       clock,
@@ -237,7 +250,7 @@ export default class Container {
       jobSecret: config.jobSecret,
       clock,
       ids: ports.ids,
-    });
+    }, hourlyRateRefresh);
     const legal = new LegalController(new LegalDocuments({
       store: new PostgresLegalDocumentStore(this.sequelize),
       clock,
@@ -457,6 +470,7 @@ export default class Container {
       .add('POST', operationsPaths.adminJobRerun, (request) => operations.rerun(request))
       .add('GET', operationsPaths.adminSiteRefresh, (request) => operations.siteRefreshStatus(request))
       .add('POST', operationsPaths.jobSiteRefresh, (request) => operations.sweepSiteRefresh(request))
+      .add('POST', operationsPaths.jobExchangeRate, (request) => operations.refreshExchangeRate(request))
       .add('GET', operationsPaths.adminRates, (request) => operations.rates(request))
       .add('POST', operationsPaths.adminRates, (request) => operations.setManualRate(request))
       .add('GET', backofficePaths.adminDashboard, (request) => reads.dashboard(request))

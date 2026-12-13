@@ -30,6 +30,7 @@ function runStates(t: Translate): Record<ScheduledRunView['status'], [Tone, stri
 function jobName(job: string, t: Translate): string {
   const names: Record<string, [string, string]> = {
     'training-drafts': ['Limpeza de rascunhos de treino (24 h)', 'Training draft cleanup (24 h)'],
+    'exchange-rate': ['Câmbio USD-BRL (PTAX, hora)', 'USD-BRL rate (PTAX, hourly)'],
   };
   const known = names[job];
   return known ? t(known[0], known[1]) : job;

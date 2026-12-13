@@ -76,6 +76,13 @@ describe('api config', () => {
       siteOrigin: 'http://site.test',
       siteRefreshSecrets: ['b'.repeat(32), 'a'.repeat(32)],
     });
+    // 002/FR-012: the PTAX endpoint parses and falls back to the official Central Bank URL.
+    expect(() => new ApiConfig({ ...auth, DATABASE_URL: 'x', PTAX_URL: 'nope' })).toThrow('PTAX_URL');
+    expect(new ApiConfig({ ...auth, DATABASE_URL: 'x', PTAX_URL: 'http://127.0.0.1:3210/ptax' }))
+      .toMatchObject({ ptaxUrl: 'http://127.0.0.1:3210/ptax' });
+    expect(new ApiConfig({ ...auth, DATABASE_URL: 'x' })).toMatchObject({
+      ptaxUrl: 'https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoDolarPeriodo',
+    });
   });
 
   it('parses the health field key ring with the last id sealing new values', () => {

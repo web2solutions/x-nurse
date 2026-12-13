@@ -105,6 +105,18 @@ export default class PostgresOperationsStore implements OperationsStore {
     ));
   }
 
+  async saveAutomaticRate(rate: {
+    effectiveHour: Date; rate: number; at: Date;
+  }): Promise<void> {
+    await this.#as('app_job', (transaction) => this.#sequelize.query(
+      `INSERT INTO exchange_rates (effective_hour, source, rate, recorded_at)
+       VALUES (:effectiveHour, 'automatic', :rate, :at)
+       ON CONFLICT (effective_hour, source)
+       DO UPDATE SET rate = EXCLUDED.rate, recorded_at = EXCLUDED.recorded_at`,
+      { replacements: rate, transaction },
+    ));
+  }
+
   async #as<T>(
     role: 'app_operator' | 'app_job',
     work: (transaction: Transaction) => Promise<T>,

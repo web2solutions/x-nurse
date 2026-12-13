@@ -12,6 +12,8 @@ export const ports = {
   web: 5176 + offset,
   backoffice: 5177 + offset,
   site: 3100 + offset,
+  // The e2e PTAX stub the hourly rate job reads (002/FR-012); never a real network call.
+  ptaxStub: 3210 + offset,
 };
 
 const local = (port: number) => `http://127.0.0.1:${port}`;
