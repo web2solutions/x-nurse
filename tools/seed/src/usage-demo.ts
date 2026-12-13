@@ -1173,7 +1173,7 @@ export default class UsageDemo {
     person: Person,
   ): Promise<void> {
     const weights = new PostgresWeightStore(database);
-    const drift = { 'lose-fat': 4, 'gain-muscle': -3 }[person.goal] ?? 0;
+    const drift = { 'lose-fat': 4, maintain: 0, 'gain-muscle': -3 }[person.goal] ?? 0;
     const backs = Array.from({ length: 90 }, (_unused, index) => 89 - index);
     await backs.reduce(async (previous, back) => {
       await previous;
