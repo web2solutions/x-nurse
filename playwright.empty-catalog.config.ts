@@ -24,6 +24,11 @@ const env = {
   ALLOWED_ORIGINS: [origins.web, origins.site].join(','),
   ATTEMPT_LIMIT_SCALE: '50',
   GUIDE_SEED: 'off',
+  // XNU-156: same deterministic CI-only secret as playwright.config.ts, so the API's
+  // fail-closed boot (SITE_REFRESH_SECRET required) starts on every suite, not only the main
+  // one; CI exports no secret of its own.
+  SITE_REFRESH_SECRET: process.env.SITE_REFRESH_SECRET
+    ?? 'e2e-local-only-site-refresh-secret-0123456789abcdef',
 } as Record<string, string>;
 
 const siteMode = process.env.E2E_SITE_PRODUCTION === '1' ? 'start' : 'dev --webpack';
