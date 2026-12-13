@@ -101,7 +101,7 @@ const localDate = (day: string) => day.split('-').reverse().join('/');
 const mg = (value: number) => `${value.toLocaleString('pt-BR', { maximumFractionDigits: 3 })} mg`;
 
 /** The group's protocols from the API (001/FR-010, FR-011, FR-013). */
-export function SchedulePage() {
+export function SchedulePage({ title = 'Agenda' }: { title?: string }) {
   const { state } = useSession();
   const token = state.status === 'signed_in' ? state.session.accessToken : '';
   const navigate = useNavigate();
@@ -175,7 +175,7 @@ export function SchedulePage() {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <PageHeader
-        title="Agenda"
+        title={title}
         description="Protocolos do grupo. As doses do dia vêm dos protocolos ativos."
         actions={(
           <Button onClick={() => { setAdding(true); setError(null); }}>
