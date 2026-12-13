@@ -49,7 +49,7 @@ test('desktop: pending routes, real 404, topbar title, locale, and empty states'
   await expect(page.getByRole('dialog')).toContainText('Novo protocolo');
 });
 
-test('mobile: header carries the brand, and the bottom bar prioritizes Protocolos', async ({ page, request }) => {
+test('mobile: header carries the brand, and the bottom bar holds only working areas', async ({ page, request }) => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 375, height: 812 });
   await signUpCustomer(page, request);
@@ -59,9 +59,13 @@ test('mobile: header carries the brand, and the bottom bar prioritizes Protocolo
   await expect(header.getByText('x-nurse')).toBeVisible();
   await expect(header.getByTestId('topbar-title')).toHaveText('Hoje');
 
-  // Bottom bar: Protocolos in, Configurações out.
+  // Bottom bar (011/FR-003): only working destinations; coming-soon Protocolos is out.
   const bar = page.getByRole('navigation', { name: 'Atalhos' });
-  await expect(bar.getByRole('link', { name: 'Protocolos' })).toBeVisible();
+  await expect(bar.getByRole('link', { name: 'Hoje' })).toBeVisible();
+  await expect(bar.getByRole('link', { name: 'Agenda' })).toBeVisible();
+  await expect(bar.getByRole('link', { name: 'Treinos' })).toBeVisible();
+  await expect(bar.getByRole('link', { name: 'Nutrição' })).toBeVisible();
+  await expect(bar.getByRole('link', { name: 'Protocolos' })).toHaveCount(0);
   await expect(bar.getByRole('link', { name: 'Configurações' })).toHaveCount(0);
 
   await page.goto('/protocolos');

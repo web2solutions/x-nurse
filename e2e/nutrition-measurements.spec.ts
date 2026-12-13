@@ -51,7 +51,7 @@ test('AC-008.1 the male of BMI 25 and age 30 shows Deurenberg 20.7 and no Jackso
   await signInMemberUi(page, a.email);
   await openNutrition(page);
   await page.getByTestId('nutrition-nav-medidas').click();
-  await expect(page.getByTestId('body-fat-deurenberg')).toContainText('20.7%');
+  await expect(page.getByTestId('body-fat-deurenberg')).toContainText('20,7%');
   await expect(page.getByTestId('body-fat-jackson-pollock-3')).toHaveCount(0);
   await expect(page.getByTestId('body-fat-jackson-pollock-7')).toHaveCount(0);
 });
@@ -69,7 +69,7 @@ test('AC-008.2 a female Navy input without a hip hides Navy and keeps the manual
   await openNutrition(page);
   await page.getByTestId('nutrition-nav-medidas').click();
   await expect(page.getByTestId('body-fat-us-navy')).toHaveCount(0);
-  await expect(page.getByTestId('body-fat-manual')).toContainText('18.0%');
+  await expect(page.getByTestId('body-fat-manual')).toContainText('18,0%');
 });
 
 test('AC-008.3 sex other with a manual value of 18 shows only the manual result', async ({ page, request }) => {
@@ -84,7 +84,7 @@ test('AC-008.3 sex other with a manual value of 18 shows only the manual result'
   await openNutrition(page);
   await page.getByTestId('nutrition-nav-medidas').click();
   const results = page.getByTestId('body-fat-results');
-  await expect(results).toContainText('Manual: 18.0%');
+  await expect(results).toContainText('Manual: 18,0%');
   await expect(page.getByTestId('body-fat-deurenberg')).toHaveCount(0);
   await expect(page.getByTestId('body-fat-us-navy')).toHaveCount(0);
   await expect(results.locator('p[data-testid]')).toHaveCount(1);
