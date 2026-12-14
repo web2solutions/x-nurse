@@ -2,6 +2,8 @@ import { z } from 'zod';
 import {
   appAuthPaths,
   confirmResponseSchema,
+  csrfCookieName,
+  csrfHeaderName,
   forgotPasswordResponseSchema,
   meResponseSchema,
   resetPasswordResponseSchema,
@@ -348,11 +350,13 @@ export default class ApiClient {
 
   /** Renews the session from the HttpOnly cookie; the browser sends it, scripts never see it. */
   async renew(): Promise<SessionResponse> {
-    return sessionResponseSchema.parse(await this.#post(appAuthPaths.renew, {}));
+    return sessionResponseSchema.parse(
+      await this.#post(appAuthPaths.renew, {}, ApiClient.#csrfMarker()),
+    );
   }
 
   async signOut(): Promise<void> {
-    await this.#post(appAuthPaths.signOut, {});
+    await this.#post(appAuthPaths.signOut, {}, ApiClient.#csrfMarker());
   }
 
   async me(accessToken: string): Promise<MeResponse> {
@@ -1836,6 +1840,18 @@ export default class ApiClient {
 
   static #bearer(token: string): Record<string, string> {
     return { authorization: `Bearer ${token}` };
+  }
+
+  /**
+   * The CSRF double-submit marker (XNU-42): the readable `__Host-xn_csrf` cookie, echoed as a
+   * header on the cookie routes. Empty outside a browser (tests, server-side callers), where
+   * no cookie jar exists either, so the guard never engages.
+   */
+  static #csrfMarker(): Record<string, string> {
+    const jar = (globalThis as { document?: { cookie?: string } }).document?.cookie ?? '';
+    const found = jar.split(';').map((pair) => pair.trim().split('='))
+      .find(([name]) => name === csrfCookieName);
+    return found?.[1] ? { [csrfHeaderName]: decodeURIComponent(found[1]) } : {};
   }
 
   #post(

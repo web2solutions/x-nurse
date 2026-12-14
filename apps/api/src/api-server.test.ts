@@ -34,4 +34,58 @@ describe('api server failures', () => {
     expect(server.keepAliveTimeout).toBe(75_000);
     expect(server.headersTimeout).toBeGreaterThan(server.keepAliveTimeout);
   });
+
+  it('pins HTTPS, echoes a valid correlation id, and logs it (XNU-42)', async () => {
+    const lines: string[] = [];
+    const router = new Router().add('GET', '/ok', () => Promise.resolve({ status: 200, body: { ok: true } }));
+    const server = new ApiServer(router, [], (line) => lines.push(line)).create();
+    const base = await listen(server);
+    try {
+      const fresh = await fetch(`${base}/ok`);
+      expect(fresh.headers.get('strict-transport-security')).toBe('max-age=63072000; includeSubDomains');
+      const generated = fresh.headers.get('x-correlation-id')!;
+      expect(generated).toMatch(/^[\w-]{36}$/u);
+
+      const echoed = await fetch(`${base}/ok`, { headers: { 'x-correlation-id': 'caller-chain-01' } });
+      expect(echoed.headers.get('x-correlation-id')).toBe('caller-chain-01');
+
+      // A forged or malformed inbound id never reaches the log; a fresh one takes its place.
+      const hostile = await fetch(`${base}/ok`, { headers: { 'x-correlation-id': 'forged id with spaces' } });
+      expect(hostile.headers.get('x-correlation-id')).toMatch(/^[\w-]{36}$/u);
+
+      const preflight = await fetch(`${base}/ok`, { method: 'OPTIONS' });
+      expect(preflight.headers.get('x-correlation-id')).toMatch(/^[\w-]{36}$/u);
+
+      expect(lines[0]).toBe(`${generated} GET /ok 200`);
+      expect(lines[1]).toBe('caller-chain-01 GET /ok 200');
+    } finally {
+      await new Promise((resolve) => { server.close(resolve); });
+    }
+  });
+
+  it('refuses a cookie route that carries the renewal credential without the CSRF marker (XNU-42)', async () => {
+    const router = new Router()
+      .add('POST', '/v1/app/auth/renew', () => Promise.resolve({ status: 200, body: { ok: true } }));
+    const server = new ApiServer(router, []).create();
+    const base = await listen(server);
+    const post = (headers: Record<string, string>) => fetch(`${base}/v1/app/auth/renew`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...headers },
+      body: '{}',
+    });
+    try {
+      const bare = await post({ cookie: '__Host-xn_renew=refresh-1' });
+      expect(bare.status).toBe(403);
+      expect(await bare.json()).toEqual({ code: 'csrf_mismatch', fields: [] });
+      expect(bare.headers.get('x-correlation-id')).toMatch(/^[\w-]{36}$/u);
+
+      const matched = await post({
+        cookie: '__Host-xn_renew=refresh-1; __Host-xn_csrf=marker-1',
+        'x-csrf-token': 'marker-1',
+      });
+      expect(matched.status).toBe(200);
+    } finally {
+      await new Promise((resolve) => { server.close(resolve); });
+    }
+  });
 });

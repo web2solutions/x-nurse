@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'bun:test';
+import CsrfGuard from './csrf-guard';
+
+const jar = '__Host-xn_renew=refresh-1; __Host-xn_csrf=marker-1';
+
+describe('csrf guard (XNU-42)', () => {
+  it('lets every non-cookie route through, with or without cookies', () => {
+    expect(CsrfGuard.allows('POST', '/v1/app/auth/sign-in', {})).toBe(true);
+    expect(CsrfGuard.allows('GET', '/v1/app/me', { cookie: jar })).toBe(true);
+    expect(CsrfGuard.allows('POST', '/v1/app/schedule/confirm', { cookie: jar })).toBe(true);
+  });
+
+  it('ignores the cookie routes when the renewal credential is absent', () => {
+    expect(CsrfGuard.allows('POST', '/v1/app/auth/renew', {})).toBe(true);
+    expect(CsrfGuard.allows('POST', '/v1/app/auth/sign-out', {})).toBe(true);
+    expect(CsrfGuard.allows('POST', '/v1/app/auth/renew', { cookie: 'other=x' })).toBe(true);
+  });
+
+  it('demands the double-submit marker when the renewal credential rides along', () => {
+    expect(CsrfGuard.allows('POST', '/v1/app/auth/renew', { cookie: '__Host-xn_renew=refresh-1' }))
+      .toBe(false);
+    expect(CsrfGuard.allows('POST', '/v1/app/auth/sign-out', { cookie: '__Host-xn_renew=refresh-1' }))
+      .toBe(false);
+    expect(CsrfGuard.allows('POST', '/v1/app/auth/renew', { cookie: jar })).toBe(false);
+    expect(CsrfGuard.allows('POST', '/v1/app/auth/renew', {
+      cookie: jar,
+      'x-csrf-token': 'wrong',
+    })).toBe(false);
+    expect(CsrfGuard.allows('POST', '/v1/app/auth/renew', {
+      cookie: jar,
+      'x-csrf-token': 'marker-1',
+    })).toBe(true);
+    expect(CsrfGuard.allows('POST', '/v1/app/auth/sign-out', {
+      cookie: jar,
+      'x-csrf-token': 'marker-1',
+    })).toBe(true);
+  });
+});

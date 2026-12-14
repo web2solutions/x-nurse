@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
-import { confirmationLink } from './support';
+import { api, confirmationLink } from './support';
 
 // S1 (XNU-79): a customer signs up, confirms from the real e-mail in Mailpit, signs in, keeps
 // the session across a reload through the HttpOnly renewal cookie, and signs out. Real screen,
@@ -89,4 +89,18 @@ test('a customer signs up, confirms by e-mail, signs in, stays signed in, and si
   await expect(page).toHaveURL(/\/entrar$/u);
   await page.goto('/hoje');
   await expect(page).toHaveURL(/\/entrar$/u);
+});
+
+test('XNU-42 the real API sends HSTS and a correlation id and guards the cookie routes', async ({ request }) => {
+  const health = await request.get(`${api}/v1/health`);
+  expect(health.headers()['strict-transport-security']).toBe('max-age=63072000; includeSubDomains');
+  expect(health.headers()['x-correlation-id']).toMatch(/^[\w-]{36}$/u);
+
+  // A renewal-cookie request without the double-submit marker dies before any session work.
+  const forged = await request.post(`${api}/v1/app/auth/renew`, {
+    headers: { 'content-type': 'application/json', cookie: '__Host-xn_renew=forged-token' },
+    data: {},
+  });
+  expect(forged.status()).toBe(403);
+  expect(await forged.json()).toEqual({ code: 'csrf_mismatch', fields: [] });
 });
