@@ -145,6 +145,7 @@ describe('api client nutrition calls (008/T-103)', () => {
       [200, food],
       [200, food],
       [200, food],
+      [200, food],
     ]);
 
     expect(await api.adminNutritionFoods('adm')).toEqual([food]);
@@ -164,6 +165,7 @@ describe('api client nutrition calls (008/T-103)', () => {
       nutrient: 'vitaminB9', value: 200, minimum: 100, maximum: 300,
     })).toEqual(food);
     expect(await api.adminAcceptFoodEstimate('adm', 'f1', 'vitaminB9')).toEqual(food);
+    expect(await api.adminAcceptCalories('adm', 'f1', 80)).toEqual(food);
 
     expect(calls[0]).toMatchObject({
       url: 'http://api.test/v1/admin/nutrition/foods', auth: 'Bearer adm',
@@ -175,6 +177,11 @@ describe('api client nutrition calls (008/T-103)', () => {
     expect(calls[5]!.url).toBe('http://api.test/v1/admin/nutrition/foods/f1/confirm');
     expect(calls[6]!.url).toBe('http://api.test/v1/admin/nutrition/foods/f1/estimates');
     expect(calls[7]!.url).toBe('http://api.test/v1/admin/nutrition/foods/f1/estimates/vitaminB9/accept');
+    expect(calls[8]).toMatchObject({
+      url: 'http://api.test/v1/admin/nutrition/foods/f1/calories',
+      method: 'POST',
+      body: { calories: 80 },
+    });
   });
 
   it('reads the public food bank without a session', async () => {

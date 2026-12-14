@@ -1545,6 +1545,16 @@ export default class ApiClient {
     return foodViewSchema.parse(body);
   }
 
+  /**
+   * The operator records the calorie number they accept (008/FR-011, XNU-117).
+   * The import snapshot is not rewritten here.
+   */
+  async adminAcceptCalories(token: string, id: string, calories: number): Promise<FoodView> {
+    const path = nutritionPath(nutritionPaths.adminFoodCalories, { id });
+    const body = await this.#post(path, { calories }, ApiClient.#bearer(token));
+    return foodViewSchema.parse(body);
+  }
+
   async adminSubmitFoodEstimate(
     token: string,
     id: string,

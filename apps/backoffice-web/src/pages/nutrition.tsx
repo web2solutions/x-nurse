@@ -155,6 +155,7 @@ function ProvenancePanel({ food, onChanged, onError }: {
   const [minimum, setMinimum] = useState('');
   const [maximum, setMaximum] = useState('');
   const [estimateError, setEstimateError] = useState<string | null>(null);
+  const [calorieValue, setCalorieValue] = useState('');
 
   const load = useCallback(async () => {
     if (!session) {
@@ -173,6 +174,19 @@ function ProvenancePanel({ food, onChanged, onError }: {
     event.preventDefault();
     try {
       await api.adminConfirmFoodField(session!.token, food.id, { field, chosen });
+      onError(null);
+      await load();
+      onChanged();
+    } catch (failure) {
+      onError(nutritionFailure(failure, t));
+    }
+  };
+
+  const acceptCalories = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    try {
+      await api.adminAcceptCalories(session!.token, food.id, Number(calorieValue));
+      setCalorieValue('');
       onError(null);
       await load();
       onChanged();
@@ -213,6 +227,10 @@ function ProvenancePanel({ food, onChanged, onError }: {
   const confirmable = provenance.fields.filter(
     (entry) => entry.working !== null && !entry.confirmed,
   );
+  const caloriesField = provenance.fields.find((entry) => entry.field === 'calories');
+  const canCorrect = provenance.flags.includes('calorie-mismatch')
+    && caloriesField !== undefined
+    && !caloriesField.confirmed;
 
   return (
     <div className="space-y-4" data-testid={`provenance-panel-${food.id}`}>
@@ -229,6 +247,37 @@ function ProvenancePanel({ food, onChanged, onError }: {
         {provenance.flags.map((flag) => <Badge key={flag} variant="warning">{flag}</Badge>)}
         {provenance.servingMarkedDefault ? <Badge variant="info">{t('porção padrão marcada', 'default serving marked')}</Badge> : null}
       </div>
+      {canCorrect ? (
+        <form
+          onSubmit={acceptCalories}
+          className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end"
+          data-testid={`calorie-correction-${food.id}`}
+        >
+          <Field
+            label={t('Calorias aceitas', 'Accepted calories')}
+            hint={t(
+              'O número importado permanece no registro. A importação não calcula este valor.',
+              'The imported number stays on the record. The import does not calculate this value.',
+            )}
+          >
+            {(id) => (
+              <Input
+                id={id}
+                type="number"
+                min={0}
+                step="any"
+                required
+                value={calorieValue}
+                data-testid={`calorie-correction-value-${food.id}`}
+                onChange={(event) => setCalorieValue(event.target.value)}
+              />
+            )}
+          </Field>
+          <Button type="submit" data-testid={`calorie-correction-save-${food.id}`}>
+            {t('Aceitar correção', 'Accept correction')}
+          </Button>
+        </form>
+      ) : null}
       <Table>
         <THead>
           <TR><TH>{t('Campo', 'Field')}</TH><TH>{t('Valor de trabalho', 'Working value')}</TH><TH>{t('Importado', 'Imported')}</TH><TH>{t('Estado', 'State')}</TH></TR>
