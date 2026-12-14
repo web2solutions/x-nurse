@@ -2,6 +2,16 @@ import { z } from 'zod';
 
 /** Customer auth routes of S1 (002/FR-026, FR-027, FR-030). */
 
+/**
+ * CSRF double-submit pair (XNU-42, 002/plan §4): the API sets the renewal credential in the
+ * HttpOnly `__Host-xn_renew` cookie and a random marker in the readable `__Host-xn_csrf`
+ * cookie; the client echoes that marker in this header on the cookie routes. A cross-site
+ * form cannot read the marker, so it cannot produce the header.
+ */
+export const csrfCookieName = '__Host-xn_csrf';
+
+export const csrfHeaderName = 'x-csrf-token';
+
 export const signUpRequestSchema = z.object({
   email: z.string().max(254),
   password: z.string().max(1024),

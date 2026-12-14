@@ -81,6 +81,34 @@ describe('api client', () => {
     expect((calls[4]!.init?.headers as Record<string, string>).authorization).toBe('Bearer t');
   });
 
+  it('echoes the CSRF marker cookie as a header on the cookie routes (XNU-42)', async () => {
+    const calls: { url: string; init: RequestInit | undefined }[] = [];
+    const session = {
+      accessToken: 't',
+      accessExpiresAt: new Date(Date.now() + 60_000).toISOString(),
+      email: 'a@b.c',
+    };
+    const client = new ApiClient('http://api.test', async (url, init) => {
+      calls.push({ url: String(url), init });
+      return new Response(JSON.stringify(session), { status: 200 });
+    });
+    const globalScope = globalThis as { document?: { cookie: string } };
+    globalScope.document = { cookie: 'other=x; __Host-xn_csrf=marker-1' };
+    try {
+      await client.renew();
+      await client.signOut();
+    } finally {
+      delete globalScope.document;
+    }
+    expect(calls.map((call) => call.url)).toEqual([
+      'http://api.test/v1/app/auth/renew',
+      'http://api.test/v1/app/auth/sign-out',
+    ]);
+    calls.forEach((call) => {
+      expect((call.init?.headers as Record<string, string>)['x-csrf-token']).toBe('marker-1');
+    });
+  });
+
   it('calls the recovery routes and turns a bad token into ApiFailure (002/FR-004)', async () => {
     const calls: string[] = [];
     const answers: [number, unknown][] = [

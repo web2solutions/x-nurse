@@ -39,6 +39,17 @@ function listen(server: Server): Promise<string> {
   });
 }
 
+/**
+ * The cookie jar and CSRF double-submit header of a sign-in or renew answer, presented the
+ * way the browser would on the cookie routes (XNU-42).
+ */
+function sessionHeaders(response: Response): Record<string, string> {
+  const set = response.headers.getSetCookie();
+  const renew = set.find((cookie) => cookie.startsWith('__Host-xn_renew='))!.split(';')[0]!;
+  const marker = set.find((cookie) => cookie.startsWith('__Host-xn_csrf='))!.split(';')[0]!;
+  return { cookie: `${renew}; ${marker}`, 'x-csrf-token': marker.split('=')[1]! };
+}
+
 describe('api composition root', () => {
   it('answers /v1/health from the migrated database with security and CORS headers', async () => {
     const database = await dryRunDatabase();
@@ -153,8 +164,12 @@ describe('api composition root', () => {
 
       const signed = await post('/v1/app/auth/sign-in', credentials, { 'user-agent': 'e2e' });
       expect(signed.status).toBe(200);
-      const cookie = signed.headers.get('set-cookie')!;
+      const issued = signed.headers.getSetCookie();
+      const cookie = issued.find((entry) => entry.startsWith('__Host-xn_renew='))!;
       expect(cookie).toMatch(/^__Host-xn_renew=[\w-]+; Path=\/; Expires=.+; HttpOnly; Secure; SameSite=Strict$/u);
+      // XNU-42: the CSRF marker cookie rides along, readable (never HttpOnly) by design.
+      const marker = issued.find((entry) => entry.startsWith('__Host-xn_csrf='))!;
+      expect(marker).toMatch(/^__Host-xn_csrf=[\w-]+; Path=\/; Expires=.+; Secure; SameSite=Strict$/u);
       const session = await signed.json() as { accessToken: string; email: string };
       expect(session.email).toBe('ana@example.com');
       expect(JSON.stringify(session)).not.toContain(cookie.split(';')[0]!.split('=')[1]);
@@ -165,19 +180,34 @@ describe('api composition root', () => {
       expect((await fetch(`${base}/v1/app/me`, { headers: { authorization: 'Bearer x.y.z' } })).status).toBe(401);
 
       const renewCookie = cookie.split(';')[0]!;
+      // XNU-42: the renewal cookie without the CSRF header is refused before any session work.
       const noJson = await fetch(`${base}/v1/app/auth/renew`, { method: 'POST', headers: { cookie: renewCookie } });
-      expect(noJson.status).toBe(401);
-      const renewed = await post('/v1/app/auth/renew', {}, { cookie: renewCookie });
+      expect(noJson.status).toBe(403);
+      // A form post with the marker still dies on the JSON content-type check (401).
+      const formPost = await fetch(`${base}/v1/app/auth/renew`, {
+        method: 'POST',
+        headers: sessionHeaders(signed),
+      });
+      expect(formPost.status).toBe(401);
+      const noMarker = await post('/v1/app/auth/renew', {}, { cookie: renewCookie });
+      expect(noMarker.status).toBe(403);
+      expect(await noMarker.json()).toEqual({ code: 'csrf_mismatch', fields: [] });
+      const wrongMarker = await post(
+        '/v1/app/auth/renew',
+        {},
+        { cookie: `${renewCookie}; __Host-xn_csrf=wrong`, 'x-csrf-token': 'also-wrong' },
+      );
+      expect(wrongMarker.status).toBe(403);
+      const renewed = await post('/v1/app/auth/renew', {}, sessionHeaders(signed));
       expect(renewed.status).toBe(200);
-      const next = renewed.headers.get('set-cookie')!.split(';')[0]!;
-      const reused = await post('/v1/app/auth/renew', {}, { cookie: renewCookie });
+      const reused = await post('/v1/app/auth/renew', {}, sessionHeaders(signed));
       expect(reused.status).toBe(401);
-      expect(reused.headers.get('set-cookie')).toContain('Expires=Thu, 01 Jan 1970');
-      expect((await post('/v1/app/auth/renew', {}, { cookie: next })).status).toBe(401);
+      expect(reused.headers.getSetCookie().join('; ')).toContain('Expires=Thu, 01 Jan 1970');
+      expect((await post('/v1/app/auth/renew', {}, sessionHeaders(renewed))).status).toBe(401);
       expect((await post('/v1/app/auth/renew', {})).status).toBe(401);
 
       const again = await post('/v1/app/auth/sign-in', credentials);
-      const out = await post('/v1/app/auth/sign-out', {}, { cookie: again.headers.get('set-cookie')!.split(';')[0]! });
+      const out = await post('/v1/app/auth/sign-out', {}, sessionHeaders(again));
       expect(out.status).toBe(204);
       expect((await post('/v1/app/auth/sign-out', {})).status).toBe(204);
     } finally {
@@ -207,7 +237,6 @@ describe('api composition root', () => {
       const confirmation = /\/confirmar#([\w-]+)/u.exec(JSON.parse(sent[0]!).Text as string);
       expect((await post('/v1/app/auth/confirm', { token: confirmation![1] })).status).toBe(200);
       const signed = await post('/v1/app/auth/sign-in', credentials);
-      const cookie = signed.headers.get('set-cookie')!.split(';')[0]!;
 
       // The same 202 for an unknown address, and no mail for it.
       expect((await post('/v1/app/auth/forgot-password', { email: 1 })).status).toBe(400);
@@ -239,7 +268,7 @@ describe('api composition root', () => {
       expect(notice.Text).not.toContain(token);
 
       // Every previous session is over (AC-030.1); the old password dies with them.
-      expect((await post('/v1/app/auth/renew', {}, { cookie })).status).toBe(401);
+      expect((await post('/v1/app/auth/renew', {}, sessionHeaders(signed))).status).toBe(401);
       expect((await post('/v1/app/auth/sign-in', credentials)).status).toBe(401);
       expect((await post('/v1/app/auth/sign-in', { ...credentials, password: 'a brand new passphrase' })).status)
         .toBe(200);

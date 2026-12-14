@@ -27,6 +27,8 @@ export {
   authErrorCodes,
   confirmRequestSchema,
   confirmResponseSchema,
+  csrfCookieName,
+  csrfHeaderName,
   forgotPasswordRequestSchema,
   forgotPasswordResponseSchema,
   meResponseSchema,
