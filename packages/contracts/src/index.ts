@@ -204,6 +204,7 @@ export {
   adminDashboardSchema,
   backofficePaths,
   dayCountSchema,
+  groupMemberListSchema,
   revealedContentSchema,
   revealKindSchema,
   revealMinutesSchema,
@@ -214,7 +215,8 @@ export {
   supportMailSchema,
 } from './backoffice';
 export type {
-  AdminAccount, AdminAccountSearch, AdminDashboard, DayCount, RevealedContent, RevealKind,
+  AdminAccount, AdminAccountSearch, AdminDashboard, DayCount, GroupMember,
+  RevealedContent, RevealKind,
   RevealOpened, RevealsListingView, SealedItemView, SupportMail,
 } from './backoffice';
 export {
