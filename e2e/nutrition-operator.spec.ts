@@ -228,6 +228,69 @@ test('AC-016.1 both calorie values are visible; confirming keeps the value throu
   }
 });
 
+test('XNU-117 the operator accepts a calorie correction and the snapshot stays', async ({ page }) => {
+  test.setTimeout(120_000);
+  const client = await db();
+  let foodId = '';
+  try {
+    foodId = await seedFood(client, {
+      namePt: 'Correção de caloria e2e',
+      category: 'Outros',
+      flags: ['calorie-mismatch'],
+      nutrients: {
+        calories: 10,
+        protein: 20,
+        carbohydrate: 0,
+        fat: 0,
+      },
+      snapshot: {
+        calories: 10,
+        protein: 20,
+        carbohydrate: 0,
+        fat: 0,
+      },
+    });
+  } finally {
+    await client.end();
+  }
+  const email = createOperator('catalog editor');
+  await signInCatalogEditorUi(page, email);
+
+  await page.getByTestId(`provenance-${foodId}`).click();
+  await page.getByTestId(`calorie-correction-value-${foodId}`).fill('80');
+  const saved = page.waitForResponse((res) => {
+    const post = res.request().method() === 'POST' && res.status() === 200;
+    return post && res.url().includes('/calories');
+  });
+  await page.getByTestId(`calorie-correction-save-${foodId}`).click();
+  await saved;
+  await expect(page.getByTestId(`provenance-panel-${foodId}`)).toHaveCount(0);
+  await page.getByTestId(`provenance-${foodId}`).click();
+  const row = page.getByTestId('prov-field-calories');
+  await expect(row).toContainText('80');
+  await expect(row).toContainText('10');
+  await expect(row).toContainText('confirmado');
+  await expect(page.getByTestId(`calorie-correction-${foodId}`)).toHaveCount(0);
+  await expect(page.getByTestId(`provenance-flags-${foodId}`)).toContainText('calorie-mismatch');
+
+  const check = await db();
+  try {
+    const nutrient = await check.query<{ snapshot: string; working: string }>(
+      "SELECT snapshot::text, working::text FROM food_nutrients WHERE food_id = $1 AND nutrient = 'calories'",
+      [foodId],
+    );
+    expect(Number(nutrient.rows[0]!.working)).toBe(80);
+    expect(Number(nutrient.rows[0]!.snapshot)).toBe(10);
+    const flagged = await check.query<{ flags: string[] }>(
+      'SELECT flags FROM foods WHERE id = $1',
+      [foodId],
+    );
+    expect(flagged.rows[0]!.flags).toContain('calorie-mismatch');
+  } finally {
+    await check.end();
+  }
+});
+
 // XNU-127 (003/FR-031, 008/FR-014): confirmation is not limited to conflicts.
 test('XNU-127 a non-conflicted value confirms and publishes', async ({ page, request }) => {
   test.setTimeout(180_000);

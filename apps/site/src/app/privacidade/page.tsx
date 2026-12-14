@@ -18,9 +18,10 @@ export default function Page() {
       <section>
         <h2>2. Dados da sua conta no app</h2>
         <p>
-          Ao criar uma conta no app, você registra estoque, protocolos, doses e, se quiser, dados de
-          saúde como peso e exames. Esses dados ficam cifrados por grupo: nem a equipe do X-Coach
-          consegue lê-los sem um motivo registrado.
+          Ao criar uma conta no app, você registra estoque, protocolos e doses, e pode registrar
+          peso e exames. Um grupo não lê o registro de outro. Notas de dose e de progresso, valores
+          de exame e arquivos ficam cifrados. Um operador abre um campo cifrado só com um motivo
+          registrado e por um tempo limitado.
         </p>
       </section>
       <section>
@@ -34,8 +35,9 @@ export default function Page() {
       <section>
         <h2>4. Seus direitos</h2>
         <p>
-          Você pode exportar ou apagar os dados da sua conta a qualquer momento pelo app. Ao apagar
-          a conta, os dados do seu grupo são removidos conforme as regras de retenção do serviço.
+          Esta versão não tem, no app, uma tela para exportar todos os dados da conta nem para
+          apagá-la por conta própria. A remoção de uma conta começa no suporte, segue com uma
+          confirmação por e-mail e termina quando o suporte conclui o pedido.
         </p>
       </section>
       <section>
