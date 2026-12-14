@@ -1,8 +1,10 @@
+import { randomUUID } from 'node:crypto';
 import type {
   AttemptLimits, CustomerRecovery, CustomerSessions, CustomerSignUp, IssuedSession,
 } from '@x-nurse/application';
 import {
   confirmRequestSchema,
+  csrfCookieName,
   forgotPasswordRequestSchema,
   resetPasswordRequestSchema,
   signInRequestSchema,
@@ -152,7 +154,7 @@ export default class AuthController {
     if (token && AuthController.#isJson(request)) {
       await this.#sessions.signOut(token);
     }
-    return { status: 204, body: null, headers: { 'set-cookie': AuthController.#clearCookie() } };
+    return { status: 204, body: null, headers: { 'set-cookie': AuthController.#clearCookies() } };
   }
 
   async me(request: ApiRequest): Promise<ApiResponse> {
@@ -176,15 +178,28 @@ export default class AuthController {
       'Secure',
       'SameSite=Strict',
     ].join('; ');
-    return { status: 200, body, headers: { 'set-cookie': cookie } };
+    // XNU-42: the CSRF double-submit marker. Readable on purpose (never HttpOnly): the web
+    // app echoes it as the x-csrf-token header on the cookie routes. Rotates with the
+    // renewal credential.
+    const marker = [
+      `${csrfCookieName}=${randomUUID()}`,
+      'Path=/',
+      `Expires=${session.refreshExpiresAt.toUTCString()}`,
+      'Secure',
+      'SameSite=Strict',
+    ].join('; ');
+    return { status: 200, body, headers: { 'set-cookie': [cookie, marker] } };
   }
 
   static #ended(): ApiResponse {
-    return { ...fail(401, 'session_ended'), headers: { 'set-cookie': AuthController.#clearCookie() } };
+    return { ...fail(401, 'session_ended'), headers: { 'set-cookie': AuthController.#clearCookies() } };
   }
 
-  static #clearCookie(): string {
-    return `${renewCookie}=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; Secure; SameSite=Strict`;
+  static #clearCookies(): string[] {
+    return [
+      `${renewCookie}=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; Secure; SameSite=Strict`,
+      `${csrfCookieName}=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Secure; SameSite=Strict`,
+    ];
   }
 
   static #cookie(request: ApiRequest): string | null {

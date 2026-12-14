@@ -68,8 +68,9 @@ export default class ApiConfig {
   readonly siteRefreshSecrets: readonly string[];
 
   /**
-   * Where the request log is appended when set. A line is the method, the path, and the
-   * status — never a body value like a load, a repetition count, a rest, or plates (007/FR-011).
+   * Where the request log is appended when set. A line is the correlation id (XNU-42), the
+   * method, the path, and the status — never a body value like a load, a repetition count,
+   * a rest, or plates (007/FR-011).
    */
   readonly apiLogFile: string | undefined;
 
