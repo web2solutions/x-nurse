@@ -40,10 +40,12 @@ import {
   type RevealOpened,
   type RevealsListingView,
   type SupportMail,
+  groupMemberListSchema,
+  type GroupMember,
 } from './backoffice';
 import {
-  deletionCreatedSchema, deletionListSchema, deletionPaths, deletionRequestSchema,
-  type DeletionRequestView,
+  deletionCreatedSchema, deletionListSchema, deletionPaths, deletionPreviewSchema,
+  deletionRequestSchema, type DeletionPreview, type DeletionRequestView,
 } from './deletions';
 import {
   feedbackEntrySchema, feedbackListSchema, feedbackPaths, feedbackSentSchema,
@@ -467,6 +469,12 @@ export default class ApiClient {
     return supportMailSchema.parse(await this.#post(path, {}, ApiClient.#bearer(token)));
   }
 
+  /** The members of the account's group: names and which one holds an account (FR-013; XNU-153). */
+  async adminGroupMembers(token: string, accountId: string): Promise<GroupMember[]> {
+    const path = catalogPath(backofficePaths.adminAccountMembers, { id: accountId });
+    return groupMemberListSchema.parse(await this.#get(path, token)).members;
+  }
+
   /** The account's sealed health items, masked, and the caller's open reveals (FR-012). */
   async adminAccountReveals(token: string, accountId: string): Promise<RevealsListingView> {
     const path = catalogPath(backofficePaths.adminAccountReveals, { id: accountId });
@@ -505,15 +513,16 @@ export default class ApiClient {
     return deletionListSchema.parse(await this.#get(deletionPaths.adminDeletions, token)).requests;
   }
 
-  /** Support records an account deletion with a reason; the account gets a confirm link. */
+  /** Support records an account or member deletion; the account gets a confirm link. */
   async adminRequestDeletion(
     token: string,
     accountId: string,
     reason: string,
+    memberId?: string,
   ): Promise<{ request: DeletionRequestView; mailSent: boolean }> {
     const body = await this.#post(
       deletionPaths.adminDeletions,
-      { accountId, reason },
+      memberId === undefined ? { accountId, reason } : { accountId, memberId, reason },
       ApiClient.#bearer(token),
     );
     return deletionCreatedSchema.parse(body);
@@ -822,6 +831,13 @@ export default class ApiClient {
   /** The account confirms the deletion with the mailed link (no session). */
   async confirmDeletion(token: string): Promise<void> {
     await this.#post(deletionPaths.appDeletionConfirm, { token });
+  }
+
+  /** What the mailed token opens: the account e-mail or the member name (no session). */
+  async previewDeletion(token: string): Promise<DeletionPreview> {
+    return deletionPreviewSchema.parse(
+      await this.#post(deletionPaths.appDeletionPreview, { token }),
+    );
   }
 
   /** Every operator for the super admin (003/FR-004); never a password or a secret. */

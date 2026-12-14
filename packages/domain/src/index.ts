@@ -119,6 +119,9 @@ export type { PublicDose, PublicNews } from './public-feed';
 export { deleteAccount, oldestRemainingAccount } from './delete-account';
 export type { OwnedMember, StoredFile } from './delete-account';
 
+export { memberClose } from './member-close';
+export type { MemberCloseDecision, MemberCloseTarget } from './member-close';
+
 export { globalCatalogGroup, visibleCatalog } from './catalog';
 export type { CatalogProduct } from './catalog';
 

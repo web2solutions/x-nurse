@@ -35,7 +35,7 @@ test('XNU-67 support requests, the account confirms, support completes a deletio
   const ask = office.getByRole('dialog', { name: 'Pedir a exclusão desta conta?' });
   await ask.getByLabel('Motivo do pedido').fill('Titular pediu por e-mail, chamado 9001');
   await ask.getByRole('button', { name: 'Registrar pedido' }).click();
-  await expect(office.getByTestId('account-support-notice')).toContainText('Pedido de exclusão registrado.');
+  await expect(office.getByTestId('account-support-notice')).toContainText(`Pedido de exclusão de ${email} registrado.`);
 
   // The deletion cannot complete before the account confirms.
   await office.keyboard.press('Escape');
@@ -73,4 +73,90 @@ test('XNU-67 support requests, the account confirms, support completes a deletio
   await office.getByLabel('Buscar contas').fill(email);
   await office.getByRole('button', { name: 'Buscar' }).click();
   await expect(office.getByRole('row', { name: new RegExp(email) })).toHaveCount(0);
+});
+
+// XNU-153 (003/FR-013, 002/FR-017): support records the deletion of one member of the account's
+// group — a member without an account of their own — the account confirms by the same mailed
+// link, support completes it by typing the member name, and the member is gone while the
+// account, its group, and the audit record of who asked and why remain.
+
+test('XNU-153 support requests, the account confirms, support completes a member deletion', async ({ browser, page, request }) => {
+  test.setTimeout(240_000);
+  const email = await signUpCustomer(page, request);
+
+  // The group owner adds a dependent member who has no account of their own.
+  await page.getByRole('link', { name: 'Grupo e membros' }).first().click();
+  await page.getByLabel('Nome', { exact: true }).fill('Theo');
+  await page.getByLabel('Papel').selectOption('dependent');
+  await page.getByRole('button', { name: 'Adicionar membro' }).click();
+  await expect(page.getByRole('status')).toHaveText('Membro adicionado.');
+  await expect(page.getByTestId('member-row').filter({ hasText: 'Theo' })).toContainText('Sem conta');
+
+  const office = await (await browser.newContext()).newPage();
+  const agent = createOperator('support');
+  await office.goto(`${backoffice}/entrar`);
+  await office.getByLabel('E-mail').fill(agent);
+  await office.getByLabel('Senha').fill(operatorPassword);
+  await office.getByRole('button', { name: 'Continuar' }).click();
+  const secret = (await office.getByTestId('totp-secret').textContent())!.trim();
+  await office.getByLabel('Código').fill(totp(secret));
+  await office.getByRole('button', { name: 'Verificar' }).click();
+  await expect(office).toHaveURL(/\/painel$/u);
+
+  const menu = office.getByRole('navigation', { name: 'Principal' });
+  await menu.getByRole('link', { name: 'Contas', exact: true }).click();
+  await office.getByLabel('Buscar contas').fill(email);
+  await office.getByRole('button', { name: 'Buscar' }).click();
+  await office.getByRole('row', { name: new RegExp(email) }).click();
+  const members = office.getByTestId('group-members');
+  await expect(members).toContainText('Theo');
+  await expect(members.getByRole('button', { name: 'Pedir exclusão de Theo' })).toBeVisible();
+  await members.getByRole('button', { name: 'Pedir exclusão de Theo' }).click();
+  const ask = office.getByRole('dialog', { name: 'Pedir a exclusão de Theo?' });
+  await ask.getByLabel('Motivo do pedido').fill('Família pediu a retirada de Theo, chamado 9002');
+  await ask.getByRole('button', { name: 'Registrar pedido' }).click();
+  await expect(office.getByTestId('account-support-notice')).toContainText('Pedido de exclusão de Theo registrado.');
+
+  // The member request cannot complete before the account confirms.
+  await office.keyboard.press('Escape');
+  await menu.getByRole('link', { name: 'Exclusões' }).click();
+  const row = office.getByTestId(/^deletion-row-/u).filter({ hasText: 'Theo' });
+  await expect(row).toContainText('Aguardando confirmação');
+  await row.click();
+  const detail = office.getByTestId('deletion-detail');
+  await expect(detail).toContainText('Família pediu a retirada de Theo, chamado 9002');
+  await expect(detail.getByRole('button', { name: 'Concluir exclusão' })).toBeDisabled();
+
+  // The account opens the mailed link and sees the member named; nothing happens until the press.
+  await page.goto(await lastLink(request, email, 'confirmar-exclusao'));
+  await expect(page.getByRole('heading', { name: 'Excluir membro Theo' })).toBeVisible();
+  await page.getByRole('button', { name: 'Confirmar exclusão de Theo' }).click();
+  await expect(page.getByText('Pedido confirmado')).toBeVisible();
+
+  await office.keyboard.press('Escape');
+  await office.getByRole('button', { name: 'Atualizar' }).click();
+  await expect(row).toContainText('Confirmado pela conta');
+  await row.click();
+  await expect(detail.getByTestId('deletion-state')).toHaveText('Confirmado pela conta');
+  await detail.getByRole('button', { name: 'Concluir exclusão' }).click();
+  const confirm = office.getByRole('dialog', { name: 'Excluir este membro?' });
+  await expect(confirm.getByRole('button', { name: 'Excluir membro' })).toBeDisabled();
+  await confirm.getByLabel(/Digite para confirmar/u).fill('Theo');
+  await confirm.getByRole('button', { name: 'Excluir membro' }).click();
+  await expect(office.getByTestId('deletions-notice')).toContainText('Exclusão concluída.');
+  await expect(office.getByTestId('deletions-notice')).toContainText('a conta continua');
+  await expect(detail.getByTestId('deletion-state')).toHaveText('Concluído');
+  await expect(detail).toContainText('Família pediu a retirada de Theo, chamado 9002');
+  await expect(detail).toContainText(agent);
+
+  // The member is gone from the group; the account and its data remain. The customer page is
+  // still on the mailed link's confirmation screen, so it navigates back to the app.
+  await page.goto(`${origins.web}/grupo`);
+  await expect(page.getByTestId('member-row').filter({ hasText: 'Theo' })).toHaveCount(0);
+
+  await office.keyboard.press('Escape');
+  await menu.getByRole('link', { name: 'Contas', exact: true }).click();
+  await office.getByLabel('Buscar contas').fill(email);
+  await office.getByRole('button', { name: 'Buscar' }).click();
+  await expect(office.getByRole('row', { name: new RegExp(email) })).toHaveCount(1);
 });

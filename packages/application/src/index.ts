@@ -231,6 +231,12 @@ export {
 export type {
   DeletionPorts, DeletionRequest, DeletionResult, DeletionState, DeletionStore, NewDeletionRequest,
 } from './deletion-requests';
+export { default as CloseMember } from './close-member';
+export type { MemberCloseDirectory } from './close-member';
+export {
+  default as GroupMembers,
+} from './group-members';
+export type { GroupMembersResult } from './group-members';
 export {
   default as HealthReveals, justificationRange, revealKinds, revealMinutesRange,
 } from './health-reveals';
@@ -249,6 +255,7 @@ export type {
   BackofficeReadStore,
   DashboardNumbers,
   DayCount,
+  GroupMemberSummary,
 } from './backoffice-reads';
 
 export {

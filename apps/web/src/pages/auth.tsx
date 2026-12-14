@@ -364,14 +364,20 @@ export function ConfirmPage() {
 /**
  * The account confirms a deletion support recorded (003/FR-013). The link only opens this page;
  * nothing is confirmed until the person presses the button, so a mail scanner that follows the
- * link confirms nothing. Support completes the deletion afterwards.
+ * link confirms nothing. The preview names the target: the account, or one member of the group
+ * (XNU-153). Support completes the deletion afterwards.
  */
 export function DeletionConfirmPage() {
   const [token] = useState(() => window.location.hash.slice(1));
+  const [member, setMember] = useState<string | null>(null);
   const [result, setResult] = useState<'idle' | 'sending' | 'confirmed' | 'rejected' | 'limited'>('idle');
   useEffect(() => {
     window.history.replaceState(null, '', window.location.pathname);
-  }, []);
+    api.previewDeletion(token).then(
+      (preview) => { setMember(preview.kind === 'member' ? preview.target : null); },
+      () => { setMember(null); },
+    );
+  }, [token]);
   const confirm = () => {
     setResult('sending');
     api.confirmDeletion(token).then(() => setResult('confirmed'), (failure: unknown) => {
@@ -379,19 +385,24 @@ export function DeletionConfirmPage() {
     });
   };
   return (
-    <Shell title="Excluir sua conta" description="O suporte registrou um pedido para excluir sua conta." footer={<Link to="/entrar" className="text-primary hover:underline">Ir para entrar</Link>}>
+    <Shell
+      title={member ? `Excluir membro ${member}` : 'Excluir sua conta'}
+      description={member ? `O suporte registrou um pedido para excluir o membro ${member} do seu grupo.` : 'O suporte registrou um pedido para excluir sua conta.'}
+      footer={<Link to="/entrar" className="text-primary hover:underline">Ir para entrar</Link>}
+    >
       {result === 'idle' || result === 'sending' ? (
         <>
           <p className="text-sm text-muted">
-            Se foi você quem pediu, confirme abaixo. Depois disso o suporte conclui a exclusão, que
-            não pode ser desfeita. Se você não pediu, feche esta página: nada será excluído.
+            {member
+              ? 'Se foi você quem pediu, confirme abaixo. Depois disso o suporte conclui a exclusão do membro, que não pode ser desfeita. Se você não pediu, feche esta página: nada será excluído.'
+              : 'Se foi você quem pediu, confirme abaixo. Depois disso o suporte conclui a exclusão, que não pode ser desfeita. Se você não pediu, feche esta página: nada será excluído.'}
           </p>
           <Button variant="destructive" className="w-full" disabled={result === 'sending' || token === ''} onClick={confirm}>
-            Confirmar exclusão da conta
+            {member ? `Confirmar exclusão de ${member}` : 'Confirmar exclusão da conta'}
           </Button>
         </>
       ) : null}
-      {result === 'confirmed' ? <Notice tone="success" title="Pedido confirmado">O suporte vai concluir a exclusão da sua conta.</Notice> : null}
+      {result === 'confirmed' ? <Notice tone="success" title="Pedido confirmado">{member ? `O suporte vai concluir a exclusão de ${member}.` : 'O suporte vai concluir a exclusão da sua conta.'}</Notice> : null}
       {result === 'limited' ? <Notice tone="danger" title="Muitas tentativas. Aguarde 15 minutos e tente de novo." /> : null}
       {result === 'rejected' ? <Notice tone="danger" title="Link inválido ou expirado">Peça ao suporte um novo pedido de exclusão.</Notice> : null}
     </Shell>

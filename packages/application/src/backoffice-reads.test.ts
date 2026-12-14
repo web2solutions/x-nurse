@@ -55,6 +55,13 @@ class FakeReadStore implements BackofficeReadStore {
   async audit(row: AuditRow) {
     this.audited.push(row);
   }
+
+  readonly memberCalls: string[] = [];
+
+  async groupMembers(accountId: string) {
+    this.memberCalls.push(accountId);
+    return [{ memberId: 'member-1', name: 'Ana', accountId: null }];
+  }
 }
 
 const now = new Date('2026-12-07T12:00:00Z');

@@ -38,16 +38,17 @@ export function deletionFailure(failure: unknown, t: Translate): string {
   const code = failure instanceof ApiFailure ? failure.code : 'unexpected';
   const fields = failure instanceof ApiFailure ? failure.fields : [];
   if (code === 'validation_failed' && fields.includes('confirmEmail')) {
-    return t('O e-mail digitado não é o da conta.', 'The typed e-mail is not the account e-mail.');
+    return t('O texto digitado não é o nome do membro nem o e-mail da conta.', 'The typed text is neither the member name nor the account e-mail.');
   }
   const messages: Record<string, string> = {
     role_denied: t('Seu papel não permite tratar exclusões.', 'Your role does not allow handling deletions.'),
     session_ended: t('Sua sessão terminou. Entre de novo.', 'Your session ended. Sign in again.'),
     validation_failed: t('Escreva um motivo de 10 a 500 caracteres.', 'Write a reason of 10 to 500 characters.'),
-    open_exists: t('Esta conta já tem um pedido de exclusão aberto.', 'This account already has an open deletion request.'),
+    open_exists: t('Já existe um pedido de exclusão aberto para essa conta ou membro.', 'An open deletion request already exists for this account or member.'),
     not_confirmed: t('A conta ainda não confirmou o pedido pelo e-mail.', 'The account has not confirmed the request by e-mail yet.'),
     closed: t('Este pedido já foi encerrado.', 'This request is already closed.'),
     close_conflict: t('O grupo da conta mudou enquanto a exclusão rodava. Tente de novo.', 'The account group changed while the deletion ran. Try again.'),
+    member_has_account: t('Este membro tem conta própria; peça a exclusão da conta.', 'This member has an own account; request the account deletion.'),
     not_found: t('Pedido ou conta não encontrado. Atualize a lista.', 'Request or account not found. Refresh the list.'),
   };
   return messages[code] ?? t('Não foi possível concluir. Tente de novo.', 'It did not work. Try again.');
@@ -59,9 +60,9 @@ function when(value: string | null, language: OfficeLanguage): string {
 }
 
 /**
- * Account deletion requests (003/FR-013, AC-013.1). Support follows each request from the
- * e-mail confirmation to completion; completing needs the account e-mail typed, and the API
- * checks it again before the account is closed.
+ * Account and member deletion requests (003/FR-013, AC-013.1; 002/FR-017; XNU-153). Support
+ * follows each request from the e-mail confirmation to completion; completing needs the account
+ * e-mail or the member name typed, and the API checks it again before the target is closed.
  */
 export function DeletionsPage() {
   const { session } = useOfficeSession();
@@ -101,10 +102,13 @@ export function DeletionsPage() {
     {
       key: 'account',
       header: t('Conta', 'Account'),
-      sortValue: (request) => request.accountEmail ?? request.accountId,
+      sortValue: (request) => request.memberName ?? request.accountEmail ?? request.accountId,
       cell: (request) => (
         <span className="min-w-0">
-          <span className="block truncate font-medium">{request.accountEmail ?? t('Dados apagados', 'Data erased')}</span>
+          <span className="block truncate font-medium">{request.memberName ?? request.accountEmail ?? t('Dados apagados', 'Data erased')}</span>
+          {request.memberName !== null ? (
+            <span className="block truncate text-[11px] text-muted">{request.accountEmail}</span>
+          ) : null}
           <span className="block font-mono text-[11px] text-subtle">{`ID ${request.accountId.slice(0, 8)}`}</span>
         </span>
       ),
@@ -154,7 +158,9 @@ export function DeletionsPage() {
         setNotice(t('Pedido cancelado. Nada foi excluído.', 'Request cancelled. Nothing was deleted.'));
       } else {
         await api.adminCompleteDeletion(session.token, selected.id, typed ?? '');
-        setNotice(t('Exclusão concluída. A conta não existe mais; a auditoria guarda quem pediu e por quê.', 'Deletion completed. The account no longer exists; the audit keeps who asked and why.'));
+        setNotice(selected.memberName !== null
+          ? t('Exclusão concluída. O membro não existe mais; a conta continua e a auditoria guarda quem pediu e por quê.', 'Deletion completed. The member no longer exists; the account remains and the audit keeps who asked and why.')
+          : t('Exclusão concluída. A conta não existe mais; a auditoria guarda quem pediu e por quê.', 'Deletion completed. The account no longer exists; the audit keeps who asked and why.'));
       }
       setAsking(null);
       await load();
@@ -207,7 +213,7 @@ export function DeletionsPage() {
       <DetailDrawer
         open={selected !== null}
         onClose={() => setSelected(null)}
-        title={selected?.accountEmail ?? t('Conta excluída', 'Deleted account')}
+        title={selected?.memberName ?? selected?.accountEmail ?? t('Conta excluída', 'Deleted account')}
         subtitle={selected ? <span className="font-mono">{t(`Pedido ${selected.id}`, `Request ${selected.id}`)}</span> : undefined}
         testId="deletion-detail"
       >
@@ -218,6 +224,9 @@ export function DeletionsPage() {
             </StatusBadge>
             <Facts
               items={[
+                ...(selected.memberName !== null
+                  ? [{ label: t('Membro', 'Member'), value: selected.memberName }]
+                  : []),
                 { label: t('Motivo', 'Reason'), value: selected.reason },
                 { label: t('Pedido por', 'Requested by'), value: selected.requestedVia === 'app' ? t('A própria conta', 'The account itself') : selected.requestedByOperatorEmail ?? '—' },
                 { label: t('Pedido em', 'Requested at'), value: when(selected.requestedAt, language) },
@@ -251,10 +260,12 @@ export function DeletionsPage() {
       />
       <TypeToConfirmDialog
         open={asking === 'complete'}
-        title={t('Excluir esta conta?', 'Delete this account?')}
-        description={t('A conta e os dados dela são apagados e isso não pode ser desfeito. Se outro membro tem conta, o grupo passa para ele.', 'The account and its data are erased and this cannot be undone. If another member has an account, the group passes to them.')}
-        target={selected?.accountEmail ?? ''}
-        confirmLabel={t('Excluir conta', 'Delete account')}
+        title={selected?.memberName !== null && selected?.memberName !== undefined ? t('Excluir este membro?', 'Delete this member?') : t('Excluir esta conta?', 'Delete this account?')}
+        description={selected?.memberName !== null && selected?.memberName !== undefined
+          ? t('O membro e os dados dele são apagados e isso não pode ser desfeito. A conta do grupo continua.', 'The member and their data are erased and this cannot be undone. The group account remains.')
+          : t('A conta e os dados dela são apagados e isso não pode ser desfeito. Se outro membro tem conta, o grupo passa para ele.', 'The account and its data are erased and this cannot be undone. If another member has an account, the group passes to them.')}
+        target={selected?.memberName ?? selected?.accountEmail ?? ''}
+        confirmLabel={selected?.memberName !== null && selected?.memberName !== undefined ? t('Excluir membro', 'Delete member') : t('Excluir conta', 'Delete account')}
         busy={busy}
         onConfirm={(typed) => { void act(typed); }}
         onCancel={() => setAsking(null)}

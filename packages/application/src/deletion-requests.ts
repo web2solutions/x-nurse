@@ -3,6 +3,7 @@ import {
 } from '@x-nurse/domain';
 import type { OperatorContext } from './catalog-editor';
 import type CloseAccount from './close-account';
+import type CloseMember from './close-member';
 
 export const deletionStates = [
   'pending_confirmation', 'confirmed', 'completed', 'cancelled', 'expired',
@@ -17,6 +18,10 @@ export type DeletionRequest = {
   id: string;
   accountId: string;
   accountEmail: string | null;
+  /** Set on member deletion: the target member while the request is open. */
+  memberId: string | null;
+  /** Kept only while the request is open, like the account e-mail. */
+  memberName: string | null;
   state: DeletionState;
   reason: string;
   requestedVia: 'app' | 'support';
@@ -32,6 +37,8 @@ export type NewDeletionRequest = {
   id: string;
   accountId: string;
   accountEmail: string;
+  memberId: string | null;
+  memberName: string | null;
   reason: string;
   operatorId: string;
   tokenHash: string;
@@ -42,18 +49,29 @@ export type NewDeletionRequest = {
 /** Postgres side of deletion requests. */
 export interface DeletionStore {
   accountEmail(accountId: string): Promise<string | null>;
+  /** The member of the account's group, or null when not found there. */
+  member(
+    accountId: string,
+    memberId: string,
+  ): Promise<{ name: string; accountId: string | null } | null>;
   /** Marks open requests past their expiry as expired, then lists the newest first. */
   list(now: Date): Promise<DeletionRequest[]>;
   find(id: string): Promise<DeletionRequest | null>;
   create(request: NewDeletionRequest): Promise<'created' | 'open_exists'>;
   /** Confirms the pending, unexpired request with this token hash. */
   confirm(tokenHash: string, now: Date): Promise<boolean>;
+  /** What the mailed token opens: the pending, unexpired request it belongs to. */
+  preview(
+    tokenHash: string,
+    now: Date,
+  ): Promise<{ memberName: string | null; accountEmail: string | null } | null>;
   close(id: string, state: 'completed' | 'cancelled', operatorId: string, now: Date): Promise<boolean>;
 }
 
 export type DeletionPorts = {
   store: DeletionStore;
   closer: Pick<CloseAccount, 'close'>;
+  memberCloser: Pick<CloseMember, 'close'>;
   mailer: { sendDeletionConfirmation(to: string, link: string): Promise<void> };
   link: (token: string) => string;
   tokens: { newToken(): string; hash(token: string): string };
@@ -68,14 +86,15 @@ export type DeletionResult<T> =
   | { status: 'denied' }
   | { status: 'not_found' }
   | { status: 'invalid'; fields: string[] }
-  | { status: 'conflict'; code: 'open_exists' | 'not_confirmed' | 'closed' | 'close_conflict' };
+  | { status: 'conflict'; code: 'open_exists' | 'not_confirmed' | 'closed' | 'close_conflict' | 'member_has_account' };
 
 /**
- * Account deletion on request (003/FR-013, AC-013.1; 002/FR-017). Support records the request
- * with a reason, the account confirms it by the e-mailed link, and support completes it by
- * typing the account e-mail; completion closes the account through CloseAccount (group handed
- * over or removed). Every operator step passes the role gate and is audited against the
- * request, so the audit keeps who asked after the account is gone.
+ * Account or member deletion on request (003/FR-013, AC-013.1; 002/FR-017; XNU-153). Support
+ * records the request with a reason, the account confirms it by the e-mailed link, and support
+ * completes it by typing the account e-mail, or the member name for a member request;
+ * completion closes the account through CloseAccount or the member through CloseMember. Every
+ * operator step passes the role gate and is audited against the request, so the audit keeps
+ * who asked after the data is gone.
  */
 export default class DeletionRequests {
   readonly #ports: DeletionPorts;
@@ -96,7 +115,7 @@ export default class DeletionRequests {
 
   async request(
     operator: OperatorContext,
-    input: { accountId: string; reason: string },
+    input: { accountId: string; reason: string; memberId?: string | undefined },
   ): Promise<DeletionResult<{ request: DeletionRequest; mailSent: boolean }>> {
     if (!await this.#allowed(operator, `account:${input.accountId}`)) {
       return { status: 'denied' };
@@ -109,6 +128,19 @@ export default class DeletionRequests {
     if (email === null) {
       return { status: 'not_found' };
     }
+    let memberId: string | null = null;
+    let memberName: string | null = null;
+    if (input.memberId !== undefined) {
+      const member = await this.#ports.store.member(input.accountId, input.memberId);
+      if (member === null) {
+        return { status: 'not_found' };
+      }
+      if (member.accountId !== null) {
+        return { status: 'conflict', code: 'member_has_account' };
+      }
+      memberId = input.memberId;
+      memberName = member.name;
+    }
     const now = this.#ports.clock.now();
     const token = this.#ports.tokens.newToken();
     const id = this.#ports.ids.next();
@@ -116,6 +148,8 @@ export default class DeletionRequests {
       id,
       accountId: input.accountId,
       accountEmail: email,
+      memberId,
+      memberName,
       reason,
       operatorId: operator.operatorId,
       tokenHash: this.#ports.tokens.hash(token),
@@ -151,6 +185,28 @@ export default class DeletionRequests {
     return done ? 'confirmed' : 'rejected';
   }
 
+  /**
+   * What the mailed token opens (XNU-153): the pending, unexpired request it belongs to, so the
+   * confirmation screen can name the account or the member. The token is the key, like confirm.
+   */
+  async preview(token: string): Promise<
+  | { kind: 'account'; target: string }
+  | { kind: 'member'; target: string }
+  | { status: 'rejected' }
+  > {
+    if (token.length < 16 || token.length > 200) {
+      return { status: 'rejected' };
+    }
+    const hash = this.#ports.tokens.hash(token);
+    const found = await this.#ports.store.preview(hash, this.#ports.clock.now());
+    if (found === null || (found.memberName === null && found.accountEmail === null)) {
+      return { status: 'rejected' };
+    }
+    return found.memberName !== null
+      ? { kind: 'member', target: found.memberName }
+      : { kind: 'account', target: found.accountEmail! };
+  }
+
   async cancel(
     operator: OperatorContext,
     id: string,
@@ -158,20 +214,23 @@ export default class DeletionRequests {
     return this.#close(operator, id, 'cancelled', null);
   }
 
-  /** Completes a confirmed request after the operator types the account e-mail (FR-022). */
+  /**
+   * Completes a confirmed request after the operator types the account e-mail, or the member
+   * name for a member request (003/FR-013; XNU-153).
+   */
   async complete(
     operator: OperatorContext,
     id: string,
-    typedEmail: string,
+    typed: string,
   ): Promise<DeletionResult<{ request: DeletionRequest }>> {
-    return this.#close(operator, id, 'completed', typedEmail);
+    return this.#close(operator, id, 'completed', typed);
   }
 
   async #close(
     operator: OperatorContext,
     id: string,
     state: 'completed' | 'cancelled',
-    typedEmail: string | null,
+    typed: string | null,
   ): Promise<DeletionResult<{ request: DeletionRequest }>> {
     if (!await this.#allowed(operator, `deletion_request:${id}:${state}`)) {
       return { status: 'denied' };
@@ -189,12 +248,31 @@ export default class DeletionRequests {
       if (found.state !== 'confirmed') {
         return { status: 'conflict', code: 'not_confirmed' };
       }
-      if ((typedEmail ?? '').trim().toLowerCase() !== found.accountEmail) {
-        return { status: 'invalid', fields: ['confirmEmail'] };
-      }
-      const closed = await this.#ports.closer.close(found.accountId, operator.operatorId);
-      if (closed.status === 'refused') {
-        return { status: 'conflict', code: 'close_conflict' };
+      const typedValue = (typed ?? '').trim().toLowerCase();
+      // A member request is identified by its name even after the database has nulled the
+      // pointer (the member row went away): completing it then only closes the request, and
+      // can never fall through to closing the whole account.
+      if (found.memberId !== null || found.memberName !== null) {
+        if (found.memberName === null || typedValue !== found.memberName.trim().toLowerCase()) {
+          return { status: 'invalid', fields: ['confirmEmail'] };
+        }
+        if (found.memberId !== null) {
+          const closed = await this.#ports.memberCloser.close(found.memberId, operator.operatorId);
+          if (closed.status === 'refused') {
+            return {
+              status: 'conflict',
+              code: closed.reason === 'member_has_account' ? 'member_has_account' : 'close_conflict',
+            };
+          }
+        }
+      } else {
+        if (typedValue !== found.accountEmail) {
+          return { status: 'invalid', fields: ['confirmEmail'] };
+        }
+        const closed = await this.#ports.closer.close(found.accountId, operator.operatorId);
+        if (closed.status === 'refused') {
+          return { status: 'conflict', code: 'close_conflict' };
+        }
       }
     }
     await this.#ports.store.close(id, state, operator.operatorId, now);

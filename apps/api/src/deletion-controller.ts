@@ -4,6 +4,7 @@ import type {
 } from '@x-nurse/application';
 import {
   deletionCompleteInputSchema, deletionConfirmInputSchema, deletionInputSchema,
+  deletionPreviewInputSchema,
 } from '@x-nurse/contracts';
 import {
   addressOf, rateLimited, type ApiRequest, type ApiResponse,
@@ -25,6 +26,8 @@ function view(request: DeletionRequest) {
     id: request.id,
     accountId: request.accountId,
     accountEmail: request.accountEmail,
+    memberId: request.memberId,
+    memberName: request.memberName,
     state: request.state,
     reason: request.reason,
     requestedVia: request.requestedVia,
@@ -111,6 +114,18 @@ export default class DeletionController {
     const input = deletionConfirmInputSchema.safeParse(request.body);
     const result = input.success ? await this.#deletions.confirm(input.data.token) : 'rejected';
     return result === 'confirmed' ? { status: 204, body: null } : fail(400, 'invalid_token');
+  }
+
+  /** POST /v1/app/deletion/preview — what the mailed token opens: the account or the member. */
+  async preview(request: ApiRequest): Promise<ApiResponse> {
+    if (!await this.#limits.allow('confirm', addressOf(request))) {
+      return rateLimited;
+    }
+    const input = deletionPreviewInputSchema.safeParse(request.body);
+    const result = input.success ? await this.#deletions.preview(input.data.token) : { status: 'rejected' };
+    return 'kind' in result
+      ? { status: 200, body: { kind: result.kind, target: result.target } }
+      : fail(400, 'invalid_token');
   }
 
   async #operator(

@@ -8,7 +8,9 @@ import {
   Avatar, Button, ConfirmDialog, DataTable, DetailDrawer, Facts, FilterBar, FilterField, Input,
   PageHeader, Select, StatusBadge, type Column,
 } from '@x-nurse/ui';
-import { ApiFailure, type AdminAccount, type AdminAccountSearch } from '@x-nurse/contracts';
+import {
+  ApiFailure, type AdminAccount, type AdminAccountSearch, type GroupMember,
+} from '@x-nurse/contracts';
 import { api } from '../api';
 import { useLanguage, type OfficeLanguage } from '../language';
 import { useOfficeSession } from '../session';
@@ -100,6 +102,23 @@ export function AccountsPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deletionReason, setDeletionReason] = useState('');
+  const [groupMembers, setGroupMembers] = useState<GroupMember[] | null>(null);
+  const [memberTarget, setMemberTarget] = useState<GroupMember | null>(null);
+
+  // The drawer's member list feeds the member deletion request (003/FR-013; XNU-153): support
+  // picks one member of the account's group, and the API refuses a member with an account.
+  useEffect(() => {
+    if (!session || selected === null) {
+      setGroupMembers(null);
+      return undefined;
+    }
+    let current = true;
+    api.adminGroupMembers(session.token, selected.id).then(
+      (list) => { if (current) setGroupMembers(list); },
+      () => { if (current) setGroupMembers([]); },
+    );
+    return () => { current = false; };
+  }, [session, selected]);
 
   const requestDeletion = async () => {
     if (!session || !selected) {
@@ -108,12 +127,19 @@ export function AccountsPage() {
     setBusy(true);
     try {
       const reason = deletionReason.trim();
-      const made = await api.adminRequestDeletion(session.token, selected.id, reason);
+      const made = await api.adminRequestDeletion(
+        session.token,
+        selected.id,
+        reason,
+        memberTarget?.memberId,
+      );
+      const target = memberTarget?.name ?? selected.email;
       setNotice(made.mailSent
-        ? t(`Pedido de exclusão registrado. ${selected.email} recebeu o link de confirmação.`, `Deletion request recorded. ${selected.email} received the confirmation link.`)
+        ? t(`Pedido de exclusão de ${target} registrado. ${selected.email} recebeu o link de confirmação.`, `Deletion request for ${target} recorded. ${selected.email} received the confirmation link.`)
         : t('Pedido registrado, mas o e-mail falhou. Cancele e peça de novo em instantes.', 'Request recorded, but the e-mail failed. Cancel and ask again in a moment.'));
       setDeleting(false);
       setDeletionReason('');
+      setMemberTarget(null);
     } catch (failure) {
       setNotice(deletionFailure(failure, t));
     } finally {
@@ -179,6 +205,22 @@ export function AccountsPage() {
       setApplied(next);
     }
   };
+
+  const deletionDescription = (() => {
+    if (!selected) {
+      return '';
+    }
+    if (memberTarget) {
+      return t(
+        `${selected.email} recebe um link para confirmar a exclusão de ${memberTarget.name}, válido por 7 dias. A exclusão só acontece depois, na tela Exclusões.`,
+        `${selected.email} receives a link to confirm the deletion of ${memberTarget.name}, valid for 7 days. The deletion only happens afterwards, on the Deletions screen.`,
+      );
+    }
+    return t(
+      `${selected.email} recebe um link para confirmar, válido por 7 dias. A exclusão só acontece depois, na tela Exclusões.`,
+      `${selected.email} receives a link to confirm, valid for 7 days. The deletion only happens afterwards, on the Deletions screen.`,
+    );
+  })();
 
   const columns: Column<AdminAccount>[] = [
     {
@@ -336,8 +378,29 @@ export function AccountsPage() {
                     </Button>
                   )}
                 </div>
+                {groupMembers !== null && groupMembers.length > 0 ? (
+                  <div className="space-y-2 border-t border-border pt-3" data-testid="group-members">
+                    <p className="text-xs font-medium text-muted">{t('Membros do grupo', 'Group members')}</p>
+                    <ul className="space-y-1.5">
+                      {groupMembers.map((member) => (
+                        <li key={member.memberId} className="flex items-center justify-between gap-2">
+                          <span className="truncate text-sm">{member.name}</span>
+                          {member.accountId === null ? (
+                            <Button variant="ghost" size="sm" className="shrink-0 text-danger" onClick={() => { setNotice(null); setMemberTarget(member); setDeleting(true); }}>
+                              <Trash2 className="size-4" aria-hidden />
+                              {t(`Pedir exclusão de ${member.name}`, `Request deletion of ${member.name}`)}
+                            </Button>
+                          ) : (
+                            <span className="shrink-0 text-xs text-muted">{t('tem conta própria', 'has an own account')}</span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="text-xs text-muted">{t('Quem tem conta própria fecha a conta; a exclusão de membro é só para quem não tem.', 'A person with an own account closes the account; member deletion is only for those without one.')}</p>
+                  </div>
+                ) : null}
                 <div className="border-t border-border pt-3">
-                  <Button variant="ghost" size="sm" className="text-danger" onClick={() => { setNotice(null); setDeleting(true); }}>
+                  <Button variant="ghost" size="sm" className="text-danger" onClick={() => { setNotice(null); setMemberTarget(null); setDeleting(true); }}>
                     <Trash2 className="size-4" aria-hidden />
                     {t('Pedir exclusão da conta', 'Request account deletion')}
                   </Button>
@@ -357,13 +420,13 @@ export function AccountsPage() {
       </DetailDrawer>
       <ConfirmDialog
         open={deleting}
-        title={t('Pedir a exclusão desta conta?', 'Request the deletion of this account?')}
-        description={selected ? t(`${selected.email} recebe um link para confirmar, válido por 7 dias. A exclusão só acontece depois, na tela Exclusões.`, `${selected.email} receives a link to confirm, valid for 7 days. The deletion only happens afterwards, on the Deletions screen.`) : ''}
+        title={memberTarget ? t(`Pedir a exclusão de ${memberTarget.name}?`, `Request the deletion of ${memberTarget.name}?`) : t('Pedir a exclusão desta conta?', 'Request the deletion of this account?')}
+        description={deletionDescription}
         confirmLabel={t('Registrar pedido', 'Record request')}
         destructive
         busy={busy || deletionReason.trim().length < deletionMin}
         onConfirm={() => { void requestDeletion(); }}
-        onCancel={() => { setDeleting(false); setDeletionReason(''); }}
+        onCancel={() => { setDeleting(false); setDeletionReason(''); setMemberTarget(null); }}
       >
         <label className="flex flex-col gap-1.5 text-sm font-medium">
           {t('Motivo do pedido', 'Reason for the request')}
