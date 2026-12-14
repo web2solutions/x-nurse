@@ -24,6 +24,64 @@ import {
 
 type Translate = (pt: string, en: string) => string;
 
+type TextKind = keyof ProductInput['texts'];
+type GuideKind = Exclude<TextKind, 'summary' | 'description'>;
+
+/**
+ * The product guide sections beyond summary and description (006 §8), each edited in
+ * Portuguese and English with a per-language preview (003/FR-007). The kind names are the
+ * product_texts kinds and the public guide projection keys.
+ */
+const guideSections: readonly (readonly [GuideKind, string, string])[] = [
+  ['mechanism', 'Mecanismo', 'Mechanism'],
+  ['usageOverview', 'Visão geral de uso', 'Usage overview'],
+  ['usageProtocol', 'Protocolo de uso', 'Usage protocol'],
+  ['dosingByObjective', 'Dose por objetivo', 'Dosing by objective'],
+  ['dosingProtocol', 'Protocolo de dosagem', 'Dosing protocol'],
+  ['titrationProtocol', 'Protocolo de titulação', 'Titration protocol'],
+  ['cycleInfo', 'Ciclo', 'Cycle'],
+  ['benefits', 'Benefícios', 'Benefits'],
+  ['risks', 'Riscos', 'Risks'],
+  ['contraindications', 'Contraindicações', 'Contraindications'],
+  ['timeline', 'Linha do tempo', 'Timeline'],
+  ['expectationTimeline', 'Cronograma de expectativas', 'Expectation timeline'],
+  ['applicationTechnique', 'Técnica de aplicação', 'Application technique'],
+  ['administrationSteps', 'Etapas de administração', 'Administration steps'],
+  ['storageInstructions', 'Armazenamento', 'Storage instructions'],
+  ['importantNotes', 'Notas importantes', 'Important notes'],
+  ['combinations', 'Combinações', 'Combinations'],
+  ['stacks', 'Associações', 'Stacks'],
+  ['faq', 'Perguntas e respostas', 'Questions and answers'],
+  ['reconstitutionSteps', 'Reconstituição', 'Reconstitution steps'],
+  ['requiredMaterials', 'Materiais necessários', 'Required materials'],
+  ['drugInteractions', 'Interações medicamentosas', 'Drug interactions'],
+  ['foodTiming', 'Alimentação e horários', 'Food timing'],
+  ['consensus', 'Estado do conhecimento', 'State of the knowledge'],
+];
+
+const guideSectionNames = Object.fromEntries(
+  guideSections.map(([kind, pt, en]) => [kind, [pt, en]]),
+) as Record<GuideKind, [string, string]>;
+
+/** Lowercase names of every text kind, for the refusal that names the missing texts. */
+const textKindNames: Record<TextKind, [string, string]> = {
+  summary: ['resumo', 'summary'],
+  description: ['descrição', 'description'],
+  ...Object.fromEntries(Object.entries(guideSectionNames)
+    .map(([kind, [pt, en]]) => [kind, [pt.toLowerCase(), en.toLowerCase()]])),
+} as Record<TextKind, [string, string]>;
+
+type GuideValues = Record<GuideKind, { pt: string; en: string }>;
+
+const emptyGuideValues = (): GuideValues => Object.fromEntries(
+  guideSections.map(([kind]) => [kind, { pt: '', en: '' }]),
+) as GuideValues;
+
+/** True when the section has text in one language only, so the tab can mark it. */
+function incompletePair(values: { pt: string; en: string }): boolean {
+  return (values.pt.trim() === '') !== (values.en.trim() === '');
+}
+
 const badgeVariant: Record<Product['lifecycle'], 'success' | 'warning' | 'secondary'> = {
   published: 'success',
   draft: 'warning',
@@ -60,22 +118,27 @@ function textFields(t: Translate): readonly (readonly ['summary' | 'description'
 }
 
 function missingNames(field: string, t: Translate): string {
-  const names: Record<string, [string, string]> = {
-    'summary.pt': ['resumo em português', 'the Portuguese summary'],
-    'summary.en': ['resumo em inglês', 'the English summary'],
-    'description.pt': ['descrição em português', 'the Portuguese description'],
-    'description.en': ['descrição em inglês', 'the English description'],
-  };
-  const [pt, en] = names[field] ?? [field, field];
-  return t(pt, en);
+  const [kind, language] = field.split('.');
+  const names = textKindNames[kind as TextKind] ?? [kind, kind];
+  const label = language === 'pt'
+    ? t('em português', 'in Portuguese')
+    : t('em inglês', 'in English');
+  const [pt, en] = names;
+  return t(`${pt} ${label}`, `${en} ${label}`);
 }
 
-function read(form: HTMLFormElement): ProductInput {
+function read(form: HTMLFormElement, guide: GuideValues): ProductInput {
   const data = new FormData(form);
   const text = (name: string) => String(data.get(name) ?? '').trim();
   const nullable = (name: string) => text(name) || null;
   const grade = (name: string) => (nullable(name) as 'A' | 'B' | 'C' | 'D' | null);
   const days = (name: string) => (text(name) === '' ? null : Number(text(name)));
+  const texts = Object.fromEntries(
+    (['summary', 'description', ...guideSections.map(([kind]) => kind)] as TextKind[])
+      .map((kind) => [kind, kind === 'summary' || kind === 'description'
+        ? { pt: text(`${kind}.pt`), en: text(`${kind}.en`) }
+        : { pt: guide[kind as GuideKind].pt.trim(), en: guide[kind as GuideKind].en.trim() }]),
+  ) as ProductInput['texts'];
   return {
     slug: text('slug'),
     name: text('name'),
@@ -94,10 +157,7 @@ function read(form: HTMLFormElement): ProductInput {
       sealedShelfDays: days('sealedShelfDays'),
       reconstitutedShelfDays: days('reconstitutedShelfDays'),
     },
-    texts: {
-      summary: { pt: text('summary.pt'), en: text('summary.en') },
-      description: { pt: text('description.pt'), en: text('description.en') },
-    },
+    texts,
   };
 }
 
@@ -117,6 +177,9 @@ function fieldError(
   }
   if (name.startsWith('summary') || name.startsWith('description')) {
     return t('Obrigatório para publicar.', 'Required to publish.');
+  }
+  if (name.includes('.')) {
+    return t('Esta seção exige os dois idiomas.', 'This section requires both languages.');
   }
   return t('Revise este campo.', 'Review this field.');
 }
@@ -141,6 +204,11 @@ export function ProductEditorPage() {
   const [confirmArchive, setConfirmArchive] = useState(false);
   const [invalid, setInvalid] = useState<string[]>([]);
   const [failureCode, setFailureCode] = useState<string | null>(null);
+  // Guide sections beyond summary/description (003/FR-007): controlled, so the per-language
+  // preview renders the text on the screen, not the last saved draft.
+  const [guideValues, setGuideValues] = useState<GuideValues>(emptyGuideValues);
+  const [activeGuide, setActiveGuide] = useState<GuideKind>('mechanism');
+  const [guidePreview, setGuidePreview] = useState<'pt' | 'en' | null>(null);
   // The ref decides at navigation time (state lags one render and would block the
   // post-save redirect).
   const dirtyRef = useRef(false);
@@ -164,6 +232,17 @@ export function ProductEditorPage() {
       void api.adminProductCitations(session.token, id).then(setCitations, () => setCitations([]));
     }
   }, [session, id, creating, t]);
+
+  // The saved draft replaces the working copy after load and after each save.
+  useEffect(() => {
+    if (!product) {
+      return;
+    }
+    setGuideValues(Object.fromEntries(guideSections.map(([kind]) => [kind, {
+      pt: product.texts[kind]?.pt ?? '',
+      en: product.texts[kind]?.en ?? '',
+    }])) as GuideValues);
+  }, [product]);
 
   // Unsaved edits block in-app navigation and warn on tab close or reload.
   const blocker = useBlocker(() => dirtyRef.current);
@@ -208,6 +287,13 @@ export function ProductEditorPage() {
       setFailureCode(code);
       if (failure instanceof ApiFailure && (code === 'translation_missing' || code === 'validation_failed')) {
         setInvalid(failure.fields);
+        // Bring the first refused guide section on screen so its fields show the error.
+        const refused = failure.fields
+          .map((field) => field.split('.')[0])
+          .find((kind) => guideSections.some(([section]) => section === kind));
+        if (refused) {
+          setActiveGuide(refused as GuideKind);
+        }
       } else if (code === 'slug_taken') {
         setInvalid(['slug']);
       } else {
@@ -228,7 +314,7 @@ export function ProductEditorPage() {
 
   const save = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const input = read(event.currentTarget);
+    const input = read(event.currentTarget, guideValues);
     void run(
       () => (product
         ? api.adminUpdateProduct(session!.token, product.id, input)
@@ -391,6 +477,130 @@ export function ProductEditorPage() {
             {textFields(t).map(([kind, textLanguage, label]) => (
               <Field key={`${kind}.${textLanguage}`} label={label} error={fieldError(`${kind}.${textLanguage}`, invalid, failureCode, t)}>{(fieldId) => <Textarea id={fieldId} name={`${kind}.${textLanguage}`} rows={kind === 'summary' ? 3 : 6} maxLength={20000} defaultValue={product?.texts[kind]?.[textLanguage] ?? ''} />}</Field>
             ))}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader><CardTitle>{t('Guia do produto', 'Product guide')}</CardTitle></CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-sm text-muted">
+              {t(
+                'Cada seção publica em português e inglês juntos. Uma seção com texto em só um idioma segura a publicação, e a recusa nomeia o que falta.',
+                'Every section publishes in Portuguese and English together. A section with text in only one language holds the publish, and the refusal names what is missing.',
+              )}
+            </p>
+            <div role="tablist" aria-label={t('Seções do guia', 'Guide sections')} className="flex flex-wrap gap-1">
+              {guideSections.map(([kind, pt, en]) => {
+                const incomplete = incompletePair(guideValues[kind]);
+                return (
+                  <button
+                    key={kind}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeGuide === kind}
+                    data-testid={`guide-tab-${kind}`}
+                    aria-label={incomplete ? t(`${pt} (seção incompleta)`, `${en} (incomplete section)`) : undefined}
+                    className={
+                      activeGuide === kind
+                        ? 'rounded-full bg-primary px-3 py-1 text-xs font-medium text-primary-foreground'
+                        : 'rounded-full border border-border px-3 py-1 text-xs font-medium text-muted hover:text-foreground'
+                    }
+                    onClick={() => setActiveGuide(kind)}
+                  >
+                    {t(pt, en)}
+                    {incomplete ? <span aria-hidden className="ml-1 text-warning">!</span> : null}
+                  </button>
+                );
+              })}
+            </div>
+            {guideSections.map(([kind, pt, en]) => (
+              <div
+                key={kind}
+                role="tabpanel"
+                hidden={activeGuide !== kind}
+                className="grid gap-4 sm:grid-cols-2"
+              >
+                <Field
+                  label={t(`${pt} (PT)`, `${en} (PT)`)}
+                  error={fieldError(`${kind}.pt`, invalid, failureCode, t)}
+                >
+                  {(fieldId) => (
+                    <Textarea
+                      id={fieldId}
+                      rows={8}
+                      maxLength={20000}
+                      value={guideValues[kind].pt}
+                      onChange={(event) => setGuideValues({
+                        ...guideValues,
+                        [kind]: { ...guideValues[kind], pt: event.target.value },
+                      })}
+                    />
+                  )}
+                </Field>
+                <Field
+                  label={t(`${pt} (EN)`, `${en} (EN)`)}
+                  error={fieldError(`${kind}.en`, invalid, failureCode, t)}
+                >
+                  {(fieldId) => (
+                    <Textarea
+                      id={fieldId}
+                      rows={8}
+                      maxLength={20000}
+                      lang="en"
+                      value={guideValues[kind].en}
+                      onChange={(event) => setGuideValues({
+                        ...guideValues,
+                        [kind]: { ...guideValues[kind], en: event.target.value },
+                      })}
+                    />
+                  )}
+                </Field>
+              </div>
+            ))}
+            <section aria-labelledby="guide-preview-heading" className="space-y-2">
+              <h3 id="guide-preview-heading" className="text-sm font-semibold">
+                {t('Prévia da seção', 'Section preview')}
+              </h3>
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  variant={guidePreview === 'pt' ? 'default' : 'ghost'}
+                  aria-pressed={guidePreview === 'pt'}
+                  size="sm"
+                  data-testid="guide-preview-pt"
+                  onClick={() => setGuidePreview(guidePreview === 'pt' ? null : 'pt')}
+                >
+                  Português
+                </Button>
+                <Button
+                  type="button"
+                  variant={guidePreview === 'en' ? 'default' : 'ghost'}
+                  aria-pressed={guidePreview === 'en'}
+                  size="sm"
+                  data-testid="guide-preview-en"
+                  onClick={() => setGuidePreview(guidePreview === 'en' ? null : 'en')}
+                >
+                  English
+                </Button>
+              </div>
+              {guidePreview ? (
+                <article
+                  lang={guidePreview}
+                  data-testid="guide-preview-panel"
+                  className="space-y-2 rounded-lg border border-border p-3 text-sm"
+                >
+                  {guideValues[activeGuide][guidePreview].trim() !== '' ? (
+                    <p className="whitespace-pre-wrap">{guideValues[activeGuide][guidePreview]}</p>
+                  ) : (
+                    <p className="text-danger">
+                      {t(
+                        `Falta: ${guideSectionNames[activeGuide][0]} (${guidePreview.toUpperCase()})`,
+                        `Missing: ${guideSectionNames[activeGuide][1]} (${guidePreview.toUpperCase()})`,
+                      )}
+                    </p>
+                  )}
+                </article>
+              ) : null}
+            </section>
           </CardContent>
         </Card>
         </fieldset>

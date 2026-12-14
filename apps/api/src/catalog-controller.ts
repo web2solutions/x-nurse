@@ -202,13 +202,15 @@ export default class CatalogController {
   /** Drops empty language entries, so a missing text is absent rather than undefined. */
   static #draft(input: z.output<typeof productInputSchema>): ProductDraft {
     const texts: ProductDraft['texts'] = {};
-    (['summary', 'description'] as const).forEach((kind) => {
-      const entry = Object.fromEntries(Object.entries(input.texts[kind] ?? {})
-        .filter((pair): pair is [string, string] => typeof pair[1] === 'string' && pair[1] !== ''));
-      if (Object.keys(entry).length > 0) {
-        texts[kind] = entry;
-      }
-    });
+    // Every guide kind the contract accepts (006 §8); unchanged kinds simply have no entry.
+    (Object.keys(productInputSchema.shape.texts.shape) as (keyof ProductDraft['texts'])[])
+      .forEach((kind) => {
+        const entry = Object.fromEntries(Object.entries(input.texts[kind] ?? {})
+          .filter((pair): pair is [string, string] => typeof pair[1] === 'string' && pair[1] !== ''));
+        if (Object.keys(entry).length > 0) {
+          texts[kind] = entry;
+        }
+      });
     return { ...input, texts };
   }
 

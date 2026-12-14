@@ -104,7 +104,7 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/backoffice-we
 - [ ] T-104 (partial, XNU-80: catalog screen denies affiliate finance and the API audits it, `e2e/catalog-publish.spec.ts` AC-003.1; other guarded screens open)
 - [x] T-105 (XNU-67: invite by e-mail, accept, regrant, deactivate and reactivate on Postgres; last super admin refused by a database trigger; `e2e/operators.spec.ts`, `operator-admin-flow.test.ts` AC-004.1)
 - [ ] T-106
-- [ ] T-107 (partial, XNU-80: list, draft, bilingual publish rule, archive on Postgres with e2e; version restore, every product type form, and import edit marks open)
+- [ ] T-107 (partial, XNU-80: list, draft, bilingual publish rule, archive on Postgres with e2e; XNU-155: every product guide section of 006 §8 edits in PT and EN with per-language preview, the publish refusal names each missing text, and the operator text prevails over the imported guide publicly, `e2e/guide-editor.spec.ts` AC-007.1; version restore, every product type form, and import edit marks open)
 - [x] T-108 (XNU-51: news draft, schedule, publish, withdraw in both languages; scheduled publications stay hidden by policy until visible_from; `e2e/editorial.spec.ts`, `editorial-flow.test.ts` AC-010.1)
 - [ ] T-109 (partial, XNU-94: search by e-mail or identifier on the real API and the real screen, health data absent from the answer, denied roles audited before any read; `e2e/backoffice-real-reads.spec.ts`; reveal, deletion, resend, filters, export, and pagination stay open)
 - [x] T-110 (XNU-67: masked list, justified reveal for 5 to 60 minutes, app_reveal role with reveal-bound policies, audited reads; `e2e/health-reveal.spec.ts`, `health-reveal-flow.test.ts` AC-012.1)

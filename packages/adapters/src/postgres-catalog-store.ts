@@ -68,14 +68,23 @@ type CategoryRow = {
 };
 
 // Short published guide fields for the public list (search, sort, card facts). Long prose and
-// the structure file stay on the product read; the mechanism is cut to its opening.
-const searchIndexColumn = `CASE WHEN to_jsonb(products)->'guide' IS NULL THEN NULL ELSE jsonb_build_object(
+// the structure file stay on the product read; the mechanism is cut to its opening. An
+// operator-edited mechanism (product_texts) prevails over the imported guide (003/FR-007).
+const operatorMechanismPt = `(SELECT body FROM product_texts WHERE product_texts.product_id = products.id
+    AND kind = 'mechanism' AND language = 'pt' LIMIT 1)`;
+const operatorMechanismEn = `(SELECT body FROM product_texts WHERE product_texts.product_id = products.id
+    AND kind = 'mechanism' AND language = 'en' LIMIT 1)`;
+const searchIndexColumn = `CASE WHEN to_jsonb(products)->'guide' IS NULL AND NOT EXISTS
+    (SELECT 1 FROM product_texts WHERE product_texts.product_id = products.id AND kind = 'mechanism')
+    THEN NULL ELSE jsonb_build_object(
     'synonyms', to_jsonb(products)->'guide'->'scalars'->'synonyms',
     'casNumber', to_jsonb(products)->'guide'->'scalars'->'casNumber',
     'peptideClass', to_jsonb(products)->'guide'->'scalars'->'peptideClass',
     'molarMass', to_jsonb(products)->'guide'->'scalars'->'molarMass',
     'sequence', left(to_jsonb(products)->'guide'->'scalars'->>'aminoAcidSequence', 200),
     'mechanism', left(coalesce(
+      ${operatorMechanismPt},
+      ${operatorMechanismEn},
       to_jsonb(products)->'guide'->'texts'->'mechanism'->>'pt',
       to_jsonb(products)->'guide'->'texts'->'mechanism'->>'en'), 400),
     'hasStructure', coalesce(to_jsonb(products)->'guide'->'scalars'->>'moleculeStructure', '') <> ''

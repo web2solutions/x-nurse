@@ -3,8 +3,39 @@ export const catalogLanguages = ['pt', 'en'] as const;
 
 export type CatalogLanguage = (typeof catalogLanguages)[number];
 
-/** Text kinds of a product in this slice of the catalog model (006 §8). */
-export const productTextKinds = ['summary', 'description'] as const;
+/**
+ * Text kinds of a product, the full product guide of the catalog model (006 §8). Operator
+ * edits of every guide section live in product_texts and prevail over the imported guide
+ * (003/FR-007, XNU-155); the names match the public guide projection keys.
+ */
+export const productTextKinds = [
+  'summary',
+  'description',
+  'mechanism',
+  'usageOverview',
+  'usageProtocol',
+  'dosingByObjective',
+  'dosingProtocol',
+  'titrationProtocol',
+  'cycleInfo',
+  'benefits',
+  'risks',
+  'contraindications',
+  'timeline',
+  'expectationTimeline',
+  'applicationTechnique',
+  'administrationSteps',
+  'storageInstructions',
+  'importantNotes',
+  'combinations',
+  'stacks',
+  'faq',
+  'reconstitutionSteps',
+  'requiredMaterials',
+  'drugInteractions',
+  'foodTiming',
+  'consensus',
+] as const;
 
 export type ProductTextKind = (typeof productTextKinds)[number];
 
@@ -13,9 +44,9 @@ export type LanguageTexts = Partial<Record<CatalogLanguage, string>>;
 export type ProductTexts = Partial<Record<ProductTextKind, LanguageTexts>>;
 
 /**
- * Publishing rules of a product (003/FR-006, 005/FR-023): the summary exists in both languages,
- * and any other text written in one language is also written in the other. The answer names
- * each missing text as `kind.language`, for example `summary.en`.
+ * Publishing rules of a product (003/FR-006, 003/FR-007, 005/FR-023): the summary exists in
+ * both languages, and any other text written in one language is also written in the other.
+ * The answer names each missing text as `kind.language`, for example `summary.en`.
  */
 export default class CatalogPublication {
   readonly #required: readonly ProductTextKind[] = ['summary'];

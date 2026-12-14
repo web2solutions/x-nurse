@@ -139,6 +139,58 @@ describe('catalog on Postgres (XNU-80, 003/FR-005..FR-008, 005/FR-019, FR-023)',
     expect((await store.publicView().publishedProduct('guide-read'))?.guide).toEqual(guide);
   });
 
+  it('003/FR-007 (XNU-155): guide sections round-trip, a Portuguese-only section is refused naming the English text, and the operator mechanism prevails in the public index', async () => {
+    const { id: categoryId } = await category();
+    const draft: ProductDraft = {
+      slug: 'guia-editor',
+      name: 'Guia editor',
+      type: 'peptide',
+      categoryId,
+      facts,
+      texts: { summary: { pt: 'Resumo', en: 'Summary' }, mechanism: { pt: 'Atua na recuperação.' } },
+    };
+    const created = await catalog.create(editor, draft);
+    if (created.status !== 'ok') throw new Error('expected a product');
+    await expect(catalog.publish(editor, created.value.id))
+      .resolves.toEqual({ status: 'incomplete', missing: ['mechanism.en'] });
+
+    const edited = await catalog.update(editor, created.value.id, {
+      ...draft,
+      texts: {
+        summary: { pt: 'Resumo', en: 'Summary' },
+        mechanism: { pt: 'Atua na recuperação.', en: 'Acts on recovery.' },
+        benefits: { pt: 'Benefícios', en: 'Benefits' },
+      },
+    });
+    if (edited.status !== 'ok') throw new Error('expected an edit');
+    expect(edited.value.texts).toMatchObject({
+      mechanism: { pt: 'Atua na recuperação.', en: 'Acts on recovery.' },
+      benefits: { pt: 'Benefícios', en: 'Benefits' },
+    });
+
+    // An imported guide with its own mechanism: the operator text wins in the public index.
+    await database.query('ALTER TABLE products ADD COLUMN IF NOT EXISTS guide jsonb');
+    await database.query('UPDATE products SET guide = :guide::jsonb WHERE id = :id', {
+      replacements: {
+        guide: JSON.stringify({
+          scalars: {},
+          texts: { mechanism: { pt: 'Mecanismo importado.', en: 'Imported mechanism.' } },
+          reconstitution: null,
+          syringe: null,
+          protocolTiers: null,
+          blendComponents: null,
+          gaps: [],
+        }),
+        id: created.value.id,
+      },
+    });
+    await expect(catalog.publish(editor, created.value.id)).resolves.toMatchObject({ status: 'ok' });
+    const shown = await store.publicView().publishedProduct('guia-editor');
+    expect(shown?.texts.mechanism).toEqual({ pt: 'Atua na recuperação.', en: 'Acts on recovery.' });
+    const listed = (await store.publicView().publishedProducts())[0];
+    expect(listed?.searchIndex).toMatchObject({ mechanism: 'Atua na recuperação.' });
+  });
+
   it('denies a wrong role before reading, and audits every attempt', async () => {
     await expect(catalog.products(finance, {})).resolves.toEqual({ status: 'denied' });
     await expect(catalog.createCategory(finance, {
