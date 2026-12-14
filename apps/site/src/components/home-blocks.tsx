@@ -4,6 +4,7 @@ import {
 } from 'lucide-react';
 import { residueInfo, residueLegend, sequenceTokens } from '@x-nurse/ui/guide';
 import { productHref, type Product } from '../lib/catalog';
+import { publishedArticles } from '../lib/editorial';
 
 const BEADS_MAX = 24;
 
@@ -78,7 +79,9 @@ const tools = [
 ];
 
 /** H4: every public tool and guide, one click from the home. */
-export function ToolsGrid() {
+export async function ToolsGrid() {
+  // 005/FR-002: the guide link only appears while a guide article is published.
+  const guide = (await publishedArticles()).length > 0;
   return (
     <section className="mx-auto mt-16 max-w-7xl px-4 lg:mt-20 lg:px-8" aria-labelledby="ferramentas">
       <div className="flex items-end justify-between gap-4">
@@ -86,7 +89,7 @@ export function ToolsGrid() {
           <p className="public-kicker">Ferramentas</p>
           <h2 id="ferramentas" className="public-display mt-1 text-2xl font-semibold tracking-tight">Calcular, comparar, entender</h2>
         </div>
-        <Link href="/guia" className="hidden items-center gap-1 text-sm text-primary hover:underline sm:inline-flex">Ler o guia<ArrowRight className="size-4" aria-hidden /></Link>
+        {guide ? <Link href="/guia" className="hidden items-center gap-1 text-sm text-primary hover:underline sm:inline-flex">Ler o guia<ArrowRight className="size-4" aria-hidden /></Link> : null}
       </div>
       <ul className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {tools.map(({
