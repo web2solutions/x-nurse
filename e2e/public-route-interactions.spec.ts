@@ -79,7 +79,7 @@ test('legal section index reaches the complete text', async ({ page }) => {
   await page.goto(`${site}/privacidade`);
   await page.getByRole('navigation', { name: 'Seções do documento' }).getByRole('link', { name: '4. Seus direitos' }).click();
   await expect(page).toHaveURL(/#secao-4$/u);
-  await expect(page.locator('#secao-4')).toContainText('exportar ou apagar');
+  await expect(page.locator('#secao-4')).toContainText('remoção de uma conta começa no suporte');
 });
 
 test('public route families fit 390px and load actual display font', async ({ page }) => {
