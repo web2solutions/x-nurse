@@ -2,8 +2,10 @@ import { type FormEvent, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { NotebookPen } from 'lucide-react';
 import {
-  Button, Card, CardContent, CardHeader, CardTitle, EmptyState, Field, Input, PageHeader, Textarea,
+  Button, Card, CardContent, CardHeader, CardTitle, Dialog, EmptyState, Field, Input, PageHeader,
+  Textarea,
 } from '@x-nurse/ui';
+import type { MemberPostView } from '@x-nurse/contracts';
 import { api } from '../api';
 import { useSession } from '../session';
 
@@ -13,6 +15,7 @@ export function WritingPage({ area }: { area: 'looksmaxxing' | 'blog' }) {
   const token = state.status === 'signed_in' ? state.session.accessToken : '';
   const queryClient = useQueryClient();
   const [error, setError] = useState<string | null>(null);
+  const [editing, setEditing] = useState<MemberPostView | null>(null);
   const posts = useQuery({
     queryKey: ['member-posts', token, area],
     queryFn: () => api.memberPosts(token, area),
@@ -28,11 +31,44 @@ export function WritingPage({ area }: { area: 'looksmaxxing' | 'blog' }) {
     },
     onError: () => setError('Escreva um título e um texto.'),
   });
+  const revise = useMutation({
+    mutationFn: (input: { id: string; title: string; body: string }) => api.reviseMemberPost(
+      token,
+      input.id,
+      { title: input.title, body: input.body },
+    ),
+    onSuccess: async () => {
+      setError(null);
+      setEditing(null);
+      await queryClient.invalidateQueries({ queryKey: ['member-posts', token, area] });
+    },
+    onError: () => setError('Escreva um título e um texto.'),
+  });
+  const remove = useMutation({
+    mutationFn: (id: string) => api.deleteMemberPost(token, id),
+    onSuccess: async () => {
+      setError(null);
+      await queryClient.invalidateQueries({ queryKey: ['member-posts', token, area] });
+    },
+    onError: () => setError('Não foi possível excluir o texto.'),
+  });
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     write.mutate({ title: String(data.get('title') ?? ''), body: String(data.get('body') ?? '') });
     event.currentTarget.reset();
+  };
+  const saveEdit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!editing) {
+      return;
+    }
+    const data = new FormData(event.currentTarget);
+    revise.mutate({
+      id: editing.id,
+      title: String(data.get('title') ?? ''),
+      body: String(data.get('body') ?? ''),
+    });
   };
   const title = area === 'blog' ? 'Blogs' : 'Aparência';
   const list = posts.data ?? [];
@@ -58,15 +94,47 @@ export function WritingPage({ area }: { area: 'looksmaxxing' | 'blog' }) {
       ) : (
         <ul className="space-y-3">
           {list.map((post) => (
-            <li key={post.id}>
+            <li key={post.id} data-testid="member-post">
               <Card>
                 <CardHeader><CardTitle>{post.title}</CardTitle></CardHeader>
-                <CardContent><p className="whitespace-pre-wrap text-sm">{post.body}</p></CardContent>
+                <CardContent className="space-y-3">
+                  <p className="whitespace-pre-wrap text-sm">{post.body}</p>
+                  <div className="flex flex-wrap gap-2">
+                    <Button size="sm" variant="outline" onClick={() => setEditing(post)}>
+                      {`Alterar ${post.title}`}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="destructive"
+                      disabled={remove.isPending}
+                      onClick={() => remove.mutate(post.id)}
+                    >
+                      {`Excluir ${post.title}`}
+                    </Button>
+                  </div>
+                </CardContent>
               </Card>
             </li>
           ))}
         </ul>
       )}
+      <Dialog
+        open={editing !== null}
+        onClose={() => setEditing(null)}
+        title={editing ? `Alterar ${editing.title}` : 'Alterar texto'}
+        description="O título e o texto gravados aparecem nos campos. Nada muda até salvar."
+      >
+        {editing ? (
+          <form key={editing.id} onSubmit={saveEdit} className="space-y-4">
+            <Field label="Título">{(id) => <Input id={id} name="title" required maxLength={160} defaultValue={editing.title} />}</Field>
+            <Field label="Texto">{(id) => <Textarea id={id} name="body" required maxLength={8000} defaultValue={editing.body} />}</Field>
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="ghost" onClick={() => setEditing(null)}>Cancelar</Button>
+              <Button type="submit" disabled={revise.isPending}>Salvar texto</Button>
+            </div>
+          </form>
+        ) : null}
+      </Dialog>
     </div>
   );
 }

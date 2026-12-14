@@ -8,6 +8,7 @@ import {
   CardHeader,
   CardTitle,
   EmptyState,
+  Field,
   Input,
   PageHeader,
   Select,
@@ -45,7 +46,7 @@ export function NutritionPage() {
   const queryClient = useQueryClient();
   const [query, setQuery] = useState('');
   const [foodId, setFoodId] = useState('');
-  const [quantity, setQuantity] = useState('100');
+  const [quantity, setQuantity] = useState('');
   const [unit, setUnit] = useState<(typeof units)[number]>('g');
   const [editing, setEditing] = useState<Record<string, string>>({});
 
@@ -115,46 +116,59 @@ export function NutritionPage() {
         ) : null}
         <Card>
           <CardContent className="grid gap-3 pt-4 md:grid-cols-4">
-            <Input
-              data-testid="nutrition-food-search"
-              aria-label="Buscar alimento"
-              placeholder="Buscar alimento"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-            <Select
-              data-testid="nutrition-food-select"
-              aria-label="Alimento"
-              value={foodId}
-              onChange={(event) => setFoodId(event.target.value)}
-            >
-              <option value="">Escolha o alimento</option>
-              {(foods.data ?? []).map((food) => (
-                <option key={food.id} value={food.id}>
-                  {food.namePt ?? food.nameEn ?? food.id}
-                </option>
-              ))}
-            </Select>
-            <div className="flex gap-2">
-              <Input
-                data-testid="nutrition-quantity"
-                aria-label="Quantidade"
-                type="number"
-                min="0"
-                value={quantity}
-                onChange={(event) => setQuantity(event.target.value)}
-              />
-              <Select
-                data-testid="nutrition-unit"
-                aria-label="Unidade"
-                value={unit}
-                onChange={(event) => setUnit(event.target.value as typeof unit)}
-              >
-                {units.map((option) => (
-                  <option key={option} value={option}>{unitLabels[option]}</option>
-                ))}
-              </Select>
-            </div>
+            <Field label="Buscar alimento">
+              {(id) => (
+                <Input
+                  id={id}
+                  data-testid="nutrition-food-search"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                />
+              )}
+            </Field>
+            <Field label="Alimento">
+              {(id) => (
+                <Select
+                  id={id}
+                  data-testid="nutrition-food-select"
+                  value={foodId}
+                  onChange={(event) => setFoodId(event.target.value)}
+                >
+                  <option value="">Escolha o alimento</option>
+                  {(foods.data ?? []).map((food) => (
+                    <option key={food.id} value={food.id}>
+                      {food.namePt ?? food.nameEn ?? food.id}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+            <Field label="Quantidade">
+              {(id) => (
+                <Input
+                  id={id}
+                  data-testid="nutrition-quantity"
+                  type="number"
+                  min="0"
+                  value={quantity}
+                  onChange={(event) => setQuantity(event.target.value)}
+                />
+              )}
+            </Field>
+            <Field label="Unidade">
+              {(id) => (
+                <Select
+                  id={id}
+                  data-testid="nutrition-unit"
+                  value={unit}
+                  onChange={(event) => setUnit(event.target.value as typeof unit)}
+                >
+                  {units.map((option) => (
+                    <option key={option} value={option}>{unitLabels[option]}</option>
+                  ))}
+                </Select>
+              )}
+            </Field>
             <Button
               data-testid="nutrition-log"
               disabled={foodId === '' || Number(quantity) <= 0 || log.isPending}

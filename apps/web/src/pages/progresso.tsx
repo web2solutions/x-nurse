@@ -172,6 +172,9 @@ export function ProgressPage() {
   const [memberId, setMemberId] = useState<string>('');
   const [records, setRecords] = useState<WeightRecord[] | null>(null);
   const [photoDay, setPhotoDay] = useState<string | null>(null);
+  const [weightDraft, setWeightDraft] = useState<{
+    day: string; weight: string; note: string;
+  } | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [comparing, setComparing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -212,7 +215,10 @@ export function ProgressPage() {
   const saveWeight = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const day = String(data.get('day') ?? today());
+    const day = String(data.get('day') ?? '');
+    if (day === '') {
+      return;
+    }
     setError(null);
     setNotice(null);
     api.saveWeight(token, day, {
@@ -250,7 +256,7 @@ export function ProgressPage() {
     readFile(file)
       .then((dataBase64) => api.addProgressPhoto(token, photoDay, {
         memberId,
-        angle: String(data.get('angle') ?? 'front') as PhotoAngle,
+        angle: String(data.get('angle') ?? '') as PhotoAngle,
         note: String(data.get('note') ?? '') || null,
         file: {
           contentType: file.type as (typeof photoContentTypes)[number],
@@ -330,12 +336,23 @@ export function ProgressPage() {
             />
           ) : null}
           {records !== null && records.length > 0 ? <WeightChart records={records} /> : null}
-          <form onSubmit={saveWeight} className="grid gap-3 sm:grid-cols-4">
-            <Field label="Dia">{(id) => <Input id={id} name="day" type="date" defaultValue={today()} required />}</Field>
+          <form key={weightDraft ? `${weightDraft.day}-${weightDraft.weight}` : 'new-weight'} onSubmit={saveWeight} className="grid gap-3 sm:grid-cols-4">
+            <Field label="Dia">{(id) => <Input id={id} name="day" type="date" defaultValue={weightDraft?.day ?? today()} required />}</Field>
             <Field label="Peso (kg)">
-              {(id) => <Input id={id} name="weightKg" type="number" step="any" min="1" max="700" required />}
+              {(id) => (
+                <Input
+                  id={id}
+                  name="weightKg"
+                  type="number"
+                  step="any"
+                  min="1"
+                  max="700"
+                  required
+                  defaultValue={weightDraft?.weight ?? ''}
+                />
+              )}
             </Field>
-            <Field label="Nota">{(id) => <Input id={id} name="note" maxLength={280} />}</Field>
+            <Field label="Nota">{(id) => <Input id={id} name="note" maxLength={280} defaultValue={weightDraft?.note ?? ''} />}</Field>
             <div className="flex items-end"><Button type="submit">Salvar peso</Button></div>
           </form>
         </CardContent>
@@ -368,11 +385,22 @@ export function ProgressPage() {
                     {record.note ? <p className="text-xs text-muted">{record.note}</p> : null}
                   </div>
                   <div className="flex flex-wrap gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setWeightDraft({
+                        day: record.day,
+                        weight: String(record.weightKg),
+                        note: record.note ?? '',
+                      })}
+                    >
+                      {`Alterar peso de ${localDate(record.day)}`}
+                    </Button>
                     <Button size="sm" variant="outline" onClick={() => setPhotoDay(record.day)}>
-                      Anexar foto
+                      {`Anexar foto em ${localDate(record.day)}`}
                     </Button>
                     <Button size="sm" variant="destructive" onClick={() => removeRecord(record.day)}>
-                      Excluir
+                      {`Excluir peso de ${localDate(record.day)}`}
                     </Button>
                   </div>
                 </div>
@@ -405,7 +433,7 @@ export function ProgressPage() {
                           className="mt-1 w-full"
                           onClick={() => removePhoto(photo.id)}
                         >
-                          Remover
+                          {`Remover foto ${angleLabels[photo.angle]} de ${localDate(record.day)}`}
                         </Button>
                       </li>
                     ))}
@@ -427,7 +455,8 @@ export function ProgressPage() {
           <form onSubmit={addPhoto} className="space-y-3">
             <Field label="Ângulo">
               {(id) => (
-                <Select id={id} name="angle" defaultValue="front">
+                <Select id={id} name="angle" required defaultValue="">
+                  <option value="" disabled>Escolha</option>
                   <option value="front">Frente</option>
                   <option value="side">Lado</option>
                   <option value="back">Costas</option>

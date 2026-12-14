@@ -32,6 +32,7 @@ export function MembersPage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [link, setLink] = useState<{ member: string; url: string } | null>(null);
+  const [editing, setEditing] = useState<Member | null>(null);
 
   const load = useCallback(() => api.members(token).then(setMembers), [token]);
 
@@ -57,6 +58,29 @@ export function MembersPage() {
     api.addMember(token, input).then(async () => {
       form.reset();
       setNotice('Membro adicionado.');
+      await load();
+    }, (problem: unknown) => setError(failure(problem)));
+  };
+
+  const save = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!editing) {
+      return;
+    }
+    const data = new FormData(event.currentTarget);
+    const role = editing.role === 'owner'
+      ? 'dependent'
+      : String(data.get('role') ?? editing.role) as MemberInput['role'];
+    setError(null);
+    setNotice(null);
+    api.saveMember(token, editing.id, {
+      name: String(data.get('name') ?? ''),
+      role,
+      notes: String(data.get('notes') ?? ''),
+      active: editing.role === 'owner' ? true : data.get('active') === 'on',
+    }).then(async () => {
+      setEditing(null);
+      setNotice('Membro atualizado.');
       await load();
     }, (problem: unknown) => setError(failure(problem)));
   };
@@ -97,9 +121,12 @@ export function MembersPage() {
                   </p>
                   <p className="text-xs text-muted">{member.email ?? 'Sem conta'}{member.notes ? ` · ${member.notes}` : ''}</p>
                 </div>
-                {member.role !== 'owner' && member.email === null && member.active ? (
-                  <Button size="sm" variant="outline" onClick={() => invite(member)} aria-label={`Convidar ${member.name}`}>Convidar</Button>
-                ) : null}
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" variant="outline" onClick={() => setEditing(member)} aria-label={`Editar ${member.name}`}>Editar</Button>
+                  {member.role !== 'owner' && member.email === null && member.active ? (
+                    <Button size="sm" variant="outline" onClick={() => invite(member)} aria-label={`Convidar ${member.name}`}>Convidar</Button>
+                  ) : null}
+                </div>
               </li>
             ))}
           </ul>
@@ -123,6 +150,39 @@ export function MembersPage() {
           </form>
         </CardContent>
       </Card>
+      {editing ? (
+        <Card>
+          <CardHeader><CardTitle>{`Editar ${editing.name}`}</CardTitle></CardHeader>
+          <CardContent>
+            <form key={editing.id} onSubmit={save} className="space-y-4">
+              <Field label="Nome">{(id) => <Input id={id} name="name" maxLength={80} required defaultValue={editing.name} />}</Field>
+              {editing.role === 'owner' ? (
+                <p className="text-sm text-subtle">O papel de dono não muda neste formulário.</p>
+              ) : (
+                <Field label="Papel">{(id) => (
+                  <Select id={id} name="role" defaultValue={editing.role}>
+                    <option value="dependent">Dependente</option>
+                    <option value="partner">Parceiro(a)</option>
+                    <option value="child">Filho(a)</option>
+                  </Select>
+                )}
+                </Field>
+              )}
+              <Field label="Notas">{(id) => <Input id={id} name="notes" maxLength={500} defaultValue={editing.notes} />}</Field>
+              {editing.role === 'owner' ? null : (
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" name="active" defaultChecked={editing.active} className="size-4" />
+                  Ativo
+                </label>
+              )}
+              <div className="flex gap-2">
+                <Button type="submit">Salvar membro</Button>
+                <Button type="button" variant="ghost" onClick={() => setEditing(null)}>Cancelar</Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+      ) : null}
     </div>
   );
 }

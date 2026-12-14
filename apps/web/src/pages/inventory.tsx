@@ -71,7 +71,7 @@ export function InventoryPage() {
   const [draft, setDraft] = useState<InventoryItem | null>(null);
   const [liquid, setLiquid] = useState(false);
   const [action, setAction] = useState<Action>(null);
-  const [volume, setVolume] = useState('2');
+  const [volume, setVolume] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -108,6 +108,7 @@ export function InventoryPage() {
   const add = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
+    const chosen = String(data.get('protocol') ?? '');
     void run(() => api.addItem(token, {
       productSlug: String(data.get('product') ?? ''),
       quantityMode: liquid ? 'liquid' : 'mass',
@@ -117,7 +118,7 @@ export function InventoryPage() {
       needsReconstitution: !liquid && data.get('needsReconstitution') === 'on',
       nickname: String(data.get('nickname') ?? '') || null,
       batch: String(data.get('batch') ?? '') || null,
-      protocolId: String(data.get('protocol') ?? '') || null,
+      protocolId: chosen === '' || chosen === 'ad-hoc' ? null : chosen,
     }), 'Item adicionado ao estoque.');
   };
 
@@ -136,9 +137,14 @@ export function InventoryPage() {
     } else if (action.kind === 'discard') {
       void run(() => api.discardItem(token, item.id), `${item.productName} descartado.`);
     } else if (action.kind === 'reconstitute') {
+      const day = String(data.get('day') ?? '');
+      if (day === '') {
+        setError('Informe a data da reconstituição.');
+        return;
+      }
       void run(() => api.reconstitute(token, item.id, {
         volumeMl: numberOf(data, 'volume') ?? 0,
-        day: String(data.get('day') ?? '') || null,
+        day,
       }), `${item.productName} reconstituído.`);
     } else {
       void run(() => api.useItem(token, item.id, numberOf(data, 'amount') ?? 0), 'Uso registrado.');
@@ -185,7 +191,7 @@ export function InventoryPage() {
       <>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Volume do diluente (ml)">{(id) => <Input id={id} name="volume" {...decimal} required value={volume} onChange={(event) => setVolume(event.target.value)} />}</Field>
-          <Field label="Data da reconstituição" hint="Vazio usa hoje.">{(id) => <Input id={id} name="day" type="date" />}</Field>
+          <Field label="Data da reconstituição">{(id) => <Input id={id} name="day" type="date" required />}</Field>
         </div>
         <p className="rounded-lg border border-border bg-surface p-3 text-sm">Concentração: <span className="font-mono text-primary tabular-nums">{target && Number(volume.replace(',', '.')) > 0 ? `${(target.totalMg / Number(volume.replace(',', '.'))).toLocaleString('pt-BR', { maximumFractionDigits: 3 })} mg/ml` : '—'}</span></p>
       </>
@@ -247,7 +253,7 @@ export function InventoryPage() {
                     <TD className="tabular-nums" data-testid="expires">{localDate(item.expiresOn)}</TD>
                     <TD className="text-right">
                       <div className="flex justify-end gap-1.5">
-                        {item.state === 'sealed' && item.needsReconstitution ? <Button size="sm" variant="secondary" onClick={() => { setVolume('2'); setAction({ kind: 'reconstitute', item }); }}><Droplets /> Reconstituir</Button> : null}
+                        {item.state === 'sealed' && item.needsReconstitution ? <Button size="sm" variant="secondary" onClick={() => { setVolume(''); setAction({ kind: 'reconstitute', item }); }}><Droplets /> Reconstituir</Button> : null}
                         {item.state === 'sealed' && !item.needsReconstitution ? <Button size="sm" variant="secondary" onClick={() => { void run(() => api.openItem(token, item.id), `${item.productName} aberto.`); }}>Abrir</Button> : null}
                         {item.state === 'in_use' ? <Button size="sm" variant="secondary" onClick={() => setAction({ kind: 'use', item })}><Syringe /> Registrar uso</Button> : null}
                         {view === 'active' ? <Button size="sm" variant="ghost" onClick={() => { void run(() => api.finishItem(token, item.id), `${item.productName} finalizado.`); }}><Archive /> Finalizar</Button> : null}
@@ -312,9 +318,9 @@ export function InventoryPage() {
           )}
           <Field label="Apelido">{(id) => <Input id={id} name="nickname" maxLength={80} defaultValue={draft?.nickname ?? ''} />}</Field>
           <Field label="Lote">{(id) => <Input id={id} name="batch" maxLength={80} defaultValue={draft?.batch ?? ''} />}</Field>
-          <Field label="Protocolo" hint="Vazio cria um ciclo avulso para você. Escolher um protocolo aberto liga o item sem criar outro ciclo.">{(id) => (
-            <Select id={id} name="protocol" defaultValue="">
-              <option value="">Nenhum — criar ciclo</option>
+          <Field label="Protocolo" hint="Abrir um ciclo avulso não inventa dose nem horário: os dois se preenchem na Agenda. Ligar a um protocolo aberto não cria outro ciclo.">{(id) => (
+            <Select id={id} name="protocol" required defaultValue="ad-hoc">
+              <option value="ad-hoc">Abrir um ciclo avulso</option>
               {protocols.filter((protocol) => protocol.state !== 'completed').map((protocol) => (
                 <option key={protocol.id} value={protocol.id}>{protocol.name}</option>
               ))}

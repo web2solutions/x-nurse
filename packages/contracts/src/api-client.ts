@@ -1682,6 +1682,21 @@ export default class ApiClient {
     return memberPostSchema.parse(body);
   }
 
+  async reviseMemberPost(
+    token: string,
+    id: string,
+    input: { title: string; body: string },
+  ): Promise<MemberPostView> {
+    const path = catalogPath(coachPaths.post, { id });
+    const body = await this.#post(path, input, ApiClient.#bearer(token), 'PATCH');
+    return memberPostSchema.parse(body);
+  }
+
+  async deleteMemberPost(token: string, id: string): Promise<void> {
+    const path = catalogPath(coachPaths.post, { id });
+    await this.#post(path, {}, ApiClient.#bearer(token), 'DELETE');
+  }
+
   async closeAccount(token: string): Promise<{
     deletedGroup: boolean;
     ownerAccountId: string | null;

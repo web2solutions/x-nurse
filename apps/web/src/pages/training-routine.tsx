@@ -117,7 +117,7 @@ export function TrainingRoutinePage() {
       <Card>
         <CardHeader><CardTitle>Nome da rotina</CardTitle></CardHeader>
         <CardContent>
-          <Label htmlFor="routine-title" className="sr-only">Nome da rotina</Label>
+          <Label htmlFor="routine-title">Nome da rotina</Label>
           <Input
             id="routine-title"
             data-testid="routine-title"
@@ -131,13 +131,15 @@ export function TrainingRoutinePage() {
       {draft.days.map((day, dayIndex) => (
         <Card key={dayIndex} data-testid={`day-${dayIndex}`}>
           <CardHeader className="flex-row items-center justify-between gap-3">
-            <Input
-              aria-label="Nome do dia"
-              data-testid={`day-${dayIndex}-label`}
-              value={day.label}
-              placeholder="Ex.: Dia A · peito"
-              onChange={(event) => patchDay(dayIndex, { label: event.target.value })}
-            />
+            <div className="min-w-0 flex-1 space-y-1">
+              <Label htmlFor={`day-${dayIndex}-label`}>Nome do dia</Label>
+              <Input
+                id={`day-${dayIndex}-label`}
+                data-testid={`day-${dayIndex}-label`}
+                value={day.label}
+                onChange={(event) => patchDay(dayIndex, { label: event.target.value })}
+              />
+            </div>
             <Button
               variant="ghost"
               size="icon"

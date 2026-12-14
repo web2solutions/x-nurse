@@ -30,28 +30,6 @@ const reasons: Record<string, string> = {
   'too-many-vials': 'A conta passa de 800 frascos e é recusada.',
 };
 
-const doseChoices = ['250 mcg', '500 mcg', '1 mg'];
-const frequencyChoices = ['diária', 'duas vezes ao dia', 'dia sim dia não', 'semanal', '3 vezes por semana'];
-const durationChoices = ['7 dias', '28 dias', '4 semanas', '1 mês'];
-const vialChoices = ['2 mg', '5 mg', '10 mg'];
-
-function Choices({ options, onPick }: { options: string[]; onPick: (value: string) => void }) {
-  return (
-    <div className="flex flex-wrap gap-2">
-      {options.map((option) => (
-        <button
-          key={option}
-          type="button"
-          onClick={() => onPick(option)}
-          className="min-h-8 rounded-full border border-border px-2.5 text-xs font-medium transition hover:border-accent"
-        >
-          {option}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 function line(end: End): string {
   return `${end.amountMg} mg · ${end.vials} frascos · ${end.costUsd} USD`;
 }
@@ -118,38 +96,26 @@ export function EstimatePage() {
                 <Input id={id} name="compound" value={compound} autoComplete="off" onChange={(event) => setCompound(event.target.value)} />
               )}
             </Field>
-            <div className="space-y-2">
-              <Field label="Dose" hint="Número e unidade juntos: mcg, mg, g ou UI. Uma faixa usa hífen, como 250-500 mcg.">
-                {(id) => (
-                  <Input id={id} name="dose" placeholder="500 mcg" value={dose} autoComplete="off" onChange={(event) => setDose(event.target.value)} />
-                )}
-              </Field>
-              <Choices options={doseChoices} onPick={setDose} />
-            </div>
-            <div className="space-y-2">
-              <Field label="Frequência" hint="A conta lê: diária, duas vezes ao dia, três vezes ao dia, dia sim dia não, semanal, duas vezes por semana, ou de 1 a 7 vezes por semana.">
-                {(id) => (
-                  <Input id={id} name="frequency" placeholder="diária" value={frequency} autoComplete="off" onChange={(event) => setFrequency(event.target.value)} />
-                )}
-              </Field>
-              <Choices options={frequencyChoices} onPick={setFrequency} />
-            </div>
-            <div className="space-y-2">
-              <Field label="Duração" hint="Número e unidade: dias, semanas ou meses. Uma faixa usa hífen, como 4-8 semanas. Mês conta 30 dias.">
-                {(id) => (
-                  <Input id={id} name="duration" placeholder="28 dias" value={duration} autoComplete="off" onChange={(event) => setDuration(event.target.value)} />
-                )}
-              </Field>
-              <Choices options={durationChoices} onPick={setDuration} />
-            </div>
-            <div className="space-y-2">
-              <Field label="Frasco" hint="Conteúdo de um frasco, com unidade: mcg, mg ou g.">
-                {(id) => (
-                  <Input id={id} name="vial" placeholder="10 mg" value={vial} autoComplete="off" onChange={(event) => setVial(event.target.value)} />
-                )}
-              </Field>
-              <Choices options={vialChoices} onPick={setVial} />
-            </div>
+            <Field label="Dose" hint="Número e unidade juntos: mcg, mg, g ou UI. Exemplo: 500 mcg. Uma faixa usa hífen, como 250-500 mcg.">
+              {(id) => (
+                <Input id={id} name="dose" value={dose} autoComplete="off" onChange={(event) => setDose(event.target.value)} />
+              )}
+            </Field>
+            <Field label="Frequência" hint="A conta lê: diária, duas vezes ao dia, três vezes ao dia, dia sim dia não, semanal, duas vezes por semana, ou de 1 a 7 vezes por semana. Exemplo: diária.">
+              {(id) => (
+                <Input id={id} name="frequency" value={frequency} autoComplete="off" onChange={(event) => setFrequency(event.target.value)} />
+              )}
+            </Field>
+            <Field label="Duração" hint="Número e unidade: dias, semanas ou meses. Exemplo: 28 dias. Uma faixa usa hífen, como 4-8 semanas. Mês conta 30 dias.">
+              {(id) => (
+                <Input id={id} name="duration" value={duration} autoComplete="off" onChange={(event) => setDuration(event.target.value)} />
+              )}
+            </Field>
+            <Field label="Frasco" hint="Conteúdo de um frasco, com unidade: mcg, mg ou g. Exemplo: 10 mg.">
+              {(id) => (
+                <Input id={id} name="vial" value={vial} autoComplete="off" onChange={(event) => setVial(event.target.value)} />
+              )}
+            </Field>
             <Field label="Reconstituído" hint="Opcional. Se este peso ficar a até 8% do frasco, a conta usa ele. Fora disso, usa o frasco.">
               {(id) => (
                 <Input id={id} name="reconstituted" value={reconstituted} autoComplete="off" onChange={(event) => setReconstituted(event.target.value)} />

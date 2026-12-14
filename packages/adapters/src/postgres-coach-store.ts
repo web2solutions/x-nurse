@@ -196,15 +196,57 @@ export default class PostgresCoachStore {
          FROM member_posts WHERE area = :area ORDER BY created_at`,
         { replacements: { area }, transaction },
       );
-      return (listed as QueryRow[]).map((row) => ({
-        id: String(row.id),
-        accountId: String(row.account_id),
-        area: row.area === 'blog' ? 'blog' : 'looksmaxxing',
-        title: String(row.title),
-        body: String(row.body),
-        createdAt: new Date(String(row.created_at)),
-      }));
+      return (listed as QueryRow[]).map((row) => PostgresCoachStore.#post(row));
     });
+  }
+
+  async findPost(id: string): Promise<MemberPost | null> {
+    return this.#sequelize.transaction(async (transaction) => {
+      await this.#sequelize.query('SET LOCAL ROLE app_customer', { transaction });
+      const [listed] = await this.#sequelize.query(
+        `SELECT id, account_id, area, title, body, created_at
+         FROM member_posts WHERE id = :id`,
+        { replacements: { id }, transaction },
+      );
+      const row = (listed as QueryRow[])[0];
+      return row ? PostgresCoachStore.#post(row) : null;
+    });
+  }
+
+  /** Rewrites the text the person typed. The id, area, and original time stay. */
+  async replacePost(post: MemberPost): Promise<void> {
+    await withAccount(this.#sequelize, post.accountId, async (transaction) => {
+      await this.#query(
+        transaction,
+        'DELETE FROM member_posts WHERE id = :id AND account_id = :accountId',
+        post,
+      );
+      await this.#query(
+        transaction,
+        `INSERT INTO member_posts (id, account_id, area, title, body, created_at)
+         VALUES (:id, :accountId, :area, :title, :body, :createdAt)`,
+        post,
+      );
+    });
+  }
+
+  async removePost(accountId: string, id: string): Promise<void> {
+    await withAccount(this.#sequelize, accountId, (transaction) => this.#query(
+      transaction,
+      'DELETE FROM member_posts WHERE id = :id AND account_id = :accountId',
+      { id, accountId },
+    ));
+  }
+
+  static #post(row: QueryRow): MemberPost {
+    return {
+      id: String(row.id),
+      accountId: String(row.account_id),
+      area: row.area === 'blog' ? 'blog' : 'looksmaxxing',
+      title: String(row.title),
+      body: String(row.body),
+      createdAt: new Date(String(row.created_at)),
+    };
   }
 
   async membersOfAccount(

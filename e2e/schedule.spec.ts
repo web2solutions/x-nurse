@@ -63,6 +63,7 @@ test('AC-011.2 AC-018.1 AC-019.1 AC-019.2 AC-020.2 a protocol drives the day and
   await page.getByRole('button', { name: 'Novo protocolo' }).click();
   await page.getByRole('dialog').getByLabel('Item em uso').selectOption({ label: `${product.name} · Lote L-1` });
   await page.getByLabel('Dose (mg)').fill('1');
+  await page.getByLabel('Horário', { exact: true }).fill('08:00');
   await page.getByRole('button', { name: 'Salvar protocolo' }).click();
   await expect(page.getByRole('alert')).toHaveText('Já existe um protocolo aberto para este produto.');
   await page.getByRole('button', { name: 'Cancelar' }).click();
@@ -218,6 +219,7 @@ test('AC-010.1 AC-013.1 a completed cycle keeps its end day, and a product gets 
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Item em uso').selectOption({ label: `${product.name} · Lote L-1` });
     await dialog.getByLabel('Dose (mg)').fill('0,5');
+    await dialog.getByLabel('Horário', { exact: true }).fill('08:00');
     await dialog.getByLabel('Frequência').selectOption('weekly');
     await dialog.getByRole('checkbox', { name: 'Quarta' }).check();
     await page.getByRole('button', { name: 'Salvar protocolo' }).click();

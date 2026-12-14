@@ -63,7 +63,9 @@ function TrainingShare() {
             disabled={saveShare.isPending || !share.data}
             onClick={() => saveShare.mutate(!share.data?.shareWithOwner)}
           >
-            {share.data?.shareWithOwner ? 'Desativar compartilhamento' : 'Ativar compartilhamento'}
+            {share.data?.shareWithOwner
+              ? 'O responsável deixa de ver suas sessões'
+              : 'O responsável do grupo passa a ver suas sessões'}
           </Button>
           <p className="text-sm" data-testid="share-page-state">
             {share.data?.shareWithOwner
@@ -201,7 +203,7 @@ export function SharingPage() {
                       variant="destructive"
                       onClick={() => run(api.revokeProtocolLink(token, link.id), 'Link revogado.')}
                     >
-                      Revogar
+                      {`Revogar link de ${link.protocolName}`}
                     </Button>
                   </div>
                 ) : null}
@@ -245,7 +247,7 @@ export function SharingPage() {
                 variant="destructive"
                 onClick={() => run(api.revokeCalendar(token), 'Agenda pública revogada.')}
               >
-                Revogar
+                Revogar a agenda pública
               </Button>
             </div>
           ) : (
@@ -254,7 +256,7 @@ export function SharingPage() {
               onClick={() => run(api.shareCalendar(token), 'Agenda pública gerada.')}
               data-testid="calendar-generate"
             >
-              Gerar token da agenda
+              Gerar link dos próximos 7 dias: horário, substância, dose e membro
             </Button>
           )}
         </CardContent>

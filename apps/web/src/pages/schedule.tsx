@@ -91,7 +91,9 @@ const scheduleBody = (data: FormData, frequency: FrequencyName, draft: boolean) 
     times,
     weekdays: weekdayFrequency(frequency) ? chosen : [],
     weekday: weekdayFrequency(frequency) ? (chosen[0] ?? null) : null,
-    intervalDays: frequency === 'every_n_days' && Number.isInteger(interval) ? interval : null,
+    intervalDays: frequency === 'every_n_days' && Number.isInteger(interval) && interval >= 1
+      ? interval
+      : null,
     ...(draft ? { state: 'draft' as const } : {}),
   };
 };
@@ -300,13 +302,28 @@ export function SchedulePage({ title = 'Agenda' }: { title?: string }) {
                 ))}
               </fieldset>
             ) : null}
-            {frequency === 'every_n_days' ? (
-              <Field label="Intervalo (dias)">{(id) => <Input id={id} name="interval" type="number" min={1} required defaultValue="2" />}</Field>
-            ) : null}
+            <Field
+              label="Intervalo (dias)"
+              hint={frequency === 'every_n_days'
+                ? 'Entra na conta nesta frequência. Começa vazio.'
+                : 'Só entra na conta em «A cada N dias».'}
+            >
+              {(id) => (
+                <Input
+                  id={id}
+                  name="interval"
+                  type="number"
+                  min={1}
+                  required={frequency === 'every_n_days'}
+                />
+              )}
+            </Field>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Horário">{(id) => <Input id={id} name="first" type="time" required={frequency !== 'as_needed'} defaultValue="08:00" />}</Field>
-            <Field label="Segundo horário" hint={frequency === 'twice_a_day' ? 'Obrigatório nessa frequência.' : 'Opcional.'}>{() => <Input name="second" type="time" required={frequency === 'twice_a_day'} />}</Field>
+            <Field label="Horário">{(id) => <Input id={id} name="first" type="time" required={frequency !== 'as_needed'} />}</Field>
+            <Field label="Segundo horário" hint={frequency === 'twice_a_day' ? 'Obrigatório nessa frequência.' : 'Opcional. Vazio não cria um segundo horário.'}>
+              {(id) => <Input id={id} name="second" type="time" required={frequency === 'twice_a_day'} />}
+            </Field>
           </div>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={() => setAdding(false)}>Cancelar</Button>
@@ -345,12 +362,26 @@ export function SchedulePage({ title = 'Agenda' }: { title?: string }) {
                   ))}
                 </fieldset>
               ) : null}
-              {editFrequency === 'every_n_days' ? (
-                <Field label="Intervalo (dias)">{(id) => <Input id={id} name="interval" type="number" min={1} required defaultValue={editing.intervalDays ?? 2} />}</Field>
-              ) : null}
+              <Field
+                label="Intervalo (dias)"
+                hint={editFrequency === 'every_n_days'
+                  ? 'Entra na conta nesta frequência.'
+                  : 'Só entra na conta em «A cada N dias».'}
+              >
+                {(id) => (
+                  <Input
+                    id={id}
+                    name="interval"
+                    type="number"
+                    min={1}
+                    required={editFrequency === 'every_n_days'}
+                    defaultValue={editing.intervalDays ?? ''}
+                  />
+                )}
+              </Field>
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Horário">{(id) => <Input id={id} name="first" type="time" required defaultValue={editing.times[0] ?? '08:00'} />}</Field>
+              <Field label="Horário">{(id) => <Input id={id} name="first" type="time" required defaultValue={editing.times[0] ?? ''} />}</Field>
               <Field label="Segundo horário" hint="Vazio remove o segundo horário.">{(id) => <Input id={id} name="second" type="time" defaultValue={editing.times[1] ?? ''} />}</Field>
             </div>
             <div className="flex justify-end gap-2">

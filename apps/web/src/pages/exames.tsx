@@ -60,30 +60,39 @@ function AnalyteEditor({
       {rows.map((row, index) => (
         // The row has no identity of its own; the position is the key.
         <div key={index} className="grid gap-2 sm:grid-cols-[1fr_7rem_7rem_auto]" data-testid="analyte-row">
-          <Input
-            aria-label="Analito"
-            placeholder="Analito"
-            maxLength={80}
-            required
-            value={row.analyte}
-            onChange={(event) => setRow(index, 'analyte', event.target.value)}
-          />
-          <Input
-            aria-label="Valor"
-            placeholder="Valor"
-            maxLength={40}
-            required
-            value={row.value}
-            onChange={(event) => setRow(index, 'value', event.target.value)}
-          />
-          <Input
-            aria-label="Unidade"
-            placeholder="Unidade"
-            maxLength={20}
-            required
-            value={row.unit}
-            onChange={(event) => setRow(index, 'unit', event.target.value)}
-          />
+          <Field label="Analito">
+            {(id) => (
+              <Input
+                id={id}
+                maxLength={80}
+                required
+                value={row.analyte}
+                onChange={(event) => setRow(index, 'analyte', event.target.value)}
+              />
+            )}
+          </Field>
+          <Field label="Valor">
+            {(id) => (
+              <Input
+                id={id}
+                maxLength={40}
+                required
+                value={row.value}
+                onChange={(event) => setRow(index, 'value', event.target.value)}
+              />
+            )}
+          </Field>
+          <Field label="Unidade">
+            {(id) => (
+              <Input
+                id={id}
+                maxLength={20}
+                required
+                value={row.unit}
+                onChange={(event) => setRow(index, 'unit', event.target.value)}
+              />
+            )}
+          </Field>
           <Button
             variant="ghost"
             size="sm"

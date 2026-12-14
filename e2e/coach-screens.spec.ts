@@ -53,6 +53,14 @@ test('ranking, estimate, writing, and account close use the server (XNU-114, XNU
   await page.getByRole('button', { name: 'Publicar' }).click();
   await expect(page.getByRole('heading', { name: note })).toBeVisible();
   await expect(page.getByText('Sem vendedor.').first()).toBeVisible();
+  await page.getByRole('button', { name: `Alterar ${note}` }).click();
+  const editor = page.getByRole('dialog');
+  const revised = `${note} revista`;
+  await editor.getByLabel('Título').fill(revised);
+  await editor.getByRole('button', { name: 'Salvar texto' }).click();
+  await expect(page.getByRole('heading', { name: revised })).toBeVisible();
+  await page.getByRole('button', { name: `Excluir ${revised}` }).click();
+  await expect(page.getByText('Nenhum texto')).toBeVisible();
 
   await page.goto('/blogs');
   await expect(page.getByRole('heading', { name: 'Blogs' })).toBeVisible();
@@ -62,10 +70,15 @@ test('ranking, estimate, writing, and account close use the server (XNU-114, XNU
     headers: { authorization: `Bearer ${token}` },
   });
   expect(listed.status()).toBe(200);
-  expect(await listed.text()).toContain(note);
+  expect(await listed.text()).not.toContain(note);
 
   await page.goto('/configuracoes');
   await page.getByRole('button', { name: 'Encerrar conta' }).click();
+  await expect(page.getByRole('dialog')).toContainText('Apaga a conta, o treino e a nutrição');
+  await page.getByRole('button', { name: 'Voltar' }).click();
+  await expect(page).toHaveURL(/\/configuracoes$/u);
+  await page.getByRole('button', { name: 'Encerrar conta' }).click();
+  await page.getByRole('button', { name: 'Apagar a conta' }).click();
   await expect(page).toHaveURL(/\/entrar$/u);
   const again = await request.post(`${api}/v1/app/auth/sign-in`, {
     data: { email, password: memberPassword },
