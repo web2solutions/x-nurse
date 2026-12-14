@@ -8,6 +8,7 @@ import {
   PostgresBackofficeReadStore, PostgresCatalogStore, PostgresGroupStore, PostgresInventoryStore,
   PostgresMemberProfileStore, PostgresMemberStore, PostgresOperatorStore, PostgresRevealStore,
   PostgresDeletionStore, PostgresCoachStore, PostgresFeedbackStore, PostgresContentCategoryStore,
+  PostgresMemberDirectory,
   PostgresEditorialStore, PostgresComparisonPairStore, PostgresLegalDocumentStore,
   PostgresAffiliateStore, PostgresOperationsStore, PostgresSessionStore,
   PostgresAffiliateProgramStore,
@@ -18,10 +19,11 @@ import {
 } from '@x-nurse/adapters';
 import {
   AccountSearch, AccountSupport, AttemptLimits, AuditQuery, CatalogEditor, CloseAccount,
-  CustomerRecovery, DeletionRequests, FeedbackDesk, ContentCategories, EditorialDesk,
+  CloseMember, CustomerRecovery, DeletionRequests, FeedbackDesk, ContentCategories, EditorialDesk,
   ComparisonPairs, LegalDocuments, AffiliateDesk, OperationsDesk, TrainingSessions,
   AffiliateProgram, SiteRefresh, HourlyRateRefresh,
-  CustomerSessions, CustomerSignUp, DashboardSummary, DoseSchedule, GroupSettingsEditor,
+  CustomerSessions, CustomerSignUp, DashboardSummary, DoseSchedule, GroupMembers,
+  GroupSettingsEditor,
   HealthReveals, InventoryKeeper, MemberDirectory, OperatorAdmin, OperatorSignIn, ProfileBook,
   LabBook, OrderDesk, ProgressBook, ProtocolDesk, SharingDesk,
   type AuthPorts,
@@ -184,6 +186,7 @@ export default class Container {
     const deletion = new DeletionController(new DeletionRequests({
       store: new PostgresDeletionStore(this.sequelize),
       closer: new CloseAccount(new PostgresCoachStore(this.sequelize)),
+      memberCloser: new CloseMember(new PostgresMemberDirectory(this.sequelize)),
       mailer,
       link: (token) => `${config.appOrigin}/confirmar-exclusao#${token}`,
       tokens: ports.tokens,
@@ -362,6 +365,7 @@ export default class Container {
       new DashboardSummary(readsStore, (row) => readsStore.audit(row), clock),
       operators,
       new AccountSupport(ports, (row) => readsStore.audit(row)),
+      new GroupMembers(readsStore, (row) => readsStore.audit(row), clock),
     );
     const training = new TrainingController({
       sequelize: this.sequelize,
@@ -501,6 +505,7 @@ export default class Container {
       .add('GET', auditPaths.adminAudit, (request) => audit.entries(request))
       .add('GET', auditPaths.adminAuditExport, (request) => audit.export(request))
       .add('GET', backofficePaths.adminAccounts, (request) => reads.accounts(request))
+      .add('GET', backofficePaths.adminAccountMembers, (request) => reads.accountMembers(request))
       .add('POST', backofficePaths.adminResendConfirmation, (request) => reads.resendConfirmation(request))
       .add('POST', backofficePaths.adminSendRecovery, (request) => reads.sendRecovery(request))
       .add('GET', backofficePaths.adminAccountReveals, (request) => reveal.list(request))
@@ -512,6 +517,7 @@ export default class Container {
       .add('POST', deletionPaths.adminDeletionCancel, (request) => deletion.cancel(request))
       .add('POST', deletionPaths.adminDeletionComplete, (request) => deletion.complete(request))
       .add('POST', deletionPaths.appDeletionConfirm, (request) => deletion.confirm(request))
+      .add('POST', deletionPaths.appDeletionPreview, (request) => deletion.preview(request))
       .add('POST', feedbackPaths.appFeedback, (request) => feedback.send(request))
       .add('GET', feedbackPaths.adminFeedback, (request) => feedback.list(request))
       .add('POST', feedbackPaths.adminFeedbackState, (request) => feedback.setState(request))

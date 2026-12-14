@@ -1,6 +1,6 @@
 import type {
   AccountSearch, AccountSummary, AccountSupport, AccountSupportResult, DashboardSummary,
-  OperatorContext, OperatorSignIn,
+  GroupMembers, OperatorContext, OperatorSignIn,
 } from '@x-nurse/application';
 import { accountQueryMaxLength } from '@x-nurse/application';
 import { addressOf, type ApiRequest, type ApiResponse } from './router';
@@ -25,16 +25,20 @@ export default class BackofficeReadsController {
 
   readonly #support: AccountSupport;
 
+  readonly #groupMembers: GroupMembers;
+
   constructor(
     accounts: AccountSearch,
     dashboard: DashboardSummary,
     operators: OperatorSignIn,
     support: AccountSupport,
+    groupMembers: GroupMembers,
   ) {
     this.#accounts = accounts;
     this.#dashboard = dashboard;
     this.#operators = operators;
     this.#support = support;
+    this.#groupMembers = groupMembers;
   }
 
   /** POST /v1/admin/accounts/:id/resend-confirmation (003/FR-014). */
@@ -91,6 +95,24 @@ export default class BackofficeReadsController {
           total: result.value.total,
         },
       };
+    });
+  }
+
+  /** GET /v1/admin/accounts/:id/members — the group's members for a deletion request (FR-013). */
+  async accountMembers(request: ApiRequest): Promise<ApiResponse> {
+    const id = request.params?.id ?? '';
+    if (!uuid.test(id)) {
+      return fail(404, 'not_found');
+    }
+    return this.#operator(request, async (operator) => {
+      const result = await this.#groupMembers.list(operator, id);
+      if (result.status === 'denied') {
+        return fail(403, 'role_denied');
+      }
+      if (result.status === 'not_found') {
+        return fail(404, 'not_found');
+      }
+      return { status: 200, body: { members: result.value.members } };
     });
   }
 

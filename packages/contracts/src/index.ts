@@ -206,6 +206,7 @@ export {
   adminDashboardSchema,
   backofficePaths,
   dayCountSchema,
+  groupMemberListSchema,
   revealedContentSchema,
   revealKindSchema,
   revealMinutesSchema,
@@ -216,7 +217,8 @@ export {
   supportMailSchema,
 } from './backoffice';
 export type {
-  AdminAccount, AdminAccountSearch, AdminDashboard, DayCount, RevealedContent, RevealKind,
+  AdminAccount, AdminAccountSearch, AdminDashboard, DayCount, GroupMember,
+  RevealedContent, RevealKind,
   RevealOpened, RevealsListingView, SealedItemView, SupportMail,
 } from './backoffice';
 export {
@@ -405,10 +407,10 @@ export {
 export type { MemberPostView, RankRow, VideoState } from './coach';
 export {
   deletionCompleteInputSchema, deletionConfirmInputSchema, deletionCreatedSchema,
-  deletionInputSchema, deletionListSchema, deletionPaths, deletionRequestSchema,
-  deletionStateSchema,
+  deletionInputSchema, deletionListSchema, deletionPaths, deletionPreviewInputSchema,
+  deletionRequestSchema, deletionStateSchema,
 } from './deletions';
-export type { DeletionRequestView, DeletionState } from './deletions';
+export type { DeletionPreview, DeletionRequestView, DeletionState } from './deletions';
 export {
   feedbackCategorySchema, feedbackEntrySchema, feedbackInputSchema, feedbackListSchema,
   feedbackNoteInputSchema, feedbackNoteSchema, feedbackPaths, feedbackSentSchema,

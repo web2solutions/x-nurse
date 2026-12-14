@@ -153,6 +153,9 @@
   "packages/domain/src/linkable.ts": [
     "linkableItems"
   ],
+  "packages/domain/src/member-close.ts": [
+    "memberClose"
+  ],
   "packages/domain/src/operator-auth.ts": [
     "signInOperator",
     "enableOperatorTotp"

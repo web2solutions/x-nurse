@@ -1,6 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import {
-  CloseAccount, DeletionRequests, type OperatorContext,
+  CloseAccount,
+  CloseMember,
+  DeletionRequests,
+  GroupMembers,
+  type NewDeletionRequest,
+  type OperatorContext,
 } from '@x-nurse/application';
 import type { OperationalLog } from '@x-nurse/domain';
 import type { Sequelize } from 'sequelize';
@@ -10,8 +15,10 @@ import {
 import { dryRunDatabase } from './dry-run-database';
 import { migrateUp, migrationsDirectory } from './migrate';
 import PostgresAuditStore from './postgres-audit-store';
+import PostgresBackofficeReadStore from './postgres-backoffice-read-store';
 import PostgresCoachStore from './postgres-coach-store';
 import PostgresDeletionStore from './postgres-deletion-store';
+import PostgresMemberDirectory from './postgres-member-directory';
 import RandomTokens from './random-tokens';
 import UuidSource from './uuid-source';
 
@@ -30,7 +37,9 @@ describe('deletion requests on Postgres (003/FR-013)', () => {
   let logs: OperationalLog[];
   let failMail: boolean;
   let deletions: DeletionRequests;
+  let store: PostgresDeletionStore;
   let accountId: string;
+  let groupId: string;
 
   beforeEach(async () => {
     database = await dryRunDatabase();
@@ -40,7 +49,7 @@ describe('deletion requests on Postgres (003/FR-013)', () => {
     logs = [];
     failMail = false;
     accountId = randomUUID();
-    const groupId = randomUUID();
+    groupId = randomUUID();
     await database.query(
       `INSERT INTO operators (id, email, password_hash, roles)
        VALUES (:id, 'agent@example.com', 'x', ARRAY['support'])`,
@@ -60,9 +69,11 @@ describe('deletion requests on Postgres (003/FR-013)', () => {
       { replacements: { memberId: randomUUID(), groupId, accountId } },
     );
     const audit = new PostgresAuditStore(database);
+    store = new PostgresDeletionStore(database);
     deletions = new DeletionRequests({
-      store: new PostgresDeletionStore(database),
+      store,
       closer: new CloseAccount(new PostgresCoachStore(database)),
+      memberCloser: new CloseMember(new PostgresMemberDirectory(database)),
       mailer: {
         sendDeletionConfirmation: async (to, link) => {
           if (failMail) {
@@ -162,5 +173,170 @@ describe('deletion requests on Postgres (003/FR-013)', () => {
       .resolves.toMatchObject({ status: 'ok', request: { state: 'cancelled' } });
     await expect(deletions.complete(editor, second.request.id, 'x'))
       .resolves.toEqual({ status: 'denied' });
+  });
+
+  it('XNU-153 refuses a member with an account and removes a member without one by name', async () => {
+    const [ownerRows] = await database.query(
+      'SELECT id FROM members WHERE group_id = (SELECT group_id FROM accounts WHERE id = :accountId)',
+      { replacements: { accountId } },
+    ) as unknown as [{ id: string }[]];
+    const owner = ownerRows[0]!;
+    await expect(deletions.request(support, {
+      accountId,
+      reason: 'Tentativa contra a dona da conta',
+      memberId: owner.id,
+    })).resolves.toEqual({ status: 'conflict', code: 'member_has_account' });
+
+    const bia = randomUUID();
+    await database.query(
+      `INSERT INTO members (id, group_id, name, role, account_id)
+       VALUES (:bia, (SELECT group_id FROM accounts WHERE id = :accountId), 'Bia', 'dependent', NULL)`,
+      { replacements: { bia, accountId } },
+    );
+    await expect(deletions.request(support, { accountId, reason: 'qualquer motivo longo', memberId: randomUUID() }))
+      .resolves.toEqual({ status: 'not_found' });
+
+    await expect(deletions.preview('x'.repeat(20))).resolves.toEqual({ status: 'rejected' });
+    const made = await deletions.request(support, {
+      accountId,
+      reason: 'A família pediu a retirada da Bia',
+      memberId: bia,
+    });
+    expect(made).toMatchObject({
+      status: 'ok',
+      mailSent: true,
+      request: {
+        state: 'pending_confirmation',
+        memberId: bia,
+        memberName: 'Bia',
+        requestedByOperatorEmail: 'agent@example.com',
+      },
+    });
+    if (made.status !== 'ok') return;
+    await expect(deletions.preview(token())).resolves.toEqual({ kind: 'member', target: 'Bia' });
+    await expect(deletions.request(support, { accountId, reason: 'Outro pedido em paralelo', memberId: bia }))
+      .resolves.toEqual({ status: 'conflict', code: 'open_exists' });
+
+    const { id } = made.request;
+    await expect(deletions.complete(support, id, 'Bia'))
+      .resolves.toEqual({ status: 'conflict', code: 'not_confirmed' });
+    await expect(deletions.confirm(token())).resolves.toBe('confirmed');
+    await expect(deletions.complete(support, id, 'bia@example.com'))
+      .resolves.toEqual({ status: 'invalid', fields: ['confirmEmail'] });
+    const done = await deletions.complete(support, id, ' Bia ');
+    expect(done).toMatchObject({ status: 'ok', request: { state: 'completed', memberName: null } });
+
+    const [membersLeft] = await database.query(
+      'SELECT id FROM members WHERE id = :bia',
+      { replacements: { bia } },
+    );
+    expect(membersLeft).toEqual([]);
+    const [accounts] = await database.query('SELECT id FROM accounts WHERE id = :accountId', {
+      replacements: { accountId },
+    });
+    expect(accounts).toEqual([{ id: accountId }]);
+    const [kept] = await database.query(
+      'SELECT reason, member_id, member_name FROM deletion_requests WHERE id = :id',
+      { replacements: { id } },
+    );
+    // The row keeps who asked and why; the member pointer and name went away with the member
+    // (member_id is set null by the database when the member row goes away).
+    expect(kept).toEqual([{
+      reason: 'A família pediu a retirada da Bia',
+      member_id: null,
+      member_name: null,
+    }]);
+  });
+
+  it('XNU-153 clears the member pointer when a member request is cancelled or expires', async () => {
+    const bia = randomUUID();
+    await database.query(
+      `INSERT INTO members (id, group_id, name, role, account_id)
+       VALUES (:bia, (SELECT group_id FROM accounts WHERE id = :accountId), 'Bia', 'dependent', NULL)`,
+      { replacements: { bia, accountId } },
+    );
+    const made = await deletions.request(support, {
+      accountId,
+      reason: 'A família pediu a retirada da Bia',
+      memberId: bia,
+    });
+    if (made.status !== 'ok') throw new Error('setup failed');
+
+    const cancelled = await deletions.cancel(support, made.request.id);
+    expect(cancelled).toMatchObject({ status: 'ok', request: { memberId: null, memberName: null } });
+    await expect(deletions.request(support, {
+      accountId,
+      reason: 'Um segundo pedido para a mesma Bia',
+      memberId: bia,
+    })).resolves.toMatchObject({ status: 'ok' });
+
+    const again = await deletions.request(support, {
+      accountId,
+      reason: 'Um terceiro pedido para a mesma Bia',
+      memberId: bia,
+    });
+    expect(again).toEqual({ status: 'conflict', code: 'open_exists' });
+  });
+
+  it('XNU-153 guards one open member request across two accounts of the same group', async () => {
+    // The second account joins the first account's group, so both accounts see the same
+    // member; the per-member open index turns the second record into open_exists.
+    const otherAccountId = randomUUID();
+    await database.query(
+      `INSERT INTO accounts (id, group_id, email, time_zone)
+       VALUES (:otherAccountId, :groupId, 'betina@example.com', 'UTC')`,
+      { replacements: { otherAccountId, groupId } },
+    );
+    const bia = randomUUID();
+    await database.query(
+      `INSERT INTO members (id, group_id, name, role, account_id)
+       VALUES (:bia, :groupId, 'Bia', 'dependent', NULL)`,
+      { replacements: { bia, groupId } },
+    );
+
+    const first = await deletions.request(support, {
+      accountId,
+      reason: 'A família pediu a retirada da Bia',
+      memberId: bia,
+    });
+    expect(first).toMatchObject({ status: 'ok' });
+
+    const second = await deletions.request(support, {
+      accountId: otherAccountId,
+      reason: 'O mesmo pedido, registrado pela outra conta',
+      memberId: bia,
+    });
+    expect(second).toEqual({ status: 'conflict', code: 'open_exists' });
+  });
+
+  it('XNU-153 rethrows a creation failure that is not a unique violation', async () => {
+    await expect(store.create({
+      id: randomUUID(),
+      accountId,
+      accountEmail: 'ana@example.com',
+      memberId: randomUUID(),
+      memberName: 'Bia',
+      reason: 'membro inexistente dispara violação de chave estrangeira',
+      operatorId: support.operatorId,
+      tokenHash: 'hash',
+      requestedAt: now,
+      expiresAt: new Date('2026-12-21T10:00:00Z'),
+    } satisfies NewDeletionRequest)).rejects.toThrow();
+  });
+
+  it('XNU-153 reads the group members for support through the read store', async () => {
+    const readStore = new PostgresBackofficeReadStore(database);
+    const members = new GroupMembers(
+      readStore,
+      (row) => new PostgresAuditStore(database).audit(row),
+      { now: () => now },
+    );
+    const listed = await members.list(support, accountId);
+    expect(listed).toMatchObject({
+      status: 'ok',
+      value: { members: [{ name: 'Ana', accountId }] },
+    });
+    await expect(members.list(support, randomUUID())).resolves.toEqual({ status: 'not_found' });
+    await expect(members.list(editor, accountId)).resolves.toEqual({ status: 'denied' });
   });
 });

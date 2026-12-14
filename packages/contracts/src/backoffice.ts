@@ -11,6 +11,7 @@ export const backofficePaths = {
   adminResendConfirmation: '/v1/admin/accounts/:id/resend-confirmation',
   adminSendRecovery: '/v1/admin/accounts/:id/send-recovery',
   adminAccountReveals: '/v1/admin/accounts/:id/reveals',
+  adminAccountMembers: '/v1/admin/accounts/:id/members',
   adminReveal: '/v1/admin/reveals/:id',
   adminRevealMinutes: '/v1/admin/settings/reveal-minutes',
 } as const;
@@ -57,6 +58,18 @@ export type RevealedContent = z.infer<typeof revealedContentSchema>;
 export const supportMailSchema = z.object({ mailSent: z.boolean() });
 
 export type SupportMail = z.infer<typeof supportMailSchema>;
+
+/** One member of the account's group as support may see it (003/FR-013; XNU-153). */
+export const groupMemberSchema = z.object({
+  memberId: z.string(),
+  name: z.string(),
+  /** The member's own account (decision 0011); null while they have none. */
+  accountId: z.string().nullable(),
+});
+
+export const groupMemberListSchema = z.object({ members: z.array(groupMemberSchema) });
+
+export type GroupMember = z.infer<typeof groupMemberSchema>;
 
 export const adminAccountSchema = z.object({
   id: z.string(),

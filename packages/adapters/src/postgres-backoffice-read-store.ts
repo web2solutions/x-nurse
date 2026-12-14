@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type {
-  AccountSummary, BackofficeReadStore, DashboardNumbers, DayCount,
+  AccountSummary, BackofficeReadStore, DashboardNumbers, DayCount, GroupMemberSummary,
 } from '@x-nurse/application';
 import { sanitizeAuditEvent, type AuditRow } from '@x-nurse/domain';
 import type { Sequelize, Transaction } from 'sequelize';
@@ -81,6 +81,32 @@ export default class PostgresBackofficeReadStore implements BackofficeReadStore 
         accounts: rows.map((row) => PostgresBackofficeReadStore.#account(row)),
         total: count[0]?.n ?? 0,
       };
+    });
+  }
+
+  async groupMembers(accountId: string): Promise<GroupMemberSummary[] | null> {
+    return this.#asOperator(async (transaction) => {
+      const accounts = await this.#query(
+        transaction,
+        'SELECT group_id FROM accounts WHERE id = :accountId',
+        { accountId },
+      ) as { group_id: string }[];
+      if (accounts.length === 0) {
+        return null;
+      }
+      const rows = await this.#query(
+        transaction,
+        `SELECT m.id AS "memberId", m.name, m.account_id AS "accountId"
+         FROM members m
+         WHERE m.group_id = :groupId
+         ORDER BY m.name, m.id`,
+        { groupId: String(accounts[0]!.group_id) },
+      ) as GroupMemberSummary[];
+      return rows.map((row) => ({
+        memberId: String(row.memberId),
+        name: row.name,
+        accountId: row.accountId === null ? null : String(row.accountId),
+      }));
     });
   }
 

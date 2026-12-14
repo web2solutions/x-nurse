@@ -23,6 +23,8 @@ const request = {
   id,
   accountId: id,
   accountEmail: 'ana@example.com',
+  memberId: null,
+  memberName: null,
   state: 'pending_confirmation' as const,
   reason: 'motivo bem longo',
   requestedVia: 'support' as const,

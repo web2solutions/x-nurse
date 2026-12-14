@@ -16,6 +16,8 @@ const sample: DeletionRequest = {
   id,
   accountId: id,
   accountEmail: 'ana@example.com',
+  memberId: null,
+  memberName: null,
   state: 'pending_confirmation',
   reason: 'motivo bem longo',
   requestedVia: 'support',
@@ -59,6 +61,22 @@ describe('deletion controller (003/FR-013)', () => {
     expect((await controller.confirm(at({ token: 'b'.repeat(20) }))).status).toBe(400);
     expect((await controller.confirm(at({}))).status).toBe(400);
     expect((await controller.list(at(undefined, { id }, 'other'))).status).toBe(401);
+  });
+
+  it('maps the mailed-token preview to the named target or an invalid token (XNU-153)', async () => {
+    const deletions = {
+      preview: async (token: string) => (token === 'm'.repeat(20)
+        ? { kind: 'member', target: 'Bia' }
+        : { status: 'rejected' }),
+    } as unknown as DeletionRequests;
+    const controller = new DeletionController(deletions, operators, open);
+    await expect(controller.preview(at({ token: 'm'.repeat(20) })))
+      .resolves.toEqual({ status: 200, body: { kind: 'member', target: 'Bia' } });
+    expect((await controller.preview(at({ token: 'x'.repeat(20) }))).status).toBe(400);
+    expect((await controller.preview(at({}))).status).toBe(400);
+    const closed = { allow: async () => false } as unknown as AttemptLimits;
+    const limited = new DeletionController(deletions, operators, closed);
+    expect((await limited.preview(at({ token: 'm'.repeat(20) }))).status).toBe(429);
   });
 
   it('maps refusals and a rate-limited confirmation', async () => {

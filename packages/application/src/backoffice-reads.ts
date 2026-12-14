@@ -25,6 +25,16 @@ export type AccountSummary = {
 /** One day of a dashboard series (003/FR-021); `day` is a YYYY-MM-DD calendar day. */
 export type DayCount = { day: string; count: number };
 
+/** One member of the account's group as support may see it (003/FR-013; XNU-153): identity
+ * columns only — no health datum lives on members — and whether the member holds an account,
+ * because a member with an account closes the account instead of being deleted as a member. */
+export type GroupMemberSummary = {
+  memberId: string;
+  name: string;
+  /** The member's own account (decision 0011); null while they have none. */
+  accountId: string | null;
+};
+
 /** The aggregate numbers of the home dashboard (003/FR-021): no name, e-mail, or health data. */
 export type DashboardNumbers = {
   accounts: number;
@@ -46,6 +56,8 @@ export interface BackofficeReadStore {
     query: string,
     limit: number,
   ): Promise<{ accounts: AccountSummary[]; total: number }>;
+  /** The members of the account's group, or null when the account does not exist (FR-013). */
+  groupMembers(accountId: string): Promise<GroupMemberSummary[] | null>;
   dashboard(): Promise<DashboardNumbers>;
   audit(row: AuditRow): Promise<void>;
 }
