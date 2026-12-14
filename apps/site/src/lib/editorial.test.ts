@@ -78,7 +78,7 @@ describe('publishedNews (005/FR-012)', () => {
         titlePt: 'Antiga', summaryPt: 'Resumo.', source: 'Agência', destination: 'https://a.example', newsDate: '2026-12-01',
       }),
       entry('newer', {
-        titlePt: 'Recente', summaryPt: 'Resumo novo.', source: 42, destination: 'https://b.example', newsDate: '2026-12-12',
+        titlePt: 'Recente', summaryPt: 'Resumo novo.', source: ['Agência'], destination: 'https://b.example', newsDate: '2026-12-12',
       }),
       entry('empty', { summaryPt: 'Sem título.' }),
     ];
