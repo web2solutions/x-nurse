@@ -20,6 +20,16 @@ const frequency = z.enum([
 ]);
 const weekdays = z.array(z.number().int().min(0).max(6)).max(6);
 
+/** Dose adjustment reasons (012/FR-004, 001/FR-017). */
+export const adjustmentReasons = [
+  'titration_up',
+  'titration_down',
+  'side_effect',
+  'tolerance',
+  'optimization',
+  'manual',
+] as const;
+
 export const newProtocolSchema = z.object({
   itemId: z.string().min(1).max(64),
   doseMg: z.number().positive().max(1_000_000),
@@ -52,9 +62,49 @@ export const protocolSchema = z.object({
   memberId: z.string().nullable(),
   memberEmail: z.string().nullable(),
   kind: z.enum(['explicit', 'ad-hoc']),
+  description: z.string().default(''),
+  notes: z.string().nullable().default(null),
+  plannedEnd: day.nullable().default(null),
 });
 
-export const editProtocolSchema = newProtocolSchema;
+/** The protocol detail fields of 012/FR-001. */
+export const editProtocolDetailSchema = z.object({
+  description: z.string().trim().max(500)
+    .default(''),
+  notes: z.string().trim().max(1000).nullable()
+    .optional(),
+  plannedEnd: day.nullable()
+    .optional(),
+});
+
+export const adherenceSchema = z.object({
+  scheduled: z.number().int().min(0),
+  taken: z.number().int().min(0),
+  skipped: z.number().int().min(0),
+  percentage: z.number().min(0).max(100),
+  /** Days the linked item's remaining lasts at the current daily dose; null when unknown. */
+  daysLeft: z.number().nullable(),
+});
+
+export const adjustmentSchema = z.object({
+  id: z.string(),
+  previousDoseMg: z.number().nullable(),
+  newDoseMg: z.number().nullable(),
+  previousFrequency: z.string().nullable(),
+  newFrequency: z.string().nullable(),
+  reason: z.enum(adjustmentReasons),
+  note: z.string().nullable(),
+  effectiveOn: day,
+  createdAt: z.string(),
+});
+
+export const adjustmentListSchema = z.object({ adjustments: z.array(adjustmentSchema) });
+
+export const editProtocolSchema = newProtocolSchema.extend({
+  reason: z.enum(adjustmentReasons).optional(),
+  reasonNote: z.string().trim().max(280).nullable()
+    .optional(),
+});
 
 export const editDoseSchema = z.object({
   doseMg: z.number().positive().max(1_000_000),
@@ -91,13 +141,21 @@ export const todaySchema = z.object({
 });
 
 export type NewProtocol = z.input<typeof newProtocolSchema>;
+export type EditProtocol = z.input<typeof editProtocolSchema>;
 export type Protocol = z.infer<typeof protocolSchema>;
+export type ProtocolDetail = z.input<typeof editProtocolDetailSchema>;
+export type Adherence = z.infer<typeof adherenceSchema>;
+export type Adjustment = z.infer<typeof adjustmentSchema>;
+export type AdjustmentReason = (typeof adjustmentReasons)[number];
 export type Dose = z.infer<typeof doseSchema>;
 export type Today = z.infer<typeof todaySchema>;
 
 export const schedulePaths = {
   protocols: '/v1/app/protocols',
   protocol: '/v1/app/protocols/:id',
+  detail: '/v1/app/protocols/:id/detail',
+  adherence: '/v1/app/protocols/:id/adherence',
+  adjustments: '/v1/app/protocols/:id/adjustments',
   pause: '/v1/app/protocols/:id/pause',
   resume: '/v1/app/protocols/:id/resume',
   complete: '/v1/app/protocols/:id/complete',

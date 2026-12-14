@@ -14,8 +14,13 @@ import { MembersPage } from './pages/members';
 import { ProfilePage } from './pages/profile';
 import { InvitationPage } from './pages/invitation';
 import { NotFound } from './pages/coming-soon';
-import { ProgressPage } from './pages/progress';
-import { SharePage } from './pages/share';
+import { ProtocolsPage } from './pages/protocolos';
+import { ProgressPage } from './pages/progresso';
+import { ExamsPage } from './pages/exames';
+import { OrdersPage } from './pages/pedidos';
+import { SharingPage } from './pages/compartilhar';
+import { PublicProtocolPage } from './pages/public-protocol';
+import { PublicCalendarPage } from './pages/public-calendar';
 import { TrainingPage } from './pages/training';
 import { TrainingRoutinePage } from './pages/training-routine';
 import { TrainingSessionPage } from './pages/training-session';
@@ -40,14 +45,14 @@ export function App() {
       <Route path="/confirmar-exclusao" element={<DeletionConfirmPage />} />
       <Route path="/esqueci-a-senha" element={<ForgotPasswordPage />} />
       <Route path="/recuperar-senha" element={<ResetPasswordPage />} />
+      {/* The public shares of 012/FR-040, FR-041 open without a session. */}
+      <Route path="/p/protocolo/:token" element={<PublicProtocolPage />} />
+      <Route path="/p/agenda/:token" element={<PublicCalendarPage />} />
       <Route element={<RequireSession />}>
       <Route element={<CustomerShell />}>
         <Route path="/" element={<Navigate to="/hoje" replace />} />
         <Route path="/hoje" element={<TodayPage />} />
         <Route path="/agenda" element={<SchedulePage />} />
-        <Route path="/protocolos" element={<SchedulePage title="Protocolos" />} />
-        <Route path="/progresso" element={<ProgressPage />} />
-        <Route path="/compartilhar" element={<SharePage />} />
         <Route path="/estoque" element={<InventoryPage />} />
         <Route path="/configuracoes" element={<SettingsPage />} />
         <Route path="/feedback" element={<FeedbackPage />} />
@@ -55,6 +60,11 @@ export function App() {
         <Route path="/grupo" element={<MembersPage />} />
         <Route path="/perfil" element={<ProfilePage />} />
         <Route path="/convite/:token" element={<InvitationPage />} />
+        <Route path="/protocolos" element={<ProtocolsPage />} />
+        <Route path="/progresso" element={<ProgressPage />} />
+        <Route path="/exames" element={<ExamsPage />} />
+        <Route path="/pedidos" element={<OrdersPage />} />
+        <Route path="/compartilhar" element={<SharingPage />} />
         <Route path="/treinos" element={<TrainingPage />} />
         <Route path="/treinos/rotinas/:id" element={<TrainingRoutinePage />} />
         <Route path="/treinos/sessao/:id" element={<TrainingSessionPage />} />

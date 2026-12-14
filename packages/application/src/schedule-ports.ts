@@ -33,6 +33,10 @@ export type ProtocolRecord = {
   /** The member's account e-mail, or the member's name while no account is linked. */
   memberEmail: string | null;
   kind: ProtocolKind;
+  /** Detail fields of 012/FR-001. The notes open from the sealed column. */
+  description: string;
+  notes: string | null;
+  plannedEnd: string | null;
 };
 
 export type DoseState = 'pending' | 'taken' | 'rejected';
@@ -87,6 +91,34 @@ export type ProtocolPatch = {
   times: string[];
 };
 
+/** The detail fields of 012/FR-001; the notes arrive open and are sealed at rest. */
+export type ProtocolDetailPatch = {
+  description: string;
+  notes: string | null;
+  plannedEnd: string | null;
+};
+
+export type AdjustmentReason =
+  'titration_up' | 'titration_down' | 'side_effect' | 'tolerance' | 'optimization' | 'manual';
+
+/** The immutable dose adjustment of 012/FR-004 (001/FR-017). */
+export type AdjustmentRecord = {
+  id: string;
+  protocolId: string;
+  previousDoseMg: number | null;
+  newDoseMg: number | null;
+  previousFrequency: string | null;
+  newFrequency: string | null;
+  reason: AdjustmentReason;
+  note: string | null;
+  effectiveOn: string;
+  createdAt: Date;
+};
+
+export type AdjustmentWrite = Omit<AdjustmentRecord, 'createdAt'>;
+
+export type DoseCounts = { scheduled: number; taken: number; skipped: number };
+
 export type BatchWrite = {
   entries: {
     id: string;
@@ -109,6 +141,19 @@ export interface ScheduleStore {
   linkItem(groupId: string, protocolId: string, itemId: string): Promise<boolean>;
   /** Replaces dose, frequency, and times. A completed protocol is left unchanged. */
   updateProtocol(groupId: string, id: string, patch: ProtocolPatch): Promise<boolean>;
+  /** Replaces the detail fields of 012/FR-001. A completed protocol is left unchanged. */
+  updateProtocolDetail(groupId: string, id: string, patch: ProtocolDetailPatch): Promise<boolean>;
+  /** Records a dose adjustment (012/FR-004). */
+  insertAdjustment(groupId: string, row: AdjustmentWrite): Promise<void>;
+  /** The protocol's adjustments, newest first. */
+  adjustments(groupId: string, protocolId: string): Promise<AdjustmentRecord[]>;
+  /** Dose counts of the protocol between two local days, inclusive (012/FR-003). */
+  doseCounts(
+    groupId: string,
+    protocolId: string,
+    fromDay: string,
+    toDay: string,
+  ): Promise<DoseCounts>;
   /** Gives the cycle to a member of the same group; false when either is not found. */
   assignMember(groupId: string, id: string, memberId: string): Promise<boolean>;
   /** The time zone stored on the group, or null when the column is empty. */

@@ -1,5 +1,6 @@
 import type {
-  BatchWrite, DecideOutcome, DoseDecision, DoseRecord, PlannedDose, ProtocolPatch, ProtocolRecord,
+  AdjustmentRecord, AdjustmentWrite, BatchWrite, DecideOutcome, DoseCounts, DoseDecision,
+  DoseRecord, PlannedDose, ProtocolDetailPatch, ProtocolPatch, ProtocolRecord,
   ProtocolState, ScheduleStore,
 } from '@x-nurse/application';
 import type { Sequelize, Transaction } from 'sequelize';
@@ -25,6 +26,9 @@ type ProtocolRow = {
   member_id: string | null;
   member_email: string | null;
   kind: ProtocolRecord['kind'];
+  description: string;
+  notes: string | null;
+  planned_end: string | null;
 };
 
 type DoseRow = {
@@ -47,9 +51,11 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 
 const protocolSelect = `SELECT p.id, p.product_id, p.item_id, p.name, p.dose_mg, p.frequency,
     p.weekday, p.weekdays, p.interval_days, p.first_time, p.second_time, p.state, p.member_id, p.kind,
+    p.description, p.notes,
     COALESCE(a.email, mb.name) AS member_email,
     to_char(p.started_on, 'YYYY-MM-DD') AS started_on,
-    to_char(p.ended_on, 'YYYY-MM-DD') AS ended_on
+    to_char(p.ended_on, 'YYYY-MM-DD') AS ended_on,
+    to_char(p.planned_end, 'YYYY-MM-DD') AS planned_end
   FROM protocols p
   LEFT JOIN members mb ON mb.id = p.member_id
   LEFT JOIN accounts a ON a.id = mb.account_id
@@ -82,7 +88,7 @@ export default class PostgresScheduleStore implements ScheduleStore {
       `${protocolSelect} ORDER BY p.created_at`,
       {},
     )) as ProtocolRow[];
-    return rows.map((row) => PostgresScheduleStore.#protocol(row));
+    return rows.map((row) => this.#protocol(row));
   }
 
   async protocol(groupId: string, id: string): Promise<ProtocolRecord | null> {
@@ -94,7 +100,7 @@ export default class PostgresScheduleStore implements ScheduleStore {
       `${protocolSelect} AND p.id = :id`,
       { id },
     )) as ProtocolRow[];
-    return rows[0] ? PostgresScheduleStore.#protocol(rows[0]) : null;
+    return rows[0] ? this.#protocol(rows[0]) : null;
   }
 
   insertProtocol(groupId: string, row: ProtocolRecord): Promise<'created' | 'cycle_open'> {
@@ -154,6 +160,95 @@ export default class PostgresScheduleStore implements ScheduleStore {
       );
       return updated.length === 1;
     });
+  }
+
+  /** 012/FR-001: the detail fields; the notes are sealed like the dose notes (002/T-114). */
+  updateProtocolDetail(groupId: string, id: string, patch: ProtocolDetailPatch): Promise<boolean> {
+    return withGroup(this.#sequelize, groupId, async (transaction) => {
+      const updated = await this.#query(
+        transaction,
+        `UPDATE protocols SET description = :description, notes = :notes,
+           planned_end = CAST(:plannedEnd AS date)
+         WHERE id = :id AND state <> 'completed'
+         RETURNING id`,
+        {
+          id,
+          description: patch.description,
+          notes: patch.notes === null ? null : this.#vault.seal(patch.notes),
+          plannedEnd: patch.plannedEnd,
+        },
+      );
+      return updated.length === 1;
+    });
+  }
+
+  /** 012/FR-004: the immutable adjustment; its note is sealed too. */
+  async insertAdjustment(groupId: string, row: AdjustmentWrite): Promise<void> {
+    await withGroup(this.#sequelize, groupId, (transaction) => this.#query(
+      transaction,
+      `INSERT INTO dose_adjustments (id, group_id, protocol_id, previous_dose_mg, new_dose_mg,
+         previous_frequency, new_frequency, reason, note, effective_on)
+       VALUES (:id, :groupId, :protocolId, :previousDoseMg, :newDoseMg,
+         :previousFrequency, :newFrequency, :reason, :note, CAST(:effectiveOn AS date))`,
+      {
+        ...row,
+        groupId,
+        note: row.note === null ? null : this.#vault.seal(row.note),
+      },
+    ));
+  }
+
+  async adjustments(groupId: string, protocolId: string): Promise<AdjustmentRecord[]> {
+    const rows = await withGroup(this.#sequelize, groupId, (transaction) => this.#query(
+      transaction,
+      `SELECT id, protocol_id, previous_dose_mg, new_dose_mg, previous_frequency, new_frequency,
+         reason, note, to_char(effective_on, 'YYYY-MM-DD') AS effective_on, created_at
+       FROM dose_adjustments WHERE protocol_id = :protocolId
+       ORDER BY created_at DESC`,
+      { protocolId },
+    )) as {
+      id: string; protocol_id: string; previous_dose_mg: string | number | null;
+      new_dose_mg: string | number | null; previous_frequency: string | null;
+      new_frequency: string | null; reason: AdjustmentRecord['reason'];
+      note: string | null; effective_on: string; created_at: Date;
+    }[];
+    return rows.map((row) => ({
+      id: row.id,
+      protocolId: row.protocol_id,
+      previousDoseMg: row.previous_dose_mg === null ? null : Number(row.previous_dose_mg),
+      newDoseMg: row.new_dose_mg === null ? null : Number(row.new_dose_mg),
+      previousFrequency: row.previous_frequency,
+      newFrequency: row.new_frequency,
+      reason: row.reason,
+      note: row.note === null ? null : this.#vault.open(row.note),
+      effectiveOn: row.effective_on,
+      createdAt: row.created_at,
+    }));
+  }
+
+  /** 012/FR-003: scheduled counts of the window; skipped means rejected. */
+  async doseCounts(
+    groupId: string,
+    protocolId: string,
+    fromDay: string,
+    toDay: string,
+  ): Promise<DoseCounts> {
+    const rows = await withGroup(this.#sequelize, groupId, (transaction) => this.#query(
+      transaction,
+      `SELECT count(*) AS scheduled,
+         count(*) FILTER (WHERE state = 'taken') AS taken,
+         count(*) FILTER (WHERE state = 'rejected') AS skipped
+       FROM scheduled_doses
+       WHERE protocol_id = :protocolId
+         AND due_on >= CAST(:fromDay AS date) AND due_on <= CAST(:toDay AS date)`,
+      { protocolId, fromDay, toDay },
+    )) as { scheduled: string; taken: string; skipped: string }[];
+    const row = rows[0]!;
+    return {
+      scheduled: Number(row.scheduled),
+      taken: Number(row.taken),
+      skipped: Number(row.skipped),
+    };
   }
 
   assignMember(groupId: string, id: string, memberId: string): Promise<boolean> {
@@ -414,7 +509,7 @@ export default class PostgresScheduleStore implements ScheduleStore {
     return rows as unknown[];
   }
 
-  static #protocol(row: ProtocolRow): ProtocolRecord {
+  #protocol(row: ProtocolRow): ProtocolRecord {
     return {
       id: row.id,
       productId: row.product_id,
@@ -432,6 +527,10 @@ export default class PostgresScheduleStore implements ScheduleStore {
       memberId: row.member_id,
       memberEmail: row.member_email,
       kind: row.kind,
+      description: row.description,
+      // Sealed like the dose note (002/T-114): the column never holds plaintext.
+      notes: row.notes === null ? null : this.#vault.open(row.notes),
+      plannedEnd: row.planned_end,
     };
   }
 

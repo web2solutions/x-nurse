@@ -312,7 +312,23 @@ export default class PostgresCoachStore {
   }
 
   async #removeGroup(transaction: Transaction, groupId: string, accountId: string): Promise<void> {
-    const tables = ['inventory_items', 'orders', 'usage_logs'];
+    // inventory_items.order_item_id and purchase_order_items.inventory_item_id reference each
+    // other, so the link column goes first; the module tables of 012 follow (decision 0025).
+    await this.#query(
+      transaction,
+      'UPDATE inventory_items SET order_item_id = NULL WHERE group_id = :groupId',
+      { groupId },
+    );
+    const tables = [
+      'purchase_order_items',
+      'purchase_orders',
+      'protocol_links',
+      'calendar_tokens',
+      'group_files',
+      'inventory_items',
+      'orders',
+      'usage_logs',
+    ];
     await this.#query(
       transaction,
       `DELETE FROM scheduled_doses WHERE protocol_id IN (

@@ -119,17 +119,66 @@ import {
   type MemberInput,
 } from './members';
 import {
+  adherenceSchema,
+  adjustmentListSchema,
   batchResultSchema,
   doseSchema,
   protocolListSchema,
   protocolSchema,
   schedulePaths,
   todaySchema,
+  type Adherence,
+  type Adjustment,
   type Dose,
+  type EditProtocol,
   type NewProtocol,
   type Protocol,
+  type ProtocolDetail,
   type Today,
 } from './schedule';
+import {
+  labListSchema,
+  labPaths,
+  labResultSchema,
+  type LabResult,
+  type NewLabResult,
+} from './labs';
+import {
+  currentRateSchema,
+  newOrderSchema,
+  orderListSchema,
+  orderPaths,
+  orderSchema,
+  spendingSchema,
+  type NewOrder,
+  type Order,
+  type RateView,
+  type Spending,
+} from './orders';
+import {
+  addPhotoSchema,
+  progressListSchema,
+  progressPaths,
+  putWeightSchema,
+  weightRecordSchema,
+  type AddPhoto,
+  type ProgressList,
+  type PutWeight,
+  type WeightRecord,
+} from './progress';
+import {
+  publicCalendarSchema,
+  publicProtocolSchema,
+  sharedCalendarSchema,
+  sharedLinkSchema,
+  sharingPaths,
+  sharingViewSchema,
+  type CalendarToken,
+  type ProtocolLink,
+  type PublicCalendar,
+  type PublicProtocol,
+  type SharingView,
+} from './sharing';
 import {
   citationListSchema,
   coachPaths,
@@ -908,7 +957,7 @@ export default class ApiClient {
     return protocolSchema.parse(body);
   }
 
-  async editProtocol(token: string, id: string, input: NewProtocol): Promise<Protocol> {
+  async editProtocol(token: string, id: string, input: EditProtocol): Promise<Protocol> {
     const path = catalogPath(schedulePaths.protocol, { id });
     return protocolSchema.parse(await this.#post(path, input, ApiClient.#bearer(token), 'PATCH'));
   }
@@ -1612,6 +1661,161 @@ export default class ApiClient {
       deletedGroup: z.boolean(),
       ownerAccountId: z.string().nullable(),
     }).parse(body);
+  }
+
+  /** Protocol detail, adherence, and adjustments (012/FR-001, FR-003, FR-004). */
+  async saveProtocolDetail(
+    token: string,
+    id: string,
+    input: ProtocolDetail,
+  ): Promise<Protocol> {
+    const path = catalogPath(schedulePaths.detail, { id });
+    return protocolSchema.parse(await this.#post(path, input, ApiClient.#bearer(token), 'PATCH'));
+  }
+
+  async protocolAdherence(token: string, id: string): Promise<Adherence> {
+    const path = catalogPath(schedulePaths.adherence, { id });
+    return adherenceSchema.parse(await this.#get(path, token));
+  }
+
+  async protocolAdjustments(token: string, id: string): Promise<Adjustment[]> {
+    const path = catalogPath(schedulePaths.adjustments, { id });
+    return adjustmentListSchema.parse(await this.#get(path, token)).adjustments;
+  }
+
+  /** Weight records and progress photos (012/FR-010..FR-013). */
+  async progress(token: string, memberId?: string): Promise<ProgressList> {
+    const query = memberId ? `?${new URLSearchParams({ memberId }).toString()}` : '';
+    return progressListSchema.parse(await this.#get(`${progressPaths.records}${query}`, token));
+  }
+
+  async saveWeight(
+    token: string,
+    day: string,
+    input: PutWeight,
+  ): Promise<WeightRecord> {
+    const path = catalogPath(progressPaths.day, { day });
+    putWeightSchema.parse(input);
+    const body = await this.#post(path, input, ApiClient.#bearer(token), 'PUT');
+    return weightRecordSchema.parse(body);
+  }
+
+  async deleteWeight(token: string, day: string, memberId: string): Promise<void> {
+    const path = catalogPath(progressPaths.day, { day });
+    const query = new URLSearchParams({ memberId }).toString();
+    await this.#post(`${path}?${query}`, {}, ApiClient.#bearer(token), 'DELETE');
+  }
+
+  async addProgressPhoto(token: string, day: string, input: AddPhoto): Promise<WeightRecord> {
+    const path = catalogPath(progressPaths.photos, { day });
+    addPhotoSchema.parse(input);
+    const body = await this.#post(path, input, ApiClient.#bearer(token));
+    return weightRecordSchema.parse(body);
+  }
+
+  async deleteProgressPhoto(token: string, id: string): Promise<void> {
+    const path = catalogPath(progressPaths.photo, { id });
+    await this.#post(path, {}, ApiClient.#bearer(token), 'DELETE');
+  }
+
+  /** Lab results (012/FR-020, FR-021); the answer names the member the list belongs to. */
+  async exams(
+    token: string,
+    memberId?: string,
+  ): Promise<{ memberId: string; results: LabResult[] }> {
+    const query = memberId ? `?${new URLSearchParams({ memberId }).toString()}` : '';
+    return labListSchema.parse(await this.#get(`${labPaths.exams}${query}`, token));
+  }
+
+  async addExam(token: string, input: NewLabResult): Promise<LabResult> {
+    return labResultSchema.parse(await this.#post(labPaths.exams, input, ApiClient.#bearer(token)));
+  }
+
+  async editExam(
+    token: string,
+    id: string,
+    input: { values: { analyte: string; value: string; unit: string }[] },
+  ): Promise<LabResult> {
+    const path = catalogPath(labPaths.exam, { id });
+    return labResultSchema.parse(await this.#post(path, input, ApiClient.#bearer(token), 'PUT'));
+  }
+
+  async deleteExam(token: string, id: string): Promise<void> {
+    const path = catalogPath(labPaths.exam, { id });
+    await this.#post(path, {}, ApiClient.#bearer(token), 'DELETE');
+  }
+
+  /** Orders, spending, and the exchange rate (012/FR-030..FR-033). */
+  async orders(token: string): Promise<Order[]> {
+    return orderListSchema.parse(await this.#get(orderPaths.orders, token)).orders;
+  }
+
+  async addOrder(token: string, input: NewOrder): Promise<Order> {
+    newOrderSchema.parse(input);
+    return orderSchema.parse(await this.#post(orderPaths.orders, input, ApiClient.#bearer(token)));
+  }
+
+  async orderAction(
+    token: string,
+    id: string,
+    action: 'ship' | 'receive' | 'cancel',
+  ): Promise<Order> {
+    const path = catalogPath(orderPaths[action], { id });
+    return orderSchema.parse(await this.#post(path, {}, ApiClient.#bearer(token)));
+  }
+
+  async spending(token: string): Promise<Spending> {
+    return spendingSchema.parse(await this.#get(orderPaths.spending, token));
+  }
+
+  async exchangeRate(token: string): Promise<RateView | null> {
+    return currentRateSchema.parse(await this.#get(orderPaths.rate, token)).rate;
+  }
+
+  /** Sharing (012/FR-040..FR-042). */
+  async sharing(token: string): Promise<SharingView> {
+    return sharingViewSchema.parse(await this.#get(sharingPaths.view, token));
+  }
+
+  async shareProtocol(token: string, id: string): Promise<ProtocolLink> {
+    const path = catalogPath(sharingPaths.shareProtocol, { id });
+    return sharedLinkSchema.parse(await this.#post(path, {}, ApiClient.#bearer(token))).link;
+  }
+
+  async revokeProtocolLink(token: string, id: string): Promise<void> {
+    const path = catalogPath(sharingPaths.revokeLink, { id });
+    await this.#post(path, {}, ApiClient.#bearer(token));
+  }
+
+  async shareCalendar(token: string): Promise<CalendarToken> {
+    const body = await this.#post(sharingPaths.calendar, {}, ApiClient.#bearer(token));
+    return sharedCalendarSchema.parse(body).calendar;
+  }
+
+  async revokeCalendar(token: string): Promise<void> {
+    await this.#post(sharingPaths.revokeCalendar, {}, ApiClient.#bearer(token));
+  }
+
+  /** The public views need no session (012/FR-040, FR-041). */
+  async publicProtocolLink(token: string): Promise<PublicProtocol | null> {
+    const path = catalogPath(sharingPaths.publicProtocol, { token });
+    return this.#nullable(path, publicProtocolSchema);
+  }
+
+  async publicCalendarFeed(token: string): Promise<PublicCalendar | null> {
+    const path = catalogPath(sharingPaths.publicCalendar, { token });
+    return this.#nullable(path, publicCalendarSchema);
+  }
+
+  async #nullable<T>(path: string, schema: z.ZodType<T>): Promise<T | null> {
+    try {
+      return schema.parse(await this.#get(path));
+    } catch (error) {
+      if (error instanceof ApiFailure && error.status === 404) {
+        return null;
+      }
+      throw error;
+    }
   }
 
   #get(path: string, token?: string): Promise<unknown> {

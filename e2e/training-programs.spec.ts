@@ -2,18 +2,18 @@ import { expect, test } from '@playwright/test';
 import {
   api, bearer, changeSetFile, createOperator, db, importPrograms, memberToken, newEmail,
   openDraft, openTraining, resetAttempts, seedProgram, signInMemberUi, signInOperatorUi,
-  signUpMember, site,
+  signUpMember, site, withLaunchState,
 } from './training-support';
 
 // 007/T-110: programs and routines — import, catalog, detached copies, backoffice edits, and
-// the member/operator boundary. Real screens, real API, real Postgres.
+// the member/operator boundary. Real screens, real API, real Postgres. The launch-dependent
+// reads hold the switch through withLaunchState: CI runs parallel workers and an unlocked
+// flip from another spec can land in the middle of a page load.
 
 test.beforeEach(async () => {
   const client = await db();
   try {
     await resetAttempts(client);
-    // AC-001.1 reads the public page before launch; another suite may have left launch on.
-    await client.query('UPDATE product_launch SET launched = false');
   } finally {
     await client.end();
   }
@@ -63,13 +63,15 @@ test('AC-001.1 an imported program shows in the catalog with its structure; the 
     await expect(page.getByTestId(`program-${programId}`)).toContainText('Dia B');
 
     // The public page shows the structure and never the source key (007/FR-009).
-    const visitor = await page.context().browser()!.newPage();
-    await visitor.goto(`${site}/programas/${programId}`);
-    await expect(visitor.getByRole('heading', { level: 1 })).toHaveText('Força total E2E');
-    await expect(visitor.getByText('3 séries de 6–8 repetições · descanso 120s')).toBeVisible();
-    await expect(visitor.getByText('4 séries de 5–5 repetições · descanso 180s')).toBeVisible();
-    expect(await visitor.content()).not.toContain(sourceKey);
-    await visitor.close();
+    await withLaunchState(false, async () => {
+      const visitor = await page.context().browser()!.newPage();
+      await visitor.goto(`${site}/programas/${programId}`);
+      await expect(visitor.getByRole('heading', { level: 1 })).toHaveText('Força total E2E');
+      await expect(visitor.getByText('3 séries de 6–8 repetições · descanso 120s')).toBeVisible();
+      await expect(visitor.getByText('4 séries de 5–5 repetições · descanso 180s')).toBeVisible();
+      expect(await visitor.content()).not.toContain(sourceKey);
+      await visitor.close();
+    });
   } finally {
     await client.end();
   }

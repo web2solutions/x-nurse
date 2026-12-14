@@ -26,7 +26,7 @@ test('desktop: pending routes, real 404, topbar title, locale, and empty states'
   await expect(page).toHaveURL(/\/protocolos$/u);
   await expect(page.getByTestId('coming-soon')).toHaveCount(0);
   await expect(page.getByTestId('topbar-title')).toHaveText('Protocolos');
-  await expect(page.getByTestId('empty-protocols')).toContainText('Nenhum protocolo');
+  await expect(page.getByTestId('protocols-empty')).toContainText('Nenhum protocolo');
   await sidebar.getByRole('link', { name: 'Hoje' }).click();
   await expect(page).toHaveURL(/\/hoje$/u);
 
@@ -70,5 +70,6 @@ test('mobile: header carries the brand, and the bottom bar holds only working ar
 
   await page.goto('/protocolos');
   await expect(page.getByTestId('coming-soon')).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Protocolos' })).toBeVisible();
+  // The page title is the h1; the list card heading ("Protocolos do grupo") stays out.
+  await expect(page.getByRole('heading', { name: 'Protocolos', exact: true })).toBeVisible();
 });

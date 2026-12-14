@@ -150,7 +150,9 @@ test.beforeEach(async () => {
   const client = await db();
   try {
     await resetAttempts(client);
-    await client.query('UPDATE product_launch SET launched = false');
+    // The launch switch rests at off: every launch-dependent spec holds it through
+    // withLaunchState and returns it to off, so an unlocked write here would only risk
+    // interleaving into another worker's critical section.
   } finally {
     await client.end();
   }
