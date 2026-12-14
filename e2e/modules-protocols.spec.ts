@@ -45,6 +45,10 @@ test('AC-001.1 AC-003.1 AC-004.1 protocol detail, adherence, and a dose adjustme
   await dialog.getByRole('button', { name: 'Editar dose' }).click();
   await dialog.getByLabel('Nova dose (mg)').fill('1');
   await dialog.getByLabel('Motivo').selectOption('titration_up');
+  const doseTime = dialog.getByLabel('Horário da dose');
+  if (await doseTime.count()) {
+    await doseTime.fill('09:00');
+  }
   await dialog.getByLabel('Nota do ajuste').fill('Tolerância boa.');
   await dialog.getByRole('button', { name: 'Salvar dose' }).click();
   await expect(page.getByRole('status')).toHaveText('Dose atualizada e ajuste registrado.');

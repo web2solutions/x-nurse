@@ -480,6 +480,8 @@ export default class Container {
       .add('POST', coachPaths.adminExerciseVideo, (request) => coach.adminExerciseVideo(request))
       .add('GET', coachPaths.posts, (request) => coach.posts(request))
       .add('POST', coachPaths.posts, (request) => coach.writePost(request))
+      .add('PATCH', coachPaths.post, (request) => coach.revisePost(request))
+      .add('DELETE', coachPaths.post, (request) => coach.removePost(request))
       .add('DELETE', coachPaths.account, (request) => coach.closeAccount(request))
       .add('DELETE', coachPaths.supportAccount, (request) => coach.supportCloseAccount(request))
       .add('GET', schedulePaths.today, (request) => schedule.today(request))

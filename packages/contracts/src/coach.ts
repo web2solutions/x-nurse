@@ -10,6 +10,7 @@ export const coachPaths = {
   publicExerciseVideo: '/v1/public/exercises/:name/video',
   publicCitations: '/v1/public/products/:id/citations',
   posts: '/v1/app/posts',
+  post: '/v1/app/posts/:id',
   account: '/v1/app/account',
   supportAccount: '/v1/admin/accounts/:id',
 } as const;

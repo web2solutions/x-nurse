@@ -86,6 +86,7 @@ export function TodayPage() {
   const [owner, setOwner] = useState(false);
   const [editing, setEditing] = useState<Dose | null>(null);
   const [batching, setBatching] = useState(false);
+  const [loggingUse, setLoggingUse] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -159,6 +160,23 @@ export function TodayPage() {
     }, (problem: unknown) => setError(failure(problem)));
   };
 
+  const saveUse = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const itemId = String(data.get('item') ?? '');
+    const amount = Number(String(data.get('amount') ?? '').replace(',', '.'));
+    if (itemId === '' || !(amount > 0)) {
+      return;
+    }
+    setError(null);
+    setNotice(null);
+    void api.useItem(token, itemId, amount).then(async () => {
+      setLoggingUse(false);
+      setNotice('Uso avulso registrado. Nenhum horário foi criado.');
+      await load();
+    }, (problem: unknown) => setError(failure(problem)));
+  };
+
   const inUse = items.filter((item) => item.state === 'in_use');
 
   const list = doses ?? [];
@@ -174,7 +192,7 @@ export function TodayPage() {
         actions={owner ? (
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={() => { setBatching(true); setError(null); }}><Syringe /> Confirmar lote</Button>
-            <Link to="/estoque" className={buttonVariants({ variant: 'outline' })}><Syringe /> Uso avulso</Link>
+            <Button variant="outline" onClick={() => { setLoggingUse(true); setError(null); }}><Syringe /> Uso avulso</Button>
           </div>
         ) : undefined}
       />
@@ -267,6 +285,35 @@ export function TodayPage() {
             </div>
           </form>
         ) : null}
+      </Dialog>
+
+      <Dialog open={loggingUse} onClose={() => setLoggingUse(false)} title="Uso avulso" description="Registra miligramas saídos de um item em uso. Não cria horário. Este registro não tem nota; a nota fica na dose da agenda.">
+        {inUse.length === 0 ? (
+          <div className="space-y-3 text-sm">
+            <p>Nenhum item em uso. Abra ou reconstitua um item no estoque antes de registrar.</p>
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="ghost" onClick={() => setLoggingUse(false)}>Cancelar</Button>
+              <Link to="/estoque" className={buttonVariants({ size: 'sm' })}>Ir para o estoque</Link>
+            </div>
+          </div>
+        ) : (
+          <form onSubmit={saveUse} className="space-y-4">
+            <Field label="Item em uso">{(id) => (
+              <Select id={id} name="item" required defaultValue="">
+                <option value="" disabled>Escolha</option>
+                {inUse.map((item) => (
+                  <option key={item.id} value={item.id}>{item.productName}</option>
+                ))}
+              </Select>
+            )}
+            </Field>
+            <Field label="Dose (mg)">{(id) => <Input id={id} name="amount" inputMode="decimal" pattern="[0-9]+([.,][0-9]+)?" required />}</Field>
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="ghost" onClick={() => setLoggingUse(false)}>Cancelar</Button>
+              <Button type="submit">Registrar uso avulso</Button>
+            </div>
+          </form>
+        )}
       </Dialog>
 
       <Dialog open={batching} onClose={() => setBatching(false)} title="Confirmar lote" description="Duas aplicações já feitas, em mg. A soma sai do item em uso. Se ela fecha a dose de hoje, essa dose fica confirmada.">

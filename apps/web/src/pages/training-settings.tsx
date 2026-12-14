@@ -150,7 +150,9 @@ export function TrainingSettingsPage() {
             disabled={saveShare.isPending || !share.data}
             onClick={() => saveShare.mutate(!share.data?.shareWithOwner)}
           >
-            {share.data?.shareWithOwner ? 'Desativar compartilhamento' : 'Ativar compartilhamento'}
+            {share.data?.shareWithOwner
+              ? 'O responsável deixa de ver suas sessões'
+              : 'O responsável do grupo passa a ver suas sessões'}
           </Button>
           <p className="text-sm" data-testid="share-state">
             Estado atual: {share.data?.shareWithOwner ? 'ativo' : 'desativado'}

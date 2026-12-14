@@ -10,6 +10,7 @@ import {
   TrainingRank,
   OperatorPermission,
   type MemberPost,
+  type PostStore,
 } from '@x-nurse/application';
 import { PostgresCoachStore } from '@x-nurse/adapters';
 import CustomerGate from './customer-gate';
@@ -50,6 +51,11 @@ const videoInput = z.object({
 
 const postInput = z.object({
   area: z.enum(['looksmaxxing', 'blog']),
+  title: z.string(),
+  body: z.string(),
+});
+
+const postRevision = z.object({
   title: z.string(),
   body: z.string(),
 });
@@ -189,15 +195,7 @@ export default class CoachController {
         .filter((post) => post.accountId === customer.accountId);
       return {
         status: 200,
-        body: {
-          posts: posts.map((post) => ({
-            id: post.id,
-            area: post.area,
-            title: post.title,
-            body: post.body,
-            createdAt: post.createdAt.toISOString(),
-          })),
-        },
+        body: { posts: posts.map((post) => CoachController.#postBody(post)) },
       };
     });
   }
@@ -217,16 +215,41 @@ export default class CoachController {
       if (result.status === 'refused') {
         return fail(400, result.reason);
       }
-      return {
-        status: 201,
-        body: {
-          id: result.post.id,
-          area: result.post.area,
-          title: result.post.title,
-          body: result.post.body,
-          createdAt: result.post.createdAt.toISOString(),
-        },
-      };
+      return { status: 201, body: CoachController.#postBody(result.post) };
+    });
+  }
+
+  revisePost(request: ApiRequest): Promise<ApiResponse> {
+    const input = postRevision.safeParse(request.body);
+    if (!input.success) {
+      return Promise.resolve(fail(400, 'validation_failed'));
+    }
+    return this.#deps.gate.run(request, async (customer) => {
+      const result = await new MemberWriting(this.#posts()).revise(
+        customer.accountId,
+        request.params?.id ?? '',
+        input.data.title,
+        input.data.body,
+      );
+      if (result.status === 'not_found') {
+        return fail(404, 'not_found');
+      }
+      if (result.status === 'refused') {
+        return fail(400, result.reason);
+      }
+      return { status: 200, body: CoachController.#postBody(result.post) };
+    });
+  }
+
+  removePost(request: ApiRequest): Promise<ApiResponse> {
+    return this.#deps.gate.run(request, async (customer) => {
+      const result = await new MemberWriting(this.#posts()).remove(
+        customer.accountId,
+        request.params?.id ?? '',
+      );
+      return result.status === 'ok'
+        ? { status: 204, body: null }
+        : fail(404, 'not_found');
     });
   }
 
@@ -262,16 +285,25 @@ export default class CoachController {
     }, (body) => createHash('sha256').update(body).digest('hex'));
   }
 
-  #posts(): {
-    nextId(): string;
-    save(post: MemberPost): Promise<void>;
-    list(area: MemberPost['area']): Promise<MemberPost[]>;
-  } {
+  #posts(): PostStore {
     const store = this.#store();
     return {
       nextId: () => store.postId(),
       save: (post) => store.savePost(post),
       list: (area) => store.listPosts(area),
+      find: (id) => store.findPost(id),
+      replace: (post) => store.replacePost(post),
+      remove: (accountId, id) => store.removePost(accountId, id),
+    };
+  }
+
+  static #postBody(post: MemberPost) {
+    return {
+      id: post.id,
+      area: post.area,
+      title: post.title,
+      body: post.body,
+      createdAt: post.createdAt.toISOString(),
     };
   }
 

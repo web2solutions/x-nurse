@@ -109,6 +109,14 @@ describe('coach rows on Postgres (XNU-114, XNU-115, XNU-118, XNU-128, XNU-129, X
     });
     const posts = await store.listPosts('blog');
     expect(posts[0]?.title).toBe('Nota');
+    const saved = posts[0];
+    if (!saved) throw new Error('expected a post');
+    await store.replacePost({ ...saved, title: 'Nota nova' });
+    expect((await store.findPost(saved.id))?.title).toBe('Nota nova');
+    const found = await store.findPost(saved.id);
+    expect(found?.createdAt.toISOString()).toBe(saved.createdAt.toISOString());
+    await store.removePost(older, saved.id);
+    await expect(store.findPost(saved.id)).resolves.toBeNull();
 
     const rank = await store.rows();
     const olderRank = rank.find((row) => row.accountId === older);

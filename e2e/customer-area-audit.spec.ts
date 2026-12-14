@@ -87,8 +87,9 @@ test('AC-005.1: every Estimativa placeholder and hint is in Portuguese', async (
   await signInMemberUi(page, account.email);
   await page.goto('/estimativa');
 
-  await expect(page.getByPlaceholder('diária')).toBeVisible();
-  await expect(page.getByPlaceholder('28 dias')).toBeVisible();
+  await expect(page.getByText('Exemplo: diária.')).toBeVisible();
+  await expect(page.getByText('Exemplo: 28 dias.')).toBeVisible();
+  await expect(page.getByRole('button', { name: '250 mcg' })).toHaveCount(0);
   const placeholders = await page.locator('input[placeholder]').evaluateAll(
     (inputs) => inputs.map((input) => input.getAttribute('placeholder') ?? ''),
   );

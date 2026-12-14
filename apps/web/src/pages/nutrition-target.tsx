@@ -11,6 +11,29 @@ import {
   missingLabels, NutritionNav, nutritionNotice, useToken,
 } from './nutrition-hooks';
 
+const missingLinks: Record<string, { to: string; label: string; testId: string }> = {
+  weight: {
+    to: '/treinos/ajustes',
+    label: 'Registrar peso em Ajustes de treino, no campo Peso de hoje',
+    testId: 'nutrition-missing-weight-link',
+  },
+  biologicalSex: {
+    to: '/perfil#sexo-biologico',
+    label: 'Informar sexo biológico no Perfil',
+    testId: 'nutrition-missing-sex-link',
+  },
+  dateOfBirth: {
+    to: '/perfil#data-de-nascimento',
+    label: 'Informar data de nascimento no Perfil',
+    testId: 'nutrition-missing-birth-link',
+  },
+  height: {
+    to: '/perfil#altura',
+    label: 'Informar altura no Perfil',
+    testId: 'nutrition-missing-height-link',
+  },
+};
+
 /** The computed daily target (008/FR-005, FR-007): the basal rate, the macros, and the
  * missing inputs named when the target is absent. */
 export function NutritionTargetPage() {
@@ -42,14 +65,25 @@ export function NutritionTargetPage() {
               missingWeight
                 ? ' A meta usa o peso registrado por dia, em «Peso de hoje».'
                 : ''}`}
-          action={missingWeight ? (
-            <Link
-              to="/treinos/ajustes"
-              data-testid="nutrition-missing-weight-link"
-              className={buttonVariants({ variant: 'outline', size: 'sm' })}
-            >
-              Registrar peso em Treinos › Ajustes
-            </Link>
+          action={missing.length > 0 ? (
+            <div className="flex flex-wrap justify-center gap-2">
+              {missing.map((key) => {
+                const link = missingLinks[key];
+                if (!link) {
+                  return null;
+                }
+                return (
+                  <Link
+                    key={key}
+                    to={link.to}
+                    data-testid={link.testId}
+                    className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                  >
+                    {link.label}
+                  </Link>
+                );
+              })}
+            </div>
           ) : undefined}
         />
       ) : (

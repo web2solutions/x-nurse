@@ -137,6 +137,15 @@ describe('x-coach pulled-in scope', () => {
       nextId: () => 'post-1',
       save: async (post) => { posts.push(post); },
       list: async (area) => posts.filter((post) => post.area === area),
+      find: async (id) => posts.find((post) => post.id === id) ?? null,
+      replace: async (post) => {
+        const index = posts.findIndex((row) => row.id === post.id);
+        if (index >= 0) posts[index] = post;
+      },
+      remove: async (accountId, id) => {
+        const index = posts.findIndex((post) => post.id === id && post.accountId === accountId);
+        if (index >= 0) posts.splice(index, 1);
+      },
     }, () => new Date('2026-12-08T12:00:00Z'));
     expect(await writing.write('account-1', 'blog', '  ', 'text')).toEqual({ status: 'refused', reason: 'empty' });
     const written = await writing.write('account-1', 'looksmaxxing', 'Nota', 'Sem vendedor.');
@@ -144,6 +153,12 @@ describe('x-coach pulled-in scope', () => {
     const listed = await writing.list('looksmaxxing');
     expect(listed[0]?.title).toBe('Nota');
     expect(JSON.stringify(listed[0])).not.toMatch(/affiliate|vendor|offer/iu);
+    const revised = await writing.revise('account-1', 'post-1', 'Nota nova', 'Ainda sem vendedor.');
+    expect(revised).toMatchObject({ status: 'ok', post: { title: 'Nota nova', createdAt: listed[0]?.createdAt } });
+    expect(await writing.revise('other', 'post-1', 'Não', 'Não')).toEqual({ status: 'not_found' });
+    expect(await writing.remove('other', 'post-1')).toEqual({ status: 'not_found' });
+    expect(await writing.remove('account-1', 'post-1')).toEqual({ status: 'ok' });
+    await expect(writing.list('looksmaxxing')).resolves.toEqual([]);
   });
 
   it('XNU-118 hands the group to the oldest remaining account', async () => {

@@ -1367,6 +1367,9 @@ export default class UsageDemo {
       nextId: () => this.#ids.next(),
       save: (post) => coach.savePost(post),
       list: (area) => coach.listPosts(area),
+      find: (id) => coach.findPost(id),
+      replace: (post) => coach.replacePost(post),
+      remove: (ownerId, id) => coach.removePost(ownerId, id),
     });
     const texts = [
       {

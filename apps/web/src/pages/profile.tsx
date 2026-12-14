@@ -110,20 +110,26 @@ export function ProfilePage() {
             <CardHeader><CardTitle>Saúde</CardTitle></CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2">
               <Field label="Peso (kg)">{(id) => <Input id={id} name="weightKg" {...decimal} defaultValue={shown(saved.weightKg)} />}</Field>
-              <Field label="Altura (cm)">{(id) => <Input id={id} name="heightCm" {...decimal} defaultValue={shown(saved.heightCm)} />}</Field>
+              <div id="altura">
+                <Field label="Altura (cm)">{(id) => <Input id={id} name="heightCm" {...decimal} defaultValue={shown(saved.heightCm)} />}</Field>
+              </div>
+              <div id="sexo-biologico">
               <Field label="Sexo biológico">{(id) => (
                 <Select id={id} name="biologicalSex" defaultValue={saved.biologicalSex ?? ''}>
-                  <option value="">Não informado</option>
+                  <option value="">Escolha</option>
                   <option value="female">Feminino</option>
                   <option value="male">Masculino</option>
                   <option value="other">Outro</option>
                 </Select>
               )}
               </Field>
-              <Field label="Data de nascimento">{(id) => <Input id={id} name="dateOfBirth" type="date" defaultValue={saved.dateOfBirth ?? ''} />}</Field>
+              </div>
+              <div id="data-de-nascimento">
+                <Field label="Data de nascimento">{(id) => <Input id={id} name="dateOfBirth" type="date" defaultValue={saved.dateOfBirth ?? ''} />}</Field>
+              </div>
               <Field label="Nível de atividade">{(id) => (
                 <Select id={id} name="activityLevel" defaultValue={saved.activityLevel ?? ''}>
-                  <option value="">Não informado</option>
+                  <option value="">Escolha</option>
                   <option value="sedentary">Sedentário</option>
                   <option value="moderate">Moderado</option>
                   <option value="active">Ativo</option>
@@ -133,7 +139,7 @@ export function ProfilePage() {
               </Field>
               <Field label="Tipo de treino">{(id) => (
                 <Select id={id} name="trainingType" defaultValue={saved.trainingType ?? ''}>
-                  <option value="">Não informado</option>
+                  <option value="">Escolha</option>
                   <option value="weight_training">Musculação</option>
                   <option value="cardio">Cardio</option>
                   <option value="mixed">Misto</option>

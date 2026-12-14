@@ -1,5 +1,5 @@
 import {
-  LocalCalendar, liquidTotal, openReadyItem, reconstituteVial, recordItemCycle, suggestedDoseMg,
+  LocalCalendar, liquidTotal, openReadyItem, reconstituteVial, recordItemCycle,
 } from '@x-nurse/domain';
 import type {
   CustomerContext, InventoryRecord, InventoryStore, ItemLabel, PublishedProducts, QuantityMode,
@@ -151,18 +151,17 @@ export default class InventoryKeeper {
     if (decision.linked) {
       await this.#cycles.linkItem(customer.groupId, decision.linked, id);
     } else if (decision.listed) {
-      const doseMg = suggestedDoseMg(decision.dose);
       await this.#cycles.insertProtocol(customer.groupId, {
         id: this.#ids.next(),
         productId: product.id,
         itemId: id,
         name: product.name,
-        doseMg,
+        doseMg: null,
         frequency: 'daily',
         weekday: null,
         weekdays: [],
         intervalDays: null,
-        times: doseMg === null ? [] : ['08:00'],
+        times: [],
         state: 'active',
         startedOn: today,
         endedOn: null,

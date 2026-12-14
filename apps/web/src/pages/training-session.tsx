@@ -110,6 +110,15 @@ export function TrainingSessionPage() {
   });
   const { data } = session;
   const submitSet = () => {
+    if (
+      exerciseName.trim() === ''
+      || loadKg.trim() === ''
+      || !Number.isFinite(loadNumber)
+      || reps.trim() === ''
+      || !Number(reps)
+    ) {
+      return;
+    }
     const input: SetInput = {
       exerciseName: exerciseName.trim(),
       loadKg: loadNumber,
@@ -298,7 +307,13 @@ export function TrainingSessionPage() {
             <Button
               data-testid="log-set"
               disabled={
-                !exerciseName.trim() || !(loadNumber >= 0) || !Number(reps) || logSet.isPending
+                !exerciseName.trim()
+                || loadKg.trim() === ''
+                || !Number.isFinite(loadNumber)
+                || loadNumber < 0
+                || reps.trim() === ''
+                || !Number(reps)
+                || logSet.isPending
               }
               onClick={submitSet}
             >

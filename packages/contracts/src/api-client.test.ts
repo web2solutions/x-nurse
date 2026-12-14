@@ -494,6 +494,8 @@ describe('training api client (007)', () => {
       [500, { code: 'unexpected', fields: [] }],
       [200, { posts: [memberPost] }],
       [201, memberPost],
+      [200, { ...memberPost, title: 'Nota nova' }],
+      [204, null],
       [200, { deletedGroup: true, ownerAccountId: null }],
     ];
     const client = new ApiClient('http://api.test', async () => {
@@ -520,6 +522,10 @@ describe('training api client (007)', () => {
     await expect(client.writeMemberPost('token', {
       area: 'blog', title: 'Nota', body: 'Texto',
     })).resolves.toEqual(memberPost);
+    await expect(client.reviseMemberPost('token', 'post-1', {
+      title: 'Nota nova', body: 'Texto',
+    })).resolves.toMatchObject({ title: 'Nota nova' });
+    await expect(client.deleteMemberPost('token', 'post-1')).resolves.toBeUndefined();
     await expect(client.closeAccount('token')).resolves.toEqual({
       deletedGroup: true, ownerAccountId: null,
     });

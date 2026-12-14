@@ -3,7 +3,7 @@ import {
 } from 'react';
 import { useNavigate } from 'react-router';
 import {
-  Button, Card, CardContent, CardHeader, CardTitle, Field, Input, PageHeader, Select,
+  Button, Card, CardContent, CardHeader, CardTitle, Dialog, Field, Input, PageHeader, Select,
 } from '@x-nurse/ui';
 import { ApiFailure, type GroupSettings } from '@x-nurse/contracts';
 import { api } from '../api';
@@ -25,6 +25,7 @@ export function SettingsPage() {
   const [saved, setSaved] = useState<GroupSettings | null>(null);
   const [mode, setMode] = useState<GroupSettings['confirmationMode']>('manual');
   const [error, setError] = useState<string | null>(null);
+  const [closing, setClosing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
@@ -103,9 +104,22 @@ export function SettingsPage() {
             permanecer no grupo, o grupo passa para a conta mais antiga. Se esta
             for a única, o grupo sai junto.
           </p>
+          <Button type="button" variant="secondary" onClick={() => setClosing(true)}>
+            Encerrar conta
+          </Button>
+        </CardContent>
+      </Card>
+      <Dialog
+        open={closing}
+        onClose={() => setClosing(false)}
+        title="Encerrar a conta"
+        description="Apaga a conta, o treino e a nutrição no servidor. Se outra conta permanecer no grupo, o grupo passa para a conta mais antiga. Se esta for a única, o grupo sai junto."
+      >
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="ghost" onClick={() => setClosing(false)}>Voltar</Button>
           <Button
             type="button"
-            variant="secondary"
+            variant="destructive"
             onClick={() => {
               void api.closeAccount(token).then(async () => {
                 await signOut();
@@ -113,10 +127,10 @@ export function SettingsPage() {
               }, (problem: unknown) => setError(failure(problem)));
             }}
           >
-            Encerrar conta
+            Apagar a conta
           </Button>
-        </CardContent>
-      </Card>
+        </div>
+      </Dialog>
     </div>
   );
 }

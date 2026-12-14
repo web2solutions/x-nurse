@@ -162,6 +162,21 @@ describe('coach routes', () => {
       const outsiderPosts = await call('GET', '/v1/app/posts?area=looksmaxxing', outsider);
       expect(await outsiderPosts.json()).toEqual({ posts: [] });
 
+      const created = await written.json() as { id: string; createdAt: string };
+      const revised = await call('PATCH', `/v1/app/posts/${created.id}`, token, {
+        title: 'Nota nova', body: 'Sem vendedor.',
+      });
+      expect(revised.status).toBe(200);
+      const revisedBody = await revised.json() as { title: string; createdAt: string };
+      expect(revisedBody.title).toBe('Nota nova');
+      expect(revisedBody.createdAt.slice(0, 19)).toBe(created.createdAt.slice(0, 19));
+      expect((await call('PATCH', `/v1/app/posts/${created.id}`, outsider, {
+        title: 'Não', body: 'Não',
+      })).status).toBe(404);
+      expect((await call('DELETE', `/v1/app/posts/${created.id}`, token)).status).toBe(204);
+      expect(await (await call('GET', '/v1/app/posts?area=looksmaxxing', token)).json())
+        .toEqual({ posts: [] });
+
       const foods = new PostgresFoodStore(database);
       const foodId = foods.nextId();
       await foods.save(new Food({

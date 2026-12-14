@@ -97,7 +97,7 @@ export function OrdersPage() {
     const draft: OrderItemDraft = {
       productSlug: String(data.get('productSlug') ?? ''),
       quantity: Number(data.get('quantity') ?? 0),
-      contentMg: Number(data.get('contentMg') ?? 0),
+      contentMg: Number(String(data.get('contentMg') ?? '').replace(',', '.')),
       costUsd: Number(data.get('costUsd') ?? 0),
     };
     setItems([...items, draft]);
@@ -110,7 +110,7 @@ export function OrdersPage() {
     const draft: OrderItemDraft = {
       productSlug: String(data.get('productSlug') ?? ''),
       quantity: Number(data.get('quantity') ?? 0),
-      contentMg: Number(data.get('contentMg') ?? 0),
+      contentMg: Number(String(data.get('contentMg') ?? '').replace(',', '.')),
       costUsd: Number(data.get('costUsd') ?? 0),
     };
     const all = [...items, draft];
@@ -240,9 +240,12 @@ export function OrdersPage() {
                           <Button
                             size="sm"
                             variant="destructive"
-                            onClick={() => run(api.orderAction(token, order.id, 'cancel'), 'Pedido cancelado.')}
+                            onClick={() => run(
+                              api.orderAction(token, order.id, 'cancel'),
+                              'Pedido cancelado. O valor sai do gasto.',
+                            )}
                           >
-                            Cancelar
+                            {`Cancelar — ${usd(order.amountUsd)} sai do gasto`}
                           </Button>
                         </>
                       ) : null}
@@ -304,7 +307,7 @@ export function OrdersPage() {
                 {(id) => <Input id={id} name="quantity" type="number" min="1" step="any" required />}
               </Field>
               <Field label="mg por unidade">
-                {(id) => <Input id={id} name="contentMg" type="number" min="0" step="any" defaultValue="0" />}
+                {(id) => <Input id={id} name="contentMg" type="number" min="0" step="any" required />}
               </Field>
               <Field label="Custo (US$)">
                 {(id) => <Input id={id} name="costUsd" type="number" min="0" step="any" required />}

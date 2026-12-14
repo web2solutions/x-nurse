@@ -290,6 +290,7 @@ export {
 export type {
   AccountDirectory,
   MemberPost,
+  PostStore,
   RankRow,
   StoredEstimate,
   VideoRecord,

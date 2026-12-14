@@ -169,8 +169,8 @@ export function ProtocolsPage() {
       weekday: protocol.weekday,
       weekdays: protocol.weekdays,
       intervalDays: protocol.intervalDays,
-      times: protocol.times.length > 0 ? protocol.times : [String(data.get('time') ?? '08:00')],
-      reason: String(data.get('reason') ?? 'manual') as (typeof adjustmentReasons)[number],
+      times: protocol.times.length > 0 ? protocol.times : [String(data.get('time') ?? '')],
+      reason: String(data.get('reason') ?? '') as (typeof adjustmentReasons)[number],
       reasonNote: String(data.get('reasonNote') ?? '') || null,
     }).then(async (saved) => {
       const adjustments = await api.protocolAdjustments(token, saved.id).catch(() => []);
@@ -381,7 +381,8 @@ export function ProtocolsPage() {
                   </Field>
                   <Field label="Motivo">
                     {(id) => (
-                      <Select id={id} name="reason" defaultValue="manual">
+                      <Select id={id} name="reason" required defaultValue="">
+                        <option value="" disabled>Escolha</option>
                         {adjustmentReasons.map((reason) => (
                           <option key={reason} value={reason}>{reasonLabels[reason]}</option>
                         ))}
@@ -393,7 +394,7 @@ export function ProtocolsPage() {
                   </Field>
                   {detail.protocol.times.length === 0 ? (
                     <Field label="Horário da dose">
-                      {(id) => <Input id={id} name="time" type="time" required defaultValue="08:00" />}
+                      {(id) => <Input id={id} name="time" type="time" required />}
                     </Field>
                   ) : null}
                   <Button type="submit" size="sm">Salvar dose</Button>
