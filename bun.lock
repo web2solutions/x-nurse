@@ -211,6 +211,14 @@
         "react": "^19",
       },
     },
+    "tools/guide-insights": {
+      "name": "@x-nurse/guide-insights",
+      "version": "0.0.0",
+      "dependencies": {
+        "@x-nurse/contracts": "workspace:*",
+        "zod": "4.6.7",
+      },
+    },
     "tools/seed": {
       "name": "@x-nurse/seed",
       "version": "0.0.0",
@@ -864,6 +872,8 @@
     "@x-nurse/domain": ["@x-nurse/domain@workspace:packages/domain"],
 
     "@x-nurse/fixtures": ["@x-nurse/fixtures@workspace:packages/fixtures"],
+
+    "@x-nurse/guide-insights": ["@x-nurse/guide-insights@workspace:tools/guide-insights"],
 
     "@x-nurse/i18n": ["@x-nurse/i18n@workspace:packages/i18n"],
 

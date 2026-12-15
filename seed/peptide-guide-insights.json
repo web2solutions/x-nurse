@@ -1,4 +1,295 @@
 {
+  "retatrutide": {
+    "bestFor": [
+      "Perda de gordura"
+    ],
+    "pk": {
+      "halfLifeHours": 144,
+      "molarMass": 4731,
+      "ref": "Jastreboff et al., NEJM 2023; ficha do produto no catálogo"
+    },
+    "effects": [
+      {
+        "area": "fatLoss",
+        "score": 9,
+        "basis": "trial"
+      },
+      {
+        "area": "appetite",
+        "score": 8,
+        "basis": "trial"
+      },
+      {
+        "area": "metabolic",
+        "score": 6,
+        "basis": "trial"
+      },
+      {
+        "area": "endurance",
+        "score": 2,
+        "basis": "anecdotal"
+      },
+      {
+        "area": "recovery",
+        "score": 1,
+        "basis": "anecdotal"
+      },
+      {
+        "area": "muscle",
+        "score": 1,
+        "basis": "anecdotal"
+      }
+    ],
+    "doseLadder": [
+      {
+        "level": "low",
+        "min": 1,
+        "max": 2,
+        "unit": "mg",
+        "frequency": "Semanal",
+        "note": "Doses iniciais do ensaio de fase 2"
+      },
+      {
+        "level": "mid",
+        "min": 4,
+        "max": 8,
+        "unit": "mg",
+        "frequency": "Semanal",
+        "note": "Braços intermediários do ensaio"
+      },
+      {
+        "level": "high",
+        "min": 12,
+        "max": 12,
+        "unit": "mg",
+        "frequency": "Semanal",
+        "note": "Braço mais alto; escalada de 2 mg a cada 4 semanas"
+      }
+    ],
+    "titration": [
+      {
+        "weekFrom": 1,
+        "weekTo": 4,
+        "dose": 2,
+        "unit": "mg",
+        "purpose": "Início em 2 mg reduziu os eventos gastrointestinais precoces"
+      },
+      {
+        "weekFrom": 5,
+        "weekTo": 8,
+        "dose": 4,
+        "unit": "mg",
+        "purpose": "Primeira escalada do desenho do ensaio"
+      },
+      {
+        "weekFrom": 9,
+        "weekTo": 12,
+        "dose": 8,
+        "unit": "mg",
+        "purpose": "Escalada a cada 4 semanas, conforme tolerância"
+      },
+      {
+        "weekFrom": 13,
+        "dose": 12,
+        "unit": "mg",
+        "purpose": "Dose-alvo mais alta do ensaio de fase 2"
+      }
+    ],
+    "cycles": [
+      {
+        "label": "Protocolo do ensaio de fase 2",
+        "weeksMin": 48,
+        "weeksMax": 48,
+        "dose": "Até 12 mg semanais"
+      }
+    ],
+    "onset": [
+      {
+        "weekFrom": 1,
+        "weekTo": 4,
+        "effect": "Saciedade precoce durante a escalada",
+        "area": "appetite"
+      },
+      {
+        "weekFrom": 24,
+        "weekTo": 24,
+        "effect": "Desfecho primário já separado do placebo",
+        "area": "fatLoss"
+      },
+      {
+        "weekFrom": 48,
+        "weekTo": 48,
+        "effect": "Maior efeito descrito; curva de 12 mg ainda sem platô",
+        "area": "fatLoss"
+      }
+    ],
+    "sideEffects": [
+      {
+        "name": "Náusea",
+        "tier": "common",
+        "incidencePct": 45,
+        "placeboPct": 11,
+        "mitigation": "Braço de 12 mg do ensaio de fase 2. Início em 2 mg e refeições menores na escalada."
+      },
+      {
+        "name": "Vômito",
+        "tier": "common",
+        "incidencePct": 19,
+        "placeboPct": 1,
+        "mitigation": "Concentrado nas escaladas de dose; descer um degrau e segurar."
+      },
+      {
+        "name": "Prisão de ventre",
+        "tier": "common",
+        "incidencePct": 16,
+        "placeboPct": 3,
+        "mitigation": "Hidratar bastante e acrescentar fibra solúvel."
+      },
+      {
+        "name": "Diarreia",
+        "tier": "common",
+        "incidencePct": 15,
+        "placeboPct": 11,
+        "mitigation": "Hidratar bastante; em geral transitória nas escaladas."
+      },
+      {
+        "name": "Aumento da frequência cardíaca",
+        "tier": "uncommon",
+        "mitigation": "Dependente de dose, com pico na semana 24 e queda em seguida no ensaio."
+      },
+      {
+        "name": "História pessoal ou familiar de carcinoma medular da tireoide",
+        "tier": "contraindication"
+      },
+      {
+        "name": "Neoplasia endócrina múltipla tipo 2",
+        "tier": "contraindication"
+      }
+    ],
+    "mistakes": [
+      {
+        "title": "Começar na dose alta",
+        "fix": "O início em 2 mg em vez de 4 mg reduziu os eventos gastrointestinais precoces no ensaio."
+      },
+      {
+        "title": "Esperar platô cedo",
+        "fix": "Aos 48 semanas a curva do braço de 12 mg ainda não tinha estabilizado."
+      }
+    ],
+    "synergy": [
+      {
+        "partnerSlug": "tirzepatide",
+        "partnerName": "Tirzepatide",
+        "kind": "caution",
+        "note": "Mesma via de incretinas; as bulas da classe não recomendam a combinação."
+      },
+      {
+        "partnerSlug": "semaglutide",
+        "partnerName": "Semaglutide",
+        "kind": "caution",
+        "note": "Mesma via de incretinas; as bulas da classe não recomendam a combinação."
+      },
+      {
+        "partnerSlug": "cagrilintide",
+        "partnerName": "Cagrilintide",
+        "kind": "synergistic",
+        "lean": 1.05,
+        "fat": 1.15,
+        "recovery": 1
+      },
+      {
+        "partnerSlug": "mots-c",
+        "partnerName": "MOTS-c",
+        "kind": "additive",
+        "lean": 1.05,
+        "fat": 1.1,
+        "recovery": 1.05
+      }
+    ],
+    "trials": [
+      {
+        "name": "Fase 2 (obesidade)",
+        "year": 2023,
+        "n": 338,
+        "weeks": 48,
+        "population": "Adultos com obesidade ou sobrepeso, sem diabetes",
+        "outcome": "Variação percentual média do peso",
+        "arms": [
+          {
+            "dose": "1 mg",
+            "value": -8.7,
+            "placebo": -2.1
+          },
+          {
+            "dose": "4 mg",
+            "value": -17.1,
+            "placebo": -2.1
+          },
+          {
+            "dose": "8 mg",
+            "value": -22.8,
+            "placebo": -2.1
+          },
+          {
+            "dose": "12 mg",
+            "value": -24.2,
+            "placebo": -2.1
+          }
+        ],
+        "ref": "Jastreboff et al., NEJM 2023; NCT04881760"
+      }
+    ],
+    "projection": {
+      "metric": "weightPct",
+      "points": [
+        {
+          "dose": 1,
+          "unit": "mg",
+          "week": 48,
+          "value": -8.7
+        },
+        {
+          "dose": 4,
+          "unit": "mg",
+          "week": 48,
+          "value": -17.1
+        },
+        {
+          "dose": 8,
+          "unit": "mg",
+          "week": 48,
+          "value": -22.8
+        },
+        {
+          "dose": 12,
+          "unit": "mg",
+          "week": 48,
+          "value": -24.2
+        }
+      ],
+      "basisTrial": "Fase 2 (Jastreboff 2023)"
+    },
+    "pathway": {
+      "steps": [
+        {
+          "label": "Agonismo triplo GIP, GLP-1 e glucagon",
+          "detail": "Mais potente no receptor de GIP que os ligantes nativos; menos potente em GLP-1 e glucagon."
+        },
+        {
+          "label": "Supressão central do apetite",
+          "detail": "A perda de peso vem da redução da ingestão, via receptores de GLP-1 no hipotálamo e no tronco cerebral."
+        },
+        {
+          "label": "Gasto energético via glucagon",
+          "detail": "O terceiro braço do agonismo é apontado como contribuinte da perda adicional de gordura."
+        },
+        {
+          "label": "Farmacocinética semanal",
+          "detail": "A cadeia de diácido graxo liga o peptídeo à albumina e sustenta meia-vida de cerca de 6 dias."
+        }
+      ]
+    }
+  },
   "tirzepatide": {
     "bestFor": [
       "Perda de gordura"
@@ -8,7 +299,8 @@
       "tmaxHours": 48,
       "durationHours": 168,
       "bioavailabilityPct": 80,
-      "molarMass": 4813
+      "molarMass": 4813,
+      "ref": "Bula FDA da tirzepatida; Jastreboff et al., NEJM 2022"
     },
     "effects": [
       {
@@ -271,16 +563,8 @@
     ],
     "synergy": [
       {
-        "partnerSlug": "trevogrumab",
-        "partnerName": "Trevogrumab",
-        "kind": "synergistic",
-        "lean": 1.22,
-        "fat": 1.12,
-        "recovery": 1.05
-      },
-      {
-        "partnerSlug": "aod-9604",
-        "partnerName": "AOD-9604",
+        "partnerSlug": "aod9604",
+        "partnerName": "AOD9604",
         "kind": "synergistic",
         "lean": 1.12,
         "fat": 1.22,
@@ -319,28 +603,12 @@
         "recovery": 1.05
       },
       {
-        "partnerSlug": "enclomiphene-citrate",
-        "partnerName": "Enclomiphene Citrate",
-        "kind": "synergistic",
-        "lean": 1.18,
-        "fat": 1.12,
-        "recovery": 1.14
-      },
-      {
         "partnerSlug": "cagrilintide",
         "partnerName": "Cagrilintide",
         "kind": "synergistic",
         "lean": 1.03,
         "fat": 1.18,
         "recovery": 1
-      },
-      {
-        "partnerSlug": "creatine-monohydrate",
-        "partnerName": "Creatine Monohydrate",
-        "kind": "synergistic",
-        "lean": 1.18,
-        "fat": 1.08,
-        "recovery": 1.06
       },
       {
         "partnerSlug": "lipo-c",
@@ -352,7 +620,7 @@
       },
       {
         "partnerSlug": "ghk-cu",
-        "partnerName": "GHK-Cu",
+        "partnerName": "GHK-cu",
         "kind": "synergistic",
         "lean": 1.08,
         "fat": 1.15,
@@ -365,14 +633,6 @@
         "lean": 1.08,
         "fat": 1.15,
         "recovery": 1.08
-      },
-      {
-        "partnerSlug": "berberine",
-        "partnerName": "Berberine",
-        "kind": "additive",
-        "lean": 1,
-        "fat": 1.05,
-        "recovery": 1
       }
     ],
     "trials": [
@@ -429,6 +689,1639 @@
         {
           "label": "Farmacocinética semanal",
           "detail": "A ligação à albumina sustenta uma meia-vida de cerca de 5 dias e a aplicação subcutânea semanal."
+        }
+      ]
+    }
+  },
+  "semaglutide": {
+    "bestFor": [
+      "Perda de gordura"
+    ],
+    "pk": {
+      "halfLifeHours": 168,
+      "tmaxHours": 48,
+      "bioavailabilityPct": 89,
+      "molarMass": 4114,
+      "ref": "Bula FDA da semaglutide subcutânea"
+    },
+    "effects": [
+      {
+        "area": "fatLoss",
+        "score": 8,
+        "basis": "trial"
+      },
+      {
+        "area": "appetite",
+        "score": 8,
+        "basis": "trial"
+      },
+      {
+        "area": "metabolic",
+        "score": 7,
+        "basis": "trial"
+      },
+      {
+        "area": "recovery",
+        "score": 1,
+        "basis": "anecdotal"
+      },
+      {
+        "area": "endurance",
+        "score": 1,
+        "basis": "anecdotal"
+      },
+      {
+        "area": "muscle",
+        "score": 0,
+        "basis": "anecdotal"
+      }
+    ],
+    "doseLadder": [
+      {
+        "level": "low",
+        "min": 0.25,
+        "max": 0.5,
+        "unit": "mg",
+        "frequency": "Semanal",
+        "note": "Etapas de tolerância da bula"
+      },
+      {
+        "level": "mid",
+        "min": 0.5,
+        "max": 1,
+        "unit": "mg",
+        "frequency": "Semanal",
+        "note": "Faixa do tratamento de diabetes"
+      },
+      {
+        "level": "high",
+        "min": 1.7,
+        "max": 2.4,
+        "unit": "mg",
+        "frequency": "Semanal",
+        "note": "Doses dos ensaios de controle de peso"
+      }
+    ],
+    "titration": [
+      {
+        "weekFrom": 1,
+        "weekTo": 4,
+        "dose": 0.25,
+        "unit": "mg",
+        "purpose": "Tolerância, ainda não é a dose terapêutica"
+      },
+      {
+        "weekFrom": 5,
+        "weekTo": 8,
+        "dose": 0.5,
+        "unit": "mg",
+        "purpose": "Primeira escalada da bula"
+      },
+      {
+        "weekFrom": 9,
+        "weekTo": 12,
+        "dose": 1,
+        "unit": "mg",
+        "purpose": "Dose intermediária da escalada"
+      },
+      {
+        "weekFrom": 13,
+        "weekTo": 16,
+        "dose": 1.7,
+        "unit": "mg",
+        "purpose": "Penúltima etapa da escalada de controle de peso"
+      },
+      {
+        "weekFrom": 17,
+        "dose": 2.4,
+        "unit": "mg",
+        "purpose": "Dose-alvo dos ensaios STEP"
+      }
+    ],
+    "cycles": [
+      {
+        "label": "Protocolo do ensaio STEP 1",
+        "weeksMin": 68,
+        "weeksMax": 68,
+        "dose": "2,4 mg semanais"
+      },
+      {
+        "label": "Protocolo do ensaio STEP 5",
+        "weeksMin": 104,
+        "weeksMax": 104,
+        "dose": "2,4 mg semanais"
+      }
+    ],
+    "onset": [
+      {
+        "weekFrom": 1,
+        "weekTo": 4,
+        "effect": "Saciedade precoce nas primeiras semanas",
+        "area": "appetite"
+      },
+      {
+        "weekFrom": 20,
+        "weekTo": 20,
+        "effect": "Estado estável próximo da dose-alvo"
+      },
+      {
+        "weekFrom": 68,
+        "weekTo": 68,
+        "effect": "Maior efeito descrito no STEP 1",
+        "area": "fatLoss"
+      }
+    ],
+    "sideEffects": [
+      {
+        "name": "Náusea",
+        "tier": "common",
+        "incidencePct": 44.2,
+        "placeboPct": 17.4,
+        "mitigation": "STEP 1. Concentrada na escalada; refeições menores e menos gordurosas ajudam."
+      },
+      {
+        "name": "Diarreia",
+        "tier": "common",
+        "incidencePct": 31.5,
+        "placeboPct": 15.9,
+        "mitigation": "STEP 1. Hidratar bastante e acrescentar fibra solúvel."
+      },
+      {
+        "name": "Vômito",
+        "tier": "common",
+        "incidencePct": 24.8,
+        "mitigation": "STEP 1. Descer um degrau da escalada até a tolerância voltar."
+      },
+      {
+        "name": "Prisão de ventre",
+        "tier": "common",
+        "incidencePct": 23.4,
+        "mitigation": "STEP 1. Hidratar bastante e acrescentar fibra solúvel."
+      },
+      {
+        "name": "Colelitíase",
+        "tier": "uncommon",
+        "incidencePct": 2.6,
+        "placeboPct": 1.2,
+        "mitigation": "STEP 1. Associada à redução rápida de peso."
+      },
+      {
+        "name": "História pessoal ou familiar de carcinoma medular da tireoide",
+        "tier": "contraindication"
+      },
+      {
+        "name": "Neoplasia endócrina múltipla tipo 2",
+        "tier": "contraindication"
+      },
+      {
+        "name": "Reação alérgica grave ao composto ou a um componente",
+        "tier": "contraindication"
+      }
+    ],
+    "mistakes": [
+      {
+        "title": "Subir antes de 4 semanas",
+        "fix": "A escalada da bula segura cada degrau por 4 semanas; acelerar concentra os eventos gastrointestinais."
+      },
+      {
+        "title": "Cruzar números de ensaios diferentes",
+        "fix": "STEP 1 mede 2,4 mg por 68 semanas numa população específica; comparações diretas pedem ensaios head-to-head."
+      }
+    ],
+    "synergy": [
+      {
+        "partnerSlug": "tirzepatide",
+        "partnerName": "Tirzepatide",
+        "kind": "caution",
+        "note": "Mesma via de incretinas; as bulas da classe não recomendam a combinação."
+      },
+      {
+        "partnerSlug": "retatrutide",
+        "partnerName": "Retatrutide",
+        "kind": "caution",
+        "note": "Mesma via de incretinas; as bulas da classe não recomendam a combinação."
+      },
+      {
+        "partnerSlug": "liraglutide",
+        "partnerName": "Liraglutide",
+        "kind": "caution",
+        "note": "Mesmo alvo de receptor; a combinação não é recomendada."
+      },
+      {
+        "partnerSlug": "cagrilintide",
+        "partnerName": "Cagrilintide",
+        "kind": "synergistic",
+        "lean": 1.02,
+        "fat": 1.15,
+        "recovery": 1
+      },
+      {
+        "partnerSlug": "mots-c",
+        "partnerName": "MOTS-c",
+        "kind": "additive",
+        "lean": 1.05,
+        "fat": 1.08,
+        "recovery": 1.05
+      }
+    ],
+    "trials": [
+      {
+        "name": "STEP 1",
+        "year": 2021,
+        "n": 1961,
+        "weeks": 68,
+        "population": "Adultos com obesidade ou sobrepeso, sem diabetes",
+        "outcome": "Variação percentual média do peso",
+        "arms": [
+          {
+            "dose": "2,4 mg",
+            "value": -14.9,
+            "placebo": -2.4
+          }
+        ],
+        "ref": "Wilding et al., NEJM 2021 (PMID 33567185)"
+      },
+      {
+        "name": "STEP 5",
+        "year": 2022,
+        "n": 304,
+        "weeks": 104,
+        "population": "Adultos com obesidade ou sobrepeso, sem diabetes",
+        "outcome": "Variação percentual média do peso",
+        "arms": [
+          {
+            "dose": "2,4 mg",
+            "value": -15.2,
+            "placebo": -2.6
+          }
+        ],
+        "ref": "Garvey et al., Nat Med 2022"
+      }
+    ],
+    "projection": {
+      "metric": "weightPct",
+      "points": [
+        {
+          "dose": 2.4,
+          "unit": "mg",
+          "week": 68,
+          "value": -14.9
+        },
+        {
+          "dose": 2.4,
+          "unit": "mg",
+          "week": 104,
+          "value": -15.2
+        }
+      ],
+      "basisTrial": "STEP 1 e STEP 5"
+    },
+    "pathway": {
+      "steps": [
+        {
+          "label": "Agonismo de GLP-1",
+          "detail": "Análogo do GLP-1 humano com alta afinidade pelo receptor."
+        },
+        {
+          "label": "Supressão central do apetite",
+          "detail": "A perda de peso vem da redução da ingestão, via receptores de GLP-1 no hipotálamo e no tronco cerebral."
+        },
+        {
+          "label": "Esvaziamento gástrico mais lento",
+          "detail": "Prolonga a saciedade; o efeito diminui em parte com o uso contínuo."
+        },
+        {
+          "label": "Insulina dependente de glicose",
+          "detail": "Estimula a secreção de insulina apenas em resposta à glicose."
+        },
+        {
+          "label": "Farmacocinética semanal",
+          "detail": "A cadeia graxa C18 liga o peptídeo à albumina e sustenta meia-vida de cerca de 1 semana."
+        }
+      ]
+    }
+  },
+  "liraglutide": {
+    "bestFor": [
+      "Perda de gordura"
+    ],
+    "pk": {
+      "halfLifeHours": 13,
+      "tmaxHours": 11,
+      "bioavailabilityPct": 55,
+      "molarMass": 3751,
+      "ref": "Bula FDA da liraglutide"
+    },
+    "effects": [
+      {
+        "area": "fatLoss",
+        "score": 6,
+        "basis": "trial"
+      },
+      {
+        "area": "appetite",
+        "score": 6,
+        "basis": "trial"
+      },
+      {
+        "area": "metabolic",
+        "score": 6,
+        "basis": "trial"
+      },
+      {
+        "area": "recovery",
+        "score": 1,
+        "basis": "anecdotal"
+      },
+      {
+        "area": "muscle",
+        "score": 0,
+        "basis": "anecdotal"
+      }
+    ],
+    "doseLadder": [
+      {
+        "level": "low",
+        "min": 0.6,
+        "max": 1.2,
+        "unit": "mg",
+        "frequency": "Diário",
+        "note": "Início da escalada da bula"
+      },
+      {
+        "level": "mid",
+        "min": 1.2,
+        "max": 1.8,
+        "unit": "mg",
+        "frequency": "Diário",
+        "note": "Faixa do tratamento de diabetes"
+      },
+      {
+        "level": "high",
+        "min": 2.4,
+        "max": 3,
+        "unit": "mg",
+        "frequency": "Diário",
+        "note": "Doses-alvo do controle de peso"
+      }
+    ],
+    "titration": [
+      {
+        "weekFrom": 1,
+        "weekTo": 1,
+        "dose": 0.6,
+        "unit": "mg",
+        "purpose": "Primeira semana da escalada da bula"
+      },
+      {
+        "weekFrom": 2,
+        "weekTo": 2,
+        "dose": 1.2,
+        "unit": "mg",
+        "purpose": "Segunda semana da escalada"
+      },
+      {
+        "weekFrom": 3,
+        "weekTo": 3,
+        "dose": 1.8,
+        "unit": "mg",
+        "purpose": "Terceira semana da escalada"
+      },
+      {
+        "weekFrom": 4,
+        "weekTo": 4,
+        "dose": 2.4,
+        "unit": "mg",
+        "purpose": "Quarta semana da escalada"
+      },
+      {
+        "weekFrom": 5,
+        "dose": 3,
+        "unit": "mg",
+        "purpose": "Dose-alvo do controle de peso"
+      }
+    ],
+    "cycles": [
+      {
+        "label": "Protocolo do ensaio SCALE",
+        "weeksMin": 56,
+        "weeksMax": 56,
+        "dose": "3 mg diários"
+      }
+    ],
+    "onset": [
+      {
+        "weekFrom": 1,
+        "weekTo": 2,
+        "effect": "Saciedade precoce durante a escalada",
+        "area": "appetite"
+      },
+      {
+        "weekFrom": 16,
+        "weekTo": 16,
+        "effect": "Ponto de decisão da bula: reavaliar se a perda ficou abaixo de 4% do peso",
+        "area": "fatLoss"
+      },
+      {
+        "weekFrom": 56,
+        "weekTo": 56,
+        "effect": "Maior efeito descrito no ensaio SCALE",
+        "area": "fatLoss"
+      }
+    ],
+    "sideEffects": [
+      {
+        "name": "Náusea",
+        "tier": "common",
+        "incidencePct": 40.2,
+        "placeboPct": 14.7,
+        "mitigation": "SCALE. Concentrada na escalada; refeições menores ajudam."
+      },
+      {
+        "name": "Diarreia",
+        "tier": "common",
+        "incidencePct": 21.2,
+        "placeboPct": 14.9,
+        "mitigation": "SCALE. Hidratar bastante e acrescentar fibra solúvel."
+      },
+      {
+        "name": "Prisão de ventre",
+        "tier": "common",
+        "incidencePct": 19.4,
+        "mitigation": "SCALE. Hidratar bastante e acrescentar fibra solúvel."
+      },
+      {
+        "name": "Vômito",
+        "tier": "common",
+        "incidencePct": 16.3,
+        "placeboPct": 3.8,
+        "mitigation": "SCALE. Descer um degrau da escalada até a tolerância voltar."
+      },
+      {
+        "name": "História pessoal ou familiar de carcinoma medular da tireoide",
+        "tier": "contraindication"
+      },
+      {
+        "name": "Neoplasia endócrina múltipla tipo 2",
+        "tier": "contraindication"
+      },
+      {
+        "name": "Reação alérgica grave ao composto ou a um componente",
+        "tier": "contraindication"
+      }
+    ],
+    "mistakes": [
+      {
+        "title": "Ignorar o ponto de decisão das 16 semanas",
+        "fix": "A bula prevê reavaliar a continuação se a perda ficar abaixo de 4% do peso nesse ponto."
+      },
+      {
+        "title": "Tratar como se fosse semanal",
+        "fix": "A meia-vida de 13 horas exige aplicação diária; faltas quebram o estado estável."
+      }
+    ],
+    "synergy": [
+      {
+        "partnerSlug": "semaglutide",
+        "partnerName": "Semaglutide",
+        "kind": "caution",
+        "note": "Mesmo alvo de receptor; a combinação não é recomendada."
+      },
+      {
+        "partnerSlug": "tirzepatide",
+        "partnerName": "Tirzepatide",
+        "kind": "caution",
+        "note": "Mesma via de incretinas; as bulas da classe não recomendam a combinação."
+      },
+      {
+        "partnerSlug": "retatrutide",
+        "partnerName": "Retatrutide",
+        "kind": "caution",
+        "note": "Mesma via de incretinas; as bulas da classe não recomendam a combinação."
+      }
+    ],
+    "trials": [
+      {
+        "name": "SCALE Obesidade e Pré-diabetes",
+        "year": 2015,
+        "n": 3731,
+        "weeks": 56,
+        "population": "Adultos com obesidade ou sobrepeso, sem diabetes",
+        "outcome": "Variação percentual média do peso",
+        "arms": [
+          {
+            "dose": "3 mg",
+            "value": -8,
+            "placebo": -2.6
+          }
+        ],
+        "ref": "Pi-Sunyer et al., NEJM 2015 (PMID 26132939)"
+      }
+    ],
+    "projection": {
+      "metric": "weightPct",
+      "points": [
+        {
+          "dose": 3,
+          "unit": "mg",
+          "week": 56,
+          "value": -8
+        }
+      ],
+      "basisTrial": "SCALE Obesidade e Pré-diabetes"
+    },
+    "pathway": {
+      "steps": [
+        {
+          "label": "Agonismo de GLP-1",
+          "detail": "Análogo do GLP-1 humano com 97% de identidade de sequência."
+        },
+        {
+          "label": "Supressão central do apetite",
+          "detail": "A perda de peso vem da redução da ingestão, via receptores de GLP-1 no hipotálamo e no tronco cerebral."
+        },
+        {
+          "label": "Esvaziamento gástrico mais lento",
+          "detail": "Prolonga a saciedade depois das refeições."
+        },
+        {
+          "label": "Farmacocinética diária",
+          "detail": "A cadeia graxa C16 liga o peptídeo à albumina e sustenta meia-vida de cerca de 13 horas."
+        }
+      ]
+    }
+  },
+  "bpc-157": {
+    "bestFor": [
+      "Recuperação musculoesquelética"
+    ],
+    "pk": {
+      "halfLifeHours": 0.25,
+      "molarMass": 1419.5,
+      "ref": "He et al., Front Pharmacol 2022 (ratos e cães); ficha do catálogo"
+    },
+    "effects": [
+      {
+        "area": "recovery",
+        "score": 6,
+        "basis": "animal"
+      },
+      {
+        "area": "muscle",
+        "score": 2,
+        "basis": "animal"
+      },
+      {
+        "area": "fatLoss",
+        "score": 1,
+        "basis": "anecdotal"
+      },
+      {
+        "area": "cognition",
+        "score": 1,
+        "basis": "anecdotal"
+      }
+    ],
+    "doseLadder": [
+      {
+        "level": "low",
+        "min": 250,
+        "max": 250,
+        "unit": "mcg",
+        "frequency": "Diário",
+        "note": "Faixa de entrada descrita no catálogo"
+      },
+      {
+        "level": "mid",
+        "min": 500,
+        "max": 500,
+        "unit": "mcg",
+        "frequency": "Diário",
+        "note": "Faixa mais descrita"
+      },
+      {
+        "level": "high",
+        "min": 500,
+        "max": 750,
+        "unit": "mcg",
+        "frequency": "Duas vezes ao dia",
+        "note": "Dose dividida descrita no catálogo"
+      }
+    ],
+    "cycles": [
+      {
+        "label": "Uso descrito",
+        "weeksMin": 4,
+        "weeksMax": 8,
+        "dose": "250–500 mcg diários"
+      }
+    ],
+    "mistakes": [
+      {
+        "title": "Tratar como se houvesse ensaios humanos",
+        "fix": "A evidência de eficácia é pré-clínica, em roedores; não há ensaio randomizado em humanos publicado."
+      },
+      {
+        "title": "Ignorar a origem do lote",
+        "fix": "Não existe produto aprovado; identidade e pureza dependem de análise do lote."
+      }
+    ],
+    "synergy": [
+      {
+        "partnerSlug": "tb500-thymosin-b4-acetate",
+        "partnerName": "TB500 (Thymosin B4 Acetate)",
+        "kind": "synergistic",
+        "lean": 1.05,
+        "fat": 1,
+        "recovery": 1.2
+      },
+      {
+        "partnerSlug": "ghk-cu",
+        "partnerName": "GHK-cu",
+        "kind": "additive",
+        "lean": 1,
+        "fat": 1,
+        "recovery": 1.1
+      },
+      {
+        "partnerSlug": "ipamorelin",
+        "partnerName": "Ipamorelin",
+        "kind": "additive",
+        "lean": 1.05,
+        "fat": 1,
+        "recovery": 1.08
+      }
+    ],
+    "pathway": {
+      "steps": [
+        {
+          "label": "Pentadecapeptídeo gástrico estável",
+          "detail": "Fragmento de 15 aminoácidos estável no suco gástrico, sem sequência análoga em medicamentos aprovados."
+        },
+        {
+          "label": "Sistema do óxido nítrico",
+          "detail": "Os modelos animais apontam interação com as vias do NO na proteção vascular e do trato gastrointestinal."
+        },
+        {
+          "label": "Angiogênese e VEGF",
+          "detail": "Aceleração de revascularização descrita em modelos de ferida e tendão."
+        },
+        {
+          "label": "Migração de fibroblastos de tendão",
+          "detail": "Crescimento, sobrevida e migração celular em cultura e em tendão de rato (Chang et al., J Appl Physiol 2010)."
+        }
+      ]
+    }
+  },
+  "tb500-thymosin-b4-acetate": {
+    "bestFor": [
+      "Recuperação e mobilidade"
+    ],
+    "pk": {
+      "molarMass": 4963,
+      "ref": "Ficha do produto no catálogo"
+    },
+    "effects": [
+      {
+        "area": "recovery",
+        "score": 5,
+        "basis": "animal"
+      },
+      {
+        "area": "skin",
+        "score": 3,
+        "basis": "animal"
+      },
+      {
+        "area": "muscle",
+        "score": 2,
+        "basis": "animal"
+      },
+      {
+        "area": "fatLoss",
+        "score": 0,
+        "basis": "anecdotal"
+      }
+    ],
+    "doseLadder": [
+      {
+        "level": "low",
+        "min": 2,
+        "max": 2,
+        "unit": "mg",
+        "frequency": "Duas vezes por semana",
+        "note": "Faixa de entrada descrita no catálogo"
+      },
+      {
+        "level": "mid",
+        "min": 3,
+        "max": 5,
+        "unit": "mg",
+        "frequency": "Duas vezes por semana",
+        "note": "Fase inicial descrita"
+      },
+      {
+        "level": "high",
+        "min": 2,
+        "max": 2,
+        "unit": "mg",
+        "frequency": "Semanal",
+        "note": "Manutenção descrita"
+      }
+    ],
+    "cycles": [
+      {
+        "label": "Fase inicial descrita",
+        "weeksMin": 4,
+        "weeksMax": 6,
+        "dose": "2–5 mg duas vezes por semana"
+      },
+      {
+        "label": "Manutenção descrita",
+        "weeksMin": 4,
+        "weeksMax": 8,
+        "dose": "2 mg semanais"
+      }
+    ],
+    "mistakes": [
+      {
+        "title": "Confundir com a timosina β4 nativa",
+        "fix": "O acetato é um análogo de pesquisa; os ensaios humanos de feridas usaram a timosina β4, não este sal."
+      },
+      {
+        "title": "Tratar como evidência humana",
+        "fix": "A base musculoesquelética é pré-clínica, em roedores."
+      }
+    ],
+    "synergy": [
+      {
+        "partnerSlug": "bpc-157",
+        "partnerName": "BPC-157",
+        "kind": "synergistic",
+        "lean": 1.05,
+        "fat": 1,
+        "recovery": 1.2
+      },
+      {
+        "partnerSlug": "ghk-cu",
+        "partnerName": "GHK-cu",
+        "kind": "additive",
+        "lean": 1,
+        "fat": 1,
+        "recovery": 1.1
+      },
+      {
+        "partnerSlug": "ipamorelin",
+        "partnerName": "Ipamorelin",
+        "kind": "additive",
+        "lean": 1.05,
+        "fat": 1,
+        "recovery": 1.05
+      }
+    ],
+    "pathway": {
+      "steps": [
+        {
+          "label": "Análogo da timosina β4",
+          "detail": "Peptídeo de 43 aminoácidos presente em quase todas as células, com papel na dinâmica da actina."
+        },
+        {
+          "label": "Sequestro de actina G",
+          "detail": "Regula a polimerização da actina e a migração celular (Goldstein e Hannappel, Ann N Y Acad Sci 2015)."
+        },
+        {
+          "label": "Migração celular e angiogênese",
+          "detail": "Os modelos animais descrevem recrutamento de células e formação de novos vasos na ferida."
+        },
+        {
+          "label": "Modulação da inflamação",
+          "detail": "Redução de inflamação e aceleração de cicatrização em modelo de queimadura (Badamchian et al., 2003)."
+        }
+      ]
+    }
+  },
+  "aod9604": {
+    "bestFor": [
+      "Perda de gordura leve"
+    ],
+    "pk": {
+      "halfLifeHours": 0.5,
+      "molarMass": 1815.1,
+      "ref": "Heffernan et al., J Clin Pharmacol 2009; ficha do catálogo"
+    },
+    "effects": [
+      {
+        "area": "fatLoss",
+        "score": 3,
+        "basis": "trial"
+      },
+      {
+        "area": "metabolic",
+        "score": 2,
+        "basis": "trial"
+      },
+      {
+        "area": "recovery",
+        "score": 1,
+        "basis": "animal"
+      },
+      {
+        "area": "muscle",
+        "score": 0,
+        "basis": "anecdotal"
+      }
+    ],
+    "doseLadder": [
+      {
+        "level": "low",
+        "min": 150,
+        "max": 150,
+        "unit": "mcg",
+        "frequency": "Diário",
+        "note": "Faixa de entrada descrita no catálogo"
+      },
+      {
+        "level": "mid",
+        "min": 300,
+        "max": 300,
+        "unit": "mcg",
+        "frequency": "Diário",
+        "note": "Faixa mais descrita"
+      },
+      {
+        "level": "high",
+        "min": 300,
+        "max": 500,
+        "unit": "mcg",
+        "frequency": "Duas vezes ao dia",
+        "note": "Teto descrito no catálogo"
+      }
+    ],
+    "cycles": [
+      {
+        "label": "Estudo de 12 semanas",
+        "weeksMin": 12,
+        "weeksMax": 24,
+        "dose": "300 mcg diários"
+      }
+    ],
+    "onset": [
+      {
+        "weekFrom": 12,
+        "weekTo": 12,
+        "effect": "Perda média pequena no estudo de 12 semanas",
+        "area": "fatLoss"
+      }
+    ],
+    "sideEffects": [
+      {
+        "name": "Reação no local da aplicação",
+        "tier": "uncommon",
+        "mitigation": "Seis ensaios com cerca de 893 adultos não registraram evento grave atribuído nem efeito sobre IGF-1 ou glicemia (Stier et al., 2013)."
+      }
+    ],
+    "mistakes": [
+      {
+        "title": "Esperar perda expressiva",
+        "fix": "O ensaio de fase 2b com 536 adultos por 24 semanas não atingiu o desfecho de perda de peso; o efeito médio é pequeno."
+      }
+    ],
+    "synergy": [
+      {
+        "partnerSlug": "tirzepatide",
+        "partnerName": "Tirzepatide",
+        "kind": "additive",
+        "lean": 1.05,
+        "fat": 1.15,
+        "recovery": 1
+      },
+      {
+        "partnerSlug": "tesamorelin",
+        "partnerName": "Tesamorelin",
+        "kind": "additive",
+        "lean": 1.05,
+        "fat": 1.1,
+        "recovery": 1
+      },
+      {
+        "partnerSlug": "bpc-157",
+        "partnerName": "BPC-157",
+        "kind": "additive",
+        "lean": 1,
+        "fat": 1,
+        "recovery": 1.1
+      }
+    ],
+    "trials": [
+      {
+        "name": "Estudo de 12 semanas (obesidade)",
+        "year": 2001,
+        "n": 300,
+        "weeks": 12,
+        "population": "Adultos com obesidade",
+        "outcome": "Variação média do peso (kg)",
+        "arms": [
+          {
+            "dose": "1 mg diário, oral",
+            "value": -2.6,
+            "placebo": -0.8
+          }
+        ],
+        "ref": "Heffernan et al., Int J Obes 2001"
+      },
+      {
+        "name": "Fase 2b OPTIONS",
+        "year": 2007,
+        "n": 536,
+        "weeks": 24,
+        "population": "Adultos com obesidade (IMC 30–45) em programa de dieta e exercício",
+        "outcome": "Perda adicional ao programa; desfecho primário não atingido",
+        "arms": [
+          {
+            "dose": "0,25–1 mg diário, oral",
+            "value": -1
+          }
+        ],
+        "ref": "Metabolic Pharmaceuticals 2007; documento FDA PCAC 2024"
+      }
+    ],
+    "pathway": {
+      "steps": [
+        {
+          "label": "Fragmento 177-191 do GH",
+          "detail": "Hexadecapeptídeo derivado do extremo C-terminal do hormônio de crescimento humano."
+        },
+        {
+          "label": "Lipólise sem receptor de GH",
+          "detail": "Não ativa a sinalização do receptor de GH em ensaios celulares (Chen et al., Horm Metab Res 2013)."
+        },
+        {
+          "label": "Sem efeito sobre IGF-1 ou glicemia",
+          "detail": "Seis ensaios em humanos não mostraram alteração de IGF-1 nem da tolerância à glicose (Stier et al., 2013)."
+        }
+      ]
+    }
+  },
+  "ipamorelin": {
+    "bestFor": [
+      "Eixo de GH pulsátil"
+    ],
+    "pk": {
+      "halfLifeHours": 2,
+      "molarMass": 711.9,
+      "ref": "Gobburu et al., Pharm Res 1999 (PMID 10496658)"
+    },
+    "effects": [
+      {
+        "area": "muscle",
+        "score": 3,
+        "basis": "animal"
+      },
+      {
+        "area": "recovery",
+        "score": 3,
+        "basis": "animal"
+      },
+      {
+        "area": "sleep",
+        "score": 2,
+        "basis": "anecdotal"
+      },
+      {
+        "area": "fatLoss",
+        "score": 2,
+        "basis": "anecdotal"
+      },
+      {
+        "area": "strength",
+        "score": 2,
+        "basis": "anecdotal"
+      }
+    ],
+    "doseLadder": [
+      {
+        "level": "low",
+        "min": 100,
+        "max": 100,
+        "unit": "mcg",
+        "frequency": "Diário",
+        "note": "Faixa de entrada descrita no catálogo"
+      },
+      {
+        "level": "mid",
+        "min": 200,
+        "max": 200,
+        "unit": "mcg",
+        "frequency": "Duas vezes ao dia",
+        "note": "Faixa mais descrita"
+      },
+      {
+        "level": "high",
+        "min": 300,
+        "max": 300,
+        "unit": "mcg",
+        "frequency": "Três vezes ao dia",
+        "note": "Teto descrito no catálogo"
+      }
+    ],
+    "cycles": [
+      {
+        "label": "Uso descrito",
+        "weeksMin": 8,
+        "weeksMax": 12,
+        "dose": "200–300 mcg por aplicação"
+      }
+    ],
+    "mistakes": [
+      {
+        "title": "Esperar efeito de hormônio exógeno",
+        "fix": "O estudo humano mediu apenas um pulso de GH; não há ensaio de composição corporal com o composto."
+      },
+      {
+        "title": "Redosar para prolongar o pulso",
+        "fix": "Cada aplicação gera um único episódio de liberação, autolimitado (Gobburu et al., 1999)."
+      }
+    ],
+    "synergy": [
+      {
+        "partnerSlug": "cjc-1295-without-dac",
+        "partnerName": "CJC-1295 Without DAC",
+        "kind": "synergistic",
+        "lean": 1.1,
+        "fat": 1,
+        "recovery": 1.1
+      },
+      {
+        "partnerSlug": "tesamorelin",
+        "partnerName": "Tesamorelin",
+        "kind": "additive",
+        "lean": 1.08,
+        "fat": 1.05,
+        "recovery": 1.05
+      },
+      {
+        "partnerSlug": "bpc-157",
+        "partnerName": "BPC-157",
+        "kind": "additive",
+        "lean": 1.05,
+        "fat": 1,
+        "recovery": 1.1
+      }
+    ],
+    "pathway": {
+      "steps": [
+        {
+          "label": "Agonista seletivo do GHS-R1a",
+          "detail": "Pentapeptídeo que liga o receptor da grelina na hipófise (Raun et al., Eur J Endocrinol 1998)."
+        },
+        {
+          "label": "Pulso único de GH",
+          "detail": "Liberação de GH com pico cerca de 40 minutos após a infusão em voluntários (Gobburu et al., 1999)."
+        },
+        {
+          "label": "Seletividade hormonal",
+          "detail": "Sem elevação relevante de ACTH, cortisol ou prolactina no modelo suíno (Raun et al., 1998)."
+        },
+        {
+          "label": "Depuração rápida",
+          "detail": "Meia-vida terminal de cerca de 2 horas em voluntários (Gobburu et al., 1999)."
+        }
+      ]
+    }
+  },
+  "cjc-1295-without-dac": {
+    "bestFor": [
+      "Eixo de GH pulsátil"
+    ],
+    "pk": {
+      "halfLifeHours": 0.5,
+      "molarMass": 3367.9,
+      "ref": "Estimativa por analogia ao GHRH(1-29); sem PK humana publicada para a forma sem DAC"
+    },
+    "effects": [
+      {
+        "area": "muscle",
+        "score": 2,
+        "basis": "anecdotal"
+      },
+      {
+        "area": "recovery",
+        "score": 2,
+        "basis": "anecdotal"
+      },
+      {
+        "area": "sleep",
+        "score": 1,
+        "basis": "anecdotal"
+      },
+      {
+        "area": "fatLoss",
+        "score": 1,
+        "basis": "anecdotal"
+      }
+    ],
+    "doseLadder": [
+      {
+        "level": "low",
+        "min": 100,
+        "max": 100,
+        "unit": "mcg",
+        "frequency": "Diário",
+        "note": "Faixa de entrada descrita no catálogo"
+      },
+      {
+        "level": "mid",
+        "min": 100,
+        "max": 100,
+        "unit": "mcg",
+        "frequency": "Duas vezes ao dia",
+        "note": "Faixa mais descrita"
+      },
+      {
+        "level": "high",
+        "min": 200,
+        "max": 200,
+        "unit": "mcg",
+        "frequency": "Duas vezes ao dia",
+        "note": "Teto descrito no catálogo"
+      }
+    ],
+    "cycles": [
+      {
+        "label": "Uso descrito",
+        "weeksMin": 8,
+        "weeksMax": 12,
+        "dose": "100–200 mcg por aplicação"
+      }
+    ],
+    "mistakes": [
+      {
+        "title": "Confundir com a versão com DAC",
+        "fix": "Os dados humanos de CJC-1295 são da versão com DAC, de meia-vida longa; a forma sem DAC é o GRF(1-29) modificado, de ação curta."
+      },
+      {
+        "title": "Esperar estado estável",
+        "fix": "A meia-vida estimada é de minutos; o efeito é pulsátil, não contínuo."
+      }
+    ],
+    "synergy": [
+      {
+        "partnerSlug": "ipamorelin",
+        "partnerName": "Ipamorelin",
+        "kind": "synergistic",
+        "lean": 1.1,
+        "fat": 1,
+        "recovery": 1.1
+      },
+      {
+        "partnerSlug": "tesamorelin",
+        "partnerName": "Tesamorelin",
+        "kind": "caution",
+        "note": "Mesmo eixo de GHRH; redundância de via."
+      }
+    ],
+    "pathway": {
+      "steps": [
+        {
+          "label": "Análogo de GHRH(1-29)",
+          "detail": "GRF(1-29) modificado, sem o complexo de afinidade ao fármaco (DAC) da versão de meia-vida longa."
+        },
+        {
+          "label": "Receptor de GHRH na hipófise",
+          "detail": "Estimula a liberação pulsátil de GH pelos somatotropos."
+        },
+        {
+          "label": "Degradação rápida",
+          "detail": "A ação curta exige aplicações mais frequentes que a versão com DAC."
+        }
+      ]
+    }
+  },
+  "tesamorelin": {
+    "bestFor": [
+      "Gordura visceral"
+    ],
+    "pk": {
+      "halfLifeHours": 0.43,
+      "molarMass": 5136,
+      "ref": "Bula FDA da tesamorelin; ficha do catálogo"
+    },
+    "effects": [
+      {
+        "area": "fatLoss",
+        "score": 7,
+        "basis": "trial"
+      },
+      {
+        "area": "metabolic",
+        "score": 4,
+        "basis": "trial"
+      },
+      {
+        "area": "muscle",
+        "score": 3,
+        "basis": "trial"
+      },
+      {
+        "area": "cognition",
+        "score": 2,
+        "basis": "trial"
+      },
+      {
+        "area": "recovery",
+        "score": 2,
+        "basis": "anecdotal"
+      }
+    ],
+    "doseLadder": [
+      {
+        "level": "low",
+        "min": 1,
+        "max": 1,
+        "unit": "mg",
+        "frequency": "Diário",
+        "note": "Dose do estudo cognitivo"
+      },
+      {
+        "level": "mid",
+        "min": 1.4,
+        "max": 1.4,
+        "unit": "mg",
+        "frequency": "Diário",
+        "note": "Faixa descrita no catálogo"
+      },
+      {
+        "level": "high",
+        "min": 2,
+        "max": 2,
+        "unit": "mg",
+        "frequency": "Diário",
+        "note": "Dose dos ensaios de fase 3"
+      }
+    ],
+    "cycles": [
+      {
+        "label": "Protocolo dos ensaios de fase 3",
+        "weeksMin": 26,
+        "weeksMax": 52,
+        "dose": "2 mg diários",
+        "note": "A gordura visceral reacumula após a interrupção."
+      }
+    ],
+    "onset": [
+      {
+        "weekFrom": 26,
+        "weekTo": 26,
+        "effect": "Redução de gordura visceral medida por tomografia",
+        "area": "fatLoss"
+      },
+      {
+        "weekFrom": 52,
+        "weekTo": 52,
+        "effect": "Manutenção com uso contínuo; reversão ao interromper",
+        "area": "fatLoss"
+      }
+    ],
+    "sideEffects": [
+      {
+        "name": "Reação no local da aplicação",
+        "tier": "common",
+        "mitigation": "Rodízio de pontos de aplicação descrito na bula."
+      },
+      {
+        "name": "Artralgia e edema periférico",
+        "tier": "uncommon",
+        "mitigation": "Relatados nos ensaios; ligados ao eixo de GH."
+      },
+      {
+        "name": "Neoplasia ativa",
+        "tier": "contraindication"
+      },
+      {
+        "name": "Hipersensibilidade ao composto ou a um componente",
+        "tier": "contraindication"
+      }
+    ],
+    "mistakes": [
+      {
+        "title": "Esperar efeito fora da população estudada",
+        "fix": "Os ensaios de fase 3 foram em adultos com HIV e lipodistrofia; fora dessa população não há ensaio randomizado."
+      },
+      {
+        "title": "Parar e manter o resultado",
+        "fix": "A gordura visceral reacumulou ao nível basal quando os participantes trocaram para placebo nas extensões."
+      }
+    ],
+    "synergy": [
+      {
+        "partnerSlug": "ipamorelin",
+        "partnerName": "Ipamorelin",
+        "kind": "synergistic",
+        "lean": 1.1,
+        "fat": 1.12,
+        "recovery": 1.05
+      },
+      {
+        "partnerSlug": "aod9604",
+        "partnerName": "AOD9604",
+        "kind": "additive",
+        "lean": 1.02,
+        "fat": 1.1,
+        "recovery": 1
+      },
+      {
+        "partnerSlug": "cjc-1295-without-dac",
+        "partnerName": "CJC-1295 Without DAC",
+        "kind": "caution",
+        "note": "Mesmo eixo de GHRH; redundância de via."
+      }
+    ],
+    "trials": [
+      {
+        "name": "Falutz 2007 (fase 3)",
+        "year": 2007,
+        "n": 412,
+        "weeks": 26,
+        "population": "Adultos com HIV e acúmulo de gordura abdominal",
+        "outcome": "Variação percentual da gordura visceral (tomografia)",
+        "arms": [
+          {
+            "dose": "2 mg diários",
+            "value": -15.2,
+            "placebo": 5
+          }
+        ],
+        "ref": "Falutz et al., NEJM 2007"
+      }
+    ],
+    "pathway": {
+      "steps": [
+        {
+          "label": "Análogo de GHRH(1-44) estabilizado",
+          "detail": "Mesma sequência do GHRH humano com modificação N-terminal que o protege da degradação."
+        },
+        {
+          "label": "Pulso de GH hipofisário",
+          "detail": "Estimula o próprio eixo, mantendo o padrão pulsátil de liberação."
+        },
+        {
+          "label": "IGF-1 dentro da faixa fisiológica",
+          "detail": "O aumento de IGF-1 ficou dentro da faixa nos ensaios de fase 3."
+        },
+        {
+          "label": "Lipólise visceral seletiva",
+          "detail": "A redução medida por tomografia foi na gordura visceral, sem mudança significativa na subcutânea."
+        }
+      ]
+    }
+  },
+  "ghk-cu": {
+    "bestFor": [
+      "Pele e tecido conectivo"
+    ],
+    "pk": {
+      "molarMass": 402.92,
+      "ref": "Ficha do produto no catálogo"
+    },
+    "effects": [
+      {
+        "area": "skin",
+        "score": 6,
+        "basis": "in-vitro"
+      },
+      {
+        "area": "recovery",
+        "score": 3,
+        "basis": "animal"
+      },
+      {
+        "area": "cognition",
+        "score": 1,
+        "basis": "anecdotal"
+      },
+      {
+        "area": "fatLoss",
+        "score": 0,
+        "basis": "anecdotal"
+      }
+    ],
+    "doseLadder": [
+      {
+        "level": "low",
+        "min": 1,
+        "max": 1,
+        "unit": "mg",
+        "frequency": "Diário",
+        "note": "Faixa de entrada descrita no catálogo"
+      },
+      {
+        "level": "mid",
+        "min": 2,
+        "max": 2,
+        "unit": "mg",
+        "frequency": "Diário",
+        "note": "Faixa mais descrita"
+      },
+      {
+        "level": "high",
+        "min": 3,
+        "max": 3,
+        "unit": "mg",
+        "frequency": "Diário",
+        "note": "Teto descrito no catálogo"
+      }
+    ],
+    "cycles": [
+      {
+        "label": "Uso descrito",
+        "weeksMin": 4,
+        "weeksMax": 12,
+        "dose": "1–3 mg diários"
+      }
+    ],
+    "mistakes": [
+      {
+        "title": "Esperar efeito sistêmico comprovado",
+        "fix": "A base é in vitro e em modelos animais de ferida; os estudos humanos são cosméticos, pequenos e tópicos."
+      },
+      {
+        "title": "Ignorar o prazo após a reconstituição",
+        "fix": "Peptídeos reconstituídos perdem potência aos poucos; seguir o prazo da ficha do produto."
+      }
+    ],
+    "synergy": [
+      {
+        "partnerSlug": "bpc-157",
+        "partnerName": "BPC-157",
+        "kind": "additive",
+        "lean": 1,
+        "fat": 1,
+        "recovery": 1.1
+      },
+      {
+        "partnerSlug": "tb500-thymosin-b4-acetate",
+        "partnerName": "TB500 (Thymosin B4 Acetate)",
+        "kind": "additive",
+        "lean": 1,
+        "fat": 1,
+        "recovery": 1.08
+      },
+      {
+        "partnerSlug": "tirzepatide",
+        "partnerName": "Tirzepatide",
+        "kind": "additive",
+        "lean": 1.05,
+        "fat": 1.05,
+        "recovery": 1.1
+      }
+    ],
+    "pathway": {
+      "steps": [
+        {
+          "label": "Tripéptídeo GHK complexado ao cobre",
+          "detail": "O peptídeo humano GHK carrega íons de cobre para os tecidos."
+        },
+        {
+          "label": "Modulação gênica ampla",
+          "detail": "Revisão descreve modulação de expressão gênica em vias de reparo (Pickart et al., Biomed Res Int 2015)."
+        },
+        {
+          "label": "Estímulo de tecido conectivo",
+          "detail": "Acúmulo de tecido conectivo em feridas experimentais de rato (Maquart et al., J Clin Invest 1993)."
+        },
+        {
+          "label": "Ação antioxidante",
+          "detail": "Os modelos descrevem redução de estresse oxidativo no tecido em reparo."
+        }
+      ]
+    }
+  },
+  "mots-c": {
+    "bestFor": [
+      "Metabolismo e resistência"
+    ],
+    "pk": {
+      "molarMass": 2174.6,
+      "ref": "Lee et al., Cell Metab 2015; ficha do catálogo"
+    },
+    "effects": [
+      {
+        "area": "endurance",
+        "score": 5,
+        "basis": "animal"
+      },
+      {
+        "area": "metabolic",
+        "score": 5,
+        "basis": "animal"
+      },
+      {
+        "area": "fatLoss",
+        "score": 3,
+        "basis": "animal"
+      },
+      {
+        "area": "muscle",
+        "score": 2,
+        "basis": "animal"
+      },
+      {
+        "area": "cognition",
+        "score": 1,
+        "basis": "anecdotal"
+      }
+    ],
+    "doseLadder": [
+      {
+        "level": "low",
+        "min": 5,
+        "max": 5,
+        "unit": "mg",
+        "frequency": "Semanal",
+        "note": "Faixa de entrada descrita no catálogo"
+      },
+      {
+        "level": "mid",
+        "min": 5,
+        "max": 5,
+        "unit": "mg",
+        "frequency": "Duas vezes por semana",
+        "note": "Faixa mais descrita"
+      },
+      {
+        "level": "high",
+        "min": 10,
+        "max": 10,
+        "unit": "mg",
+        "frequency": "Semanal em 2 aplicações",
+        "note": "Teto descrito no catálogo"
+      }
+    ],
+    "cycles": [
+      {
+        "label": "Uso descrito",
+        "weeksMin": 8,
+        "weeksMax": 12,
+        "dose": "5 mg uma a duas vezes por semana"
+      }
+    ],
+    "mistakes": [
+      {
+        "title": "Chamar de comprovado em humanos",
+        "fix": "Não há ensaio intervencional publicado do MOTS-c nativo; o análogo CB4211 concluiu apenas fase 1 de segurança."
+      },
+      {
+        "title": "Esperar efeito sem treino",
+        "fix": "O peptídeo endógeno sobe com o exercício; a lógica dos estudos é de mimético de exercício (Reynolds et al., 2021)."
+      }
+    ],
+    "synergy": [
+      {
+        "partnerSlug": "tirzepatide",
+        "partnerName": "Tirzepatide",
+        "kind": "additive",
+        "lean": 1.05,
+        "fat": 1.1,
+        "recovery": 1.05
+      },
+      {
+        "partnerSlug": "retatrutide",
+        "partnerName": "Retatrutide",
+        "kind": "additive",
+        "lean": 1.05,
+        "fat": 1.1,
+        "recovery": 1.05
+      },
+      {
+        "partnerSlug": "ipamorelin",
+        "partnerName": "Ipamorelin",
+        "kind": "additive",
+        "lean": 1.05,
+        "fat": 1,
+        "recovery": 1.08
+      }
+    ],
+    "pathway": {
+      "steps": [
+        {
+          "label": "Peptídeo codificado na mitocôndria",
+          "detail": "Peptídeo de 16 aminoácidos traduzido a partir do genoma mitocondrial (Lee et al., Cell Metab 2015)."
+        },
+        {
+          "label": "Ciclo do folato e purinas",
+          "detail": "Inibe a via de síntese de purinas e eleva o AICAR intracelular nos modelos."
+        },
+        {
+          "label": "Ativação de AMPK",
+          "detail": "Sensor energético ligado à captação de glicose no músculo nos modelos animais."
+        },
+        {
+          "label": "Translocação nuclear sob estresse",
+          "detail": "Move-se ao núcleo e regula expressão gênica sob estresse metabólico (Kim et al., Cell Metab 2018)."
+        },
+        {
+          "label": "Induzido por exercício",
+          "detail": "Níveis sobem no músculo e na circulação com exercício em humanos (Reynolds et al., Nat Commun 2021)."
         }
       ]
     }
