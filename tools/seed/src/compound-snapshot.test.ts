@@ -63,7 +63,7 @@ describe('compound snapshot (006/FR-022)', () => {
     ]);
     expect(loaded.ready).toEqual([]);
     expect(loaded.rejected.map((item) => item.reason)).toEqual([
-      'the type is not a steroid or a supplement',
+      'the type is not a steroid, a supplement, or a blend',
       'the name is missing',
       'the record is not an object',
     ]);
@@ -134,9 +134,62 @@ describe('compound snapshot (006/FR-022)', () => {
     expect(loaded.ready[0]?.texts.summary?.pt?.startsWith('Não é prescrição')).toBe(true);
     expect(loaded.ready[1]?.texts.summary?.pt).toContain('insumo');
     expect(CompoundSnapshot.load([sarm]).rejected[0]?.reason).toBe(
-      'the type is not a steroid or a supplement',
+      'the type is not a steroid, a supplement, or a blend',
     );
     const withoutSynonyms = CompoundSnapshot.load([{ ...row, synonyms: null }]);
     expect(withoutSynonyms.ready[0]?.profile.synonyms).toEqual([]);
+  });
+
+  it('loads a blend with named components and counts them on the public card (0019 item 12)', () => {
+    const blend = {
+      ...row,
+      slug: 'cutting-mix',
+      name: 'Cutting Mix',
+      type: 'blend',
+      categorySlug: 'blends',
+      components: [
+        { sourceId: ' ext-testosterone ', amount: ' 10 mg ' },
+        { sourceId: 'ext-missing', amount: '5 mg' },
+      ],
+    };
+    const loaded = CompoundSnapshot.load([blend]);
+    expect(loaded.rejected).toEqual([]);
+    const draft = loaded.ready[0];
+    expect(draft?.type).toBe('blend');
+    expect(draft?.components).toEqual([
+      { sourceId: 'ext-testosterone', amount: '10 mg' },
+      { sourceId: 'ext-missing', amount: '5 mg' },
+    ]);
+    expect(draft?.texts.summary?.pt).toContain('Composição descrita pela fonte: 2 componentes.');
+    expect(draft?.texts.summary?.en).toContain('Composition described by the source: 2 components.');
+    expect(draft?.texts.summary?.pt).not.toContain('10 mg');
+  });
+
+  it('rejects a blend without components or with a broken component', () => {
+    const loaded = CompoundSnapshot.load([
+      { ...row, type: 'blend', name: 'Empty Blend' },
+      {
+        ...row, type: 'blend', name: 'Bare Blend', components: [],
+      },
+      {
+        ...row,
+        type: 'blend',
+        name: 'Broken Blend',
+        components: [{ sourceId: 'ext-testosterone', amount: '' }],
+      },
+      {
+        ...row,
+        type: 'blend',
+        name: 'Odd Blend',
+        components: ['ext-testosterone'],
+      },
+    ]);
+    expect(loaded.ready).toEqual([]);
+    expect(loaded.rejected.map((item) => item.reason)).toEqual([
+      'the blend names no component',
+      'the blend names no component',
+      'a blend component misses the source id or the amount',
+      'a blend component misses the source id or the amount',
+    ]);
   });
 });

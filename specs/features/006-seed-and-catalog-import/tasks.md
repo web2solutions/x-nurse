@@ -53,7 +53,7 @@ Write each test before the code that makes it pass, and check a box only when it
 
 - [ ] T-001
 - [ ] T-002
-- [ ] T-003 (partial, XNU-80: category, product, and text tables with RLS for app_public; former slug, blend component, molecule description, image, and glossary open)
+- [ ] T-003 (partial, XNU-80: category, product, and text tables with RLS for app_public; XNU-170: blend component table with RLS and the `blend` product type; former slug, molecule description, image, and glossary open)
 - [ ] T-004
 - [ ] T-005
 - [ ] T-006
@@ -65,7 +65,7 @@ Write each test before the code that makes it pass, and check a box only when it
 - [x] T-012 (XNU-49: `RichTextSanitizer` on a fixed allowlist over `sanitize-html`, FR-008/AC-008.1; wiring into the import pipeline arrives with T-015/T-016)
 - [x] T-013 (XNU-49: deny-list tests with a test-only term, proven failing without the guard; report names the field, never the term, AC-009.1)
 - [x] T-014 (XNU-49: `DenyListGuard` reading `SEED_DENY_LIST_PATH`, fail-closed on missing/unreadable/empty list; wiring into the import pipeline arrives with T-015/T-016)
-- [ ] T-015
+- [ ] T-015 (partial, XNU-170: blend with a missing component stays a draft, a later import completes the link by `external_id`, the report names the missing component, and the publish gate refuses an open link — `postgres-catalog-snapshot-store.test.ts`, `catalog-flow.test.ts`, `e2e/blend-components.spec.ts`)
 - [ ] T-016
 - [ ] T-017
 - [ ] T-018

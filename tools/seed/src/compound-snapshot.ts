@@ -1,5 +1,11 @@
 import { CatalogProfile, type CatalogSnapshotDraft, type ProductProfile } from '@x-nurse/application';
 
+/** One component a blend row names (006/FR-003 §8, decision 0019 item 12). */
+export type CompoundComponent = {
+  sourceId: string;
+  amount: string;
+};
+
 /** One row of the committed compound snapshot (006/FR-022). */
 export type CompoundRow = {
   externalId: string | null;
@@ -31,6 +37,8 @@ export type CompoundRow = {
   fatLossPerWeekMaleLb: number | null;
   fatLossPerWeekFemaleLb: number | null;
   sourceNotes: string | null;
+  /** Components of a blend row; absent for every other type. */
+  components?: CompoundComponent[];
 };
 
 export type SnapshotRejection = { name: string; reason: string };
@@ -92,8 +100,8 @@ export default class CompoundSnapshot {
   static load(payload: unknown): { ready: CatalogSnapshotDraft[]; rejected: SnapshotRejection[] } {
     return CompoundSnapshot.#collect(
       payload,
-      (type) => type === 'steroid' || type === 'supplement',
-      'the type is not a steroid or a supplement',
+      (type) => type === 'steroid' || type === 'supplement' || type === 'blend',
+      'the type is not a steroid, a supplement, or a blend',
     );
   }
 
@@ -155,6 +163,22 @@ export default class CompoundSnapshot {
     if (typeof categorySlug !== 'string' || !slugPattern.test(categorySlug)) {
       return 'the category slug is not usable';
     }
+    if (type === 'blend') {
+      const { components } = item;
+      if (!Array.isArray(components) || components.length === 0) {
+        return 'the blend names no component';
+      }
+      const broken = components.some((component) => (
+        !isRecord(component)
+        || typeof component.sourceId !== 'string'
+        || component.sourceId.trim() === ''
+        || typeof component.amount !== 'string'
+        || component.amount.trim() === ''
+      ));
+      if (broken) {
+        return 'a blend component misses the source id or the amount';
+      }
+    }
     return item as CompoundRow;
   }
 
@@ -180,6 +204,14 @@ export default class CompoundSnapshot {
         },
       },
       profile,
+      ...(row.type === 'blend'
+        ? {
+          components: (row.components ?? []).map((component) => ({
+            sourceId: component.sourceId.trim(),
+            amount: component.amount.trim(),
+          })),
+        }
+        : {}),
     };
   }
 
@@ -252,6 +284,13 @@ export default class CompoundSnapshot {
         ? `Frequência descrita: ${frequency}.`
         : `Described frequency: ${frequency}.`);
     }
+    if (row.type === 'blend') {
+      // The composition is a structured fact of the blend; the amounts stay in the link rows.
+      const count = (row.components ?? []).length;
+      bits.push(language === 'pt'
+        ? `Composição descrita pela fonte: ${count} componentes.`
+        : `Composition described by the source: ${count} components.`);
+    }
     return bits.join(' ');
   }
 
@@ -287,6 +326,7 @@ export default class CompoundSnapshot {
       steroid: ['esteroide', 'steroid'],
       SARM: ['SARM', 'SARM'],
       supply: ['insumo', 'supply'],
+      blend: ['blend', 'Blend'],
     };
     const pair = labels[type] ?? ['suplemento', 'supplement'];
     return language === 'pt' ? pair[0] : pair[1];

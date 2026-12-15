@@ -2,7 +2,7 @@ import type { AuditRow, ProductTexts } from '@x-nurse/domain';
 
 /** Ports of the catalog (XNU-80, 003/FR-005 to FR-008, FR-027; 005/FR-019, FR-023). */
 
-export type ProductType = 'peptide' | 'steroid' | 'SARM' | 'supplement' | 'supply';
+export type ProductType = 'peptide' | 'steroid' | 'SARM' | 'supplement' | 'supply' | 'blend';
 
 export type Lifecycle = 'draft' | 'published' | 'archived';
 
@@ -112,11 +112,20 @@ export type ProductRecord = ProductDraft & {
   searchIndex?: Record<string, unknown>;
 };
 
+/**
+ * One component a blend names (006/FR-003 §8, decision 0019 item 12). The source id is always
+ * kept; the link completes when a later import brings the component's product.
+ */
+export type BlendComponentDraft = {
+  sourceId: string;
+  amount: string;
+};
+
 /** One catalog row the seed is ready to write (006/FR-022, FR-024). */
 export type CatalogSnapshotDraft = {
   slug: string;
   name: string;
-  type: 'peptide' | 'steroid' | 'SARM' | 'supplement' | 'supply';
+  type: 'peptide' | 'steroid' | 'SARM' | 'supplement' | 'supply' | 'blend';
   categorySlug: string;
   categoryNameEn: string;
   categoryNamePt: string;
@@ -124,6 +133,8 @@ export type CatalogSnapshotDraft = {
   primaryRoute: string | null;
   texts: ProductDraft['texts'];
   profile: ProductProfile;
+  /** Components of a blend; absent for every other type. */
+  components?: readonly BlendComponentDraft[];
 };
 
 export type CatalogSnapshotReport = {
@@ -132,6 +143,8 @@ export type CatalogSnapshotReport = {
   unchanged: string[];
   skipped: string[];
   rejected: { name: string; reason: string }[];
+  /** `blend: source id` of every component link left open by this run (0019 item 12). */
+  missingComponents: string[];
 };
 
 /** Writes the compound snapshot in one transaction. It does not open a network connection. */
@@ -155,6 +168,11 @@ export interface CatalogStore {
     create: boolean,
   ): Promise<SaveOutcome>;
   setLifecycle(id: string, lifecycle: Lifecycle, at: Date): Promise<void>;
+  /**
+   * The source ids of the blend's component links still open, empty for a non-blend or a
+   * complete one (0019 item 12). Publishing refuses while the list is not empty.
+   */
+  unresolvedBlendComponents(id: string): Promise<string[]>;
   audit(row: AuditRow): Promise<void>;
 }
 

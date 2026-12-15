@@ -275,6 +275,18 @@ export default class PostgresCatalogStore implements CatalogStore {
     ));
   }
 
+  /** The open component links of a blend, by source id (0019 item 12). */
+  async unresolvedBlendComponents(id: string): Promise<string[]> {
+    const rows = await this.#as('app_operator', (transaction) => this.#query(
+      transaction,
+      `SELECT component_source_id FROM blend_components
+       WHERE blend_id = :id AND component_id IS NULL
+       ORDER BY component_source_id`,
+      { id },
+    ));
+    return rows.map((row) => (row as { component_source_id: string }).component_source_id);
+  }
+
   async audit(row: AuditRow): Promise<void> {
     const event = sanitizeAuditEvent({ ...row, id: randomUUID(), correlationId: randomUUID() });
     await this.#as('app_operator', (transaction) => this.#query(

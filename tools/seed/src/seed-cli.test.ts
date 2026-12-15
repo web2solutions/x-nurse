@@ -126,13 +126,25 @@ describe('seed command (006/FR-021, FR-022)', () => {
   it('loads the compound snapshot and the food snapshot, then changes nothing the second time', async () => {
     const database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);
-    const { dir, compounds, foods } = files([compound], [food]);
+    const blend = {
+      ...compound,
+      externalId: 'ext-cutting-mix',
+      slug: 'cutting-mix',
+      name: 'Cutting Mix',
+      type: 'blend',
+      categorySlug: 'blends',
+      components: [
+        { sourceId: 'ext-1', amount: '100 mg' },
+        { sourceId: 'ext-absent', amount: '50 mg' },
+      ],
+    };
+    const { dir, compounds, foods } = files([compound, blend], [food]);
     try {
       const cli = new SeedCli(() => database, async () => {});
       const first = await cli.run({ DATABASE_URL: 'postgres://unused' }, compounds, foods);
       expect(first.code).toBe(0);
       expect(JSON.parse(first.out)).toMatchObject({
-        compounds: { created: 1, rejected: 0 },
+        compounds: { created: 2, rejected: 0, missingComponents: 1 },
         foods: { upserts: 1 },
         demo: { skipped: 'catalog', accounts: 0 },
       });
@@ -141,12 +153,19 @@ describe('seed command (006/FR-021, FR-022)', () => {
       expect(shown?.type).toBe('supplement');
       expect(shown?.texts.summary?.pt).toContain('Não é prescrição');
       expect(await catalog.publicView().publishedProduct('bpc-157')).toBeNull();
+      // The blend names a component the snapshot does not hold: it stays a draft (0019 item 12).
+      expect(await catalog.publicView().publishedProduct('cutting-mix')).toBeNull();
+      const [blendIds] = await database.query(
+        "SELECT id FROM products WHERE slug = 'cutting-mix'",
+      ) as [{ id: string }[], unknown];
+      expect(await catalog.unresolvedBlendComponents(blendIds[0]!.id)).toEqual(['ext-absent']);
       const [foodsInDb] = await database.query('SELECT count(*)::int AS n FROM foods');
       expect(foodsInDb).toEqual([{ n: 1 }]);
 
       const second = await cli.run({ DATABASE_URL: 'postgres://unused' }, compounds, foods);
-      expect(JSON.parse(second.out).compounds.unchanged).toBe(1);
+      expect(JSON.parse(second.out).compounds.unchanged).toBe(2);
       expect(JSON.parse(second.out).compounds.created).toBe(0);
+      expect(JSON.parse(second.out).compounds.missingComponents).toBe(1);
     } finally {
       rmSync(dir, { recursive: true, force: true });
       await database.close();

@@ -114,6 +114,114 @@ describe('compound snapshot store (006/FR-022)', () => {
     }
   });
 
+  it('keeps a blend a draft while a component is missing and completes it on a later import (0019 item 12)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    try {
+      const store = new PostgresCatalogSnapshotStore(database);
+      const catalog = new PostgresCatalogStore(database);
+      const at = new Date('2026-12-09T03:00:00Z');
+      const blend = (components: { sourceId: string; amount: string }[]): CatalogSnapshotDraft => ({
+        ...draft('Cutting Mix'),
+        slug: 'cutting-mix',
+        type: 'blend',
+        profile: { ...CatalogProfile.blank(), externalId: 'ext-cutting-mix' },
+        components,
+      });
+
+      // The blend names a component the snapshot does not hold: draft, open link, named report.
+      const first = await store.apply([
+        blend([
+          { sourceId: 'ext-testosterone', amount: '10 mg' },
+          { sourceId: 'ext-missing', amount: '5 mg' },
+        ]),
+      ], at);
+      expect(first.created).toEqual(['Cutting Mix']);
+      expect(first.missingComponents).toEqual([
+        'Cutting Mix: ext-testosterone',
+        'Cutting Mix: ext-missing',
+      ]);
+      const [blendRows] = await database.query(
+        "SELECT id, lifecycle FROM products WHERE slug = 'cutting-mix'",
+      ) as [{ id: string; lifecycle: string }[], unknown];
+      expect(blendRows[0]!.lifecycle).toBe('draft');
+      const blendId = blendRows[0]!.id;
+      await expect(catalog.unresolvedBlendComponents(blendId)).resolves.toEqual([
+        'ext-missing',
+        'ext-testosterone',
+      ]);
+
+      // A run with the same file changes nothing, not even the open link.
+      const repeat = await store.apply([
+        blend([
+          { sourceId: 'ext-testosterone', amount: '10 mg' },
+          { sourceId: 'ext-missing', amount: '5 mg' },
+        ]),
+      ], at);
+      expect(repeat.unchanged).toEqual(['Cutting Mix']);
+      expect(repeat.missingComponents).toEqual([
+        'Cutting Mix: ext-testosterone',
+        'Cutting Mix: ext-missing',
+      ]);
+
+      // A later import brings the component: the link completes and the blend publishes.
+      const second = await store.apply([
+        draft(),
+        blend([
+          { sourceId: 'ext-testosterone', amount: '10 mg' },
+          { sourceId: 'ext-missing', amount: '5 mg' },
+        ]),
+      ], at);
+      expect(second.updated).toEqual(['Cutting Mix']);
+      expect(second.missingComponents).toEqual(['Cutting Mix: ext-missing']);
+      const [afterRows] = await database.query(
+        "SELECT lifecycle, published_at FROM products WHERE slug = 'cutting-mix'",
+      ) as [{ lifecycle: string; published_at: Date | null }[], unknown];
+      expect(afterRows[0]!.lifecycle).toBe('draft');
+      expect(afterRows[0]!.published_at).toBeNull();
+
+      const third = await store.apply([
+        { ...draft('Missing Part'), slug: 'missing-part', profile: { ...CatalogProfile.blank(), externalId: 'ext-missing' } },
+      ], at);
+      expect(third.created).toEqual(['Missing Part']);
+      const fourth = await store.apply([
+        blend([
+          { sourceId: 'ext-testosterone', amount: '10 mg' },
+          { sourceId: 'ext-missing', amount: '5 mg' },
+        ]),
+      ], at);
+      expect(fourth.updated).toEqual(['Cutting Mix']);
+      expect(fourth.missingComponents).toEqual([]);
+      const [completeRows] = await database.query(
+        "SELECT lifecycle, published_at FROM products WHERE slug = 'cutting-mix'",
+      ) as [{ lifecycle: string; published_at: Date | null }[], unknown];
+      expect(completeRows[0]!.lifecycle).toBe('published');
+      expect(completeRows[0]!.published_at).not.toBeNull();
+      await expect(catalog.unresolvedBlendComponents(blendId)).resolves.toEqual([]);
+      const [links] = await database.query(
+        `SELECT component_source_id, component_id IS NOT NULL AS linked, amount
+         FROM blend_components WHERE blend_id = :id ORDER BY component_source_id`,
+        { replacements: { id: blendId } },
+      );
+      expect(links).toEqual([
+        { component_source_id: 'ext-missing', linked: true, amount: '5 mg' },
+        { component_source_id: 'ext-testosterone', linked: true, amount: '10 mg' },
+      ]);
+
+      // Complete and unchanged from now on.
+      const fifth = await store.apply([
+        blend([
+          { sourceId: 'ext-testosterone', amount: '10 mg' },
+          { sourceId: 'ext-missing', amount: '5 mg' },
+        ]),
+      ], at);
+      expect(fifth.unchanged).toEqual(['Cutting Mix']);
+      expect(fifth.missingComponents).toEqual([]);
+    } finally {
+      await database.close();
+    }
+  });
+
   it('does not republish an archived import', async () => {
     const database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);
