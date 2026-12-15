@@ -1,0 +1,6 @@
+$ bun audit  (2026-12-15 19:22 -03, worktree x-nurse-kimi @ 5d8103c)
+[0.33ms] ".env"
+bun audit v1.4.5 (a7733435c)
+
+No vulnerabilities found (checked 855 packages) [308.00ms]
+EXIT:0
