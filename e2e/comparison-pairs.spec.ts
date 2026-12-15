@@ -16,10 +16,12 @@ test('XNU-51 an editor curates six pairs and the seventh is refused', async ({ p
   const { token } = await signIn.json() as { token: string };
   const headers = { authorization: `Bearer ${token}` };
   const suffix = Date.now().toString(36);
+  // The categories screen lists by Portuguese name and pages at 25 rows; a digit prefix keeps
+  // the new row on the first page no matter how full the suite's shared database already is.
   const category = await request.post(`${api}/v1/admin/content/categories/product`, {
     headers,
     data: {
-      slug: `pares-${suffix}`, namePt: `Pares ${suffix}`, nameEn: `Pairs ${suffix}`, color: null,
+      slug: `pares-${suffix}`, namePt: `0 Pares ${suffix}`, nameEn: `Pairs ${suffix}`, color: null,
     },
   });
   const { id: categoryId } = await category.json() as { id: string };

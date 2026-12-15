@@ -140,14 +140,20 @@ test('AC-012.1 the hourly PTAX job changes the current rate, keeps history with 
       { hour: hourOf(second.at), rate: '5.444400' },
     ]);
 
-    // The history the screen shows carries both rows with their hours. Pages load on mount, so
-    // leave and come back (the session lives in memory only).
+    // The history the screen shows carries both rows with their hours. Another spec may
+    // legitimately leave a manual row in the shared database (its reason can even read
+    // "automática"), so count only the rows whose source badge is exactly "Automática"; the
+    // exact database content is proven by automaticRows above. Pages load on mount, so leave
+    // and come back (the session lives in memory only).
     await nav.getByRole('link', { name: 'Rotinas' }).click();
     await nav.getByRole('link', { name: 'Câmbio' }).click();
     await expect(page.getByTestId('rate-current')).toContainText('5,4444');
     await expect(page.getByTestId('rates-history')).toContainText('5,4321');
     await expect(page.getByTestId('rates-history')).toContainText('5,4444');
-    await expect(page.getByTestId('rates-history').locator('tbody tr')).toHaveCount(2);
+    await expect(
+      page.getByTestId('rates-history').locator('tbody tr')
+        .filter({ has: page.getByText('Automática', { exact: true }) }),
+    ).toHaveCount(2);
 
     // The source fails: the last rate and its rows stay, and Rotinas reads the hour as partial.
     stub.status = 503;
