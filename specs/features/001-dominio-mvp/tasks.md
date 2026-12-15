@@ -64,7 +64,7 @@ The tasks below were checked before 2026-12-06. A check means the domain rule an
 - [ ] T-018 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
 - [ ] T-019 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
 - [ ] T-020 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
-- [ ] T-021 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [x] T-021 (protocol link and calendar token with revocation proven on the real stack in XNU-13, `e2e/modules-sharing.spec.ts` — a sessionless visitor opens the public protocol read-only and the public calendar feed, and revoking each stops it from opening; API/flow level in `packages/adapters/src/sharing-flow.test.ts`)
 - [ ] T-022 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
 - [x] T-023 (news with the five fields, public and inside the account: the account news screen landed in `apps/web` with XNU-13, `/noticias` renders the same published feed the public site shows, and e2e against real Postgres lives in `e2e/news-feed.spec.ts`)
 - [x] T-024 (e2e against real Postgres in XNU-13, `e2e/affiliate-side.spec.ts` AC-037.1: finance sets the R$ 20,00 sign-up commission on the real screen, the affiliate activates a code and copies the link, another person opening `/criar-conta?ref=` has the click recorded, the sign-up through it creates the pending commission, finance approves it, and the payout request above the balance is refused while the within-balance one is stored and stays after leaving and coming back)
@@ -137,7 +137,7 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/web`, and the
 - [ ] T-118
 - [ ] T-119
 - [ ] T-120
-- [ ] T-121
+- [x] T-121 (XNU-13: protocol link and calendar token proven on the real stack, `e2e/modules-sharing.spec.ts` — AC-030.1 a sessionless visitor sees the shared protocol read-only with name, dose, and time, and revoking the link stops it from opening; AC-045.1 the active calendar token feeds the next seven days with substance and time, and revoking it stops the feed; API/flow level in `packages/adapters/src/sharing-flow.test.ts`)
 - [ ] T-122
 - [x] T-123 (XNU-13: news with the five fields proven on the real stack, `e2e/news-feed.spec.ts` — AC-036.1 a visitor sees title, date, source, and summary on the public feed, and FR-036 the same published feed opens inside the account at `/noticias`, a scheduled item stays hidden until its time, and a withdrawn item leaves the feed)
 - [x] T-124 (XNU-13: affiliate code, link, click, commission at sign-up and payout proven on the real stack, `e2e/affiliate-side.spec.ts` AC-037.1 — the click on `/criar-conta?ref=` is recorded for the affiliate, the sign-up creates the pending commission of R$ 20,00, finance approves it, a payout request above the available balance is disabled, and the within-balance request is stored as requested and survives leaving and coming back)
