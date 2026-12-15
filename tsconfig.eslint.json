@@ -14,6 +14,7 @@
     "playwright.empty-catalog.config.ts",
     "playwright.guide-seed.config.ts",
     "playwright.site-cache.config.ts",
+    "playwright.catalog-ac.config.ts",
     "playwright.development.config.ts",
     "e2e/**/*.ts",
     "tools/tooling/test-setup.ts",

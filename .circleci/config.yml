@@ -261,6 +261,35 @@ jobs:
             EMPTY_CATALOG_MIGRATION_DATABASE_URL: postgres://xnurse:xnurse-ci@127.0.0.1:5433/xnurse
             EMPTY_CATALOG_DATABASE_URL: postgres://xnurse_api:xnurse-api-ci-pass@127.0.0.1:5433/xnurse
       - run:
+          name: Migrate the catalog-ac database
+          command: |
+            . ./tools/toolchain/environment.sh
+            bun run db:migrate
+          no_output_timeout: 20m
+          environment:
+            MIGRATION_DATABASE_URL: postgres://xnurse:xnurse-ci@127.0.0.1:5436/xnurse
+            DATABASE_URL: postgres://xnurse_api:xnurse-api-ci-pass@127.0.0.1:5436/xnurse
+      - run:
+          name: Build the public site for catalog-ac browser tests
+          command: |
+            . ./tools/toolchain/environment.sh
+            bun run --filter @x-nurse/site build --webpack
+          no_output_timeout: 20m
+          environment:
+            NODE_ENV: production
+            API_ORIGIN: http://127.0.0.1:8988
+            NEXT_PUBLIC_APP_URL: http://127.0.0.1:5376
+            NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3300
+      - run:
+          name: End-to-end tests of the home and catalog acceptance criteria
+          command: |
+            . ./tools/toolchain/environment.sh
+            timeout --signal=TERM --kill-after=10s 30m bun run e2e:catalog-ac
+          no_output_timeout: 20m
+          environment:
+            MIGRATION_DATABASE_URL: postgres://xnurse:xnurse-ci@127.0.0.1:5436/xnurse
+            DATABASE_URL: postgres://xnurse_api:xnurse-api-ci-pass@127.0.0.1:5436/xnurse
+      - run:
           name: Bun-hosted development browser smoke
           command: |
             . ./tools/toolchain/environment.sh

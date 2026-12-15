@@ -171,6 +171,21 @@ jobs:
           --health-interval 2s
           --health-timeout 3s
           --health-retries 30
+      # XNU-72: a fifth database for the catalog-ac suite. The published count there is exact,
+      # so no other suite may publish into this database.
+      postgres-catalog-ac:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: xnurse
+          POSTGRES_PASSWORD: xnurse-ci
+          POSTGRES_DB: xnurse
+        ports:
+          - 5436:5432
+        options: >-
+          --health-cmd "pg_isready -U xnurse -d xnurse"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
       mailpit:
         image: axllent/mailpit:v1.34.1
         ports:
@@ -328,6 +343,32 @@ jobs:
           . ./tools/toolchain/environment.sh
           bun run e2e:empty-catalog
 
+      - name: Migrate the catalog-ac database
+        env:
+          MIGRATION_DATABASE_URL: postgres://xnurse:xnurse-ci@127.0.0.1:5436/xnurse
+          DATABASE_URL: postgres://xnurse_api:xnurse-api-ci-pass@127.0.0.1:5436/xnurse
+        run: |
+          . ./tools/toolchain/environment.sh
+          bun run db:migrate
+
+      - name: Build the public site for catalog-ac browser tests
+        env:
+          NODE_ENV: production
+          API_ORIGIN: http://127.0.0.1:8988
+          NEXT_PUBLIC_APP_URL: http://127.0.0.1:5376
+          NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3300
+        run: |
+          . ./tools/toolchain/environment.sh
+          bun run --filter @x-nurse/site build --webpack
+
+      - name: End-to-end tests of the home and catalog acceptance criteria
+        env:
+          MIGRATION_DATABASE_URL: postgres://xnurse:xnurse-ci@127.0.0.1:5436/xnurse
+          DATABASE_URL: postgres://xnurse_api:xnurse-api-ci-pass@127.0.0.1:5436/xnurse
+        run: |
+          . ./tools/toolchain/environment.sh
+          bun run e2e:catalog-ac
+
       - name: Bun-hosted development browser smoke
         env:
           E2E_APPLICATION_RUNTIME: bun
@@ -350,6 +391,7 @@ jobs:
             playwright-report-empty-catalog/
             playwright-report-guide-seed/
             playwright-report-site-cache/
+            playwright-report-catalog-ac/
             playwright-report-development/
           retention-days: 7
 

@@ -80,7 +80,9 @@ export default defineConfig({
   // The site-cache suite (XNU-165) keeps the site's tagged data cache ON, so this
   // config — which turns it off — must not pick its spec up; only
   // playwright.site-cache.config.ts (bun run e2e:site-cache) may run it.
-  testIgnore: ['empty-catalog/**', 'guide-seed/**', 'development/**', 'site-cache/**'],
+  // The catalog-ac suite (XNU-72) owns an isolated database with an exact published count;
+  // `bun run e2e:catalog-ac` runs it, and this config must not pick its spec up.
+  testIgnore: ['empty-catalog/**', 'guide-seed/**', 'development/**', 'site-cache/**', 'catalog-ac/**'],
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,

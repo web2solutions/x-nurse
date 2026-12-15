@@ -142,3 +142,26 @@ Corrections inside the approved scope; no new functional requirements.
 - [x] The home hero no longer shows an invented household, doses, or stock figures; a three-step "Como funciona" panel replaces it. The catalog section is labelled "Publicados no catálogo" instead of claiming a ranking, lists only products a catalog page lists, and category links go to the catalog of their products (FR-001).
 - [ ] T-008 and T-009 stay open: AC-001.1 and AC-002.1 to AC-002.3 still need their own e2e.
 
+## Home and catalog ACs (2026-12-14, XNU-72)
+
+- [x] AC-002.1 and AC-002.3 proven by `e2e/catalog-ac/catalog-ac.spec.ts`
+  (`bun run e2e:catalog-ac`), on a database no other suite publishes into, through
+  the real site, the real API, and real Postgres; AC-002.4 stays proven by
+  `e2e/empty-catalog`.
+- [ ] AC-001.1 — spec/code divergence, owner decision needed. The criterion says a
+  home search for "bpc" lands on the peptide catalog filtered by the term; the
+  approved public experience (XNU-87, XNU-139) opens the matching record (the
+  product page), or — with no match — the site search page `/busca?q=…`. The
+  current behavior is pinned by `e2e/catalog-ac/catalog-ac.spec.ts` so the
+  reconciliation is verifiable. Mitigation: the owner amends AC-001.1 to the
+  approved behavior, or asks for a behavior change; until then the box stays
+  unchecked and the test title names the divergence.
+- [ ] AC-002.2 — blocked on the peptide import. The only specified runtime source
+  of peptide synonyms is the x-synth import (006/T-001, XNU-73 with the owner; the
+  `XSynthCatalogSource` adapter of T-007/T-008 is not built), and the operator
+  catalog API intentionally has no synonym field (006 §8: synonyms live on the
+  import profile). Mitigation: land the x-synth source and the CI seed step
+  (006/T-032), then add the "PL 14736" e2e here.
+- [ ] T-008 and T-009 stay open until AC-001.1 and AC-002.2 resolve; the home and
+  catalog pages themselves exist and the three provable ACs pass.
+
