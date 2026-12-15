@@ -169,8 +169,10 @@ test('AC-015.5 the request log of a meal has neither the food name nor a nutrien
   await expect.poll(() => readFileSync(logFile, 'utf8')).toContain('/v1/app/nutrition/diary 201');
   const log = readFileSync(logFile, 'utf8');
   expect(log).not.toContain('Nome secreto e2e 987');
-  expect(log).not.toContain('987');
-  expect(log).not.toContain('654');
+  // Whole-word amounts: a bare substring can appear inside a request-id UUID (hex), which made
+  // this assertion flaky — the privacy rule is about the nutrient amount, never the request id.
+  expect(log).not.toMatch(/\b987\b/u);
+  expect(log).not.toMatch(/\b654\b/u);
 });
 
 test('AC-015.6 the export carries the diary; deleting the account removes it', async ({ request }) => {
