@@ -38,7 +38,8 @@ test('AC-040.1 AC-041.1 public protocol link and calendar token, revoked on dema
   // The protocol link: generated once, opened by a sessionless visitor, revoked (AC-040.1).
   await page.getByRole('link', { name: 'Compartilhar' }).first().click();
   await page.getByLabel('Protocolo').selectOption({ label: product.name });
-  await page.getByRole('button', { name: 'Gerar link' }).click();
+  // Exact: the calendar card offers its own "Gerar link dos próximos 7 dias: …" button.
+  await page.getByRole('button', { name: 'Gerar link', exact: true }).click();
   await expect(page.getByRole('status')).toHaveText('Link do protocolo pronto.');
   const linkRow = page.getByTestId('link-row').filter({ hasText: product.name });
   await expect(linkRow).toContainText('Ativo');
