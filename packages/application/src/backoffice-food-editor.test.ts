@@ -151,6 +151,7 @@ describe('BackofficeFoodEditor (008/FR-012, FR-016, T-029)', () => {
       at: new Date('2026-12-15T12:00:00Z'),
       from: '127.0.0.1 test',
       result: 'allowed',
+      justification: null,
     }]);
   });
 
