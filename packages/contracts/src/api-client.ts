@@ -75,6 +75,10 @@ import {
   type ExchangeRatesView, type JobRerunView, type JobStatusView, type ManualRateInput,
   type SiteRefreshStateView, type SiteRefreshStatusView,
 } from './operations';
+import {
+  alertPreferenceSchema, alertsPaths, deviceListSchema, feedSchema, pushKeySchema,
+  type AlertPreferenceView, type DeviceItemView, type FeedView, type RegisterDeviceInput,
+} from './alerts';
 import ApiFailure from './api-failure';
 import {
   adminOperatorListSchema, adminOperatorSchema, operatorInviteResultSchema, operatorPaths,
@@ -1896,6 +1900,48 @@ export default class ApiClient {
       headers: { accept: 'application/json', 'content-type': 'application/json', ...headers },
       body: JSON.stringify(body),
     });
+  }
+
+  /** The group's facts of one local day, newest first (001/FR-025, AC-025.1). */
+  async feed(token: string, day: string): Promise<FeedView> {
+    return feedSchema.parse(await this.#get(`${alertsPaths.feed}?day=${day}`, token));
+  }
+
+  /** The account's alert preference; the default reads alerts off (001/FR-047). */
+  async alertPreference(token: string): Promise<AlertPreferenceView> {
+    return alertPreferenceSchema.parse(await this.#get(alertsPaths.preference, token));
+  }
+
+  /** Saves the account's alert preference (AC-047.1). */
+  async saveAlertPreference(
+    token: string,
+    input: AlertPreferenceView,
+  ): Promise<AlertPreferenceView> {
+    const body = await this.#post(alertsPaths.preference, input, ApiClient.#bearer(token), 'PUT');
+    return alertPreferenceSchema.parse(body);
+  }
+
+  /** The VAPID public key for the PushManager subscription; null when push is off. */
+  async pushKey(): Promise<string | null> {
+    const body = await this.#call(alertsPaths.pushKey, { headers: { accept: 'application/json' } });
+    return pushKeySchema.parse(body).publicKey;
+  }
+
+  /** The account's device registrations (002/FR-011). */
+  async devices(token: string): Promise<DeviceItemView[]> {
+    return deviceListSchema.parse(await this.#get(alertsPaths.devices, token)).devices;
+  }
+
+  /** Registers (or refreshes) a device push subscription (002/FR-011). */
+  async registerDevice(token: string, input: RegisterDeviceInput): Promise<DeviceItemView[]> {
+    const body = await this.#post(alertsPaths.devices, input, ApiClient.#bearer(token));
+    return deviceListSchema.parse(body).devices;
+  }
+
+  /** Removes a device registration (002/FR-011). */
+  async removeDevice(token: string, id: string): Promise<void> {
+    const path = catalogPath(alertsPaths.device, { id });
+    await this.#post(path, {}, ApiClient.#bearer(token), 'DELETE');
   }
 
   async #call(path: string, init: RequestInit): Promise<unknown> {

@@ -599,7 +599,7 @@ describe('api composition root', () => {
         jobs: { job: string }[];
       };
       expect(jobs.jobs.map((entry) => entry.job))
-        .toEqual(['training-drafts', 'site-refresh', 'exchange-rate']);
+        .toEqual(['training-drafts', 'site-refresh', 'exchange-rate', 'device-alerts']);
       const rerun = await call('POST', '/v1/admin/jobs/training-drafts/rerun', {}, root);
       expect(await rerun.json()).toMatchObject({ run: { status: 'succeeded', affected: 0 } });
       expect((await call('POST', '/v1/admin/jobs/unknown/rerun', {}, root)).status).toBe(404);

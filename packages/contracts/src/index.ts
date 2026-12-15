@@ -454,3 +454,11 @@ export type {
   ExchangeRateView, ExchangeRatesView, JobRerunView, JobStatusView, ManualRateInput,
   ScheduledRunView,
 } from './operations';
+export {
+  alertPreferenceSchema, alertsPaths, deviceAlertRunSchema, deviceListSchema, deviceSchema,
+  feedFactSchema, feedQuerySchema, feedSchema, pushKeySchema, registerDeviceSchema,
+} from './alerts';
+export type {
+  AlertPreferenceView, DeviceAlertRunView, DeviceItemView, FeedFactView, FeedView,
+  RegisterDeviceInput,
+} from './alerts';

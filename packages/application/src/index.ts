@@ -358,3 +358,21 @@ export type {
   PublicSharingLookup,
   SharingStore,
 } from './sharing-desk';
+export { default as GroupFeed } from './group-feed';
+export { default as AlertPreferences } from './alert-preferences';
+export type { PreferenceResult } from './alert-preferences';
+export { default as DeviceAlerts } from './device-alerts';
+export type { DeviceAlertRun } from './device-alerts';
+export type {
+  ActiveDevice,
+  AlertsStore,
+  DeviceAlertJobStore,
+  DeviceView,
+  DueDose,
+  EnabledPreference,
+  FeedFact,
+  FeedFactKind,
+  FeedSource,
+  NewDevice,
+  PushSender,
+} from './alert-ports';

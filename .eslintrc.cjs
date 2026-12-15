@@ -10,6 +10,8 @@ module.exports = {
     'coverage/',
     'node_modules/',
     '*.cjs',
+    // Static web assets served as-is (the push service worker), not application code.
+    'apps/web/public/',
     // Shared React UI is linted by its own config once React lint rules land (M1).
     'packages/ui/src/components/',
     'packages/ui/src/index.tsx',

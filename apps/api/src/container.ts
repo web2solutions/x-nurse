@@ -15,7 +15,7 @@ import {
   PostgresScheduleStore, PostgresStackStore, RandomTokens, SystemClock, UuidSource,
   PostgresSiteRefreshQueue, HttpSiteCaller, PostgresJobRuns, HttpPtaxSource,
   FileGrantIssuer, PostgresFileStore, PostgresLabStore, PostgresOrderStore, PostgresProgressStore,
-  PostgresSharingStore,
+  PostgresSharingStore, PostgresAlertsStore, WebPushSender,
 } from '@x-nurse/adapters';
 import {
   AccountSearch, AccountSupport, AttemptLimits, AuditQuery, CatalogEditor, CloseAccount,
@@ -23,7 +23,7 @@ import {
   ComparisonPairs, LegalDocuments, AffiliateDesk, OperationsDesk, TrainingSessions,
   AffiliateProgram, SiteRefresh, HourlyRateRefresh,
   CustomerSessions, CustomerSignUp, DashboardSummary, DoseSchedule, GroupMembers,
-  GroupSettingsEditor,
+  GroupSettingsEditor, AlertPreferences, DeviceAlerts, GroupFeed,
   HealthReveals, InventoryKeeper, MemberDirectory, OperatorAdmin, OperatorSignIn, ProfileBook,
   LabBook, OrderDesk, ProgressBook, ProtocolDesk, SharingDesk,
   type AuthPorts,
@@ -33,12 +33,13 @@ import {
   coachPaths, groupPaths, inventoryPaths, memberPaths, nutritionPaths, operatorPaths, profilePaths,
   schedulePaths, stackPaths, trainingPaths, deletionPaths, feedbackPaths, contentPaths, pairPaths,
   legalPaths, affiliatePaths, operationsPaths,
-  labPaths, orderPaths, progressPaths, sharingPaths,
+  labPaths, orderPaths, progressPaths, sharingPaths, alertsPaths,
 } from '@x-nurse/contracts';
 import type { Sequelize } from 'sequelize';
 import ApiConfig, { type Env } from './api-config';
 import ApiServer from './api-server';
 import AdminAuthController from './admin-auth-controller';
+import AlertsController from './alerts-controller';
 import AuditController from './audit-controller';
 import AuthController from './auth-controller';
 import BackofficeReadsController from './backoffice-reads-controller';
@@ -232,6 +233,15 @@ export default class Container {
       store: operationsStore,
       clock,
     });
+    // Device alerts (001/FR-025, FR-047; 002/FR-011): the feed derives on read, the preference
+    // gates the tick, and without VAPID keys the sender is null — the feature stays off.
+    const alertsStore = new PostgresAlertsStore(this.sequelize);
+    const deviceAlertTick = new DeviceAlerts({
+      store: alertsStore,
+      sender: config.pushVapid === null ? null : new WebPushSender(config.pushVapid),
+      clock,
+      payload: { title: 'Lembrete de dose', body: 'Uma dose do grupo está na janela.' },
+    });
     const operations = new OperationsController(new OperationsDesk({
       store: operationsStore,
       jobs: [{
@@ -252,6 +262,14 @@ export default class Container {
         // POST /v1/jobs/exchange-rate.
         name: 'exchange-rate',
         run: () => hourlyRateRefresh.run(),
+      }, {
+        // The device-alerts tick (001/FR-047); pg_cron calls the same work through
+        // POST /v1/jobs/device-alerts.
+        name: 'device-alerts',
+        run: async () => {
+          const result = await deviceAlertTick.run();
+          return { affected: result.affected, failures: result.failures };
+        },
       }],
       ids: ports.ids,
       clock,
@@ -338,6 +356,19 @@ export default class Container {
       gate,
     );
     const coach = new CoachController({ sequelize: this.sequelize, gate, operators });
+    const alerts = new AlertsController(
+      new GroupFeed(alertsStore),
+      new AlertPreferences(alertsStore, ports.ids),
+      gate,
+      {
+        alerts: deviceAlertTick,
+        jobRuns: new PostgresJobRuns(this.sequelize),
+        jobSecret: config.jobSecret,
+        clock,
+        ids: ports.ids,
+      },
+      config.pushVapid?.publicKey ?? null,
+    );
     const memberStore = new PostgresMemberStore(this.sequelize);
     const members = new MemberController(
       new MemberDirectory(memberStore, memberStore, ports.tokens, clock, ports.ids),
@@ -559,6 +590,14 @@ export default class Container {
       .add('GET', operationsPaths.adminSiteRefresh, (request) => operations.siteRefreshStatus(request))
       .add('POST', operationsPaths.jobSiteRefresh, (request) => operations.sweepSiteRefresh(request))
       .add('POST', operationsPaths.jobExchangeRate, (request) => operations.refreshExchangeRate(request))
+      .add('GET', alertsPaths.feed, (request) => alerts.feed(request))
+      .add('GET', alertsPaths.preference, (request) => alerts.preference(request))
+      .add('PUT', alertsPaths.preference, (request) => alerts.savePreference(request))
+      .add('GET', alertsPaths.pushKey, () => Promise.resolve(alerts.pushKey()))
+      .add('GET', alertsPaths.devices, (request) => alerts.devices(request))
+      .add('POST', alertsPaths.devices, (request) => alerts.registerDevice(request))
+      .add('DELETE', alertsPaths.device, (request) => alerts.removeDevice(request))
+      .add('POST', alertsPaths.jobDeviceAlerts, (request) => alerts.runDeviceAlerts(request))
       .add('GET', operationsPaths.adminRates, (request) => operations.rates(request))
       .add('POST', operationsPaths.adminRates, (request) => operations.setManualRate(request))
       .add('GET', backofficePaths.adminDashboard, (request) => reads.dashboard(request))
