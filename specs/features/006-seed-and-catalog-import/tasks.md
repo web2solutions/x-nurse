@@ -2,7 +2,7 @@
 
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
-- **Last updated:** 2026-12-06
+- **Last updated:** 2026-12-15
 
 Start after M1 delivers persistence (XNU-21), the operator and account use cases of specs 001 and 003, and file storage. Linear tracks the work (milestone M2, label "006 Seed and import"). This file only traces the requirements to tests.
 
@@ -47,6 +47,7 @@ Write each test before the code that makes it pass, and check a box only when it
 | T-033 | Playwright tests after T-032: both test accounts sign in through the customer app and the backoffice, the super admin is asked to enroll a second factor (AC-001.1, AC-015.1); a published imported product shows on the site and a draft does not (AC-003.1); an imported food is searchable in the customer app (AC-021.1) | FR-001, FR-003, FR-015, FR-021, NFR-005 | T-032, S1, S2, 008/T-104 food search | `e2e/seed.spec.ts`, tests titled `AC-001.1 …`, `AC-003.1 …`, `AC-015.1 …`, and `AC-021.1 …`, green in the CI e2e job; box unchecked until then |
 | T-034 | Seed the committed steroid and supplement snapshot and the x-synth food snapshot. Extend the product with the import profile. Publish them on separate site catalogs. Public text is generated and does not copy source prose | FR-021, FR-022, AC-022.1, AC-022.2, AC-022.3, 005/FR-002 | — | `pnpm seed` writes both files; `e2e/catalog-seed.spec.ts` shows a steroid, a supplement, and a searchable food |
 | T-035 | Seed twelve confirmed local customers and, when the migration URL is set, the operator. Each customer stocks three peptides, two steroids, and three supplements, and has a meal day, a training plan, confirmed doses, one pending dose, a finished session, measurements, and fourteen weight days. Development sign-in forms open filled with that account | FR-023, AC-023.1, AC-023.2, AC-023.3 | T-034 | `tools/seed/src/usage-demo.test.ts` on PGlite; the sign-in modules contain the demo account |
+| T-036 | Playwright proof of the SARM, supply, and stack seed: each SARM is a published product of type SARM and each supply of type supply; the public stack read keeps a stated dose range a minimum and a maximum; a member links to its product only when that product is published; a second run with the same files changes nothing | FR-024, AC-024.1, 005/FR-002 | T-034 | `e2e/stacks.spec.ts`, test titled `AC-024.1 …`, green in the CI e2e job on Postgres |
 
 ## Progress
 
@@ -85,6 +86,7 @@ Write each test before the code that makes it pass, and check a box only when it
 - [ ] T-033
 - [x] T-034
 - [x] T-035
+- [x] T-036 (XNU-72 fatia 2: `e2e/stacks.spec.ts` prova AC-024.1 na suíte principal do CI e2e contra Postgres real)
 
 ## Done when
 
