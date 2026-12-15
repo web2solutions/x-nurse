@@ -3,7 +3,7 @@
 - **Standard:** OWASP Application Security Verification Standard 4.0.3, Level 2 (decision 0005, constitution X)
 - **Scope:** `apps/api`, `apps/site`, `apps/web`, `apps/backoffice-web`, `tools/seed`, and the shared packages
 - **Owner:** Eduardo Almeida
-- **Last updated:** 2026-12-06 (XNU-36)
+- **Last updated:** 2026-12-15 (XNU-70; verification run recorded in `verification/2026-12-15/`)
 
 This file maps each applicable Level 2 requirement to the control that meets it and to the task
 or test that proves it. Requirement text is paraphrased. Task references use `spec/T-id`
@@ -338,9 +338,16 @@ tasks. No row is a gap any more.
 | G-10 | 2.8.4, 2.8.5 | A captured second-factor code is replayed within its window | Store the last accepted time step per operator and refuse a code at or before it; log and audit the refusal | 002/FR-005 AC-005.4, 003/AC-002.4; 002/T-108, 003/T-128 |
 | G-11 | All | Rows stay "Planned" forever | Spec 002 closes only when every row is closed or N/A; CI runs the ZAP baseline (005/T-029) | 002 tasks "Done when" |
 
-## 16. Changelog
+## 16. Verification runs
+
+| Date | Run | Result |
+| --- | --- | --- |
+| 2026-12-15 | Dependency audit, secret scan, ZAP baseline against the four apps on the local stack (XNU-70) | `bun audit` clean (855 packages), secret scan exit 0, API 0 FAIL/1 env-artifact WARN with 14.4.3–14.4.6 headers verified; site/web/backoffice send no security headers in local dev, confirming the Planned rows whose proofs are 005/T-029 and 003/T-101. Full evidence in `verification/2026-12-15/` |
+
+## 17. Changelog
 
 | Date | Change | Author |
 | --- | --- | --- |
 | 2026-12-06 | Created: Level 2 mapping, gaps G-01 to G-11 (XNU-36) | Claude for Eduardo Almeida |
 | 2026-12-06 | Owner approved all mitigations; G-01 to G-11 closed into specs, tasks, and decision 0006 (XNU-36) | Claude for Eduardo Almeida |
+| 2026-12-15 | Verification run of 2026-12-15 recorded; evidence files under `verification/2026-12-15/` (XNU-70) | Kimi for Eduardo Almeida |
