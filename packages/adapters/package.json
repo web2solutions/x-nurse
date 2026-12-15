@@ -13,6 +13,7 @@
     "operator:create": "bun --no-orphans --no-env-file --preload ../../tools/toolchain/runtime.cjs --preload ../../tools/tooling/optional-env.mjs src/operator-cli.ts",
     "import:programs": "bun --no-orphans --no-env-file --preload ../../tools/toolchain/runtime.cjs --preload ../../tools/tooling/optional-env.mjs src/import-programs-cli.ts",
     "import:foods": "bun --no-orphans --no-env-file --preload ../../tools/toolchain/runtime.cjs --preload ../../tools/tooling/optional-env.mjs src/import-foods-cli.ts",
+    "import:glossary": "bun --no-orphans --no-env-file --preload ../../tools/toolchain/runtime.cjs --preload ../../tools/tooling/optional-env.mjs src/import-glossary-cli.ts",
     "seed:guide": "bun --no-orphans --no-env-file --preload ../../tools/toolchain/runtime.cjs --preload ../../tools/tooling/optional-env.mjs src/import-guides-cli.ts"
   },
   "dependencies": {

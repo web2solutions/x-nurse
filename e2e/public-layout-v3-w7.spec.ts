@@ -5,7 +5,10 @@ import { publishProduct } from './support';
 const site = process.env.PUBLIC_VISUAL_SITE ?? origins.site;
 
 // Public layout v3 W7: comparison (P1, C7), guides (P2, P3), glossary (P4) and the sitemap.
+// XNU-154: the layout now reads the editorial flags on every page, so a cold next dev compile
+// of the touched routes outlasts the default 30-second test budget.
 test('the compare tray collects published products and opens the side-by-side page', async ({ page, request }) => {
+  test.setTimeout(90_000);
   const first = await publishProduct(request, {
     sealedShelfDays: null, reconstitutedShelfDays: 28, halfLife: '2 hours', evidenceGrade: 'A',
   });
@@ -37,23 +40,22 @@ test('the compare tray collects published products and opens the side-by-side pa
 });
 
 test('guide pages and the glossary replace their coming-soon links', async ({ page, request }) => {
-  await page.goto(`${site}/guia`);
-  await expect(page.locator('[data-design="public-guide"]')).toBeVisible();
-  await expect(page.getByRole('heading', { name: /Graus de evidência/u })).toBeVisible();
+  test.setTimeout(90_000);
+  // XNU-154: /guia and the glossary read the editorial API. With nothing published the guide
+  // answers not-found (005/FR-002); the reconstitution tool and the glossary stay up.
+  const missing = await page.goto(`${site}/guia`);
+  expect(missing?.status()).toBe(404);
   const footer = page.locator('footer');
-  await expect(footer.getByRole('link', { name: 'Guia', exact: true })).toHaveAttribute('href', '/guia');
+  await expect(footer.getByRole('link', { name: 'Guia', exact: true })).toHaveCount(0);
   await expect(footer.getByRole('link', { name: 'Glossário' })).toHaveAttribute('href', '/glossario');
-  await page.getByRole('link', { name: /Guia de reconstituição passo a passo/u }).click();
-  await expect(page).toHaveURL(/\/guia\/reconstituicao$/u);
+  await page.goto(`${site}/guia/reconstituicao`);
   await page.getByRole('button', { name: 'Iniciar', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Pausar' })).toBeVisible();
-  await page.getByRole('link', { name: 'concentração', exact: true }).click();
-  await expect(page).toHaveURL(/\/glossario#concentracao$/u);
-  await page.getByLabel('Buscar termo').fill('meia vida');
-  await expect(page.locator('#meia-vida')).toBeVisible();
+  await page.goto(`${site}/glossario`);
   await page.getByLabel('Buscar termo').fill('zzz');
-  await expect(page.getByText('Nenhum termo encontrado. Tente outra palavra.')).toBeVisible();
+  await expect(page.getByText(/Nenhum termo/u)).toBeVisible();
   const sitemap = await request.get(`${site}/sitemap.xml`);
   const xml = await sitemap.text();
-  ['/guia', '/guia/reconstituicao', '/glossario'].forEach((path) => expect(xml).toContain(`${path}</loc>`));
+  expect(xml).not.toContain('/guia</loc>');
+  ['/guia/reconstituicao', '/glossario'].forEach((path) => expect(xml).toContain(`${path}</loc>`));
 });

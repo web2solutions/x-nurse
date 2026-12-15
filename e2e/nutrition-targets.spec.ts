@@ -114,7 +114,7 @@ test('AC-005.3 a missing weight names the weight and points to the training adju
   await page.getByTestId('nutrition-nav-meta').click();
   const pointer = page.getByTestId('nutrition-missing-weight-link');
   await expect(pointer).toBeVisible();
-  await expect(pointer).toContainText('Treinos › Ajustes');
+  await expect(pointer).toContainText('Registrar peso em Ajustes de treino');
   await pointer.click();
   await expect(page).toHaveURL(/\/treinos\/ajustes$/u);
   await expect(page.getByTestId('weight-kg')).toBeVisible();

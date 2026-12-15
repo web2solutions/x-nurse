@@ -1,6 +1,6 @@
 import {
-  createSequelize, ImportGuidesCli, peptideGuideSeedFile, peptideInsightsSeedFile,
-  peptideVialSeedFile,
+  createSequelize, glossarySeedFile, ImportGlossaryCli, ImportGuidesCli,
+  peptideGuideSeedFile, peptideInsightsSeedFile, peptideVialSeedFile,
 } from '@x-nurse/adapters';
 import Container from './container';
 
@@ -17,6 +17,13 @@ if (process.env.GUIDE_SEED !== 'off') {
     process.stderr.write(seeded.out);
     await container.close();
     process.exit(seeded.code);
+  }
+  // XNU-154: the in-house glossary as drafts (origin 'import'); matched by slug, idempotent.
+  const glossary = await new ImportGlossaryCli(createSequelize).run(process.env, glossarySeedFile);
+  if (glossary.code !== 0) {
+    process.stderr.write(glossary.out);
+    await container.close();
+    process.exit(glossary.code);
   }
 }
 const { host, port } = container.config;

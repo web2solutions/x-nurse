@@ -191,6 +191,10 @@ export { default as AccountSupport } from './account-support';
 export { default as FeedbackDesk, feedbackCategories, feedbackStates } from './feedback';
 export { default as ContentCategories, categoryKinds } from './content-categories';
 export { default as EditorialDesk, editorialKinds, editorialSpecs } from './editorial';
+export { default as GlossaryImporter } from './glossary-import';
+export type {
+  GlossaryImportResult, GlossaryImportStore, GlossarySeed, GlossarySeedTerm,
+} from './glossary-import';
 export { default as ComparisonPairs, pairLimit } from './comparison-pairs';
 export { default as LegalDocuments, legalKinds } from './legal-documents';
 export { default as AffiliateDesk } from './affiliate-desk';

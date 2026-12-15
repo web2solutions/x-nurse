@@ -6,6 +6,7 @@ import { SiteHeader } from '../components/site-header';
 import { SiteFooter } from '../components/site-footer';
 import { catalogsFromRecords } from '../lib/search';
 import { loadSearchRecords } from '../lib/search-data';
+import { publishedArticles, publishedNews } from '../lib/editorial';
 
 const inter = localFont({
   src: [
@@ -39,13 +40,15 @@ export const dynamic = 'force-dynamic';
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const records = await loadSearchRecords();
   const catalogs = catalogsFromRecords(records);
+  // 005/FR-002: the guide and the news join the navigation only with a published item.
+  const [articles, news] = await Promise.all([publishedArticles(), publishedNews()]);
   return (
     <html lang="pt-BR">
       <body className={`${inter.variable} ${orbitron.variable} public-site flex min-h-dvh flex-col`}>
         <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground">Pular para o conteúdo</a>
-        <SiteHeader catalogs={catalogs} records={records} />
+        <SiteHeader catalogs={catalogs} records={records} guide={articles.length > 0} />
         <div id="conteudo" className="flex flex-1 flex-col">{children}</div>
-        <SiteFooter catalogs={catalogs} />
+        <SiteFooter catalogs={catalogs} guide={articles.length > 0} news={news.length > 0} />
       </body>
     </html>
   );

@@ -71,7 +71,7 @@ const records = buildSearchIndex({
   }],
   stacks: [stack],
   terms: [{
-    id: 'diluente', term: 'Diluente', group: 'Preparo', text: 'Líquido usado na reconstituição.',
+    id: 'diluente', term: 'Diluente', text: 'Líquido usado na reconstituição.', haystack: 'diluente liquido usado na reconstituicao.',
   }],
 });
 

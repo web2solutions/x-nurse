@@ -5,7 +5,7 @@ import {
   categoryName, localText, productHref, sectionOf,
 } from './catalog';
 import { routeLabel } from './catalog-query';
-import type { GlossaryTerm } from './glossary';
+import type { SiteTerm } from './editorial';
 
 /** Public kinds a person can search. Pages and glossary sit beside the catalogs. */
 export const searchKinds = [
@@ -196,15 +196,15 @@ function foodRecord(food: PublicFoodSummary): SearchRecord | null {
   };
 }
 
-function termRecord(term: GlossaryTerm): SearchRecord {
+function termRecord(term: SiteTerm): SearchRecord {
   return {
     id: `glossario:${term.id}`,
     kind: 'glossario',
     title: term.term,
     href: `/glossario#${term.id}`,
-    hint: `Glossário · ${term.group}`,
+    hint: 'Glossário',
     snippet: clip(term.text, 180),
-    keywords: fold(term.text),
+    keywords: term.haystack,
   };
 }
 
@@ -213,8 +213,10 @@ export function buildSearchIndex(source: {
   products: Product[];
   categories: Category[];
   stacks: StackSummary[];
-  terms: GlossaryTerm[];
+  terms: SiteTerm[];
   foods?: PublicFoodSummary[];
+  /** False while no guide article is published (005/FR-002): /guia stays out of the results. */
+  guide?: boolean;
 }): SearchRecord[] {
   return [
     ...source.products.flatMap((product) => {
@@ -227,7 +229,7 @@ export function buildSearchIndex(source: {
     }),
     ...source.stacks.map(stackRecord),
     ...source.terms.map(termRecord),
-    ...pages,
+    ...pages.filter((page) => page.id !== 'pagina:guia' || source.guide !== false),
   ];
 }
 
