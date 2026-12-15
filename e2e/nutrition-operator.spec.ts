@@ -203,6 +203,30 @@ test('AC-016.1 both calorie values are visible; confirming keeps the value throu
   await expect(page.getByTestId(`provenance-panel-${foodId}`)).toHaveCount(0);
   await page.getByTestId(`provenance-${foodId}`).click();
   await expect(page.getByTestId('prov-field-calories')).toContainText('confirmado');
+  // XNU-172 (decision 0019 item 14): the screen names the confirmer, and the row plus the
+  // audit event are in Postgres.
+  await expect(page.getByTestId('prov-confirmer-calories')).toContainText(email);
+  const proof = await db();
+  try {
+    const stored = await proof.query<{
+      confirmed_by: string; confirmed_at: Date; email: string;
+    }>(
+      `SELECT c.confirmed_by::text, c.confirmed_at, o.email
+       FROM food_confirmations c JOIN operators o ON o.id = c.confirmed_by
+       WHERE c.food_id = $1 AND c.field = 'calories'`,
+      [foodId],
+    );
+    expect(stored.rows[0]!.email).toBe(email);
+    const audited = await proof.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM audit_events a
+       JOIN operators o ON o.id::text = a.operator_id
+       WHERE a.action = 'catalog:write' AND a.target = $1 AND o.email = $2 AND a.result = 'allowed'`,
+      [`food:${foodId}:confirm`, email],
+    );
+    expect(audited.rows[0]!.n).toBe(1);
+  } finally {
+    await proof.end();
+  }
 
   // A later import with yet another snapshot value keeps the confirmed working value.
   expect(importFoods(foodSnapshotFile([{

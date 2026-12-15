@@ -220,6 +220,9 @@ export const provenanceFieldSchema = z.object({
   confirmed: z.boolean(),
   conflict: z.boolean(),
   gap: z.boolean(),
+  /** Who confirmed and when (decision 0019 item 14); null before the author was recorded. */
+  confirmedBy: z.string().nullable(),
+  confirmedAt: z.string().nullable(),
 });
 
 export const provenanceSchema = z.object({

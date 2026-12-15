@@ -139,6 +139,32 @@ describe('nutrition stores on Postgres (008/T-102, FR-001..FR-016)', () => {
     await expect(store.listedFoodIds()).resolves.toEqual([id('1')]);
   });
 
+  it('XNU-172: records the confirmer and keeps the first moment across later saves', async () => {
+    await database.query(
+      `INSERT INTO operators (id, email, password_hash, roles)
+       VALUES (:opId, 'editor@example.com', 'hash', '{catalog editor}')`,
+      { replacements: { opId: id('0b1') } },
+    );
+    const store = new PostgresFoodStore(database);
+    await store.save(food());
+    await store.save(food().withConfirmedField('calories', id('0b1')));
+    const first = await store.findById(id('1'));
+    const confirmation = first?.confirmationOf('calories');
+    expect(confirmation?.confirmedBy).toBe(id('0b1'));
+    expect(confirmation?.confirmedByEmail).toBe('editor@example.com');
+    expect(confirmation?.confirmedAt).toBeInstanceOf(Date);
+    // A later save that does not touch the confirmation keeps the first row: the author
+    // and the moment are the first confirmation, not the last edit (decision 0019 item 14).
+    await new Promise((resolve) => { setTimeout(resolve, 20); });
+    await store.save(new Food({ ...first!.props(), namePt: 'Arroz branco integral' }));
+    const second = await store.findById(id('1'));
+    expect(second?.confirmationOf('calories')).toEqual(confirmation);
+    // The member role never reads the operator identity.
+    const memberView = await store.memberReader().findById(id('1'));
+    expect(memberView?.isConfirmed('calories')).toBe(true);
+    expect(memberView?.confirmationOf('calories')?.confirmedBy).toBeNull();
+  });
+
   it('stores estimates apart and flips the state on accept', async () => {
     const store = new PostgresFoodStore(database);
     await store.save(food());
