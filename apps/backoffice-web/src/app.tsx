@@ -1,6 +1,7 @@
 import {
   createBrowserRouter, Navigate, RouterProvider,
 } from 'react-router';
+import { ToastViewport } from '@x-nurse/ui';
 import { OfficeShell } from './shell';
 import { LanguageProvider } from './language';
 import { OfficeSignIn } from './pages/sign-in';
@@ -22,6 +23,7 @@ import { AffiliatesPage } from './pages/affiliates';
 import { JobsPage, RatesPage } from './pages/operations';
 import { DeletionsPage } from './pages/deletions';
 import { AcceptInvitePage } from './pages/accept-invite';
+import { officeToasts } from './toasts';
 
 // A data router (not <BrowserRouter>) so screens can block navigation with unsaved changes.
 const router = createBrowserRouter([
@@ -62,6 +64,7 @@ export function App() {
     <LanguageProvider>
       <OfficeSessionProvider>
         <RouterProvider router={router} />
+        <ToastViewport toasts={officeToasts} />
       </OfficeSessionProvider>
     </LanguageProvider>
   );

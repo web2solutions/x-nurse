@@ -3,7 +3,7 @@ import {
 } from 'react';
 import { Eye, EyeOff, ShieldAlert } from 'lucide-react';
 import {
-  Button, ConfirmDialog, Select, StatusBadge,
+  Button, ConfirmDialog, MaskedField, Select, StatusBadge,
 } from '@x-nurse/ui';
 import {
   ApiFailure, type RevealedContent, type RevealKind, type RevealsListingView, type SealedItemView,
@@ -200,7 +200,7 @@ export function HealthRevealPanel({
                   ))}
                 </dl>
               ) : (
-                <p className="mt-1 font-mono text-xs text-subtle" aria-label={t('Conteúdo oculto', 'Hidden content')}>••••••••</p>
+                <MaskedField className="mt-1" hiddenLabel={t('Conteúdo oculto', 'Hidden content')} />
               )}
             </li>
           );

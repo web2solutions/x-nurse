@@ -4,6 +4,7 @@ import {
 import { Navigate, Outlet } from 'react-router';
 import type { AdminSession } from '@x-nurse/contracts';
 import { api, onApiActivity } from './api';
+import { sessionEndedToast } from './toasts';
 
 /** The server ends an operator session after 30 minutes without action (003/FR-002). */
 export const SESSION_LIFETIME_MS = 30 * 60 * 1000;
@@ -40,6 +41,7 @@ export function OfficeSessionProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     if (token) {
       await api.adminSignOut(token).catch(() => undefined);
+      sessionEndedToast(false);
     }
     setSession(null);
     setExpiresAt(null);
@@ -55,6 +57,7 @@ export function OfficeSessionProvider({ children }: { children: ReactNode }) {
     } catch {
       setSession(null);
       setExpiresAt(null);
+      sessionEndedToast(true);
       return false;
     }
   }, [token]);

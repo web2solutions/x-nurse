@@ -39,6 +39,7 @@
     "install:frozen": "bun --no-env-file --no-orphans --preload ./tools/toolchain/runtime.cjs tools/toolchain/install.mjs"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-angular": "21.3.0",
     "@playwright/test": "1.65.2",
