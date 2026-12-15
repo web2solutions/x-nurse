@@ -1,8 +1,8 @@
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import {
-  Apple,
+  Apple, Bell,
   CalendarDays, ClipboardList, Dumbbell, FlaskConical, Home, LineChart, LogOut,
-  Gift, MessageSquare, Newspaper, Package, Receipt, Settings, Sparkles, Trophy,
+  Gift, MessageSquare, Newspaper, Package, Receipt, Rss, Settings, Sparkles, Trophy,
   Share2, UserRound, Users,
 } from 'lucide-react';
 import {
@@ -13,6 +13,7 @@ import { useSession } from './session';
 
 const main: NavItem[] = [
   { href: '/hoje', label: 'Hoje', icon: <Home /> },
+  { href: '/feed', label: 'Feed', icon: <Rss /> },
   { href: '/agenda', label: 'Agenda', icon: <CalendarDays /> },
   { href: '/estoque', label: 'Estoque', icon: <Package /> },
   { href: '/treinos', label: 'Treinos', icon: <Dumbbell /> },
@@ -33,6 +34,7 @@ const account: NavItem[] = [
   { href: '/grupo', label: 'Grupo e membros', icon: <Users /> },
   { href: '/compartilhar', label: 'Compartilhar', icon: <Share2 /> },
   { href: '/configuracoes', label: 'Configurações', icon: <Settings /> },
+  { href: '/alertas', label: 'Alertas', icon: <Bell /> },
   { href: '/indicar', label: 'Indicar amigos', icon: <Gift /> },
   { href: '/feedback', label: 'Enviar feedback', icon: <MessageSquare /> },
 ];
@@ -64,7 +66,7 @@ export function CustomerShell() {
       Link={RouterLink}
       brand={<Logo />}
       nav={[{ items: main }, { title: 'Acompanhar', items: track }, { title: 'Conta', items: account }]}
-      mobileNav={[main[0]!, main[1]!, main[3]!, main[5]!]}
+      mobileNav={[main[0]!, main[2]!, main[4]!, main[6]!]}
       footer={(
         <div className="flex items-center gap-3 rounded-lg px-2 py-2">
           <Avatar name={email} />

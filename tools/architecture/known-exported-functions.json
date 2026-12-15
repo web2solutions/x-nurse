@@ -99,6 +99,13 @@
     "moveCommission",
     "movePayout"
   ],
+  "packages/domain/src/alert-preference.ts": [
+    "alertPreferenceErrors",
+    "alertWindowAllows",
+    "localInstant",
+    "localTimeOf",
+    "doseWindowOpened"
+  ],
   "packages/domain/src/audience.ts": [
     "authorize"
   ],

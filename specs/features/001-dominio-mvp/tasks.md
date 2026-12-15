@@ -60,7 +60,7 @@ The tasks below were checked before 2026-12-06. A check means the domain rule an
 - [ ] T-014 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
 - [ ] T-015 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
 - [ ] T-016 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
-- [ ] T-017 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [x] T-017 (feed and alert preference landed with e2e against real Postgres in XNU-62, `e2e/device-alerts.spec.ts` AC-025.1 and AC-047.1)
 - [ ] T-018 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
 - [ ] T-019 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
 - [ ] T-020 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
@@ -133,7 +133,7 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/web`, and the
 - [ ] T-114
 - [ ] T-115
 - [ ] T-116
-- [ ] T-117
+- [x] T-117 (XNU-62: feed derived on read — protocol started, dose confirmed, item reconstituted, expiry, low stock — and the per-account alert preference with window and lead; e2e `e2e/device-alerts.spec.ts` AC-025.1 (feed on the real screen) and AC-047.1 (preference on and off, job skips outside the window, no repeat per dose) against real Postgres with a real TLS push stub)
 - [ ] T-118
 - [ ] T-119
 - [ ] T-120

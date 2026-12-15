@@ -93,3 +93,6 @@ export { default as PostgresProgressStore } from './postgres-progress-store';
 export { default as PostgresLabStore } from './postgres-lab-store';
 export { default as PostgresOrderStore } from './postgres-order-store';
 export { default as PostgresSharingStore } from './postgres-sharing-store';
+export { default as PostgresAlertsStore } from './postgres-alerts-store';
+export { default as WebPushSender } from './web-push-sender';
+export type { VapidConfig } from './web-push-sender';
