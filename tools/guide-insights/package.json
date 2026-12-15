@@ -1,0 +1,15 @@
+{
+  "name": "@x-nurse/guide-insights",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "bun test --no-orphans --preload ../../tools/toolchain/runtime.cjs --isolate --timeout=120000",
+    "generate": "bun --no-orphans --no-env-file --preload ../../tools/toolchain/runtime.cjs --preload ../../tools/tooling/optional-env.mjs src/cli.ts",
+    "check": "bun --no-orphans --no-env-file --preload ../../tools/toolchain/runtime.cjs --preload ../../tools/tooling/optional-env.mjs src/cli.ts --check"
+  },
+  "dependencies": {
+    "@x-nurse/contracts": "workspace:*",
+    "zod": "4.6.7"
+  }
+}
