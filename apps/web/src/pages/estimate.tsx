@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from 'react';
 import {
-  Button, Card, CardContent, CardHeader, CardTitle, Field, Input, PageHeader,
+  Button, Card, CardContent, CardHeader, CardTitle, Field, Input, PageHeader, Select,
 } from '@x-nurse/ui';
 import { api } from '../api';
 import { MeasureBars } from '../measure-bars';
@@ -18,6 +18,22 @@ type Shown =
   | { kind: 'omitted'; reason: string }
   | { kind: 'refused'; reason: string };
 
+const frequencies = [
+  'diária',
+  'duas vezes ao dia',
+  'três vezes ao dia',
+  'dia sim dia não',
+  'semanal',
+  'duas vezes por semana',
+  '1 vezes por semana',
+  '2 vezes por semana',
+  '3 vezes por semana',
+  '4 vezes por semana',
+  '5 vezes por semana',
+  '6 vezes por semana',
+  '7 vezes por semana',
+];
+
 const reasons: Record<string, string> = {
   'missing-duration': 'Falta a duração. A estimativa não inventa um prazo.',
   'missing-dose': 'Falta a dose.',
@@ -29,10 +45,6 @@ const reasons: Record<string, string> = {
   'unconverted-iu': 'UI só entra para somatropina, HGH 191 e ocitocina.',
   'too-many-vials': 'A conta passa de 800 frascos e é recusada.',
 };
-
-function line(end: End): string {
-  return `${end.amountMg} mg · ${end.vials} frascos · ${end.costUsd} USD`;
-}
 
 /** A labeled estimate stored on the member. It is not a dose, an offer, or an order (XNU-114). */
 export function EstimatePage() {
@@ -101,9 +113,20 @@ export function EstimatePage() {
                 <Input id={id} name="dose" value={dose} autoComplete="off" onChange={(event) => setDose(event.target.value)} />
               )}
             </Field>
-            <Field label="Frequência" hint="A conta lê: diária, duas vezes ao dia, três vezes ao dia, dia sim dia não, semanal, duas vezes por semana, ou de 1 a 7 vezes por semana. Exemplo: diária.">
+            <Field label="Frequência">
               {(id) => (
-                <Input id={id} name="frequency" value={frequency} autoComplete="off" onChange={(event) => setFrequency(event.target.value)} />
+                <Select
+                  id={id}
+                  name="frequency"
+                  required
+                  value={frequency}
+                  onChange={(event) => setFrequency(event.target.value)}
+                >
+                  <option value="" disabled>Escolha</option>
+                  {frequencies.map((phrase) => (
+                    <option key={phrase} value={phrase}>{phrase}</option>
+                  ))}
+                </Select>
               )}
             </Field>
             <Field label="Duração" hint="Número e unidade: dias, semanas ou meses. Exemplo: 28 dias. Uma faixa usa hífen, como 4-8 semanas. Mês conta 30 dias.">
@@ -145,10 +168,18 @@ export function EstimatePage() {
               scale={Math.max(lowMg, highMg)}
               items={[
                 {
-                  key: 'low', label: 'Faixa baixa', value: lowMg, text: `${shown.low.amountMg} mg`,
+                  key: 'low',
+                  label: 'Faixa baixa',
+                  value: lowMg,
+                  text: `${shown.low.amountMg} mg`,
+                  testId: 'estimate-low',
                 },
                 {
-                  key: 'high', label: 'Faixa alta', value: highMg, text: `${shown.high.amountMg} mg`,
+                  key: 'high',
+                  label: 'Faixa alta',
+                  value: highMg,
+                  text: `${shown.high.amountMg} mg`,
+                  testId: 'estimate-high',
                 },
               ]}
             />
@@ -157,10 +188,18 @@ export function EstimatePage() {
               scale={Math.max(shown.low.vials, shown.high.vials)}
               items={[
                 {
-                  key: 'low', label: 'Faixa baixa', value: shown.low.vials, text: `${shown.low.vials} frascos`,
+                  key: 'low',
+                  label: 'Faixa baixa',
+                  value: shown.low.vials,
+                  text: `${shown.low.vials} frascos`,
+                  testId: 'estimate-low',
                 },
                 {
-                  key: 'high', label: 'Faixa alta', value: shown.high.vials, text: `${shown.high.vials} frascos`,
+                  key: 'high',
+                  label: 'Faixa alta',
+                  value: shown.high.vials,
+                  text: `${shown.high.vials} frascos`,
+                  testId: 'estimate-high',
                 },
               ]}
             />
@@ -169,15 +208,21 @@ export function EstimatePage() {
               scale={Math.max(lowCost, highCost)}
               items={[
                 {
-                  key: 'low', label: 'Faixa baixa', value: lowCost, text: `${shown.low.costUsd} USD`,
+                  key: 'low',
+                  label: 'Faixa baixa',
+                  value: lowCost,
+                  text: `${shown.low.costUsd} USD`,
+                  testId: 'estimate-low',
                 },
                 {
-                  key: 'high', label: 'Faixa alta', value: highCost, text: `${shown.high.costUsd} USD`,
+                  key: 'high',
+                  label: 'Faixa alta',
+                  value: highCost,
+                  text: `${shown.high.costUsd} USD`,
+                  testId: 'estimate-high',
                 },
               ]}
             />
-            <p data-testid="estimate-low">{`Faixa baixa: ${line(shown.low)}`}</p>
-            <p data-testid="estimate-high">{`Faixa alta: ${line(shown.high)}`}</p>
             {shown.low.priceUsed === 'second' || shown.high.priceUsed === 'second' ? (
               <p>Pelo menos uma faixa usou o segundo preço: 10 frascos ou mais, e ele é o menor.</p>
             ) : null}

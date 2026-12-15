@@ -55,7 +55,7 @@ test('AC-030.1 AC-030.2 AC-032.1 an order lands in the inventory and totals the 
   const dropped = page.getByTestId('order-row').filter({ hasText: '×1' });
   await expect(page.getByTestId('spending-month')).toContainText('US$ 176,00');
   await dropped.getByRole('button', { name: 'Cancelar' }).click();
-  await expect(page.getByRole('status')).toHaveText('Pedido cancelado.');
+  await expect(page.getByRole('status')).toHaveText('Pedido cancelado. O valor sai do gasto.');
   await expect(dropped).toContainText('Cancelado');
   await expect(page.getByTestId('spending-month')).not.toContainText('176');
 });
