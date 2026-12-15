@@ -2,7 +2,7 @@
 
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
-- **Last updated:** 2026-12-06
+- **Last updated:** 2026-12-15
 - **Approved:** by the owner on 2026-12-06 (XNU-34)
 
 Linear (team XNU) tracks the work; this file traces requirements to tests (constitution X).
@@ -69,7 +69,7 @@ The tasks below were checked before 2026-12-06. A check means the domain rule an
 - [ ] T-023 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
 - [ ] T-024 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
 - [ ] T-025 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
-- [ ] T-026 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [x] T-026 (e2e against real Postgres in XNU-13, `e2e/no-plan-limits.spec.ts` AC-032.1 and AC-033.1: three items at the 1.000.000 mg contract ceiling with one open cycle each save without any plan check, a 500.000 mg use record is accepted, and sign-up asks for no card with no checkout route — `/checkout`, `/pagamento`, `/planos`, `/assinar`, `/upgrade` are not found)
 - [ ] T-027 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
 - [ ] T-028 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
 
@@ -142,7 +142,7 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/web`, and the
 - [ ] T-123
 - [ ] T-124
 - [ ] T-125
-- [ ] T-126
+- [x] T-126 (XNU-13: no plan refusal and no checkout proven on the real stack, `e2e/no-plan-limits.spec.ts` AC-032.1 — items at the 1.000.000 mg contract ceiling, one open cycle per item, and a 500.000 mg use record are all accepted — and AC-033.1 — the sign-up screen states "Grátis, sem cartão.", asks only for e-mail, password, and terms, and no checkout route exists)
 - [ ] T-127
 - [ ] T-128
 - [ ] T-129
