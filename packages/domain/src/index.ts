@@ -26,6 +26,7 @@ export type { OperatorAccount, OperatorDeps, OperatorStore } from './operator-au
 export { idempotencyHeader, runOnce } from './idempotency';
 export type {
   IdempotencyDeps,
+  IdempotencyOutcome,
   IdempotencyRecord,
   IdempotencyStore,
 } from './idempotency';

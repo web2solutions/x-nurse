@@ -39,6 +39,7 @@ describe('idempotency', () => {
     const confirm = () => runOnce(deps, {
       groupId: groupA,
       key: 'confirm-dose-1',
+      requestHash: 'hash-of-the-confirm',
       run: async () => {
         stock -= 1;
         return { status: 'confirmed', stock };
@@ -49,7 +50,32 @@ describe('idempotency', () => {
     const second = await confirm();
 
     expect(stock).toBe(7);
-    expect(second).toEqual(first);
+    expect(first).toEqual({ status: 'ran', value: { status: 'confirmed', stock: 7 } });
+    expect(second).toEqual({ status: 'replayed', value: { status: 'confirmed', stock: 7 } });
+  });
+
+  it('refuses the same key carrying a different request, and the refusal runs nothing', async () => {
+    const deps = createDeps(new Date('2026-11-29T12:00:00.000Z'));
+    let stock = 8;
+    const confirm = (requestHash: string) => runOnce(deps, {
+      groupId: groupA,
+      key: 'confirm-dose-1',
+      requestHash,
+      run: async () => {
+        stock -= 1;
+        return { stock };
+      },
+    });
+
+    await confirm('hash-of-the-confirm');
+    const conflict = await confirm('hash-of-another-request');
+
+    expect(conflict).toEqual({ status: 'conflict' });
+    expect(stock).toBe(7);
+    // The stored record is untouched: the original request still replays afterwards.
+    const replay = await confirm('hash-of-the-confirm');
+    expect(replay.status).toBe('replayed');
+    expect(stock).toBe(7);
   });
 
   it('runs again after the stored result expires, and a different group does not reuse it', async () => {
@@ -57,9 +83,10 @@ describe('idempotency', () => {
     const deps = createDeps(now);
     deps.clock = { now: () => now };
     let stock = 8;
-    const confirm = (groupId: string) => runOnce(deps, {
+    const confirm = (groupId: string, requestHash = 'hash-of-the-confirm') => runOnce(deps, {
       groupId,
       key: 'confirm-dose-1',
+      requestHash,
       run: async () => {
         stock -= 1;
         return { stock };
@@ -79,12 +106,14 @@ describe('idempotency', () => {
     await expect(runOnce(deps, {
       groupId: groupA,
       key: '   ',
+      requestHash: 'hash',
       run: async () => ({ stock: 1 }),
     })).rejects.toThrow('Idempotency key is required');
     deps.ttlMs = 0;
     await expect(runOnce(deps, {
       groupId: groupA,
       key: 'confirm-dose-1',
+      requestHash: 'hash',
       run: async () => ({ stock: 1 }),
     })).rejects.toThrow('Idempotency window must be bounded');
   });

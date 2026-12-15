@@ -2,7 +2,8 @@ import { randomBytes } from 'node:crypto';
 import { appendFileSync } from 'node:fs';
 import {
   AesSecretBox, ApiLogin, ArgonHasher, authorizeAccess, bundledBreachedPasswords,
-  createGmailTransport, createSequelize, DatabaseHealth, GmailMailer, HealthFieldVault,
+  createGmailTransport, createIdempotencyStore, createSequelize, DatabaseHealth, GmailMailer,
+  HealthFieldVault,
   HmacAccessIssuer,
   MailpitMailer, nodeHmacSha1, PostgresAttemptStore, PostgresAuditStore, PostgresAuthStore,
   PostgresBackofficeReadStore, PostgresCatalogStore, PostgresGroupStore, PostgresInventoryStore,
@@ -354,6 +355,13 @@ export default class Container {
       doseSchedule,
       new ProtocolDesk(scheduleStore, inventoryStore, clock),
       gate,
+      // 002/T-109, decision 0019 item 8: the idempotent dose confirmation, 24 h after the first
+      // request.
+      {
+        store: createIdempotencyStore(this.sequelize),
+        clock,
+        ttlMs: 24 * 60 * 60 * 1000,
+      },
     );
     const coach = new CoachController({ sequelize: this.sequelize, gate, operators });
     const alerts = new AlertsController(

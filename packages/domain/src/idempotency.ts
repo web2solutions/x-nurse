@@ -3,6 +3,8 @@ export const idempotencyHeader = 'Idempotency-Key';
 export type IdempotencyRecord = {
   groupId: string;
   key: string;
+  /** Hash of the request the key first carried (decision 0019 item 8). */
+  requestHash: string;
   response: string;
   expiresAt: Date;
 };
@@ -18,10 +20,25 @@ export type IdempotencyDeps = {
   ttlMs: number;
 };
 
+/**
+ * The outcome of one idempotent run (decision 0019 item 8): the work ran now, the stored
+ * response answered the replay, or the key already belongs to a different request — the caller
+ * turns that into a 422, never into the earlier response.
+ */
+export type IdempotencyOutcome<T> =
+  | { status: 'ran'; value: T }
+  | { status: 'replayed'; value: T }
+  | { status: 'conflict' };
+
 export async function runOnce<T>(
   deps: IdempotencyDeps,
-  input: { groupId: string; key: string; run: () => Promise<T> },
-): Promise<T> {
+  input: {
+    groupId: string;
+    key: string;
+    requestHash: string;
+    run: () => Promise<T>;
+  },
+): Promise<IdempotencyOutcome<T>> {
   const key = input.key.trim();
   if (key.length === 0) {
     throw new Error('Idempotency key is required');
@@ -32,14 +49,19 @@ export async function runOnce<T>(
   const now = deps.clock.now();
   const existing = await deps.store.find(input.groupId, key);
   if (existing && existing.expiresAt.getTime() > now.getTime()) {
-    return JSON.parse(existing.response) as T;
+    if (existing.requestHash !== input.requestHash) {
+      return { status: 'conflict' };
+    }
+    return { status: 'replayed', value: JSON.parse(existing.response) as T };
   }
-  const result = await input.run();
+  const value = await input.run();
+  // The expiry anchors to this first request; a replay never stretches it (decision 0019 item 8).
   await deps.store.save({
     groupId: input.groupId,
     key,
-    response: JSON.stringify(result),
+    requestHash: input.requestHash,
+    response: JSON.stringify(value),
     expiresAt: new Date(now.getTime() + deps.ttlMs),
   });
-  return result;
+  return { status: 'ran', value };
 }

@@ -3,6 +3,7 @@ import type { IdempotencyRecord, IdempotencyStore } from '@x-nurse/domain';
 import { withGroup } from './group-access';
 
 type KeyRow = {
+  request_hash: string;
   response: string;
   expires_at: Date | string;
 };
@@ -14,7 +15,7 @@ export function createIdempotencyStore(sequelize: Sequelize): IdempotencyStore {
     async find(groupId, key) {
       return withGroup(sequelize, groupId, async (transaction) => {
         const [rows] = await sequelize.query(
-          `SELECT response, expires_at
+          `SELECT request_hash, response, expires_at
            FROM ${idempotencyKeysTable}
            WHERE group_id = :groupId AND idempotency_key = :key`,
           { replacements: { groupId, key }, transaction },
@@ -26,6 +27,7 @@ export function createIdempotencyStore(sequelize: Sequelize): IdempotencyStore {
         return {
           groupId,
           key,
+          requestHash: row.request_hash,
           response: row.response,
           expiresAt: new Date(row.expires_at),
         };
@@ -33,14 +35,18 @@ export function createIdempotencyStore(sequelize: Sequelize): IdempotencyStore {
     },
     async save(record: IdempotencyRecord) {
       await withGroup(sequelize, record.groupId, (transaction) => sequelize.query(
-        `INSERT INTO ${idempotencyKeysTable} (group_id, idempotency_key, response, expires_at)
-         VALUES (:groupId, :key, :response, :expiresAt)
+        `INSERT INTO ${idempotencyKeysTable}
+           (group_id, idempotency_key, request_hash, response, expires_at)
+         VALUES (:groupId, :key, :requestHash, :response, :expiresAt)
          ON CONFLICT (group_id, idempotency_key)
-         DO UPDATE SET response = EXCLUDED.response, expires_at = EXCLUDED.expires_at`,
+         DO UPDATE SET request_hash = EXCLUDED.request_hash,
+           response = EXCLUDED.response,
+           expires_at = EXCLUDED.expires_at`,
         {
           replacements: {
             groupId: record.groupId,
             key: record.key,
+            requestHash: record.requestHash,
             response: record.response,
             expiresAt: record.expiresAt,
           },
