@@ -243,6 +243,12 @@ export function AuditPage() {
               },
               { label: t('Origem', 'Origin'), value: <span className="font-mono text-xs">{detail.origin}</span> },
               { label: t('Correlação', 'Correlation'), value: <span className="font-mono text-xs" data-testid="audit-correlation">{detail.correlationId}</span> },
+              {
+                label: t('Justificativa', 'Justification'),
+                value: detail.justification !== null
+                  ? <span data-testid="audit-justification">{detail.justification}</span>
+                  : '—',
+              },
               { label: t('Antes', 'Before'), value: values(detail.before) },
               { label: t('Depois', 'After'), value: values(detail.after) },
             ]}

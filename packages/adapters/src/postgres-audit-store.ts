@@ -18,10 +18,12 @@ type AuditEventRow = {
   correlation_id: string;
   before_values: string | null;
   after_values: string | null;
+  justification: string | null;
 };
 
 const columns = `a.id, a.operator_id, o.email AS operator_email, a.roles, a.action, a.target,
-  a.occurred_at, a.origin, a.result, a.correlation_id, a.before_values, a.after_values`;
+  a.occurred_at, a.origin, a.result, a.correlation_id, a.before_values, a.after_values,
+  a.justification`;
 
 /** Escapes the LIKE wildcards of a user-typed filter, so it matches literally. */
 function likeLiteral(value: string): string {
@@ -104,10 +106,14 @@ export default class PostgresAuditStore implements AuditStore {
     await this.#asOperator((transaction) => this.#query(
       transaction,
       `INSERT INTO audit_events (id, operator_id, roles, action, target, before_values,
-         after_values, occurred_at, origin, result, correlation_id)
+         after_values, occurred_at, origin, result, correlation_id, justification)
        VALUES (:id, :operatorId, :roles, :action, :target, NULL, NULL, :at, :from, :result,
-         :correlationId)`,
-      { ...event, roles: JSON.stringify(event.roles) },
+         :correlationId, :justification)`,
+      {
+        ...event,
+        roles: JSON.stringify(event.roles),
+        justification: event.justification ?? null,
+      },
     ));
   }
 
@@ -141,6 +147,7 @@ export default class PostgresAuditStore implements AuditStore {
       correlationId: row.correlation_id,
       before: parsed(row.before_values),
       after: parsed(row.after_values),
+      justification: row.justification,
     };
   }
 }

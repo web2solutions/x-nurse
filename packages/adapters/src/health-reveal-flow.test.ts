@@ -123,12 +123,19 @@ describe('health reveal on Postgres (003/FR-012)', () => {
 
     const [stored] = await database.query('SELECT justification FROM health_reveals');
     expect(stored).toEqual([{ justification: 'Cliente pediu ajuda no chamado 42' }]);
+    // XNU-168: the reveal opening keeps the operator's justification in the audit; the simple
+    // read of an open reveal has none.
     const [audit] = await database.query(
-      "SELECT target, result FROM audit_events WHERE action = 'health:reveal' ORDER BY occurred_at, target",
+      `SELECT target, result, justification FROM audit_events
+       WHERE action = 'health:reveal' ORDER BY occurred_at, target`,
     );
     expect(audit).toEqual(expect.arrayContaining([
-      { target: `reveal:${opened.id}:opened`, result: 'allowed' },
-      { target: `reveal:${opened.id}`, result: 'allowed' },
+      {
+        target: `reveal:${opened.id}:opened`,
+        result: 'allowed',
+        justification: 'Cliente pediu ajuda no chamado 42',
+      },
+      { target: `reveal:${opened.id}`, result: 'allowed', justification: null },
     ]));
     const [everything] = await database.query(
       'SELECT string_agg(target, \' \') AS t FROM audit_events',

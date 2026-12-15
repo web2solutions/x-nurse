@@ -11,6 +11,7 @@ const auditColumns = [
   'before_values',
   'correlation_id',
   'id',
+  'justification',
   'occurred_at',
   'operator_id',
   'origin',
