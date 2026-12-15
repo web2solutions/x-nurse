@@ -64,8 +64,8 @@ function TrainingShare() {
             onClick={() => saveShare.mutate(!share.data?.shareWithOwner)}
           >
             {share.data?.shareWithOwner
-              ? 'O responsável deixa de ver suas sessões'
-              : 'O responsável do grupo passa a ver suas sessões'}
+              ? 'Deixar de compartilhar'
+              : 'Compartilhar sessões'}
           </Button>
           <p className="text-sm" data-testid="share-page-state">
             {share.data?.shareWithOwner
@@ -201,9 +201,10 @@ export function SharingPage() {
                     <Button
                       size="sm"
                       variant="destructive"
+                      aria-label={`Revogar link de ${link.protocolName}`}
                       onClick={() => run(api.revokeProtocolLink(token, link.id), 'Link revogado.')}
                     >
-                      {`Revogar link de ${link.protocolName}`}
+                      Revogar
                     </Button>
                   </div>
                 ) : null}
@@ -256,7 +257,7 @@ export function SharingPage() {
               onClick={() => run(api.shareCalendar(token), 'Agenda pública gerada.')}
               data-testid="calendar-generate"
             >
-              Gerar link dos próximos 7 dias: horário, substância, dose e membro
+              Gerar link
             </Button>
           )}
         </CardContent>

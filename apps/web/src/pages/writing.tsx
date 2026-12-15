@@ -100,16 +100,22 @@ export function WritingPage({ area }: { area: 'looksmaxxing' | 'blog' }) {
                 <CardContent className="space-y-3">
                   <p className="whitespace-pre-wrap text-sm">{post.body}</p>
                   <div className="flex flex-wrap gap-2">
-                    <Button size="sm" variant="outline" onClick={() => setEditing(post)}>
-                      {`Alterar ${post.title}`}
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      aria-label={`Alterar ${post.title}`}
+                      onClick={() => setEditing(post)}
+                    >
+                      Alterar
                     </Button>
                     <Button
                       size="sm"
                       variant="destructive"
+                      aria-label={`Excluir ${post.title}`}
                       disabled={remove.isPending}
                       onClick={() => remove.mutate(post.id)}
                     >
-                      {`Excluir ${post.title}`}
+                      Excluir
                     </Button>
                   </div>
                 </CardContent>
@@ -121,7 +127,7 @@ export function WritingPage({ area }: { area: 'looksmaxxing' | 'blog' }) {
       <Dialog
         open={editing !== null}
         onClose={() => setEditing(null)}
-        title={editing ? `Alterar ${editing.title}` : 'Alterar texto'}
+        title="Alterar texto"
         description="O título e o texto gravados aparecem nos campos. Nada muda até salvar."
       >
         {editing ? (

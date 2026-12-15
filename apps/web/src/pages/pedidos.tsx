@@ -148,7 +148,7 @@ export function OrdersPage() {
         <Card>
           <CardHeader><CardTitle>Gastos</CardTitle></CardHeader>
           <CardContent className="space-y-3">
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid min-w-0 gap-3 sm:grid-cols-2">
               <div className="rounded-lg border border-border p-3">
                 <p className="text-xs text-muted">Este mês</p>
                 <p className="text-lg font-semibold" data-testid="spending-month">{usd(spending.month.usd)}</p>
@@ -240,12 +240,13 @@ export function OrdersPage() {
                           <Button
                             size="sm"
                             variant="destructive"
+                            aria-label={`Cancelar pedido de ${usd(order.amountUsd)}`}
                             onClick={() => run(
                               api.orderAction(token, order.id, 'cancel'),
                               'Pedido cancelado. O valor sai do gasto.',
                             )}
                           >
-                            {`Cancelar — ${usd(order.amountUsd)} sai do gasto`}
+                            Cancelar pedido
                           </Button>
                         </>
                       ) : null}
@@ -285,13 +286,13 @@ export function OrdersPage() {
             onSubmit={create}
             className="space-y-3"
           >
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid min-w-0 gap-3 sm:grid-cols-2">
               <Field label="Data do pedido">
                 {(id) => <Input id={id} name="orderedOn" type="date" required />}
               </Field>
               <Field label="Notas">{(id) => <Input id={id} name="notes" maxLength={500} />}</Field>
             </div>
-            <fieldset className="grid gap-3 rounded-lg border border-border p-3 sm:grid-cols-4">
+            <fieldset className="grid min-w-0 gap-3 rounded-lg border border-border p-3 sm:grid-cols-4">
               <legend className="px-1 text-sm font-medium">Item do pedido</legend>
               <Field label="Produto">
                 {(id) => (
@@ -313,7 +314,7 @@ export function OrdersPage() {
                 {(id) => <Input id={id} name="costUsd" type="number" min="0" step="any" required />}
               </Field>
             </fieldset>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button
                 variant="outline"
                 onClick={(event) => {
@@ -323,7 +324,7 @@ export function OrdersPage() {
                   }
                 }}
               >
-                Guardar item e adicionar outro
+                Adicionar item
               </Button>
               <Button type="submit">Registrar pedido</Button>
             </div>

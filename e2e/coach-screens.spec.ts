@@ -36,14 +36,14 @@ test('ranking, estimate, writing, and account close use the server (XNU-114, XNU
 
   await page.goto('/estimativa');
   await page.getByLabel('Dose').fill('500 mcg');
-  await page.getByLabel('Frequência').fill('daily');
+  await page.getByLabel('Frequência').selectOption('diária');
   await page.getByLabel('Duração').fill('28 days');
   await page.getByLabel('Frasco').fill('10 mg');
   await page.getByLabel('Preço (USD)', { exact: true }).fill('50');
   await page.getByRole('button', { name: 'Estimar' }).click();
-  await expect(page.getByTestId('estimate-low')).toContainText('14 mg');
-  await expect(page.getByTestId('estimate-low')).toContainText('2 frascos');
-  await expect(page.getByTestId('estimate-low')).toContainText('100.00 USD');
+  await expect(page.getByTestId('estimate-low').filter({ hasText: '14 mg' })).toContainText('14 mg');
+  await expect(page.getByTestId('estimate-low').filter({ hasText: 'frascos' })).toContainText('2 frascos');
+  await expect(page.getByTestId('estimate-low').filter({ hasText: 'USD' })).toContainText('100.00 USD');
   await expect(page.getByText('not-an-offer-or-member-dose')).toBeVisible();
 
   await page.goto('/aparencia');
