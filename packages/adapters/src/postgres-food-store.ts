@@ -5,6 +5,7 @@ import type {
 import {
   Food,
   nutrientKeys,
+  type FoodConfirmation,
   type NutrientEstimateRecord,
   type NutrientKey,
   type NutrientValues,
@@ -42,6 +43,14 @@ type EstimateRow = {
   minimum: string;
   maximum: string;
   state: string;
+};
+
+type ConfirmationRow = {
+  food_id: string;
+  field: string;
+  confirmed_by: string | null;
+  confirmed_at: Date;
+  confirmer_email: string | null;
 };
 
 const foodColumns = `id, name_pt, name_en, category, retired, flags, serving_unit,
@@ -132,7 +141,7 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
         `SELECT ${foodColumns} FROM foods ORDER BY name_pt, name_en`,
         {},
       ) as unknown as FoodRow[];
-      return this.#hydrate(transaction, rows);
+      return this.#hydrate(transaction, rows, true);
     });
   }
 
@@ -251,20 +260,34 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
         PostgresFoodStore.#values(food),
       );
       await this.#saveNutrients(transaction, food);
+      await this.#saveConfirmations(transaction, food);
+    });
+  }
+
+  /**
+   * Writes the confirmed fields without touching rows that already exist, so the first
+   * confirmer and moment survive later saves (decision 0019 item 14; XNU-172).
+   */
+  async #saveConfirmations(transaction: Transaction, food: Food): Promise<void> {
+    const props = food.props();
+    await this.#query(
+      transaction,
+      `DELETE FROM food_confirmations
+       WHERE food_id = :id AND NOT (field = ANY (:fields::text[]))`,
+      { id: food.id, fields: toTextArray(props.confirmedFields) },
+    );
+    const confirmations = props.confirmations ?? [];
+    await props.confirmedFields.reduce(async (previous, field) => {
+      await previous;
+      const meta = confirmations.find((entry) => entry.field === field);
       await this.#query(
         transaction,
-        'DELETE FROM food_confirmations WHERE food_id = :id',
-        { id: food.id },
+        `INSERT INTO food_confirmations (food_id, field, confirmed_by)
+         VALUES (:id, :field, :confirmedBy)
+         ON CONFLICT (food_id, field) DO NOTHING`,
+        { id: food.id, field, confirmedBy: meta?.confirmedBy ?? null },
       );
-      await food.props().confirmedFields.reduce(async (previous, field) => {
-        await previous;
-        await this.#query(
-          transaction,
-          'INSERT INTO food_confirmations (food_id, field) VALUES (:id, :field)',
-          { id: food.id, field },
-        );
-      }, Promise.resolve());
-    });
+    }, Promise.resolve());
   }
 
   async saveEstimate(foodId: string, estimate: NutrientEstimateRecord): Promise<void> {
@@ -298,7 +321,7 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
         `SELECT ${foodColumns} FROM foods WHERE id = :id`,
         { id },
       ) as unknown as FoodRow[];
-      return this.#hydrate(transaction, rows);
+      return this.#hydrate(transaction, rows, role === 'app_operator');
     });
     return found[0] ?? null;
   }
@@ -322,7 +345,15 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
     }));
   }
 
-  async #hydrate(transaction: Transaction, rows: FoodRow[]): Promise<Food[]> {
+  /**
+   * Hydrates foods with nutrients and confirmations. The confirmer e-mail joins operators,
+   * a table only app_operator reads, so it is fetched only under that role (XNU-172).
+   */
+  async #hydrate(
+    transaction: Transaction,
+    rows: FoodRow[],
+    withConfirmer = false,
+  ): Promise<Food[]> {
     if (rows.length === 0) {
       return [];
     }
@@ -331,11 +362,16 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
       'SELECT food_id, nutrient, snapshot, working FROM food_nutrients WHERE food_id IN (:ids)',
       { ids: rows.map((row) => row.id) },
     ) as unknown as NutrientRow[];
+    const columns = withConfirmer
+      ? `c.food_id, c.field, c.confirmed_by, c.confirmed_at, o.email AS confirmer_email
+         FROM food_confirmations c LEFT JOIN operators o ON o.id = c.confirmed_by`
+      : `c.food_id, c.field, c.confirmed_at, NULL AS confirmed_by, NULL AS confirmer_email
+         FROM food_confirmations c`;
     const confirmations = await this.#query(
       transaction,
-      'SELECT food_id, field FROM food_confirmations WHERE food_id IN (:ids)',
+      `SELECT ${columns} WHERE c.food_id IN (:ids)`,
       { ids: rows.map((row) => row.id) },
-    ) as unknown as { food_id: string; field: string }[];
+    ) as unknown as ConfirmationRow[];
     return rows.map((row) => PostgresFoodStore.#food(row, nutrients, confirmations));
   }
 
@@ -404,7 +440,7 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
   static #food(
     row: FoodRow,
     nutrients: NutrientRow[],
-    confirmations: { food_id: string; field: string }[],
+    confirmations: ConfirmationRow[],
   ): Food {
     const snapshot: Record<string, number | null> = {};
     const working: Record<string, number | null> = {};
@@ -412,6 +448,7 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
       snapshot[entry.nutrient] = nullableNumber(entry.snapshot);
       working[entry.nutrient] = nullableNumber(entry.working);
     });
+    const own = confirmations.filter((entry) => entry.food_id === row.id);
     return new Food({
       id: row.id,
       namePt: row.name_pt,
@@ -424,9 +461,13 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
       servingMarkedDefault: row.serving_marked_default,
       snapshotServingUnit: row.snapshot_serving_unit as Food['snapshotServingUnit'],
       snapshotServingSizeGrams: nullableNumber(row.snapshot_serving_size_grams),
-      confirmedFields: confirmations
-        .filter((entry) => entry.food_id === row.id)
-        .map((entry) => entry.field),
+      confirmedFields: own.map((entry) => entry.field),
+      confirmations: own.map((entry): FoodConfirmation => ({
+        field: entry.field,
+        confirmedBy: entry.confirmed_by,
+        confirmedByEmail: entry.confirmer_email,
+        confirmedAt: entry.confirmed_at === null ? null : new Date(entry.confirmed_at),
+      })),
       snapshot: snapshot as NutrientValues,
       working: working as NutrientValues,
       catalogProductId: row.catalog_product_id,

@@ -288,7 +288,17 @@ function ProvenancePanel({ food, onChanged, onError }: {
               <TD>{entry.field}</TD>
               <TD>{entry.working ?? '—'}</TD>
               <TD>{entry.snapshot ?? '—'}</TD>
-              <TD><div className="flex flex-wrap gap-1">{fieldBadges(entry, provenance.origin, t)}</div></TD>
+              <TD>
+                <div className="flex flex-wrap gap-1">{fieldBadges(entry, provenance.origin, t)}</div>
+                {entry.confirmed && entry.confirmedBy !== null ? (
+                  <p className="mt-1 text-xs opacity-70" data-testid={`prov-confirmer-${entry.field}`}>
+                    {t('Confirmado por', 'Confirmed by')} {entry.confirmedBy}
+                    {entry.confirmedAt !== null
+                      ? ` ${t('em', 'on')} ${new Date(entry.confirmedAt).toLocaleString(t('pt-BR', 'en-US'))}`
+                      : ''}
+                  </p>
+                ) : null}
+              </TD>
             </TR>
           ))}
         </TBody>

@@ -111,4 +111,21 @@ describe('Food (008/FR-001, T-001)', () => {
     expect(edited.workingValue('protein')).toBe(3);
     expect(edited.snapshotValue('protein')).toBe(2.7);
   });
+
+  it('XNU-172: the confirmation carries the operator and the copies keep it', () => {
+    const food = new Food(baseProps());
+    expect(food.confirmationOf('protein')).toBeNull();
+    const confirmed = food.withConfirmedField('protein', 'op-1');
+    expect(confirmed.confirmationOf('protein')).toEqual({
+      field: 'protein',
+      confirmedBy: 'op-1',
+      confirmedByEmail: null,
+      confirmedAt: null,
+    });
+    // The metadata survives the copy round-trip the stores do through props().
+    const roundTrip = new Food(confirmed.props());
+    expect(roundTrip.confirmationOf('protein')?.confirmedBy).toBe('op-1');
+    const edited = confirmed.withWorkingValue('protein', 3);
+    expect(edited.confirmationOf('protein')?.confirmedBy).toBe('op-1');
+  });
 });

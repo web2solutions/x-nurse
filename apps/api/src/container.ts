@@ -418,6 +418,7 @@ export default class Container {
       sequelize: this.sequelize,
       clock,
       vault,
+      saveAudit: (row) => auditStore.audit(row),
       accountOf: (token) => {
         const result = authorizeAccess(token, 'app', config.accessTokenSecret, clock.now());
         return result.status === 'authorized' ? result.accountId : null;
