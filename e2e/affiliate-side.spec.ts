@@ -17,6 +17,18 @@ test('XNU-157 affiliate side: link, click, commission at sign-up, payout request
 
   // 002/FR-020: finance turns the sign-up commission on through the backoffice screen.
   const finance = createOperator('affiliate finance');
+  // The suite shares one database, and the screen disables "Salvar comissão" while the typed
+  // amount equals the stored one; pin the stored amount through the same admin API so the
+  // screen flow below starts from the off state no matter what a previous run left behind.
+  const financeSignIn = await request.post(`${api}/v1/admin/auth/sign-in`, {
+    data: { email: finance, password: operatorPassword },
+  });
+  const { token: financeToken } = await financeSignIn.json() as { token: string };
+  const pinned = await request.put(`${api}/v1/admin/affiliate-commission`, {
+    headers: { authorization: `Bearer ${financeToken}` },
+    data: { commissionCents: 0 },
+  });
+  expect(pinned.status(), await pinned.text()).toBe(200);
   await page.goto(`${backoffice}/entrar`);
   await page.getByLabel('E-mail').fill(finance);
   await page.getByLabel('Senha').fill(operatorPassword);
