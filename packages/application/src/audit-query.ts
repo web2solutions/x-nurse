@@ -30,6 +30,8 @@ export type AuditEntryRecord = {
   correlationId: string;
   before: Record<string, string> | null;
   after: Record<string, string> | null;
+  /** Why the action was taken (decision 0019 item 5); null for actions that need none. */
+  justification: string | null;
 };
 
 /** The store-facing query: read-own is already resolved to an exact operator id. */

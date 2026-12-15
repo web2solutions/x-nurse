@@ -28,6 +28,8 @@ export type AuditEvent = {
   from: string;
   result: 'rejected' | 'allowed';
   correlationId: string;
+  /** Why the action was taken (decision 0019 item 5); null for actions that need none. */
+  justification?: string | null;
 };
 
 function correlationCode(value: string): string {
