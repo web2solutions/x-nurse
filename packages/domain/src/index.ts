@@ -90,6 +90,11 @@ export type { AuditEvent, OperationalLog } from './audit-log';
 export { sensitiveLogFields } from './audit-log';
 
 export { default as LocalCalendar } from './local-calendar';
+export {
+  alertLeadBounds, alertPreferenceErrors, alertTimePattern, alertWindowAllows,
+  defaultAlertPreference, doseWindowOpened, localInstant, localTimeOf,
+} from './alert-preference';
+export type { AlertPreference, AlertPreferenceInput } from './alert-preference';
 export { ScheduleGenerator } from './schedule';
 export type { PlannedDose, ScheduleInput } from './schedule';
 

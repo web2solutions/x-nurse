@@ -74,6 +74,15 @@ export default class ApiConfig {
    */
   readonly apiLogFile: string | undefined;
 
+  /**
+   * The VAPID identity the device-alerts job signs pushes with (001/FR-047). Null when the
+   * three PUSH_VAPID_* variables are unset: the feature stays off and no device is registered
+   * or alerted. All three or none — a partial set fails at start-up.
+   */
+  readonly pushVapid: {
+    readonly subject: string; readonly publicKey: string; readonly privateKey: string;
+  } | null;
+
   constructor(env: Env) {
     const databaseUrl = env.DATABASE_URL?.trim();
     if (!databaseUrl) {
@@ -160,6 +169,7 @@ export default class ApiConfig {
     const scale = Number(env.ATTEMPT_LIMIT_SCALE ?? '1');
     this.attemptLimitScale = Number.isInteger(scale) && scale >= 1 ? scale : 1;
     this.apiLogFile = env.API_LOG_FILE?.trim() || undefined;
+    this.pushVapid = ApiConfig.#parsePushVapid(env);
     this.accessTokenSecret = secret;
     this.appOrigin = appOrigin;
     this.backofficeOrigin = backofficeRaw === '' ? null : new URL(backofficeRaw).origin;
@@ -167,6 +177,23 @@ export default class ApiConfig {
     this.host = env.API_HOST?.trim() || '127.0.0.1';
     this.port = port;
     this.allowedOrigins = Object.freeze(origins.filter((origin) => origin !== ''));
+  }
+
+  /** All three VAPID variables or none (001/FR-047); the private key never leaves the host. */
+  static #parsePushVapid(env: Env): ApiConfig['pushVapid'] {
+    const publicKey = env.PUSH_VAPID_PUBLIC_KEY?.trim() ?? '';
+    const privateKey = env.PUSH_VAPID_PRIVATE_KEY?.trim() ?? '';
+    const subject = env.PUSH_VAPID_SUBJECT?.trim() ?? '';
+    if (publicKey === '' && privateKey === '' && subject === '') {
+      return null;
+    }
+    if (publicKey === '' || privateKey === '' || !/^(mailto:|https:)/u.test(subject)) {
+      throw new Error(
+        'PUSH_VAPID_PUBLIC_KEY, PUSH_VAPID_PRIVATE_KEY and a mailto: PUSH_VAPID_SUBJECT '
+        + 'are all required to turn device alerts on (001/FR-047).',
+      );
+    }
+    return Object.freeze({ subject, publicKey, privateKey });
   }
 
   static #parseHealthFieldKeys(raw: string): Readonly<Record<string, Buffer>> {
