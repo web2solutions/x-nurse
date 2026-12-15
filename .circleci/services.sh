@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-for entry in postgres:5432 postgres-empty:5433 postgres-guide:5434 postgres-cache:5435; do
+for entry in postgres:5432 postgres-empty:5433 postgres-guide:5434 postgres-cache:5435 postgres-ac:5436; do
   name=${entry%:*}
   port=${entry##*:}
   docker run --detach --name "xnu-$name" --publish "127.0.0.1:$port:5432" \
@@ -11,7 +11,7 @@ done
 docker run --detach --name xnu-mailpit --publish 127.0.0.1:8025:8025 \
   --health-cmd '/mailpit readyz' --health-interval 2s --health-timeout 3s --health-retries 30 \
   axllent/mailpit:v1.34.1 > /dev/null
-for name in xnu-postgres xnu-postgres-empty xnu-postgres-guide xnu-postgres-cache xnu-mailpit; do
+for name in xnu-postgres xnu-postgres-empty xnu-postgres-guide xnu-postgres-cache xnu-postgres-ac xnu-mailpit; do
   deadline=$((SECONDS + 90))
   until [ "$(docker inspect --format '{{.State.Health.Status}}' "$name")" = healthy ]; do
     if [ "$SECONDS" -ge "$deadline" ]; then
