@@ -3,6 +3,7 @@ import os from 'node:os';
 import { defineConfig, devices } from '@playwright/test';
 import EngineeringProcess from './tools/tooling/engineering-process.mjs';
 import { origins, ports } from './e2e/origins';
+import ensurePushTls from './e2e/push-tls.mjs';
 import PatternSource from './tools/name-guard/src/pattern-source';
 
 // Test-only identity proof: retain private CI/local patterns without logging them, and make
@@ -28,6 +29,12 @@ if (!process.env.CI) {
 
 // Every server gets the ports from e2e/origins.ts, and the API trusts exactly those origins.
 const tooling = new EngineeringProcess();
+// XNU-62 (001/FR-047, 002/FR-011): the device-alerts job posts to a Web Push endpoint. The
+// suites serve that endpoint from an in-process HTTPS stub (e2e/device-alerts.spec.ts) with a
+// self-signed certificate, so the API must trust it (NODE_EXTRA_CA_CERTS) and a deterministic
+// local-only VAPID pair keeps the signed push round-trip real. The certificate and key are
+// generated on demand under e2e/fixtures/push-tls/ and never committed (*.pem is gitignored).
+const pushTls = ensurePushTls(new URL('.', import.meta.url).pathname);
 const env = {
   ...process.env,
   API_PORT: String(ports.api),
@@ -57,6 +64,12 @@ const env = {
   // XNU-158: the hourly PTAX job reads this endpoint; the suite serves bulletins from an
   // in-process stub on this port (e2e/exchange-rate.spec.ts), so the job never leaves localhost.
   PTAX_URL: process.env.PTAX_URL ?? `http://127.0.0.1:${ports.ptaxStub}/ptax`,
+  NODE_EXTRA_CA_CERTS: process.env.NODE_EXTRA_CA_CERTS ?? pushTls.cert,
+  PUSH_VAPID_PUBLIC_KEY: process.env.PUSH_VAPID_PUBLIC_KEY
+    ?? 'BA8HKEBvf_AcK9i_hm3mYc4JJEYinK9aNAfFeDFERd_eZ2LwVkXEMu4xn8XqfFxZ9OveAw3rEX__bD_VMFudgRw',
+  PUSH_VAPID_PRIVATE_KEY: process.env.PUSH_VAPID_PRIVATE_KEY
+    ?? 'mcbduELAMAH0ksFlfPpqQr8ZBMzNO5byo2DGx0Z3TRc',
+  PUSH_VAPID_SUBJECT: process.env.PUSH_VAPID_SUBJECT ?? 'mailto:e2e@x-nurse.test',
 } as Record<string, string>;
 
 // A cached Turbopack development manifest can return 404 before reaching a published route.
