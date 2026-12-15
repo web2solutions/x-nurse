@@ -29,18 +29,24 @@ function Brand() {
 
 /**
  * 005/FR-002: the server passes only the catalogs that have a published item, so a section
- * without published content stays out of the navigation until it exists.
+ * without published content stays out of the navigation until it exists. The guide link
+ * follows the same rule: no published article, no link.
  */
 export function SiteHeader({
-  catalogs, records,
+  catalogs, records, guide,
 }: {
   catalogs: NavLink[];
   records: SearchRecord[];
+  guide: boolean;
 }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const menuId = useId();
-  const links = [...catalogs, { href: '/calculadoras', label: 'Calculadoras' }, { href: '/guia', label: 'Guia' }];
+  const links = [
+    ...catalogs,
+    { href: '/calculadoras', label: 'Calculadoras' },
+    ...(guide ? [{ href: '/guia', label: 'Guia' }] : []),
+  ];
   return (
     // Solid background: a translucent blurred header smears the logo over scrolled content.
     <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur-xl" data-design="public-shell">

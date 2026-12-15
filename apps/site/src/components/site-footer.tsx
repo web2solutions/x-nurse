@@ -19,17 +19,20 @@ function Brand() {
 
 // 005/FR-002 and the visual audit: links whose pages do not exist yet are badged "Em breve" and
 // lead to the coming-soon page instead of a 404. Legal pages exist (005/FR-015). The catalog
-// column is built per request from the catalogs that have a published item.
-const fixedCols: { title: string; links: FooterLink[] }[] = [
+// column is built per request from the catalogs that have a published item, and the guide and
+// the news links only appear while they have a published item (XNU-154).
+const learnLinks = (guide: boolean, news: boolean): FooterLink[] => [
+  { label: 'Busca', href: '/busca' },
+  ...(guide ? [{ label: 'Guia', href: '/guia' }] : []),
+  { label: 'Reconstituição', href: '/guia/reconstituicao' },
+  { label: 'Glossário', href: '/glossario' },
+  ...(news ? [{ label: 'Notícias', href: '/noticias' }] : []),
+];
+
+const fixedCols = (guide: boolean, news: boolean): { title: string; links: FooterLink[] }[] => [
   {
     title: 'Aprender',
-    links: [
-      { label: 'Busca', href: '/busca' },
-      { label: 'Guia', href: '/guia' },
-      { label: 'Reconstituição', href: '/guia/reconstituicao' },
-      { label: 'Glossário', href: '/glossario' },
-      { label: 'Notícias', href: '/em-breve?de=noticias', soon: true },
-    ],
+    links: learnLinks(guide, news),
   },
   {
     title: 'Treino',
@@ -68,8 +71,13 @@ function HealthNotice() {
   );
 }
 
-export function SiteFooter({ catalogs }: { catalogs: FooterLink[] }) {
-  const cols = [{ title: 'Catálogo', links: [...catalogs, { label: 'Calculadoras', href: '/calculadoras' }] }, ...fixedCols];
+export function SiteFooter({ catalogs, guide, news }: {
+  catalogs: FooterLink[]; guide: boolean; news: boolean;
+}) {
+  const cols = [
+    { title: 'Catálogo', links: [...catalogs, { label: 'Calculadoras', href: '/calculadoras' }] },
+    ...fixedCols(guide, news),
+  ];
   return (
     <footer className="relative mt-20 border-t border-border bg-surface" data-design="public-footer">
       <div className="pointer-events-none absolute inset-0 bg-grid opacity-20" aria-hidden />

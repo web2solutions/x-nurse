@@ -14,6 +14,8 @@ import {
   applyQuery, facetsOf, initialOf, queryHref, readQuery, routeLabel, sortLabels,
   type CatalogParams, type CatalogQuery, type SortKey,
 } from '../lib/catalog-query';
+import { compareHref } from '../lib/compare';
+import { suggestedPairs } from '../lib/editorial';
 import { ProductCard, gradeVariant } from './product-card';
 import { CatalogMap } from './UI/catalog-map';
 import { CompareToggle, CompareTray } from './compare-tray';
@@ -164,6 +166,8 @@ export async function CatalogPage({ type, params }: { type: ProductType; params:
   if (products.length === 0) notFound();
   const query = readQuery(params);
   const selected = categories.find((c) => c.slug === query.categoria);
+  // 005/FR-008: the pairs the backoffice curated for the selected category, up to six.
+  const pairs = selected ? await suggestedPairs(selected.slug) : [];
   const list = applyQuery(products, query, selected?.id ?? null, (p) => localText(p.texts, 'summary'));
   const counts = new Map<string, number>();
   products.forEach((p) => {
@@ -224,6 +228,23 @@ export async function CatalogPage({ type, params }: { type: ProductType; params:
       />
       <div className="mt-8 grid gap-8 lg:grid-cols-[260px_minmax(0,1fr)]">
         <aside aria-label="Filtros" className="public-surface h-fit min-w-0 space-y-6 p-4">
+          {pairs.length ? (
+            <nav aria-label="Comparações sugeridas" data-testid="suggested-pairs">
+              <p className="mb-2 text-xs font-medium uppercase tracking-wider text-muted">Comparações sugeridas</p>
+              <ul className="space-y-1.5">
+                {pairs.slice(0, 6).map((pair) => (
+                  <li key={pair.id}>
+                    <Link
+                      href={compareHref([pair.first.slug, pair.second.slug], base)}
+                      className="block rounded-lg border border-border px-3 py-2 text-xs leading-snug text-muted hover:bg-elevated hover:text-foreground"
+                    >
+                      {pair.first.name} <span className="text-primary">vs</span> {pair.second.name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ) : null}
           <form role="search" action={base} className="relative">
             {(['categoria', 'via', 'evidencia', 'status'] as const).map((key) => (
               query[key] ? <input key={key} type="hidden" name={key} value={query[key]} /> : null
