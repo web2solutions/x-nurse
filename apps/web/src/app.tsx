@@ -35,6 +35,7 @@ import { RankingPage } from './pages/ranking';
 import { WritingPage } from './pages/writing';
 import { EstimatePage } from './pages/estimate';
 import { FeedPage } from './pages/feed';
+import { NewsPage } from './pages/news';
 import { AlertsPage } from './pages/alertas';
 
 export function App() {
@@ -55,6 +56,7 @@ export function App() {
         <Route path="/" element={<Navigate to="/hoje" replace />} />
         <Route path="/hoje" element={<TodayPage />} />
         <Route path="/feed" element={<FeedPage />} />
+        <Route path="/noticias" element={<NewsPage />} />
         <Route path="/alertas" element={<AlertsPage />} />
         <Route path="/agenda" element={<SchedulePage />} />
         <Route path="/estoque" element={<InventoryPage />} />
