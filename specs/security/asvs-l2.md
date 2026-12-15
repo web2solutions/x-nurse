@@ -336,13 +336,14 @@ tasks. No row is a gap any more.
 | G-08 | 8.3.2 | Customers cannot take their data | Account owner downloads the group's data as JSON, files included, after re-authentication; the export is audited | 002/FR-031, 001/FR-049; 002/T-140, 001/T-130 |
 | G-09 | 13.1.3 | Capability tokens leak through logs or referrers | Redact path tokens in logs; `Referrer-Policy: no-referrer` on protocol links (already in this table) | 002/T-122 and 005/T-029 verification |
 | G-10 | 2.8.4, 2.8.5 | A captured second-factor code is replayed within its window | Store the last accepted time step per operator and refuse a code at or before it; log and audit the refusal | 002/FR-005 AC-005.4, 003/AC-002.4; 002/T-108, 003/T-128 |
-| G-11 | All | Rows stay "Planned" forever | Spec 002 closes only when every row is closed or N/A; CI runs the ZAP baseline (005/T-029) | 002 tasks "Done when" |
+| G-11 | All | Rows stay "Planned" forever | Spec 002 closes only when every row is closed or N/A; CI runs the ZAP baseline (005/T-029) | 002 tasks "Done when"; CI job `zap-baseline` (`.circleci/config.yml` + `.circleci/zap-baseline.sh`), FAIL-level gate on every build |
 
 ## 16. Verification runs
 
 | Date | Run | Result |
 | --- | --- | --- |
 | 2026-12-15 | Dependency audit, secret scan, ZAP baseline against the four apps on the local stack (XNU-70) | `bun audit` clean (855 packages), secret scan exit 0, API 0 FAIL/1 env-artifact WARN with 14.4.3–14.4.6 headers verified; site/web/backoffice send no security headers in local dev, confirming the Planned rows whose proofs are 005/T-029 and 003/T-101. Full evidence in `verification/2026-12-15/` |
+| 2026-12-15 | ZAP baseline wired into CI as the `zap-baseline` job (XNU-70 fatia 2) | Production builds of the site, the member app and the backoffice are scanned on every build against a real API; the step fails only on FAIL alerts (WARNs such as the Planned header gaps under 005/T-029 and 003/T-101 never fail it). Reports are CI artifacts under `zap-reports/` |
 
 ## 17. Changelog
 
@@ -351,3 +352,4 @@ tasks. No row is a gap any more.
 | 2026-12-06 | Created: Level 2 mapping, gaps G-01 to G-11 (XNU-36) | Claude for Eduardo Almeida |
 | 2026-12-06 | Owner approved all mitigations; G-01 to G-11 closed into specs, tasks, and decision 0006 (XNU-36) | Claude for Eduardo Almeida |
 | 2026-12-15 | Verification run of 2026-12-15 recorded; evidence files under `verification/2026-12-15/` (XNU-70) | Kimi for Eduardo Almeida |
+| 2026-12-15 | G-11 updated: CI job `zap-baseline` runs the ZAP baseline of the three front ends on every build, FAIL-level gate (XNU-70 fatia 2) | Kimi for Eduardo Almeida |

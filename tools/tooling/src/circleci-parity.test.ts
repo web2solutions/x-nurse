@@ -8,7 +8,7 @@ import { YAML } from 'bun';
 import { expect, it } from 'bun:test';
 
 type Step = {
-  run?: { name: string; command: string; environment?: Record<string, string> };
+  run?: { name: string; command: string; environment?: Record<string, string>; when?: string };
   add_ssh_keys?: unknown;
 };
 type Configuration = {
@@ -56,8 +56,12 @@ it('010/T-018 isolates the write key in the main-only job after both required ga
   expect(configuration.workflows).toMatchObject({
     CI: {
       jobs: [
-        'checks', 'e2e', {
-          'sync-dev': { context: 'x-nurse-dev-sync', requires: ['checks', 'e2e'], filters: { branches: { only: 'main' } } },
+        'checks', 'e2e', 'zap-baseline', {
+          'sync-dev': {
+            context: 'x-nurse-dev-sync',
+            requires: ['checks', 'e2e', 'zap-baseline'],
+            filters: { branches: { only: 'main' } },
+          },
         },
       ],
     },
@@ -72,6 +76,27 @@ it('010/T-018 isolates the write key in the main-only job after both required ga
   expect(synchronization).toContain('XNU_DEV_SYNC_SSH_KEY:?');
   expect(synchronization.indexOf('unset XNU_DEV_SYNC_SSH_KEY')).toBeLessThan(synchronization.indexOf('git fetch'));
   expect(synchronization).toContain('trap \'rm -rf -- "$key_dir"\' EXIT');
+});
+
+it('010/T-017 runs the ZAP baseline of the three front ends as a required gate (XNU-70)', () => {
+  const zap = configuration.jobs['zap-baseline']!;
+  expect(zap).toBeDefined();
+  const commands = zap.steps.map((step) => step.run?.command ?? '').join('\n');
+  ['bash .circleci/zap-baseline.sh services', 'bash .circleci/zap-baseline.sh migrate',
+    'bash .circleci/zap-baseline.sh build', 'bash .circleci/zap-baseline.sh serve',
+    'bash .circleci/zap-baseline.sh scan site', 'bash .circleci/zap-baseline.sh scan web',
+    'bash .circleci/zap-baseline.sh scan backoffice'].forEach((command) => {
+    expect(commands).toContain(command);
+  });
+  expect(zap.environment).toMatchObject({ API_PORT: '8788' });
+  const cleanup = zap.steps.find((step) => step.run?.name === 'Close only owned job containers and processes')?.run;
+  expect(cleanup?.when).toBe('always');
+  expect(cleanup?.command).toContain('bash .circleci/zap-baseline.sh stop');
+  // The scan must never fail on WARN alerts: the header gaps are Planned rows (005/T-029,
+  // 003/T-101); the gate answers the XNU-70 done-when "no high ZAP alerts" only.
+  const script = readFileSync('.circleci/zap-baseline.sh', 'utf8');
+  expect(script).toContain('zap-baseline.py');
+  expect(script).toContain(' -I');
 });
 
 it('010/T-017 preserves the caller PATH in the BASH_ENV export (XNU-161)', () => {
@@ -92,7 +117,7 @@ it('010/T-017 preserves the caller PATH in the BASH_ENV export (XNU-161)', () =>
 });
 
 it('010/T-017 validates shell syntax and refuses sync from a non-main branch', () => {
-  ['bootstrap', 'services', 'sync-dev'].forEach((name) => {
+  ['bootstrap', 'services', 'sync-dev', 'zap-baseline'].forEach((name) => {
     const result = spawnSync('bash', ['-n', `.circleci/${name}.sh`], { encoding: 'utf8' });
     expect(result.status, result.stderr).toBe(0);
   });

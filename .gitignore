@@ -41,3 +41,6 @@ next-env.d.ts
 
 # Audit screenshot sweeps (011)
 /tools/audit/shots*/
+
+# ZAP baseline reports (.circleci/zap-baseline.sh)
+/zap-reports/
