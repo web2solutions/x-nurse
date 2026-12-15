@@ -135,6 +135,8 @@ describe('alerts routes (XNU-62, 001/FR-025, FR-047; 002/FR-011)', () => {
       });
       expect((await call('GET', '/v1/devices', other)).body).toEqual({ devices: [] });
       expect((await call('GET', '/v1/feed', undefined)).status).toBe(401);
+      // No day: the route answers the group's today (001/FR-025).
+      expect((await call('GET', '/v1/feed', token)).status).toBe(200);
     } finally {
       server.close();
     }

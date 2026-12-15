@@ -602,6 +602,8 @@ describe('api composition root', () => {
         .toEqual(['training-drafts', 'site-refresh', 'exchange-rate', 'device-alerts']);
       const rerun = await call('POST', '/v1/admin/jobs/training-drafts/rerun', {}, root);
       expect(await rerun.json()).toMatchObject({ run: { status: 'succeeded', affected: 0 } });
+      const alertsRerun = await call('POST', '/v1/admin/jobs/device-alerts/rerun', {}, root);
+      expect(await alertsRerun.json()).toMatchObject({ run: { status: 'succeeded', affected: 0 } });
       expect((await call('POST', '/v1/admin/jobs/unknown/rerun', {}, root)).status).toBe(404);
       expect(await (await call('GET', '/v1/admin/exchange-rates', undefined, root)).json())
         .toEqual({ current: null, history: [] });

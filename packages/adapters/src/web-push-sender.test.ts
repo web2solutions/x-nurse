@@ -1,3 +1,4 @@
+import { generateKeyPairSync, randomBytes } from 'node:crypto';
 import { describe, expect, it } from 'bun:test';
 import type { ActiveDevice } from '@x-nurse/application';
 import WebPushSender from './web-push-sender';
@@ -58,5 +59,23 @@ describe('WebPushSender (002/FR-011)', () => {
     });
     await sender.send(device, payload);
     expect(JSON.parse(seen)).toEqual(payload);
+  });
+
+  it('throws a refused connection of the default send, so the tick retries the dose', async () => {
+    // Real P-256 keys: the payload is really encrypted, then the closed port refuses it.
+    const pair = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+    const jwk = pair.publicKey.export({ format: 'jwk' });
+    const p256dh = Buffer.concat([
+      Buffer.from([4]),
+      Buffer.from(jwk.x ?? '', 'base64url'),
+      Buffer.from(jwk.y ?? '', 'base64url'),
+    ]).toString('base64url');
+    const offline: ActiveDevice = {
+      ...device,
+      endpoint: 'https://127.0.0.1:1/push',
+      keys: { p256dh, auth: randomBytes(16).toString('base64url') },
+    };
+    const sender = new WebPushSender(vapid);
+    await expect(sender.send(offline, payload)).rejects.toThrow();
   });
 });
