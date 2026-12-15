@@ -67,7 +67,7 @@ The tasks below were checked before 2026-12-06. A check means the domain rule an
 - [ ] T-021 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
 - [ ] T-022 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
 - [x] T-023 (news with the five fields, public and inside the account: the account news screen landed in `apps/web` with XNU-13, `/noticias` renders the same published feed the public site shows, and e2e against real Postgres lives in `e2e/news-feed.spec.ts`)
-- [ ] T-024 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [x] T-024 (e2e against real Postgres in XNU-13, `e2e/affiliate-side.spec.ts` AC-037.1: finance sets the R$ 20,00 sign-up commission on the real screen, the affiliate activates a code and copies the link, another person opening `/criar-conta?ref=` has the click recorded, the sign-up through it creates the pending commission, finance approves it, and the payout request above the balance is refused while the within-balance one is stored and stays after leaving and coming back)
 - [ ] T-025 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
 - [x] T-026 (e2e against real Postgres in XNU-13, `e2e/no-plan-limits.spec.ts` AC-032.1 and AC-033.1: three items at the 1.000.000 mg contract ceiling with one open cycle each save without any plan check, a 500.000 mg use record is accepted, and sign-up asks for no card with no checkout route — `/checkout`, `/pagamento`, `/planos`, `/assinar`, `/upgrade` are not found)
 - [ ] T-027 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
@@ -140,7 +140,7 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/web`, and the
 - [ ] T-121
 - [ ] T-122
 - [x] T-123 (XNU-13: news with the five fields proven on the real stack, `e2e/news-feed.spec.ts` — AC-036.1 a visitor sees title, date, source, and summary on the public feed, and FR-036 the same published feed opens inside the account at `/noticias`, a scheduled item stays hidden until its time, and a withdrawn item leaves the feed)
-- [ ] T-124
+- [x] T-124 (XNU-13: affiliate code, link, click, commission at sign-up and payout proven on the real stack, `e2e/affiliate-side.spec.ts` AC-037.1 — the click on `/criar-conta?ref=` is recorded for the affiliate, the sign-up creates the pending commission of R$ 20,00, finance approves it, a payout request above the available balance is disabled, and the within-balance request is stored as requested and survives leaving and coming back)
 - [ ] T-125
 - [x] T-126 (XNU-13: no plan refusal and no checkout proven on the real stack, `e2e/no-plan-limits.spec.ts` AC-032.1 — items at the 1.000.000 mg contract ceiling, one open cycle per item, and a 500.000 mg use record are all accepted — and AC-033.1 — the sign-up screen states "Grátis, sem cartão.", asks only for e-mail, password, and terms, and no checkout route exists)
 - [ ] T-127
