@@ -210,7 +210,7 @@ export function TodayPage() {
         <Card>
           <CardHeader className="flex-row items-center justify-between">
             <CardTitle>Doses de hoje</CardTitle>
-            <Link to="/agenda" className={buttonVariants({ variant: 'link', size: 'sm' })}>Protocolos</Link>
+            <Link to="/agenda" className={buttonVariants({ variant: 'link', size: 'sm' })}>Agenda</Link>
           </CardHeader>
           <CardContent>
             {doses && list.length === 0 ? (
@@ -219,7 +219,7 @@ export function TodayPage() {
                 variant="doses"
                 title="Nenhuma dose hoje"
                 description="Doses aparecem para protocolos ativos com item em uso. Crie um protocolo na agenda para começar."
-                action={<Link to="/agenda" className={buttonVariants({ variant: 'outline', size: 'sm' })}>Ver protocolos</Link>}
+                action={<Link to="/agenda" className={buttonVariants({ variant: 'outline', size: 'sm' })}>Agenda</Link>}
               />
             ) : (
               <ol className="space-y-3">

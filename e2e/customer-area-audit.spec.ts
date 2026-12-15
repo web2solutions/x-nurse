@@ -87,7 +87,8 @@ test('AC-005.1: every Estimativa placeholder and hint is in Portuguese', async (
   await signInMemberUi(page, account.email);
   await page.goto('/estimativa');
 
-  await expect(page.getByText('Exemplo: diária.')).toBeVisible();
+  await expect(page.getByLabel('Frequência')).toHaveValue('');
+  await expect(page.getByLabel('Frequência').locator('option', { hasText: 'diária' })).toHaveCount(1);
   await expect(page.getByText('Exemplo: 28 dias.')).toBeVisible();
   await expect(page.getByRole('button', { name: '250 mcg' })).toHaveCount(0);
   const placeholders = await page.locator('input[placeholder]').evaluateAll(
@@ -153,6 +154,42 @@ test.describe('phone viewport', () => {
 
     await page.goto('/agenda');
     await expect(page.getByTestId('protocol-row').filter({ hasText: product.name })).toBeVisible();
+    await expectNoHorizontalScroll(page);
+  });
+
+  test('Pedidos, Progresso and Compartilhar fit the phone', async ({ page, request }) => {
+    test.setTimeout(180_000);
+    const product = await publishProduct(request, {
+      sealedShelfDays: null, reconstitutedShelfDays: null,
+    });
+    const account = await member(request, 'audit-actions');
+    await signInMemberUi(page, account.email);
+
+    await page.goto('/progresso');
+    await expect(page.getByLabel('Membro')).not.toHaveValue('');
+    await page.getByLabel('Peso (kg)').fill('70');
+    await page.getByRole('button', { name: 'Salvar peso' }).click();
+    await expect(page.getByRole('status')).toHaveText('Peso salvo.');
+    await expect(page.getByRole('button', { name: 'Alterar peso' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Anexar foto' }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Excluir peso' })).toBeVisible();
+    await expectNoHorizontalScroll(page);
+
+    await page.goto('/compartilhar');
+    await expect(page.getByRole('button', { name: 'Compartilhar sessões' })).toBeVisible();
+    await expect(page.getByTestId('calendar-generate')).toHaveText('Gerar link');
+    await expectNoHorizontalScroll(page);
+
+    await page.goto('/pedidos');
+    const today = new Date().toLocaleDateString('en-CA');
+    await page.getByLabel('Data do pedido').fill(today);
+    await page.getByLabel('Produto').selectOption({ label: product.name });
+    await page.getByLabel('Quantidade').fill('1');
+    await page.getByLabel('mg por unidade').fill('5');
+    await page.getByLabel('Custo (US$)').fill('10');
+    await page.getByRole('button', { name: 'Registrar pedido' }).click();
+    await expect(page.getByRole('status')).toHaveText('Pedido registrado.');
+    await expect(page.getByRole('button', { name: 'Cancelar pedido' })).toBeVisible();
     await expectNoHorizontalScroll(page);
   });
 });

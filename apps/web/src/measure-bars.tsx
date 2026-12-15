@@ -3,7 +3,7 @@ export function MeasureBars({
   caption, items, scale,
 }: {
   caption: string;
-  items: { key: string; label: string; value: number; text: string }[];
+  items: { key: string; label: string; value: number; text: string; testId?: string }[];
   scale?: number;
 }) {
   if (!items.length) return null;
@@ -20,7 +20,7 @@ export function MeasureBars({
               <span className="h-2 overflow-hidden rounded-full bg-elevated">
                 <span className="block h-full rounded-full bg-accent" style={{ width: `${width}%` }} />
               </span>
-              <span className="font-mono tabular-nums">{item.text}</span>
+              <span className="font-mono tabular-nums" data-testid={item.testId}>{item.text}</span>
             </div>
           );
         })}

@@ -388,19 +388,30 @@ export function ProgressPage() {
                     <Button
                       size="sm"
                       variant="outline"
+                      aria-label={`Alterar peso de ${localDate(record.day)}`}
                       onClick={() => setWeightDraft({
                         day: record.day,
                         weight: String(record.weightKg),
                         note: record.note ?? '',
                       })}
                     >
-                      {`Alterar peso de ${localDate(record.day)}`}
+                      Alterar
                     </Button>
-                    <Button size="sm" variant="outline" onClick={() => setPhotoDay(record.day)}>
-                      {`Anexar foto em ${localDate(record.day)}`}
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      aria-label={`Anexar foto em ${localDate(record.day)}`}
+                      onClick={() => setPhotoDay(record.day)}
+                    >
+                      Anexar foto
                     </Button>
-                    <Button size="sm" variant="destructive" onClick={() => removeRecord(record.day)}>
-                      {`Excluir peso de ${localDate(record.day)}`}
+                    <Button
+                      size="sm"
+                      variant="destructive"
+                      aria-label={`Excluir peso de ${localDate(record.day)}`}
+                      onClick={() => removeRecord(record.day)}
+                    >
+                      Excluir
                     </Button>
                   </div>
                 </div>
@@ -431,9 +442,10 @@ export function ProgressPage() {
                           size="sm"
                           variant="ghost"
                           className="mt-1 w-full"
+                          aria-label={`Remover foto ${angleLabels[photo.angle]} de ${localDate(record.day)}`}
                           onClick={() => removePhoto(photo.id)}
                         >
-                          {`Remover foto ${angleLabels[photo.angle]} de ${localDate(record.day)}`}
+                          Remover
                         </Button>
                       </li>
                     ))}

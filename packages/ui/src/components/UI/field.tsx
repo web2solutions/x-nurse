@@ -32,7 +32,7 @@ export function Field({
     ? cloneElement(rendered as ReactElement<WiredAria>, aria)
     : rendered;
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex min-w-0 flex-col gap-1.5">
       <Label htmlFor={id}>{label}</Label>
       {wired}
       {hint ? <p id={hintId} className="text-xs text-subtle">{hint}</p> : null}
