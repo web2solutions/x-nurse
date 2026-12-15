@@ -35,7 +35,10 @@ async function editorSignIn(page: Page, roles: string): Promise<void> {
 test('XNU-45 typed confirmation, data table, and toast pass axe (009/FR-012, 003/FR-022)', async ({ page }) => {
   test.setTimeout(180_000);
   const suffix = randomUUID().slice(0, 6);
-  const name = `Categoria axe ${suffix}`;
+  // The list is ordered by the Portuguese name and the table pages at 25 rows, so a name that
+  // starts with a digit keeps the new row on the first page no matter how full the suite's
+  // shared database already is.
+  const name = `0 Axe ${suffix}`;
   await editorSignIn(page, 'catalog editor');
 
   // DataTable + dialog: a category is created on the real screen. The operator session lives
@@ -50,7 +53,7 @@ test('XNU-45 typed confirmation, data table, and toast pass axe (009/FR-012, 003
   await expect(page.getByTestId('categories-notice')).toBeVisible();
 
   // TypeToConfirmDialog: the delete button stays disabled until the name is typed (003/FR-022).
-  await page.getByTestId(`category-row-categoria-axe-${suffix}`).getByRole('button', { name: 'Excluir' }).click();
+  await page.getByTestId(`category-row-0-axe-${suffix}`).getByRole('button', { name: 'Excluir' }).click();
   const confirm = page.getByRole('dialog', { name: 'Excluir esta categoria?' });
   await expect(confirm.getByRole('button', { name: 'Excluir categoria' })).toBeDisabled();
   await confirm.getByLabel(/Digite para confirmar/u).fill(name);
