@@ -80,7 +80,7 @@ The tasks below were checked before 2026-12-06. A check means the domain rule an
 - [ ] T-028 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
 - [ ] T-029 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
 - [ ] T-030 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
-- [ ] T-031 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [x] T-031 (drill 2026-12-16 on real Postgres; see restore-drill.md)
 - [ ] T-032 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
 
 ## Phase B: end to end
@@ -166,7 +166,7 @@ Each task delivers persistence, the `/v1` API, and the tests named in Verificati
 - [ ] T-128
 - [ ] T-129
 - [ ] T-130
-- [ ] T-131
+- [x] T-131 (drill 2026-12-16 on real Postgres; see restore-drill.md)
 - [ ] T-132
 - [x] T-133 (XNU-156: signed site refresh queue with one pending row per scope, `HttpSiteCaller` HMAC-SHA256 with 10s timeout, retry through `POST /v1/jobs/site-refresh` with the job secret, `site-refresh-flow.test.ts` of AC-024.1 against Postgres and `e2e/site-refresh.spec.ts` with the site stopped; pending state on the backoffice screens)
 - [ ] T-134
