@@ -96,6 +96,24 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
     expect(JSON.stringify(hashes)).not.toContain(signed.refreshToken);
   });
 
+  it('seeds the three routine windows of the group at sign-up (001/FR-038)', async () => {
+    await register();
+    const [rows] = await database.query(
+      'SELECT name, starts_at, ends_at, position FROM routine_windows ORDER BY position',
+    );
+    expect(rows).toEqual([
+      {
+        name: 'Manhã', starts_at: '00:00', ends_at: '12:00', position: 0,
+      },
+      {
+        name: 'Tarde', starts_at: '12:00', ends_at: '18:00', position: 1,
+      },
+      {
+        name: 'Noite', starts_at: '18:00', ends_at: '24:00', position: 2,
+      },
+    ]);
+  });
+
   it('answers sign-up the same way for a taken address and refuses bad input', async () => {
     await register();
     await expect(register('ana@example.com', 'another long password')).resolves.toEqual({ status: 'confirmation_required' });

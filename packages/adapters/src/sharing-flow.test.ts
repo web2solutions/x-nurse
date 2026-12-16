@@ -116,7 +116,7 @@ describe('protocol links and the calendar token on Postgres (012/FR-040..FR-042)
       ids,
       scheduleStore,
     );
-    schedule = new DoseSchedule(scheduleStore, inventoryStore, clock, ids);
+    schedule = new DoseSchedule(scheduleStore, inventoryStore, clock, ids, scheduleStore);
     const sharing = new PostgresSharingStore(database);
     desk = new SharingDesk(sharing, sharing, scheduleStore, ids, new RandomTokens(), clock);
   }, 60_000);

@@ -29,7 +29,8 @@ import {
   GroupSettingsEditor, AlertPreferences, DeviceAlerts, GroupFeed, GroupProducts,
   HealthReveals, InjectionSites, InventoryKeeper, MemberDirectory, OperatorAdmin, OperatorSignIn,
   ProfileBook,
-  LabBook, LabProposals, LabReader, OrderDesk, ProgressBook, ProtocolDesk, SharingDesk,
+  LabBook, LabProposals, LabReader, OrderDesk, ProgressBook, ProtocolDesk, RoutineWindows,
+  SharingDesk,
   type AuthPorts,
 } from '@x-nurse/application';
 import {
@@ -333,7 +334,13 @@ export default class Container {
       new GroupProducts(catalogStore.groupView(), clock, ports.ids),
       gate,
     );
-    const doseSchedule = new DoseSchedule(scheduleStore, inventoryStore, clock, ports.ids);
+    const doseSchedule = new DoseSchedule(
+      scheduleStore,
+      inventoryStore,
+      clock,
+      ports.ids,
+      scheduleStore,
+    );
     // The member's injection sites and the per-substance rotation suggestion (001/FR-022,
     // FR-044; decision 0019 item 18, XNU-175).
     const injectionSites = new InjectionSites(
@@ -403,6 +410,7 @@ export default class Container {
       doseSchedule,
       injectionSites,
       new ProtocolDesk(scheduleStore, inventoryStore, clock),
+      new RoutineWindows(scheduleStore),
       gate,
       // 002/T-109, decision 0019 item 8: the idempotent dose confirmation, 24 h after the first
       // request.
@@ -596,6 +604,11 @@ export default class Container {
       .add('POST', schedulePaths.confirm, (request) => schedule.decide(request, 'confirm'))
       .add('POST', schedulePaths.reject, (request) => schedule.decide(request, 'reject'))
       .add('POST', schedulePaths.undo, (request) => schedule.decide(request, 'undo'))
+      .add('GET', schedulePaths.windows, (request) => schedule.windows(request))
+      .add('PUT', schedulePaths.windows, (request) => schedule.saveWindows(request))
+      .add('PUT', schedulePaths.groupWindows, (request) => schedule.saveGroupWindows(request))
+      .add('POST', schedulePaths.windowConfirm, (request) => schedule.decideWindow(request, 'confirm'))
+      .add('POST', schedulePaths.windowReject, (request) => schedule.decideWindow(request, 'reject'))
       .add('GET', groupPaths.settings, (request) => group.read(request))
       .add('PUT', groupPaths.settings, (request) => group.change(request))
       .add('GET', profilePaths.profile, (request) => profile.read(request))

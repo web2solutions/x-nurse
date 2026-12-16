@@ -32,6 +32,15 @@ const dose = {
   note: null,
 };
 
+const windowRow = {
+  id: 'w1',
+  memberId: null,
+  name: 'Manhã',
+  startsAt: '00:00',
+  endsAt: '12:00',
+  position: 0,
+};
+
 describe('api client schedule calls (XNU-81)', () => {
   it('sends the customer token to every protocol and dose route', async () => {
     const calls: { url: string; method: string; auth: string | null }[] = [];
@@ -39,6 +48,8 @@ describe('api client schedule calls (XNU-81)', () => {
       { protocols: [protocol] }, protocol, protocol, protocol, protocol, protocol,
       { day: '2026-12-07', doses: [dose], earlier: [] }, dose, dose, dose, dose,
       { deductedMg: 0.5, confirmed: true },
+      { windows: [windowRow], own: false }, { windows: [windowRow] }, { windows: [windowRow] },
+      { decided: 2, left: 0 }, { decided: 0, left: 1 },
     ];
     const api = new ApiClient('http://api.test', async (url, init) => {
       calls.push({
@@ -65,6 +76,11 @@ describe('api client schedule calls (XNU-81)', () => {
     await api.editDose('t', 'd1', { doseMg: 0.5, unit: 'mg', note: 'ajustada' });
     await expect(api.recordBatch('t', { itemId: 'i1', amountsMg: [0.2, 0.3] }))
       .resolves.toEqual({ deductedMg: 0.5, confirmed: true });
+    await expect(api.windows('t')).resolves.toMatchObject({ own: false });
+    await api.saveWindows('t', [{ name: 'Manhã', startsAt: '00:00', endsAt: '12:00' }]);
+    await api.saveGroupWindows('t', [{ name: 'Dia', startsAt: '06:00', endsAt: '24:00' }]);
+    await expect(api.decideWindow('t', 'w1', 'confirm')).resolves.toEqual({ decided: 2, left: 0 });
+    await api.decideWindow('t', 'w1', 'reject');
     expect(calls.map(({ method, url }) => `${method} ${url}`)).toEqual([
       'GET /v1/app/protocols',
       'POST /v1/app/protocols',
@@ -78,6 +94,11 @@ describe('api client schedule calls (XNU-81)', () => {
       'POST /v1/app/doses/d1/undo',
       'PATCH /v1/app/doses/d1',
       'POST /v1/app/doses/batch',
+      'GET /v1/app/windows',
+      'PUT /v1/app/windows',
+      'PUT /v1/app/group/windows',
+      'POST /v1/app/windows/w1/confirm',
+      'POST /v1/app/windows/w1/reject',
     ]);
     expect(calls.every((call) => call.auth === 'Bearer t')).toBe(true);
   });

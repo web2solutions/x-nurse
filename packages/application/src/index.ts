@@ -93,10 +93,13 @@ export { default as DoseSchedule } from './dose-schedule';
 export type {
   NewProtocolInput, ScheduleRefusal, ScheduleResult,
 } from './dose-schedule';
+export { default as RoutineWindows } from './routine-windows';
+export type { WindowsResult } from './routine-windows';
 export type {
   AdjustmentReason, AdjustmentRecord, AdjustmentWrite, BatchWrite, DecideOutcome, DoseCounts,
   DoseDecision, DoseOrigin, DoseRecord, DoseState, Frequency,
-  PlannedDose, ProtocolDetailPatch, ProtocolPatch, ProtocolRecord, ProtocolState, ScheduleStore,
+  NewRoutineWindow, PlannedDose, ProtocolDetailPatch, ProtocolPatch, ProtocolRecord, ProtocolState,
+  RoutineWindowRecord, RoutineWindowStore, ScheduleStore,
 } from './schedule-ports';
 export { default as InjectionSites } from './injection-sites';
 export type { InjectionSiteRefusal, InjectionSiteRefused, InjectionSiteResult } from './injection-sites';

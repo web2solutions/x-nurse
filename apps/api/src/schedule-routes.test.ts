@@ -240,4 +240,119 @@ describe('schedule routes (XNU-81, 001/FR-010, FR-011, FR-013, FR-018, FR-019)',
       await container.close();
     }
   }, 60_000);
+
+  it('FR-038 serves the routine windows, edits both scopes, and decides a window', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    await database.query(`
+      INSERT INTO product_categories (id, slug, name_en, name_pt)
+        VALUES ('00000000-0000-4000-8000-0000000000a1', 'cat', 'Cat', 'Cat');
+      INSERT INTO products (id, slug, name, type, category_id, lifecycle, reconstituted_shelf_days,
+          content_origin, created_at, updated_at)
+        VALUES ('00000000-0000-4000-8000-0000000000b1', 'bpc-157', 'BPC-157', 'peptide',
+          '00000000-0000-4000-8000-0000000000a1', 'published', 60, 'operator', now(), now());
+    `);
+    const sent: string[] = [];
+    const container = new Container(env, () => database, async (_url, init) => {
+      sent.push(String(init.body));
+      return new Response('{}', { status: 200 });
+    });
+    const server = container.server().create();
+    const base = await listen(server);
+    const call = async (method: string, path: string, token?: string, body?: unknown) => {
+      const response = await fetch(`${base}${path}`, {
+        method,
+        headers: {
+          'content-type': 'application/json',
+          ...(token ? { authorization: `Bearer ${token}` } : {}),
+        },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      });
+      return { status: response.status, body: await response.json() as Record<string, unknown> };
+    };
+    try {
+      await call('POST', '/v1/app/auth/sign-up', undefined, {
+        email: 'ana@example.com', password: 'correct horse battery', timeZone: 'UTC',
+      });
+      const token = /confirmar#([\w-]+)/u.exec(JSON.parse(sent.at(-1)!).Text as string)![1];
+      await call('POST', '/v1/app/auth/confirm', undefined, { token });
+      const signed = await call('POST', '/v1/app/auth/sign-in', undefined, {
+        email: 'ana@example.com', password: 'correct horse battery',
+      });
+      const ana = signed.body.accessToken as string;
+
+      // Sign-up seeded the three default windows (001/FR-038).
+      const listed = await call('GET', '/v1/app/windows', ana);
+      expect(listed.body).toMatchObject({ own: false });
+      const seeded = listed.body.windows as { name: string }[];
+      expect(seeded.map((window) => window.name)).toEqual(['Manhã', 'Tarde', 'Noite']);
+      expect((await call('GET', '/v1/app/windows')).status).toBe(401);
+
+      // Validation runs first; an overlapping or empty set is refused with 409.
+      expect((await call('PUT', '/v1/app/group/windows', ana, {
+        windows: [{ name: 'A', startsAt: '25:00', endsAt: '12:00' }],
+      })).status).toBe(400);
+      expect(await call('PUT', '/v1/app/group/windows', ana, {
+        windows: [
+          { name: 'A', startsAt: '08:00', endsAt: '12:00' },
+          { name: 'B', startsAt: '11:00', endsAt: '18:00' },
+        ],
+      })).toEqual({ status: 409, body: { code: 'window_invalid', fields: [] } });
+      expect(await call('PUT', '/v1/app/group/windows', ana, { windows: [] }))
+        .toEqual({ status: 409, body: { code: 'windows_required', fields: [] } });
+      expect((await call('PUT', '/v1/app/windows', ana, {
+        windows: [{ name: 'A', startsAt: '24:00', endsAt: '12:00' }],
+      })).status).toBe(400);
+      const saved = await call('PUT', '/v1/app/group/windows', ana, {
+        windows: [{ name: 'Dia', startsAt: '06:00', endsAt: '24:00' }],
+      });
+      expect(saved.status).toBe(200);
+      const [dia] = saved.body.windows as { id: string; name: string }[];
+      expect(dia!.name).toBe('Dia');
+
+      // The member override rules the member alone; an empty set returns to the group's.
+      expect((await call('PUT', '/v1/app/windows', ana, {
+        windows: [{ name: 'Cedo', startsAt: '05:00', endsAt: '11:00' }],
+      })).status).toBe(200);
+      await expect(call('GET', '/v1/app/windows', ana)).resolves.toMatchObject({
+        status: 200, body: { own: true, windows: [{ name: 'Cedo' }] },
+      });
+      await call('PUT', '/v1/app/windows', ana, { windows: [] });
+      await expect(call('GET', '/v1/app/windows', ana)).resolves.toMatchObject({
+        status: 200, body: { own: false, windows: [{ name: 'Dia' }] },
+      });
+
+      // A dose of the day carries its window; the window confirm decides every pending dose.
+      const added = await call('POST', '/v1/app/inventory', ana, {
+        productSlug: 'bpc-157', quantityMode: 'mass', totalMg: 10, needsReconstitution: true,
+      });
+      const itemId = added.body.id as string;
+      await call('POST', `/v1/app/inventory/${itemId}/reconstitute`, ana, { volumeMl: 2 });
+      const protocols = await call('GET', '/v1/app/protocols', ana);
+      const protocolId = (protocols.body.protocols as { id: string }[])[0]?.id ?? '';
+      await call('PATCH', `/v1/app/protocols/${protocolId}`, ana, {
+        itemId, doseMg: 0.5, frequency: 'daily', times: ['08:00'],
+      });
+      const today = await call('GET', '/v1/app/today', ana);
+      expect(today.body.windows).toMatchObject([{ name: 'Dia' }]);
+      const [dose] = today.body.doses as { id: string; windowId: string }[];
+      expect(dose!.windowId).toBe(dia!.id);
+      expect(await call('POST', `/v1/app/windows/${dia!.id}/confirm`, ana))
+        .toEqual({ status: 200, body: { decided: 1, left: 0 } });
+      expect((await call('POST', `/v1/app/windows/${dia!.id}/reject`, ana)).body)
+        .toEqual({ decided: 0, left: 0 });
+      expect((await call('POST', `/v1/app/doses/${dose!.id}/undo`, ana)).body)
+        .toMatchObject({ state: 'pending' });
+      expect(await call('POST', `/v1/app/windows/${dia!.id}/reject`, ana))
+        .toEqual({ status: 200, body: { decided: 1, left: 0 } });
+      expect((await call(
+        'POST',
+        '/v1/app/windows/00000000-0000-4000-8000-0000000000ff/confirm',
+        ana,
+      )).status).toBe(404);
+    } finally {
+      await new Promise((resolve) => { server.close(resolve); });
+      await container.close();
+    }
+  }, 60_000);
 });

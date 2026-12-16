@@ -10,7 +10,7 @@ import {
   TR, Table,
 } from '@x-nurse/ui';
 import {
-  ApiFailure, type InventoryItem, type Member, type Protocol,
+  ApiFailure, type InventoryItem, type Member, type Protocol, type RoutineWindow,
 } from '@x-nurse/contracts';
 import { api } from '../api';
 import { useSession } from '../session';
@@ -94,6 +94,9 @@ const scheduleBody = (data: FormData, frequency: FrequencyName, draft: boolean) 
     intervalDays: frequency === 'every_n_days' && Number.isInteger(interval) && interval >= 1
       ? interval
       : null,
+    // A chosen window pins every dose of the protocol to it; empty derives it from the dose
+    // time (001/FR-038).
+    windowId: String(data.get('window') ?? '') || null,
     ...(draft ? { state: 'draft' as const } : {}),
   };
 };
@@ -110,6 +113,7 @@ export function SchedulePage({ title = 'Agenda' }: { title?: string }) {
   const [protocols, setProtocols] = useState<Protocol[] | null>(null);
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
+  const [windows, setWindows] = useState<RoutineWindow[]>([]);
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Protocol | null>(null);
   const [frequency, setFrequency] = useState<FrequencyName>('daily');
@@ -119,12 +123,13 @@ export function SchedulePage({ title = 'Agenda' }: { title?: string }) {
 
   const load = useCallback(async () => {
     try {
-      const [list, stock, people] = await Promise.all([
-        api.protocols(token), api.inventory(token, false), api.members(token),
+      const [list, stock, people, routine] = await Promise.all([
+        api.protocols(token), api.inventory(token, false), api.members(token), api.windows(token),
       ]);
       setProtocols(list);
       setItems(stock);
       setMembers(people.filter((member) => member.active));
+      setWindows(routine.windows);
     } catch (problem) {
       setError(failure(problem));
     }
@@ -325,6 +330,15 @@ export function SchedulePage({ title = 'Agenda' }: { title?: string }) {
               {(id) => <Input id={id} name="second" type="time" required={frequency === 'twice_a_day'} />}
             </Field>
           </div>
+          <Field label="Janela da rotina" hint="Opcional. Fixa as doses nesta janela; vazio usa o horário da dose.">{(id) => (
+            <Select id={id} name="window" defaultValue="">
+              <option value="">Pelo horário da dose</option>
+              {windows.map((window) => (
+                <option key={window.id} value={window.id}>{`${window.name} · ${window.startsAt}–${window.endsAt}`}</option>
+              ))}
+            </Select>
+          )}
+          </Field>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={() => setAdding(false)}>Cancelar</Button>
             <Button type="submit" name="intent" value="draft" variant="secondary">Salvar como rascunho</Button>
@@ -384,6 +398,15 @@ export function SchedulePage({ title = 'Agenda' }: { title?: string }) {
               <Field label="Horário">{(id) => <Input id={id} name="first" type="time" required defaultValue={editing.times[0] ?? ''} />}</Field>
               <Field label="Segundo horário" hint="Vazio remove o segundo horário.">{(id) => <Input id={id} name="second" type="time" defaultValue={editing.times[1] ?? ''} />}</Field>
             </div>
+            <Field label="Janela da rotina" hint="Fixa as doses nesta janela; vazio volta a usar o horário da dose.">{(id) => (
+              <Select id={id} name="window" defaultValue={editing.windowId ?? ''}>
+                <option value="">Pelo horário da dose</option>
+                {windows.map((window) => (
+                  <option key={window.id} value={window.id}>{`${window.name} · ${window.startsAt}–${window.endsAt}`}</option>
+                ))}
+              </Select>
+            )}
+            </Field>
             <div className="flex justify-end gap-2">
               <Button type="button" variant="ghost" onClick={() => setEditing(null)}>Cancelar</Button>
               <Button type="submit">Salvar alterações</Button>

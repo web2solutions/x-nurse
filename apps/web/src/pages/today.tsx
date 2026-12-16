@@ -10,7 +10,7 @@ import {
   Progress, Select, StatCard, buttonVariants, cn,
 } from '@x-nurse/ui';
 import {
-  ApiFailure, type Dose, type InjectionSite, type InventoryItem,
+  ApiFailure, type Dose, type InjectionSite, type InventoryItem, type RoutineWindow,
 } from '@x-nurse/contracts';
 import { api } from '../api';
 import { useSession } from '../session';
@@ -105,6 +105,7 @@ export function TodayPage() {
   const token = state.status === 'signed_in' ? state.session.accessToken : '';
   const [day, setDay] = useState<string | null>(null);
   const [doses, setDoses] = useState<Dose[] | null>(null);
+  const [windows, setWindows] = useState<RoutineWindow[]>([]);
   const [earlier, setEarlier] = useState<Dose[]>([]);
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [sites, setSites] = useState<InjectionSite[]>([]);
@@ -129,6 +130,7 @@ export function TodayPage() {
       ]);
       setDay(today.day);
       setDoses(today.doses);
+      setWindows(today.windows);
       setEarlier(today.earlier);
       setSites(rotation);
       setOwner(stock !== null);
@@ -164,6 +166,20 @@ export function TodayPage() {
     try {
       await api.decideDose(token, id, 'confirm', siteId === '' ? null : siteId);
       setConfirming(null);
+      await load();
+    } catch (problem) {
+      setError(failure(problem));
+    }
+  };
+
+  /** Confirms or rejects every pending dose of one routine window (001/FR-038, AC-038.1). */
+  const decideWindow = async (window: RoutineWindow, action: 'confirm' | 'reject') => {
+    setError(null);
+    setNotice(null);
+    try {
+      const result = await api.decideWindow(token, window.id, action);
+      const did = action === 'confirm' ? 'confirmadas' : 'rejeitadas';
+      setNotice(`Janela ${window.name}: ${result.decided} doses ${did}.`);
       await load();
     } catch (problem) {
       setError(failure(problem));
@@ -283,20 +299,49 @@ export function TodayPage() {
                 action={<Link to="/agenda" className={buttonVariants({ variant: 'outline', size: 'sm' })}>Agenda</Link>}
               />
             ) : (
-              <ol className="space-y-3">
-                {list.map((dose) => (
-                  <DoseRow
-                    key={dose.id}
-                    dose={dose}
-                    when={`às ${dose.dueTime}`}
-                    decide={decide}
-                    confirm={
-                      dose.suggestedSite
-                        ? (row) => { setConfirming(row); setError(null); }
-                        : undefined
-                    }
-                    edit={owner ? () => { setEditing(dose); setError(null); } : undefined}
-                  />
+              <ol className="space-y-6">
+                {[
+                  // The doses group under the routine window they belong to (001/FR-038);
+                  // a dose without a window lists under "Sem janela" at the end.
+                  ...windows.map((window) => ({
+                    window,
+                    rows: list.filter((dose) => dose.windowId === window.id),
+                  })),
+                  {
+                    window: null,
+                    rows: list.filter((dose) => !windows.some((w) => w.id === dose.windowId)),
+                  },
+                ].filter(({ rows }) => rows.length > 0).map(({ window, rows }) => (
+                  <li key={window?.id ?? 'none'} data-testid="window-section">
+                    <div className="mb-3 flex flex-wrap items-center gap-2">
+                      <h3 className="text-sm font-semibold">{window ? window.name : 'Sem janela'}</h3>
+                      {window ? (
+                        <span className="font-mono text-xs text-muted tabular-nums">{`${window.startsAt}–${window.endsAt}`}</span>
+                      ) : null}
+                      {window && rows.some((dose) => dose.state === 'pending') ? (
+                        <span className="ml-auto flex flex-wrap gap-2">
+                          <Button size="sm" variant="outline" onClick={() => { void decideWindow(window, 'reject'); }} aria-label={`Rejeitar janela ${window.name}`}><X /> Rejeitar janela</Button>
+                          <Button size="sm" onClick={() => { void decideWindow(window, 'confirm'); }} aria-label={`Confirmar janela ${window.name}`}><Check /> Confirmar janela</Button>
+                        </span>
+                      ) : null}
+                    </div>
+                    <ol className="space-y-3">
+                      {rows.map((dose) => (
+                        <DoseRow
+                          key={dose.id}
+                          dose={dose}
+                          when={`às ${dose.dueTime}`}
+                          decide={decide}
+                          confirm={
+                            dose.suggestedSite
+                              ? (row) => { setConfirming(row); setError(null); }
+                              : undefined
+                          }
+                          edit={owner ? () => { setEditing(dose); setError(null); } : undefined}
+                        />
+                      ))}
+                    </ol>
+                  </li>
                 ))}
               </ol>
             )}

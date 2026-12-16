@@ -1030,6 +1030,7 @@ export default class UsageDemo {
       new PostgresInventoryStore(database),
       this.#clock,
       this.#ids,
+      new PostgresScheduleStore(database, vault),
     );
     const catalog = new PostgresCatalogStore(database).publicView();
     const slugByProduct = new Map<string, string>();
@@ -1256,6 +1257,7 @@ export default class UsageDemo {
       inventory,
       this.#clock,
       this.#ids,
+      new PostgresScheduleStore(database, vault),
     );
     const planned = await schedule.today(customer);
     if (planned.doses.some((dose) => dose.state === 'taken')) {
