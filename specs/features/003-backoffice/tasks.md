@@ -2,7 +2,8 @@
 
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
-- **Last updated:** 2026-12-06
+- **Traceability:** [traceability.md](traceability.md) (AC → test mapping, XNU-15)
+- **Last updated:** 2026-12-16
 - **Approved:** by the owner on 2026-12-06 (XNU-34)
 
 Linear (team XNU) tracks the work; this file traces requirements to tests (constitution X).
@@ -140,6 +141,6 @@ renewal from an actual catalog action, and server-expired 401/sign-in behavior i
 `e2e/operator-session.spec.ts`. Existing TOTP, reload and sign-out tests remain required.
 This restores approved security behavior and does not add a new UI workflow.
 
-- [ ] Every `FR`/`NFR` in the spec is covered by at least one task
-- [ ] Every acceptance criterion has a passing automated test
+- [x] Every `FR`/`NFR` in the spec is covered by at least one task
+- [ ] Every acceptance criterion has a passing automated test — see [traceability.md](traceability.md): AC-006.2 (shelf life days), AC-030.1, AC-031.1, and AC-031.2 have none (XNU-15)
 - [ ] Spec status set to `Done` and `specs/README.md` index updated

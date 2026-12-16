@@ -2,7 +2,8 @@
 
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
-- **Last updated:** 2026-12-06
+- **Traceability:** [traceability.md](traceability.md) (AC → test mapping, XNU-14)
+- **Last updated:** 2026-12-16
 - **Approved:** by the owner on 2026-12-06 (XNU-34)
 
 Linear (team XNU) tracks the work; this file traces requirements to tests (constitution X).
@@ -182,7 +183,7 @@ Each task delivers persistence, the `/v1` API, and the tests named in Verificati
 
 ## Done when
 
-- [ ] Every `FR`/`NFR` in the spec is covered by at least one task
-- [ ] Every acceptance criterion has a passing automated test
+- [x] Every `FR`/`NFR` in the spec is covered by at least one task
+- [ ] Every acceptance criterion has a passing automated test — see [traceability.md](traceability.md): AC-025.1, AC-029.1, and AC-031.1 have none (XNU-14)
 - [ ] Every row of `specs/security/asvs-l2.md` is closed or N/A
 - [ ] Spec status set to `Done` and `specs/README.md` index updated
