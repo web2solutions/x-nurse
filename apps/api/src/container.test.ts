@@ -811,7 +811,10 @@ describe('api composition root', () => {
       expect((await call('POST', `${path}/restore`, finance, { version: 1 })).status).toBe(403);
       const restored = await call('POST', `${path}/restore`, editor, { version: 1 });
       expect(restored.status).toBe(200);
-      expect(await restored.json()).toMatchObject({ lifecycle: 'draft', name: 'BPC-157' });
+      // Restoring unpublishes, so the answer confirms the site refresh like a publish.
+      expect(await restored.json()).toMatchObject({
+        lifecycle: 'draft', name: 'BPC-157', siteRefresh: 'pending',
+      });
       expect(await (await call('GET', `${path}/history`, editor)).json())
         .toMatchObject({ publications: [{ version: 2 }, { version: 1 }] });
       expect(await (await call('POST', `${path}/publish`, editor)).json())

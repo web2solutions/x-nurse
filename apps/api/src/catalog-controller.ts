@@ -137,7 +137,7 @@ export default class CatalogController {
     if (!input.success) {
       return fail(400, 'validation_failed', CatalogController.#fields(input.error.issues));
     }
-    return this.#operator(request, async (operator) => CatalogController.#answer(
+    return this.#operator(request, async (operator) => CatalogController.#writeAnswer(
       await this.#catalog.restore(operator, request.params?.id ?? '', input.data.version),
       CatalogController.#product,
     ));

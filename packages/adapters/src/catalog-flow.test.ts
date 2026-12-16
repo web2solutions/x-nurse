@@ -312,6 +312,8 @@ describe('catalog on Postgres (XNU-80, 003/FR-005..FR-008, 005/FR-019, FR-023)',
     expect(restored).toMatchObject({
       status: 'ok',
       value: { lifecycle: 'draft', name: 'CJC-1295', texts: draft.texts },
+      // Restoring unpublishes, so it confirms the site refresh like a publish (002/FR-024).
+      siteRefresh: 'confirmed',
     });
     // The restore leaves the publications untouched and unpublishes the live copy.
     await expect(catalog.history(editor, id)).resolves.toMatchObject({

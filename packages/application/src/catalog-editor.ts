@@ -174,13 +174,14 @@ export default class CatalogEditor {
 
   /**
    * Copies a publication into the working copy as a draft (AC-009.1); the publications do not
-   * change, and the site keeps the live version until the restored draft is published again.
+   * change. The product leaves the public catalog at once — restoring is a public-content
+   * write, so the site refresh confirms it like a publish (002/FR-024).
    */
   async restore(
     operator: OperatorContext,
     id: string,
     version: number,
-  ): Promise<CatalogResult<ProductRecord>> {
+  ): Promise<CatalogArchiveResult> {
     if (!await this.#allowed(operator, 'catalog:write', `product:${id}:restore:${version}`)) {
       return { status: 'denied' };
     }
@@ -197,7 +198,9 @@ export default class CatalogEditor {
       return { status: 'conflict', code: outcome };
     }
     await this.#store.setLifecycle(id, 'draft', this.#clock.now());
-    return this.#reload(id);
+    const siteRefresh = await this.#confirmSite();
+    const result = await this.#reload(id);
+    return result.status === 'ok' ? { ...result, siteRefresh } : result;
   }
 
   /** Archiving removes the product from the catalog for new items (003/FR-008). */

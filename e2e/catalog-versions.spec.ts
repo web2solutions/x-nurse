@@ -89,9 +89,18 @@ test('AC-009.1 publish versions, history lists, and restore copies a version bac
   await page.getByRole('button', { name: 'Restaurar versão 1' }).click();
   await expect(page.getByRole('dialog', { name: 'Restaurar esta versão?' })).toBeVisible();
   await page.getByRole('button', { name: 'Restaurar', exact: true }).click();
-  await expect(page.getByRole('status')).toHaveText(
-    'Versão 1 copiada para o rascunho. O produto saiu do ar; publique para levá-la ao site.',
-  );
+  // Restoring unpublishes and confirms the site refresh like a publish (002/FR-024): the
+  // version notice, or the pending banner until the sweep clears the queue.
+  const restoredNotice = page.getByRole('status').filter({ hasText: 'Versão 1 copiada para o rascunho' });
+  const restorePending = page.getByTestId('site-refresh-pending');
+  await expect(restoredNotice.or(restorePending)).toBeVisible();
+  if (await restorePending.isVisible()) {
+    const sweep = await request.post(`${api}/v1/jobs/site-refresh`, {
+      headers: { authorization: `Bearer ${jobSecret}` },
+    });
+    expect(sweep.status()).toBe(200);
+    await expect(page.getByTestId('site-refresh-ok')).toBeVisible();
+  }
   await expect(page.getByTestId('product-status')).toHaveText('Rascunho');
   await expect(page.getByLabel('Nome', { exact: true })).toHaveValue(name);
   await expect(history.getByRole('listitem')).toHaveCount(2);

@@ -447,11 +447,14 @@ export default class ApiClient {
     return productPublicationListSchema.parse(await this.#get(path, token)).publications;
   }
 
-  /** Copies a version into the working copy as a draft (AC-009.1); the site does not change. */
-  async adminRestoreProduct(token: string, id: string, version: number): Promise<Product> {
+  /**
+   * Copies a version into the working copy as a draft (AC-009.1); the product leaves the
+   * public catalog at once, and the answer carries the site refresh state (002/FR-024).
+   */
+  async adminRestoreProduct(token: string, id: string, version: number): Promise<PublishedProduct> {
     const path = catalogPath(catalogPaths.adminRestore, { id });
     const body = await this.#post(path, { version }, ApiClient.#bearer(token));
-    return productSchema.parse(body);
+    return publishedProductSchema.parse(body);
   }
 
   /** One page of the audit trail (003/FR-018); the backend scopes it to the operator's role. */

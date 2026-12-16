@@ -355,8 +355,8 @@ export function ProductEditorPage() {
     );
   };
 
-  // AC-009.1: restoring copies the version into the draft; the site keeps nothing until the
-  // next publish, so the confirm says the product leaves the public catalog.
+  // AC-009.1: restoring copies the version into the draft and the product leaves the public
+  // catalog at once; like a publish, the site refresh must confirm it (002/FR-024).
   const restore = (version: number) => {
     setConfirmRestore(null);
     void run(
@@ -365,6 +365,12 @@ export function ProductEditorPage() {
         `Versão ${version} copiada para o rascunho. O produto saiu do ar; publique para levá-la ao site.`,
         `Version ${version} copied to the draft. The product went offline; publish to push it to the site.`,
       ),
+      (saved) => ((saved as PublishedProduct).siteRefresh === 'pending'
+        ? t(
+          'Retirado, mas o site ainda não confirmou a atualização. Fica pendente até a próxima tentativa.',
+          'Withdrawn, but the site has not confirmed the update yet. It stays pending until the next attempt.',
+        )
+        : null),
     );
   };
 
