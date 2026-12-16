@@ -343,6 +343,7 @@ jobs:
       NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3410
       MAILPIT_URL: http://127.0.0.1:8025
       MAIL_FROM: no-reply@x-nurse.local
+      ACCESS_TOKEN_SECRET: ci-only-access-secret-not-a-real-secret-000000
       OPERATOR_SECRET_KEY: AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=
       HEALTH_FIELD_KEYS: k1:AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=
       JOB_SECRET: ci-only-job-secret-not-a-real-secret-0000000000
