@@ -19,7 +19,14 @@ interactive 3D guide per public domain, and for an identity of its own in every 
   when WebGL is missing, when the visitor asks for reduced motion or data saving, or when the
   graphics context is lost.
 - The canvas is hidden from assistive technology. Buttons and links outside it hold every control
-  and every value.
+  and every value. The stage takes the keyboard focus: arrows choose and move the camera, Enter
+  opens, Escape steps back.
+- The wheel, a pinch, and the buttons zoom; a sideways wheel turns the scene. A scene never traps
+  the scroll of the page: a vertical touch stays with the page, and so does the wheel once the
+  scene is back at its opening view, at its closest view, or while the page is already moving.
+- The cards of a list draw the published structures with the atoms and bonds of the molecular
+  viewer. One shared renderer draws every card in view, because a browser keeps only about sixteen
+  WebGL contexts.
 - Each domain has one accent color, applied through the `--domain` CSS variable. The brand blue of
   decision 0017 stays the color of actions.
 

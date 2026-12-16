@@ -20,7 +20,7 @@ test('005/FR-002, 009/FR-009: catalog context exposes real result counts and cat
     const response = await page.goto(`${site}/peptideos`);
     expect(response?.status()).toBe(200);
     await expect(page.locator('[data-design="public-catalog"]')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Escolha uma ficha para começar.' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /\d+ peptídeos/u })).toBeVisible();
     await expect(page.getByRole('link', { name: new RegExp(product.name, 'u') })).toBeVisible();
     await expect(page.getByText(/publicados?$/u).first()).toBeVisible();
     const explorer = page.getByText(/Explore por categoria/u);

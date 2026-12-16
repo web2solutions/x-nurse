@@ -144,6 +144,7 @@ A public website that search engines can index, with the catalog, product pages,
 - **AC-028.4** — Given a domain guide, when it is read, then it shows no dose and the fixed notice of FR-021 is visible.
 - **AC-028.5** — Given an operator who saves or publishes a guide article with the address of a domain guide, then the backoffice refuses it and says that the address is in use.
 - **AC-029.1** — Given a list, when a visitor filters or searches it, then the opening scene and the cards show only the items of that result.
+- **AC-029.2** — Given a list with items that have a published 3D structure, when a card comes into view, then it draws that structure; and given an item without one, or one whose published mass is too low for its published sequence, then the card draws the sequence or the symbol of the domain.
 - **AC-030.1** — Given an item with the data of its scene, when its page opens, then the scene shows that item's published data; and given an item without it, then the page opens without the scene.
 - **AC-030.2** — Given a 390 px wide screen, when a domain guide, a list, or an item page is shown, then the page does not scroll horizontally.
 

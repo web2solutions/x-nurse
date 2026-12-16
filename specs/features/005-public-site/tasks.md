@@ -177,9 +177,9 @@ Corrections inside the approved scope; no new functional requirements.
 
 ## Domain guides (2026-12-16, XNU-179)
 
-- [ ] T-040 — Scene engine, guide hub, and reserved guide addresses (FR-009, FR-028, AC-028.2 to
+- [x] T-040 — Scene engine, guide hub, and reserved guide addresses (FR-009, FR-028, AC-028.2 to
   AC-028.5). Verified by `e2e/domain-guides.spec.ts` and `packages/application/src/editorial.test.ts`.
-- [ ] T-041 — Peptides: guide, list identity, and item opening (FR-028 to FR-030). Verified by
+- [x] T-041 — Peptides: guide, list identity, and item opening (FR-028 to FR-030). Verified by
   `e2e/domain-guides.spec.ts` and `packages/ui/src/residues.test.ts`.
 - [ ] T-042 — Steroids, SARMs, supplements, and supplies (FR-028 to FR-030).
 - [ ] T-043 — Stacks, foods, exercises, and programs (FR-028 to FR-030).

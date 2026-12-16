@@ -32,8 +32,9 @@ const approach = (from: number, to: number, rate: number) => from + (to - from) 
 
 /**
  * Browser boundary of one public scene (005/FR-028, decision 0026). It draws a `SceneSpec`, moves
- * the camera, and reports picks. A vertical touch and a plain wheel stay with the page, so the
- * stage never traps the scroll; a pinch, or the wheel with Ctrl or Command, zooms.
+ * the camera, and reports picks. The wheel and a pinch zoom, a sideways wheel turns. The stage
+ * never traps the scroll: a vertical touch stays with the page, and so does the wheel at both ends
+ * of the zoom or while the page is already moving.
  */
 export default class StageScene {
   readonly #renderer: THREE.WebGLRenderer;
@@ -94,6 +95,11 @@ export default class StageScene {
 
   #pinch = 0;
 
+  #scrolled = -1000;
+
+  /** Where the pointer last was, from the center: the zoom goes there. */
+  readonly #aim = new THREE.Vector2();
+
   #touched = false;
 
   #visible = true;
@@ -136,6 +142,7 @@ export default class StageScene {
     canvas.addEventListener('dblclick', this.#double);
     canvas.addEventListener('wheel', this.#wheel, { passive: false });
     canvas.addEventListener('webglcontextlost', this.#lost);
+    window.addEventListener('scroll', this.#scroll, { passive: true });
     this.#resize = new ResizeObserver(() => this.#fit());
     this.#resize.observe(host);
     this.#visibility = new IntersectionObserver((entries) => {
@@ -187,6 +194,7 @@ export default class StageScene {
 
   dispose(): void {
     cancelAnimationFrame(this.#frame);
+    window.removeEventListener('scroll', this.#scroll);
     this.#resize.disconnect();
     this.#visibility.disconnect();
     this.#clear();
@@ -304,10 +312,31 @@ export default class StageScene {
   };
 
   #wheel = (event: WheelEvent) => {
-    if (!event.ctrlKey && !event.metaKey) return;
+    const line = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : 1;
+    const along = THREE.MathUtils.clamp(event.deltaY * line, -60, 60);
+    const across = THREE.MathUtils.clamp(event.deltaX * line, -60, 60);
+    const pinch = event.ctrlKey || event.metaKey;
+    // A page already on the move keeps the wheel when the stage passes under the pointer.
+    if (!pinch && event.timeStamp - this.#scrolled < 220) return;
+    if (!pinch && Math.abs(across) > Math.abs(along)) {
+      event.preventDefault();
+      this.#touched = true;
+      this.#target = null;
+      this.#angle -= across * 0.004;
+      return;
+    }
+    // Back at the opening view, or at the closest one, the wheel belongs to the page again.
+    const widest = pinch ? FARTHEST : 1;
+    if (along > 0 ? this.#zoomGoal >= widest : this.#zoomGoal <= NEAREST) return;
     event.preventDefault();
-    this.zoom(Math.exp(-THREE.MathUtils.clamp(event.deltaY, -60, 60) * 0.008));
+    this.#zoomGoal = THREE.MathUtils.clamp(
+      this.#zoomGoal * Math.exp(along * (pinch ? 0.008 : 0.0035)),
+      NEAREST,
+      widest,
+    );
   };
+
+  #scroll = (event: Event) => { this.#scrolled = event.timeStamp; };
 
   #hover(index: number | null): void {
     if (index !== this.#hovered) {
@@ -559,7 +588,7 @@ export default class StageScene {
       const depth = this.#depth;
       return {
         look: new THREE.Vector3(0, -depth / 2, 0),
-        distance: Math.max((depth / 2 + 1.4) / HALF, (radius + 1) / wide) + radius * 0.95,
+        distance: Math.max((depth / 2 + 2.4) / HALF, (radius + 1) / wide) + radius * 0.95,
       };
     }
     const home = this.#beads?.home ?? [];
@@ -655,6 +684,7 @@ export default class StageScene {
     const along = this.#pointer ? this.#pointer.y / Math.max(this.host.clientHeight, 1) - 0.5 : 0;
     this.#tilt = approach(this.#tilt, this.#tiltGoal + along * 0.12, step * 5);
     this.#side = approach(this.#side, across * 0.22, step * 5);
+    if (this.#pointer) this.#aim.set(across, -along);
     const yaw = this.#side - (this.#spec.kind === 'chain' ? this.#angle : 0);
     const pitch = LEAN[this.#spec.kind] + this.#tilt;
     const away = this.#distance * this.#zoom;
@@ -664,7 +694,14 @@ export default class StageScene {
       this.#look.z + Math.cos(yaw) * Math.cos(pitch) * away,
     );
     this.#camera.lookAt(this.#look);
+    // Closer than the opening view, the camera also slides towards the pointer.
+    const closer = Math.max(0, 1 - this.#zoom) * this.#distance * HALF * 1.6;
+    this.#slide.lerp(this.#aim, Math.min(1, step * 5));
+    this.#camera.translateX(this.#slide.x * closer * this.#camera.aspect);
+    this.#camera.translateY(this.#slide.y * closer);
   }
+
+  readonly #slide = new THREE.Vector2();
 
   #side = 0;
 }
