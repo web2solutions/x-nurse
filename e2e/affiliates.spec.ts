@@ -80,6 +80,9 @@ test('XNU-67 affiliate finance decides commissions and payouts (AC-017.1)', asyn
   await approved.getByRole('button', { name: 'Marcar como pago' }).click();
   const pay = page.getByRole('dialog', { name: 'Marcar saque como pago?' });
   await expect(pay.getByRole('button', { name: 'Marcar como pago' })).toBeDisabled();
+  await expect(pay.getByLabel('Data do pagamento')).toHaveValue('');
+  const paidOn = new Date().toISOString().slice(0, 10);
+  await pay.getByLabel('Data do pagamento').fill(paidOn);
   await pay.getByLabel('Referência externa').fill('PIX-E2E-0001');
   await pay.getByRole('button', { name: 'Marcar como pago' }).click();
   await expect(approved).toContainText('Pago');

@@ -34,6 +34,8 @@ async function startProduct(page: Page, suffix: string) {
   await page.getByRole('link', { name: 'Novo produto' }).first().click();
   await page.getByLabel('Nome', { exact: true }).fill(`E2E Peptide ${suffix}`);
   await page.getByLabel('Slug', { exact: true }).fill(`e2e-peptide-${suffix}`);
+  await expect(page.getByLabel('Tipo', { exact: true })).toHaveValue('');
+  await page.getByLabel('Tipo', { exact: true }).selectOption('peptide');
   await page.getByLabel('Categoria').selectOption({ label: `Recuperação ${suffix}` });
   await page.getByLabel('Meia-vida').fill('4 horas');
 }
@@ -135,7 +137,7 @@ test('AC-019.1 an operator publishes a product and the site shows it on the next
     await page.getByLabel('Descrição (EN)').fill('Updated editorial description.');
     await page.getByRole('button', { name: 'Salvar rascunho' }).click();
     await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
-    await page.getByRole('button', { name: 'Publicar', exact: true }).click();
+    await page.getByRole('button', { name: 'Publicar' }).click();
     await page.getByRole('button', { name: 'Publicar no site' }).click();
     await expectPublishConfirmed(page, request);
     await visitor.goto(`${site}/peptideos/${slug}`);

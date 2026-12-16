@@ -159,13 +159,19 @@ export function CategoriesPage() {
       cell: (row) => (writer ? (
         <span className="flex gap-1">
           {kind === 'product' ? (
-            <Button variant="ghost" size="sm" onClick={(event) => { event.stopPropagation(); setPairing(row); }}>
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label={t(`Pares de ${row.namePt}`, `Pairs of ${row.namePt}`)}
+              onClick={(event) => { event.stopPropagation(); setPairing(row); }}
+            >
               {t('Pares', 'Pairs')}
             </Button>
           ) : null}
           <Button
             variant="ghost"
             size="sm"
+            aria-label={t(`Editar ${row.namePt}`, `Edit ${row.namePt}`)}
             onClick={(event) => {
               event.stopPropagation();
               setFormError(null);
@@ -180,6 +186,7 @@ export function CategoriesPage() {
             variant="ghost"
             size="sm"
             disabled={row.usage > 0}
+            aria-label={t(`Excluir ${row.namePt}`, `Delete ${row.namePt}`)}
             title={row.usage > 0 ? t('Em uso: mova os itens para outra categoria antes de excluir.', 'In use: move the items to another category before deleting it.') : undefined}
             onClick={(event) => { event.stopPropagation(); setRemoving(row); }}
           >
@@ -189,7 +196,14 @@ export function CategoriesPage() {
       ) : (
         <span className="flex items-center gap-2">
           {kind === 'product' ? (
-            <Button variant="ghost" size="sm" onClick={() => setPairing(row)}>{t('Pares', 'Pairs')}</Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label={t(`Pares de ${row.namePt}`, `Pairs of ${row.namePt}`)}
+              onClick={() => setPairing(row)}
+            >
+              {t('Pares', 'Pairs')}
+            </Button>
           ) : null}
           <span className="text-xs text-subtle">{t('Somente leitura', 'Read only')}</span>
         </span>

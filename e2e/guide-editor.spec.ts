@@ -1,7 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test, type Page } from '@playwright/test';
+import {
+  expect, test, type APIRequestContext, type Page,
+} from '@playwright/test';
 import { origins } from './origins';
 import { createOperator, operatorPassword } from './support';
+import { api, jobSecret } from './training-support';
 
 // 003/FR-007 (XNU-155): the catalog editor edits every product guide section in Portuguese and
 // English with a per-language preview, and publishing refuses a section written in one language
@@ -22,6 +25,25 @@ async function signIn(page: Page, email: string) {
   await expect(page).toHaveURL(/\/catalogo$/u);
 }
 
+/**
+ * A publish confirms in one of two visible terminals (003/FR-029): the immediate success
+ * status, or the recovered status after the suite clears a pending site refresh.
+ */
+async function expectPublishConfirmed(page: Page, request: APIRequestContext) {
+  await expect(page.getByTestId('product-status').first()).toHaveText('Publicado');
+  const confirmed = page.getByRole('status').filter({ hasText: /Produto publicado/u });
+  const pendingBanner = page.getByTestId('site-refresh-pending');
+  await expect(confirmed.or(pendingBanner)).toBeVisible();
+  if (await pendingBanner.isVisible()) {
+    const sweep = await request.post(`${api}/v1/jobs/site-refresh`, {
+      headers: { authorization: `Bearer ${jobSecret}` },
+    });
+    expect(sweep.status()).toBe(200);
+  }
+  await expect(page.getByRole('status').filter({ hasText: /Produto publicado|Site atualizado/u }).first())
+    .toBeVisible();
+}
+
 /** Creates the category and starts a new product up to the summaries. */
 async function startProduct(page: Page, suffix: string, slug: string) {
   await page.getByLabel('Nome da categoria (PT)').fill(`Recuperação ${suffix}`);
@@ -31,11 +53,12 @@ async function startProduct(page: Page, suffix: string, slug: string) {
   await page.getByRole('link', { name: 'Novo produto' }).first().click();
   await page.getByLabel('Nome', { exact: true }).fill(`E2E Guia ${suffix}`);
   await page.getByLabel('Slug', { exact: true }).fill(slug);
+  await page.getByLabel('Tipo', { exact: true }).selectOption('peptide');
   await page.getByLabel('Categoria').selectOption({ label: `Recuperação ${suffix}` });
   await page.getByLabel('Meia-vida').fill('4 horas');
 }
 
-test('AC-007.1 a guide section in Portuguese only is refused naming the English text; completed, it publishes and the site shows it', async ({ page, browser }) => {
+test('AC-007.1 a guide section in Portuguese only is refused naming the English text; completed, it publishes and the site shows it', async ({ page, browser, request }) => {
   test.setTimeout(120_000);
   const suffix = randomUUID().slice(0, 8);
   const slug = `e2e-guia-${suffix}`;
@@ -72,9 +95,7 @@ test('AC-007.1 a guide section in Portuguese only is refused naming the English 
   await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
   await page.getByRole('button', { name: 'Publicar' }).click();
   await page.getByRole('button', { name: 'Publicar no site' }).click();
-  await expect(page.getByRole('status'))
-    .toHaveText('Produto publicado. O site já mostra esta versão.');
-  await expect(page.getByTestId('product-status')).toHaveText('Publicado');
+  await expectPublishConfirmed(page, request);
 
   const visitor = await browser.newPage();
   await visitor.goto(`${site}/peptideos/${slug}`);

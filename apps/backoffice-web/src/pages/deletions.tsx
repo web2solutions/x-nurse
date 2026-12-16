@@ -237,8 +237,27 @@ export function DeletionsPage() {
             />
             {open ? (
               <div className="flex flex-wrap gap-2">
-                <Button variant="ghost" size="sm" onClick={() => setAsking('cancel')}>{t('Cancelar pedido', 'Cancel request')}</Button>
-                <Button variant="destructive" size="sm" disabled={selected.state !== 'confirmed'} onClick={() => setAsking('complete')}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-label={t(
+                    `Cancelar pedido de ${selected.memberName ?? selected.accountEmail ?? selected.accountId}`,
+                    `Cancel request of ${selected.memberName ?? selected.accountEmail ?? selected.accountId}`,
+                  )}
+                  onClick={() => setAsking('cancel')}
+                >
+                  {t('Cancelar pedido', 'Cancel request')}
+                </Button>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  disabled={selected.state !== 'confirmed'}
+                  aria-label={t(
+                    `Concluir exclusão de ${selected.memberName ?? selected.accountEmail ?? selected.accountId}`,
+                    `Complete deletion of ${selected.memberName ?? selected.accountEmail ?? selected.accountId}`,
+                  )}
+                  onClick={() => setAsking('complete')}
+                >
                   {t('Concluir exclusão', 'Complete deletion')}
                 </Button>
               </div>
