@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-13
 - **Deciders:** Eduardo Almeida
-- **Related specs:** 001-dominio-mvp, 002-backend-plataforma, 005-public-site, 007-weight-training, 008-nutrition
+- **Related specs:** 001-mvp-domain, 002-platform-backend, 005-public-site, 007-weight-training, 008-nutrition
 
 ## Context
 

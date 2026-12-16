@@ -71,13 +71,13 @@ from the root `.env` to proxy `/v1`; the API must list this origin in `ALLOWED_O
 
 ## Governing specs and decisions
 
-- [spec 001 — MVP domain](../../specs/features/001-dominio-mvp/spec.md) — the primary spec
+- [spec 001 — MVP domain](../../specs/features/001-mvp-domain/spec.md) — the primary spec
   (inventory, protocols, schedule, members).
 - [007 — Weight training](../../specs/features/007-weight-training/spec.md),
   [008 — Nutrition](../../specs/features/008-nutrition/spec.md),
   [009 — Interface experience](../../specs/features/009-interface-experience/spec.md).
 - Session and security behavior comes from
-  [spec 002 — Platform backend](../../specs/features/002-backend-plataforma/spec.md) and
+  [spec 002 — Platform backend](../../specs/features/002-platform-backend/spec.md) and
   decisions [0005](../../specs/decisions/0005-web-platform-and-code-standard.md),
   [0006](../../specs/decisions/0006-customer-session-lifetime.md) (session lifetime),
   [0008](../../specs/decisions/0008-shared-interface-composition.md) (shared interface).

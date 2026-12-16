@@ -4,7 +4,7 @@
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-06
 - **Last updated:** 2026-12-11
-- **Related:** decision 0007, 001-dominio-mvp, 002-backend-plataforma, 003-backoffice, 006-seed-and-catalog-import, 007-weight-training
+- **Related:** decision 0007, 001-mvp-domain, 002-platform-backend, 003-backoffice, 006-seed-and-catalog-import, 007-weight-training
 
 Nutrition for x-coach: a shared food catalog, a computed daily target, a diary, and body measurements. Decision 0007 is accepted. The owner approved this spec on 2026-12-06. Linear tracks the work (label "008 Nutrition"). Implementation follows the prerequisites in plan §10.
 

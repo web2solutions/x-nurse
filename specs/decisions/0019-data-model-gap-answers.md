@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-11
 - **Deciders:** Eduardo Almeida
-- **Related specs:** 001-dominio-mvp, 002-backend-plataforma, 003-backoffice, 004-modelo-dados, 006-seed-and-catalog-import, 008-nutrition
+- **Related specs:** 001-mvp-domain, 002-platform-backend, 003-backoffice, 004-modelo-dados, 006-seed-and-catalog-import, 008-nutrition
 
 ## Context
 

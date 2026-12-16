@@ -7,7 +7,7 @@
   "additionalProperties": false,
   "x-entity": {
     "id": "feedback",
-    "source": "001-dominio-mvp §8; state and note from 003-backoffice §8",
+    "source": "001-mvp-domain §8; state and note from 003-backoffice §8",
     "area": "identity"
   },
   "x-relations": [

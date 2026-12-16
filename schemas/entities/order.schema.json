@@ -7,7 +7,7 @@
   "additionalProperties": false,
   "x-entity": {
     "id": "order",
-    "source": "001-dominio-mvp §8",
+    "source": "001-mvp-domain §8",
     "area": "inventory"
   },
   "x-relations": [

@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-06
 - **Deciders:** Eduardo Almeida
-- **Related specs:** 001-dominio-mvp
+- **Related specs:** 001-mvp-domain
 
 ## Context
 

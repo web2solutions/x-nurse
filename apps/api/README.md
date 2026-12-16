@@ -78,15 +78,15 @@ All variables are documented with examples in the root `.env.example`. The API r
 
 ## Governing specs and decisions
 
-- [spec 002 — Platform backend](../../specs/features/002-backend-plataforma/spec.md)
+- [spec 002 — Platform backend](../../specs/features/002-platform-backend/spec.md)
   (contracts, isolation, security, scheduled work) — the primary spec for this app.
-- [spec 001 — MVP domain](../../specs/features/001-dominio-mvp/spec.md) (rules the server
+- [spec 001 — MVP domain](../../specs/features/001-mvp-domain/spec.md) (rules the server
   enforces), [003 — Backoffice](../../specs/features/003-backoffice/spec.md),
   [005 — Public site](../../specs/features/005-public-site/spec.md),
   [006 — Seed and catalog import](../../specs/features/006-seed-and-catalog-import/spec.md),
   [007 — Weight training](../../specs/features/007-weight-training/spec.md),
   [008 — Nutrition](../../specs/features/008-nutrition/spec.md).
-- Decisions [0001](../../specs/decisions/0001-plataforma.md) (platform),
+- Decisions [0001](../../specs/decisions/0001-platform.md) (platform),
   [0002](../../specs/decisions/0002-backend-backoffice.md) (backend),
   [0005](../../specs/decisions/0005-web-platform-and-code-standard.md) (clients and session
   cookies), [0009](../../specs/decisions/0009-production-mail-gmail.md) (production mail).

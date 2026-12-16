@@ -7,7 +7,7 @@
   "additionalProperties": false,
   "x-entity": {
     "id": "device-registration",
-    "source": "002-backend-plataforma §8; decision 0019",
+    "source": "002-platform-backend §8; decision 0019",
     "area": "identity"
   },
   "x-relations": [

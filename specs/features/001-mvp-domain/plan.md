@@ -114,7 +114,7 @@ A linked member requests only their own doses and their own progress. The owner 
 
 ## 8. Decisions
 
-[0001](../../decisions/0001-plataforma.md) and [0002](../../decisions/0002-backend-backoffice.md).
+[0001](../../decisions/0001-platform.md) and [0002](../../decisions/0002-backend-backoffice.md).
 
 ## 9. Rollout
 

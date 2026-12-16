@@ -4,7 +4,7 @@
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-11-29
 - **Last updated:** 2026-12-11
-- **Related:** [001 — MVP domain](../001-dominio-mvp/spec.md), [003 — backoffice](../003-backoffice/spec.md), [0001 — platform](../../decisions/0001-plataforma.md), [0002 — backend and backoffice](../../decisions/0002-backend-backoffice.md)
+- **Related:** [001 — MVP domain](../001-mvp-domain/spec.md), [003 — backoffice](../003-backoffice/spec.md), [0001 — platform](../../decisions/0001-platform.md), [0002 — backend and backoffice](../../decisions/0002-backend-backoffice.md)
 
 The backend is the single owner of x-nurse rules and data. It serves two clients: the customer app (spec 001) and the management app (spec 003). This spec states what the backend guarantees to those clients and what it does on its own (scheduled work, integrations, files). Business behavior is already in spec 001; this spec covers contracts, isolation, security, scheduled work, and operations. Technology choices are in decision 0002.
 

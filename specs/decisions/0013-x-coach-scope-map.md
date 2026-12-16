@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-08
 - **Deciders:** Eduardo Almeida
-- **Related specs:** 001-dominio-mvp, 002-backend-plataforma, 006-seed-and-catalog-import, 007-weight-training, 008-nutrition
+- **Related specs:** 001-mvp-domain, 002-platform-backend, 006-seed-and-catalog-import, 007-weight-training, 008-nutrition
 
 Esta decisão não reescreve a 0007. A 0007 continua aceite (2026-12-06, Eduardo Almeida). Este ficheiro regista o que dessa decisão o código faz de verdade, o que ainda está aberto, e o que a ordem de 2026-12-08 manteve adiado. O índice de specs pede decisões em inglês. A ordem do dono nesta data pediu este ficheiro em português.
 

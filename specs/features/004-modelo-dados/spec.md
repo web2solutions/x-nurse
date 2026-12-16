@@ -4,7 +4,7 @@
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-03
 - **Last updated:** 2026-12-11
-- **Related:** [001-dominio-mvp](../001-dominio-mvp/spec.md), [002-backend-plataforma](../002-backend-plataforma/spec.md), [003-backoffice](../003-backoffice/spec.md), [005-public-site](../005-public-site/spec.md), [006-seed-and-catalog-import](../006-seed-and-catalog-import/spec.md), [0003](../../decisions/0003-modelo-dados.md)
+- **Related:** [001-mvp-domain](../001-mvp-domain/spec.md), [002-platform-backend](../002-platform-backend/spec.md), [003-backoffice](../003-backoffice/spec.md), [005-public-site](../005-public-site/spec.md), [006-seed-and-catalog-import](../006-seed-and-catalog-import/spec.md), [0003](../../decisions/0003-modelo-dados.md)
 
 The development team keeps one JSON Schema document per stored data entity of the product and
 reads them on a single canvas when deciding how the data model should evolve.

@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-06
 - **Deciders:** Eduardo Almeida
-- **Related specs:** 001-dominio-mvp, 002-backend-plataforma, 003-backoffice, 005-public-site, 006-seed-and-catalog-import
+- **Related specs:** 001-mvp-domain, 002-platform-backend, 003-backoffice, 005-public-site, 006-seed-and-catalog-import
 - **Supersedes:** the client parts of 0001 (one Ionic client for web, installable app, and stores) and the `apps/client` and `apps/backoffice` layout in 0002. Everything else in 0001 and 0002 stays in force.
 
 ## Context
