@@ -26,6 +26,7 @@ export type { OperatorAccount, OperatorDeps, OperatorStore } from './operator-au
 export { idempotencyHeader, runOnce } from './idempotency';
 export type {
   IdempotencyDeps,
+  IdempotencyOutcome,
   IdempotencyRecord,
   IdempotencyStore,
 } from './idempotency';
@@ -241,7 +242,7 @@ export {
   vitaminKeys,
 } from './food';
 export type {
-  FoodCategory, FoodFlag, FoodProps, NutrientKey, NutrientValues, ServingUnit,
+  FoodCategory, FoodConfirmation, FoodFlag, FoodProps, NutrientKey, NutrientValues, ServingUnit,
 } from './food';
 export {
   default as Portion, OUNCE_GRAMS, POUND_GRAMS, portionUnits,

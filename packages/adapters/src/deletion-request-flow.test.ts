@@ -134,14 +134,16 @@ describe('deletion requests on Postgres (003/FR-013)', () => {
     expect(accounts).toEqual([]);
     await expect(deletions.cancel(support, id)).resolves.toEqual({ status: 'conflict', code: 'closed' });
 
+    // XNU-168: both the request and the completion keep the request's reason in the audit.
     const [audit] = await database.query(
-      `SELECT target FROM audit_events WHERE action = 'deletion:write' AND result = 'allowed'
-        AND target LIKE :prefix ORDER BY target`,
+      `SELECT target, justification FROM audit_events
+       WHERE action = 'deletion:write' AND result = 'allowed' AND target LIKE :prefix
+       ORDER BY target`,
       { replacements: { prefix: `deletion_request:${id}%` } },
     );
     expect(audit).toEqual(expect.arrayContaining([
-      { target: `deletion_request:${id}:requested` },
-      { target: `deletion_request:${id}:completed` },
+      { target: `deletion_request:${id}:requested`, justification: 'Cliente pediu pelo chamado 77' },
+      { target: `deletion_request:${id}:completed`, justification: 'Cliente pediu pelo chamado 77' },
     ]));
     const [kept] = await database.query('SELECT reason, requested_by_operator FROM deletion_requests');
     expect(kept).toEqual([{ reason: 'Cliente pediu pelo chamado 77', requested_by_operator: support.operatorId }]);
@@ -171,6 +173,13 @@ describe('deletion requests on Postgres (003/FR-013)', () => {
     await expect(deletions.confirm(token())).resolves.toBe('confirmed');
     await expect(deletions.cancel(support, second.request.id))
       .resolves.toMatchObject({ status: 'ok', request: { state: 'cancelled' } });
+    // XNU-168: the cancellation also keeps the request's reason in the audit.
+    const [cancelAudit] = await database.query(
+      `SELECT justification FROM audit_events
+       WHERE action = 'deletion:write' AND target = :target`,
+      { replacements: { target: `deletion_request:${second.request.id}:cancelled` } },
+    );
+    expect(cancelAudit).toEqual([{ justification: 'Novo pedido do cliente' }]);
     await expect(deletions.complete(editor, second.request.id, 'x'))
       .resolves.toEqual({ status: 'denied' });
   });

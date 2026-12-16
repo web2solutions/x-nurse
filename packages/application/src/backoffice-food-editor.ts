@@ -2,11 +2,16 @@ import {
   Food,
   nutrientKeys,
   NutrientEstimate,
+  OperatorGate,
   type FoodFlag,
   type NutrientEstimateRecord,
   type NutrientKey,
+  type OperatorAction,
+  type OperatorRole,
+  type SaveAudit,
 } from '@x-nurse/domain';
 import type { CatalogActor } from './manage-food-catalog';
+import type { OperatorContext } from './catalog-editor';
 
 /** Backoffice store of the shared food catalog (008/FR-016). */
 export interface BackofficeFoodStore {
@@ -26,6 +31,15 @@ export type ProvenanceField = {
   readonly confirmed: boolean;
   readonly conflict: boolean;
   readonly gap: boolean;
+  /** Who confirmed and when (decision 0019 item 14); null before the author was recorded. */
+  readonly confirmedBy: string | null;
+  readonly confirmedAt: Date | null;
+};
+
+/** The audit and clock ports of the confirmation write (XNU-172). */
+export type FoodEditorPorts = {
+  readonly saveAudit: SaveAudit;
+  readonly clock: { now(): Date };
 };
 
 export type ProvenanceResult =
@@ -60,8 +74,14 @@ export type EditorWriteResult =
 export default class BackofficeFoodEditor {
   private readonly store: BackofficeFoodStore;
 
-  constructor(store: BackofficeFoodStore) {
+  readonly #ports: FoodEditorPorts;
+
+  readonly #gate: OperatorGate;
+
+  constructor(store: BackofficeFoodStore, ports: FoodEditorPorts) {
     this.store = store;
+    this.#ports = ports;
+    this.#gate = new OperatorGate(ports.saveAudit);
   }
 
   async provenance(actor: CatalogActor, foodId: string): Promise<ProvenanceResult> {
@@ -77,6 +97,7 @@ export default class BackofficeFoodEditor {
       .map((key) => {
         const working = food.workingValue(key);
         const snapshot = food.snapshotValue(key);
+        const confirmation = food.confirmationOf(key);
         return {
           field: key as string,
           working,
@@ -84,6 +105,8 @@ export default class BackofficeFoodEditor {
           confirmed: food.isConfirmed(key),
           conflict: working !== null && snapshot !== null && working !== snapshot,
           gap: working === null && snapshot !== null,
+          confirmedBy: confirmation?.confirmedByEmail ?? confirmation?.confirmedBy ?? null,
+          confirmedAt: confirmation?.confirmedAt ?? null,
         };
       });
     const sourceIds = await this.store.sourceIds(foodId);
@@ -97,14 +120,18 @@ export default class BackofficeFoodEditor {
     };
   }
 
-  /** Confirming a value sets the working value; a later import does not replace it (008/FR-016). */
+  /**
+   * Confirming a value sets the working value; a later import does not replace it
+   * (008/FR-016). The row records the confirming operator and its moment, and the audit
+   * keeps the event (decision 0019 item 14; XNU-172).
+   */
   async confirm(
-    actor: CatalogActor,
+    operator: OperatorContext,
     foodId: string,
     field: NutrientKey,
     chosen: 'working' | 'snapshot',
   ): Promise<EditorWriteResult> {
-    if (actor.kind !== 'operator') {
+    if (!await this.#allowed(operator, 'catalog:write', `food:${foodId}:confirm`)) {
       return { status: 'denied' };
     }
     const food = await this.store.findById(foodId);
@@ -112,9 +139,25 @@ export default class BackofficeFoodEditor {
       return { status: 'not_found' };
     }
     const value = chosen === 'working' ? food.workingValue(field) : food.snapshotValue(field);
-    const confirmed = food.withWorkingValue(field, value).withConfirmedField(field);
+    const confirmed = food
+      .withWorkingValue(field, value)
+      .withConfirmedField(field, operator.operatorId);
     await this.store.save(confirmed);
     return { status: 'ok', food: confirmed };
+  }
+
+  async #allowed(operator: OperatorContext, action: OperatorAction, target: string) {
+    const result = await this.#gate.authorize({
+      operatorId: operator.operatorId,
+      roles: operator.roles as OperatorRole[],
+      active: true,
+      action,
+      target,
+      from: operator.origin,
+      at: this.#ports.clock.now(),
+      locale: 'pt',
+    });
+    return result.status === 'accepted';
   }
 
   async submitEstimate(

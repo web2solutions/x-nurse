@@ -98,6 +98,19 @@ export const foodFlags = [
 
 export type FoodFlag = (typeof foodFlags)[number];
 
+/**
+ * Who confirmed one field and when (008 entity table "Food confirmation"; decision 0019
+ * item 14; XNU-172). Both are null on rows written before the author was recorded; the
+ * moment is also null until the store stamps it. The e-mail rides along for the provenance
+ * screen, so it shows the confirmer without reading the audit.
+ */
+export type FoodConfirmation = {
+  readonly field: string;
+  readonly confirmedBy: string | null;
+  readonly confirmedByEmail: string | null;
+  readonly confirmedAt: Date | null;
+};
+
 export type FoodProps = {
   readonly id: string;
   readonly namePt: string | null;
@@ -112,6 +125,8 @@ export type FoodProps = {
   readonly snapshotServingUnit: ServingUnit | null;
   readonly snapshotServingSizeGrams: number | null;
   readonly confirmedFields: readonly string[];
+  /** Author and moment of each confirmed field; empty until recorded (XNU-172). */
+  readonly confirmations?: readonly FoodConfirmation[];
   readonly snapshot: NutrientValues;
   readonly working: NutrientValues;
   /** Set only when the food row itself names a catalog product. Never guessed. */
@@ -143,6 +158,8 @@ export default class Food {
 
   readonly #confirmedFields: readonly string[];
 
+  readonly #confirmations: readonly FoodConfirmation[];
+
   readonly #snapshot: NutrientValues;
 
   readonly #working: NutrientValues;
@@ -169,6 +186,7 @@ export default class Food {
     this.snapshotServingUnit = props.snapshotServingUnit;
     this.snapshotServingSizeGrams = props.snapshotServingSizeGrams;
     this.#confirmedFields = [...props.confirmedFields];
+    this.#confirmations = [...props.confirmations ?? []];
     this.#snapshot = { ...props.snapshot };
     this.#working = { ...props.working };
     this.catalogProductId = props.catalogProductId ?? null;
@@ -211,6 +229,11 @@ export default class Food {
     return this.#confirmedFields.includes(field);
   }
 
+  /** Who confirmed the field and when; null before the author was recorded (XNU-172). */
+  confirmationOf(field: string): FoodConfirmation | null {
+    return this.#confirmations.find((entry) => entry.field === field) ?? null;
+  }
+
   /** Full reconstruction of the constructor input. */
   props(): FoodProps {
     return {
@@ -226,6 +249,7 @@ export default class Food {
       snapshotServingUnit: this.snapshotServingUnit,
       snapshotServingSizeGrams: this.snapshotServingSizeGrams,
       confirmedFields: [...this.#confirmedFields],
+      confirmations: [...this.#confirmations],
       snapshot: { ...this.#snapshot },
       working: { ...this.#working },
       catalogProductId: this.catalogProductId,
@@ -237,11 +261,24 @@ export default class Food {
     return new Food({ ...this.props(), working: { ...this.#working, [key]: value } });
   }
 
-  /** Copy with the field marked confirmed (008/FR-016). */
-  withConfirmedField(field: string): Food {
+  /**
+   * Copy with the field marked confirmed (008/FR-016). The confirming operator rides along
+   * (decision 0019 item 14); the store stamps the moment when it writes the row.
+   */
+  withConfirmedField(field: string, confirmedBy: string | null = null): Food {
     if (this.isConfirmed(field)) {
       return this;
     }
-    return new Food({ ...this.props(), confirmedFields: [...this.#confirmedFields, field] });
+    const confirmation: FoodConfirmation = {
+      field,
+      confirmedBy,
+      confirmedByEmail: null,
+      confirmedAt: null,
+    };
+    return new Food({
+      ...this.props(),
+      confirmedFields: [...this.#confirmedFields, field],
+      confirmations: [...this.#confirmations, confirmation],
+    });
   }
 }

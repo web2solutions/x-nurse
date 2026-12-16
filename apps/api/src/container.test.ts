@@ -890,7 +890,7 @@ describe('api composition root', () => {
 
       const exported = await (await call('GET', '/v1/admin/audit/export?operator=editor%40', admin))
         .json() as { csv: string };
-      expect(exported.csv.startsWith('quando,operador,papeis,acao,alvo,resultado,origem,correlacao\n')).toBe(true);
+      expect(exported.csv.startsWith('quando,operador,papeis,acao,alvo,resultado,origem,correlacao,justificativa\n')).toBe(true);
       expect(exported.csv).toContain('editor@example.com');
     } finally {
       await new Promise((resolve) => { server.close(resolve); });

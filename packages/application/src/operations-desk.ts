@@ -160,7 +160,12 @@ export default class OperationsDesk {
     }
     const now = this.#clock.now();
     const effectiveHour = new Date(Math.floor(now.getTime() / 3_600_000) * 3_600_000);
-    if (!await this.#allowed(operator, `rate:${effectiveHour.toISOString()}:manual`)) {
+    const allowed = await this.#allowed(
+      operator,
+      `rate:${effectiveHour.toISOString()}:manual`,
+      reason,
+    );
+    if (!allowed) {
       return { status: 'denied' };
     }
     await this.#store.saveManualRate({
@@ -194,7 +199,11 @@ export default class OperationsDesk {
     return run;
   }
 
-  async #allowed(operator: OperatorContext, target: string): Promise<boolean> {
+  async #allowed(
+    operator: OperatorContext,
+    target: string,
+    justification: string | null = null,
+  ): Promise<boolean> {
     const result = await this.#gate.authorize({
       operatorId: operator.operatorId,
       roles: operator.roles as OperatorRole[],
@@ -204,6 +213,7 @@ export default class OperationsDesk {
       from: operator.origin,
       at: this.#clock.now(),
       locale: 'pt',
+      justification,
     });
     return result.status === 'accepted';
   }

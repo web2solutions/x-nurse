@@ -15,10 +15,10 @@ export async function insertAuditEvent(sequelize: Sequelize, event: AuditEvent):
   await sequelize.query(
     `INSERT INTO ${auditEventsTable} (
       id, operator_id, roles, action, target, before_values, after_values,
-      occurred_at, origin, result, correlation_id
+      occurred_at, origin, result, correlation_id, justification
     ) VALUES (
       :id, :operatorId, :roles, :action, :target, :beforeValues, :afterValues,
-      :occurredAt, :origin, :result, :correlationId
+      :occurredAt, :origin, :result, :correlationId, :justification
     )`,
     {
       replacements: {
@@ -33,6 +33,7 @@ export async function insertAuditEvent(sequelize: Sequelize, event: AuditEvent):
         origin: stored.from,
         result: stored.result,
         correlationId: stored.correlationId,
+        justification: stored.justification ?? null,
       },
     },
   );

@@ -135,7 +135,14 @@ describe('api client nutrition calls (008/T-103)', () => {
       [200, food],
       [200, {
         fields: [{
-          field: 'calories', working: 100, snapshot: 90, confirmed: true, conflict: false, gap: false,
+          field: 'calories',
+          working: 100,
+          snapshot: 90,
+          confirmed: true,
+          conflict: false,
+          gap: false,
+          confirmedBy: 'editor@example.com',
+          confirmedAt: '2026-12-15T12:00:00.000Z',
         }],
         flags: [],
         estimates: [],

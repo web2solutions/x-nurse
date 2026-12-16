@@ -61,6 +61,9 @@ export type {
   StackCatalogStore, StackDraft, StackMemberDraft, StackMemberView, StackPhaseDraft, StackSpan,
   StackSummary, StackView, StackWriteReport,
 } from './stack-ports';
+// The idempotent write of decision 0019 item 8; apps reach it through the use-case layer.
+export { idempotencyHeader, runOnce } from '@x-nurse/domain';
+export type { IdempotencyDeps, IdempotencyOutcome } from '@x-nurse/domain';
 export { default as InventoryKeeper } from './inventory-keeper';
 export type {
   InventoryRefusal, InventoryResult, NewItemInput,
@@ -102,7 +105,7 @@ export { default as ShowPublicFood } from './show-public-food';
 export type { LaunchSwitchPort, PublicFoodReader } from './show-public-food';
 export { default as BackofficeFoodEditor } from './backoffice-food-editor';
 export type {
-  BackofficeFoodStore, EditorWriteResult, ProvenanceField, ProvenanceResult,
+  BackofficeFoodStore, EditorWriteResult, FoodEditorPorts, ProvenanceField, ProvenanceResult,
 } from './backoffice-food-editor';
 export { default as ImportFoodsFromFile } from './import-foods-from-file';
 export { default as InvalidSnapshotFile } from './invalid-snapshot-file';

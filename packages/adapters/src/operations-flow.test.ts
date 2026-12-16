@@ -122,6 +122,17 @@ describe('scheduled work and exchange rate on Postgres (003/FR-019, FR-020)', ()
     expect(again.status === 'ok' && again.history).toHaveLength(3);
     expect(again.status === 'ok' && again.current?.rate).toBe(5.3);
 
+    // The audit row of the manual rate carries the reason as its justification (0019 item 5).
+    const [audited] = await database.query(
+      `SELECT justification FROM audit_events
+       WHERE action = 'operations:write' AND target LIKE 'rate:%:manual' AND result = 'allowed'
+       ORDER BY occurred_at`,
+    ) as unknown as [{ justification: string | null }[]];
+    expect(audited.map((row) => row.justification)).toEqual([
+      'Fonte automática fora do ar',
+      'Correção da cotação manual',
+    ]);
+
     await expect(database.query(
       `INSERT INTO exchange_rates (effective_hour, source, rate, recorded_at)
        VALUES ('2026-12-11T08:00:00Z', 'manual', 5, now())`,

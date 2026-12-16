@@ -159,7 +159,7 @@ export default class DeletionRequests {
     if (created === 'open_exists') {
       return { status: 'conflict', code: 'open_exists' };
     }
-    await this.#allowed(operator, `deletion_request:${id}:requested`);
+    await this.#allowed(operator, `deletion_request:${id}:requested`, reason);
     let mailSent = true;
     try {
       await this.#ports.mailer.sendDeletionConfirmation(email, this.#ports.link(token));
@@ -232,7 +232,15 @@ export default class DeletionRequests {
     state: 'completed' | 'cancelled',
     typed: string | null,
   ): Promise<DeletionResult<{ request: DeletionRequest }>> {
-    if (!await this.#allowed(operator, `deletion_request:${id}:${state}`)) {
+    // Read first only to carry the request's reason into the audit; a denied operator learns
+    // nothing from it, because the answer never mentions the row (decision 0019 item 5).
+    const existing = await this.#ports.store.find(id);
+    const allowed = await this.#allowed(
+      operator,
+      `deletion_request:${id}:${state}`,
+      existing?.reason ?? null,
+    );
+    if (!allowed) {
       return { status: 'denied' };
     }
     const now = this.#ports.clock.now();
@@ -279,7 +287,11 @@ export default class DeletionRequests {
     return { status: 'ok', request: (await this.#ports.store.find(id))! };
   }
 
-  async #allowed(operator: OperatorContext, target: string): Promise<boolean> {
+  async #allowed(
+    operator: OperatorContext,
+    target: string,
+    justification: string | null = null,
+  ): Promise<boolean> {
     const result = await this.#gate.authorize({
       operatorId: operator.operatorId,
       roles: operator.roles as OperatorRole[],
@@ -289,6 +301,7 @@ export default class DeletionRequests {
       from: operator.origin,
       at: this.#ports.clock.now(),
       locale: 'pt',
+      justification,
     });
     return result.status === 'accepted';
   }

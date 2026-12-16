@@ -22,6 +22,8 @@ export const auditEntrySchema = z.object({
   correlationId: z.string(),
   before: z.record(z.string(), z.string()).nullable(),
   after: z.record(z.string(), z.string()).nullable(),
+  /** Why the action was taken (decision 0019 item 5); null for actions that need none. */
+  justification: z.string().nullable(),
 });
 
 export const auditPageSchema = z.object({
