@@ -158,7 +158,19 @@ export function AuditPage() {
       key: 'detail',
       header: '',
       align: 'end',
-      cell: (entry) => <Button variant="ghost" size="sm" onClick={() => setDetail(entry)}>{t('Detalhes', 'Details')}</Button>,
+      cell: (entry) => (
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label={t(
+            `Detalhes de ${actionName(entry.action, 'pt')} em ${formatWhen(entry.at, 'pt')}`,
+            `Details of ${actionName(entry.action, 'en')} at ${formatWhen(entry.at, 'en')}`,
+          )}
+          onClick={() => setDetail(entry)}
+        >
+          {t('Detalhes', 'Details')}
+        </Button>
+      ),
     },
   ];
 

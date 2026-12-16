@@ -367,12 +367,28 @@ export function AccountsPage() {
                 </p>
                 <div className="flex flex-wrap gap-2">
                   {selected.status === 'pending' ? (
-                    <Button variant="secondary" size="sm" onClick={() => { setNotice(null); setAsking('confirmation'); }}>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      aria-label={t(
+                        `Reenviar confirmação para ${selected.email}`,
+                        `Resend confirmation for ${selected.email}`,
+                      )}
+                      onClick={() => { setNotice(null); setAsking('confirmation'); }}
+                    >
                       <MailCheck className="size-4" aria-hidden />
                       {supportMailCopy('confirmation', t).action}
                     </Button>
                   ) : (
-                    <Button variant="secondary" size="sm" onClick={() => { setNotice(null); setAsking('recovery'); }}>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      aria-label={t(
+                        `Enviar recuperação de senha para ${selected.email}`,
+                        `Send password recovery for ${selected.email}`,
+                      )}
+                      onClick={() => { setNotice(null); setAsking('recovery'); }}
+                    >
                       <KeyRound className="size-4" aria-hidden />
                       {supportMailCopy('recovery', t).action}
                     </Button>
@@ -386,9 +402,22 @@ export function AccountsPage() {
                         <li key={member.memberId} className="flex items-center justify-between gap-2">
                           <span className="truncate text-sm">{member.name}</span>
                           {member.accountId === null ? (
-                            <Button variant="ghost" size="sm" className="shrink-0 text-danger" onClick={() => { setNotice(null); setMemberTarget(member); setDeleting(true); }}>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="shrink-0 text-danger"
+                              aria-label={t(
+                                `Pedir exclusão de ${member.name}`,
+                                `Request deletion of ${member.name}`,
+                              )}
+                              onClick={() => {
+                                setNotice(null);
+                                setMemberTarget(member);
+                                setDeleting(true);
+                              }}
+                            >
                               <Trash2 className="size-4" aria-hidden />
-                              {t(`Pedir exclusão de ${member.name}`, `Request deletion of ${member.name}`)}
+                              {t('Pedir exclusão', 'Request deletion')}
                             </Button>
                           ) : (
                             <span className="shrink-0 text-xs text-muted">{t('tem conta própria', 'has an own account')}</span>
@@ -400,7 +429,16 @@ export function AccountsPage() {
                   </div>
                 ) : null}
                 <div className="border-t border-border pt-3">
-                  <Button variant="ghost" size="sm" className="text-danger" onClick={() => { setNotice(null); setMemberTarget(null); setDeleting(true); }}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-danger"
+                    aria-label={t(
+                      `Pedir exclusão da conta ${selected.email}`,
+                      `Request account deletion of ${selected.email}`,
+                    )}
+                    onClick={() => { setNotice(null); setMemberTarget(null); setDeleting(true); }}
+                  >
                     <Trash2 className="size-4" aria-hidden />
                     {t('Pedir exclusão da conta', 'Request account deletion')}
                   </Button>

@@ -325,6 +325,8 @@ test('XNU-127 a non-conflicted value confirms and publishes', async ({ page, req
   const name = `Confirmação direta e2e ${Date.now()}`;
   await page.getByRole('button', { name: 'Novo alimento' }).click();
   await page.getByTestId('create-name-pt').fill(name);
+  await page.getByTestId('create-category').selectOption('Outros');
+  await page.getByTestId('create-serving-unit').selectOption('g');
   await page.getByTestId('create-serving-size').fill('100');
   await page.getByTestId('create-nutrient-calories').fill('170');
   await page.getByTestId('create-nutrient-protein').fill('10');
@@ -456,6 +458,8 @@ test('XNU-123 a manually created food shows manual origin and no imported badge;
   // Create a food by hand through the real backoffice form (008/FR-013).
   await page.getByRole('button', { name: 'Novo alimento' }).click();
   await page.getByTestId('create-name-pt').fill(name);
+  await expect(page.getByTestId('create-category')).toHaveValue('');
+  await expect(page.getByTestId('create-serving-unit')).toHaveValue('');
   await page.getByTestId('create-category').selectOption('Outros');
   await page.getByTestId('create-serving-unit').selectOption('g');
   await page.getByTestId('create-serving-size').fill('100');

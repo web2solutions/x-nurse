@@ -526,7 +526,19 @@ export function EditorialPage({ kind }: { kind: EditorialKindValue }) {
               ))}
               {writer ? (
                 <div className="flex flex-wrap justify-end gap-2">
-                  <Button type="submit" variant="secondary" disabled={busy}>{t('Salvar rascunho', 'Save draft')}</Button>
+                  <Button
+                    type="submit"
+                    variant="secondary"
+                    disabled={busy}
+                    aria-label={current
+                      ? t(
+                        `Salvar rascunho de ${String(current.fields[spec.titleField] ?? '') || current.slug}`,
+                        `Save draft of ${String(current.fields[spec.titleField] ?? '') || current.slug}`,
+                      )
+                      : undefined}
+                  >
+                    {t('Salvar rascunho', 'Save draft')}
+                  </Button>
                 </div>
               ) : null}
             </form>
@@ -550,9 +562,28 @@ export function EditorialPage({ kind }: { kind: EditorialKindValue }) {
                 </section>
                 {writer ? (
                   <div className="flex flex-wrap gap-2">
-                    <Button disabled={busy} onClick={() => setAsking('publish')}>{t('Publicar', 'Publish')}</Button>
+                    <Button
+                      disabled={busy}
+                      aria-label={t(
+                        `Publicar ${String(current.fields[spec.titleField] ?? '') || current.slug}`,
+                        `Publish ${String(current.fields[spec.titleField] ?? '') || current.slug}`,
+                      )}
+                      onClick={() => setAsking('publish')}
+                    >
+                      {t('Publicar', 'Publish')}
+                    </Button>
                     {current.state === 'published' ? (
-                      <Button variant="ghost" disabled={busy} onClick={() => setAsking('withdraw')}>{t('Retirar do ar', 'Take down')}</Button>
+                      <Button
+                        variant="ghost"
+                        disabled={busy}
+                        aria-label={t(
+                          `Retirar do ar ${String(current.fields[spec.titleField] ?? '') || current.slug}`,
+                          `Take down ${String(current.fields[spec.titleField] ?? '') || current.slug}`,
+                        )}
+                        onClick={() => setAsking('withdraw')}
+                      >
+                        {t('Retirar do ar', 'Take down')}
+                      </Button>
                     ) : null}
                   </div>
                 ) : null}
@@ -567,8 +598,17 @@ export function EditorialPage({ kind }: { kind: EditorialKindValue }) {
                             <span className="block text-[11px] text-subtle">{`${when(publication.publishedAt, language)} · ${publication.publishedByEmail ?? t('Operador removido', 'Removed operator')}`}</span>
                           </span>
                           {writer ? (
-                            <Button variant="ghost" size="sm" disabled={busy} onClick={() => setAsking({ restore: publication.version })}>
-                              {t(`Restaurar v${publication.version}`, `Restore v${publication.version}`)}
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              disabled={busy}
+                              aria-label={t(
+                                `Restaurar v${publication.version}`,
+                                `Restore v${publication.version}`,
+                              )}
+                              onClick={() => setAsking({ restore: publication.version })}
+                            >
+                              {t('Restaurar', 'Restore')}
                             </Button>
                           ) : null}
                         </li>

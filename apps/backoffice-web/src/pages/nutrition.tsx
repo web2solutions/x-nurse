@@ -97,10 +97,12 @@ function fieldBadges(
 }
 
 function EstimateRow({
-  estimate, foodId, onChanged, onError,
+  estimate, foodId, foodNamePt, foodNameEn, onChanged, onError,
 }: {
   estimate: EstimateView;
   foodId: string;
+  foodNamePt: string;
+  foodNameEn: string;
   onChanged: () => void;
   onError: (message: string | null) => void;
 }) {
@@ -130,6 +132,10 @@ function EstimateRow({
             size="sm"
             variant="outline"
             data-testid={`estimate-accept-${estimate.nutrient}`}
+            aria-label={t(
+              `Aceitar ${estimate.nutrient} de ${foodNamePt}`,
+              `Accept ${estimate.nutrient} of ${foodNameEn}`,
+            )}
             onClick={() => { void accept(); }}
           >
             <Check /> {t('Aceitar', 'Accept')}
@@ -149,13 +155,15 @@ function ProvenancePanel({ food, onChanged, onError }: {
   const { t } = useLanguage();
   const [provenance, setProvenance] = useState<ProvenanceView | null>(null);
   const [field, setField] = useState('');
-  const [chosen, setChosen] = useState<'working' | 'snapshot'>('working');
-  const [nutrient, setNutrient] = useState<string>(estimateNutrients[0]);
+  const [chosen, setChosen] = useState<'' | 'working' | 'snapshot'>('');
+  const [nutrient, setNutrient] = useState('');
   const [value, setValue] = useState('');
   const [minimum, setMinimum] = useState('');
   const [maximum, setMaximum] = useState('');
   const [estimateError, setEstimateError] = useState<string | null>(null);
   const [calorieValue, setCalorieValue] = useState('');
+  const namePt = food.namePt || food.nameEn || food.id;
+  const nameEn = food.nameEn || food.namePt || food.id;
 
   const load = useCallback(async () => {
     if (!session) {
@@ -172,6 +180,9 @@ function ProvenancePanel({ food, onChanged, onError }: {
 
   const confirm = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (chosen === '') {
+      return;
+    }
     try {
       await api.adminConfirmFoodField(session!.token, food.id, { field, chosen });
       onError(null);
@@ -197,6 +208,9 @@ function ProvenancePanel({ food, onChanged, onError }: {
 
   const submitEstimate = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (nutrient === '') {
+      return;
+    }
     setEstimateError(null);
     try {
       await api.adminSubmitFoodEstimate(session!.token, food.id, {
@@ -273,7 +287,11 @@ function ProvenancePanel({ food, onChanged, onError }: {
               />
             )}
           </Field>
-          <Button type="submit" data-testid={`calorie-correction-save-${food.id}`}>
+          <Button
+            type="submit"
+            data-testid={`calorie-correction-save-${food.id}`}
+            aria-label={t(`Aceitar correção de ${namePt}`, `Accept correction of ${nameEn}`)}
+          >
             {t('Aceitar correção', 'Accept correction')}
           </Button>
         </form>
@@ -326,14 +344,22 @@ function ProvenancePanel({ food, onChanged, onError }: {
               id={id}
               data-testid={`confirm-chosen-${food.id}`}
               value={chosen}
-              onChange={(event) => setChosen(event.target.value as 'working' | 'snapshot')}
+              required
+              onChange={(event) => setChosen(event.target.value as '' | 'working' | 'snapshot')}
             >
+              <option value="">{t('Escolha', 'Choose')}</option>
               <option value="working">{t('valor de trabalho', 'working value')}</option>
               <option value="snapshot">{t('importado', 'imported')}</option>
             </Select>
           )}
         </Field>
-        <Button type="submit" variant="outline" data-testid={`confirm-save-${food.id}`} disabled={!field}>
+        <Button
+          type="submit"
+          variant="outline"
+          data-testid={`confirm-save-${food.id}`}
+          disabled={!field || chosen === ''}
+          aria-label={t(`Confirmar ${namePt}`, `Confirm ${nameEn}`)}
+        >
           <Check /> {t('Confirmar', 'Confirm')}
         </Button>
       </form>
@@ -347,8 +373,10 @@ function ProvenancePanel({ food, onChanged, onError }: {
               id={id}
               data-testid={`estimate-nutrient-${food.id}`}
               value={nutrient}
+              required
               onChange={(event) => setNutrient(event.target.value)}
             >
+              <option value="">{t('Escolha', 'Choose')}</option>
               {estimateNutrients.map((key) => <option key={key} value={key}>{key}</option>)}
             </Select>
           )}
@@ -389,7 +417,13 @@ function ProvenancePanel({ food, onChanged, onError }: {
             />
           )}
         </Field>
-        <Button type="submit" variant="secondary" data-testid={`estimate-submit-${food.id}`}>
+        <Button
+          type="submit"
+          variant="secondary"
+          data-testid={`estimate-submit-${food.id}`}
+          disabled={nutrient === '' || value === '' || minimum === '' || maximum === ''}
+          aria-label={t(`Enviar estimativa de ${namePt}`, `Submit estimate of ${nameEn}`)}
+        >
           <Plus /> {t('Enviar estimativa', 'Submit estimate')}
         </Button>
       </form>
@@ -413,6 +447,8 @@ function ProvenancePanel({ food, onChanged, onError }: {
                 key={estimate.nutrient}
                 estimate={estimate}
                 foodId={food.id}
+                foodNamePt={namePt}
+                foodNameEn={nameEn}
                 onChanged={() => { void load().then(onChanged); }}
                 onError={onError}
               />
@@ -477,6 +513,10 @@ function FoodRow({ food, onChanged, onError }: {
               variant="outline"
               data-testid={`save-food-${food.id}`}
               disabled={food.retired || (!namePt.trim() && !nameEn.trim())}
+              aria-label={t(
+                `Salvar ${food.namePt || food.nameEn || food.id}`,
+                `Save ${food.nameEn || food.namePt || food.id}`,
+              )}
               onClick={() => void run(() => api.adminEditFood(session!.token, food.id, {
                 namePt: namePt.trim() || null,
                 nameEn: nameEn.trim() || null,
@@ -488,6 +528,10 @@ function FoodRow({ food, onChanged, onError }: {
               size="sm"
               variant="ghost"
               data-testid={`provenance-${food.id}`}
+              aria-label={t(
+                `Proveniência de ${food.namePt || food.nameEn || food.id}`,
+                `Provenance of ${food.nameEn || food.namePt || food.id}`,
+              )}
               onClick={() => setOpen((current) => !current)}
             >
               {t('Proveniência', 'Provenance')}
@@ -497,6 +541,10 @@ function FoodRow({ food, onChanged, onError }: {
                 size="sm"
                 variant="ghost"
                 data-testid={`retire-food-${food.id}`}
+                aria-label={t(
+                  `Aposentar ${food.namePt || food.nameEn || food.id}`,
+                  `Retire ${food.nameEn || food.namePt || food.id}`,
+                )}
                 onClick={() => void run(() => api.adminRetireFood(session!.token, food.id))}
               >
                 <Archive /> {t('Aposentar', 'Retire')}
@@ -530,8 +578,8 @@ function CreateFoodCard({ onChanged, onError, onClose }: {
   const { t } = useLanguage();
   const [namePt, setNamePt] = useState('');
   const [nameEn, setNameEn] = useState('');
-  const [category, setCategory] = useState<string>(foodCategories[0]);
-  const [servingUnit, setServingUnit] = useState<string>(servingUnits[0]);
+  const [category, setCategory] = useState('');
+  const [servingUnit, setServingUnit] = useState('');
   const [servingSize, setServingSize] = useState('');
   const [nutrients, setNutrients] = useState<Record<string, string>>({});
 
@@ -544,6 +592,9 @@ function CreateFoodCard({ onChanged, onError, onClose }: {
         values[key] = Number(raw);
       }
     });
+    if (category === '' || servingUnit === '') {
+      return;
+    }
     try {
       await api.adminCreateFood(session!.token, {
         namePt: namePt.trim() || null,
@@ -555,6 +606,8 @@ function CreateFoodCard({ onChanged, onError, onClose }: {
       });
       setNamePt('');
       setNameEn('');
+      setCategory('');
+      setServingUnit('');
       setServingSize('');
       setNutrients({});
       onError(null);
@@ -603,8 +656,10 @@ function CreateFoodCard({ onChanged, onError, onClose }: {
                 id={id}
                 data-testid="create-category"
                 value={category}
+                required
                 onChange={(event) => setCategory(event.target.value)}
               >
+                <option value="">{t('Escolha', 'Choose')}</option>
                 {foodCategories.map((name) => <option key={name} value={name}>{name}</option>)}
               </Select>
             )}
@@ -615,8 +670,10 @@ function CreateFoodCard({ onChanged, onError, onClose }: {
                 id={id}
                 data-testid="create-serving-unit"
                 value={servingUnit}
+                required
                 onChange={(event) => setServingUnit(event.target.value)}
               >
+                <option value="">{t('Escolha', 'Choose')}</option>
                 {servingUnits.map((unit) => <option key={unit} value={unit}>{unit}</option>)}
               </Select>
             )}
@@ -652,7 +709,7 @@ function CreateFoodCard({ onChanged, onError, onClose }: {
             <Button
               type="submit"
               data-testid="create-submit"
-              disabled={!namePt.trim() && !nameEn.trim()}
+              disabled={(!namePt.trim() && !nameEn.trim()) || category === '' || servingUnit === ''}
             >
               <Plus /> {t('Criar alimento', 'Create food')}
             </Button>

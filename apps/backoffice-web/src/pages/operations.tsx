@@ -144,7 +144,19 @@ export function JobsPage() {
           description={job.last
             ? t(`Última execução ${when(job.last.startedAt, language)} · ${runStates(t)[job.last.status][1]}`, `Last run ${when(job.last.startedAt, language)} · ${runStates(t)[job.last.status][1]}`)
             : t('Nunca executada.', 'Never ran.')}
-          actions={<Button size="sm" variant="secondary" onClick={() => setAsking(job.job)}>{t('Executar agora', 'Run now')}</Button>}
+          actions={(
+            <Button
+              size="sm"
+              variant="secondary"
+              aria-label={t(
+                `Executar agora ${jobName(job.job, t)}`,
+                `Run now ${jobName(job.job, t)}`,
+              )}
+              onClick={() => setAsking(job.job)}
+            >
+              {t('Executar agora', 'Run now')}
+            </Button>
+          )}
           testId={`job-${job.job}`}
         >
           {job.last?.error ? <p className="mb-3 text-sm text-danger">{t(`Erro: ${job.last.error}`, `Error: ${job.last.error}`)}</p> : null}
