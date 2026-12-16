@@ -113,6 +113,7 @@ Each class lives in `packages/domain` and has unit tests.
 | Requirement | Design element(s) | Test strategy |
 | --- | --- | --- |
 | FR-001 | Home with search form submitting to `/[locale]/peptides?q=` | e2e of AC-001.1 |
+| FR-027 | `apps/site/src/lib/home-domains.ts` turns the public reads into the catalogs to show, with counts, and drops the empty or unreachable ones. `home-art.tsx` holds the inline SVG scenes and `home-roles.tsx` the role chapters, the catalog shelf, and the conceptual day; all render on the server. Motion reuses the `catalog-*` classes, which show the finished drawing under reduced motion | `home-domains.test.ts`; e2e `public-home.spec.ts` for AC-027.1 to AC-027.4 |
 | FR-002 | Catalog pages; `GET /v1/public/products?type&category&q`; empty sections left out of navigation, page list, and routes | API test; e2e of AC-002.1 to AC-002.4 |
 | FR-003 | Product page sections from spec 006 §8; empty sections not rendered | Component test; e2e of AC-003.1 and AC-003.2 |
 | FR-004 | Blend components list with links | e2e of AC-004.1 |

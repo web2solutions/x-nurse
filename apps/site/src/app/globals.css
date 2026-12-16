@@ -2,6 +2,11 @@
 @import "@x-nurse/ui/styles.css";
 @source "../../../../packages/ui/src";
 
+/* 005/FR-027: the fourth role tone. The other three reuse success, accent and info. */
+@theme {
+  --color-performance: color-mix(in oklch, var(--color-info), var(--color-danger));
+}
+
 @layer base {
   .public-site {
     --font-sans: var(--font-inter), "Inter", ui-sans-serif, system-ui, sans-serif;

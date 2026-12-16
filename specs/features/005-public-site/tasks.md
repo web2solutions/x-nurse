@@ -165,3 +165,9 @@ Corrections inside the approved scope; no new functional requirements.
 - [ ] T-008 and T-009 stay open until AC-001.1 and AC-002.2 resolve; the home and
   catalog pages themselves exist and the three provable ACs pass.
 
+
+## Home with the four roles (2026-12-16, XNU-178)
+
+- [x] T-038 — Present the four roles and every published catalog on the home page (FR-027).
+  Verified by `apps/site/src/lib/home-domains.test.ts` and `e2e/public-home.spec.ts`
+  (AC-027.1 to AC-027.4) through the real site, the real API, and real PostgreSQL.
