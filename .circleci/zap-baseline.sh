@@ -162,16 +162,27 @@ serve() {
 }
 
 scan_one() {
-  local name="$1" port="$2" extra
+  local name="$1" port="$2" extra target
   extra=""
+  target="http://host.docker.internal:${port}"
   if [ "$(uname -s)" = Linux ]; then
-    extra="--add-host host.docker.internal:host-gateway"
+    # CI machine executor (rootful docker): share the host network so the scanner
+    # reaches the loopback servers directly; the host-gateway alias resolved but the
+    # connection was refused in job 5e85ae16.
+    extra="--network host"
+    target="http://127.0.0.1:${port}"
   fi
   mkdir -p "$REPORTS"
-  echo "== ZAP baseline: $name at http://host.docker.internal:${port} (image ${ZAP_IMAGE}) =="
+  # The container writes reports as its own zap user; a world-writable directory keeps
+  # the uid mismatch from failing the report write (EACCES on /zap/wrk/zap.yaml).
+  chmod 777 "$REPORTS"
+  # Re-probe the target before paying for the scan: when a server is down, dump its log
+  # here instead of a bare connection error inside the container.
+  wait_http "$name" "http://127.0.0.1:${port}/" 30
+  echo "== ZAP baseline: $name at $target (image ${ZAP_IMAGE}) =="
   # shellcheck disable=SC2086
   docker run --rm $extra -v "$REPORTS:/zap/wrk:rw" "$ZAP_IMAGE" \
-    zap-baseline.py -t "http://host.docker.internal:${port}" -m "$ZAP_MINUTES" -I \
+    zap-baseline.py -t "$target" -m "$ZAP_MINUTES" -I \
     -r "zap-${name}.html" -J "zap-${name}.json"
   echo "== $name done: reports in zap-reports/zap-${name}.{html,json} =="
 }
