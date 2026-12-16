@@ -570,6 +570,25 @@ describe('protocols and doses on Postgres (XNU-81, 001/FR-010..FR-013, FR-018, F
     expect(noInterval).toMatchObject({ status: 'refused', code: 'interval_required' });
   });
 
+  it('FR-010 reports a missing protocol, refuses a reuse over an open cycle, and rejects a non-uuid delete', async () => {
+    const missing = '33333333-3333-4333-8333-333333333333';
+    await expect(schedule.remove(home, missing)).resolves.toEqual({ status: 'not_found' });
+    await expect(schedule.reuse(home, missing)).resolves.toEqual({ status: 'not_found' });
+    const itemId = await vial('bpc-157');
+    const opened = (await schedule.protocols(home)).find((protocol) => protocol.itemId === itemId);
+    if (!opened) throw new Error('expected the opened cycle');
+    await schedule.setState(home, opened.id, 'completed');
+    const next = await schedule.create(home, {
+      itemId, doseMg: 0.25, frequency: 'daily', times: ['08:00'],
+    });
+    expect(next.status).toBe('ok');
+    // 001/FR-010: the copy would become a second open cycle of the same product.
+    await expect(schedule.reuse(home, opened.id)).resolves
+      .toMatchObject({ status: 'refused', code: 'cycle_open' });
+    // A non-uuid id is rejected before the delete reaches the database.
+    await expect(scheduleStore.deleteProtocol(home.groupId, 'not-a-uuid')).resolves.toBe(false);
+  });
+
   /** The three default windows of a group, as sign-up writes them (001/FR-038). */
   const seedWindows = async (groupId = home.groupId) => {
     await database.query(
