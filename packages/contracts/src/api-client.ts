@@ -157,8 +157,13 @@ import {
 import {
   labListSchema,
   labPaths,
+  labProposalListSchema,
+  labProposalSchema,
   labResultSchema,
+  type ConfirmLabProposal,
+  type LabProposal,
   type LabResult,
+  type NewLabProposal,
   type NewLabResult,
 } from './labs';
 import {
@@ -1870,6 +1875,35 @@ export default class ApiClient {
 
   async deleteExam(token: string, id: string): Promise<void> {
     const path = catalogPath(labPaths.exam, { id });
+    await this.#post(path, {}, ApiClient.#bearer(token), 'DELETE');
+  }
+
+  /** Sealed lab result proposals (001/FR-040, decision 0019 item 19). */
+  async examProposals(
+    token: string,
+    memberId?: string,
+  ): Promise<{ memberId: string; proposals: LabProposal[] }> {
+    const query = memberId ? `?${new URLSearchParams({ memberId }).toString()}` : '';
+    return labProposalListSchema.parse(await this.#get(`${labPaths.examProposals}${query}`, token));
+  }
+
+  async proposeExam(token: string, input: NewLabProposal): Promise<LabProposal> {
+    return labProposalSchema.parse(
+      await this.#post(labPaths.examProposals, input, ApiClient.#bearer(token)),
+    );
+  }
+
+  async confirmExamProposal(
+    token: string,
+    id: string,
+    input: ConfirmLabProposal,
+  ): Promise<LabResult> {
+    const path = catalogPath(labPaths.examProposalConfirm, { id });
+    return labResultSchema.parse(await this.#post(path, input, ApiClient.#bearer(token)));
+  }
+
+  async discardExamProposal(token: string, id: string): Promise<void> {
+    const path = catalogPath(labPaths.examProposal, { id });
     await this.#post(path, {}, ApiClient.#bearer(token), 'DELETE');
   }
 

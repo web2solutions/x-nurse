@@ -16,7 +16,8 @@ import {
   PostgresAffiliateProgramStore,
   PostgresScheduleStore, PostgresStackStore, RandomTokens, SystemClock, UuidSource,
   PostgresSiteRefreshQueue, HttpSiteCaller, PostgresJobRuns, HttpPtaxSource,
-  FileGrantIssuer, PostgresFileStore, PostgresLabStore, PostgresOrderStore, PostgresProgressStore,
+  FileGrantIssuer, PostgresFileStore, PostgresLabStore, PostgresLabProposalStore,
+  NodeStreamInflater, PostgresOrderStore, PostgresProgressStore,
   PostgresSharingStore, PostgresAlertsStore, WebPushSender, PostgresInjectionSiteStore,
 } from '@x-nurse/adapters';
 import {
@@ -28,7 +29,7 @@ import {
   GroupSettingsEditor, AlertPreferences, DeviceAlerts, GroupFeed, GroupProducts,
   HealthReveals, InjectionSites, InventoryKeeper, MemberDirectory, OperatorAdmin, OperatorSignIn,
   ProfileBook,
-  LabBook, OrderDesk, ProgressBook, ProtocolDesk, SharingDesk,
+  LabBook, LabProposals, LabReader, OrderDesk, ProgressBook, ProtocolDesk, SharingDesk,
   type AuthPorts,
 } from '@x-nurse/application';
 import {
@@ -72,6 +73,7 @@ import NutritionController from './nutrition-controller';
 import ScheduleController from './schedule-controller';
 import ProgressController from './progress-controller';
 import LabsController from './labs-controller';
+import LabProposalsController from './lab-proposals-controller';
 import OrdersController from './orders-controller';
 import SharingController from './sharing-controller';
 import FilesController from './files-controller';
@@ -276,6 +278,15 @@ export default class Container {
           const result = await deviceAlertTick.run();
           return { affected: result.affected, failures: result.failures };
         },
+      }, {
+        // The 5-day expiry of sealed lab result proposals (001/FR-040, AC-040.3); pg_cron
+        // calls the same work through POST /v1/jobs/exam-proposal-expiry.
+        name: 'exam-proposal-expiry',
+        run: async () => ({
+          affected: await new PostgresLabProposalStore(this.sequelize, vault)
+            .deleteExpired(clock.now()),
+          failures: 0,
+        }),
       }],
       ids: ports.ids,
       clock,
@@ -346,16 +357,34 @@ export default class Container {
       ),
       gate,
     );
-    const labs = new LabsController(
-      new LabBook(
-        new PostgresLabStore(this.sequelize, vault),
-        fileStore,
-        fileGrants,
-        ports.ids,
-        clock,
-      ),
-      gate,
+    const labBook = new LabBook(
+      new PostgresLabStore(this.sequelize, vault),
+      fileStore,
+      fileGrants,
+      ports.ids,
+      clock,
     );
+    const labs = new LabsController(labBook, gate);
+    // Sealed lab result proposals (001/FR-040, decision 0019 item 19): one store serves the
+    // customer routes as app_customer and the expiry sweep as app_job; the reading is local
+    // (002/FR-014), never sent to an outside model.
+    const labProposalStore = new PostgresLabProposalStore(this.sequelize, vault);
+    const labProposals = new LabProposals({
+      store: labProposalStore,
+      expiry: labProposalStore,
+      files: fileStore,
+      grants: fileGrants,
+      book: labBook,
+      reader: new LabReader(new NodeStreamInflater()),
+      ids: ports.ids,
+      clock,
+    });
+    const labProposalRoutes = new LabProposalsController(labProposals, gate, {
+      jobSecret: config.jobSecret,
+      jobRuns: new PostgresJobRuns(this.sequelize),
+      ids: ports.ids,
+      clock,
+    });
     const orders = new OrdersController(
       new OrderDesk(
         new PostgresOrderStore(this.sequelize),
@@ -525,6 +554,11 @@ export default class Container {
       .add('GET', labPaths.exam, (request) => labs.one(request))
       .add('PUT', labPaths.exam, (request) => labs.edit(request))
       .add('DELETE', labPaths.exam, (request) => labs.remove(request))
+      .add('GET', labPaths.examProposals, (request) => labProposalRoutes.list(request))
+      .add('POST', labPaths.examProposals, (request) => labProposalRoutes.create(request))
+      .add('POST', labPaths.examProposalConfirm, (request) => labProposalRoutes.confirm(request))
+      .add('DELETE', labPaths.examProposal, (request) => labProposalRoutes.discard(request))
+      .add('POST', labPaths.jobExamProposalExpiry, (request) => labProposalRoutes.sweepExpired(request))
       .add('GET', orderPaths.orders, (request) => orders.list(request))
       .add('POST', orderPaths.orders, (request) => orders.create(request))
       .add('POST', orderPaths.ship, (request) => orders.action(request, 'ship'))

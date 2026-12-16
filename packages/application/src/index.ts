@@ -339,12 +339,24 @@ export type {
   AnalyteInput,
   LabAnswer,
   LabFileStore,
+  LabOrigin,
   LabResultView,
   LabRow,
   LabSource,
   LabStore,
   LabValue,
 } from './lab-book';
+export { default as LabProposals, labProposalLifetimeMs } from './lab-proposals';
+export type {
+  LabProposalExpiryStore,
+  LabProposalPorts,
+  LabProposalRecord,
+  LabProposalSource,
+  LabProposalStore,
+  LabProposalView,
+} from './lab-proposals';
+export { default as LabReader } from './lab-reader';
+export type { LabReaderPort, LabReading, StreamInflater } from './lab-reader';
 export { default as OrderDesk } from './order-desk';
 export type {
   ArrivingItem,

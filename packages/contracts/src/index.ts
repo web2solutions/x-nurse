@@ -163,17 +163,22 @@ export type {
 export {
   analyteInputSchema,
   analyteSchema,
+  confirmLabProposalSchema,
   editLabResultSchema,
   labFileContentTypes,
   labFileSchema,
   labListSchema,
+  labOrigins,
   labPaths,
+  labProposalListSchema,
+  labProposalSchema,
   labResultSchema,
   labSources,
+  newLabProposalSchema,
   newLabResultSchema,
 } from './labs';
 export type {
-  AnalyteInput, LabResult, NewLabResult,
+  AnalyteInput, ConfirmLabProposal, LabProposal, LabResult, NewLabProposal, NewLabResult,
 } from './labs';
 export {
   currentRateSchema,

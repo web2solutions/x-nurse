@@ -92,6 +92,8 @@ export { default as PostgresFileStore } from './postgres-file-store';
 export type { StoredFile } from './postgres-file-store';
 export { default as PostgresProgressStore } from './postgres-progress-store';
 export { default as PostgresLabStore } from './postgres-lab-store';
+export { default as PostgresLabProposalStore } from './postgres-lab-proposal-store';
+export { default as NodeStreamInflater } from './node-stream-inflater';
 export { default as PostgresOrderStore } from './postgres-order-store';
 export { default as PostgresSharingStore } from './postgres-sharing-store';
 export { default as PostgresAlertsStore } from './postgres-alerts-store';

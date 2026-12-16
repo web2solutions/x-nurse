@@ -17,12 +17,16 @@ export type AnalyteInput = { analyte: string; value: string; unit: string };
 
 export type LabValue = AnalyteInput & { position: number };
 
+/** 001 §8: typed, or confirmed from an automatic proposal. */
+export type LabOrigin = 'typed' | 'proposal';
+
 export type LabRow = {
   id: string;
   memberId: string;
   memberName: string;
   collectedOn: string;
   source: LabSource;
+  origin: LabOrigin;
   fileId: string | null;
   fileContentType: string | null;
   createdAt: Date;
@@ -34,7 +38,7 @@ export interface LabStore {
     groupId: string,
     row: {
       id: string; memberId: string; collectedOn: string; source: LabSource;
-      fileId: string | null; createdAt: Date;
+      origin: LabOrigin; fileId: string | null; createdAt: Date;
     },
     values: LabValue[],
   ): Promise<void>;
@@ -167,7 +171,47 @@ export default class LabBook {
         memberId,
         collectedOn: input.collectedOn,
         source: input.source,
+        origin: 'typed',
         fileId,
+        createdAt: this.#clock.now(),
+      },
+      input.values.map((value, position) => ({ ...value, position })),
+    );
+    const saved = await this.one(customer, id);
+    return saved.status === 'ok' ? saved : { status: 'not_found' };
+  }
+
+  /**
+   * Confirms a proposal (001/FR-040, decision 0019 item 19): the result keeps the proposal's
+   * already stored file and records its origin. Only LabProposals calls this.
+   */
+  async addFromProposal(
+    customer: CustomerContext,
+    input: {
+      memberId: string;
+      collectedOn: string;
+      source: LabSource;
+      fileId: string;
+      values: AnalyteInput[];
+    },
+  ): Promise<LabAnswer<LabResultView>> {
+    const memberId = await this.#member(customer, input.memberId);
+    if (!memberId) {
+      return { status: 'not_found' };
+    }
+    if (LabBook.#badUnit(input.values)) {
+      return { status: 'refused', code: 'unit_not_allowed' };
+    }
+    const id = this.#ids.next();
+    await this.#store.insertResult(
+      customer.groupId,
+      {
+        id,
+        memberId,
+        collectedOn: input.collectedOn,
+        source: input.source,
+        origin: 'proposal',
+        fileId: input.fileId,
         createdAt: this.#clock.now(),
       },
       input.values.map((value, position) => ({ ...value, position })),

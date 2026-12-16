@@ -1,5 +1,5 @@
 import type {
-  LabRow, LabSource, LabStore, LabValue,
+  LabOrigin, LabRow, LabSource, LabStore, LabValue,
 } from '@x-nurse/application';
 import type { Sequelize, Transaction } from 'sequelize';
 import { withGroup } from './group-access';
@@ -9,7 +9,8 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 
 type LabResultRow = {
   id: string; member_id: string; member_name: string; collected_on: string;
-  source: LabSource; file_id: string | null; file_content_type: string | null; created_at: Date;
+  source: LabSource; origin: LabOrigin; file_id: string | null; file_content_type: string | null;
+  created_at: Date;
 };
 
 /**
@@ -40,15 +41,15 @@ export default class PostgresLabStore implements LabStore {
     groupId: string,
     row: {
       id: string; memberId: string; collectedOn: string; source: LabSource;
-      fileId: string | null; createdAt: Date;
+      origin: LabOrigin; fileId: string | null; createdAt: Date;
     },
     values: LabValue[],
   ): Promise<void> {
     await withGroup(this.#sequelize, groupId, async (transaction) => {
       await this.#query(
         transaction,
-        `INSERT INTO lab_results (id, group_id, member_id, collected_on, source, file_id, created_at)
-         VALUES (:id, :groupId, :memberId, CAST(:collectedOn AS date), :source, :fileId, :createdAt)`,
+        `INSERT INTO lab_results (id, group_id, member_id, collected_on, source, origin, file_id, created_at)
+         VALUES (:id, :groupId, :memberId, CAST(:collectedOn AS date), :source, :origin, :fileId, :createdAt)`,
         { ...row, groupId },
       );
       await values.reduce(async (previous, value) => {
@@ -157,7 +158,7 @@ export default class PostgresLabStore implements LabStore {
   }
 
   static readonly #select = `SELECT r.id, r.member_id, m.name AS member_name,
-       to_char(r.collected_on, 'YYYY-MM-DD') AS collected_on, r.source, r.file_id,
+       to_char(r.collected_on, 'YYYY-MM-DD') AS collected_on, r.source, r.origin, r.file_id,
        f.content_type AS file_content_type, r.created_at
      FROM lab_results r
      JOIN members m ON m.id = r.member_id
@@ -170,6 +171,7 @@ export default class PostgresLabStore implements LabStore {
       memberName: row.member_name,
       collectedOn: row.collected_on,
       source: row.source,
+      origin: row.origin,
       fileId: row.file_id,
       fileContentType: row.file_content_type,
       createdAt: row.created_at,
