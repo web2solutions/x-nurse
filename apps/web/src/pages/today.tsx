@@ -276,7 +276,8 @@ export function TodayPage() {
       {error ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
       {notice ? <p role="status" className="rounded-lg border border-success/30 bg-success/10 p-3 text-sm text-success">{notice}</p> : null}
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4">
+      {/* 3 columns even on a phone: one card row keeps the dose actions on screen (XNU-107). */}
+      <div className="grid grid-cols-3 gap-2 sm:gap-3 lg:gap-4">
         <StatCard label="Doses hoje" value={`${taken}/${list.length}`} icon={<Syringe />} />
         <StatCard label="Itens em uso" value={String(items.filter((item) => item.state === 'in_use').length)} hint={`${low.length} abaixo de 25%`} icon={<Package />} tone="accent" />
         <StatCard label="Próxima dose" value={next ? next.dueTime : '—'} hint={next ? `${next.name} · ${mg(next.doseMg)}` : 'Nada pendente'} icon={<Clock />} />
@@ -299,7 +300,7 @@ export function TodayPage() {
                 action={<Link to="/agenda" className={buttonVariants({ variant: 'outline', size: 'sm' })}>Agenda</Link>}
               />
             ) : (
-              <ol className="space-y-6">
+              <ol className="space-y-4">
                 {[
                   // The doses group under the routine window they belong to (001/FR-038);
                   // a dose without a window lists under "Sem janela" at the end.
@@ -313,15 +314,16 @@ export function TodayPage() {
                   },
                 ].filter(({ rows }) => rows.length > 0).map(({ window, rows }) => (
                   <li key={window?.id ?? 'none'} data-testid="window-section">
-                    <div className="mb-3 flex flex-wrap items-center gap-2">
+                    <div className="mb-2 flex flex-wrap items-center gap-2">
                       <h3 className="text-sm font-semibold">{window ? window.name : 'Sem janela'}</h3>
                       {window ? (
                         <span className="font-mono text-xs text-muted tabular-nums">{`${window.startsAt}–${window.endsAt}`}</span>
                       ) : null}
                       {window && rows.some((dose) => dose.state === 'pending') ? (
-                        <span className="ml-auto flex flex-wrap gap-2">
-                          <Button size="sm" variant="outline" onClick={() => { void decideWindow(window, 'reject'); }} aria-label={`Rejeitar janela ${window.name}`}><X /> Rejeitar janela</Button>
-                          <Button size="sm" onClick={() => { void decideWindow(window, 'confirm'); }} aria-label={`Confirmar janela ${window.name}`}><Check /> Confirmar janela</Button>
+                        // Icon-only on a phone so the dose rows stay on screen (XNU-107).
+                        <span className="ml-auto flex flex-nowrap gap-1.5">
+                          <Button size="sm" variant="outline" onClick={() => { void decideWindow(window, 'reject'); }} aria-label={`Rejeitar janela ${window.name}`}><X /><span className="hidden sm:inline">Rejeitar janela</span></Button>
+                          <Button size="sm" onClick={() => { void decideWindow(window, 'confirm'); }} aria-label={`Confirmar janela ${window.name}`}><Check /><span className="hidden sm:inline">Confirmar janela</span></Button>
                         </span>
                       ) : null}
                     </div>
