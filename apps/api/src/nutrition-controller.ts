@@ -33,6 +33,7 @@ import {
   type DiaryEntryStore,
   type EditorWriteResult,
   type Food,
+  type FoodEditorPorts,
   type MeasurementPatch,
   type NutritionGoal,
   type NutritionSettingsPatch,
@@ -78,6 +79,8 @@ export type NutritionControllerDeps = {
   vault: HealthFieldVault;
   accountOf: (token: string) => string | null;
   operators: OperatorSignIn;
+  /** The audit port of the food confirmation write (decision 0019 item 14; XNU-172). */
+  saveAudit: FoodEditorPorts['saveAudit'];
   logs: { write(record: Record<string, string>): void };
 };
 
@@ -464,7 +467,7 @@ export default class NutritionController {
     }
     return this.#operator(request, async (operator) => {
       const result = await this.#editor().confirm(
-        NutritionController.#operatorActor(operator),
+        operator,
         request.params?.id ?? '',
         field,
         input.data.chosen,
@@ -555,7 +558,10 @@ export default class NutritionController {
   }
 
   #editor(): BackofficeFoodEditor {
-    return new BackofficeFoodEditor(this.#stores().foods);
+    return new BackofficeFoodEditor(this.#stores().foods, {
+      saveAudit: this.#deps.saveAudit,
+      clock: this.#deps.clock,
+    });
   }
 
   #memberUseCase(): NutritionMember {

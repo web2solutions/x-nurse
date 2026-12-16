@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { origins } from './origins';
 import { createOperator, operatorPassword, signUpCustomer } from './support';
-import { totp } from './training-support';
+import { db, totp } from './training-support';
 
 // 003/FR-012 (T-110, AC-012.1): a member saves sealed health notes on the real customer screen;
 // support finds the account, sees the item masked, reveals it with a justification, reads it,
@@ -55,4 +55,26 @@ test('XNU-67 support reveals sealed health notes with a justification, then they
   await expect(panel.getByTestId('revealed-content')).toHaveCount(0);
   await expect(panel).not.toContainText('dipirona');
   await expect(panel.getByTestId('reveal-notice')).toHaveText('A revelação expirou; o conteúdo voltou a ficar oculto.');
+
+  // XNU-168: on the real Postgres the audit keeps the typed justification on the reveal opening
+  // and NULL on the plain reads of the open reveal.
+  const client = await db();
+  try {
+    const { rows } = await client.query<{ target: string; justification: string | null }>(
+      `SELECT a.target, a.justification FROM audit_events a
+       JOIN operators o ON o.id::text = a.operator_id::text
+       WHERE o.email = $1 AND a.action = 'health:reveal' AND a.result = 'allowed'
+       ORDER BY a.occurred_at`,
+      [agent],
+    );
+    expect(rows.length).toBeGreaterThan(0);
+    const opened = rows.filter((row) => row.target.endsWith(':opened'));
+    expect(opened).toHaveLength(1);
+    expect(opened[0]!.justification).toBe('Cliente pediu revisão no chamado 4821');
+    rows.filter((entry) => !entry.target.endsWith(':opened')).forEach((row) => {
+      expect(row.justification).toBeNull();
+    });
+  } finally {
+    await client.end();
+  }
 });

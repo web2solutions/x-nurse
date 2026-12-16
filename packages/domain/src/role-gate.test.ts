@@ -12,6 +12,7 @@ const auditKeys = [
   'at',
   'before',
   'from',
+  'justification',
   'operatorId',
   'result',
   'roles',
@@ -73,6 +74,7 @@ describe('role gate', () => {
         at,
         from: '203.0.113.5',
         result: 'rejected',
+        justification: null,
       }]);
       expect(Object.keys(book.rows[0] ?? {}).sort()).toEqual(auditKeys);
     }));

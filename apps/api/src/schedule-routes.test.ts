@@ -130,4 +130,114 @@ describe('schedule routes (XNU-81, 001/FR-010, FR-011, FR-013, FR-018, FR-019)',
       await container.close();
     }
   }, 60_000);
+
+  it('replays the stored dose confirmation for the same key and refuses another request with 422 (XNU-169)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    await database.query(`
+      INSERT INTO product_categories (id, slug, name_en, name_pt)
+        VALUES ('00000000-0000-4000-8000-0000000000a1', 'cat', 'Cat', 'Cat');
+      INSERT INTO products (id, slug, name, type, category_id, lifecycle, reconstituted_shelf_days,
+          content_origin, created_at, updated_at)
+        VALUES ('00000000-0000-4000-8000-0000000000b1', 'bpc-157', 'BPC-157', 'peptide',
+          '00000000-0000-4000-8000-0000000000a1', 'published', 60, 'operator', now(), now());
+    `);
+    const sent: string[] = [];
+    const container = new Container(env, () => database, async (_url, init) => {
+      sent.push(String(init.body));
+      return new Response('{}', { status: 200 });
+    });
+    const server = container.server().create();
+    const base = await listen(server);
+    const call = async (
+      method: string,
+      path: string,
+      token?: string,
+      body?: unknown,
+      headers: Record<string, string> = {},
+    ) => {
+      const response = await fetch(`${base}${path}`, {
+        method,
+        headers: {
+          'content-type': 'application/json',
+          ...(token ? { authorization: `Bearer ${token}` } : {}),
+          ...headers,
+        },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      });
+      return { status: response.status, body: await response.json() as Record<string, unknown> };
+    };
+    try {
+      await call('POST', '/v1/app/auth/sign-up', undefined, {
+        email: 'ana@example.com', password: 'correct horse battery', timeZone: 'UTC',
+      });
+      const token = /confirmar#([\w-]+)/u.exec(JSON.parse(sent.at(-1)!).Text as string)![1];
+      await call('POST', '/v1/app/auth/confirm', undefined, { token });
+      const signed = await call('POST', '/v1/app/auth/sign-in', undefined, {
+        email: 'ana@example.com', password: 'correct horse battery',
+      });
+      const ana = signed.body.accessToken as string;
+
+      const added = await call('POST', '/v1/app/inventory', ana, {
+        productSlug: 'bpc-157', quantityMode: 'mass', totalMg: 10, needsReconstitution: true,
+      });
+      const itemId = added.body.id as string;
+      await call('POST', `/v1/app/inventory/${itemId}/reconstitute`, ana, { volumeMl: 2 });
+      const listed = await call('GET', '/v1/app/protocols', ana);
+      const protocolId = (listed.body.protocols as { id: string }[])[0]?.id ?? '';
+      await call('PATCH', `/v1/app/protocols/${protocolId}`, ana, {
+        itemId, doseMg: 0.5, frequency: 'daily', times: ['08:00'],
+      });
+      const today = await call('GET', '/v1/app/today', ana);
+      const [dose] = today.body.doses as { id: string }[];
+      const confirmUrl = `/v1/app/doses/${dose!.id}/confirm`;
+
+      // First request runs the confirmation; the identical replay answers the stored response
+      // instead of the `not_pending` refusal an unkeyed second confirmation gets.
+      const idem = { 'idempotency-key': 'confirm-key-1' };
+      const first = await call('POST', confirmUrl, ana, {}, idem);
+      expect(first.status).toBe(200);
+      expect(first.body).toMatchObject({ state: 'taken' });
+      const replay = await call('POST', confirmUrl, ana, {}, idem);
+      expect(replay.status).toBe(200);
+      expect(replay.body).toEqual(first.body);
+
+      // The same key carrying a different request is a 422 and saves nothing.
+      const conflict = await call('POST', confirmUrl, ana, { note: 'outro pedido' }, idem);
+      expect(conflict.status).toBe(422);
+      expect(conflict.body).toEqual({ code: 'idempotency_conflict', fields: [] });
+      const after = await call('POST', confirmUrl, ana, {}, idem);
+      expect(after.status).toBe(200);
+      expect(after.body).toEqual(first.body);
+
+      // The stored row keeps the request hash (decision 0019 item 8); the table forces
+      // row-level security even on its owner, so the read goes through the group scope.
+      const stored = await database.transaction(async (transaction) => {
+        await database.query('SET LOCAL ROLE app_auth', { transaction });
+        await database.query(
+          `SELECT set_config('app.group_id',
+             (SELECT group_id::text FROM accounts WHERE email = 'ana@example.com'), true)`,
+          { transaction },
+        );
+        await database.query('SET LOCAL ROLE app_customer', { transaction });
+        const [rows] = await database.query(
+          `SELECT request_hash, expires_at FROM idempotency_keys
+           WHERE idempotency_key = 'confirm-key-1'`,
+          { transaction },
+        );
+        return (rows as { request_hash: string; expires_at: Date }[])[0]!;
+      });
+      expect(stored.request_hash).toMatch(/^[0-9a-f]{64}$/u);
+      expect(stored.expires_at.getTime() - Date.now()).toBeGreaterThan(23 * 60 * 60 * 1000);
+
+      // Without the key the route behaves exactly as before.
+      const undone = await call('POST', confirmUrl.replace(/\/confirm$/u, '/undo'), ana);
+      expect(undone.body).toMatchObject({ state: 'pending' });
+      expect((await call('POST', confirmUrl, ana)).status).toBe(200);
+      expect((await call('POST', confirmUrl, ana)).body.code).toBe('not_pending');
+    } finally {
+      await new Promise((resolve) => { server.close(resolve); });
+      await container.close();
+    }
+  }, 60_000);
 });

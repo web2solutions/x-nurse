@@ -20,6 +20,7 @@ const entry: AuditEntryRecord = {
   correlationId: 'c-1',
   before: null,
   after: null,
+  justification: null,
 };
 
 /** An in-memory store that records what the use case asked for. */

@@ -163,6 +163,7 @@ export default class AuditController {
   static #csv(entries: AuditEntryRecord[]): string {
     const header = csvRow([
       'quando', 'operador', 'papeis', 'acao', 'alvo', 'resultado', 'origem', 'correlacao',
+      'justificativa',
     ]);
     const rows = entries.map((entry) => csvRow([
       entry.at.toISOString(),
@@ -173,6 +174,7 @@ export default class AuditController {
       entry.result,
       entry.origin,
       entry.correlationId,
+      entry.justification ?? '',
     ]));
     return `${[header, ...rows].join('\n')}\n`;
   }

@@ -1,6 +1,8 @@
+import { createHash } from 'node:crypto';
 import type {
-  DeskResult, DoseSchedule, ProtocolDesk, ScheduleResult,
+  DeskResult, DoseSchedule, IdempotencyDeps, ProtocolDesk, ScheduleResult,
 } from '@x-nurse/application';
+import { idempotencyHeader, runOnce } from '@x-nurse/application';
 import {
   batchSchema, editDoseSchema, editProtocolDetailSchema, editProtocolSchema, newProtocolSchema,
 } from '@x-nurse/contracts';
@@ -13,6 +15,13 @@ const fail = (status: number, code: string, fields: string[] = []): ApiResponse 
 
 const protocolStates = { pause: 'paused', resume: 'active', complete: 'completed' } as const;
 
+/** The request fingerprint of decision 0019 item 8: verb, path, and body. */
+export function requestHash(request: ApiRequest): string {
+  return createHash('sha256')
+    .update(`${request.method.toUpperCase()} ${request.path}\n${JSON.stringify(request.body ?? null)}`)
+    .digest('hex');
+}
+
 /** Protocol and dose routes (XNU-81, 001/FR-010, FR-011, FR-013, FR-018, FR-019). */
 export default class ScheduleController {
   readonly #schedule: DoseSchedule;
@@ -21,10 +30,18 @@ export default class ScheduleController {
 
   readonly #gate: CustomerGate;
 
-  constructor(schedule: DoseSchedule, desk: ProtocolDesk, gate: CustomerGate) {
+  readonly #idempotency: IdempotencyDeps | null;
+
+  constructor(
+    schedule: DoseSchedule,
+    desk: ProtocolDesk,
+    gate: CustomerGate,
+    idempotency: IdempotencyDeps | null = null,
+  ) {
     this.#schedule = schedule;
     this.#desk = desk;
     this.#gate = gate;
+    this.#idempotency = idempotency;
   }
 
   protocols(request: ApiRequest): Promise<ApiResponse> {
@@ -144,9 +161,26 @@ export default class ScheduleController {
   }
 
   decide(request: ApiRequest, action: 'confirm' | 'reject' | 'undo'): Promise<ApiResponse> {
-    return this.#gate.run(request, async (customer) => ScheduleController.#answer(
-      await this.#schedule[action](customer, request.params?.id ?? ''),
-    ), 'member');
+    return this.#gate.run(request, async (customer) => {
+      const run = () => this.#schedule[action](customer, request.params?.id ?? '');
+      // The dose confirmation is the mutating customer flow of 002/T-109: with an
+      // Idempotency-Key the replay answers the stored response and the same key carrying a
+      // different request is a 422 (decision 0019 item 8).
+      const key = (request.headers[idempotencyHeader.toLowerCase()] ?? '').trim();
+      if (action !== 'confirm' || !this.#idempotency || key.length === 0) {
+        return ScheduleController.#answer(await run());
+      }
+      const outcome = await runOnce(this.#idempotency, {
+        groupId: customer.groupId,
+        key,
+        requestHash: requestHash(request),
+        run,
+      });
+      if (outcome.status === 'conflict') {
+        return fail(422, 'idempotency_conflict');
+      }
+      return ScheduleController.#answer(outcome.value);
+    }, 'member');
   }
 
   static #answer<T>(result: ScheduleResult<T>, created = 200): ApiResponse {

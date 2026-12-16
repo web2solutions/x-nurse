@@ -151,7 +151,12 @@ export default class HealthReveals {
       expiresAt: new Date(now.getTime() + minutes * 60_000),
     };
     await this.#ports.store.save(reveal);
-    await this.#allowed(operator, 'health:reveal', `reveal:${reveal.id}:opened`);
+    await this.#allowed(
+      operator,
+      'health:reveal',
+      `reveal:${reveal.id}:opened`,
+      justification,
+    );
     return { status: 'revealed', id: reveal.id, expiresAt: reveal.expiresAt };
   }
 
@@ -200,7 +205,12 @@ export default class HealthReveals {
     return { status: 'saved', minutes };
   }
 
-  async #allowed(operator: OperatorContext, action: OperatorAction, target: string) {
+  async #allowed(
+    operator: OperatorContext,
+    action: OperatorAction,
+    target: string,
+    justification: string | null = null,
+  ) {
     const result = await this.#gate.authorize({
       operatorId: operator.operatorId,
       roles: operator.roles as OperatorRole[],
@@ -210,6 +220,7 @@ export default class HealthReveals {
       from: operator.origin,
       at: this.#ports.clock.now(),
       locale: 'pt',
+      justification,
     });
     return result.status === 'accepted';
   }

@@ -95,6 +95,7 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/backoffice-we
 | T-128 | Operator password policy, security notices, and refused second-factor replay | FR-002, AC-002.4 | T-102, 002/T-136, 002/T-137 | Playwright e2e and API test of AC-002.4 |
 | T-129 | Imported-field provenance: every contributing value, confirm one, later import keeps it, member log refused | FR-031, AC-031.1, AC-031.2, AC-031.3 | T-127, T-130 | Playwright e2e and API tests of AC-031.1, AC-031.2, and AC-031.3 |
 | T-130 | Schema file for a contributing value, before a provenance row is persisted. The catalog test includes it | 004/FR-001, 004/FR-002, FR-031 | T-127 | `apps/model/src/read-schemas.test.ts` lists the entity and no provenance row exists before this task |
+| T-131 | Audit justification column: recorded on health reveal, deletion request and manual exchange rate events, NULL elsewhere; CSV export and detail panel show it | FR-018, decision 0019 item 5 | T-110, T-111 | Postgres API tests and `e2e/health-reveal.spec.ts` assertion on `audit_events.justification` |
 
 ### Phase B progress
 
@@ -128,6 +129,7 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/backoffice-we
 - [ ] T-128
 - [ ] T-129
 - [ ] T-130
+- [ ] T-131
 
 ## Done when
 

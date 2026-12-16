@@ -1,9 +1,13 @@
 import {
-  DiaryAccessPolicy, Food, FoodImporter, type FoodProps, type NutrientEstimateRecord,
+  DiaryAccessPolicy, Food, FoodImporter, type AuditRow, type FoodProps,
+  type NutrientEstimateRecord,
 } from '@x-nurse/domain';
 import { describe, expect, it } from 'bun:test';
 
-import BackofficeFoodEditor, { type BackofficeFoodStore } from './backoffice-food-editor';
+import BackofficeFoodEditor, {
+  type BackofficeFoodStore, type FoodEditorPorts,
+} from './backoffice-food-editor';
+import type { OperatorContext } from './catalog-editor';
 
 function makeFood(patch: Partial<FoodProps>): Food {
   return new Food({
@@ -61,8 +65,27 @@ function memoryStore(initial: Food | null, sourceIds: string[] = []): MemoryStor
   };
 }
 
+function ports(audit: AuditRow[]): FoodEditorPorts {
+  return {
+    saveAudit: async (row) => {
+      audit.push(row);
+    },
+    clock: { now: () => new Date('2026-12-15T12:00:00Z') },
+  };
+}
+
+function editor(store: MemoryStore, audit: AuditRow[] = []): BackofficeFoodEditor {
+  return new BackofficeFoodEditor(store, ports(audit));
+}
+
 const operator = { kind: 'operator' as const, operatorId: 'op-1' };
 const member = { kind: 'customer' as const, accountId: 'acc-1' };
+
+const catalogEditor: OperatorContext = {
+  operatorId: 'op-1',
+  roles: ['catalog editor'],
+  origin: '127.0.0.1 test',
+};
 
 describe('BackofficeFoodEditor (008/FR-012, FR-016, T-029)', () => {
   it('AC-016.1: the editor shows both calorie values; confirming one survives the next import', async () => {
@@ -70,8 +93,8 @@ describe('BackofficeFoodEditor (008/FR-012, FR-016, T-029)', () => {
       snapshot: { calories: 500, protein: 2.7 },
       working: { calories: 400, protein: 2.7 },
     }));
-    const editor = new BackofficeFoodEditor(store);
-    const view = await editor.provenance(operator, 'food-1');
+    const useCase = editor(store);
+    const view = await useCase.provenance(operator, 'food-1');
     expect(view.status).toBe('ok');
     if (view.status !== 'ok') {
       return;
@@ -80,7 +103,7 @@ describe('BackofficeFoodEditor (008/FR-012, FR-016, T-029)', () => {
     expect(calories?.snapshot).toBe(500);
     expect(calories?.working).toBe(400);
     expect(calories?.conflict).toBe(true);
-    const confirmed = await editor.confirm(operator, 'food-1', 'calories', 'working');
+    const confirmed = await useCase.confirm(catalogEditor, 'food-1', 'calories', 'working');
     expect(confirmed.status).toBe('ok');
     const plan = FoodImporter.plan([{
       sourceId: 'row-1',
@@ -101,11 +124,66 @@ describe('BackofficeFoodEditor (008/FR-012, FR-016, T-029)', () => {
 
   it('confirming the snapshot value makes it the working value', async () => {
     const store = memoryStore(makeFood({}));
-    const editor = new BackofficeFoodEditor(store);
-    const result = await editor.confirm(operator, 'food-1', 'calories', 'snapshot');
+    const result = await editor(store).confirm(catalogEditor, 'food-1', 'calories', 'snapshot');
     expect(result.status).toBe('ok');
     expect(store.current()?.workingValue('calories')).toBe(500);
     expect(store.current()?.isConfirmed('calories')).toBe(true);
+  });
+
+  it('XNU-172: the confirmation records the operator and the audit keeps the event', async () => {
+    const audit: AuditRow[] = [];
+    const store = memoryStore(makeFood({}));
+    const result = await editor(store, audit).confirm(catalogEditor, 'food-1', 'calories', 'working');
+    expect(result.status).toBe('ok');
+    expect(store.current()?.confirmationOf('calories')).toEqual({
+      field: 'calories',
+      confirmedBy: 'op-1',
+      confirmedByEmail: null,
+      confirmedAt: null,
+    });
+    expect(audit).toEqual([{
+      operatorId: 'op-1',
+      roles: ['catalog editor'],
+      action: 'catalog:write',
+      target: 'food:food-1:confirm',
+      before: null,
+      after: null,
+      at: new Date('2026-12-15T12:00:00Z'),
+      from: '127.0.0.1 test',
+      result: 'allowed',
+      justification: null,
+    }]);
+  });
+
+  it('XNU-172: a role without catalog:write is denied and the audit says rejected', async () => {
+    const audit: AuditRow[] = [];
+    const store = memoryStore(makeFood({}));
+    const support: OperatorContext = { operatorId: 'op-2', roles: ['support'], origin: 'test' };
+    const result = await editor(store, audit).confirm(support, 'food-1', 'calories', 'working');
+    expect(result).toEqual({ status: 'denied' });
+    expect(store.current()?.isConfirmed('calories')).toBe(false);
+    expect(audit.map((row) => row.result)).toEqual(['rejected']);
+  });
+
+  it('XNU-172: the provenance view shows who confirmed and when', async () => {
+    const confirmedAt = new Date('2026-12-10T09:30:00Z');
+    const store = memoryStore(makeFood({
+      confirmedFields: ['calories'],
+      confirmations: [{
+        field: 'calories',
+        confirmedBy: 'op-9',
+        confirmedByEmail: 'editor@xpertminds.dev',
+        confirmedAt,
+      }],
+    }));
+    const view = await editor(store).provenance(operator, 'food-1');
+    if (view.status !== 'ok') {
+      throw new Error('not ok');
+    }
+    const calories = view.fields.find((field) => field.field === 'calories');
+    expect(calories?.confirmed).toBe(true);
+    expect(calories?.confirmedBy).toBe('editor@xpertminds.dev');
+    expect(calories?.confirmedAt).toEqual(confirmedAt);
   });
 
   it('an operator submits and accepts an estimate; a customer is denied everywhere', async () => {
@@ -117,22 +195,21 @@ describe('BackofficeFoodEditor (008/FR-012, FR-016, T-029)', () => {
         calories: 130, protein: 2.7, carbohydrate: 28, fat: 0.3, vitaminB9: null,
       },
     }));
-    const editor = new BackofficeFoodEditor(store);
-    expect(await editor.provenance(member, 'food-1')).toEqual({ status: 'denied' });
-    expect(await editor.confirm(member, 'food-1', 'calories', 'working')).toEqual({ status: 'denied' });
-    const submitted = await editor.submitEstimate(operator, 'food-1', {
+    const useCase = editor(store);
+    expect(await useCase.provenance(member, 'food-1')).toEqual({ status: 'denied' });
+    const submitted = await useCase.submitEstimate(operator, 'food-1', {
       nutrient: 'vitaminB9', value: 63, minimum: 50, maximum: 80,
     });
     expect(submitted.status).toBe('ok');
     expect(store.current()?.workingValue('vitaminB9')).toBeNull();
-    const accepted = await editor.acceptEstimate(operator, 'food-1', 'vitaminB9');
+    const accepted = await useCase.acceptEstimate(operator, 'food-1', 'vitaminB9');
     expect(accepted.status).toBe('ok');
     expect(store.current()?.workingValue('vitaminB9')).toBe(63);
-    const refused = await editor.submitEstimate(operator, 'food-1', {
+    const refused = await useCase.submitEstimate(operator, 'food-1', {
       nutrient: 'vitaminB9', value: 90, minimum: 50, maximum: 80,
     });
     expect(refused.status).toBe('refused');
-    const missing = await editor.provenance(operator, 'gone');
+    const missing = await useCase.provenance(operator, 'gone');
     expect(missing.status).toBe('not_found');
   });
 
@@ -144,7 +221,7 @@ describe('BackofficeFoodEditor (008/FR-012, FR-016, T-029)', () => {
 
   it('the provenance view flags gaps and import flags', async () => {
     const store = memoryStore(makeFood({}));
-    const view = await new BackofficeFoodEditor(store).provenance(operator, 'food-1');
+    const view = await editor(store).provenance(operator, 'food-1');
     if (view.status !== 'ok') {
       throw new Error('not ok');
     }
@@ -153,29 +230,36 @@ describe('BackofficeFoodEditor (008/FR-012, FR-016, T-029)', () => {
     expect(iron?.gap).toBe(true);
     expect(iron?.snapshot).toBe(-2);
     expect(iron?.working).toBeNull();
+    expect(iron?.confirmedBy).toBeNull();
+    expect(iron?.confirmedAt).toBeNull();
   });
 
   it('the provenance origin is real evidence: manual without source ids, imported with them (XNU-123)', async () => {
-    const manual = await new BackofficeFoodEditor(memoryStore(makeFood({})))
+    const manual = await editor(memoryStore(makeFood({})))
       .provenance(operator, 'food-1');
     expect(manual).toMatchObject({ status: 'ok', origin: 'manual' });
 
-    const imported = await new BackofficeFoodEditor(
-      memoryStore(makeFood({}), ['row-7']),
-    ).provenance(operator, 'food-1');
+    const imported = await editor(memoryStore(makeFood({}), ['row-7']))
+      .provenance(operator, 'food-1');
     expect(imported).toMatchObject({ status: 'ok', origin: 'imported' });
   });
 
   it('estimate writes on a missing food or without a pending estimate are not found', async () => {
-    const empty = new BackofficeFoodEditor(memoryStore(null));
+    const empty = editor(memoryStore(null));
     expect(await empty.submitEstimate(operator, 'gone', {
       nutrient: 'vitaminB9', value: 63, minimum: 50, maximum: 80,
     })).toEqual({ status: 'not_found' });
     expect(await empty.acceptEstimate(operator, 'gone', 'vitaminB9')).toEqual({ status: 'not_found' });
-    const editor = new BackofficeFoodEditor(memoryStore(makeFood({})));
-    expect(await editor.acceptEstimate(operator, 'food-1', 'vitaminB9'))
+    const useCase = editor(memoryStore(makeFood({})));
+    expect(await useCase.acceptEstimate(operator, 'food-1', 'vitaminB9'))
       .toEqual({ status: 'not_found' });
-    expect(await editor.acceptEstimate(member, 'food-1', 'vitaminB9'))
+    expect(await useCase.acceptEstimate(member, 'food-1', 'vitaminB9'))
       .toEqual({ status: 'denied' });
+  });
+
+  it('confirm on a missing food is not found', async () => {
+    const useCase = editor(memoryStore(null));
+    expect(await useCase.confirm(catalogEditor, 'gone', 'calories', 'working'))
+      .toEqual({ status: 'not_found' });
   });
 });

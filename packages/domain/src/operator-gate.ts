@@ -12,6 +12,8 @@ export type AuditRow = {
   at: Date;
   from: string;
   result: 'rejected' | 'allowed';
+  /** Why the action was taken (decision 0019 item 5); null for actions that need none. */
+  justification: string | null;
 };
 
 export type OperatorGateInput = {
@@ -23,6 +25,8 @@ export type OperatorGateInput = {
   from: string;
   at: Date;
   locale: Locale;
+  /** Required for a health-data reveal, a deletion, and a manual exchange rate (0019 item 5). */
+  justification?: string | null;
 };
 
 export type SaveAudit = (row: AuditRow) => Promise<void>;
@@ -62,6 +66,7 @@ export default class OperatorGate {
       at: input.at,
       from: input.from,
       result,
+      justification: input.justification ?? null,
     };
   }
 

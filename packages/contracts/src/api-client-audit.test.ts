@@ -15,6 +15,7 @@ const entry = {
   correlationId: 'c-1',
   before: null,
   after: null,
+  justification: null,
 };
 
 const page = {
