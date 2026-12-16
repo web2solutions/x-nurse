@@ -296,7 +296,13 @@ export default class PostgresCatalogStore implements CatalogStore {
   ): Promise<number> {
     return this.#as('app_operator', async (transaction) => {
       // One version per product, from 1 up; the publications row is immutable history
-      // (003/FR-009), so this only ever inserts.
+      // (003/FR-009), so this only ever inserts. The row lock serializes two publishes of
+      // one product, so versions never collide, as the editorial store does.
+      await this.#query(
+        transaction,
+        'SELECT id FROM products WHERE id = :id FOR UPDATE',
+        { id },
+      );
       const versions = await this.#query(
         transaction,
         `SELECT COALESCE(MAX(version), 0) + 1 AS next FROM publications
