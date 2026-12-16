@@ -324,6 +324,90 @@ jobs:
           name: Close only owned CI service containers
           when: always
           command: docker rm --force xnu-postgres xnu-postgres-empty xnu-postgres-guide xnu-postgres-cache xnu-mailpit > /dev/null
+  zap-baseline:
+    # XNU-70 fatia 2 (asvs-l2.md G-11): OWASP ZAP baseline of the three front ends on every
+    # build. WARN alerts never fail the step (header gaps stay Planned under 005/T-029 and
+    # 003/T-101); the gate is FAIL-level only.
+    executor: linux
+    environment:
+      CI: 'true'
+      MIGRATION_DATABASE_URL: postgres://xnurse:xnurse-ci@127.0.0.1:5432/xnurse
+      DATABASE_URL: postgres://xnurse_api:xnurse-api-ci-pass@127.0.0.1:5432/xnurse
+      API_HOST: 127.0.0.1
+      API_PORT: '8788'
+      API_ORIGIN: http://127.0.0.1:8788
+      ALLOWED_ORIGINS: http://127.0.0.1:3410,http://127.0.0.1:3411,http://127.0.0.1:3412
+      APP_ORIGIN: http://127.0.0.1:3411
+      BACKOFFICE_ORIGIN: http://127.0.0.1:3412
+      NEXT_PUBLIC_APP_URL: http://127.0.0.1:3411
+      NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3410
+      MAILPIT_URL: http://127.0.0.1:8025
+      MAIL_FROM: no-reply@x-nurse.local
+      ACCESS_TOKEN_SECRET: ci-only-access-secret-not-a-real-secret-000000
+      OPERATOR_SECRET_KEY: AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=
+      HEALTH_FIELD_KEYS: k1:AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=
+      JOB_SECRET: ci-only-job-secret-not-a-real-secret-0000000000
+    steps:
+      - checkout:
+          method: full
+      - run:
+          name: Fetch complete integration history
+          command: |-
+            if [ "$(git rev-parse --is-shallow-repository)" = true ]; then git fetch --unshallow origin; fi
+            git fetch origin main dev
+      - restore_cache:
+          keys:
+            - v1-xnu-linux-amd64-node22.23.1-bun-{{ checksum ".bun-version" }}-{{ checksum "bun.lock" }}
+            - v1-xnu-linux-amd64-node22.23.1-bun-{{ checksum ".bun-version" }}-
+      - run:
+          name: Install verified Bun and Node application host
+          command: bash .circleci/bootstrap.sh
+      - run:
+          name: Install
+          command: |
+            . ./tools/toolchain/environment.sh
+            bun run install:frozen
+            git diff --exit-code -- package.json bun.lock '**/package.json'
+          no_output_timeout: 20m
+      - save_cache:
+          key: v1-xnu-linux-amd64-node22.23.1-bun-{{ checksum ".bun-version" }}-{{ checksum "bun.lock" }}
+          paths:
+            - ~/.cache/xnu-toolchain-downloads
+            - ~/.bun/install/cache
+      - run:
+          name: Start the job Postgres and Mailpit
+          command: bash .circleci/zap-baseline.sh services
+          no_output_timeout: 5m
+      - run:
+          name: Migrate the database
+          command: bash .circleci/zap-baseline.sh migrate
+          no_output_timeout: 20m
+      - run:
+          name: Build the three front ends for the baseline
+          command: bash .circleci/zap-baseline.sh build
+          no_output_timeout: 20m
+      - run:
+          name: Serve the API and the three front ends
+          command: bash .circleci/zap-baseline.sh serve
+          no_output_timeout: 5m
+      - run:
+          name: ZAP baseline of the public site
+          command: bash .circleci/zap-baseline.sh scan site
+          no_output_timeout: 15m
+      - run:
+          name: ZAP baseline of the member app
+          command: bash .circleci/zap-baseline.sh scan web
+          no_output_timeout: 15m
+      - run:
+          name: ZAP baseline of the backoffice
+          command: bash .circleci/zap-baseline.sh scan backoffice
+          no_output_timeout: 15m
+      - store_artifacts:
+          path: zap-reports
+      - run:
+          name: Close only owned job containers and processes
+          when: always
+          command: bash .circleci/zap-baseline.sh stop
   sync-dev:
     executor: linux
     steps:
@@ -337,11 +421,13 @@ workflows:
     jobs:
       - checks
       - e2e
+      - zap-baseline
       - sync-dev:
           context: x-nurse-dev-sync
           requires:
             - checks
             - e2e
+            - zap-baseline
           filters:
             branches:
               only: main

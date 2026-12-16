@@ -1,0 +1,221 @@
+#!/usr/bin/env bash
+# ZAP baseline (OWASP passive scan) of the three front ends — XNU-70 fatia 2 (decision 0019;
+# asvs-l2.md guard row G-11). The API boots only so the site renders real pages; the scan
+# targets are the site (Next), the app (Vite) and the backoffice (Vite).
+#
+# Subcommands:
+#   services   start the job Postgres and Mailpit (idempotent; CI only)
+#   migrate    run the migrations against MIGRATION_DATABASE_URL
+#   build      production-build the site (Next, webpack) and the two Vite apps
+#   serve      boot the API and the three front ends in the background (idempotent)
+#   scan NAME  ZAP baseline against site | web | backoffice | all; fails on FAIL alerts
+#   stop       stop the booted processes and remove the job containers
+#
+# Ports, database URLs and the image are env-overridable so the same script runs in
+# CircleCI and on a developer machine. WARN alerts never fail the step: the known
+# header gaps stay Planned under 005/T-029 and 003/T-101; the gate is FAIL-level only
+# ("No high ZAP alerts", XNU-70 done-when).
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# Note: tools/toolchain/environment.sh is sourced only inside migrate/build (engineering
+# commands, which want the Bun runtime guard). The production servers in serve() must never
+# inherit its NODE_OPTIONS guard, so this script keeps it out of the top-level environment.
+
+API_PORT="${API_PORT:-8788}"
+SITE_PORT="${SITE_PORT:-3410}"
+WEB_PORT="${WEB_PORT:-3411}"
+BACKOFFICE_PORT="${BACKOFFICE_PORT:-3412}"
+POSTGRES_PORT="${POSTGRES_PORT:-5432}"
+MAILPIT_PORT="${MAILPIT_PORT:-8025}"
+ZAP_IMAGE="${ZAP_IMAGE:-ghcr.io/zaproxy/zaproxy:stable}"
+ZAP_MINUTES="${ZAP_MINUTES:-3}"
+REPORTS="$ROOT/zap-reports"
+API_ORIGIN="${API_ORIGIN:-http://127.0.0.1:${API_PORT}}"
+
+require_env() {
+  : "${MIGRATION_DATABASE_URL:?set MIGRATION_DATABASE_URL}"
+  : "${DATABASE_URL:?set DATABASE_URL}"
+  : "${ACCESS_TOKEN_SECRET:?set ACCESS_TOKEN_SECRET}"
+  : "${OPERATOR_SECRET_KEY:?set OPERATOR_SECRET_KEY}"
+  : "${HEALTH_FIELD_KEYS:?set HEALTH_FIELD_KEYS}"
+  : "${JOB_SECRET:?set JOB_SECRET}"
+}
+
+pidfile() { echo "/tmp/xnu-zap-$1.pid"; }
+logfile() { echo "/tmp/xnu-zap-$1.log"; }
+
+wait_http() {
+  local name="$1" url="$2" deadline=$((SECONDS + $3))
+  until curl -fsS -o /dev/null "$url" 2>/dev/null; do
+    if [ "$SECONDS" -ge "$deadline" ]; then
+      echo "$name did not come up at $url; last log lines:" >&2
+      tail -n 20 "$(logfile "$name")" >&2 || true
+      exit 1
+    fi
+    sleep 1
+  done
+  echo "$name up: $url"
+}
+
+services() {
+  # spec: name, host port, container port, health probe. Host ports are env-overridable so a
+  # local dry-run does not collide with the development containers on 5432/8025.
+  local spec
+  for spec in "postgres:${POSTGRES_PORT}:5432:pg_isready -U xnurse -d xnurse" \
+              "mailpit:${MAILPIT_PORT}:8025:/mailpit readyz"; do
+    local name rest port container_port probe
+    name="xnu-zap-${spec%%:*}"; rest="${spec#*:}"; port="${rest%%:*}"
+    rest="${rest#*:}"; container_port="${rest%%:*}"; probe="${rest#*:}"
+    if docker inspect "$name" >/dev/null 2>&1; then
+      [ "$(docker inspect -f '{{.State.Status}}' "$name")" = running ] && continue
+      docker rm --force "$name" >/dev/null
+    fi
+    docker run --detach --name "$name" --publish "127.0.0.1:${port}:${container_port}" \
+      --env POSTGRES_USER=xnurse --env POSTGRES_PASSWORD=xnurse-ci --env POSTGRES_DB=xnurse \
+      --health-cmd "$probe" --health-interval 2s --health-timeout 3s --health-retries 30 \
+      "$([ "${name##*-}" = mailpit ] && echo axllent/mailpit:v1.34.1 || echo postgres:16-alpine)" \
+      > /dev/null
+  done
+  local name
+  for name in xnu-zap-postgres xnu-zap-mailpit; do
+    local deadline=$((SECONDS + 90))
+    until [ "$(docker inspect -f '{{.State.Health.Status}}' "$name")" = healthy ]; do
+      if [ "$SECONDS" -ge "$deadline" ]; then
+        echo "Service did not become healthy: $name" >&2
+        docker logs "$name" >&2
+        exit 1
+      fi
+      sleep 1
+    done
+  done
+}
+
+migrate() {
+  : "${MIGRATION_DATABASE_URL:?set MIGRATION_DATABASE_URL}"
+  (cd "$ROOT" && . ./tools/toolchain/environment.sh && bun run db:migrate)
+}
+
+build() {
+  local target="${1:-all}"
+  case "$target" in
+    site | web | backoffice | all) ;;
+    *) echo "unknown build target: $target" >&2; exit 2 ;;
+  esac
+  (
+    cd "$ROOT"
+    . ./tools/toolchain/environment.sh
+    if [ "$target" = site ] || [ "$target" = all ]; then
+      NODE_ENV=production API_ORIGIN="$API_ORIGIN" \
+        NEXT_PUBLIC_APP_URL="${APP_ORIGIN:-http://127.0.0.1:${WEB_PORT}}" \
+        NEXT_PUBLIC_SITE_URL="${SITE_ORIGIN:-http://127.0.0.1:${SITE_PORT}}" \
+        bun run --filter @x-nurse/site build --webpack
+    fi
+    if [ "$target" = web ] || [ "$target" = all ]; then
+      bun run --filter @x-nurse/web build
+    fi
+    if [ "$target" = backoffice ] || [ "$target" = all ]; then
+      bun run --filter @x-nurse/backoffice-web build
+    fi
+  )
+}
+
+background() {
+  local name="$1"; shift
+  if [ -f "$(pidfile "$name")" ] && kill -0 "$(cat "$(pidfile "$name")")" 2>/dev/null; then
+    echo "$name already running"
+    return 0
+  fi
+  nohup "$@" >>"$(logfile "$name")" 2>&1 &
+  echo $! >"$(pidfile "$name")"
+  echo "$name started (pid $(cat "$(pidfile "$name")"), log $(logfile "$name"))"
+}
+
+serve() {
+  require_env
+  # Production servers: the engineering NODE_OPTIONS guard must not leak into them. In CI
+  # bootstrap.sh appends a source of tools/toolchain/environment.sh to BASH_ENV, so every
+  # non-interactive bash re-adds the guard preload and the XNU_TOOLING_RUNTIME=required tripwire.
+  # `unset` inside the child shell raced that in the zap job (workflow c7ed934e: the API node
+  # still started with the preload), so the child is launched with a scrubbed environment
+  # instead: no NODE_OPTIONS, no XNU_TOOLING_RUNTIME, and BASH_ENV pointed at /dev/null so the
+  # child bash cannot re-source the guard before exec.
+  # The three front ends bind 0.0.0.0 because the ZAP container reaches the host through
+  # host.docker.internal (docker desktop proxy locally, host-gateway in CI). The Vite apps
+  # are served as plain static files — the same shape the host serves in production; a
+  # preview server would also refuse the scanner's Host header with a 403.
+  background api env -u NODE_OPTIONS -u XNU_TOOLING_RUNTIME BASH_ENV=/dev/null bash -c \
+    "cd '$ROOT/apps/api' && exec node --env-file-if-exists=../../.env \
+    --experimental-strip-types --import '$ROOT/tools/node-ts/register.mjs' src/serve.ts"
+  wait_http api "$API_ORIGIN/v1/health" 60
+  background web env -u NODE_OPTIONS -u XNU_TOOLING_RUNTIME BASH_ENV=/dev/null python3 -m http.server \
+    "$WEB_PORT" --bind 0.0.0.0 --directory "$ROOT/apps/web/dist"
+  wait_http web "http://127.0.0.1:${WEB_PORT}/" 60
+  background backoffice env -u NODE_OPTIONS -u XNU_TOOLING_RUNTIME BASH_ENV=/dev/null python3 -m http.server \
+    "$BACKOFFICE_PORT" --bind 0.0.0.0 --directory "$ROOT/apps/backoffice-web/dist"
+  wait_http backoffice "http://127.0.0.1:${BACKOFFICE_PORT}/" 60
+  background site env -u NODE_OPTIONS -u XNU_TOOLING_RUNTIME BASH_ENV=/dev/null bash -c \
+    "cd '$ROOT/apps/site' && exec env API_ORIGIN='$API_ORIGIN' NODE_ENV=production \
+    node '$ROOT/apps/site/node_modules/next/dist/bin/next' start --hostname 0.0.0.0 --port $SITE_PORT"
+  # A cold Next boot can take more than two minutes on a busy machine (same budget as e2e).
+  wait_http site "http://127.0.0.1:${SITE_PORT}/calculadoras" 180
+}
+
+scan_one() {
+  local name="$1" port="$2" extra
+  extra=""
+  if [ "$(uname -s)" = Linux ]; then
+    extra="--add-host host.docker.internal:host-gateway"
+  fi
+  mkdir -p "$REPORTS"
+  echo "== ZAP baseline: $name at http://host.docker.internal:${port} (image ${ZAP_IMAGE}) =="
+  # shellcheck disable=SC2086
+  docker run --rm $extra -v "$REPORTS:/zap/wrk:rw" "$ZAP_IMAGE" \
+    zap-baseline.py -t "http://host.docker.internal:${port}" -m "$ZAP_MINUTES" -I \
+    -r "zap-${name}.html" -J "zap-${name}.json"
+  echo "== $name done: reports in zap-reports/zap-${name}.{html,json} =="
+}
+
+port_of() {
+  case "$1" in
+    site) echo "$SITE_PORT" ;;
+    web) echo "$WEB_PORT" ;;
+    backoffice) echo "$BACKOFFICE_PORT" ;;
+    *) return 1 ;;
+  esac
+}
+
+scan() {
+  local target="${1:?scan site|web|backoffice|all}" failed=0 name
+  case "$target" in
+    site | web | backoffice) scan_one "$target" "$(port_of "$target")" ;;
+    all)
+      for name in site web backoffice; do
+        scan_one "$name" "$(port_of "$name")" || failed=1
+      done
+      exit "$failed"
+      ;;
+    *) echo "unknown scan target: $target" >&2; exit 2 ;;
+  esac
+}
+
+stop() {
+  local name
+  for name in api web backoffice site; do
+    if [ -f "$(pidfile "$name")" ]; then
+      kill "$(cat "$(pidfile "$name")")" 2>/dev/null || true
+      rm -f "$(pidfile "$name")"
+    fi
+  done
+  docker rm --force xnu-zap-postgres xnu-zap-mailpit > /dev/null 2>&1 || true
+}
+
+case "${1:?subcommand services|migrate|build|serve|scan|stop}" in
+  services) services ;;
+  migrate) migrate ;;
+  build) shift; build "${1:-all}" ;;
+  serve) serve ;;
+  scan) shift; scan "$@" ;;
+  stop) stop ;;
+  *) echo "unknown subcommand: $1" >&2; exit 2 ;;
+esac
