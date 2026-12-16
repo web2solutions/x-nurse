@@ -151,6 +151,7 @@ describe('api client editorial (003/FR-009, FR-025)', () => {
       origin: 'import',
       updatedAt: '2026-12-11T10:00:00.000Z',
       publishedAt: null,
+      withdrawnAt: null,
       version: 0,
       changed: false,
     };

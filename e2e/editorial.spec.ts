@@ -189,9 +189,11 @@ test('XNU-173 scheduled news appears when its time arrives and the stored state 
   test.setTimeout(240_000);
   const suffix = randomUUID().slice(0, 6);
   const slug = `agendada-${suffix}`;
-  // datetime-local has minute precision: schedule one minute ahead and poll across the
-  // boundary. The stamp is local time, as the input expects.
-  const soon = new Date(Date.now() + 60_000);
+  // datetime-local has minute precision and truncates seconds: schedule 119 s ahead so the
+  // stamp is at least 60 s in the future even after the truncation, leaving room for the
+  // save-and-publish roundtrip before visible_from. The stamp is local time, as the input
+  // expects.
+  const soon = new Date(Date.now() + 119_000);
   const stamp = new Date(soon.getTime() - soon.getTimezoneOffset() * 60_000)
     .toISOString().slice(0, 16);
   const client = new pg.Client({ connectionString: process.env.MIGRATION_DATABASE_URL });
@@ -225,9 +227,12 @@ test('XNU-173 scheduled news appears when its time arrives and the stored state 
       { timeout: 100_000, intervals: [5_000] },
     ).toContain(slug);
 
-    // An operator read flips the stored state to `published`, still without a job.
+    // An operator read flips the stored state to `published`, still without a job. Leaving
+    // and re-entering the section refetches the list (same-page navigation would not, and a
+    // full reload drops the operator session).
     await page.keyboard.press('Escape');
-    await page.reload();
+    await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Glossário' }).click();
+    await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Notícias' }).click();
     await expect(page.getByTestId(`editorial-row-${slug}`)).toContainText('Publicado');
     const flipped = await client.query('SELECT state FROM news_items WHERE slug = $1', [slug]);
     expect(flipped.rows).toEqual([{ state: 'published' }]);
