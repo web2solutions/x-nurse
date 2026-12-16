@@ -231,7 +231,14 @@ export function FeedbackPage() {
             />
             <div className="flex flex-wrap gap-2">
               {moves.filter((option) => option.state !== selected.state).map((option) => (
-                <Button key={option.state} variant="secondary" size="sm" disabled={busy} onClick={() => { void move(option.state); }}>
+                <Button
+                  key={option.state}
+                  variant="secondary"
+                  size="sm"
+                  disabled={busy}
+                  aria-label={`${option.label} · ${feedbackCategoryLabel(selected.category, t)}`}
+                  onClick={() => { void move(option.state); }}
+                >
                   {option.label}
                 </Button>
               ))}

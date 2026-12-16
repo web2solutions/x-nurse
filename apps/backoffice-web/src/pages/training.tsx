@@ -222,6 +222,7 @@ function ProgramRow({
             variant="outline"
             data-testid={`save-program-${program.id}`}
             disabled={title === program.title || !title.trim() || program.retiredAt !== null}
+            aria-label={t(`Salvar ${program.title}`, `Save ${program.title}`)}
             onClick={() => void run(
               () => api.adminEditTrainingProgram(session!.token, program.id, { title }),
             )}
@@ -233,6 +234,7 @@ function ProgramRow({
               size="sm"
               variant="ghost"
               data-testid={`retire-program-${program.id}`}
+              aria-label={t(`Aposentar ${program.title}`, `Retire ${program.title}`)}
               onClick={() => void run(
                 () => api.adminRetireTrainingProgram(session!.token, program.id),
               )}
@@ -312,6 +314,7 @@ function ExerciseRow({
             variant="outline"
             data-testid={`save-exercise-${exercise.id}`}
             disabled={exercise.retiredAt !== null}
+            aria-label={t(`Salvar ${exercise.name}`, `Save ${exercise.name}`)}
             onClick={() => void run(() => api.adminEditTrainingExercise(
               session!.token,
               exercise.id,
@@ -328,6 +331,7 @@ function ExerciseRow({
               size="sm"
               variant="ghost"
               data-testid={`retire-exercise-${exercise.id}`}
+              aria-label={t(`Aposentar ${exercise.name}`, `Retire ${exercise.name}`)}
               onClick={() => void run(
                 () => api.adminRetireTrainingExercise(session!.token, exercise.id),
               )}

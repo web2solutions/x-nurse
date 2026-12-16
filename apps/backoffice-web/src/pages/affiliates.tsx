@@ -86,7 +86,7 @@ export function AffiliatesPage() {
   const [tab, setTab] = useState<'commissions' | 'payouts'>('payouts');
   const [asking, setAsking] = useState<Asking>(null);
   const [reason, setReason] = useState('');
-  const [paidAt, setPaidAt] = useState(today());
+  const [paidAt, setPaidAt] = useState('');
   const [reference, setReference] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -130,7 +130,7 @@ export function AffiliatesPage() {
 
   const ask = (target: Target, action: Action) => {
     setReason('');
-    setPaidAt(today());
+    setPaidAt('');
     setReference('');
     setAsking({ target, action });
   };
@@ -230,16 +230,46 @@ export function AffiliatesPage() {
     },
   ];
 
-  const actions = (target: Target, state: string) => {
+  const actions = (target: Target, state: string, amount: string) => {
     const waiting = state === 'pending' || state === 'requested';
     if (!waiting && state !== 'approved') {
       return null;
     }
+    const record = target.kind === 'commission'
+      ? { pt: `comissão ${amount}`, en: `commission ${amount}` }
+      : { pt: `saque ${amount}`, en: `payout ${amount}` };
     return (
       <span className="flex flex-wrap justify-end gap-1">
-        {waiting ? <Button size="sm" variant="secondary" onClick={() => ask(target, 'approve')}>{t('Aprovar', 'Approve')}</Button> : null}
-        {waiting ? <Button size="sm" variant="ghost" onClick={() => ask(target, 'reject')}>{t('Rejeitar', 'Reject')}</Button> : null}
-        {state === 'approved' ? <Button size="sm" variant="secondary" onClick={() => ask(target, 'pay')}>{t('Marcar como pago', 'Mark as paid')}</Button> : null}
+        {waiting ? (
+          <Button
+            size="sm"
+            variant="secondary"
+            aria-label={t(`Aprovar ${record.pt}`, `Approve ${record.en}`)}
+            onClick={() => ask(target, 'approve')}
+          >
+            {t('Aprovar', 'Approve')}
+          </Button>
+        ) : null}
+        {waiting ? (
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-label={t(`Rejeitar ${record.pt}`, `Reject ${record.en}`)}
+            onClick={() => ask(target, 'reject')}
+          >
+            {t('Rejeitar', 'Reject')}
+          </Button>
+        ) : null}
+        {state === 'approved' ? (
+          <Button
+            size="sm"
+            variant="secondary"
+            aria-label={t(`Marcar como pago ${record.pt}`, `Mark as paid ${record.en}`)}
+            onClick={() => ask(target, 'pay')}
+          >
+            {t('Marcar como pago', 'Mark as paid')}
+          </Button>
+        ) : null}
       </span>
     );
   };
@@ -264,7 +294,11 @@ export function AffiliatesPage() {
             {'externalReference' in entry && entry.externalReference ? ` · ${t('ref.', 'ref.')} ${entry.externalReference}` : ''}
           </span>
         ) : null}
-        {actions({ kind, id: entry.id, amountCents: entry.amountCents }, entry.state)}
+        {actions(
+          { kind, id: entry.id, amountCents: entry.amountCents },
+          entry.state,
+          money(entry.amountCents),
+        )}
       </li>
     );
   };

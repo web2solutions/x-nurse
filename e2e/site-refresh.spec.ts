@@ -35,6 +35,7 @@ async function startProduct(page: Page, suffix: string) {
   await page.getByRole('link', { name: 'Novo produto' }).first().click();
   await page.getByLabel('Nome', { exact: true }).fill(`E2E Peptide ${suffix}`);
   await page.getByLabel('Slug', { exact: true }).fill(`e2e-peptide-${suffix}`);
+  await page.getByLabel('Tipo', { exact: true }).selectOption('peptide');
   await page.getByLabel('Categoria').selectOption({ label: `Recuperação ${suffix}` });
   await page.getByLabel('Meia-vida').fill('4 horas');
 }
@@ -130,7 +131,7 @@ test('AC-024.1, AC-029.1 a publish the site does not confirm stays published, re
     await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
 
     // The publish answer waits for the site timeout (~10s) and still keeps the write public.
-    await page.getByRole('button', { name: 'Publicar', exact: true }).click();
+    await page.getByRole('button', { name: 'Publicar' }).click();
     await page.getByRole('button', { name: 'Publicar no site' }).click();
     // A pending publish renders as a warning, not the success status line.
     await expect(page.getByText(

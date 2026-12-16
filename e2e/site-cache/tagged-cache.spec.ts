@@ -33,6 +33,7 @@ async function startProduct(page: Page, suffix: string) {
   await page.getByRole('link', { name: 'Novo produto' }).first().click();
   await page.getByLabel('Nome', { exact: true }).fill(`E2E Peptide ${suffix}`);
   await page.getByLabel('Slug', { exact: true }).fill(`e2e-peptide-${suffix}`);
+  await page.getByLabel('Tipo', { exact: true }).selectOption('peptide');
   await page.getByLabel('Categoria').selectOption({ label: `Cache ${suffix}` });
   await page.getByLabel('Meia-vida').fill('4 horas');
 }
@@ -65,7 +66,7 @@ test('AC-019.1, AC-019.2 a publish revalidates the cached read and the self-reva
   await page.getByLabel('Resumo (EN)').fill('Second published summary.');
   await page.getByRole('button', { name: 'Salvar rascunho' }).click();
   await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
-  await page.getByRole('button', { name: 'Publicar', exact: true }).click();
+  await page.getByRole('button', { name: 'Publicar' }).click();
   await page.getByRole('button', { name: 'Publicar no site' }).click();
   await expect(page.getByRole('status'))
     .toHaveText('Produto publicado. O site já mostra esta versão.');

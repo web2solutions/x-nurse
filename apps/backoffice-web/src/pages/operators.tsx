@@ -337,6 +337,7 @@ export function OperatorsPage() {
                 variant="secondary"
                 size="sm"
                 disabled={busy || !rolesChanged || roles.length === 0}
+                aria-label={t(`Salvar papéis de ${selected.email}`, `Save roles of ${selected.email}`)}
                 onClick={() => setPending({ kind: 'roles', roles })}
               >
                 {t('Salvar papéis', 'Save roles')}
@@ -344,17 +345,38 @@ export function OperatorsPage() {
             </section>
             <section className="flex flex-wrap gap-2">
               {selected.status === 'invited' ? (
-                <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => { void resend(); }}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={busy}
+                  aria-label={t(`Reenviar convite para ${selected.email}`, `Resend invite to ${selected.email}`)}
+                  onClick={() => { void resend(); }}
+                >
                   <Send /> {t('Reenviar convite', 'Resend invite')}
                 </Button>
               ) : null}
               {selected.status === 'disabled' ? (
-                <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => setPending({ kind: 'enable' })}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={busy}
+                  aria-label={t(`Reativar ${selected.email}`, `Reactivate ${selected.email}`)}
+                  onClick={() => setPending({ kind: 'enable' })}
+                >
                   <UserCheck /> {t('Reativar', 'Reactivate')}
                 </Button>
               ) : null}
               {selected.status !== 'disabled' && !self ? (
-                <Button type="button" variant="destructive" size="sm" disabled={busy} onClick={() => setPending({ kind: 'disable' })}>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  disabled={busy}
+                  aria-label={t(`Desativar ${selected.email}`, `Deactivate ${selected.email}`)}
+                  onClick={() => setPending({ kind: 'disable' })}
+                >
                   <UserX /> {t('Desativar', 'Deactivate')}
                 </Button>
               ) : null}

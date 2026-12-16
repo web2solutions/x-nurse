@@ -4,6 +4,7 @@ import {
 } from '@playwright/test';
 import { origins } from './origins';
 import { createOperator, operatorPassword } from './support';
+import { jobSecret } from './training-support';
 
 // 003/FR-025, FR-026, FR-010, FR-009 (T-122, T-123, T-108, T-107 restore): a catalog editor
 // works on the real screens against the real API and Postgres. Publishing names the missing
@@ -35,6 +36,28 @@ async function confirm(page: Page, title: string, button: string) {
   await expect(dialog).toHaveCount(0);
 }
 
+/**
+ * A publish ends on one of two visible terminals (003/FR-029): the version notice, or the
+ * pending site update. The suite clears that queue itself, the same way site-publish does,
+ * so the version is on the public read before the test continues.
+ */
+async function expectPublished(page: Page, request: APIRequestContext, version: number) {
+  const editor = page.getByTestId('editorial-editor');
+  const notice = editor.getByTestId('editorial-notice');
+  const pending = editor.getByTestId('site-refresh-pending');
+  await expect(notice.or(pending)).toBeVisible();
+  if (await pending.isVisible()) {
+    const sweep = await request.post(`${api}/v1/jobs/site-refresh`, {
+      headers: { authorization: `Bearer ${jobSecret}` },
+    });
+    expect(sweep.status()).toBe(200);
+    await expect(notice).toHaveText('Site atualizado. A alteração está no ar.');
+  } else {
+    await expect(notice).toHaveText(`Publicado como versão ${version}.`);
+  }
+  await expect(editor).toContainText(`versão ${version}`);
+}
+
 test('XNU-51 glossary: publish refused until both definitions, versions and restore (AC-025.1, AC-009.1)', async ({ page, request }) => {
   test.setTimeout(180_000);
   const suffix = randomUUID().slice(0, 6);
@@ -61,13 +84,13 @@ test('XNU-51 glossary: publish refused until both definitions, versions and rest
   await editor.getByRole('button', { name: 'Salvar rascunho' }).click();
   await editor.getByRole('button', { name: 'Publicar' }).click();
   await confirm(page, 'Publicar no site?', 'Publicar');
-  await expect(editor.getByTestId('editorial-notice')).toHaveText('Publicado como versão 1.');
+  await expectPublished(page, request, 1);
 
   await editor.getByLabel('Definição (PT)').fill('Segunda definição.');
   await editor.getByRole('button', { name: 'Salvar rascunho' }).click();
   await editor.getByRole('button', { name: 'Publicar' }).click();
   await confirm(page, 'Publicar no site?', 'Publicar');
-  await expect(editor.getByTestId('editorial-notice')).toHaveText('Publicado como versão 2.');
+  await expectPublished(page, request, 2);
   await expect(editor.getByTestId('editorial-history-list').getByRole('listitem')).toHaveCount(2);
 
   // AC-009.1: restoring v1 changes the draft only; the public still reads v2.
@@ -120,7 +143,7 @@ test('XNU-51 scheduled news stays off the public feed until its time (AC-010.1)'
   await editor.getByRole('button', { name: 'Salvar rascunho' }).click();
   await editor.getByRole('button', { name: 'Publicar' }).click();
   await confirm(page, 'Publicar no site?', 'Publicar');
-  await expect(editor.getByTestId('editorial-notice')).toHaveText('Publicado como versão 1.');
+  await expectPublished(page, request, 1);
   expect((await visible(request, 'news')).map((entry) => entry.slug)).not.toContain(`nova-regra-${suffix}`);
 
   // Clearing the schedule and publishing again shows it at once.
@@ -128,7 +151,7 @@ test('XNU-51 scheduled news stays off the public feed until its time (AC-010.1)'
   await editor.getByRole('button', { name: 'Salvar rascunho' }).click();
   await editor.getByRole('button', { name: 'Publicar' }).click();
   await confirm(page, 'Publicar no site?', 'Publicar');
-  await expect(editor.getByTestId('editorial-notice')).toHaveText('Publicado como versão 2.');
+  await expectPublished(page, request, 2);
   expect((await visible(request, 'news')).map((entry) => entry.slug)).toContain(`nova-regra-${suffix}`);
 
   await editor.getByRole('button', { name: 'Retirar do ar' }).click();

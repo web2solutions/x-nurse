@@ -1,8 +1,11 @@
 import { createHmac, randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { expect, test, type Page } from '@playwright/test';
+import {
+  expect, test, type APIRequestContext, type Page,
+} from '@playwright/test';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import { origins } from './origins';
+import { api, jobSecret } from './training-support';
 
 // 009/FR-001, FR-003, FR-008 (XNU-83 visual wave) and decision 0020 (XNU-67): the backoffice
 // wears the electric-blue identity, shows only the areas the operator's roles open, refuses the
@@ -152,7 +155,26 @@ test('each role sees only its areas, and an area outside the role shows the deni
   await expect(page.getByRole('button', { name: /Salvar|Aposentar/u })).toHaveCount(0);
 });
 
-test('publishing asks for confirmation, refused fields are highlighted, and unsaved edits block leaving', async ({ page }) => {
+/**
+ * A publish confirms in one of two visible terminals (003/FR-029): the immediate success
+ * status, or the recovered status after the suite clears a pending site refresh.
+ */
+async function expectPublishConfirmed(page: Page, request: APIRequestContext) {
+  await expect(page.getByTestId('product-status').first()).toHaveText('Publicado');
+  const confirmed = page.getByRole('status').filter({ hasText: /Produto publicado/u });
+  const pendingBanner = page.getByTestId('site-refresh-pending');
+  await expect(confirmed.or(pendingBanner)).toBeVisible();
+  if (await pendingBanner.isVisible()) {
+    const sweep = await request.post(`${api}/v1/jobs/site-refresh`, {
+      headers: { authorization: `Bearer ${jobSecret}` },
+    });
+    expect(sweep.status()).toBe(200);
+  }
+  await expect(page.getByRole('status').filter({ hasText: /Produto publicado|Site atualizado/u }).first())
+    .toBeVisible();
+}
+
+test('publishing asks for confirmation, refused fields are highlighted, and unsaved edits block leaving', async ({ page, request }) => {
   test.setTimeout(120_000);
   const suffix = randomUUID().slice(0, 8);
   const categoryPt = `Recuperação ${suffix}`;
@@ -170,6 +192,8 @@ test('publishing asks for confirmation, refused fields are highlighted, and unsa
   await page.getByRole('link', { name: 'Novo produto' }).first().click();
   await page.getByLabel('Nome', { exact: true }).fill(`E2E Visual ${suffix}`);
   await page.getByLabel('Slug', { exact: true }).fill(`e2e-visual-${suffix}`);
+  await expect(page.getByLabel('Tipo', { exact: true })).toHaveValue('');
+  await page.getByLabel('Tipo', { exact: true }).selectOption('peptide');
   await page.getByLabel('Categoria').selectOption({ label: categoryPt });
   await page.getByLabel('Resumo (PT)').fill('Resumo publicado pelo teste.');
   await page.getByRole('button', { name: 'Salvar rascunho' }).click();
@@ -205,6 +229,5 @@ test('publishing asks for confirmation, refused fields are highlighted, and unsa
   await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
   await page.getByRole('button', { name: 'Publicar' }).click();
   await page.getByRole('button', { name: 'Publicar no site' }).click();
-  await expect(page.getByRole('status')).toHaveText('Produto publicado. O site já mostra esta versão.');
-  await expect(page.getByTestId('product-status')).toHaveText('Publicado');
+  await expectPublishConfirmed(page, request);
 });

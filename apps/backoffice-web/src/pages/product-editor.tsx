@@ -381,8 +381,19 @@ export function ProductEditorPage() {
         actions={product && writer ? (
           <>
             {status ? <Badge variant={status[0]} className="self-center" data-testid="product-status">{status[1]}</Badge> : null}
-            <Button variant="outline" disabled={busy || product.lifecycle === 'archived'} onClick={() => setConfirmArchive(true)}><Archive /> {t('Arquivar', 'Archive')}</Button>
-            <Button disabled={busy} onClick={() => setConfirmPublish(true)}>
+            <Button
+              variant="outline"
+              disabled={busy || product.lifecycle === 'archived'}
+              aria-label={t(`Arquivar ${product.name}`, `Archive ${product.name}`)}
+              onClick={() => setConfirmArchive(true)}
+            >
+              <Archive /> {t('Arquivar', 'Archive')}
+            </Button>
+            <Button
+              disabled={busy}
+              aria-label={t(`Publicar ${product.name}`, `Publish ${product.name}`)}
+              onClick={() => setConfirmPublish(true)}
+            >
               <Send /> {t('Publicar', 'Publish')}
             </Button>
           </>
@@ -426,7 +437,8 @@ export function ProductEditorPage() {
             <Field label={t('Nome', 'Name')} error={fieldError('name', invalid, failureCode, t)}>{(fieldId) => <Input id={fieldId} name="name" required maxLength={160} defaultValue={product?.name} />}</Field>
             <Field label="Slug" hint={t('Letras minúsculas, números e hífens.', 'Lowercase letters, numbers, and hyphens.')} error={fieldError('slug', invalid, failureCode, t)}>{(fieldId) => <Input id={fieldId} name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" className="font-mono" defaultValue={product?.slug} />}</Field>
             <Field label={t('Tipo', 'Type')} error={fieldError('type', invalid, failureCode, t)}>{(fieldId) => (
-              <Select id={fieldId} name="type" defaultValue={product?.type ?? 'peptide'}>
+              <Select id={fieldId} name="type" required defaultValue={product?.type ?? ''}>
+                <option value="" disabled>{t('Escolha', 'Choose')}</option>
                 {productTypes.map((type) => (
                   <option key={type} value={type}>{typeName(type, language)}</option>
                 ))}
@@ -610,7 +622,16 @@ export function ProductEditorPage() {
               {dirty ? t('Alterações não salvas.', 'Unsaved changes.') : t('Tudo salvo.', 'All saved.')}
               {product?.lifecycle === 'published' ? t(' Salvar não muda o site; publique para atualizá-lo.', ' Saving does not change the site; publish to update it.') : ''}
             </p>
-            <Button type="submit" variant="secondary" disabled={busy}><Save /> {t('Salvar rascunho', 'Save draft')}</Button>
+            <Button
+              type="submit"
+              variant="secondary"
+              disabled={busy}
+              aria-label={product
+                ? t(`Salvar rascunho de ${product.name}`, `Save draft of ${product.name}`)
+                : undefined}
+            >
+              <Save /> {t('Salvar rascunho', 'Save draft')}
+            </Button>
           </div>
         ) : <p className="text-sm text-muted">{t('Seu papel lê o catálogo, mas não o altera.', 'Your role reads the catalog but does not change it.')}</p>}
       </form>

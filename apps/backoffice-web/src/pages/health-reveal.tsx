@@ -72,7 +72,7 @@ export function HealthRevealPanel({
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [minutes, setMinutes] = useState(15);
+  const [minutes, setMinutes] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -86,6 +86,7 @@ export function HealthRevealPanel({
 
   useEffect(() => {
     setShown({});
+    setMinutes(null);
     void load();
   }, [load]);
 
@@ -140,6 +141,9 @@ export function HealthRevealPanel({
   };
 
   const saveMinutes = async () => {
+    if (minutes === null) {
+      return;
+    }
     try {
       const saved = await api.adminSetRevealMinutes(token, minutes);
       setNotice(t(`Duração da revelação: ${saved} minutos.`, `Reveal duration: ${saved} minutes.`));
@@ -158,7 +162,12 @@ export function HealthRevealPanel({
         {t('Dados de saúde (cifrados)', 'Health data (sealed)')}
       </h3>
       <p className="text-xs text-muted">
-        {t(`Ficam ocultos. Revelar exige um motivo, vale por ${listing?.revealMinutes ?? 15} minutos e fica na auditoria.`, `Stay hidden. Revealing needs a reason, lasts ${listing?.revealMinutes ?? 15} minutes, and is recorded in the audit.`)}
+        {listing === null
+          ? t('Ficam ocultos. Revelar exige um motivo e fica na auditoria.', 'Stay hidden. Revealing needs a reason and is recorded in the audit.')
+          : t(
+            `Ficam ocultos. Revelar exige um motivo, vale por ${listing.revealMinutes} minutos e fica na auditoria.`,
+            `Stay hidden. Revealing needs a reason, lasts ${listing.revealMinutes} minutes, and is recorded in the audit.`,
+          )}
       </p>
       {listing === null ? <p className="text-xs text-muted">{t('Carregando…', 'Loading…')}</p> : null}
       {listing && listing.items.length === 0 ? (
@@ -178,13 +187,29 @@ export function HealthRevealPanel({
                   <StatusBadge tone="warning">{t(`Visível até ${clock(visible.expiresAt, language)}`, `Visible until ${clock(visible.expiresAt, language)}`)}</StatusBadge>
                 ) : null}
                 {!visible && item.reveal ? (
-                  <Button variant="secondary" size="sm" onClick={() => { void show(item, item.reveal!); }}>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    aria-label={t(
+                      `Ver ${kindLabel[item.kind].pt} de ${item.memberName}`,
+                      `View ${kindLabel[item.kind].en} of ${item.memberName}`,
+                    )}
+                    onClick={() => { void show(item, item.reveal!); }}
+                  >
                     <Eye className="size-4" aria-hidden />
                     {t('Ver', 'View')}
                   </Button>
                 ) : null}
                 {!visible && !item.reveal ? (
-                  <Button variant="secondary" size="sm" onClick={() => { setNotice(null); setAsking(item); }}>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    aria-label={t(
+                      `Revelar ${kindLabel[item.kind].pt} de ${item.memberName}`,
+                      `Reveal ${kindLabel[item.kind].en} of ${item.memberName}`,
+                    )}
+                    onClick={() => { setNotice(null); setAsking(item); }}
+                  >
                     <EyeOff className="size-4" aria-hidden />
                     {t('Revelar', 'Reveal')}
                   </Button>
@@ -206,7 +231,7 @@ export function HealthRevealPanel({
           );
         })}
       </ul>
-      {superAdmin && listing ? (
+      {superAdmin && listing && minutes !== null ? (
         <div className="flex flex-wrap items-end gap-2 border-t border-border pt-3">
           <label htmlFor={minutesId} className="text-xs font-medium">{t('Duração da revelação', 'Reveal duration')}</label>
           <Select id={minutesId} className="h-8 w-32" value={minutes} onChange={(event) => setMinutes(Number(event.target.value))}>
