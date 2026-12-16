@@ -10,7 +10,9 @@
 #
 # Environment: POSTGRES_CONTAINER overrides the auto-detected compose container,
 # PGUSER (default xnurse), DB (default xnurse), RETENTION_DAYS (default 30).
-# A restore refuses to target the live database.
+# A restore refuses to target the live database. Optional EXPECTED_MIGRATIONS /
+# EXPECTED_GROUPS make the restore verification fail (exit 1) when the counts
+# differ from the source, so a silent partial restore cannot pass the drill.
 
 set -euo pipefail
 
@@ -55,6 +57,14 @@ cmd_backup() {
 cmd_restore() {
   local file="${1:?usage: db-backup.sh restore FILE [DB]}"
   local target="${2:-xnurse_restore_check}"
+  # Identifiers cannot be bind parameters, and the name below is interpolated
+  # into DDL run as the postgres superuser. Whitelist it before the guard so a
+  # typo or injected SQL (e.g. "x; DROP DATABASE xnurse;--") can never reach
+  # the live database — the accident the guard exists to prevent.
+  if [[ ! "$target" =~ ^[a-z_][a-z0-9_]*$ ]]; then
+    echo "Invalid database name '$target' (expected ^[a-z_][a-z0-9_]*$)." >&2
+    exit 2
+  fi
   if [ "$target" = "$DB" ]; then
     echo "Refusing to restore into the live database '$DB'." >&2
     exit 1
@@ -71,6 +81,14 @@ cmd_restore() {
   echo "restore: $target from $file in $((end - start))s"
   echo "migration status: $meta migrations applied (SequelizeMeta)"
   echo "group-owned rows: $groups (sample id $row)"
+  if [ -n "${EXPECTED_MIGRATIONS:-}" ] && [ "$meta" != "$EXPECTED_MIGRATIONS" ]; then
+    echo "Migration count mismatch: expected $EXPECTED_MIGRATIONS, got $meta." >&2
+    exit 1
+  fi
+  if [ -n "${EXPECTED_GROUPS:-}" ] && [ "$groups" != "$EXPECTED_GROUPS" ]; then
+    echo "Group count mismatch: expected $EXPECTED_GROUPS, got $groups." >&2
+    exit 1
+  fi
 }
 
 case "${1:-backup}" in
