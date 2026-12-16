@@ -146,6 +146,85 @@ describe('editorial content on Postgres', () => {
     await expect(desk.visible('news')).resolves.toMatchObject([{ slug: 'nova-regra', fields: { scheduledAt } }]);
   });
 
+  it('stores the news lifecycle and the withdrawal moment (0019 item 16, XNU-173)', async () => {
+    const scheduledAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
+      .replace(/\.\d{3}Z$/u, 'Z');
+    const newsFields = {
+      titlePt: 'Regra retirada',
+      titleEn: 'Withdrawn rule',
+      summaryPt: 'Resumo',
+      summaryEn: 'Summary',
+      source: 'Agência',
+      destination: 'https://example.com/regra',
+      newsDate: scheduledAt.slice(0, 10),
+      scheduledAt,
+    };
+    const made = await desk.create(editor, 'news', { slug: 'regra-retirada', fields: newsFields });
+    if (made.status !== 'ok') throw new Error('not created');
+    const { id } = made.entry;
+
+    // A future schedule stores `scheduled` (decision 0019 item 16), not `published`.
+    await expect(desk.publish(editor, 'news', id))
+      .resolves.toMatchObject({ status: 'ok', entry: { state: 'scheduled', version: 1 } });
+    const stored = await database.query(
+      'SELECT state, withdrawn_at FROM news_items WHERE id = :id',
+      { replacements: { id } },
+    );
+    expect((stored[0] as { state: string; withdrawn_at: unknown }[])[0]).toEqual(
+      { state: 'scheduled', withdrawn_at: null },
+    );
+
+    // When the schedule's time arrives, an operator read flips the stored state to
+    // `published` — no job — and the public sees the item.
+    await database.query("UPDATE publications SET visible_from = now() - interval '1 minute'");
+    const listed = await desk.list(editor, 'news');
+    expect(listed.status === 'ok' && listed.entries.map((entry) => entry.state)).toEqual(['published']);
+    await expect(desk.visible('news')).resolves.toMatchObject([{ slug: 'regra-retirada' }]);
+
+    // Withdrawing stores `withdrawn` with the moment; the item leaves the public feed.
+    now = new Date('2026-12-11T14:00:00Z');
+    const withdrawn = await desk.withdraw(editor, 'news', id);
+    expect(withdrawn).toMatchObject({ status: 'ok', entry: { state: 'withdrawn' } });
+    expect(withdrawn.status === 'ok' && withdrawn.entry.withdrawnAt?.toISOString())
+      .toBe('2026-12-11T14:00:00.000Z');
+    const afterWithdraw = await database.query(
+      'SELECT state, withdrawn_at FROM news_items WHERE id = :id',
+      { replacements: { id } },
+    );
+    expect((afterWithdraw[0] as { state: string; withdrawn_at: Date }[])[0]).toMatchObject({
+      state: 'withdrawn',
+    });
+    expect(((afterWithdraw[0] as { withdrawn_at: Date }[])[0]!.withdrawn_at).toISOString())
+      .toBe('2026-12-11T14:00:00.000Z');
+    await expect(desk.visible('news')).resolves.toEqual([]);
+
+    // Republishing clears the withdrawal moment and publishes at once without a schedule.
+    await desk.save(editor, 'news', id, {
+      slug: 'regra-retirada',
+      fields: { ...newsFields, scheduledAt: null },
+    });
+    const republished = await desk.publish(editor, 'news', id);
+    expect(republished).toMatchObject({
+      status: 'ok',
+      entry: { state: 'published', version: 2, withdrawnAt: null },
+    });
+
+    // Glossary terms keep their archived stand-in and never carry a withdrawal moment.
+    const term = await desk.create(editor, 'term', {
+      slug: 'termo-arquivado',
+      fields: {
+        termPt: 'Termo', termEn: 'Term', definitionPt: 'Definição.', definitionEn: 'Definition.',
+      },
+    });
+    if (term.status !== 'ok') throw new Error('not created');
+    await desk.publish(editor, 'term', term.entry.id);
+    const archived = await desk.withdraw(editor, 'term', term.entry.id);
+    expect(archived).toMatchObject({
+      status: 'ok',
+      entry: { state: 'archived', withdrawnAt: null },
+    });
+  });
+
   it('lets support read and refuses its writes', async () => {
     await expect(desk.list(support, 'news')).resolves.toEqual({ status: 'ok', entries: [] });
     const unknown = '00000000-0000-4000-8000-0000000000ff';

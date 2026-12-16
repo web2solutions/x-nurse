@@ -89,11 +89,13 @@ export const editorialEntrySchema = z.object({
   id: z.string(),
   kind: editorialKindSchema,
   slug: z.string(),
-  state: z.enum(['draft', 'published', 'archived']),
+  state: z.enum(['draft', 'published', 'archived', 'scheduled', 'withdrawn']),
   fields: z.record(z.string(), fieldValue),
   origin: z.enum(['operator', 'import']),
   updatedAt: z.string(),
   publishedAt: z.string().nullable(),
+  /** News only: the withdrawal moment, null while the item is not withdrawn (0019 item 16). */
+  withdrawnAt: z.string().nullable(),
   version: z.number().int(),
   changed: z.boolean(),
 });

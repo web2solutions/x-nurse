@@ -42,7 +42,10 @@ export const editorialSpecs: Record<EditorialKind, {
   },
 };
 
-export type EditorialState = 'draft' | 'published' | 'archived';
+export type EditorialState = 'draft' | 'published' | 'archived' | 'scheduled' | 'withdrawn';
+
+/** The states news stores (decision 0019 item 16): scheduled replaces the archived stand-in. */
+export type NewsState = Extract<EditorialState, 'draft' | 'scheduled' | 'published' | 'withdrawn'>;
 
 export type EditorialEntry = {
   id: string;
@@ -54,6 +57,8 @@ export type EditorialEntry = {
   origin: 'operator' | 'import';
   updatedAt: Date;
   publishedAt: Date | null;
+  /** News only: the withdrawal moment, set when the item is withdrawn (decision 0019 item 16). */
+  withdrawnAt: Date | null;
   /** The latest publication's number; 0 before the first publish. */
   version: number;
   /** The working copy changed after the latest publication. */
@@ -82,7 +87,7 @@ export interface EditorialStore {
   save(kind: EditorialKind, id: string, draft: Draft, by: string, at: Date): Promise<'saved' | 'slug_taken' | 'not_found'>;
   /** Copies the working copy into the next publication and marks the entry published. */
   publish(kind: EditorialKind, id: string, publication: {
-    id: string; by: string; at: Date; visibleFrom: Date;
+    id: string; by: string; at: Date; visibleFrom: Date; state: 'published' | 'scheduled';
   }): Promise<number | 'not_found'>;
   setState(
     kind: EditorialKind, id: string, state: EditorialState, by: string, at: Date,
@@ -217,13 +222,16 @@ export default class EditorialDesk {
     const at = this.#clock.now();
     const scheduled = typeof entry.fields.scheduledAt === 'string' ? new Date(entry.fields.scheduledAt) : null;
     const visibleFrom = scheduled && scheduled > at ? scheduled : at;
+    // News stores `scheduled` until its time arrives; terms and articles publish at once
+    // (decision 0019 item 16). Republishing clears the withdrawal moment.
+    const state = kind === 'news' && visibleFrom > at ? 'scheduled' as const : 'published' as const;
     await this.#store.publish(kind, id, {
-      id: this.#ids.next(), by: operator.operatorId, at, visibleFrom,
+      id: this.#ids.next(), by: operator.operatorId, at, visibleFrom, state,
     });
     return this.#withRefresh(kind, id, `editorial:${kind}`);
   }
 
-  /** Withdraws a published entry from the public (news) or archives it (terms, articles). */
+  /** Withdraws news (stored `withdrawn` with its moment) or archives terms and articles. */
   async withdraw(
     operator: OperatorContext,
     kind: EditorialKind,
@@ -232,7 +240,14 @@ export default class EditorialDesk {
     if (!await this.#allowed(operator, 'catalog:write', `${kind}:${id}:withdraw`)) {
       return { status: 'denied' };
     }
-    const saved = await this.#store.setState(kind, id, 'archived', operator.operatorId, this.#clock.now());
+    const state: EditorialState = kind === 'news' ? 'withdrawn' : 'archived';
+    const saved = await this.#store.setState(
+      kind,
+      id,
+      state,
+      operator.operatorId,
+      this.#clock.now(),
+    );
     if (!saved) {
       return { status: 'not_found' };
     }

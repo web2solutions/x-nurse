@@ -54,7 +54,9 @@ function replacementsOf(
 
 type EntryRow = Record<string, string | null> & {
   id: string; slug: string; state: EditorialState; origin: 'operator' | 'import';
-  updated_at: Date | string; published_at: Date | string | null; version: number;
+  updated_at: Date | string; published_at: Date | string | null;
+  withdrawn_at?: Date | string | null;
+  version: number;
 };
 
 /**
@@ -70,16 +72,22 @@ export default class PostgresEditorialStore implements EditorialStore {
   }
 
   list(kind: EditorialKind): Promise<EditorialEntry[]> {
-    return this.#as('app_operator', (transaction) => this.#select(transaction, kind, 'ORDER BY e.updated_at DESC'));
+    return this.#as('app_operator', async (transaction) => {
+      await this.#reconcileScheduled(transaction, kind);
+      return this.#select(transaction, kind, 'ORDER BY e.updated_at DESC');
+    });
   }
 
   async find(kind: EditorialKind, id: string): Promise<EditorialEntry | null> {
-    return (await this.#as('app_operator', (transaction) => this.#select(
-      transaction,
-      kind,
-      'WHERE e.id = :id',
-      { id },
-    )))[0] ?? null;
+    return (await this.#as('app_operator', async (transaction) => {
+      await this.#reconcileScheduled(transaction, kind);
+      return this.#select(
+        transaction,
+        kind,
+        'WHERE e.id = :id',
+        { id },
+      );
+    }))[0] ?? null;
   }
 
   create(
@@ -140,7 +148,7 @@ export default class PostgresEditorialStore implements EditorialStore {
   }
 
   publish(kind: EditorialKind, id: string, publication: {
-    id: string; by: string; at: Date; visibleFrom: Date;
+    id: string; by: string; at: Date; visibleFrom: Date; state: 'published' | 'scheduled';
   }): Promise<number | 'not_found'> {
     const table = tables[kind];
     return this.#as('app_operator', async (transaction) => {
@@ -173,9 +181,11 @@ export default class PostgresEditorialStore implements EditorialStore {
           transaction,
         },
       );
+      // Republishing clears the withdrawal moment; only news has the column.
       await this.#sequelize.query(
-        `UPDATE ${table} SET state = 'published', published_at = :at WHERE id = :id`,
-        { replacements: { id, at: publication.at }, transaction },
+        `UPDATE ${table} SET state = :state, published_at = :at${kind === 'news' ? ', withdrawn_at = NULL' : ''}
+          WHERE id = :id`,
+        { replacements: { id, at: publication.at, state: publication.state }, transaction },
       );
       return version;
     });
@@ -188,9 +198,14 @@ export default class PostgresEditorialStore implements EditorialStore {
     by: string,
     at: Date,
   ): Promise<boolean> {
+    // News stores the withdrawal moment (decision 0019 item 16); the other kinds have no
+    // such column, and their lifecycle states never touch it.
+    const moment = kind === 'news'
+      ? ", withdrawn_at = CASE WHEN :state = 'withdrawn' THEN CAST(:at AS timestamptz) ELSE NULL END"
+      : '';
     return this.#as('app_operator', async (transaction) => {
       const [rows] = await this.#sequelize.query(
-        `UPDATE ${tables[kind]} SET state = :state, updated_by = :by, updated_at = :at
+        `UPDATE ${tables[kind]} SET state = :state, updated_by = :by, updated_at = :at${moment}
           WHERE id = :id RETURNING id`,
         {
           replacements: {
@@ -264,8 +279,10 @@ export default class PostgresEditorialStore implements EditorialStore {
   ): Promise<EditorialEntry[]> {
     const spec = editorialSpecs[kind];
     const origin = kind === 'term' ? 'e.origin' : "'operator'";
+    const withdrawnAt = kind === 'news' ? 'e.withdrawn_at' : 'NULL';
     const [rows] = await this.#sequelize.query(
       `SELECT e.id, e.slug, e.state, ${origin} AS origin, e.updated_at, e.published_at,
+         ${withdrawnAt} AS withdrawn_at,
          COALESCE((SELECT max(p.version) FROM publications p
                     WHERE p.kind = :kind AND p.entry_id = e.id), 0) AS version,
          ${spec.fields.map((name) => `${readExpression(kind, name)} AS "${name}"`).join(', ')}
@@ -275,6 +292,9 @@ export default class PostgresEditorialStore implements EditorialStore {
     return (rows as EntryRow[]).map((row) => {
       const updatedAt = new Date(row.updated_at);
       const publishedAt = row.published_at === null ? null : new Date(row.published_at);
+      const withdrawn = row.withdrawn_at === undefined || row.withdrawn_at === null
+        ? null
+        : new Date(row.withdrawn_at);
       return {
         id: row.id,
         kind,
@@ -283,6 +303,7 @@ export default class PostgresEditorialStore implements EditorialStore {
         origin: row.origin,
         updatedAt,
         publishedAt,
+        withdrawnAt: withdrawn,
         version: Number(row.version),
         changed: publishedAt !== null && updatedAt > publishedAt,
         fields: Object.fromEntries(spec.fields.map((name) => {
@@ -294,6 +315,25 @@ export default class PostgresEditorialStore implements EditorialStore {
         })),
       };
     });
+  }
+
+  /**
+   * News scheduled whose latest publication is already visible reads as published from then
+   * on (decision 0019 item 16). The operator surfaces apply the flip on read, so no job is
+   * needed; the public policy shows scheduled entries only through the publication's
+   * visible_from, so a not-yet-flipped row is still hidden until its time.
+   */
+  async #reconcileScheduled(transaction: Transaction, kind: EditorialKind): Promise<void> {
+    if (kind !== 'news') {
+      return;
+    }
+    await this.#sequelize.query(
+      `UPDATE news_items SET state = 'published'
+        WHERE state = 'scheduled'
+          AND id IN (SELECT entry_id FROM publications
+                      WHERE kind = 'news' AND visible_from <= now())`,
+      { transaction },
+    );
   }
 
   async #as<T>(role: 'app_operator' | 'app_public', work: (transaction: Transaction) => Promise<T>): Promise<T> {

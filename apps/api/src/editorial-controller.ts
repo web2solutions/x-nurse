@@ -13,7 +13,10 @@ const iso = (value: Date | null) => (value === null ? null : value.toISOString()
 
 function entryView(entry: EditorialEntry) {
   return {
-    ...entry, updatedAt: entry.updatedAt.toISOString(), publishedAt: iso(entry.publishedAt),
+    ...entry,
+    updatedAt: entry.updatedAt.toISOString(),
+    publishedAt: iso(entry.publishedAt),
+    withdrawnAt: iso(entry.withdrawnAt),
   };
 }
 
