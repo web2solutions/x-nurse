@@ -72,6 +72,9 @@ test('AC-011.2 AC-018.1 AC-019.1 AC-019.2 AC-020.2 a protocol drives the day and
   const dose = page.getByTestId('dose-row').filter({ hasText: product.name });
   await expect(dose.getByText('Pendente')).toBeVisible();
   await dose.getByRole('button', { name: /^Confirmar/u }).click();
+  // A suggested site opens the choice dialog; submitting it confirms with the suggestion
+  // (001/FR-022, XNU-175).
+  await page.getByRole('button', { name: 'Confirmar dose' }).click();
   await expect(dose.getByText('Feita')).toBeVisible();
 
   await page.getByRole('link', { name: 'Estoque' }).first().click();
@@ -118,6 +121,7 @@ test('AC-011.2 AC-018.1 AC-019.1 AC-019.2 AC-020.2 a protocol drives the day and
   await expect(page.getByTestId('dose-row').filter({ hasText: product.name }))
     .toContainText('ajustada');
   await dose.getByRole('button', { name: /^Confirmar/u }).click();
+  await page.getByRole('button', { name: 'Confirmar dose' }).click();
   await page.getByRole('link', { name: 'Estoque' }).first().click();
   await expect(item.getByTestId('remaining')).toHaveText('9 mg de 10 mg');
 

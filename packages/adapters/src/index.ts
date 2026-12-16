@@ -40,6 +40,7 @@ export { default as PostgresGroupStore } from './postgres-group-store';
 export { default as PostgresMemberProfileStore } from './postgres-member-profile-store';
 export { default as PostgresMemberStore } from './postgres-member-store';
 export { default as PostgresScheduleStore } from './postgres-schedule-store';
+export { default as PostgresInjectionSiteStore } from './postgres-injection-site-store';
 export { default as PostgresAuditStore } from './postgres-audit-store';
 export { default as PostgresBackofficeReadStore } from './postgres-backoffice-read-store';
 export { default as PostgresRevealStore } from './postgres-reveal-store';

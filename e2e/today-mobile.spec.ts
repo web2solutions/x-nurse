@@ -63,6 +63,8 @@ test('the Today screen has no horizontal scroll on a phone, empty and with a dos
   await confirm.focus();
   await expect(confirm).toBeFocused();
   await confirm.click();
+  // The suggestion dialog opens (001/FR-022, XNU-175); submitting keeps the suggested site.
+  await page.getByRole('button', { name: 'Confirmar dose' }).click();
   await expect(dose.getByText('Feita')).toBeVisible();
   await expectNoHorizontalScroll(page);
   await expect(dose.getByRole('button', { name: /^Desfazer/u })).toBeInViewport({ ratio: 1 });

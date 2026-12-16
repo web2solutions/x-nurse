@@ -55,7 +55,8 @@ export default class ApiServer {
     const server = createServer((request, response) => {
       const inbound = request.headers[CorrelationId.header];
       const correlation = new CorrelationId(typeof inbound === 'string' ? inbound : undefined);
-      this.#serve(request, response, correlation).catch(() => {
+      this.#serve(request, response, correlation).catch((error: unknown) => {
+        this.#log?.(`request failed ${correlation.value}: ${String(error)}`);
         if (response.headersSent) {
           response.destroy();
           return;

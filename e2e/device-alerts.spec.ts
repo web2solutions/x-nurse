@@ -65,6 +65,7 @@ test('AC-025.1 the feed lists the day facts of the group', async ({ page, reques
   const dose = page.getByTestId('dose-row').filter({ hasText: product.name });
   await expect(dose.getByText('Pendente')).toBeVisible();
   await dose.getByRole('button', { name: /^Confirmar/u }).click();
+  await page.getByRole('button', { name: 'Confirmar dose' }).click();
   await expect(dose.getByText('Feita')).toBeVisible();
 
   await page.getByRole('link', { name: 'Feed' }).first().click();

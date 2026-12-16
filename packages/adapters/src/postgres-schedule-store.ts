@@ -477,9 +477,9 @@ export default class PostgresScheduleStore implements ScheduleStore {
         if (decision.entry) {
           await this.#query(
             transaction,
-            `INSERT INTO usage_logs (id, group_id, item_id, quantity, kind, occurred_at)
-             VALUES (:id, :groupId, :itemId, :quantityMg, :kind, :at)`,
-            { ...decision.entry, groupId },
+            `INSERT INTO usage_logs (id, group_id, item_id, quantity, kind, occurred_at, site_id)
+             VALUES (:id, :groupId, :itemId, :quantityMg, :kind, :at, :siteId)`,
+            { ...decision.entry, groupId, siteId: decision.entry.siteId ?? null },
           );
         }
         if (decision.removeEntryId) {

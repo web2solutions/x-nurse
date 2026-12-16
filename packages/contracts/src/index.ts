@@ -138,6 +138,14 @@ export type {
   ProtocolDetail, Today,
 } from './schedule';
 export {
+  addInjectionSiteSchema,
+  confirmDoseSchema,
+  injectionSiteListSchema,
+  injectionSitePaths,
+  injectionSiteSchema,
+} from './injection-site';
+export type { InjectionSite } from './injection-site';
+export {
   addPhotoSchema,
   daySchema,
   photoAngles,

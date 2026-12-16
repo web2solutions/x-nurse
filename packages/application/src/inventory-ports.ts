@@ -49,6 +49,8 @@ export type UsageEntry = {
   quantityMg: number;
   kind: 'dose' | 'ad_hoc' | 'reconstitution';
   at: Date;
+  /** The injection site the entry used (001/FR-022, decision 0019 item 18); null otherwise. */
+  siteId?: string | null;
 };
 
 export type ItemChange = {

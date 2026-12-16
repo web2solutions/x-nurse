@@ -1,6 +1,7 @@
 import { z } from 'zod';
+import { injectionSiteSchema } from './injection-site';
 
-/** Protocol and dose contracts (XNU-81, XNU-116, XNU-119, 001/FR-010, FR-011). */
+/** Protocol and dose contracts (XNU-81, XNU-116, XNU-119, XNU-175, 001/FR-010, FR-011). */
 
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/u);
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/u);
@@ -133,6 +134,11 @@ export const doseSchema = z.object({
   usageLogId: z.string().nullable(),
   origin: z.enum(['manual', 'automatic']).nullable(),
   note: z.string().nullable(),
+  /**
+   * The rotation suggestion of 001/FR-022 (decision 0019 item 18): the next site of the member's
+   * sequence for the dose's product. Null on other endpoints and when the sequence is empty.
+   */
+  suggestedSite: injectionSiteSchema.nullable().default(null),
 });
 
 /** `earlier` lists the doses assume mode closed in the last week (decision 0010). */
