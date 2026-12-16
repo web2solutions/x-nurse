@@ -1,18 +1,14 @@
-import Link from 'next/link';
 import { ArrowRight, ShieldCheck } from 'lucide-react';
 import { buttonVariants, cn } from '@x-nurse/ui';
-import { ProductCard } from '../components/product-card';
 import { SiteSearch } from '../components/site-search';
 import { Faq } from '../components/faq';
-import { SequenceStrip, ToolsGrid } from '../components/home-blocks';
 import { GoalFinder } from '../components/home-lab';
-import {
-  CatalogShelf, DayInTheApp, RoleChapters, RoleMap, SignUpCall,
-} from '../components/home-roles';
-import {
-  catalog, categoryName, sectionOf, type Category,
-} from '../lib/catalog';
+import { AppSuites, SignUpCall } from '../components/home-apps';
+import { CatalogMap, CompoundShowcase, SheetAnatomy } from '../components/home-compounds';
+import { OpenPages } from '../components/home-pages';
+import { catalog, sectionOf, type Category } from '../lib/catalog';
 import HomeDomains from '../lib/home-domains';
+import HomeShowcase from '../lib/home-showcase';
 import { loadSearchRecords } from '../lib/search-data';
 import { APP_URL } from '../lib/urls';
 
@@ -20,15 +16,14 @@ export const dynamic = 'force-dynamic';
 
 const homeDomains = new HomeDomains(catalog);
 
-/** One coach with four roles, and every published catalog (005/FR-001, FR-027). */
+/** The compound catalogs first, then every public page and every app (005/FR-001, FR-027). */
 export default async function Home() {
-  const [{ products, domains }, categories, records] = await Promise.all([
+  const [{ products, stacks, domains }, categories, records] = await Promise.all([
     homeDomains.load(),
     catalog.publicCategories().catch(() => [] as Category[]),
     loadSearchRecords(),
   ]);
-  const featured = products.slice(0, 6);
-  const catalogHref = products[0] ? sectionOf(products[0].type)!.href : undefined;
+  const showcase = new HomeShowcase(products);
   const goals = categories.flatMap((category) => {
     const listed = products.filter((product) => product.categoryId === category.id);
     return listed.length ? [{
@@ -46,60 +41,45 @@ export default async function Home() {
         <div className="relative mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] items-center gap-12 px-4 py-12 sm:py-16 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:px-8 lg:py-20">
           <div className="min-w-0">
             <h1 className="public-display text-[1.6rem] tracking-tight sm:text-4xl xl:text-5xl">
-              Um coach.<br /><span className="text-primary">Quatro especialidades.</span>
+              Compostos, treino e nutrição.<br /><span className="text-primary">Um só coach.</span>
             </h1>
             <p className="mt-6 max-w-xl text-lg text-muted">
-              Nutrição, treino, contenção de danos e alta performance no mesmo app. Feito para quem
-              não pode contratar vários profissionais ao mesmo tempo.
+              Explore peptídeos, esteroides, SARMs e suplementos em fichas completas. Depois leve
+              tudo para a sua rotina, em um app grátis.
             </p>
             <div className="mt-8 flex flex-wrap gap-3 text-sm">
               <a href={`${APP_URL}/criar-conta`} className={cn(buttonVariants({ size: 'lg' }), 'h-auto max-w-full text-center')}>Começar grátis <ArrowRight /></a>
-              <Link href="/calculadoras" className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'h-auto max-w-full text-center')}>Abrir calculadoras</Link>
+              <a href={domains.length ? '#catalogos' : '#apps'} className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'h-auto max-w-full text-center')}>{domains.length ? 'Explorar catálogos' : 'Conhecer os apps'}</a>
             </div>
             <p className="mt-3 text-sm text-muted">Área do cliente para maiores de 21 anos.</p>
             {domains.length ? (
               <div className="mt-8 max-w-xl"><SiteSearch records={records} variant="hero" /></div>
             ) : null}
-            <p className="mt-3 text-xs text-muted">Conteúdo público, versionado e sem recomendação pessoal</p>
+            <p className="mt-3 text-xs text-muted">Conteúdo público, informativo e versionado</p>
           </div>
-          <RoleMap />
+          <CatalogMap domains={domains} />
         </div>
       </section>
 
-      <RoleChapters domains={domains} />
-      <CatalogShelf domains={domains} />
-      <DayInTheApp />
+      <CompoundShowcase domains={domains} showcase={showcase} stacks={stacks} />
 
       {goals.length ? (
-        <section className="mx-auto max-w-7xl px-4 lg:px-8" aria-labelledby="objetivo">
-          <h2 id="objetivo" className="public-display text-2xl tracking-tight">O que você procura?</h2>
+        <section className="mx-auto max-w-7xl px-4 pb-16 lg:px-8 lg:pb-24" aria-labelledby="categorias">
+          <h2 id="categorias" className="public-display text-2xl tracking-tight">Encontre pela categoria</h2>
           <div className="mt-6"><GoalFinder goals={goals} /></div>
         </section>
       ) : null}
 
-      {featured.length ? (
-        <section className="mx-auto mt-16 max-w-7xl px-4 lg:mt-20 lg:px-8">
-          <div className="flex flex-wrap items-end justify-between gap-x-4">
-            <h2 className="public-display text-2xl tracking-tight">Publicados no catálogo</h2>
-            {catalogHref ? <Link href={catalogHref} className={buttonVariants({ variant: 'link' })}>Ver todos <ArrowRight /></Link> : null}
-          </div>
-          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {featured.map((p) => (
-              <ProductCard key={p.id} p={p} category={categoryName(categories, p.categoryId)} />
-            ))}
-          </div>
-        </section>
-      ) : null}
-
-      <SequenceStrip products={products} />
-      <ToolsGrid />
+      <SheetAnatomy product={showcase.sheet()} />
+      <OpenPages domains={domains} />
+      <AppSuites />
       <Faq />
 
       <section className="mx-auto mt-16 max-w-7xl px-4 lg:mt-20 lg:px-8">
         <div className="relative overflow-hidden rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/15 via-card to-card p-8 sm:p-12">
           <ShieldCheck className="absolute -right-6 -top-6 size-40 text-primary/10" aria-hidden />
           <h2 className="public-display relative text-2xl tracking-tight sm:text-3xl">Seu grupo por perto. Sua saúde, cifrada.</h2>
-          <p className="relative mt-4 max-w-xl text-muted">Compartilhe estoque e agenda com quem mora com você. Peso, exames e fotos ficam cifrados por grupo: nem o suporte vê sem um motivo registrado.</p>
+          <p className="relative mt-4 max-w-xl text-muted">Compartilhe estoque e agenda com quem faz parte da sua rotina. Peso, exames e fotos ficam cifrados por grupo.</p>
           <SignUpCall className="relative mt-7" />
         </div>
       </section>

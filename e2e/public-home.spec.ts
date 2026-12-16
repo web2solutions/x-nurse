@@ -6,12 +6,12 @@ import { origins } from './origins';
 import { publishProduct } from './support';
 import { db, seedExercise, seedProgram } from './training-support';
 
-// 005/FR-027 (XNU-178): the home presents the four roles and every published catalog, through
-// the real site, the real API, and real Postgres.
+// 005/FR-027 (XNU-178): the home sells the compound catalogs, every public page, and every app,
+// through the real site, the real API, and real Postgres.
 
 const { site, web } = origins;
 const noShelf = { sealedShelfDays: null, reconstitutedShelfDays: null };
-const roles = ['nutrition', 'training', 'containment', 'performance'];
+const roles = ['nutrition', 'training', 'compounds', 'performance'];
 const tag = randomUUID().slice(0, 8);
 
 test.beforeAll(async () => {
@@ -35,39 +35,45 @@ async function shelfCount(page: Page, kind: string): Promise<number> {
   return Number((/([\d.]+) fichas?/u.exec(text)?.[1] ?? '0').replace(/\./gu, ''));
 }
 
-test('005/AC-027.1 each role has its illustration and every link opens a working page', async ({ page, request }) => {
-  test.setTimeout(240_000);
+test('005/AC-027.1 catalogs, pages, and apps are illustrated and every link works', async ({ page, request }) => {
+  test.setTimeout(420_000);
   const product = await publishProduct(request, noShelf);
   try {
     await page.goto(`${site}/`);
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Quatro especialidades');
-    const map = page.getByRole('navigation', { name: 'As quatro especialidades' });
-    await expect(map.getByRole('link')).toHaveCount(4);
-    await map.getByRole('link', { name: /Contenção de danos/u }).click();
-    await expect(page).toHaveURL(/#contencao-de-danos$/u);
-    await expect(page.getByRole('heading', { name: 'Informação antes do risco.' })).toBeInViewport();
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Compostos, treino e nutrição');
+    const map = page.getByRole('navigation', { name: 'Mapa dos catálogos' });
+    await expect(map.getByRole('link', { name: /^Peptídeos: [\d.]+ fichas?$/u })).toBeVisible();
 
-    const hrefs = new Set<string>();
+    const catalogs = page.locator('#catalogos');
+    await expect(catalogs.locator('svg[data-compound-art="peptide"]')).toBeVisible();
+    await expect(catalogs.getByRole('list', { name: 'Fichas de Peptídeos' }).getByRole('link').first()).toBeVisible();
+    const order = await page.locator('#catalogos, [data-home-pages], #apps').evaluateAll(
+      (sections) => sections.map((section) => section.id || 'pages'),
+    );
+    expect(order).toEqual(['catalogos', 'pages', 'apps']);
     await roles.reduce(async (previous, role) => {
       await previous;
-      const chapter = page.locator(`section[data-role="${role}"]`);
-      await expect(chapter.locator(`svg[data-role-scene="${role}"]`)).toBeVisible();
-      const links = await chapter.getByRole('link').evaluateAll(
-        (anchors) => anchors.map((anchor) => (anchor as HTMLAnchorElement).href),
-      );
-      expect(links.length, `${role} leads somewhere`).toBeGreaterThan(1);
-      links.forEach((href) => hrefs.add(href));
+      const suite = page.locator(`section[data-role="${role}"]`);
+      await expect(suite.locator(`svg[data-role-scene="${role}"]`)).toBeVisible();
+      expect(await suite.getByRole('link').count(), `${role} has apps`).toBeGreaterThan(1);
     }, Promise.resolve());
-    expect([...hrefs]).toEqual(expect.arrayContaining(
-      ['/alimentos', '/exercicios', '/programas', '/peptideos', '/calculadoras'].map((path) => `${site}${path}`),
-    ));
 
-    await [...hrefs].reduce(async (previous, href) => {
+    // Product sheets are left to their own specs: a parallel worker may archive one meanwhile.
+    const links = await page.locator('a[data-domain], [data-home-pages] a, #apps a').evaluateAll(
+      (anchors) => [...new Set(anchors.map((anchor) => (anchor as HTMLAnchorElement).href))],
+    );
+    expect(links).toEqual(expect.arrayContaining([
+      ...['/peptideos', '/alimentos', '/exercicios', '/programas', '/calculadoras', '/glossario'].map((path) => `${site}${path}`),
+      ...['/hoje', '/protocolos', '/estoque', '/nutricao', '/treinos', '/progresso', '/exames', '/grupo'].map((path) => `${web}${path}`),
+    ]));
+    await links.reduce(async (previous, href) => {
       await previous;
       const response = await page.goto(href);
       expect(response?.status(), `${href} opens`).toBe(200);
-      // The app asks a visitor to sign in; a public page shows its own title.
-      if (href.startsWith(web)) {
+      // An app asks a visitor to sign in; a public page shows its own title.
+      if (href === `${web}/criar-conta`) {
+        await expect(page).toHaveURL(href);
+      } else if (href.startsWith(web)) {
         await expect(page).toHaveURL(/\/entrar/u);
       } else {
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -98,16 +104,16 @@ test('005/AC-027.2 the shelf counts what is published right now', async ({ page,
   await expect(page.locator('a[data-domain]').filter({ hasText: /\b0 \p{L}+/u })).toHaveCount(0);
 });
 
-test('005/AC-027.3 the home states the age rule and promises nothing', async ({ page }) => {
+test('005/AC-027.3 the copy is affirmative, states the age rule, and promises no result', async ({ page }) => {
   await page.goto(`${site}/`);
   const main = page.locator('main');
   await expect(main.getByText('Área do cliente para maiores de 21 anos.').first()).toBeVisible();
-  await expect(main.getByLabel('Como funciona').getByRole('listitem').first()).toBeVisible();
   const text = await main.innerText();
   expect(text).not.toMatch(/garantid|resultado garantido|substitui (seu|o) (médico|nutricionista|treinador|personal)/iu);
   expect(text).not.toMatch(/idade verificada|x-pecial/iu);
+  expect(text).not.toMatch(/\b(risco|dano|perigo|contenção|efeito colateral|overdose)s?\b/iu);
   // The illustrated part names no person and shows no dose that could pass for a record.
-  await expect(main.locator('[data-role], [aria-label="Como funciona"]').getByText(/\d+\s?(mcg|mg|kg|kcal)\b/u)).toHaveCount(0);
+  await expect(main.locator('#catalogos, [data-home-sheet], #apps').getByText(/\d+\s?(mcg|mg|kg|kcal)\b/u)).toHaveCount(0);
 });
 
 test('005/AC-027.4 the home fits a phone and shows finished art under reduced motion', async ({ page }) => {

@@ -1,14 +1,17 @@
 import type { ReactNode } from 'react';
 
 /**
- * Illustrations of the home page (005/FR-027): one emblem and one scene per role, and the arc
- * of a day. Inline SVG on the theme tokens, in the line style of `illustrations.tsx`. The color
- * of a role comes from `currentColor`. Every drawing is decorative and conceptual: it shows no
+ * Illustrations of the home page (005/FR-027): one emblem and one scene per role.
+ * Inline SVG on the theme tokens, in the line style of `illustrations.tsx`. The color of a role
+ * comes from `currentColor`. Every drawing is decorative and conceptual: it shows no
  * person, no dose, and no figure that could be read as someone's record. The `catalog-*`
  * classes draw once and show the finished figure under reduced motion (AC-027.4).
  */
 
-export type RoleKey = 'nutrition' | 'training' | 'containment' | 'performance';
+export type RoleKey = 'nutrition' | 'training' | 'compounds' | 'performance';
+
+/** The compounds have an art of their own in `compound-art.tsx`. */
+type EmblemKey = Exclude<RoleKey, 'compounds'>;
 
 type ArtProps = { className?: string };
 
@@ -22,7 +25,9 @@ function Drawn({ d, delay = 0, width = 2.5 }: { d: string; delay?: number; width
   );
 }
 
-function Emblem({ role, className, children }: ArtProps & { role: RoleKey; children: ReactNode }) {
+function Emblem({ role, className, children }: ArtProps & {
+  role: EmblemKey; children: ReactNode;
+}) {
   return (
     <svg viewBox="0 0 220 140" fill="none" aria-hidden className={className} data-role-emblem={role}>
       {children}
@@ -64,21 +69,6 @@ function TrainingEmblem({ className }: ArtProps) {
   );
 }
 
-/** A vial held by a shield. */
-function ContainmentEmblem({ className }: ArtProps) {
-  return (
-    <Emblem role="containment" className={className}>
-      <path d="M110 12l46 16v38c0 32-20 52-46 63-26-11-46-31-46-63V28Z" {...tint} {...line} strokeWidth="2.5" />
-      <g {...line} strokeWidth="2.5">
-        <rect x="97" y="36" width="26" height="10" rx="2.5" className="fill-elevated" />
-        <path d="M100 46h20v8l7 8v34a7 7 0 0 1-7 7h-20a7 7 0 0 1-7-7V62l7-8Z" className="fill-card" />
-      </g>
-      <path d="M94.5 78h31v18a5.5 5.5 0 0 1-5.5 5.5h-20a5.5 5.5 0 0 1-5.5-5.5Z" {...solid} />
-      <path d="M32 46v48M26 46h12M26 58h8M26 70h12M26 82h8M26 94h12M188 46v48M182 46h12M186 58h8M182 70h12M186 82h8M182 94h12" {...line} strokeWidth="2" strokeOpacity=".45" />
-    </Emblem>
-  );
-}
-
 /** Program phases under a rising line. */
 function PerformanceEmblem({ className }: ArtProps) {
   return (
@@ -100,26 +90,12 @@ function PerformanceEmblem({ className }: ArtProps) {
 const emblems = {
   nutrition: NutritionEmblem,
   training: TrainingEmblem,
-  containment: ContainmentEmblem,
   performance: PerformanceEmblem,
-} satisfies Record<RoleKey, (props: ArtProps) => ReactNode>;
+} satisfies Record<EmblemKey, (props: ArtProps) => ReactNode>;
 
-export function RoleEmblem({ role, className }: ArtProps & { role: RoleKey }) {
+export function RoleEmblem({ role, className }: ArtProps & { role: EmblemKey }) {
   const Art = emblems[role];
   return <Art className={className} />;
-}
-
-/** The brand mark that joins the four roles in the hero. */
-export function CoachMark({ className }: ArtProps) {
-  return (
-    <svg viewBox="0 0 96 96" fill="none" aria-hidden className={className}>
-      <rect x="5" y="5" width="86" height="86" rx="26" className="fill-background stroke-primary" strokeWidth="2.5" />
-      <rect x="13" y="13" width="70" height="70" rx="19" className="fill-primary/20" />
-      <Drawn d="M30 30l36 36" width={8} />
-      <Drawn d="M66 30L30 66" width={8} delay={0.35} />
-      <circle cx="48" cy="48" r="7" className="fill-accent" />
-    </svg>
-  );
 }
 
 function Scene({ role, className, children }: ArtProps & { role: RoleKey; children: ReactNode }) {
@@ -214,43 +190,39 @@ function TrainingScene({ className }: ArtProps) {
   );
 }
 
-/** A labeled vial, a U-100 syringe, cold storage, and the evidence scale. */
-function ContainmentScene({ className }: ArtProps) {
+/** A vial, a U-100 syringe, and the week of a protocol being checked. */
+function CompoundsScene({ className }: ArtProps) {
   return (
-    <Scene role="containment" className={className}>
-      <path d="M240 14l150 46v102c0 84-62 138-150 170C152 300 90 246 90 162V60Z" {...tint} />
-      <Drawn d="M240 14l150 46v102c0 84-62 138-150 170C152 300 90 246 90 162V60Z" />
+    <Scene role="compounds" className={className}>
+      <ellipse cx="132" cy="316" rx="112" ry="10" className="fill-background" />
       <g {...line} strokeWidth="3">
-        <rect x="200" y="58" width="80" height="26" rx="6" {...solid} />
-        <rect x="208" y="84" width="64" height="12" rx="2" className="fill-elevated" />
-        <path d="M212 96h56v12l20 22v112a14 14 0 0 1-14 14h-68a14 14 0 0 1-14-14V130l20-22Z" className="fill-card" />
+        <rect x="84" y="40" width="96" height="30" rx="7" {...solid} />
+        <rect x="94" y="70" width="76" height="14" rx="2" className="fill-elevated" />
+        <path d="M98 84h68v16l26 28v168a18 18 0 0 1-18 18H90a18 18 0 0 1-18-18V128l26-28Z" className="fill-card" />
       </g>
-      <path d="M194 206h92v36a12 12 0 0 1-12 12h-68a12 12 0 0 1-12-12Z" {...solid} />
-      <rect x="202" y="142" width="76" height="52" rx="6" className="fill-background" {...line} strokeWidth="1.5" />
-      <path d="M212 156h44M212 168h56M212 180h30" stroke="currentColor" strokeOpacity=".6" strokeWidth="4" strokeLinecap="round" />
+      <path d="M74 224h116v72a16 16 0 0 1-16 16H90a16 16 0 0 1-16-16Z" {...solid} />
+      <rect x="86" y="146" width="92" height="64" rx="8" className="fill-background" {...line} strokeWidth="2" />
+      <path d="M104 178l14-9 14 9v16l-14 9-14-9ZM132 178l14-9 14 9v16l-14 9-14-9Z" transform="translate(0 -8)" {...tint} {...line} strokeWidth="2" />
       <g className="catalog-slide">
-        <g {...line} strokeWidth="2.5">
-          <rect x="76" y="268" width="216" height="34" rx="6" className="fill-card" />
-          <rect x="78.5" y="270.5" width="104" height="29" rx="4" {...solid} stroke="none" />
-          <path d="M182 268v34M76 285H46M46 270v30M292 278h14v14h-14M306 285h62" />
-        </g>
-        <path d={Array.from({ length: 10 }, (_, index) => `M${98 + index * 19} 268v${index % 5 === 4 ? 16 : 9}`).join('')} {...line} strokeWidth="2" />
-        <text x="236" y="297" fill="currentColor" fontSize="11" fontFamily="var(--font-mono)">U-100</text>
-      </g>
-      <g {...line} strokeWidth="2.5">
-        <path d="M40 62a13 13 0 0 1 26 0v88a24 24 0 1 1-26 0Z" className="fill-card" />
-        <circle cx="53" cy="170" r="13" {...solid} stroke="none" />
-        <path d="M53 162v-36" strokeWidth="7" />
-        <path d="M78 74h12M78 92h8M78 110h12M78 128h8" strokeOpacity=".5" />
-      </g>
-      <g className="catalog-slide" style={{ animationDelay: '0.3s' }}>
-        <rect x="372" y="178" width="96" height="112" rx="14" className="fill-card" {...line} strokeWidth="2.5" />
-        {['A', 'B', 'C'].map((grade, index) => (
-          <g key={grade}>
-            <text x="386" y={206 + index * 30} fill="currentColor" fontSize="15" fontWeight="700" fontFamily="var(--font-mono)">{grade}</text>
-            <path d={`M406 ${201 + index * 30}h${48 - index * 14}`} stroke="currentColor" strokeOpacity={0.9 - index * 0.28} strokeWidth="7" strokeLinecap="round" />
+        <rect x="226" y="34" width="230" height="166" rx="18" className="fill-card" {...line} strokeWidth="2.5" />
+        <path d="M226 72h230" {...line} strokeWidth="2" strokeOpacity=".5" />
+        <path d="M246 53h64" {...line} strokeWidth="7" strokeOpacity=".7" />
+        {[0, 1, 2, 3, 4, 5, 6].map((day) => (
+          <g key={day}>
+            <rect x={242 + day * 29} y="88" width="22" height="40" rx="7" {...(day < 4 ? solid : tint)} />
+            <rect x={242 + day * 29} y="140" width="22" height="40" rx="7" {...(day % 2 === 0 && day < 4 ? solid : tint)} />
+            {day < 4 ? <Drawn d={`M${247 + day * 29} 108l4 5 8-10`} delay={0.4 + day * 0.15} /> : null}
           </g>
         ))}
+      </g>
+      <g className="catalog-slide" style={{ animationDelay: '0.3s' }}>
+        <g {...line} strokeWidth="2.5">
+          <rect x="250" y="242" width="156" height="36" rx="6" className="fill-card" />
+          <rect x="252.5" y="244.5" width="76" height="31" rx="4" {...solid} stroke="none" />
+          <path d="M328 242v36M250 260h-26M224 244v32M406 252h14v16h-14M420 260h44" />
+        </g>
+        <path d={Array.from({ length: 7 }, (_, index) => `M${270 + index * 19} 242v${index % 3 === 2 ? 16 : 9}`).join('')} {...line} strokeWidth="2" />
+        <text x="345" y="298" textAnchor="middle" fill="currentColor" fontSize="13" fontFamily="var(--font-mono)">U-100</text>
       </g>
     </Scene>
   );
@@ -291,30 +263,11 @@ function PerformanceScene({ className }: ArtProps) {
 const scenes = {
   nutrition: NutritionScene,
   training: TrainingScene,
-  containment: ContainmentScene,
+  compounds: CompoundsScene,
   performance: PerformanceScene,
 } satisfies Record<RoleKey, (props: ArtProps) => ReactNode>;
 
 export function RoleScene({ role, className }: ArtProps & { role: RoleKey }) {
   const Art = scenes[role];
   return <Art className={className} />;
-}
-
-/** The arc of a day, from sunrise to night, over the four columns of the day section. */
-export function DayArc({ className }: ArtProps) {
-  return (
-    <svg viewBox="0 0 1200 130" fill="none" aria-hidden className={className}>
-      <path d="M40 124C260 20 420 14 600 14s340 6 560 110" className="stroke-border" strokeWidth="2" strokeDasharray="3 9" strokeLinecap="round" />
-      <g className="text-accent">
-        <circle cx="150" cy="78" r="17" className="fill-background" stroke="currentColor" strokeWidth="3" />
-        <path d="M150 48v-9M150 117v-9M120 78h-9M189 78h-9M129 57l-6-6M177 105l-6-6M171 57l6-6M123 105l6-6" {...line} strokeWidth="3" />
-      </g>
-      <circle cx="450" cy="22" r="7" className="fill-background stroke-primary" strokeWidth="3" />
-      <circle cx="750" cy="22" r="7" className="fill-background stroke-primary" strokeWidth="3" />
-      <g className="text-primary">
-        <path d="M1064 60a22 22 0 1 0 14 38 26 26 0 0 1-14-38Z" className="fill-background" {...line} strokeWidth="3" />
-        <path d="M1100 48l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="currentColor" />
-      </g>
-    </svg>
-  );
 }

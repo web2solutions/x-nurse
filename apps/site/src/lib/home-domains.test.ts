@@ -38,7 +38,9 @@ describe('HomeDomains (005/FR-027)', () => {
   });
 
   it('shows no catalog when nothing is published', async () => {
-    expect(await new HomeDomains(reads()).load()).toEqual({ products: [], domains: [] });
+    expect(await new HomeDomains(reads()).load()).toEqual({
+      products: [], stacks: [], domains: [],
+    });
   });
 
   it('leaves out a product type that no public page lists', async () => {

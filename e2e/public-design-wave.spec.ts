@@ -26,7 +26,7 @@ test('public routes expose the approved visual shell and honest home preview', a
   await expect(page.locator('[data-design="public-home-hero"]')).toHaveCount(1);
   await expect(page.getByText('Casa Ribeiro')).toHaveCount(0);
   await expect(page.getByText('1 atrasada')).toHaveCount(0);
-  await expect(page.getByText('Conteúdo público, versionado e sem recomendação pessoal')).toBeVisible();
+  await expect(page.getByText('Conteúdo público, informativo e versionado')).toBeVisible();
 });
 
 test('each public page family exposes its visual contract at desktop and mobile widths', async ({ page, request }) => {

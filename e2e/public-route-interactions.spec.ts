@@ -1,23 +1,30 @@
 import { expect, test } from '@playwright/test';
 import { origins } from './origins';
+import { publishProduct } from './support';
 
 const site = process.env.PUBLIC_VISUAL_SITE ?? origins.site;
 
 // 009/FR-003, FR-008, FR-009: read-only browser proof on the actual site/API/database.
-// XNU-178: the explorer is the role map of 005/FR-027 — plain links, so Tab moves focus
-// and Enter opens the chapter; the chapter's own links reach the working pages.
-test('home explorer supports keyboard navigation and real destinations', async ({ page }) => {
-  await page.goto(site);
-  const map = page.getByRole('navigation', { name: 'As quatro especialidades' });
-  await map.getByRole('link', { name: /Nutrição/u }).focus();
-  await page.keyboard.press('Tab');
-  const training = map.getByRole('link', { name: /Treino/u });
-  await expect(training).toBeFocused();
-  await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/#treino$/u);
-  await expect(page.getByRole('heading', { name: 'Entre no treino sabendo o próximo passo.' })).toBeInViewport();
-  await page.locator('section[data-role="containment"]').getByRole('link', { name: 'Calculadoras' }).click();
-  await expect(page).toHaveURL(/\/calculadoras$/u);
+// XNU-178: the explorer is the catalog map of 005/FR-027: plain links, so Tab moves focus and
+// Enter opens the catalog.
+test('home explorer supports keyboard navigation and real destinations', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const noShelf = { sealedShelfDays: null, reconstitutedShelfDays: null };
+  const product = process.env.PUBLIC_VISUAL_SITE ? null : await publishProduct(request, noShelf);
+  try {
+    await page.goto(site);
+    await page.getByRole('link', { name: 'Explorar catálogos' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/#catalogos$/u);
+    await expect(page.getByRole('heading', { name: 'Escolha um composto. Veja tudo sobre ele.' })).toBeInViewport();
+    const peptides = page.getByRole('navigation', { name: 'Mapa dos catálogos' }).getByRole('link', { name: /Peptídeos/u });
+    await peptides.focus();
+    await expect(peptides).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/peptideos$/u);
+  } finally {
+    await product?.archive();
+  }
 });
 
 test('calculator diagram follows inputs and invalid values suppress results', async ({ page }) => {
