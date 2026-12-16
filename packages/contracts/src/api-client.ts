@@ -98,6 +98,7 @@ import {
   categoryListSchema,
   categorySchema,
   productListSchema,
+  productPublicationListSchema,
   productSchema,
   publishedProductSchema,
   type Category,
@@ -105,6 +106,7 @@ import {
   type Lifecycle,
   type Product,
   type ProductInput,
+  type ProductPublication,
   type ProductType,
   type PublishedProduct,
 } from './catalog';
@@ -437,6 +439,19 @@ export default class ApiClient {
   async adminArchive(token: string, id: string): Promise<PublishedProduct> {
     const path = catalogPath(catalogPaths.adminArchive, { id });
     return publishedProductSchema.parse(await this.#post(path, {}, ApiClient.#bearer(token)));
+  }
+
+  /** The version history of a product (003/FR-009), newest first. */
+  async adminProductHistory(token: string, id: string): Promise<ProductPublication[]> {
+    const path = catalogPath(catalogPaths.adminHistory, { id });
+    return productPublicationListSchema.parse(await this.#get(path, token)).publications;
+  }
+
+  /** Copies a version into the working copy as a draft (AC-009.1); the site does not change. */
+  async adminRestoreProduct(token: string, id: string, version: number): Promise<Product> {
+    const path = catalogPath(catalogPaths.adminRestore, { id });
+    const body = await this.#post(path, { version }, ApiClient.#bearer(token));
+    return productSchema.parse(body);
   }
 
   /** One page of the audit trail (003/FR-018); the backend scopes it to the operator's role. */

@@ -71,6 +71,9 @@ export {
   productIndexSchema,
   productInputSchema,
   productListSchema,
+  productPublicationListSchema,
+  productPublicationSchema,
+  productRestoreInputSchema,
   productSchema,
   productTypes,
   publishedProductSchema,
@@ -81,8 +84,8 @@ export {
 } from './guide-insights';
 export type { GuideInsights } from './guide-insights';
 export type {
-  Category, CategoryInput, Lifecycle, Product, ProductIndex, ProductInput, ProductType,
-  PublishedProduct,
+  Category, CategoryInput, Lifecycle, Product, ProductIndex, ProductInput, ProductPublication,
+  ProductType, PublishedProduct,
 } from './catalog';
 export {
   stackListSchema, stackMemberSchema, stackPaths, stackPhaseSchema, stackSchema, stackSummarySchema,

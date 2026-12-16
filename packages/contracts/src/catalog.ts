@@ -166,6 +166,28 @@ export const categoryListSchema = z.object({ categories: z.array(categorySchema)
 /** A publish or archive answer: the product plus the site refresh state (002/FR-024). */
 export const publishedProductSchema = productSchema.extend({
   siteRefresh: siteRefreshStateSchema,
+  /** Set on publish (003/FR-009): the version the publication kept. Absent on archive. */
+  version: z.number().int().min(1).optional(),
+});
+
+/**
+ * One immutable product publication (003/FR-009, AC-009.1; decision 0019 item 13): the content
+ * snapshot as it was published, who published, and when.
+ */
+export const productPublicationSchema = z.object({
+  version: z.number().int().min(1),
+  snapshot: productInputSchema,
+  publishedBy: z.string().nullable(),
+  publishedAt: z.string(),
+});
+
+export const productPublicationListSchema = z.object({
+  publications: z.array(productPublicationSchema),
+});
+
+/** Restore copies the named version into the working copy as a draft (AC-009.1). */
+export const productRestoreInputSchema = z.object({
+  version: z.number().int().min(1),
 });
 
 export type CategoryInput = z.infer<typeof categoryInputSchema>;
@@ -173,6 +195,7 @@ export type Category = z.infer<typeof categorySchema>;
 export type ProductInput = z.input<typeof productInputSchema>;
 export type Product = z.infer<typeof productSchema>;
 export type PublishedProduct = z.infer<typeof publishedProductSchema>;
+export type ProductPublication = z.infer<typeof productPublicationSchema>;
 export type ProductIndex = z.infer<typeof productIndexSchema>;
 export type ProductType = (typeof productTypes)[number];
 export type Lifecycle = (typeof lifecycles)[number];
@@ -183,6 +206,8 @@ export const catalogPaths = {
   adminProduct: '/v1/admin/catalog/products/:id',
   adminPublish: '/v1/admin/catalog/products/:id/publish',
   adminArchive: '/v1/admin/catalog/products/:id/archive',
+  adminHistory: '/v1/admin/catalog/products/:id/history',
+  adminRestore: '/v1/admin/catalog/products/:id/restore',
   publicProducts: '/v1/public/catalog/products',
   publicProduct: '/v1/public/catalog/products/:slug',
   publicCategories: '/v1/public/catalog/categories',

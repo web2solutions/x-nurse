@@ -463,6 +463,8 @@ export default class Container {
       .add('PUT', catalogPaths.adminProduct, (request) => catalog.update(request))
       .add('POST', catalogPaths.adminPublish, (request) => catalog.publish(request))
       .add('POST', catalogPaths.adminArchive, (request) => catalog.archive(request))
+      .add('GET', catalogPaths.adminHistory, (request) => catalog.history(request))
+      .add('POST', catalogPaths.adminRestore, (request) => catalog.restore(request))
       .add('GET', catalogPaths.publicProducts, (request) => catalog.publicProducts(request))
       .add('GET', catalogPaths.publicProduct, (request) => catalog.publicProduct(request))
       .add('GET', catalogPaths.publicCategories, () => catalog.publicCategories())

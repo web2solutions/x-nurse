@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto';
 import {
   CatalogProfile,
   type CatalogStore, type CategoryRecord, type Lifecycle, type ProductDraft, type ProductProfile,
-  type ProductRecord, type ProductType, type PublicCatalogStore, type SaveOutcome,
+  type ProductPublication, type ProductRecord, type ProductType, type PublicCatalogStore,
+  type SaveOutcome,
 } from '@x-nurse/application';
 import {
   catalogLanguages, productTextKinds, sanitizeAuditEvent, type AuditRow, type ProductTexts,
@@ -285,6 +286,57 @@ export default class PostgresCatalogStore implements CatalogStore {
       { id },
     ));
     return rows.map((row) => (row as { component_source_id: string }).component_source_id);
+  }
+
+  async recordPublication(
+    id: string,
+    snapshot: ProductDraft,
+    publishedBy: string,
+    at: Date,
+  ): Promise<number> {
+    return this.#as('app_operator', async (transaction) => {
+      // One version per product, from 1 up; the publications row is immutable history
+      // (003/FR-009), so this only ever inserts.
+      const versions = await this.#query(
+        transaction,
+        `SELECT COALESCE(MAX(version), 0) + 1 AS next FROM publications
+         WHERE kind = 'product' AND entry_id = :id`,
+        { id },
+      );
+      const version = Number((versions[0] as { next: number }).next);
+      await this.#query(
+        transaction,
+        `INSERT INTO publications
+           (id, kind, entry_id, version, snapshot, published_by, published_at, visible_from)
+         VALUES (:publicationId, 'product', :id, :version, :snapshot, :publishedBy, :at, :at)`,
+        {
+          publicationId: randomUUID(),
+          id,
+          version,
+          snapshot: JSON.stringify(snapshot),
+          publishedBy,
+          at,
+        },
+      );
+      return version;
+    });
+  }
+
+  async publicationHistory(id: string): Promise<ProductPublication[]> {
+    const rows = await this.#as('app_operator', (transaction) => this.#query(
+      transaction,
+      `SELECT version, snapshot, published_by, published_at FROM publications
+       WHERE kind = 'product' AND entry_id = :id ORDER BY version DESC`,
+      { id },
+    ));
+    return (rows as {
+      version: number; snapshot: ProductDraft; published_by: string | null; published_at: Date;
+    }[]).map((row) => ({
+      version: row.version,
+      snapshot: row.snapshot,
+      publishedBy: row.published_by,
+      publishedAt: row.published_at,
+    }));
   }
 
   async audit(row: AuditRow): Promise<void> {
