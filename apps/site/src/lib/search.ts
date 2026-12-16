@@ -128,13 +128,16 @@ const pages: SearchRecord[] = [
 
 function productRecord(product: Product, categories: Category[]): SearchRecord | null {
   if (!sectionOf(product.type)) return null;
+  // Every type sectionOf lists is a SearchKind; types without a public section (blend, while
+  // it has no catalog page) returned above.
+  const kind = product.type as SearchKind;
   const named = product.categoryId ? categoryName(categories, product.categoryId) : '';
   const category = named === 'Não consta no guia' ? '' : named;
   const summary = localText(product.texts, 'summary');
   const route = routeLabel(product.facts.primaryRoute);
   const grade = product.facts.evidenceGrade;
   const hint = [
-    searchKindLabel[product.type],
+    searchKindLabel[kind],
     category,
     route,
     grade ? `Evidência ${grade}` : '',
@@ -156,7 +159,7 @@ function productRecord(product: Product, categories: Category[]): SearchRecord |
   ].filter(Boolean).join(' ');
   return {
     id: `${product.type}:${product.slug}`,
-    kind: product.type,
+    kind,
     title: product.name,
     href: productHref(product),
     hint,
