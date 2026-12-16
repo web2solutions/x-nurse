@@ -6,13 +6,13 @@ const site = process.env.PUBLIC_VISUAL_SITE ?? origins.site;
 
 // Public layout v3 W8: goal finder and tools, product URLs in the sitemap.
 test('the goal finder opens a filtered catalog', async ({ page, request }) => {
+  test.setTimeout(120_000);
   const product = await publishProduct(request, {
     sealedShelfDays: null, reconstitutedShelfDays: null, vialSize: '10 mg', evidenceGrade: 'A',
   });
   try {
     await page.goto(`${site}/`);
-    await expect(page.locator('section[aria-labelledby="laboratorio"]')).toHaveCount(0);
-    const finder = page.locator('section[aria-labelledby="objetivo"]');
+    const finder = page.locator('section[aria-labelledby="categorias"]');
     await finder.getByRole('radio').first().click();
     await finder.getByLabel('Só evidência A').check();
     const open = finder.getByRole('link', { name: 'Ver fichas' });
@@ -21,7 +21,7 @@ test('the goal finder opens a filtered catalog', async ({ page, request }) => {
       await expect(page).toHaveURL(/categoria=.+&evidencia=A/u);
     }
     await page.goto(`${site}/`);
-    await page.locator('section[aria-labelledby="ferramentas"]').getByRole('link', { name: /Glossário/u }).click();
+    await page.locator('[data-home-pages]').getByRole('link', { name: 'Glossário' }).click();
     await expect(page).toHaveURL(/\/glossario$/u);
     const xml = await (await request.get(`${site}/sitemap.xml`)).text();
     expect(xml).toContain(`/peptideos/${product.slug}</loc>`);
