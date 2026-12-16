@@ -65,7 +65,7 @@ test('XNU-51 an editor curates six pairs and the seventh is refused', async ({ p
   await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(page).toHaveURL(/\/painel$/u);
   await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Categorias' }).click();
-  await page.getByTestId(`category-row-pares-${suffix}`).getByRole('button', { name: 'Pares' }).click();
+  await page.getByTestId(`category-row-pares-${suffix}`).getByRole('button', { name: `Pares de 0 Pares ${suffix}` }).click();
   const drawer = page.getByTestId('pairs-drawer');
 
   const combos: [number, number][] = [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]];

@@ -117,7 +117,7 @@ test('AC-024.1, AC-029.1 a publish the site does not confirm stays published, re
   await page.getByRole('button', { name: 'Publicar' }).click();
   await page.getByRole('button', { name: 'Publicar no site' }).click();
   await expect(page.getByRole('status'))
-    .toHaveText('Produto publicado. O site já mostra esta versão.');
+    .toHaveText('Publicado como versão 1. O site já mostra esta versão.');
   await expect(page.getByTestId('product-status')).toHaveText('Publicado');
 
   // The site stops answering: SIGSTOP freezes the real process, so the API's signed refresh

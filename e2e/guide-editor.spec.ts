@@ -31,7 +31,7 @@ async function signIn(page: Page, email: string) {
  */
 async function expectPublishConfirmed(page: Page, request: APIRequestContext) {
   await expect(page.getByTestId('product-status').first()).toHaveText('Publicado');
-  const confirmed = page.getByRole('status').filter({ hasText: /Produto publicado/u });
+  const confirmed = page.getByRole('status').filter({ hasText: /Publicado como versão/u });
   const pendingBanner = page.getByTestId('site-refresh-pending');
   await expect(confirmed.or(pendingBanner)).toBeVisible();
   if (await pendingBanner.isVisible()) {
@@ -40,7 +40,7 @@ async function expectPublishConfirmed(page: Page, request: APIRequestContext) {
     });
     expect(sweep.status()).toBe(200);
   }
-  await expect(page.getByRole('status').filter({ hasText: /Produto publicado|Site atualizado/u }).first())
+  await expect(page.getByRole('status').filter({ hasText: /Publicado como versão|Site atualizado/u }).first())
     .toBeVisible();
 }
 
