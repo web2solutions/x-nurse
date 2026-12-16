@@ -65,6 +65,8 @@ export {
   categoryInputSchema,
   categoryListSchema,
   categorySchema,
+  compoundedProductInputSchema,
+  formulaComponentSchema,
   lifecycles,
   peptideGuideSchema,
   productFactsSchema,
@@ -77,6 +79,7 @@ export {
   productSchema,
   productTypes,
   publishedProductSchema,
+  reviewGroupProductInputSchema,
 } from './catalog';
 export type { PeptideGuide } from './peptide-guide';
 export {
@@ -84,8 +87,8 @@ export {
 } from './guide-insights';
 export type { GuideInsights } from './guide-insights';
 export type {
-  Category, CategoryInput, Lifecycle, Product, ProductIndex, ProductInput, ProductPublication,
-  ProductType, PublishedProduct,
+  Category, CategoryInput, CompoundedProductInput, FormulaComponent, Lifecycle, Product,
+  ProductIndex, ProductInput, ProductPublication, ProductType, PublishedProduct,
 } from './catalog';
 export {
   stackListSchema, stackMemberSchema, stackPaths, stackPhaseSchema, stackSchema, stackSummarySchema,

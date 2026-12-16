@@ -56,6 +56,19 @@ const numberOf = (data: FormData, name: string) => {
   return raw === '' ? null : Number(raw);
 };
 
+/** One component row of the new formula form (001/FR-006). */
+type ComponentDraft = { name: string; quantity: string; unit: string };
+
+const blankComponent = (): ComponentDraft => ({ name: '', quantity: '', unit: '' });
+
+/** The review and visibility state of a group's compounded product (decision 0019 item 17). */
+const formulaBadge = (product: Product): readonly ['default' | 'secondary' | 'warning', string] => {
+  if (product.lifecycle === 'published') {
+    return ['default', 'Publicada'];
+  }
+  return product.reviewedAt ? ['secondary', 'Privada do grupo'] : ['warning', 'Aguardando revisão'];
+};
+
 /** The group's inventory from the API (001/FR-007 to FR-009, FR-020, FR-046). */
 export function InventoryPage() {
   const { state } = useSession();
@@ -66,6 +79,9 @@ export function InventoryPage() {
   const [products, setProducts] = useState<Product[] | null | 'failed'>(null);
   const [protocols, setProtocols] = useState<Protocol[]>([]);
   const [adding, setAdding] = useState(false);
+  /** The new formula dialog (001/FR-006): a name and at least one component row. */
+  const [formulaOpen, setFormulaOpen] = useState(false);
+  const [components, setComponents] = useState<ComponentDraft[]>([blankComponent()]);
   /** The item being duplicated: the add form opens pre-filled and saves only on
    * confirm (FR-009). */
   const [draft, setDraft] = useState<InventoryItem | null>(null);
@@ -84,10 +100,11 @@ export function InventoryPage() {
   }, [token, view]);
 
   useEffect(() => { void load(); }, [load]);
+  // The household catalog (001/FR-006): the published catalog plus the group's own formulas.
   const loadProducts = useCallback(() => {
     setProducts(null);
-    void api.publicProducts().then(setProducts, () => setProducts('failed'));
-  }, []);
+    void api.appProducts(token).then(setProducts, () => setProducts('failed'));
+  }, [token]);
 
   useEffect(() => { loadProducts(); }, [loadProducts]);
 
@@ -159,8 +176,42 @@ export function InventoryPage() {
     void api.protocols(token).then(setProtocols, () => setProtocols([]));
   };
 
+  /** Creates the compounded product; only the group sees it until the review (0019 item 17). */
+  const saveFormula = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const name = String(data.get('formulaName') ?? '').trim();
+    const rows = components.map((row) => ({
+      name: row.name.trim(),
+      quantity: Number(row.quantity.replace(',', '.').trim()),
+      unit: row.unit.trim(),
+    }));
+    setError(null);
+    setNotice(null);
+    void (async () => {
+      try {
+        await api.createCompoundedProduct(token, { name, components: rows });
+        setNotice('Fórmula criada no catálogo do grupo. A equipe revisa antes de ela poder ser publicada.');
+        setFormulaOpen(false);
+        setComponents([blankComponent()]);
+        loadProducts();
+      } catch (problem) {
+        setError(failure(problem));
+      }
+    })();
+  };
+
+  const setComponent = (index: number, field: keyof ComponentDraft, value: string) => {
+    setComponents((rows) => rows.map(
+      (row, at) => (at === index ? { ...row, [field]: value } : row),
+    ));
+  };
+
   const target = action?.item;
   const catalog = Array.isArray(products) ? products : [];
+  // Stock items point at published products; the group's formulas wait for review and publish.
+  const published = catalog.filter((product) => product.lifecycle === 'published');
+  const formulas = catalog.filter((product) => product.compounded);
   const draftSlug = draft ? catalog.find((product) => product.id === draft.productId)?.slug ?? '' : '';
   const actionTitles = {
     use: `Registrar uso de ${target?.productName ?? ''}`,
@@ -202,7 +253,12 @@ export function InventoryPage() {
       <PageHeader
         title="Estoque"
         description={items ? `${items.length} ${items.length === 1 ? 'item' : 'itens'} ${view === 'archive' ? 'no arquivo' : 'ativos'}` : 'Carregando…'}
-        actions={<Button onClick={() => openAdd(null)}><Plus /> Adicionar item</Button>}
+        actions={(
+          <div className="flex gap-2">
+            <Button variant="secondary" data-testid="new-formula" onClick={() => { setComponents([blankComponent()]); setFormulaOpen(true); }}><Plus /> Nova fórmula</Button>
+            <Button onClick={() => openAdd(null)}><Plus /> Adicionar item</Button>
+          </div>
+        )}
       />
       <Tabs<View> label="Ver estoque" value={view} onChange={setView} tabs={[{ id: 'active', label: 'Ativos' }, { id: 'archive', label: 'Arquivo' }]} />
       {error ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
@@ -270,6 +326,38 @@ export function InventoryPage() {
         </Card>
       )}
 
+      {formulas.length > 0 ? (
+        <Card>
+          <section data-testid="group-formulas" className="space-y-3">
+            <h2 className="text-lg font-semibold">Fórmulas do grupo</h2>
+            <p className="text-sm text-muted">Produtos manipulados que o grupo criou. Só o grupo vê; a equipe revisa cada um antes de ele poder ser publicado.</p>
+            <Table>
+              <THead>
+                <TR>
+                  <TH>Fórmula</TH>
+                  <TH>Composição</TH>
+                  <TH>Estado</TH>
+                </TR>
+              </THead>
+              <TBody>
+                {formulas.map((formula) => {
+                  const [variant, label] = formulaBadge(formula);
+                  return (
+                    <TR key={formula.id} data-testid="formula-row">
+                      <TD className="font-medium">{formula.name}</TD>
+                      <TD className="text-sm" data-testid="formula-composition">
+                        {formula.components.map((component) => `${component.name} ${component.quantity.toLocaleString('pt-BR')} ${component.unit}`).join(' · ')}
+                      </TD>
+                      <TD><Badge variant={variant}>{label}</Badge></TD>
+                    </TR>
+                  );
+                })}
+              </TBody>
+            </Table>
+          </section>
+        </Card>
+      ) : null}
+
       <Dialog open={adding} onClose={() => setAdding(false)} title={draft ? 'Duplicar item' : 'Adicionar item'} description={draft ? 'Rascunho preenchido a partir do item. Nada é salvo até você confirmar.' : 'O item entra lacrado. O restante vem dos registros de uso.'}>
         {products === null ? (
           <p role="status" className="text-sm text-muted">Carregando produtos do catálogo…</p>
@@ -280,19 +368,19 @@ export function InventoryPage() {
             <Button type="button" size="sm" variant="secondary" onClick={loadProducts}>Tentar de novo</Button>
           </div>
         ) : null}
-        {Array.isArray(products) && products.length === 0 ? (
+        {Array.isArray(products) && published.length === 0 ? (
           <div data-testid="no-published-products" className="space-y-3 text-sm">
             <h3 className="font-semibold">Nenhum produto publicado no catálogo</h3>
             <p className="text-muted">Todo item do estoque aponta para um produto do catálogo. Ainda não há nenhum publicado, então não dá para adicionar itens agora. Assim que a equipe publicar um produto, ele aparece aqui.</p>
             <div className="flex justify-end"><Button type="button" variant="ghost" onClick={() => setAdding(false)}>Fechar</Button></div>
           </div>
         ) : null}
-        {catalog.length > 0 ? (
+        {published.length > 0 ? (
         <form key={draft?.id ?? 'new'} onSubmit={add} className="space-y-4">
           <Field label="Produto">{(id) => (
             <Select id={id} name="product" required defaultValue={draftSlug}>
               <option value="" disabled>Escolha</option>
-              {catalog.map((product) => (
+              {published.map((product) => (
                 <option key={product.id} value={product.slug}>{product.name}</option>
               ))}
             </Select>
@@ -341,6 +429,30 @@ export function InventoryPage() {
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={() => setAction(null)}>Cancelar</Button>
             <Button type="submit" variant={action?.kind === 'discard' ? 'destructive' : undefined}>{action ? actionButtons[action.kind] : ''}</Button>
+          </div>
+        </form>
+      </Dialog>
+
+      <Dialog open={formulaOpen} onClose={() => setFormulaOpen(false)} title="Nova fórmula" description="O produto manipulado entra no catálogo do grupo na hora. Só o grupo vê, até a equipe revisar.">
+        <form data-testid="formula-form" onSubmit={saveFormula} className="space-y-4">
+          <Field label="Nome da fórmula">{(id) => <Input id={id} name="formulaName" maxLength={160} required />}</Field>
+          <div className="space-y-3">
+            <p className="text-sm font-medium">Componentes</p>
+            {components.map((component, index) => (
+              // Rows stay positional: the formula keeps the order the person wrote.
+              <div key={index} data-testid="component-row" className="grid grid-cols-[1fr_7rem_7rem_auto] items-end gap-2">
+                <Field label={`Nome ${index + 1}`}>{(id) => <Input id={id} required maxLength={160} value={component.name} onChange={(event) => setComponent(index, 'name', event.target.value)} />}</Field>
+                <Field label={`Quantidade ${index + 1}`}>{(id) => <Input id={id} required {...decimal} value={component.quantity} onChange={(event) => setComponent(index, 'quantity', event.target.value)} />}</Field>
+                <Field label={`Unidade ${index + 1}`}>{(id) => <Input id={id} required maxLength={40} value={component.unit} onChange={(event) => setComponent(index, 'unit', event.target.value)} />}</Field>
+                <Button type="button" size="sm" variant="ghost" aria-label={`Remover componente ${index + 1}`} disabled={components.length === 1} onClick={() => setComponents((rows) => rows.filter((_, at) => at !== index))}><Trash2 /></Button>
+              </div>
+            ))}
+            <Button type="button" size="sm" variant="secondary" data-testid="add-component" onClick={() => setComponents((rows) => [...rows, blankComponent()])}><Plus /> Adicionar componente</Button>
+          </div>
+          <p className="text-xs text-subtle">Depois de revisada e publicada pela equipe, a fórmula pode entrar no estoque como qualquer produto do catálogo.</p>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="ghost" onClick={() => setFormulaOpen(false)}>Cancelar</Button>
+            <Button type="submit" data-testid="save-formula">Salvar fórmula</Button>
           </div>
         </form>
       </Dialog>

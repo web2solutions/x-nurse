@@ -71,6 +71,9 @@
   "packages/adapters/src/unit-of-work.ts": [
     "createUnitOfWork"
   ],
+  "packages/application/src/group-products.ts": [
+    "groupProductSlug"
+  ],
   "packages/application/src/member-local-day.ts": [
     "localDayIn"
   ],

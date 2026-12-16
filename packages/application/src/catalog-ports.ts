@@ -96,6 +96,16 @@ export type ProductDraft = {
   texts: ProductTexts;
 };
 
+/** One formula component of a compounded product (001 §8): name, quantity, and unit. */
+export type FormulaComponent = {
+  name: string;
+  quantity: number;
+  unit: string;
+};
+
+/** Who sees a product (decision 0019 item 17): only the creator group, or everyone. */
+export type ProductVisibility = 'group' | 'public';
+
 export type ProductRecord = ProductDraft & {
   id: string;
   lifecycle: Lifecycle;
@@ -104,6 +114,13 @@ export type ProductRecord = ProductDraft & {
   profile: ProductProfile;
   updatedAt: Date;
   publishedAt: Date | null;
+  /** A group-created compounded product and its review record (decision 0019 item 17). */
+  compounded: boolean;
+  visibility: ProductVisibility;
+  creatorGroupId: string | null;
+  reviewedBy: string | null;
+  reviewedAt: Date | null;
+  components: readonly FormulaComponent[];
   /** Persisted import document; the HTTP contract validates its public projection. */
   guide?: unknown;
   /** Internal provenance bit used to fail closed before a list summary exposes imported text. */
@@ -194,7 +211,43 @@ export interface CatalogStore {
   ): Promise<number>;
   /** Every publication of a product, newest first. */
   publicationHistory(id: string): Promise<ProductPublication[]>;
+  /**
+   * Group products waiting for review (decision 0019 item 17): compounded and still without
+   * a review record.
+   */
+  groupProductsForReview(): Promise<ProductRecord[]>;
+  /** Records the review of a group product: the visibility decided, who decided, and when. */
+  setReview(
+    id: string,
+    visibility: ProductVisibility,
+    reviewedBy: string,
+    at: Date,
+  ): Promise<'updated' | 'not_found'>;
   audit(row: AuditRow): Promise<void>;
+}
+
+/**
+ * Group-scoped catalog access (001/FR-006, decision 0019 item 17); every call runs as the
+ * customer database role with the group set, so row-level security scopes the reads and
+ * refuses an insert for another group.
+ */
+export interface GroupCatalogStore {
+  /**
+   * The household catalog: the published public catalog plus the group's own compounded
+   * products, with their composition.
+   */
+  householdProducts(groupId: string): Promise<ProductRecord[]>;
+  /** Inserts the group's compounded product and its formula components, in one transaction. */
+  createCompounded(
+    groupId: string,
+    product: {
+      id: string;
+      slug: string;
+      name: string;
+      createdAt: Date;
+    },
+    components: readonly FormulaComponent[],
+  ): Promise<'created' | 'slug_taken' | 'category_missing'>;
 }
 
 /** Public catalog reads; the database shows only published products to this role. */

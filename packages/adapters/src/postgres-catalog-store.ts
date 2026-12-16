@@ -1,14 +1,16 @@
 import { randomUUID } from 'node:crypto';
 import {
   CatalogProfile,
-  type CatalogStore, type CategoryRecord, type Lifecycle, type ProductDraft, type ProductProfile,
-  type ProductPublication, type ProductRecord, type ProductType, type PublicCatalogStore,
-  type SaveOutcome,
+  type CatalogStore, type CategoryRecord, type FormulaComponent, type GroupCatalogStore,
+  type Lifecycle, type ProductDraft, type ProductProfile,
+  type ProductPublication, type ProductRecord, type ProductType, type ProductVisibility,
+  type PublicCatalogStore, type SaveOutcome,
 } from '@x-nurse/application';
 import {
   catalogLanguages, productTextKinds, sanitizeAuditEvent, type AuditRow, type ProductTexts,
 } from '@x-nurse/domain';
 import type { Sequelize, Transaction } from 'sequelize';
+import { withGroup } from './group-access';
 
 type ProductRow = {
   id: string;
@@ -32,6 +34,11 @@ type ProductRow = {
   imported_at: Date | null;
   updated_at: Date;
   published_at: Date | null;
+  compounded: boolean;
+  creator_group_id: string | null;
+  visibility: ProductVisibility;
+  reviewed_by: string | null;
+  reviewed_at: Date | null;
   guide?: unknown;
   has_guide?: boolean;
   search_index?: Record<string, unknown> | null;
@@ -64,6 +71,10 @@ type ProfileRow = {
 
 type TextRow = { product_id: string; kind: string; language: string; body: string };
 
+type ComponentRow = {
+  product_id: string; name: string; quantity: string | number; unit: string;
+};
+
 type CategoryRow = {
   id: string; slug: string; name_en: string; name_pt: string; color: string | null;
 };
@@ -94,7 +105,7 @@ const searchIndexColumn = `CASE WHEN to_jsonb(products)->'guide' IS NULL AND NOT
 const productColumns = `id, slug, name, type, category_id, lifecycle, evidence_grade, safety_grade,
   regulatory_status, half_life, vial_size, common_dose, primary_route, storage_temperature,
   needs_refrigeration, sealed_shelf_days, reconstituted_shelf_days, content_origin, imported_at,
-  updated_at, published_at`;
+  updated_at, published_at, compounded, creator_group_id, visibility, reviewed_by, reviewed_at`;
 
 /** Reads a text[] back: the pg driver gives an array, PGlite gives the literal. */
 const textList = (value: string[] | string): string[] => {
@@ -144,6 +155,61 @@ export default class PostgresCatalogStore implements CatalogStore {
         false,
       )))[0] ?? null,
       categories: () => this.#as('app_public', (transaction) => this.#categories(transaction)),
+    };
+  }
+
+  /**
+   * The household catalog of one group (001/FR-006, decision 0019 item 17). Every call runs
+   * as app_customer with the group set, so row-level security scopes the reads to the public
+   * published catalog plus the group's own products and refuses a write for another group.
+   */
+  groupView(): GroupCatalogStore {
+    return {
+      householdProducts: (groupId) => withGroup(this.#sequelize, groupId, (transaction) => (
+        this.#products(
+          transaction,
+          `WHERE (lifecycle = 'published' AND visibility = 'public')
+             OR (compounded AND creator_group_id = :groupId AND lifecycle <> 'archived')`,
+          { groupId },
+          false,
+          false,
+        )
+      )),
+      createCompounded: (groupId, product, components) => withGroup(
+        this.#sequelize,
+        groupId,
+        async (transaction) => {
+          // The category join turns a missing seed category into an empty insert, which the
+          // use case reads as category_missing; a slug collision surfaces as 23505.
+          const written = await this.#query(
+            transaction,
+            `INSERT INTO products (id, slug, name, type, category_id, compounded,
+               creator_group_id, visibility, created_at, updated_at)
+             SELECT :id, :slug, :name, 'supplement', c.id, true, :groupId, 'group', :at, :at
+             FROM product_categories c WHERE c.slug = 'compounded'
+             RETURNING id`,
+            { ...product, at: product.createdAt, groupId },
+          );
+          if (written.length === 0) {
+            return 'category_missing';
+          }
+          await components.reduce(async (previous, component, position) => {
+            await previous;
+            await this.#query(
+              transaction,
+              `INSERT INTO product_formula_components (product_id, position, name, quantity, unit)
+               VALUES (:id, :position, :name, :quantity, :unit)`,
+              { id: product.id, position, ...component },
+            );
+          }, Promise.resolve());
+          return 'created';
+        },
+      ).catch((error: unknown) => {
+        if ((error as { parent?: { code?: string } }).parent?.code === '23505') {
+          return 'slug_taken' as const;
+        }
+        throw error instanceof Error ? error : new Error(String(error));
+      }),
     };
   }
 
@@ -345,6 +411,36 @@ export default class PostgresCatalogStore implements CatalogStore {
     }));
   }
 
+  /** Compounded products still without a review record (0019 item 17). */
+  groupProductsForReview(): Promise<ProductRecord[]> {
+    return this.#as('app_operator', (transaction) => this.#products(
+      transaction,
+      'WHERE compounded AND reviewed_at IS NULL',
+      {},
+      false,
+      true,
+    ));
+  }
+
+  /** Records the review: the visibility decided, who decided, and when (0019 item 17). */
+  async setReview(
+    id: string,
+    visibility: ProductVisibility,
+    reviewedBy: string,
+    at: Date,
+  ): Promise<'updated' | 'not_found'> {
+    const rows = await this.#as('app_operator', (transaction) => this.#query(
+      transaction,
+      `UPDATE products SET visibility = :visibility, reviewed_by = :reviewedBy,
+         reviewed_at = :at, updated_at = :at
+       WHERE id = :id RETURNING id`,
+      {
+        id, visibility, reviewedBy, at,
+      },
+    ));
+    return rows.length === 1 ? 'updated' : 'not_found';
+  }
+
   async audit(row: AuditRow): Promise<void> {
     const event = sanitizeAuditEvent({ ...row, id: randomUUID(), correlationId: randomUUID() });
     await this.#as('app_operator', (transaction) => this.#query(
@@ -387,7 +483,7 @@ export default class PostgresCatalogStore implements CatalogStore {
     }
     const ids = rows.map((row) => row.id);
     const notes = exposeNotes ? ', source_notes' : '';
-    const [texts, profiles] = await Promise.all([
+    const [texts, profiles, components] = await Promise.all([
       this.#query(
         transaction,
         'SELECT product_id, kind, language, body FROM product_texts WHERE product_id IN (:ids)',
@@ -404,11 +500,18 @@ export default class PostgresCatalogStore implements CatalogStore {
          FROM product_import_profiles WHERE product_id IN (:ids)`,
         { ids },
       ) as Promise<ProfileRow[]>,
+      this.#query(
+        transaction,
+        `SELECT product_id, name, quantity, unit FROM product_formula_components
+         WHERE product_id IN (:ids) ORDER BY position`,
+        { ids },
+      ) as Promise<ComponentRow[]>,
     ]);
     return rows.map((row) => PostgresCatalogStore.#record(
       row,
       texts.filter((text) => text.product_id === row.id),
       profiles.find((profile) => profile.product_id === row.id) ?? null,
+      components.filter((component) => component.product_id === row.id),
       exposeNotes,
     ));
   }
@@ -471,6 +574,7 @@ export default class PostgresCatalogStore implements CatalogStore {
     row: ProductRow,
     texts: TextRow[],
     profile: ProfileRow | null,
+    componentRows: ComponentRow[],
     exposeNotes: boolean,
   ): ProductRecord {
     const grouped: ProductTexts = {};
@@ -478,6 +582,11 @@ export default class PostgresCatalogStore implements CatalogStore {
       const kind = text.kind as keyof ProductTexts;
       grouped[kind] = { ...grouped[kind], [text.language]: text.body };
     });
+    const components: FormulaComponent[] = componentRows.map((component) => ({
+      name: component.name,
+      quantity: Number(component.quantity),
+      unit: component.unit,
+    }));
     return {
       id: row.id,
       slug: row.slug,
@@ -504,6 +613,12 @@ export default class PostgresCatalogStore implements CatalogStore {
       profile: PostgresCatalogStore.#profile(profile, exposeNotes),
       updatedAt: new Date(row.updated_at),
       publishedAt: row.published_at ? new Date(row.published_at) : null,
+      compounded: row.compounded,
+      visibility: row.visibility,
+      creatorGroupId: row.creator_group_id,
+      reviewedBy: row.reviewed_by,
+      reviewedAt: row.reviewed_at ? new Date(row.reviewed_at) : null,
+      components,
       ...(row.has_guide === true ? { hasGuide: true } : {}),
       ...(row.guide == null ? {} : { guide: row.guide }),
       ...(row.search_index == null ? {} : { searchIndex: row.search_index }),

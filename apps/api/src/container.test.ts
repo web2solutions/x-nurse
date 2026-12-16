@@ -746,8 +746,10 @@ describe('api composition root', () => {
       expect((await call('POST', '/v1/admin/catalog/categories', editor, {
         slug: 'recuperacao', nameEn: 'R', namePt: 'R', color: null,
       })).status).toBe(409);
+      // The migration seeds the `compounded` category of group products (0019 item 17),
+      // so the list holds it next to the one created above.
       expect(await (await call('GET', '/v1/admin/catalog/categories', editor)).json())
-        .toMatchObject({ categories: [{ slug: 'recuperacao' }] });
+        .toMatchObject({ categories: [{ slug: 'compounded' }, { slug: 'recuperacao' }] });
 
       const draft = {
         slug: 'bpc-157',
@@ -827,7 +829,7 @@ describe('api composition root', () => {
       expect(await (await call('GET', '/v1/public/catalog/products?type=peptide')).json())
         .toMatchObject({ products: [{ slug: 'bpc-157' }] });
       expect(await (await call('GET', '/v1/public/catalog/categories')).json())
-        .toMatchObject({ categories: [{ slug: 'recuperacao' }] });
+        .toMatchObject({ categories: [{ slug: 'compounded' }, { slug: 'recuperacao' }] });
 
       expect((await call('POST', `${path}/archive`, editor)).status).toBe(200);
       expect((await call('GET', '/v1/public/catalog/products/bpc-157')).status).toBe(404);

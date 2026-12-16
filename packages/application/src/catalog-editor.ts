@@ -3,7 +3,7 @@ import {
 } from '@x-nurse/domain';
 import type {
   CatalogStore, CategoryRecord, Lifecycle, ProductDraft, ProductPublication, ProductRecord,
-  ProductType,
+  ProductType, ProductVisibility,
 } from './catalog-ports';
 import type { Clock, IdSource } from './ports';
 import type SiteRefresh from './site-refresh';
@@ -215,6 +215,48 @@ export default class CatalogEditor {
     const siteRefresh = await this.#confirmSite();
     const result = await this.#reload(id);
     return result.status === 'ok' ? { ...result, siteRefresh } : result;
+  }
+
+  /**
+   * Group products waiting for review (decision 0019 item 17): every compounded product
+   * without a review record.
+   */
+  async groupProductsForReview(
+    operator: OperatorContext,
+  ): Promise<CatalogResult<ProductRecord[]>> {
+    if (!await this.#allowed(operator, 'catalog:read', 'group-products')) {
+      return { status: 'denied' };
+    }
+    return ok(await this.#store.groupProductsForReview());
+  }
+
+  /**
+   * The review of a group product (decision 0019 item 17): the catalog editor makes it public
+   * or keeps it private, and the decision records who reviewed it and when. Making it public
+   * does not publish it; it reaches the site only after a publish, like any other product.
+   */
+  async reviewGroupProduct(
+    operator: OperatorContext,
+    id: string,
+    visibility: ProductVisibility,
+  ): Promise<CatalogResult<ProductRecord>> {
+    if (!await this.#allowed(operator, 'catalog:write', `product:${id}:review`)) {
+      return { status: 'denied' };
+    }
+    const product = await this.#store.product(id);
+    if (!product || !product.compounded) {
+      return { status: 'not_found' };
+    }
+    const outcome = await this.#store.setReview(
+      id,
+      visibility,
+      operator.operatorId,
+      this.#clock.now(),
+    );
+    if (outcome === 'not_found') {
+      return { status: 'not_found' };
+    }
+    return this.#reload(id);
   }
 
   async #save(

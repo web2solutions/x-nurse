@@ -103,6 +103,7 @@ import {
   publishedProductSchema,
   type Category,
   type CategoryInput,
+  type CompoundedProductInput,
   type Lifecycle,
   type Product,
   type ProductInput,
@@ -455,6 +456,38 @@ export default class ApiClient {
     const path = catalogPath(catalogPaths.adminRestore, { id });
     const body = await this.#post(path, { version }, ApiClient.#bearer(token));
     return publishedProductSchema.parse(body);
+  }
+
+  /** Group products waiting for the catalog editor's review (decision 0019 item 17). */
+  async adminGroupProducts(token: string): Promise<Product[]> {
+    const body = await this.#get(catalogPaths.adminGroupProducts, token);
+    return productListSchema.parse(body).products;
+  }
+
+  /** Records the review of a group product: make it public or keep it private (0019 item 17). */
+  async reviewGroupProduct(
+    token: string,
+    id: string,
+    visibility: 'public' | 'group',
+  ): Promise<Product> {
+    const path = catalogPath(catalogPaths.adminReviewGroupProduct, { id });
+    const body = await this.#post(path, { visibility }, ApiClient.#bearer(token));
+    return productSchema.parse(body);
+  }
+
+  /**
+   * The household catalog (001/FR-006): the published public catalog plus the group's own
+   * compounded products, with their composition.
+   */
+  async appProducts(token: string): Promise<Product[]> {
+    const body = await this.#get(catalogPaths.appProducts, token);
+    return productListSchema.parse(body).products;
+  }
+
+  /** Creates a compounded product; only the group sees it until a review (0019 item 17). */
+  async createCompoundedProduct(token: string, input: CompoundedProductInput): Promise<Product> {
+    const body = await this.#post(catalogPaths.appProducts, input, ApiClient.#bearer(token));
+    return productSchema.parse(body);
   }
 
   /** One page of the audit trail (003/FR-018); the backend scopes it to the operator's role. */

@@ -100,6 +100,96 @@ function NewCategory({ onCreated, count }: { onCreated: () => void; count: numbe
   );
 }
 
+/**
+ * The review queue of group-created compounded products (decision 0019 item 17; XNU-174).
+ * The catalog editor sees each new group product with its composition and decides to make it
+ * public or keep it private; the decision records who reviewed it and when. A public product
+ * still reaches the site only after it is published, like any other product.
+ */
+export function GroupProductReview({ onChanged }: { onChanged: () => void }) {
+  const { session } = useOfficeSession();
+  const { t } = useLanguage();
+  const [pending, setPending] = useState<Product[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    if (!session) {
+      return;
+    }
+    try {
+      setPending(await api.adminGroupProducts(session.token));
+      setError(null);
+    } catch (failure) {
+      setError(catalogFailure(failure, t));
+    }
+  }, [session, t]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const decide = async (product: Product, visibility: 'public' | 'group') => {
+    if (!session) {
+      return;
+    }
+    setBusy(product.id);
+    setError(null);
+    try {
+      await api.reviewGroupProduct(session.token, product.id, visibility);
+      await load();
+      onChanged();
+    } catch (failure) {
+      setError(catalogFailure(failure, t));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  if (pending === null || pending.length === 0) {
+    return error ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p> : null;
+  }
+  return (
+    <Panel
+      testId="group-product-review"
+      title={t('Produtos de grupos para revisar', 'Group products to review')}
+      description={t(
+        'Produtos manipulados criados por grupos. Por padrão só o grupo vê; tornar público não publica — o produto entra no catálogo público só depois de publicado.',
+        'Compounded products created by groups. Only the group sees them by default; making one public does not publish it — it reaches the public catalog only after a publish.',
+      )}
+    >
+      {error ? <p role="alert" className="mt-3 text-sm text-danger">{error}</p> : null}
+      <ul className="space-y-3">
+        {pending.map((product) => (
+          <li key={product.id} data-testid="review-row" className="flex flex-wrap items-center gap-3 rounded-lg border border-border p-3">
+            <span className="min-w-0 flex-1">
+              <span className="block font-medium">{product.name}</span>
+              <span className="block text-sm text-muted" data-testid="review-composition">
+                {product.components.map((component) => `${component.name} ${component.quantity} ${component.unit}`).join(' · ')}
+              </span>
+            </span>
+            <Button
+              size="sm"
+              data-testid="review-approve"
+              disabled={busy === product.id}
+              onClick={() => { void decide(product, 'public'); }}
+            >
+              {t('Tornar público', 'Make public')}
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              data-testid="review-keep-private"
+              disabled={busy === product.id}
+              onClick={() => { void decide(product, 'group'); }}
+            >
+              {t('Manter privado', 'Keep private')}
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}
+
 /** The product catalog (003/FR-006): filters, a paged sortable table, and the editors' actions. */
 export function CatalogPage() {
   const { session } = useOfficeSession();
@@ -206,6 +296,7 @@ export function CatalogPage() {
         actions={writer ? <Link to="/catalogo/novo" className={buttonVariants()}><Plus /> {t('Novo produto', 'New product')}</Link> : null}
       />
       {error ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
+      {writer ? <GroupProductReview onChanged={() => { void load(); }} /> : null}
       <FilterBar label={t('Filtros do catálogo', 'Catalog filters')}>
         <FilterField label={t('Buscar por nome ou slug', 'Search by name or slug')} grow>
           {(id) => (
