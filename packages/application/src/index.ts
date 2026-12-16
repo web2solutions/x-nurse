@@ -53,10 +53,13 @@ export type {
 } from './audit-query';
 export type {
   CatalogSnapshotDraft, CatalogSnapshotReport, CatalogSnapshotStore, CatalogStore, CategoryRecord,
-  Lifecycle, ProductDraft, ProductFacts, ProductProfile, ProductPublication, ProductRecord,
-  ProductType, PublicCatalogStore, SaveOutcome,
+  FormulaComponent, GroupCatalogStore, Lifecycle, ProductDraft, ProductFacts, ProductProfile,
+  ProductPublication, ProductRecord, ProductType, ProductVisibility, PublicCatalogStore,
+  SaveOutcome,
 } from './catalog-ports';
 export { CatalogProfile } from './catalog-ports';
+export { default as GroupProducts, groupProductSlug } from './group-products';
+export type { CompoundedProductInput, GroupProductResult } from './group-products';
 export type {
   StackCatalogStore, StackDraft, StackMemberDraft, StackMemberView, StackPhaseDraft, StackSpan,
   StackSummary, StackView, StackWriteReport,

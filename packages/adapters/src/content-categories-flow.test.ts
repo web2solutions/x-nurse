@@ -55,7 +55,10 @@ describe('content categories on Postgres (003/FR-027)', () => {
       { replacements: { id: randomUUID(), category: made.category.id } },
     );
     const listed = await categories.list(support, 'product');
-    expect(listed.status === 'ok' && listed.categories.map((entry) => entry.usage)).toEqual([1]);
+    // The migration seeds the `compounded` category of group products (0019 item 17);
+    // the usage assertion targets the category this test created.
+    expect(listed.status === 'ok'
+      && listed.categories.find((entry) => entry.id === made.category.id)?.usage).toBe(1);
     await expect(categories.remove(editor, 'product', made.category.id))
       .resolves.toEqual({ status: 'conflict', code: 'category_in_use' });
 

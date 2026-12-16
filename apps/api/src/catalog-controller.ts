@@ -4,7 +4,8 @@ import type {
 } from '@x-nurse/application';
 import {
   categoryInputSchema, lifecycles, peptideGuideSchema, productInputSchema,
-  productRestoreInputSchema, productTypes, type Lifecycle, type ProductType,
+  productRestoreInputSchema, productTypes, reviewGroupProductInputSchema,
+  type Lifecycle, type ProductType,
 } from '@x-nurse/contracts';
 import type { z } from 'zod';
 import { addressOf, type ApiRequest, type ApiResponse } from './router';
@@ -143,6 +144,33 @@ export default class CatalogController {
     ));
   }
 
+  /** GET /v1/admin/catalog/group-products — the review queue of group products (0019 item 17). */
+  async groupProductsForReview(request: ApiRequest): Promise<ApiResponse> {
+    return this.#operator(request, async (operator) => CatalogController.#answer(
+      await this.#catalog.groupProductsForReview(operator),
+      (products) => ({ products: products.map(CatalogController.#product) }),
+    ));
+  }
+
+  /**
+   * POST /v1/admin/catalog/products/:id/review — records the review of a group product:
+   * make it public or keep it private, with who and when (0019 item 17).
+   */
+  async reviewGroupProduct(request: ApiRequest): Promise<ApiResponse> {
+    const input = reviewGroupProductInputSchema.safeParse(request.body);
+    if (!input.success) {
+      return fail(400, 'validation_failed', CatalogController.#fields(input.error.issues));
+    }
+    return this.#operator(request, async (operator) => CatalogController.#answer(
+      await this.#catalog.reviewGroupProduct(
+        operator,
+        request.params?.id ?? '',
+        input.data.visibility,
+      ),
+      CatalogController.#product,
+    ));
+  }
+
   async publicProducts(request: ApiRequest): Promise<ApiResponse> {
     const products = await this.#public.publishedProducts(CatalogController.#type(request.query.get('type')));
     return {
@@ -270,6 +298,12 @@ export default class CatalogController {
       texts: product.texts,
       updatedAt: product.updatedAt.toISOString(),
       publishedAt: product.publishedAt ? product.publishedAt.toISOString() : null,
+      compounded: product.compounded,
+      visibility: product.visibility,
+      creatorGroupId: product.creatorGroupId,
+      reviewedBy: product.reviewedBy,
+      reviewedAt: product.reviewedAt ? product.reviewedAt.toISOString() : null,
+      components: product.components,
     };
   }
 

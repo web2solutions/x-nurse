@@ -125,6 +125,13 @@ export const productIndexSchema = z.object({
   hasStructure: z.boolean(),
 });
 
+/** One formula component of a compounded product (001 §8): name, quantity, unit, all required. */
+export const formulaComponentSchema = z.object({
+  name: text(160).min(1),
+  quantity: z.number().positive().max(1_000_000),
+  unit: text(40).min(1),
+});
+
 export const productSchema = productInputSchema.extend({
   id: z.string(),
   categoryId: z.string().min(1).max(64).nullable(),
@@ -158,10 +165,28 @@ export const productSchema = productInputSchema.extend({
   publishedAt: z.string().nullable(),
   guide: peptideGuideSchema.optional(),
   index: productIndexSchema.optional(),
+  // Group-created product fields (decision 0019 item 17); absent on an old payload.
+  compounded: z.boolean().default(false),
+  visibility: z.enum(['group', 'public']).default('public'),
+  creatorGroupId: z.string().nullable().default(null),
+  reviewedBy: z.string().nullable().default(null),
+  reviewedAt: z.string().nullable().default(null),
+  components: z.array(formulaComponentSchema).default([]),
 });
 
 export const productListSchema = z.object({ products: z.array(productSchema) });
 export const categoryListSchema = z.object({ categories: z.array(categorySchema) });
+
+/** What a customer writes to create a compounded product for the household catalog (001/FR-006). */
+export const compoundedProductInputSchema = z.object({
+  name: text(160).min(1),
+  components: z.array(formulaComponentSchema).min(1).max(40),
+});
+
+/** The catalog editor's review of a group product (decision 0019 item 17). */
+export const reviewGroupProductInputSchema = z.object({
+  visibility: z.enum(['public', 'group']),
+});
 
 /** A publish or archive answer: the product plus the site refresh state (002/FR-024). */
 export const publishedProductSchema = productSchema.extend({
@@ -192,6 +217,8 @@ export const productRestoreInputSchema = z.object({
 
 export type CategoryInput = z.infer<typeof categoryInputSchema>;
 export type Category = z.infer<typeof categorySchema>;
+export type FormulaComponent = z.infer<typeof formulaComponentSchema>;
+export type CompoundedProductInput = z.input<typeof compoundedProductInputSchema>;
 export type ProductInput = z.input<typeof productInputSchema>;
 export type Product = z.infer<typeof productSchema>;
 export type PublishedProduct = z.infer<typeof publishedProductSchema>;
@@ -208,6 +235,9 @@ export const catalogPaths = {
   adminArchive: '/v1/admin/catalog/products/:id/archive',
   adminHistory: '/v1/admin/catalog/products/:id/history',
   adminRestore: '/v1/admin/catalog/products/:id/restore',
+  adminGroupProducts: '/v1/admin/catalog/group-products',
+  adminReviewGroupProduct: '/v1/admin/catalog/products/:id/review',
+  appProducts: '/v1/app/products',
   publicProducts: '/v1/public/catalog/products',
   publicProduct: '/v1/public/catalog/products/:slug',
   publicCategories: '/v1/public/catalog/categories',

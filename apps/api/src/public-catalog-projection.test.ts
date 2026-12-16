@@ -38,6 +38,12 @@ const product = (overrides: Partial<ProductRecord> = {}): ProductRecord => ({
   contentOrigin: overrides.contentOrigin ?? 'operator',
   importedAt: overrides.importedAt ?? null,
   profile: overrides.profile ?? CatalogProfile.blank(),
+  compounded: overrides.compounded ?? false,
+  visibility: overrides.visibility ?? 'public',
+  creatorGroupId: overrides.creatorGroupId ?? null,
+  reviewedBy: overrides.reviewedBy ?? null,
+  reviewedAt: overrides.reviewedAt ?? null,
+  components: overrides.components ?? [],
 });
 
 const guard = (blocked: string) => new PublicNameGuard([blocked]);

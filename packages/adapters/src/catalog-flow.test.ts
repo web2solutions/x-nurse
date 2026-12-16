@@ -85,7 +85,8 @@ describe('catalog on Postgres (XNU-80, 003/FR-005..FR-008, 005/FR-019, FR-023)',
     expect(shown).not.toHaveProperty('guide');
     await expect(store.publicView().publishedProducts('peptide')).resolves.toHaveLength(1);
     await expect(store.publicView().publishedProducts('supplement')).resolves.toHaveLength(0);
-    await expect(store.publicView().categories()).resolves.toHaveLength(1);
+    // The migration seeds the `compounded` category of group products (0019 item 17).
+    await expect(store.publicView().categories()).resolves.toHaveLength(2);
 
     await expect(catalog.archive(editor, id)).resolves.toMatchObject({ value: { lifecycle: 'archived' } });
     await expect(store.publicView().publishedProducts()).resolves.toEqual([]);
@@ -234,7 +235,11 @@ describe('catalog on Postgres (XNU-80, 003/FR-005..FR-008, 005/FR-019, FR-023)',
     await expect(catalog.createCategory(finance, {
       slug: 'x', nameEn: 'X', namePt: 'X', color: null,
     })).resolves.toEqual({ status: 'denied' });
-    await expect(catalog.categories(editor)).resolves.toEqual({ status: 'ok', value: [] });
+    // Only the seeded `compounded` category of group products exists (0019 item 17).
+    await expect(catalog.categories(editor)).resolves.toMatchObject({
+      status: 'ok',
+      value: [{ slug: 'compounded', nameEn: 'Compounded', namePt: 'Manipulados' }],
+    });
     const [rows] = await database.query('SELECT action, result, target FROM audit_events ORDER BY action, result');
     expect(rows).toEqual([
       { action: 'catalog:read', result: 'allowed', target: 'categories' },

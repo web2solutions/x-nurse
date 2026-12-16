@@ -24,7 +24,7 @@ import {
   ComparisonPairs, LegalDocuments, AffiliateDesk, OperationsDesk, TrainingSessions,
   AffiliateProgram, SiteRefresh, HourlyRateRefresh,
   CustomerSessions, CustomerSignUp, DashboardSummary, DoseSchedule, GroupMembers,
-  GroupSettingsEditor, AlertPreferences, DeviceAlerts, GroupFeed,
+  GroupSettingsEditor, AlertPreferences, DeviceAlerts, GroupFeed, GroupProducts,
   HealthReveals, InventoryKeeper, MemberDirectory, OperatorAdmin, OperatorSignIn, ProfileBook,
   LabBook, OrderDesk, ProgressBook, ProtocolDesk, SharingDesk,
   type AuthPorts,
@@ -62,6 +62,7 @@ import AffiliateProgramController from './affiliate-program-controller';
 import RevealController from './reveal-controller';
 import HealthController from './health-controller';
 import CustomerGate from './customer-gate';
+import GroupProductsController from './group-products-controller';
 import InventoryController from './inventory-controller';
 import NutritionController from './nutrition-controller';
 import ScheduleController from './schedule-controller';
@@ -311,6 +312,12 @@ export default class Container {
       ),
       gate,
     );
+    // The household catalog (001/FR-006, decision 0019 item 17): group reads and compounded
+    // product creation run as the customer role, scoped to the group by row-level security.
+    const groupProducts = new GroupProductsController(
+      new GroupProducts(catalogStore.groupView(), clock, ports.ids),
+      gate,
+    );
     const doseSchedule = new DoseSchedule(scheduleStore, inventoryStore, clock, ports.ids);
     // The five coming-soon modules of 012: files sealed in Postgres (decision 0025) with
     // one-hour signed download grants, then progress, labs, orders, and sharing on top.
@@ -465,6 +472,10 @@ export default class Container {
       .add('POST', catalogPaths.adminArchive, (request) => catalog.archive(request))
       .add('GET', catalogPaths.adminHistory, (request) => catalog.history(request))
       .add('POST', catalogPaths.adminRestore, (request) => catalog.restore(request))
+      .add('GET', catalogPaths.adminGroupProducts, (request) => catalog.groupProductsForReview(request))
+      .add('POST', catalogPaths.adminReviewGroupProduct, (request) => catalog.reviewGroupProduct(request))
+      .add('GET', catalogPaths.appProducts, (request) => groupProducts.list(request))
+      .add('POST', catalogPaths.appProducts, (request) => groupProducts.create(request))
       .add('GET', catalogPaths.publicProducts, (request) => catalog.publicProducts(request))
       .add('GET', catalogPaths.publicProduct, (request) => catalog.publicProduct(request))
       .add('GET', catalogPaths.publicCategories, () => catalog.publicCategories())
