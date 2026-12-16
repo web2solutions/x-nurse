@@ -108,7 +108,7 @@ People who self-administer these substances, or who look after someone in their 
 | FR-035 | The period's spending sums orders and inventory costs, by month and by year. | Must |
 | FR-036 | News items have a title, date, source, summary, and destination, and only those fields. The public feed exists and the same feed opens inside the account. | Must |
 | FR-037 | An affiliate has a code, link, clicks, commissions, and payout requests. No price coupon. The commission is created when someone signs up through the link. Commission: pending, approved, rejected, or paid. Payout: requested, approved, rejected, or paid. | Must |
-| FR-038 | The day's doses are grouped into routine windows. The person confirms or rejects the whole window. | Must |
+| FR-038 | The day's doses are grouped into routine windows. The person confirms or rejects the whole window. A window has a name, a start time, an end time, and an order (decision 0019 item 20). The group's windows — initially morning 00:00–12:00, afternoon 12:00–18:00, and evening 18:00–24:00 — are the default for every member; windows a member defines replace the group's for that member. A protocol may point at one window, and then its doses belong to that window; otherwise a dose belongs to the window containing its due time, and to none when no window contains it. In assume-taken mode a pending dose closes at the end of its window (FR-003); a dose with no window still closes at the end of the local day (decision 0010). | Must |
 | FR-039 | Several uses of the same member, at the same time, can form a combined injection: one shot, several products, one deduction per product, one site, and one note. | Must |
 | FR-040 | The person sends a photo or PDF of a lab result, or types the result. The file and the values belong to the member. There is no closed list of analytes: the person confirms any analyte, with value and unit. Total testosterone accepts ng/dL, ng/mL, and nmol/L. Automatic reading saves only what the person confirms: the reading is produced on our own backend, is never sent to an outside model, and is kept as a sealed lab result proposal (§8) for at most 5 days so the person can finish it later; the proposal is deleted when it is confirmed, discarded, or expired, and nothing counts it as customer data until confirmation. A confirmed result records its origin: typed, or confirmed from a proposal. No operator reads a proposal except through a reveal. There is no course-of-action text. | Must |
 | FR-041 | Every fixed interface text exists in English and in Portuguese. The person switches the language. Text they wrote themselves stays as written. | Must |
@@ -176,6 +176,8 @@ People who self-administer these substances, or who look after someone in their 
 - **AC-036.1** — Given a published news item, when a visitor opens the public feed, then they see title, date, source, and summary.
 - **AC-037.1** — Given an affiliate, when another person opens their link, then the click is recorded for that affiliate.
 - **AC-038.1** — Given three doses in the same window, when the person confirms the window, then all three become taken.
+- **AC-038.2** — Given assume-taken mode and a dose whose window has already ended on the current day, when the schedule is read, then that dose becomes taken while a dose in a window still open stays pending.
+- **AC-038.3** — Given a member with windows of their own, when their day is planned, then their doses group by their own windows while the other members keep the group's windows.
 - **AC-039.1** — Given two uses grouped in an injection, when the person confirms the shot, then each product deducts its own quantity and both entries point to the same group.
 - **AC-040.1** — Given a lab result photo, when the reading returns values, then nothing is saved until the person confirms, and the record contains no course-of-action recommendation.
 - **AC-040.2** — Given a lab file sent for automatic reading, when the person comes back within 5 days, then the sealed proposal is still there with its proposed values, and confirming it stores the result with the origin "confirmed from a proposal" and deletes the proposal.
@@ -441,7 +443,7 @@ The person edits or deletes an entry. Deleting reverses its effect on the remain
 
 | Attribute | Rule |
 | --- | --- |
-| Name, start time, end time, order | Required. Initial windows: morning, afternoon, evening |
+| Name, start time, end time, order | Required. Initial windows: morning 00:00–12:00, afternoon 12:00–18:00, evening 18:00–24:00 |
 | Group or member | A group's windows are the default for every member. A member's own windows replace the group's for that member |
 | Protocol | Points at one window. A dose ends at its window's end |
 
@@ -633,3 +635,4 @@ Nothing is open in this spec.
 | 2026-12-10 | SARMs and supplies are imported, and a stack is an informative entity rather than a product (spec 006, FR-024) | Grok for Eduardo Almeida |
 | 2026-12-11 | Owner answered the data-model gaps (decision 0019): account sign-in attributes, routine windows of group and member, member injection sites, sealed lab result proposals, news item fields, affiliate decision fields, versioned legal acceptance, and four required formula component attributes. | Claude Code for Eduardo Almeida |
 | 2026-12-16 | Amendment from decision 0019 item 19 (XNU-176): FR-040 spells out the sealed lab result proposal lifecycle — read on our backend, kept sealed at most 5 days, deleted on confirm, discard, or expiry, origin recorded on the confirmed result, operator access only through a reveal — with AC-040.2 and AC-040.3. | Kimi for Eduardo Almeida |
+| 2026-12-16 | Amendment from decision 0019 item 20 (XNU-177): FR-038 spells out the routine window lifecycle — the initial group windows with their times, the member override, the protocol pointing at one window, the dose deriving its window from the protocol or from its due time, and the assume-taken close at the window end replacing the decision 0010 end-of-day default for doses with a window — with AC-038.2 and AC-038.3. | Kimi for Eduardo Almeida |

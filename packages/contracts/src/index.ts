@@ -130,12 +130,16 @@ export {
   newProtocolSchema,
   protocolListSchema,
   protocolSchema,
+  routineWindowSchema,
+  saveWindowsSchema,
   schedulePaths,
   todaySchema,
+  windowDecisionSchema,
+  windowsListSchema,
 } from './schedule';
 export type {
   Adherence, Adjustment, AdjustmentReason, Dose, EditProtocol, NewProtocol, Protocol,
-  ProtocolDetail, Today,
+  ProtocolDetail, RoutineWindow, SaveWindows, Today,
 } from './schedule';
 export {
   addInjectionSiteSchema,

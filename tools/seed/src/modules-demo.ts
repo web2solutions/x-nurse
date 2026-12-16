@@ -182,7 +182,13 @@ export default class ModulesDemo {
     const bpc = await itemOf('bpc-157');
     const testosterone = await itemOf('testosterone');
     requireSeedStep(bpc !== null && testosterone !== null, 'seed: module demo stock is missing.');
-    const schedule = new DoseSchedule(scheduleStore, inventoryStore, this.#clock, this.#ids);
+    const schedule = new DoseSchedule(
+      scheduleStore,
+      inventoryStore,
+      this.#clock,
+      this.#ids,
+      scheduleStore,
+    );
     const createdA = await schedule.create(customer, {
       itemId: bpc.id,
       doseMg: 0.5,

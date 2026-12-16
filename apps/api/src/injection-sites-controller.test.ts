@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import type {
   CustomerContext, CustomerSessions, DeskResult, DoseSchedule, InjectionSites, ProtocolDesk,
+  RoutineWindows,
 } from '@x-nurse/application';
 import type { AccessReader } from './auth-controller';
 import CustomerGate from './customer-gate';
@@ -50,10 +51,11 @@ describe('injection-sites controller refusals (XNU-175)', () => {
 describe('schedule controller validation branches (XNU-175)', () => {
   const schedule = {} as unknown as DoseSchedule;
   const sites = {} as unknown as InjectionSites;
+  const windows = {} as unknown as RoutineWindows;
 
   it('answers 400 validation_failed on a confirm body with a non-uuid siteId', async () => {
     const desk = {} as unknown as ProtocolDesk;
-    const controller = new ScheduleController(schedule, sites, desk, gate);
+    const controller = new ScheduleController(schedule, sites, desk, windows, gate);
     const answer = await controller.decide(request({ siteId: 'not-a-uuid' }), 'confirm');
     expect(answer.status).toBe(400);
     expect(answer.body).toMatchObject({ code: 'validation_failed', fields: ['siteId'] });
@@ -62,7 +64,7 @@ describe('schedule controller validation branches (XNU-175)', () => {
   it('answers 409 with the desk refusal code when the detail edit is refused', async () => {
     const refused: DeskResult<unknown> = { status: 'refused', code: 'not_editable' };
     const desk = { updateDetail: () => Promise.resolve(refused) } as unknown as ProtocolDesk;
-    const controller = new ScheduleController(schedule, sites, desk, gate);
+    const controller = new ScheduleController(schedule, sites, desk, windows, gate);
     const answer = await controller.detail(request({ description: 'ajuste' }));
     expect(answer).toEqual({ status: 409, body: { code: 'not_editable', fields: [] } });
   });

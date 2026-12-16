@@ -129,7 +129,7 @@ describe('member-owned injection sites on Postgres (XNU-175, 001/FR-022, FR-044,
       ids,
       scheduleStore,
     );
-    schedule = new DoseSchedule(scheduleStore, inventoryStore, clock, ids);
+    schedule = new DoseSchedule(scheduleStore, inventoryStore, clock, ids, scheduleStore);
     sites = new InjectionSites(new PostgresInjectionSiteStore(database), schedule, ids);
   }, 60_000);
 

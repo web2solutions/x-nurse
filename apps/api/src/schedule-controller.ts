@@ -1,12 +1,12 @@
 import { createHash } from 'node:crypto';
 import type {
   DeskResult, DoseSchedule, IdempotencyDeps, InjectionSiteRefused, InjectionSites, ProtocolDesk,
-  ScheduleResult,
+  RoutineWindowRecord, RoutineWindows, ScheduleResult, WindowsResult,
 } from '@x-nurse/application';
 import { idempotencyHeader, runOnce } from '@x-nurse/application';
 import {
   batchSchema, confirmDoseSchema, editDoseSchema, editProtocolDetailSchema, editProtocolSchema,
-  newProtocolSchema,
+  newProtocolSchema, saveWindowsSchema,
 } from '@x-nurse/contracts';
 import CustomerGate from './customer-gate';
 import type { ApiRequest, ApiResponse } from './router';
@@ -32,6 +32,8 @@ export default class ScheduleController {
 
   readonly #desk: ProtocolDesk;
 
+  readonly #windows: RoutineWindows;
+
   readonly #gate: CustomerGate;
 
   readonly #idempotency: IdempotencyDeps | null;
@@ -40,12 +42,14 @@ export default class ScheduleController {
     schedule: DoseSchedule,
     sites: InjectionSites,
     desk: ProtocolDesk,
+    windows: RoutineWindows,
     gate: CustomerGate,
     idempotency: IdempotencyDeps | null = null,
   ) {
     this.#schedule = schedule;
     this.#sites = sites;
     this.#desk = desk;
+    this.#windows = windows;
     this.#gate = gate;
     this.#idempotency = idempotency;
   }
@@ -199,6 +203,53 @@ export default class ScheduleController {
       }
       return ScheduleController.#answer(outcome.value);
     }, 'member');
+  }
+
+  /** The routine windows ruling the signed-in member (001/FR-038). */
+  windows(request: ApiRequest): Promise<ApiResponse> {
+    return this.#gate.run(request, async (customer) => ({
+      status: 200, body: await this.#windows.list(customer),
+    }), 'member');
+  }
+
+  /** Replaces the member's own window set (AC-038.3); an empty set removes the override. */
+  saveWindows(request: ApiRequest): Promise<ApiResponse> {
+    return this.#gate.run(request, async (customer) => {
+      const input = saveWindowsSchema.safeParse(request.body);
+      if (!input.success) {
+        return fail(400, 'validation_failed', CustomerGate.fields(input.error.issues));
+      }
+      return ScheduleController.#windowsAnswer(
+        await this.#windows.saveOwn(customer, input.data.windows),
+      );
+    }, 'member');
+  }
+
+  /** Replaces the group's window set; the gate keeps the route owner-only. */
+  saveGroupWindows(request: ApiRequest): Promise<ApiResponse> {
+    return this.#gate.run(request, async (customer) => {
+      const input = saveWindowsSchema.safeParse(request.body);
+      if (!input.success) {
+        return fail(400, 'validation_failed', CustomerGate.fields(input.error.issues));
+      }
+      return ScheduleController.#windowsAnswer(
+        await this.#windows.saveGroup(customer, input.data.windows),
+      );
+    });
+  }
+
+  /** Confirms or rejects every pending dose of one window on the day (AC-038.1). */
+  decideWindow(request: ApiRequest, action: 'confirm' | 'reject'): Promise<ApiResponse> {
+    return this.#gate.run(request, async (customer) => ScheduleController.#answer(
+      await this.#schedule.decideWindow(customer, request.params?.id ?? '', action),
+    ), 'member');
+  }
+
+  static #windowsAnswer(result: WindowsResult<RoutineWindowRecord[]>): ApiResponse {
+    if (result.status === 'ok') {
+      return { status: 200, body: { windows: result.value } };
+    }
+    return fail(result.code === 'owner_only' ? 403 : 409, result.code);
   }
 
   static #answer<T>(

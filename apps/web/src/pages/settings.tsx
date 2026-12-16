@@ -3,9 +3,12 @@ import {
 } from 'react';
 import { useNavigate } from 'react-router';
 import {
+  Plus, Trash2,
+} from 'lucide-react';
+import {
   Button, Card, CardContent, CardHeader, CardTitle, Dialog, Field, Input, PageHeader, Select,
 } from '@x-nurse/ui';
-import { ApiFailure, type GroupSettings } from '@x-nurse/contracts';
+import { ApiFailure, type GroupSettings, type RoutineWindow } from '@x-nurse/contracts';
 import { api } from '../api';
 import { useSession } from '../session';
 
@@ -17,6 +20,25 @@ const failure = (error: unknown) => {
   return 'Não foi possível concluir. Tente de novo.';
 };
 
+const windowFailure = (error: unknown) => {
+  const code = error instanceof ApiFailure ? error.code : '';
+  if (code === 'window_invalid') return 'Janelas inválidas: revise sobreposição e a ordem dos horários.';
+  if (code === 'windows_required') return 'O grupo precisa de ao menos uma janela.';
+  if (code === 'validation_failed') return 'Revise nomes e horários (HH:MM; o fim pode ser 24:00).';
+  if (code === 'owner_only') return 'Somente o dono do grupo muda as janelas do grupo.';
+  if (code === 'unauthorized') return 'Sua sessão terminou. Entre de novo.';
+  return 'Não foi possível concluir. Tente de novo.';
+};
+
+type WindowRow = { key: string; name: string; startsAt: string; endsAt: string };
+
+const rowsOf = (windows: RoutineWindow[]): WindowRow[] => windows.map((window) => ({
+  key: window.id,
+  name: window.name,
+  startsAt: window.startsAt,
+  endsAt: window.endsAt,
+}));
+
 /** The group's name, time zone, and confirmation mode (001/FR-003, decision 0010). */
 export function SettingsPage() {
   const { state, signOut } = useSession();
@@ -27,6 +49,11 @@ export function SettingsPage() {
   const [error, setError] = useState<string | null>(null);
   const [closing, setClosing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  // The routine windows (001/FR-038): the owner edits the group's set; another member edits
+  // the own override, and an empty override returns the member to the group's (AC-038.3).
+  const [windowsOwner, setWindowsOwner] = useState(false);
+  const [ownWindows, setOwnWindows] = useState(false);
+  const [windowRows, setWindowRows] = useState<WindowRow[] | null>(null);
 
   useEffect(() => {
     // A late answer of an earlier load must not overwrite what the person already chose.
@@ -37,6 +64,20 @@ export function SettingsPage() {
         setMode(settings.confirmationMode);
       }
     }, (problem: unknown) => { if (current) setError(failure(problem)); });
+    // The stock read doubles as the owner check, as on the Today page (decision 0011).
+    Promise.all([
+      api.windows(token),
+      api.inventory(token, false).then(() => true, (problem: unknown) => {
+        if (problem instanceof ApiFailure && problem.code === 'owner_only') return false;
+        throw problem;
+      }),
+    ]).then(([routine, owner]) => {
+      if (current) {
+        setWindowsOwner(owner);
+        setOwnWindows(routine.own);
+        setWindowRows(rowsOf(routine.windows));
+      }
+    }, (problem: unknown) => { if (current) setError(windowFailure(problem)); });
     return () => { current = false; };
   }, [token]);
 
@@ -58,6 +99,40 @@ export function SettingsPage() {
       setSaved(settings);
       setNotice('Configurações salvas.');
     }, (problem: unknown) => setError(failure(problem)));
+  };
+
+  const changeRow = (index: number, field: keyof WindowRow, value: string) => {
+    setWindowRows((rows) => (rows ?? []).map((row, at) => (
+      at === index ? { ...row, [field]: value } : row
+    )));
+  };
+
+  const saveWindows = () => {
+    const rows = (windowRows ?? []).map((row) => ({
+      name: row.name.trim(),
+      startsAt: row.startsAt,
+      endsAt: row.endsAt,
+    }));
+    setError(null);
+    setNotice(null);
+    const call = windowsOwner
+      ? api.saveGroupWindows(token, rows)
+      : api.saveWindows(token, rows);
+    void call.then((windows) => {
+      setOwnWindows(!windowsOwner && rows.length > 0);
+      setWindowRows(rowsOf(windows));
+      setNotice(windowsOwner ? 'Janelas do grupo salvas.' : 'Suas janelas foram salvas.');
+    }, (problem: unknown) => setError(windowFailure(problem)));
+  };
+
+  const dropOwnWindows = () => {
+    setError(null);
+    setNotice(null);
+    void api.saveWindows(token, []).then((windows) => {
+      setOwnWindows(false);
+      setWindowRows(rowsOf(windows));
+      setNotice('Você voltou a usar as janelas do grupo.');
+    }, (problem: unknown) => setError(windowFailure(problem)));
   };
 
   return (
@@ -93,6 +168,63 @@ export function SettingsPage() {
               </fieldset>
               <div className="flex justify-end"><Button type="submit">Salvar configurações</Button></div>
             </form>
+          </CardContent>
+        </Card>
+      ) : null}
+      {windowRows ? (
+        <Card>
+          <CardHeader><CardTitle>Janelas da rotina</CardTitle></CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-sm text-subtle">
+              Cada dose entra na janela do seu horário e, no modo «Assumir como feita», fecha no fim
+              da janela. O fim é exclusivo; use 24:00 para a meia-noite.
+            </p>
+            {!windowsOwner && ownWindows ? (
+              <p className="rounded-lg border border-accent/30 bg-accent/10 p-3 text-sm">Você usa janelas próprias, no lugar das do grupo.</p>
+            ) : null}
+            {!windowsOwner && !ownWindows ? (
+              <p className="rounded-lg border border-border bg-surface p-3 text-sm text-subtle">Estas são as janelas do grupo. Ao salvar, você cria janelas próprias só para você.</p>
+            ) : null}
+            <ol className="space-y-2">
+              {windowRows.map((row, index) => (
+                <li key={row.key} data-testid="window-row" className="flex flex-wrap items-center gap-2">
+                  <Input aria-label={`Nome da janela ${index + 1}`} className="w-36" maxLength={40} value={row.name} onChange={(event) => changeRow(index, 'name', event.currentTarget.value)} />
+                  <Input aria-label={`Início da janela ${index + 1}`} className="w-24 font-mono" placeholder="HH:MM" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" value={row.startsAt} onChange={(event) => changeRow(index, 'startsAt', event.currentTarget.value)} />
+                  <span className="text-sm text-subtle">até</span>
+                  <Input aria-label={`Fim da janela ${index + 1}`} className="w-24 font-mono" placeholder="HH:MM" pattern="(([01][0-9]|2[0-3]):[0-5][0-9]|24:00)" value={row.endsAt} onChange={(event) => changeRow(index, 'endsAt', event.currentTarget.value)} />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    aria-label={`Remover janela ${row.name || index + 1}`}
+                    disabled={windowRows.length <= 1}
+                    onClick={() => setWindowRows((rows) => (rows ?? [])
+                      .filter(({ key }) => key !== row.key))}
+                  >
+                    <Trash2 />
+                  </Button>
+                </li>
+              ))}
+            </ol>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={windowRows.length >= 8}
+                onClick={() => setWindowRows((rows) => [...(rows ?? []), {
+                  key: crypto.randomUUID(), name: '', startsAt: '', endsAt: '',
+                }])}
+              >
+                <Plus /> Adicionar janela
+              </Button>
+              <div className="flex gap-2">
+                {!windowsOwner && ownWindows ? (
+                  <Button type="button" variant="ghost" size="sm" onClick={dropOwnWindows}>Voltar às janelas do grupo</Button>
+                ) : null}
+                <Button type="button" size="sm" data-testid="save-windows" onClick={saveWindows}>Salvar janelas</Button>
+              </div>
+            </div>
           </CardContent>
         </Card>
       ) : null}

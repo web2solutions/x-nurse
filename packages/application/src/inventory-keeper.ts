@@ -171,6 +171,7 @@ export default class InventoryKeeper {
         description: '',
         notes: null,
         plannedEnd: null,
+        windowId: null,
       });
     }
     return this.#found(customer, id);

@@ -1,6 +1,6 @@
 import {
-  CatalogEditor, DoseSchedule, InventoryKeeper, type CustomerContext, type DecideOutcome,
-  type OperatorContext,
+  CatalogEditor, DoseSchedule, InventoryKeeper, RoutineWindows, type CustomerContext,
+  type DecideOutcome, type OperatorContext,
 } from '@x-nurse/application';
 import type { Sequelize } from 'sequelize';
 import {
@@ -127,7 +127,7 @@ describe('protocols and doses on Postgres (XNU-81, 001/FR-010..FR-013, FR-018, F
       ids,
       scheduleStore,
     );
-    schedule = new DoseSchedule(scheduleStore, inventoryStore, clock, ids);
+    schedule = new DoseSchedule(scheduleStore, inventoryStore, clock, ids, scheduleStore);
   }, 60_000);
 
   afterEach(async () => {
@@ -260,6 +260,7 @@ describe('protocols and doses on Postgres (XNU-81, 001/FR-010..FR-013, FR-018, F
       new PostgresInventoryStore(database),
       { now: () => now },
       new UuidSource(),
+      racingStore,
     );
     outcomes.push('stale', 'over_remaining', 'stale');
     await expect(racing.confirm(home, dose!.id))
@@ -567,5 +568,195 @@ describe('protocols and doses on Postgres (XNU-81, 001/FR-010..FR-013, FR-018, F
       itemId: otherItem, doseMg: 0.25, frequency: 'every_n_days', times: ['08:00'], intervalDays: null,
     });
     expect(noInterval).toMatchObject({ status: 'refused', code: 'interval_required' });
+  });
+
+  it('FR-010 reports a missing protocol, refuses a reuse over an open cycle, and rejects a non-uuid delete', async () => {
+    const missing = '33333333-3333-4333-8333-333333333333';
+    await expect(schedule.remove(home, missing)).resolves.toEqual({ status: 'not_found' });
+    await expect(schedule.reuse(home, missing)).resolves.toEqual({ status: 'not_found' });
+    const itemId = await vial('bpc-157');
+    const opened = (await schedule.protocols(home)).find((protocol) => protocol.itemId === itemId);
+    if (!opened) throw new Error('expected the opened cycle');
+    await schedule.setState(home, opened.id, 'completed');
+    const next = await schedule.create(home, {
+      itemId, doseMg: 0.25, frequency: 'daily', times: ['08:00'],
+    });
+    expect(next.status).toBe('ok');
+    // 001/FR-010: the copy would become a second open cycle of the same product.
+    await expect(schedule.reuse(home, opened.id)).resolves
+      .toMatchObject({ status: 'refused', code: 'cycle_open' });
+    // A non-uuid id is rejected before the delete reaches the database.
+    await expect(scheduleStore.deleteProtocol(home.groupId, 'not-a-uuid')).resolves.toBe(false);
+  });
+
+  /** The three default windows of a group, as sign-up writes them (001/FR-038). */
+  const seedWindows = async (groupId = home.groupId) => {
+    await database.query(
+      `INSERT INTO routine_windows (group_id, member_id, name, starts_at, ends_at, position)
+       VALUES (:groupId, NULL, 'Manhã', '00:00', '12:00', 0),
+              (:groupId, NULL, 'Tarde', '12:00', '18:00', 1),
+              (:groupId, NULL, 'Noite', '18:00', '24:00', 2)`,
+      { replacements: { groupId } },
+    );
+  };
+
+  it('FR-038 plans each dose into its routine window, and a protocol window pins it', async () => {
+    await seedWindows();
+    const itemId = await vial('bpc-157');
+    await openCycle(itemId, ['08:00', '21:00']);
+    const first = await schedule.today(home);
+    const named = new Map(first.windows.map((window) => [window.id, window.name]));
+    expect(first.doses.map((dose) => [dose.dueTime, named.get(dose.windowId ?? '') ?? null]))
+      .toEqual([['08:00', 'Manhã'], ['21:00', 'Noite']]);
+    // Only the windows of the day's doses are named, in their order.
+    expect(first.windows.map((window) => window.name)).toEqual(['Manhã', 'Noite']);
+
+    // A protocol pointing at a window pins every dose planned from now on; the slots of the
+    // day were already planned and keep the window they were planned with.
+    const [cycle] = await schedule.protocols(home);
+    const all = await scheduleStore.allWindows(home.groupId);
+    const tarde = all.find((window) => window.name === 'Tarde');
+    if (!cycle || !tarde) throw new Error('expected the cycle and the Tarde window');
+    await expect(schedule.edit(home, cycle.id, {
+      itemId, doseMg: 0.5, frequency: 'daily', times: ['08:00'], windowId: tarde.id,
+    })).resolves.toMatchObject({ status: 'ok', value: { windowId: tarde.id } });
+    await expect(schedule.edit(home, cycle.id, {
+      itemId,
+      doseMg: 0.5,
+      frequency: 'daily',
+      times: ['08:00'],
+      windowId: '00000000-0000-4000-8000-0000000000ff',
+    })).resolves.toEqual({ status: 'refused', code: 'window_unknown' });
+    await expect(schedule.create(home, {
+      itemId,
+      doseMg: 0.5,
+      frequency: 'daily',
+      times: ['08:00'],
+      windowId: '00000000-0000-4000-8000-0000000000ff',
+    })).resolves.toEqual({ status: 'refused', code: 'window_unknown' });
+
+    now = new Date('2026-12-09T02:30:00Z');
+    const tomorrow = await schedule.today(home);
+    expect(tomorrow.doses.map((dose) => dose.windowId)).toEqual([tarde.id]);
+    expect(tomorrow.windows.map((window) => window.name)).toEqual(['Tarde']);
+
+    // Without any window the dose keeps windowId null and the end-of-day rule (decision 0010).
+    await scheduleStore.replaceWindows(home.groupId, null, []);
+    await expect(schedule.edit(home, cycle.id, {
+      itemId, doseMg: 0.5, frequency: 'daily', times: ['08:00'], windowId: null,
+    })).resolves.toMatchObject({ status: 'ok' });
+    now = new Date('2026-12-10T02:30:00Z');
+    await expect(schedule.today(home)).resolves.toMatchObject({
+      day: '2026-12-09', doses: [{ windowId: null }], windows: [],
+    });
+  });
+
+  it('AC-038.1 confirms or rejects a whole window, and leaves what the stock cannot cover', async () => {
+    await seedWindows();
+    const itemId = await vial('bpc-157');
+    const lowId = await vial('tb-500');
+    await openCycle(itemId, ['07:00']);
+    await openCycle(lowId, ['09:00']);
+    await inventory.use(home, lowId, 9.8);
+    const { windows } = await schedule.today(home);
+    const manha = windows.find((window) => window.name === 'Manhã');
+    if (!manha) throw new Error('expected the Manhã window');
+
+    await expect(schedule.decideWindow(home, '00000000-0000-4000-8000-0000000000ff', 'confirm'))
+      .resolves.toEqual({ status: 'not_found' });
+    // Two pending doses in the window; the one the remaining 0.2 mg cannot cover stays.
+    await expect(schedule.decideWindow(home, manha.id, 'confirm'))
+      .resolves.toEqual({ status: 'ok', value: { decided: 1, left: 1 } });
+    let { doses } = await schedule.today(home);
+    expect(doses.map((dose) => [dose.name, dose.state])).toEqual([
+      ['BPC-157', 'taken'], ['TB-500', 'pending'],
+    ]);
+    // Nothing left to confirm; a reject then decides the pending one without touching stock.
+    await expect(schedule.decideWindow(home, manha.id, 'confirm'))
+      .resolves.toEqual({ status: 'ok', value: { decided: 0, left: 1 } });
+    await expect(schedule.decideWindow(home, manha.id, 'reject'))
+      .resolves.toEqual({ status: 'ok', value: { decided: 1, left: 0 } });
+    doses = (await schedule.today(home)).doses;
+    expect(doses.map((dose) => dose.state)).toEqual(['taken', 'rejected']);
+    expect(await remaining(lowId)).toBeCloseTo(0.2, 9);
+  });
+
+  it('AC-038.2 assume mode closes a dose at the end of its window, not only of the day', async () => {
+    await seedWindows();
+    const assume: CustomerContext = { ...home, confirmationMode: 'assume' };
+    const itemId = await vial('bpc-157');
+    await openCycle(itemId, ['08:00', '21:00']);
+    // 15:30 UTC is 12:30 in São Paulo: the Manhã window (ends 12:00) already ended; the Noite
+    // window ends at 24:00, so its dose closes with the day, not now.
+    now = new Date('2026-12-08T15:30:00Z');
+    const closed = await schedule.today(assume);
+    expect(closed.day).toBe('2026-12-08');
+    expect(closed.doses.map((dose) => [dose.dueTime, dose.state, dose.origin])).toEqual([
+      ['08:00', 'taken', 'automatic'],
+      ['21:00', 'pending', null],
+    ]);
+    expect(await remaining(itemId)).toBe(9.5);
+    // In manual mode nothing closes at the window end.
+    await expect(schedule.today(home)).resolves.toMatchObject({
+      doses: [{ state: 'taken' }, { state: 'pending' }],
+    });
+  });
+
+  it('AC-038.3 replaces window sets, a member override rules that member, a delete unlinks doses', async () => {
+    await seedWindows();
+    const useCase = new RoutineWindows(scheduleStore);
+    const itemId = await vial('bpc-157');
+    await openCycle(itemId, ['08:00']);
+    const before = await schedule.today(home);
+    expect(before.doses[0]?.windowId).not.toBeNull();
+
+    await expect(useCase.saveGroup(home, []))
+      .resolves.toEqual({ status: 'refused', code: 'windows_required' });
+    await expect(useCase.saveGroup(home, [
+      { name: 'A', startsAt: '08:00', endsAt: '12:00' },
+      { name: 'B', startsAt: '11:00', endsAt: '18:00' },
+    ])).resolves.toEqual({ status: 'refused', code: 'window_invalid' });
+    const dependent: CustomerContext = {
+      ...home, memberId: '00000000-0000-4000-8000-0000000000b3', role: 'dependent',
+    };
+    await database.query(
+      'INSERT INTO members (id, group_id, name, role) '
+      + "VALUES (:memberId, :groupId, 'Theo', 'dependent')",
+      { replacements: dependent },
+    );
+    await expect(useCase.saveGroup(dependent, [{ name: 'A', startsAt: '08:00', endsAt: '12:00' }]))
+      .resolves.toEqual({ status: 'refused', code: 'owner_only' });
+
+    // Replacing the group's set deletes the old windows; their doses keep no window.
+    await expect(useCase.saveGroup(home, [{ name: 'Dia', startsAt: '06:00', endsAt: '24:00' }]))
+      .resolves.toMatchObject({ status: 'ok', value: [{ name: 'Dia' }] });
+    const unlinked = await schedule.today(home);
+    expect(unlinked.doses[0]?.windowId).toBeNull();
+
+    // The member's own set replaces the group's for that member (AC-038.3).
+    await expect(useCase.saveOwn(home, [{ name: 'X', startsAt: '12:00', endsAt: '12:00' }]))
+      .resolves.toEqual({ status: 'refused', code: 'window_invalid' });
+    await expect(useCase.saveOwn(home, [{ name: 'Cedo', startsAt: '05:00', endsAt: '11:00' }]))
+      .resolves.toMatchObject({ status: 'ok', value: [{ name: 'Cedo' }] });
+    await expect(useCase.list(home))
+      .resolves.toMatchObject({ own: true, windows: [{ name: 'Cedo' }] });
+    await expect(useCase.list(dependent))
+      .resolves.toMatchObject({ own: false, windows: [{ name: 'Dia' }] });
+
+    // The next plan of the member's cycle derives the dose into the member's window.
+    now = new Date('2026-12-09T02:30:00Z');
+    const tomorrow = await schedule.today(home);
+    expect(tomorrow.windows.map((window) => window.name)).toEqual(['Cedo']);
+    expect(tomorrow.doses[0]?.windowId).toBe(tomorrow.windows[0]?.id);
+
+    // An empty override returns the member to the group's set.
+    await expect(useCase.saveOwn(home, []))
+      .resolves.toMatchObject({ status: 'ok', value: [{ name: 'Dia' }] });
+    await expect(useCase.list(home))
+      .resolves.toMatchObject({ own: false, windows: [{ name: 'Dia' }] });
+
+    // RLS: another group's windows never leak, and its scope is untouched.
+    await expect(scheduleStore.allWindows(other.groupId)).resolves.toEqual([]);
+    await expect(useCase.list(other)).resolves.toMatchObject({ own: false, windows: [] });
   });
 });

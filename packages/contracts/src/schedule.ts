@@ -5,6 +5,42 @@ import { injectionSiteSchema } from './injection-site';
 
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/u);
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/u);
+
+/** A window end is exclusive; '24:00' is allowed only there, never as a start (001/FR-038). */
+const windowStart = time;
+const windowEnd = z.string().regex(/^(([01]\d|2[0-3]):[0-5]\d|24:00)$/u);
+
+/** A routine window of the group or of one member (001/FR-038, decision 0019 item 20). */
+export const routineWindowSchema = z.object({
+  id: z.string(),
+  /** Null on the group's own windows; set on a member override. */
+  memberId: z.string().nullable(),
+  name: z.string().trim().min(1).max(40),
+  startsAt: windowStart,
+  endsAt: windowEnd,
+  position: z.number().int().min(0),
+});
+
+/** The whole window set of one scope; the position is the array order (001/FR-038). */
+export const saveWindowsSchema = z.object({
+  windows: z.array(z.object({
+    name: z.string().trim().min(1).max(40),
+    startsAt: windowStart,
+    endsAt: windowEnd,
+  })).max(8),
+});
+
+/** The GET windows response; both save routes answer the same shape without `own`. */
+export const windowsListSchema = z.object({
+  windows: z.array(routineWindowSchema),
+  own: z.boolean().default(false),
+});
+
+/** The answer of a window confirm or reject: decided doses and the ones left pending. */
+export const windowDecisionSchema = z.object({
+  decided: z.number().int().min(0),
+  left: z.number().int().min(0),
+});
 const frequency = z.enum([
   'daily',
   'twice_a_day',
@@ -44,6 +80,10 @@ export const newProtocolSchema = z.object({
     .optional(),
   times: z.array(time).max(2),
   state: z.enum(['draft', 'active']).optional(),
+  /** The routine window the protocol points at; null derives it from the dose time (FR-038). */
+  windowId: z.string().min(1).max(64)
+    .nullable()
+    .optional(),
 });
 
 export const protocolSchema = z.object({
@@ -66,6 +106,7 @@ export const protocolSchema = z.object({
   description: z.string().default(''),
   notes: z.string().nullable().default(null),
   plannedEnd: day.nullable().default(null),
+  windowId: z.string().nullable().default(null),
 });
 
 /** The protocol detail fields of 012/FR-001. */
@@ -139,11 +180,17 @@ export const doseSchema = z.object({
    * sequence for the dose's product. Null on other endpoints and when the sequence is empty.
    */
   suggestedSite: injectionSiteSchema.nullable().default(null),
+  /** The routine window the dose belongs to (FR-038); null keeps the end-of-day rule. */
+  windowId: z.string().nullable().default(null),
 });
 
-/** `earlier` lists the doses assume mode closed in the last week (decision 0010). */
+/** `earlier` lists the doses assume mode closed in the last week (decision 0010). `windows`
+ * names the windows of the day's doses, so the screen can group them (001/FR-038). */
 export const todaySchema = z.object({
-  day, doses: z.array(doseSchema), earlier: z.array(doseSchema),
+  day,
+  doses: z.array(doseSchema),
+  earlier: z.array(doseSchema),
+  windows: z.array(routineWindowSchema).default([]),
 });
 
 export type NewProtocol = z.input<typeof newProtocolSchema>;
@@ -155,6 +202,8 @@ export type Adjustment = z.infer<typeof adjustmentSchema>;
 export type AdjustmentReason = (typeof adjustmentReasons)[number];
 export type Dose = z.infer<typeof doseSchema>;
 export type Today = z.infer<typeof todaySchema>;
+export type RoutineWindow = z.infer<typeof routineWindowSchema>;
+export type SaveWindows = z.input<typeof saveWindowsSchema>;
 
 export const schedulePaths = {
   protocols: '/v1/app/protocols',
@@ -172,6 +221,10 @@ export const schedulePaths = {
   reject: '/v1/app/doses/:id/reject',
   undo: '/v1/app/doses/:id/undo',
   batch: '/v1/app/doses/batch',
+  windows: '/v1/app/windows',
+  groupWindows: '/v1/app/group/windows',
+  windowConfirm: '/v1/app/windows/:id/confirm',
+  windowReject: '/v1/app/windows/:id/reject',
 } as const;
 
 export const batchResultSchema = z.object({

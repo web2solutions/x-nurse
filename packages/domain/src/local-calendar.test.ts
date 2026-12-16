@@ -18,4 +18,11 @@ describe('LocalCalendar (001/NFR-003, decision 0010)', () => {
     expect(LocalCalendar.shift('2026-12-31', 1)).toBe('2027-01-01');
     expect(LocalCalendar.shift('2026-03-01', -7)).toBe('2026-02-22');
   });
+
+  it('reads the local wall time as HH:MM, with midnight as 00 (001/FR-038)', () => {
+    const calendar = new LocalCalendar('America/Sao_Paulo');
+    expect(calendar.timeOf(new Date('2026-12-16T03:05:00Z'))).toBe('00:05');
+    expect(calendar.timeOf(new Date('2026-12-16T15:30:00Z'))).toBe('12:30');
+    expect(calendar.timeOf(new Date('2026-12-16T02:59:00Z'))).toBe('23:59');
+  });
 });

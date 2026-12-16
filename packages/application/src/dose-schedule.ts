@@ -1,9 +1,11 @@
-import { LocalCalendar, ProtocolCalendar, logRetroactiveBatch } from '@x-nurse/domain';
+import {
+  LocalCalendar, ProtocolCalendar, RoutineWindows, logRetroactiveBatch,
+} from '@x-nurse/domain';
 import type { CustomerContext, InventoryStore } from './inventory-ports';
 import type { Clock, IdSource } from './ports';
 import type {
   AdjustmentReason, DecideOutcome, DoseRecord, Frequency, ProtocolRecord, ProtocolState,
-  ScheduleStore,
+  RoutineWindowRecord, RoutineWindowStore, ScheduleStore,
 } from './schedule-ports';
 
 export type ScheduleRefusal =
@@ -18,6 +20,7 @@ export type ScheduleRefusal =
   | 'not_pending'
   | 'not_decided'
   | 'not_in_use'
+  | 'window_unknown'
   | 'amount_over_remaining';
 
 export type ScheduleResult<T> =
@@ -34,6 +37,8 @@ export type NewProtocolInput = {
   intervalDays?: number | null | undefined;
   times: string[];
   state?: 'draft' | 'active' | undefined;
+  /** The routine window the protocol points at; null derives it from the dose time (FR-038). */
+  windowId?: string | null | undefined;
   /** 012/FR-004: why the dose or frequency changed; recorded as an adjustment. */
   reason?: AdjustmentReason | undefined;
   reasonNote?: string | null | undefined;
@@ -55,11 +60,20 @@ export default class DoseSchedule {
 
   readonly #ids: IdSource;
 
-  constructor(store: ScheduleStore, inventory: InventoryStore, clock: Clock, ids: IdSource) {
+  readonly #windows: RoutineWindowStore;
+
+  constructor(
+    store: ScheduleStore,
+    inventory: InventoryStore,
+    clock: Clock,
+    ids: IdSource,
+    windows: RoutineWindowStore,
+  ) {
     this.#store = store;
     this.#inventory = inventory;
     this.#clock = clock;
     this.#ids = ids;
+    this.#windows = windows;
   }
 
   protocols(customer: CustomerContext): Promise<ProtocolRecord[]> {
@@ -82,6 +96,9 @@ export default class DoseSchedule {
     if (checked.status !== 'ok') {
       return checked;
     }
+    if (!await this.#windowKnown(customer.groupId, checked.value.windowId)) {
+      return refused('window_unknown');
+    }
     const row: ProtocolRecord = {
       id: this.#ids.next(),
       productId: item.productId!,
@@ -102,6 +119,7 @@ export default class DoseSchedule {
       description: '',
       notes: null,
       plannedEnd: null,
+      windowId: checked.value.windowId,
     };
     if (await this.#store.insertProtocol(customer.groupId, {
       ...row,
@@ -141,6 +159,9 @@ export default class DoseSchedule {
     const checked = DoseSchedule.#scheduleInput(input);
     if (checked.status !== 'ok') {
       return checked;
+    }
+    if (!await this.#windowKnown(customer.groupId, checked.value.windowId)) {
+      return refused('window_unknown');
     }
     const saved = await this.#store.updateProtocol(customer.groupId, id, checked.value);
     if (!saved) {
@@ -252,17 +273,16 @@ export default class DoseSchedule {
   }
 
   /**
-   * Plans and lists the doses of the customer's local day (AC-018.1, AC-018.2). In assume mode it
-   * first closes the pending doses of earlier days (AC-003.2, decision 0010); `earlier` lists the
-   * doses closed that way in the last week, so the person can still undo them.
+   * Plans and lists the doses of the customer's local day (AC-018.1, AC-018.2), grouped by the
+   * routine window each dose belongs to (FR-038). In assume mode it first closes the pending
+   * doses of earlier days and of today's windows that already ended (AC-003.2, AC-038.2);
+   * `earlier` lists the doses closed that way in the last week, so the person can still undo.
    */
   async today(customer: CustomerContext): Promise<{
-    day: string; doses: DoseRecord[]; earlier: DoseRecord[];
+    day: string; doses: DoseRecord[]; earlier: DoseRecord[]; windows: RoutineWindowRecord[];
   }> {
-    const day = await this.#today(customer);
-    if (customer.confirmationMode === 'assume') {
-      await this.#close(customer.groupId, day);
-    }
+    const calendar = await this.#calendar(customer);
+    const day = calendar.dayOf(this.#clock.now());
     const protocols = (await this.#store.protocols(customer.groupId)).filter((protocol) => (
       protocol.state === 'active'
       && protocol.doseMg !== null
@@ -279,23 +299,71 @@ export default class DoseSchedule {
     const usable = new Set(items
       .filter((item) => item.state === 'in_use' && (item.expiresOn === null || item.expiresOn >= day))
       .map((item) => item.id));
+    const allWindows = await this.#windows.allWindows(customer.groupId);
     await this.#store.plan(customer.groupId, protocols
       .filter((protocol) => usable.has(protocol.itemId))
-      .flatMap((protocol) => protocol.times.map((time) => ({
-        id: this.#ids.next(),
-        protocolId: protocol.id,
-        itemId: protocol.itemId,
-        name: protocol.name,
-        dueOn: day,
-        dueTime: time,
-        doseMg: protocol.doseMg ?? 0,
-      }))));
+      .flatMap((protocol) => {
+        // The protocol's own window wins; otherwise the dose falls into the window containing
+        // its time in the set ruling the protocol's member (001/FR-038, AC-038.3).
+        const effective = RoutineWindows.effective(allWindows, protocol.memberId);
+        return protocol.times.map((time) => ({
+          id: this.#ids.next(),
+          protocolId: protocol.id,
+          itemId: protocol.itemId,
+          name: protocol.name,
+          dueOn: day,
+          dueTime: time,
+          doseMg: protocol.doseMg ?? 0,
+          windowId: protocol.windowId ?? RoutineWindows.containing(effective, time)?.id ?? null,
+        }));
+      }));
+    // The close runs after the plan so today's doses exist when their window ends (AC-038.2);
+    // the earlier days it also closes are unaffected by the plan (decision 0010).
+    if (customer.confirmationMode === 'assume') {
+      await this.#close(customer.groupId, day, calendar.timeOf(this.#clock.now()));
+    }
+    const doses = (await this.#store.doses(customer.groupId, day))
+      .filter((dose) => DoseSchedule.#visible(customer, dose));
+    const named = new Set(doses.map((dose) => dose.windowId));
     return {
       day,
-      doses: (await this.#store.doses(customer.groupId, day))
-        .filter((dose) => DoseSchedule.#visible(customer, dose)),
+      doses,
       earlier: (await this.#store.assumed(customer.groupId, LocalCalendar.shift(day, -7), day))
         .filter((dose) => DoseSchedule.#visible(customer, dose)),
+      windows: allWindows
+        .filter((window) => named.has(window.id))
+        .sort((a, b) => a.position - b.position),
+    };
+  }
+
+  /**
+   * Confirms or rejects every pending dose of one routine window on the customer's day
+   * (001/FR-038, AC-038.1): a behavior over the window's doses, not a stored field. A dose the
+   * stock cannot cover stays pending, so the person decides it (AC-019.1).
+   */
+  async decideWindow(
+    customer: CustomerContext,
+    windowId: string,
+    action: 'confirm' | 'reject',
+  ): Promise<ScheduleResult<{ decided: number; left: number }>> {
+    const { doses } = await this.today(customer);
+    const pending = doses.filter((dose) => dose.windowId === windowId && dose.state === 'pending');
+    if (doses.every((dose) => dose.windowId !== windowId)) {
+      return { status: 'not_found' };
+    }
+    const outcomes = await pending.reduce(async (previous, dose) => {
+      const decided = await previous;
+      const outcome = action === 'confirm'
+        ? await this.confirm(customer, dose.id)
+        : await this.reject(customer, dose.id);
+      return [...decided, outcome.status];
+    }, Promise.resolve([] as string[]));
+    return {
+      status: 'ok',
+      value: {
+        decided: outcomes.filter((status) => status === 'ok').length,
+        left: outcomes.filter((status) => status !== 'ok').length,
+      },
     };
   }
 
@@ -370,11 +438,15 @@ export default class DoseSchedule {
   }
 
   /**
-   * Takes each pending dose of an earlier day, as a confirmation would. A dose whose amount
-   * passes the item's remaining stays pending, so the person decides it.
+   * Takes each pending dose of an earlier day, as a confirmation would, and each dose of the
+   * day whose routine window already ended (001/FR-038, AC-038.2). A dose whose amount passes
+   * the item's remaining stays pending, so the person decides it.
    */
-  async #close(groupId: string, day: string): Promise<void> {
-    const doses = await this.#store.closable(groupId, day);
+  async #close(groupId: string, day: string, localTime: string): Promise<void> {
+    const doses = [
+      ...await this.#store.closable(groupId, day),
+      ...await this.#store.closableToday(groupId, day, localTime),
+    ];
     await doses.reduce(async (previous, dose) => {
       await previous;
       const item = await this.#inventory.item(groupId, dose.itemId);
@@ -507,9 +579,20 @@ export default class DoseSchedule {
   }
 
   async #today(customer: CustomerContext): Promise<string> {
+    return (await this.#calendar(customer)).dayOf(this.#clock.now());
+  }
+
+  async #calendar(customer: CustomerContext): Promise<LocalCalendar> {
     const stored = await this.#store.groupTimeZone(customer.groupId);
-    const calendar = new LocalCalendar(DoseSchedule.#zone(stored, customer.timeZone));
-    return calendar.dayOf(this.#clock.now());
+    return new LocalCalendar(DoseSchedule.#zone(stored, customer.timeZone));
+  }
+
+  /** A protocol window must name a window of the group (001/FR-038); null always passes. */
+  async #windowKnown(groupId: string, windowId: string | null): Promise<boolean> {
+    if (windowId === null) {
+      return true;
+    }
+    return (await this.#windows.allWindows(groupId)).some((window) => window.id === windowId);
   }
 
   /** A stored zone the runtime cannot use falls back to the account zone. */
@@ -540,6 +623,7 @@ export default class DoseSchedule {
     weekdays: number[];
     intervalDays: number | null;
     times: string[];
+    windowId: string | null;
   }> {
     const weekdays = input.weekdays ?? (input.weekday === null || input.weekday === undefined
       ? []
@@ -564,6 +648,7 @@ export default class DoseSchedule {
         weekdays: checked.value.weekdays,
         intervalDays: checked.value.intervalDays,
         times: checked.value.times,
+        windowId: input.windowId ?? null,
       },
     };
   }

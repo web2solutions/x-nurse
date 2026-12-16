@@ -36,13 +36,19 @@ const open: ProtocolRecord = {
   description: '',
   notes: null,
   plannedEnd: null,
+  windowId: null,
 };
 
-const schedule = (store: Partial<ScheduleStore>) => new DoseSchedule(
+const schedule = (
+  store: Partial<ScheduleStore>,
+  inventory: Record<string, unknown> = {},
+) => new DoseSchedule(
   store as ScheduleStore,
-  {} as never,
+  inventory as never,
   { now: () => new Date('2026-12-08T02:30:00Z') },
   { next: () => '00000000-0000-4000-8000-0000000000c9' },
+  // The routine-window store of 001/FR-038; these branches never read it (XNU-177 rebase).
+  { allWindows: () => Promise.resolve([]) } as never,
 );
 
 describe('dose schedule protocol branches (XNU-175)', () => {
@@ -76,5 +82,23 @@ describe('dose schedule protocol branches (XNU-175)', () => {
     });
     const answer = await dose.reuse(customer, completed.id);
     expect(answer).toEqual({ status: 'refused', code: 'cycle_open' });
+  });
+
+  it('refuses the batch when the store answers over_remaining (XNU-177 rebase)', async () => {
+    const dose = schedule({
+      protocols: () => Promise.resolve([]),
+      groupTimeZone: () => Promise.resolve(null),
+      plan: () => Promise.resolve(),
+      doses: () => Promise.resolve([]),
+      assumed: () => Promise.resolve([]),
+      recordBatch: () => Promise.resolve('over_remaining'),
+    }, {
+      item: () => Promise.resolve({
+        id: open.itemId, state: 'in_use', remainingMg: 10, expiresOn: null,
+      }),
+      items: () => Promise.resolve([]),
+    });
+    const answer = await dose.recordBatch(customer, { itemId: open.itemId, amountsMg: [1, 1] });
+    expect(answer).toEqual({ status: 'refused', code: 'amount_over_remaining' });
   });
 });

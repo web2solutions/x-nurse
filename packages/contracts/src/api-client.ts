@@ -138,6 +138,8 @@ import {
   protocolSchema,
   schedulePaths,
   todaySchema,
+  windowDecisionSchema,
+  windowsListSchema,
   type Adherence,
   type Adjustment,
   type Dose,
@@ -145,6 +147,8 @@ import {
   type NewProtocol,
   type Protocol,
   type ProtocolDetail,
+  type RoutineWindow,
+  type SaveWindows,
   type Today,
 } from './schedule';
 import {
@@ -1098,6 +1102,39 @@ export default class ApiClient {
     return injectionSiteSchema.parse(
       await this.#post(injectionSitePaths.sites, input, ApiClient.#bearer(token)),
     );
+  }
+
+  /** The routine windows ruling the signed-in member (001/FR-038). */
+  async windows(token: string): Promise<{ windows: RoutineWindow[]; own: boolean }> {
+    return windowsListSchema.parse(await this.#get(schedulePaths.windows, token));
+  }
+
+  /** Replaces the member's own window set (AC-038.3); an empty set removes the override. */
+  async saveWindows(token: string, windows: SaveWindows['windows']): Promise<RoutineWindow[]> {
+    const body = await this.#post(schedulePaths.windows, { windows }, ApiClient.#bearer(token), 'PUT');
+    return windowsListSchema.parse(body).windows;
+  }
+
+  /** Replaces the group's window set; owner only. */
+  async saveGroupWindows(token: string, windows: SaveWindows['windows']): Promise<RoutineWindow[]> {
+    const body = await this.#post(
+      schedulePaths.groupWindows,
+      { windows },
+      ApiClient.#bearer(token),
+      'PUT',
+    );
+    return windowsListSchema.parse(body).windows;
+  }
+
+  /** Confirms or rejects every pending dose of one window on the day (AC-038.1). */
+  async decideWindow(
+    token: string,
+    id: string,
+    action: 'confirm' | 'reject',
+  ): Promise<{ decided: number; left: number }> {
+    const key = action === 'confirm' ? 'windowConfirm' : 'windowReject';
+    const path = catalogPath(schedulePaths[key], { id });
+    return windowDecisionSchema.parse(await this.#post(path, {}, ApiClient.#bearer(token)));
   }
 
   async groupSettings(token: string): Promise<GroupSettings> {

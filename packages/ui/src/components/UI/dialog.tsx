@@ -34,7 +34,7 @@ export function Dialog({
         aria-labelledby={titleId}
         {...(description ? { 'aria-describedby': descriptionId } : {})}
         tabIndex={-1}
-        className="w-full max-w-lg rounded-xl border border-border bg-card shadow-2xl outline-none"
+        className="max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto rounded-xl border border-border bg-card shadow-2xl outline-none"
       >
         <div className="flex items-start justify-between gap-4 p-5 pb-3">
           <div>

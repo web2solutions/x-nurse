@@ -297,6 +297,8 @@ export type { NutritionReader, NutritionTarget } from './diary-access';
 export { default as NutritionLogRedactor } from './nutrition-audit';
 export { default as MemberPortability, nutritionMemberCollections } from './member-portability';
 export { default as ProtocolCalendar, protocolFrequencies } from './protocol-calendar';
+export { default as RoutineWindows } from './routine-windows';
+export type { RoutineWindowRule } from './routine-windows';
 export type { CheckedSchedule, ProtocolFrequency, ScheduleRefusalCode } from './protocol-calendar';
 export { default as CycleEstimate } from './cycle-estimate';
 export type {

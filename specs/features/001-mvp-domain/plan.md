@@ -72,7 +72,7 @@ Map, site sequence, news, and the three photo angles are not locked. There is no
 | FR-035 | Spending by month and by year | e2e |
 | FR-036 | News with the five fields, outside and inside the account | e2e |
 | FR-037 | Affiliate: code, link, commission at sign-up, payout | e2e |
-| FR-038 | Morning, afternoon, and evening windows | e2e of confirming and rejecting the window |
+| FR-038 | Morning, afternoon, and evening windows; member override; protocol points at a window; assume-taken closes at the window end | e2e of confirming and rejecting the window and of the dose closing at the window end |
 | FR-039 | Combined injection with site and note | e2e |
 | FR-040 | Lab result by photo, PDF, or typed; any confirmed analyte | e2e |
 | FR-041 | `packages/i18n` and language switch | e2e of the same flow in both languages |

@@ -118,7 +118,7 @@ describe('protocol detail, adherence, and adjustments on Postgres (012/FR-001, F
       ids,
       scheduleStore,
     );
-    schedule = new DoseSchedule(scheduleStore, inventoryStore, clock, ids);
+    schedule = new DoseSchedule(scheduleStore, inventoryStore, clock, ids, scheduleStore);
     desk = new ProtocolDesk(scheduleStore, inventoryStore, clock);
   }, 60_000);
 

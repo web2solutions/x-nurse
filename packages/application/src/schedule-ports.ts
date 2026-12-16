@@ -10,6 +10,19 @@ export type ProtocolState = 'draft' | 'active' | 'paused' | 'completed';
 
 export type ProtocolKind = 'explicit' | 'ad-hoc';
 
+/** A routine window: name, start, exclusive end, and order (001/FR-038, decision 0019 item 20). */
+export type RoutineWindowRecord = {
+  id: string;
+  /** Null on the group's own windows; set on a member override. */
+  memberId: string | null;
+  name: string;
+  startsAt: string;
+  endsAt: string;
+  position: number;
+};
+
+export type NewRoutineWindow = Omit<RoutineWindowRecord, 'id' | 'memberId' | 'position'>;
+
 export type ProtocolRecord = {
   id: string;
   productId: string;
@@ -37,6 +50,8 @@ export type ProtocolRecord = {
   description: string;
   notes: string | null;
   plannedEnd: string | null;
+  /** The routine window the protocol points at; null derives it from the dose time (FR-038). */
+  windowId: string | null;
 };
 
 export type DoseState = 'pending' | 'taken' | 'rejected';
@@ -60,6 +75,8 @@ export type DoseRecord = {
   batchId: string | null;
   /** The member of the dose's cycle (decision 0011); a linked member sees only their own. */
   memberId: string | null;
+  /** The routine window the dose belongs to (FR-038); null keeps the end-of-day rule. */
+  windowId: string | null;
 };
 
 export type PlannedDose = Omit<
@@ -89,6 +106,8 @@ export type ProtocolPatch = {
   weekdays: number[];
   intervalDays: number | null;
   times: string[];
+  /** The routine window the protocol points at; null derives it from the dose time (FR-038). */
+  windowId: string | null;
 };
 
 /** The detail fields of 012/FR-001; the notes arrive open and are sealed at rest. */
@@ -174,6 +193,11 @@ export interface ScheduleStore {
   dose(groupId: string, id: string): Promise<DoseRecord | null>;
   /** Pending doses due before the day that assume mode never closed (decision 0010). */
   closable(groupId: string, beforeDay: string): Promise<DoseRecord[]>;
+  /**
+   * Pending doses of the day itself whose routine window already ended at the local time
+   * (001/FR-038): a window ending at '24:00' closes with the day, not here.
+   */
+  closableToday(groupId: string, day: string, localTime: string): Promise<DoseRecord[]>;
   /** Doses assume mode closed, due from `fromDay` up to the day before `beforeDay`. */
   assumed(groupId: string, fromDay: string, beforeDay: string): Promise<DoseRecord[]>;
   /** Replaces the quantity and note of a pending dose. A decided dose is left unchanged. */
@@ -190,4 +214,16 @@ export interface ScheduleStore {
    * 'stale' saves nothing when the dose is no longer in the state the decision expects.
    */
   decide(groupId: string, id: string, decision: DoseDecision): Promise<DecideOutcome>;
+}
+
+/** The routine window store (001/FR-038): one set per group and one override set per member. */
+export interface RoutineWindowStore {
+  /** Every window of the group, the group's own and every member override, ordered. */
+  allWindows(groupId: string): Promise<RoutineWindowRecord[]>;
+  /** Replaces the whole set of one scope: the group (memberId null) or one member. */
+  replaceWindows(
+    groupId: string,
+    memberId: string | null,
+    windows: NewRoutineWindow[],
+  ): Promise<void>;
 }

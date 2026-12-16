@@ -1,7 +1,7 @@
 import type {
   AdjustmentRecord, AdjustmentWrite, BatchWrite, DecideOutcome, DoseCounts, DoseDecision,
-  DoseRecord, PlannedDose, ProtocolDetailPatch, ProtocolPatch, ProtocolRecord,
-  ProtocolState, ScheduleStore,
+  DoseRecord, NewRoutineWindow, PlannedDose, ProtocolDetailPatch, ProtocolPatch,
+  ProtocolRecord, ProtocolState, RoutineWindowRecord, RoutineWindowStore, ScheduleStore,
 } from '@x-nurse/application';
 import type { Sequelize, Transaction } from 'sequelize';
 import HealthFieldVault from './health-field-vault';
@@ -29,6 +29,7 @@ type ProtocolRow = {
   description: string;
   notes: string | null;
   planned_end: string | null;
+  window_id: string | null;
 };
 
 type DoseRow = {
@@ -45,13 +46,23 @@ type DoseRow = {
   note: string | null;
   batch_id: string | null;
   member_id: string | null;
+  window_id: string | null;
+};
+
+type WindowRow = {
+  id: string;
+  member_id: string | null;
+  name: string;
+  starts_at: string;
+  ends_at: string;
+  position: number;
 };
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 
 const protocolSelect = `SELECT p.id, p.product_id, p.item_id, p.name, p.dose_mg, p.frequency,
     p.weekday, p.weekdays, p.interval_days, p.first_time, p.second_time, p.state, p.member_id, p.kind,
-    p.description, p.notes,
+    p.description, p.notes, p.window_id,
     COALESCE(a.email, mb.name) AS member_email,
     to_char(p.started_on, 'YYYY-MM-DD') AS started_on,
     to_char(p.ended_on, 'YYYY-MM-DD') AS ended_on,
@@ -63,7 +74,7 @@ const protocolSelect = `SELECT p.id, p.product_id, p.item_id, p.name, p.dose_mg,
 
 const doseSelect = `SELECT d.id, d.protocol_id, d.item_id, p.name,
     to_char(d.due_on, 'YYYY-MM-DD') AS due_on, d.due_time, d.dose_mg, d.state, d.usage_log_id,
-    d.note, d.batch_id, d.origin, p.member_id
+    d.note, d.batch_id, d.origin, p.member_id, d.window_id
   FROM scheduled_doses d JOIN protocols p ON p.id = d.protocol_id`;
 
 /**
@@ -72,7 +83,7 @@ const doseSelect = `SELECT d.id, d.protocol_id, d.item_id, p.name,
  * dose note is a health field: sealed before it is written and opened after it is read
  * (002/T-114, 002/NFR-001); the column never holds plaintext.
  */
-export default class PostgresScheduleStore implements ScheduleStore {
+export default class PostgresScheduleStore implements ScheduleStore, RoutineWindowStore {
   readonly #sequelize: Sequelize;
 
   readonly #vault: HealthFieldVault;
@@ -108,9 +119,11 @@ export default class PostgresScheduleStore implements ScheduleStore {
       const inserted = await this.#query(
         transaction,
         `INSERT INTO protocols (id, group_id, kind, product_id, item_id, name, dose_mg, frequency,
-           weekday, weekdays, interval_days, first_time, second_time, state, started_on, member_id)
+           weekday, weekdays, interval_days, first_time, second_time, state, started_on, member_id,
+           window_id)
          VALUES (:id, :groupId, :kind, :productId, :itemId, :name, :doseMg, :frequency,
-           :weekday, :weekdaysText, :intervalDays, :firstTime, :secondTime, :state, :startedOn, :memberId)
+           :weekday, :weekdaysText, :intervalDays, :firstTime, :secondTime, :state, :startedOn,
+           :memberId, :windowId)
          ON CONFLICT (group_id, product_id) WHERE state <> 'completed' AND product_id IS NOT NULL
          DO NOTHING RETURNING id`,
         {
@@ -144,7 +157,7 @@ export default class PostgresScheduleStore implements ScheduleStore {
         transaction,
         `UPDATE protocols SET dose_mg = :doseMg, frequency = :frequency, weekday = :weekday,
            weekdays = :weekdaysText, interval_days = :intervalDays,
-           first_time = :firstTime, second_time = :secondTime
+           first_time = :firstTime, second_time = :secondTime, window_id = :windowId
          WHERE id = :id AND state <> 'completed'
          RETURNING id`,
         {
@@ -156,6 +169,7 @@ export default class PostgresScheduleStore implements ScheduleStore {
           intervalDays: patch.intervalDays,
           firstTime: patch.times[0] ?? null,
           secondTime: patch.times[1] ?? null,
+          windowId: patch.windowId,
         },
       );
       return updated.length === 1;
@@ -322,8 +336,9 @@ export default class PostgresScheduleStore implements ScheduleStore {
         await this.#query(
           transaction,
           `INSERT INTO scheduled_doses (id, group_id, state, protocol_id, item_id, due_on, due_time,
-             dose_mg)
-           VALUES (:id, :groupId, 'pending', :protocolId, :itemId, :dueOn, :dueTime, :doseMg)
+             dose_mg, window_id)
+           VALUES (:id, :groupId, 'pending', :protocolId, :itemId, :dueOn, :dueTime, :doseMg,
+             :windowId)
            ON CONFLICT (protocol_id, due_on, due_time) WHERE protocol_id IS NOT NULL DO NOTHING`,
           { ...dose, groupId },
         );
@@ -361,6 +376,63 @@ export default class PostgresScheduleStore implements ScheduleStore {
       { beforeDay },
     )) as DoseRow[];
     return rows.map((row) => this.#dose(row));
+  }
+
+  /** 001/FR-038: today's pending doses whose routine window already ended at the local time. */
+  async closableToday(groupId: string, day: string, localTime: string): Promise<DoseRecord[]> {
+    const rows = await withGroup(this.#sequelize, groupId, (transaction) => this.#query(
+      transaction,
+      `${doseSelect} JOIN routine_windows w ON w.id = d.window_id
+       WHERE d.state = 'pending' AND d.auto_closed_at IS NULL AND d.due_on = CAST(:day AS date)
+         AND w.ends_at <= :localTime AND w.ends_at <> '24:00'
+       ORDER BY d.due_time, p.name`,
+      { day, localTime },
+    )) as DoseRow[];
+    return rows.map((row) => this.#dose(row));
+  }
+
+  async allWindows(groupId: string): Promise<RoutineWindowRecord[]> {
+    const rows = await withGroup(this.#sequelize, groupId, (transaction) => this.#query(
+      transaction,
+      `SELECT id, member_id, name, starts_at, ends_at, position
+       FROM routine_windows ORDER BY member_id NULLS FIRST, position`,
+      {},
+    )) as WindowRow[];
+    return rows.map((row) => ({
+      id: row.id,
+      memberId: row.member_id,
+      name: row.name,
+      startsAt: row.starts_at,
+      endsAt: row.ends_at,
+      position: row.position,
+    }));
+  }
+
+  /** 001/FR-038: one scope is replaced whole, so a shorter set also deletes (AC-038.3). */
+  async replaceWindows(
+    groupId: string,
+    memberId: string | null,
+    windows: NewRoutineWindow[],
+  ): Promise<void> {
+    await withGroup(this.#sequelize, groupId, async (transaction) => {
+      await this.#query(
+        transaction,
+        `DELETE FROM routine_windows
+         WHERE CASE WHEN :memberId IS NULL THEN member_id IS NULL ELSE member_id = :memberId END`,
+        { memberId },
+      );
+      await windows.reduce(async (previous, window, position) => {
+        await previous;
+        await this.#query(
+          transaction,
+          `INSERT INTO routine_windows (group_id, member_id, name, starts_at, ends_at, position)
+           VALUES (:groupId, :memberId, :name, :startsAt, :endsAt, :position)`,
+          {
+            groupId, memberId, ...window, position,
+          },
+        );
+      }, Promise.resolve());
+    });
   }
 
   async assumed(groupId: string, fromDay: string, beforeDay: string): Promise<DoseRecord[]> {
@@ -531,6 +603,7 @@ export default class PostgresScheduleStore implements ScheduleStore {
       // Sealed like the dose note (002/T-114): the column never holds plaintext.
       notes: row.notes === null ? null : this.#vault.open(row.notes),
       plannedEnd: row.planned_end,
+      windowId: row.window_id,
     };
   }
 
@@ -565,6 +638,7 @@ export default class PostgresScheduleStore implements ScheduleStore {
       note: row.note === null ? null : this.#vault.open(row.note),
       batchId: row.batch_id,
       memberId: row.member_id,
+      windowId: row.window_id,
     };
   }
 }

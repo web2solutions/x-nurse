@@ -2,12 +2,21 @@
 export default class LocalCalendar {
   readonly #format: Intl.DateTimeFormat;
 
+  readonly #clock: Intl.DateTimeFormat;
+
   constructor(timeZone: string) {
     this.#format = new Intl.DateTimeFormat('en-US', {
       timeZone,
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',
+    });
+    // hourCycle h23: midnight reads as 00, never as 24 (001/FR-038 window end check).
+    this.#clock = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
     });
   }
 
@@ -17,6 +26,15 @@ export default class LocalCalendar {
       parts.find((part) => part.type === type)?.value ?? ''
     );
     return `${read('year')}-${read('month')}-${read('day')}`;
+  }
+
+  /** The local wall time of an instant, as HH:MM (001/FR-038). */
+  timeOf(instant: Date): string {
+    const parts = this.#clock.formatToParts(instant);
+    const read = (type: Intl.DateTimeFormatPartTypes) => (
+      parts.find((part) => part.type === type)?.value ?? ''
+    );
+    return `${read('hour')}:${read('minute')}`;
   }
 
   /** Whether the runtime knows the IANA time zone name. */

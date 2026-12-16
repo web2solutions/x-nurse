@@ -72,6 +72,16 @@ export default class PostgresAuthStore implements AuthStore {
           'INSERT INTO account_credentials (account_id, password_hash) VALUES (:id, :passwordHash)',
           values,
         );
+        // The group starts with the three routine windows of 001/FR-038, covering the whole
+        // local day, so every dose has a window from the first protocol on.
+        await this.#run(
+          transaction,
+          `INSERT INTO routine_windows (group_id, member_id, name, starts_at, ends_at, position)
+           VALUES (:groupId, NULL, 'Manhã', '00:00', '12:00', 0),
+                  (:groupId, NULL, 'Tarde', '12:00', '18:00', 1),
+                  (:groupId, NULL, 'Noite', '18:00', '24:00', 2)`,
+          values,
+        );
         await this.#run(
           transaction,
           `INSERT INTO account_tokens (hash, account_id, kind, expires_at)
