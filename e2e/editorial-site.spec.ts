@@ -161,11 +161,11 @@ test('XNU-154 the guide and its article appear when published and leave when wit
   const { id: productId } = await product.json() as { id: string };
   expect((await request.post(`${api}/v1/admin/catalog/products/${productId}/publish`, { headers, data: {} })).status()).toBe(200);
 
-  // FR-002: nothing published yet — no page, no navigation entry, no sitemap entry.
-  expect((await page.goto(`${site}/guia`))?.status()).toBe(404);
-  await page.goto(`${site}/glossario`);
-  await expect(page.locator('footer').getByRole('link', { name: 'Guia', exact: true })).toHaveCount(0);
-  expect(await sitemapXml(page)).not.toContain('/guia</loc>');
+  // FR-009: the published product opens the guide; the article is not there yet. The guide
+  // without any published item is proven by the empty-catalog suite.
+  expect((await page.goto(`${site}/guia`))?.status()).toBe(200);
+  await expect(page.getByRole('heading', { name: `Como reconstituir ${suffix}` })).toHaveCount(0);
+  expect(await sitemapXml(page)).not.toContain(`/guia/como-reconstituir-${suffix}</loc>`);
 
   const articleId = await saveAndPublish(request, headers, 'article', {
     slug: `como-reconstituir-${suffix}`,
@@ -200,7 +200,8 @@ test('XNU-154 the guide and its article appear when published and leave when wit
   } finally {
     await withdraw(request, headers, 'article', articleId);
   }
-  expect((await page.goto(`${site}/guia`))?.status()).toBe(404);
+  await page.goto(`${site}/guia`);
+  await expect(page.getByRole('heading', { name: `Como reconstituir ${suffix}` })).toHaveCount(0);
   expect((await page.goto(`${site}/guia/como-reconstituir-${suffix}`))?.status()).toBe(404);
 });
 

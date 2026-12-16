@@ -160,7 +160,7 @@ class MoleculeGallery {
     const [long = 1, middle = 1] = size.toArray().sort((a, b) => b - a);
     this.#camera.aspect = width / height;
     const away = Math.max(long / 2 / (HALF * this.#camera.aspect), middle / 2 / HALF);
-    this.#camera.position.set(0, 0, Math.max(away * 1.12 + middle / 2, 6) * entry.zoom);
+    this.#camera.position.set(0, 0, Math.max(away * 1.02 + middle * 0.3, 6) * entry.zoom);
     this.#camera.updateProjectionMatrix();
     const canvasSize = this.#renderer.getSize(new THREE.Vector2());
     if (canvasSize.x !== width || canvasSize.y !== height) this.#renderer.setSize(width, height, false);

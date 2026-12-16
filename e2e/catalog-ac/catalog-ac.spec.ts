@@ -129,7 +129,7 @@ test('005/AC-002.1 three published peptides and one draft list three items with 
     expect(products.some((product) => product.name === draft.name)).toBe(false);
 
     await page.goto(`${site}/peptideos`);
-    await expect(page.getByText('3 publicados')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: '3 peptídeos' })).toBeVisible();
     const results = page.getByRole('region', { name: 'Resultados' });
     await expect(results.getByText('3 itens', { exact: true })).toBeVisible();
     await Promise.all(published.map((product) => (
