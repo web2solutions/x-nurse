@@ -61,7 +61,8 @@ services() {
   local spec
   for spec in "postgres:${POSTGRES_PORT}:pg_isready -U xnurse -d xnurse" \
               "mailpit:8025:/mailpit readyz"; do
-    local name="xnu-zap-${spec%%:*}" rest="${spec#*:}" port="${rest%%:*}" probe="${rest#*:}"
+    local name rest port probe
+    name="xnu-zap-${spec%%:*}"; rest="${spec#*:}"; port="${rest%%:*}"; probe="${rest#*:}"
     if docker inspect "$name" >/dev/null 2>&1; then
       [ "$(docker inspect -f '{{.State.Status}}' "$name")" = running ] && continue
       docker rm --force "$name" >/dev/null
