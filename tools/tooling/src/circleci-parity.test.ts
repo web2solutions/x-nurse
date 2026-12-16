@@ -82,10 +82,11 @@ it('010/T-017 runs the ZAP baseline of the three front ends as a required gate (
   const zap = configuration.jobs['zap-baseline']!;
   expect(zap).toBeDefined();
   const commands = zap.steps.map((step) => step.run?.command ?? '').join('\n');
+  // Serve and the scans share one step on purpose: no host process may need to
+  // outlive its step on the machine executor.
   ['bash .circleci/zap-baseline.sh services', 'bash .circleci/zap-baseline.sh migrate',
     'bash .circleci/zap-baseline.sh build', 'bash .circleci/zap-baseline.sh serve',
-    'bash .circleci/zap-baseline.sh scan site', 'bash .circleci/zap-baseline.sh scan web',
-    'bash .circleci/zap-baseline.sh scan backoffice'].forEach((command) => {
+    'bash .circleci/zap-baseline.sh scan all'].forEach((command) => {
     expect(commands).toContain(command);
   });
   expect(zap.environment).toMatchObject({ API_PORT: '8788' });

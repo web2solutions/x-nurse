@@ -53,7 +53,7 @@ test('AC-019.1, AC-019.2 a publish revalidates the cached read and the self-reva
   await page.getByRole('button', { name: 'Publicar' }).click();
   await page.getByRole('button', { name: 'Publicar no site' }).click();
   await expect(page.getByRole('status'))
-    .toHaveText('Produto publicado. O site já mostra esta versão.');
+    .toHaveText('Publicado como versão 1. O site já mostra esta versão.');
 
   const first = await browser.newPage();
   await first.goto(`${site}/peptideos/${slug}`);
@@ -69,7 +69,7 @@ test('AC-019.1, AC-019.2 a publish revalidates the cached read and the self-reva
   await page.getByRole('button', { name: 'Publicar' }).click();
   await page.getByRole('button', { name: 'Publicar no site' }).click();
   await expect(page.getByRole('status'))
-    .toHaveText('Produto publicado. O site já mostra esta versão.');
+    .toHaveText('Publicado como versão 2. O site já mostra esta versão.');
 
   const second = await browser.newPage();
   await second.goto(`${site}/peptideos/${slug}`);
