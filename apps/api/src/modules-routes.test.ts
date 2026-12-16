@@ -311,6 +311,30 @@ describe('modules routes (012/FR-001..FR-042)', () => {
       expect(refusedShare.body.code).toBe('owner_only');
       expect((await call('GET', '/v1/app/progress', linkedToken)).status).toBe(200);
       expect((await call('GET', '/v1/app/exams', linkedToken)).status).toBe(200);
+
+      // T-115 (001/FR-004, decision 0011): a linked member stays inside their own progress.
+      // Asking for the owner's member returns Theo's scope with none of the owner's records,
+      // and writing while naming the owner's member lands on Theo's member only.
+      const theoMemberId = '00000000-0000-4000-8000-0000000000f1';
+      const ownerProgress = await call('GET', '/v1/app/progress', token);
+      const ownerMemberId = ownerProgress.body.memberId as string;
+      const ownerSave = await call('PUT', '/v1/app/progress/2026-12-06', token, {
+        memberId: ownerMemberId, weightKg: 70.5,
+      });
+      expect(ownerSave.status).toBe(200);
+      const crossRead = await call('GET', `/v1/app/progress?memberId=${ownerMemberId}`, linkedToken);
+      expect(crossRead.status).toBe(200);
+      expect(crossRead.body).toMatchObject({ memberId: theoMemberId, records: [] });
+      const crossWrite = await call('PUT', '/v1/app/progress/2026-12-07', linkedToken, {
+        memberId: ownerMemberId, weightKg: 80,
+      });
+      expect(crossWrite.status).toBe(200);
+      expect(crossWrite.body).toMatchObject({ day: '2026-12-07', weightKg: 80, photos: [] });
+      const ownerAfter = await call('GET', '/v1/app/progress', token);
+      expect(ownerAfter.body.records).toHaveLength(1);
+      expect(ownerAfter.body.records).toMatchObject([{ weightKg: 70.5 }]);
+      const theoAfter = await call('GET', '/v1/app/progress', linkedToken);
+      expect(theoAfter.body.records).toMatchObject([{ weightKg: 80 }]);
     } finally {
       await new Promise((resolve) => { server.close(resolve); });
       await container.close();

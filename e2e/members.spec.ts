@@ -73,6 +73,29 @@ test('AC-004.1 an invited member joins with their own account and sees only thei
   await member.goto(new URL(link).pathname);
   await member.getByRole('button', { name: 'Aceitar convite' }).click();
   await expect(member.getByRole('alert')).toHaveText('Este convite não vale mais. Peça um novo link a quem convidou.');
+
+  // T-115 (001/FR-004, AC-023): a linked member reaches only their own progress (decision
+  // 0011). The owner records the day's weight for their own member and for Theo; Theo's
+  // account then opens the Progresso screen and sees only Theo's record.
+  await page.getByRole('link', { name: 'Progresso' }).first().click();
+  await expect(page.getByLabel('Membro')).not.toHaveValue('');
+  const today = new Date().toLocaleDateString('en-CA');
+  await page.getByLabel('Dia').fill(today);
+  await page.getByLabel('Peso (kg)').fill('70.5');
+  await page.getByRole('button', { name: 'Salvar peso' }).click();
+  await expect(page.getByRole('status')).toHaveText('Peso salvo.');
+  await page.getByLabel('Membro').selectOption({ label: 'Theo' });
+  await expect(page.getByTestId('record-row')).toHaveCount(0);
+  await page.getByLabel('Peso (kg)').fill('34.2');
+  await page.getByRole('button', { name: 'Salvar peso' }).click();
+  await expect(page.getByRole('status')).toHaveText('Peso salvo.');
+  await expect(page.getByTestId('record-row')).toHaveCount(1);
+
+  await member.getByRole('link', { name: 'Progresso' }).first().click();
+  const theoRecords = member.getByTestId('record-row');
+  await expect(theoRecords).toHaveCount(1);
+  await expect(theoRecords).toContainText('34,2');
+  await expect(theoRecords.filter({ hasText: '70,5' })).toHaveCount(0);
   await context.close();
 
   // The owner sees both doses, the member's already taken, and the member linked to the account.
