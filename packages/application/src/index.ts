@@ -41,7 +41,7 @@ export type {
 } from './attempt-limits';
 export { default as CatalogEditor } from './catalog-editor';
 export type {
-  CatalogResult, CatalogPublishResult, Denied, OperatorContext,
+  CatalogArchiveResult, CatalogResult, CatalogPublishResult, Denied, OperatorContext,
 } from './catalog-editor';
 export { default as SiteRefresh } from './site-refresh';
 export type {
@@ -53,8 +53,8 @@ export type {
 } from './audit-query';
 export type {
   CatalogSnapshotDraft, CatalogSnapshotReport, CatalogSnapshotStore, CatalogStore, CategoryRecord,
-  Lifecycle, ProductDraft, ProductFacts, ProductProfile, ProductRecord, ProductType,
-  PublicCatalogStore, SaveOutcome,
+  Lifecycle, ProductDraft, ProductFacts, ProductProfile, ProductPublication, ProductRecord,
+  ProductType, PublicCatalogStore, SaveOutcome,
 } from './catalog-ports';
 export { CatalogProfile } from './catalog-ports';
 export type {

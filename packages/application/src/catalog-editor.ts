@@ -2,7 +2,8 @@ import {
   CatalogPublication, OperatorGate, type OperatorAction, type OperatorRole,
 } from '@x-nurse/domain';
 import type {
-  CatalogStore, CategoryRecord, Lifecycle, ProductDraft, ProductRecord, ProductType,
+  CatalogStore, CategoryRecord, Lifecycle, ProductDraft, ProductPublication, ProductRecord,
+  ProductType,
 } from './catalog-ports';
 import type { Clock, IdSource } from './ports';
 import type SiteRefresh from './site-refresh';
@@ -24,8 +25,16 @@ export type CatalogResult<T> =
 | { status: 'conflict'; code: 'slug_taken' | 'category_missing' }
 | { status: 'incomplete'; missing: string[] };
 
-/** A public-content write (publish, archive) also reports the site refresh (002/FR-024). */
+/** A publish answers the new version (003/FR-009) plus the site refresh state (002/FR-024). */
 export type CatalogPublishResult =
+| Denied
+| { status: 'ok'; value: ProductRecord; version: number; siteRefresh: SiteRefreshState }
+| { status: 'not_found' }
+| { status: 'conflict'; code: 'slug_taken' | 'category_missing' }
+| { status: 'incomplete'; missing: string[] };
+
+/** Archiving keeps the publications as history, so it answers no version. */
+export type CatalogArchiveResult =
 | Denied
 | { status: 'ok'; value: ProductRecord; siteRefresh: SiteRefreshState }
 | { status: 'not_found' }
@@ -135,14 +144,67 @@ export default class CatalogEditor {
     if (openComponents.length > 0) {
       return { status: 'incomplete', missing: openComponents.map((sourceId) => `component:${sourceId}`) };
     }
+    // 003/FR-009, AC-009.1 (decision 0019 item 13): the publish keeps an immutable publication
+    // with the content snapshot; restoring an earlier version copies it back as a draft.
+    const version = await this.#store.recordPublication(
+      id,
+      CatalogEditor.#snapshot(product),
+      operator.operatorId,
+      this.#clock.now(),
+    );
     await this.#store.setLifecycle(id, 'published', this.#clock.now());
+    const siteRefresh = await this.#confirmSite();
+    const result = await this.#reload(id);
+    return result.status === 'ok' ? { ...result, version, siteRefresh } : result;
+  }
+
+  /** The version history of a product (003/FR-009), newest first. */
+  async history(
+    operator: OperatorContext,
+    id: string,
+  ): Promise<CatalogResult<{ publications: ProductPublication[] }>> {
+    if (!await this.#allowed(operator, 'catalog:read', `product:${id}:history`)) {
+      return { status: 'denied' };
+    }
+    if (!await this.#store.product(id)) {
+      return { status: 'not_found' };
+    }
+    return ok({ publications: await this.#store.publicationHistory(id) });
+  }
+
+  /**
+   * Copies a publication into the working copy as a draft (AC-009.1); the publications do not
+   * change. The product leaves the public catalog at once — restoring is a public-content
+   * write, so the site refresh confirms it like a publish (002/FR-024).
+   */
+  async restore(
+    operator: OperatorContext,
+    id: string,
+    version: number,
+  ): Promise<CatalogArchiveResult> {
+    if (!await this.#allowed(operator, 'catalog:write', `product:${id}:restore:${version}`)) {
+      return { status: 'denied' };
+    }
+    const chosen = (await this.#store.publicationHistory(id))
+      .find((publication) => publication.version === version);
+    if (!chosen || !await this.#store.product(id)) {
+      return { status: 'not_found' };
+    }
+    const outcome = await this.#store.saveProduct(id, chosen.snapshot, this.#clock.now(), false);
+    if (outcome === 'not_found') {
+      return { status: 'not_found' };
+    }
+    if (outcome !== 'saved') {
+      return { status: 'conflict', code: outcome };
+    }
+    await this.#store.setLifecycle(id, 'draft', this.#clock.now());
     const siteRefresh = await this.#confirmSite();
     const result = await this.#reload(id);
     return result.status === 'ok' ? { ...result, siteRefresh } : result;
   }
 
   /** Archiving removes the product from the catalog for new items (003/FR-008). */
-  async archive(operator: OperatorContext, id: string): Promise<CatalogPublishResult> {
+  async archive(operator: OperatorContext, id: string): Promise<CatalogArchiveResult> {
     if (!await this.#allowed(operator, 'catalog:write', `product:${id}:archive`)) {
       return { status: 'denied' };
     }
@@ -180,6 +242,18 @@ export default class CatalogEditor {
    */
   async #confirmSite(): Promise<SiteRefreshState> {
     return this.#site ? this.#site.confirm('catalog') : 'confirmed';
+  }
+
+  /** The content a publication snapshot holds: everything the editor writes. */
+  static #snapshot(product: ProductRecord): ProductDraft {
+    return {
+      slug: product.slug,
+      name: product.name,
+      type: product.type,
+      categoryId: product.categoryId,
+      facts: product.facts,
+      texts: product.texts,
+    };
   }
 
   async #reload(id: string): Promise<CatalogResult<ProductRecord>> {

@@ -1,0 +1,132 @@
+import { randomUUID } from 'node:crypto';
+import {
+  expect, test, type APIRequestContext, type Page,
+} from '@playwright/test';
+import { origins } from './origins';
+import { createOperator, operatorPassword } from './support';
+import { api, db, jobSecret } from './training-support';
+
+// 003/FR-009, AC-009.1 (XNU-171): every publish of a product keeps an immutable version; the
+// history lists them newest first; restoring copies a version into the working copy as a draft
+// — the product leaves the public catalog until the next publish — and the publications are
+// never touched. Real screens, real API, real Postgres.
+
+const { backoffice, site } = origins;
+
+/** Signs in a catalog editor and lands on the catalog screen. */
+async function signIn(page: Page, email: string) {
+  await page.goto(`${backoffice}/entrar`);
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Senha').fill(operatorPassword);
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await expect(page).toHaveURL(/\/painel$/u);
+  await page.getByRole('link', { name: 'Catálogo' }).first().click();
+  await expect(page).toHaveURL(/\/catalogo$/u);
+}
+
+/** Creates the category the product needs and fills the new-product form up to the summaries. */
+async function startProduct(page: Page, suffix: string) {
+  await page.getByLabel('Nome da categoria (PT)').fill(`Recuperação ${suffix}`);
+  await page.getByLabel('Nome da categoria (EN)').fill(`Recovery ${suffix}`);
+  await page.getByLabel('Slug da categoria').fill(`recuperacao-${suffix}`);
+  await page.getByRole('button', { name: 'Criar categoria' }).click();
+  await page.getByRole('link', { name: 'Novo produto' }).first().click();
+  await page.getByLabel('Nome', { exact: true }).fill(`E2E Peptide ${suffix}`);
+  await page.getByLabel('Slug', { exact: true }).fill(`e2e-peptide-${suffix}`);
+  await page.getByLabel('Tipo', { exact: true }).selectOption('peptide');
+  await page.getByLabel('Categoria').selectOption({ label: `Recuperação ${suffix}` });
+  await page.getByLabel('Meia-vida').fill('4 horas');
+}
+
+/** Confirms the dialog and waits for the version notice (or the settled pending refresh). */
+async function publish(page: Page, request: APIRequestContext, version: number) {
+  await page.getByRole('button', { name: 'Publicar' }).click();
+  await page.getByRole('button', { name: 'Publicar no site' }).click();
+  await expect(page.getByTestId('product-status').first()).toHaveText('Publicado');
+  const confirmed = page.getByRole('status').filter({ hasText: new RegExp(`Publicado como versão ${version}`, 'u') });
+  const pendingBanner = page.getByTestId('site-refresh-pending');
+  await expect(confirmed.or(pendingBanner)).toBeVisible();
+  if (await pendingBanner.isVisible()) {
+    const sweep = await request.post(`${api}/v1/jobs/site-refresh`, {
+      headers: { authorization: `Bearer ${jobSecret}` },
+    });
+    expect(sweep.status()).toBe(200);
+  }
+  await expect(
+    page.getByRole('status').filter({ hasText: /Publicado como versão|Site atualizado/u }).first(),
+  ).toBeVisible();
+}
+
+test('AC-009.1 publish versions, history lists, and restore copies a version back as a draft', async ({ page, browser, request }) => {
+  test.setTimeout(120_000);
+  const suffix = randomUUID().slice(0, 8);
+  const slug = `e2e-peptide-${suffix}`;
+  const name = `E2E Peptide ${suffix}`;
+  await signIn(page, createOperator('catalog editor'));
+  await startProduct(page, suffix);
+  await page.getByLabel('Resumo (PT)').fill('Resumo publicado pelo teste.');
+  await page.getByLabel('Resumo (EN)').fill('Summary published by the test.');
+  await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+  await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
+
+  await expect(page.getByTestId('product-history-list')).toHaveCount(0);
+  await expect(page.getByText('Ainda não publicado.')).toBeVisible();
+  await publish(page, request, 1);
+  await expect(page.getByRole('status').filter({ hasText: /Publicado como versão 1|Site atualizado/u }).first())
+    .toBeVisible();
+
+  // A second publish of an edit keeps version 2; the history lists both, newest first.
+  await page.getByLabel('Nome', { exact: true }).fill(`${name} revisto`);
+  await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+  await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
+  await publish(page, request, 2);
+  const history = page.getByTestId('product-history-list');
+  await expect(history.getByText('Versão 2')).toBeVisible();
+  await expect(history.getByText('Versão 1')).toBeVisible();
+  await expect(history.getByRole('listitem')).toHaveCount(2);
+
+  // Restoring version 1 copies its values into the draft and unpublishes the live copy.
+  await page.getByRole('button', { name: 'Restaurar versão 1' }).click();
+  await expect(page.getByRole('dialog', { name: 'Restaurar esta versão?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Restaurar', exact: true }).click();
+  // Restoring unpublishes and confirms the site refresh like a publish (002/FR-024): the
+  // version notice, or the pending banner until the sweep clears the queue.
+  const restoredNotice = page.getByRole('status').filter({ hasText: 'Versão 1 copiada para o rascunho' });
+  const restorePending = page.getByTestId('site-refresh-pending');
+  await expect(restoredNotice.or(restorePending)).toBeVisible();
+  if (await restorePending.isVisible()) {
+    const sweep = await request.post(`${api}/v1/jobs/site-refresh`, {
+      headers: { authorization: `Bearer ${jobSecret}` },
+    });
+    expect(sweep.status()).toBe(200);
+    await expect(page.getByTestId('site-refresh-ok')).toBeVisible();
+  }
+  await expect(page.getByTestId('product-status')).toHaveText('Rascunho');
+  await expect(page.getByLabel('Nome', { exact: true })).toHaveValue(name);
+  await expect(history.getByRole('listitem')).toHaveCount(2);
+
+  const visitor = await browser.newPage();
+  const offline = await visitor.goto(`${site}/peptideos/${slug}`);
+  expect(offline?.status()).toBe(404);
+
+  // Publishing the restored draft keeps version 3; the publications hold all three versions.
+  await publish(page, request, 3);
+  await expect(history.getByRole('listitem')).toHaveCount(3);
+  await visitor.goto(`${site}/peptideos/${slug}`);
+  await expect(visitor.getByRole('heading', { level: 1 })).toHaveText(name);
+  await visitor.close();
+
+  const client = await db();
+  try {
+    const { rows } = await client.query<{ version: number }>(
+      `SELECT p.version FROM publications p
+       JOIN products pr ON pr.id = p.entry_id
+       WHERE p.kind = 'product' AND pr.slug = $1
+       ORDER BY p.version`,
+      [slug],
+    );
+    expect(rows).toEqual([{ version: 1 }, { version: 2 }, { version: 3 }]);
+  } finally {
+    await client.end();
+  }
+});

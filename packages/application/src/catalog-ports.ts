@@ -154,6 +154,18 @@ export interface CatalogSnapshotStore {
 
 export type SaveOutcome = 'saved' | 'slug_taken' | 'category_missing' | 'not_found';
 
+/**
+ * One immutable product publication (003/FR-009, AC-009.1; decision 0019 item 13): the content
+ * snapshot as it was published, who published, and when. The version numbers one product's
+ * publications from 1 up.
+ */
+export type ProductPublication = {
+  version: number;
+  snapshot: ProductDraft;
+  publishedBy: string | null;
+  publishedAt: Date;
+};
+
 /** Operator-side catalog access; every call runs as the operator database role. */
 export interface CatalogStore {
   categories(): Promise<CategoryRecord[]>;
@@ -173,6 +185,15 @@ export interface CatalogStore {
    * complete one (0019 item 12). Publishing refuses while the list is not empty.
    */
   unresolvedBlendComponents(id: string): Promise<string[]>;
+  /** Records the publication of a product and answers its version number (003/FR-009). */
+  recordPublication(
+    id: string,
+    snapshot: ProductDraft,
+    publishedBy: string,
+    at: Date,
+  ): Promise<number>;
+  /** Every publication of a product, newest first. */
+  publicationHistory(id: string): Promise<ProductPublication[]>;
   audit(row: AuditRow): Promise<void>;
 }
 

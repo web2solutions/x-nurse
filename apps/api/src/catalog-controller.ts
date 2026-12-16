@@ -1,10 +1,10 @@
 import type {
-  CatalogEditor, CatalogResult, CatalogPublishResult, OperatorContext, OperatorSignIn,
-  ProductDraft, ProductRecord, PublicCatalogStore,
+  CatalogArchiveResult, CatalogEditor, CatalogResult, CatalogPublishResult, OperatorContext,
+  OperatorSignIn, ProductDraft, ProductPublication, ProductRecord, PublicCatalogStore,
 } from '@x-nurse/application';
 import {
-  categoryInputSchema, lifecycles, peptideGuideSchema, productInputSchema, productTypes,
-  type Lifecycle, type ProductType,
+  categoryInputSchema, lifecycles, peptideGuideSchema, productInputSchema,
+  productRestoreInputSchema, productTypes, type Lifecycle, type ProductType,
 } from '@x-nurse/contracts';
 import type { z } from 'zod';
 import { addressOf, type ApiRequest, type ApiResponse } from './router';
@@ -121,6 +121,28 @@ export default class CatalogController {
     ));
   }
 
+  /** GET /v1/admin/catalog/products/:id/history — the version history (003/FR-009). */
+  async history(request: ApiRequest): Promise<ApiResponse> {
+    return this.#operator(request, async (operator) => CatalogController.#answer(
+      await this.#catalog.history(operator, request.params?.id ?? ''),
+      ({ publications }) => ({
+        publications: publications.map(CatalogController.#publication),
+      }),
+    ));
+  }
+
+  /** POST /v1/admin/catalog/products/:id/restore — copies a version into the draft (AC-009.1). */
+  async restore(request: ApiRequest): Promise<ApiResponse> {
+    const input = productRestoreInputSchema.safeParse(request.body);
+    if (!input.success) {
+      return fail(400, 'validation_failed', CatalogController.#fields(input.error.issues));
+    }
+    return this.#operator(request, async (operator) => CatalogController.#writeAnswer(
+      await this.#catalog.restore(operator, request.params?.id ?? '', input.data.version),
+      CatalogController.#product,
+    ));
+  }
+
   async publicProducts(request: ApiRequest): Promise<ApiResponse> {
     const products = await this.#public.publishedProducts(CatalogController.#type(request.query.get('type')));
     return {
@@ -179,14 +201,19 @@ export default class CatalogController {
 
   /** The publish and archive answer: the product plus the site refresh state (002/FR-024). */
   static #writeAnswer(
-    result: CatalogPublishResult,
+    result: CatalogPublishResult | CatalogArchiveResult,
     body: (product: ProductRecord) => unknown,
   ): ApiResponse {
     switch (result.status) {
       case 'ok':
         return {
           status: 200,
-          body: { ...(body(result.value) as object), siteRefresh: result.siteRefresh },
+          body: {
+            ...(body(result.value) as object),
+            // The publish names the version it kept (003/FR-009); the archive does not.
+            ...('version' in result ? { version: result.version } : {}),
+            siteRefresh: result.siteRefresh,
+          },
         };
       case 'denied':
         return fail(403, 'role_denied');
@@ -219,6 +246,15 @@ export default class CatalogController {
     return {
       ...CatalogController.#summary(product),
       ...(publicGuide.success ? { guide: publicGuide.data } : {}),
+    };
+  }
+
+  static #publication(publication: ProductPublication): unknown {
+    return {
+      version: publication.version,
+      snapshot: publication.snapshot,
+      publishedBy: publication.publishedBy,
+      publishedAt: publication.publishedAt.toISOString(),
     };
   }
 

@@ -784,8 +784,41 @@ describe('api composition root', () => {
       expect((await call('PUT', path, editor, { nope: true })).status).toBe(400);
       const updated = await call('PUT', path, editor, { ...draft, texts: { summary: { pt: 'Resumo', en: 'Summary' } } });
       expect(updated.status).toBe(200);
-      expect((await call('POST', `${path}/publish`, editor)).status).toBe(200);
+      const firstPublish = await call('POST', `${path}/publish`, editor);
+      expect(firstPublish.status).toBe(200);
+      expect(await firstPublish.json()).toMatchObject({ version: 1 });
       expect(await (await call('GET', path, editor)).json()).toMatchObject({ lifecycle: 'published' });
+
+      // 003/FR-009, AC-009.1 (XNU-171): every publish keeps a version; restoring copies one
+      // back as the draft without touching the history.
+      expect((await call('GET', `${path}/history`, finance)).status).toBe(403);
+      const renamed = await call('PUT', path, editor, {
+        ...draft, name: 'BPC-157 AC', texts: { summary: { pt: 'Resumo', en: 'Summary' } },
+      });
+      expect(renamed.status).toBe(200);
+      const secondPublish = await call('POST', `${path}/publish`, editor);
+      expect(await secondPublish.json()).toMatchObject({ version: 2 });
+      const history = await call('GET', `${path}/history`, editor);
+      expect(history.status).toBe(200);
+      expect(await history.json()).toMatchObject({
+        publications: [
+          { version: 2, snapshot: { name: 'BPC-157 AC' } },
+          { version: 1, snapshot: { name: 'BPC-157' } },
+        ],
+      });
+      expect((await call('POST', `${path}/restore`, editor, {})).status).toBe(400);
+      expect((await call('POST', `${path}/restore`, editor, { version: 9 })).status).toBe(404);
+      expect((await call('POST', `${path}/restore`, finance, { version: 1 })).status).toBe(403);
+      const restored = await call('POST', `${path}/restore`, editor, { version: 1 });
+      expect(restored.status).toBe(200);
+      // Restoring unpublishes, so the answer confirms the site refresh like a publish.
+      expect(await restored.json()).toMatchObject({
+        lifecycle: 'draft', name: 'BPC-157', siteRefresh: 'pending',
+      });
+      expect(await (await call('GET', `${path}/history`, editor)).json())
+        .toMatchObject({ publications: [{ version: 2 }, { version: 1 }] });
+      expect(await (await call('POST', `${path}/publish`, editor)).json())
+        .toMatchObject({ version: 3 });
       expect(await (await call('GET', '/v1/admin/catalog/products?type=peptide&lifecycle=published', editor)).json())
         .toMatchObject({ products: [{ slug: 'bpc-157' }] });
 
@@ -807,7 +840,7 @@ describe('api composition root', () => {
       const [rows] = await database.query(
         "SELECT count(*)::int AS n FROM audit_events WHERE action LIKE 'catalog:%' AND result = 'rejected'",
       );
-      expect(rows).toEqual([{ n: 2 }]);
+      expect(rows).toEqual([{ n: 4 }]);
     } finally {
       await new Promise((resolve) => { server.close(resolve); });
       await container.close();

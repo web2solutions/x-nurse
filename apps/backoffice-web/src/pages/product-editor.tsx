@@ -5,15 +5,15 @@ import {
   Link, useBlocker, useNavigate, useParams,
 } from 'react-router';
 import {
-  Archive, ArrowLeft, Save, Send,
+  Archive, ArrowLeft, RotateCcw, Save, Send,
 } from 'lucide-react';
 import {
   Badge, Button, Card, CardContent, CardHeader, CardTitle, ConfirmDialog, Dialog, Field, Input,
   PageHeader, Select, Textarea,
 } from '@x-nurse/ui';
 import {
-  ApiFailure, productTypes, type Category, type Product, type ProductInput, type ProductType,
-  type PublishedProduct,
+  ApiFailure, productTypes, type Category, type Product, type ProductInput, type ProductPublication,
+  type ProductType, type PublishedProduct,
 } from '@x-nurse/contracts';
 import { api } from '../api';
 import { useLanguage } from '../language';
@@ -202,6 +202,9 @@ export function ProductEditorPage() {
   const [siteRecovered, setSiteRecovered] = useState(false);
   const [confirmPublish, setConfirmPublish] = useState(false);
   const [confirmArchive, setConfirmArchive] = useState(false);
+  // 003/FR-009, AC-009.1: the version history, and the version waiting on the restore confirm.
+  const [history, setHistory] = useState<ProductPublication[]>([]);
+  const [confirmRestore, setConfirmRestore] = useState<number | null>(null);
   const [invalid, setInvalid] = useState<string[]>([]);
   const [failureCode, setFailureCode] = useState<string | null>(null);
   // Guide sections beyond summary/description (003/FR-007): controlled, so the per-language
@@ -230,6 +233,7 @@ export function ProductEditorPage() {
         setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
       });
       void api.adminProductCitations(session.token, id).then(setCitations, () => setCitations([]));
+      void api.adminProductHistory(session.token, id).then(setHistory, () => setHistory([]));
     }
   }, [session, id, creating, t]);
 
@@ -259,7 +263,7 @@ export function ProductEditorPage() {
 
   const run = async (
     work: () => Promise<Product>,
-    done: string,
+    done: string | ((saved: Product) => string),
     pending?: (saved: Product) => string | null,
   ) => {
     setBusy(true);
@@ -270,6 +274,11 @@ export function ProductEditorPage() {
       setInvalid([]);
       setFailureCode(null);
       setDirty(false);
+      // Publish and restore change the version history; reload it with the product.
+      if (!creating) {
+        void api.adminProductHistory(session!.token, saved.id)
+          .then(setHistory, () => setHistory([]));
+      }
       const pendingText = pending?.(saved) ?? null;
       if (pendingText) {
         setSitePending(true);
@@ -277,7 +286,7 @@ export function ProductEditorPage() {
         setMessage({ tone: 'danger', text: pendingText });
       } else {
         setSitePending(false);
-        setMessage({ tone: 'success', text: done });
+        setMessage({ tone: 'success', text: typeof done === 'function' ? done(saved) : done });
       }
       if (creating) {
         go(`/catalogo/${saved.id}`, { replace: true });
@@ -338,8 +347,30 @@ export function ProductEditorPage() {
     setConfirmPublish(false);
     void run(
       () => api.adminPublish(session!.token, product!.id),
-      t('Produto publicado. O site já mostra esta versão.', 'Product published. The site already shows this version.'),
+      (saved) => t(
+        `Publicado como versão ${(saved as PublishedProduct).version ?? ''}. O site já mostra esta versão.`,
+        `Published as version ${(saved as PublishedProduct).version ?? ''}. The site already shows this version.`,
+      ),
       pendingText,
+    );
+  };
+
+  // AC-009.1: restoring copies the version into the draft and the product leaves the public
+  // catalog at once; like a publish, the site refresh must confirm it (002/FR-024).
+  const restore = (version: number) => {
+    setConfirmRestore(null);
+    void run(
+      () => api.adminRestoreProduct(session!.token, product!.id, version),
+      t(
+        `Versão ${version} copiada para o rascunho. O produto saiu do ar; publique para levá-la ao site.`,
+        `Version ${version} copied to the draft. The product went offline; publish to push it to the site.`,
+      ),
+      (saved) => ((saved as PublishedProduct).siteRefresh === 'pending'
+        ? t(
+          'Retirado, mas o site ainda não confirmou a atualização. Fica pendente até a próxima tentativa.',
+          'Withdrawn, but the site has not confirmed the update yet. It stays pending until the next attempt.',
+        )
+        : null),
     );
   };
 
@@ -655,6 +686,43 @@ export function ProductEditorPage() {
           </CardContent>
         </Card>
       )}
+      {creating ? null : (
+        <Card>
+          <CardHeader><CardTitle>{t('Histórico de publicações', 'Publication history')}</CardTitle></CardHeader>
+          <CardContent className="space-y-2 text-sm">
+            {history.length === 0 ? (
+              <p>{t('Ainda não publicado.', 'Not published yet.')}</p>
+            ) : (
+              <ol className="space-y-2" data-testid="product-history-list">
+                {history.map((publication) => (
+                  <li key={publication.version} className="flex flex-wrap items-center justify-between gap-2">
+                    <span>
+                      {t(`Versão ${publication.version}`, `Version ${publication.version}`)}
+                      {' · '}
+                      {new Date(publication.publishedAt).toLocaleString(
+                        language === 'en' ? 'en-US' : 'pt-BR',
+                        { dateStyle: 'short', timeStyle: 'short' },
+                      )}
+                    </span>
+                    {writer ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={busy}
+                        aria-label={t(`Restaurar versão ${publication.version} de ${product?.name ?? ''}`, `Restore version ${publication.version} of ${product?.name ?? ''}`)}
+                        onClick={() => setConfirmRestore(publication.version)}
+                      >
+                        <RotateCcw /> {t('Restaurar', 'Restore')}
+                      </Button>
+                    ) : null}
+                  </li>
+                ))}
+              </ol>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       <Dialog
         open={confirmPublish}
@@ -692,6 +760,20 @@ export function ProductEditorPage() {
             t('Produto arquivado.', 'Product archived.'),
             pendingText,
           );
+        }}
+      />
+
+      <ConfirmDialog
+        open={confirmRestore !== null}
+        title={t('Restaurar esta versão?', 'Restore this version?')}
+        description={t('Os valores dessa versão substituem o rascunho atual e o produto sai do catálogo público até você publicar de novo. O histórico de versões não muda.', 'The values of this version replace the current draft and the product leaves the public catalog until you publish again. The version history does not change.')}
+        confirmLabel={t('Restaurar', 'Restore')}
+        busy={busy}
+        onCancel={() => setConfirmRestore(null)}
+        onConfirm={() => {
+          if (confirmRestore !== null) {
+            restore(confirmRestore);
+          }
         }}
       />
 

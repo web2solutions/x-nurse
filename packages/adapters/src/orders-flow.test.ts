@@ -42,6 +42,12 @@ describe('orders and spending on Postgres (012/FR-030..FR-033)', () => {
   beforeEach(async () => {
     database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);
+    // The publications FK expects the publishing operator to exist (003/FR-009).
+    await database.query(
+      `INSERT INTO operators (id, email, password_hash, roles)
+       VALUES (:id, 'editor@example.com', 'x', ARRAY['catalog editor'])`,
+      { replacements: { id: editor.operatorId } },
+    );
     await [home, other].reduce(async (previous, customer) => {
       await previous;
       await database.query(

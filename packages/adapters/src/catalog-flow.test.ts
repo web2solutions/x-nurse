@@ -38,6 +38,11 @@ describe('catalog on Postgres (XNU-80, 003/FR-005..FR-008, 005/FR-019, FR-023)',
   beforeEach(async () => {
     database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);
+    await database.query(
+      `INSERT INTO operators (id, email, password_hash, roles)
+       VALUES (:id, 'editor@example.com', 'x', ARRAY['catalog editor'])`,
+      { replacements: { id: editor.operatorId } },
+    );
     now = new Date('2026-12-07T10:00:00Z');
     store = new PostgresCatalogStore(database);
     catalog = new CatalogEditor(store, { now: () => now }, new UuidSource());
@@ -262,6 +267,96 @@ describe('catalog on Postgres (XNU-80, 003/FR-005..FR-008, 005/FR-019, FR-023)',
     await expect(catalog.product(finance, first.value.id)).resolves.toEqual({ status: 'denied' });
     await expect(catalog.update(finance, first.value.id, draft)).resolves.toEqual({ status: 'denied' });
     await expect(catalog.categories(finance)).resolves.toEqual({ status: 'denied' });
+  });
+
+  it('003/FR-009, AC-009.1 (XNU-171): publish versions, history lists snapshots, and restore copies a version back as a draft', async () => {
+    const { id: categoryId } = await category();
+    const draft: ProductDraft = {
+      slug: 'cjc-1295',
+      name: 'CJC-1295',
+      type: 'peptide',
+      categoryId,
+      facts,
+      texts: { summary: { pt: 'Resumo em português', en: 'English summary' } },
+    };
+    const created = await catalog.create(editor, draft);
+    if (created.status !== 'ok') throw new Error('expected a product');
+    const { id } = created.value;
+
+    const first = await catalog.publish(editor, id);
+    expect(first).toMatchObject({ status: 'ok', version: 1, value: { lifecycle: 'published' } });
+
+    await catalog.update(editor, id, { ...draft, name: 'CJC-1295 com DAC' });
+    const second = await catalog.publish(editor, id);
+    expect(second).toMatchObject({ status: 'ok', version: 2 });
+
+    const history = await catalog.history(editor, id);
+    expect(history).toMatchObject({
+      status: 'ok',
+      value: {
+        publications: [
+          {
+            version: 2, publishedBy: editor.operatorId, publishedAt: now, snapshot: { name: 'CJC-1295 com DAC' },
+          },
+          {
+            version: 1, publishedBy: editor.operatorId, publishedAt: now, snapshot: { name: 'CJC-1295' },
+          },
+        ],
+      },
+    });
+    if (history.status !== 'ok') throw new Error('expected a history');
+    expect(history.value.publications[0]?.snapshot.texts).toEqual(draft.texts);
+    expect(history.value.publications[0]?.snapshot.facts).toEqual(facts);
+
+    const restored = await catalog.restore(editor, id, 1);
+    expect(restored).toMatchObject({
+      status: 'ok',
+      value: { lifecycle: 'draft', name: 'CJC-1295', texts: draft.texts },
+      // Restoring unpublishes, so it confirms the site refresh like a publish (002/FR-024).
+      siteRefresh: 'confirmed',
+    });
+    // The restore leaves the publications untouched and unpublishes the live copy.
+    await expect(catalog.history(editor, id)).resolves.toMatchObject({
+      status: 'ok',
+      value: { publications: [{ version: 2 }, { version: 1 }] },
+    });
+    await expect(store.publicView().publishedProduct('cjc-1295')).resolves.toBeNull();
+
+    await expect(catalog.publish(editor, id)).resolves.toMatchObject({ status: 'ok', version: 3 });
+  });
+
+  it('003/FR-009: gates the history and the restore, and refuses an unknown version', async () => {
+    const { id: categoryId } = await category();
+    const created = await catalog.create(editor, {
+      slug: 'ipa',
+      name: 'Ipamorelin',
+      type: 'peptide',
+      categoryId,
+      facts,
+      texts: { summary: { pt: 'Resumo', en: 'Summary' } },
+    });
+    if (created.status !== 'ok') throw new Error('expected a product');
+    const { id } = created.value;
+    await catalog.publish(editor, id);
+
+    await expect(catalog.history(finance, id)).resolves.toEqual({ status: 'denied' });
+    await expect(catalog.restore(finance, id, 1)).resolves.toEqual({ status: 'denied' });
+    await expect(catalog.restore(editor, id, 9)).resolves.toEqual({ status: 'not_found' });
+    await expect(catalog.history(editor, '00000000-0000-4000-8000-000000000000'))
+      .resolves.toEqual({ status: 'not_found' });
+    const [rows] = await database.query(
+      "SELECT action, result, target FROM audit_events WHERE target LIKE '%history%' OR target LIKE '%restore%' ORDER BY target",
+    );
+    expect(rows).toEqual([
+      {
+        action: 'catalog:read',
+        result: 'allowed',
+        target: 'product:00000000-0000-4000-8000-000000000000:history',
+      },
+      { action: 'catalog:read', result: 'rejected', target: `product:${id}:history` },
+      { action: 'catalog:write', result: 'rejected', target: `product:${id}:restore:1` },
+      { action: 'catalog:write', result: 'allowed', target: `product:${id}:restore:9` },
+    ]);
   });
 
   it('keeps drafts and their texts away from the public role in the database', async () => {
