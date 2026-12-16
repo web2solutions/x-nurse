@@ -6,7 +6,7 @@ import {
   Select, TBody, TD, TH, THead, TR, Table,
 } from '@x-nurse/ui';
 import {
-  ApiFailure, type LabResult, labFileContentTypes, type Member,
+  ApiFailure, type LabProposal, type LabResult, labFileContentTypes, type Member,
 } from '@x-nurse/contracts';
 import { api } from '../api';
 import { useSession } from '../session';
@@ -110,17 +110,22 @@ function AnalyteEditor({
   );
 }
 
-/** Lab results of one member, filed by hand (012/FR-020, FR-021). No course-of-action text. */
+/** Lab results of one member, filed by hand or confirmed from a proposal (012/FR-020, FR-021;
+ * 001/FR-040). No course-of-action text. */
 export function ExamsPage() {
   const { state } = useSession();
   const token = state.status === 'signed_in' ? state.session.accessToken : '';
   const [members, setMembers] = useState<Member[]>([]);
   const [memberId, setMemberId] = useState('');
   const [results, setResults] = useState<LabResult[] | null>(null);
+  const [proposals, setProposals] = useState<LabProposal[]>([]);
   const [source, setSource] = useState<'photo' | 'pdf' | 'typed'>('typed');
   const [rows, setRows] = useState<AnalyteRow[]>([emptyRow()]);
   const [detail, setDetail] = useState<LabResult | null>(null);
   const [editing, setEditing] = useState<AnalyteRow[] | null>(null);
+  const [confirming, setConfirming] = useState<LabProposal | null>(null);
+  const [confirmDate, setConfirmDate] = useState('');
+  const [confirmRows, setConfirmRows] = useState<AnalyteRow[]>([emptyRow()]);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -128,21 +133,17 @@ export function ExamsPage() {
     const view = await api.exams(token, member);
     setMemberId(view.memberId);
     setResults(view.results);
+    const kept = await api.examProposals(token, view.memberId);
+    setProposals(kept.proposals);
   }, [token]);
 
   useEffect(() => {
     let current = true;
-    api.exams(token)
-      .then((view) => {
-        if (current) {
-          setMemberId(view.memberId);
-          setResults(view.results);
-        }
-      })
+    load()
       .catch((problem: unknown) => { if (current) setError(failure(problem)); });
     api.members(token).then((people) => { if (current) setMembers(people); }).catch(() => {});
     return () => { current = false; };
-  }, [token]);
+  }, [load, token]);
 
   const pickMember = (event: ChangeEvent<HTMLSelectElement>) => {
     setError(null);
@@ -221,6 +222,69 @@ export function ExamsPage() {
     }, (problem: unknown) => setError(failure(problem)));
   };
 
+  // The automatic reading (001/FR-040): the file becomes a sealed proposal; nothing is a
+  // result until the person confirms it.
+  const propose = (event: ChangeEvent<HTMLInputElement>) => {
+    const field = event.target;
+    const picked = field.files?.[0];
+    field.value = '';
+    if (!picked) {
+      return;
+    }
+    setError(null);
+    setNotice(null);
+    readFile(picked)
+      .then((dataBase64) => api.proposeExam(token, {
+        memberId,
+        source: picked.type === 'application/pdf' ? 'pdf' : 'photo',
+        file: {
+          contentType: picked.type as (typeof labFileContentTypes)[number],
+          dataBase64,
+        },
+      }))
+      .then(async () => {
+        setNotice('Proposta guardada por 5 dias. Confirme os valores para salvar o exame.');
+        await load(memberId || undefined);
+      }, (problem: unknown) => setError(failure(problem)))
+      .catch(() => setError('Não foi possível ler o arquivo.'));
+  };
+
+  const openConfirm = (proposal: LabProposal) => {
+    setConfirming(proposal);
+    setConfirmDate(proposal.collectedOn ?? '');
+    setConfirmRows(
+      proposal.values.length > 0 ? proposal.values.map((row) => ({ ...row })) : [emptyRow()],
+    );
+  };
+
+  const confirm = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!confirming) {
+      return;
+    }
+    setError(null);
+    api.confirmExamProposal(token, confirming.id, {
+      collectedOn: confirmDate,
+      values: confirmRows.map((row) => ({
+        analyte: row.analyte.trim(),
+        value: row.value.trim(),
+        unit: row.unit.trim(),
+      })),
+    }).then(async () => {
+      setConfirming(null);
+      setNotice('Exame salvo.');
+      await load(memberId || undefined);
+    }, (problem: unknown) => setError(failure(problem)));
+  };
+
+  const discard = (proposal: LabProposal) => {
+    setError(null);
+    api.discardExamProposal(token, proposal.id).then(async () => {
+      setNotice('Proposta descartada.');
+      await load(memberId || undefined);
+    }, (problem: unknown) => setError(failure(problem)));
+  };
+
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <PageHeader title="Exames" description="Resultados de exames do grupo, guardados à mão." />
@@ -264,6 +328,7 @@ export function ExamsPage() {
                   <p className="flex flex-wrap items-center gap-2 font-medium">
                     {localDate(exam.collectedOn)}
                     <Badge variant="secondary">{sourceLabels[exam.source]}</Badge>
+                    {exam.origin === 'proposal' ? <Badge variant="secondary">Proposta</Badge> : null}
                     <Badge variant="secondary">
                       {`${exam.values.length} ${exam.values.length === 1 ? 'analito' : 'analitos'}`}
                     </Badge>
@@ -276,6 +341,57 @@ export function ExamsPage() {
                 <Button size="sm" variant="outline" onClick={() => { setDetail(exam); setEditing(null); }}>
                   Abrir
                 </Button>
+              </li>
+            ))}
+          </ul>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader><CardTitle>Leitura de arquivo</CardTitle></CardHeader>
+        <CardContent className="space-y-4">
+          <p className="text-sm text-muted">
+            Envie o PDF ou a foto do exame e a leitura fica guardada, selada, por 5 dias. Nada
+            vira resultado até você confirmar os valores.
+          </p>
+          <Field label="Arquivo do exame (PDF, JPEG, PNG ou WebP, até 5 MB)">
+            {(id) => (
+              <Input
+                id={id}
+                type="file"
+                accept="application/pdf,image/jpeg,image/png,image/webp"
+                onChange={propose}
+              />
+            )}
+          </Field>
+          <ul className="space-y-2">
+            {proposals.map((proposal) => (
+              <li
+                key={proposal.id}
+                data-testid="proposal-row"
+                className="flex flex-col gap-2 rounded-lg border border-border p-3 sm:flex-row sm:items-center"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="flex flex-wrap items-center gap-2 font-medium">
+                    Proposta de leitura
+                    <Badge variant="secondary">{sourceLabels[proposal.source]}</Badge>
+                    <Badge variant="secondary">
+                      {`vale até ${localDate(proposal.expiresAt.slice(0, 10))}`}
+                    </Badge>
+                  </p>
+                  <p className="text-sm text-muted">
+                    {proposal.values.length > 0
+                      ? proposal.values.map((entry) => `${entry.analyte} ${entry.value} ${entry.unit}`).join(' · ')
+                      : 'Nenhum valor lido; preencha ao confirmar.'}
+                  </p>
+                </div>
+                <div className="flex gap-2">
+                  <Button size="sm" variant="outline" onClick={() => openConfirm(proposal)}>
+                    Confirmar
+                  </Button>
+                  <Button size="sm" variant="ghost" onClick={() => discard(proposal)}>
+                    Descartar
+                  </Button>
+                </div>
               </li>
             ))}
           </ul>
@@ -325,6 +441,38 @@ export function ExamsPage() {
           </form>
         </CardContent>
       </Card>
+      {confirming ? (
+        <Dialog
+          open
+          onClose={() => setConfirming(null)}
+          title="Confirmar leitura do exame"
+          description={`${confirming.memberName} · revise os valores lidos antes de salvar`}
+        >
+          <form onSubmit={confirm} className="space-y-4">
+            <Field label="Data de coleta">
+              {(id) => (
+                <Input
+                  id={id}
+                  type="date"
+                  required
+                  value={confirmDate}
+                  onChange={(event) => setConfirmDate(event.target.value)}
+                />
+              )}
+            </Field>
+            <fieldset>
+              <legend className="mb-2 text-sm font-medium">Analitos</legend>
+              <AnalyteEditor rows={confirmRows} onChange={setConfirmRows} />
+            </fieldset>
+            <div className="flex gap-2">
+              <Button type="submit" size="sm">Salvar exame</Button>
+              <Button type="button" size="sm" variant="ghost" onClick={() => setConfirming(null)}>
+                Cancelar
+              </Button>
+            </div>
+          </form>
+        </Dialog>
+      ) : null}
       {detail ? (
         <Dialog
           open

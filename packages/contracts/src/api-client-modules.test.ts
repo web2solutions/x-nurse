@@ -50,9 +50,22 @@ const exam = {
   memberName: 'Dono',
   collectedOn: '2026-12-10',
   source: 'typed',
+  origin: 'typed',
   file: null,
   values: [{ analyte: 'Testosterona total', value: '612', unit: 'ng/dL' }],
   createdAt: '2026-12-10T12:00:00.000Z',
+};
+
+const proposal = {
+  id: 'pr1',
+  memberId: 'm1',
+  memberName: 'Dono',
+  source: 'pdf',
+  collectedOn: '2026-12-10',
+  file: { id: 'f1', contentType: 'application/pdf', url: '/v1/app/files/f1?grant=x' },
+  values: [{ analyte: 'Colesterol total', value: '185', unit: 'mg/dL' }],
+  createdAt: '2026-12-10T12:00:00.000Z',
+  expiresAt: '2026-12-15T12:00:00.000Z',
 };
 
 const order = {
@@ -115,6 +128,8 @@ describe('api client module calls (012/FR-001..FR-042)', () => {
       { adjustments: [adjustment] }, { memberId: 'm1', records: [record] },
       { memberId: 'm1', records: [record] }, record, null, record, null,
       { memberId: 'm1', results: [exam] }, exam, exam, null,
+      { memberId: 'm1', proposals: [proposal] }, { memberId: 'm1', proposals: [proposal] },
+      proposal, exam, null,
       { orders: [order] }, order, order, order, order, spending, { rate: spending.rate },
       { links: [link], calendar }, { link }, null, { calendar }, null,
       publicProtocol, publicFeed, 'not-found', 'not-found',
@@ -155,6 +170,20 @@ describe('api client module calls (012/FR-001..FR-042)', () => {
     })).resolves.toMatchObject({ id: 'e1' });
     await api.editExam('t', 'e1', { values: [{ analyte: 'A', value: '1', unit: 'mg/dL' }] });
     await api.deleteExam('t', 'e1');
+    // Sealed lab result proposals (001/FR-040, decision 0019 item 19).
+    await expect(api.examProposals('t')).resolves.toMatchObject({ memberId: 'm1' });
+    await api.examProposals('t', 'm1');
+    expect(calls.at(-1)?.url).toBe('/v1/app/exam-proposals?memberId=m1');
+    await expect(api.proposeExam('t', {
+      memberId: 'm1',
+      source: 'pdf',
+      file: { contentType: 'application/pdf', dataBase64: 'AA==' },
+    })).resolves.toMatchObject({ id: 'pr1' });
+    await expect(api.confirmExamProposal('t', 'pr1', {
+      collectedOn: '2026-12-10',
+      values: [{ analyte: 'Colesterol total', value: '185', unit: 'mg/dL' }],
+    })).resolves.toMatchObject({ id: 'e1' });
+    await api.discardExamProposal('t', 'pr1');
     await expect(api.orders('t')).resolves.toHaveLength(1);
     await expect(api.addOrder('t', {
       orderedOn: '2026-12-01',
@@ -194,6 +223,11 @@ describe('api client module calls (012/FR-001..FR-042)', () => {
       'POST /v1/app/exams',
       'PUT /v1/app/exams/e1',
       'DELETE /v1/app/exams/e1',
+      'GET /v1/app/exam-proposals',
+      'GET /v1/app/exam-proposals?memberId=m1',
+      'POST /v1/app/exam-proposals',
+      'POST /v1/app/exam-proposals/pr1/confirm',
+      'DELETE /v1/app/exam-proposals/pr1',
       'GET /v1/app/orders',
       'POST /v1/app/orders',
       'POST /v1/app/orders/o1/ship',
