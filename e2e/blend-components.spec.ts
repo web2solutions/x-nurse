@@ -68,7 +68,8 @@ test('a blend with an open component link stays a draft until a later import com
       { cwd: root, env: process.env, encoding: 'utf8' },
     );
     expect(run.status, `${run.stdout}\n${run.stderr}`).toBe(0);
-    return JSON.parse(run.stdout) as { compounds: { missingComponents: number } };
+    // runSeedCommand writes the summary through `write`, which defaults to stderr.
+    return JSON.parse(run.stderr) as { compounds: { missingComponents: number } };
   };
   writeFileSync(foods, JSON.stringify([]));
   writeFileSync(compounds, JSON.stringify([
@@ -77,11 +78,13 @@ test('a blend with an open component link stays a draft until a later import com
     }),
   ]));
   const client = new pg.Client({ connectionString: process.env.MIGRATION_DATABASE_URL });
+  // Connect before the try: the cleanup in finally must never queue a query on an unconnected
+  // client, which would hang and mask the real failure behind the test timeout.
+  await client.connect();
 
   try {
     const first = seed();
     expect(first.compounds.missingComponents).toBe(1);
-    await client.connect();
     const draft = await client.query(
       'SELECT lifecycle FROM products WHERE slug = $1',
       [blendSlug],
@@ -111,7 +114,12 @@ test('a blend with an open component link stays a draft until a later import com
     const denial = await refused.json() as { fields: string[] };
     expect(denial.fields).toEqual([`component:${componentSource}`]);
 
+    // The later import is the same export updated with the missing component: the blend is
+    // applied again, the reconciliation pass links it and flips it to published.
     writeFileSync(compounds, JSON.stringify([
+      compound(blendSlug, `Blend ${tag}`, 'blend', {
+        components: [{ sourceId: componentSource, amount: '10 mg' }],
+      }),
       compound(componentSlug, `Componente ${tag}`, 'supplement'),
     ]));
     const second = seed();
