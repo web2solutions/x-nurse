@@ -68,6 +68,12 @@ describe('protocols and doses on Postgres (XNU-81, 001/FR-010..FR-013, FR-018, F
   beforeEach(async () => {
     database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);
+    // The publications FK expects the publishing operator to exist (003/FR-009).
+    await database.query(
+      `INSERT INTO operators (id, email, password_hash, roles)
+       VALUES (:id, 'editor@example.com', 'x', ARRAY['catalog editor'])`,
+      { replacements: { id: editor.operatorId } },
+    );
     // The group and owner member rows sign-up writes, inserted by the migration owner (0011).
     await [home, other].reduce(async (previous, customer) => {
       await previous;
