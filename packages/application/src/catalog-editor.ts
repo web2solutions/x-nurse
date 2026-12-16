@@ -127,6 +127,14 @@ export default class CatalogEditor {
     if (missing.length > 0) {
       return { status: 'incomplete', missing };
     }
+    // 0019 item 12: a blend with a component link still open cannot be published; a later
+    // import completes the link and lifts this refusal.
+    const openComponents = product.type === 'blend'
+      ? await this.#store.unresolvedBlendComponents(id)
+      : [];
+    if (openComponents.length > 0) {
+      return { status: 'incomplete', missing: openComponents.map((sourceId) => `component:${sourceId}`) };
+    }
     await this.#store.setLifecycle(id, 'published', this.#clock.now());
     const siteRefresh = await this.#confirmSite();
     const result = await this.#reload(id);

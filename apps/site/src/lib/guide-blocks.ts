@@ -18,6 +18,7 @@ const kinds: Record<ProductType, string> = {
   peptide: 'peptídeos',
   SARM: 'SARMs',
   supply: 'insumos',
+  blend: 'blends',
 };
 
 /** The public kicker for a catalog type. */

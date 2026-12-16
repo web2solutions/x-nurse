@@ -9,7 +9,7 @@ export { peptideGuideSchema } from './peptide-guide';
 const text = (max: number) => z.string().trim().max(max);
 const optional = (max: number) => text(max).nullable().transform((value) => (value === '' ? null : value));
 
-export const productTypes = ['peptide', 'steroid', 'SARM', 'supplement', 'supply'] as const;
+export const productTypes = ['peptide', 'steroid', 'SARM', 'supplement', 'supply', 'blend'] as const;
 export const lifecycles = ['draft', 'published', 'archived'] as const;
 const grade = z.enum(['A', 'B', 'C', 'D']).nullable();
 const slug = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/u).max(120);

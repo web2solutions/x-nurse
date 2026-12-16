@@ -122,6 +122,7 @@ export default class SeedCli {
           unchanged: catalog.unchanged.length,
           skipped: catalog.skipped.length,
           rejected: loaded.rejected.length,
+          missingComponents: catalog.missingComponents.length,
         },
         sarms: {
           created: sarms.created.length,
@@ -129,6 +130,7 @@ export default class SeedCli {
           unchanged: sarms.unchanged.length,
           skipped: sarms.skipped.length,
           rejected: extras.rejected.length,
+          missingComponents: sarms.missingComponents.length,
         },
         stacks: {
           created: stacks.created.length,

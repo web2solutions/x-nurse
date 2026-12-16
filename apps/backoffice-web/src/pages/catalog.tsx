@@ -46,6 +46,7 @@ export function typeName(type: ProductType, language: OfficeLanguage): string {
     SARM: { pt: 'SARM', en: 'SARM' },
     supplement: { pt: 'Suplemento', en: 'Supplement' },
     supply: { pt: 'Insumo', en: 'Supply' },
+    blend: { pt: 'Blend', en: 'Blend' },
   };
   return names[type][language];
 }

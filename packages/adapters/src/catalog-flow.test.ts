@@ -89,6 +89,39 @@ describe('catalog on Postgres (XNU-80, 003/FR-005..FR-008, 005/FR-019, FR-023)',
     });
   });
 
+  it('refuses to publish a blend while a component link is open (0019 item 12)', async () => {
+    const { id: categoryId } = await category();
+    const created = await catalog.create(editor, {
+      slug: 'cutting-mix',
+      name: 'Cutting Mix',
+      type: 'blend',
+      categoryId,
+      facts,
+      texts: { summary: { pt: 'Resumo em português', en: 'English summary' } },
+    });
+    if (created.status !== 'ok') throw new Error('expected a blend');
+    const { id } = created.value;
+    await database.query(
+      `INSERT INTO blend_components (blend_id, component_source_id, amount)
+       VALUES (:id, 'ext-missing', '5 mg')`,
+      { replacements: { id } },
+    );
+
+    await expect(catalog.publish(editor, id))
+      .resolves.toEqual({ status: 'incomplete', missing: ['component:ext-missing'] });
+    await expect(store.publicView().publishedProduct('cutting-mix')).resolves.toBeNull();
+
+    // A later import completes the link; the refusal lifts.
+    await database.query(
+      `UPDATE blend_components SET component_id = :id
+       WHERE blend_id = :id AND component_source_id = 'ext-missing'`,
+      { replacements: { id } },
+    );
+    await expect(store.unresolvedBlendComponents(id)).resolves.toEqual([]);
+    await expect(catalog.publish(editor, id))
+      .resolves.toMatchObject({ status: 'ok', value: { lifecycle: 'published' } });
+  });
+
   it('005/FR-003: reads an optional imported guide without changing the editor write contract', async () => {
     const { id: categoryId } = await category();
     const created = await catalog.create(editor, {

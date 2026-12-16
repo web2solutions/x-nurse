@@ -54,6 +54,7 @@ describe('guide blocks', () => {
     expect(guideKindLabel('SARM')).toBe('SARMs');
     expect(guideKindLabel('supplement')).toBe('suplementos');
     expect(guideKindLabel('supply')).toBe('insumos');
+    expect(guideKindLabel('blend')).toBe('blends');
     expect(cycleSpan(8, 4)).toBe('');
     expect(cycleSpan(6, 6)).toBe('6 semanas');
     expect(cycleSpan(null, 6)).toBe('');

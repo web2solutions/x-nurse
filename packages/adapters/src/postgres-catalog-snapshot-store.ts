@@ -26,6 +26,15 @@ type Report = {
   unchanged: string[];
   skipped: string[];
   rejected: { name: string; reason: string }[];
+  missingComponents: string[];
+};
+
+/** A blend whose product row is written; its links reconcile after every product exists. */
+type PendingBlend = {
+  row: CatalogSnapshotDraft;
+  id: string;
+  /** True when the product fields, texts, and profile were already exactly as the snapshot. */
+  untouched: boolean;
 };
 
 const textArray = (values: readonly string[]): string => `{${values.map((value) => {
@@ -53,11 +62,21 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
     return this.#sequelize.transaction(async (transaction) => {
       await this.#sequelize.query('SET LOCAL ROLE app_operator', { transaction });
       const report: Report = {
-        created: [], updated: [], unchanged: [], skipped: [], rejected: [],
+        created: [], updated: [], unchanged: [], skipped: [], rejected: [], missingComponents: [],
       };
+      const blends: PendingBlend[] = [];
       await rows.reduce(async (previous, row) => {
         await previous;
-        await this.#one(transaction, row, at, report);
+        const blend = await this.#one(transaction, row, at, report);
+        if (blend) {
+          blends.push(blend);
+        }
+      }, Promise.resolve());
+      // The links reconcile after every product of the snapshot exists, so a blend listed
+      // before its component in the same file still resolves (decision 0019 item 12).
+      await blends.reduce(async (previous, blend) => {
+        await previous;
+        await this.#links(transaction, blend, at, report);
       }, Promise.resolve());
       await this.#audit(transaction, report, at);
       return report;
@@ -69,7 +88,8 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
     row: CatalogSnapshotDraft,
     at: Date,
     report: Report,
-  ): Promise<void> {
+  ): Promise<PendingBlend | null> {
+    const blend = row.type === 'blend';
     const existing = await this.#existing(transaction, row.slug);
     if (existing && (
       existing.last_operator_edit_at
@@ -77,24 +97,110 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
       || existing.lifecycle === 'archived'
     )) {
       report.skipped.push(row.name);
-      return;
+      return null;
     }
     if (existing) {
       const profile = await this.#profile(transaction, existing.id);
       const texts = await this.#texts(transaction, existing.id);
-      if (PostgresCatalogSnapshotStore.#same(existing, row, profile, texts)) {
+      // A blend's lifecycle is derived from its links, so the sameness check leaves it out;
+      // an open link alone never turns a second run into an update.
+      if (PostgresCatalogSnapshotStore.#same(existing, row, profile, texts, !blend)) {
         report.unchanged.push(row.name);
-        return;
+        return blend ? { row, id: existing.id, untouched: true } : null;
       }
     }
     const categoryId = await this.#category(transaction, row);
+    // A blend is born a draft; the link reconciliation publishes it once every component
+    // resolves (0019 item 12). Every other product imports published as before.
+    const lifecycle = blend ? 'draft' : 'published';
     if (!existing) {
-      await this.#insert(transaction, row, categoryId, at);
+      const id = await this.#insert(transaction, row, categoryId, at, lifecycle);
       report.created.push(row.name);
-      return;
+      return blend ? { row, id, untouched: false } : null;
     }
-    await this.#update(transaction, existing.id, row, categoryId, at);
+    await this.#update(transaction, existing.id, row, categoryId, at, lifecycle);
     report.updated.push(row.name);
+    return blend ? { row, id: existing.id, untouched: false } : null;
+  }
+
+  /**
+   * Reconciles one blend's component links (0019 item 12): every link keeps the component's
+   * source id, `component_id` points at the imported product when it exists, an open link
+   * holds the blend a draft and is named in the report, and a link completed by this run
+   * publishes the blend. A blend an operator edited is skipped upstream and keeps its links.
+   */
+  async #links(
+    transaction: Transaction,
+    blend: PendingBlend,
+    at: Date,
+    report: Report,
+  ): Promise<void> {
+    const { row, id, untouched } = blend;
+    const components = row.components ?? [];
+    const current = await this.#query(
+      transaction,
+      `SELECT component_source_id, component_id, amount FROM blend_components
+       WHERE blend_id = :id`,
+      { id },
+    ) as { component_source_id: string; component_id: string | null; amount: string }[];
+    const resolved = await components.reduce(async (listPromise, component) => {
+      const list = await listPromise;
+      const found = await this.#query(
+        transaction,
+        'SELECT product_id FROM product_import_profiles WHERE external_id = :sourceId',
+        { sourceId: component.sourceId },
+      ) as { product_id: string }[];
+      return [...list, { ...component, componentId: found[0]?.product_id ?? null }];
+    }, Promise.resolve([] as { sourceId: string; amount: string; componentId: string | null }[]));
+    const sameLinks = current.length === resolved.length && current.every((link) => (
+      resolved.some((component) => (
+        component.sourceId === link.component_source_id
+        && component.amount === link.amount
+        && component.componentId === link.component_id
+      ))
+    ));
+    if (!sameLinks) {
+      await this.#query(transaction, 'DELETE FROM blend_components WHERE blend_id = :id', { id });
+      await resolved.reduce(async (previous, component) => {
+        await previous;
+        await this.#query(
+          transaction,
+          `INSERT INTO blend_components (blend_id, component_source_id, component_id, amount)
+           VALUES (:id, :sourceId, :componentId, :amount)`,
+          {
+            id,
+            sourceId: component.sourceId,
+            componentId: component.componentId,
+            amount: component.amount,
+          },
+        );
+      }, Promise.resolve());
+    }
+    const open = resolved.filter((component) => component.componentId === null);
+    open.forEach((component) => {
+      report.missingComponents.push(`${row.name}: ${component.sourceId}`);
+    });
+    const desired = open.length > 0 ? 'draft' : 'published';
+    const [{ lifecycle } = { lifecycle: 'draft' }] = await this.#query(
+      transaction,
+      'SELECT lifecycle FROM products WHERE id = :id',
+      { id },
+    ) as { lifecycle: string }[];
+    if (lifecycle !== desired) {
+      await this.#query(
+        transaction,
+        `UPDATE products SET lifecycle = :desired, updated_at = :at,
+           published_at = CASE WHEN :desired = 'published'
+             THEN COALESCE(published_at, :at) ELSE published_at END
+         WHERE id = :id`,
+        { id, desired, at },
+      );
+    }
+    // The product fields did not change but the links did: that is an update, not an unchanged.
+    if (untouched && (!sameLinks || lifecycle !== desired)) {
+      report.unchanged.splice(report.unchanged.indexOf(row.name), 1);
+      report.updated.push(row.name);
+    }
   }
 
   async #category(transaction: Transaction, row: CatalogSnapshotDraft): Promise<string> {
@@ -141,27 +247,31 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
     row: CatalogSnapshotDraft,
     categoryId: string,
     at: Date,
-  ): Promise<void> {
+    lifecycle: 'draft' | 'published',
+  ): Promise<string> {
     const id = randomUUID();
     await this.#query(
       transaction,
       `INSERT INTO products (id, slug, name, type, category_id, lifecycle, half_life, primary_route,
          content_origin, imported_at, published_at, created_at, updated_at)
-       VALUES (:id, :slug, :name, :type, :categoryId, 'published', :halfLife, :primaryRoute,
-         'import', :at, :at, :at, :at)`,
+       VALUES (:id, :slug, :name, :type, :categoryId, :lifecycle, :halfLife, :primaryRoute,
+         'import', :at, :publishedAt, :at, :at)`,
       {
         id,
         slug: row.slug,
         name: row.name,
         type: row.type,
         categoryId,
+        lifecycle,
         halfLife: row.halfLife,
         primaryRoute: row.primaryRoute,
         at,
+        publishedAt: lifecycle === 'published' ? at : null,
       },
     );
     await this.#writeTexts(transaction, id, row);
     await this.#writeProfile(transaction, id, row.profile);
+    return id;
   }
 
   async #update(
@@ -170,19 +280,22 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
     row: CatalogSnapshotDraft,
     categoryId: string,
     at: Date,
+    lifecycle: 'draft' | 'published',
   ): Promise<void> {
     await this.#query(
       transaction,
       `UPDATE products SET name = :name, type = :type, category_id = :categoryId,
-         half_life = :halfLife, primary_route = :primaryRoute, lifecycle = 'published',
+         half_life = :halfLife, primary_route = :primaryRoute, lifecycle = :lifecycle,
          content_origin = 'import', imported_at = :at, updated_at = :at,
-         published_at = COALESCE(published_at, :at)
+         published_at = CASE WHEN :lifecycle = 'published'
+           THEN COALESCE(published_at, :at) ELSE published_at END
        WHERE id = :id`,
       {
         id,
         name: row.name,
         type: row.type,
         categoryId,
+        lifecycle,
         halfLife: row.halfLife,
         primaryRoute: row.primaryRoute,
         at,
@@ -382,6 +495,7 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
         unchanged: String(report.unchanged.length),
         skipped: String(report.skipped.length),
         rejected: String(report.rejected.length),
+        missingComponents: String(report.missingComponents.length),
       },
       at,
       from: 'seed',
@@ -418,6 +532,7 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
     row: CatalogSnapshotDraft,
     profile: ProductProfile,
     texts: ProductTexts,
+    requirePublished: boolean,
   ): boolean {
     const text = (kind: 'summary' | 'description', language: 'pt' | 'en'): string => (
       texts[kind]?.[language] ?? ''
@@ -432,7 +547,7 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
       && existing.category_slug === row.categorySlug
       && existing.category_name_en === row.categoryNameEn
       && existing.category_name_pt === row.categoryNamePt
-      && existing.lifecycle === 'published'
+      && (!requirePublished || existing.lifecycle === 'published')
       && text('summary', 'pt') === next('summary', 'pt')
       && text('summary', 'en') === next('summary', 'en')
       && text('description', 'pt') === next('description', 'pt')
