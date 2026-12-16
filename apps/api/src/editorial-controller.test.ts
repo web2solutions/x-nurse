@@ -19,6 +19,7 @@ const entry: EditorialEntry = {
   origin: 'operator',
   updatedAt: at,
   publishedAt: null,
+  withdrawnAt: null,
   version: 0,
   changed: false,
 };

@@ -122,8 +122,14 @@ function stateLabel(state: EditorialEntryView['state'], t: Translate): [Tone, st
   if (state === 'draft') {
     return ['warning', t('Rascunho', 'Draft')];
   }
-  return state === 'published'
-    ? ['success', t('Publicado', 'Published')]
+  if (state === 'scheduled') {
+    return ['info', t('Agendado', 'Scheduled')];
+  }
+  if (state === 'published') {
+    return ['success', t('Publicado', 'Published')];
+  }
+  return state === 'withdrawn'
+    ? ['neutral', t('Retirado do ar', 'Withdrawn')]
     : ['neutral', t('Fora do ar', 'Taken down')];
 }
 
@@ -572,7 +578,7 @@ export function EditorialPage({ kind }: { kind: EditorialKindValue }) {
                     >
                       {t('Publicar', 'Publish')}
                     </Button>
-                    {current.state === 'published' ? (
+                    {current.state === 'published' || current.state === 'scheduled' ? (
                       <Button
                         variant="ghost"
                         disabled={busy}
