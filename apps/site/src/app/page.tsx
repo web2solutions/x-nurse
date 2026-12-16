@@ -1,140 +1,87 @@
 import Link from 'next/link';
-import {
-  ArrowRight, Atom, Beaker, CalendarCheck, Calculator, Dna, Droplets,
-  FlaskConical, Package, Pill, ShieldCheck, Users,
-} from 'lucide-react';
-import { Badge, buttonVariants, cn } from '@x-nurse/ui';
+import { ArrowRight, ShieldCheck } from 'lucide-react';
+import { buttonVariants, cn } from '@x-nurse/ui';
 import { ProductCard } from '../components/product-card';
 import { SiteSearch } from '../components/site-search';
 import { Faq } from '../components/faq';
-import { HeroArt } from '../components/illustrations';
-import {
-  catalog, categoryName, publishedSections, sectionOf,
-} from '../lib/catalog';
-import { loadSearchRecords } from '../lib/search-data';
-import { APP_URL } from '../lib/urls';
-import { FeatureExplorer } from '../components/UI/feature-explorer';
 import { SequenceStrip, ToolsGrid } from '../components/home-blocks';
 import { GoalFinder } from '../components/home-lab';
-
-const features = [
-  { icon: <Package />, title: 'Estoque com validade', text: 'Frascos lacrados e reconstituídos, quanto resta e quando vence.' },
-  { icon: <CalendarCheck />, title: 'Agenda de doses', text: 'Protocolos viram agenda. Confirme, pule ou desfaça em um toque.' },
-  { icon: <Calculator />, title: 'Cálculos certos', text: 'Concentração, unidades na seringa U-100 e blends sem planilha.' },
-  { icon: <Users />, title: 'Para o seu grupo', text: 'Compartilhe estoque e agenda com quem mora com você.' },
-];
-
-const categoryIcons = [Beaker, Dna, Droplets, FlaskConical, Atom, Pill];
+import {
+  CatalogShelf, DayInTheApp, RoleChapters, RoleMap, SignUpCall,
+} from '../components/home-roles';
+import {
+  catalog, categoryName, sectionOf, type Category,
+} from '../lib/catalog';
+import HomeDomains from '../lib/home-domains';
+import { loadSearchRecords } from '../lib/search-data';
+import { APP_URL } from '../lib/urls';
 
 export const dynamic = 'force-dynamic';
 
+const homeDomains = new HomeDomains(catalog);
+
+/** One coach with four roles, and every published catalog (005/FR-001, FR-027). */
 export default async function Home() {
-  const [all, categories, sections, records] = await Promise.all([
-    catalog.publicProducts(), catalog.publicCategories(), publishedSections(), loadSearchRecords(),
+  const [{ products, domains }, categories, records] = await Promise.all([
+    homeDomains.load(),
+    catalog.publicCategories().catch(() => [] as Category[]),
+    loadSearchRecords(),
   ]);
-  // Only products a public catalog page lists are shown or counted here (005/FR-002).
-  const products = all.filter((p) => sectionOf(p.type));
   const featured = products.slice(0, 6);
-  const countOf = (type: 'peptide' | 'steroid' | 'supplement') => (
-    products.filter((p) => p.type === type).length
-  );
-  const peptides = countOf('peptide');
-  const steroids = countOf('steroid');
-  const supplements = countOf('supplement');
-  const search = sections[0]?.href;
-  // Never announce an empty shelf: a zero count hides its part of the badge.
-  const tally = [
-    peptides ? `${peptides} ${peptides === 1 ? 'peptídeo' : 'peptídeos'}` : '',
-    steroids ? `${steroids} ${steroids === 1 ? 'esteroide' : 'esteroides'}` : '',
-    supplements ? `${supplements} ${supplements === 1 ? 'suplemento' : 'suplementos'}` : '',
-  ].filter(Boolean).join(' · ');
-  const counts = new Map<string, number>();
-  const homes = new Map<string, string>();
-  products.forEach((p) => {
-    if (!p.categoryId) return;
-    counts.set(p.categoryId, (counts.get(p.categoryId) ?? 0) + 1);
-    if (!homes.has(p.categoryId)) homes.set(p.categoryId, sectionOf(p.type)!.href);
+  const catalogHref = products[0] ? sectionOf(products[0].type)!.href : undefined;
+  const goals = categories.flatMap((category) => {
+    const listed = products.filter((product) => product.categoryId === category.id);
+    return listed.length ? [{
+      slug: category.slug,
+      name: category.namePt,
+      href: sectionOf(listed[0]!.type)!.href,
+      total: listed.length,
+      strong: listed.filter((product) => product.facts.evidenceGrade === 'A').length,
+    }] : [];
   });
-  const listed = categories.filter((c) => counts.has(c.id));
-  const goals = listed.map((c) => ({
-    slug: c.slug,
-    name: c.namePt,
-    href: homes.get(c.id) ?? '/peptideos',
-    total: counts.get(c.id) ?? 0,
-    strong: products.filter((p) => p.categoryId === c.id && p.facts.evidenceGrade === 'A').length,
-  }));
   return (
     <main>
-      <section className="relative overflow-hidden border-b border-border py-1" data-design="public-home-hero">
+      <section className="relative border-b border-border" data-design="public-home-hero">
         <div className="bg-grid absolute inset-0 opacity-60 [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]" aria-hidden />
-        <HeroArt className="pointer-events-none absolute -right-24 top-1/2 hidden w-[520px] -translate-y-1/2 opacity-70 lg:block" />
-        <div className="relative mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] items-center gap-12 px-4 py-16 sm:py-20 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:px-8 lg:py-28">
-          <div>
-            {tally ? <Badge className="mb-5"><FlaskConical className="size-3" aria-hidden /> {tally}</Badge> : null}
-            <p className="public-kicker mb-3">Catálogo público · dados editoriais</p>
-            <h1 className="public-display text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl">
-              Seu protocolo,<br /><span className="text-primary">medido com precisão.</span>
+        <div className="relative mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] items-center gap-12 px-4 py-12 sm:py-16 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:px-8 lg:py-20">
+          <div className="min-w-0">
+            <h1 className="public-display text-[1.6rem] tracking-tight sm:text-4xl xl:text-5xl">
+              Um coach.<br /><span className="text-primary">Quatro especialidades.</span>
             </h1>
             <p className="mt-6 max-w-xl text-lg text-muted">
-              Consulte o catálogo, calcule a reconstituição e organize estoque, protocolos e doses
-              do seu grupo. Grátis, em português e inglês.
+              Nutrição, treino, contenção de danos e alta performance no mesmo app. Feito para quem
+              não pode contratar vários profissionais ao mesmo tempo.
             </p>
-            {search ? (
-              <div className="mt-8 max-w-xl">
-                <SiteSearch records={records} variant="hero" />
-              </div>
-            ) : null}
-            <div className="mt-6 flex flex-wrap gap-3 text-sm">
+            <div className="mt-8 flex flex-wrap gap-3 text-sm">
               <a href={`${APP_URL}/criar-conta`} className={cn(buttonVariants({ size: 'lg' }), 'h-auto max-w-full text-center')}>Começar grátis <ArrowRight /></a>
               <Link href="/calculadoras" className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'h-auto max-w-full text-center')}>Abrir calculadoras</Link>
             </div>
-          </div>
-          <section className="min-w-0" aria-label="Como funciona">
-            <FeatureExplorer catalogHref={search} />
+            <p className="mt-3 text-sm text-muted">Área do cliente para maiores de 21 anos.</p>
+            {domains.length ? (
+              <div className="mt-8 max-w-xl"><SiteSearch records={records} variant="hero" /></div>
+            ) : null}
             <p className="mt-3 text-xs text-muted">Conteúdo público, versionado e sem recomendação pessoal</p>
-          </section>
+          </div>
+          <RoleMap />
         </div>
       </section>
 
-      {products.length ? (
-        <section className="mx-auto max-w-7xl px-4 pt-10 lg:px-8 lg:pt-14" aria-label="Estado do catálogo">
-          <dl className="grid gap-3 sm:grid-cols-3">
-            {[
-              ['Fichas publicadas', products.length],
-              ['Categorias com conteúdo', listed.length],
-              ['Catálogos ativos', sections.length],
-            ].map(([label, value]) => (
-              <div key={label} className="public-metric flex items-center justify-between gap-4">
-                <dt>{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
+      <RoleChapters domains={domains} />
+      <CatalogShelf domains={domains} />
+      <DayInTheApp />
+
+      {goals.length ? (
+        <section className="mx-auto max-w-7xl px-4 lg:px-8" aria-labelledby="objetivo">
+          <h2 id="objetivo" className="public-display text-2xl tracking-tight">O que você procura?</h2>
+          <div className="mt-6"><GoalFinder goals={goals} /></div>
         </section>
       ) : null}
 
-      <section className="mx-auto max-w-7xl px-4 py-16 lg:px-8 lg:py-20">
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {features.map((f) => (
-            <div key={f.title} className="flex gap-4 rounded-xl border border-border bg-card p-5 transition-colors hover:border-primary/30">
-              <span className="inline-flex h-fit rounded-lg bg-primary/10 p-2 text-primary [&_svg]:size-5">{f.icon}</span>
-              <div>
-                <h2 className="font-semibold">{f.title}</h2>
-                <p className="mt-1 text-sm text-muted">{f.text}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
       {featured.length ? (
-        <section className="mx-auto max-w-7xl px-4 lg:px-8">
-          <div className="flex items-end justify-between">
-            <div>
-              <p className="public-kicker">Catálogo</p>
-              <h2 className="public-display mt-1 text-2xl font-semibold tracking-tight">Publicados no catálogo</h2>
-            </div>
-            {search ? <Link href={search} className={buttonVariants({ variant: 'link' })}>Ver todos <ArrowRight /></Link> : null}
+        <section className="mx-auto mt-16 max-w-7xl px-4 lg:mt-20 lg:px-8">
+          <div className="flex flex-wrap items-end justify-between gap-x-4">
+            <h2 className="public-display text-2xl tracking-tight">Publicados no catálogo</h2>
+            {catalogHref ? <Link href={catalogHref} className={buttonVariants({ variant: 'link' })}>Ver todos <ArrowRight /></Link> : null}
           </div>
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {featured.map((p) => (
@@ -145,49 +92,15 @@ export default async function Home() {
       ) : null}
 
       <SequenceStrip products={products} />
-
-      {goals.length ? (
-        <section className="mx-auto mt-16 max-w-7xl px-4 lg:mt-20 lg:px-8" aria-labelledby="objetivo">
-          <p className="public-kicker">Por objetivo</p>
-          <h2 id="objetivo" className="public-display mt-1 text-2xl font-semibold tracking-tight">O que você procura?</h2>
-          <div className="mt-6"><GoalFinder goals={goals} /></div>
-        </section>
-      ) : null}
-
-      {listed.length ? (
-        <section className="mx-auto mt-16 max-w-7xl px-4 lg:mt-20 lg:px-8">
-          <div className="flex items-end justify-between gap-4">
-            <div>
-              <p className="public-kicker">Mapa do catálogo</p>
-              <h2 className="public-display mt-1 text-2xl font-semibold tracking-tight">Categorias</h2>
-            </div>
-            <p className="hidden max-w-xs text-right text-sm text-muted sm:block">Explore apenas categorias com fichas publicadas.</p>
-          </div>
-          <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
-            {listed.map((c, i) => {
-              const Icon = categoryIcons[i % categoryIcons.length]!;
-              return (
-                <Link key={c.id} href={`${homes.get(c.id)}?categoria=${c.slug}`} className="flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-3.5 text-sm hover:border-primary/40">
-                  <Icon className="size-4 shrink-0 text-primary" aria-hidden />
-                  <span className="min-w-0 flex-1 break-words leading-snug">{c.namePt}</span>
-                  <span className="shrink-0 font-mono text-xs text-muted">{counts.get(c.id)}</span>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
-      ) : null}
-
       <ToolsGrid />
-
       <Faq />
 
       <section className="mx-auto mt-16 max-w-7xl px-4 lg:mt-20 lg:px-8">
-        <div className="relative overflow-hidden rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/10 via-card to-card p-8 sm:p-12">
+        <div className="relative overflow-hidden rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/15 via-card to-card p-8 sm:p-12">
           <ShieldCheck className="absolute -right-6 -top-6 size-40 text-primary/10" aria-hidden />
-          <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Seus dados de saúde, cifrados.</h2>
-          <p className="mt-3 max-w-xl text-muted">Peso, exames e fotos ficam cifrados por grupo. Nem o suporte vê sem um motivo registrado.</p>
-          <a href={`${APP_URL}/criar-conta`} className={cn(buttonVariants({ size: 'lg' }), 'mt-6 h-auto max-w-full text-center')}>Criar conta grátis</a>
+          <h2 className="public-display relative text-2xl tracking-tight sm:text-3xl">Seu grupo por perto. Sua saúde, cifrada.</h2>
+          <p className="relative mt-4 max-w-xl text-muted">Compartilhe estoque e agenda com quem mora com você. Peso, exames e fotos ficam cifrados por grupo: nem o suporte vê sem um motivo registrado.</p>
+          <SignUpCall className="relative mt-7" />
         </div>
       </section>
     </main>

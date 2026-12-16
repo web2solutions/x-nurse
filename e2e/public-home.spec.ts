@@ -1,0 +1,133 @@
+import { randomUUID } from 'node:crypto';
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { seedFood } from './nutrition-support';
+import { origins } from './origins';
+import { publishProduct } from './support';
+import { db, seedExercise, seedProgram } from './training-support';
+
+// 005/FR-027 (XNU-178): the home presents the four roles and every published catalog, through
+// the real site, the real API, and real Postgres.
+
+const { site, web } = origins;
+const noShelf = { sealedShelfDays: null, reconstitutedShelfDays: null };
+const roles = ['nutrition', 'training', 'containment', 'performance'];
+const tag = randomUUID().slice(0, 8);
+
+test.beforeAll(async () => {
+  const client = await db();
+  try {
+    await seedFood(client, {
+      namePt: `Home ${tag}`, category: 'Outros', nutrients: { calories: 100 }, confirmedFields: ['calories'],
+    });
+    await seedExercise(client, { name: `Home ${tag}`, muscle: 'peito' });
+    await seedProgram(client, { title: `Home ${tag}`, days: [] });
+  } finally {
+    await client.end();
+  }
+});
+
+async function shelfCount(page: Page, kind: string): Promise<number> {
+  await page.goto(`${site}/`);
+  const card = page.locator(`a[data-domain="${kind}"]`);
+  if (await card.count() === 0) return 0;
+  const text = await card.innerText();
+  return Number((/([\d.]+) fichas?/u.exec(text)?.[1] ?? '0').replace(/\./gu, ''));
+}
+
+test('005/AC-027.1 each role has its illustration and every link opens a working page', async ({ page, request }) => {
+  test.setTimeout(240_000);
+  const product = await publishProduct(request, noShelf);
+  try {
+    await page.goto(`${site}/`);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Quatro especialidades');
+    const map = page.getByRole('navigation', { name: 'As quatro especialidades' });
+    await expect(map.getByRole('link')).toHaveCount(4);
+    await map.getByRole('link', { name: /Contenção de danos/u }).click();
+    await expect(page).toHaveURL(/#contencao-de-danos$/u);
+    await expect(page.getByRole('heading', { name: 'Informação antes do risco.' })).toBeInViewport();
+
+    const hrefs = new Set<string>();
+    await roles.reduce(async (previous, role) => {
+      await previous;
+      const chapter = page.locator(`section[data-role="${role}"]`);
+      await expect(chapter.locator(`svg[data-role-scene="${role}"]`)).toBeVisible();
+      const links = await chapter.getByRole('link').evaluateAll(
+        (anchors) => anchors.map((anchor) => (anchor as HTMLAnchorElement).href),
+      );
+      expect(links.length, `${role} leads somewhere`).toBeGreaterThan(1);
+      links.forEach((href) => hrefs.add(href));
+    }, Promise.resolve());
+    expect([...hrefs]).toEqual(expect.arrayContaining(
+      ['/alimentos', '/exercicios', '/programas', '/peptideos', '/calculadoras'].map((path) => `${site}${path}`),
+    ));
+
+    await [...hrefs].reduce(async (previous, href) => {
+      await previous;
+      const response = await page.goto(href);
+      expect(response?.status(), `${href} opens`).toBe(200);
+      // The app asks a visitor to sign in; a public page shows its own title.
+      if (href.startsWith(web)) {
+        await expect(page).toHaveURL(/\/entrar/u);
+      } else {
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      }
+    }, Promise.resolve());
+  } finally {
+    await product.archive();
+  }
+});
+
+test('005/AC-027.2 the shelf counts what is published right now', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  // Supplements are rarely published by other specs, so this count belongs to this test; the
+  // comparison retries because a parallel worker may still publish or archive one.
+  await expect(async () => {
+    const before = await shelfCount(page, 'supplement');
+    const product = await publishProduct(request, noShelf, 'supplement');
+    let during = 0;
+    try {
+      during = await shelfCount(page, 'supplement');
+    } finally {
+      await product.archive();
+    }
+    const after = await shelfCount(page, 'supplement');
+    expect([during, after]).toEqual([before + 1, before]);
+  }).toPass({ timeout: 150_000 });
+  // No card ever announces an empty catalog.
+  await expect(page.locator('a[data-domain]').filter({ hasText: /\b0 \p{L}+/u })).toHaveCount(0);
+});
+
+test('005/AC-027.3 the home states the age rule and promises nothing', async ({ page }) => {
+  await page.goto(`${site}/`);
+  const main = page.locator('main');
+  await expect(main.getByText('Área do cliente para maiores de 21 anos.').first()).toBeVisible();
+  await expect(main.getByLabel('Como funciona').getByRole('listitem').first()).toBeVisible();
+  const text = await main.innerText();
+  expect(text).not.toMatch(/garantid|resultado garantido|substitui (seu|o) (médico|nutricionista|treinador|personal)/iu);
+  expect(text).not.toMatch(/idade verificada|x-pecial/iu);
+  // The illustrated part names no person and shows no dose that could pass for a record.
+  await expect(main.locator('[data-role], [aria-label="Como funciona"]').getByText(/\d+\s?(mcg|mg|kg|kcal)\b/u)).toHaveCount(0);
+});
+
+test('005/AC-027.4 the home fits a phone and shows finished art under reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${site}/`);
+  const width = await page.evaluate(() => ({
+    content: document.documentElement.scrollWidth, screen: document.documentElement.clientWidth,
+  }));
+  expect(width.content).toBeLessThanOrEqual(width.screen);
+  const unfinished = await page.locator('main svg .catalog-draw').evaluateAll(
+    (paths) => paths.filter((path) => {
+      const style = getComputedStyle(path);
+      return style.animationName !== 'none' || parseFloat(style.strokeDashoffset) !== 0;
+    }).length,
+  );
+  expect(unfinished).toBe(0);
+  const audit = await new AxeBuilder({ page }).include('main').withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+  const violations = audit.violations.map(({ id, nodes }) => ({
+    id, at: nodes.map((node) => node.target),
+  }));
+  expect(violations).toEqual([]);
+});

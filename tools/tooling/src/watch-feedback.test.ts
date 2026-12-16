@@ -20,7 +20,11 @@ test('real watch feedback', () => { expect(2 + 2).toBe(4); writeFileSync(${JSON.
   const guard = fileURLToPath(new URL('../../toolchain/runtime.cjs', import.meta.url));
   const child = spawn(process.execPath, ['test', '--preload', guard, '--watch', fixture], {
     cwd: directory,
-    env: { ...process.env, NODE_OPTIONS: '' },
+    // Bun hides passing tests when one of these says that an AI agent runs it, so the child
+    // would never print the name that this test reads.
+    env: {
+      ...process.env, NODE_OPTIONS: '', CLAUDECODE: '', AGENT: '', REPL_ID: '',
+    },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let output = '';

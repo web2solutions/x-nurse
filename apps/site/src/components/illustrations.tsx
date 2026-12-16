@@ -82,39 +82,6 @@ export function ProductGlyph({ seed, className }: { seed: string; className?: st
   );
 }
 
-/** Decorative hero composition: molecule chain + measurement ticks + orbit rings. */
-export function HeroArt({ className }: ArtProps) {
-  return (
-    <Svg viewBox="0 0 480 480" className={className}>
-      <circle cx="240" cy="240" r="200" className="stroke-primary/15" strokeWidth="1" strokeDasharray="3 6" />
-      <circle cx="240" cy="240" r="150" className="stroke-primary/20" strokeWidth="1" />
-      <g className="stroke-primary/40" strokeWidth="1.5">
-        <path d="M96 268l34 17M164 285l34-17M232 268l34 17M300 285l34-17" />
-      </g>
-      {[
-        [80, 260], [148, 278], [216, 260], [284, 278], [352, 260],
-      ].map(([x, y], i) => (
-        <polygon
-          key={i}
-          points={`${x},${y - 16} ${x + 14},${y - 8} ${x + 14},${y + 8} ${x},${y + 16} ${x - 14},${y + 8} ${x - 14},${y - 8}`}
-          className={i % 2 ? 'fill-primary/15 stroke-primary/80' : 'fill-card stroke-primary/50'}
-          strokeWidth="1.5"
-        />
-      ))}
-      <g className="stroke-primary/30" strokeWidth="2" strokeLinecap="round">
-        {Array.from({ length: 12 }, (_, i) => {
-          const y = 120 + i * 12;
-          return <path key={i} d={`M390 ${y}h${i % 4 === 0 ? 26 : 14}`} />;
-        })}
-      </g>
-      <circle cx="120" cy="110" r="4" className="fill-primary/50" />
-      <circle cx="360" cy="150" r="3" className="fill-primary/40" />
-      <circle cx="410" cy="330" r="5" className="fill-primary/30" />
-      <circle cx="70" cy="380" r="3" className="fill-primary/40" />
-    </Svg>
-  );
-}
-
 /** Coming soon: a flask on a stand with a clock. */
 export function ComingSoonArt({ className }: ArtProps) {
   return (
