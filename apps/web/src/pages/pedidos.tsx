@@ -209,6 +209,11 @@ export function OrdersPage() {
                         {localDate(order.orderedOn)}
                         <Badge variant={variant}>{label}</Badge>
                         <span>{usd(order.amountUsd)}</span>
+                        {spending?.rate ? (
+                          <span className="text-xs font-normal text-muted">
+                            {brl(Math.round(order.amountUsd * spending.rate.rate * 100) / 100)}
+                          </span>
+                        ) : null}
                       </p>
                       <p className="text-xs text-muted">
                         {order.items.map((item) => `${item.productName} ×${item.quantity}`).join(' · ')}
