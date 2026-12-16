@@ -4,14 +4,19 @@ import { origins } from './origins';
 const site = process.env.PUBLIC_VISUAL_SITE ?? origins.site;
 
 // 009/FR-003, FR-008, FR-009: read-only browser proof on the actual site/API/database.
+// XNU-178: the explorer is the role map of 005/FR-027 — plain links, so Tab moves focus
+// and Enter opens the chapter; the chapter's own links reach the working pages.
 test('home explorer supports keyboard navigation and real destinations', async ({ page }) => {
   await page.goto(site);
-  const consult = page.getByRole('tab', { name: 'Consultar' });
-  await consult.focus();
-  await page.keyboard.press('ArrowRight');
-  await expect(page.getByRole('tab', { name: 'Calcular' })).toBeFocused();
-  await expect(page.getByRole('tabpanel')).toContainText('Veja a conta acontecer');
-  await page.getByRole('tabpanel').getByRole('link', { name: 'Abrir calculadora' }).click();
+  const map = page.getByRole('navigation', { name: 'As quatro especialidades' });
+  await map.getByRole('link', { name: /Nutrição/u }).focus();
+  await page.keyboard.press('Tab');
+  const training = map.getByRole('link', { name: /Treino/u });
+  await expect(training).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#treino$/u);
+  await expect(page.getByRole('heading', { name: 'Entre no treino sabendo o próximo passo.' })).toBeInViewport();
+  await page.locator('section[data-role="containment"]').getByRole('link', { name: 'Calculadoras' }).click();
   await expect(page).toHaveURL(/\/calculadoras$/u);
 });
 
