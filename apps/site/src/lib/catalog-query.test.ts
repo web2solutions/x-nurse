@@ -117,7 +117,7 @@ describe('C1–C8: public catalog query', () => {
     expect(initialOf('5-Amino')).toBe('#');
     expect(residueCount('H-Trp-Ala-Gly-NH2')).toBe(3);
     expect(residueCount('GHK')).toBe(3);
-    expect(residueCount('cyclo')).toBe(1);
+    expect(residueCount('cyclo')).toBeNull();
     expect(residueCount('  ')).toBeNull();
     expect(residueCount(null)).toBeNull();
     expect(routeLabel('Subcutaneous')).toBe('Subcutânea');

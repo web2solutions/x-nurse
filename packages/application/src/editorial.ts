@@ -130,17 +130,22 @@ export default class EditorialDesk {
 
   readonly #site: SiteRefresh | null;
 
+  readonly #reserved: readonly string[];
+
   constructor(ports: {
     store: EditorialStore;
     ids: { next(): string };
     clock: { now(): Date };
     saveAudit: (row: AuditRow) => Promise<void>;
     site?: SiteRefresh | null;
+    /** Article addresses the site keeps for its own pages (005/AC-028.5). */
+    reservedArticleSlugs?: readonly string[];
   }) {
     this.#store = ports.store;
     this.#ids = ports.ids;
     this.#clock = ports.clock;
     this.#site = ports.site ?? null;
+    this.#reserved = ports.reservedArticleSlugs ?? [];
     this.#gate = new OperatorGate(ports.saveAudit);
   }
 
@@ -179,6 +184,9 @@ export default class EditorialDesk {
     if (!await this.#allowed(operator, 'catalog:write', `${kind}:${draft.slug}:create`)) {
       return { status: 'denied' };
     }
+    if (this.#taken(kind, draft.slug)) {
+      return { status: 'conflict', code: 'slug_taken' };
+    }
     const id = this.#ids.next();
     const clean = { slug: draft.slug, fields: EditorialDesk.clean(kind, draft.fields) };
     const at = this.#clock.now();
@@ -194,6 +202,9 @@ export default class EditorialDesk {
   ): Promise<EditorialResult<{ entry: EditorialEntry }>> {
     if (!await this.#allowed(operator, 'catalog:write', `${kind}:${id}:save`)) {
       return { status: 'denied' };
+    }
+    if (this.#taken(kind, draft.slug)) {
+      return { status: 'conflict', code: 'slug_taken' };
     }
     const clean = { slug: draft.slug, fields: EditorialDesk.clean(kind, draft.fields) };
     const outcome = await this.#store.save(kind, id, clean, operator.operatorId, this.#clock.now());
@@ -214,6 +225,9 @@ export default class EditorialDesk {
     const entry = await this.#store.find(kind, id);
     if (!entry) {
       return { status: 'not_found' };
+    }
+    if (this.#taken(kind, entry.slug)) {
+      return { status: 'conflict', code: 'slug_taken' };
     }
     const missing = EditorialDesk.missing(kind, entry.fields);
     if (missing.length > 0) {
@@ -298,6 +312,11 @@ export default class EditorialDesk {
   /** What the public site and the app read; no session, no audit. */
   visible(kind: EditorialKind): Promise<PublicEntry[]> {
     return this.#store.visible(kind);
+  }
+
+  /** An article on a reserved address would stay hidden behind the page that owns it. */
+  #taken(kind: EditorialKind, slug: string): boolean {
+    return kind === 'article' && this.#reserved.includes(slug);
   }
 
   async #found(

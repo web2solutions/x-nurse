@@ -30,9 +30,9 @@ export function StepWizard({
 }) {
   const [index, setIndex] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
-  const opened = useRef(false);
   const fromControl = useRef(false);
   const current = wizardIndex(index, WIZARD_LENGTH);
+  const focused = useRef(current);
   const step = steps[current];
 
   const choose = (next: number) => {
@@ -59,10 +59,9 @@ export function StepWizard({
   }, [current]);
 
   useEffect(() => {
-    if (!opened.current) {
-      opened.current = true;
-      return;
-    }
+    // Only a change of step moves the focus. The first render leaves the page at the top.
+    if (focused.current === current) return;
+    focused.current = current;
     heading.current?.focus();
   }, [current]);
 

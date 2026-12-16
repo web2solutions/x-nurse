@@ -243,3 +243,18 @@ Every risk has a mitigation in this plan.
 2. Deploy to the test environment first. Lighthouse CI, ZAP, and the browser matrix run there.
 3. Production needs the domains, chosen before M6.
 4. Rollback: redeploy the previous build. The site stores no data, so a rollback loses nothing.
+
+## 10. Domain guides (XNU-179, FR-028 to FR-030)
+
+- **Scenes.** `packages/ui/src/components/UI/scenes/` holds one `StageScene` (renderer, light, drag, pause, disposal) and the figures of the nine domains. The React `DomainStage` shows the server-drawn SVG first and loads Three.js after it (decision 0026). `@x-nurse/ui/scenes` is its own entry, so other pages do not compile it.
+- **Domains.** `apps/site/src/lib/domain-guides.ts` is the one registry of slug, color, sentence, and list address. The guide hub, the routes, the sitemap, the lists, and the item pages read it.
+- **Data.** Only public reads. `sequenceTokens` and `readableChain` in `packages/ui` read a published sequence; a blend or a sequence with a note that changes the chain is not drawn as a chain.
+- **Reserved addresses.** `EditorialDesk` refuses a guide article with a reserved slug as `slug_taken`.
+- **Waves.** 1: hub and peptides. 2: steroids, SARMs, supplements, supplies. 3: stacks, foods, exercises, programs. Until a domain's wave lands, the hub opens its list.
+
+| Risk | Mitigation |
+| --- | --- |
+| Three.js slows the first screen. | The SVG is in the server HTML; the scene loads in a separate chunk when the stage is visible. |
+| A scene traps the page scroll on a phone. | The stage handles only horizontal drags (`touch-action: pan-y`). |
+| A scene states a wrong chemistry. | The chain comes from one tested reader that returns nothing when it is in doubt. |
+| A scene hides content from assistive technology. | The canvas is hidden from it; buttons and links outside the canvas hold every control and value. |

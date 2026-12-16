@@ -1,0 +1,170 @@
+'use client';
+
+import {
+  useEffect, useRef, useState, type KeyboardEvent, type ReactNode,
+} from 'react';
+import { Minus, Plus, RotateCcw } from 'lucide-react';
+import { cn } from '../../../cn';
+import type { SceneSpec } from '../../../scene-layout';
+import type StageScene from './stage-scene';
+
+type Connection = { connection?: { saveData?: boolean } };
+
+const control = 'grid size-11 place-items-center rounded-full border border-border bg-background/75 text-foreground backdrop-blur hover:border-[var(--domain)]';
+
+/** How many items a pick can name. */
+const itemCount = (spec: SceneSpec): number => {
+  if (spec.kind === 'chain') return spec.colors.length;
+  return spec.kind === 'curtain' ? spec.strands.length : spec.figures.length;
+};
+
+/**
+ * One public scene (005/FR-028, decision 0026). The server sends `poster`, the SVG drawing. The
+ * 3D scene covers it once it is ready, and the poster stays when the visitor asks for reduced
+ * motion or data saving, when WebGL is missing, or when the graphics context is lost. `spec` must
+ * keep its identity between renders.
+ *
+ * Keyboard, with the stage focused: left and right go from item to item (or turn the scene when
+ * there is nothing to pick), up and down move the camera, Enter opens, Escape steps back.
+ */
+export function DomainStage({
+  spec, label, selected = null, onPick, onOpen, nameOf, poster, className,
+}: {
+  spec: SceneSpec;
+  /** What the scene is, for a screen reader. */
+  label: string;
+  selected?: number | null;
+  /** Null when the visitor steps back from an item. */
+  onPick?: (index: number | null) => void;
+  onOpen?: (index: number) => void;
+  /** The name shown beside the pointer. */
+  nameOf?: (index: number) => string | undefined;
+  poster: ReactNode;
+  className?: string;
+}) {
+  const host = useRef<HTMLDivElement>(null);
+  const tag = useRef<HTMLSpanElement>(null);
+  const scene = useRef<StageScene | null>(null);
+  const latest = useRef({
+    spec, selected, onPick, onOpen, nameOf,
+  });
+  latest.current = {
+    spec, selected, onPick, onOpen, nameOf,
+  };
+  const [live, setLive] = useState(false);
+
+  useEffect(() => {
+    const target = host.current;
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (!target || (navigator as Connection).connection?.saveData) return undefined;
+    let active = true;
+    const stop = () => {
+      scene.current?.dispose();
+      scene.current = null;
+      setLive(false);
+    };
+    // The name follows the pointer on every frame, so it skips React.
+    const name = (index: number | null, x: number, y: number) => {
+      if (!tag.current) return;
+      const text = index === null ? '' : latest.current.nameOf?.(index) ?? '';
+      tag.current.hidden = !text;
+      tag.current.textContent = text;
+      const left = Math.min(x + 16, target.clientWidth - tag.current.offsetWidth - 8);
+      tag.current.style.transform = `translate(${left}px, ${Math.max(y - 42, 4)}px)`;
+    };
+    const start = async () => {
+      if (still.matches || scene.current) return;
+      const { default: Scene } = await import('./stage-scene');
+      if (!active || still.matches || scene.current) return;
+      try {
+        scene.current = new Scene(target, latest.current.spec, latest.current.selected, {
+          onPick: (index) => latest.current.onPick?.(index),
+          onOpen: (index) => latest.current.onOpen?.(index),
+          onHover: name,
+          onLost: stop,
+        });
+        setLive(true);
+      } catch {
+        // No WebGL: the constructor may have added a canvas before it failed.
+        target.replaceChildren();
+      }
+    };
+    const change = () => { if (still.matches) stop(); else start().catch(stop); };
+    // A scene below the fold loads only when the visitor gets near it.
+    const near = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      near.disconnect();
+      change();
+    }, { rootMargin: '200px' });
+    near.observe(target);
+    still.addEventListener('change', change);
+    return () => {
+      active = false;
+      near.disconnect();
+      still.removeEventListener('change', change);
+      stop();
+    };
+  }, []);
+
+  useEffect(() => { scene.current?.show(spec); }, [spec]);
+  useEffect(() => { scene.current?.select(selected); }, [selected, spec, live]);
+
+  const count = itemCount(spec);
+  const go = (by: 1 | -1) => {
+    if (!onPick) {
+      scene.current?.turn(by * 0.5);
+      return;
+    }
+    if (count === 0) return;
+    const from = selected ?? (by === 1 ? -1 : count);
+    onPick((from + by + count) % count);
+  };
+  const keys: Record<string, () => void> = {
+    ArrowRight: () => go(1),
+    ArrowLeft: () => go(-1),
+    ArrowUp: () => scene.current?.zoom(1.2),
+    ArrowDown: () => scene.current?.zoom(1 / 1.2),
+    '+': () => scene.current?.zoom(1.2),
+    '=': () => scene.current?.zoom(1.2),
+    '-': () => scene.current?.zoom(1 / 1.2),
+    Escape: () => {
+      scene.current?.reset();
+      if (spec.kind !== 'domains') onPick?.(null);
+    },
+    ...(onPick && count > 0 ? { Home: () => onPick(0), End: () => onPick(count - 1) } : {}),
+    ...(onOpen && selected !== null ? { Enter: () => onOpen(selected) } : {}),
+  };
+  const press = (event: KeyboardEvent<HTMLDivElement>) => {
+    // The zoom buttons sit inside the stage and keep their own keys.
+    if (event.target !== event.currentTarget || event.ctrlKey || event.metaKey || event.altKey) return;
+    const action = keys[event.key];
+    if (!action) return;
+    event.preventDefault();
+    action();
+  };
+
+  return (
+    <div
+      role="application"
+      tabIndex={0}
+      aria-label={`${label}. Setas escolhem e aproximam${onOpen ? ', Enter abre' : ''}, Esc volta.`}
+      onKeyDown={press}
+      className={cn('relative isolate overflow-hidden rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--domain)]', className)}
+      data-stage={spec.kind}
+      data-live={live}
+    >
+      <div className={cn('grid size-full place-items-center transition-opacity duration-500 motion-reduce:transition-none', live && 'opacity-0')}>
+        {poster}
+      </div>
+      <div ref={host} className={cn('absolute inset-0 [mask-image:linear-gradient(#000_84%,transparent)] [&>canvas]:block', !live && 'pointer-events-none')} />
+      <span ref={tag} hidden aria-hidden className="pointer-events-none absolute left-0 top-0 max-w-60 truncate rounded-full border border-[var(--domain)] bg-background/90 px-3 py-1 text-sm font-semibold text-foreground" />
+      {live ? (
+        <div className="absolute bottom-3 right-3 flex gap-2" role="group" aria-label="Câmera">
+          <button type="button" className={control} aria-label="Afastar" onClick={() => scene.current?.zoom(1 / 1.35)}><Minus className="size-4" aria-hidden /></button>
+          <button type="button" className={control} aria-label="Aproximar" onClick={() => scene.current?.zoom(1.35)}><Plus className="size-4" aria-hidden /></button>
+          <button type="button" className={control} aria-label="Voltar a câmera" onClick={() => { scene.current?.reset(); if (spec.kind !== 'domains') onPick?.(null); }}><RotateCcw className="size-4" aria-hidden /></button>
+        </div>
+      ) : null}
+    </div>
+  );
+}

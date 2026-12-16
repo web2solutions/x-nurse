@@ -3,6 +3,7 @@ import type { StackSummary } from '@x-nurse/contracts';
 import {
   catalog, productHref, publishedSections, sectionOf, type Product,
 } from '../lib/catalog';
+import { publishedDomains } from '../lib/domain-guides';
 import { publishedArticles, publishedNews } from '../lib/editorial';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://127.0.0.1:3100';
@@ -21,7 +22,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const stacks = await catalog.publicStacks().catch(() => [] as StackSummary[]);
   const foods = await catalog.publicFoods().catch(() => []);
   // 005/FR-002: the guide and the news join the page list only with a published item (XNU-154).
-  const [articles, news] = await Promise.all([publishedArticles(), publishedNews()]);
+  const [articles, news, domains] = await Promise.all([
+    publishedArticles(), publishedNews(), publishedDomains(),
+  ]);
+  // 005/FR-025: the guides of these domains wait for the launch switch, like their pages.
+  const guides = domains.filter(({ ready, kind }) => ready && !['food', 'exercise', 'program'].includes(kind));
   const fixed = [
     '/',
     ...catalogs,
@@ -29,7 +34,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...(stacks.length > 0 ? ['/stacks'] : []),
     '/busca',
     '/calculadoras',
-    ...(articles.length > 0 ? ['/guia'] : []),
+    ...(articles.length > 0 || domains.length > 0 ? ['/guia'] : []),
+    ...guides.map(({ href }) => href),
     '/guia/reconstituicao',
     '/glossario',
     ...(news.length > 0 ? ['/noticias'] : []),

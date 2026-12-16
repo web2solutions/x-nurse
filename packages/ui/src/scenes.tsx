@@ -1,0 +1,10 @@
+/** Public domain scenes (decision 0026), kept off the root entry so other pages skip them. */
+export { DomainStage } from './components/UI/scenes/domain-stage';
+export { ChainArt, chainColors } from './components/UI/scenes/chain-art';
+export { CurtainArt } from './components/UI/scenes/curtain-art';
+export { MoleculeThumb } from './components/UI/scenes/molecule-thumb';
+export { DomainGlyph } from './components/UI/scenes/domain-glyph';
+export { STRAND_LIMIT, figureKinds } from './scene-layout';
+export type { FigureKind, SceneSpec } from './scene-layout';
+export type { ResidueClass } from './residues';
+export { readableChain, residueInfo, residueLegend } from './residues';
