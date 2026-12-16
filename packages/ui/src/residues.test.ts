@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'bun:test';
-import { residueInfo, residueLegend, sequenceTokens } from './residues';
+import {
+  readableChain, residueInfo, residueLegend, sequenceTokens,
+} from './residues';
 
 describe('residues (009/FR-009)', () => {
   it('classifies three-letter, one-letter and modified residues', () => {
@@ -29,5 +31,31 @@ describe('residues (009/FR-009)', () => {
     expect(sequenceTokens('D(KLAKLAK)2')).toEqual(['D(KLAKLAK)2']);
     expect(sequenceTokens('cyclo')).toEqual(['cyclo']);
     expect(sequenceTokens(' ')).toEqual([]);
+  });
+
+  it('keeps a D, gamma or modified residue whole and drops the free amino end', () => {
+    expect(sequenceTokens('H-Tyr-D-Ala-Asp')).toEqual(['Tyr', 'D-Ala', 'Asp']);
+    expect(sequenceTokens('Aib-His-D-2-Nal-D-Phe-Lys-NH2')).toEqual(['Aib', 'His', 'D-2-Nal', 'D-Phe', 'Lys', 'NH2']);
+    expect(sequenceTokens('His-D-2-Me-Trp-Ala')).toEqual(['His', 'D-2-Me-Trp', 'Ala']);
+    expect(sequenceTokens('γ-Glu-Cys-Gly')).toEqual(['γ-Glu', 'Cys', 'Gly']);
+    expect(sequenceTokens('H-K-D')).toEqual(['H', 'K', 'D']);
+    expect(residueInfo('D-2-Me-Trp')).toMatchObject({ name: 'Triptofano' });
+    expect(residueInfo('D-2-Nal')).toMatchObject({ kind: 'other' });
+    expect(residueInfo('cyclo[Asp')).toMatchObject({ name: 'Ácido aspártico' });
+  });
+
+  it('reads one chain and refuses a text that leaves a doubt (005/FR-028)', () => {
+    expect(readableChain('Gly-His-Lys (+ Cu²⁺)')).toEqual(['Gly', 'His', 'Lys']);
+    expect(readableChain('Lys-Glu (KE)')).toEqual(['Lys', 'Glu']);
+    expect(readableChain('Ac-Nle-cyclo[Asp-His-D-Phe-Arg-Trp-Lys]-NH2')).toHaveLength(7);
+    expect(readableChain('YNWNSFGLRF-NH2')).toHaveLength(10);
+    expect(readableChain('BPC-157: Gly-Glu; TB-500: Ac-LKKTETQ')).toBeNull();
+    expect(readableChain('HAEGT (with Aib at position 8)')).toBeNull();
+    expect(readableChain('YX1EGTF')).toBeNull();
+    expect(readableChain('CKGGRAKDC-GG-D(KLAKLAK)2')).toBeNull();
+    expect(readableChain('D-retro-inverso LTLRK')).toBeNull();
+    expect(readableChain('cyclo')).toBeNull();
+    expect(readableChain(' ')).toBeNull();
+    expect(readableChain(null)).toBeNull();
   });
 });

@@ -38,7 +38,7 @@ import {
   coachPaths, groupPaths, injectionSitePaths, inventoryPaths, memberPaths, nutritionPaths,
   operatorPaths, profilePaths,
   schedulePaths, stackPaths, trainingPaths, deletionPaths, feedbackPaths, contentPaths, pairPaths,
-  legalPaths, affiliatePaths, operationsPaths,
+  legalPaths, affiliatePaths, operationsPaths, reservedGuideSlugs,
   labPaths, orderPaths, progressPaths, sharingPaths, alertsPaths,
 } from '@x-nurse/contracts';
 import type { Sequelize } from 'sequelize';
@@ -223,6 +223,7 @@ export default class Container {
       clock,
       saveAudit: (row) => auditStore.audit(row),
       site: siteRefresh,
+      reservedArticleSlugs: reservedGuideSlugs,
     }), operators);
     const affiliateLink = (code: string) => `${config.appOrigin}/criar-conta?ref=${encodeURIComponent(code)}`;
     const affiliates = new AffiliateController(new AffiliateDesk({

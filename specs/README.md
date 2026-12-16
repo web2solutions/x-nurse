@@ -122,6 +122,7 @@ new image-approval round and instructed implementation of the approved public ex
 | 0023 | Product philosophy: one coach for four professional roles | Accepted |
 | 0024 | Give the information; customer area from age 21, identified by AI | Accepted |
 | 0025 | Customer files in Postgres, sealed, behind signed grants | Accepted |
+| 0026 | Illustrated 3D scenes for the public domains (extends 0015) | Accepted |
 
 ## Security
 

@@ -445,6 +445,7 @@ export type {
 export {
   categoryKindSchema, contentCategoryInputSchema, contentCategoryListSchema,
   contentCategorySchema, contentPaths, editorialDraftSchema, editorialEntrySchema,
+  reservedGuideSlugs,
   editorialFieldSchemas, editorialKindSchema, editorialListSchema, publicationListSchema,
   publicationSchema, publicEntryListSchema, publicEntrySchema, restoreInputSchema,
   comparisonPairSchema, pairInputSchema, pairListSchema, pairPaths,

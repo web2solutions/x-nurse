@@ -20,6 +20,7 @@ import { ProductCard, gradeVariant } from './product-card';
 import { CatalogMap } from './UI/catalog-map';
 import { CompareToggle, CompareTray } from './compare-tray';
 import { CatalogHero } from './catalog-art';
+import { CatalogOpening, hasOpening } from './guides/catalog-opening';
 
 const chip = (active: boolean) => cn(
   'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs transition-colors',
@@ -187,38 +188,44 @@ export async function CatalogPage({ type, params }: { type: ProductType; params:
   ];
   return (
     <main className="mx-auto w-full max-w-7xl px-4 py-10 lg:px-8" data-design="public-catalog">
-      <PageHeader
-        eyebrow="Catálogo"
-        title={page.title}
-        description={page.description}
-      />
-      <section className="public-hero mt-8 grid items-center gap-5 overflow-hidden p-5 sm:p-7 lg:grid-cols-[1fr_240px]" aria-label="Orientação do catálogo">
-        <div className="relative z-10">
-          <p className="public-kicker">Leitura por contexto</p>
-          <h2 className="public-display mt-2 text-xl font-semibold sm:text-2xl">Escolha uma ficha para começar.</h2>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
-            Pesquise pelo nome, sinônimo, número CAS, classe ou mecanismo, ou filtre por categoria,
-            via e evidência. Cada resultado leva à ficha completa e mantém os dados publicados
-            separados de qualquer registro pessoal.
-          </p>
-          <div className="mt-4 flex flex-wrap gap-2 text-xs text-muted">
-            <span className="rounded-full border border-border bg-background/60 px-3 py-1.5">
-              {products.length} publicados
-            </span>
-            <span className="rounded-full border border-border bg-background/60 px-3 py-1.5">{list.length} neste recorte</span>
-            {selected ? <span className="rounded-full border border-primary/30 bg-primary/10 px-3 py-1.5 text-primary">{selected.namePt}</span> : null}
-          </div>
-          <dl className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Números do catálogo">
-            {tiles.map(([name, value]) => (
-              <div key={name} className="rounded-xl border border-border bg-background/60 px-3 py-2">
-                <dt className="text-[11px] uppercase tracking-wider text-muted">{name}</dt>
-                <dd className="public-display mt-0.5 text-xl font-semibold">{value}</dd>
+      {hasOpening(type) ? (
+        <CatalogOpening type={type} title={page.title} total={products.length} list={list} />
+      ) : (
+        <>
+          <PageHeader
+            eyebrow="Catálogo"
+            title={page.title}
+            description={page.description}
+          />
+          <section className="public-hero mt-8 grid items-center gap-5 overflow-hidden p-5 sm:p-7 lg:grid-cols-[1fr_240px]" aria-label="Orientação do catálogo">
+            <div className="relative z-10">
+              <p className="public-kicker">Leitura por contexto</p>
+              <h2 className="public-display mt-2 text-xl font-semibold sm:text-2xl">Escolha uma ficha para começar.</h2>
+              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
+                Pesquise pelo nome, sinônimo, número CAS, classe ou mecanismo, ou filtre por
+                categoria, via e evidência. Cada resultado leva à ficha completa e mantém os
+                dados publicados separados de qualquer registro pessoal.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2 text-xs text-muted">
+                <span className="rounded-full border border-border bg-background/60 px-3 py-1.5">
+                  {products.length} publicados
+                </span>
+                <span className="rounded-full border border-border bg-background/60 px-3 py-1.5">{list.length} neste recorte</span>
+                {selected ? <span className="rounded-full border border-primary/30 bg-primary/10 px-3 py-1.5 text-primary">{selected.namePt}</span> : null}
               </div>
-            ))}
-          </dl>
-        </div>
-        <CatalogHero type={type} className="pointer-events-none hidden w-full opacity-90 lg:block" />
-      </section>
+              <dl className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Números do catálogo">
+                {tiles.map(([name, value]) => (
+                  <div key={name} className="rounded-xl border border-border bg-background/60 px-3 py-2">
+                    <dt className="text-[11px] uppercase tracking-wider text-muted">{name}</dt>
+                    <dd className="public-display mt-0.5 text-xl font-semibold">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+            <CatalogHero type={type} className="pointer-events-none hidden w-full opacity-90 lg:block" />
+          </section>
+        </>
+      )}
       <CatalogMap
         base={base}
         total={products.length}
@@ -314,7 +321,7 @@ export async function CatalogPage({ type, params }: { type: ProductType; params:
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{list.map((p) => (
               <div key={p.id} className="relative flex">
                 <ProductCard p={p} category={categoryName(categories, p.categoryId)} />
-                <CompareToggle scope={type} slug={p.slug} name={p.name} className="absolute right-3 top-[6.4rem]" />
+                <CompareToggle scope={type} slug={p.slug} name={p.name} className="absolute right-3 top-[9rem]" />
               </div>
             ))}</div>
           ) : null}

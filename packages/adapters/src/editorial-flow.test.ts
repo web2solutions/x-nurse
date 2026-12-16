@@ -37,6 +37,7 @@ describe('editorial content on Postgres', () => {
       ids: new UuidSource(),
       clock: { now: () => now },
       saveAudit: (row) => audit.audit(row),
+      reservedArticleSlugs: ['peptideos'],
     });
   }, 60_000);
 
@@ -240,5 +241,22 @@ describe('editorial content on Postgres', () => {
     await expect(desk.history(editor, 'news', unknown)).resolves.toEqual({ status: 'not_found' });
     await expect(desk.restore(editor, 'news', unknown, 1)).resolves.toEqual({ status: 'not_found' });
     await expect(desk.save(editor, 'news', unknown, { slug: 'x', fields: {} })).resolves.toEqual({ status: 'not_found' });
+  });
+
+  it('refuses a guide article on an address the site keeps (005/AC-028.5)', async () => {
+    const taken = { status: 'conflict', code: 'slug_taken' } as const;
+    const draft = { slug: 'peptideos', fields: { titlePt: 'Peptídeos' } };
+    await expect(desk.create(editor, 'article', draft)).resolves.toEqual(taken);
+    const made = await desk.create(editor, 'article', { ...draft, slug: 'leitura' });
+    if (made.status !== 'ok') throw new Error(made.status);
+    await expect(desk.save(editor, 'article', made.entry.id, draft)).resolves.toEqual(taken);
+    // A draft saved before the address was reserved cannot be published on it.
+    await database.query("UPDATE guide_articles SET slug = 'peptideos' WHERE id = :id", {
+      replacements: { id: made.entry.id },
+    });
+    await expect(desk.publish(editor, 'article', made.entry.id)).resolves.toEqual(taken);
+    // Only articles live under /guia.
+    await expect(desk.create(editor, 'term', { slug: 'peptideos', fields: {} }))
+      .resolves.toMatchObject({ status: 'ok' });
   });
 });
