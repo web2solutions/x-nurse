@@ -37,7 +37,10 @@ test('AC-003.1 AC-003.2 manual keeps an earlier dose pending, assume takes it an
   await protocol.getByRole('button', { name: 'Editar' }).click();
   const editor = page.getByRole('dialog');
   await editor.getByLabel('Dose (mg)').fill('0,5');
-  await editor.getByLabel('Horário', { exact: true }).fill('08:00');
+  // 19:00 falls in the Noite window, which ends at 24:00; the window-end close (AC-038.2)
+  // skips a window ending at midnight, so today's dose stays pending at any run time and only
+  // the earlier day's dose is assumed — the assertion below stays independent of the clock.
+  await editor.getByLabel('Horário', { exact: true }).fill('19:00');
   await page.getByRole('button', { name: 'Salvar alterações' }).click();
   await expect(page.getByRole('status')).toHaveText('Protocolo atualizado.');
 
