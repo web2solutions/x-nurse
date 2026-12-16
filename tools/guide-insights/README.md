@@ -12,8 +12,17 @@ Exports the curated guide-insights blocks (guide v4, XNU-148) into
   block drops only that slug, with a warning), and hard errors for unknown slugs, synergy
   partners outside the catalog, and missing references.
 - `src/cli.ts` — `generate` writes the seed; `check` compares it without writing.
+- Steroids and SARMs use the same command. The sentences are the compound snapshot's
+  own sentences. Chemistry (formula, mass, CAS, CID) comes from PubChem and is committed
+  in `data/pubchem-cache.json`. `generate --fetch` refreshes that cache; `check` never
+  opens the network. A blend, or a name that is not one CID, stays a gap. Half-life hours
+  are filled only when the snapshot text has one number and one unit. Source notes are
+  not copied. The records are appended to `seed/peptide-guide.json` and the insight
+  blocks are merged into the insights seed by slug. The import attaches them to the
+  product the snapshot already created and does not insert a peptide.
 
 ```sh
+bun run --filter @x-nurse/guide-insights generate -- --fetch
 bun run --filter @x-nurse/guide-insights generate
 bun run --filter @x-nurse/guide-insights check
 ```

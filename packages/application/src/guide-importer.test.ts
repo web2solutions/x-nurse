@@ -168,4 +168,22 @@ describe('guide importer (XNU-135, 006/FR-008, FR-009)', () => {
     expect(result.refused).toBe(3);
     expect(calls).toBe(0);
   });
+
+  it('passes a steroid guide through to be attached, and does not invent a peptide', async () => {
+    const written: GuideWrite[] = [];
+    const store: GuideSeedStore = {
+      apply: async (row) => {
+        written.push(row);
+        return row.attach ? 'refused' : 'applied';
+      },
+    };
+    const result = await importer(store).execute({
+      guides: [{
+        ...record, slug: 'winstrol', name: 'Winstrol', attach: 'steroid',
+      }],
+    });
+    expect(result).toMatchObject({ applied: 0, refused: 1 });
+    expect(written[0]?.attach).toBe('steroid');
+    expect(written[0]?.document.texts.summary?.pt).toBe('Resumo');
+  });
 });

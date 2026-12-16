@@ -1,0 +1,217 @@
+{
+  "proviron": null,
+  "epi-andro": {
+    "cid": 441302,
+    "formula": "C19H30O2",
+    "molarMass": 290.4,
+    "cas": "481-29-8",
+    "iupac": "(3S,5S,8R,9S,10S,13S,14S)-3-hydroxy-10,13-dimethyl-1,2,3,4,5,6,7,8,9,11,12,14,15,16-tetradecahydrocyclopenta[a]phenanthren-17-one",
+    "query": "trans-Androsterone"
+  },
+  "1-andro": {
+    "cid": 67430008,
+    "formula": "C19H28O2",
+    "molarMass": 288.4,
+    "cas": "23633-63-8",
+    "iupac": "(3R,5S,8R,9S,10R,13S,14S)-3-hydroxy-10,13-dimethyl-3,4,5,6,7,8,9,11,12,14,15,16-dodecahydrocyclopenta[a]phenanthren-17-one",
+    "query": "3β-hydroxy-5α-androst-1-en-17-one"
+  },
+  "halotestin": {
+    "cid": 6446,
+    "formula": "C20H29FO3",
+    "molarMass": 336.4,
+    "cas": "76-43-7",
+    "iupac": "(8S,9R,10S,11S,13S,14S,17S)-9-fluoro-11,17-dihydroxy-10,13,17-trimethyl-1,2,6,7,8,11,12,14,15,16-decahydrocyclopenta[a]phenanthren-3-one",
+    "query": "Fluoxymesterone"
+  },
+  "superdrol": {
+    "cid": 237186,
+    "formula": "C21H34O2",
+    "molarMass": 318.5,
+    "cas": "3381-88-2",
+    "iupac": "(2R,5S,8R,9S,10S,13S,14S,17S)-17-hydroxy-2,10,13,17-tetramethyl-2,4,5,6,7,8,9,11,12,14,15,16-dodecahydro-1H-cyclopenta[a]phenanthren-3-one",
+    "query": "Methyldrostanolone"
+  },
+  "turinabol": {
+    "cid": 98521,
+    "formula": "C20H27ClO2",
+    "molarMass": 334.9,
+    "cas": "2446-23-3",
+    "iupac": "(8R,9S,10R,13S,14S,17S)-4-chloro-17-hydroxy-10,13,17-trimethyl-7,8,9,11,12,14,15,16-octahydro-6H-cyclopenta[a]phenanthren-3-one",
+    "query": "4-chlorodehydromethyltestosterone"
+  },
+  "winstrol": {
+    "cid": 25249,
+    "formula": "C21H32N2O",
+    "molarMass": 328.5,
+    "cas": "10418-03-8",
+    "iupac": "(1S,2S,10S,13R,14S,17S,18S)-2,17,18-trimethyl-6,7-diazapentacyclo[11.7.0.02,10.04,8.014,18]icosa-4(8),5-dien-17-ol",
+    "query": "Stanozolol"
+  },
+  "anavar": {
+    "cid": 5878,
+    "formula": "C19H30O3",
+    "molarMass": 306.4,
+    "cas": "53-39-4",
+    "iupac": "(1S,3aS,3bR,5aS,9aS,9bS,11aS)-1-hydroxy-1,9a,11a-trimethyl-2,3,3a,3b,4,5,5a,6,9,9b,10,11-dodecahydroindeno[4,5-h]isochromen-7-one",
+    "query": "Oxandrolone"
+  },
+  "anadrol": {
+    "cid": 5281034,
+    "formula": "C21H32O3",
+    "molarMass": 332.5,
+    "cas": "434-07-1",
+    "iupac": "(2Z,5S,8R,9S,10S,13S,14S,17S)-17-hydroxy-2-(hydroxymethylidene)-10,13,17-trimethyl-1,4,5,6,7,8,9,11,12,14,15,16-dodecahydrocyclopenta[a]phenanthren-3-one",
+    "query": "Oxymetholone"
+  },
+  "dianabol": {
+    "cid": 6300,
+    "formula": "C20H28O2",
+    "molarMass": 300.4,
+    "cas": "72-63-9",
+    "iupac": "(8R,9S,10R,13S,14S,17S)-17-hydroxy-10,13,17-trimethyl-7,8,9,11,12,14,15,16-octahydro-6H-cyclopenta[a]phenanthren-3-one",
+    "query": "Methandrostenolone"
+  },
+  "methyltestosterone": {
+    "cid": 6010,
+    "formula": "C20H30O2",
+    "molarMass": 302.5,
+    "cas": "58-18-4",
+    "iupac": "(8R,9S,10R,13S,14S,17S)-17-hydroxy-10,13,17-trimethyl-2,6,7,8,9,11,12,14,15,16-decahydro-1H-cyclopenta[a]phenanthren-3-one",
+    "query": "17α-methyltestosterone"
+  },
+  "equipoise": {
+    "cid": 11954310,
+    "formula": "C30H44O3",
+    "molarMass": 452.7,
+    "cas": "13103-34-9",
+    "iupac": "[(8R,9S,10R,13S,14S,17S)-10,13-dimethyl-3-oxo-6,7,8,9,11,12,14,15,16,17-decahydrocyclopenta[a]phenanthren-17-yl] undec-10-enoate",
+    "query": "Boldenone Undecylenate"
+  },
+  "primobolan": {
+    "cid": 3037705,
+    "formula": "C20H30O2",
+    "molarMass": 302.5,
+    "cas": "153-00-4",
+    "iupac": "(5S,8R,9S,10S,13S,14S,17S)-17-hydroxy-1,10,13-trimethyl-4,5,6,7,8,9,11,12,14,15,16,17-dodecahydrocyclopenta[a]phenanthren-3-one",
+    "query": "Methenolone"
+  },
+  "masteron": {
+    "cid": 6011,
+    "formula": "C20H32O2",
+    "molarMass": 304.5,
+    "cas": "58-19-5",
+    "iupac": "(2R,5S,8R,9S,10S,13S,14S,17S)-17-hydroxy-2,10,13-trimethyl-1,2,4,5,6,7,8,9,11,12,14,15,16,17-tetradecahydrocyclopenta[a]phenanthren-3-one",
+    "query": "Dromostanolone"
+  },
+  "dhb": {
+    "cid": 236666,
+    "formula": "C19H28O2",
+    "molarMass": 288.4,
+    "cas": "65-06-5",
+    "iupac": "(5S,8R,9S,10R,13S,14S,17S)-17-hydroxy-10,13-dimethyl-4,5,6,7,8,9,11,12,14,15,16,17-dodecahydrocyclopenta[a]phenanthren-3-one",
+    "query": "Dihydroboldenone"
+  },
+  "trestolone": null,
+  "trenbolone": {
+    "cid": 25015,
+    "formula": "C18H22O2",
+    "molarMass": 270.4,
+    "cas": "10161-33-8",
+    "iupac": "(8S,13S,14S,17S)-17-hydroxy-13-methyl-2,6,7,8,14,15,16,17-octahydro-1H-cyclopenta[a]phenanthren-3-one",
+    "query": "11-testosterone"
+  },
+  "nandrolone": {
+    "cid": 9904,
+    "formula": "C18H26O2",
+    "molarMass": 274.4,
+    "cas": "434-22-0",
+    "iupac": "(8R,9S,10R,13S,14S,17S)-17-hydroxy-13-methyl-2,6,7,8,9,10,11,12,14,15,16,17-dodecahydro-1H-cyclopenta[a]phenanthren-3-one",
+    "query": "19-nortestosterone"
+  },
+  "sustanon-250": null,
+  "testosterone": {
+    "cid": 6013,
+    "formula": "C19H28O2",
+    "molarMass": 288.4,
+    "cas": "58-22-0",
+    "iupac": "(8R,9S,10R,13S,14S,17S)-17-hydroxy-10,13-dimethyl-1,2,6,7,8,9,11,12,14,15,16,17-dodecahydrocyclopenta[a]phenanthren-3-one",
+    "query": "Testosterone"
+  },
+  "ac-262": null,
+  "acp-105": null,
+  "andarine": {
+    "cid": 9824562,
+    "formula": "C19H18F3N3O6",
+    "molarMass": 441.4,
+    "cas": "401900-40-1",
+    "iupac": "(2S)-3-(4-acetamidophenoxy)-2-hydroxy-2-methyl-N-[4-nitro-3-(trifluoromethyl)phenyl]propanamide",
+    "query": "Andarine"
+  },
+  "cardarine": {
+    "cid": 9803963,
+    "formula": "C21H18F3NO3S2",
+    "molarMass": 453.5,
+    "cas": "317318-70-0",
+    "iupac": "2-[2-methyl-4-[[4-methyl-2-[4-(trifluoromethyl)phenyl]-1,3-thiazol-5-yl]methylsulfanyl]phenoxy]acetic acid",
+    "query": "Cardarine"
+  },
+  "lgd-2226": {
+    "cid": 11560224,
+    "formula": "C14H9F9N2O",
+    "molarMass": 392.22,
+    "cas": "328947-93-9",
+    "iupac": "6-[bis(2,2,2-trifluoroethyl)amino]-4-(trifluoromethyl)-1H-quinolin-2-one",
+    "query": "LGD-2226"
+  },
+  "lgd-3303": {
+    "cid": 25195253,
+    "formula": "C16H14ClF3N2O",
+    "molarMass": 342.74,
+    "cas": "917891-35-1",
+    "iupac": "9-chloro-2-ethyl-1-methyl-3-(2,2,2-trifluoroethyl)-6H-pyrrolo[3,2-f]quinolin-7-one",
+    "query": "LGD-3303"
+  },
+  "lgd-4033": {
+    "cid": 44137686,
+    "formula": "C14H12F6N2O",
+    "molarMass": 338.25,
+    "cas": "1165910-22-4",
+    "iupac": "4-[(2R)-2-[(1R)-2,2,2-trifluoro-1-hydroxyethyl]pyrrolidin-1-yl]-2-(trifluoromethyl)benzonitrile",
+    "query": "Ligandrol"
+  },
+  "ostarine": {
+    "cid": 11326715,
+    "formula": "C19H14F3N3O3",
+    "molarMass": 389.3,
+    "cas": "841205-47-8",
+    "iupac": "(2S)-3-(4-cyanophenoxy)-N-[4-cyano-3-(trifluoromethyl)phenyl]-2-hydroxy-2-methylpropanamide",
+    "query": "Enobosarm"
+  },
+  "otr-ac": null,
+  "rad-140": {
+    "cid": 44200882,
+    "formula": "C20H16ClN5O2",
+    "molarMass": 393.8,
+    "cas": "1182367-47-0",
+    "iupac": "2-chloro-4-[[(1R,2S)-1-[5-(4-cyanophenyl)-1,3,4-oxadiazol-2-yl]-2-hydroxypropyl]amino]-3-methylbenzonitrile",
+    "query": "Testolone"
+  },
+  "rad-150": null,
+  "s-23": {
+    "cid": 24892822,
+    "formula": "C18H13ClF4N2O3",
+    "molarMass": 416.8,
+    "cas": "1010396-29-8",
+    "iupac": "(2S)-3-(4-chloro-3-fluorophenoxy)-N-[4-cyano-3-(trifluoromethyl)phenyl]-2-hydroxy-2-methylpropanamide",
+    "query": "S-23"
+  },
+  "yk-11": {
+    "cid": 119058028,
+    "formula": "C25H34O6",
+    "molarMass": 430.5,
+    "cas": "1370003-76-1",
+    "iupac": "methyl (2E)-2-[(8R,9S,10R,13S,14S,17S)-2'-methoxy-2',13-dimethyl-3-oxospiro[1,2,6,7,8,9,10,11,12,14,15,16-dodecahydrocyclopenta[a]phenanthrene-17,5'-1,3-dioxolane]-4'-ylidene]acetate",
+    "query": "YK-11"
+  }
+}

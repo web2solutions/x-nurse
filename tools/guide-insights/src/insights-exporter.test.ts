@@ -125,12 +125,15 @@ describe('curated source (XNU-148)', () => {
     ]);
   });
 
-  it('matches the committed seed byte for byte', () => {
-    const committed = readFileSync(
+  it('keeps the curated blocks unchanged inside the committed seed', () => {
+    const committed = JSON.parse(readFileSync(
       new URL('../../../seed/peptide-guide-insights.json', import.meta.url),
       'utf8',
+    )) as Record<string, unknown>;
+    const peptideOnly = Object.fromEntries(
+      Object.keys(result.seed).map((slug) => [slug, committed[slug]]),
     );
-    expect(`${JSON.stringify(result.seed, null, 2)}\n`).toBe(committed);
+    expect(`${JSON.stringify(peptideOnly, null, 2)}\n`).toBe(`${JSON.stringify(result.seed, null, 2)}\n`);
   });
 
   it('parses every exported block with the contract schema', () => {

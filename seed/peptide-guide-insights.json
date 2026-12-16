@@ -2325,5 +2325,317 @@
         }
       ]
     }
+  },
+  "proviron": {
+    "cycle": {
+      "weeksMin": 8,
+      "weeksMax": 16
+    }
+  },
+  "epi-andro": {
+    "pk": {
+      "molarMass": 290.4,
+      "ref": "PubChem CID 441302"
+    },
+    "cycle": {
+      "weeksMin": 4,
+      "weeksMax": 8
+    }
+  },
+  "1-andro": {
+    "pk": {
+      "molarMass": 288.4,
+      "ref": "PubChem CID 67430008"
+    },
+    "cycle": {
+      "weeksMin": 4,
+      "weeksMax": 8
+    }
+  },
+  "halotestin": {
+    "pk": {
+      "halfLifeHours": 9,
+      "molarMass": 336.4,
+      "ref": "PubChem CID 6446. Meia-vida descrita no snapshot do catálogo"
+    },
+    "cycle": {
+      "weeksMin": 2,
+      "weeksMax": 4
+    }
+  },
+  "superdrol": {
+    "pk": {
+      "molarMass": 318.5,
+      "ref": "PubChem CID 237186"
+    },
+    "cycle": {
+      "weeksMin": 2,
+      "weeksMax": 4
+    }
+  },
+  "turinabol": {
+    "pk": {
+      "halfLifeHours": 16,
+      "molarMass": 334.9,
+      "ref": "PubChem CID 98521. Meia-vida descrita no snapshot do catálogo"
+    },
+    "cycle": {
+      "weeksMin": 4,
+      "weeksMax": 8
+    }
+  },
+  "winstrol": {
+    "pk": {
+      "molarMass": 328.5,
+      "ref": "PubChem CID 25249"
+    },
+    "cycle": {
+      "weeksMin": 4,
+      "weeksMax": 8
+    }
+  },
+  "anavar": {
+    "pk": {
+      "halfLifeHours": 9,
+      "molarMass": 306.4,
+      "ref": "PubChem CID 5878. Meia-vida descrita no snapshot do catálogo"
+    },
+    "cycle": {
+      "weeksMin": 6,
+      "weeksMax": 8
+    }
+  },
+  "anadrol": {
+    "pk": {
+      "molarMass": 332.5,
+      "ref": "PubChem CID 5281034"
+    },
+    "cycle": {
+      "weeksMin": 4,
+      "weeksMax": 6
+    }
+  },
+  "dianabol": {
+    "pk": {
+      "molarMass": 300.4,
+      "ref": "PubChem CID 6300"
+    },
+    "cycle": {
+      "weeksMin": 4,
+      "weeksMax": 6
+    }
+  },
+  "methyltestosterone": {
+    "pk": {
+      "molarMass": 302.5,
+      "ref": "PubChem CID 6010"
+    },
+    "cycle": {
+      "weeksMin": 2,
+      "weeksMax": 6
+    }
+  },
+  "equipoise": {
+    "pk": {
+      "molarMass": 452.7,
+      "ref": "PubChem CID 11954310"
+    },
+    "cycle": {
+      "weeksMin": 16,
+      "weeksMax": 20
+    }
+  },
+  "primobolan": {
+    "pk": {
+      "molarMass": 302.5,
+      "ref": "PubChem CID 3037705"
+    },
+    "cycle": {
+      "weeksMin": 10,
+      "weeksMax": 20
+    }
+  },
+  "masteron": {
+    "pk": {
+      "molarMass": 304.5,
+      "ref": "PubChem CID 6011"
+    },
+    "cycle": {
+      "weeksMin": 8,
+      "weeksMax": 16
+    }
+  },
+  "dhb": {
+    "pk": {
+      "molarMass": 288.4,
+      "ref": "PubChem CID 236666"
+    },
+    "cycle": {
+      "weeksMin": 10,
+      "weeksMax": 16
+    }
+  },
+  "trestolone": {
+    "pk": {
+      "halfLifeHours": 24,
+      "ref": "Meia-vida descrita no snapshot do catálogo"
+    },
+    "cycle": {
+      "weeksMin": 6,
+      "weeksMax": 10
+    }
+  },
+  "trenbolone": {
+    "pk": {
+      "molarMass": 270.4,
+      "ref": "PubChem CID 25015"
+    },
+    "cycle": {
+      "weeksMin": 6,
+      "weeksMax": 12
+    }
+  },
+  "nandrolone": {
+    "pk": {
+      "molarMass": 274.4,
+      "ref": "PubChem CID 9904"
+    },
+    "cycle": {
+      "weeksMin": 12,
+      "weeksMax": 16
+    }
+  },
+  "sustanon-250": {
+    "cycle": {
+      "weeksMin": 12,
+      "weeksMax": 16
+    }
+  },
+  "testosterone": {
+    "pk": {
+      "molarMass": 288.4,
+      "ref": "PubChem CID 6013"
+    },
+    "cycle": {
+      "weeksMin": 12,
+      "weeksMax": 16
+    }
+  },
+  "ac-262": {
+    "cycle": {
+      "weeksMin": 6,
+      "weeksMax": 8
+    }
+  },
+  "acp-105": {
+    "cycle": {
+      "weeksMin": 6,
+      "weeksMax": 10
+    }
+  },
+  "andarine": {
+    "pk": {
+      "halfLifeHours": 4,
+      "molarMass": 441.4,
+      "ref": "PubChem CID 9824562. Meia-vida descrita no snapshot do catálogo"
+    },
+    "cycle": {
+      "weeksMin": 6,
+      "weeksMax": 8
+    }
+  },
+  "cardarine": {
+    "pk": {
+      "molarMass": 453.5,
+      "ref": "PubChem CID 9803963"
+    },
+    "cycle": {
+      "weeksMin": 6,
+      "weeksMax": 12
+    }
+  },
+  "lgd-2226": {
+    "pk": {
+      "molarMass": 392.22,
+      "ref": "PubChem CID 11560224"
+    },
+    "cycle": {
+      "weeksMin": 6,
+      "weeksMax": 12
+    }
+  },
+  "lgd-3303": {
+    "pk": {
+      "molarMass": 342.74,
+      "ref": "PubChem CID 25195253"
+    },
+    "cycle": {
+      "weeksMin": 6,
+      "weeksMax": 10
+    }
+  },
+  "lgd-4033": {
+    "pk": {
+      "molarMass": 338.25,
+      "ref": "PubChem CID 44137686"
+    },
+    "cycle": {
+      "weeksMin": 6,
+      "weeksMax": 8
+    }
+  },
+  "ostarine": {
+    "pk": {
+      "halfLifeHours": 24,
+      "molarMass": 389.3,
+      "ref": "PubChem CID 11326715. Meia-vida descrita no snapshot do catálogo"
+    },
+    "cycle": {
+      "weeksMin": 8,
+      "weeksMax": 12
+    }
+  },
+  "otr-ac": {
+    "cycle": {
+      "weeksMin": 6,
+      "weeksMax": 12
+    }
+  },
+  "rad-140": {
+    "pk": {
+      "halfLifeHours": 44,
+      "molarMass": 393.8,
+      "ref": "PubChem CID 44200882. Meia-vida descrita no snapshot do catálogo"
+    },
+    "cycle": {
+      "weeksMin": 6,
+      "weeksMax": 12
+    }
+  },
+  "rad-150": {
+    "cycle": {
+      "weeksMin": 6,
+      "weeksMax": 8
+    }
+  },
+  "s-23": {
+    "pk": {
+      "molarMass": 416.8,
+      "ref": "PubChem CID 24892822"
+    },
+    "cycle": {
+      "weeksMin": 6,
+      "weeksMax": 10
+    }
+  },
+  "yk-11": {
+    "pk": {
+      "molarMass": 430.5,
+      "ref": "PubChem CID 119058028"
+    },
+    "cycle": {
+      "weeksMin": 6,
+      "weeksMax": 8
+    }
   }
 }

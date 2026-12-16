@@ -23,7 +23,7 @@ import PostgresCatalogStore from './postgres-catalog-store';
 import PostgresGuideStore from './postgres-guide-store';
 import UuidSource from './uuid-source';
 
-const guideCount = 102;
+const guideCount = 135;
 
 const editor: OperatorContext = {
   operatorId: '00000000-0000-4000-8000-0000000000e1', roles: ['catalog editor'], origin: 'test',
@@ -357,6 +357,7 @@ describe('peptide guide seed (XNU-135, 006/FR-003, FR-009)', () => {
         slug: string;
         name: string;
         published: boolean;
+        attach?: string;
         category: { slug: string };
         scalars: Record<string, unknown>;
         texts: Record<string, { en: unknown; pt: unknown }>;
@@ -399,11 +400,12 @@ describe('peptide guide seed (XNU-135, 006/FR-003, FR-009)', () => {
       expect(result.code).toBe(0);
       const store = new PostgresCatalogStore(database);
       const shown = await store.publicView().publishedProducts('peptide');
-      const excluded = raw.guides.filter((item) => item.published === false);
+      const peptides = raw.guides.filter((item) => item.attach === undefined);
+      const excluded = peptides.filter((item) => item.published === false);
       expect(excluded.map((item) => item.slug).sort()).toEqual([
         'botulinum-toxin', 'lemon-bottle-lb10', 'pancragen', 'prostamax',
       ]);
-      const expected = raw.guides.filter((item) => item.published).map((item) => item.slug).sort();
+      const expected = peptides.filter((item) => item.published).map((item) => item.slug).sort();
       expect(shown.map((item) => item.slug).sort()).toEqual(expected);
       expect(shown).toHaveLength(expected.length);
       expect(shown.every((item) => !item.name.startsWith('E2E '))).toBe(true);

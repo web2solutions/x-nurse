@@ -10,6 +10,8 @@
   },
   "dependencies": {
     "@x-nurse/contracts": "workspace:*",
+    "@x-nurse/domain": "workspace:*",
+    "@x-nurse/seed": "workspace:*",
     "zod": "4.6.7"
   }
 }
