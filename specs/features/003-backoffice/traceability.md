@@ -1,0 +1,65 @@
+# Traceability 003: Backoffice
+
+- **Spec:** [spec.md](spec.md)
+- **Tasks:** [tasks.md](tasks.md)
+- **Compiled:** 2026-12-16 (XNU-15), against `origin/main` at 696563ea
+
+Every acceptance criterion of spec 003 mapped to the automated test that proves it.
+Levels: **unit** (in-process), **integration** (real Postgres engine, PGlite locally,
+PostgreSQL with row-level security in CI), **e2e** (Playwright: real screen, real API,
+real Postgres).
+
+Spot-checked on 2026-12-16 in this worktree: `apps/backoffice/src/resend.test.ts` passes
+and the repository-wide `bun run typecheck` is green — the resend typecheck failure that
+blocked XNU-15 is resolved on current main. T-019's browser gate is recorded in
+[browser-review.md](browser-review.md): the two latest desktop Chrome releases
+(158.0.8127.107 and 157.0.8103.78) both rendered the backoffice shell; Firefox, Safari,
+and Edge stay in NFR-003 after the MVP per the owner's 2026-12-03 decision.
+
+## Acceptance criteria
+
+| AC | Test | Level | Status |
+| --- | --- | --- | --- |
+| AC-001.1 | `apps/backoffice/src/origin.test.ts` › "denies a customer session and stays off the customer domain"; `packages/adapters/src/operator-auth-flow.test.ts` › "rejects wrong passwords, unknown and disabled operators, and expired tickets" (a customer account is an unknown operator) | unit, integration | Covered |
+| AC-002.1 | `packages/adapters/src/operator-auth-flow.test.ts` (003/FR-002, AC-002.1..AC-002.4: a catalog editor signs in without a second factor); `packages/adapters/src/operator-auth-flow.test.ts` › "keeps a session alive while used, ends it after 30 idle minutes, and signs out" | integration | Covered |
+| AC-002.2 | `packages/adapters/src/operator-auth-flow.test.ts` › "enrolls a super admin, then accepts each code once, and audits every outcome"; `e2e/operator-auth.spec.ts` (enrollment before any other screen) | integration, e2e | Covered |
+| AC-002.3 | `e2e/operator-session.spec.ts` (XNU-143: idle does not renew itself, real activity renews, the server ends an expired session); `packages/adapters/src/operator-auth-flow.test.ts` (30 idle minutes) | integration, e2e | Covered |
+| AC-002.4 | `packages/adapters/src/operator-auth-flow.test.ts` (each code accepted once); `e2e/operator-auth.spec.ts` (a reused code is refused) | integration, e2e | Covered |
+| AC-003.1 | `e2e/catalog-publish.spec.ts` › "an affiliate finance operator is denied the catalog, and the API audits the attempt"; `packages/adapters/src/catalog-flow.test.ts` › "denies a wrong role before reading, and audits every attempt" | integration, e2e | Covered |
+| AC-004.1 | `packages/adapters/src/operator-admin-flow.test.ts` › "the single super admin cannot remove their own role or be deactivated" (database trigger); `apps/api/src/container.test.ts` (003/FR-004, AC-004.1); `e2e/operators.spec.ts` | integration, e2e | Covered |
+| AC-006.1 | `apps/backoffice/src/catalog.test.ts` (publishing a draft without a type answers `field: 'type'`) | unit | Covered at domain level; the Postgres-level publish validation does not name `type` (003/T-107 stays open) |
+| AC-006.2 (half-life) | `apps/backoffice/src/catalog.test.ts` › "publishes a new half-life, keeps older publications, and hides an archived product" (the audit keeps `before` and `after`) | unit | Covered at domain level; no real-stack publish-and-audit proof yet (003/T-107 stays open) |
+| AC-006.2 (shelf life days; duplicate ID in the spec) | — | — | **Gap.** The publish-time refusal of a sealed shelf life text without days (XNU-35) is not implemented; only the import-time flagging exists (`tools/seed/src/product-mapper.test.ts`). The spec also lists this ID twice, which needs an owner decision to renumber. |
+| AC-007.1 | `packages/domain/src/catalog-publication.test.ts` › "names the missing language of a guide section written in one language only"; `packages/adapters/src/catalog-flow.test.ts` (003/FR-007, XNU-155); `e2e/guide-editor.spec.ts` | unit, integration, e2e | Covered |
+| AC-008.1 | `apps/backoffice/src/catalog.test.ts` (an archived product stays readable as an owned item and is no longer offered) | unit | Covered at domain level; no e2e of the customer-side stock item yet (003/T-107 stays open) |
+| AC-009.1 | `packages/adapters/src/catalog-flow.test.ts` › "003/FR-009, AC-009.1 (XNU-171): publish versions, history lists snapshots, and restore copies a version back as a draft"; `apps/api/src/container.test.ts`; `e2e/catalog-versions.spec.ts` | integration, e2e | Covered |
+| AC-010.1 | `packages/adapters/src/editorial-flow.test.ts` › "shows scheduled news only when its time arrives"; `e2e/editorial.spec.ts` (XNU-173: the stored state flips without a job) | integration, e2e | Covered |
+| AC-011.1 | `packages/adapters/src/health-reveal-flow.test.ts` (the list is masked); `e2e/health-reveal.spec.ts`; `e2e/backoffice-real-reads.spec.ts` (no health value in the first payload) | integration, e2e | Covered |
+| AC-012.1 | `packages/adapters/src/health-reveal-flow.test.ts` › "lists masked items, reveals one with a justification, and masks it after expiry"; `e2e/health-reveal.spec.ts` | integration, e2e | Covered |
+| AC-013.1 | `packages/adapters/src/deletion-request-flow.test.ts`; `e2e/deletion-requests.spec.ts` (XNU-67, XNU-153: the account leaves the search and the audit keeps who asked and why) | integration, e2e | Covered |
+| AC-015.1 | `packages/adapters/src/feedback-flow.test.ts` › "a customer sends, support resolves with a note, and both are saved"; `e2e/feedback.spec.ts` | integration, e2e | Covered |
+| AC-017.1 | `packages/adapters/src/affiliate-flow.test.ts` › "lists the balance and decides commissions and payouts with their required fields"; `e2e/affiliates.spec.ts` (no reason, no rejection) | integration, e2e | Covered |
+| AC-018.1 | `packages/adapters/src/audit-query-flow.test.ts`; `apps/api/src/container.test.ts` (003/FR-018, AC-018.1); `e2e/audit.spec.ts` | integration, e2e | Covered |
+| AC-019.1 | `packages/adapters/src/operations-flow.test.ts` › "reads stale runs as failed and records a re-run with its result"; `e2e/operations.spec.ts` | integration, e2e | Covered |
+| AC-021.1 | `e2e/backoffice-real-reads.spec.ts` › "support searches a real account and the dashboard shows aggregates only" (no name, e-mail, or health datum) | e2e | Covered |
+| AC-022.1 | `apps/backoffice/src/confirm.test.ts` › "proceeds only when the typed value equals the target"; `e2e/deletion-requests.spec.ts` (completion requires typing the account e-mail) | unit, e2e | Covered |
+| AC-023.1 | `e2e/backoffice-language.spec.ts` (XNU-67: the operator switches the backoffice to English and back) | e2e | Covered |
+| AC-025.1 | `packages/adapters/src/editorial-flow.test.ts` › "refuses a glossary draft without definitions, then versions and restores it"; `e2e/editorial.spec.ts` | integration, e2e | Covered |
+| AC-026.1 | `packages/adapters/src/editorial-flow.test.ts` › "names the missing Portuguese body of an article"; `e2e/editorial.spec.ts` | integration, e2e | Covered |
+| AC-027.1 | `packages/adapters/src/content-categories-flow.test.ts` › "creates, renames, and refuses to delete a category in use"; `e2e/categories.spec.ts` | integration, e2e | Covered |
+| AC-028.1 | `packages/adapters/src/comparison-pairs-flow.test.ts` › "refuses a seventh pair, a repeat, a draft product, and the same product"; `e2e/comparison-pairs.spec.ts` | integration, e2e | Covered |
+| AC-029.1 | `packages/adapters/src/site-refresh-flow.test.ts`; `e2e/site-refresh.spec.ts` (XNU-156: pending after the timeout, success on the retry sweep) | integration, e2e | Covered |
+| AC-030.1 | — | — | **Gap.** Content origin and last import date are shown for foods (XNU-123, `e2e/nutrition-operator.spec.ts` provenance origin badges) but not for products; the import-runs list of FR-030 does not exist. 003/T-127 stays open. |
+| AC-031.1 | — | — | **Gap for products.** The imported-field provenance view exists for foods (`packages/application/src/backoffice-food-editor.test.ts` AC-016.1; `e2e/nutrition-operator.spec.ts`) but not for products. 003/T-129 stays open. |
+| AC-031.2 | — | — | **Gap for products.** Confirming a value that survives the next import exists for foods (`e2e/nutrition-food-import.spec.ts` AC-011.6) but not for products. 003/T-129 stays open. |
+| AC-031.3 | `packages/application/src/backoffice-food-editor.test.ts` AC-016.2 (the catalog editor role cannot open a member diary); `packages/application/src/backoffice-training.test.ts` AC-013.3 (member session denied); `packages/domain/src/diary-access.test.ts` AC-016.2 | unit | Covered (role gate proven wherever a member log is requested) |
+
+## What blocks `Done`
+
+- Four acceptance criteria have no passing automated test: the duplicate-ID AC-006.2
+  (shelf life days at publish), AC-030.1, AC-031.1, and AC-031.2. The tasks 003/T-107
+  (shelf life rule), 003/T-127, and 003/T-129 stay open. AC-006.2 appears twice in the
+  spec with different meanings; renumbering needs an owner decision.
+- AC-006.1, AC-006.2 (half-life), and AC-008.1 are proven by domain-level unit tests
+  only; the reopened definition of done asks for the e2e proof against real Postgres.
+- Most Phase B task checkboxes in [tasks.md](tasks.md) remain open for the same reason.
