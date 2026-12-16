@@ -27,6 +27,7 @@ SITE_PORT="${SITE_PORT:-3410}"
 WEB_PORT="${WEB_PORT:-3411}"
 BACKOFFICE_PORT="${BACKOFFICE_PORT:-3412}"
 POSTGRES_PORT="${POSTGRES_PORT:-5432}"
+MAILPIT_PORT="${MAILPIT_PORT:-8025}"
 ZAP_IMAGE="${ZAP_IMAGE:-ghcr.io/zaproxy/zaproxy:stable}"
 ZAP_MINUTES="${ZAP_MINUTES:-3}"
 REPORTS="$ROOT/zap-reports"
@@ -58,16 +59,19 @@ wait_http() {
 }
 
 services() {
+  # spec: name, host port, container port, health probe. Host ports are env-overridable so a
+  # local dry-run does not collide with the development containers on 5432/8025.
   local spec
-  for spec in "postgres:${POSTGRES_PORT}:pg_isready -U xnurse -d xnurse" \
-              "mailpit:8025:/mailpit readyz"; do
-    local name rest port probe
-    name="xnu-zap-${spec%%:*}"; rest="${spec#*:}"; port="${rest%%:*}"; probe="${rest#*:}"
+  for spec in "postgres:${POSTGRES_PORT}:5432:pg_isready -U xnurse -d xnurse" \
+              "mailpit:${MAILPIT_PORT}:8025:/mailpit readyz"; do
+    local name rest port container_port probe
+    name="xnu-zap-${spec%%:*}"; rest="${spec#*:}"; port="${rest%%:*}"
+    rest="${rest#*:}"; container_port="${rest%%:*}"; probe="${rest#*:}"
     if docker inspect "$name" >/dev/null 2>&1; then
       [ "$(docker inspect -f '{{.State.Status}}' "$name")" = running ] && continue
       docker rm --force "$name" >/dev/null
     fi
-    docker run --detach --name "$name" --publish "127.0.0.1:${port}:${port##*:}" \
+    docker run --detach --name "$name" --publish "127.0.0.1:${port}:${container_port}" \
       --env POSTGRES_USER=xnurse --env POSTGRES_PASSWORD=xnurse-ci --env POSTGRES_DB=xnurse \
       --health-cmd "$probe" --health-interval 2s --health-timeout 3s --health-retries 30 \
       "$([ "${name##*-}" = mailpit ] && echo axllent/mailpit:v1.34.1 || echo postgres:16-alpine)" \
