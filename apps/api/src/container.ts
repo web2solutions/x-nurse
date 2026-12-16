@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
 import {
   AesSecretBox, ApiLogin, ArgonHasher, authorizeAccess, bundledBreachedPasswords,
   createGmailTransport, createIdempotencyStore, createSequelize, DatabaseHealth, GmailMailer,
@@ -16,7 +17,7 @@ import {
   PostgresScheduleStore, PostgresStackStore, RandomTokens, SystemClock, UuidSource,
   PostgresSiteRefreshQueue, HttpSiteCaller, PostgresJobRuns, HttpPtaxSource,
   FileGrantIssuer, PostgresFileStore, PostgresLabStore, PostgresOrderStore, PostgresProgressStore,
-  PostgresSharingStore, PostgresAlertsStore, WebPushSender,
+  PostgresSharingStore, PostgresAlertsStore, WebPushSender, PostgresInjectionSiteStore,
 } from '@x-nurse/adapters';
 import {
   AccountSearch, AccountSupport, AttemptLimits, AuditQuery, CatalogEditor, CloseAccount,
@@ -25,13 +26,15 @@ import {
   AffiliateProgram, SiteRefresh, HourlyRateRefresh,
   CustomerSessions, CustomerSignUp, DashboardSummary, DoseSchedule, GroupMembers,
   GroupSettingsEditor, AlertPreferences, DeviceAlerts, GroupFeed, GroupProducts,
-  HealthReveals, InventoryKeeper, MemberDirectory, OperatorAdmin, OperatorSignIn, ProfileBook,
+  HealthReveals, InjectionSites, InventoryKeeper, MemberDirectory, OperatorAdmin, OperatorSignIn,
+  ProfileBook,
   LabBook, OrderDesk, ProgressBook, ProtocolDesk, SharingDesk,
   type AuthPorts,
 } from '@x-nurse/application';
 import {
   adminAuthPaths, appAuthPaths, auditPaths, backofficePaths, catalogPaths,
-  coachPaths, groupPaths, inventoryPaths, memberPaths, nutritionPaths, operatorPaths, profilePaths,
+  coachPaths, groupPaths, injectionSitePaths, inventoryPaths, memberPaths, nutritionPaths,
+  operatorPaths, profilePaths,
   schedulePaths, stackPaths, trainingPaths, deletionPaths, feedbackPaths, contentPaths, pairPaths,
   legalPaths, affiliatePaths, operationsPaths,
   labPaths, orderPaths, progressPaths, sharingPaths, alertsPaths,
@@ -47,6 +50,7 @@ import BackofficeReadsController from './backoffice-reads-controller';
 import CatalogController from './catalog-controller';
 import StackController from './stack-controller';
 import GroupController from './group-controller';
+import InjectionSitesController from './injection-sites-controller';
 import MemberController from './member-controller';
 import OperatorAdminController from './operator-admin-controller';
 import ProfileController from './profile-controller';
@@ -319,6 +323,14 @@ export default class Container {
       gate,
     );
     const doseSchedule = new DoseSchedule(scheduleStore, inventoryStore, clock, ports.ids);
+    // The member's injection sites and the per-substance rotation suggestion (001/FR-022,
+    // FR-044; decision 0019 item 18, XNU-175).
+    const injectionSites = new InjectionSites(
+      new PostgresInjectionSiteStore(this.sequelize),
+      doseSchedule,
+      ports.ids,
+    );
+    const injectionSitesRoutes = new InjectionSitesController(injectionSites, gate);
     // The five coming-soon modules of 012: files sealed in Postgres (decision 0025) with
     // one-hour signed download grants, then progress, labs, orders, and sharing on top.
     const fileStore = new PostgresFileStore(this.sequelize, vault);
@@ -360,6 +372,7 @@ export default class Container {
     );
     const schedule = new ScheduleController(
       doseSchedule,
+      injectionSites,
       new ProtocolDesk(scheduleStore, inventoryStore, clock),
       gate,
       // 002/T-109, decision 0019 item 8: the idempotent dose confirmation, 24 h after the first
@@ -542,6 +555,8 @@ export default class Container {
       .add('DELETE', coachPaths.account, (request) => coach.closeAccount(request))
       .add('DELETE', coachPaths.supportAccount, (request) => coach.supportCloseAccount(request))
       .add('GET', schedulePaths.today, (request) => schedule.today(request))
+      .add('GET', injectionSitePaths.sites, (request) => injectionSitesRoutes.list(request))
+      .add('POST', injectionSitePaths.sites, (request) => injectionSitesRoutes.add(request))
       .add('POST', schedulePaths.batch, (request) => schedule.batch(request))
       .add('PATCH', schedulePaths.dose, (request) => schedule.editDose(request))
       .add('POST', schedulePaths.confirm, (request) => schedule.decide(request, 'confirm'))
@@ -716,9 +731,14 @@ export default class Container {
 
   server(): ApiServer {
     const file = this.config.apiLogFile;
+    // The file log must survive a first request that arrives before the test harness created
+    // the directory (the readiness probe can hit the API while the migrations still run).
     const log = file === undefined
       ? undefined
-      : (line: string) => appendFileSync(file, `${line}\n`);
+      : (line: string) => {
+        mkdirSync(dirname(file), { recursive: true });
+        appendFileSync(file, `${line}\n`);
+      };
     return new ApiServer(this.router, this.config.allowedOrigins, log);
   }
 

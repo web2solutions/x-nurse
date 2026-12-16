@@ -299,8 +299,16 @@ export default class DoseSchedule {
     };
   }
 
-  /** Confirms a pending dose: taken, and a usage entry lowers the remaining (AC-019.1). */
-  async confirm(customer: CustomerContext, id: string): Promise<ScheduleResult<DoseRecord>> {
+  /**
+   * Confirms a pending dose: taken, and a usage entry lowers the remaining (AC-019.1). The
+   * optional site is the injection site the person used; the caller validates it against the
+   * rotation of the member the cycle belongs to (001/FR-022, decision 0019 item 18, XNU-175).
+   */
+  async confirm(
+    customer: CustomerContext,
+    id: string,
+    siteId: string | null = null,
+  ): Promise<ScheduleResult<DoseRecord>> {
     const dose = await this.#own(customer, id);
     if (!dose) {
       return { status: 'not_found' };
@@ -314,7 +322,12 @@ export default class DoseSchedule {
     }
     const now = this.#clock.now();
     const entry = {
-      id: this.#ids.next(), itemId: dose.itemId, quantityMg: dose.doseMg, kind: 'dose', at: now,
+      id: this.#ids.next(),
+      itemId: dose.itemId,
+      quantityMg: dose.doseMg,
+      kind: 'dose',
+      at: now,
+      ...(siteId === null ? {} : { siteId }),
     } as const;
     const outcome = await this.#store.decide(customer.groupId, id, {
       state: 'taken', decidedAt: now, origin: 'manual', entry,
@@ -475,6 +488,10 @@ export default class DoseSchedule {
    * The dose when the caller may see it: the owner sees every dose of the group, any other member
    * only the doses of their own cycles (decision 0011). Another member's dose reads as missing.
    */
+  async find(customer: CustomerContext, id: string): Promise<DoseRecord | null> {
+    return this.#own(customer, id);
+  }
+
   async #own(customer: CustomerContext, id: string): Promise<DoseRecord | null> {
     const dose = await this.#store.dose(customer.groupId, id);
     return dose && DoseSchedule.#visible(customer, dose) ? dose : null;

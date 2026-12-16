@@ -98,6 +98,11 @@ export type {
   DoseDecision, DoseOrigin, DoseRecord, DoseState, Frequency,
   PlannedDose, ProtocolDetailPatch, ProtocolPatch, ProtocolRecord, ProtocolState, ScheduleStore,
 } from './schedule-ports';
+export { default as InjectionSites } from './injection-sites';
+export type { InjectionSiteRefusal, InjectionSiteRefused, InjectionSiteResult } from './injection-sites';
+export type {
+  InjectionSiteRecord, InjectionSiteScope, InjectionSiteStore,
+} from './injection-site-ports';
 export { default as LogDiaryEntry } from './log-diary-entry';
 export type { DiaryEntryStore, DiaryFoodReader, LogResult } from './log-diary-entry';
 export { default as ManageFoodCatalog } from './manage-food-catalog';

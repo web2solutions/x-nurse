@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'bun:test';
+import DoseSchedule from './dose-schedule';
+import type { CustomerContext } from './inventory-ports';
+import type { ProtocolRecord, ScheduleStore } from './schedule-ports';
+
+// Unit level of the protocol branches the flow suites reach only through Postgres (XNU-175
+// coverage repair): an edit the store refuses to save, the missing protocol of remove and
+// reuse, and the reuse copy refused because an open cycle already exists.
+
+const customer: CustomerContext = {
+  accountId: '00000000-0000-4000-8000-00000000000a',
+  groupId: '11111111-1111-4111-8111-111111111111',
+  timeZone: 'UTC',
+  confirmationMode: 'manual',
+  memberId: '00000000-0000-4000-8000-0000000000b1',
+  role: 'owner',
+};
+
+const open: ProtocolRecord = {
+  id: '00000000-0000-4000-8000-0000000000c1',
+  productId: '00000000-0000-4000-8000-0000000000c2',
+  itemId: '00000000-0000-4000-8000-0000000000c3',
+  name: 'BPC-157',
+  doseMg: 0.5,
+  frequency: 'daily',
+  weekday: null,
+  weekdays: [],
+  intervalDays: null,
+  times: ['08:00'],
+  state: 'active',
+  startedOn: '2026-12-01',
+  endedOn: null,
+  memberId: customer.memberId,
+  memberEmail: null,
+  kind: 'explicit',
+  description: '',
+  notes: null,
+  plannedEnd: null,
+};
+
+const schedule = (store: Partial<ScheduleStore>) => new DoseSchedule(
+  store as ScheduleStore,
+  {} as never,
+  { now: () => new Date('2026-12-08T02:30:00Z') },
+  { next: () => '00000000-0000-4000-8000-0000000000c9' },
+);
+
+describe('dose schedule protocol branches (XNU-175)', () => {
+  it('refuses the edit when the store does not save the protocol', async () => {
+    const dose = schedule({
+      protocol: () => Promise.resolve(open),
+      updateProtocol: () => Promise.resolve(false),
+    });
+    const answer = await dose.edit(customer, open.id, {
+      itemId: open.itemId, doseMg: 1, frequency: 'daily', times: ['09:00'],
+    });
+    expect(answer).toEqual({ status: 'refused', code: 'not_editable' });
+  });
+
+  it('answers not_found when remove finds no protocol', async () => {
+    const dose = schedule({ protocol: () => Promise.resolve(null) });
+    await expect(dose.remove(customer, open.id)).resolves.toEqual({ status: 'not_found' });
+  });
+
+  it('answers not_found when reuse finds no protocol', async () => {
+    const dose = schedule({ protocol: () => Promise.resolve(null) });
+    await expect(dose.reuse(customer, open.id)).resolves.toEqual({ status: 'not_found' });
+  });
+
+  it('refuses the reuse copy when an open cycle already exists', async () => {
+    const completed = { ...open, state: 'completed', endedOn: '2026-12-10' } as ProtocolRecord;
+    const dose = schedule({
+      protocol: () => Promise.resolve(completed),
+      groupTimeZone: () => Promise.resolve(null),
+      insertProtocol: () => Promise.resolve('cycle_open'),
+    });
+    const answer = await dose.reuse(customer, completed.id);
+    expect(answer).toEqual({ status: 'refused', code: 'cycle_open' });
+  });
+});

@@ -65,6 +65,7 @@ test('AC-004.1 an invited member joins with their own account and sees only thei
   await expect(memberDoses).toHaveCount(1);
   await expect(memberDoses).toContainText(theirs.name);
   await memberDoses.getByRole('button', { name: /^Confirmar/u }).click();
+  await member.getByRole('button', { name: 'Confirmar dose' }).click();
   await expect(memberDoses.getByText('Feita')).toBeVisible();
 
   // Group administration stays with the owner, and the link works only once.

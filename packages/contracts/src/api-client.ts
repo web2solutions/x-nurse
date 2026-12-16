@@ -148,6 +148,13 @@ import {
   type Today,
 } from './schedule';
 import {
+  addInjectionSiteSchema,
+  injectionSiteListSchema,
+  injectionSitePaths,
+  injectionSiteSchema,
+  type InjectionSite,
+} from './injection-site';
+import {
   labListSchema,
   labPaths,
   labResultSchema,
@@ -1061,10 +1068,31 @@ export default class ApiClient {
     return todaySchema.parse(await this.#get(schedulePaths.today, token));
   }
 
-  /** Confirms, rejects, or undoes a dose. */
-  async decideDose(token: string, id: string, action: 'confirm' | 'reject' | 'undo'): Promise<Dose> {
+  /** Confirms, rejects, or undoes a dose. A confirmation may carry the site it used. */
+  async decideDose(
+    token: string,
+    id: string,
+    action: 'confirm' | 'reject' | 'undo',
+    siteId?: string | null,
+  ): Promise<Dose> {
     const path = catalogPath(schedulePaths[action], { id });
-    return doseSchema.parse(await this.#post(path, {}, ApiClient.#bearer(token)));
+    const body = action === 'confirm' && siteId !== undefined && siteId !== null ? { siteId } : {};
+    return doseSchema.parse(await this.#post(path, body, ApiClient.#bearer(token)));
+  }
+
+  /** The system's injection sites plus the member's own, in rotation order (001/FR-044). */
+  async injectionSites(token: string): Promise<InjectionSite[]> {
+    return injectionSiteListSchema.parse(
+      await this.#get(injectionSitePaths.sites, token),
+    ).sites;
+  }
+
+  /** Adds an injection site that belongs to the signed-in member (decision 0019 item 18). */
+  async addInjectionSite(token: string, label: string): Promise<InjectionSite> {
+    const input = addInjectionSiteSchema.parse({ label });
+    return injectionSiteSchema.parse(
+      await this.#post(injectionSitePaths.sites, input, ApiClient.#bearer(token)),
+    );
   }
 
   async groupSettings(token: string): Promise<GroupSettings> {

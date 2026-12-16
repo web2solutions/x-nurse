@@ -1,10 +1,12 @@
 import { createHash } from 'node:crypto';
 import type {
-  DeskResult, DoseSchedule, IdempotencyDeps, ProtocolDesk, ScheduleResult,
+  DeskResult, DoseSchedule, IdempotencyDeps, InjectionSiteRefused, InjectionSites, ProtocolDesk,
+  ScheduleResult,
 } from '@x-nurse/application';
 import { idempotencyHeader, runOnce } from '@x-nurse/application';
 import {
-  batchSchema, editDoseSchema, editProtocolDetailSchema, editProtocolSchema, newProtocolSchema,
+  batchSchema, confirmDoseSchema, editDoseSchema, editProtocolDetailSchema, editProtocolSchema,
+  newProtocolSchema,
 } from '@x-nurse/contracts';
 import CustomerGate from './customer-gate';
 import type { ApiRequest, ApiResponse } from './router';
@@ -22,9 +24,11 @@ export function requestHash(request: ApiRequest): string {
     .digest('hex');
 }
 
-/** Protocol and dose routes (XNU-81, 001/FR-010, FR-011, FR-013, FR-018, FR-019). */
+/** Protocol and dose routes (XNU-81, XNU-175, 001/FR-010, FR-011, FR-013, FR-018, FR-019). */
 export default class ScheduleController {
   readonly #schedule: DoseSchedule;
+
+  readonly #sites: InjectionSites;
 
   readonly #desk: ProtocolDesk;
 
@@ -34,11 +38,13 @@ export default class ScheduleController {
 
   constructor(
     schedule: DoseSchedule,
+    sites: InjectionSites,
     desk: ProtocolDesk,
     gate: CustomerGate,
     idempotency: IdempotencyDeps | null = null,
   ) {
     this.#schedule = schedule;
+    this.#sites = sites;
     this.#desk = desk;
     this.#gate = gate;
     this.#idempotency = idempotency;
@@ -132,9 +138,10 @@ export default class ScheduleController {
     ));
   }
 
+  /** The day with a rotation suggestion on each pending dose (001/FR-022, AC-044.1). */
   today(request: ApiRequest): Promise<ApiResponse> {
     return this.#gate.run(request, async (customer) => ({
-      status: 200, body: await this.#schedule.today(customer),
+      status: 200, body: await this.#sites.today(customer),
     }), 'member');
   }
 
@@ -162,7 +169,18 @@ export default class ScheduleController {
 
   decide(request: ApiRequest, action: 'confirm' | 'reject' | 'undo'): Promise<ApiResponse> {
     return this.#gate.run(request, async (customer) => {
-      const run = () => this.#schedule[action](customer, request.params?.id ?? '');
+      // A confirmation may record the injection site it used (001/FR-022, decision 0019 item
+      // 18); the site is validated against the rotation of the member the cycle belongs to.
+      const siteInput = action === 'confirm'
+        ? confirmDoseSchema.safeParse(request.body ?? {})
+        : { success: true as const, data: {} };
+      if (!siteInput.success) {
+        return fail(400, 'validation_failed', CustomerGate.fields(siteInput.error.issues));
+      }
+      const siteId = action === 'confirm' ? (siteInput.data.siteId ?? null) : null;
+      const run = () => (action === 'confirm'
+        ? this.#sites.confirmDose(customer, request.params?.id ?? '', siteId)
+        : this.#schedule[action](customer, request.params?.id ?? ''));
       // The dose confirmation is the mutating customer flow of 002/T-109: with an
       // Idempotency-Key the replay answers the stored response and the same key carrying a
       // different request is a 422 (decision 0019 item 8).
@@ -183,7 +201,10 @@ export default class ScheduleController {
     }, 'member');
   }
 
-  static #answer<T>(result: ScheduleResult<T>, created = 200): ApiResponse {
+  static #answer<T>(
+    result: ScheduleResult<T> | InjectionSiteRefused,
+    created = 200,
+  ): ApiResponse {
     if (result.status === 'ok') {
       return { status: created, body: result.value };
     }

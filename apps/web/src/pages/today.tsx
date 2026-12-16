@@ -10,7 +10,7 @@ import {
   Progress, Select, StatCard, buttonVariants, cn,
 } from '@x-nurse/ui';
 import {
-  ApiFailure, type Dose, type InventoryItem,
+  ApiFailure, type Dose, type InjectionSite, type InventoryItem,
 } from '@x-nurse/contracts';
 import { api } from '../api';
 import { useSession } from '../session';
@@ -41,8 +41,15 @@ type Decide = (dose: Dose, action: 'confirm' | 'reject' | 'undo') => Promise<voi
 
 /** One dose with its actions; `when` names it in the button labels (001/FR-019). */
 function DoseRow({
-  dose, when, decide, edit,
-}: { dose: Dose; when: string; decide: Decide; edit?: () => void }) {
+  dose, when, decide, confirm, edit,
+}: {
+  dose: Dose;
+  when: string;
+  decide: Decide;
+  /** Opens the site choice before confirming; absent means the plain confirm (001/FR-022). */
+  confirm?: (dose: Dose) => void;
+  edit?: () => void;
+}) {
   const [variant, label] = dose.origin === 'automatic' && dose.state === 'taken'
     ? (['success', 'Assumida'] as const)
     : doseBadge[dose.state];
@@ -54,14 +61,31 @@ function DoseRow({
       </span>
       <div className="min-w-0 flex-1">
         <p className="flex flex-wrap items-center gap-2 font-medium">{dose.name}<Badge variant={variant}>{label}</Badge></p>
-        <p className="mt-0.5 font-mono text-xs text-muted tabular-nums">{mg(dose.doseMg)}{dose.note ? ` · ${dose.note}` : ''}</p>
+        <p className="mt-0.5 font-mono text-xs text-muted tabular-nums">
+          {mg(dose.doseMg)}{dose.note ? ` · ${dose.note}` : ''}
+          {dose.state === 'pending' && dose.suggestedSite
+            ? ` · Sugerido: ${dose.suggestedSite.label}`
+            : ''}
+        </p>
       </div>
       <div className="flex flex-wrap gap-2">
         {dose.state === 'pending' ? (
           <>
             {edit ? <Button size="sm" variant="outline" onClick={edit} aria-label={`Editar ${name}`}><Pencil /> Editar</Button> : null}
             <Button size="sm" variant="outline" onClick={() => { void decide(dose, 'reject'); }} aria-label={`Rejeitar ${name}`}><X /> Rejeitar</Button>
-            <Button size="sm" onClick={() => { void decide(dose, 'confirm'); }} aria-label={`Confirmar ${name}`}><Check /> Confirmar</Button>
+            <Button
+              size="sm"
+              onClick={() => {
+                if (confirm) {
+                  confirm(dose);
+                  return;
+                }
+                void decide(dose, 'confirm');
+              }}
+              aria-label={`Confirmar ${name}`}
+            >
+              <Check /> Confirmar
+            </Button>
           </>
         ) : (
           <Button size="sm" variant="ghost" onClick={() => { void decide(dose, 'undo'); }} aria-label={`Desfazer ${name}`}><RotateCcw /> Desfazer</Button>
@@ -83,8 +107,10 @@ export function TodayPage() {
   const [doses, setDoses] = useState<Dose[] | null>(null);
   const [earlier, setEarlier] = useState<Dose[]>([]);
   const [items, setItems] = useState<InventoryItem[]>([]);
+  const [sites, setSites] = useState<InjectionSite[]>([]);
   const [owner, setOwner] = useState(false);
   const [editing, setEditing] = useState<Dose | null>(null);
+  const [confirming, setConfirming] = useState<Dose | null>(null);
   const [batching, setBatching] = useState(false);
   const [loggingUse, setLoggingUse] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -93,16 +119,18 @@ export function TodayPage() {
   const load = useCallback(async () => {
     try {
       // A linked member sees only their own doses; the stock stays with the owner (decision 0011).
-      const [today, stock] = await Promise.all([
+      const [today, stock, rotation] = await Promise.all([
         api.today(token),
         api.inventory(token, false).catch((problem: unknown) => {
           if (problem instanceof ApiFailure && problem.code === 'owner_only') return null;
           throw problem;
         }),
+        api.injectionSites(token),
       ]);
       setDay(today.day);
       setDoses(today.doses);
       setEarlier(today.earlier);
+      setSites(rotation);
       setOwner(stock !== null);
       setItems(stock ?? []);
     } catch (problem) {
@@ -121,6 +149,39 @@ export function TodayPage() {
     } catch (problem) {
       setError(failure(problem));
     }
+  };
+
+  /** The confirmation with the injection site it used; null ignores the suggestion (001/FR-022). */
+  const confirmDose = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!confirming) {
+      return;
+    }
+    const { id } = confirming;
+    const siteId = String(new FormData(event.currentTarget).get('site') ?? '');
+    setError(null);
+    setNotice(null);
+    try {
+      await api.decideDose(token, id, 'confirm', siteId === '' ? null : siteId);
+      setConfirming(null);
+      await load();
+    } catch (problem) {
+      setError(failure(problem));
+    }
+  };
+
+  const saveSite = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const label = String(new FormData(event.currentTarget).get('label') ?? '').trim();
+    if (label === '') {
+      return;
+    }
+    setError(null);
+    setNotice(null);
+    void api.addInjectionSite(token, label).then(async () => {
+      setNotice('Local de aplicação adicionado.');
+      await load();
+    }, (problem: unknown) => setError(failure(problem)));
   };
 
   const saveDose = (event: FormEvent<HTMLFormElement>) => {
@@ -229,6 +290,11 @@ export function TodayPage() {
                     dose={dose}
                     when={`às ${dose.dueTime}`}
                     decide={decide}
+                    confirm={
+                      dose.suggestedSite
+                        ? (row) => { setConfirming(row); setError(null); }
+                        : undefined
+                    }
                     edit={owner ? () => { setEditing(dose); setError(null); } : undefined}
                   />
                 ))}
@@ -273,6 +339,51 @@ export function TodayPage() {
           </CardContent>
         </Card>
       </div>
+
+      <Card>
+        <CardHeader><CardTitle className="flex items-center gap-2"><Syringe className="size-4 text-accent" aria-hidden />Locais de aplicação</CardTitle></CardHeader>
+        <CardContent className="space-y-4">
+          <p className="text-sm text-subtle">
+            A rotação sugere o próximo local por substância. Os oito locais iniciais valem para
+            todo mundo; o local que você adiciona é só seu e entra no fim da sua rotação.
+          </p>
+          <ul className="space-y-2">
+            {sites.map((site) => (
+              <li key={site.id} data-testid="site-row" className="flex items-center justify-between rounded-lg border border-border bg-surface px-3 py-2 text-sm">
+                <span>{site.label}</span>
+                {site.memberId ? <Badge variant="secondary">Meu</Badge> : <Badge variant="outline">Sistema</Badge>}
+              </li>
+            ))}
+          </ul>
+          <form onSubmit={saveSite} className="flex flex-wrap items-end gap-2">
+            <Field label="Novo local" hint="Até 60 caracteres. Entra no fim da sua rotação.">{(id) => (
+              <Input id={id} name="label" maxLength={60} required />
+            )}
+            </Field>
+            <Button type="submit" variant="secondary">Adicionar local</Button>
+          </form>
+        </CardContent>
+      </Card>
+
+      <Dialog open={confirming !== null} onClose={() => setConfirming(null)} title="Confirmar dose" description="A rotação sugere um local para esta aplicação. Você pode seguir a sugestão, escolher outro local da sua rotação ou confirmar sem local.">
+        {confirming ? (
+          <form key={confirming.id} onSubmit={confirmDose} className="space-y-4">
+            <Field label="Local da aplicação" hint="Sem local confirma sem registrar onde foi.">{(id) => (
+              <Select id={id} name="site" defaultValue={confirming.suggestedSite?.id ?? ''}>
+                <option value="">Sem local</option>
+                {sites.map((site) => (
+                  <option key={site.id} value={site.id}>{site.label}</option>
+                ))}
+              </Select>
+            )}
+            </Field>
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="ghost" onClick={() => setConfirming(null)}>Cancelar</Button>
+              <Button type="submit">Confirmar dose</Button>
+            </div>
+          </form>
+        ) : null}
+      </Dialog>
 
       <Dialog open={editing !== null} onClose={() => setEditing(null)} title="Editar dose" description="A quantidade e a nota valem para esta dose pendente. A unidade do estoque é mg.">
         {editing ? (
