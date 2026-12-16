@@ -86,6 +86,17 @@ describe('lab proposal routes (001/FR-040, decision 0019 item 19)', () => {
         memberId, source: 'pdf', file: { contentType: 'image/png', dataBase64: report.toString('base64') },
       });
       expect(wrongType.status).toBe(400);
+      // An unknown member and an oversized file are refused (001/FR-040, 012/FR-001).
+      expect((await call(
+        'GET',
+        '/v1/app/exam-proposals?memberId=00000000-0000-4000-8000-000000000099',
+        token,
+      )).status).toBe(404);
+      const huge = Buffer.alloc(5 * 1024 * 1024 + 1, 7);
+      const tooBig = await call('POST', '/v1/app/exam-proposals', token, {
+        memberId, source: 'pdf', file: { contentType: 'application/pdf', dataBase64: huge.toString('base64') },
+      });
+      expect(tooBig.status).toBe(413);
 
       // The upload becomes a sealed proposal with the values the backend read (AC-040.2).
       const created = await call('POST', '/v1/app/exam-proposals', token, {
@@ -106,6 +117,10 @@ describe('lab proposal routes (001/FR-040, decision 0019 item 19)', () => {
       expect((await call('GET', '/v1/app/exams', token)).body).toMatchObject({ results: [] });
       const listed = await call('GET', '/v1/app/exam-proposals', token);
       expect((listed.body.proposals as unknown[]).length).toBe(1);
+
+      // A malformed confirm payload fails validation before the domain runs (001/FR-040).
+      expect((await call('POST', `/v1/app/exam-proposals/${proposalId}/confirm`, token, {})).status)
+        .toBe(400);
 
       // The testosterone unit rule guards the confirm (012/FR-020).
       const badUnit = await call('POST', `/v1/app/exam-proposals/${proposalId}/confirm`, token, {

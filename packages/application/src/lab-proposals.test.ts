@@ -261,4 +261,11 @@ describe('LabProposals (001/FR-040, decision 0019 item 19)', () => {
       file: { contentType: 'image/png', dataBase64: '' },
     })).toEqual({ status: 'refused', code: 'file_too_large' });
   });
+
+  it('answers not_found when the saved proposal cannot be read back', async () => {
+    const { store, proposals } = build();
+    store.proposal = () => Promise.resolve(null);
+    expect(await proposals.propose(owner, { memberId: 'mem-1', source: 'pdf', file }))
+      .toEqual({ status: 'not_found' });
+  });
 });

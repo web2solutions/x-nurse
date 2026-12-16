@@ -150,4 +150,8 @@ describe('lab result proposals on Postgres (001/FR-040, decision 0019 item 19)',
       )).rejects.toThrow(/permission denied/u);
     });
   });
+
+  it('refuses a delete whose id is not a uuid without touching the database', async () => {
+    expect(await store.deleteProposal(home.groupId, 'not-a-uuid')).toBeNull();
+  });
 });
