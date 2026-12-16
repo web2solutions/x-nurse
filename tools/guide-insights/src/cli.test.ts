@@ -133,4 +133,113 @@ describe('InsightsCli', () => {
     expect(result.out).toContain('blocked name');
     expect(result.out).not.toContain('loja proibida');
   });
+
+  it('requires the compound snapshots together and a chemistry cache', async () => {
+    const paths = fixture({ source, catalog });
+    const dir = path.dirname(paths.seed);
+    const compounds = path.join(dir, 'compounds.json');
+    const sarms = path.join(dir, 'sarms.json');
+    const chemistry = path.join(dir, 'chemistry.json');
+    writeFileSync(compounds, '[]');
+    const partial = await InsightsCli.run([], {}, 'unused-home', { ...paths, compounds });
+    expect(partial.code).toBe(2);
+    expect(partial.out).toContain('required together');
+    writeFileSync(sarms, '{}');
+    const notList = await InsightsCli.run([], {}, 'unused-home', {
+      ...paths, compounds, sarms, chemistry,
+    });
+    expect(notList.code).toBe(2);
+    expect(notList.out).toContain('not a list');
+    writeFileSync(sarms, '[]');
+    const missing = await InsightsCli.run([], {}, 'unused-home', {
+      ...paths, compounds, sarms, chemistry,
+    });
+    expect(missing.code).toBe(2);
+    expect(missing.out).toContain('chemistry cache is missing');
+    const both = await InsightsCli.run(['--check', '--fetch'], {}, 'unused-home', paths);
+    expect(both.code).toBe(2);
+    expect(both.out).toContain('check does not');
+  });
+
+  it('fetches chemistry, attaches a guide, and refuses a lookup failure', async () => {
+    const programs = `{
+  "guides": [
+    { "slug": "alfa" }
+  ],
+  "programs": []
+}
+`;
+    const paths = fixture({ source, catalog: programs });
+    const dir = path.dirname(paths.seed);
+    const compounds = path.join(dir, 'compounds.json');
+    const sarms = path.join(dir, 'sarms.json');
+    const chemistry = path.join(dir, 'chemistry.json');
+    const row = {
+      slug: 'demo',
+      name: 'Demo',
+      type: 'steroid',
+      synonyms: [],
+      productClass: null,
+      categorySlug: 'st-demo',
+      categoryNameEn: 'Demo',
+      categoryNamePt: 'Demo',
+      halfLife: null,
+      primaryRoute: null,
+      doseFrequency: null,
+      cycleMinWeeks: null,
+      cycleMaxWeeks: null,
+      pctRequired: false,
+      ancillaryRequired: false,
+      weeklyDecayFactor: null,
+      maxEfficacyWeeks: null,
+      muscleGrowthScore: null,
+      fatLossScore: null,
+      strengthScore: null,
+      enduranceScore: null,
+      recoveryScore: null,
+      cognitionScore: null,
+      leanMassGainPerWeekMaleLb: null,
+      leanMassGainPerWeekFemaleLb: null,
+      fatLossPerWeekMaleLb: null,
+      fatLossPerWeekFemaleLb: null,
+      sourceNotes: 'do not copy',
+    };
+    writeFileSync(compounds, JSON.stringify([row]));
+    writeFileSync(sarms, '[]');
+    const fetched = await InsightsCli.run(['--fetch'], {}, 'unused-home', {
+      ...paths, compounds, sarms, chemistry,
+    });
+    expect(fetched.code).toBe(0);
+    expect(fetched.out).toContain('wrote');
+    expect(readFileSync(chemistry, 'utf8')).toContain('"demo": null');
+    expect(readFileSync(paths.catalog, 'utf8')).toContain('"attach": "steroid"');
+    expect(readFileSync(paths.catalog, 'utf8')).not.toContain('do not copy');
+    writeFileSync(chemistry, '{}\n');
+    writeFileSync(paths.catalog, programs);
+    const gap = await InsightsCli.run([], {}, 'unused-home', {
+      ...paths, compounds, sarms, chemistry,
+    });
+    expect(gap.code).toBe(2);
+    expect(gap.out).toContain('chemistry cache has no entry');
+    writeFileSync(paths.catalog, '{"guides":[{"slug":"alfa"}]}');
+    writeFileSync(chemistry, '{"demo":null}\n');
+    const broken = await InsightsCli.run([], {}, 'unused-home', {
+      ...paths, compounds, sarms, chemistry,
+    });
+    expect(broken.code).toBe(2);
+    expect(broken.out).toContain('no programs array');
+    writeFileSync(compounds, JSON.stringify([{ ...row, name: 'Testosterone' }]));
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (() => Promise.reject(new Error('down'))) as unknown as typeof fetch;
+    try {
+      const failed = await InsightsCli.run(['--fetch'], {}, 'unused-home', {
+        ...paths, compounds, sarms, chemistry,
+      });
+      expect(failed.code).toBe(2);
+      expect(failed.out).toContain('lookup failed');
+      expect(failed.out).not.toContain('down');
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  });
 });

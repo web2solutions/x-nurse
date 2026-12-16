@@ -61,6 +61,9 @@ describe('half-life hours', () => {
     expect(halfLifeHours('7–10D')).toBeNull();
     expect(halfLifeHours('Unknown')).toBeNull();
     expect(halfLifeHours(null)).toBeNull();
+    expect(halfLifeHours('9')).toBeNull();
+    expect(halfLifeHours('0HR')).toBeNull();
+    expect(halfLifeHours('9 hr d')).toBeNull();
   });
 });
 
@@ -137,6 +140,62 @@ describe('compound guide builder', () => {
     const { texts } = guides[0] as { texts: { description: { pt: string; en: string } } };
     expect(texts.description.pt).toBe(CompoundSnapshot.described(sample, 'pt').description);
     expect(texts.description.en).toBe(CompoundSnapshot.described(sample, 'en').description);
+  });
+
+  it('reports a missing cache entry, a blocked name, and a week that is not a count', () => {
+    expect(snapshotRows({ not: 'a list' }, 'steroid')).toEqual([]);
+    expect(snapshotRows([
+      { type: 'steroid', name: 'X' },
+      null,
+      { type: 'SARM', slug: 'a', name: 'A' },
+    ], 'steroid')).toEqual([]);
+    const missing = buildCompoundGuides([row()], {});
+    expect(missing.errors).toEqual(['winstrol: chemistry cache has no entry']);
+    const named = buildCompoundGuides([row()], { winstrol: null }, {
+      denied: (text) => text === 'Winstrol',
+    });
+    expect(named.guides).toEqual([]);
+    expect(named.errors[0]).toContain('blocked name');
+    expect(named.errors[0]).not.toContain('Winstrol');
+    const later = buildCompoundGuides(
+      [row({ productClass: 'secret-class' })],
+      { winstrol: null },
+      { denied: (text) => text.includes('secret-class') },
+    );
+    expect(later.guides).toEqual([]);
+    expect(later.errors[0]).toContain('blocked name');
+    expect(later.errors[0]).not.toContain('secret-class');
+    const open = row({
+      slug: 'anavar',
+      halfLife: null,
+      cycleMinWeeks: null,
+      cycleMaxWeeks: 8,
+      sourceNotes: null,
+    });
+    expect(buildCompoundGuides([open], { anavar: null }).insights.anavar).toBeUndefined();
+    const wide = row({
+      slug: 'anavar',
+      halfLife: null,
+      cycleMinWeeks: 1.5,
+      cycleMaxWeeks: 600,
+      sourceNotes: null,
+    });
+    expect(buildCompoundGuides([wide], { anavar: null }).insights.anavar).toBeUndefined();
+    const broken = buildCompoundGuides([row({
+      slug: 'anavar',
+      halfLife: '~9HR',
+      sourceNotes: null,
+    })], {
+      anavar: {
+        cid: 1,
+        formula: 'C',
+        molarMass: Number.NaN,
+        cas: null,
+        iupac: null,
+        query: 'x',
+      },
+    });
+    expect(broken.errors[0]).toContain('insights do not match the contract');
   });
 });
 
