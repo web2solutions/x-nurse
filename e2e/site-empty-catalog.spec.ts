@@ -17,8 +17,8 @@ test('the home shows no invented doses, stock, or ranking', async ({ page, reque
   await expect(main.getByText('Casa Ribeiro')).toHaveCount(0);
   await expect(main.locator('section').first().getByText(/\d+ mcg/u)).toHaveCount(0);
   await expect(main.getByText('Mais consultados')).toHaveCount(0);
-  await expect(main.getByRole('heading', { name: 'Publicados no catálogo' })).toBeVisible();
-  await expect(main.getByLabel('Como funciona')).toBeVisible();
+  await expect(main.getByRole('heading', { name: 'Escolha um composto. Veja tudo sobre ele.' })).toBeVisible();
+  await expect(main.locator('#apps')).toBeVisible();
   // A real published product is what the catalog section lists.
   await page.goto(`${site}/peptideos?q=${encodeURIComponent(peptide.name)}`);
   await expect(page.getByRole('link', { name: new RegExp(peptide.name, 'u') })).toBeVisible();

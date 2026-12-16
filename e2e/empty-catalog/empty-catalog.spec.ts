@@ -79,8 +79,8 @@ test('AC-002.4 with nothing published the site lists no catalog until an item is
   await page.goto(`${site}/`);
   const main = page.locator('main');
   await expect(main.getByRole('search')).toHaveCount(0);
-  await expect(main.getByRole('heading', { name: 'Publicados no catálogo' })).toHaveCount(0);
-  await expect(main.getByLabel('Como funciona')).toBeVisible();
+  await expect(main.getByRole('heading', { name: 'Escolha um composto. Veja tudo sobre ele.' })).toHaveCount(0);
+  await expect(main.locator('#apps')).toBeVisible();
 
   const supplement = await publishProduct(request, noShelf, 'supplement');
   try {

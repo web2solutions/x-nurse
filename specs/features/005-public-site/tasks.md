@@ -171,3 +171,6 @@ Corrections inside the approved scope; no new functional requirements.
 - [x] T-038 — Present the four roles and every published catalog on the home page (FR-027).
   Verified by `apps/site/src/lib/home-domains.test.ts` and `e2e/public-home.spec.ts`
   (AC-027.1 to AC-027.4) through the real site, the real API, and real PostgreSQL.
+- [x] T-039 — Put the compound catalogs first on the home page, with affirmative copy (FR-027 as
+  amended on 2026-12-16). Verified by `apps/site/src/lib/home-showcase.test.ts` and
+  `e2e/public-home.spec.ts` (AC-027.1 to AC-027.4).

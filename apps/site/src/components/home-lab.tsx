@@ -24,7 +24,7 @@ export function GoalFinder({ goals }: { goals: GoalOption[] }) {
   const href = goal ? `${goal.href}?categoria=${goal.slug}${strongOnly ? '&evidencia=A' : ''}` : '';
   return (
     <div className="public-surface p-5 sm:p-7">
-      <div role="radiogroup" aria-label="Objetivo" className="flex flex-wrap gap-1.5">
+      <div role="radiogroup" aria-label="Categoria" className="flex flex-wrap gap-1.5">
         {shown.map((g) => (
           <button key={g.slug} type="button" role="radio" aria-checked={goal?.slug === g.slug} onClick={() => setGoal(g)} className={cn('rounded-full border px-3 py-1.5 text-sm', goal?.slug === g.slug ? 'border-primary/40 bg-primary/10 text-primary' : 'border-border text-muted hover:text-foreground')}>{g.name}</button>
         ))}
@@ -46,7 +46,7 @@ export function GoalFinder({ goals }: { goals: GoalOption[] }) {
               {' '}
               {count === 1 ? 'ficha' : 'fichas'} em {goal.name}
             </>
-          ) : <span className="text-muted">Escolha um objetivo para ver as fichas.</span>}
+          ) : <span className="text-muted">Escolha uma categoria para ver as fichas.</span>}
         </p>
         {goal && count ? <Link href={href} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">Ver fichas</Link> : null}
       </div>

@@ -30,8 +30,8 @@ const orbitron = localFont({
 });
 
 export const metadata: Metadata = {
-  title: { default: 'X-Coach: nutrição, treino, contenção de danos e alta performance', template: '%s · x-coach' },
-  description: 'Um coach com quatro especialidades: alimentos e diário, treinos e programas, fichas e calculadoras com evidência, e sua progressão. App gratuito, em português.',
+  title: { default: 'X-Coach: peptídeos, SARMs, esteroides, suplementos, treino e nutrição', template: '%s · x-coach' },
+  description: 'Catálogos abertos de compostos, calculadoras, alimentos e exercícios, e um app grátis para protocolos, estoque, treinos, refeições e progresso. Em português.',
 };
 
 // The navigation depends on what is published right now (005/FR-002), so no page is cached.

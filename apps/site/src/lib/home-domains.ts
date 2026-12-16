@@ -11,7 +11,9 @@ export type HomeDomain = {
   kind: DomainKind; href: string; label: string; count: number; unit: string;
 };
 
-export type HomeContent = { products: Product[]; domains: HomeDomain[] };
+export type HomeStack = { slug: string; name: string };
+
+export type HomeContent = { products: Product[]; stacks: HomeStack[]; domains: HomeDomain[] };
 
 type PublicRead = 'publicProducts' | 'publicFoods' | 'publicStacks'
 | 'publicExerciseCatalog' | 'publicProgramCatalog';
@@ -38,7 +40,7 @@ export default class HomeDomains {
     const [all, foods, stacks, exercises, programs] = await Promise.all([
       this.#reads.publicProducts().catch(() => [] as Product[]),
       this.#reads.publicFoods().then((list) => list.length, () => 0),
-      this.#reads.publicStacks().then((list) => list.length, () => 0),
+      this.#reads.publicStacks().catch(() => [] as HomeStack[]),
       this.#reads.publicExerciseCatalog().then((list) => list.exercises.length, () => 0),
       this.#reads.publicProgramCatalog().then((list) => list.programs.length, () => 0),
     ]);
@@ -62,9 +64,13 @@ export default class HomeDomains {
         kind: 'program', href: '/programas', label: 'Programas', count: programs, unit: plural(programs, 'programa', 'programas'),
       },
       {
-        kind: 'stack', href: '/stacks', label: 'Stacks', count: stacks, unit: plural(stacks, 'combinação', 'combinações'),
+        kind: 'stack', href: '/stacks', label: 'Stacks', count: stacks.length, unit: plural(stacks.length, 'combinação', 'combinações'),
       },
     ];
-    return { products, domains: domains.filter((domain) => domain.count > 0) };
+    return {
+      products,
+      stacks: stacks.map(({ slug, name }) => ({ slug, name })),
+      domains: domains.filter((domain) => domain.count > 0),
+    };
   }
 }
