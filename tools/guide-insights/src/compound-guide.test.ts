@@ -3,7 +3,7 @@ import { describe, expect, it } from 'bun:test';
 import { guideInsightsSchema } from '@x-nurse/contracts';
 import { peptideGuideNumberKeys, peptideGuideStringKeys, peptideGuideTextKeys } from '@x-nurse/domain';
 import CompoundSnapshot, { type CompoundRow } from '@x-nurse/seed/src/compound-snapshot.ts';
-import { chemicalCandidates } from './chemistry.ts';
+import { chemicalCandidates, type ChemistryCache } from './chemistry.ts';
 import buildCompoundGuides, { halfLifeHours, snapshotRows } from './compound-guide.ts';
 
 const notice = 'Não é prescrição, não é oferta de dose e não substitui avaliação profissional.';
@@ -87,7 +87,7 @@ describe('compound guide builder', () => {
     expect(errors).toEqual([]);
     const filled = guides[0] as {
       scalars: Record<string, unknown>;
-      texts: Record<string, { pt: string }>;
+      texts: { summary: { pt: string } };
     };
     expect(filled.scalars.chemicalFormula).toBe('C21H32N2O');
     expect(filled.scalars.pubChemCid).toBe(2526);
@@ -152,7 +152,7 @@ describe('committed steroid and SARM guides', () => {
   const cache = JSON.parse(readFileSync(
     new URL('../data/pubchem-cache.json', import.meta.url),
     'utf8',
-  )) as Record<string, unknown>;
+  )) as ChemistryCache;
   const built = buildCompoundGuides([...steroids, ...sarms], cache);
   const guideFile = JSON.parse(readFileSync(
     new URL('../../../seed/peptide-guide.json', import.meta.url),
@@ -167,7 +167,7 @@ describe('committed steroid and SARM guides', () => {
     expect(built.errors).toEqual([]);
     expect(built.guides).toHaveLength(33);
     const attached = guideFile.guides.filter((guide) => guide.attach !== undefined);
-    expect(attached).toEqual(built.guides);
+    expect(attached).toEqual(built.guides as { slug: string; attach?: string }[]);
     built.guides.forEach((guide) => {
       const record = guide as {
         scalars: Record<string, unknown>;
