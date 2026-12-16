@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-08
 - **Deciders:** Eduardo Almeida (owner)
-- **Related specs:** 001-dominio-mvp, 002-backend-plataforma, 007-treinos, 008-nutricao
+- **Related specs:** 001-mvp-domain, 002-platform-backend, 007-treinos, 008-nutricao
 
 ## Context
 

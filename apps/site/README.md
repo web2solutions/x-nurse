@@ -70,7 +70,7 @@ src/
 
 - [spec 005 — Public website](../../specs/features/005-public-site/spec.md) — the primary
   spec (indexable catalog, product pages, comparisons, guide, glossary, calculators).
-- [001 — MVP domain](../../specs/features/001-dominio-mvp/spec.md) (catalog and calculator
+- [001 — MVP domain](../../specs/features/001-mvp-domain/spec.md) (catalog and calculator
   rules), [006 — Seed and catalog import](../../specs/features/006-seed-and-catalog-import/spec.md)
   (where the catalog content comes from),
   [007 — Weight training](../../specs/features/007-weight-training/spec.md) and

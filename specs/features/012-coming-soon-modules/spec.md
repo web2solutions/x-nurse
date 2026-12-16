@@ -4,7 +4,7 @@
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-13
 - **Last updated:** 2026-12-13
-- **Related:** [001 MVP domain](../001-dominio-mvp/spec.md) (the domain source: FR-010, FR-017,
+- **Related:** [001 MVP domain](../001-mvp-domain/spec.md) (the domain source: FR-010, FR-017,
   FR-021, FR-023, FR-030, FR-034, FR-035, FR-040, FR-042, FR-045), decision 0005, decision 0011,
   decision 0025
 

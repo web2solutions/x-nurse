@@ -7,7 +7,7 @@
   "additionalProperties": false,
   "x-entity": {
     "id": "site-refresh",
-    "source": "002-backend-plataforma FR-024 and §8; 003-backoffice FR-029",
+    "source": "002-platform-backend FR-024 and §8; 003-backoffice FR-029",
     "area": "platform"
   },
   "x-relations": [

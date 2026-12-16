@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-08
 - **Deciders:** Eduardo Almeida (owner, XNU-96)
-- **Related specs:** 001-dominio-mvp (FR-004, AC-004.1), 009-interface-experience
+- **Related specs:** 001-mvp-domain (FR-004, AC-004.1), 009-interface-experience
 
 ## Context
 

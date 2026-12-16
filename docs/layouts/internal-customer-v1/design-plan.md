@@ -3,7 +3,7 @@
 Status: design reference, awaiting owner review  
 Scope: customer shell, dashboard (`Hoje`), inventory (`Estoque`) and scheduling (`Agenda`)  
 Related approved spec: `009-interface-experience`  
-Governing domain spec: `001-dominio-mvp`
+Governing domain spec: `001-mvp-domain`
 
 ## Intent
 

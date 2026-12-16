@@ -3,7 +3,7 @@
 - **Status:** Proposed <!-- owner confirms at review; the transport is forced by the approved spec 002/FR-028, this record fixes the mechanism -->
 - **Date:** 2026-12-07
 - **Deciders:** Kimi builder (under 002/FR-028, XNU-88); owner confirmation pending
-- **Related specs:** 002-backend-plataforma
+- **Related specs:** 002-platform-backend
 
 ## Context
 

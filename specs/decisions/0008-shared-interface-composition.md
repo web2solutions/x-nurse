@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-06
 - **Deciders:** Eduardo Almeida
-- **Related specs:** 009-interface-experience, 001-dominio-mvp, 003-backoffice, 005-public-site, 007-weight-training, 008-nutrition
+- **Related specs:** 009-interface-experience, 001-mvp-domain, 003-backoffice, 005-public-site, 007-weight-training, 008-nutrition
 - **Supersedes:** the primary color values of the visual base in decision 0005; its other visual tokens, client, shell, accessibility, and architecture requirements remain in force.
 
 ## Context

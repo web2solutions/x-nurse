@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-07 (revised 2026-12-08 after the review of PR #49)
 - **Deciders:** Eduardo Almeida (owner), Claude Code
-- **Related specs:** 001-dominio-mvp (FR-002, AC-002.1, NFR-001, NFR-005), 002-backend-plataforma (T-114), 004-modelo-dados (Profile), 008-nutricao (FR-005, FR-006, FR-015, T-101)
+- **Related specs:** 001-mvp-domain (FR-002, AC-002.1, NFR-001, NFR-005), 002-platform-backend (T-114), 004-modelo-dados (Profile), 008-nutricao (FR-005, FR-006, FR-015, T-101)
 
 ## Context
 

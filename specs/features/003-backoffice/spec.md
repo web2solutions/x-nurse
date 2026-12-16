@@ -4,7 +4,7 @@
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-11-29
 - **Last updated:** 2026-12-11
-- **Related:** [001 — MVP domain](../001-dominio-mvp/spec.md), [002 — backend](../002-backend-plataforma/spec.md), [0002 — backend and backoffice](../../decisions/0002-backend-backoffice.md)
+- **Related:** [001 — MVP domain](../001-mvp-domain/spec.md), [002 — backend](../002-platform-backend/spec.md), [0002 — backend and backoffice](../../decisions/0002-backend-backoffice.md)
 
 The backoffice is the internal web application the team uses to run x-nurse: catalog and guides, news, accounts and groups for support, feedback, affiliates, operators, audit, and scheduled work health. It is separate from the customer app, is not distributed in the stores, and only accepts operators.
 

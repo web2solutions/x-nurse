@@ -4,7 +4,7 @@
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-06
 - **Last updated:** 2026-12-06
-- **Related:** [001 — MVP domain](../001-dominio-mvp/spec.md), [003 — backoffice](../003-backoffice/spec.md), [005 — public site](../005-public-site/spec.md), [007 — weight training](../007-weight-training/spec.md), [008 — nutrition](../008-nutrition/spec.md), [0005 — web platform and code standard](../../decisions/0005-web-platform-and-code-standard.md)
+- **Related:** [001 — MVP domain](../001-mvp-domain/spec.md), [003 — backoffice](../003-backoffice/spec.md), [005 — public site](../005-public-site/spec.md), [007 — weight training](../007-weight-training/spec.md), [008 — nutrition](../008-nutrition/spec.md), [0005 — web platform and code standard](../../decisions/0005-web-platform-and-code-standard.md)
 
 This specification describes the visual and interaction experience across the existing
 product surfaces. It does not add domain behavior. Specs 001, 003, 005, 007, and 008 remain

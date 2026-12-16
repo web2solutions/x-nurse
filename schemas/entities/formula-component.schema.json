@@ -7,7 +7,7 @@
   "additionalProperties": false,
   "x-entity": {
     "id": "formula-component",
-    "source": "001-dominio-mvp §8; decision 0019",
+    "source": "001-mvp-domain §8; decision 0019",
     "area": "catalog"
   },
   "x-relations": [

@@ -4,7 +4,7 @@
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-11-28
 - **Last updated:** 2026-12-11
-- **Related:** [0001 — platform](../../decisions/0001-plataforma.md)
+- **Related:** [0001 — platform](../../decisions/0001-platform.md)
 
 The MVP delivers the domain already mapped: a person organizes, for themselves and for their group, the inventory, reconstitution, protocols, dose schedule, and usage log of self-administered substances (peptides, steroids, SARMs, supplements, and supplies). The product records and calculates. It does not prescribe and does not give medical advice.
 

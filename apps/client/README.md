@@ -59,7 +59,7 @@ None of its own. The dev server proxies `/v1` to `http://127.0.0.1:8788` (hardco
 
 ## Governing specs and decisions
 
-- [spec 001 — MVP domain](../../specs/features/001-dominio-mvp/spec.md) — the customer
+- [spec 001 — MVP domain](../../specs/features/001-mvp-domain/spec.md) — the customer
   flows this prototype covers.
 - [Decision 0005](../../specs/decisions/0005-web-platform-and-code-standard.md) — records
   the replacement by `apps/web` and the move of Ionic work to `apps/mobile`.
