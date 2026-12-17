@@ -77,6 +77,46 @@ test('AC-038.1 the doses group under their window and one click confirms the who
   await expect(morning.getByText('Feita')).toHaveCount(3);
 });
 
+// AC-038.2 determinism: the close compares the window end with the group's local time as
+// HH:MM text, so a test that rolls the window end to "one minute ago" breaks when the local
+// day flips between the SQL edit and the read ("23:58" <= "00:00" is false). Pinning the
+// group to a zone whose local time is mid-day right now makes a day flip impossible for the
+// next hours, whatever the wall clock says. Fixed-offset zones without DST, one per offset.
+const MIDDAY_ZONES: Record<number, string> = {
+  '-11': 'Pacific/Pago_Pago',
+  '-10': 'Pacific/Honolulu',
+  '-9': 'Pacific/Gambier',
+  '-8': 'Pacific/Pitcairn',
+  '-7': 'America/Phoenix',
+  '-6': 'America/Belize',
+  '-5': 'America/Panama',
+  '-4': 'America/Caracas',
+  '-3': 'America/Sao_Paulo',
+  '-2': 'America/Noronha',
+  '-1': 'Atlantic/Cape_Verde',
+  0: 'Africa/Abidjan',
+  1: 'Africa/Lagos',
+  2: 'Africa/Johannesburg',
+  3: 'Asia/Riyadh',
+  4: 'Asia/Dubai',
+  5: 'Asia/Karachi',
+  6: 'Asia/Dhaka',
+  7: 'Asia/Bangkok',
+  8: 'Asia/Shanghai',
+  9: 'Asia/Tokyo',
+  10: 'Pacific/Guam',
+  11: 'Pacific/Noumea',
+  12: 'Pacific/Tarawa',
+  13: 'Pacific/Tongatapu',
+  14: 'Pacific/Kiritimati',
+};
+
+const middayZone = (): string => {
+  let offset = (12 - new Date().getUTCHours() + 24) % 24;
+  if (offset > 14) offset -= 24;
+  return MIDDAY_ZONES[offset] as string;
+};
+
 test('AC-038.2 assume mode closes the dose at the window end, not at the end of the day', async ({ page, request }) => {
   test.setTimeout(180_000);
   const product = await publishProduct(request, {
@@ -84,8 +124,10 @@ test('AC-038.2 assume mode closes the dose at the window end, not at the end of 
   });
   const email = await signUpCustomer(page, request);
 
+  const zone = middayZone();
   await page.getByRole('link', { name: 'Configurações' }).first().click();
   await page.getByRole('radio', { name: /Assumir como feita/u }).check();
+  await page.getByLabel('Fuso horário').selectOption(zone);
   await page.getByRole('button', { name: 'Salvar configurações' }).click();
   await expect(page.getByRole('status')).toHaveText('Configurações salvas.');
 
@@ -97,8 +139,10 @@ test('AC-038.2 assume mode closes the dose at the window end, not at the end of 
 
   // The morning dose is moved to two minutes ago and its window ends one minute ago, so it is
   // due and its window has already ended; the night dose stays in a window that ends 24:00.
+  // Times are written in the group's zone (see middayZone): the group reads mid-day, so its
+  // local day cannot flip between the edit and the read.
   const local = (deltaMinutes: number) => new Date(Date.now() + deltaMinutes * 60_000)
-    .toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+    .toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: zone });
   const owner = new pg.Client({ connectionString: process.env.MIGRATION_DATABASE_URL });
   await owner.connect();
   try {
