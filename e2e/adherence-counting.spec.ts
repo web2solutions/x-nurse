@@ -68,10 +68,8 @@ test('AC-021.1 adherence counts scheduled, taken, and skipped across group days'
   // A single time from now on: the new group day will plan exactly one pending dose.
   await page.getByRole('link', { name: 'Agenda' }).first().click();
   await protocol.getByRole('button', { name: 'Editar' }).click();
-  await page.getByRole('dialog').getByLabel('Segundo horário').evaluate((node) => {
-    const input = node as HTMLInputElement;
-    input.value = '';
-  });
+  // fill('') dispatches the input events React needs, unlike a bare value assignment.
+  await page.getByRole('dialog').getByLabel('Segundo horário').fill('');
   await page.getByRole('button', { name: 'Salvar alterações' }).click();
   await expect(page.getByRole('status')).toHaveText('Protocolo atualizado.');
   await expect(protocol).not.toContainText('09:00');
