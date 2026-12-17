@@ -527,11 +527,35 @@ describe('nutrition routes (008/T-103)', () => {
       await send('PUT', 'favorites', { foodId: MISSING_ID, ownFoodId: null, favorite: true }, 404);
       await send('PUT', 'favorites', { foodId: null, ownFoodId: MISSING_ID, favorite: true }, 404);
       const saved = await send('POST', 'saved-meals', {
-        name: 'Almoço de sempre', items: [{ ...ref, grams: 150 }, { ...ownRef, grams: 40 }],
+        name: 'Almoço de sempre',
+        yieldPortions: null,
+        items: [{ ...ref, grams: 150 }, { ...ownRef, grams: 40 }],
       }, 201);
       await send('POST', 'saved-meals', {
-        name: 'Nada', items: [{ foodId: MISSING_ID, ownFoodId: null, grams: 1 }],
+        name: 'Nada',
+        yieldPortions: null,
+        items: [{ foodId: MISSING_ID, ownFoodId: null, grams: 1 }],
       }, 404);
+
+      // A recipe, a food to avoid, and the member's own measure (014/FR-045 to FR-047).
+      const recipe = { name: 'Marmita', yieldPortions: 4, items: [{ ...ref, grams: 600 }] };
+      await send('PUT', `saved-meals/${MISSING_ID}`, recipe, 404);
+      await send('PUT', 'saved-meals/nope', recipe, 404);
+      const pot = await send('POST', 'saved-meals', recipe, 201);
+      await send('PUT', `saved-meals/${pot.id}`, { ...recipe, yieldPortions: 5 }, 200);
+      expect((await read('shelf')).savedMeals).toContainEqual(expect.objectContaining({
+        id: pot.id, yieldPortions: 5,
+      }));
+      await send('DELETE', `saved-meals/${pot.id}`, undefined, 204);
+      await send('PUT', 'avoided', { ...ref, avoided: true }, 204);
+      await send('PUT', 'avoided', { foodId: MISSING_ID, ownFoodId: null, avoided: true }, 404);
+      const pan = await send('POST', 'measures', { ...ref, label: 'pote', grams: 180 }, 201);
+      const extra = await send('POST', 'measures', { ...ref, label: 'colher', grams: 25 }, 201);
+      await send('POST', 'measures', {
+        foodId: MISSING_ID, ownFoodId: null, label: 'pote', grams: 180,
+      }, 404);
+      expect((await call('DELETE', `${root}/measures/${pan.id}`, other)).status).toBe(404);
+      await send('DELETE', `measures/${extra.id}`, undefined, 204);
       const shelf = await read('shelf');
       expect(shelf.recent.map((one: { grams: number }) => one.grams).sort()).toEqual([150, 40]);
       expect(shelf.favorites).toHaveLength(2);
@@ -540,7 +564,7 @@ describe('nutrition routes (008/T-103)', () => {
       });
       expect(shelf.ownFoods[0]).toMatchObject({ name: 'Barra', serving: { unit: 'unit', grams: 40 } });
       expect((await read('shelf', other))).toEqual({
-        recent: [], favorites: [], savedMeals: [], ownFoods: [],
+        recent: [], favorites: [], avoided: [], savedMeals: [], ownFoods: [], measures: [],
       });
 
       // Editing an own food changes the next entry, never a logged one.
@@ -571,6 +595,8 @@ describe('nutrition routes (008/T-103)', () => {
         waterGoalMl: 2500, ownFoods: [{ name: 'Barra' }], savedMeals: [{ name: 'Almoço de sempre' }],
       });
       expect(exported.favorites).toHaveLength(2);
+      expect(exported.avoided).toEqual([ref]);
+      expect(exported.measures).toMatchObject([{ id: pan.id, label: 'pote', grams: 180 }]);
       expect(exported.targets).toHaveLength(1);
       await rig.database.query('UPDATE foods SET retired = true');
       const shrunk = await read('shelf');
@@ -601,6 +627,8 @@ describe('nutrition routes (008/T-103)', () => {
         diary: [],
         ownFoods: [],
         favorites: [],
+        avoided: [],
+        measures: [],
         savedMeals: [],
         water: [],
         waterGoalMl: null,

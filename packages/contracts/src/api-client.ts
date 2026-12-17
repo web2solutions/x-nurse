@@ -326,7 +326,9 @@ import {
   type DiaryCopyInput,
   type DiaryCopyResult,
   type DiaryEditInput,
+  type AvoidedInput,
   type FavoriteInput,
+  type MeasureInput,
   type FoodShelfView,
   type MealLogInput,
   type EvolutionView,
@@ -1686,8 +1688,25 @@ export default class ApiClient {
     await this.#post(nutritionPaths.memberFavorites, input, ApiClient.#bearer(token), 'PUT');
   }
 
-  async saveMeal(token: string, input: SavedMealInput): Promise<void> {
-    await this.#post(nutritionPaths.memberSavedMeals, input, ApiClient.#bearer(token));
+  async setAvoidedFood(token: string, input: AvoidedInput): Promise<void> {
+    await this.#post(nutritionPaths.memberAvoided, input, ApiClient.#bearer(token), 'PUT');
+  }
+
+  async addFoodMeasure(token: string, input: MeasureInput): Promise<void> {
+    await this.#post(nutritionPaths.memberMeasures, input, ApiClient.#bearer(token));
+  }
+
+  async deleteFoodMeasure(token: string, id: string): Promise<void> {
+    const path = nutritionPath(nutritionPaths.memberMeasure, { id });
+    await this.#post(path, {}, ApiClient.#bearer(token), 'DELETE');
+  }
+
+  /** Writes a new saved meal or recipe, or replaces the one the id names (014/FR-045). */
+  async saveMeal(token: string, input: SavedMealInput, id?: string): Promise<void> {
+    const path = id === undefined
+      ? nutritionPaths.memberSavedMeals
+      : nutritionPath(nutritionPaths.memberSavedMeal, { id });
+    await this.#post(path, input, ApiClient.#bearer(token), id === undefined ? 'POST' : 'PUT');
   }
 
   async deleteSavedMeal(token: string, id: string): Promise<void> {

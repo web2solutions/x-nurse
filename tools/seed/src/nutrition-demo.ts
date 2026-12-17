@@ -227,12 +227,27 @@ export default class NutritionDemo {
       await previous;
       await shelf.setFavorite(accountId, ref(name), true);
     }, Promise.resolve());
-    await shelf.saveMeal(accountId, 'Almoço da semana', [
-      { ...ref('Filé de Frango'), grams: 140 },
-      { ...ref('Arroz Branco'), grams: 130 },
-      { ...ref('Feijão Carioca'), grams: 35 },
-      { ...ref('Brócolis'), grams: 90 },
-    ]);
+    await shelf.saveMeal(accountId, {
+      name: 'Almoço da semana',
+      yieldPortions: null,
+      items: [
+        { ...ref('Filé de Frango'), grams: 140 },
+        { ...ref('Arroz Branco'), grams: 130 },
+        { ...ref('Feijão Carioca'), grams: 35 },
+        { ...ref('Brócolis'), grams: 90 },
+      ],
+    });
+    await shelf.saveMeal(accountId, {
+      name: 'Panqueca de banana e aveia',
+      yieldPortions: 4,
+      items: [
+        { ...ref('Banana prata'), grams: 300 },
+        { ...ref('Aveia'), grams: 120 },
+        { ...ref('Ovo de Galinha'), grams: 200 },
+      ],
+    });
+    await shelf.setAvoided(accountId, ref('Camarão'), true);
+    await shelf.addMeasure(accountId, { ...ref('Filé de Frango'), label: 'filé da marmita', grams: 110 });
     await this.#days.setGoal(accountId, 2500);
     return bar.food.ownFoodId!;
   }

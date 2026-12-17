@@ -2,9 +2,11 @@ import {
   diaryEntryLoggedLine, NutritionDay, type LoggedEntry, type LogMealResult,
 } from '@x-nurse/application';
 import {
+  avoidedInputSchema,
   diaryCopySchema,
   favoriteInputSchema,
   mealLogSchema,
+  measureInputSchema,
   nutritionGoalsInputSchema,
   ownFoodInputSchema,
   savedMealInputSchema,
@@ -23,8 +25,8 @@ export type NutritionDayControllerDeps = {
 
 /**
  * The nutrition day, its meals, the water, and the foods a member picks from (014/FR-001 to
- * FR-013). Every route acts on the caller's own account. Logs name the action and the record
- * id, never a food, an amount, or a nutrient (008/FR-015).
+ * FR-013, FR-045 to FR-047). Every route acts on the caller's own account. Logs name the action
+ * and the record id, never a food, an amount, or a nutrient (008/FR-015).
  */
 export default class NutritionDayController {
   readonly #deps: NutritionDayControllerDeps;
@@ -115,13 +117,35 @@ export default class NutritionDayController {
     });
   }
 
-  async saveMeal(request: ApiRequest): Promise<ApiResponse> {
-    return this.#gate.write(request, savedMealInputSchema, async (memberId, input) => {
-      const result = await this.#deps.services.shelf.saveMeal(memberId, input.name, input.items);
-      return result.status === 'ok'
-        ? ok({ id: result.id }, 201)
-        : fail(404, 'not_found', [`items.${result.index}`]);
+  async setAvoided(request: ApiRequest): Promise<ApiResponse> {
+    return this.#gate.write(request, avoidedInputSchema, async (memberId, input) => {
+      const { avoided, ...ref } = input;
+      return await this.#deps.services.shelf.setAvoided(memberId, ref, avoided)
+        ? done
+        : fail(404, 'not_found');
     });
+  }
+
+  async addMeasure(request: ApiRequest): Promise<ApiResponse> {
+    return this.#gate.write(request, measureInputSchema, async (memberId, input) => {
+      const measure = await this.#deps.services.shelf.addMeasure(memberId, input);
+      return measure === null ? fail(404, 'not_found') : ok(measure, 201);
+    });
+  }
+
+  async deleteMeasure(request: ApiRequest): Promise<ApiResponse> {
+    return this.#gate.remove(request, (memberId, id) => (
+      this.#deps.services.shelf.deleteMeasure(memberId, id)
+    ));
+  }
+
+  async saveMeal(request: ApiRequest): Promise<ApiResponse> {
+    return this.#saveMeal(request, null);
+  }
+
+  async updateSavedMeal(request: ApiRequest): Promise<ApiResponse> {
+    const id = NutritionGate.id(request);
+    return id === null ? fail(404, 'not_found') : this.#saveMeal(request, id);
   }
 
   async deleteSavedMeal(request: ApiRequest): Promise<ApiResponse> {
@@ -180,6 +204,16 @@ export default class NutritionDayController {
     return result.status === 'not_found'
       ? fail(404, 'not_found', [`items.${result.index}`])
       : fail(400, 'refused', [result.reason, `items.${result.index}`]);
+  }
+
+  async #saveMeal(request: ApiRequest, id: string | null): Promise<ApiResponse> {
+    return this.#gate.write(request, savedMealInputSchema, async (memberId, input) => {
+      const result = await this.#deps.services.shelf.saveMeal(memberId, input, id);
+      if (result.status === 'ok') {
+        return ok({ id: result.id }, id === null ? 201 : 200);
+      }
+      return fail(404, 'not_found', result.index === null ? [] : [`items.${result.index}`]);
+    });
   }
 
   async #saveOwnFood(request: ApiRequest, id: string | null): Promise<ApiResponse> {

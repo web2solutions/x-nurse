@@ -127,7 +127,7 @@ All under `/v1/app/nutrition`, defined in `packages/contracts/src/nutrition.ts`.
 | `GET /evolution?days=` or `?from=&to=`, with `&compare=1` | Sums, means, weights, nutrients, and marks of up to 365 days |
 | `POST /marks`, `DELETE /marks/:id` | The member's own marks |
 | `GET /foods?q=&category=` | Search without accents, within a category |
-| `GET /measures`, `POST /measures`, `DELETE /measures/:id` | Published and own household measures |
+| `POST /measures`, `DELETE /measures/:id` | Own household measures; `GET /shelf` also answers the published ones and the foods to avoid |
 | `PUT /avoided` | Marks or unmarks a food to avoid |
 | `PUT /saved-meals/:id` | Edits a saved meal or a recipe |
 | `GET` and `PUT /assessment` | The assessment |

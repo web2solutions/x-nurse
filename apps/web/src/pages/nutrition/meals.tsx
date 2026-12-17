@@ -143,6 +143,7 @@ function SaveMeal({
           event.preventDefault();
           act.run((token) => api.saveMeal(token, {
             name: name.trim(),
+            yieldPortions: null,
             items: items.slice(0, 30).map(({ foodId, ownFoodId, grams }) => (
               { foodId, ownFoodId, grams }
             )),

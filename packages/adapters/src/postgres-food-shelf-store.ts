@@ -1,4 +1,6 @@
-import type { FoodRef, FoodShelfStore, SavedMeal } from '@x-nurse/application';
+import type {
+  FoodMeasure, FoodRef, FoodShelfStore, SavedMeal,
+} from '@x-nurse/application';
 import { OwnFood, type LoggedNutrientValues } from '@x-nurse/domain';
 import type { Sequelize, Transaction } from 'sequelize';
 import { withAccount } from './group-access';
@@ -19,6 +21,18 @@ type ItemRow = {
   grams: string;
 };
 
+type MarkTable = 'favorite_foods' | 'avoided_foods';
+
+type MeasureRow = {
+  id: string | null;
+  food_id: string | null;
+  own_food_id: string | null;
+  label: string;
+  grams: string;
+  source: string | null;
+  page: number | null;
+};
+
 const ownFood = (row: OwnFoodRow): OwnFood => new OwnFood({
   id: row.id,
   name: row.name,
@@ -30,8 +44,9 @@ const ownFood = (row: OwnFoodRow): OwnFood => new OwnFood({
 });
 
 /**
- * Own foods, favorites, and saved meals of one account (014/FR-010 to FR-012), read and
- * written as app_customer under the forced account policy.
+ * Own foods, favorites, foods to avoid, measures, saved meals, and recipes of one account
+ * (014/FR-010 to FR-012, FR-045 to FR-047), read and written as app_customer under the forced
+ * account policy. The published measures are shared and read-only.
  */
 export default class PostgresFoodShelfStore implements FoodShelfStore {
   readonly #sequelize: Sequelize;
@@ -81,31 +96,64 @@ export default class PostgresFoodShelfStore implements FoodShelfStore {
   }
 
   async favorites(memberId: string): Promise<FoodRef[]> {
-    const rows = await this.#query<{ food_id: string | null; own_food_id: string | null }>(
-      memberId,
-      `SELECT food_id, own_food_id FROM favorite_foods WHERE account_id = :memberId
-       ORDER BY created_at DESC`,
-    );
-    return rows.map((row) => ({ foodId: row.food_id, ownFoodId: row.own_food_id }));
+    return this.#marked(memberId, 'favorite_foods');
   }
 
   async setFavorite(memberId: string, food: FoodRef, favorite: boolean): Promise<void> {
+    await this.#mark(memberId, 'favorite_foods', food, favorite);
+  }
+
+  async avoided(memberId: string): Promise<FoodRef[]> {
+    return this.#marked(memberId, 'avoided_foods');
+  }
+
+  async setAvoided(memberId: string, food: FoodRef, avoided: boolean): Promise<void> {
+    await this.#mark(memberId, 'avoided_foods', food, avoided);
+  }
+
+  async measures(memberId: string): Promise<FoodMeasure[]> {
+    const rows = await this.#query<MeasureRow>(
+      memberId,
+      `SELECT id, food_id, own_food_id, label, grams, NULL AS source, NULL::integer AS page
+       FROM member_measures WHERE account_id = :memberId
+       UNION ALL
+       SELECT NULL, s.food_id, NULL, m.label, m.grams, m.source, m.page
+       FROM published_measures m JOIN food_source_ids s ON s.source_id = m.source_id
+       ORDER BY source NULLS FIRST, food_id, grams`,
+    );
+    return rows.map((row) => ({
+      id: row.id,
+      foodId: row.food_id,
+      ownFoodId: row.own_food_id,
+      label: row.label,
+      grams: Number(row.grams),
+      source: row.source === null ? null : { name: row.source, page: Number(row.page) },
+    }));
+  }
+
+  async addMeasure(memberId: string, measure: FoodMeasure & { id: string }): Promise<void> {
     await this.#query(
       memberId,
-      favorite
-        ? `INSERT INTO favorite_foods (account_id, food_id, own_food_id)
-           VALUES (:memberId, :foodId, :ownFoodId) ON CONFLICT DO NOTHING`
-        : `DELETE FROM favorite_foods WHERE account_id = :memberId
-             AND food_id IS NOT DISTINCT FROM CAST(:foodId AS uuid)
-             AND own_food_id IS NOT DISTINCT FROM CAST(:ownFoodId AS uuid)`,
-      { foodId: food.foodId, ownFoodId: food.ownFoodId },
+      `INSERT INTO member_measures (id, account_id, food_id, own_food_id, label, grams)
+       VALUES (:id, :memberId, :foodId, :ownFoodId, :label, :grams)`,
+      {
+        id: measure.id,
+        foodId: measure.foodId,
+        ownFoodId: measure.ownFoodId,
+        label: measure.label,
+        grams: measure.grams,
+      },
     );
   }
 
+  async deleteMeasure(memberId: string, id: string): Promise<boolean> {
+    return this.#delete(memberId, 'member_measures', id);
+  }
+
   async savedMeals(memberId: string): Promise<SavedMeal[]> {
-    const meals = await this.#query<{ id: string; name: string }>(
+    const meals = await this.#query<{ id: string; name: string; yield_portions: string | null }>(
       memberId,
-      `SELECT id, name FROM saved_meals WHERE account_id = :memberId
+      `SELECT id, name, yield_portions FROM saved_meals WHERE account_id = :memberId
        ORDER BY lower(name), created_at`,
     );
     const items = await this.#query<ItemRow>(
@@ -116,6 +164,7 @@ export default class PostgresFoodShelfStore implements FoodShelfStore {
     return meals.map((meal) => ({
       id: meal.id,
       name: meal.name,
+      yieldPortions: meal.yield_portions === null ? null : Number(meal.yield_portions),
       items: items.filter((item) => item.saved_meal_id === meal.id).map((item) => ({
         foodId: item.food_id,
         ownFoodId: item.own_food_id,
@@ -125,25 +174,40 @@ export default class PostgresFoodShelfStore implements FoodShelfStore {
     }));
   }
 
-  async saveMeal(memberId: string, meal: SavedMeal): Promise<void> {
+  async addMeal(memberId: string, meal: SavedMeal): Promise<void> {
     await withAccount(this.#sequelize, memberId, async (transaction) => {
       await this.#run(
         transaction,
-        'INSERT INTO saved_meals (id, account_id, name) VALUES (:id, :memberId, :name)',
-        { id: meal.id, memberId, name: meal.name },
+        `INSERT INTO saved_meals (id, account_id, name, yield_portions)
+         VALUES (:id, :memberId, :name, :yieldPortions)`,
+        {
+          id: meal.id, memberId, name: meal.name, yieldPortions: meal.yieldPortions,
+        },
       );
-      await meal.items.reduce(async (previous, item, position) => {
-        await previous;
-        await this.#run(
-          transaction,
-          `INSERT INTO saved_meal_items
-             (saved_meal_id, position, account_id, food_id, own_food_id, food_name, grams)
-           VALUES (:mealId, :position, :memberId, :foodId, :ownFoodId, :foodName, :grams)`,
-          {
-            mealId: meal.id, position, memberId, ...item,
-          },
-        );
-      }, Promise.resolve());
+      await this.#writeItems(transaction, memberId, meal);
+    });
+  }
+
+  async replaceMeal(memberId: string, meal: SavedMeal): Promise<boolean> {
+    return withAccount(this.#sequelize, memberId, async (transaction) => {
+      const rows = await this.#run(
+        transaction,
+        `UPDATE saved_meals SET name = :name, yield_portions = :yieldPortions
+         WHERE id = :id AND account_id = :memberId RETURNING id`,
+        {
+          id: meal.id, memberId, name: meal.name, yieldPortions: meal.yieldPortions,
+        },
+      );
+      if (rows.length === 0) {
+        return false;
+      }
+      await this.#run(
+        transaction,
+        'DELETE FROM saved_meal_items WHERE saved_meal_id = :id',
+        { id: meal.id },
+      );
+      await this.#writeItems(transaction, memberId, meal);
+      return true;
     });
   }
 
@@ -152,15 +216,58 @@ export default class PostgresFoodShelfStore implements FoodShelfStore {
   }
 
   async purge(memberId: string): Promise<void> {
-    await ['favorite_foods', 'saved_meals', 'own_foods'].reduce(async (previous, table) => {
+    await [
+      'favorite_foods', 'avoided_foods', 'member_measures', 'saved_meals', 'own_foods',
+    ].reduce(async (previous, table) => {
       await previous;
       await this.#query(memberId, `DELETE FROM ${table} WHERE account_id = :memberId`);
     }, Promise.resolve());
   }
 
+  async #writeItems(
+    transaction: Transaction,
+    memberId: string,
+    meal: SavedMeal,
+  ): Promise<void> {
+    await meal.items.reduce(async (previous, item, position) => {
+      await previous;
+      await this.#run(
+        transaction,
+        `INSERT INTO saved_meal_items
+           (saved_meal_id, position, account_id, food_id, own_food_id, food_name, grams)
+         VALUES (:mealId, :position, :memberId, :foodId, :ownFoodId, :foodName, :grams)`,
+        {
+          mealId: meal.id, position, memberId, ...item,
+        },
+      );
+    }, Promise.resolve());
+  }
+
+  async #marked(memberId: string, table: MarkTable): Promise<FoodRef[]> {
+    const rows = await this.#query<{ food_id: string | null; own_food_id: string | null }>(
+      memberId,
+      `SELECT food_id, own_food_id FROM ${table} WHERE account_id = :memberId
+       ORDER BY created_at DESC`,
+    );
+    return rows.map((row) => ({ foodId: row.food_id, ownFoodId: row.own_food_id }));
+  }
+
+  async #mark(memberId: string, table: MarkTable, food: FoodRef, on: boolean): Promise<void> {
+    await this.#query(
+      memberId,
+      on
+        ? `INSERT INTO ${table} (account_id, food_id, own_food_id)
+           VALUES (:memberId, :foodId, :ownFoodId) ON CONFLICT DO NOTHING`
+        : `DELETE FROM ${table} WHERE account_id = :memberId
+             AND food_id IS NOT DISTINCT FROM CAST(:foodId AS uuid)
+             AND own_food_id IS NOT DISTINCT FROM CAST(:ownFoodId AS uuid)`,
+      { foodId: food.foodId, ownFoodId: food.ownFoodId },
+    );
+  }
+
   async #delete(
     memberId: string,
-    table: 'own_foods' | 'saved_meals',
+    table: 'own_foods' | 'saved_meals' | 'member_measures',
     id: string,
   ): Promise<boolean> {
     const rows = await this.#query(

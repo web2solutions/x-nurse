@@ -1,8 +1,9 @@
 import {
-  ApiFailure, type DiaryEntryView, type FoodView, type MealSlot, type NutritionDayView,
-  type ShelfFood,
+  ApiFailure, type DiaryEntryView, type FoodMeasure, type FoodShelfView, type FoodView,
+  type MealLogInput, type MealSlot, type NutritionDayView, type ShelfFood,
 } from '@x-nurse/contracts';
-import { genericFailure, refusals } from './copy';
+import { formatNumber } from '../../format';
+import { genericFailure, refusals, unitNames } from './copy';
 
 export type Macro = 'protein' | 'carbohydrate' | 'fat';
 
@@ -11,12 +12,26 @@ export const macros: readonly Macro[] = ['protein', 'carbohydrate', 'fat'];
 /** Energy of one gram, used only to size the plate. The total energy is the recorded one. */
 const energyPerGram: Record<Macro, number> = { protein: 4, carbohydrate: 4, fat: 9 };
 
-const massUnits: Record<string, number> = { g: 1, oz: 28.349523125, lb: 453.59237 };
+const rounded = (value: number, places: number): number => Number(value.toFixed(places));
 
-/** One food waiting to be saved. */
+export const finePointer = () => window.matchMedia('(pointer: fine)').matches;
+
+/** One food waiting to be saved, with the household measures it can be counted in. */
 export type BasketItem = {
-  key: string; food: ShelfFood; quantity: string; unit: 'g' | 'oz' | 'lb' | 'scoop' | 'unit';
+  key: string;
+  food: ShelfFood;
+  measures: readonly FoodMeasure[];
+  quantity: string;
+  /** The id of one of the units of `unitsOf`. */
+  unit: string;
 };
+
+/** A way to count a food; `native` ones go to the API as they are, the others as grams. */
+export type FoodUnit = {
+  id: string; label: string; grams: number; native: NativeUnit | null; other: boolean;
+};
+
+type NativeUnit = MealLogInput['items'][number]['unit'];
 
 export const refOf = (food: ShelfFood) => ({ foodId: food.foodId, ownFoodId: food.ownFoodId });
 
@@ -56,10 +71,75 @@ export function pickOf(food: FoodView): ShelfFood {
   };
 }
 
+/** The measures of one food: the member's own first, then the published ones. */
+export function measuresOf(shelf: FoodShelfView | undefined, food: ShelfFood): FoodMeasure[] {
+  return (shelf?.measures ?? []).filter((measure) => (
+    measure.foodId === food.foodId && measure.ownFoodId === food.ownFoodId
+  ));
+}
+
+/** Everything a food can be counted in: its portion, household measures, and mass. */
+export function unitsOf(food: ShelfFood, measures: readonly FoodMeasure[]): FoodUnit[] {
+  const native = (id: NativeUnit, grams: number, other = false): FoodUnit => ({
+    id, label: unitNames[id]!, grams, native: id, other,
+  });
+  return [
+    ...(food.serving === null ? [] : [native(food.serving.unit, food.serving.grams)]),
+    ...measures.map((measure) => ({
+      id: `measure:${measure.id ?? measure.label}`,
+      label: `${measure.label} (${formatNumber(measure.grams, measure.grams % 1 === 0 ? 0 : 1)} g)`,
+      grams: measure.grams,
+      native: null,
+      other: false,
+    })),
+    native('g', 1),
+    native('oz', 28.349523125, true),
+    native('lb', 453.59237, true),
+  ];
+}
+
+/** A food as it enters the basket: the given grams, one portion of it, or 100 g. */
+export function newItem(
+  food: ShelfFood,
+  measures: readonly FoodMeasure[],
+  grams?: number,
+): BasketItem {
+  const portion = grams === undefined && food.serving !== null;
+  return {
+    key: crypto.randomUUID(),
+    food,
+    measures,
+    quantity: portion ? '1' : String(grams ?? 100),
+    unit: portion ? food.serving!.unit : 'g',
+  };
+}
+
+/** What is left of a saved meal or recipe when only a part of it is eaten (014/FR-045). */
+export function portionOf(
+  items: readonly { food: ShelfFood | null; grams: number }[],
+  part: number,
+): { food: ShelfFood; grams: number }[] {
+  return items.flatMap(({ food, grams }) => (
+    food === null ? [] : [{ food, grams: rounded(grams * part, 2) }]
+  ));
+}
+
+const unitOf = (item: BasketItem): FoodUnit | undefined => (
+  unitsOf(item.food, item.measures).find(({ id }) => id === item.unit)
+);
+
 export function gramsOf(item: BasketItem): number {
-  const perUnit = massUnits[item.unit] ?? item.food.serving?.grams ?? 0;
+  const perUnit = unitOf(item)?.grams ?? 0;
   const quantity = Number(item.quantity);
   return Number.isFinite(quantity) ? quantity * perUnit : 0;
+}
+
+/** The amount the API records; a household measure is sent as its grams. */
+export function amountOf(item: BasketItem): { quantity: number; unit: NativeUnit } {
+  const native = unitOf(item)?.native ?? null;
+  return native === null
+    ? { quantity: rounded(gramsOf(item), 3), unit: 'g' }
+    : { quantity: Number(item.quantity), unit: native };
 }
 
 export function nutrientIn(food: ShelfFood, key: string, grams: number): number {
@@ -73,8 +153,6 @@ export function plateShares(consumed: Record<Macro, number>): Record<Macro, numb
   const share = (index: number): number => (total > 0 ? energy[index]! / total : 0);
   return { protein: share(0), carbohydrate: share(1), fat: share(2) };
 }
-
-const rounded = (value: number, places: number): number => Number(value.toFixed(places));
 
 /** The day as it stays after the pending deletions (014/FR-014). */
 export function dayWithout(day: NutritionDayView, gone: ReadonlySet<string>): NutritionDayView {

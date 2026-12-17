@@ -20,6 +20,8 @@ export type SavedMealItem = FoodRef & { readonly foodName: string; readonly gram
 export type SavedMeal = {
   readonly id: string;
   readonly name: string;
+  /** How many portions it yields; only a recipe has it (014/FR-045). */
+  readonly yieldPortions: number | null;
   readonly items: readonly SavedMealItem[];
 };
 
@@ -27,6 +29,7 @@ export type SavedMeal = {
 export type SavedMealView = {
   readonly id: string;
   readonly name: string;
+  readonly yieldPortions: number | null;
   readonly items: readonly {
     readonly foodName: string;
     readonly grams: number;
@@ -34,11 +37,31 @@ export type SavedMealView = {
   }[];
 };
 
+/** A named amount of one food in grams (014/FR-047): published with its source, or the member's. */
+export type FoodMeasure = FoodRef & {
+  readonly id: string | null;
+  readonly label: string;
+  readonly grams: number;
+  readonly source: { readonly name: string; readonly page: number } | null;
+};
+
+export type SavedMealInput = {
+  readonly name: string;
+  readonly yieldPortions: number | null;
+  readonly items: readonly (FoodRef & { readonly grams: number })[];
+};
+
+export type SavedMealResult =
+  | { readonly status: 'ok'; readonly id: string }
+  | { readonly status: 'not_found'; readonly index: number | null };
+
 export type ShelfView = {
   readonly recent: readonly RecentFood[];
   readonly favorites: readonly ShelfFood[];
+  readonly avoided: readonly ShelfFood[];
   readonly savedMeals: readonly SavedMealView[];
   readonly ownFoods: readonly ShelfFood[];
+  readonly measures: readonly FoodMeasure[];
 };
 
 export interface RecentFoodStore {
@@ -52,8 +75,16 @@ export interface FoodShelfStore extends OwnFoodReader {
   deleteOwnFood(memberId: string, id: string): Promise<boolean>;
   favorites(memberId: string): Promise<readonly FoodRef[]>;
   setFavorite(memberId: string, food: FoodRef, favorite: boolean): Promise<void>;
+  avoided(memberId: string): Promise<readonly FoodRef[]>;
+  setAvoided(memberId: string, food: FoodRef, avoided: boolean): Promise<void>;
+  /** The published measures of the catalog and the member's own. */
+  measures(memberId: string): Promise<readonly FoodMeasure[]>;
+  addMeasure(memberId: string, measure: FoodMeasure & { readonly id: string }): Promise<void>;
+  deleteMeasure(memberId: string, id: string): Promise<boolean>;
   savedMeals(memberId: string): Promise<readonly SavedMeal[]>;
-  saveMeal(memberId: string, meal: SavedMeal): Promise<void>;
+  addMeal(memberId: string, meal: SavedMeal): Promise<void>;
+  /** Replaces a saved meal of the member; false when there is none with that id. */
+  replaceMeal(memberId: string, meal: SavedMeal): Promise<boolean>;
   deleteMeal(memberId: string, id: string): Promise<boolean>;
 }
 
@@ -72,8 +103,9 @@ export type OwnFoodResult =
 const recentLimit = 12;
 
 /**
- * Everything the member picks from when logging (014/FR-010 to FR-012): recent foods,
- * favorites, saved meals, and the foods they copied from a label.
+ * Everything the member picks from when logging (014/FR-010 to FR-012, FR-045 to FR-047): recent
+ * foods, favorites, saved meals and recipes, the foods they copied from a label, the foods they
+ * marked to avoid, and the household measures of each.
  */
 export default class FoodShelf {
   readonly #foods: LoggableFoods;
@@ -96,9 +128,13 @@ export default class FoodShelf {
   async view(memberId: string): Promise<ShelfView> {
     const recent = await this.#recent.recentFoods(memberId, recentLimit);
     const favorites = await this.#shelf.favorites(memberId);
+    const avoided = await this.#shelf.avoided(memberId);
     const meals = await this.#shelf.savedMeals(memberId);
+    const measures = await this.#shelf.measures(memberId);
     const ownFoods = (await this.#shelf.ownFoods(memberId)).map(FoodShelf.present);
-    const refs: FoodRef[] = [...recent, ...favorites, ...meals.flatMap((meal) => meal.items)];
+    const refs: FoodRef[] = [
+      ...recent, ...favorites, ...avoided, ...meals.flatMap((meal) => meal.items),
+    ];
     const found = await this.#foods.find(memberId, refs);
     const known = new Map(found.flatMap((food) => (
       food === null ? [] : [[food.id, FoodShelf.present(food)]]
@@ -112,14 +148,17 @@ export default class FoodShelf {
         return food === null ? [] : [{ food, grams: ref.grams }];
       }),
       favorites: favorites.flatMap((ref) => find(ref) ?? []),
+      avoided: avoided.flatMap((ref) => find(ref) ?? []),
       savedMeals: meals.map((meal) => ({
         id: meal.id,
         name: meal.name,
+        yieldPortions: meal.yieldPortions,
         items: meal.items.map((item) => ({
           foodName: item.foodName, grams: item.grams, food: find(item),
         })),
       })),
       ownFoods,
+      measures,
     };
   }
 
@@ -152,29 +191,62 @@ export default class FoodShelf {
     return true;
   }
 
-  /** Saves foods and grams under a name; a food that cannot be logged refuses it. */
+  async setAvoided(memberId: string, ref: FoodRef, avoided: boolean): Promise<boolean> {
+    if (!(await this.#known(memberId, ref))) {
+      return false;
+    }
+    await this.#shelf.setAvoided(memberId, ref, avoided);
+    return true;
+  }
+
+  /** Stores the member's own measure for a food; null when the food is not theirs to log. */
+  async addMeasure(
+    memberId: string,
+    input: FoodRef & { readonly label: string; readonly grams: number },
+  ): Promise<FoodMeasure | null> {
+    if (!(await this.#known(memberId, input))) {
+      return null;
+    }
+    const measure = { ...input, id: this.#newId(), source: null };
+    await this.#shelf.addMeasure(memberId, measure);
+    return measure;
+  }
+
+  async deleteMeasure(memberId: string, id: string): Promise<boolean> {
+    return this.#shelf.deleteMeasure(memberId, id);
+  }
+
+  /**
+   * Saves foods and grams under a name, as a new meal or in place of the one the id names. A
+   * yield makes it a recipe (014/FR-045). A food that cannot be logged refuses it.
+   */
   async saveMeal(
     memberId: string,
-    name: string,
-    items: readonly (FoodRef & { grams: number })[],
-  ): Promise<{ status: 'ok'; id: string } | { status: 'not_found'; index: number }> {
-    const foods = await this.#foods.find(memberId, items);
+    input: SavedMealInput,
+    id: string | null = null,
+  ): Promise<SavedMealResult> {
+    const foods = await this.#foods.find(memberId, input.items);
     const gone = foods.indexOf(null);
     if (gone !== -1) {
       return { status: 'not_found', index: gone };
     }
-    const id = this.#newId();
-    await this.#shelf.saveMeal(memberId, {
-      id,
-      name,
-      items: items.map((item, index) => ({
+    const meal: SavedMeal = {
+      id: id ?? this.#newId(),
+      name: input.name,
+      yieldPortions: input.yieldPortions,
+      items: input.items.map((item, index) => ({
         foodId: item.foodId,
         ownFoodId: item.ownFoodId,
         foodName: FoodShelf.present(foods[index]!).name,
         grams: item.grams,
       })),
-    });
-    return { status: 'ok', id };
+    };
+    if (id === null) {
+      await this.#shelf.addMeal(memberId, meal);
+    } else if (!(await this.#shelf.replaceMeal(memberId, meal))) {
+      return { status: 'not_found', index: null };
+    }
+    return { status: 'ok', id: meal.id };
   }
 
   async deleteMeal(memberId: string, id: string): Promise<boolean> {
