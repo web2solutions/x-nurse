@@ -323,6 +323,8 @@ export default class NutritionController {
         savedMeals: await services.shelfStore.savedMeals(memberId),
         water,
         waterGoalMl: await services.days.goal(memberId),
+        weightGoal: await services.days.weightGoal(memberId),
+        marks: await services.evolutionStore.exportRows(memberId),
         targets,
       });
     });

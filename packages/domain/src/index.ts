@@ -261,6 +261,15 @@ export type {
 export { default as DayBalance, balanceKeys } from './day-balance';
 export type { BalanceKey, MacroAmounts, NutrientTotal } from './day-balance';
 export { default as LocalDayMath } from './local-day';
+export { default as BlankMinerals, blankMineralKeys } from './blank-minerals';
+export { default as NutrientReference, referencedNutrients } from './nutrient-reference';
+export type { ReferenceAmount, ReferenceKind } from './nutrient-reference';
+export { default as IntakeSeries } from './intake-series';
+export type { IntakeDay, IntakeMean, TargetAdherence } from './intake-series';
+export { default as WeightTrend } from './weight-trend';
+export type { WeightChange, WeightPoint } from './weight-trend';
+export { default as ObservedExpenditure, expenditureMinimumDays } from './observed-expenditure';
+export type { ObservedExpenditureResult } from './observed-expenditure';
 export { default as DiaryEntry, detailNutrientKeys } from './diary-entry';
 export type { DiaryEntryProps } from './diary-entry';
 export { default as MifflinStJeor } from './mifflin-st-jeor';

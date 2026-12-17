@@ -95,6 +95,8 @@ describe('api client nutrition calls (008/T-103)', () => {
         savedMeals: [],
         water: [],
         waterGoalMl: null,
+        weightGoal: null,
+        marks: [],
         targets: [],
       }],
       [204, null],
@@ -224,6 +226,57 @@ describe('api client nutrition calls (008/T-103)', () => {
     ]);
     expect(calls.every((call) => call.auth === 'Bearer tok')).toBe(true);
     expect(calls.at(-1)!.body).toEqual({ waterMl: 2500 });
+  });
+
+  it('reads a range and writes marks and the target weight (014)', async () => {
+    const intake = {
+      days: 0, mean: null, waterDays: 0, waterMl: null,
+    };
+    const evolution = {
+      today: '2026-12-17',
+      summary: {
+        from: '2026-12-11',
+        to: '2026-12-17',
+        totalDays: 7,
+        intake,
+        adherence: { compared: 0, inside: 0 },
+        weight: null,
+        waistCm: null,
+      },
+      previous: null,
+      days: [],
+      weeks: [],
+      weekdays: [],
+      meals: [],
+      weights: [],
+      weightGoal: null,
+      measurements: [],
+      nutrients: [],
+      referenceMissing: ['dateOfBirth'],
+      variety: { entries: 0, foods: 0, groups: [] },
+      expenditure: {
+        kcal: null, loggedDays: 0, missingDays: 14, weightSpanDays: 0, missingWeightDays: 14,
+      },
+      marks: [{ kind: 'weight-goal', localDay: '2026-12-17', weightKg: 80 }],
+    };
+    const { api, calls } = client([
+      [200, evolution], [200, evolution], [201, { id: 'm1' }], [204, null], [204, null],
+    ]);
+    expect((await api.nutritionEvolution('tok', { days: 7 })).summary.totalDays).toBe(7);
+    await api.nutritionEvolution('tok', { from: '2026-12-01', to: '2026-12-17' }, true);
+    await api.addTimelineNote('tok', { localDay: '2026-12-17', text: 'Viagem' });
+    await api.removeTimelineNote('tok', 'm1');
+    await api.setWeightGoal('tok', null);
+    expect(calls.map(({ method, url }) => (
+      `${method} ${url.replace('http://api.test/v1/app/nutrition/', '')}`
+    ))).toEqual([
+      'GET evolution?days=7',
+      'GET evolution?from=2026-12-01&to=2026-12-17&compare=1',
+      'POST marks',
+      'DELETE marks/m1',
+      'PUT goals',
+    ]);
+    expect(calls.at(-1)!.body).toEqual({ weightKg: null });
   });
 
   it('sends the operator token to the admin food routes', async () => {

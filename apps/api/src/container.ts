@@ -72,6 +72,7 @@ import GroupProductsController from './group-products-controller';
 import InventoryController from './inventory-controller';
 import NutritionController from './nutrition-controller';
 import NutritionDayController from './nutrition-day-controller';
+import NutritionEvolutionController from './nutrition-evolution-controller';
 import NutritionServices from './nutrition-services';
 import ScheduleController from './schedule-controller';
 import ProgressController from './progress-controller';
@@ -505,6 +506,9 @@ export default class Container {
     const nutritionDay = new NutritionDayController({
       services: nutritionServices, accountOf: nutritionCaller, logs: nutritionLogs,
     });
+    const evolution = new NutritionEvolutionController({
+      services: nutritionServices, accountOf: nutritionCaller,
+    });
     this.router = new Router()
       .add('GET', '/v1/health', () => health.get())
       .add('POST', appAuthPaths.signUp, (request) => auth.signUp(request))
@@ -755,6 +759,9 @@ export default class Container {
       .add('POST', trainingPaths.jobDrafts, (request) => training.sweepDrafts(request))
       .add('GET', nutritionPaths.memberFoods, (request) => nutrition.foods(request))
       .add('GET', nutritionPaths.memberDay, (request) => nutritionDay.day(request))
+      .add('GET', nutritionPaths.memberEvolution, (request) => evolution.view(request))
+      .add('POST', nutritionPaths.memberMarks, (request) => evolution.addNote(request))
+      .add('DELETE', nutritionPaths.memberMark, (request) => evolution.removeNote(request))
       .add('POST', nutritionPaths.memberMeals, (request) => nutritionDay.logMeal(request))
       .add('POST', nutritionPaths.memberDiaryCopies, (request) => nutritionDay.copy(request))
       .add('GET', nutritionPaths.memberShelf, (request) => nutritionDay.shelf(request))

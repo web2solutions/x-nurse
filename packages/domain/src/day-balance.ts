@@ -1,3 +1,4 @@
+import BlankMinerals from './blank-minerals';
 import {
   macroNutrientKeys, nutrientKeys, type LoggedNutrientKey, type LoggedNutrientValues,
 } from './food';
@@ -68,7 +69,9 @@ export default class DayBalance {
   #known(key: LoggedNutrientKey): number[] {
     return this.#entries.flatMap((entry) => {
       const value = entry[key];
-      return value === null || value === undefined ? [] : [value];
+      return value === null || value === undefined || BlankMinerals.isUnknown(entry, key)
+        ? []
+        : [value];
     });
   }
 

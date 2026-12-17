@@ -12,6 +12,7 @@ export const nutritionMemberCollections = [
   'saved-meal',
   'water-entry',
   'nutrition-goals',
+  'timeline-mark',
 ] as const;
 
 /**
