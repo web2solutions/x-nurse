@@ -169,7 +169,8 @@ test('AC-024.1 the seed publishes SARMs and supplies, and the public stack keeps
     const linked = page.getByRole('link', { name: sarmName });
     await expect(linked).toBeVisible();
     expect(await linked.getAttribute('href')).toContain(`/sarms/${sarmSlug}`);
-    await expect(page.getByText(absentName)).toBeVisible();
+    // The wave-3 tower stage also names the member; the body text is the exact match.
+    await expect(page.getByText(absentName, { exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: absentName })).toHaveCount(0);
 
     // The public API read agrees: the linked member carries the product type.
