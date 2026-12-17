@@ -3,7 +3,7 @@ import type { Product } from './catalog';
 import {
   durationProp, rhythm, timedForms, timedProp,
 } from './compound-scenes';
-import { domainGuides } from './domain-guides';
+import { domainGuides, hasWorld } from './domain-guides';
 
 /** Four weeks: the vial of a card is full at the longest half-life a catalog can hold. */
 const FULL_HOURS = 24 * 24;
@@ -14,7 +14,8 @@ const FULL_HOURS = 24 * 24;
  * object of its own or the item does not publish what its object shows.
  */
 export function cardProp(product: Product): Prop | null {
-  const { color } = domainGuides[product.type as 'steroid'] ?? { color: '' };
+  if (!hasWorld(product.type)) return null;
+  const { color } = domainGuides[product.type];
   if (product.type === 'steroid' || product.type === 'SARM') {
     const form = timedForms([product]).at(-1);
     if (!form) return null;

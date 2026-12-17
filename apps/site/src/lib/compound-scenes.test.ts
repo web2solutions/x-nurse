@@ -65,7 +65,7 @@ describe('compound scenes (005/FR-028, FR-029)', () => {
     const form = (high: number) => ({ form: null, low: high, high });
     expect(horizonOf('dial', [form(44)])).toBe(23);
     expect(horizonOf('ampoule', [form(9)])).toBe(48);
-    expect(horizonOf('ampoule', [form(576)])).toBe(672);
+    expect(horizonOf('ampoule', [form(576)])).toBe(2304);
     expect(horizonOf('ampoule', [])).toBe(24);
   });
 

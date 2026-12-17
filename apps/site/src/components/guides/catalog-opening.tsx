@@ -1,10 +1,9 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { cn } from '@x-nurse/ui';
-import type { Product, ProductType } from '../../lib/catalog';
+import type { Product } from '../../lib/catalog';
 import { durationProp, timedForms, timedProp } from '../../lib/compound-scenes';
-import { domainGuides, drawnChains } from '../../lib/domain-guides';
-import type { DomainKind } from '../../lib/home-domains';
+import { domainGuides, drawnChains, type WorldType } from '../../lib/domain-guides';
 import { objectives, type ObjectiveKey } from '../../lib/objectives';
 import { FigureList, type FigureEntry } from './figure-list';
 import { OpeningFrame } from './guide-frame';
@@ -90,9 +89,6 @@ const cabinet = ({ list }: Opening): ReactNode => (list.length ? (
   />
 ) : null);
 
-/** The product types with a world of their own; each one is also a domain. */
-type WorldType = Extract<ProductType, DomainKind>;
-
 const openings: Record<WorldType, (opening: Opening) => ReactNode> = {
   peptide: ({ list }) => {
     const chains = drawnChains(list);
@@ -103,9 +99,6 @@ const openings: Record<WorldType, (opening: Opening) => ReactNode> = {
   supplement: shelf,
   supply: cabinet,
 };
-
-/** True when the list of this type has its own opening (005/FR-029). */
-export const hasOpening = (type: ProductType): type is WorldType => type in openings;
 
 /** The opening of one catalog list: its color, its count, and the scene of the result shown. */
 export function CatalogOpening({

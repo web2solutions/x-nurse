@@ -63,7 +63,7 @@ export function durationProp(form: HalfLife, longest: number, color: string): Pr
 export function horizonOf(figure: 'ampoule' | 'dial', forms: readonly HalfLife[]): number {
   if (figure === 'dial') return DAY - 1;
   const longest = Math.max(0, ...forms.map(({ high }) => high));
-  return Math.min(28, Math.max(1, Math.ceil((longest * 4) / DAY))) * DAY;
+  return Math.max(1, Math.ceil((longest * 4) / DAY)) * DAY;
 }
 
 const timesADay: Record<string, number> = {
