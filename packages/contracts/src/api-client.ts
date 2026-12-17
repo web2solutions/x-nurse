@@ -319,6 +319,21 @@ import {
   type SettingsPatchInput,
   type SettingsView,
   type TargetView,
+  diaryCopyResultSchema,
+  foodShelfSchema,
+  nutritionDaySchema,
+  shelfFoodSchema,
+  type DiaryCopyInput,
+  type DiaryCopyResult,
+  type DiaryEditInput,
+  type FavoriteInput,
+  type FoodShelfView,
+  type MealLogInput,
+  type NutritionDayView,
+  type OwnFoodInput,
+  type SavedMealInput,
+  type ShelfFood,
+  type WaterInput,
 } from './nutrition';
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
@@ -1563,8 +1578,9 @@ export default class ApiClient {
   // Nutrition routes (008): member diary, target, settings, measurements, and profile.
 
   /** Member food search by name or alias (008/FR-013, T-104). */
-  async nutritionFoods(token: string, query: string): Promise<FoodView[]> {
-    const url = `${nutritionPaths.memberFoods}?q=${encodeURIComponent(query)}`;
+  async nutritionFoods(token: string, query: string, category?: string): Promise<FoodView[]> {
+    const within = category === undefined ? '' : `&category=${encodeURIComponent(category)}`;
+    const url = `${nutritionPaths.memberFoods}?q=${encodeURIComponent(query)}${within}`;
     return foodListSchema.parse(await this.#get(url, token)).foods;
   }
 
@@ -1579,15 +1595,86 @@ export default class ApiClient {
     return diaryEntryViewSchema.parse(body);
   }
 
-  async editDiaryEntry(token: string, id: string, grams: number): Promise<DiaryEntryView> {
+  async editDiaryEntry(
+    token: string,
+    id: string,
+    edit: DiaryEditInput,
+  ): Promise<DiaryEntryView> {
     const path = nutritionPath(nutritionPaths.memberDiaryEntry, { id });
-    const body = await this.#post(path, { grams }, ApiClient.#bearer(token), 'PATCH');
+    const body = await this.#post(path, edit, ApiClient.#bearer(token), 'PATCH');
     return diaryEntryViewSchema.parse(body);
   }
 
-  async deleteDiaryEntry(token: string, id: string): Promise<void> {
+  async deleteDiaryEntry(token: string, id: string, keepalive = false): Promise<void> {
     const path = nutritionPath(nutritionPaths.memberDiaryEntry, { id });
+    await this.#call(path, {
+      method: 'DELETE',
+      headers: { accept: 'application/json', ...ApiClient.#bearer(token) },
+      keepalive,
+    });
+  }
+
+  /** One day with its target, balance, water, and week (014/FR-005). */
+  async nutritionDay(token: string, day?: string): Promise<NutritionDayView> {
+    const suffix = day === undefined ? '' : `?day=${encodeURIComponent(day)}`;
+    return nutritionDaySchema.parse(await this.#get(`${nutritionPaths.memberDay}${suffix}`, token));
+  }
+
+  /** Every food of a meal in one step (014/FR-002). */
+  async logMeal(token: string, input: MealLogInput): Promise<DiaryEntryView[]> {
+    const body = await this.#post(nutritionPaths.memberMeals, input, ApiClient.#bearer(token));
+    return diaryListSchema.parse(body).entries;
+  }
+
+  async copyDiary(token: string, input: DiaryCopyInput): Promise<DiaryCopyResult> {
+    return diaryCopyResultSchema.parse(
+      await this.#post(nutritionPaths.memberDiaryCopies, input, ApiClient.#bearer(token)),
+    );
+  }
+
+  async foodShelf(token: string): Promise<FoodShelfView> {
+    return foodShelfSchema.parse(await this.#get(nutritionPaths.memberShelf, token));
+  }
+
+  /** Writes a new own food, or replaces the one the id names (014/FR-012). */
+  async saveOwnFood(token: string, input: OwnFoodInput, id?: string): Promise<ShelfFood> {
+    const path = id === undefined
+      ? nutritionPaths.memberOwnFoods
+      : nutritionPath(nutritionPaths.memberOwnFood, { id });
+    return shelfFoodSchema.parse(
+      await this.#post(path, input, ApiClient.#bearer(token), id === undefined ? 'POST' : 'PUT'),
+    );
+  }
+
+  async deleteOwnFood(token: string, id: string): Promise<void> {
+    const path = nutritionPath(nutritionPaths.memberOwnFood, { id });
     await this.#post(path, {}, ApiClient.#bearer(token), 'DELETE');
+  }
+
+  async setFavoriteFood(token: string, input: FavoriteInput): Promise<void> {
+    await this.#post(nutritionPaths.memberFavorites, input, ApiClient.#bearer(token), 'PUT');
+  }
+
+  async saveMeal(token: string, input: SavedMealInput): Promise<void> {
+    await this.#post(nutritionPaths.memberSavedMeals, input, ApiClient.#bearer(token));
+  }
+
+  async deleteSavedMeal(token: string, id: string): Promise<void> {
+    const path = nutritionPath(nutritionPaths.memberSavedMeal, { id });
+    await this.#post(path, {}, ApiClient.#bearer(token), 'DELETE');
+  }
+
+  async addWater(token: string, input: WaterInput): Promise<void> {
+    await this.#post(nutritionPaths.memberWater, input, ApiClient.#bearer(token));
+  }
+
+  async removeWater(token: string, id: string): Promise<void> {
+    const path = nutritionPath(nutritionPaths.memberWaterEntry, { id });
+    await this.#post(path, {}, ApiClient.#bearer(token), 'DELETE');
+  }
+
+  async setWaterGoal(token: string, waterMl: number | null): Promise<void> {
+    await this.#post(nutritionPaths.memberGoals, { waterMl }, ApiClient.#bearer(token), 'PUT');
   }
 
   /** The owner diary read of 008/FR-015, denied while the share flag is off. */

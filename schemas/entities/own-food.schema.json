@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/own-food.schema.json",
+  "title": "Own food",
+  "description": "A food the member copied from a label. Private to the account (014/FR-012).",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "own-food",
+    "source": "014-nutrition-follow-up FR-012, FR-015",
+    "area": "progress"
+  },
+  "x-relations": [
+    {
+      "name": "member",
+      "target": "member",
+      "cardinality": "exactly-one",
+      "rule": "Member. Only that account reads and writes it"
+    }
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "maxLength": 120,
+      "description": "Name, up to 120 characters",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Name, up to 120 characters (014/FR-012)"
+      }
+    },
+    "brand": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Brand, up to 80 characters",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Brand, up to 80 characters (014/FR-012)"
+      }
+    },
+    "portionGrams": {
+      "type": "number",
+      "description": "Label portion",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Label portion (014/FR-012)",
+        "unit": "g"
+      }
+    },
+    "per100": {
+      "type": "object",
+      "description": "Nutrients per 100 g, computed from the label portion. An unknown nutrient is absent",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Nutrients per 100 g, computed from the label portion. An unknown nutrient is absent (014/FR-012)"
+      }
+    }
+  },
+  "required": [
+    "name",
+    "portionGrams",
+    "per100"
+  ]
+}

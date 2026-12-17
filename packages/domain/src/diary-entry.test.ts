@@ -90,8 +90,12 @@ describe('DiaryEntry (008/FR-003, FR-004, T-005)', () => {
       memberId: 'member-1',
       localDay: '2026-12-06',
       foodId: 'food-1',
+      ownFoodId: null,
+      foodName: 'Frango',
       grams: 150,
       nutrients: { calories: 150, protein: 30 },
+      mealSlot: null,
+      eatenAt: null,
     });
     expect(entry.memberId).toBe('member-1');
     expect(entry.grams).toBe(150);

@@ -24,7 +24,7 @@ export const formulaLabels: Record<string, string> = {
 export function NutritionNav() {
   const { pathname } = useLocation();
   const items = [
-    { href: '/nutricao', label: 'Diário' },
+    { href: '/nutricao', label: 'Hoje' },
     { href: '/nutricao/meta', label: 'Meta' },
     { href: '/nutricao/medidas', label: 'Medidas' },
     { href: '/nutricao/ajustes', label: 'Ajustes' },

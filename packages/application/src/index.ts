@@ -106,8 +106,22 @@ export type { InjectionSiteRefusal, InjectionSiteRefused, InjectionSiteResult } 
 export type {
   InjectionSiteRecord, InjectionSiteScope, InjectionSiteStore,
 } from './injection-site-ports';
-export { default as LogDiaryEntry } from './log-diary-entry';
-export type { DiaryEntryStore, DiaryFoodReader, LogResult } from './log-diary-entry';
+export { default as LogMeal } from './log-meal';
+export type {
+  CatalogLinkWriter, DiaryEntryStore, LoggedEntry, LogMealResult, MealItem,
+} from './log-meal';
+export { default as LoggableFoods } from './loggable-foods';
+export type { DiaryFoodReader, FoodRef, OwnFoodReader } from './loggable-foods';
+export { default as NutritionDay } from './nutrition-day';
+export type {
+  CopyResult, DayDiaryStore, NutritionDayView, RecordedTarget, RecordedTargetStore, WaterDay,
+  WaterStore, WeekDay,
+} from './nutrition-day';
+export { default as FoodShelf } from './food-shelf';
+export type {
+  FoodShelfStore, LabelInput, OwnFoodResult, RecentFood, RecentFoodStore, SavedMeal,
+  SavedMealItem, SavedMealView, ShelfFood, ShelfView,
+} from './food-shelf';
 export { default as ManageFoodCatalog } from './manage-food-catalog';
 export type {
   CatalogActor, CatalogWriteResult, FoodCatalogStore, FoodDraft,
@@ -302,6 +316,7 @@ export type {
   NutritionWeightPort,
   SettingsOutcome,
   TargetComputation,
+  WeightReading,
 } from './nutrition-member';
 export {
   CloseAccount,

@@ -387,6 +387,230 @@ describe('nutrition routes (008/T-103)', () => {
     }
   }, 120_000);
 
+  it('follows a nutrition day: target, meals, copy, water, and shelf (014)', async () => {
+    const rig = await startRig();
+    const call = callerOf(rig.base);
+    const day = today();
+    const back = (days: number): string => (
+      new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10)
+    );
+    try {
+      const token = await member(call, rig.sent, 'dia@example.com');
+      const other = await member(call, rig.sent, 'outra@example.com');
+      const rice = await seedFood(rig.database);
+      const root = '/v1/app/nutrition';
+      const read = async (path: string, as = token) => {
+        const answer = await call('GET', `${root}/${path}`, as);
+        expect(answer.status, path).toBe(200);
+        return await answer.json() as Record<string, any>;
+      };
+      const send = async (method: string, path: string, body: unknown, status: number) => {
+        const answer = await call(method, `${root}/${path}`, token, body);
+        expect(answer.status, `${method} ${path}`).toBe(status);
+        return status === 204 ? {} : await answer.json() as Record<string, any>;
+      };
+
+      // Without the inputs the day names what is missing and invents no target.
+      const empty = await read('day');
+      expect(empty).toMatchObject({
+        localDay: day,
+        today: day,
+        entries: [],
+        target: null,
+        left: null,
+        weight: null,
+        water: { totalMl: 0, goalMl: null, lastId: null },
+      });
+      expect(empty.missing).toContain('weight');
+      expect(empty.week).toHaveLength(7);
+
+      await send('PUT', 'profile', {
+        biologicalSex: 'male', birthDay: '1996-01-15', heightCm: 180, activity: 'sedentary',
+      }, 200);
+      await new PostgresWeightStore(rig.database).upsert(accountId(token), back(3), 80, new Date());
+      const ready = await read('day');
+      expect(ready.missing).toEqual([]);
+      expect(ready.weight).toEqual({ weightKg: 80, localDay: back(3), source: 'training' });
+      expect(ready.target.effectiveDay).toBe(day);
+      expect(ready.left).toMatchObject({ calories: ready.target.calories });
+      // The target starts today; an earlier day has none (014/FR-006).
+      expect((await read(`day?day=${back(1)}`)).target).toBeNull();
+
+      const barra = await send('POST', 'own-foods', {
+        name: 'Barra',
+        brand: null,
+        portionGrams: 40,
+        values: {
+          calories: 160,
+          protein: 12,
+          carbohydrate: 16,
+          fat: 6,
+          fiber: 4,
+          sodium: 100,
+          calcium: null,
+        },
+      }, 201);
+      expect(barra.per100).toMatchObject({ calories: 400, fiber: 10, sodium: 250 });
+
+      // Two foods at yesterday's lunch, together.
+      const lunch = {
+        localDay: back(1),
+        mealSlot: 'lunch',
+        eatenAt: '12:30',
+        items: [
+          {
+            foodId: rice, ownFoodId: null, quantity: 150, unit: 'g',
+          },
+          {
+            foodId: null, ownFoodId: barra.ownFoodId, quantity: 1, unit: 'unit',
+          },
+        ],
+      };
+      expect((await send('POST', 'diary/meals', lunch, 201)).entries).toHaveLength(2);
+      const yesterday = await read(`day?day=${back(1)}`);
+      expect(yesterday.consumed.calories).toBe(355);
+      expect(yesterday.nutrients).toContainEqual({
+        key: 'fiber', unit: 'g', total: 4, known: 1, foods: 2,
+      });
+      // One wrong item keeps the whole meal out.
+      const broken = {
+        ...lunch, items: [lunch.items[0], { ...lunch.items[1], ownFoodId: MISSING_ID }],
+      };
+      expect(await send('POST', 'diary/meals', broken, 404)).toMatchObject({ fields: ['items.1'] });
+      await rig.database.query('UPDATE foods SET serving_marked_default = true');
+      const unmeasured = { ...lunch, items: [{ ...lunch.items[0], unit: 'scoop' }] };
+      expect((await send('POST', 'diary/meals', unmeasured, 400)).fields).toContain('items.0');
+      expect((await read(`day?day=${back(1)}`)).entries).toHaveLength(2);
+
+      // Repeating yesterday's lunch today.
+      expect((await read('day')).previous).toEqual({ lunch: back(1) });
+      const copied = { fromDay: back(1), toDay: day, mealSlot: 'lunch' };
+      expect(await send('POST', 'diary/copies', copied, 201)).toEqual({ logged: 2, skipped: [] });
+      const now = await read('day');
+      expect(now.consumed.calories).toBe(355);
+      expect(now.left.calories).toBe(now.target.calories - 355);
+      expect(now.week.find((one: { localDay: string }) => one.localDay === day)).toEqual({
+        localDay: day, calories: 355, targetCalories: now.target.calories,
+      });
+      expect(await send('POST', 'diary/copies', { ...copied, mealSlot: 'supper' }, 400))
+        .toMatchObject({ fields: ['nothing-to-copy'] });
+
+      // No route writes to a day that has not come.
+      const tomorrow = back(-1);
+      expect((await call('GET', `${root}/day?day=${tomorrow}`, token)).status).toBe(400);
+      expect((await call('GET', `${root}/day?day=ontem`, token)).status).toBe(400);
+      await send('POST', 'diary/meals', { ...lunch, localDay: tomorrow }, 400);
+      await send('POST', 'diary/copies', { ...copied, toDay: tomorrow }, 400);
+      await send('POST', 'water', { localDay: tomorrow, millilitres: 250 }, 400);
+
+      // Moving an entry to another meal keeps its portion.
+      const moved = await send('PATCH', `diary/${now.entries[0].id}`, {
+        mealSlot: 'dinner', eatenAt: null,
+      }, 200);
+      expect(moved).toMatchObject({ mealSlot: 'dinner', eatenAt: null, grams: 150 });
+
+      // Water and its goal.
+      await send('PUT', 'goals', { waterMl: 2500 }, 204);
+      await send('POST', 'water', { localDay: day, millilitres: 250 }, 204);
+      const { water } = await read('day');
+      expect(water).toMatchObject({ totalMl: 250, goalMl: 2500 });
+      expect((await call('DELETE', `${root}/water/${water.lastId}`, other)).status).toBe(404);
+      await send('DELETE', `water/${water.lastId}`, undefined, 204);
+      await send('DELETE', 'water/nope', undefined, 404);
+      expect((await read('day')).water.totalMl).toBe(0);
+
+      // The shelf: recent, favorites, saved meals, own foods.
+      const ref = { foodId: rice, ownFoodId: null };
+      const ownRef = { foodId: null, ownFoodId: barra.ownFoodId };
+      await send('PUT', 'favorites', { ...ref, favorite: true }, 204);
+      await send('PUT', 'favorites', { ...ownRef, favorite: true }, 204);
+      await send('PUT', 'favorites', { foodId: MISSING_ID, ownFoodId: null, favorite: true }, 404);
+      await send('PUT', 'favorites', { foodId: null, ownFoodId: MISSING_ID, favorite: true }, 404);
+      const saved = await send('POST', 'saved-meals', {
+        name: 'Almoço de sempre', items: [{ ...ref, grams: 150 }, { ...ownRef, grams: 40 }],
+      }, 201);
+      await send('POST', 'saved-meals', {
+        name: 'Nada', items: [{ foodId: MISSING_ID, ownFoodId: null, grams: 1 }],
+      }, 404);
+      const shelf = await read('shelf');
+      expect(shelf.recent.map((one: { grams: number }) => one.grams).sort()).toEqual([150, 40]);
+      expect(shelf.favorites).toHaveLength(2);
+      expect(shelf.savedMeals[0]).toMatchObject({
+        id: saved.id, items: [{ foodName: 'Arroz branco', grams: 150 }, { foodName: 'Barra' }],
+      });
+      expect(shelf.ownFoods[0]).toMatchObject({ name: 'Barra', serving: { unit: 'unit', grams: 40 } });
+      expect((await read('shelf', other))).toEqual({
+        recent: [], favorites: [], savedMeals: [], ownFoods: [],
+      });
+
+      // Editing an own food changes the next entry, never a logged one.
+      const label = {
+        name: 'Barra',
+        brand: 'Marca',
+        portionGrams: 50,
+        values: {
+          calories: 100,
+          protein: 5,
+          carbohydrate: 10,
+          fat: 4,
+          fiber: null,
+          sodium: null,
+          calcium: null,
+        },
+      };
+      await send('PUT', `own-foods/${barra.ownFoodId}`, label, 200);
+      await send('PUT', `own-foods/${MISSING_ID}`, label, 404);
+      await send('PUT', 'own-foods/nope', label, 404);
+      expect(await send('POST', 'own-foods', { ...label, portionGrams: 10 }, 400))
+        .toMatchObject({ fields: ['macros-over-portion'] });
+      expect((await read(`day?day=${back(1)}`)).consumed.calories).toBe(355);
+
+      // The export holds it all; then a retired food is skipped by name on a copy.
+      const exported = await read('export');
+      expect(exported).toMatchObject({
+        waterGoalMl: 2500, ownFoods: [{ name: 'Barra' }], savedMeals: [{ name: 'Almoço de sempre' }],
+      });
+      expect(exported.favorites).toHaveLength(2);
+      expect(exported.targets).toHaveLength(1);
+      await rig.database.query('UPDATE foods SET retired = true');
+      const shrunk = await read('shelf');
+      expect(shrunk.favorites).toHaveLength(1);
+      expect(shrunk.recent).toHaveLength(1);
+      expect(shrunk.savedMeals[0].items[0]).toMatchObject({ foodName: 'Arroz branco', food: null });
+      expect(await send('POST', 'diary/copies', { ...copied, mealSlot: null }, 201))
+        .toEqual({ logged: 1, skipped: ['Arroz branco'] });
+      await send('DELETE', `own-foods/${barra.ownFoodId}`, undefined, 204);
+      expect(await send('POST', 'diary/copies', copied, 201))
+        .toEqual({ logged: 0, skipped: ['Arroz branco', 'Barra'] });
+      // The history keeps the names of foods that are gone (014/FR-004).
+      const kept = (await read(`day?day=${back(1)}`)).entries as { foodName: string }[];
+      expect(kept.map((one) => one.foodName)).toEqual(['Arroz branco', 'Barra']);
+      await send('DELETE', `saved-meals/${saved.id}`, undefined, 204);
+
+      // A new goal changes today and not the days before (014/FR-006).
+      await rig.database.query(
+        `UPDATE recorded_targets SET effective_day = '${back(1)}'`,
+      );
+      await send('PUT', 'settings', { goal: 'lose-fat' }, 200);
+      expect((await read(`day?day=${back(1)}`)).target.calories).toBe(ready.target.calories);
+      expect((await read('day')).target.calories).toBeLessThan(ready.target.calories);
+
+      await send('DELETE', 'data', undefined, 204);
+      const gone = await read('export');
+      expect(gone).toMatchObject({
+        diary: [],
+        ownFoods: [],
+        favorites: [],
+        savedMeals: [],
+        water: [],
+        waterGoalMl: null,
+        targets: [],
+      });
+    } finally {
+      await stopRig(rig);
+    }
+  }, 120_000);
+
   it('answers 401 to anonymous calls and 400 to bad bodies on every member route', async () => {
     const rig = await startRig();
     const call = callerOf(rig.base);
@@ -411,6 +635,19 @@ describe('nutrition routes (008/T-103)', () => {
         ['GET', '/v1/app/nutrition/body-fat'],
         ['GET', '/v1/app/nutrition/export'],
         ['DELETE', '/v1/app/nutrition/data'],
+        ['GET', '/v1/app/nutrition/day'],
+        ['POST', '/v1/app/nutrition/diary/meals', {}],
+        ['POST', '/v1/app/nutrition/diary/copies', {}],
+        ['GET', '/v1/app/nutrition/shelf'],
+        ['POST', '/v1/app/nutrition/own-foods', {}],
+        ['PUT', `/v1/app/nutrition/own-foods/${MISSING_ID}`, {}],
+        ['DELETE', `/v1/app/nutrition/own-foods/${MISSING_ID}`],
+        ['PUT', '/v1/app/nutrition/favorites', {}],
+        ['POST', '/v1/app/nutrition/saved-meals', {}],
+        ['DELETE', `/v1/app/nutrition/saved-meals/${MISSING_ID}`],
+        ['POST', '/v1/app/nutrition/water', {}],
+        ['DELETE', `/v1/app/nutrition/water/${MISSING_ID}`],
+        ['PUT', '/v1/app/nutrition/goals', {}],
       ];
       await routes.reduce(async (previous, [method, path, body]) => {
         await previous;
@@ -419,6 +656,12 @@ describe('nutrition routes (008/T-103)', () => {
       const badBodies: [string, string, unknown, string[]][] = [
         ['POST', '/v1/app/nutrition/diary', { foodId: MISSING_ID }, ['quantity', 'unit']],
         ['PATCH', `/v1/app/nutrition/diary/${MISSING_ID}`, { grams: 0 }, ['grams']],
+        ['PATCH', `/v1/app/nutrition/diary/${MISSING_ID}`, {}, ['']],
+        ['GET', '/v1/app/nutrition/foods?category=Nada', undefined, ['category']],
+        ['PUT', '/v1/app/nutrition/goals', { waterMl: 10 }, ['waterMl']],
+        ['PUT', '/v1/app/nutrition/favorites', {
+          foodId: MISSING_ID, ownFoodId: MISSING_ID, favorite: true,
+        }, ['']],
         ['PUT', '/v1/app/nutrition/settings', {}, ['']],
         ['PUT', '/v1/app/nutrition/settings', { factor: -1 }, ['factor']],
         ['PUT', '/v1/app/nutrition/profile', { biologicalSex: 'nope' },
@@ -604,7 +847,7 @@ describe('nutrition routes (008/T-103)', () => {
 
       const diary = await call('GET', '/v1/app/nutrition/diary', token);
       expect((await diary.json() as { entries: { foodName: string | null }[] })
-        .entries[0]?.foodName).toBeNull();
+        .entries[0]?.foodName).toBe('Arroz branco');
     } finally {
       await stopRig(rig);
     }

@@ -1,0 +1,125 @@
+import {
+  useCallback, useEffect, useRef, useState,
+} from 'react';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { DiaryEntryView } from '@x-nurse/contracts';
+import { TOAST_TTL_MS, Toasts } from '@x-nurse/ui';
+import { api } from '../../api';
+import { useToken } from '../training-hooks';
+import { failureText, type BasketItem } from './amounts';
+
+const keys = { day: ['nutrition-day'], shelf: ['nutrition-shelf'] } as const;
+
+/** The open day, read from one route (014/FR-005). */
+export function useNutritionDay(day: string | undefined) {
+  const token = useToken();
+  return useQuery({
+    queryKey: [...keys.day, token, day ?? 'today'],
+    queryFn: () => api.nutritionDay(token, day),
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Recent foods, favorites, saved meals, and own foods (014/FR-011). */
+export function useFoodShelf() {
+  const token = useToken();
+  return useQuery({ queryKey: [...keys.shelf, token], queryFn: () => api.foodShelf(token) });
+}
+
+export type Run = (
+  action: (token: string) => Promise<string | void>,
+  items?: readonly BasketItem[],
+) => Promise<string | null>;
+
+/**
+ * Every write of the nutrition screens. It answers null when it was saved and the reason when
+ * it was not, and a text returned by the action becomes the notice of what changed.
+ */
+export function useRun(toasts: Toasts): { run: Run; busy: boolean } {
+  const token = useToken();
+  const client = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  const run = useCallback<Run>(async (action, items) => {
+    setBusy(true);
+    try {
+      const done = await action(token);
+      await Promise.all([
+        client.invalidateQueries({ queryKey: keys.day }),
+        client.invalidateQueries({ queryKey: keys.shelf }),
+      ]);
+      if (done) {
+        toasts.push({ tone: 'success', title: done });
+      }
+      return null;
+    } catch (error) {
+      return failureText(error, items);
+    } finally {
+      setBusy(false);
+    }
+  }, [client, toasts, token]);
+  return { run, busy };
+}
+
+/**
+ * Deleting with six seconds to undo (014/FR-014). The entry leaves the screen at once and the
+ * server only after the time passes. Leaving the page keeps the deletion the member asked for.
+ */
+export function useUndoableDelete(toasts: Toasts) {
+  const token = useToken();
+  const client = useQueryClient();
+  const [gone, setGone] = useState<ReadonlySet<string>>(new Set());
+  const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+
+  const restore = useCallback((id: string) => {
+    setGone((current) => new Set([...current].filter((one) => one !== id)));
+  }, []);
+
+  const commit = useCallback(async (id: string, leaving = false) => {
+    clearTimeout(timers.current.get(id));
+    timers.current.delete(id);
+    try {
+      await api.deleteDiaryEntry(token, id, leaving);
+      await client.invalidateQueries({ queryKey: keys.day });
+    } catch {
+      toasts.push({ tone: 'failure', title: 'O alimento não foi excluído. Tente de novo.' });
+    }
+    restore(id);
+  }, [client, restore, toasts, token]);
+
+  const commitRef = useRef(commit);
+  commitRef.current = commit;
+  useEffect(() => {
+    const pending = timers.current;
+    const flush = () => [...pending.keys()].forEach((id) => {
+      commitRef.current(id, true).catch(() => undefined);
+    });
+    window.addEventListener('pagehide', flush);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      flush();
+    };
+  }, []);
+
+  const remove = useCallback((entry: DiaryEntryView) => {
+    setGone((current) => new Set([...current, entry.id]));
+    timers.current.set(entry.id, setTimeout(() => {
+      commitRef.current(entry.id).catch(() => undefined);
+    }, TOAST_TTL_MS + 200));
+    toasts.push({
+      title: `${entry.foodName ?? 'Alimento'} excluído`,
+      action: {
+        label: 'Desfazer',
+        run: () => {
+          const timer = timers.current.get(entry.id);
+          if (timer !== undefined) {
+            clearTimeout(timer);
+            timers.current.delete(entry.id);
+            restore(entry.id);
+          }
+        },
+      },
+    });
+  }, [restore, toasts]);
+
+  return { gone, remove };
+}

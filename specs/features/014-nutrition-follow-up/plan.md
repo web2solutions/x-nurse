@@ -1,0 +1,117 @@
+# Plan 014: Nutrition follow-up
+
+- **Spec:** [spec.md](spec.md)
+- **Status:** Approved
+- **Author:** Claude Code for Eduardo Almeida
+- **Last updated:** 2026-12-17
+
+This plan covers delivery 1 in two pull requests: the day (FR-001 to FR-015) and the evolution
+(FR-020 to FR-029). Deliveries 2 and 3 extend it before their pull requests start.
+
+## 1. Constitution check
+
+| Principle | Status | Notes |
+| --- | --- | --- |
+| I. Spec first | Pass | Spec 014 and the amendments of 008 were approved with the owner's plan of 2026-12-17 |
+| II. Spec is source of truth | Pass | Nothing here goes beyond spec 014 |
+| III. Testable requirements | Pass | One Playwright test per acceptance criterion |
+| IV. Traceability | Pass | Tests and commits name `014/FR-xxx` and `014/AC-xxx.x` |
+| V. Explicit uncertainty | Pass | Collagen has no proven unit and is not shown |
+| VI. Health data is sensitive | Pass | Section 6 |
+| VII. Simplicity | Pass | No new dependency; charts are SVG with a table |
+| VIII. Decisions are recorded | Pass | Decision 0027 |
+| IX. Public artifacts stay neutral | Pass | The name guard runs on every push |
+
+## 2. Approach
+
+The diary stays the one record of what was eaten. An entry gains the meal, the time, the name
+the food had, and the member's own food. `LogMeal` writes one or many entries in one
+transaction and replaces the single-food use case of 008.
+
+`NutritionDay` answers everything the day screen shows in one request: entries, consumed,
+target, balance, weight, other nutrients with coverage, water, and the week. It reads in
+sequence, so a screen holds one connection of the pool at a time. `FoodShelf` answers what the
+member can pick from. Both find foods through `LoggableFoods`, which reads the shared catalog
+as the member and the own foods of the account.
+
+`NutritionServices` builds the stores and the use cases once. The existing controller keeps the
+routes of 008, and `NutritionDayController` holds the routes of this spec.
+
+The web screens live in `apps/web/src/pages/nutrition/`. The Portuguese copy of these screens
+is in one file. Until delivery 2 the target, measurement, and settings screens of 008 stay
+available in the new navigation.
+
+## 3. Requirement coverage
+
+| Requirement | Design element | Test strategy |
+| --- | --- | --- |
+| FR-001, FR-002, FR-003 | `DiaryEntry`, `LogMeal`, `NutritionDay`, day screen | unit, route, e2e |
+| FR-004 | `diary_entries.food_name` with backfill | migration test, e2e |
+| FR-005 | `DayBalance`, plate | unit, e2e |
+| FR-006 | `recorded_targets`, `NutritionDay.recordTarget` | route, e2e |
+| FR-007 | `PostgresWeightStore.latestReading` | store, e2e |
+| FR-008 | `NutrientUnit` | unit, e2e |
+| FR-009 | `NutritionDay.copy` | route, e2e |
+| FR-010, FR-011, FR-012 | `FoodShelf`, `OwnFood`, logger | unit, store, route, e2e |
+| FR-013 | `water_entries`, `nutrition_goals` | store, e2e |
+| FR-014 | Delayed deletion in the web client | e2e |
+| FR-015 | Forced policies, export, deletion | migration, route, e2e |
+| FR-020 to FR-029 | Evolution route and screen, second pull request | unit, route, e2e |
+
+## 4. Data model
+
+`20261217100000-nutrition-day.cjs`:
+
+- `diary_entries`: `meal_slot`, `eaten_at`, `food_name`, `own_food_id`; `food_id` becomes
+  optional. An entry never has both foods. The names of older entries come from the catalog.
+- New, all scoped by account: `own_foods`, `recorded_targets`, `favorite_foods`, `saved_meals`,
+  `saved_meal_items`, `water_entries`, `nutrition_goals`.
+
+Deleting an own food empties the reference in the diary, which keeps the name and the nutrients,
+and removes the food from favorites and saved meals.
+
+## 5. Interfaces and contracts
+
+All under `/v1/app/nutrition`, defined in `packages/contracts/src/nutrition.ts`.
+
+| Method and path | Purpose |
+| --- | --- |
+| `GET /day?day=` | Everything of one day; without `day`, today |
+| `POST /diary/meals` | One to thirty foods into a meal |
+| `POST /diary/copies` | Copies a meal or a day; answers what was skipped |
+| `PATCH /diary/:id` | Portion, meal, or time |
+| `GET /shelf` | Recent, favorites, saved meals, own foods |
+| `POST /own-foods`, `PUT` and `DELETE /own-foods/:id` | Own foods |
+| `PUT /favorites` | Marks or unmarks a favorite |
+| `POST /saved-meals`, `DELETE /saved-meals/:id` | Saved meals |
+| `POST /water`, `DELETE /water/:id` | Water |
+| `PUT /goals` | Daily water goal |
+| `GET /foods?q=&category=` | Search without accents, within a category |
+
+A refused meal answers with the reason and `items.N`, the food that stopped it.
+
+## 6. Security and privacy
+
+Every table has a forced row-level policy on the account, and the operator role has no grant.
+The controllers take the account from the access token only. The log lines hold the action and
+the record id. The export and the deletion of 008/FR-015 cover every new table, and deleting the
+account removes the rows by cascade.
+
+## 7. Risks and mitigations
+
+| Risk | Mitigation |
+| --- | --- |
+| A new goal rewrites the history | The target is recorded by day and never recomputed (decision 0027) |
+| A total hides missing data | Each nutrient says how many foods had the value |
+| The catalog has implausible values for liver and minerals at zero | The four minerals at zero count as no data (FR-024); the correction of the source is a Linear task |
+| The deletion is lost when the page closes | The client sends the pending deletion when the page is hidden |
+| The old tests lose coverage with the new form | Each criterion of 008 keeps its test, with new steps |
+
+## 8. Decisions
+
+[0027](../../decisions/0027-nutrition-history-is-recorded.md), and 0005, 0012, 0015, 0019, 0023.
+
+## 9. Rollout
+
+The migration is additive except for the optional `food_id`. Undoing it removes the entries of
+own foods, which the earlier shape cannot hold. No feature flag.

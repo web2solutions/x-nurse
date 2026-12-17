@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/saved-meal.schema.json",
+  "title": "Saved meal",
+  "description": "Foods and grams the member keeps under a name. Deleting it does not change the diary (014/FR-010).",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "saved-meal",
+    "source": "014-nutrition-follow-up FR-010, FR-015",
+    "area": "progress"
+  },
+  "x-relations": [
+    {
+      "name": "member",
+      "target": "member",
+      "cardinality": "exactly-one",
+      "rule": "Member. Only that account reads and writes it"
+    }
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "maxLength": 80,
+      "description": "Name, up to 80 characters",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Name, up to 80 characters (014/FR-010)"
+      }
+    }
+  },
+  "required": [
+    "name"
+  ]
+}

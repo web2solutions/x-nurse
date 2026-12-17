@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/recorded-target.schema.json",
+  "title": "Recorded target",
+  "description": "The target that applies from a local day on. It is never recomputed (014/FR-006, decision 0027).",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "recorded-target",
+    "source": "014-nutrition-follow-up FR-006",
+    "area": "progress"
+  },
+  "x-relations": [
+    {
+      "name": "member",
+      "target": "member",
+      "cardinality": "exactly-one",
+      "rule": "Member. One row per member and effective day"
+    }
+  ],
+  "properties": {
+    "effectiveDay": {
+      "type": "string",
+      "format": "date",
+      "description": "First local day the target applies to",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "First local day the target applies to (014/FR-006)",
+        "unique": "One row per member and effective day"
+      }
+    },
+    "calories": {
+      "type": "integer",
+      "description": "Daily energy",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Daily energy (014/FR-006)",
+        "unit": "kcal"
+      }
+    },
+    "proteinGrams": {
+      "type": "number",
+      "description": "Daily protein",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Daily protein (014/FR-006)",
+        "unit": "g"
+      }
+    },
+    "carbohydrateGrams": {
+      "type": "number",
+      "description": "Daily carbohydrate",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Daily carbohydrate (014/FR-006)",
+        "unit": "g"
+      }
+    },
+    "fatGrams": {
+      "type": "number",
+      "description": "Daily fat",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Daily fat (014/FR-006)",
+        "unit": "g"
+      }
+    }
+  },
+  "required": [
+    "effectiveDay",
+    "calories",
+    "proteinGrams",
+    "carbohydrateGrams",
+    "fatGrams"
+  ]
+}

@@ -1,0 +1,118 @@
+import {
+  DiaryEntry, OwnFood, Portion, type Food, type MealSlot, type PortionUnit,
+} from '@x-nurse/domain';
+import type LoggableFoods from './loggable-foods';
+import type { FoodRef } from './loggable-foods';
+
+/** Persists diary entries (008/FR-003). */
+export interface DiaryEntryStore {
+  /** Writes every entry or none (014/FR-002) and answers their ids in order. */
+  append(entries: readonly DiaryEntry[]): Promise<readonly string[]>;
+}
+
+/** Writes the catalog link a Suplementos row already identifies (XNU-131). */
+export interface CatalogLinkWriter {
+  link(input: { memberId: string; foodId: string; productId: string }): Promise<void>;
+}
+
+/** One food of a meal. */
+export type MealItem = FoodRef & {
+  readonly quantity: number;
+  readonly unit: PortionUnit;
+  readonly mealSlot: MealSlot | null;
+  readonly eatenAt: string | null;
+};
+
+export type LoggedEntry = {
+  readonly id: string;
+  readonly entry: DiaryEntry;
+  /** The catalog group of the food; null for an own food or one that left the catalog. */
+  readonly category: string | null;
+};
+
+export type LogMealResult =
+  | { readonly status: 'ok'; readonly entries: readonly LoggedEntry[] }
+  | { readonly status: 'not_found'; readonly index: number }
+  | { readonly status: 'refused'; readonly index: number; readonly reason: string };
+
+/**
+ * Logs the foods of a meal in one step (014/FR-002). Every food is checked before the first
+ * write, and the store writes them together, so a meal is never half saved.
+ */
+export default class LogMeal {
+  readonly #foods: LoggableFoods;
+
+  readonly #diary: DiaryEntryStore;
+
+  readonly #links: CatalogLinkWriter | null;
+
+  constructor(deps: {
+    foods: LoggableFoods;
+    diary: DiaryEntryStore;
+    links?: CatalogLinkWriter | null;
+  }) {
+    this.#foods = deps.foods;
+    this.#diary = deps.diary;
+    this.#links = deps.links ?? null;
+  }
+
+  async log(input: {
+    memberId: string;
+    localDay: string;
+    items: readonly MealItem[];
+  }): Promise<LogMealResult> {
+    const { memberId, localDay, items } = input;
+    const foods = await this.#foods.find(memberId, items);
+    const entries: DiaryEntry[] = [];
+    for (let index = 0; index < items.length; index += 1) {
+      const item = items[index]!;
+      const food = foods[index] ?? null;
+      if (food === null) {
+        return { status: 'not_found', index };
+      }
+      const grams = Portion.toGrams(item.quantity, item.unit, food instanceof OwnFood
+        ? { sizeGrams: food.portionGrams, markedDefault: false }
+        : { sizeGrams: food.servingSizeGrams, markedDefault: food.servingMarkedDefault });
+      if (!grams.ok) {
+        return { status: 'refused', index, reason: grams.reason };
+      }
+      if (!(food instanceof OwnFood) && food.retired) {
+        return { status: 'refused', index, reason: 'food-retired' };
+      }
+      entries.push(DiaryEntry.log({
+        memberId,
+        localDay,
+        food,
+        grams: grams.grams,
+        mealSlot: item.mealSlot,
+        eatenAt: item.eatenAt,
+      }));
+    }
+    const ids = await this.#diary.append(entries);
+    await this.#link(memberId, foods);
+    return {
+      status: 'ok',
+      entries: entries.map((entry, index) => {
+        const food = foods[index]!;
+        return {
+          id: ids[index]!, entry, category: food instanceof OwnFood ? null : food.category,
+        };
+      }),
+    };
+  }
+
+  /** A Suplementos food links to the catalog only when its row names a product (XNU-131). */
+  async #link(memberId: string, foods: readonly (Food | OwnFood | null)[]): Promise<void> {
+    const links = this.#links;
+    if (links === null) {
+      return;
+    }
+    await foods.reduce(async (previous, food) => {
+      await previous;
+      if (food === null || food instanceof OwnFood || food.category !== 'Suplementos' || food.catalogProductId === null) {
+        return;
+      }
+      await links.link({ memberId, foodId: food.id, productId: food.catalogProductId });
+    }, Promise.resolve());
+  }
+}

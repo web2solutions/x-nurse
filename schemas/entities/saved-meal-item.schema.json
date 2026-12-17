@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/saved-meal-item.schema.json",
+  "title": "Saved meal item",
+  "description": "One food of a saved meal (014/FR-010).",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "saved-meal-item",
+    "source": "014-nutrition-follow-up FR-010",
+    "area": "progress"
+  },
+  "x-relations": [
+    {
+      "name": "savedMeal",
+      "target": "saved-meal",
+      "cardinality": "exactly-one",
+      "rule": "Saved meal. Deleted with it"
+    },
+    {
+      "name": "food",
+      "target": "food",
+      "cardinality": "zero-or-one",
+      "rule": "Food. Exactly one of food and own food is set"
+    },
+    {
+      "name": "ownFood",
+      "target": "own-food",
+      "cardinality": "zero-or-one",
+      "rule": "Own food. Exactly one of food and own food is set"
+    }
+  ],
+  "properties": {
+    "position": {
+      "type": "integer",
+      "description": "Order inside the meal",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Order inside the meal (014/FR-010)"
+      }
+    },
+    "foodName": {
+      "type": "string",
+      "description": "Name the food had when the meal was saved",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Name the food had when the meal was saved (014/FR-010)"
+      }
+    },
+    "grams": {
+      "type": "number",
+      "description": "Quantity",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Quantity (014/FR-010)",
+        "unit": "g"
+      }
+    }
+  },
+  "required": [
+    "position",
+    "foodName",
+    "grams"
+  ]
+}

@@ -11,7 +11,7 @@ describe('Toasts', () => {
     const id = toasts.push({ tone: 'success', title: 'Rascunho salvo.' });
     expect(id).toBe(1);
     expect(toasts.snapshot()).toEqual([{
-      id: 1, tone: 'success', title: 'Rascunho salvo.', description: '', expiresAt: now + TOAST_TTL_MS,
+      id: 1, tone: 'success', title: 'Rascunho salvo.', description: '', expiresAt: now + TOAST_TTL_MS, action: null,
     }]);
     now += 1;
     expect(toasts.nextExpiry()).toBe(now - 1 + TOAST_TTL_MS);

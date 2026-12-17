@@ -4,7 +4,6 @@ import {
   CustomerSignUp,
   DoseSchedule,
   InventoryKeeper,
-  LogDiaryEntry,
   MemberWriting,
   NutritionMember,
   ProgramImporter,
@@ -24,10 +23,8 @@ import {
   PostgresAuthStore,
   PostgresCatalogStore,
   PostgresCoachStore,
-  PostgresDiaryStore,
   PostgresExerciseStore,
   PostgresFeedStore,
-  PostgresFoodStore,
   PostgresGroupStore,
   PostgresInventoryStore,
   PostgresMeasurementStore,
@@ -44,7 +41,8 @@ import {
   SystemClock,
   UuidSource,
 } from '@x-nurse/adapters';
-import type { NutritionGoal, PortionUnit, ProfileActivity } from '@x-nurse/domain';
+import type { NutritionGoal, ProfileActivity } from '@x-nurse/domain';
+import NutritionDemo, { demoDiaryDays } from './nutrition-demo.ts';
 
 type Database = ConstructorParameters<typeof PostgresAuthStore>[0];
 
@@ -205,31 +203,6 @@ const stock = [
   { slug: 'vitamin-e', peptide: false, totalMg: 200 },
   { slug: 'magnesium-taurate', peptide: false, totalMg: 300 },
 ] as const;
-
-const meals: readonly { name: string; grams: number }[] = [
-  { name: 'Aveia', grams: 40 },
-  { name: 'Filé de Frango', grams: 150 },
-  { name: 'Arroz Branco', grams: 150 },
-  { name: 'Feijão Carioca', grams: 80 },
-  { name: 'Banana', grams: 100 },
-];
-
-/** The wider diary pool (011/FR-007): thirty days rotate over these foods, three to five
- * per day, so the diary history looks like real eating, not a repeated menu. */
-const diaryPool: readonly { name: string; grams: number }[] = [
-  { name: 'Ovo de Galinha', grams: 120 },
-  { name: 'Peito de Peru', grams: 120 },
-  { name: 'Batata Doce', grams: 180 },
-  { name: 'Brócolis', grams: 90 },
-  { name: 'Iogurte Natural', grams: 170 },
-  { name: 'Tofu', grams: 130 },
-  { name: 'Camarão', grams: 140 },
-  { name: 'Espinafre', grams: 60 },
-  { name: 'Laranja', grams: 130 },
-  { name: 'Amendoim', grams: 30 },
-  { name: 'Ricota', grams: 80 },
-  { name: 'Cenoura', grams: 70 },
-];
 
 /** Dose and time per stocked product (011/FR-007): the agenda shows complete rows and
  * Hoje has a real day of doses. Frequencies stay daily; weekly items would drift out of
@@ -418,28 +391,6 @@ async function catalogReady(database: Database): Promise<boolean> {
   return found.every((product) => product !== null);
 }
 
-async function findFoods(
-  database: Database,
-  wanted: readonly { name: string; grams: number }[],
-): Promise<{ id: string; grams: number }[]> {
-  const store = new PostgresFoodStore(database);
-  const rows = await Promise.all(wanted.map(async (meal) => {
-    const hits = await store.search(meal.name);
-    const food = hits.find((hit) => hit.namePt === meal.name);
-    return food ? { id: food.id, grams: meal.grams } : null;
-  }));
-  if (rows.some((row) => row === null)) {
-    throw new Error(`seed: the demo foods are not in the food snapshot (${
-      wanted.filter((_meal, index) => rows[index] === null).map((meal) => meal.name).join(', ')
-    }).`);
-  }
-  return rows as { id: string; grams: number }[];
-}
-
-async function mealFoods(database: Database): Promise<{ id: string; grams: number }[]> {
-  return findFoods(database, meals);
-}
-
 /** The local operators: one per role of 003 section 6.1, plus one that holds two roles. */
 export const demoOperators: readonly { email: string; roles: readonly string[] }[] = [
   { email: 'admin@x-nurse.test', roles: ['super admin'] },
@@ -517,13 +468,13 @@ export default class UsageDemo {
       return { ...empty, skipped: 'catalog' };
     }
     const vault = new HealthFieldVault(UsageDemo.#keys(env.HEALTH_FIELD_KEYS ?? ''));
-    const foods = await mealFoods(database);
-    const pool = await findFoods(database, diaryPool);
+    const diary = new NutritionDemo(database);
+    await diary.load();
     const report = { ...empty };
     const accountIds: string[] = [];
     await people.reduce(async (previous, person) => {
       await previous;
-      const counts = await this.#person(database, vault, person, foods, pool);
+      const counts = await this.#person(database, vault, person, diary);
       accountIds.push(counts.accountId);
       report.accounts += counts.accounts;
       report.items += counts.items;
@@ -847,8 +798,7 @@ export default class UsageDemo {
     database: Database,
     vault: HealthFieldVault,
     person: Person,
-    foods: { id: string; grams: number }[],
-    pool: { id: string; grams: number }[],
+    diary: NutritionDemo,
   ): Promise<Pick<DemoReport, 'accounts' | 'items' | 'meals' | 'routines'> & { accountId: string }> {
     const { account, created } = await this.#account(database, person.email);
     requireSeedStep(account.memberId !== null, `seed: ${person.email} has no member.`);
@@ -863,7 +813,7 @@ export default class UsageDemo {
     const items = await this.#stock(database, vault, customer);
     await this.#schedules(database, vault, customer);
     await this.#groupExtras(database, customer, person);
-    const loggedMeals = await this.#nutrition(database, vault, account.id, person, foods, pool);
+    const loggedMeals = await this.#nutrition(database, vault, account.id, person, diary);
     const routines = await this.#training(database, account.id, person.title);
     await this.#activity(database, vault, customer);
     await this.#trainingHistory(database, account.id);
@@ -1106,8 +1056,7 @@ export default class UsageDemo {
     vault: HealthFieldVault,
     accountId: string,
     person: Person,
-    foods: { id: string; grams: number }[],
-    pool: { id: string; grams: number }[],
+    diary: NutritionDemo,
   ): Promise<number> {
     const nutrition = new NutritionMember({
       profiles: new PostgresProfileStore(database, vault, this.#clock),
@@ -1128,42 +1077,12 @@ export default class UsageDemo {
     }
     await UsageDemo.#weightHistory(database, accountId, person);
     await UsageDemo.#measurementHistory(database, accountId, person);
-    const entries = new PostgresDiaryStore(database);
-    const diary = new LogDiaryEntry(new PostgresFoodStore(database).memberReader(), entries);
-    const today = UsageDemo.#day(this.#clock.now());
-    let loggedCount = 0;
-    const logDay = async (
-      localDay: string,
-      dayFoods: { id: string; grams: number }[],
-    ): Promise<void> => {
-      const logged = await entries.list(accountId, localDay);
-      if (logged.length > 0) {
-        return;
-      }
-      await dayFoods.reduce(async (previous, food) => {
-        await previous;
-        const result = await diary.log({
-          memberId: accountId,
-          localDay,
-          foodId: food.id,
-          quantity: food.grams,
-          unit: 'g' as PortionUnit,
-        });
-        requireSeedStep(result.status === 'ok', `seed: a demo meal was not logged (${result.status}).`);
-        loggedCount += 1;
-      }, Promise.resolve());
-    };
-    // Thirty past days, three to five foods each, rotating over the pool (011/FR-007).
-    await Array.from({ length: 30 }, (_unused, back) => back + 1).reduce(async (previous, back) => {
-      await previous;
-      const count = 3 + (back % 3);
-      const dayFoods = Array.from({ length: count }, (_unused, index) => (
-        pool[(back * 5 + index * 7) % pool.length]!
-      ));
-      await logDay(UsageDemo.#day(UsageDemo.#daysAgo(back)), dayFoods);
-    }, Promise.resolve());
-    await logDay(today, foods);
-    return loggedCount;
+    return diary.fill({
+      accountId,
+      member: nutrition,
+      days: person === people[0] ? demoDiaryDays.first : demoDiaryDays.other,
+      dayOf: (back) => UsageDemo.#day(UsageDemo.#daysAgo(back)),
+    });
   }
 
   /** Ninety days of weight (011/FR-007): a gentle trend toward the goal plus a small

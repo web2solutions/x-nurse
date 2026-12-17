@@ -89,6 +89,14 @@ const expectedIds = [
   'diary-entry',
   'nutrition-settings',
   'measurement',
+  // 014: the nutrition follow-up.
+  'recorded-target',
+  'own-food',
+  'favorite-food',
+  'saved-meal',
+  'saved-meal-item',
+  'water-entry',
+  'nutrition-goals',
   // 007/T-029: training entities of spec 007, written before any training row is persisted.
   'program',
   'program-day',

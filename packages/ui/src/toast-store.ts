@@ -1,5 +1,8 @@
 export type ToastTone = 'info' | 'success' | 'failure';
 
+/** One thing the person can still do about the toast, such as undoing (014/FR-014). */
+export type ToastAction = { label: string; run: () => void };
+
 export type Toast = {
   id: number;
   tone: ToastTone;
@@ -7,6 +10,7 @@ export type Toast = {
   description: string;
   /** Epoch ms when the toast leaves on its own; 0 keeps it until dismissed. */
   expiresAt: number;
+  action: ToastAction | null;
 };
 
 export type ToastInput = {
@@ -15,6 +19,7 @@ export type ToastInput = {
   description?: string;
   /** Milliseconds until the toast leaves on its own; 0 keeps it until dismissed. */
   ttlMs?: number;
+  action?: ToastAction;
 };
 
 /** The default time a toast stays before leaving on its own. */
@@ -60,6 +65,7 @@ export default class Toasts {
       title,
       description: input.description?.trim() ?? '',
       expiresAt: ttl > 0 ? this.#now() + ttl : 0,
+      action: input.action ?? null,
     };
     this.#nextId += 1;
     this.#toasts = [...this.#toasts, toast];

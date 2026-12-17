@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import {
-  api, bearer, db, logMeal, member, openNutrition, resetAttempts, seedFood, signInMemberUi,
+  api, bearer, db, logMeal, member, openLogger, openNutrition, pickFood,
+  resetAttempts, seedFood, signInMemberUi,
 } from './nutrition-support';
 
 // 008/T-110: diary, portions, snapshot at save time, amino acids, and Suplementos.
@@ -33,14 +34,13 @@ test('AC-002.1 two ounces of a food convert to 56.699 g on the diary', async ({ 
   const a = await member(page.request, 'oz');
   await signInMemberUi(page, a.email);
   await openNutrition(page);
-  await page.getByTestId('nutrition-food-search').fill(name);
-  await expect(page.getByTestId('nutrition-food-select').locator('option', { hasText: name })).toHaveCount(1);
-  await page.getByTestId('nutrition-food-select').selectOption(foodId);
-  await page.getByTestId('nutrition-quantity').fill('2');
+  await openLogger(page, 'lunch');
+  await pickFood(page, foodId, name);
   await page.getByTestId('nutrition-unit').selectOption('oz');
+  await page.getByTestId('nutrition-quantity').fill('2');
   await page.getByTestId('nutrition-log').click();
 
-  await expect(page.getByTestId('nutrition-totals')).toBeVisible();
+  await expect(page.getByTestId('meal-lunch')).toContainText(name);
   const diary = await page.request.get(`${api}/v1/app/nutrition/diary`, {
     headers: bearer(a.token),
   });
@@ -48,6 +48,7 @@ test('AC-002.1 two ounces of a food convert to 56.699 g on the diary', async ({ 
   expect(entries).toHaveLength(1);
   expect(entries[0]!.grams).toBeCloseTo(56.699, 3);
   await expect(page.getByTestId(`diary-entry-${entries[0]!.id}`)).toContainText('57 kcal');
+  await page.getByTestId(`diary-open-${entries[0]!.id}`).click();
   await expect(page.getByTestId(`diary-grams-${entries[0]!.id}`)).toHaveValue('56.699');
 });
 
@@ -71,14 +72,13 @@ test('AC-002.2 one scoop logs the serving grams of the food', async ({ page }) =
   const a = await member(page.request, 'scoop');
   await signInMemberUi(page, a.email);
   await openNutrition(page);
-  await page.getByTestId('nutrition-food-search').fill(name);
-  await expect(page.getByTestId('nutrition-food-select').locator('option', { hasText: name })).toHaveCount(1);
-  await page.getByTestId('nutrition-food-select').selectOption(foodId);
-  await page.getByTestId('nutrition-quantity').fill('1');
+  await openLogger(page, 'lunch');
+  await pickFood(page, foodId, name);
   await page.getByTestId('nutrition-unit').selectOption('scoop');
+  await page.getByTestId('nutrition-quantity').fill('1');
   await page.getByTestId('nutrition-log').click();
 
-  await expect(page.getByTestId('nutrition-totals')).toBeVisible();
+  await expect(page.getByTestId('meal-lunch')).toContainText(name);
   const diary = await page.request.get(`${api}/v1/app/nutrition/diary`, {
     headers: bearer(a.token),
   });
@@ -144,7 +144,7 @@ test('AC-004.1 protein totals exclude leucine, which shows as detail', async ({ 
   await openNutrition(page);
   await expect(page.getByTestId('nutrition-totals')).toContainText('Proteína 20,0 g');
   // 011/FR-001: secondary nutrients live behind the entry's disclosure.
-  await page.getByTestId(`diary-detail-${entryId}`).locator('summary').click();
+  await page.getByTestId(`diary-open-${entryId}`).click();
   await expect(page.getByTestId(`diary-detail-${entryId}`)).toContainText('Leucina 2,0 g');
 });
 
@@ -206,15 +206,17 @@ test('009/FR-008 the diary food search communicates loading, no-result, and fail
   await signInMemberUi(page, a.email);
   await openNutrition(page);
 
+  await openLogger(page, 'lunch');
+
   // No-result: a real query the catalog cannot match names the state and the next action.
   const nonsense = `zzzz sem resultado ${Date.now()}`;
   await page.getByTestId('nutrition-food-search').fill(nonsense);
   await expect(page.getByTestId('nutrition-food-search-empty')).toContainText(
     `Nenhum alimento encontrado para “${nonsense}”`,
   );
-  await expect(page.getByTestId('nutrition-food-search-empty')).toContainText('Novos alimentos entram no catálogo pela equipe');
-  await expect(page.getByTestId('nutrition-food-select').locator('option')).toHaveCount(1);
-  await expect(page.getByTestId('nutrition-log')).toBeDisabled();
+  await expect(page.getByTestId('nutrition-food-search-empty').getByRole('button', { name: 'Criar meu alimento' })).toBeVisible();
+  await expect(page.getByTestId('nutrition-results').getByRole('listitem')).toHaveCount(0);
+  await expect(page.getByTestId('nutrition-log')).toHaveCount(0);
 
   // Loading: the real network is only slowed, and the status shows while the answer travels.
   const cdp = await page.context().newCDPSession(page);

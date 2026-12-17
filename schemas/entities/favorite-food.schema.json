@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/favorite-food.schema.json",
+  "title": "Favorite food",
+  "description": "A food the member marked to find first when logging (014/FR-011).",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "favorite-food",
+    "source": "014-nutrition-follow-up FR-011, FR-015",
+    "area": "progress"
+  },
+  "x-relations": [
+    {
+      "name": "member",
+      "target": "member",
+      "cardinality": "exactly-one",
+      "rule": "Member. One row per member and food"
+    },
+    {
+      "name": "food",
+      "target": "food",
+      "cardinality": "zero-or-one",
+      "rule": "Food. Exactly one of food and own food is set"
+    },
+    {
+      "name": "ownFood",
+      "target": "own-food",
+      "cardinality": "zero-or-one",
+      "rule": "Own food. Exactly one of food and own food is set"
+    }
+  ],
+  "properties": {
+    "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Moment the food was marked",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Moment the food was marked (014/FR-011)"
+      }
+    }
+  },
+  "required": [
+    "createdAt"
+  ]
+}
