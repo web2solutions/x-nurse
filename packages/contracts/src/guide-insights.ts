@@ -142,6 +142,25 @@ const pathwaySchema = z.object({
   steps: z.array(z.object({ label: label(80), detail: note })).min(2).max(8),
 });
 
+/** Structured labels for one compound. The page draws these; it does not narrate them. */
+const classificationSchema = z.object({
+  mesh: z.array(label(120)).max(12).default([]),
+  ghs: z.array(label(8)).max(16).default([]),
+  atc: z.string().trim().max(16).nullable()
+    .default(null),
+  maxPhase: z.number().int().min(0).max(4)
+    .nullable()
+    .default(null),
+  target: z.string().trim().max(120).nullable()
+    .default(null),
+  food: z.enum(['with-food', 'fasting', 'either']).nullable()
+    .default(null),
+  contraindications: z.array(z.enum([
+    'hypersensitivity', 'pregnancy', 'lactation', 'hepatic',
+  ])).max(4)
+    .default([]),
+});
+
 /** Optional; a bad block drops only the insights, never the guide (see peptide-guide.ts). */
 export const guideInsightsSchema = z.object({
   bestFor: z.array(label(60)).max(6).default([]),
@@ -160,6 +179,7 @@ export const guideInsightsSchema = z.object({
   trials: z.array(trialSchema).max(12).default([]),
   projection: projectionSchema.nullable().default(null),
   pathway: pathwaySchema.nullable().default(null),
+  classification: classificationSchema.nullable().default(null),
 });
 
 export type GuideInsights = z.infer<typeof guideInsightsSchema>;

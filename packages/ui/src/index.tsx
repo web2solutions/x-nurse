@@ -5,6 +5,7 @@ export * from './components/layout';
 export * from './components/interactive';
 export * from './components/shell';
 export { MolecularExplorer } from './components/UI/molecular-explorer';
+export { structureDraws } from './molecular-structure';
 export { BlendMoleculeTabs } from './components/UI/blend-molecules';
 export type { MoleculeTab } from './components/UI/blend-molecules';
 export { GuideText, GuideDisclosure, FullText, GuideStepper, GuideQuestions, GuideDocument } from './components/UI/guide-content';

@@ -147,6 +147,9 @@ describe('005/FR-025, 009/FR-001: public catalog identity projection', () => {
         sequence: 'Trp-Ala-Gly',
         mechanism: 'Modulates delta sleep.',
         hasStructure: true,
+        hasChemistry: true,
+        hasTrial: true,
+        drawsStructure: false,
       },
     })));
     expect(summary.index).toEqual({
@@ -157,6 +160,9 @@ describe('005/FR-025, 009/FR-001: public catalog identity projection', () => {
       sequence: 'Trp-Ala-Gly',
       mechanism: 'Modulates delta sleep.',
       hasStructure: true,
+      hasChemistry: true,
+      hasTrial: true,
+      drawsStructure: false,
     });
     const sparse = asRecord(projection.summary(product({
       hasGuide: true,
@@ -172,6 +178,9 @@ describe('005/FR-025, 009/FR-001: public catalog identity projection', () => {
       sequence: null,
       mechanism: null,
       hasStructure: false,
+      hasChemistry: false,
+      hasTrial: false,
+      drawsStructure: false,
     });
     expect(asRecord(projection.summary(product())).index).toBeUndefined();
   });

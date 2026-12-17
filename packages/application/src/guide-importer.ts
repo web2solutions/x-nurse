@@ -11,8 +11,8 @@ import type { GuideCategory } from './guide-category-vocabulary';
 import type { Clock, IdSource } from './ports';
 import type { NameGuard } from './program-importer';
 
-/** A steroid or SARM guide is attached to the product the snapshot already created. */
-export type GuideAttach = 'steroid' | 'SARM';
+/** A steroid, SARM, or supply guide is attached to the product the snapshot already created. */
+export type GuideAttach = 'steroid' | 'SARM' | 'supply';
 
 /** One guide record from the change set the resolver wrote (XNU-135). */
 export type GuideSeedRecord = {

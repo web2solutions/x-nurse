@@ -11,7 +11,8 @@ import {
   type Category, type Product, type ProductType,
 } from '../lib/catalog';
 import {
-  applyQuery, facetsOf, initialOf, queryHref, readQuery, routeLabel, sortLabels,
+  applyQuery, catalogTiles, compoundCatalog, facetsOf, initialOf, queryHref, readQuery, routeLabel,
+  sortLabels,
   type CatalogParams, type CatalogQuery, type SortKey,
 } from '../lib/catalog-query';
 import { compareHref } from '../lib/compare';
@@ -186,12 +187,7 @@ export async function CatalogPage({ type, params }: { type: ProductType; params:
   const to = (change: Partial<CatalogQuery>) => queryHref(base, query, change);
   const filtered = Boolean(query.q || selected || query.via || query.evidencia
     || query.status || query.sequencia || query.objetivo || band);
-  const tiles: Array<[string, number]> = [
-    ['Categorias', shown.length],
-    ['Evidência A ou B', products.filter((p) => ['A', 'B'].includes(p.facts.evidenceGrade ?? '')).length],
-    ['Com sequência', facets.sequencia],
-    ['Com estrutura 3D', products.filter((p) => p.index?.hasStructure).length],
-  ];
+  const tiles = catalogTiles(type, products, shown.length, facets.sequencia);
   return (
     <main className="mx-auto w-full max-w-7xl px-4 py-10 lg:px-8" data-design="public-catalog">
       {hasWorld(type) ? (
@@ -305,7 +301,7 @@ export async function CatalogPage({ type, params }: { type: ProductType; params:
           />
           <FacetGroup title="Via principal" entries={facets.via.map((f) => ({ ...f, label: routeLabel(f.value) }))} active={query.via} href={(value) => to({ via: value })} />
           <FacetGroup title="Situação regulatória" entries={facets.status} active={query.status} href={(value) => to({ status: value })} />
-          {facets.sequencia ? (
+          {!compoundCatalog(type) && facets.sequencia ? (
             <div>
               <p className="mb-2 text-xs font-medium uppercase tracking-wider text-muted">Estrutura</p>
               <Link href={to({ sequencia: !query.sequencia })} className={chip(query.sequencia)} aria-current={query.sequencia ? 'true' : undefined}>

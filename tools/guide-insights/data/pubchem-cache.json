@@ -1,5 +1,4 @@
 {
-  "proviron": null,
   "epi-andro": {
     "cid": 441302,
     "formula": "C19H30O2",
@@ -112,7 +111,6 @@
     "iupac": "(5S,8R,9S,10R,13S,14S,17S)-17-hydroxy-10,13-dimethyl-4,5,6,7,8,9,11,12,14,15,16,17-dodecahydrocyclopenta[a]phenanthren-3-one",
     "query": "Dihydroboldenone"
   },
-  "trestolone": null,
   "trenbolone": {
     "cid": 25015,
     "formula": "C18H22O2",
@@ -129,7 +127,6 @@
     "iupac": "(8R,9S,10R,13S,14S,17S)-17-hydroxy-13-methyl-2,6,7,8,9,10,11,12,14,15,16,17-dodecahydro-1H-cyclopenta[a]phenanthren-3-one",
     "query": "19-nortestosterone"
   },
-  "sustanon-250": null,
   "testosterone": {
     "cid": 6013,
     "formula": "C19H28O2",
@@ -138,8 +135,6 @@
     "iupac": "(8R,9S,10R,13S,14S,17S)-17-hydroxy-10,13-dimethyl-1,2,6,7,8,9,11,12,14,15,16,17-dodecahydrocyclopenta[a]phenanthren-3-one",
     "query": "Testosterone"
   },
-  "ac-262": null,
-  "acp-105": null,
   "andarine": {
     "cid": 9824562,
     "formula": "C19H18F3N3O6",
@@ -188,7 +183,6 @@
     "iupac": "(2S)-3-(4-cyanophenoxy)-N-[4-cyano-3-(trifluoromethyl)phenyl]-2-hydroxy-2-methylpropanamide",
     "query": "Enobosarm"
   },
-  "otr-ac": null,
   "rad-140": {
     "cid": 44200882,
     "formula": "C20H16ClN5O2",
@@ -197,7 +191,6 @@
     "iupac": "2-chloro-4-[[(1R,2S)-1-[5-(4-cyanophenyl)-1,3,4-oxadiazol-2-yl]-2-hydroxypropyl]amino]-3-methylbenzonitrile",
     "query": "Testolone"
   },
-  "rad-150": null,
   "s-23": {
     "cid": 24892822,
     "formula": "C18H13ClF4N2O3",
@@ -213,5 +206,120 @@
     "cas": "1370003-76-1",
     "iupac": "methyl (2E)-2-[(8R,9S,10R,13S,14S,17S)-2'-methoxy-2',13-dimethyl-3-oxospiro[1,2,6,7,8,9,10,11,12,14,15,16-dodecahydrocyclopenta[a]phenanthrene-17,5'-1,3-dioxolane]-4'-ylidene]acetate",
     "query": "YK-11"
-  }
+  },
+  "anastrozole": {
+    "cid": 2187,
+    "formula": "C17H19N5",
+    "molarMass": 293.4,
+    "cas": "120511-73-1",
+    "iupac": "2-[3-(2-cyanopropan-2-yl)-5-(1,2,4-triazol-1-ylmethyl)phenyl]-2-methylpropanenitrile",
+    "query": "Anastrozole"
+  },
+  "aromasin": {
+    "cid": 60198,
+    "formula": "C20H24O2",
+    "molarMass": 296.4,
+    "cas": "107868-30-4",
+    "iupac": "(8R,9S,10R,13S,14S)-10,13-dimethyl-6-methylidene-7,8,9,11,12,14,15,16-octahydrocyclopenta[a]phenanthrene-3,17-dione",
+    "query": "6-methylenandrosta-1"
+  },
+  "cabergoline": {
+    "cid": 54746,
+    "formula": "C26H37N5O2",
+    "molarMass": 451.6,
+    "cas": "81409-90-7",
+    "iupac": "(6aR,9R,10aR)-N-[3-(dimethylamino)propyl]-N-(ethylcarbamoyl)-7-prop-2-enyl-6,6a,8,9,10,10a-hexahydro-4H-indolo[4,3-fg]quinoline-9-carboxamide",
+    "query": "Cabergoline"
+  },
+  "calcium-d-glucarate": {
+    "cid": 154911,
+    "formula": "C6H8CaO8",
+    "molarMass": 248.2,
+    "cas": "5793-88-4",
+    "iupac": "calcium (2S,3S,4S,5R)-2,3,4,5-tetrahydroxyhexanedioate",
+    "query": "Calcium D-Glucarate"
+  },
+  "ezetimibe": {
+    "cid": 150311,
+    "formula": "C24H21F2NO3",
+    "molarMass": 409.4,
+    "cas": "163222-33-1",
+    "iupac": "(3R,4S)-1-(4-fluorophenyl)-3-[(3S)-3-(4-fluorophenyl)-3-hydroxypropyl]-4-(4-hydroxyphenyl)azetidin-2-one",
+    "query": "Ezetimibe"
+  },
+  "gonadorelin": {
+    "cid": 638793,
+    "formula": "C55H75N17O13",
+    "molarMass": 1182.3,
+    "cas": "33515-09-2",
+    "iupac": "(2S)-N-[(2S)-1-[[(2S)-1-[[(2S)-1-[[(2S)-1-[[2-[[(2S)-1-[[(2S)-1-[(2S)-2-[(2-amino-2-oxoethyl)carbamoyl]pyrrolidin-1-yl]-5-(diaminomethylideneamino)-1-oxopentan-2-yl]amino]-4-methyl-1-oxopentan-2-yl]amino]-2-oxoethyl]amino]-3-(4-hydroxyphenyl)-1-oxopropan-2-yl]amino]-3-hydroxy-1-oxopropan-2-yl]amino]-3-(1H-indol-3-yl)-1-oxopropan-2-yl]amino]-3-(1H-imidazol-5-yl)-1-oxopropan-2-yl]-5-oxopyrrolidine-2-carboxamide",
+    "query": "Gonadorelin"
+  },
+  "hydrochlorothiazide": {
+    "cid": 3639,
+    "formula": "C7H8ClN3O4S2",
+    "molarMass": 297.7,
+    "cas": "58-93-5",
+    "iupac": "6-chloro-1,1-dioxo-3,4-dihydro-2H-1lambda6,2,4-benzothiadiazine-7-sulfonamide",
+    "query": "Hydrochlorothiazide"
+  },
+  "letrozole": {
+    "cid": 3902,
+    "formula": "C17H11N5",
+    "molarMass": 285.3,
+    "cas": "112809-51-5",
+    "iupac": "4-[(4-cyanophenyl)-(1,2,4-triazol-1-yl)methyl]benzonitrile",
+    "query": "Letrozole"
+  },
+  "nebivolol": {
+    "cid": 71301,
+    "formula": "C22H25F2NO4",
+    "molarMass": 405.4,
+    "cas": "118457-14-0",
+    "iupac": "1-(6-fluoro-3,4-dihydro-2H-chromen-2-yl)-2-[[2-(6-fluoro-3,4-dihydro-2H-chromen-2-yl)-2-hydroxyethyl]amino]ethanol",
+    "query": "Nebivolol"
+  },
+  "pramipexole": {
+    "cid": 119570,
+    "formula": "C10H17N3S",
+    "molarMass": 211.33,
+    "cas": "104632-26-0",
+    "iupac": "(6S)-6-N-propyl-4,5,6,7-tetrahydro-1,3-benzothiazole-2,6-diamine",
+    "query": "Pramipexole"
+  },
+  "telmisartan": {
+    "cid": 65999,
+    "formula": "C33H30N4O2",
+    "molarMass": 514.6,
+    "cas": "144701-48-4",
+    "iupac": "2-[4-[[4-methyl-6-(1-methylbenzimidazol-2-yl)-2-propylbenzimidazol-1-yl]methyl]phenyl]benzoic acid",
+    "query": "Telmisartan"
+  },
+  "triptorelin": {
+    "cid": 25074470,
+    "formula": "C64H82N18O13",
+    "molarMass": 1311.4,
+    "cas": "57773-63-4",
+    "iupac": "(2S)-N-[(2S)-1-[[(2S)-1-[[(2S)-1-[[(2S)-1-[[(2R)-1-[[(2S)-1-[[(2S)-1-[(2S)-2-[(2-amino-2-oxoethyl)carbamoyl]pyrrolidin-1-yl]-5-(diaminomethylideneamino)-1-oxopentan-2-yl]amino]-4-methyl-1-oxopentan-2-yl]amino]-3-(1H-indol-3-yl)-1-oxopropan-2-yl]amino]-3-(4-hydroxyphenyl)-1-oxopropan-2-yl]amino]-3-hydroxy-1-oxopropan-2-yl]amino]-3-(1H-indol-3-yl)-1-oxopropan-2-yl]amino]-3-(1H-imidazol-5-yl)-1-oxopropan-2-yl]-5-oxopyrrolidine-2-carboxamide",
+    "query": "Triptorelin"
+  },
+  "proviron": null,
+  "trestolone": null,
+  "sustanon-250": null,
+  "ac-262": null,
+  "acp-105": null,
+  "otr-ac": null,
+  "rad-150": null,
+  "atorvastatin": null,
+  "clomid": null,
+  "dim": null,
+  "enclomiphene": null,
+  "hcg": null,
+  "hmg": null,
+  "kisspeptin": null,
+  "nolvadex": null,
+  "propranolol": null,
+  "raloxifene": null,
+  "rosuvastatin": null,
+  "toremifene": null
 }

@@ -45,13 +45,18 @@ describe('compound snapshot (006/FR-022)', () => {
     expect(loaded.rejected).toEqual([]);
     const draft = loaded.ready[0];
     expect(draft?.type).toBe('steroid');
-    expect(draft?.texts.summary?.pt?.startsWith('Não é prescrição')).toBe(true);
-    expect(draft?.texts.summary?.en?.startsWith('This is not a prescription')).toBe(true);
-    expect(draft?.texts.summary?.pt).toContain('intramuscular');
-    expect(draft?.texts.summary?.pt).toContain('duas vezes por semana');
+    expect(draft?.texts.summary?.pt).toBe(
+      'Não é prescrição, não é oferta de dose e não substitui avaliação profissional.',
+    );
+    expect(draft?.texts.summary?.en).toBe(
+      'This is not a prescription, not a dose offer, and not a substitute for professional care.',
+    );
+    expect(draft?.primaryRoute).toBe('IM');
+    expect(draft?.profile.doseFrequency).toBe('twice-weekly');
+    expect(draft?.profile.muscleGrowthScore).toBe(9);
     expect(draft?.texts.summary?.pt).not.toContain('UNIQUE-NOTE');
     expect(draft?.texts.description?.en).not.toContain('anastrozole');
-    expect(draft?.texts.description?.pt).toContain('crescimento 9');
+    expect(draft?.texts.description?.pt).not.toContain('crescimento');
     expect(draft?.profile.sourceNotes).toContain('UNIQUE-NOTE');
   });
 
@@ -130,9 +135,10 @@ describe('compound snapshot (006/FR-022)', () => {
     const loaded = CompoundSnapshot.loadExtras([sarm, supply, { ...row, type: 'peptide' }]);
     expect(loaded.rejected.map((item) => item.reason)).toEqual(['the type is not a SARM or a supply']);
     expect(loaded.ready.map((item) => item.type)).toEqual(['SARM', 'supply']);
-    expect(loaded.ready[0]?.texts.summary?.pt).toContain('SARM');
-    expect(loaded.ready[0]?.texts.summary?.pt?.startsWith('Não é prescrição')).toBe(true);
-    expect(loaded.ready[1]?.texts.summary?.pt).toContain('insumo');
+    expect(loaded.ready[0]?.texts.summary?.pt).toBe(
+      'Não é prescrição, não é oferta de dose e não substitui avaliação profissional.',
+    );
+    expect(loaded.ready[1]?.texts.summary?.pt).toBe(loaded.ready[0]?.texts.summary?.pt);
     expect(CompoundSnapshot.load([sarm]).rejected[0]?.reason).toBe(
       'the type is not a steroid, a supplement, or a blend',
     );

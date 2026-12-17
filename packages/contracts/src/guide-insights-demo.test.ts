@@ -12,7 +12,9 @@ describe('guide v4 demo fixture (fictitious, layout tests only)', () => {
     const { _aviso: notice } = fixture;
     expect(String(notice)).toContain('FICTÍCIOS');
     const insights = guideInsightsSchema.parse(fixture['composto-demo']);
-    Object.values(insights).forEach((value) => {
+    const { classification, ...filled } = insights;
+    expect(classification).toBeNull();
+    Object.values(filled).forEach((value) => {
       expect(Array.isArray(value) ? value.length : value).toBeTruthy();
     });
   });

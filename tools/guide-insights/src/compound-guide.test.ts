@@ -5,6 +5,7 @@ import { peptideGuideNumberKeys, peptideGuideStringKeys, peptideGuideTextKeys } 
 import CompoundSnapshot, { type CompoundRow } from '@x-nurse/seed/src/compound-snapshot.ts';
 import { chemicalCandidates, type ChemistryCache } from './chemistry.ts';
 import buildCompoundGuides, { halfLifeHours, snapshotRows } from './compound-guide.ts';
+import { readStacks, type SourceCache } from './source-facts.ts';
 
 const notice = 'Não é prescrição, não é oferta de dose e não substitui avaliação profissional.';
 
@@ -73,6 +74,10 @@ describe('chemical name candidates', () => {
       '1-Androsterone', '17-one', '2α', '3β-hydroxy-5α-androst-1-en-17-one',
     ])[0]).toBe('3β-hydroxy-5α-androst-1-en-17-one');
     expect(chemicalCandidates('Winstrol', ['Stanozolol', 'Winny'])).toContain('Stanozolol');
+    expect(chemicalCandidates('Anastrozole', ['Arimidex'])).toContain('Anastrozole');
+    expect(chemicalCandidates('Aromasin', ['Exemestane'])).not.toContain('Aromasin');
+    expect(chemicalCandidates('Aromasin', ['Exemestane'])).toContain('Exemestane');
+    expect(chemicalCandidates('Anadrol', ['Oxymetholone'])).not.toContain('Anadrol');
     expect(chemicalCandidates('Sustanon 250', ['testosterone blend'])).not.toContain('testosterone blend');
   });
 });
@@ -196,6 +201,40 @@ describe('compound guide builder', () => {
       },
     });
     expect(broken.errors[0]).toContain('insights do not match the contract');
+    const sources: SourceCache = {
+      winstrol: {
+        pdb: null,
+        mesh: [],
+        ghs: [],
+        atc: null,
+        target: null,
+        maxPhase: null,
+        setid: null,
+        storageMinC: null,
+        storageMaxC: null,
+        protectFromLight: false,
+        shelfCount: null,
+        shelfUnit: null,
+        reconstitutionMl: null,
+        concentrationMgPerMl: null,
+        food: null,
+        contraindications: [],
+        pdbId: null,
+        trials: [],
+        interactions: [],
+      },
+    };
+    const noted = buildCompoundGuides(
+      [row({ sourceNotes: null })],
+      { winstrol: chemistry },
+      undefined,
+      sources,
+    );
+    expect(noted.errors).toEqual([]);
+    expect((noted.guides[0] as { scalars: { evidenceNote: string | null } }).scalars.evidenceNote)
+      .toBeNull();
+    expect(buildCompoundGuides([row()], { winstrol: chemistry }, undefined, {}).errors[0])
+      .toContain('source cache has no entry');
   });
 });
 
@@ -204,15 +243,31 @@ describe('committed steroid and SARM guides', () => {
     new URL('../../seed/data/compounds.json', import.meta.url),
     'utf8',
   )), 'steroid');
-  const sarms = snapshotRows(JSON.parse(readFileSync(
+  const sarmFile = JSON.parse(readFileSync(
     new URL('../../../seed/sarms-supplies.json', import.meta.url),
     'utf8',
-  )), 'SARM');
+  ));
+  const sarms = snapshotRows(sarmFile, 'SARM');
+  const supplies = snapshotRows(sarmFile, 'supply');
   const cache = JSON.parse(readFileSync(
     new URL('../data/pubchem-cache.json', import.meta.url),
     'utf8',
   )) as ChemistryCache;
-  const built = buildCompoundGuides([...steroids, ...sarms], cache);
+  const sources = JSON.parse(readFileSync(
+    new URL('../data/source-cache.json', import.meta.url),
+    'utf8',
+  )) as SourceCache;
+  const stacks = readStacks(JSON.parse(readFileSync(
+    new URL('../../../seed/stacks.json', import.meta.url),
+    'utf8',
+  )));
+  const built = buildCompoundGuides(
+    [...steroids, ...sarms, ...supplies],
+    cache,
+    undefined,
+    sources,
+    stacks,
+  );
   const guideFile = JSON.parse(readFileSync(
     new URL('../../../seed/peptide-guide.json', import.meta.url),
     'utf8',
@@ -224,9 +279,16 @@ describe('committed steroid and SARM guides', () => {
 
   it('matches the change set and the insights file, with no source notes', () => {
     expect(built.errors).toEqual([]);
-    expect(built.guides).toHaveLength(33);
+    expect(built.guides).toHaveLength(57);
+    const owned = new Set(guideFile.guides
+      .filter((guide) => guide.attach === undefined)
+      .map((guide) => guide.slug));
+    const written = built.guides.filter((guide) => !owned.has(String(guide.slug)));
+    expect(written).toHaveLength(55);
+    expect(owned.has('hcg')).toBe(true);
+    expect(owned.has('hmg')).toBe(true);
     const attached = guideFile.guides.filter((guide) => guide.attach !== undefined);
-    expect(attached).toEqual(built.guides as { slug: string; attach?: string }[]);
+    expect(attached).toEqual(written as typeof attached);
     built.guides.forEach((guide) => {
       const record = guide as {
         scalars: Record<string, unknown>;
@@ -242,9 +304,12 @@ describe('committed steroid and SARM guides', () => {
       peptideGuideTextKeys.forEach((key) => {
         expect(record.texts, record.slug).toHaveProperty(key);
       });
-      const source = [...steroids, ...sarms].find((item) => item.slug === record.slug);
+      const source = [...steroids, ...sarms, ...supplies].find((item) => item.slug === record.slug);
       if (source?.sourceNotes) {
         expect(JSON.stringify(guide)).not.toContain(source.sourceNotes);
+      }
+      if (owned.has(record.slug)) {
+        return;
       }
       const block = insightsFile[record.slug];
       expect(block).toEqual(built.insights[record.slug]);

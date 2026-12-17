@@ -26,6 +26,56 @@ export function guideKindLabel(type: ProductType): string {
   return kinds[type];
 }
 
+/**
+ * A steroid or SARM is always read as a compound. A supply is too, unless it already
+ * carries a peptide guide (a grade, a sequence, or protocol tiers), as hCG and hMG do.
+ */
+export function compoundReading(input: {
+  type: ProductType;
+  evidenceGrade: string | null;
+  hasSequence: boolean;
+  hasProtocolTiers: boolean;
+}): boolean {
+  if (input.type === 'steroid' || input.type === 'SARM') return true;
+  if (input.type !== 'supply') return false;
+  return input.evidenceGrade === null && !input.hasSequence && !input.hasProtocolTiers;
+}
+
+/** Which peptide widgets a compound card keeps. A peptide card ignores the compound flags. */
+export interface CompoundSections {
+  compound: boolean;
+  wizard: boolean;
+  grades: boolean;
+  canvas: boolean;
+  simulator: boolean;
+  ranges: boolean;
+}
+
+export function compoundSections(input: {
+  type: ProductType;
+  evidenceGrade: string | null;
+  safetyGrade: string | null;
+  hasSequence: boolean;
+  hasProtocolTiers: boolean;
+  reconstitutionRows: number;
+  hasSyringe: boolean;
+  draws: boolean;
+  titrationSteps: number;
+  onsetSteps: number;
+  rangeRows: number;
+}): CompoundSections {
+  const compound = compoundReading(input);
+  const graded = input.evidenceGrade !== null || input.safetyGrade !== null;
+  return {
+    compound,
+    wizard: input.reconstitutionRows > 0 || input.hasSyringe,
+    grades: !compound || graded,
+    canvas: input.draws,
+    simulator: !compound || input.titrationSteps > 0 || input.onsetSteps > 0,
+    ranges: !compound || input.rangeRows > 0,
+  };
+}
+
 /** The published week span, or nothing when the record has no usable range. */
 export function cycleSpan(min: number | null, max: number | null): string {
   if (min === null || max === null || max < min) return '';

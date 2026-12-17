@@ -25,7 +25,9 @@ const chemicalSuffix = new RegExp([
   'olone', 'sterone', 'andro', 'stanol', 'stanozol', 'testosterone', 'nandrolone',
   'trenbolone', 'boldenone', 'methenolone', 'drostanolone', 'mesterolone', 'enobosarm',
   'andarine', 'ostarine', 'cardarine', 'ligandrol', 'testolone', 'methasterone',
-  'oxymetholone', 'fluoxymesterone',
+  'oxymetholone', 'fluoxymesterone', 'azole', 'ifene', 'oxifen', 'phene', 'statin',
+  'olol', 'sartan', 'thiazide', 'imibe', 'pexole', 'relin', 'mestane', 'goline',
+  'glucarate', 'peptin', 'indolyl', 'zole',
 ].join('|'), 'iu');
 const esterName = /acetate|propionate|enanthate|cypionate|undecanoate|undecylenate|decanoate|benzoate|phenylpropionate|suspension/iu;
 const pug = 'https://pubchem.ncbi.nlm.nih.gov/rest/pug';
@@ -346,9 +348,15 @@ export async function fetchChemistry(rows: readonly {
   name: string;
   synonyms: readonly string[];
   productClass: string | null;
-}[]): Promise<ChemistryCache> {
-  return rows.reduce<Promise<ChemistryCache>>(async (previous, row) => {
+}[], prior: ChemistryCache = {}): Promise<ChemistryCache> {
+  const wanted = new Set(rows.map((row) => row.slug));
+  const kept = Object.fromEntries(Object.entries(prior).filter(([slug, hit]) => (
+    wanted.has(slug) && hit !== null
+  )));
+  const missing = rows.filter((row) => !Object.prototype.hasOwnProperty.call(kept, row.slug));
+  const fetched = await missing.reduce<Promise<ChemistryCache>>(async (previous, row) => {
     const cache = await previous;
     return { ...cache, [row.slug]: await PubChem.resolveRow(row) };
   }, Promise.resolve({}));
+  return { ...kept, ...fetched };
 }
