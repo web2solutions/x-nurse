@@ -56,7 +56,7 @@ XNU-56, XNU-62, XNU-81, XNU-98, XNU-174, XNU-176, XNU-177 and earlier slices.
 | AC-024.1 | — | — | **Gap.** The simulator screen does not exist in `apps/web` (no simulator page); the exclusion rule is unit level (`packages/domain/src/curve.test.ts`). 001/T-016 stays open. |
 | AC-024.2 | — | — | **Gap.** Calibration rendering a point with no dose-recommendation text is unit level (`packages/domain/src/curve.test.ts`) with no screen. 001/T-016 stays open. |
 | AC-025.1 | `e2e/device-alerts.spec.ts` › "the feed lists the day facts of the group" (reconstitution, confirmation, activated protocol on the local day; XNU-62) | e2e | Covered |
-| AC-026.1 | — | — | **Gap.** A free-text proposal that saves only on confirmation has no e2e; `packages/domain/src/interpreter.test.ts` covers the rule in unit. 001/T-018 stays open. |
+| AC-026.1 | `e2e/text-proposals.spec.ts` (XNU-192: ambiguous free text returns an unsaved proposal with the ambiguity listed; the confirmation saves the chosen dose, unit, frequency, days, time, and reason on the real stack) | e2e | Covered |
 | AC-027.1 | — | — | **Gap.** The label-photo proposal with a low-confidence warning has no e2e (the sealed lab-file proposal of FR-040 is proven in `e2e/lab-proposals.spec.ts`, a different flow). 001/T-018 stays open. |
 | AC-028.1 | — | — | **Gap.** The member calculator screen does not exist in `apps/web` (no calculator page); the cycle-adjusted dose default is unproven. 001/T-019 stays open. |
 | AC-028.2 | — | — | **Gap.** The three-component calculation with one anchor has no screen and no e2e. 001/T-019 stays open. |
@@ -100,7 +100,7 @@ XNU-56, XNU-62, XNU-81, XNU-98, XNU-174, XNU-176, XNU-177 and earlier slices.
 | NFR-001 | `e2e/profile.spec.ts` (health fields reach Postgres sealed); `packages/adapters/src/group-access.test.ts` (a foreign group reads nothing); `packages/adapters/src/file-grant.test.ts` (foreign group rejected on the signed url) | Covered |
 | NFR-002 | `e2e/deletion-requests.spec.ts` (support-requested account and member deletion completed on the real stack, XNU-67/XNU-153); `e2e/account-succession.spec.ts` (the owner closing the account from `/configuracoes` passes the group to the oldest remaining member account, XNU-190) | Covered |
 | NFR-003 | `e2e/group-settings.spec.ts` (UTC−11 → UTC+14 moves the local day) | Covered |
-| NFR-004 | `e2e/lab-proposals.spec.ts` for the sealed file proposal; the text/photo proposal half shares the AC-026.1/AC-027.1 gap | **Partial.** 001/T-018 stays open. |
+| NFR-004 | `e2e/lab-proposals.spec.ts` for the sealed file proposal; `e2e/text-proposals.spec.ts` (XNU-192) for the free-text proposal, unsaved until the person confirms | **Partial.** The label-photo proposal half shares the AC-027.1 gap; 001/T-018 stays open for it. |
 | NFR-005 | `e2e/profile.spec.ts` (out-of-range refused); decimal comma exercised as "2,5" in `e2e/inventory.spec.ts` and "70,5" in `e2e/modules-progress.spec.ts` | Covered |
 | NFR-006 | The CI `checks` job enforces the 99% line gate on every pull request (suite report: 1254/1254 sources, 99.07% at PR #160) | Covered |
 | NFR-007 | — | **Superseded by decision 0027** (product is English-only, 2026-12-17): no bilingual walk is a requirement while that decision stands. |
@@ -112,7 +112,7 @@ XNU-56, XNU-62, XNU-81, XNU-98, XNU-174, XNU-176, XNU-177 and earlier slices.
 3. **AC-015.1/AC-016.1 copy configuration and phases** → e2e driving the protocol screen through copy + phase edit.
 4. **AC-021.1 adherence counts** → e2e asserting the scheduled/taken/skipped numbers and percentage.
 5. **AC-024.1/AC-024.2 simulator** → the simulator screen does not exist; needs an owner-approved spec slice (or a descope decision) before code.
-6. **AC-026.1/AC-027.1 text and photo proposals** → e2e of the proposal-confirm flow.
+6. **AC-027.1 photo proposal** → e2e of the label-photo proposal-confirm flow (the free-text half of item 6 is covered by `e2e/text-proposals.spec.ts`, XNU-192).
 7. **AC-028.1/AC-028.2 calculator** → the calculator screens do not exist in the member app; owner decision needed (FR-028 scope).
 8. **AC-029.1 member compare** → e2e comparing two products with the inventory mark in the member app.
 9. **AC-031.1 notice** → e2e asserting the notice where the catalog/simulator/calculator render.

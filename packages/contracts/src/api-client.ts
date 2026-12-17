@@ -134,6 +134,7 @@ import {
   adjustmentListSchema,
   batchResultSchema,
   doseSchema,
+  proposalSchema,
   protocolListSchema,
   protocolSchema,
   schedulePaths,
@@ -145,6 +146,7 @@ import {
   type Dose,
   type EditProtocol,
   type NewProtocol,
+  type Proposal,
   type Protocol,
   type ProtocolDetail,
   type RoutineWindow,
@@ -1080,6 +1082,16 @@ export default class ApiClient {
   async addProtocol(token: string, input: NewProtocol): Promise<Protocol> {
     const body = await this.#post(schedulePaths.protocols, input, ApiClient.#bearer(token));
     return protocolSchema.parse(body);
+  }
+
+  /**
+   * 001/FR-026: proposes protocol fields from free text, parsed in our own process. Nothing
+   * is saved — the proposal exists only in the answer (001/NFR-004); the confirmation is
+   * the first write.
+   */
+  async proposeProtocol(token: string, text: string): Promise<Proposal> {
+    const body = await this.#post(schedulePaths.proposals, { text }, ApiClient.#bearer(token));
+    return z.object({ proposal: proposalSchema }).parse(body).proposal;
   }
 
   async editProtocol(token: string, id: string, input: EditProtocol): Promise<Protocol> {

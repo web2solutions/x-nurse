@@ -129,6 +129,21 @@ export default class DoseSchedule {
     }) === 'cycle_open') {
       return refused('cycle_open');
     }
+    // 001/FR-026 (AC-026.1): a protocol confirmed from a free-text proposal keeps the
+    // reason the person confirmed with, as its first adjustment (previous dose null).
+    if (input.reason || input.reasonNote) {
+      await this.#store.insertAdjustment(customer.groupId, {
+        id: this.#ids.next(),
+        protocolId: row.id,
+        previousDoseMg: null,
+        newDoseMg: checked.value.doseMg,
+        previousFrequency: null,
+        newFrequency: checked.value.frequency,
+        reason: input.reason ?? 'manual',
+        note: input.reasonNote?.trim() || null,
+        effectiveOn: today,
+      });
+    }
     return {
       status: 'ok',
       value: {

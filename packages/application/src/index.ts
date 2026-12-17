@@ -349,6 +349,8 @@ export type {
   VideoState,
 } from './coach-scope';
 export { default as ProtocolDesk } from './protocol-desk';
+export { default as ProtocolProposal } from './protocol-proposal';
+export type { ProtocolProposals } from './protocol-proposal';
 export type { AdherenceView, DeskResult } from './protocol-desk';
 export {
   default as ProgressBook, maxFileBytes, photoAngles, photoContentTypes,

@@ -94,6 +94,28 @@ describe('schedule routes (XNU-81, 001/FR-010, FR-011, FR-013, FR-018, FR-019)',
       expect((await call('POST', '/v1/app/protocols', ana, daily)).body.code).toBe('cycle_open');
       expect((await call('PATCH', protocol, ana, { doseMg: 0 })).status).toBe(400);
 
+      // 001/FR-026, NFR-004 (XNU-192): the proposal is parsed in process and saves nothing;
+      // the group's protocols stay exactly as they were.
+      expect((await call('POST', '/v1/app/protocols/proposals', undefined, { text: '0.5 mg daily at 8am' })).status).toBe(401);
+      expect((await call('POST', '/v1/app/protocols/proposals', ana, { text: '   ' })).status).toBe(400);
+      expect(await call('POST', '/v1/app/protocols/proposals', ana, { text: '0.5 mg daily at 8am' }))
+        .toEqual({
+          status: 200,
+          body: {
+            proposal: {
+              saved: false,
+              dose: '0.5',
+              unit: 'mg',
+              frequency: 'daily',
+              intervalDays: null,
+              weekdays: [],
+              time: '08:00',
+              ambiguities: [],
+            },
+          },
+        });
+      expect((await call('GET', '/v1/app/protocols', ana)).body.protocols).toHaveLength(1);
+
       const today = await call('GET', '/v1/app/today', ana);
       const [dose] = today.body.doses as { id: string }[];
       const doseUrl = `/v1/app/doses/${dose!.id}`;

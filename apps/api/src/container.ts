@@ -29,8 +29,8 @@ import {
   GroupSettingsEditor, AlertPreferences, DeviceAlerts, GroupFeed, GroupProducts,
   HealthReveals, InjectionSites, InventoryKeeper, MemberDirectory, OperatorAdmin, OperatorSignIn,
   ProfileBook,
-  LabBook, LabProposals, LabReader, OrderDesk, ProgressBook, ProtocolDesk, RoutineWindows,
-  SharingDesk,
+  LabBook, LabProposals, LabReader, OrderDesk, ProgressBook, ProtocolDesk, ProtocolProposal,
+  RoutineWindows, SharingDesk,
   type AuthPorts,
 } from '@x-nurse/application';
 import {
@@ -416,6 +416,7 @@ export default class Container {
       doseSchedule,
       injectionSites,
       new ProtocolDesk(scheduleStore, inventoryStore, clock),
+      new ProtocolProposal(),
       new RoutineWindows(scheduleStore),
       gate,
       // 002/T-109, decision 0019 item 8: the idempotent dose confirmation, 24 h after the first
@@ -567,6 +568,7 @@ export default class Container {
       .add('POST', inventoryPaths.discard, (request) => inventory.discard(request))
       .add('GET', schedulePaths.protocols, (request) => schedule.protocols(request))
       .add('POST', schedulePaths.protocols, (request) => schedule.create(request))
+      .add('POST', schedulePaths.proposals, (request) => schedule.propose(request))
       .add('PATCH', schedulePaths.protocol, (request) => schedule.edit(request))
       .add('POST', schedulePaths.pause, (request) => schedule.setState(request, 'pause'))
       .add('POST', schedulePaths.resume, (request) => schedule.setState(request, 'resume'))

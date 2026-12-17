@@ -2,7 +2,7 @@
 
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
-- **Last updated:** 2026-12-17 (XNU-182: reconciled with the landed e2e proofs; see [traceability.md](traceability.md); XNU-189: AC-021.1 adherence counting proven in `e2e/adherence-counting.spec.ts`; XNU-190: NFR-002 account-deletion succession proven in `e2e/account-succession.spec.ts`)
+- **Last updated:** 2026-12-17 (XNU-182: reconciled with the landed e2e proofs; see [traceability.md](traceability.md); XNU-189: AC-021.1 adherence counting proven in `e2e/adherence-counting.spec.ts`; XNU-190: NFR-002 account-deletion succession proven in `e2e/account-succession.spec.ts`; XNU-192: AC-026.1 free-text proposal proven in `e2e/text-proposals.spec.ts`)
 - **Approved:** by the owner on 2026-12-06 (XNU-34)
 
 Linear (team XNU) tracks the work; this file traces requirements to tests (constitution X).
@@ -61,7 +61,7 @@ The tasks below were checked before 2026-12-06. A check means the domain rule an
 - [x] T-015 (XNU-182: day's weight and front, side, and back photos proven on the real stack in T-115, `e2e/modules-progress.spec.ts` AC-023.1 — attaching a photo does not change the weight)
 - [ ] T-016 (partial: nothing to check — the simulator screen does not exist in `apps/web`; AC-024.1/AC-024.2 are unit level in `packages/domain/src/curve.test.ts` and AC-031.1's notice has no e2e; needs an owner decision on the simulator scope before a spec slice)
 - [x] T-017 (feed and alert preference landed with e2e against real Postgres in XNU-62, `e2e/device-alerts.spec.ts` AC-025.1 and AC-047.1)
-- [ ] T-018 (partial: the sealed lab-file proposal lifecycle is proven in XNU-176, `e2e/lab-proposals.spec.ts` — AC-040.1/040.2/040.3; the free-text and label-photo proposals of FR-026/FR-027, AC-026.1 and AC-027.1, have no e2e — `packages/domain/src/interpreter.test.ts` is unit level)
+- [ ] T-018 (partial: the sealed lab-file proposal lifecycle is proven in XNU-176, `e2e/lab-proposals.spec.ts` — AC-040.1/040.2/040.3; the free-text proposal of FR-026/AC-026.1 is proven on the real stack in XNU-192, `e2e/text-proposals.spec.ts` — nothing saved until the person confirms, the confirmation saves the chosen dose, unit, frequency, days, time, and reason; the label-photo proposal of FR-027/AC-027.1 has no e2e yet)
 - [ ] T-019 (partial: 001/AC-050.1's worked example is proven on the real screen in XNU-114, `e2e/coach-screens.spec.ts`, and AC-050.2/AC-050.3 are proven on the real stack in XNU-183, `e2e/estimate-omissions.spec.ts` — a missing duration omits the row naming the omission and a completed estimate leaves the orders list empty on the screen and over the API; stays open for the FR-028 calculator screens, AC-028.1/AC-028.2, which do not exist in the member app)
 - [ ] T-020 (partial: no member-app compare e2e — AC-029.1; the "compare tray" suite `e2e/public-layout-v3-w7.spec.ts` is the public site, spec 005)
 - [x] T-021 (protocol link and calendar token with revocation proven on the real stack in XNU-13, `e2e/modules-sharing.spec.ts` — a sessionless visitor opens the public protocol read-only and the public calendar feed, and revoking each stops it from opening; API/flow level in `packages/adapters/src/sharing-flow.test.ts`)
@@ -164,5 +164,5 @@ does not replace its existing real-screen `e2e/profile.spec.ts` acceptance proof
 ## Done when
 
 - [x] Every `FR`/`NFR` in the spec is covered by at least one task
-- [ ] Every acceptance criterion has a passing automated test — 31 of 51 ACs covered; 19 gaps with mitigations in [traceability.md](traceability.md) (NFR-004 is partial; AC-041.1 is superseded by decision 0027, not a gap)
+- [ ] Every acceptance criterion has a passing automated test — 32 of 51 ACs covered; 18 gaps with mitigations in [traceability.md](traceability.md) (NFR-004 is partial; AC-041.1 is superseded by decision 0027, not a gap)
 - [ ] Spec status set to `Done` and `specs/README.md` index updated — stays `Implementing` while the traceability gaps are open

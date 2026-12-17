@@ -18,6 +18,7 @@ const main: NavItem[] = [
   { href: '/estoque', label: 'Estoque', icon: <Package /> },
   { href: '/treinos', label: 'Treinos', icon: <Dumbbell /> },
   { href: '/protocolos', label: 'Protocolos', icon: <ClipboardList /> },
+  { href: '/proposta', label: 'Assistente', icon: <Sparkles /> },
   { href: '/nutricao', label: 'Nutrição', icon: <Apple /> },
   { href: '/estimativa', label: 'Estimativa', icon: <FlaskConical /> },
   { href: '/aparencia', label: 'Aparência', icon: <Sparkles /> },
@@ -67,7 +68,7 @@ export function CustomerShell() {
       Link={RouterLink}
       brand={<Logo />}
       nav={[{ items: main }, { title: 'Acompanhar', items: track }, { title: 'Conta', items: account }]}
-      mobileNav={[main[0]!, main[2]!, main[4]!, main[6]!]}
+      mobileNav={[main[0]!, main[2]!, main[4]!, main[7]!]}
       footer={(
         <div className="flex items-center gap-3 rounded-lg px-2 py-2">
           <Avatar name={email} />

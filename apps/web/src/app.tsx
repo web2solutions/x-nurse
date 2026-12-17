@@ -15,6 +15,7 @@ import { ProfilePage } from './pages/profile';
 import { InvitationPage } from './pages/invitation';
 import { NotFound } from './pages/coming-soon';
 import { ProtocolsPage } from './pages/protocolos';
+import { ProposalPage } from './pages/proposta';
 import { ProgressPage } from './pages/progresso';
 import { ExamsPage } from './pages/exames';
 import { OrdersPage } from './pages/pedidos';
@@ -68,6 +69,7 @@ export function App() {
         <Route path="/perfil" element={<ProfilePage />} />
         <Route path="/convite/:token" element={<InvitationPage />} />
         <Route path="/protocolos" element={<ProtocolsPage />} />
+        <Route path="/proposta" element={<ProposalPage />} />
         <Route path="/progresso" element={<ProgressPage />} />
         <Route path="/exames" element={<ExamsPage />} />
         <Route path="/pedidos" element={<OrdersPage />} />

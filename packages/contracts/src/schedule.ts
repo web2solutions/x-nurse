@@ -84,6 +84,14 @@ export const newProtocolSchema = z.object({
   windowId: z.string().min(1).max(64)
     .nullable()
     .optional(),
+  /**
+   * 001/FR-026: the reason the person confirmed a free-text proposal with. Recorded as the
+   * first adjustment of the new protocol (previous dose null); absent keeps the create
+   * silent, as the plain form has no reason.
+   */
+  reason: z.enum(adjustmentReasons).optional(),
+  reasonNote: z.string().trim().max(280).nullable()
+    .optional(),
 });
 
 export const protocolSchema = z.object({
@@ -205,8 +213,30 @@ export type Today = z.infer<typeof todaySchema>;
 export type RoutineWindow = z.infer<typeof routineWindowSchema>;
 export type SaveWindows = z.input<typeof saveWindowsSchema>;
 
+/**
+ * 001/FR-026, NFR-004 (XNU-192): a free-text protocol proposal. It is produced in our own
+ * process and is never saved on its own — the person's confirmation is the first write,
+ * and it writes the confirmed fields, not the text.
+ */
+export const proposalSchema = z.object({
+  saved: z.literal(false),
+  dose: z.string().nullable(),
+  unit: z.string().nullable(),
+  frequency: frequency.nullable(),
+  intervalDays: z.number().int().min(1).nullable(),
+  weekdays,
+  time: z.string().nullable(),
+  ambiguities: z.array(z.string()),
+});
+export type Proposal = z.infer<typeof proposalSchema>;
+
+export const proposeProtocolSchema = z.object({
+  text: z.string().trim().min(1).max(2000),
+});
+
 export const schedulePaths = {
   protocols: '/v1/app/protocols',
+  proposals: '/v1/app/protocols/proposals',
   protocol: '/v1/app/protocols/:id',
   detail: '/v1/app/protocols/:id/detail',
   adherence: '/v1/app/protocols/:id/adherence',
