@@ -420,7 +420,7 @@ export function TodayPage() {
         {confirming ? (
           <form key={confirming.id} onSubmit={confirmDose} className="space-y-4">
             <Field label="Local da aplicação" hint="Sem local confirma sem registrar onde foi.">{(id) => (
-              <Select id={id} name="site" defaultValue="">
+              <Select id={id} name="site" defaultValue={confirming.suggestedSite?.id ?? ''}>
                 <option value="">Sem local</option>
                 {sites.map((site) => (
                   <option key={site.id} value={site.id}>{site.label}</option>
