@@ -3,8 +3,6 @@ import LocalCalendar from './local-calendar';
 import LocalDayMath from './local-day';
 import { mealSlots, type MealSlot } from './meal-slot';
 
-export const waterIntervals = [60, 90, 120, 180, 240] as const;
-
 /** How long after its time a reminder may still be sent (014/FR-061). */
 export const reminderGraceMinutes = 30;
 

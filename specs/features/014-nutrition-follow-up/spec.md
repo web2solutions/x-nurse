@@ -218,7 +218,7 @@ target. A food that left the catalog loses its name in the history.
 
 - **Data involved:** meals, water, targets, own foods, saved meals, marks, photos, lab results, the assessment (history, restrictions, allergies, routine, and reason), foods to avoid, the plan, how each day went, and reminder times.
 - **Who can see it:** the member. The group owner sees only the diary entries, and only while the share flag is on. Operators see none of it.
-- **Retention and deletion:** rows last until the member deletes them or the account is deleted. A deleted diary entry is removed, not hidden.
+- **Retention and deletion:** rows last until the member deletes them or the account is deleted. A deleted diary entry is removed, not hidden. The log of reminders already sent holds no health data: it names the account, the day, and the reminder, the job removes it after seven days, and deleting the account removes it at once.
 
 ## 10. Edge cases and errors
 

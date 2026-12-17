@@ -264,7 +264,7 @@ export { default as PortionAdjustment } from './portion-adjustment';
 export type { AdjustablePortion } from './portion-adjustment';
 export { default as LocalDayMath } from './local-day';
 export {
-  default as NutritionReminders, reminderGraceMinutes, waterIntervals,
+  default as NutritionReminders, reminderGraceMinutes,
 } from './nutrition-reminders';
 export type { DueReminder, NutritionReminderChoices } from './nutrition-reminders';
 export { default as BlankMinerals, blankMineralKeys } from './blank-minerals';
