@@ -21,6 +21,8 @@ export const ports = {
   ptaxStub: 3210 + offset,
   // The e2e push stub the device-alerts job posts to (001/FR-047); HTTPS, never a real service.
   pushStub: 3211 + offset,
+  // The e2e label-reader stub the item-proposal route reads (001/FR-027); never a real model.
+  labelReaderStub: 3212 + offset,
 };
 
 const local = (port: number) => `http://127.0.0.1:${port}`;

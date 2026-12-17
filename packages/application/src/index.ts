@@ -68,6 +68,10 @@ export type {
 export { idempotencyHeader, runOnce } from '@x-nurse/domain';
 export type { IdempotencyDeps, IdempotencyOutcome } from '@x-nurse/domain';
 export { default as InventoryKeeper } from './inventory-keeper';
+export { default as ItemProposal, labelPhotoContentTypes } from './item-proposal';
+export type {
+  ItemProposalAnswer, ItemProposalRefusal, ItemProposalView, LabelReaderPort, LabelReading,
+} from './item-proposal';
 export type {
   InventoryRefusal, InventoryResult, NewItemInput,
 } from './inventory-keeper';

@@ -119,9 +119,12 @@ import {
   inventoryItemSchema,
   inventoryListSchema,
   inventoryPaths,
+  itemProposalSchema,
   type InventoryItem,
   type ItemEdit,
+  type ItemProposal,
   type NewItem,
+  type NewItemProposal,
 } from './inventory';
 import { groupPaths, groupSettingsSchema, type GroupSettings } from './group';
 import { profilePaths, profileSchema, type Profile } from './profile';
@@ -1046,6 +1049,16 @@ export default class ApiClient {
   async addItem(token: string, input: NewItem): Promise<InventoryItem> {
     const body = await this.#post(inventoryPaths.items, input, ApiClient.#bearer(token));
     return inventoryItemSchema.parse(body);
+  }
+
+  /**
+   * 001/FR-027: proposes item fields from a label photo, read behind the server-side reader
+   * port (decision 0029). Nothing is saved — the proposal exists only in the answer
+   * (001/NFR-004); confirming the form is the first write.
+   */
+  async proposeItem(token: string, input: NewItemProposal): Promise<ItemProposal> {
+    const body = await this.#post(inventoryPaths.proposals, input, ApiClient.#bearer(token));
+    return itemProposalSchema.parse(body);
   }
 
   async reconstitute(
