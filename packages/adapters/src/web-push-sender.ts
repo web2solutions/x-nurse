@@ -1,5 +1,5 @@
 import { setVapidDetails, sendNotification } from 'web-push';
-import type { ActiveDevice, PushSender } from '@x-nurse/application';
+import type { ActiveDevice, PushMessage, PushSender } from '@x-nurse/application';
 
 export type VapidConfig = {
   subject: string;
@@ -25,7 +25,7 @@ export default class WebPushSender implements PushSender {
 
   async send(
     device: ActiveDevice,
-    payload: { title: string; body: string },
+    payload: PushMessage,
   ): Promise<'delivered' | 'invalid'> {
     try {
       await this.#sendImpl(device, JSON.stringify(payload));

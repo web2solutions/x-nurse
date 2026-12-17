@@ -3,6 +3,7 @@ import type { Sequelize } from 'sequelize';
 import {
   accountTimeZone,
   PostgresAssessmentStore,
+  PostgresCheckInStore,
   type HealthFieldVault,
   PostgresDiaryStore,
   PostgresEvolutionStore,
@@ -13,6 +14,7 @@ import {
   PostgresNutritionSettingsStore,
   PostgresPlanStore,
   PostgresProfileStore,
+  PostgresReminderStore,
   PostgresWeightStore,
 } from '@x-nurse/adapters';
 import {
@@ -41,6 +43,10 @@ export default class NutritionServices {
   readonly shelfStore: PostgresFoodShelfStore;
 
   readonly assessments: PostgresAssessmentStore;
+
+  readonly checkIns: PostgresCheckInStore;
+
+  readonly reminders: PostgresReminderStore;
 
   readonly plans: PostgresPlanStore;
 
@@ -74,6 +80,8 @@ export default class NutritionServices {
     this.days = new PostgresNutritionDayStore(sequelize);
     this.shelfStore = new PostgresFoodShelfStore(sequelize);
     this.assessments = new PostgresAssessmentStore(sequelize, vault);
+    this.checkIns = new PostgresCheckInStore(sequelize, vault);
+    this.reminders = new PostgresReminderStore(sequelize);
     this.plans = new PostgresPlanStore(sequelize, this.diary);
     this.evolutionStore = new PostgresEvolutionStore(sequelize, vault);
     const weights = new PostgresWeightStore(sequelize);
@@ -131,6 +139,8 @@ export default class NutritionServices {
     await this.shelfStore.purge(memberId);
     await this.days.purge(memberId);
     await this.assessments.purge(memberId);
+    await this.checkIns.purge(memberId);
+    await this.reminders.purge(memberId);
     await this.evolutionStore.purge(memberId);
     await this.settings.purge(memberId);
     await this.measurements.purge(memberId);

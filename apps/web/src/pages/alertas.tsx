@@ -10,6 +10,7 @@ import {
 import { api } from '../api';
 import { formatDay } from '../format';
 import { useSession } from '../session';
+import { NutritionRemindersCard } from './nutrition/reminders';
 
 const failure = (error: unknown) => {
   const code = error instanceof ApiFailure ? error.code : '';
@@ -105,14 +106,14 @@ export function AlertsPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <PageHeader
-        title="Alertas de dose"
-        description="Receba um lembrete quando a janela de uma dose abrir. O aviso nunca carrega nome de substância, dose ou membro."
+        title="Alertas"
+        description="Receba um aviso quando a janela de uma dose abrir e, se quiser, na hora das refeições e da água. O aviso nunca carrega nome de substância, dose, alimento ou membro."
       />
       {error ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
       {notice ? <p role="status" className="rounded-lg border border-success/30 bg-success/10 p-3 text-sm text-success">{notice}</p> : null}
       {preference !== null ? (
         <Card>
-          <CardHeader><CardTitle>Preferências</CardTitle></CardHeader>
+          <CardHeader><CardTitle>Doses</CardTitle></CardHeader>
           <CardContent>
             <form onSubmit={save} className="space-y-5" noValidate>
               <label className="flex items-center gap-3 text-sm font-medium">
@@ -123,7 +124,7 @@ export function AlertsPage() {
                   data-testid="alerts-enabled"
                   className="h-4 w-4"
                 />
-                Alertas ativados
+                Alertas de dose ativados
               </label>
               <div className="grid grid-cols-2 gap-4">
                 <Field label="Janela — início">
@@ -169,6 +170,7 @@ export function AlertsPage() {
           </CardContent>
         </Card>
       ) : null}
+      <NutritionRemindersCard settled={preference !== null} />
       <Card>
         <CardHeader><CardTitle>Dispositivos</CardTitle></CardHeader>
         <CardContent className="space-y-4">

@@ -168,6 +168,7 @@ function Water({ day, act }: { day: NutritionDayView; act: Act }) {
           </div>
         </form>
       )}
+      <Link to="/alertas#refeicoes-e-agua" data-testid="reminders-link" className="mt-3 block text-xs font-medium text-primary underline-offset-2 hover:underline">Lembretes de água e de refeição</Link>
     </Block>
   );
 }

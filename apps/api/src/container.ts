@@ -18,7 +18,8 @@ import {
   PostgresSiteRefreshQueue, HttpSiteCaller, PostgresJobRuns, HttpPtaxSource,
   FileGrantIssuer, PostgresFileStore, PostgresLabStore, PostgresLabProposalStore,
   NodeStreamInflater, PostgresOrderStore, PostgresProgressStore,
-  PostgresSharingStore, PostgresAlertsStore, WebPushSender, PostgresInjectionSiteStore,
+  PostgresSharingStore, PostgresAlertsStore, PostgresReminderStore,
+  WebPushSender, PostgresInjectionSiteStore,
 } from '@x-nurse/adapters';
 import {
   AccountSearch, AccountSupport, AttemptLimits, AuditQuery, CatalogEditor, CloseAccount,
@@ -26,7 +27,8 @@ import {
   ComparisonPairs, LegalDocuments, AffiliateDesk, OperationsDesk, TrainingSessions,
   AffiliateProgram, SiteRefresh, HourlyRateRefresh,
   CustomerSessions, CustomerSignUp, DashboardSummary, DoseSchedule, GroupMembers,
-  GroupSettingsEditor, AlertPreferences, DeviceAlerts, GroupFeed, GroupProducts,
+  GroupSettingsEditor, AlertPreferences, DeviceAlerts, DeviceAlertTick, DevicePush, GroupFeed,
+  GroupProducts, NutritionReminderRun,
   HealthReveals, InjectionSites, InventoryKeeper, MemberDirectory, OperatorAdmin, OperatorSignIn,
   ProfileBook,
   LabBook, LabProposals, LabReader, OrderDesk, ProgressBook, ProtocolDesk, ProtocolProposal,
@@ -73,6 +75,7 @@ import InventoryController from './inventory-controller';
 import NutritionController from './nutrition-controller';
 import NutritionDayController from './nutrition-day-controller';
 import NutritionAssessmentController from './nutrition-assessment-controller';
+import NutritionRoutineController from './nutrition-routine-controller';
 import NutritionPlanController from './nutrition-plan-controller';
 import NutritionEvolutionController from './nutrition-evolution-controller';
 import NutritionServices from './nutrition-services';
@@ -251,12 +254,24 @@ export default class Container {
     // Device alerts (001/FR-025, FR-047; 002/FR-011): the feed derives on read, the preference
     // gates the tick, and without VAPID keys the sender is null — the feature stays off.
     const alertsStore = new PostgresAlertsStore(this.sequelize);
-    const deviceAlertTick = new DeviceAlerts({
-      store: alertsStore,
-      sender: config.pushVapid === null ? null : new WebPushSender(config.pushVapid),
-      clock,
-      payload: { title: 'Lembrete de dose', body: 'Uma dose do grupo está na janela.' },
-    });
+    const pushSender = config.pushVapid === null ? null : new WebPushSender(config.pushVapid);
+    const deviceAlertTick = new DeviceAlertTick([
+      new DeviceAlerts({
+        store: alertsStore,
+        sender: pushSender,
+        clock,
+        payload: { title: 'Lembrete de dose', body: 'Uma dose do grupo está na janela.' },
+      }),
+      new NutritionReminderRun({
+        store: new PostgresReminderStore(this.sequelize),
+        push: new DevicePush(alertsStore, pushSender),
+        clock,
+        messages: {
+          meal: { title: 'Hora da refeição', body: 'Abra o diário e registre.', topic: 'meal' },
+          water: { title: 'Hora da água', body: 'Abra o dia e some o que beber.', topic: 'water' },
+        },
+      }),
+    ]);
     const operations = new OperationsController(new OperationsDesk({
       store: operationsStore,
       jobs: [{
@@ -510,6 +525,9 @@ export default class Container {
       services: nutritionServices, accountOf: nutritionCaller, logs: nutritionLogs,
     });
     const assessment = new NutritionAssessmentController({
+      services: nutritionServices, accountOf: nutritionCaller,
+    });
+    const routine = new NutritionRoutineController({
       services: nutritionServices, accountOf: nutritionCaller,
     });
     const plan = new NutritionPlanController({
@@ -805,6 +823,9 @@ export default class Container {
       .add('POST', nutritionPaths.memberTargetPreview, (request) => nutrition.previewTarget(request))
       .add('GET', nutritionPaths.memberAssessment, (request) => assessment.read(request))
       .add('PUT', nutritionPaths.memberAssessment, (request) => assessment.save(request))
+      .add('PUT', nutritionPaths.memberCheckIns, (request) => routine.saveCheckIn(request))
+      .add('GET', nutritionPaths.memberReminders, (request) => routine.reminders(request))
+      .add('PUT', nutritionPaths.memberReminders, (request) => routine.saveReminders(request))
       .add('GET', nutritionPaths.memberSettings, (request) => nutrition.settings(request))
       .add('PUT', nutritionPaths.memberSettings, (request) => nutrition.updateSettings(request))
       .add('GET', nutritionPaths.memberProfile, (request) => nutrition.profile(request))

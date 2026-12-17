@@ -110,7 +110,11 @@ export type AdjustmentResult =
   }
   | Exclude<PlanResult, { status: 'ok' }>;
 
-/** The days the plan screen counts adherence over, the last one being today. */
+/**
+ * The days the plan screen counts adherence over, the last one being today. Evolução counts the
+ * range the member chose instead. Both leave today out, because a meal of today may still be
+ * eaten (014/AC-043.3).
+ */
 export const planAdherenceDays = 30;
 
 const ok = { status: 'ok' } as const;

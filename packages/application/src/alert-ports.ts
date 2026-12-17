@@ -95,7 +95,10 @@ export interface DeviceAlertJobStore {
   sweepInvalid(before: Date): Promise<number>;
 }
 
+/** What a device shows; the topic tells the worker which screen to open. No health data. */
+export type PushMessage = { title: string; body: string; topic?: 'meal' | 'water' };
+
 /** The push port: one send per device; 'invalid' when the service refuses the address. */
 export interface PushSender {
-  send(device: ActiveDevice, payload: { title: string; body: string }): Promise<'delivered' | 'invalid'>;
+  send(device: ActiveDevice, payload: PushMessage): Promise<'delivered' | 'invalid'>;
 }

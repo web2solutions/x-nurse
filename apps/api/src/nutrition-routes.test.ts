@@ -814,6 +814,64 @@ describe('nutrition routes (008/T-103)', () => {
     }
   }, 120_000);
 
+  it('records how each day went and the reminders (014/FR-060 to FR-062)', async () => {
+    const rig = await startRig();
+    const call = callerOf(rig.base);
+    const back = (days: number): string => (
+      new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10)
+    );
+    try {
+      const token = await member(call, rig.sent, 'rotina@example.com');
+      const root = '/v1/app/nutrition';
+      const read = async (path: string) => (
+        (await call('GET', `${root}/${path}`, token)).json() as Promise<Record<string, any>>
+      );
+      const put = async (path: string, body: unknown) => {
+        const answer = await call('PUT', `${root}/${path}`, token, body);
+        return { status: answer.status, body: answer.status === 204 ? null : await answer.json() };
+      };
+      const blank = {
+        hunger: null, energy: null, digestion: null, sleepHours: null, note: '',
+      };
+      const day = {
+        ...blank, localDay: back(1), hunger: 4, sleepHours: 7.5, note: ' Dormi tarde ',
+      };
+      expect((await put('check-ins', day)).status).toBe(204);
+      const kept = { ...day, note: 'Dormi tarde' };
+      expect((await read(`day?day=${back(1)}`)).checkIn).toEqual(kept);
+      expect((await read('day')).checkIn).toBeNull();
+      expect((await read('evolution?days=7')).checkIns).toEqual([kept]);
+      expect(await put('check-ins', { ...day, localDay: back(-1) })).toEqual({
+        status: 400, body: { code: 'refused', fields: ['day-invalid'] },
+      });
+      expect(await put('check-ins', { ...day, hunger: 6, sleepHours: 7.2 })).toEqual({
+        status: 400, body: { code: 'validation_failed', fields: ['hunger', 'sleepHours'] },
+      });
+
+      const initial = await read('reminders');
+      expect(initial).toMatchObject({ meals: { enabled: false }, water: { enabled: false } });
+      const none = Object.fromEntries(Object.keys(initial.meals.times).map((slot) => [slot, null]));
+      expect((await put('reminders', { ...initial, meals: { enabled: true, times: none } })).body)
+        .toEqual({ code: 'validation_failed', fields: ['meals.times'] });
+      expect((await put('reminders', { ...initial, water: { ...initial.water, end: '08:00' } })).body)
+        .toEqual({ code: 'validation_failed', fields: ['water.end'] });
+      const chosen = { ...initial, water: { ...initial.water, enabled: true, everyMinutes: 60 } };
+      expect(await put('reminders', chosen)).toEqual({ status: 200, body: chosen });
+      expect(await read('reminders')).toEqual(chosen);
+      expect(await read('export')).toMatchObject({ checkIns: [kept], reminders: chosen });
+
+      // Emptying every answer leaves no record of the day (014/AC-060.3).
+      expect((await put('check-ins', { ...blank, localDay: back(1) })).status).toBe(204);
+      expect((await read(`day?day=${back(1)}`)).checkIn).toBeNull();
+      await put('check-ins', day);
+      expect((await call('DELETE', `${root}/data`, token)).status).toBe(204);
+      expect(await read('export')).toMatchObject({ checkIns: [], reminders: null });
+      expect((await call('GET', `${root}/reminders`, 'nope')).status).toBe(401);
+    } finally {
+      await stopRig(rig);
+    }
+  }, 120_000);
+
   it('plans a week, adjusts it, closes its meals, and lists the shopping (014)', async () => {
     const rig = await startRig();
     const call = callerOf(rig.base);

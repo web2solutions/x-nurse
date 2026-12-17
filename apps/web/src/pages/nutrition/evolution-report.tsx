@@ -3,6 +3,7 @@ import { formatKg, formatNumber, formatNutrient } from '../../format';
 import { nutrientName } from '../../nutrients';
 import { formulaLabels, nutritionNotice } from '../nutrition-hooks';
 import { dayText } from './amounts';
+import { checkInFacts } from './check-in';
 import { evolutionCopy, measureNames } from './copy';
 import type { LabSeries, Mark } from './evolution-data';
 import { adherenceText } from './plan-data';
@@ -111,6 +112,15 @@ export function EvolutionReport({ view, marks, labs }: {
         rows={labs.flatMap((one) => one.values.map(({ day, text }) => [
           date(day), one.analyte, `${text} ${one.unit}`,
         ]))}
+      />
+      <Sheet
+        title="Como foram os dias"
+        head={['Dia', 'Respostas', 'Observação']}
+        rows={view.checkIns.map((record) => [
+          date(record.localDay),
+          checkInFacts(record).map(({ name, value }) => `${name}: ${value}`).join('; ') || '—',
+          record.note || '—',
+        ])}
       />
       <Sheet
         title="Marcos"

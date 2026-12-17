@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router';
 import {
   Camera, FlaskConical, Flag, Pencil, Target, Trash2,
 } from 'lucide-react';
@@ -6,6 +7,7 @@ import type { EvolutionView } from '@x-nurse/contracts';
 import { Button, Input } from '@x-nurse/ui';
 import { api } from '../../api';
 import { formatKg, formatNumber } from '../../format';
+import { CheckInFacts } from './check-in';
 import { evolutionCopy } from './copy';
 import { shortDay, type Mark } from './evolution-data';
 import { Section, signed } from './evolution-parts';
@@ -181,10 +183,30 @@ function Marks({
   );
 }
 
+/** The chosen day as the member felt it (014/AC-060.4). */
+function ChosenCheckIn({ view, chosen }: Pick<RailProps, 'view' | 'chosen'>) {
+  const record = view.checkIns.find(({ localDay }) => localDay === chosen);
+  const count = view.checkIns.length;
+  return (
+    <Section title={`Como foi ${shortDay(chosen)}`} note={`${plural(count)} com resposta no período`} testId="evolution-check-in">
+      {record === undefined ? (
+        <p className="text-sm text-muted">
+          Sem resposta neste dia.
+          {' '}
+          <Link to={`/nutricao?dia=${chosen}`} className="font-medium text-primary-text underline-offset-2 hover:underline">Responder</Link>
+        </p>
+      ) : <CheckInFacts record={record} />}
+    </Section>
+  );
+}
+
 export function EvolutionRail(props: RailProps) {
-  const { view, run, busy } = props;
+  const {
+    view, chosen, run, busy,
+  } = props;
   return (
     <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-1">
+      <ChosenCheckIn view={view} chosen={chosen} />
       <Marks {...props} />
       <WeightGoal view={view} run={run} busy={busy} />
       <Expenditure view={view} />

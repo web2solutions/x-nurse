@@ -287,6 +287,7 @@ import {
 import {
   adminFoodListSchema,
   assessmentViewSchema,
+  remindersSchema,
   planAdjustmentSchema,
   planViewSchema,
   bodyFatViewSchema,
@@ -315,6 +316,8 @@ import {
   type PlanView,
   type ShoppingTickInput,
   type AssessmentInput,
+  type DayCheckIn,
+  type RemindersView,
   type AssessmentView,
   type BodyFatResultView,
   type ConfirmFoodFieldInput,
@@ -1785,6 +1788,20 @@ export default class ApiClient {
   async saveNutritionAssessment(token: string, input: AssessmentInput): Promise<AssessmentView> {
     const body = await this.#post(nutritionPaths.memberAssessment, input, ApiClient.#bearer(token), 'PUT');
     return assessmentViewSchema.parse(body);
+  }
+
+  /** How a day went; with every answer empty the day keeps no record (014/FR-060). */
+  async saveCheckIn(token: string, input: DayCheckIn): Promise<void> {
+    await this.#post(nutritionPaths.memberCheckIns, input, ApiClient.#bearer(token), 'PUT');
+  }
+
+  async nutritionReminders(token: string): Promise<RemindersView> {
+    return remindersSchema.parse(await this.#get(nutritionPaths.memberReminders, token));
+  }
+
+  async saveNutritionReminders(token: string, input: RemindersView): Promise<RemindersView> {
+    const body = await this.#post(nutritionPaths.memberReminders, input, ApiClient.#bearer(token), 'PUT');
+    return remindersSchema.parse(body);
   }
 
   /** The week of a day, planned (014/FR-041). */

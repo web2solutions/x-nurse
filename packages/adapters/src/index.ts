@@ -66,6 +66,8 @@ export type { PlanRows } from './postgres-plan-store';
 export { default as PostgresNutritionDayStore } from './postgres-nutrition-day-store';
 export type { WaterRow } from './postgres-nutrition-day-store';
 export { default as PostgresAssessmentStore } from './postgres-assessment-store';
+export { default as PostgresCheckInStore } from './postgres-check-in-store';
+export { default as PostgresReminderStore } from './postgres-reminder-store';
 export { default as PostgresEvolutionStore } from './postgres-evolution-store';
 export { default as PostgresFoodShelfStore } from './postgres-food-shelf-store';
 export { default as PostgresFeedStore } from './postgres-feed-store';

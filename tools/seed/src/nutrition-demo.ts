@@ -3,7 +3,8 @@ import {
   FoodShelf, LoggableFoods, LogMeal, NutritionDay, type MealItem, type NutritionMember,
 } from '@x-nurse/application';
 import {
-  PostgresAssessmentStore, PostgresDiaryStore, PostgresEvolutionStore, PostgresFoodShelfStore,
+  PostgresAssessmentStore, PostgresCheckInStore, PostgresDiaryStore,
+  PostgresEvolutionStore, PostgresFoodShelfStore,
   PostgresFoodStore, PostgresNutritionDayStore, PostgresPlanStore, PostgresWeightStore,
   type HealthFieldVault,
 } from '@x-nurse/adapters';
@@ -62,6 +63,13 @@ const menus: readonly (readonly Meal[])[] = [
   ],
 ];
 
+const demoNotes: Readonly<Record<number, string>> = {
+  2: 'Almoço corrido, jantei melhor.',
+  5: 'Treino pesado, dormi cedo.',
+  9: 'Café tarde demais, demorei para dormir.',
+  16: 'Dia de viagem.',
+};
+
 /** Every catalog food the demo needs. */
 export const demoFoodNames: readonly string[] = [
   ...new Set(menus.flat().flatMap((meal) => meal.foods.map(([name]) => name))),
@@ -99,6 +107,8 @@ export default class NutritionDemo {
 
   readonly #assessments: PostgresAssessmentStore;
 
+  readonly #checkIns: PostgresCheckInStore;
+
   readonly #plans: PostgresPlanStore;
 
   readonly #weights: PostgresWeightStore;
@@ -114,6 +124,7 @@ export default class NutritionDemo {
   constructor(database: Database, vault: HealthFieldVault) {
     this.#marks = new PostgresEvolutionStore(database, vault);
     this.#assessments = new PostgresAssessmentStore(database, vault);
+    this.#checkIns = new PostgresCheckInStore(database, vault);
     this.#weights = new PostgresWeightStore(database);
     this.#diary = new PostgresDiaryStore(database);
     this.#plans = new PostgresPlanStore(database, this.#diary);
@@ -178,6 +189,7 @@ export default class NutritionDemo {
         );
         return count + eaten.length;
       }, Promise.resolve(0));
+    await this.#routine(accountId, length, dayOf);
     const ahead = Array.from({ length: plannedAhead }, (_unused, index) => -1 - index);
     const known = await this.#plans.items(accountId, dayOf(-1), dayOf(-plannedAhead));
     await ahead.filter(() => known.length === 0).reduce(async (previous, back) => {
@@ -186,6 +198,28 @@ export default class NutritionDemo {
       await this.#planDay(accountId, dayOf(back), items);
     }, Promise.resolve());
     return logged;
+  }
+
+  /** How the past days went; today waits for the member, and a gap has no record (014/FR-060). */
+  async #routine(
+    accountId: string,
+    length: number,
+    dayOf: (back: number) => string,
+  ): Promise<void> {
+    const known = await this.#checkIns.between(accountId, dayOf(length - 1), dayOf(0));
+    const past = Array.from({ length: length - 1 }, (_unused, index) => index + 1);
+    await past.filter((back) => known.length === 0 && !isGap(back))
+      .reduce(async (previous, back) => {
+        await previous;
+        await this.#checkIns.save(accountId, {
+          localDay: dayOf(back),
+          hunger: 2 + (back % 3),
+          energy: 3 + Math.round(Math.sin(back * 1.3)),
+          digestion: back % 5 === 0 ? null : 4 - (back % 4 === 3 ? 1 : 0),
+          sleepHours: 7 + Math.round(Math.sin(back * 0.9) * 2) / 2,
+          note: demoNotes[back] ?? '',
+        });
+      }, Promise.resolve());
   }
 
   async #prepare(memberId: string, localDay: string, items: readonly MealItem[]) {

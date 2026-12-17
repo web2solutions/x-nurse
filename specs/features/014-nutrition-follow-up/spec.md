@@ -1,6 +1,6 @@
 # Spec 014: Nutrition follow-up
 
-- **Status:** Implementing
+- **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-17
 - **Last updated:** 2026-12-17
@@ -113,8 +113,9 @@ target. A food that left the catalog loses its name in the history.
 
 | ID | Requirement | Priority |
 | --- | --- | --- |
-| FR-060 | The member records how the day went: hunger, energy, digestion, sleep, and a note. | Must |
-| FR-061 | Meal and water reminders are off by default and never name a food. | Must |
+| FR-060 | The member records how any day up to today went: hunger, energy, and digestion from 1 to 5, the hours of sleep, and a note of up to 500 characters. Every answer is optional. There is one record for each day, and emptying every answer removes it. Evolução shows it on the chosen day and the printed report lists the ones of the range. The product does not interpret it. | Must |
+| FR-061 | Meal and water reminders are off by default, each with its own switch, and independent of the dose alerts of 001/FR-047. The member sets a time for each meal they want, and for water a start, an end, and an interval. A reminder goes to the devices of the account at its local time, once, and is dropped when it could not be sent within 30 minutes. A meal that already has an entry that day sends none. The message never names a food, an amount, or a person. | Must |
+| FR-062 | The records of the day and the reminder choices belong to one account. The answers are sealed. The export and the deletion of 008/FR-015 include both. The reminder job reads only which meals have an entry, never a food. | Must |
 
 ### Acceptance criteria
 
@@ -177,7 +178,15 @@ target. A food that left the catalog loses its name in the history.
 - **AC-047.2** — Given a measure of 35 g that member A stored for a food, when A logs two of them, then the entry has 70 g, and member B does not see the measure.
 - **AC-048.1** — Given rows of every kind in FR-048, when the member exports, then each kind is in the file; when they delete their nutrition data, then none remains.
 
-The criteria of delivery 3 are added to this section before its pull request starts.
+- **AC-060.1** — Given today's screen, when the member records hunger, energy, digestion, seven and a half hours of sleep, and a note, then they are shown after a reload, and the stored row does not hold the note in the clear.
+- **AC-060.2** — Given yesterday open, when the member records it, then today has no record; when a record for tomorrow is sent, then it is refused.
+- **AC-060.3** — Given a recorded day, when the member empties every answer and saves, then the day has no record.
+- **AC-060.4** — Given a recorded day, when Evolução opens and the member chooses that day, then its answers are shown; on a day with no record, the screen says so.
+- **AC-061.1** — Given an account that never chose reminders, when Alertas opens, then both are off; when the member turns them on, sets the times, and saves, then the choices are there after a reload.
+- **AC-061.2** — Given a lunch reminder whose time has just come, when the job runs twice, then the device receives one message, and the decrypted message names no food.
+- **AC-061.3** — Given a lunch reminder whose time has just come and a lunch already logged, when the job runs, then nothing is sent.
+- **AC-061.4** — Given water reminders every two hours from 09:00 to 19:00, when the job runs at 11:05, then one is sent, and at 20:05 none is.
+- **AC-062.1** — Given a recorded day and saved reminders, when the member exports, then both are in the file; when they delete their nutrition data, then neither remains.
 
 ## 7. Non-functional requirements
 
@@ -207,7 +216,7 @@ The criteria of delivery 3 are added to this section before its pull request sta
 
 ## 9. Health data and privacy
 
-- **Data involved:** meals, water, targets, own foods, saved meals, marks, photos, lab results, the assessment (history, restrictions, allergies, routine, and reason), foods to avoid, and the plan.
+- **Data involved:** meals, water, targets, own foods, saved meals, marks, photos, lab results, the assessment (history, restrictions, allergies, routine, and reason), foods to avoid, the plan, how each day went, and reminder times.
 - **Who can see it:** the member. The group owner sees only the diary entries, and only while the share flag is on. Operators see none of it.
 - **Retention and deletion:** rows last until the member deletes them or the account is deleted. A deleted diary entry is removed, not hidden.
 
@@ -221,6 +230,9 @@ The criteria of delivery 3 are added to this section before its pull request sta
 - A planned food that later leaves the catalog stays in the plan by name. Comi skips it and names it.
 - Choosing Comi twice, or on two devices, logs the meal once.
 - A published measure is kept only for a food whose catalog values are for the same state, cooked or raw. The catalog has beans as dry grain, so they have no published measure of a cooked ladle.
+- A reminder near midnight that the job reaches after 00:00 still belongs to the day before.
+- A device that refuses the address is retired by the rule of 002/FR-011, as for a dose alert.
+- The adherence of Plano covers the last 30 days; the one of Evolução covers the chosen range. Both leave today out.
 - When the chosen foods cannot reach the target between half and twice their grams, the adjustment shows how far the day stays from it.
 
 ## 11. Open questions
@@ -231,5 +243,6 @@ None.
 
 | Date | Change | Author |
 | --- | --- | --- |
+| 2026-12-17 | Acceptance criteria of delivery 3 and FR-062, before its pull request | Claude Code for Eduardo Almeida |
 | 2026-12-17 | Acceptance criteria of delivery 2 and FR-048, before its first pull request | Claude Code for Eduardo Almeida |
 | 2026-12-17 | Created and approved in the plan the owner accepted on this date | Claude Code for Eduardo Almeida |
