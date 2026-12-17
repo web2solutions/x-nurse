@@ -85,12 +85,8 @@ function sectionNodes(root: unknown, heading: string): unknown[] {
   return found;
 }
 
-function valueStrings(node: unknown): string[] {
-  if (typeof node !== 'object' || node === null) {
-    return [];
-  }
-  const record = node as Record<string, unknown>;
-  const information = Array.isArray(record.Information) ? record.Information : [];
+function valueStrings(node: Record<string, unknown>): string[] {
+  const information = Array.isArray(node.Information) ? node.Information : [];
   return information.flatMap((item) => {
     if (typeof item !== 'object' || item === null || !('Value' in item)) {
       return [];
@@ -114,13 +110,10 @@ function valueStrings(node: unknown): string[] {
 /** MeSH pharmacological action labels. The definition under the label is not returned. */
 export function readMesh(body: unknown): string[] {
   const names = sectionNodes(body, 'MeSH Pharmacological Classification').flatMap((node) => {
-    if (typeof node !== 'object' || node === null || !('Information' in node)) {
+    if (!('Information' in node) || !Array.isArray(node.Information)) {
       return [];
     }
-    const information = node.Information;
-    if (!Array.isArray(information)) {
-      return [];
-    }
+    const { Information: information } = node;
     return information.flatMap((item) => (
       typeof item === 'object' && item !== null && 'Name' in item && typeof item.Name === 'string'
         ? [item.Name.trim()]
@@ -307,12 +300,8 @@ function clip(value: string, max: number): string {
   return text.length <= max ? text : text.slice(0, max).trim();
 }
 
-function interventionNames(study: Record<string, unknown>): string[] {
-  const protocol = study.protocolSection;
-  if (typeof protocol !== 'object' || protocol === null) {
-    return [];
-  }
-  const arms = (protocol as Record<string, unknown>).armsInterventionsModule;
+function interventionNames(protocol: Record<string, unknown>): string[] {
+  const arms = protocol.armsInterventionsModule;
   if (typeof arms !== 'object' || arms === null || !('interventions' in arms)) {
     return [];
   }
@@ -340,14 +329,14 @@ export function readStudies(body: unknown, query: string): SourceTrial[] {
       return [];
     }
     const record = study as Record<string, unknown>;
-    if (!interventionNames(record).some((name) => sameName(name, query))) {
-      return [];
-    }
     const protocol = record.protocolSection;
     if (typeof protocol !== 'object' || protocol === null) {
       return [];
     }
     const modules = protocol as Record<string, unknown>;
+    if (!interventionNames(modules).some((name) => sameName(name, query))) {
+      return [];
+    }
     const identity = modules.identificationModule;
     const status = modules.statusModule;
     const design = modules.designModule;
@@ -394,12 +383,8 @@ export function readStudies(body: unknown, query: string): SourceTrial[] {
     .slice(0, 12);
 }
 
-function groupTitle(study: Record<string, unknown>, groupId: string): string {
-  const results = study.resultsSection;
-  if (typeof results !== 'object' || results === null) {
-    return '';
-  }
-  const flow = (results as Record<string, unknown>).participantFlowModule;
+function groupTitle(results: Record<string, unknown>, groupId: string): string {
+  const flow = results.participantFlowModule;
   const groups = typeof flow === 'object' && flow !== null
     ? (flow as Record<string, unknown>).groups
     : null;
@@ -457,7 +442,7 @@ export function readArmPercents(study: unknown): { dose: string; value: number }
   });
   const arms = measurements.flatMap((item) => {
     const value = Number(textOf(item, 'value'));
-    const dose = groupTitle(record, textOf(item, 'groupId'));
+    const dose = groupTitle(results as Record<string, unknown>, textOf(item, 'groupId'));
     if (!Number.isFinite(value) || value < -100 || value > 100 || dose === '') {
       return [];
     }

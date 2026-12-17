@@ -110,6 +110,30 @@ describe('closed readings', () => {
     expect(Number(pdb?.slice(30, 38))).toBeCloseTo(1.233);
     expect(sdfToPdb('not a molecule')).toBeNull();
     expect(sdfToPdb('  1  0  0  0  0  0  0  0  0  0999 V2000\nnope')).toBeNull();
+    expect(sdfToPdb('title\n  xx  0 V2000\n')).toBeNull();
+    expect(readStorage('Keep for 30 days.')).toMatchObject({ shelfCount: 30, shelfUnit: 'days' });
+    expect(readMesh(null)).toEqual([]);
+    expect(readMesh({
+      Record: {
+        Section: [{
+          TOCHeading: 'MeSH Pharmacological Classification',
+          Information: [{ Name: 1 }, 'text'],
+        }],
+      },
+    })).toEqual([]);
+    expect(readGhs({
+      Record: {
+        Section: [{
+          TOCHeading: 'GHS Classification',
+          Information: [
+            { Value: null },
+            { Value: { StringWithMarkup: 'no' } },
+            { Value: { StringWithMarkup: [{ String: 4 }] } },
+          ],
+        }, 'plain'],
+      },
+    })).toEqual([]);
+    expect(readAtc({ Record: { Section: 'none' } })).toBeNull();
   });
 });
 
@@ -164,6 +188,104 @@ describe('trial registry', () => {
     measurements.pop();
     expect(readArmPercents(clean)).toEqual([{ dose: '1 mg', value: -8.5 }]);
     expect(readStudies({ studies: [] }, 'Anastrozole')).toEqual([]);
+    expect(readStudies(null, 'Anastrozole')).toEqual([]);
+    expect(readStudies({ studies: [null, { protocolSection: null }] }, 'Anastrozole')).toEqual([]);
+    const odd = readStudies({
+      studies: [{
+        protocolSection: {
+          armsInterventionsModule: { interventions: 'no' },
+          identificationModule: { nctId: 'NCT9' },
+          statusModule: { startDateStruct: { date: '1800' } },
+        },
+      }, {
+        protocolSection: {
+          identificationModule: { nctId: '' },
+          statusModule: { startDateStruct: { date: '2020' } },
+          armsInterventionsModule: { interventions: [{ name: 'Anastrozole' }] },
+        },
+      }, {
+        protocolSection: {
+          identificationModule: { nctId: 'NCT8' },
+          statusModule: { startDateStruct: { date: '2020' } },
+          armsInterventionsModule: { interventions: [{ name: 'Anastrozole' }] },
+        },
+      }, {
+        protocolSection: {
+          identificationModule: { nctId: 'NCT6' },
+          statusModule: { startDateStruct: { date: '2020' } },
+          armsInterventionsModule: { interventions: [{ name: 'Anastrozole' }] },
+          outcomesModule: { primaryOutcomes: [{ measure: '', timeFrame: '1 to 2 weeks' }] },
+        },
+      }],
+    }, 'Anastrozole');
+    expect(odd).toHaveLength(2);
+    expect(odd[0]?.weeks).toBeNull();
+    expect(odd[0]?.population).toBe('Condição não descrita');
+    expect(readStudies({
+      studies: [{
+        protocolSection: {
+          identificationModule: { nctId: 'NCT7' },
+          armsInterventionsModule: { interventions: [{ name: 'Anastrozole' }] },
+          outcomesModule: { primaryOutcomes: [{ timeFrame: '4 days' }] },
+        },
+      }],
+    }, 'Anastrozole')).toEqual([]);
+    expect(readMesh({
+      Record: { Section: [{ TOCHeading: 'MeSH Pharmacological Classification' }] },
+    })).toEqual([]);
+    expect(sdfToPdb([
+      'title',
+      '  1  0  0  0  0  0  0  0  0  0999 V2000',
+      '    nope    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0',
+    ].join('\n'))).toBeNull();
     expect(readArmPercents(null)).toEqual([]);
+    expect(readArmPercents({ resultsSection: null })).toEqual([]);
+    expect(readArmPercents({
+      resultsSection: { outcomeMeasuresModule: { outcomeMeasures: 'no' } },
+    })).toEqual([]);
+    expect(readArmPercents({
+      resultsSection: {
+        outcomeMeasuresModule: {
+          outcomeMeasures: [{ type: 'SECONDARY', unitOfMeasure: 'percent', classes: [] }],
+        },
+      },
+    })).toEqual([]);
+    expect(readArmPercents({
+      resultsSection: {
+        outcomeMeasuresModule: {
+          outcomeMeasures: [{ type: 'PRIMARY', unitOfMeasure: 'percent' }],
+        },
+      },
+    })).toEqual([]);
+    expect(readArmPercents({
+      resultsSection: {
+        outcomeMeasuresModule: {
+          outcomeMeasures: [{ type: 'PRIMARY', unitOfMeasure: 'percent', classes: 'no' }],
+        },
+      },
+    })).toEqual([]);
+    const percent = {
+      type: 'PRIMARY',
+      unitOfMeasure: 'percent',
+      classes: [
+        null,
+        { categories: [null, { measurements: [{ groupId: 'G', value: '8' }] }] },
+      ],
+    };
+    expect(readArmPercents({
+      resultsSection: { outcomeMeasuresModule: null },
+    })).toEqual([]);
+    expect(readArmPercents({
+      resultsSection: {
+        outcomeMeasuresModule: { outcomeMeasures: [percent] },
+        participantFlowModule: null,
+      },
+    })).toEqual([]);
+    expect(readArmPercents({
+      resultsSection: {
+        outcomeMeasuresModule: { outcomeMeasures: [percent] },
+        participantFlowModule: { groups: 'no' },
+      },
+    })).toEqual([]);
   });
 });

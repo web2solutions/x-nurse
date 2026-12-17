@@ -162,7 +162,7 @@ async function compoundGuides(
         const detail = error instanceof Error ? error.stack ?? error.message : 'lookup failed';
         process.stderr.write(`guide-insights detail: ${detail}\n`);
       }
-      const message = error instanceof Error ? error.message : 'lookup failed';
+      const message = known && error instanceof Error ? error.message : 'lookup failed';
       return { failure: `guide-insights: ${message}\n` };
     }
   } else {

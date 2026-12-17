@@ -184,4 +184,94 @@ describe('guide overlay', () => {
     expect(packed).not.toContain('não são grau A–D');
     expect(readStacks({ not: 'a list' })).toEqual([]);
   });
+
+  it('drops a stack member the page cannot draw', () => {
+    expect(readStacks([
+      null,
+      { slug: 'ok', name: 'Ok' },
+      {
+        slug: 'ok',
+        name: 'Ok',
+        members: [null, { slug: 'Bad Slug', name: 'X' }, { name: 'X' }],
+      },
+    ])).toEqual([{ slug: 'ok', name: 'Ok', members: [] }]);
+    const subq = row({ slug: 'hcg', primaryRoute: 'SubQ' });
+    const labeled = {
+      ...source, setid: null, reconstitutionMl: null, concentrationMgPerMl: 1,
+    };
+    const weak = guideOverlay(
+      subq,
+      null,
+      { ...labeled, concentrationMgPerMl: 0 },
+      [],
+      new Set(),
+    );
+    expect(weak.syringe).toBeNull();
+    const disagree = readStacks([{
+      slug: 'mix',
+      name: 'Mix',
+      members: [
+        {
+          slug: 'other', name: 'Other', doseMin: 1, doseMax: 1, unit: 'mg',
+        },
+        {
+          slug: 'hcg', name: 'HCG', doseMin: 1, doseMax: 2, unit: 'mg',
+        },
+      ],
+    }]);
+    expect(guideOverlay(subq, null, labeled, disagree, new Set()).syringe).toBeNull();
+    const mcg = readStacks([{
+      slug: 'one',
+      name: 'One',
+      members: [{
+        slug: 'hcg', name: 'HCG', doseMin: 250, doseMax: 250, unit: 'mcg',
+      }],
+    }]);
+    expect(guideOverlay(subq, null, labeled, mcg, new Set()).syringe).toMatchObject({ units: '25' });
+    const foreign = readStacks([{
+      slug: 'one',
+      name: 'One',
+      members: [{
+        slug: 'hcg', name: 'HCG', doseMin: 1, doseMax: 1, unit: 'IU',
+      }],
+    }]);
+    expect(guideOverlay(subq, null, labeled, foreign, new Set()).syringe).toBeNull();
+    const heavy = readStacks([{
+      slug: 'one',
+      name: 'One',
+      members: [{
+        slug: 'hcg', name: 'HCG', doseMin: 2, doseMax: 2, unit: 'mg',
+      }],
+    }]);
+    expect(guideOverlay(subq, null, labeled, heavy, new Set()).syringe).toBeNull();
+    const longName = 'N'.repeat(81);
+    const named = readStacks([
+      {
+        slug: 'short',
+        name: longName,
+        members: [{
+          slug: 'hcg', name: 'HCG', span: 'week', weekFrom: 1, weekTo: 2, note: null,
+        }],
+      },
+      {
+        slug: 's'.repeat(81),
+        name: longName,
+        members: [{ slug: 'hcg', name: 'HCG', note: 'take with food and fasting' }],
+      },
+    ]);
+    const drawn = guideOverlay(subq, null, null, named, new Set(['hcg']));
+    expect(drawn.insight.cycles).toEqual([{ label: 'short', weeksMin: 1, weeksMax: 2 }]);
+    const undated = readStacks([{
+      slug: 'other-stack',
+      name: 'Other',
+      members: [{ slug: 'rad-140', name: 'RAD-140' }],
+    }, {
+      slug: 'plain',
+      name: 'Plain',
+      members: [{
+        slug: 'hcg', name: 'HCG', span: 'cycle', doseMin: 1, doseMax: 1, unit: 'u'.repeat(70),
+      }],
+    }]);
+    expect(guideOverlay(subq, null, null, undated, new Set()).insight.cycles).toBeUndefined();
+  });
 });
