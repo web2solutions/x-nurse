@@ -143,7 +143,7 @@ export function NutritionTargetPage() {
               )}
               {view?.weightDay ? (
                 <p data-testid="nutrition-weight-source">
-                  {`Peso de ${formatDay(view.weightDay ?? '')}: ${formatKg(view.weightKg ?? 0)}, registrado em Treinos. O peso do perfil não entra nesta conta.`}
+                  {`Peso de ${formatDay(view.weightDay ?? '')}: ${formatKg(view.weightKg ?? 0)}, registrado em ${view.weightSource === 'progress' ? 'Progresso' : 'Treinos'}. O peso do perfil não entra nesta conta.`}
                 </p>
               ) : null}
             </CardContent>

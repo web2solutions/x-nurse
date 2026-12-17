@@ -39,7 +39,7 @@ export function ToastViewport({ toasts }: { toasts: Toasts }) {
   return (
     <div
       aria-label={InterfaceCopy.text(language, 'notices')}
-      className="pointer-events-none fixed bottom-4 right-4 z-50 flex w-full max-w-sm flex-col gap-2"
+      className="pointer-events-none fixed inset-x-4 bottom-20 z-50 flex flex-col gap-2 sm:left-auto sm:w-full sm:max-w-sm lg:bottom-4"
     >
       {items.map((toast) => {
         const failure = toast.tone === 'failure';
@@ -64,6 +64,18 @@ export function ToastViewport({ toasts }: { toasts: Toasts }) {
               </p>
               {toast.description ? <p className="mt-1 text-muted">{toast.description}</p> : null}
             </div>
+            {toast.action ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  toast.action?.run();
+                  toasts.dismiss(toast.id);
+                }}
+              >
+                {toast.action.label}
+              </Button>
+            ) : null}
             <Button
               variant="ghost"
               size="icon"

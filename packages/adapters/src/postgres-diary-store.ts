@@ -17,6 +17,7 @@ type DiaryRow = {
   nutrients: Record<string, number | null> | string;
   meal_slot: MealSlot | null;
   eaten_at: string | null;
+  category: string | null;
 };
 
 /** What a member may change in an entry; an absent key stays as it is (014/FR-001). */
@@ -27,7 +28,8 @@ export type DiaryEdit = {
 };
 
 const columns = `id, account_id, to_char(local_day, 'YYYY-MM-DD') AS local_day, food_id, own_food_id,
-  food_name, grams, nutrients, meal_slot, to_char(eaten_at, 'HH24:MI') AS eaten_at`;
+  food_name, grams, nutrients, meal_slot, to_char(eaten_at, 'HH24:MI') AS eaten_at,
+  (SELECT category FROM foods WHERE foods.id = diary_entries.food_id) AS category`;
 
 /** Entries with a time come first in their order; the others keep the order of logging. */
 const dayOrder = 'eaten_at NULLS LAST, created_at, id';
@@ -57,17 +59,19 @@ export default class PostgresDiaryStore implements
       return [];
     }
     return withAccount(this.#sequelize, first.memberId, (transaction) => (
-      entries.reduce<Promise<string[]>>(async (previous, entry) => {
+      entries.reduce<Promise<string[]>>(async (previous, entry, index) => {
         const ids = await previous;
         const id = randomUUID();
-        // clock_timestamp() keeps the order of the meal; now() is one value per transaction.
+        // now() is one value per transaction and a clock may tick slower than the writes, so the
+        // position in the meal keeps the order.
         await this.#query(
           transaction,
           `INSERT INTO diary_entries
              (id, account_id, local_day, food_id, own_food_id, food_name, grams, nutrients,
               meal_slot, eaten_at, created_at)
            VALUES (:id, :memberId, :localDay, :foodId, :ownFoodId, :foodName, :grams,
-                   :nutrients, :mealSlot, :eatenAt, clock_timestamp())`,
+                   :nutrients, :mealSlot, :eatenAt,
+                   clock_timestamp() + :index * interval '1 microsecond')`,
           {
             id,
             memberId: entry.memberId,
@@ -79,6 +83,7 @@ export default class PostgresDiaryStore implements
             nutrients: JSON.stringify(entry.snapshot()),
             mealSlot: entry.mealSlot,
             eatenAt: entry.eatenAt,
+            index,
           },
         );
         return [...ids, id];
@@ -241,6 +246,7 @@ export default class PostgresDiaryStore implements
   static #record(row: DiaryRow): LoggedEntry {
     return {
       id: row.id,
+      category: row.category,
       entry: DiaryEntry.restore({
         memberId: row.account_id,
         localDay: String(row.local_day),

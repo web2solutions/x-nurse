@@ -12,6 +12,7 @@ import {
 import { dryRunDatabase } from '@x-nurse/adapters/testing';
 import { describe, expect, it } from 'bun:test';
 import ModulesDemo from './modules-demo.ts';
+import { demoFoodNames } from './nutrition-demo.ts';
 import PeptideCards from './peptide-cards.ts';
 import UsageDemo from './usage-demo.ts';
 
@@ -40,25 +41,7 @@ const extra: CatalogSnapshotDraft[] = [
   profile: CatalogProfile.blank(),
 }));
 
-const foods = [
-  'Aveia',
-  'Filé de Frango',
-  'Arroz Branco',
-  'Feijão Carioca',
-  'Banana',
-  'Ovo de Galinha',
-  'Peito de Peru',
-  'Batata Doce',
-  'Brócolis',
-  'Iogurte Natural',
-  'Tofu',
-  'Camarão',
-  'Espinafre',
-  'Laranja',
-  'Amendoim',
-  'Ricota',
-  'Cenoura',
-].map((namePt) => ({
+const foods = demoFoodNames.map((namePt) => ({
   sourceId: namePt,
   namePt,
   nameEn: namePt,

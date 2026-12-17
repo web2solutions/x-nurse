@@ -231,3 +231,80 @@ export function localDayIn(timeZone: string, at = new Date()): string {
   const get = (type: string) => parts.find((part) => part.type === type)?.value ?? '';
   return `${get('year')}-${get('month')}-${get('day')}`;
 }
+
+/** Seeds several catalog foods over one connection; answers their ids in order. */
+export async function seedFoods(foods: readonly SeedFoodInput[]): Promise<string[]> {
+  const client = await db();
+  try {
+    return await foods.reduce<Promise<string[]>>(async (chain, food) => (
+      [...await chain, await seedFood(client, food)]
+    ), Promise.resolve([]));
+  } finally {
+    await client.end();
+  }
+}
+
+export type DayBody = {
+  localDay: string;
+  today: string;
+  entries: {
+    id: string; foodName: string; grams: number; mealSlot: string | null;
+    nutrients: Record<string, number>;
+  }[];
+  consumed: { calories: number };
+  target: { calories: number } | null;
+};
+
+/** The nutrition day as the API answers it, the source every screen is compared with. */
+export async function readDay(
+  request: APIRequestContext,
+  token: string,
+  day?: string,
+): Promise<DayBody> {
+  const query = day === undefined ? '' : `?day=${day}`;
+  const res = await request.get(`${api}/v1/app/nutrition/day${query}`, { headers: bearer(token) });
+  expect(res.status()).toBe(200);
+  return await res.json() as DayBody;
+}
+
+/** Logs foods into a meal of a day through the member route; answers the response status. */
+export async function logInto(
+  request: APIRequestContext,
+  token: string,
+  localDay: string,
+  mealSlot: string,
+  items: readonly { foodId: string; grams: number }[],
+): Promise<number> {
+  const res = await request.post(`${api}/v1/app/nutrition/diary/meals`, {
+    headers: bearer(token),
+    data: {
+      localDay,
+      mealSlot,
+      eatenAt: null,
+      items: items.map(({ foodId, grams }) => ({
+        foodId, ownFoodId: null, quantity: grams, unit: 'g',
+      })),
+    },
+  });
+  return res.status();
+}
+
+/** Moves a calendar day written as YYYY-MM-DD. */
+export function shiftDay(day: string, days: number): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+/** Opens the logger from the day screen, on a wide or a narrow viewport. */
+export async function openLogger(page: Page, slot: string): Promise<void> {
+  await page.getByTestId(`meal-add-${slot}`).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+}
+
+/** Finds a food by name in the open logger and adds it to the meal being written. */
+export async function pickFood(page: Page, foodId: string, name: string): Promise<void> {
+  await page.getByTestId('nutrition-food-search').fill(name);
+  await page.getByTestId(`nutrition-food-${foodId}`).click();
+  await expect(page.getByTestId(`nutrition-item-${foodId}`)).toHaveCount(1);
+}

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
-  createOperator, db, logMeal, member, resetAttempts, seedFood, signInCatalogEditorUi,
-  signInMemberUi, site,
+  createOperator, db, logMeal, member, openLogger, pickFood, resetAttempts, seedFood,
+  signInCatalogEditorUi, signInMemberUi, site,
 } from './nutrition-support';
 
 // 008/T-035 (NFR-004): the automated half of the WCAG 2.1 AA check of the nutrition screens —
@@ -70,6 +70,16 @@ test('WCAG automated check of the nutrition screens', async ({ page, request }) 
     await chain;
     await checkChrome(page, path);
   }, Promise.resolve());
+
+  // 014/NFR-002: the logger and the own-food form hold most of the controls of the area.
+  await page.goto('/nutricao');
+  await openLogger(page, 'lunch');
+  await pickFood(page, foodId, 'Acessibilidade e2e');
+  await assertChrome(page);
+  await page.getByTestId('nutrition-food-search').fill('');
+  await page.getByRole('tab', { name: 'Meus' }).click();
+  await page.getByTestId('nutrition-own-food-new').click();
+  await assertChrome(page);
 
   // The backoffice food editor, with the provenance panel open so its controls are checked.
   const operator = createOperator('catalog editor');

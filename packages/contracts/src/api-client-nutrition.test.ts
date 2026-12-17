@@ -25,6 +25,7 @@ const entry = {
   grams: 100,
   nutrients: { calories: 100, protein: 2 },
   ownFoodId: null,
+  category: 'Grãos',
   mealSlot: null,
   eatenAt: null,
 };
@@ -104,7 +105,7 @@ describe('api client nutrition calls (008/T-103)', () => {
     expect(await api.nutritionDiary('tok', '2026-12-07')).toEqual([]);
     expect(await api.logDiaryEntry('tok', { foodId: 'f1', quantity: 100, unit: 'g' })).toEqual(entry);
     expect(await api.editDiaryEntry('tok', 'e1', { grams: 50 })).toEqual(entry);
-    await api.deleteDiaryEntry('tok', 'e1');
+    await api.deleteDiaryEntry('tok', 'e1', true);
     expect(await api.nutritionSharedDiary('tok', 'm2', '2026-12-06')).toEqual([entry]);
     expect((await api.nutritionTarget('tok')).basalRate).toBe(1780);
     expect((await api.nutritionSettings('tok')).factor).toBe(1.2);

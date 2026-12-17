@@ -1605,9 +1605,13 @@ export default class ApiClient {
     return diaryEntryViewSchema.parse(body);
   }
 
-  async deleteDiaryEntry(token: string, id: string): Promise<void> {
+  async deleteDiaryEntry(token: string, id: string, keepalive = false): Promise<void> {
     const path = nutritionPath(nutritionPaths.memberDiaryEntry, { id });
-    await this.#post(path, {}, ApiClient.#bearer(token), 'DELETE');
+    await this.#call(path, {
+      method: 'DELETE',
+      headers: { accept: 'application/json', ...ApiClient.#bearer(token) },
+      keepalive,
+    });
   }
 
   /** One day with its target, balance, water, and week (014/FR-005). */

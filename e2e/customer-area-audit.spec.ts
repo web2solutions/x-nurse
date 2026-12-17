@@ -52,16 +52,18 @@ test('AC-001.1: the diary shows only non-zero secondary nutrients, in Portuguese
 
   const entry = page.getByTestId(/^diary-entry-/u).filter({ hasText: 'Alimento Auditoria' });
   await expect(entry).toBeVisible();
-  // The line shows the macros and a count, never the raw nutrient dump of the snapshot.
-  await expect(entry).toContainText('proteína 10,0 g · 120 kcal');
+  // The line shows the macros, never the raw nutrient dump of the snapshot.
+  await expect(entry).toContainText('P 10,0 · C 12,0 · G 2,0');
+  await expect(entry).toContainText('120 kcal');
   await expect(entry).not.toContainText('vitaminC');
-  await expect(entry).not.toContainText('Cálcio');
+  await expect(entry).not.toContainText('Vitamina C');
+  await entry.getByTestId(/^diary-open-/u).click();
   const disclosure = entry.getByTestId(/^diary-detail-/u);
-  await expect(disclosure).toContainText('2 nutrientes');
-  await expect(entry.getByText('Vitamina C', { exact: false })).toBeHidden();
-  await disclosure.locator('summary').click();
-  await expect(entry).toContainText('Vitamina C 0,06 g');
-  await expect(entry).toContainText('Ferro 0,002 g');
+  // 014/FR-008 changed the unit of both from grams to milligrams.
+  await expect(disclosure).toContainText('Vitamina C 0,06 mg');
+  await expect(disclosure).toContainText('Ferro 0,002 mg');
+  await expect(disclosure.getByRole('listitem')).toHaveCount(2);
+  await expect(entry).not.toContainText('Cálcio');
 });
 
 test('AC-002.1: the Meta screen reads numbers with a decimal comma and dates as day/month/year', async ({ page, request }) => {

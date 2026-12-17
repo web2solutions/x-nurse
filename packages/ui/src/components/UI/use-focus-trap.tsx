@@ -26,7 +26,10 @@ function placeOf(root: HTMLElement, active: Element | null, items: readonly HTML
   return 'inside';
 }
 
-/** Keeps Tab inside `root` while `active` is true, then returns focus to the previous control. */
+/**
+ * Keeps Tab inside `root` while `active` is true, then returns focus to the previous control.
+ * It starts at the `data-autofocus` control, or at the first one.
+ */
 export default function useFocusTrap<T extends HTMLElement = HTMLDivElement>(
   active: boolean,
   onEscape: () => void,
@@ -46,7 +49,7 @@ export default function useFocusTrap<T extends HTMLElement = HTMLDivElement>(
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const items = () => [...root.querySelectorAll<HTMLElement>(focusableSelector)];
     const initial = items();
-    (initial[0] ?? root).focus();
+    (root.querySelector<HTMLElement>('[data-autofocus]') ?? initial[0] ?? root).focus();
 
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {

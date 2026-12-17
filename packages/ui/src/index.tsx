@@ -19,6 +19,8 @@ export type { Column, StatusTone } from './components/UI/operator/workspace';
 export { default as TableView } from './table-view';
 export type { TableSort, TablePage } from './table-view';
 export { default as Toasts, TOAST_TTL_MS } from './toast-store';
-export type { Toast, ToastInput, ToastTone } from './toast-store';
+export type {
+  Toast, ToastAction, ToastInput, ToastTone,
+} from './toast-store';
 export { ToastViewport } from './components/UI/toast';
 export { MaskedField } from './components/UI/masked-field';

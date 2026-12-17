@@ -209,6 +209,8 @@ export const diaryEntryViewSchema = z.object({
   foodId: id.nullable(),
   ownFoodId: id.nullable(),
   foodName: z.string().nullable(),
+  /** The catalog group; null for an own food or one that left the catalog. */
+  category: z.string().nullable(),
   grams: z.number(),
   nutrients: nutrientsSchema,
   mealSlot: mealSlot.nullable(),

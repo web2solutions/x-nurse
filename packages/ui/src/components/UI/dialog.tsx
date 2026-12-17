@@ -2,12 +2,13 @@
 
 import { type ReactNode, useId } from 'react';
 import { X } from 'lucide-react';
+import { cn } from '../../cn';
 import InterfaceCopy from '../../interface-copy';
 import { Button } from '../primitives';
 import useFocusTrap from './use-focus-trap';
 
 export function Dialog({
-  open, onClose, title, description, children, footer, closeLabel,
+  open, onClose, title, description, children, footer, closeLabel, side = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -16,6 +17,8 @@ export function Dialog({
   children: ReactNode;
   footer?: ReactNode;
   closeLabel?: string;
+  /** A full-height panel on the right, and the whole screen on a phone. */
+  side?: boolean;
 }) {
   const titleId = useId();
   const descriptionId = useId();
@@ -26,7 +29,11 @@ export function Dialog({
   const language = typeof document === 'undefined' ? 'pt' : document.documentElement.lang;
   const label = closeLabel ?? InterfaceCopy.text(InterfaceCopy.locale(language), 'close');
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-4 backdrop-blur-sm sm:items-center">
+    <div className={cn(
+      'fixed inset-0 z-50 flex bg-black/60 backdrop-blur-sm',
+      side ? 'justify-end' : 'items-end justify-center p-4 sm:items-center',
+    )}
+    >
       <div
         ref={panelRef}
         role="dialog"
@@ -34,7 +41,12 @@ export function Dialog({
         aria-labelledby={titleId}
         {...(description ? { 'aria-describedby': descriptionId } : {})}
         tabIndex={-1}
-        className="max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto rounded-xl border border-border bg-card shadow-2xl outline-none"
+        className={cn(
+          'w-full border-border bg-card shadow-2xl outline-none',
+          side
+            ? 'flex h-dvh flex-col sm:max-w-xl sm:border-l lg:max-w-4xl'
+            : 'max-h-[calc(100dvh-2rem)] max-w-lg overflow-y-auto rounded-xl border',
+        )}
       >
         <div className="flex items-start justify-between gap-4 p-5 pb-3">
           <div>
@@ -43,8 +55,8 @@ export function Dialog({
           </div>
           <Button variant="ghost" size="icon" aria-label={label} onClick={onClose}><X /></Button>
         </div>
-        <div className="px-5 pb-5">{children}</div>
-        {footer ? <div className="flex justify-end gap-2 border-t border-border p-4">{footer}</div> : null}
+        <div className={cn('px-5 pb-5', side && 'min-h-0 flex-1 overflow-y-auto')}>{children}</div>
+        {footer ? <div className={cn('border-t border-border p-4', !side && 'flex justify-end gap-2')}>{footer}</div> : null}
       </div>
     </div>
   );

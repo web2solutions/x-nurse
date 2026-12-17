@@ -23,7 +23,12 @@ export type MealItem = FoodRef & {
   readonly eatenAt: string | null;
 };
 
-export type LoggedEntry = { readonly id: string; readonly entry: DiaryEntry };
+export type LoggedEntry = {
+  readonly id: string;
+  readonly entry: DiaryEntry;
+  /** The catalog group of the food; null for an own food or one that left the catalog. */
+  readonly category: string | null;
+};
 
 export type LogMealResult =
   | { readonly status: 'ok'; readonly entries: readonly LoggedEntry[] }
@@ -85,7 +90,15 @@ export default class LogMeal {
     }
     const ids = await this.#diary.append(entries);
     await this.#link(memberId, foods);
-    return { status: 'ok', entries: entries.map((entry, index) => ({ id: ids[index]!, entry })) };
+    return {
+      status: 'ok',
+      entries: entries.map((entry, index) => {
+        const food = foods[index]!;
+        return {
+          id: ids[index]!, entry, category: food instanceof OwnFood ? null : food.category,
+        };
+      }),
+    };
   }
 
   /** A Suplementos food links to the catalog only when its row names a product (XNU-131). */
