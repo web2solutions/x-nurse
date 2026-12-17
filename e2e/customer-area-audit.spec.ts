@@ -169,6 +169,7 @@ test.describe('phone viewport', () => {
 
     await page.goto('/progresso');
     await expect(page.getByLabel('Membro')).not.toHaveValue('');
+    await page.getByLabel('Dia').fill(new Date().toLocaleDateString('en-CA'));
     await page.getByLabel('Peso (kg)').fill('70');
     await page.getByRole('button', { name: 'Salvar peso' }).click();
     await expect(page.getByRole('status')).toHaveText('Peso salvo.');

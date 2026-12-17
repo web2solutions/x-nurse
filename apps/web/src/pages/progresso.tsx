@@ -43,8 +43,6 @@ const localDate = (day: string) => day.split('-').reverse().join('/');
 
 const kg = (value: number) => `${value.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} kg`;
 
-const today = () => new Date().toLocaleDateString('en-CA');
-
 type FlatPhoto = ProgressPhoto & { day: string };
 
 const measureLabels: Record<string, string> = {
@@ -338,7 +336,7 @@ export function ProgressPage() {
           ) : null}
           {records !== null && records.length > 0 ? <WeightChart records={records} /> : null}
           <form key={weightDraft ? `${weightDraft.day}-${weightDraft.weight}` : 'new-weight'} onSubmit={saveWeight} className="grid gap-3 sm:grid-cols-4">
-            <Field label="Dia">{(id) => <Input id={id} name="day" type="date" defaultValue={weightDraft?.day ?? today()} required />}</Field>
+            <Field label="Dia">{(id) => <Input id={id} name="day" type="date" defaultValue={weightDraft?.day ?? ''} required />}</Field>
             <Field label="Peso (kg)">
               {(id) => (
                 <Input

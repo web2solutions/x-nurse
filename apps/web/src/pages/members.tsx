@@ -138,7 +138,8 @@ export function MembersPage() {
           <form onSubmit={add} className="space-y-4">
             <Field label="Nome">{(id) => <Input id={id} name="name" maxLength={80} required />}</Field>
             <Field label="Papel">{(id) => (
-              <Select id={id} name="role" defaultValue="dependent">
+              <Select id={id} name="role" required defaultValue="">
+                <option value=""> </option>
                 <option value="dependent">Dependente</option>
                 <option value="partner">Parceiro(a)</option>
                 <option value="child">Filho(a)</option>

@@ -23,8 +23,9 @@ export type CatalogView = {
 
 /**
  * Starting a program and building routines (007/FR-001, FR-002): the copy keeps the days, the
- * lines, and the exercise names as they were, holds no link back to the program, and starts
- * every target load empty.
+ * lines, and the exercise names as they were, and holds no link back to the program. A started
+ * or built routine begins with every target load empty. An edit keeps a load only when the
+ * trimmed exercise name matches exactly one previous line that is still unused.
  */
 export default class StartProgram {
   readonly #programs: ProgramStore;
@@ -129,13 +130,14 @@ export default class StartProgram {
     if (fields.length > 0) {
       return { status: 'invalid', fields };
     }
+    const unused = existing.days.flatMap((day) => day.lines);
     const routine: RoutineRecord = {
       ...existing,
       title: plan.title.trim(),
       days: plan.days.map((day) => ({
         id: this.#ids.next(),
         label: day.label,
-        lines: day.lines.map((line) => this.#line(line)),
+        lines: day.lines.map((line) => this.#line(line, unused)),
       })),
     };
     await this.#routines.save(routine);
@@ -153,15 +155,21 @@ export default class StartProgram {
     repLow: number;
     repHigh: number;
     restSeconds: number | null;
-  }): RoutineLine {
+  }, unused?: RoutineLine[]): RoutineLine {
+    const name = line.exerciseName.trim();
+    const matches = (unused ?? []).filter((item) => item.exerciseName.trim() === name);
+    const kept = matches.length === 1 ? matches[0] : undefined;
+    if (kept && unused) {
+      unused.splice(unused.indexOf(kept), 1);
+    }
     return {
       id: this.#ids.next(),
-      exerciseName: line.exerciseName.trim(),
+      exerciseName: name,
       setCount: line.setCount,
       repLow: line.repLow,
       repHigh: line.repHigh,
       restSeconds: line.restSeconds,
-      targetLoadKg: null,
+      targetLoadKg: kept ? kept.targetLoadKg : null,
     };
   }
 }
