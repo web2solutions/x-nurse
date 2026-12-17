@@ -108,6 +108,11 @@ export default class StageScene {
 
   #last = performance.now();
 
+  /** Slow frames in a row, and how many times the picture was made lighter. */
+  #slow = 0;
+
+  #lighter = 0;
+
   constructor(
     private readonly host: HTMLElement,
     spec: SceneSpec,
@@ -628,12 +633,32 @@ export default class StageScene {
     this.#drawn = true;
   }
 
+  /**
+   * Keeps the page answering on a slow machine: after a run of slow frames the scene drops its
+   * shadows, then draws at half the resolution.
+   */
+  #lighten(step: number): void {
+    this.#slow = step > 0.05 ? this.#slow + 1 : 0;
+    if (this.#slow < 15 || this.#lighter === 2) return;
+    this.#slow = 0;
+    this.#lighter += 1;
+    if (this.#lighter === 1) {
+      this.#scene.traverse((object) => {
+        if (object instanceof THREE.Light) Object.assign(object, { castShadow: false });
+      });
+    } else this.#renderer.setPixelRatio(0.5);
+  }
+
   #animate = () => {
     this.#frame = requestAnimationFrame(this.#animate);
     const now = performance.now();
     const step = Math.min((now - this.#last) / 1000, 0.1);
     this.#last = now;
-    if (!this.#visible || document.hidden) return;
+    if (!this.#visible || document.hidden) {
+      this.#slow = 0;
+      return;
+    }
+    this.#lighten(step);
     const { kind } = this.#spec;
     const previous = this.#angle;
     if (this.#target !== null) {
