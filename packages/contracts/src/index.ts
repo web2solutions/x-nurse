@@ -99,13 +99,17 @@ export {
   inventoryItemSchema,
   inventoryListSchema,
   inventoryPaths,
+  itemProposalSchema,
   itemStates,
+  labelPhotoContentTypes,
+  labelPhotoFileSchema,
+  newItemProposalSchema,
   newItemSchema,
   reconstituteSchema,
   useSchema,
 } from './inventory';
 export type {
-  InventoryItem, ItemEdit, ItemState, NewItem,
+  InventoryItem, ItemEdit, ItemProposal, ItemState, NewItem, NewItemProposal,
 } from './inventory';
 export { groupPaths, groupSettingsSchema } from './group';
 export { profilePaths, profileSchema } from './profile';

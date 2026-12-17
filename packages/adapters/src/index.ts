@@ -77,6 +77,7 @@ export { default as PostgresSiteRefreshQueue } from './postgres-site-refresh-que
 export { default as HttpSiteCaller } from './http-site-caller';
 export type { HttpFetch } from './http-site-caller';
 export { default as HttpPtaxSource } from './http-ptax-source';
+export { default as HttpLabelReader } from './http-label-reader';
 export { default as PostgresFoodStore } from './postgres-food-store';
 export { default as PostgresFoodImportStore } from './postgres-food-import-store';
 export { default as PostgresDiaryStore } from './postgres-diary-store';

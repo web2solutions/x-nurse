@@ -15,7 +15,7 @@ import {
   PostgresAffiliateStore, PostgresOperationsStore, PostgresSessionStore,
   PostgresAffiliateProgramStore,
   PostgresScheduleStore, PostgresStackStore, RandomTokens, SystemClock, UuidSource,
-  PostgresSiteRefreshQueue, HttpSiteCaller, PostgresJobRuns, HttpPtaxSource,
+  PostgresSiteRefreshQueue, HttpSiteCaller, PostgresJobRuns, HttpPtaxSource, HttpLabelReader,
   FileGrantIssuer, PostgresFileStore, PostgresLabStore, PostgresLabProposalStore,
   NodeStreamInflater, PostgresOrderStore, PostgresProgressStore,
   PostgresSharingStore, PostgresAlertsStore, PostgresReminderStore,
@@ -32,7 +32,7 @@ import {
   HealthReveals, InjectionSites, InventoryKeeper, MemberDirectory, OperatorAdmin, OperatorSignIn,
   ProfileBook,
   LabBook, LabProposals, LabReader, OrderDesk, ProgressBook, ProtocolDesk, ProtocolProposal,
-  RoutineWindows, SharingDesk,
+  RoutineWindows, SharingDesk, ItemProposal,
   type AuthPorts,
 } from '@x-nurse/application';
 import {
@@ -347,6 +347,11 @@ export default class Container {
         ports.ids,
         scheduleStore,
       ),
+      new ItemProposal(
+        config.labelReader === null
+          ? null
+          : new HttpLabelReader(fetchImpl, config.labelReader.endpoint, config.labelReader.key),
+      ),
       gate,
     );
     // The household catalog (001/FR-006, decision 0019 item 17): group reads and compounded
@@ -578,6 +583,7 @@ export default class Container {
       .add('GET', inventoryPaths.items, (request) => inventory.list(request, false))
       .add('GET', inventoryPaths.archive, (request) => inventory.list(request, true))
       .add('POST', inventoryPaths.items, (request) => inventory.add(request))
+      .add('POST', inventoryPaths.proposals, (request) => inventory.propose(request))
       .add('POST', inventoryPaths.reconstitute, (request) => inventory.reconstitute(request))
       .add('POST', inventoryPaths.open, (request) => inventory.open(request))
       .add('POST', inventoryPaths.use, (request) => inventory.use(request))

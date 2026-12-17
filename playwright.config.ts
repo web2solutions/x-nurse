@@ -71,6 +71,11 @@ const env = {
   PUSH_VAPID_PRIVATE_KEY: process.env.PUSH_VAPID_PRIVATE_KEY
     ?? 'mcbduELAMAH0ksFlfPpqQr8ZBMzNO5byo2DGx0Z3TRc',
   PUSH_VAPID_SUBJECT: process.env.PUSH_VAPID_SUBJECT ?? 'mailto:e2e@x-nurse.test',
+  // XNU-198: the label-photo proposal route reads this endpoint; the suite serves a fixed
+  // extraction from an in-process stub on this port (e2e/label-photo-proposal.spec.ts), so no
+  // suite ever sends label bytes to a real model.
+  LABEL_READER_URL: process.env.LABEL_READER_URL ?? `http://127.0.0.1:${ports.labelReaderStub}/label`,
+  LABEL_READER_KEY: process.env.LABEL_READER_KEY ?? 'e2e-local-only-label-reader-key',
 } as Record<string, string>;
 
 // A cached Turbopack development manifest can return 404 before reaching a published route.

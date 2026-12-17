@@ -1,5 +1,5 @@
 import {
-  type FormEvent, useCallback, useEffect, useState,
+  type ChangeEvent, type FormEvent, useCallback, useEffect, useState,
 } from 'react';
 import {
   Archive, Copy, Droplets, Pencil, Plus, Syringe, Trash2,
@@ -9,7 +9,7 @@ import {
   TH, THead, TR, Table, Tabs,
 } from '@x-nurse/ui';
 import {
-  ApiFailure, type InventoryItem, type ItemState, type Product, type Protocol,
+  ApiFailure, type InventoryItem, type ItemProposal, type ItemState, type Product, type Protocol,
 } from '@x-nurse/contracts';
 import { api } from '../api';
 import { useSession } from '../session';
@@ -38,6 +38,7 @@ const refusals: Record<string, string> = {
   already_finished: 'Este item já foi finalizado.',
   cycle_open: 'Já existe um protocolo aberto para este produto. Escolha-o para ligar o item.',
   protocol_mismatch: 'O protocolo escolhido é de outro produto.',
+  label_reader_unavailable: 'A leitura do rótulo está indisponível no momento. Tente de novo em instantes.',
   validation_failed: 'Revise os campos.',
   unauthorized: 'Sua sessão terminou. Entre de novo.',
 };
@@ -55,6 +56,14 @@ const numberOf = (data: FormData, name: string) => {
   const raw = String(data.get(name) ?? '').replace(',', '.').trim();
   return raw === '' ? null : Number(raw);
 };
+
+/** A chosen file as base64, without the data URL prefix (the lab upload shape, 001/FR-040). */
+const readFile = (file: File): Promise<string> => new Promise((resolve, reject) => {
+  const reader = new FileReader();
+  reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '');
+  reader.onerror = () => reject(new Error('read_failed'));
+  reader.readAsDataURL(file);
+});
 
 /** One component row of the new formula form (001/FR-006). */
 type ComponentDraft = { name: string; quantity: string; unit: string };
@@ -85,6 +94,11 @@ export function InventoryPage() {
   /** The item being duplicated: the add form opens pre-filled and saves only on
    * confirm (FR-009). */
   const [draft, setDraft] = useState<InventoryItem | null>(null);
+  /** The label-photo proposal (001/FR-027): pre-fills the add form; saves only on confirm. */
+  const [proposal, setProposal] = useState<ItemProposal | null>(null);
+  const [proposalKey, setProposalKey] = useState(0);
+  const [readingPhoto, setReadingPhoto] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const [liquid, setLiquid] = useState(false);
   const [action, setAction] = useState<Action>(null);
   const [volume, setVolume] = useState('');
@@ -170,10 +184,36 @@ export function InventoryPage() {
 
   const openAdd = (from: InventoryItem | null) => {
     setDraft(from);
+    setProposal(null);
+    setPhotoError(null);
     setLiquid(from?.quantityMode === 'liquid');
     setAdding(true);
     setError(null);
     void api.protocols(token).then(setProtocols, () => setProtocols([]));
+  };
+
+  /** 001/FR-027: reads the chosen label photo and opens the proposal on the form. Nothing
+   * is saved here — the confirm of the form is the first write (001/NFR-004). */
+  const readPhoto = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) {
+      return;
+    }
+    setPhotoError(null);
+    setError(null);
+    setNotice(null);
+    setReadingPhoto(true);
+    void readFile(file)
+      .then((dataBase64) => api.proposeItem(token, {
+        file: { contentType: file.type, dataBase64 },
+      }))
+      .then((answer) => {
+        setProposal(answer);
+        setProposalKey((key) => key + 1);
+        setLiquid(answer.quantityMode === 'liquid');
+      })
+      .catch((problem) => setPhotoError(failure(problem)))
+      .finally(() => setReadingPhoto(false));
   };
 
   /** Creates the compounded product; only the group sees it until the review (0019 item 17). */
@@ -209,6 +249,9 @@ export function InventoryPage() {
 
   const target = action?.item;
   const catalog = Array.isArray(products) ? products : [];
+  // A low-confidence reading (001/FR-027) marks every field the proposal prefilled.
+  const lowConfidence = proposal !== null && proposal.confidence === false;
+  const proposalHint = 'Sugerido pela leitura do rótulo — confira o valor.';
   // Stock items point at published products; the group's formulas wait for review and publish.
   const published = catalog.filter((product) => product.lifecycle === 'published');
   const formulas = catalog.filter((product) => product.compounded);
@@ -358,7 +401,7 @@ export function InventoryPage() {
         </Card>
       ) : null}
 
-      <Dialog open={adding} onClose={() => setAdding(false)} title={draft ? 'Duplicar item' : 'Adicionar item'} description={draft ? 'Rascunho preenchido a partir do item. Nada é salvo até você confirmar.' : 'O item entra lacrado. O restante vem dos registros de uso.'}>
+      <Dialog open={adding} onClose={() => { setAdding(false); setProposal(null); setPhotoError(null); }} title={draft ? 'Duplicar item' : 'Adicionar item'} description={draft ? 'Rascunho preenchido a partir do item. Nada é salvo até você confirmar.' : 'O item entra lacrado. O restante vem dos registros de uso.'}>
         {products === null ? (
           <p role="status" className="text-sm text-muted">Carregando produtos do catálogo…</p>
         ) : null}
@@ -376,7 +419,34 @@ export function InventoryPage() {
           </div>
         ) : null}
         {published.length > 0 ? (
-        <form key={draft?.id ?? 'new'} onSubmit={add} className="space-y-4">
+        <form key={proposal ? `photo-${proposalKey}` : draft?.id ?? 'new'} onSubmit={add} className="space-y-4">
+          <Field label="Foto do rótulo (JPEG, PNG ou WebP)" hint="A foto é lida e os campos abaixo são sugeridos. Nada é salvo até você confirmar o item.">
+            {(id) => (
+              <Input
+                id={id}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                data-testid="label-photo"
+                disabled={readingPhoto}
+                onChange={readPhoto}
+              />
+            )}
+          </Field>
+          {readingPhoto ? <p role="status" className="text-sm text-muted">Lendo o rótulo…</p> : null}
+          {photoError ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{photoError}</p> : null}
+          {proposal ? (
+            <div data-testid="item-proposal" className="space-y-2 rounded-lg border border-border bg-surface p-3">
+              <p className="text-sm">
+                Sugestão da leitura: <span className="font-mono font-medium">{proposal.productName}</span>
+              </p>
+              {proposal.qualityWarning !== null ? (
+                <p role="alert" className="text-sm text-warning">A imagem parece de baixa qualidade. A leitura seguiu mesmo assim — confira cada campo.</p>
+              ) : null}
+              {proposal.confidence === false ? (
+                <p role="alert" className="text-sm text-warning">Leitura de baixa confiança: os valores sugeridos podem estar imprecisos.</p>
+              ) : null}
+            </div>
+          ) : null}
           <Field label="Produto">{(id) => (
             <Select id={id} name="product" required defaultValue={draftSlug}>
               <option value="" disabled>Escolha</option>
@@ -395,13 +465,13 @@ export function InventoryPage() {
           </Field>
           {liquid ? (
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Concentração (mg/ml)">{(id) => <Input id={id} name="concentration" {...decimal} required defaultValue={draft?.concentrationMgPerMl?.toLocaleString('pt-BR') ?? ''} />}</Field>
-              <Field label="Volume (ml)">{(id) => <Input id={id} name="volume" {...decimal} required defaultValue={draft?.volumeMl?.toLocaleString('pt-BR') ?? ''} />}</Field>
+              <Field label="Concentração (mg/ml)" hint={lowConfidence ? proposalHint : undefined}>{(id) => <Input id={id} name="concentration" {...decimal} required defaultValue={proposal?.concentrationMgPerMl?.toLocaleString('pt-BR') ?? draft?.concentrationMgPerMl?.toLocaleString('pt-BR') ?? ''} />}</Field>
+              <Field label="Volume (ml)" hint={lowConfidence ? proposalHint : undefined}>{(id) => <Input id={id} name="volume" {...decimal} required defaultValue={proposal?.volumeMl?.toLocaleString('pt-BR') ?? draft?.volumeMl?.toLocaleString('pt-BR') ?? ''} />}</Field>
             </div>
           ) : (
             <>
-              <Field label="Quantidade total (mg)">{(id) => <Input id={id} name="totalMg" {...decimal} required defaultValue={draft?.totalMg.toLocaleString('pt-BR') ?? ''} />}</Field>
-              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="needsReconstitution" defaultChecked={draft?.needsReconstitution ?? true} className="size-4" />Precisa reconstituir</label>
+              <Field label="Quantidade total (mg)" hint={lowConfidence ? proposalHint : undefined}>{(id) => <Input id={id} name="totalMg" {...decimal} required defaultValue={proposal?.totalMg?.toLocaleString('pt-BR') ?? draft?.totalMg.toLocaleString('pt-BR') ?? ''} />}</Field>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="needsReconstitution" defaultChecked={proposal ? proposal.needsReconstitution : (draft?.needsReconstitution ?? true)} className="size-4" />Precisa reconstituir</label>
             </>
           )}
           <Field label="Apelido">{(id) => <Input id={id} name="nickname" maxLength={80} defaultValue={draft?.nickname ?? ''} />}</Field>

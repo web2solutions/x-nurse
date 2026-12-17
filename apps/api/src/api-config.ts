@@ -83,6 +83,13 @@ export default class ApiConfig {
     readonly subject: string; readonly publicKey: string; readonly privateKey: string;
   } | null;
 
+  /**
+   * The label-photo extraction service (001/FR-027, decision 0029): the only outside model
+   * the server may call, and only with the label image bytes. Null when unset: the proposal
+   * endpoint then fails closed. Endpoint and key are both required to turn the feature on.
+   */
+  readonly labelReader: { readonly endpoint: string; readonly key: string } | null;
+
   constructor(env: Env) {
     const databaseUrl = env.DATABASE_URL?.trim();
     if (!databaseUrl) {
@@ -170,6 +177,7 @@ export default class ApiConfig {
     this.attemptLimitScale = Number.isInteger(scale) && scale >= 1 ? scale : 1;
     this.apiLogFile = env.API_LOG_FILE?.trim() || undefined;
     this.pushVapid = ApiConfig.#parsePushVapid(env);
+    this.labelReader = ApiConfig.#parseLabelReader(env);
     this.accessTokenSecret = secret;
     this.appOrigin = appOrigin;
     this.backofficeOrigin = backofficeRaw === '' ? null : new URL(backofficeRaw).origin;
@@ -194,6 +202,25 @@ export default class ApiConfig {
       );
     }
     return Object.freeze({ subject, publicKey, privateKey });
+  }
+
+  /**
+   * Both LABEL_READER_URL and LABEL_READER_KEY, or neither (001/FR-027, decision 0029).
+   * When neither is set the feature stays off and the proposal endpoint fails closed.
+   */
+  static #parseLabelReader(env: Env): ApiConfig['labelReader'] {
+    const endpoint = env.LABEL_READER_URL?.trim() ?? '';
+    const key = env.LABEL_READER_KEY?.trim() ?? '';
+    if (endpoint === '' && key === '') {
+      return null;
+    }
+    if (!URL.canParse(endpoint)) {
+      throw new Error('LABEL_READER_URL must be the label-photo extraction endpoint.');
+    }
+    if (key === '') {
+      throw new Error('LABEL_READER_KEY is required with LABEL_READER_URL (001/FR-027).');
+    }
+    return Object.freeze({ endpoint: new URL(endpoint).origin + new URL(endpoint).pathname, key });
   }
 
   static #parseHealthFieldKeys(raw: string): Readonly<Record<string, Buffer>> {

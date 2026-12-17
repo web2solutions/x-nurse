@@ -1,8 +1,8 @@
 import type {
-  CustomerContext, InventoryKeeper, InventoryRecord, InventoryResult,
+  CustomerContext, InventoryKeeper, InventoryRecord, InventoryResult, ItemProposal,
 } from '@x-nurse/application';
 import {
-  editItemSchema, newItemSchema, reconstituteSchema, useSchema,
+  editItemSchema, newItemProposalSchema, newItemSchema, reconstituteSchema, useSchema,
 } from '@x-nurse/contracts';
 import type { z } from 'zod';
 import CustomerGate from './customer-gate';
@@ -16,14 +16,19 @@ type Parsed<T> = { success: true; data: T } | { success: false; error: z.ZodErro
 
 /**
  * Customer inventory routes (XNU-81). `CustomerGate` resolves the signed-in customer's group.
+ * The label-photo proposal (001/FR-027) answers only a proposal — nothing saves until the
+ * person confirms through the existing creation route (NFR-004).
  */
 export default class InventoryController {
   readonly #inventory: InventoryKeeper;
 
+  readonly #proposals: ItemProposal;
+
   readonly #gate: CustomerGate;
 
-  constructor(inventory: InventoryKeeper, gate: CustomerGate) {
+  constructor(inventory: InventoryKeeper, proposals: ItemProposal, gate: CustomerGate) {
     this.#inventory = inventory;
+    this.#proposals = proposals;
     this.#gate = gate;
   }
 
@@ -40,6 +45,24 @@ export default class InventoryController {
     return this.#parsed(request, newItemSchema.safeParse(request.body), (customer, input) => (
       this.#inventory.add(customer, input)
     ), 201);
+  }
+
+  /** The label-photo proposal (001/FR-027, AC-027.1): a proposal only, never a save. */
+  propose(request: ApiRequest): Promise<ApiResponse> {
+    return this.#gate.run(request, async () => {
+      const input = newItemProposalSchema.safeParse(request.body);
+      if (!input.success) {
+        return fail(400, 'validation_failed', CustomerGate.fields(input.error.issues));
+      }
+      const answer = await this.#proposals.propose(input.data.file);
+      if (answer.status === 'unavailable') {
+        return fail(503, 'label_reader_unavailable');
+      }
+      if (answer.status === 'refused') {
+        return fail(answer.code === 'file_too_large' ? 413 : 409, answer.code);
+      }
+      return { status: 200, body: answer.value };
+    });
   }
 
   reconstitute(request: ApiRequest): Promise<ApiResponse> {
