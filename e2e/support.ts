@@ -92,6 +92,24 @@ export function createOperator(roles: string): string {
   return email;
 }
 
+const EDITOR_REUSE_MS = 10 * 60_000;
+let editor: { token: string; since: number } | null = null;
+
+/**
+ * The session of one catalog editor for each worker. Sign-in is limited by address (002/FR-021)
+ * and every suite shares one, so a new operator for each product would lock out the next suites.
+ */
+async function editorToken(request: APIRequestContext): Promise<string> {
+  if (editor && Date.now() - editor.since < EDITOR_REUSE_MS) return editor.token;
+  const signIn = await request.post(`${api}/v1/admin/auth/sign-in`, {
+    data: { email: createOperator('catalog editor'), password: operatorPassword },
+  });
+  expect(signIn.status(), await signIn.text()).toBe(200);
+  const { token } = await signIn.json() as { token: string };
+  editor = { token, since: Date.now() };
+  return token;
+}
+
 /**
  * Publishes a product (a peptide unless told otherwise) through the admin API as a catalog
  * editor. The catalog screens have their own end-to-end test; other tests only need a published
@@ -105,12 +123,7 @@ export async function publishProduct(
 ): Promise<{ slug: string; name: string; archive: () => Promise<void> }> {
   const suffix = randomUUID().slice(0, 8);
   const json = { 'content-type': 'application/json' };
-  const signIn = await request.post(`${api}/v1/admin/auth/sign-in`, {
-    headers: json,
-    data: { email: createOperator('catalog editor'), password: operatorPassword },
-  });
-  const { token } = await signIn.json() as { token: string };
-  const headers = { ...json, authorization: `Bearer ${token}` };
+  const headers = { ...json, authorization: `Bearer ${await editorToken(request)}` };
   const category = await request.post(`${api}/v1/admin/catalog/categories`, {
     headers,
     data: {
