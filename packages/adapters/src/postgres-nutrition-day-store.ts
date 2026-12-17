@@ -89,8 +89,11 @@ export default class PostgresNutritionDayStore implements RecordedTargetStore, W
   async add(memberId: string, localDay: string, millilitres: number): Promise<void> {
     await this.#query(
       memberId,
-      `INSERT INTO water_entries (id, account_id, local_day, millilitres)
-       VALUES (:id, :memberId, :localDay, :millilitres)`,
+      // Two records of the same instant keep their order, since the last one can be removed.
+      `INSERT INTO water_entries (id, account_id, local_day, millilitres, created_at)
+       SELECT :id, :memberId, :localDay, :millilitres,
+              GREATEST(clock_timestamp(), max(created_at) + interval '1 microsecond')
+       FROM water_entries WHERE account_id = :memberId AND local_day = :localDay`,
       { id: randomUUID(), localDay, millilitres },
     );
   }
