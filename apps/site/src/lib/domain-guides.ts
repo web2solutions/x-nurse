@@ -3,7 +3,9 @@ import {
   readableChain, residueInfo, residueLegend, type ResidueClass,
 } from '@x-nurse/ui/residues';
 import { figureKinds } from '@x-nurse/ui/scene-layout';
-import { catalog, productHref, type Product } from './catalog';
+import {
+  catalog, productHref, type Product, type ProductType,
+} from './catalog';
 import HomeDomains, { type DomainKind, type HomeDomain } from './home-domains';
 
 /** The identity of one public domain (005/FR-028, FR-029, decision 0026). */
@@ -133,3 +135,8 @@ export function structureFits(product: Pick<Product, 'index'>): boolean {
   const length = readableChain(sequence)?.length ?? 0;
   return molarMass === null || molarMass >= length * LIGHTEST_RESIDUE;
 }
+
+/** The product types with a world of their own; each one is also a domain. */
+export type WorldType = Extract<ProductType, DomainKind>;
+
+export const hasWorld = (type: ProductType): type is WorldType => Object.hasOwn(domainGuides, type);

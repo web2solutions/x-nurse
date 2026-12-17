@@ -6,7 +6,7 @@ import { readableChain } from '@x-nurse/ui/residues';
 import { catalog, type Product } from '../../lib/catalog';
 import { routeLabel } from '../../lib/catalog-query';
 import { rhythm, timedForms } from '../../lib/compound-scenes';
-import { domainGuides } from '../../lib/domain-guides';
+import { domainGuides, hasWorld } from '../../lib/domain-guides';
 import { scoresOf } from '../../lib/objectives';
 import { ChainViewer } from './chain-viewer';
 import { SheetFrame } from './guide-frame';
@@ -14,7 +14,9 @@ import { TimeStage } from './time-stage';
 
 const Frame = ({ product, label, children }: {
   product: Product; label: string; children: ReactNode;
-}) => <SheetFrame kind={product.type as 'peptide'} label={label}>{children}</SheetFrame>;
+}) => (hasWorld(product.type)
+  ? <SheetFrame kind={product.type} label={label}>{children}</SheetFrame>
+  : null);
 
 /** The open jar of a supplement: how often, which way, and its published scores. */
 function JarSheet({ product }: { product: Product }) {
