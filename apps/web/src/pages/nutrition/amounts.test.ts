@@ -3,8 +3,8 @@ import {
   ApiFailure, type DiaryEntryView, type NutritionDayView, type ShelfFood,
 } from '@x-nurse/contracts';
 import {
-  dayReference, dayWithout, failureText, gramsOf, nutrientIn, pickOf, plateShares, shiftDay,
-  slotNow, sourcesOf, type BasketItem,
+  amountOf, dayReference, dayWithout, failureText, gramsOf, measuresOf, newItem, nutrientIn,
+  pickOf, plateShares, portionOf, shiftDay, slotNow, sourcesOf, unitsOf, type BasketItem,
 } from './amounts';
 
 // 014: the numbers the day screen works out on its own.
@@ -20,7 +20,7 @@ const food: ShelfFood = {
 };
 
 const item = (change: Partial<BasketItem>): BasketItem => ({
-  key: 'k', food, quantity: '1', unit: 'g', ...change,
+  key: 'k', food, measures: [], quantity: '1', unit: 'g', ...change,
 });
 
 const entry = (id: string, nutrients: Record<string, number>): DiaryEntryView => ({
@@ -90,6 +90,50 @@ describe('portions', () => {
     };
     expect(pickOf(view)).toMatchObject({ name: 'Rice', serving: null });
     expect(pickOf({ ...view, servingMarkedDefault: false }).serving).toEqual({ unit: 'unit', grams: 100 });
+  });
+});
+
+describe('household measures and recipes (014/FR-045, FR-047)', () => {
+  const spoon = {
+    id: null, foodId: 'f1', ownFoodId: null, label: 'colher de sopa', grams: 25, source: { name: 'IBGE', page: 35 },
+  };
+  const mine = {
+    ...spoon, id: 'm1', label: 'copo', grams: 12.5, source: null,
+  };
+
+  test('a measure counts in grams and is recorded in grams', () => {
+    const spoons = item({ measures: [mine, spoon], quantity: '4', unit: 'measure:colher de sopa' });
+    expect(gramsOf(spoons)).toBe(100);
+    expect(amountOf(spoons)).toEqual({ quantity: 100, unit: 'g' });
+    expect(amountOf(item({ quantity: '2', unit: 'scoop' }))).toEqual({ quantity: 2, unit: 'scoop' });
+    expect(gramsOf(item({ unit: 'measure:gone' }))).toBe(0);
+    expect(unitsOf(food, [mine, spoon]).map(({ label }) => label).slice(1, 4))
+      .toEqual(['copo (12,5 g)', 'colher de sopa (25 g)', 'g']);
+  });
+
+  test('a food only finds its own measures', () => {
+    const other = { ...spoon, foodId: 'f2' };
+    const shelf = {
+      recent: [],
+      favorites: [],
+      avoided: [],
+      savedMeals: [],
+      ownFoods: [],
+      measures: [spoon, other],
+    };
+    expect(measuresOf(shelf, food)).toEqual([spoon]);
+    expect(measuresOf(undefined, food)).toEqual([]);
+  });
+
+  test('a food enters with its portion, the given grams, or 100 g', () => {
+    expect(newItem(food, [])).toMatchObject({ quantity: '1', unit: 'scoop' });
+    expect(newItem(food, [], 45)).toMatchObject({ quantity: '45', unit: 'g' });
+    expect(newItem({ ...food, serving: null }, [])).toMatchObject({ quantity: '100', unit: 'g' });
+  });
+
+  test('one of four portions is a quarter of each food that still exists', () => {
+    expect(portionOf([{ food, grams: 35 }, { food: null, grams: 10 }], 1 / 4))
+      .toEqual([{ food, grams: 8.75 }]);
   });
 });
 

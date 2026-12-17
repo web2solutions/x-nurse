@@ -2,11 +2,11 @@ import {
   useCallback, useEffect, useRef, useState,
 } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { DiaryEntryView } from '@x-nurse/contracts';
+import type { DiaryEntryView, FoodShelfView } from '@x-nurse/contracts';
 import { TOAST_TTL_MS, Toasts } from '@x-nurse/ui';
 import { api } from '../../api';
 import { useToken } from '../training-hooks';
-import { failureText, type BasketItem } from './amounts';
+import { failureText, pickOf, type BasketItem } from './amounts';
 
 const keys = {
   day: ['nutrition-day'], shelf: ['nutrition-shelf'], evolution: ['nutrition-evolution'],
@@ -46,6 +46,26 @@ export function useHealthBooks() {
 export function useFoodShelf() {
   const token = useToken();
   return useQuery({ queryKey: [...keys.shelf, token], queryFn: () => api.foodShelf(token) });
+}
+
+const plain = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+/** The catalog by text or category, with the member's own foods first in a text search. */
+export function useFoodSearch(
+  shelf: FoodShelfView | undefined,
+  query: string,
+  category: string | null,
+) {
+  const token = useToken();
+  const search = useQuery({
+    queryKey: ['nutrition-foods', token, query, category],
+    queryFn: () => api.nutritionFoods(token, query, category ?? undefined),
+    enabled: query !== '' || category !== null,
+    retry: 1,
+  });
+  const own = query === '' || category !== null ? [] : (shelf?.ownFoods ?? [])
+    .filter((food) => plain(`${food.name} ${food.brand ?? ''}`).includes(plain(query)));
+  return { search, results: [...own, ...(search.data ?? []).map(pickOf)] };
 }
 
 export type Run = (

@@ -106,8 +106,22 @@ export const favoriteInputSchema = z.object({
   ...foodRefShape, favorite: z.boolean(),
 }).refine(namesOneFood);
 
+export const avoidedInputSchema = z.object({
+  ...foodRefShape, avoided: z.boolean(),
+}).refine(namesOneFood);
+
+/** The member's own household measure of one food (014/FR-047). */
+export const measureInputSchema = z.object({
+  ...foodRefShape, label: text(40).min(1), grams,
+}).refine(namesOneFood);
+
+const yieldPortions = z.number().positive().max(100).nullable();
+
+/** A saved meal; with a yield in portions it is a recipe (014/FR-045). */
 export const savedMealInputSchema = z.object({
   name: text(80).min(1),
+  // A page opened before recipes existed sends no yield.
+  yieldPortions: yieldPortions.default(null),
   items: z.array(z.object({ ...foodRefShape, grams }).refine(namesOneFood)).min(1).max(30),
 });
 
@@ -366,18 +380,31 @@ export const shelfFoodSchema = z.object({
   per100: nutrientsSchema,
 });
 
+export const foodMeasureSchema = z.object({
+  /** Null on a published measure, which the member cannot delete. */
+  id: id.nullable(),
+  foodId: id.nullable(),
+  ownFoodId: id.nullable(),
+  label: z.string(),
+  grams: z.number(),
+  source: z.object({ name: z.string(), page: z.number().int() }).nullable(),
+});
+
 /** The foods the member picks from when logging (014/FR-011). */
 export const foodShelfSchema = z.object({
   recent: z.array(z.object({ food: shelfFoodSchema, grams: z.number() })),
   favorites: z.array(shelfFoodSchema),
+  avoided: z.array(shelfFoodSchema),
   savedMeals: z.array(z.object({
     id,
     name: z.string(),
+    yieldPortions,
     items: z.array(z.object({
       foodName: z.string(), grams: z.number(), food: shelfFoodSchema.nullable(),
     })),
   })),
   ownFoods: z.array(shelfFoodSchema),
+  measures: z.array(foodMeasureSchema),
 });
 
 export const settingsViewSchema = z.object({
@@ -453,9 +480,13 @@ export const nutritionExportSchema = z.object({
     per100: nutrientsSchema,
   })),
   favorites: z.array(z.object({ foodId: id.nullable(), ownFoodId: id.nullable() })),
+  avoided: z.array(z.object({ foodId: id.nullable(), ownFoodId: id.nullable() })),
+  /** Only the member's own; the published ones are not personal data. */
+  measures: z.array(foodMeasureSchema),
   savedMeals: z.array(z.object({
     id,
     name: z.string(),
+    yieldPortions,
     items: z.array(z.object({
       foodId: id.nullable(), ownFoodId: id.nullable(), foodName: z.string(), grams: z.number(),
     })),
@@ -555,6 +586,9 @@ export const nutritionPaths = {
   memberOwnFoods: '/v1/app/nutrition/own-foods',
   memberOwnFood: '/v1/app/nutrition/own-foods/:id',
   memberFavorites: '/v1/app/nutrition/favorites',
+  memberAvoided: '/v1/app/nutrition/avoided',
+  memberMeasures: '/v1/app/nutrition/measures',
+  memberMeasure: '/v1/app/nutrition/measures/:id',
   memberSavedMeals: '/v1/app/nutrition/saved-meals',
   memberSavedMeal: '/v1/app/nutrition/saved-meals/:id',
   memberWater: '/v1/app/nutrition/water',
@@ -620,6 +654,9 @@ export type DiaryCopyInput = z.infer<typeof diaryCopySchema>;
 export type DiaryCopyResult = z.infer<typeof diaryCopyResultSchema>;
 export type OwnFoodInput = z.infer<typeof ownFoodInputSchema>;
 export type FavoriteInput = z.infer<typeof favoriteInputSchema>;
+export type AvoidedInput = z.infer<typeof avoidedInputSchema>;
+export type MeasureInput = z.infer<typeof measureInputSchema>;
+export type FoodMeasure = z.infer<typeof foodMeasureSchema>;
 export type SavedMealInput = z.infer<typeof savedMealInputSchema>;
 export type WaterInput = z.infer<typeof waterInputSchema>;
 export type NutritionDayView = z.infer<typeof nutritionDaySchema>;

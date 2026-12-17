@@ -12,6 +12,7 @@ import {
 
 const memberScreens = [
   '/nutricao',
+  '/nutricao/alimentos',
   '/nutricao/meta',
   '/nutricao/medidas',
   '/nutricao/ajustes',
@@ -79,6 +80,17 @@ test('WCAG automated check of the nutrition screens', async ({ page, request }) 
   await page.getByTestId('nutrition-food-search').fill('');
   await page.getByRole('tab', { name: 'Meus' }).click();
   await page.getByTestId('nutrition-own-food-new').click();
+  await assertChrome(page);
+
+  // 014/NFR-002: the sheet of a food and the recipe form.
+  await page.goto('/nutricao/alimentos');
+  await page.getByTestId('foods-search').fill('Acessibilidade e2e');
+  await page.getByTestId(`nutrition-food-${foodId}`).click();
+  await expect(page.getByTestId(`food-sheet-${foodId}`)).toBeVisible();
+  await assertChrome(page);
+  await page.keyboard.press('Escape');
+  await page.getByTestId('recipe-new').click();
+  await pickFood(page, foodId, 'Acessibilidade e2e');
   await assertChrome(page);
 
   // The backoffice food editor, with the provenance panel open so its controls are checked.

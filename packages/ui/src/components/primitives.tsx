@@ -55,7 +55,7 @@ export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTex
   return <textarea className={cn(field, 'min-h-24 py-2', className)} {...props} />;
 }
 export function Select({ className, children, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select className={cn(field, 'h-10 appearance-none pr-8', className)} {...props}>{children}</select>;
+  return <select className={cn(field, 'select-chevron h-10 appearance-none pr-8', className)} {...props}>{children}</select>;
 }
 export function Label({ className, ...props }: LabelHTMLAttributes<HTMLLabelElement>) {
   // eslint-disable-next-line jsx-a11y/label-has-associated-control

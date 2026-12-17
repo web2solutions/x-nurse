@@ -125,8 +125,8 @@ export type {
 } from './nutrition-evolution';
 export { default as FoodShelf } from './food-shelf';
 export type {
-  FoodShelfStore, LabelInput, OwnFoodResult, RecentFood, RecentFoodStore, SavedMeal,
-  SavedMealItem, SavedMealView, ShelfFood, ShelfView,
+  FoodMeasure, FoodShelfStore, LabelInput, OwnFoodResult, RecentFood, RecentFoodStore, SavedMeal,
+  SavedMealInput, SavedMealItem, SavedMealResult, SavedMealView, ShelfFood, ShelfView,
 } from './food-shelf';
 export { default as ManageFoodCatalog } from './manage-food-catalog';
 export type {

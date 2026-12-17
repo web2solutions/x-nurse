@@ -320,6 +320,8 @@ export default class NutritionController {
           per100: food.working(),
         })),
         favorites: await services.shelfStore.favorites(memberId),
+        avoided: await services.shelfStore.avoided(memberId),
+        measures: (await services.shelfStore.measures(memberId)).filter(({ id }) => id !== null),
         savedMeals: await services.shelfStore.savedMeals(memberId),
         water,
         waterGoalMl: await services.days.goal(memberId),

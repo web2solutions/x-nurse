@@ -25,6 +25,7 @@ export function NutritionNav() {
   const { pathname } = useLocation();
   const items = [
     { href: '/nutricao', label: 'Hoje' },
+    { href: '/nutricao/alimentos', label: 'Alimentos' },
     { href: '/nutricao/evolucao', label: 'Evolução', id: 'evolucao' },
     { href: '/nutricao/meta', label: 'Meta' },
     { href: '/nutricao/medidas', label: 'Medidas' },

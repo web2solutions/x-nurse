@@ -107,6 +107,7 @@ target. A food that left the catalog loses its name in the history.
 | FR-045 | A recipe is a saved meal with a yield in portions and is logged by portion. | Must |
 | FR-046 | Alimentos shows the full sheet of a food, compares up to four foods per 100 g or per portion, and marks foods to avoid. The screen says that the catalog has no allergen data. | Must |
 | FR-047 | A household measure turns a spoon, cup, slice, or unit into grams. A measure of the product needs a published source. The member can store their own measure for a food. | Must |
+| FR-048 | The assessment, foods to avoid, own measures, recipes, the plan, and the shopping list belong to one account. Only that account reads or writes them, and the free texts of the assessment are sealed. The export and the deletion of 008/FR-015 include them. Nothing from them enters an application log or browser storage. | Must |
 
 ### Delivery 3, routine
 
@@ -154,7 +155,29 @@ target. A food that left the catalog loses its name in the history.
 - **AC-028.1** — Given three logged days in a week, when the weekly mean is read, then it is the mean of those three.
 - **AC-029.1** — Given a range, when the member downloads the CSV, then it has one line per logged day with the totals of the diary.
 
-The criteria of deliveries 2 and 3 are added to this section before their pull requests start.
+- **AC-040.1** — Given the assessment, when the member writes the history, an allergy, and the routine and saves, then they are shown after a reload, and the stored row does not hold the text in the clear.
+- **AC-040.2** — Given a computed target, when the member chooses another goal, then the new energy and macronutrients are shown beside the current ones and nothing is stored until they save.
+- **AC-040.3** — Given a missing birth date, height, or weight, when Avaliação opens, then the same screen asks for each missing input, and after they are given the target is shown.
+- **AC-040.4** — Given the U.S. Navy method for a man, when Medidas opens, then the screen asks only for waist and neck, and after saving it shows the result of that method and the measurement in the history.
+- **AC-040.5** — Given the addresses `/nutricao/meta`, `/nutricao/medidas`, and `/nutricao/ajustes`, when one opens, then the member arrives at the matching part of Avaliação.
+- **AC-041.1** — Given an empty week, when the member plans lunch for tomorrow with two foods, then the meal is on that day and the day shows its energy against the target.
+- **AC-041.2** — Given a planned day, when the member copies it to two other days, then both hold the same meals and grams.
+- **AC-041.3** — Given a past day, or a meal already logged from the plan, when a change to its plan is sent, then it is refused.
+- **AC-042.1** — Given a planned day below the target, when the member chooses two of its three foods and adjusts, then the screen shows the new grams before saving, the third food does not change, and no food is below half or above twice its grams.
+- **AC-043.1** — Given a planned lunch today, when the member chooses Comi, then its foods are in the diary under Almoço and the meal is marked as eaten; when they undo it, then those entries are gone and the meal is planned again.
+- **AC-043.2** — Given a planned dinner, when the member chooses Troquei and logs another food, then only that food is in the diary and the meal is marked as replaced.
+- **AC-043.3** — Given four meals planned in past days of which three were logged as eaten, when Plano and Evolução open, then both show 3 of 4. A meal planned for today does not count yet.
+- **AC-044.1** — Given rice planned on two days of the week, when the shopping list opens, then rice has one line with the sum of both; when it is ticked, then it stays ticked after a reload.
+- **AC-045.1** — Given a recipe that yields four portions, when the member logs one portion, then each ingredient enters the diary with a quarter of its grams.
+- **AC-045.2** — Given a recipe, when the member changes its yield or an ingredient, then the next log uses the new amounts and the diary of earlier days does not change.
+- **AC-046.1** — Given two foods chosen to compare, when the member changes from 100 g to the portion, then each column shows the values of the portion of its own food.
+- **AC-046.2** — Given a food marked to avoid, when it appears in the logger, then it is flagged there and can still be logged. The screen says that the catalog has no allergen data.
+- **AC-046.3** — Given the sheet of a food, when a nutrient has no value in the catalog, then the sheet says it has no data instead of showing zero.
+- **AC-047.1** — Given cooked white rice with the published measure of 25 g for a tablespoon, when the member logs four tablespoons, then the entry has 100 g, and the sheet names the source of the measure.
+- **AC-047.2** — Given a measure of 35 g that member A stored for a food, when A logs two of them, then the entry has 70 g, and member B does not see the measure.
+- **AC-048.1** — Given rows of every kind in FR-048, when the member exports, then each kind is in the file; when they delete their nutrition data, then none remains.
+
+The criteria of delivery 3 are added to this section before its pull request starts.
 
 ## 7. Non-functional requirements
 
@@ -177,10 +200,14 @@ The criteria of deliveries 2 and 3 are added to this section before their pull r
 | Balance | Target minus consumed |
 | Coverage | How many logged foods had a value for a nutrient |
 | Mark | An event on the timeline |
+| Recipe | A saved meal that says how many portions it yields |
+| Household measure | A named amount of one food, such as a tablespoon, with its grams |
+| Planned meal | The foods and grams chosen in advance for one meal of one day |
+| Adherence | Planned meals logged as eaten over the meals planned, in past days |
 
 ## 9. Health data and privacy
 
-- **Data involved:** meals, water, targets, own foods, saved meals, marks, photos, and lab results.
+- **Data involved:** meals, water, targets, own foods, saved meals, marks, photos, lab results, the assessment (history, restrictions, allergies, routine, and reason), foods to avoid, and the plan.
 - **Who can see it:** the member. The group owner sees only the diary entries, and only while the share flag is on. Operators see none of it.
 - **Retention and deletion:** rows last until the member deletes them or the account is deleted. A deleted diary entry is removed, not hidden.
 
@@ -191,6 +218,10 @@ The criteria of deliveries 2 and 3 are added to this section before their pull r
 - The target can be exceeded. The screen says by how much, in neutral words.
 - With an input of the target missing, the day still shows what was consumed and names the missing input.
 - Deleting an own food that a saved meal uses removes it from that saved meal.
+- A planned food that later leaves the catalog stays in the plan by name. Comi skips it and names it.
+- Choosing Comi twice, or on two devices, logs the meal once.
+- A published measure is kept only for a food whose catalog values are for the same state, cooked or raw. The catalog has beans as dry grain, so they have no published measure of a cooked ladle.
+- When the chosen foods cannot reach the target between half and twice their grams, the adjustment shows how far the day stays from it.
 
 ## 11. Open questions
 
@@ -200,4 +231,5 @@ None.
 
 | Date | Change | Author |
 | --- | --- | --- |
+| 2026-12-17 | Acceptance criteria of delivery 2 and FR-048, before its first pull request | Claude Code for Eduardo Almeida |
 | 2026-12-17 | Created and approved in the plan the owner accepted on this date | Claude Code for Eduardo Almeida |

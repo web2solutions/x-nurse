@@ -29,6 +29,42 @@ function unitOf(key: string): string {
   return minerals.has(key) || key.startsWith('vitamin') ? 'mg' : 'g';
 }
 
+export type SheetGroup = {
+  title: string;
+  lines: { key: string; label: string; unit: string; per100: number | null }[];
+};
+
+const tracked = ['calcium', 'phosphorus', 'potassium', 'sodium'];
+
+/**
+ * Every nutrient of a food, with null where there is no data (014/AC-046.3). A catalog food with
+ * calcium, phosphorus, potassium, and sodium all at zero has no data for the four (014/FR-024).
+ */
+export function nutrientSheet(
+  per100: Record<string, number | null>,
+  fromCatalog: boolean,
+): SheetGroup[] {
+  const empty = fromCatalog && tracked.every((key) => (per100[key] ?? 0) === 0);
+  const group = (title: string, belongs: (key: string) => boolean): SheetGroup => ({
+    title,
+    lines: order
+      .filter((key) => !macroKeys.has(key) && key !== 'collagen' && belongs(key))
+      .map((key) => ({
+        key,
+        label: nutrientName(key),
+        unit: unitOf(key),
+        per100: empty && tracked.includes(key) ? null : per100[key] ?? null,
+      })),
+  });
+  const vitamin = (key: string) => key.startsWith('vitamin');
+  const mineral = (key: string) => minerals.has(key) || key === 'selenium';
+  return [
+    group('Fibra e minerais', (key) => key === 'fiber' || mineral(key)),
+    group('Vitaminas', vitamin),
+    group('Aminoácidos', (key) => key !== 'fiber' && !vitamin(key) && !mineral(key)),
+  ];
+}
+
 export type NutrientLine = { key: string; label: string; value: number; unit: string };
 
 /**

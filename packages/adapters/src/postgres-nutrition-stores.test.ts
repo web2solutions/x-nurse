@@ -591,14 +591,41 @@ describe('nutrition stores on Postgres (008/T-102, FR-001..FR-016)', () => {
     await shelf.setFavorite(memberA, refs[0]!, false);
     await expect(shelf.favorites(memberA)).resolves.toEqual([refs[1]!]);
 
-    await shelf.saveMeal(memberA, {
+    // Foods to avoid, own measures, and published ones by the source id (014/FR-046, FR-047).
+    await shelf.setAvoided(memberA, refs[0]!, true);
+    await expect(shelf.avoided(memberA)).resolves.toEqual([refs[0]!]);
+    await expect(shelf.avoided(memberB)).resolves.toEqual([]);
+    await shelf.setAvoided(memberA, refs[0]!, false);
+    await expect(shelf.avoided(memberA)).resolves.toEqual([]);
+    await database.query(`INSERT INTO food_source_ids (source_id, food_id)
+      VALUES ('533908b1-393c-41c0-8343-2bca31928050', '${id('1')}') ON CONFLICT DO NOTHING`);
+    const measure = {
+      ...refs[0]!, id: id('90'), label: 'pote', grams: 180, source: null,
+    };
+    await shelf.addMeasure(memberA, measure);
+    const measures = await shelf.measures(memberA);
+    expect(measures[0]).toEqual(measure);
+    expect(measures.find(({ label }) => label === 'colher de sopa')).toMatchObject({
+      id: null, foodId: id('1'), grams: 25, source: { page: 35 },
+    });
+    expect((await shelf.measures(memberB)).every((one) => one.id === null)).toBe(true);
+    await expect(shelf.deleteMeasure(memberB, measure.id)).resolves.toBe(false);
+    await expect(shelf.deleteMeasure(memberA, measure.id)).resolves.toBe(true);
+
+    const meal = {
       id: id('80'),
       name: 'Almoço',
+      yieldPortions: null,
       items: [
         { ...refs[0]!, foodName: 'Arroz branco', grams: 120 },
         { ...refs[1]!, foodName: 'Barra nova', grams: 45 },
       ],
-    });
+    };
+    await shelf.addMeal(memberA, meal);
+    const recipe = { ...meal, name: 'Marmita', yieldPortions: 2 };
+    await expect(shelf.replaceMeal(memberB, recipe)).resolves.toBe(false);
+    await expect(shelf.replaceMeal(memberA, recipe)).resolves.toBe(true);
+    await expect(shelf.savedMeals(memberA)).resolves.toEqual([recipe]);
     expect((await shelf.savedMeals(memberA))[0]!.items.map((item) => item.foodName))
       .toEqual(['Arroz branco', 'Barra nova']);
     await expect(shelf.savedMeals(memberB)).resolves.toEqual([]);

@@ -64,6 +64,13 @@ export const evolutionCopy = {
   reference: 'Referência: Dietary Reference Intakes por sexo e idade, tabelas publicadas pela Health Canada. Serve de comparação, não de prescrição.',
 } as const;
 
+/** Alimentos. */
+export const foodsCopy = {
+  allergens: 'O catálogo não informa alergênicos. A marca Evitar mostra só o que você marcou: confira sempre o rótulo.',
+  noData: 'sem dado',
+  measureSource: 'https://biblioteca.ibge.gov.br/visualizacao/livros/liv50000.pdf',
+} as const;
+
 export const measureNames: Record<string, string> = {
   waistCm: 'Cintura',
   hipCm: 'Quadril',

@@ -305,6 +305,6 @@ export async function openLogger(page: Page, slot: string): Promise<void> {
 /** Finds a food by name in the open logger and adds it to the meal being written. */
 export async function pickFood(page: Page, foodId: string, name: string): Promise<void> {
   await page.getByTestId('nutrition-food-search').fill(name);
-  await page.getByTestId(`nutrition-food-${foodId}`).click();
+  await page.getByRole('dialog').getByTestId(`nutrition-food-${foodId}`).click();
   await expect(page.getByTestId(`nutrition-item-${foodId}`)).toHaveCount(1);
 }

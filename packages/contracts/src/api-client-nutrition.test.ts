@@ -92,6 +92,8 @@ describe('api client nutrition calls (008/T-103)', () => {
         measurements: [],
         ownFoods: [],
         favorites: [],
+        avoided: [],
+        measures: [],
         savedMeals: [],
         water: [],
         waterGoalMl: null,
@@ -171,11 +173,11 @@ describe('api client nutrition calls (008/T-103)', () => {
       [201, { localDay: '2026-12-17', entries: [entry] }],
       [201, { logged: 2, skipped: ['Barra'] }],
       [200, {
-        recent: [], favorites: [own], savedMeals: [], ownFoods: [own],
+        recent: [], favorites: [own], avoided: [], savedMeals: [], ownFoods: [own], measures: [],
       }],
       [201, own],
       [200, own],
-      ...Array.from({ length: 7 }, (): [number, unknown] => [204, null]),
+      ...Array.from({ length: 11 }, (): [number, unknown] => [204, null]),
     ]);
     const label = {
       name: 'Barra',
@@ -199,7 +201,13 @@ describe('api client nutrition calls (008/T-103)', () => {
     await api.saveOwnFood('tok', label, 'o1');
     await api.deleteOwnFood('tok', 'o1');
     await api.setFavoriteFood('tok', { foodId: 'f1', ownFoodId: null, favorite: true });
-    await api.saveMeal('tok', { name: 'Almoço', items: [] });
+    await api.setAvoidedFood('tok', { foodId: 'f1', ownFoodId: null, avoided: true });
+    await api.addFoodMeasure('tok', {
+      foodId: 'f1', ownFoodId: null, label: 'filé', grams: 110,
+    });
+    await api.deleteFoodMeasure('tok', 'm1');
+    await api.saveMeal('tok', { name: 'Almoço', yieldPortions: null, items: [] });
+    await api.saveMeal('tok', { name: 'Bolo', yieldPortions: 8, items: [] }, 's1');
     await api.deleteSavedMeal('tok', 's1');
     await api.addWater('tok', { localDay: '2026-12-17', millilitres: 250 });
     await api.removeWater('tok', 'w1');
@@ -218,7 +226,11 @@ describe('api client nutrition calls (008/T-103)', () => {
       'PUT own-foods/o1',
       'DELETE own-foods/o1',
       'PUT favorites',
+      'PUT avoided',
+      'POST measures',
+      'DELETE measures/m1',
       'POST saved-meals',
+      'PUT saved-meals/s1',
       'DELETE saved-meals/s1',
       'POST water',
       'DELETE water/w1',
