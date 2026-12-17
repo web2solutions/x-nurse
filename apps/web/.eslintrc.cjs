@@ -21,6 +21,7 @@ module.exports = {
       // App sources are linted with the app tsconfig project so TSX files are
       // type-aware without joining the root Node-oriented project (XNU-100).
       files: ['src/**/*.ts', 'src/**/*.tsx'],
+      excludedFiles: ['src/**/*.test.ts'],
       parserOptions: {
         project: './tsconfig.json',
         tsconfigRootDir: __dirname,
