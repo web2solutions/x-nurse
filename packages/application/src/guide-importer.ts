@@ -11,6 +11,9 @@ import type { GuideCategory } from './guide-category-vocabulary';
 import type { Clock, IdSource } from './ports';
 import type { NameGuard } from './program-importer';
 
+/** A steroid or SARM guide is attached to the product the snapshot already created. */
+export type GuideAttach = 'steroid' | 'SARM';
+
 /** One guide record from the change set the resolver wrote (XNU-135). */
 export type GuideSeedRecord = {
   slug: string;
@@ -25,6 +28,8 @@ export type GuideSeedRecord = {
   blendComponents: { slug: string; name: string }[] | null;
   gaps: string[];
   insights?: Record<string, unknown>;
+  /** When set, the import updates that product and does not insert a peptide. */
+  attach?: GuideAttach;
 };
 
 export type GuideChangeSet = { guides: GuideSeedRecord[] };
@@ -36,6 +41,7 @@ export type GuideWrite = {
   category: GuideSeedRecord['category'];
   document: PeptideGuideDocument;
   facts: PeptideGuideFacts;
+  attach?: GuideAttach;
 };
 
 export type GuideApplyStatus = 'applied' | 'kept' | 'refused';
@@ -114,6 +120,7 @@ export default class GuideImporter {
         category: normalized.category,
         document: { ...projected.document, gaps },
         facts: projected.facts,
+        ...(normalized.attach ? { attach: normalized.attach } : {}),
       }, at, this.#ids.next());
       counts[status] += 1;
     }, Promise.resolve());

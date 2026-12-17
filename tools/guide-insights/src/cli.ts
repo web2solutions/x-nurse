@@ -2,8 +2,12 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import ChemistryLookupError from './chemistry-error.ts';
+import { fetchChemistry, type ChemistryCache } from './chemistry.ts';
+import buildCompoundGuides, { snapshotRows } from './compound-guide.ts';
+import mergeGuideCatalog from './guide-file.ts';
 import InsightsExporter, { type ExportResult, type InsightsSource } from './insights-exporter.ts';
-import { loadNameGuard, type GuardEnv } from './name-guard.ts';
+import { loadNameGuard, type GuardEnv, type NameGuard } from './name-guard.ts';
 
 /** Curated blocks; may still carry empty fields, which the exporter strips. */
 export const insightsSourceFile = path.resolve(
@@ -20,16 +24,35 @@ export const peptideGuideSeedFile = path.resolve(
   fileURLToPath(new URL('../../../seed/peptide-guide.json', import.meta.url)),
 );
 
+/** Committed PubChem hits. `generate --fetch` refreshes them. Check never calls the network. */
+export const chemistryCacheFile = path.resolve(
+  fileURLToPath(new URL('../data/pubchem-cache.json', import.meta.url)),
+);
+
+export const compoundSnapshotFile = path.resolve(
+  fileURLToPath(new URL('../../seed/data/compounds.json', import.meta.url)),
+);
+
+export const sarmSnapshotFile = path.resolve(
+  fileURLToPath(new URL('../../../seed/sarms-supplies.json', import.meta.url)),
+);
+
 export interface InsightsCliPaths {
   source: string;
   catalog: string;
   seed: string;
+  compounds?: string;
+  sarms?: string;
+  chemistry?: string;
 }
 
 const defaultPaths: InsightsCliPaths = {
   source: insightsSourceFile,
   catalog: peptideGuideSeedFile,
   seed: insightsSeedFile,
+  compounds: compoundSnapshotFile,
+  sarms: sarmSnapshotFile,
+  chemistry: chemistryCacheFile,
 };
 
 function readJson(file: string): unknown | undefined {
@@ -51,6 +74,48 @@ function catalogSlugs(file: string): ReadonlySet<string> | undefined {
   return new Set(value.guides.map((guide) => guide.slug).filter((slug): slug is string => (
     typeof slug === 'string'
   )));
+}
+
+async function compoundGuides(
+  argv: readonly string[],
+  paths: InsightsCliPaths,
+  guard: NameGuard | undefined,
+): Promise<ReturnType<typeof buildCompoundGuides> | { failure: string }> {
+  if (!paths.compounds && !paths.sarms && !paths.chemistry) {
+    return { guides: [], insights: {}, errors: [] };
+  }
+  if (!paths.compounds || !paths.sarms || !paths.chemistry) {
+    return { failure: 'guide-insights: compound snapshots and the chemistry cache are required together.\n' };
+  }
+  const steroids = readJson(paths.compounds);
+  const sarms = readJson(paths.sarms);
+  if (!Array.isArray(steroids) || !Array.isArray(sarms)) {
+    return { failure: 'guide-insights: a compound snapshot is missing or not a list.\n' };
+  }
+  const rows = [...snapshotRows(steroids, 'steroid'), ...snapshotRows(sarms, 'SARM')];
+  const fetched = argv.includes('--fetch');
+  let cache: ChemistryCache;
+  if (fetched) {
+    try {
+      cache = await fetchChemistry(rows.map((row) => ({
+        slug: row.slug,
+        name: row.name,
+        synonyms: row.synonyms ?? [],
+        productClass: row.productClass,
+      })));
+    } catch (error) {
+      const message = error instanceof ChemistryLookupError ? error.message : 'lookup failed';
+      return { failure: `guide-insights: ${message}\n` };
+    }
+    writeFileSync(paths.chemistry, `${JSON.stringify(cache, null, 2)}\n`);
+  } else {
+    const loaded = readJson(paths.chemistry);
+    if (typeof loaded !== 'object' || loaded === null || Array.isArray(loaded)) {
+      return { failure: 'guide-insights: the chemistry cache is missing; run generate --fetch.\n' };
+    }
+    cache = loaded as ChemistryCache;
+  }
+  return buildCompoundGuides(rows, cache, guard);
 }
 
 function report(result: ExportResult): string {
@@ -82,6 +147,9 @@ export default class InsightsCli {
     if (!slugs) {
       return { code: 2, out: 'guide-insights: the guide catalog seed is missing or invalid.\n' };
     }
+    if (check && argv.includes('--fetch')) {
+      return { code: 2, out: 'guide-insights: --fetch writes the cache; check does not.\n' };
+    }
     const guard = loadNameGuard(env, home);
     const notes = guard ? '' : 'guide-insights: no blocked-name list; the import stays fail-closed.\n';
     const result = new InsightsExporter(guard).export(source, slugs);
@@ -89,15 +157,40 @@ export default class InsightsCli {
     if (result.errors.length > 0) {
       return { code: 2, out };
     }
-    const serialized = `${JSON.stringify(result.seed, null, 2)}\n`;
+    const compound = await compoundGuides(argv, paths, guard);
+    if ('failure' in compound) {
+      return { code: 2, out: `${out}${compound.failure}` };
+    }
+    if (compound.errors.length > 0) {
+      const lines = compound.errors.map((error) => `error: ${error}`).join('\n');
+      return { code: 2, out: `${out}${lines}\n` };
+    }
+    const merged = { ...result.seed, ...compound.insights };
+    const serialized = `${JSON.stringify(merged, null, 2)}\n`;
+    const guideRaw = paths.compounds ? readFileSync(paths.catalog, 'utf8') : '';
+    let mergedGuide = guideRaw;
+    if (compound.guides.length > 0) {
+      try {
+        mergedGuide = mergeGuideCatalog(guideRaw, compound.guides);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'guide merge failed';
+        return { code: 2, out: `${out}guide-insights: ${message}\n` };
+      }
+    }
+    const count = Object.keys(merged).length;
     if (check) {
       const current = existsSync(paths.seed) ? readFileSync(paths.seed, 'utf8') : '';
-      return current === serialized
-        ? { code: 0, out: `${out}guide-insights: seed in sync (${Object.keys(result.seed).length} slugs).\n` }
+      const insightsOk = current === serialized;
+      const guidesOk = compound.guides.length === 0 || mergedGuide === guideRaw;
+      return insightsOk && guidesOk
+        ? { code: 0, out: `${out}guide-insights: seed in sync (${count} slugs).\n` }
         : { code: 2, out: `${out}guide-insights: the seed is out of sync; run generate.\n` };
     }
     writeFileSync(paths.seed, serialized);
-    return { code: 0, out: `${out}guide-insights: wrote ${Object.keys(result.seed).length} slugs.\n` };
+    if (compound.guides.length > 0 && mergedGuide !== guideRaw) {
+      writeFileSync(paths.catalog, mergedGuide);
+    }
+    return { code: 0, out: `${out}guide-insights: wrote ${count} slugs.\n` };
   }
 
   static async start(argv: readonly string[], env: GuardEnv): Promise<number> {

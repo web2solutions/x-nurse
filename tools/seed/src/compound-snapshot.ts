@@ -332,6 +332,19 @@ export default class CompoundSnapshot {
     return language === 'pt' ? pair[0] : pair[1];
   }
 
+  /** The same sentences the catalog snapshot publishes, for the guide texts. */
+  static described(
+    row: CompoundRow,
+    language: 'pt' | 'en',
+  ): { summary: string; description: string; route: string | null; frequency: string | null } {
+    return {
+      summary: CompoundSnapshot.#summary(row, language),
+      description: CompoundSnapshot.#description(row, language),
+      route: CompoundSnapshot.#route(row.primaryRoute, language),
+      frequency: CompoundSnapshot.#frequency(row.doseFrequency, language),
+    };
+  }
+
   static #route(route: string | null, language: 'pt' | 'en'): string | null {
     if (!route) {
       return null;

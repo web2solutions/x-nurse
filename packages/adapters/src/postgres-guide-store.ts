@@ -25,6 +25,9 @@ export default class PostgresGuideStore implements GuideSeedStore {
   apply(record: GuideWrite, at: Date, id: string): Promise<GuideApplyStatus> {
     return this.#sequelize.transaction(async (transaction) => {
       await this.#sequelize.query('SET LOCAL ROLE app_operator', { transaction });
+      if (record.attach) {
+        return this.#attach(transaction, record, at);
+      }
       const categoryId = await this.#category(transaction, record, id);
       const rows = await this.#query(transaction, `INSERT INTO products (
            id, slug, name, type, category_id, lifecycle, evidence_grade, safety_grade,
@@ -66,6 +69,56 @@ export default class PostgresGuideStore implements GuideSeedStore {
       await this.#texts(transaction, saved, record);
       return 'applied';
     });
+  }
+
+  /**
+   * Writes the guide onto a steroid or SARM the snapshot already stored.
+   * A missing slug, or a slug of another type, is refused. Nothing is inserted.
+   */
+  async #attach(
+    transaction: Transaction,
+    record: GuideWrite,
+    at: Date,
+  ): Promise<GuideApplyStatus> {
+    const found = await this.#query(
+      transaction,
+      `SELECT id, type, content_origin, last_operator_edit_at
+         FROM products WHERE slug = $slug`,
+      { slug: record.slug },
+    );
+    const existing = found[0];
+    if (!PostgresGuideStore.#row(existing) || existing.type !== record.attach) {
+      return 'refused';
+    }
+    const locked = existing.content_origin === 'operator' && existing.last_operator_edit_at !== null;
+    if (locked) {
+      return 'kept';
+    }
+    await this.#query(
+      transaction,
+      `UPDATE products SET guide = CAST($guide AS jsonb), updated_at = $at,
+           half_life = $halfLife, primary_route = $primaryRoute
+         WHERE id = $id`,
+      {
+        id: existing.id,
+        guide: JSON.stringify(record.document),
+        at: at.toISOString(),
+        halfLife: record.facts.halfLife,
+        primaryRoute: record.facts.primaryRoute,
+      },
+    );
+    await this.#texts(transaction, existing.id, record);
+    return 'applied';
+  }
+
+  static #row(value: unknown): value is {
+    id: string;
+    type: string;
+    content_origin: string | null;
+    last_operator_edit_at: string | null;
+  } {
+    return typeof value === 'object' && value !== null && 'id' in value
+      && typeof value.id === 'string' && 'type' in value && typeof value.type === 'string';
   }
 
   async #category(

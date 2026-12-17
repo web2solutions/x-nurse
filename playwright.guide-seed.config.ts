@@ -60,7 +60,7 @@ export default defineConfig({
       ...tooling.api(env),
       url: `${origins.api}/v1/health`,
       reuseExistingServer: false,
-      // Seeding 102 guides on boot takes longer than an empty start.
+      // Seeding peptide guides plus compound guides takes longer than an empty start.
       timeout: 180_000,
     },
     {
