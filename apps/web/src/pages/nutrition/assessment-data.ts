@@ -115,8 +115,9 @@ export function macrosOf(target: Target): { macro: Macro; grams: number; share: 
 
 /** Adds a suggestion to a text once; a text that already names it stays as it is. */
 export function withSuggestion(text: string, suggestion: string): string {
-  const named = text.toLocaleLowerCase('pt-BR').includes(suggestion.toLocaleLowerCase('pt-BR'));
-  if (named) {
+  // Whole words: "leiteiro" does not name "Leite".
+  const words = (value: string) => ` ${value.toLocaleLowerCase('pt-BR').split(/[^\p{L}\p{N}]+/u).filter(Boolean).join(' ')} `;
+  if (words(text).includes(words(suggestion))) {
     return text;
   }
   const clean = text.trimEnd();

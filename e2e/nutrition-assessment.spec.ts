@@ -71,7 +71,10 @@ test('AC-040.2 another goal shows the new target beside the current one and stor
 
   await page.getByTestId('target-discard').click();
   await expect(comparison).toHaveCount(0);
+  await page.getByTestId('settings-protein-rate').fill('2.3');
   await page.getByText('Perder gordura').click();
+  // A number the member typed stays when the goal changes after it.
+  await expect(page.getByTestId('settings-protein-rate')).toHaveValue('2.3');
   await page.getByTestId('settings-adjustment').fill('-400');
   await expect(comparison.getByRole('row', { name: /Energia/u })).toContainText('−400');
   await page.getByTestId('target-save').click();
@@ -98,6 +101,36 @@ test('AC-040.3 the same screen asks for the missing birth date, height, and weig
   // The profile holds the same data (decision 0012).
   await page.goto('/perfil');
   await expect(page.locator('#altura input')).toHaveValue('180');
+});
+
+test('AC-040.4 a measurement saved while the history still loads appears in it', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const a = await member(request, 'early');
+  await setProfile(request, a.token, man);
+  await signInMemberUi(page, a.email);
+  let release = () => undefined as void;
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  let first = true;
+  await page.route(/\/v1\/app\/nutrition\/evolution/u, async (route) => {
+    if (!first) {
+      await route.continue();
+      return;
+    }
+    first = false;
+    const answer = await route.fetch();
+    await held;
+    // The screen may have given up on this answer already, which is the point.
+    await route.fulfill({ response: answer }).catch(() => undefined);
+  });
+  await page.goto('/nutricao/avaliacao?parte=medidas');
+  await page.getByTestId('measurement-waistCm').fill('85');
+  await page.getByTestId('measurement-save').click();
+  await expect.poll(async () => {
+    const answer = await request.get(`${api}/v1/app/nutrition/evolution?days=7`, { headers: bearer(a.token) });
+    return (await answer.json() as { measurements: unknown[] }).measurements.length;
+  }).toBe(1);
+  release();
+  await expect(page.getByTestId(/^measurement-history-\d/u)).toContainText('Cintura 85,0 cm');
 });
 
 test('AC-040.4 the U.S. Navy method asks a man only for waist and neck, then shows its result and the history', async ({ page, request }) => {
