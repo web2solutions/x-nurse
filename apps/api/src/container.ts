@@ -225,7 +225,7 @@ export default class Container {
       site: siteRefresh,
       reservedArticleSlugs: reservedGuideSlugs,
     }), operators);
-    const affiliateLink = (code: string) => `${config.appOrigin}/criar-conta?ref=${encodeURIComponent(code)}`;
+    const affiliateLink = (code: string) => `${config.siteOrigin}/convite/${encodeURIComponent(code)}`;
     const affiliates = new AffiliateController(new AffiliateDesk({
       store: new PostgresAffiliateStore(this.sequelize),
       clock,

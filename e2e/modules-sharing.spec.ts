@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { origins } from './origins';
 import { publishProduct, signUpCustomer } from './support';
 
 // 012 (FR-040..FR-042): the Compartilhar screen generates and revokes a read-only protocol link
@@ -48,7 +49,9 @@ test('AC-040.1 AC-041.1 public protocol link and calendar token, revoked on dema
   expect(token).toBeTruthy();
 
   const visitor = await browser.newPage();
-  await visitor.goto(`/p/protocolo/${token}`);
+  // 005/FR-013: the generated address points at the public site; the visitor is sessionless.
+  expect(linkAddress).toContain(`${origins.site}/p/protocolo/`);
+  await visitor.goto(linkAddress);
   await expect(visitor.getByTestId('public-protocol')).toContainText(product.name);
   await expect(visitor.getByTestId('public-protocol')).toContainText('0,5');
   await expect(visitor.getByTestId('public-protocol')).toContainText('08:00');
@@ -56,7 +59,7 @@ test('AC-040.1 AC-041.1 public protocol link and calendar token, revoked on dema
   await linkRow.getByRole('button', { name: 'Revogar' }).click();
   await expect(page.getByRole('status')).toHaveText('Link revogado.');
   await expect(linkRow).toContainText('Revogado');
-  await visitor.goto(`/p/protocolo/${token}`);
+  await visitor.goto(linkAddress);
   await expect(visitor.getByTestId('public-protocol-missing')).toBeVisible();
 
   // The calendar token: generated, lists the next seven days, revoked (AC-041.1).

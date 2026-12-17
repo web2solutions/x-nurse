@@ -1,11 +1,16 @@
 import type { Metadata } from 'next';
 import { pageMeta } from '../../lib/seo';
-import { LegalPage } from '../../components/legal-page';
+import { LegalPage, PublishedLegalPage, publishedLegal } from '../../components/legal-page';
 
 export const metadata: Metadata = pageMeta('Termos de uso', '/termos');
 
-/** Terms of use (005/FR-015). Preliminary draft pending the backoffice-published version. */
-export default function Page() {
+/**
+ * Terms of use (005/FR-015): the version published in the backoffice; the preliminary draft
+ * stays as the fallback while no version is published.
+ */
+export default async function Page() {
+  const published = await publishedLegal('terms');
+  if (published) return <PublishedLegalPage title="Termos de uso" document={published} />;
   return (
     <LegalPage title="Termos de uso">
       <section>

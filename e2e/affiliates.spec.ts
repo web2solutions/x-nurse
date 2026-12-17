@@ -63,7 +63,7 @@ test('XNU-67 affiliate finance decides commissions and payouts (AC-017.1)', asyn
   await expect(row).toContainText(email);
   await row.click();
   const detail = page.getByTestId('affiliate-detail');
-  await expect(detail).toContainText(`/criar-conta?ref=${code}`);
+  await expect(detail).toContainText(`/convite/${code}`);
   await expect(detail).toContainText('Cliques');
 
   // AC-017.1: no reason, no rejection.

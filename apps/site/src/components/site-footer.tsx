@@ -45,7 +45,7 @@ const fixedCols = (guide: boolean, news: boolean): { title: string; links: Foote
   {
     title: 'X-Coach',
     links: [
-      { label: 'Sobre', href: '/em-breve?de=sobre', soon: true },
+      { label: 'Sobre', href: '/sobre' },
       { label: 'Afiliados', href: '/em-breve?de=afiliados', soon: true },
       { label: 'Termos de uso', href: '/termos' },
       { label: 'Privacidade', href: '/privacidade' },
