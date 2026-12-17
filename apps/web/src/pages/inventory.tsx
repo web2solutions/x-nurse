@@ -195,17 +195,24 @@ export function InventoryPage() {
   /** 001/FR-027: reads the chosen label photo and opens the proposal on the form. Nothing
    * is saved here — the confirm of the form is the first write (001/NFR-004). */
   const readPhoto = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+    const field = event.target;
+    const file = field.files?.[0];
+    field.value = '';
     if (!file) {
       return;
     }
     setPhotoError(null);
     setError(null);
     setNotice(null);
+    const contentType = file.type;
+    if (contentType !== 'image/jpeg' && contentType !== 'image/png' && contentType !== 'image/webp') {
+      setPhotoError('Formato não aceito. Envie uma foto em JPEG, PNG ou WebP.');
+      return;
+    }
     setReadingPhoto(true);
     void readFile(file)
       .then((dataBase64) => api.proposeItem(token, {
-        file: { contentType: file.type, dataBase64 },
+        file: { contentType, dataBase64 },
       }))
       .then((answer) => {
         setProposal(answer);
