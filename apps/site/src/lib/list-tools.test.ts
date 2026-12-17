@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'bun:test';
-import type { FoodMacros, PublicFoodSummary } from '@x-nurse/contracts';
+import type { FoodMacros, PublicFoodSummary, StackSummary } from '@x-nurse/contracts';
 import type { Product } from './catalog';
 import {
   bestRank, energyShares, proteinPer100Kcal, rankings,
 } from './food-reading';
 import { plateFoods } from './food-scenes';
-import { itemFacts } from './item-facts';
-import { bandsOf, inBand } from './list-bands';
+import { itemFacts, programFacts, stackFacts } from './item-facts';
+import {
+  bandsOf, countBands, inBand, keepBand, programBands, stackBands,
+} from './list-bands';
 
 const item = (slug: string, type: string, change: {
   halfLife?: string; productClass?: string; sequence?: string; molarMass?: number;
@@ -79,6 +81,56 @@ describe('list bands (005/AC-029.4)', () => {
       expect(key).toMatch(/^[a-z0-9-]+$/u);
       expect(inBand(supplies, key)).toHaveLength(count);
     });
+  });
+});
+
+describe('stack and program lists (005/AC-029.4, AC-029.5)', () => {
+  const stack = (slug: string, weekTo: number | null, change: Partial<StackSummary> = {}) => ({
+    slug,
+    name: slug,
+    categories: ['recovery'],
+    risk: 'Low',
+    summary: 'x',
+    weekFrom: weekTo === null ? null : 1,
+    weekTo,
+    span: 'week',
+    compounds: 2,
+    memberSlugs: [],
+    ...change,
+  }) satisfies StackSummary;
+  const stacks = [
+    stack('eight', 8), stack('nine', 9), stack('sixteen', 16), stack('year', 52),
+    stack('days', 14, { span: 'day' }), stack('timeless', null),
+    stack('bare', 8, { compounds: 0 }),
+  ];
+  const program = (id: string, days: number | null, sets = 0) => ({
+    id, title: id, volume: days === null ? null : { days, sets },
+  });
+
+  it('bands stacks by their weeks, and leaves out the ones without them', () => {
+    expect(countBands(stackBands, stacks).map(({ count }) => count)).toEqual([2, 2, 1]);
+    expect(keepBand(stackBands, 'ate-8-semanas', stacks).map(({ slug }) => slug)).toEqual(['eight', 'days']);
+    expect(keepBand(stackBands, '', stacks)).toHaveLength(7);
+  });
+
+  it('bands programs by their published days', () => {
+    const programs = [program('a', 4, 40), program('b', 1, 9), program('c', 4, 30), program('d', null)];
+    const rules = programBands(programs);
+    expect(countBands(rules, programs).map(({ key, label, count }) => [key, label, count]))
+      .toEqual([['1-dia', '1 dia', 1], ['4-dias', '4 dias', 2]]);
+    expect(keepBand(rules, '4-dias', programs).map(({ id }) => id)).toEqual(['a', 'c']);
+  });
+
+  it('states only the published facts', () => {
+    expect(stackFacts(stack('a', 8))).toEqual([
+      ['Objetivo', expect.any(String)], ['Compostos', '2'], ['Risco descrito', expect.any(String)],
+    ]);
+    expect(stackFacts(stack('b', 8, { categories: [], risk: null }))).toEqual([['Compostos', '2']]);
+    expect(programFacts(program('a', 4, 42))).toEqual([
+      ['Dias', '4'], ['Séries', '42'], ['Média por dia', '10,5 séries'],
+    ]);
+    expect(programFacts(program('b', null))).toEqual([]);
+    expect(programFacts(program('c', 0))).toEqual([['Dias', '0'], ['Séries', '0']]);
   });
 });
 

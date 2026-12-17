@@ -672,7 +672,7 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</gu, '\\u003c') }} />
     <nav aria-label="Trilha" className="mb-7 flex flex-wrap items-center gap-2 text-xs text-muted"><Link href={back[0]} className="inline-flex min-h-8 items-center gap-2 hover:text-foreground"><ArrowLeft className="size-3.5" aria-hidden />{back[1]}</Link><span aria-hidden>/</span><span>{categoryName(categories, p.categoryId)}</span><span aria-hidden>/</span><span className="text-foreground">{p.name}</span></nav>
     <SheetHero
-      kind={hasWorld(p.type) ? p.type : 'supply'}
+      kind={hasWorld(p.type) ? p.type : null}
       scene={<SheetOpening product={p} sequence={sequence} />}
       below={(
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(20rem,32rem)] lg:items-center">

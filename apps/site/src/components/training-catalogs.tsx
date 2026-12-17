@@ -8,6 +8,9 @@ import { domainGuides } from '../lib/domain-guides';
 import {
   bodyExercises, bodyGroups, partId, programBar, type BodyExercise,
 } from '../lib/training-scenes';
+import { programFacts } from '../lib/item-facts';
+import { countBands, keepBand, programBands } from '../lib/list-bands';
+import { BandFilter } from './guides/band-filter';
 import { BodyStage } from './guides/body-stage';
 import { FigureList } from './guides/figure-list';
 import { OpeningFrame } from './guides/guide-frame';
@@ -35,6 +38,8 @@ type TrainingCatalogProps = {
 } | {
   kind: 'programs';
   catalog: PublicProgramCatalog;
+  /** A number of training days, from the address (005/AC-029.4). */
+  band?: string;
 };
 
 const card = 'group flex h-full min-h-40 flex-col justify-between rounded-2xl border border-border bg-card p-5 transition-colors hover:border-[var(--domain)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary';
@@ -74,21 +79,38 @@ function ExerciseList({ exercises }: { exercises: BodyExercise[] }) {
 }
 
 /** One loaded bar for each program: a plate is a set (005/FR-029). */
-function ProgramList({ programs }: { programs: PublicProgramCatalog['programs'] }) {
+function ProgramList({ programs, chosen }: {
+  programs: PublicProgramCatalog['programs']; chosen: string;
+}) {
   const { color } = domainGuides.program;
-  const entries = programs.map((program) => {
+  const rules = programBands(programs);
+  const known = rules.some(({ key }) => key === chosen) ? chosen : '';
+  const bands = countBands(rules, programs, known);
+  const entries = keepBand(rules, known, programs).map((program) => {
     const { volume } = program;
     return {
       href: `/programas/${encodeURIComponent(program.id)}`,
       name: program.title,
       note: volume ? `${volume.days} ${volume.days === 1 ? 'dia' : 'dias'} · ${volume.sets} ${volume.sets === 1 ? 'série' : 'séries'}` : '',
+      facts: programFacts(program),
       prop: programBar(program, color),
     };
   });
-  const bars = entries.flatMap(({ prop, ...entry }) => (prop ? [{ ...entry, prop }] : []));
+  const bars = entries.flatMap(({ prop, ...entry }) => (prop ? [{ ...entry, note: '', prop }] : []));
   return (
     <>
-      <OpeningFrame kind="program" title={programs.length === 1 ? 'Programa' : 'Programas'} total={programs.length} guide={bars.length > 0}>
+      <OpeningFrame kind="program" title={programs.length === 1 ? 'Programa' : 'Programas'} total={programs.length}
+        guide={bars.length > 0}
+        tools={bands.length ? (
+          <BandFilter
+            label="Dias de treino"
+            bands={bands}
+            band={known}
+            total={programs.length}
+            to={(faixa) => (faixa ? `/programas?faixa=${faixa}` : '/programas')}
+          />
+        ) : null}
+      >
         {bars.length ? <FigureList layout="domains" label={`${bars.length} barras carregadas em 3D`} hint="Toque em uma barra" entries={bars} /> : null}
       </OpeningFrame>
       <ul className="mt-8 grid list-none gap-4 p-0 sm:grid-cols-2">
@@ -137,7 +159,7 @@ export function TrainingCatalog(props: TrainingCatalogProps) {
         </>
       ) : null}
       {total > 0 && kind === 'exercises' ? <ExerciseList exercises={bodyExercises(catalog)} /> : null}
-      {total > 0 && kind === 'programs' ? <ProgramList programs={catalog.programs} /> : null}
+      {total > 0 && kind === 'programs' ? <ProgramList programs={catalog.programs} chosen={props.band ?? ''} /> : null}
     </main>
   );
 }

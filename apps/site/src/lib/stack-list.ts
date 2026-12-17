@@ -19,6 +19,8 @@ export type StackQuery = {
   q: string;
   categoria: string;
   risco: string;
+  /** A band of the list scene (005/AC-029.4); empty for all. */
+  faixa: string;
   vista: StackViewMode;
 };
 
@@ -44,6 +46,7 @@ export function readStackQuery(params: StackParams, bank: readonly StackSummary[
     q: first(params.q),
     categoria: categoria && knownCategory ? categoria : '',
     risco: risco && knownRisk ? risco : '',
+    faixa: first(params.faixa),
     vista: first(params.vista) === 'tabela' ? 'tabela' : 'grade',
   };
 }
@@ -55,6 +58,7 @@ export function stackHref(query: StackQuery, change: Partial<StackQuery> = {}): 
   if (next.q) params.set('q', next.q);
   if (next.categoria) params.set('categoria', next.categoria);
   if (next.risco) params.set('risco', next.risco);
+  if (next.faixa) params.set('faixa', next.faixa);
   if (next.vista !== 'grade') params.set('vista', next.vista);
   const search = params.toString();
   return search ? `/stacks?${search}` : '/stacks';

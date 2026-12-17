@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { origins } from './origins';
 import { publishProduct } from './support';
 import { seedFood } from './nutrition-support';
-import { db, withLaunchState } from './training-support';
+import { db, seedProgram, withLaunchState } from './training-support';
 
 // XNU-179 (005/AC-029.4 to AC-029.6, AC-030.3): the lists filter, inform, and compare from their
 // scenes. Real screens, real API, real Postgres.
@@ -84,6 +84,7 @@ test('AC-029.6, AC-030.3 food cards read the published 100 g, and the opening ra
       const lean = cards.filter({ hasText: `Magro ${tag}` });
       await expect(lean.locator('[data-macro="protein"]')).toHaveText('25 g');
       await expect(lean).toContainText('100% da energia');
+      await expect(lean.getByTestId('energy-note')).toContainText('calculada');
       await expect(lean.getByTestId('food-density')).toContainText('25 g');
       await expect(lean.getByTestId('food-rank')).toBeVisible();
       await expect(cards.filter({ hasText: `Incompleto ${tag}` }).locator('[data-macro]')).toHaveCount(0);
@@ -114,6 +115,96 @@ test('AC-029.6, AC-030.3 food cards read the published 100 g, and the opening ra
     });
   } finally {
     await client.query('DELETE FROM foods WHERE id = ANY($1)', [ids]);
+    await client.end();
+  }
+});
+
+/** Steps with the buttons of the scene until the panel names the item. */
+async function reach(page: Page, name: string) {
+  const panel = page.getByTestId('item-panel');
+  await expect(async () => {
+    if (await panel.count() && (await panel.innerText()).includes(name)) return;
+    await page.getByRole('button', { name: 'Próximo item' }).click({ timeout: 1_000 });
+    await expect(panel).toContainText(name, { timeout: 500 });
+  }).toPass({ intervals: [100], timeout: 60_000 });
+  return panel;
+}
+
+test('AC-029.4, AC-029.5 the stack list filters by its published weeks and keeps the search', async ({ page }) => {
+  const tag = tagOf();
+  const client = await db();
+  const slugs: string[] = [];
+  const seed = async (name: string, weekTo: number) => {
+    const id = randomUUID();
+    const slug = `${name.toLowerCase()}-${tag}`;
+    slugs.push(slug);
+    await client.query(
+      'INSERT INTO stacks (id, slug, name, summary) VALUES ($1, $2, $3, $4)',
+      [id, slug, `${name} ${tag}`, 'Resumo.'],
+    );
+    await client.query(
+      `INSERT INTO stack_members
+         (id, stack_id, position, compound_slug, compound_name, week_from, week_to, span,
+          dose_min, dose_max, unit)
+       VALUES ($1, $2, 0, $3, 'Membro', 1, $4, 'week', 1, 1, 'mg')`,
+      [randomUUID(), id, `membro-${tag}`, weekTo],
+    );
+  };
+  try {
+    await seed('Curto', 6);
+    await seed('Longo', 24);
+    await page.goto(`${site}/stacks?q=${tag}`);
+    await expect(page.getByTestId('figure-list')).toHaveAttribute('data-figures', '2');
+    await page.getByRole('navigation', { name: 'Duração' }).getByRole('link', { name: /^Mais de 16/u }).click();
+    await expect(page).toHaveURL(/faixa=mais-de-16-semanas/u);
+    await expect(page).toHaveURL(new RegExp(`q=${tag}`, 'u'));
+    await expect(page.getByTestId('figure-list')).toHaveAttribute('data-figures', '1');
+    const results = page.getByRole('region', { name: 'Resultados' });
+    await expect(results.getByRole('link', { name: new RegExp(`Longo ${tag}`, 'u') })).toBeVisible();
+    await expect(results).not.toContainText(`Curto ${tag}`);
+    const panel = await reach(page, `Longo ${tag}`);
+    await expect(panel).toContainText('Semanas 1–24');
+    await expect(panel.locator('dl')).toContainText('Compostos');
+    await panel.getByRole('link', { name: 'Abrir ficha' }).click();
+    await expect(page).toHaveURL(new RegExp(`/stacks/longo-${tag}$`, 'u'));
+  } finally {
+    await client.query('DELETE FROM stacks WHERE slug = ANY($1)', [slugs]);
+    await client.end();
+  }
+});
+
+test('AC-029.4, AC-029.5 the program list filters by its published training days', async ({ page }) => {
+  const tag = tagOf();
+  const client = await db();
+  const ids: string[] = [];
+  const day = (label: string, setCount: number) => ({
+    label,
+    lines: [{
+      exerciseName: `Levantamento ${tag}`, setCount, repLow: 5, repHigh: 5,
+    }],
+  });
+  try {
+    // Seven days: no other suite publishes a program as long.
+    ids.push(await seedProgram(client, {
+      title: `Semana cheia ${tag}`,
+      days: Array.from({ length: 7 }, (_, at) => day(`Dia ${at + 1}`, at < 6 ? 3 : 6)),
+    }));
+    ids.push(await seedProgram(client, { title: `Um dia ${tag}`, days: [day('Único', 4)] }));
+    await withLaunchState(false, async () => {
+      await page.goto(`${site}/programas`);
+      await page.getByRole('navigation', { name: 'Dias de treino' }).getByRole('link', { name: /^7 dias/u }).click();
+      await expect(page).toHaveURL(/faixa=7-dias/u);
+      const cards = page.locator('main ul');
+      await expect(cards.getByRole('link', { name: new RegExp(`Semana cheia ${tag}`, 'u') })).toBeVisible();
+      await expect(page.locator('main')).not.toContainText(`Um dia ${tag}`);
+      const panel = await reach(page, `Semana cheia ${tag}`);
+      await expect(panel.locator('dl')).toContainText('24');
+      await expect(panel.locator('dl')).toContainText('3,4 séries');
+      await panel.getByRole('link', { name: 'Abrir ficha' }).click();
+      await expect(page).toHaveURL(new RegExp(`/programas/${ids[0]}$`, 'u'));
+    });
+  } finally {
+    await client.query('DELETE FROM programs WHERE id = ANY($1)', [ids]);
     await client.end();
   }
 });

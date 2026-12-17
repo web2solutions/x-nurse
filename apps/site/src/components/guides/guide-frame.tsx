@@ -85,16 +85,17 @@ export function OpeningFrame({
 export function SheetHero({
   kind, scene, wide = false, below, children,
 }: {
-  kind: DomainKind; scene: ReactNode; wide?: boolean; below?: ReactNode; children: ReactNode;
+  /** Null for a type without a world of its own: the hero takes the color of the brand. */
+  kind: DomainKind | null; scene: ReactNode; wide?: boolean; below?: ReactNode; children: ReactNode;
 }) {
   return (
     <header
       style={{
-        '--domain': domainGuides[kind].color,
+        '--domain': kind ? domainGuides[kind].color : 'var(--color-primary)',
         background: 'radial-gradient(60% 90% at 78% 30%, color-mix(in srgb, var(--domain) 20%, transparent), transparent), linear-gradient(150deg, color-mix(in srgb, var(--domain) 9%, var(--color-card)), var(--color-surface))',
       } as CSSProperties}
       className="public-hero overflow-clip p-6 sm:p-8"
-      data-sheet-hero={kind}
+      data-sheet-hero={kind ?? 'other'}
     >
       <div className={cn('relative z-10 grid gap-6', !wide && 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-center')}>
         <div className="min-w-0">{children}</div>
