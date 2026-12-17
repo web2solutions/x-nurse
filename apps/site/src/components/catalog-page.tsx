@@ -179,7 +179,7 @@ export async function CatalogPage({ type, params }: { type: ProductType; params:
   const facets = facetsOf(products);
   const to = (change: Partial<CatalogQuery>) => queryHref(base, query, change);
   const filtered = Boolean(query.q || selected || query.via || query.evidencia
-    || query.status || query.sequencia);
+    || query.status || query.sequencia || query.objetivo);
   const tiles: Array<[string, number]> = [
     ['Categorias', shown.length],
     ['Evidência A ou B', products.filter((p) => ['A', 'B'].includes(p.facts.evidenceGrade ?? '')).length],
@@ -189,7 +189,15 @@ export async function CatalogPage({ type, params }: { type: ProductType; params:
   return (
     <main className="mx-auto w-full max-w-7xl px-4 py-10 lg:px-8" data-design="public-catalog">
       {hasOpening(type) ? (
-        <CatalogOpening type={type} title={page.title} total={products.length} list={list} />
+        <CatalogOpening
+          type={type}
+          title={page.title}
+          total={products.length}
+          products={products}
+          list={list}
+          objective={query.objetivo}
+          objectiveHref={(objetivo) => to({ objetivo })}
+        />
       ) : (
         <>
           <PageHeader
@@ -257,6 +265,7 @@ export async function CatalogPage({ type, params }: { type: ProductType; params:
               query[key] ? <input key={key} type="hidden" name={key} value={query[key]} /> : null
             ))}
             {query.sequencia ? <input type="hidden" name="sequencia" value="1" /> : null}
+            {query.objetivo ? <input type="hidden" name="objetivo" value={query.objetivo} /> : null}
             {query.ordem !== 'nome' ? <input type="hidden" name="ordem" value={query.ordem} /> : null}
             {query.vista !== 'grade' ? <input type="hidden" name="vista" value={query.vista} /> : null}
             <label htmlFor="busca" className="sr-only">Buscar</label>

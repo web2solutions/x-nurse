@@ -47,6 +47,7 @@ const stack: StackSummary = {
   weekTo: 8,
   span: 'week',
   compounds: 1,
+  memberSlugs: [],
 };
 
 const records = buildSearchIndex({

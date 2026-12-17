@@ -23,16 +23,16 @@ export const domainGuides: Record<DomainKind, DomainGuide> = {
     kind: 'peptide', slug: 'peptideos', color: '#38bdf8', line: 'Gire. É um peptídeo.', ready: true,
   },
   steroid: {
-    kind: 'steroid', slug: 'esteroides', color: '#ffb454', line: 'Arraste o tempo.', ready: false,
+    kind: 'steroid', slug: 'esteroides', color: '#ffb454', line: 'Arraste o tempo.', ready: true,
   },
   SARM: {
-    kind: 'SARM', slug: 'sarms', color: '#a78bfa', line: '24 horas. Uma cápsula.', ready: false,
+    kind: 'SARM', slug: 'sarms', color: '#a78bfa', line: '24 horas. Uma cápsula.', ready: true,
   },
   supplement: {
-    kind: 'supplement', slug: 'suplementos', color: '#f472b6', line: 'Escolha o objetivo.', ready: false,
+    kind: 'supplement', slug: 'suplementos', color: '#f472b6', line: 'Escolha o objetivo.', ready: true,
   },
   supply: {
-    kind: 'supply', slug: 'insumos', color: '#2dd4bf', line: 'Abra a gaveta.', ready: false,
+    kind: 'supply', slug: 'insumos', color: '#2dd4bf', line: 'Abra a gaveta.', ready: true,
   },
   stack: {
     kind: 'stack', slug: 'stacks', color: '#818cf8', line: 'Monte semana a semana.', ready: false,

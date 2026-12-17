@@ -1,0 +1,30 @@
+import type { Prop } from '@x-nurse/ui/scene-layout';
+import type { Product } from './catalog';
+import {
+  durationProp, rhythm, timedForms, timedProp,
+} from './compound-scenes';
+import { domainGuides } from './domain-guides';
+
+/** Four weeks: the vial of a card is full at the longest half-life a catalog can hold. */
+const FULL_HOURS = 24 * 24;
+
+/**
+ * The drawing of one item on its card (005/FR-029): its longest published half-life as a vial or
+ * a ring, its times a day as capsules in a jar, its name on a drawer. Null when the domain has no
+ * object of its own or the item does not publish what its object shows.
+ */
+export function cardProp(product: Product): Prop | null {
+  const { color } = domainGuides[product.type as 'steroid'] ?? { color: '' };
+  if (product.type === 'steroid' || product.type === 'SARM') {
+    const form = timedForms([product]).at(-1);
+    if (!form) return null;
+    if (product.type === 'steroid') return durationProp(form, FULL_HOURS, color);
+    return { ...timedProp('dial', form, 0, color), hour: null } as Prop;
+  }
+  if (product.type === 'supplement') {
+    const { perDay } = rhythm(product);
+    return perDay ? { kind: 'jar', color, pills: perDay } : null;
+  }
+  if (product.type === 'supply') return { kind: 'drawer', color, label: product.name };
+  return null;
+}

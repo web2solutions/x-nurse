@@ -143,8 +143,10 @@ A public website that search engines can index, with the catalog, product pages,
 - **AC-028.3** — Given a browser without WebGL or a visitor who asks for reduced motion, when a scene is shown, then its drawing stays visible and every control of the scene works.
 - **AC-028.4** — Given a domain guide, when it is read, then it shows no dose and the fixed notice of FR-021 is visible.
 - **AC-028.5** — Given an operator who saves or publishes a guide article with the address of a domain guide, then the backoffice refuses it and says that the address is in use.
+- **AC-028.6** — Given an item with a published half-life that states a number or a range for people, when a scene shows time, then it shows only the share that remains, computed from that half-life, with both limits of a range, and labeled as computed; and given an unknown, animal-only, or ambiguous half-life, then the scene leaves the item out and its page keeps the published text.
 - **AC-029.1** — Given a list, when a visitor filters or searches it, then the opening scene and the cards show only the items of that result.
 - **AC-029.2** — Given a list with items that have a published 3D structure, when a card comes into view, then it draws that structure; and given an item without one, or one whose published mass is too low for its published sequence, then the card draws the sequence or the symbol of the domain.
+- **AC-029.3** — Given the supplement list, when a visitor picks an objective on the shelf, then the list shows only the supplements whose published score for it is 3 or more, and keeps the search and the other filters.
 - **AC-030.1** — Given an item with the data of its scene, when its page opens, then the scene shows that item's published data; and given an item without it, then the page opens without the scene.
 - **AC-030.2** — Given a 390 px wide screen, when a domain guide, a list, or an item page is shown, then the page does not scroll horizontally.
 

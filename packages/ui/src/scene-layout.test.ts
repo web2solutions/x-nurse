@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import {
-  STRAND_LIMIT, chainPoints, curtainPoints, curtainRadius, frontOf, turnTo,
+  STRAND_LIMIT, chainPoints, curtainPoints, curtainRadius, dropHeight, frontOf, pourPlaces, turnTo,
+  wallColumns, wallPlaces,
 } from './scene-layout';
 
 const span = (values: number[]) => Math.max(...values) - Math.min(...values);
@@ -48,5 +49,41 @@ describe('scene layout (005/FR-028)', () => {
     });
     expect(Math.abs(turnTo(7, 0, 1) - 7)).toBeLessThanOrEqual(Math.PI);
     expect(frontOf(1, 0)).toBe(0);
+  });
+});
+
+describe('walls and jars (005/FR-029)', () => {
+  it('uses more columns on a wide stage than on a narrow one', () => {
+    const wide = wallColumns(24, 2, 'drawer');
+    const narrow = wallColumns(24, 0.6, 'drawer');
+    expect(wide).toBeGreaterThan(narrow);
+    expect(narrow).toBeGreaterThanOrEqual(1);
+    expect(wallColumns(0, 2, 'jar')).toBe(1);
+    expect(wallColumns(6, 3, 'jar')).toBe(6);
+  });
+
+  it('centers the rows and gives each figure its own place', () => {
+    const places = wallPlaces(6, 3, 'jar');
+    expect(places).toHaveLength(6);
+    expect(places.reduce((sum, [x]) => sum + x, 0)).toBeCloseTo(0);
+    expect(places.reduce((sum, [, y]) => sum + y, 0)).toBeCloseTo(0);
+    expect(places[0]![1]).toBeGreaterThan(places[3]![1]);
+    expect(new Set(places.map(String)).size).toBe(6);
+  });
+
+  it('fills the jar from the bottom, inside its glass', () => {
+    const places = pourPlaces(51);
+    expect(places).toHaveLength(51);
+    expect(places.every(([x, , z]) => Math.hypot(x, z) < 1.2)).toBe(true);
+    expect(places[0]![1]).toBe(0);
+    expect(places[50]![1]).toBeGreaterThan(places[10]![1]);
+  });
+
+  it('drops, touches, bounces once and rests', () => {
+    expect(dropHeight(-1)).toBe(1);
+    expect(dropHeight(0.6)).toBe(0);
+    expect(dropHeight(0.8)).toBeGreaterThan(0);
+    expect(dropHeight(0.8)).toBeLessThan(0.2);
+    expect(dropHeight(2)).toBe(0);
   });
 });

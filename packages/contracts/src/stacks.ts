@@ -42,6 +42,8 @@ export const stackSummarySchema = stackSchema.omit({ phases: true, members: true
   weekTo: z.number().int().nullable(),
   span: span.nullable(),
   compounds: z.number().int().nonnegative(),
+  /** The products it cites, so an item page can name the stacks it enters (005/FR-030). */
+  memberSlugs: z.array(slug).default([]),
 });
 
 export const stackListSchema = z.object({ stacks: z.array(stackSummarySchema) });

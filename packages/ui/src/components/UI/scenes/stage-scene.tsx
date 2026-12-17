@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import {
-  chainPoints, curtainPoints, curtainRadius, frontOf, turnTo, type Point, type SceneSpec,
+  chainPoints, curtainPoints, curtainRadius, dropHeight, frontOf, pourPlaces, turnTo, wallCell,
+  wallColumns, wallPlaces, type Figure, type FigureKind, type Point, type SceneSpec,
 } from '../../../scene-layout';
-import domainFigure from './figures';
+import domainFigure, { glass, lathe, part, pillGeometry, solid } from './figures';
+import PropFigure from './prop-figure';
 import StageSet from './stage-set';
 
 const FOV = 34;
@@ -11,13 +13,21 @@ const HALF = Math.tan((FOV * Math.PI) / 360);
 const NEAREST = 0.4;
 const FARTHEST = 1.7;
 /** The camera height, as an angle, before the visitor tilts it. */
-const LEAN = { chain: 0.2, curtain: 0.2, domains: 0.3 } as const;
+const LEAN = {
+  chain: 0.2, curtain: 0.2, domains: 0.3, wall: 0.1, pour: 0.22,
+} as const;
+/** How far, as an angle, a wall turns: its back has nothing to show. */
+const WALL_TURN = 0.6;
+/** The floor of the open jar. */
+const JAR_FLOOR = -1.5;
 
 type Beads = {
   mesh: THREE.InstancedMesh; home: Point[]; owner: number[]; size: number; colors: THREE.Color[];
   /** A chain only: where each bead is now, on its way home, and the links that follow. */
   moving?: { places: THREE.Vector3[]; sizes: number[]; links: THREE.InstancedMesh };
 };
+/** A capsule of the open jar: where it rests, and when it was let go. */
+type Pill = { mesh: THREE.Mesh; home: THREE.Vector3; size: number; start: number };
 type View = { look: THREE.Vector3; distance: number };
 type Drag = { x: number; y: number; moved: boolean; id: number; speed: number; time: number };
 type Handlers = {
@@ -60,6 +70,13 @@ export default class StageScene {
   #spec: SceneSpec;
 
   #beads: Beads | null = null;
+
+  /** The objects of a turntable or a wall that can move; a plain figure has none. */
+  #props: (PropFigure | null)[] = [];
+
+  #columns = 1;
+
+  #pills: Pill[] = [];
 
   #selected: number | null;
 
@@ -161,11 +178,32 @@ export default class StageScene {
   /** Replaces the drawing. A chain grows or shrinks from the one before it. */
   show(spec: SceneSpec): void {
     if (spec === this.#spec) return;
+    if (this.#update(spec)) return;
     if (spec.kind !== 'chain' || this.#spec.kind !== 'chain') this.#angle = 0;
     this.#spec = spec;
     this.#target = null;
     this.#hovered = null;
     this.#build();
+  }
+
+  /** Moves the same objects to new values, so a slider never builds the scene again. */
+  #update(spec: SceneSpec): boolean {
+    const before = this.#spec;
+    if (spec.kind !== 'domains' && spec.kind !== 'wall') return false;
+    if (before.kind !== spec.kind || before.figures.length !== spec.figures.length) return false;
+    const figures: Figure[] = spec.figures;
+    const same = figures.every((figure, index) => {
+      const prop = this.#props[index];
+      if (prop && StageScene.#isProp(figure)) return prop.update(figure);
+      const old: Figure | undefined = before.figures[index];
+      return !prop && old?.kind === figure.kind && old.color === figure.color;
+    });
+    if (same) this.#spec = spec;
+    return same;
+  }
+
+  static #isProp(figure: Figure): figure is Exclude<Figure, { kind: FigureKind }> {
+    return ['ampoule', 'dial', 'jar', 'drawer'].includes(figure.kind);
   }
 
   /** Brings an item to the front, with the camera close to it. Null steps back. */
@@ -311,7 +349,7 @@ export default class StageScene {
 
   #double = (event: MouseEvent) => {
     const index = this.#hit(event.clientX, event.clientY);
-    if (index !== null && this.#count > 0) this.handlers.onOpen(index);
+    if (index !== null && this.#spec.kind !== 'chain') this.handlers.onOpen(index);
     else if (index === null) this.reset();
     else this.zoom(1.5);
   };
@@ -376,10 +414,15 @@ export default class StageScene {
       if (!(object instanceof THREE.Mesh)) return;
       object.geometry.dispose();
       (Array.isArray(object.material) ? object.material : [object.material])
-        .forEach((material: THREE.Material) => material.dispose());
+        .forEach((material: THREE.Material & { map?: THREE.Texture | null }) => {
+          material.map?.dispose();
+          material.dispose();
+        });
     });
     this.#root.clear();
     this.#beads = null;
+    this.#props = [];
+    this.#pills = [];
   }
 
   #build(): void {
@@ -390,23 +433,85 @@ export default class StageScene {
     const spec = this.#spec;
     if (spec.kind === 'chain') this.#buildChain(spec.colors, before);
     else if (spec.kind === 'curtain') this.#buildCurtain(spec.strands);
-    else {
-      const reach = this.#reach;
-      spec.figures.forEach(({ kind, color }, index) => {
-        const angle = (index / spec.figures.length) * Math.PI * 2;
-        const seat = new THREE.Group();
-        seat.position.set(Math.sin(angle) * reach, 0, Math.cos(angle) * reach);
-        seat.userData.index = index;
-        seat.add(domainFigure(kind, color));
-        seat.traverse((object) => {
-          if (object instanceof THREE.Mesh && !object.material.transparent) object.castShadow = true;
-        });
-        this.#root.add(seat);
-      });
-      this.#angle = turnTo(0, this.#selected ?? 0, spec.figures.length);
-    }
+    else if (spec.kind === 'pour') this.#buildPour(spec.pills);
+    else if (spec.kind === 'wall') this.#buildWall(spec.figures);
+    else this.#buildRing(spec.figures);
     this.#tint();
     this.#fit();
+  }
+
+  /** Puts one figure in its own seat, which answers to the pointer with its position. */
+  #seat(figure: Figure, index: number, place: Point): void {
+    const seat = new THREE.Group();
+    seat.position.set(...place);
+    seat.userData.index = index;
+    const prop = StageScene.#isProp(figure) ? new PropFigure(figure) : null;
+    this.#props[index] = prop;
+    seat.add(prop ? prop.object : domainFigure((figure as { kind: FigureKind }).kind, figure.color));
+    seat.traverse((object) => {
+      if (object instanceof THREE.Mesh && !object.material.transparent) object.castShadow = true;
+    });
+    this.#root.add(seat);
+  }
+
+  #buildRing(figures: Figure[]): void {
+    const reach = this.#reach;
+    figures.forEach((figure, index) => {
+      const angle = (index / figures.length) * Math.PI * 2;
+      this.#seat(figure, index, [Math.sin(angle) * reach, 0, Math.cos(angle) * reach]);
+    });
+    this.#angle = turnTo(0, this.#selected ?? 0, figures.length);
+  }
+
+  #buildWall(figures: Extract<SceneSpec, { kind: 'wall' }>['figures']): void {
+    const kind = figures[0]?.kind ?? 'jar';
+    this.#columns = wallColumns(figures.length, this.#aspect, kind);
+    const { width, height } = wallCell(kind);
+    const wood = solid('#16233f', { roughness: 0.6, clearcoat: 0.2 });
+    const rows = Math.ceil(figures.length / this.#columns);
+    const across = this.#columns * width + 0.3;
+    const tall = rows * height + 0.3;
+    if (kind === 'drawer') {
+      this.#root.add(part(new THREE.BoxGeometry(across, tall, 1.5), wood, { at: [0, 0, -0.84] }));
+    } else {
+      this.#root.add(...Array.from({ length: rows }, (_, row) => part(
+        new THREE.BoxGeometry(across, 0.12, 1.9),
+        wood,
+        { at: [0, ((rows - 1) / 2 - row) * height - 1.03, 0] },
+      )));
+    }
+    if (kind === 'drawer') {
+      // The places left over keep a plain front, so the cabinet has no hole.
+      wallPlaces(rows * this.#columns, this.#columns, kind).slice(figures.length).forEach((at) => {
+        this.#root.add(part(new THREE.BoxGeometry(2.18, 0.7, 0.12), solid('#1b2a4a'), { at: [...at] }));
+      });
+    }
+    this.#root.children.forEach((object) => {
+      Object.assign(object, { castShadow: true, receiveShadow: true });
+    });
+    wallPlaces(figures.length, this.#columns, kind).forEach((place, index) => {
+      this.#seat(figures[index]!, index, place);
+    });
+    this.#angle = 0;
+  }
+
+  #buildPour(pills: Extract<SceneSpec, { kind: 'pour' }>['pills']): void {
+    const now = performance.now();
+    const tall = Math.max(2.6, Math.ceil(pills.length / 9) * 0.44 + 0.9);
+    this.#root.add(part(lathe([[0, 0.05], [1.4, 0.05], [1.5, 0.16], [1.5, tall - 0.35], [1.32, tall], [1.4, tall + 0.1]]), glass(), {
+      at: [0, JAR_FLOOR, 0],
+    }));
+    this.#pills = pourPlaces(pills.length).map(([x, y, z], index) => {
+      const { color, size } = pills[index]!;
+      const mesh = new THREE.Mesh(pillGeometry(color), solid('#ffffff', { vertexColors: true }));
+      mesh.userData.index = index;
+      mesh.castShadow = true;
+      mesh.rotation.set(Math.PI / 2 + Math.sin(index * 1.7) * 0.4, 0, index * 2.1);
+      this.#root.add(mesh);
+      return {
+        mesh, home: new THREE.Vector3(x, JAR_FLOOR + 0.28 + y, z), size, start: now + index * 45,
+      };
+    });
   }
 
   #buildChain(colors: string[], before: Beads['moving']): void {
@@ -571,9 +676,49 @@ export default class StageScene {
 
   get #depth(): number { return Math.max(3, ...(this.#beads?.home ?? []).map(([, y]) => -y)); }
 
+  get #aspect(): number {
+    return this.host.clientWidth / Math.max(this.host.clientHeight, 1) || 1;
+  }
+
+  #viewWall(figures: Extract<SceneSpec, { kind: 'wall' }>['figures'], wide: number): View {
+    const kind = figures[0]?.kind ?? 'jar';
+    const { width, height } = wallCell(kind);
+    const rows = Math.ceil(figures.length / this.#columns);
+    const whole = Math.max(
+      ((this.#columns * width) / 2 + 0.5) / wide,
+      ((rows * height) / 2 + 1.1 + rows * height * 0.06) / HALF,
+    ) + 1;
+    const place = this.#selected === null ? null
+      : wallPlaces(figures.length, this.#columns, kind)[this.#selected];
+    if (!place) return { look: new THREE.Vector3(0, rows * height * 0.06, 0), distance: whole };
+    const distance = Math.min(
+      whole,
+      Math.max(whole * 0.62, Math.max(height, 2.2) / Math.min(HALF, wide)),
+    );
+    // The camera slides only as far as the part of the wall that is out of the picture.
+    const slide = (to: number, half: number, seen: number) => {
+      const most = Math.max(0, half + 0.5 - seen);
+      return THREE.MathUtils.clamp(to, -most, most);
+    };
+    return {
+      look: new THREE.Vector3(
+        slide(place[0], (this.#columns * width) / 2, wide * (distance - 1)),
+        slide(place[1], (rows * height) / 2, HALF * (distance - 1)),
+        0.4,
+      ),
+      distance,
+    };
+  }
+
   /** Where the camera looks and from how far: the whole scene, or the chosen item. */
   #view(): View {
     const wide = HALF * this.#camera.aspect;
+    if (this.#spec.kind === 'wall') return this.#viewWall(this.#spec.figures, wide);
+    if (this.#spec.kind === 'pour') {
+      return {
+        look: new THREE.Vector3(0, 0.1, 0), distance: Math.max(2.1 / HALF, 1.8 / wide) + 1.5,
+      };
+    }
     if (this.#spec.kind === 'domains') {
       return {
         look: new THREE.Vector3(0, 0.15, this.#reach * 0.55),
@@ -615,6 +760,14 @@ export default class StageScene {
     this.#renderer.setSize(width, height);
     this.#camera.aspect = width / height;
     this.#camera.updateProjectionMatrix();
+    if (this.#spec.kind === 'wall' && this.#spec.figures[0]) {
+      const { figures } = this.#spec;
+      // A turned phone gets its own number of columns.
+      if (wallColumns(figures.length, this.#aspect, figures[0]!.kind) !== this.#columns) {
+        this.#build();
+        return;
+      }
+    }
     const chosen = this.#selected;
     this.#selected = null;
     const whole = this.#view();
@@ -625,7 +778,13 @@ export default class StageScene {
     } else if (this.#spec.kind === 'chain') {
       const low = Math.max(1.5, ...home.map(([, y, z]) => Math.hypot(y, z)));
       this.#set.arrange(-low - 1, Math.max(4, ...home.map((point) => Math.hypot(...point))), whole.distance);
-    } else this.#set.arrange(-1.45, this.#reach + 2, whole.distance);
+    } else if (this.#spec.kind === 'wall') {
+      const { figures } = this.#spec;
+      const { width: across, height: tall } = wallCell(figures[0]?.kind ?? 'jar');
+      const rows = Math.ceil(figures.length / this.#columns);
+      this.#set.arrange(-(rows * tall) / 2 - 0.2, Math.max(4, this.#columns * across * 0.7), whole.distance);
+    } else if (this.#spec.kind === 'pour') this.#set.arrange(JAR_FLOOR - 0.04, 4, whole.distance);
+    else this.#set.arrange(-1.45, this.#reach + 2, whole.distance);
     if (this.#drawn) return;
     // The first drawing opens with a short move of the camera towards it.
     this.#look.copy(whole.look);
@@ -669,10 +828,16 @@ export default class StageScene {
       this.#speed *= Math.exp(-step * 2.4);
       if (kind === 'curtain' && !this.#touched && this.#selected === null) this.#angle += 0.1 * step;
     }
+    if (kind === 'wall') this.#angle = THREE.MathUtils.clamp(this.#angle, -WALL_TURN, WALL_TURN);
     this.#swing = approach(this.#swing, (this.#angle - previous) / Math.max(step, 0.001), step * 5);
     if (kind !== 'chain') this.#root.rotation.y = this.#angle;
     else if (this.#selected === null && !this.#drag) this.#root.rotation.x += 0.22 * step;
     if (this.#spec.kind === 'domains') this.#poseFigures(now, step);
+    this.#props.forEach((prop, index) => {
+      prop?.open(kind === 'wall' && (index === this.#selected || index === this.#hovered));
+      prop?.step(step * 7);
+    });
+    if (kind === 'pour') this.#fall(now, step);
     if (kind === 'chain') this.#grow(step);
     else if (this.#beads) this.#swingBeads(now / 1000);
     this.#film(step);
@@ -684,6 +849,25 @@ export default class StageScene {
     this.#probe = false;
     this.#renderer.render(this.#scene, this.#camera);
   };
+
+  /** Drops the capsules one after another, and lifts the chosen one out of the jar. */
+  #fall(now: number, step: number): void {
+    const facing = new THREE.Vector3(0, 1.75, 0.9).applyAxisAngle(new THREE.Vector3(0, 1, 0), -this.#angle);
+    this.#pills.forEach(({
+      mesh, home, size, start,
+    }, index) => {
+      const chosen = index === this.#selected;
+      const height = dropHeight((now - start) / 1100) * 4.2;
+      mesh.visible = now >= start;
+      if (height > 0) mesh.position.set(home.x, home.y + height, home.z);
+      else mesh.position.lerp(chosen ? facing : home, Math.min(1, step * 6));
+      let scale = size;
+      if (chosen) scale = 2;
+      else if (index === this.#hovered) scale *= 1.25;
+      mesh.scale.setScalar(approach(mesh.scale.x, scale, step * 7));
+      if (chosen) mesh.rotation.z += step * 0.9;
+    });
+  }
 
   /** Every figure faces the visitor; the one in front turns slowly and grows. */
   #poseFigures(now: number, step: number): void {

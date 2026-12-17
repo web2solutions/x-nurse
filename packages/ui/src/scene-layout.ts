@@ -4,14 +4,30 @@ export const figureKinds = [
 ] as const;
 export type FigureKind = (typeof figureKinds)[number];
 
+/** An object that shows one published item by its own numbers. Every share goes from 0 to 1. */
+export type Prop =
+  /** A vial filled to a share; `high` is the other end of a published range. */
+  | { kind: 'ampoule'; color: string; low: number; high: number }
+  /** A ring of 24 hours. Each bar is what remains at that hour; `hour` is where the hand is. */
+  | { kind: 'dial'; color: string; low: number[]; high: number[]; hour: number | null }
+  /** A closed jar that holds one capsule for each item, up to what it can show. */
+  | { kind: 'jar'; color: string; pills: number }
+  /** A labelled drawer. It opens when it is chosen. */
+  | { kind: 'drawer'; color: string; label: string };
+export type Figure = { kind: FigureKind; color: string } | Prop;
+
 /** What a stage draws. Every value comes from published data; the scene invents none. */
 export type SceneSpec =
   /** One chain, one color per residue. A pick answers with the residue position. */
   | { kind: 'chain'; colors: string[] }
   /** Many chains hung around a hoop. A pick answers with the chain position. */
   | { kind: 'curtain'; strands: string[][] }
-  /** One figure per domain on a turntable. A pick answers with the figure position. */
-  | { kind: 'domains'; figures: { kind: FigureKind; color: string }[] };
+  /** Figures on a turntable. A pick answers with the figure position. */
+  | { kind: 'domains'; figures: Figure[] }
+  /** Figures in rows: a cabinet of drawers or a shelf of jars. */
+  | { kind: 'wall'; figures: Prop[] }
+  /** Capsules that fall into an open jar, one for each item. `size` is 1 for a plain capsule. */
+  | { kind: 'pour'; pills: { color: string; size: number }[] };
 
 export type Point = readonly [x: number, y: number, z: number];
 
@@ -75,4 +91,58 @@ export function frontOf(angle: number, count: number): number {
   if (count < 1) return 0;
   const step = (2 * Math.PI) / count;
   return ((Math.round(-angle / step) % count) + count) % count;
+}
+
+/** The size of one place on a wall. */
+export const wallCell = (kind: Prop['kind']): { width: number; height: number } => {
+  if (kind === 'drawer') return { width: 2.3, height: 0.8 };
+  return kind === 'ampoule' ? { width: 1.45, height: 2.75 } : { width: 2, height: 2.6 };
+};
+
+/** How many columns a wall has, so that it fills a stage of this shape best. */
+export function wallColumns(count: number, aspect: number, kind: Prop['kind']): number {
+  const { width, height } = wallCell(kind);
+  let best = 1;
+  let least = Infinity;
+  for (let columns = 1; columns <= Math.max(count, 1); columns += 1) {
+    const rows = Math.ceil(count / columns);
+    // The camera distance this grid needs: the smaller, the bigger every place is drawn.
+    const far = Math.max((columns * width) / aspect, rows * height);
+    if (far < least) [best, least] = [columns, far];
+  }
+  return best;
+}
+
+/** The center of each place of a wall, row by row from the top left. */
+export function wallPlaces(count: number, columns: number, kind: Prop['kind']): Point[] {
+  const { width, height } = wallCell(kind);
+  const rows = Math.ceil(count / columns);
+  return Array.from({ length: count }, (_, index) => [
+    ((index % columns) - (columns - 1) / 2) * width,
+    ((rows - 1) / 2 - Math.floor(index / columns)) * height,
+    0,
+  ] as const);
+}
+
+const PER_LAYER = 9;
+
+/** Where each capsule rests in the open jar, in layers, the first at the bottom. */
+export function pourPlaces(count: number): Point[] {
+  return Array.from({ length: count }, (_, index) => {
+    const spot = index % PER_LAYER;
+    const angle = index * 2.39996;
+    const reach = Math.sqrt((spot + 0.35) / PER_LAYER) * 1.15;
+    return [
+      Math.cos(angle) * reach, Math.floor(index / PER_LAYER) * 0.44, Math.sin(angle) * reach,
+    ] as const;
+  });
+}
+
+/** The height of a falling thing that bounces, from 1 (let go) to 0 (at rest). */
+export function dropHeight(progress: number): number {
+  if (progress <= 0) return 1;
+  if (progress >= 1) return 0;
+  if (progress < 0.6) return 1 - (progress / 0.6) ** 2;
+  const bounce = (progress - 0.6) / 0.4;
+  return 0.16 * 4 * bounce * (1 - bounce);
 }

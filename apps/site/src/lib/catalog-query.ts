@@ -1,5 +1,6 @@
 import type { Product } from '@x-nurse/contracts';
 import { readableChain } from '@x-nurse/ui/residues';
+import { inObjective, isObjective, type ObjectiveKey } from './objectives';
 
 /**
  * Public catalog list reading (C1–C8): wide search, facets, sort and view, all kept in the URL so
@@ -13,6 +14,8 @@ export type CatalogQuery = {
   evidencia: string;
   status: string;
   sequencia: boolean;
+  /** An objective the published scores of the item reach (005/FR-029); empty for all. */
+  objetivo: ObjectiveKey | '';
   ordem: SortKey;
   vista: 'grade' | 'tabela';
 };
@@ -72,6 +75,7 @@ const isSort = (value: string): value is SortKey => Object.hasOwn(sortLabels, va
 /** Reads the URL search parameters into a query, dropping unknown sort and view values. */
 export function readQuery(params: CatalogParams): CatalogQuery {
   const ordem = first(params.ordem);
+  const objetivo = first(params.objetivo);
   return {
     q: first(params.q),
     categoria: first(params.categoria),
@@ -79,6 +83,7 @@ export function readQuery(params: CatalogParams): CatalogQuery {
     evidencia: first(params.evidencia).toUpperCase(),
     status: first(params.status),
     sequencia: first(params.sequencia) === '1',
+    objetivo: isObjective(objetivo) ? objetivo : '',
     ordem: isSort(ordem) ? ordem : 'nome',
     vista: first(params.vista) === 'tabela' ? 'tabela' : 'grade',
   };
@@ -98,6 +103,7 @@ export function queryHref(
   if (next.evidencia) params.set('evidencia', next.evidencia);
   if (next.status) params.set('status', next.status);
   if (next.sequencia) params.set('sequencia', '1');
+  if (next.objetivo) params.set('objetivo', next.objetivo);
   if (next.ordem !== 'nome') params.set('ordem', next.ordem);
   if (next.vista !== 'grade') params.set('vista', next.vista);
   const search = params.toString();
@@ -183,6 +189,7 @@ export function applyQuery(
       && (!query.via || p.facts.primaryRoute === query.via)
       && (!query.evidencia || p.facts.evidenceGrade === query.evidencia)
       && (!query.status || p.facts.regulatoryStatus === query.status)
+      && (!query.objetivo || inObjective(p, query.objetivo))
       && (!query.sequencia || Boolean(p.index?.sequence)))
     .sort(sorters[query.ordem]);
 }
