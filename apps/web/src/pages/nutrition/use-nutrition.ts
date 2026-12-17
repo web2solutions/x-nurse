@@ -136,12 +136,12 @@ export function useRun(toasts: Toasts): Writer {
     setBusy(true);
     try {
       const done = await action(token);
-      await Promise.all([
-        client.invalidateQueries({ queryKey: keys.day }),
-        client.invalidateQueries({ queryKey: keys.shelf }),
-        client.invalidateQueries({ queryKey: keys.evolution }),
-        client.invalidateQueries({ queryKey: keys.assessment }),
-      ]);
+      // A first load still on its way was read before this write, and invalidating alone keeps it.
+      const stale = [keys.day, keys.shelf, keys.evolution, keys.assessment];
+      await Promise.all(stale.map(async (queryKey) => {
+        await client.cancelQueries({ queryKey });
+        await client.invalidateQueries({ queryKey });
+      }));
       if (done) {
         toasts.push({ tone: 'success', title: done });
       }

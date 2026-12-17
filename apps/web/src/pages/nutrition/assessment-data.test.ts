@@ -80,5 +80,7 @@ describe('a suggestion in the assessment', () => {
     expect(withSuggestion('', 'Leite')).toBe('Leite');
     expect(withSuggestion('Amendoim ', 'Leite')).toBe('Amendoim, Leite');
     expect(withSuggestion('amendoim, leite', 'Leite')).toBe('amendoim, leite');
+    expect(withSuggestion('leiteiro', 'Leite')).toBe('leiteiro, Leite');
+    expect(withSuggestion('frutos do mar.', 'Frutos do mar')).toBe('frutos do mar.');
   });
 });

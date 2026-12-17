@@ -231,7 +231,7 @@ type FineField = {
 
 const fine: readonly FineField[] = [
   {
-    field: 'adjustmentKcal', label: 'Energia a mais ou a menos (kcal)', hint: 'Negativo reduz. De −2.000 a 2.000.', testId: 'settings-adjustment', min: '-2000', max: '2000', step: '1',
+    field: 'adjustmentKcal', label: 'Energia a mais ou a menos (kcal)', hint: 'Negativo reduz. De −2.000 a 2.000. Trocar o objetivo traz o número dele.', testId: 'settings-adjustment', min: '-2000', max: '2000', step: '1',
   },
   {
     field: 'proteinRatePerKg', label: 'Proteína (g por kg de peso)', hint: 'Até 10.', testId: 'settings-protein-rate', min: '0.1', max: '10', step: '0.1',
@@ -265,6 +265,12 @@ function TargetForm({ view, run, busy }: { view: TargetView } & Writer) {
   const goal = draft.goal ?? view.settings.goal;
   const tried = patch === null ? undefined : preview.data;
   const shown: SettingsView = tried?.settings ?? view.settings;
+  // The energy step belongs to the goal, so a new goal brings its own. The other numbers stay.
+  const chooseGoal = (id: SettingsView['goal']) => {
+    const kept = { ...draft, goal: id };
+    delete kept.adjustmentKcal;
+    setDraft(kept);
+  };
   const clear = () => {
     setDraft({});
     setFailure(null);
@@ -297,7 +303,7 @@ function TargetForm({ view, run, busy }: { view: TargetView } & Writer) {
                 goal === id ? 'border-primary bg-primary/10' : 'border-border hover:border-input hover:bg-elevated',
               )}
             >
-              <input type="radio" className="sr-only" name="goal" value={id} checked={goal === id} data-testid={`settings-goal-${id}`} onChange={() => setDraft(draft.factor === undefined ? { goal: id } : { goal: id, factor: draft.factor })} />
+              <input type="radio" className="sr-only" name="goal" value={id} checked={goal === id} data-testid={`settings-goal-${id}`} onChange={() => chooseGoal(id)} />
               <span className="block text-sm font-medium">{assessmentCopy.goals[id].name}</span>
               <span className="mt-0.5 block text-xs text-muted">{assessmentCopy.goals[id].note}</span>
             </label>
