@@ -71,6 +71,8 @@ import CustomerGate from './customer-gate';
 import GroupProductsController from './group-products-controller';
 import InventoryController from './inventory-controller';
 import NutritionController from './nutrition-controller';
+import NutritionDayController from './nutrition-day-controller';
+import NutritionServices from './nutrition-services';
 import ScheduleController from './schedule-controller';
 import ProgressController from './progress-controller';
 import LabsController from './labs-controller';
@@ -480,18 +482,28 @@ export default class Container {
       jobSecret: config.jobSecret,
       newFollowCode: () => randomBytes(6).toString('base64url'),
     });
+    const nutritionServices = new NutritionServices({ sequelize: this.sequelize, clock, vault });
+    const nutritionCaller = (token: string): string | null => {
+      const result = authorizeAccess(token, 'app', config.accessTokenSecret, clock.now());
+      return result.status === 'authorized' ? result.accountId : null;
+    };
+    // The redacted nutrition lines (008/FR-015) go to the process log as JSON.
+    const nutritionLogs = {
+      write: (record: Record<string, string>) => {
+        process.stderr.write(`${JSON.stringify(record)}\n`);
+      },
+    };
     const nutrition = new NutritionController({
       sequelize: this.sequelize,
       clock,
-      vault,
+      services: nutritionServices,
       saveAudit: (row) => auditStore.audit(row),
-      accountOf: (token) => {
-        const result = authorizeAccess(token, 'app', config.accessTokenSecret, clock.now());
-        return result.status === 'authorized' ? result.accountId : null;
-      },
+      accountOf: nutritionCaller,
       operators,
-      // The redacted nutrition lines (008/FR-015) go to the process log as JSON.
-      logs: { write: (record) => process.stderr.write(`${JSON.stringify(record)}\n`) },
+      logs: nutritionLogs,
+    });
+    const nutritionDay = new NutritionDayController({
+      services: nutritionServices, accountOf: nutritionCaller, logs: nutritionLogs,
     });
     this.router = new Router()
       .add('GET', '/v1/health', () => health.get())
@@ -742,6 +754,19 @@ export default class Container {
       .add('GET', trainingPaths.publicSitemap, () => training.publicSitemap())
       .add('POST', trainingPaths.jobDrafts, (request) => training.sweepDrafts(request))
       .add('GET', nutritionPaths.memberFoods, (request) => nutrition.foods(request))
+      .add('GET', nutritionPaths.memberDay, (request) => nutritionDay.day(request))
+      .add('POST', nutritionPaths.memberMeals, (request) => nutritionDay.logMeal(request))
+      .add('POST', nutritionPaths.memberDiaryCopies, (request) => nutritionDay.copy(request))
+      .add('GET', nutritionPaths.memberShelf, (request) => nutritionDay.shelf(request))
+      .add('POST', nutritionPaths.memberOwnFoods, (request) => nutritionDay.createOwnFood(request))
+      .add('PUT', nutritionPaths.memberOwnFood, (request) => nutritionDay.updateOwnFood(request))
+      .add('DELETE', nutritionPaths.memberOwnFood, (request) => nutritionDay.deleteOwnFood(request))
+      .add('PUT', nutritionPaths.memberFavorites, (request) => nutritionDay.setFavorite(request))
+      .add('POST', nutritionPaths.memberSavedMeals, (request) => nutritionDay.saveMeal(request))
+      .add('DELETE', nutritionPaths.memberSavedMeal, (request) => nutritionDay.deleteSavedMeal(request))
+      .add('POST', nutritionPaths.memberWater, (request) => nutritionDay.addWater(request))
+      .add('DELETE', nutritionPaths.memberWaterEntry, (request) => nutritionDay.removeWater(request))
+      .add('PUT', nutritionPaths.memberGoals, (request) => nutritionDay.setGoals(request))
       .add('GET', nutritionPaths.memberDiary, (request) => nutrition.diary(request))
       .add('POST', nutritionPaths.memberDiary, (request) => nutrition.logDiary(request))
       .add('PATCH', nutritionPaths.memberDiaryEntry, (request) => nutrition.editDiaryEntry(request))

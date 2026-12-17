@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/nutrition-goals.schema.json",
+  "title": "Nutrition goals",
+  "description": "Goals the member sets for themselves. The product suggests none (014/FR-013).",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "nutrition-goals",
+    "source": "014-nutrition-follow-up FR-013, FR-015",
+    "area": "progress"
+  },
+  "x-relations": [
+    {
+      "name": "member",
+      "target": "member",
+      "cardinality": "exactly-one",
+      "rule": "Member. One row per member"
+    }
+  ],
+  "properties": {
+    "waterMl": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "Daily water goal, from 250 to 10,000",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Daily water goal, from 250 to 10,000 (014/FR-013)",
+        "unit": "ml"
+      }
+    }
+  },
+  "required": []
+}

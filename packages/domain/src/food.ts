@@ -68,6 +68,14 @@ export type NutrientKey = (typeof nutrientKeys)[number];
 
 export type NutrientValues = Readonly<Partial<Record<NutrientKey, number | null>>>;
 
+/**
+ * What a diary entry can carry: the catalog nutrients plus fiber, which only a label gives
+ * (014/FR-012). The shared catalog has no fiber column (008/FR-001).
+ */
+export type LoggedNutrientKey = NutrientKey | 'fiber';
+
+export type LoggedNutrientValues = Readonly<Partial<Record<LoggedNutrientKey, number | null>>>;
+
 export const foodCategories = [
   'Carnes',
   'Laticínios',

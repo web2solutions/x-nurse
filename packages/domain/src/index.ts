@@ -242,13 +242,25 @@ export {
   vitaminKeys,
 } from './food';
 export type {
-  FoodCategory, FoodConfirmation, FoodFlag, FoodProps, NutrientKey, NutrientValues, ServingUnit,
+  FoodCategory, FoodConfirmation, FoodFlag, FoodProps, LoggedNutrientKey, LoggedNutrientValues,
+  NutrientKey, NutrientValues, ServingUnit,
 } from './food';
 export {
   default as Portion, OUNCE_GRAMS, POUND_GRAMS, portionUnits,
 } from './portion';
 export type { PortionResult, PortionUnit, ServingInfo } from './portion';
 export { default as Rounding } from './rounding';
+export { mealSlots } from './meal-slot';
+export type { MealSlot } from './meal-slot';
+export { default as NutrientUnit } from './nutrient-unit';
+export type { NutrientUnitName } from './nutrient-unit';
+export { default as OwnFood } from './own-food';
+export type {
+  LabelKey, LabelResult, LabelValues, OwnFoodProps,
+} from './own-food';
+export { default as DayBalance, balanceKeys } from './day-balance';
+export type { BalanceKey, MacroAmounts, NutrientTotal } from './day-balance';
+export { default as LocalDayMath } from './local-day';
 export { default as DiaryEntry, detailNutrientKeys } from './diary-entry';
 export type { DiaryEntryProps } from './diary-entry';
 export { default as MifflinStJeor } from './mifflin-st-jeor';

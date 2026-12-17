@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/water-entry.schema.json",
+  "title": "Water entry",
+  "description": "One record of water on a local day (014/FR-013).",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "water-entry",
+    "source": "014-nutrition-follow-up FR-013, FR-015",
+    "area": "progress"
+  },
+  "x-relations": [
+    {
+      "name": "member",
+      "target": "member",
+      "cardinality": "exactly-one",
+      "rule": "Member. Only that account reads and writes it"
+    }
+  ],
+  "properties": {
+    "localDay": {
+      "type": "string",
+      "format": "date",
+      "description": "The member's local day",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "The member's local day (014/FR-013)"
+      }
+    },
+    "millilitres": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5000,
+      "description": "Amount, from 1 to 5,000",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Amount, from 1 to 5,000 (014/FR-013)",
+        "unit": "ml"
+      }
+    }
+  },
+  "required": [
+    "localDay",
+    "millilitres"
+  ]
+}

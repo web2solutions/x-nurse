@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type {
-  BackofficeFoodStore, FoodCatalogStore, PublicFoodReader,
+  BackofficeFoodStore, DiaryFoodReader, FoodCatalogStore, PublicFoodReader,
 } from '@x-nurse/application';
 import {
   Food,
@@ -57,6 +57,11 @@ const foodColumns = `id, name_pt, name_en, category, retired, flags, serving_uni
   serving_size_grams, serving_marked_default, snapshot_serving_unit,
   snapshot_serving_size_grams, catalog_product_id`;
 
+/** Lower case with the Portuguese accents removed, on either side of a comparison. */
+const plain = (expression: string): string => (
+  `translate(lower(${expression}), 'áàâãäéèêëíìîïóòôõöúùûüçñ', 'aaaaaeeeeiiiiooooouuuucn')`
+);
+
 /** The text[] literal both the pg driver and the PGlite test database accept. */
 const toTextArray = (fields: readonly string[]): string => (
   `{${fields.map((field) => `"${field.replaceAll('"', '')}"`).join(',')}}`
@@ -101,8 +106,8 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
   }
 
   /** The diary reader: the member role, so a retired food does not resolve (008/FR-010). */
-  memberReader(): { findById(id: string): Promise<Food | null> } {
-    return { findById: (id) => this.#find(id, 'app_customer') };
+  memberReader(): DiaryFoodReader {
+    return { findByIds: (ids) => this.#findMany(ids, 'app_customer') };
   }
 
   /** The public-page reader: the public role of the site routes (008/FR-014). */
@@ -145,21 +150,30 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
     });
   }
 
-  /** Member food search: names and aliases, non-retired only (008/FR-013, T-104). */
-  async search(query: string): Promise<Food[]> {
-    const needle = `%${query.trim().replaceAll('%', '').replaceAll('_', '')}%`;
+  /**
+   * Member food search: names and aliases, non-retired only (008/FR-013, T-104), in one
+   * category or in all. Accents and case do not matter, and a name that starts with the
+   * text comes first (014/FR-011).
+   */
+  async search(query: string, category: string | null = null): Promise<Food[]> {
+    const text = query.trim().replaceAll(/[%_\\]/gu, '');
     return this.#as('app_customer', async (transaction) => {
       const rows = await this.#query(
         transaction,
         `SELECT ${foodColumns} FROM foods f
-         WHERE name_pt ILIKE :needle OR name_en ILIKE :needle
-            OR EXISTS (
-              SELECT 1 FROM food_aliases a
-              WHERE a.food_id = f.id AND a.name ILIKE :needle
-            )
-         ORDER BY name_pt, name_en
-         LIMIT 20`,
-        { needle },
+         WHERE (CAST(:category AS text) IS NULL OR category = :category)
+           AND (${plain('name_pt')} LIKE ${plain(':needle')}
+             OR ${plain('name_en')} LIKE ${plain(':needle')}
+             OR EXISTS (
+               SELECT 1 FROM food_aliases a
+               WHERE a.food_id = f.id AND ${plain('a.name')} LIKE ${plain(':needle')}
+             ))
+         ORDER BY ${plain("COALESCE(name_pt, name_en, '')")} LIKE ${plain(':prefix')} DESC,
+                  name_pt, name_en
+         LIMIT :limit`,
+        {
+          category, needle: `%${text}%`, prefix: `${text}%`, limit: category === null ? 20 : 120,
+        },
       ) as unknown as FoodRow[];
       return this.#hydrate(transaction, rows);
     });
@@ -326,18 +340,25 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
   }
 
   async #find(id: string, role: 'app_customer' | 'app_operator' | 'app_public'): Promise<Food | null> {
-    if (!uuidPattern.test(id)) {
-      return null;
+    return (await this.#findMany([id], role))[0] ?? null;
+  }
+
+  async #findMany(
+    ids: readonly string[],
+    role: 'app_customer' | 'app_operator' | 'app_public',
+  ): Promise<Food[]> {
+    const known = ids.filter((id) => uuidPattern.test(id));
+    if (known.length === 0) {
+      return [];
     }
-    const found = await this.#as(role, async (transaction) => {
+    return this.#as(role, async (transaction) => {
       const rows = await this.#query(
         transaction,
-        `SELECT ${foodColumns} FROM foods WHERE id = :id`,
-        { id },
+        `SELECT ${foodColumns} FROM foods WHERE id IN (:ids)`,
+        { ids: known },
       ) as unknown as FoodRow[];
       return this.#hydrate(transaction, rows, role === 'app_operator');
     });
-    return found[0] ?? null;
   }
 
   async #estimates(

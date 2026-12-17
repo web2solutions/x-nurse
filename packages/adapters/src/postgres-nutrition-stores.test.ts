@@ -6,6 +6,8 @@ import {
   DiaryEntry,
   Food,
   FoodImporter,
+  type MealSlot,
+  OwnFood,
   type SnapshotFoodRow,
 } from '@x-nurse/domain';
 import { dryRunDatabase } from './dry-run-database';
@@ -14,8 +16,10 @@ import HealthFieldVault from './health-field-vault';
 import { migrateUp, migrationsDirectory } from './migrate';
 import PostgresDiaryStore from './postgres-diary-store';
 import PostgresFoodImportStore from './postgres-food-import-store';
+import PostgresFoodShelfStore from './postgres-food-shelf-store';
 import PostgresFoodStore from './postgres-food-store';
 import PostgresMeasurementStore from './postgres-measurement-store';
+import PostgresNutritionDayStore from './postgres-nutrition-day-store';
 import PostgresNutritionSettingsStore from './postgres-nutrition-settings-store';
 import PostgresProfileStore from './postgres-profile-store';
 import PostgresWeightStore from './postgres-weight-store';
@@ -115,7 +119,7 @@ describe('nutrition stores on Postgres (008/T-102, FR-001..FR-016)', () => {
     expect(found?.workingValue('calories')).toBe(130);
     expect(found?.servingMarkedDefault).toBe(true);
     // The member and public readers resolve the same row while it is not retired.
-    expect((await store.memberReader().findById(id('1')))?.namePt).toBe('Arroz branco');
+    expect((await store.memberReader().findByIds([id('1')]))[0]?.namePt).toBe('Arroz branco');
     expect((await store.publicReader().findById(id('1')))?.nameEn).toBe('White rice');
     expect(await store.listPublic('arroz')).toEqual([{
       id: id('1'),
@@ -143,7 +147,7 @@ describe('nutrition stores on Postgres (008/T-102, FR-001..FR-016)', () => {
     expect((await store.listPublic('arroz', true))[0]?.macros?.protein).toBe(2.7);
     // Retired: hidden from the member and the public roles, listed in the backoffice.
     await store.save(new Food({ ...food().props(), retired: true }));
-    await expect(store.memberReader().findById(id('1'))).resolves.toBeNull();
+    await expect(store.memberReader().findByIds([id('1')])).resolves.toEqual([]);
     await expect(store.publicReader().findById(id('1'))).resolves.toBeNull();
     await expect(store.listPublic()).resolves.toEqual([]);
     await expect(store.listForBackoffice()).resolves.toHaveLength(1);
@@ -181,7 +185,7 @@ describe('nutrition stores on Postgres (008/T-102, FR-001..FR-016)', () => {
     const second = await store.findById(id('1'));
     expect(second?.confirmationOf('calories')).toEqual(confirmation);
     // The member role never reads the operator identity.
-    const memberView = await store.memberReader().findById(id('1'));
+    const [memberView] = await store.memberReader().findByIds([id('1')]);
     expect(memberView?.isConfirmed('calories')).toBe(true);
     expect(memberView?.confirmationOf('calories')?.confirmedBy).toBeNull();
   });
@@ -282,54 +286,55 @@ describe('nutrition stores on Postgres (008/T-102, FR-001..FR-016)', () => {
       food: food(),
       grams: 100,
     });
-    const entryId = await diary.appendRow(entry);
-    expect((await diary.list(memberA, '2026-12-07'))[0]?.nutrient('calories')).toBe(130);
+    const entryId = (await diary.append([entry]))[0]!;
+    await expect(diary.append([])).resolves.toEqual([]);
+    expect((await diary.listRows(memberA, '2026-12-07'))[0]?.entry.nutrient('calories')).toBe(130);
     // Member B reads none of member A's rows.
-    await expect(diary.list(memberB, '2026-12-07')).resolves.toEqual([]);
+    await expect(diary.listRows(memberB, '2026-12-07')).resolves.toEqual([]);
     // Editing grams re-scales the stored snapshot by the same ratio.
-    const updated = await diary.updateGrams(memberA, entryId, 200);
+    const updated = await diary.edit(memberA, entryId, { grams: 200 });
     expect(updated?.entry.grams).toBe(200);
     expect(updated?.entry.nutrient('calories')).toBe(260);
-    await expect(diary.updateGrams(memberA, id('99'), 50)).resolves.toBeNull();
+    await expect(diary.edit(memberA, id('99'), { grams: 50 })).resolves.toBeNull();
     await expect(diary.deleteEntry(memberA, id('99'))).resolves.toBe(false);
     await expect(diary.deleteEntry(memberA, entryId)).resolves.toBe(true);
-    await expect(diary.list(memberA, '2026-12-07')).resolves.toEqual([]);
+    await expect(diary.listRows(memberA, '2026-12-07')).resolves.toEqual([]);
   });
 
   it('reads the member rows scoped to the member, for the owner share path', async () => {
     const foods = new PostgresFoodStore(database);
     await foods.save(food());
     const diary = new PostgresDiaryStore(database);
-    await diary.append(DiaryEntry.log({
+    await diary.append([DiaryEntry.log({
       memberId: memberA,
       localDay: '2026-12-07',
       food: food(),
       grams: 100,
-    }));
+    })]);
     // The route checks the group and the share flag before this target-scoped read;
     // the database itself still never leaks a row to member B (008/FR-015).
-    const shared = await diary.sharedRows(memberA, '2026-12-07');
+    const shared = await diary.listRows(memberA, '2026-12-07');
     expect(shared).toHaveLength(1);
     expect(shared[0]!.entry.grams).toBe(100);
-    await expect(diary.sharedRows(memberB, '2026-12-07')).resolves.toEqual([]);
+    await expect(diary.listRows(memberB, '2026-12-07')).resolves.toEqual([]);
   });
 
   it('exports and purges only the member rows (008/AC-015.6, AC-015.7)', async () => {
     const foods = new PostgresFoodStore(database);
     await foods.save(food());
     const diary = new PostgresDiaryStore(database);
-    await diary.append(DiaryEntry.log({
+    await diary.append([DiaryEntry.log({
       memberId: memberA,
       localDay: '2026-12-07',
       food: food(),
       grams: 100,
-    }));
-    await diary.append(DiaryEntry.log({
+    })]);
+    await diary.append([DiaryEntry.log({
       memberId: memberB,
       localDay: '2026-12-07',
       food: food(),
       grams: 50,
-    }));
+    })]);
     await expect(diary.exportRows(memberA)).resolves.toHaveLength(1);
     await diary.purge(memberA);
     await expect(diary.exportRows(memberA)).resolves.toEqual([]);
@@ -446,12 +451,171 @@ describe('nutrition stores on Postgres (008/T-102, FR-001..FR-016)', () => {
     const now = new Date('2026-12-07T10:00:00Z');
     await weights.upsert(memberA, '2026-12-05', 82.5, now);
     await weights.upsert(memberA, '2026-12-08', 81.0, now);
-    await expect(weights.latestUpTo(memberA, '2026-12-07')).resolves.toBe(82.5);
-    await expect(weights.latestUpTo(memberA, '2026-12-09')).resolves.toBe(81.0);
-    await expect(weights.latestUpTo(memberA, '2026-12-04')).resolves.toBeNull();
     await expect(weights.latestReading(memberA, '2026-12-07')).resolves.toEqual({
-      weightKg: 82.5, localDay: '2026-12-05',
+      weightKg: 82.5, localDay: '2026-12-05', source: 'training',
     });
     await expect(weights.latestReading(memberA, '2026-12-04')).resolves.toBeNull();
+    // Progress is the other place a weight is saved; the later record wins (014/FR-007).
+    const progress = (day: string, weight: number, at: string) => withAccount(
+      database,
+      memberA,
+      (transaction) => database.query(
+        `INSERT INTO member_weights (group_id, member_id, local_day, weight_kg, updated_at)
+         VALUES (:groupA, :row, :day, :weight, :at)`,
+        {
+          replacements: {
+            groupA, row: id('a1'), day, weight, at,
+          },
+          transaction,
+        },
+      ),
+    );
+    await progress('2026-12-06', 82, '2026-12-06T10:00:00Z');
+    await progress('2026-12-08', 80.5, '2026-12-08T22:00:00Z');
+    await expect(weights.latestReading(memberA, '2026-12-07')).resolves.toEqual({
+      weightKg: 82, localDay: '2026-12-06', source: 'progress',
+    });
+    await expect(weights.latestReading(memberA, '2026-12-09')).resolves.toEqual({
+      weightKg: 80.5, localDay: '2026-12-08', source: 'progress',
+    });
+    // Another account of the same group never supplies the weight.
+    await expect(weights.latestReading(memberB, '2026-12-09')).resolves.toBeNull();
+  });
+
+  it('keeps the meal, the time, and the order of a day (014/FR-001, FR-002)', async () => {
+    await new PostgresFoodStore(database).save(food());
+    const diary = new PostgresDiaryStore(database);
+    const log = (localDay: string, mealSlot: MealSlot | null, eatenAt: string | null) => (
+      DiaryEntry.log({
+        memberId: memberA, localDay, food: food(), grams: 100, mealSlot, eatenAt,
+      })
+    );
+    const ids = await diary.append([
+      log('2026-12-07', 'lunch', null),
+      log('2026-12-07', 'dinner', '20:00'),
+      log('2026-12-07', 'breakfast', '07:30'),
+    ]);
+    const day = await diary.listRows(memberA, '2026-12-07');
+    expect(day.map(({ id: entryId }) => entryId)).toEqual([ids[2]!, ids[1]!, ids[0]!]);
+    expect(day[0]!.entry).toMatchObject({
+      mealSlot: 'breakfast', eatenAt: '07:30', foodName: 'Arroz branco',
+    });
+    const moved = await diary.edit(memberA, ids[0]!, { mealSlot: 'supper', eatenAt: '23:00' });
+    expect(moved?.entry).toMatchObject({ mealSlot: 'supper', eatenAt: '23:00', grams: 100 });
+    expect((await diary.edit(memberA, ids[0]!, { mealSlot: null, eatenAt: null }))?.entry)
+      .toMatchObject({ mealSlot: null, eatenAt: null });
+
+    await expect(diary.previousMeals(memberA, '2026-12-08')).resolves.toEqual({
+      breakfast: '2026-12-07', dinner: '2026-12-07',
+    });
+    await expect(diary.previousMeals(memberA, '2026-12-07')).resolves.toEqual({});
+    const energy = await diary.caloriesByDay(memberA, '2026-12-01', '2026-12-31');
+    expect([...energy]).toEqual([['2026-12-07', 390]]);
+    await expect(diary.recentFoods(memberA, 5)).resolves.toEqual([
+      { foodId: id('1'), ownFoodId: null, grams: 100 },
+    ]);
+    await expect(diary.recentFoods(memberB, 5)).resolves.toEqual([]);
+  });
+
+  it('finds a food without its accents, inside a category (014/FR-011)', async () => {
+    const foods = new PostgresFoodStore(database);
+    await foods.save(food({ namePt: 'Feijão com arroz' }));
+    await foods.save(food({ id: id('2') }));
+    const names = async (query: string, category: string | null = null) => (
+      (await foods.search(query, category)).map((found) => found.namePt)
+    );
+    await expect(names('FEIJAO')).resolves.toEqual(['Feijão com arroz']);
+    // The name that starts with the text comes first.
+    await expect(names('arroz')).resolves.toEqual(['Arroz branco', 'Feijão com arroz']);
+    await expect(names('arroz', 'Carnes')).resolves.toEqual([]);
+    await expect(names('', 'Grãos')).resolves.toHaveLength(2);
+    await expect(names('100%\\')).resolves.toEqual([]);
+  });
+
+  it('keeps targets, water, and goals by account (014/FR-006, FR-013)', async () => {
+    const days = new PostgresNutritionDayStore(database);
+    const target = {
+      effectiveDay: '2026-12-05', calories: 2100, protein: 150.5, carbohydrate: 230, fat: 60,
+    };
+    await expect(days.upTo(memberA, '2026-12-07')).resolves.toBeNull();
+    await days.record(memberA, target);
+    await days.record(memberA, { ...target, calories: 2000 });
+    await days.record(memberA, { ...target, effectiveDay: '2026-12-08' });
+    await expect(days.upTo(memberA, '2026-12-07')).resolves.toEqual({ ...target, calories: 2000 });
+    await expect(days.upTo(memberA, '2026-12-04')).resolves.toBeNull();
+    await expect(days.between(memberA, '2026-12-06', '2026-12-09')).resolves.toHaveLength(1);
+
+    await expect(days.day(memberA, '2026-12-07')).resolves.toEqual({ totalMl: 0, lastId: null });
+    await days.add(memberA, '2026-12-07', 250);
+    await days.add(memberA, '2026-12-07', 500);
+    const water = await days.day(memberA, '2026-12-07');
+    expect(water.totalMl).toBe(750);
+    await expect(days.remove(memberB, water.lastId!)).resolves.toBe(false);
+    await expect(days.remove(memberA, water.lastId!)).resolves.toBe(true);
+    await expect(days.day(memberA, '2026-12-07')).resolves.toMatchObject({ totalMl: 250 });
+
+    await expect(days.goal(memberA)).resolves.toBeNull();
+    await days.setGoal(memberA, 2500);
+    await expect(days.goal(memberA)).resolves.toBe(2500);
+    await expect(days.goal(memberB)).resolves.toBeNull();
+    const exported = await days.exportRows(memberA);
+    expect(exported.targets).toHaveLength(2);
+    expect(exported.water).toMatchObject([{ localDay: '2026-12-07', millilitres: 250 }]);
+    await days.purge(memberA);
+    await expect(days.exportRows(memberA)).resolves.toEqual({ targets: [], water: [] });
+    await expect(days.goal(memberA)).resolves.toBeNull();
+  });
+
+  it('keeps own foods, favorites, and saved meals by account (014/FR-010..FR-012)', async () => {
+    await new PostgresFoodStore(database).save(food());
+    const shelf = new PostgresFoodShelfStore(database);
+    const diary = new PostgresDiaryStore(database);
+    const own = new OwnFood({
+      id: id('70'), name: 'Barra', brand: null, portionGrams: 40, per100: { calories: 400, fiber: 10 },
+    });
+    await shelf.saveOwnFood(memberA, own);
+    await shelf.saveOwnFood(memberA, new OwnFood({
+      id: own.id, name: 'Barra nova', brand: 'Marca', portionGrams: 45, per100: own.working(),
+    }));
+    await expect(shelf.ownFoods(memberA)).resolves.toHaveLength(1);
+    expect(await shelf.findOwnByIds(memberA, [own.id])).toMatchObject([{
+      name: 'Barra nova', brand: 'Marca', portionGrams: 45,
+    }]);
+    await expect(shelf.findOwnByIds(memberB, [own.id])).resolves.toEqual([]);
+
+    const refs = [{ foodId: id('1'), ownFoodId: null }, { foodId: null, ownFoodId: own.id }];
+    await shelf.setFavorite(memberA, refs[0]!, true);
+    await shelf.setFavorite(memberA, refs[0]!, true);
+    await shelf.setFavorite(memberA, refs[1]!, true);
+    await expect(shelf.favorites(memberA)).resolves.toHaveLength(2);
+    await shelf.setFavorite(memberA, refs[0]!, false);
+    await expect(shelf.favorites(memberA)).resolves.toEqual([refs[1]!]);
+
+    await shelf.saveMeal(memberA, {
+      id: id('80'),
+      name: 'Almoço',
+      items: [
+        { ...refs[0]!, foodName: 'Arroz branco', grams: 120 },
+        { ...refs[1]!, foodName: 'Barra nova', grams: 45 },
+      ],
+    });
+    expect((await shelf.savedMeals(memberA))[0]!.items.map((item) => item.foodName))
+      .toEqual(['Arroz branco', 'Barra nova']);
+    await expect(shelf.savedMeals(memberB)).resolves.toEqual([]);
+    await expect(shelf.deleteMeal(memberB, id('80'))).resolves.toBe(false);
+
+    // A deleted own food leaves the logged entry with its name and nutrients (014/FR-004).
+    await diary.append([DiaryEntry.log({
+      memberId: memberA, localDay: '2026-12-07', food: own, grams: 40,
+    })]);
+    await expect(shelf.deleteOwnFood(memberA, own.id)).resolves.toBe(true);
+    const [kept] = await diary.listRows(memberA, '2026-12-07');
+    expect(kept!.entry).toMatchObject({ foodId: null, ownFoodId: null, foodName: 'Barra' });
+    expect(kept!.entry.nutrient('calories')).toBe(160);
+    await expect(shelf.favorites(memberA)).resolves.toEqual([]);
+    expect((await shelf.savedMeals(memberA))[0]!.items).toHaveLength(1);
+    await expect(shelf.deleteMeal(memberA, id('80'))).resolves.toBe(true);
+    await shelf.purge(memberA);
+    await expect(shelf.ownFoods(memberA)).resolves.toEqual([]);
   });
 });

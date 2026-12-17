@@ -87,6 +87,7 @@ export type TargetComputation = {
   readonly weightKg: number | null;
   /** The local day of the weight record the target used. Profile weight is not a source. */
   readonly weightDay: string | null;
+  readonly weightSource: WeightReading['source'] | null;
   readonly basalRate: number | null;
   readonly missing: readonly string[];
   readonly target: TargetResult | null;
@@ -113,13 +114,16 @@ export interface NutritionMeasurementPort {
   }): Promise<void>;
 }
 
+/** A weight record, its day, and where the member recorded it (014/FR-007). */
+export type WeightReading = {
+  readonly weightKg: number;
+  readonly localDay: string;
+  readonly source: 'training' | 'progress';
+};
+
 export interface NutritionWeightPort {
-  latestUpTo(memberId: string, localDay: string): Promise<number | null>;
-  /** The same record as latestUpTo, with the day it was written (XNU-120). */
-  latestReading(
-    memberId: string,
-    localDay: string,
-  ): Promise<{ weightKg: number; localDay: string } | null>;
+  /** The latest record up to the day, from training or from progress (014/FR-007). */
+  latestReading(memberId: string, localDay: string): Promise<WeightReading | null>;
 }
 
 /** Who may write a diary: only the member themselves, on their own account. */
@@ -252,6 +256,7 @@ export default class NutritionMember {
     const reading = await this.#weights.latestReading(memberId, localDay);
     const weightKg = reading?.weightKg ?? null;
     const weightDay = reading?.localDay ?? null;
+    const weightSource = reading?.source ?? null;
     const settings = await this.settings(memberId);
     const basal = MifflinStJeor.basalRate({
       biologicalSex: profile.biologicalSex ?? 'other',
@@ -266,6 +271,7 @@ export default class NutritionMember {
         profile,
         weightKg,
         weightDay,
+        weightSource,
         basalRate: null,
         missing: basal.missing,
         target: null,
@@ -287,10 +293,15 @@ export default class NutritionMember {
       profile,
       weightKg,
       weightDay,
+      weightSource,
       basalRate: basal.rate,
       missing: [],
       target: computed,
     };
+  }
+
+  async weight(memberId: string, localDay: string): Promise<WeightReading | null> {
+    return this.#weights.latestReading(memberId, localDay);
   }
 
   async measurement(memberId: string, localDay: string): Promise<MeasurementRecordView> {
@@ -336,7 +347,7 @@ export default class NutritionMember {
   /** Every body-fat formula whose inputs exist, each labeled (008/FR-008). */
   async bodyFat(memberId: string, localDay: string): Promise<{ results: BodyFatResult[] }> {
     const profile = await this.#profiles.read(memberId);
-    const weightKg = await this.#weights.latestUpTo(memberId, localDay);
+    const weightKg = (await this.#weights.latestReading(memberId, localDay))?.weightKg ?? null;
     const measurement = await this.#measurements.read(memberId, localDay);
     const values = Measurement.restore(memberId, localDay, measurement?.values ?? {}).values();
     const results = BodyFatReport.results({

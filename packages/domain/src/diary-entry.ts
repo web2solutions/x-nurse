@@ -1,4 +1,8 @@
-import Food, { aminoAcidKeys, type NutrientKey, type NutrientValues } from './food';
+import Food, {
+  aminoAcidKeys, type LoggedNutrientKey, type LoggedNutrientValues,
+} from './food';
+import type { MealSlot } from './meal-slot';
+import OwnFood from './own-food';
 
 /** Nutrients whose display is detail only; they never join the protein total (008/FR-004). */
 export const detailNutrientKeys = ['collagen', ...aminoAcidKeys] as const;
@@ -6,13 +10,22 @@ export const detailNutrientKeys = ['collagen', ...aminoAcidKeys] as const;
 export type DiaryEntryProps = {
   readonly memberId: string;
   readonly localDay: string;
-  readonly foodId: string;
+  /** The catalog food; null for an own food, and for an own food later deleted. */
+  readonly foodId: string | null;
+  /** The member's own food (014/FR-012); null for a catalog food. */
+  readonly ownFoodId: string | null;
+  /** The name the food had when it was logged (014/FR-004). */
+  readonly foodName: string | null;
   readonly grams: number;
-  readonly nutrients: NutrientValues;
+  readonly nutrients: LoggedNutrientValues;
+  /** The meal of the day; null for an entry written without one (014/FR-001). */
+  readonly mealSlot: MealSlot | null;
+  /** Local time, HH:MM; null when the member gave none. */
+  readonly eatenAt: string | null;
 };
 
 /**
- * One logged meal (008/FR-003, T-006). The entry stores grams and the working
+ * One logged food (008/FR-003, T-006; 014/FR-001, FR-004). The entry stores grams and the working
  * nutrients scaled at save time, so a later catalog edit does not rewrite it.
  */
 export default class DiaryEntry {
@@ -20,17 +33,29 @@ export default class DiaryEntry {
 
   readonly localDay: string;
 
-  readonly foodId: string;
+  readonly foodId: string | null;
+
+  readonly ownFoodId: string | null;
+
+  readonly foodName: string | null;
 
   readonly grams: number;
 
-  readonly #nutrients: NutrientValues;
+  readonly mealSlot: MealSlot | null;
+
+  readonly eatenAt: string | null;
+
+  readonly #nutrients: LoggedNutrientValues;
 
   private constructor(props: DiaryEntryProps) {
     this.memberId = props.memberId;
     this.localDay = props.localDay;
     this.foodId = props.foodId;
+    this.ownFoodId = props.ownFoodId;
+    this.foodName = props.foodName;
     this.grams = props.grams;
+    this.mealSlot = props.mealSlot;
+    this.eatenAt = props.eatenAt;
     this.#nutrients = { ...props.nutrients };
   }
 
@@ -43,26 +68,34 @@ export default class DiaryEntry {
   static log(input: {
     memberId: string;
     localDay: string;
-    food: Food;
+    food: Food | OwnFood;
     grams: number;
+    mealSlot?: MealSlot | null;
+    eatenAt?: string | null;
   }): DiaryEntry {
-    if (input.food.retired) {
+    const { food } = input;
+    const own = food instanceof OwnFood;
+    if (!own && food.retired) {
       throw new Error('a retired food cannot be logged (008/FR-013)');
     }
     const scaled: Record<string, number | null> = {};
-    Object.entries(input.food.working()).forEach(([key, value]) => {
+    Object.entries(food.working()).forEach(([key, value]) => {
       scaled[key] = value === null ? null : (value * input.grams) / 100;
     });
     return new DiaryEntry({
       memberId: input.memberId,
       localDay: input.localDay,
-      foodId: input.food.id,
+      foodId: own ? null : food.id,
+      ownFoodId: own ? food.id : null,
+      foodName: own ? food.name : food.namePt ?? food.nameEn,
       grams: input.grams,
       nutrients: scaled,
+      mealSlot: input.mealSlot ?? null,
+      eatenAt: input.eatenAt ?? null,
     });
   }
 
-  nutrient(key: NutrientKey): number | null {
+  nutrient(key: LoggedNutrientKey): number | null {
     return this.#nutrients[key] ?? null;
   }
 
@@ -72,7 +105,7 @@ export default class DiaryEntry {
   }
 
   /** Amino acids and collagen, shown as detail and never added to protein. */
-  details(): NutrientValues {
+  details(): LoggedNutrientValues {
     const detail: Record<string, number | null> = {};
     detailNutrientKeys.forEach((key) => {
       detail[key] = this.#nutrients[key] ?? null;
@@ -80,7 +113,7 @@ export default class DiaryEntry {
     return detail;
   }
 
-  snapshot(): NutrientValues {
+  snapshot(): LoggedNutrientValues {
     return { ...this.#nutrients };
   }
 }

@@ -228,7 +228,7 @@ describe('seed command (006/FR-021, FR-022)', () => {
         accounts: 12,
         items: 108,
         routines: 12,
-        meals: 1500,
+        meals: 4891,
       });
       const second = await cli.run(
         env,

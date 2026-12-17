@@ -2,12 +2,12 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://x-nurse.local/schemas/diary-entry.schema.json",
   "title": "Diary entry",
-  "description": "One logged meal: the food, the grams, and the nutrients scaled from the working per-100 g values at save time (008/FR-003).",
+  "description": "One logged food: its name, the grams, the meal, and the nutrients scaled from the per-100 g values at save time (008/FR-003, 014/FR-001).",
   "type": "object",
   "additionalProperties": false,
   "x-entity": {
     "id": "diary-entry",
-    "source": "008-nutrition FR-003, FR-015",
+    "source": "008-nutrition FR-003, FR-015; 014-nutrition-follow-up FR-001, FR-004",
     "area": "progress"
   },
   "x-relations": [
@@ -20,8 +20,14 @@
     {
       "name": "food",
       "target": "food",
-      "cardinality": "exactly-one",
-      "rule": "Food. A later catalog edit does not change the entry (008/FR-003)"
+      "cardinality": "zero-or-one",
+      "rule": "Food. Empty for an own food. A later catalog edit does not change the entry (008/FR-003)"
+    },
+    {
+      "name": "ownFood",
+      "target": "own-food",
+      "cardinality": "zero-or-one",
+      "rule": "Own food. Empty for a catalog food and after the own food is deleted (014/FR-012)"
     }
   ],
   "properties": {
@@ -52,6 +58,51 @@
         "obligation": "required",
         "persistence": "stored",
         "rule": "Scaled nutrient snapshot taken at save time. Amino acids and collagen are detail, not added to protein (008/FR-003, FR-004)"
+      }
+    },
+    "foodName": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Name the food had when it was logged",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Name the food had when it was logged (014/FR-004)"
+      }
+    },
+    "mealSlot": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "breakfast",
+        "morning-snack",
+        "lunch",
+        "afternoon-snack",
+        "dinner",
+        "supper",
+        null
+      ],
+      "description": "Meal of the day. Empty for an entry written without one",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Meal of the day. Empty for an entry written without one (014/FR-001)"
+      }
+    },
+    "eatenAt": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Local time it was eaten, as HH:MM",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "Local time it was eaten, as HH:MM (014/FR-001)"
       }
     }
   },

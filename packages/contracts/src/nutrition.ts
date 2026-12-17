@@ -28,6 +28,16 @@ export const biologicalSexes = ['male', 'female', 'other'] as const;
 export const profileActivities = ['sedentary', 'moderate', 'active', 'athlete'] as const;
 export const estimateStates = ['pending', 'accepted'] as const;
 
+/** The six meals of the day, in order (014/FR-001). */
+export const mealSlots = [
+  'breakfast', 'morning-snack', 'lunch', 'afternoon-snack', 'dinner', 'supper',
+] as const;
+export const nutrientUnits = ['kcal', 'g', 'mg', 'µg'] as const;
+
+const mealSlot = z.enum(mealSlots);
+const clockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/u);
+const grams = z.number().positive().max(10_000);
+
 const nutrientsSchema = z.record(z.string(), z.number().nullable());
 
 // Member inputs.
@@ -41,7 +51,74 @@ export const diaryLogSchema = z.object({
   memberId: id.optional(),
 });
 
-export const diaryEditSchema = z.object({ grams: z.number().positive().max(100_000) });
+export const diaryEditSchema = z.object({
+  grams: z.number().positive().max(100_000).optional(),
+  mealSlot: mealSlot.nullable().optional(),
+  eatenAt: clockTime.nullable().optional(),
+}).refine((edit) => Object.values(edit).some((value) => value !== undefined));
+
+/** A food by its catalog id or by the id of the member's own food; exactly one is given. */
+const foodRefShape = { foodId: z.uuid().nullable(), ownFoodId: z.uuid().nullable() };
+const namesOneFood = (ref: { foodId: string | null; ownFoodId: string | null }): boolean => (
+  (ref.foodId === null) !== (ref.ownFoodId === null)
+);
+
+/** One to thirty foods logged into one meal of one day, together (014/FR-002). */
+export const mealLogSchema = z.object({
+  localDay,
+  mealSlot,
+  eatenAt: clockTime.nullable(),
+  items: z.array(z.object({
+    ...foodRefShape,
+    quantity: z.number().positive().max(100_000),
+    unit: z.enum(portionUnits),
+  }).refine(namesOneFood)).min(1).max(30),
+});
+
+/** Copies a meal, or the whole day when no meal is named (014/FR-009). */
+export const diaryCopySchema = z.object({
+  fromDay: localDay, toDay: localDay, mealSlot: mealSlot.nullable(),
+});
+
+export const diaryCopyResultSchema = z.object({
+  logged: z.number().int(), skipped: z.array(z.string()),
+});
+
+const labelAmount = z.number().min(0).max(10_000);
+
+/** The nutrients of one label portion (014/FR-012). */
+export const ownFoodInputSchema = z.object({
+  name: text(120).min(1),
+  brand: text(80).min(1).nullable(),
+  portionGrams: grams,
+  values: z.object({
+    calories: labelAmount,
+    protein: labelAmount,
+    carbohydrate: labelAmount,
+    fat: labelAmount,
+    fiber: labelAmount.nullable(),
+    sodium: z.number().min(0).max(100_000).nullable(),
+    calcium: z.number().min(0).max(100_000).nullable(),
+  }),
+});
+
+export const favoriteInputSchema = z.object({
+  ...foodRefShape, favorite: z.boolean(),
+}).refine(namesOneFood);
+
+export const savedMealInputSchema = z.object({
+  name: text(80).min(1),
+  items: z.array(z.object({ ...foodRefShape, grams }).refine(namesOneFood)).min(1).max(30),
+});
+
+export const waterInputSchema = z.object({
+  localDay, millilitres: z.number().int().min(1).max(5_000),
+});
+
+export const nutritionGoalsInputSchema = z.object({
+  waterMl: z.number().int().min(250).max(10_000)
+    .nullable(),
+});
 
 export const settingsPatchSchema = z.object({
   factor: z.number().positive().max(2.5).optional(),
@@ -129,15 +206,77 @@ export const foodListSchema = z.object({ foods: z.array(foodViewSchema) });
 
 export const diaryEntryViewSchema = z.object({
   id,
-  foodId: id,
+  foodId: id.nullable(),
+  ownFoodId: id.nullable(),
   foodName: z.string().nullable(),
   grams: z.number(),
   nutrients: nutrientsSchema,
+  mealSlot: mealSlot.nullable(),
+  eatenAt: z.string().nullable(),
 });
 
 export const diaryListSchema = z.object({
   localDay,
   entries: z.array(diaryEntryViewSchema),
+});
+
+const macroAmountsSchema = z.object({
+  calories: z.number(), protein: z.number(), carbohydrate: z.number(), fat: z.number(),
+});
+
+export const recordedTargetSchema = macroAmountsSchema.extend({ effectiveDay: localDay });
+
+const weightSource = z.enum(['training', 'progress']);
+
+/** One day of the follow-up, with everything the day screen shows (014/FR-005). */
+export const nutritionDaySchema = z.object({
+  localDay,
+  today: localDay,
+  entries: z.array(diaryEntryViewSchema),
+  consumed: macroAmountsSchema,
+  target: recordedTargetSchema.nullable(),
+  left: macroAmountsSchema.nullable(),
+  missing: z.array(z.string()),
+  weight: z.object({ weightKg: z.number(), localDay, source: weightSource }).nullable(),
+  nutrients: z.array(z.object({
+    key: z.string(),
+    unit: z.enum(nutrientUnits),
+    total: z.number(),
+    known: z.number().int(),
+    foods: z.number().int(),
+  })),
+  water: z.object({
+    totalMl: z.number().int(), goalMl: z.number().int().nullable(), lastId: id.nullable(),
+  }),
+  week: z.array(z.object({
+    localDay, calories: z.number().nullable(), targetCalories: z.number().nullable(),
+  })),
+  previous: z.partialRecord(mealSlot, localDay),
+});
+
+export const shelfFoodSchema = z.object({
+  foodId: id.nullable(),
+  ownFoodId: id.nullable(),
+  name: z.string(),
+  brand: z.string().nullable(),
+  category: z.string().nullable(),
+  /** A measured portion; the marked 100 g default of 008/FR-011 is not one. */
+  serving: z.object({ unit: z.enum(['scoop', 'unit']), grams: z.number() }).nullable(),
+  per100: nutrientsSchema,
+});
+
+/** The foods the member picks from when logging (014/FR-011). */
+export const foodShelfSchema = z.object({
+  recent: z.array(z.object({ food: shelfFoodSchema, grams: z.number() })),
+  favorites: z.array(shelfFoodSchema),
+  savedMeals: z.array(z.object({
+    id,
+    name: z.string(),
+    items: z.array(z.object({
+      foodName: z.string(), grams: z.number(), food: shelfFoodSchema.nullable(),
+    })),
+  })),
+  ownFoods: z.array(shelfFoodSchema),
 });
 
 export const settingsViewSchema = z.object({
@@ -161,6 +300,7 @@ export const targetViewSchema = z.object({
   profile: profileViewSchema,
   weightKg: z.number().nullable(),
   weightDay: localDay.nullable(),
+  weightSource: weightSource.nullable(),
   basalRate: z.number().nullable(),
   missing: z.array(z.string()),
   target: z.object({
@@ -190,9 +330,13 @@ export const nutritionExportSchema = z.object({
   diary: z.array(z.object({
     id,
     localDay,
-    foodId: id,
+    foodId: id.nullable(),
+    ownFoodId: id.nullable(),
+    foodName: z.string().nullable(),
     grams: z.number(),
     nutrients: nutrientsSchema,
+    mealSlot: mealSlot.nullable(),
+    eatenAt: z.string().nullable(),
   })),
   settings: settingsViewSchema.nullable(),
   measurements: z.array(z.object({
@@ -200,6 +344,24 @@ export const nutritionExportSchema = z.object({
     values: z.record(z.string(), z.number().nullable()),
     manualBodyFatPercent: z.number().nullable(),
   })),
+  ownFoods: z.array(z.object({
+    id,
+    name: z.string(),
+    brand: z.string().nullable(),
+    portionGrams: z.number(),
+    per100: nutrientsSchema,
+  })),
+  favorites: z.array(z.object({ foodId: id.nullable(), ownFoodId: id.nullable() })),
+  savedMeals: z.array(z.object({
+    id,
+    name: z.string(),
+    items: z.array(z.object({
+      foodId: id.nullable(), ownFoodId: id.nullable(), foodName: z.string(), grams: z.number(),
+    })),
+  })),
+  water: z.array(z.object({ id, localDay, millilitres: z.number().int() })),
+  waterGoalMl: z.number().int().nullable(),
+  targets: z.array(recordedTargetSchema),
 });
 
 // Operator views.
@@ -282,7 +444,19 @@ export const nutritionSitemapSchema = z.object({ entries: z.array(z.string()) })
 
 export const nutritionPaths = {
   memberFoods: '/v1/app/nutrition/foods',
+  memberDay: '/v1/app/nutrition/day',
+  memberShelf: '/v1/app/nutrition/shelf',
+  memberOwnFoods: '/v1/app/nutrition/own-foods',
+  memberOwnFood: '/v1/app/nutrition/own-foods/:id',
+  memberFavorites: '/v1/app/nutrition/favorites',
+  memberSavedMeals: '/v1/app/nutrition/saved-meals',
+  memberSavedMeal: '/v1/app/nutrition/saved-meals/:id',
+  memberWater: '/v1/app/nutrition/water',
+  memberWaterEntry: '/v1/app/nutrition/water/:id',
+  memberGoals: '/v1/app/nutrition/goals',
   memberDiary: '/v1/app/nutrition/diary',
+  memberMeals: '/v1/app/nutrition/diary/meals',
+  memberDiaryCopies: '/v1/app/nutrition/diary/copies',
   memberDiaryEntry: '/v1/app/nutrition/diary/:id',
   memberSharedDiary: '/v1/app/nutrition/shared/:id/diary',
   memberTarget: '/v1/app/nutrition/target',
@@ -333,3 +507,15 @@ export type FoodDraftInput = z.infer<typeof foodDraftSchema>;
 export type FoodPatchInput = z.infer<typeof foodPatchSchema>;
 export type ConfirmFoodFieldInput = z.infer<typeof confirmFoodFieldSchema>;
 export type EstimateInput = z.infer<typeof estimateInputSchema>;
+export type MealSlot = (typeof mealSlots)[number];
+export type DiaryEditInput = z.infer<typeof diaryEditSchema>;
+export type MealLogInput = z.infer<typeof mealLogSchema>;
+export type DiaryCopyInput = z.infer<typeof diaryCopySchema>;
+export type DiaryCopyResult = z.infer<typeof diaryCopyResultSchema>;
+export type OwnFoodInput = z.infer<typeof ownFoodInputSchema>;
+export type FavoriteInput = z.infer<typeof favoriteInputSchema>;
+export type SavedMealInput = z.infer<typeof savedMealInputSchema>;
+export type WaterInput = z.infer<typeof waterInputSchema>;
+export type NutritionDayView = z.infer<typeof nutritionDaySchema>;
+export type FoodShelfView = z.infer<typeof foodShelfSchema>;
+export type ShelfFood = z.infer<typeof shelfFoodSchema>;

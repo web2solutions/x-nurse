@@ -19,6 +19,7 @@ import {
 import { dryRunDatabase } from '@x-nurse/adapters/testing';
 import { describe, expect, it } from 'bun:test';
 import PeptideCards from './peptide-cards.ts';
+import { demoFoodNames } from './nutrition-demo.ts';
 import UsageDemo, { demoOperators, requireSeedStep } from './usage-demo.ts';
 
 const key = `k1:${Buffer.alloc(32, 4).toString('base64')}`;
@@ -46,25 +47,7 @@ const extra: CatalogSnapshotDraft[] = [
   profile: CatalogProfile.blank(),
 }));
 
-const foods = [
-  'Aveia',
-  'Filé de Frango',
-  'Arroz Branco',
-  'Feijão Carioca',
-  'Banana',
-  'Ovo de Galinha',
-  'Peito de Peru',
-  'Batata Doce',
-  'Brócolis',
-  'Iogurte Natural',
-  'Tofu',
-  'Camarão',
-  'Espinafre',
-  'Laranja',
-  'Amendoim',
-  'Ricota',
-  'Cenoura',
-].map((namePt) => ({
+const foods = demoFoodNames.map((namePt) => ({
   sourceId: namePt,
   namePt,
   nameEn: namePt,
@@ -135,7 +118,7 @@ describe('demo accounts (006/FR-023)', () => {
         const env = { HEALTH_FIELD_KEYS: key };
         const first = await new UsageDemo().apply(stocked, null, env);
         expect(first).toMatchObject({
-          skipped: null, accounts: 12, operator: false, items: 108, routines: 12, meals: 1500,
+          skipped: null, accounts: 12, operator: false, items: 108, routines: 12, meals: 4891,
         });
         const withOperator = await new UsageDemo().apply(stocked, stocked, env);
         expect(withOperator).toMatchObject({
@@ -206,7 +189,7 @@ describe('demo accounts (006/FR-023)', () => {
           protocols: 96,
           scheduled: 96,
           routines: 12,
-          meals: 1500,
+          meals: 4891,
           settings: 12,
           operators: 5,
         }]);
@@ -217,6 +200,12 @@ describe('demo accounts (006/FR-023)', () => {
              (SELECT count(*)::int FROM measurements) AS measurements,
              (SELECT count(*)::int FROM weight_records) AS weights,
              (SELECT count(DISTINCT local_day)::int FROM diary_entries) AS diarydays,
+             (SELECT count(*)::int FROM diary_entries
+                WHERE meal_slot IS NULL OR eaten_at IS NULL OR food_name IS NULL) AS unplaced,
+             (SELECT count(*)::int FROM own_foods) AS ownfoods,
+             (SELECT count(*)::int FROM saved_meals) AS savedmeals,
+             (SELECT count(DISTINCT account_id)::int FROM recorded_targets) AS targets,
+             (SELECT count(DISTINCT account_id)::int FROM water_entries) AS water,
              (SELECT count(*)::int FROM programs WHERE source_key = 'demo-seed') AS programs,
              (SELECT count(*)::int FROM inventory_items WHERE state IN ('empty', 'discarded')) AS archived,
              (SELECT count(*)::int FROM inventory_items i WHERE i.state = 'in_use'
@@ -235,7 +224,12 @@ describe('demo accounts (006/FR-023)', () => {
           sets: expect.any(Number),
           measurements: 96,
           weights: 1080,
-          diarydays: 31,
+          diarydays: 82,
+          unplaced: 0,
+          ownfoods: 12,
+          savedmeals: 12,
+          targets: 12,
+          water: 12,
           programs: 2,
           archived: 12,
           lowstock: expect.any(Number),

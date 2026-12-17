@@ -1,36 +1,23 @@
 import type { Sequelize } from 'sequelize';
 import { z } from 'zod';
 import {
-  accountTimeZone,
-  type HealthFieldVault,
-  PostgresDiaryStore,
-  PostgresFoodStore,
   PostgresLaunchStore,
-  PostgresMeasurementStore,
-  PostgresNutritionSettingsStore,
   PostgresPreferencesStore,
-  PostgresProfileStore,
-  PostgresWeightStore,
   withAccount,
-  type DiaryRowRecord,
 } from '@x-nurse/adapters';
 import {
   BackofficeFoodEditor,
-  LogDiaryEntry,
   ManageFoodCatalog,
-  NutritionMember,
   OperatorPermission,
   ShowPublicFood,
   diaryEntryLoggedLine,
   diaryOwnerReadAllowed,
   diaryWriteAllowed,
-  localDayIn,
   measurementSavedLine,
   nutritionNutrientKey,
   type CatalogActor,
   type CatalogWriteResult,
   type Clock,
-  type DiaryEntryStore,
   type EditorWriteResult,
   type Food,
   type FoodEditorPorts,
@@ -45,13 +32,13 @@ import {
   diaryEditSchema,
   diaryLogSchema,
   estimateInputSchema,
+  foodCategories,
   foodDraftSchema,
   foodPatchSchema,
   measurementSaveSchema,
   profileInputSchema,
   settingsPatchSchema,
   type BodyFatResultView,
-  type DiaryEntryView,
   type FoodPatchInput,
   type FoodView,
   type MeasurementSaveInput,
@@ -59,6 +46,8 @@ import {
   type SettingsView,
   type TargetView,
 } from '@x-nurse/contracts';
+import NutritionDayController from './nutrition-day-controller';
+import type NutritionServices from './nutrition-services';
 import {
   addressOf, type ApiRequest, type ApiResponse,
 } from './router';
@@ -75,27 +64,13 @@ const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}
 export type NutritionControllerDeps = {
   sequelize: Sequelize;
   clock: Clock;
-  /** Seals the profile's health fields the nutrition inputs live in (decision 0012). */
-  vault: HealthFieldVault;
+  services: NutritionServices;
   accountOf: (token: string) => string | null;
   operators: OperatorSignIn;
   /** The audit port of the food confirmation write (decision 0019 item 14; XNU-172). */
   saveAudit: FoodEditorPorts['saveAudit'];
   logs: { write(record: Record<string, string>): void };
 };
-
-type NutritionStores = {
-  foods: PostgresFoodStore;
-  diary: PostgresDiaryStore;
-  settings: PostgresNutritionSettingsStore;
-  measurements: PostgresMeasurementStore;
-  profiles: PostgresProfileStore;
-  weights: PostgresWeightStore;
-  preferences: PostgresPreferencesStore;
-  launch: PostgresLaunchStore;
-};
-
-type FoodNameReader = { findById(id: string): Promise<Food | null> };
 
 /**
  * Nutrition routes (008/plan section 5): member routes under /v1/app/nutrition scoped to
@@ -114,18 +89,21 @@ export default class NutritionController {
 
   async foods(request: ApiRequest): Promise<ApiResponse> {
     return this.#member(request, async () => {
-      const found = await this.#stores().foods.search(request.query.get('q') ?? '');
+      const category = request.query.get('category');
+      if (category !== null && !(foodCategories as readonly string[]).includes(category)) {
+        return fail(400, 'validation_failed', ['category']);
+      }
+      const found = await this.#deps.services.foods.search(request.query.get('q') ?? '', category);
       return ok({ foods: found.map(NutritionController.#food) });
     });
   }
 
   async diary(request: ApiRequest): Promise<ApiResponse> {
     return this.#member(request, async (memberId) => {
-      const stores = this.#stores();
-      const day = request.query.get('day') ?? await this.#localDay(memberId);
-      const rows = await stores.diary.listRows(memberId, day);
-      const entries = await NutritionController.#entries(stores.foods.memberReader(), rows);
-      return ok({ localDay: day, entries });
+      const { services } = this.#deps;
+      const day = request.query.get('day') ?? await services.today(memberId);
+      const rows = await services.diary.listRows(memberId, day);
+      return ok({ localDay: day, entries: rows.map(NutritionDayController.entry) });
     });
   }
 
@@ -140,23 +118,18 @@ export default class NutritionController {
       if (!diaryWriteAllowed(memberId, input.data.memberId ?? memberId)) {
         return fail(403, 'denied');
       }
-      const stores = this.#stores();
-      const day = await this.#localDay(memberId);
-      let entryId = '';
-      const diary: DiaryEntryStore = {
-        append: async (entry) => {
-          entryId = await stores.diary.appendRow(entry);
-        },
-        list: (member, dayKey) => stores.diary.list(member, dayKey),
-      };
-      const result = await new LogDiaryEntry(stores.foods.memberReader(), diary, {
-        link: (catalogLink) => stores.foods.linkCatalog(catalogLink),
-      }).log({
+      const { services } = this.#deps;
+      const result = await services.meals.log({
         memberId,
-        localDay: day,
-        foodId: input.data.foodId,
-        quantity: input.data.quantity,
-        unit: input.data.unit,
+        localDay: await services.today(memberId),
+        items: [{
+          foodId: input.data.foodId,
+          ownFoodId: null,
+          quantity: input.data.quantity,
+          unit: input.data.unit,
+          mealSlot: null,
+          eatenAt: null,
+        }],
       });
       if (result.status === 'not_found') {
         return fail(404, 'not_found');
@@ -164,13 +137,9 @@ export default class NutritionController {
       if (result.status === 'refused') {
         return fail(400, 'refused', [result.reason]);
       }
-      this.#deps.logs.write(diaryEntryLoggedLine(entryId));
-      const food = await stores.foods.memberReader().findById(result.entry.foodId);
-      return ok(NutritionController.#entry({
-        id: entryId,
-        entry: result.entry,
-        foodId: result.entry.foodId,
-      }, NutritionController.#foodName(food)), 201);
+      const logged = result.entries[0]!;
+      this.#deps.logs.write(diaryEntryLoggedLine(logged.id));
+      return ok(NutritionDayController.entry(logged), 201);
     });
   }
 
@@ -184,13 +153,15 @@ export default class NutritionController {
       if (!uuidPattern.test(entryId)) {
         return fail(404, 'not_found');
       }
-      const stores = this.#stores();
-      const updated = await stores.diary.updateGrams(memberId, entryId, input.data.grams);
-      if (updated === null) {
-        return fail(404, 'not_found');
-      }
-      const food = await stores.foods.memberReader().findById(updated.foodId);
-      return ok(NutritionController.#entry(updated, NutritionController.#foodName(food)));
+      const { grams, mealSlot, eatenAt } = input.data;
+      const updated = await this.#deps.services.diary.edit(memberId, entryId, {
+        ...(grams === undefined ? {} : { grams }),
+        ...(mealSlot === undefined ? {} : { mealSlot }),
+        ...(eatenAt === undefined ? {} : { eatenAt }),
+      });
+      return updated === null
+        ? fail(404, 'not_found')
+        : ok(NutritionDayController.entry(updated));
     });
   }
 
@@ -200,7 +171,7 @@ export default class NutritionController {
       if (!uuidPattern.test(entryId)) {
         return fail(404, 'not_found');
       }
-      const deleted = await this.#stores().diary.deleteEntry(memberId, entryId);
+      const deleted = await this.#deps.services.diary.deleteEntry(memberId, entryId);
       return deleted ? { status: 204, body: null } : fail(404, 'not_found');
     });
   }
@@ -212,17 +183,14 @@ export default class NutritionController {
       if (!uuidPattern.test(targetId) || !await this.#sameGroup(memberId, targetId)) {
         return fail(403, 'denied');
       }
-      const prefs = await this.#stores().preferences.read(targetId);
+      const prefs = await new PostgresPreferencesStore(this.#deps.sequelize).read(targetId);
       if (!diaryOwnerReadAllowed(prefs?.shareWithOwner ?? false)) {
         return fail(403, 'denied');
       }
-      const day = request.query.get('day') ?? await this.#localDay(targetId);
-      const rows = await this.#stores().diary.sharedRows(targetId, day);
-      const entries = await NutritionController.#entries(
-        this.#stores().foods.memberReader(),
-        rows,
-      );
-      return ok({ localDay: day, entries });
+      const { services } = this.#deps;
+      const day = request.query.get('day') ?? await services.today(targetId);
+      const rows = await services.diary.listRows(targetId, day);
+      return ok({ localDay: day, entries: rows.map(NutritionDayController.entry) });
     });
   }
 
@@ -230,13 +198,14 @@ export default class NutritionController {
 
   async target(request: ApiRequest): Promise<ApiResponse> {
     return this.#member(request, async (memberId) => {
-      const day = await this.#localDay(memberId);
-      const computed = await this.#memberUseCase().target(memberId, day);
+      const day = await this.#deps.services.today(memberId);
+      const computed = await this.#deps.services.member.target(memberId, day);
       const view: TargetView = {
         settings: computed.settings,
         profile: computed.profile,
         weightKg: computed.weightKg,
         weightDay: computed.weightDay,
+        weightSource: computed.weightSource,
         basalRate: computed.basalRate,
         missing: [...computed.missing],
         target: computed.target,
@@ -247,7 +216,7 @@ export default class NutritionController {
 
   async settings(request: ApiRequest): Promise<ApiResponse> {
     return this.#member(request, async (memberId) => {
-      const resolved = await this.#memberUseCase().settings(memberId);
+      const resolved = await this.#deps.services.member.settings(memberId);
       return ok(resolved);
     });
   }
@@ -258,19 +227,23 @@ export default class NutritionController {
       return fail(400, 'validation_failed', NutritionController.#fields(input.error.issues));
     }
     return this.#member(request, async (memberId) => {
-      const result = await this.#memberUseCase().updateSettings(
+      const result = await this.#deps.services.member.updateSettings(
         memberId,
         NutritionController.#settingsPatch(input.data),
       );
-      return result.status === 'ok'
-        ? ok(result.settings)
-        : fail(400, 'refused', [result.reason]);
+      if (result.status !== 'ok') {
+        return fail(400, 'refused', [result.reason]);
+      }
+      // A changed goal applies from today on and never rewrites an earlier day (014/FR-006).
+      const { services } = this.#deps;
+      await services.day.recordTarget(memberId, await services.today(memberId));
+      return ok(result.settings);
     });
   }
 
   async profile(request: ApiRequest): Promise<ApiResponse> {
     return this.#member(request, async (memberId) => ok(
-      await this.#memberUseCase().profile(memberId),
+      await this.#deps.services.member.profile(memberId),
     ));
   }
 
@@ -280,14 +253,14 @@ export default class NutritionController {
       return fail(400, 'validation_failed', NutritionController.#fields(input.error.issues));
     }
     return this.#member(request, async (memberId) => ok(
-      await this.#memberUseCase().saveProfile(memberId, input.data),
+      await this.#deps.services.member.saveProfile(memberId, input.data),
     ));
   }
 
   async measurements(request: ApiRequest): Promise<ApiResponse> {
     return this.#member(request, async (memberId) => {
-      const day = request.query.get('day') ?? await this.#localDay(memberId);
-      return ok(await this.#memberUseCase().measurement(memberId, day));
+      const day = request.query.get('day') ?? await this.#deps.services.today(memberId);
+      return ok(await this.#deps.services.member.measurement(memberId, day));
     });
   }
 
@@ -297,12 +270,12 @@ export default class NutritionController {
       return fail(400, 'validation_failed', NutritionController.#fields(input.error.issues));
     }
     return this.#member(request, async (memberId) => {
-      const day = await this.#localDay(memberId);
+      const day = await this.#deps.services.today(memberId);
       const patch = NutritionController.#measurementPatch(input.data.values);
       const values = input.data.manualBodyFatPercent === undefined
         ? { values: patch }
         : { values: patch, manualBodyFatPercent: input.data.manualBodyFatPercent };
-      const result = await this.#memberUseCase().saveMeasurement(memberId, day, values);
+      const result = await this.#deps.services.member.saveMeasurement(memberId, day, values);
       if (result.status === 'refused') {
         return fail(400, 'validation_failed', [...result.fields]);
       }
@@ -314,8 +287,8 @@ export default class NutritionController {
 
   async bodyFat(request: ApiRequest): Promise<ApiResponse> {
     return this.#member(request, async (memberId) => {
-      const day = await this.#localDay(memberId);
-      const result = await this.#memberUseCase().bodyFat(memberId, day);
+      const day = await this.#deps.services.today(memberId);
+      const result = await this.#deps.services.member.bodyFat(memberId, day);
       const view: { results: BodyFatResultView[] } = result;
       return ok(view);
     });
@@ -323,17 +296,15 @@ export default class NutritionController {
 
   async exportData(request: ApiRequest): Promise<ApiResponse> {
     return this.#member(request, async (memberId) => {
-      const stores = this.#stores();
-      const diary = await stores.diary.exportRows(memberId);
-      const stored = await stores.settings.read(memberId);
-      const measurements = await stores.measurements.exportRows(memberId);
+      const { services } = this.#deps;
+      const diary = await services.diary.exportRows(memberId);
+      const stored = await services.settings.read(memberId);
+      const measurements = await services.measurements.exportRows(memberId);
+      const ownFoods = await services.shelfStore.ownFoods(memberId);
+      const { targets, water } = await services.days.exportRows(memberId);
       return ok({
         diary: diary.map((row) => ({
-          id: row.id,
-          localDay: row.entry.localDay,
-          foodId: row.foodId,
-          grams: row.entry.grams,
-          nutrients: row.entry.snapshot(),
+          ...NutritionDayController.entry(row), localDay: row.entry.localDay,
         })),
         settings: stored === null ? null : NutritionController.#settingsView(stored),
         measurements: measurements.map((row) => ({
@@ -341,17 +312,25 @@ export default class NutritionController {
           values: row.values,
           manualBodyFatPercent: row.manualBodyFatPercent,
         })),
+        ownFoods: ownFoods.map((food) => ({
+          id: food.id,
+          name: food.name,
+          brand: food.brand,
+          portionGrams: food.portionGrams,
+          per100: food.working(),
+        })),
+        favorites: await services.shelfStore.favorites(memberId),
+        savedMeals: await services.shelfStore.savedMeals(memberId),
+        water,
+        waterGoalMl: await services.days.goal(memberId),
+        targets,
       });
     });
   }
 
   async deleteData(request: ApiRequest): Promise<ApiResponse> {
     return this.#member(request, async (memberId) => {
-      const stores = this.#stores();
-      await stores.diary.purge(memberId);
-      await stores.settings.purge(memberId);
-      await stores.measurements.purge(memberId);
-      await stores.profiles.purge(memberId);
+      await this.#deps.services.purge(memberId);
       return { status: 204, body: null };
     });
   }
@@ -360,7 +339,7 @@ export default class NutritionController {
 
   async adminFoods(request: ApiRequest): Promise<ApiResponse> {
     return this.#operator(request, async () => {
-      const foods = await this.#stores().foods.listForBackoffice();
+      const foods = await this.#deps.services.foods.listForBackoffice();
       return ok({ foods: foods.map(NutritionController.#food) });
     });
   }
@@ -514,16 +493,14 @@ export default class NutritionController {
 
   /** Every non-retired food, by name. Once launched, macros need confirmation (008/FR-014). */
   async publicFoods(request: ApiRequest): Promise<ApiResponse> {
-    const { foods: store, launch } = this.#stores();
-    const launched = (await launch.read())?.launched ?? false;
-    const foods = await store.listPublic(request.query.get('q') ?? '', launched);
+    const launched = (await this.#launch().read())?.launched ?? false;
+    const foods = await this.#deps.services.foods.listPublic(request.query.get('q') ?? '', launched);
     return ok({ foods });
   }
 
   async publicFood(request: ApiRequest): Promise<ApiResponse> {
-    const stores = this.#stores();
-    const show = new ShowPublicFood(stores.foods.publicReader(), {
-      isLaunched: async () => (await stores.launch.read())?.launched ?? false,
+    const show = new ShowPublicFood(this.#deps.services.foods.publicReader(), {
+      isLaunched: async () => (await this.#launch().read())?.launched ?? false,
     });
     const model = await show.show(request.params?.id ?? '');
     return model.found ? ok(model) : fail(404, 'not_found');
@@ -531,54 +508,29 @@ export default class NutritionController {
 
   /** The food paths the sitemap may list; empty while the launch switch is off. */
   async publicSitemap(): Promise<ApiResponse> {
-    const launch = await this.#stores().launch.read();
+    const launch = await this.#launch().read();
     if (!launch?.launched) {
       return ok({ entries: [] });
     }
-    const ids = await this.#stores().foods.listedFoodIds();
+    const ids = await this.#deps.services.foods.listedFoodIds();
     return ok({ entries: ids.map((foodId) => `/alimentos/${foodId}`) });
   }
 
   // Wiring helpers.
 
-  #stores(): NutritionStores {
-    const { sequelize } = this.#deps;
-    return {
-      foods: new PostgresFoodStore(sequelize),
-      diary: new PostgresDiaryStore(sequelize),
-      settings: new PostgresNutritionSettingsStore(sequelize),
-      measurements: new PostgresMeasurementStore(sequelize),
-      profiles: new PostgresProfileStore(sequelize, this.#deps.vault, this.#deps.clock),
-      weights: new PostgresWeightStore(sequelize),
-      preferences: new PostgresPreferencesStore(sequelize),
-      launch: new PostgresLaunchStore(sequelize),
-    };
+  #launch(): PostgresLaunchStore {
+    return new PostgresLaunchStore(this.#deps.sequelize);
   }
 
   #catalog(): ManageFoodCatalog {
-    return new ManageFoodCatalog(this.#stores().foods);
+    return new ManageFoodCatalog(this.#deps.services.foods);
   }
 
   #editor(): BackofficeFoodEditor {
-    return new BackofficeFoodEditor(this.#stores().foods, {
+    return new BackofficeFoodEditor(this.#deps.services.foods, {
       saveAudit: this.#deps.saveAudit,
       clock: this.#deps.clock,
     });
-  }
-
-  #memberUseCase(): NutritionMember {
-    const stores = this.#stores();
-    return new NutritionMember({
-      profiles: stores.profiles,
-      settings: stores.settings,
-      measurements: stores.measurements,
-      weights: stores.weights,
-    });
-  }
-
-  async #localDay(memberId: string): Promise<string> {
-    const timeZone = await accountTimeZone(this.#deps.sequelize, memberId);
-    return localDayIn(timeZone)(this.#deps.clock.now());
   }
 
   async #member(
@@ -738,33 +690,6 @@ export default class NutritionController {
       snapshot: props.snapshot as Record<string, number | null>,
       working: props.working as Record<string, number | null>,
     };
-  }
-
-  static #foodName(food: Food | null): string | null {
-    if (food === null) {
-      return null;
-    }
-    return food.namePt ?? food.nameEn;
-  }
-
-  static #entry(record: DiaryRowRecord, foodName: string | null): DiaryEntryView {
-    return {
-      id: record.id,
-      foodId: record.foodId,
-      foodName,
-      grams: record.entry.grams,
-      nutrients: record.entry.snapshot() as Record<string, number | null>,
-    };
-  }
-
-  static async #entries(
-    reader: FoodNameReader,
-    rows: DiaryRowRecord[],
-  ): Promise<DiaryEntryView[]> {
-    return Promise.all(rows.map(async (row) => {
-      const food = await reader.findById(row.foodId);
-      return NutritionController.#entry(row, NutritionController.#foodName(food));
-    }));
   }
 
   static #fields(issues: { path: PropertyKey[] }[]): string[] {

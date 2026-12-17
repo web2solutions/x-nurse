@@ -24,6 +24,9 @@ const entry = {
   foodName: 'Arroz',
   grams: 100,
   nutrients: { calories: 100, protein: 2 },
+  ownFoodId: null,
+  mealSlot: null,
+  eatenAt: null,
 };
 
 const settings = {
@@ -72,7 +75,7 @@ describe('api client nutrition calls (008/T-103)', () => {
       [204, null],
       [200, { localDay: '2026-12-06', entries: [entry] }],
       [200, {
-        settings, profile, weightKg: 80, weightDay: '2026-12-06', basalRate: 1780, missing: [], target: null,
+        settings, profile, weightKg: 80, weightDay: '2026-12-06', weightSource: 'training', basalRate: 1780, missing: [], target: null,
       }],
       [200, settings],
       [200, settings],
@@ -82,7 +85,17 @@ describe('api client nutrition calls (008/T-103)', () => {
       [200, { localDay: '2026-12-06', values: {}, manualBodyFatPercent: null }],
       [200, { localDay: '2026-12-07', values: {}, manualBodyFatPercent: null }],
       [200, { results: [{ formula: 'manual', percent: 18, leanMassKg: null }] }],
-      [200, { diary: [], settings, measurements: [] }],
+      [200, {
+        diary: [],
+        settings,
+        measurements: [],
+        ownFoods: [],
+        favorites: [],
+        savedMeals: [],
+        water: [],
+        waterGoalMl: null,
+        targets: [],
+      }],
       [204, null],
     ]);
 
@@ -90,7 +103,7 @@ describe('api client nutrition calls (008/T-103)', () => {
     expect((await api.nutritionDiary('tok'))[0]).toEqual(entry);
     expect(await api.nutritionDiary('tok', '2026-12-07')).toEqual([]);
     expect(await api.logDiaryEntry('tok', { foodId: 'f1', quantity: 100, unit: 'g' })).toEqual(entry);
-    expect(await api.editDiaryEntry('tok', 'e1', 50)).toEqual(entry);
+    expect(await api.editDiaryEntry('tok', 'e1', { grams: 50 })).toEqual(entry);
     await api.deleteDiaryEntry('tok', 'e1');
     expect(await api.nutritionSharedDiary('tok', 'm2', '2026-12-06')).toEqual([entry]);
     expect((await api.nutritionTarget('tok')).basalRate).toBe(1780);
@@ -125,6 +138,91 @@ describe('api client nutrition calls (008/T-103)', () => {
     expect(calls[13]!.url).toBe('http://api.test/v1/app/nutrition/measurements?day=2026-12-06');
     expect(calls[14]!.method).toBe('PUT');
     expect(calls[17]!.method).toBe('DELETE');
+  });
+
+  it('sends the member token to the day, meal, shelf, and water routes (014)', async () => {
+    const amounts = {
+      calories: 0, protein: 0, carbohydrate: 0, fat: 0,
+    };
+    const day = {
+      localDay: '2026-12-17',
+      today: '2026-12-17',
+      entries: [entry],
+      consumed: amounts,
+      target: null,
+      left: null,
+      missing: ['weight'],
+      weight: null,
+      nutrients: [],
+      water: { totalMl: 0, goalMl: null, lastId: null },
+      week: [],
+      previous: { lunch: '2026-12-16' },
+    };
+    const own = {
+      foodId: null, ownFoodId: 'o1', name: 'Barra', brand: null, category: null, serving: null, per100: {},
+    };
+    const { api, calls } = client([
+      [200, { foods: [] }],
+      [200, day],
+      [200, day],
+      [201, { localDay: '2026-12-17', entries: [entry] }],
+      [201, { logged: 2, skipped: ['Barra'] }],
+      [200, {
+        recent: [], favorites: [own], savedMeals: [], ownFoods: [own],
+      }],
+      [201, own],
+      [200, own],
+      ...Array.from({ length: 7 }, (): [number, unknown] => [204, null]),
+    ]);
+    const label = {
+      name: 'Barra',
+      brand: null,
+      portionGrams: 40,
+      values: {
+        ...amounts, fiber: null, sodium: null, calcium: null,
+      },
+    };
+    await api.nutritionFoods('tok', 'a', 'Grãos');
+    expect((await api.nutritionDay('tok')).previous.lunch).toBe('2026-12-16');
+    await api.nutritionDay('tok', '2026-12-16');
+    expect(await api.logMeal('tok', {
+      localDay: '2026-12-17', mealSlot: 'lunch', eatenAt: null, items: [],
+    })).toEqual([entry]);
+    expect((await api.copyDiary('tok', {
+      fromDay: '2026-12-16', toDay: '2026-12-17', mealSlot: null,
+    })).skipped).toEqual(['Barra']);
+    expect((await api.foodShelf('tok')).favorites).toEqual([own]);
+    expect(await api.saveOwnFood('tok', label)).toEqual(own);
+    await api.saveOwnFood('tok', label, 'o1');
+    await api.deleteOwnFood('tok', 'o1');
+    await api.setFavoriteFood('tok', { foodId: 'f1', ownFoodId: null, favorite: true });
+    await api.saveMeal('tok', { name: 'Almoço', items: [] });
+    await api.deleteSavedMeal('tok', 's1');
+    await api.addWater('tok', { localDay: '2026-12-17', millilitres: 250 });
+    await api.removeWater('tok', 'w1');
+    await api.setWaterGoal('tok', 2500);
+
+    expect(calls.map(({ method, url }) => (
+      `${method} ${decodeURIComponent(url.replace('http://api.test/v1/app/nutrition/', ''))}`
+    ))).toEqual([
+      'GET foods?q=a&category=Grãos',
+      'GET day',
+      'GET day?day=2026-12-16',
+      'POST diary/meals',
+      'POST diary/copies',
+      'GET shelf',
+      'POST own-foods',
+      'PUT own-foods/o1',
+      'DELETE own-foods/o1',
+      'PUT favorites',
+      'POST saved-meals',
+      'DELETE saved-meals/s1',
+      'POST water',
+      'DELETE water/w1',
+      'PUT goals',
+    ]);
+    expect(calls.every((call) => call.auth === 'Bearer tok')).toBe(true);
+    expect(calls.at(-1)!.body).toEqual({ waterMl: 2500 });
   });
 
   it('sends the operator token to the admin food routes', async () => {
