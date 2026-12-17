@@ -3,7 +3,7 @@ import {
   expect, test, type APIRequestContext,
 } from '@playwright/test';
 import { origins } from './origins';
-import { createOperator, operatorPassword, signUpCustomer } from './support';
+import { operatorSession, signUpCustomer } from './support';
 
 // 001/FR-036 + AC-036.1 (T-023, T-123): a published news item has a title, date, source,
 // summary, and destination, and only those fields. The public feed exists and the same feed
@@ -15,13 +15,10 @@ const { api, site } = origins;
 
 type EditorAuth = { headers: { authorization: string } };
 
+// XNU-181: one cached operator session per worker keeps the suite inside the operator_sign_in
+// address budget (see support.ts).
 async function editorToken(request: APIRequestContext): Promise<EditorAuth> {
-  const email = createOperator('catalog editor');
-  const signIn = await request.post(`${api}/v1/admin/auth/sign-in`, {
-    data: { email, password: operatorPassword },
-  });
-  const { token } = await signIn.json() as { token: string };
-  return { headers: { authorization: `Bearer ${token}` } };
+  return { headers: await operatorSession(request, 'catalog editor') };
 }
 
 async function saveAndPublish(
