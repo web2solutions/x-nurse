@@ -165,6 +165,9 @@ describe('catalog on Postgres (XNU-80, 003/FR-005..FR-008, 005/FR-019, FR-023)',
       sequence: 'Trp-Ala',
       mechanism: 'Acts on receptors.',
       hasStructure: false,
+      hasChemistry: false,
+      hasTrial: false,
+      drawsStructure: false,
     });
     expect((await store.publicView().publishedProduct('guide-read'))).not.toHaveProperty('searchIndex');
     expect((await catalog.update(editor, created.value.id, {

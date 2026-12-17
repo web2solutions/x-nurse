@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import MolecularStructure from './molecular-structure';
+import MolecularStructure, { structureDraws } from './molecular-structure';
 
 const sdf = `Example\n calculated\n\n  3  2  0  0  0  0            999 V2000
     0.0000    0.0000    0.0000 O   0  0
@@ -107,5 +107,13 @@ describe('published PDB coordinates', () => {
     expect(() => MolecularStructure.read('END\n')).toThrow('O registro PDB não tem átomos legíveis.');
     expect(() => MolecularStructure.read('')).toThrow('Estrutura SDF ausente, incompleta ou incompatível.');
     expect(MolecularStructure.read(sdf).atoms).toHaveLength(3);
+  });
+
+  it('opens a canvas only when the model has more than one bond', () => {
+    const line = 'ATOM      1  N   PRO A   2      29.114  58.211  59.211  1.00 21.97           N  ';
+    expect(structureDraws(sdf)).toBe(true);
+    expect(structureDraws(`${line}\nEND`)).toBe(false);
+    expect(structureDraws('')).toBe(false);
+    expect(structureDraws('not a model')).toBe(false);
   });
 });

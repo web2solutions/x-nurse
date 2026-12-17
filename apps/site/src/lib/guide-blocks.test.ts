@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'bun:test';
-import { cycleSpan, guideBlocks, guideKindLabel } from './guide-blocks';
+import {
+  compoundSections, cycleSpan, guideBlocks, guideKindLabel,
+} from './guide-blocks';
 
 const empty = {
   halfLife: null,
@@ -58,5 +60,49 @@ describe('guide blocks', () => {
     expect(cycleSpan(8, 4)).toBe('');
     expect(cycleSpan(6, 6)).toBe('6 semanas');
     expect(cycleSpan(null, 6)).toBe('');
+  });
+
+  it('reads an oral steroid, a stacked SARM, an oral supply and Proviron as a compound card', () => {
+    const oral = {
+      type: 'steroid' as const,
+      evidenceGrade: null,
+      safetyGrade: null,
+      hasSequence: false,
+      hasProtocolTiers: false,
+      reconstitutionRows: 0,
+      hasSyringe: false,
+      draws: false,
+      titrationSteps: 0,
+      onsetSteps: 0,
+      rangeRows: 0,
+    };
+    const closed = {
+      compound: true,
+      wizard: false,
+      grades: false,
+      canvas: false,
+      simulator: false,
+      ranges: false,
+    };
+    expect(compoundSections(oral)).toEqual(closed);
+    expect(compoundSections({ ...oral, type: 'SARM' }).compound).toBe(true);
+    expect(compoundSections({ ...oral, type: 'supply' })).toEqual(closed);
+    expect(compoundSections({ ...oral, draws: false }).canvas).toBe(false);
+    expect(compoundSections({
+      ...oral,
+      type: 'supply',
+      evidenceGrade: 'A',
+      hasSequence: true,
+      hasProtocolTiers: true,
+      draws: true,
+    }).compound).toBe(false);
+    const opened = compoundSections({
+      ...oral, reconstitutionRows: 1, draws: true, titrationSteps: 2, rangeRows: 1,
+    });
+    expect(opened.wizard).toBe(true);
+    expect(opened.canvas).toBe(true);
+    expect(opened.simulator).toBe(true);
+    expect(opened.ranges).toBe(true);
+    expect(compoundSections({ ...oral, type: 'peptide' }).compound).toBe(false);
   });
 });

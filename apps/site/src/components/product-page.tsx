@@ -7,7 +7,7 @@ import {
 import {
   Badge, BlendMoleculeTabs, buttonVariants, cn, GuideDisclosure, GuideQuestions,
   GuideStepper, GuideText, MolecularExplorer, PublishedRows,
-  PublishedText,
+  PublishedText, structureDraws,
 } from '@x-nurse/ui';
 import {
   AlignmentCard, BenefitsExplorer, BlendPicker, ComboNetwork, CyclePlanner,
@@ -24,9 +24,12 @@ import { guideInsights } from '../lib/guide-insights';
 import {
   catalog, categoryName, localText, productHref, type Product,
 } from '../lib/catalog';
-import { guideBlocks, guideKindLabel, type GuideBlocks } from '../lib/guide-blocks';
+import {
+  compoundReading, compoundSections, guideBlocks, guideKindLabel, type GuideBlocks,
+} from '../lib/guide-blocks';
 import { vialOptionsMg } from '../lib/vial-options';
 import { ApplicationWizard } from './application-wizard';
+import { CompoundDossier } from './compound-dossier';
 import { hasWorld } from '../lib/domain-guides';
 import { SheetHero } from './guides/guide-frame';
 import { SheetOpening } from './guides/sheet-opening';
@@ -342,6 +345,41 @@ function PublishedRanges({ blocks }: { blocks: GuideBlocks }) {
   );
 }
 
+const DOSE_NOTICE = 'não é prescrição, não é oferta de dose e não substitui avaliação profissional';
+
+function withoutDoseNotice(content: string): string {
+  return publishedSentences(PublishedText.plain(content))
+    .filter((sentence) => (
+      sentence.replace(/[.!?]+$/u, '').trim().toLocaleLowerCase('pt-BR') !== DOSE_NOTICE
+    ))
+    .join(' ');
+}
+
+function CompoundStacks({ cycles }: {
+  cycles: {
+    label: string; weeksMin: number | null; weeksMax: number | null; dose: string | null;
+  }[];
+}) {
+  if (!cycles.length) return null;
+  return (
+    <ul className="mb-3 divide-y divide-border border-y border-border" data-testid="compound-stacks">
+      {cycles.map((option, index) => {
+        const weeks = option.weeksMin !== null && option.weeksMax !== null
+          ? `${option.weeksMin}–${option.weeksMax} sem`
+          : '';
+        const same = option.weeksMin !== null && option.weeksMin === option.weeksMax;
+        const span = same ? `${option.weeksMin} sem` : weeks;
+        return (
+          <li key={`${option.label}-${span}-${option.dose ?? ''}-${index}`} className="py-2 text-sm">
+            <p className="font-semibold">{option.label}</p>
+            <p className="text-muted">{[option.dose, span].filter(Boolean).join(' · ')}</p>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 function PublishedCycle({ blocks }: { blocks: GuideBlocks }) {
   if (!blocks.cycle) return null;
   return (
@@ -396,13 +434,22 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
   const summary = localText(p.texts, 'summary') || view.text('summary');
   const description = localText(p.texts, 'description') || view.text('description');
   const summaryDetails = !!summary && GuideView.short(summary) !== summary;
+  const sequence = view.scalar('aminoAcidSequence');
+  const compound = compoundReading({
+    type: p.type,
+    evidenceGrade: p.facts.evidenceGrade,
+    hasSequence: sequence !== '',
+    hasProtocolTiers: (view.guide?.protocolTiers?.length ?? 0) > 0,
+  });
   const overviewSeen = new Set<string>(!summaryDetails && summary
     ? [PublishedText.identity(summary)] : []);
   const overview = [
     ...(summaryDetails ? [{ title: 'Resumo completo', content: summary }] : []),
     ...(view.recordText('summary') && view.recordText('summary') !== summary
       ? [{ title: 'Resumo do registro', content: view.recordText('summary') }] : []),
-  ].filter(({ content }) => {
+  ].map((topic) => (
+    compound ? { ...topic, content: withoutDoseNotice(topic.content) } : topic
+  )).filter(({ content }) => {
     if (!PublishedText.plain(content)) return false;
     const key = PublishedText.identity(content);
     if (!key || overviewSeen.has(key)) return false;
@@ -411,7 +458,6 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
   });
   const hasOverview = overview.length > 0;
   const structure = view.scalar('moleculeStructure');
-  const sequence = view.scalar('aminoAcidSequence');
   const blendComponents = view.guide?.blendComponents ?? [];
   const blendSources = blendComponents.length > 1
     ? await Promise.all(blendComponents.map(async (component) => {
@@ -506,7 +552,6 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
     ),
     hasSubcutaneousTier: GuideModel.peptideCycleTier(shownTiers, 0) !== null,
   });
-  const openRanges = blocks.showRanges;
   const openCycle = blocks.showCycle;
   const firstPerDay = tiers.map((tier) => GuideModel.perDay(tier.frequency))
     .find((value) => value !== null) ?? null;
@@ -587,7 +632,8 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
   const vialPresentation = p.facts.vialSize?.match(/^(\d+(?:[.,]\d+)?)\s*mg$/iu);
   const vialMg = vialPresentation ? Number(vialPresentation[1].replace(',', '.')) : undefined;
   const hasEvidence = !!(p.facts.evidenceGrade || p.facts.safetyGrade
-    || p.facts.regulatoryStatus || safety.length || view.scalar('evidenceNote'));
+    || p.facts.regulatoryStatus || safety.length
+    || (!compound && view.scalar('evidenceNote')));
   const hasStorage = !!(keptNote || sealed || afterMix || temperature);
   const syringe = view.guide?.syringe;
   const factRoute = p.facts.primaryRoute || '';
@@ -611,11 +657,28 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
   const allowMap = hasSyringeRoute || (
     !namedNonInjection && /agulha|abd[oô]men|coxa|gl[uú]teo|flanco|bra[cç]o/iu.test(technique)
   );
-  const showWizard = Boolean(
+  const sections = compoundSections({
+    type: p.type,
+    evidenceGrade: p.facts.evidenceGrade,
+    safetyGrade: p.facts.safetyGrade,
+    hasSequence: sequence !== '',
+    hasProtocolTiers: (view.guide?.protocolTiers?.length ?? 0) > 0,
+    reconstitutionRows: view.guide?.reconstitution?.length ?? 0,
+    hasSyringe: Boolean(syringe),
+    draws: structureDraws(structure),
+    titrationSteps: ins?.titration.length ?? 0,
+    onsetSteps: ins?.onset.length ?? 0,
+    rangeRows: tiers.length + objectives.length + stages.length + extraRows.length
+      + (protocolLine ? 1 : 0),
+  });
+  const peptideWizard = Boolean(
     hasStorage || view.text('importantNotes') || materials.length || view.text('requiredMaterials')
     || preparation || technique || p.facts.commonDose || vials.length
     || view.guide?.reconstitution?.length || syringe,
   );
+  const showWizard = sections.compound ? sections.wizard : peptideWizard;
+  const openRanges = sections.compound ? sections.ranges : blocks.showRanges;
+  const compoundPage = sections.compound;
   const moleculeStatus = view.scalar('moleculeStatus');
   const statusLabel = ({
     verified: 'Verificado', generated: 'Gerado', calculated: 'Calculado',
@@ -652,7 +715,7 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
     ...identityRow('Concentração descrita', view.scalar('concentration'), { phrase: true, wide: true }),
   ];
   const links = [
-    [hasOverview ? 'visao-geral' : '', 'Visão geral'], [blendBoard || structure || identity.length || sequence ? 'estrutura' : '', 'Molécula'],
+    [compoundPage ? 'ficha' : '', 'Ficha'], [!compoundPage && hasOverview ? 'visao-geral' : '', 'Visão geral'], [blendBoard || (structure && sections.canvas) || identity.length || (!sections.compound && sequence) ? 'estrutura' : '', 'Molécula'],
     [has.body ? 'no-organismo' : '', 'No organismo'],
     [hasEvidence || hasBoard || has.safety ? 'evidencia' : '', 'Evidência e segurança'],
     [showWizard ? 'passo-1' : '', 'Antes de começar'], [showWizard ? 'passo-2' : '', 'Preparo'],
@@ -665,11 +728,14 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
     ['citacoes', 'Citações'], [related.length ? 'relacionados' : '', 'Na mesma categoria'],
   ].filter(([id]) => id).map(([id, label]) => ({ id, label }));
   const jsonLd = {
-    '@context': 'https://schema.org', '@type': 'Drug', name: p.name, description: summary,
+    '@context': 'https://schema.org',
+    '@type': 'Drug',
+    name: p.name,
+    description: compoundPage ? (p.profile.productClass || p.name) : summary,
   };
   const openingPhase = GuideModel.citedPhase(tiers, p.facts.commonDose ?? '');
   const openingVial = isBlend ? 0 : (vials[0] ?? vialMg ?? 0);
-  return <GuideSyncProvider initialPhase={openingPhase} initialVialMg={openingVial} initialWaterMl={2} initialDoseMcg={defaultDose ?? 0} publishedVialMg={isBlend ? null : (vialMg ?? null)} publishedWaterMl={waterMl}><main className="guide-page mx-auto w-full max-w-[1360px] px-4 py-7 lg:px-8" data-design="public-product">
+  return <GuideSyncProvider initialPhase={openingPhase} initialVialMg={sections.compound ? 0 : openingVial} initialWaterMl={sections.compound ? 0 : 2} initialDoseMcg={defaultDose ?? 0} publishedVialMg={isBlend || sections.compound ? null : (vialMg ?? null)} publishedWaterMl={sections.compound ? null : waterMl}><main className="guide-page mx-auto w-full max-w-[1360px] px-4 py-7 lg:px-8" data-design="public-product">
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</gu, '\\u003c') }} />
     <nav aria-label="Trilha" className="mb-7 flex flex-wrap items-center gap-2 text-xs text-muted"><Link href={back[0]} className="inline-flex min-h-8 items-center gap-2 hover:text-foreground"><ArrowLeft className="size-3.5" aria-hidden />{back[1]}</Link><span aria-hidden>/</span><span>{categoryName(categories, p.categoryId)}</span><span aria-hidden>/</span><span className="text-foreground">{p.name}</span></nav>
     <SheetHero
@@ -690,7 +756,7 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
           afterText={afterMix}
         />
       <div className="rounded-2xl border border-accent/20 bg-background/50 p-4">
-        {!isBlend ? <HeroPrep vials={vials} /> : null}
+        {!isBlend && !sections.compound ? <HeroPrep vials={vials} /> : null}
         <a href={`${APP_URL}/estoque?adicionar=${encodeURIComponent(p.slug)}`} className={cn(buttonVariants({ size: 'lg' }), 'mt-3 w-full whitespace-normal text-center')}><Plus className="size-4 shrink-0" aria-hidden />Adicionar ao meu estoque</a><p className="mt-2 text-center text-xs text-muted">Seu estoque fica na área do cliente.</p>
         <div className="mt-4 flex flex-wrap items-center justify-center gap-2 border-t border-border pt-4">
           <CompareToggle scope={p.type} slug={p.slug} name={p.name} />
@@ -713,15 +779,37 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
         <div className="mt-4"><ReviewMeta reviewedAt={view.scalar('reviewedAt')} difficulty="" ceiling="" /></div>
     </SheetHero>
     <ShareBar title={p.name} dock />
-    <p className="my-4 flex items-start gap-2 text-xs leading-relaxed text-muted"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />Conteúdo informativo. Não é recomendação de uso nem substitui uma avaliação profissional.</p>
+    {sections.compound ? null : <p className="my-4 flex items-start gap-2 text-xs leading-relaxed text-muted"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />Conteúdo informativo. Não é recomendação de uso nem substitui uma avaliação profissional.</p>}
     <GuideNav links={links} />
     <div className="space-y-5 py-6">
-      {hasOverview ? <GuideSection id="visao-geral" eyebrow="Entenda primeiro" title={`O que é ${p.name}`}><PublishedProse topics={overview} /></GuideSection> : null}
+      {compoundPage ? (
+        <CompoundDossier
+          type={p.type}
+          productClass={p.profile.productClass}
+          route={routeLabel}
+          frequency={view.scalar('frequencyPt') || p.profile.doseFrequency || ''}
+          halfLife={p.facts.halfLife ?? ''}
+          cycleMinWeeks={p.profile.cycleMinWeeks}
+          cycleMaxWeeks={p.profile.cycleMaxWeeks}
+          maxEfficacyWeeks={p.profile.maxEfficacyWeeks}
+          weeklyDecayFactor={p.profile.weeklyDecayFactor}
+          pctRequired={p.profile.pctRequired}
+          ancillaryRequired={p.profile.ancillaryRequired}
+          leanMassMaleLb={p.profile.leanMassGainPerWeekMaleLb}
+          leanMassFemaleLb={p.profile.leanMassGainPerWeekFemaleLb}
+          fatLossMaleLb={p.profile.fatLossPerWeekMaleLb}
+          fatLossFemaleLb={p.profile.fatLossPerWeekFemaleLb}
+          trialCount={ins?.trials.length ?? 0}
+          trialsWithArms={ins?.trials.filter((trial) => trial.arms.length > 0).length ?? 0}
+          classification={ins?.classification ?? null}
+        />
+      ) : null}
+      {!compoundPage && hasOverview ? <GuideSection id="visao-geral" eyebrow="Entenda primeiro" title={`O que é ${p.name}`}><PublishedProse topics={overview} /></GuideSection> : null}
       {ins && has.body ? <GuideSection id="no-organismo" eyebrow="Farmacologia" title="No organismo e perfil de efeito"><div className="guide-fill-2 items-start !gap-5"><PkRail pk={ins.pk} /><EffectProfile effects={ins.effects} /></div></GuideSection> : null}
-      {blendBoard || structure || identity.length || sequence ? <GuideSection id="estrutura" eyebrow="Por dentro da molécula" title={hasModel ? 'Uma estrutura para explorar' : 'Identidade química'}>{blendBoard ? <BlendMoleculeTabs tabs={moleculeBoard} /> : null}{!blendBoard && structure ? <div className="guide-workspace rounded-xl border border-border bg-card p-3"><MolecularExplorer name={p.name} origin={view.scalar('moleculeSource')} structure={structure} sequence={sequence} calculated={/generated|calculated|comput/iu.test(view.scalar('moleculeSource'))} /></div> : null}{!blendBoard && !structure && sequence ? <div className="guide-panel mb-4"><h3 className="mb-3 text-sm font-semibold">Sequência de aminoácidos</h3><SequenceBeads sequence={sequence} label="Contas da sequência" /><p className="mt-4 break-words font-mono text-sm">{sequence}</p></div> : null}
+      {blendBoard || (structure && sections.canvas) || identity.length || (!sections.compound && sequence) ? <GuideSection id="estrutura" eyebrow="Por dentro da molécula" title={hasModel && sections.canvas ? 'Uma estrutura para explorar' : 'Identidade química'}>{blendBoard ? <BlendMoleculeTabs tabs={moleculeBoard} /> : null}{!blendBoard && structure && sections.canvas ? <div className="guide-workspace rounded-xl border border-border bg-card p-3"><MolecularExplorer name={p.name} origin={view.scalar('moleculeSource')} structure={structure} sequence={sequence} calculated={/generated|calculated|comput/iu.test(view.scalar('moleculeSource'))} /></div> : null}{!sections.compound && !blendBoard && !structure && sequence ? <div className="guide-panel mb-4"><h3 className="mb-3 text-sm font-semibold">Sequência de aminoácidos</h3><SequenceBeads sequence={sequence} label="Contas da sequência" /><p className="mt-4 break-words font-mono text-sm">{sequence}</p></div> : null}
         {identity.length ? <TechDetails rows={identity} /> : null}
       </GuideSection> : null}
-      {hasEvidence || hasBoard || has.safety ? <GuideSection id="evidencia" eyebrow="Antes de qualquer decisão" title="Evidência e segurança">{ins && has.safety ? <div className="guide-fill-2 mb-5 items-start !gap-5"><IncidenceChart sideEffects={ins.sideEffects} /><RiskTiers sideEffects={ins.sideEffects} mistakes={ins.mistakes} /></div> : null}<div className="mb-3 grid items-start gap-x-6 gap-y-2 md:grid-cols-3"><GradeLadder title="Evidência" grade={p.facts.evidenceGrade} kind="evidence" /><GradeLadder title="Segurança" grade={p.facts.safetyGrade} kind="safety" /><AlignmentCard alignment={view.scalar('scienceAlignment')} consensus={view.text('consensus')} communityTiers={tiers.filter((tier) => tier.community).length} studiedTiers={tiers.filter((tier) => tier.source && !tier.community).length} /></div>{view.scalar('evidenceNote') ? <p className="mb-5 border-l-2 border-accent pl-4 text-sm leading-relaxed text-muted">{view.scalar('evidenceNote')}</p> : null}{hasBoard ? <div className="mb-5"><SafetyBoard contraindications={board.contraindications} risks={board.risks} interactions={board.interactions} /></div> : null}<Topics topics={safety} open /></GuideSection> : null}
+      {hasEvidence || hasBoard || has.safety ? <GuideSection id="evidencia" eyebrow="Antes de qualquer decisão" title="Evidência e segurança">{ins && has.safety ? <div className="guide-fill-2 mb-5 items-start !gap-5"><IncidenceChart sideEffects={ins.sideEffects} /><RiskTiers sideEffects={ins.sideEffects} mistakes={ins.mistakes} /></div> : null}{sections.grades ? <div className="mb-3 grid items-start gap-x-6 gap-y-2 md:grid-cols-3"><GradeLadder title="Evidência" grade={p.facts.evidenceGrade} kind="evidence" /><GradeLadder title="Segurança" grade={p.facts.safetyGrade} kind="safety" /><AlignmentCard alignment={view.scalar('scienceAlignment')} consensus={view.text('consensus')} communityTiers={tiers.filter((tier) => tier.community).length} studiedTiers={tiers.filter((tier) => tier.source && !tier.community).length} /></div> : null}{!compoundPage && view.scalar('evidenceNote') ? <p className="mb-5 border-l-2 border-accent pl-4 text-sm leading-relaxed text-muted">{view.scalar('evidenceNote')}</p> : null}{hasBoard ? <div className="mb-5"><SafetyBoard contraindications={board.contraindications} risks={board.risks} interactions={board.interactions} /></div> : null}<Topics topics={safety} open /></GuideSection> : null}
       {showWizard ? <ApplicationWizard
         caption={vialCopy.caption}
         aside={vialCopy.aside}
@@ -751,7 +839,7 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
         syringe={syringe ?? null}
       /> : null}
       {openRanges ? <GuideSection id="faixas" eyebrow="Registros informativos" title="Faixas, frequência e contexto" subtitle="São descrições do catálogo. Elas não determinam uma dose para você."><PublishedRanges blocks={blocks} /><UsageBoard cards={recordCards.cards} notes={recordCards.notes} stages={stages} objectives={objectives} phaseAt={phaseAt} />{ins && has.protocol && !stages.length ? <div className="mb-5"><ProtocolStudio insights={ins} /></div> : null}{tiers.length ? <div className="mb-4"><DoseMatrix tiers={tiers} phrase={weeklyPhrase} vialMg={isBlend ? null : vialMg ?? null} vialOptions={isBlend ? [] : vials} /></div> : null}{!boardDraws && shownTiers.length + (shownTiers === tiers ? objectives.length : 0) > 1 ? <div className="mb-4"><DoseSpectrum tiers={shownTiers} objectives={shownTiers === tiers ? objectives : []} ceiling={view.scalar('doseCeiling')} /></div> : null}{extraRows.length ? <div className="mb-4"><PublishedRows rows={extraRows} title="Faixas descritas" /></div> : null}{routes.length ? <div className="mb-4"><RouteMatrix routes={routes} /></div> : null}{protocolLine ? <div className="mt-3"><SentenceRead text={protocolLine} label="Protocolo descrito" /></div> : null}</GuideSection> : null}
-      {openCycle ? <GuideSection id="ciclo" eyebrow="Tempo e acompanhamento" title="Ciclo e expectativas descritas" subtitle="O registro descreve um contexto. Ele não prevê sua resposta individual."><PublishedCycle blocks={blocks} />{ins && has.cycle ? <div className="mb-5"><CycleSimulator insights={ins} /></div> : null}{rhythms.length ? <div className="mb-3"><CycleStrip rhythms={rhythms} /></div> : null}{view.text('cycleInfo') && !ins?.cycles.length ? <div className="mb-3"><SentenceRead text={PublishedText.plain(view.text('cycleInfo'))} label="Ciclo descrito" /></div> : null}<div className="grid items-start gap-3 lg:grid-cols-2">{blocks.showPlanner ? <CyclePlanner subcutaneous name={p.name} tiers={shownTiers} rhythms={rhythms} vialMg={isBlend ? null : vialMg ?? null} appHref={`${APP_URL}/agenda`} /> : null}{halfLifeHours && firstPerDay ? <div><LevelsChart halfLifeHours={halfLifeHours} halfLifeText={p.facts.halfLife ?? ''} intervalHours={24 / firstPerDay} /></div> : null}</div>{expectationStages.length ? <div className="mt-3"><EffectsTimeline stages={expectationStages} title="O que o registro descreve ao longo do tempo" /></div> : null}{timelineStages.length ? <div className="mt-3"><EffectsTimeline stages={timelineStages} title="Linha do tempo do protocolo" /></div> : null}{timeline && !expectationStages.length && !timelineStages.length ? <div className="mt-3"><GuideStepper label="Linha do tempo do registro" content={timeline} illustration={<Clock className="size-8 text-accent" strokeWidth={1.5} />} /></div> : null}</GuideSection> : null}
+      {openCycle ? <GuideSection id="ciclo" eyebrow="Tempo e acompanhamento" title="Ciclo e expectativas descritas" subtitle="O registro descreve um contexto. Ele não prevê sua resposta individual.">{compoundPage ? null : <PublishedCycle blocks={blocks} />}{sections.compound && ins ? <CompoundStacks cycles={ins.cycles} /> : null}{ins && has.cycle && sections.simulator ? <div className="mb-5"><CycleSimulator insights={ins} /></div> : null}{rhythms.length ? <div className="mb-3"><CycleStrip rhythms={rhythms} /></div> : null}{!sections.compound && view.text('cycleInfo') && !ins?.cycles.length ? <div className="mb-3"><SentenceRead text={PublishedText.plain(view.text('cycleInfo'))} label="Ciclo descrito" /></div> : null}<div className="grid items-start gap-3 lg:grid-cols-2">{blocks.showPlanner ? <CyclePlanner subcutaneous name={p.name} tiers={shownTiers} rhythms={rhythms} vialMg={isBlend ? null : vialMg ?? null} appHref={`${APP_URL}/agenda`} /> : null}{halfLifeHours && firstPerDay ? <div><LevelsChart halfLifeHours={halfLifeHours} halfLifeText={p.facts.halfLife ?? ''} intervalHours={24 / firstPerDay} /></div> : null}</div>{!sections.compound && expectationStages.length ? <div className="mt-3"><EffectsTimeline stages={expectationStages} title="O que o registro descreve ao longo do tempo" /></div> : null}{!sections.compound && timelineStages.length ? <div className="mt-3"><EffectsTimeline stages={timelineStages} title="Linha do tempo do protocolo" /></div> : null}{!sections.compound && timeline && !expectationStages.length && !timelineStages.length ? <div className="mt-3"><GuideStepper label="Linha do tempo do registro" content={timeline} illustration={<Clock className="size-8 text-accent" strokeWidth={1.5} />} /></div> : null}</GuideSection> : null}
       {ins?.projection ? <GuideSection id="resultados" eyebrow="Resultados publicados" title="Antes e depois"><ResultProjector projection={ins.projection} /></GuideSection> : null}
       {hasResearch || has.research ? <GuideSection id="pesquisa" eyebrow="Pesquisa e mecanismo" title="O que está sendo investigado">{ins && has.research ? <div className="guide-fill-2 mb-5 items-start !gap-5"><PathwayFlow pathway={ins.pathway} /><TrialExplorer trials={ins.trials} /></div> : null}{mechanism ? <div className="mb-3"><h3 className="mb-3 text-sm font-semibold">Como é investigado</h3><TermChain text={mechanism} /></div> : null}{benefits.length ? <div className="mb-5"><h3 className="mb-3 text-sm font-semibold">Efeitos descritos</h3><BenefitsExplorer items={benefits} /></div> : null}<PublishedProse topics={research} /></GuideSection> : null}
       {context.length || foodText ? <GuideSection id="contexto" eyebrow="Contexto de leitura" title="Interações e alimentação">{foodText && clockOwns(foodText) ? <div className="mb-3"><TimingClock text={foodText} perDay={firstPerDay} /></div> : null}{foodText && !clockOwns(foodText) ? <p className="text-sm">{foodText}</p> : null}<PublishedProse topics={context} /></GuideSection> : null}

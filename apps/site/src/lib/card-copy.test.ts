@@ -10,6 +10,8 @@ describe('card lead', () => {
       'Meia-vida descrita: ~24HR.',
       'Via descrita: oral.',
       'Frequência descrita: uma vez ao dia.',
+      'Intervalo de ciclo descrito na fonte: 6 a 8 semanas.',
+      'Pontuações registradas na fonte, de 0 a 10. Não são grau de evidência nem de segurança: força 7.',
     ].join(' ');
     expect(cardLead(summary)).toBe('');
   });

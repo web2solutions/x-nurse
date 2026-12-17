@@ -280,3 +280,14 @@ export default class MolecularStructure {
     return a && b ? Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) : null;
   }
 }
+
+/** A canvas is worth opening only when the model has more than one bond. */
+export function structureDraws(source: string): boolean {
+  const text = source.trim();
+  if (!text) return false;
+  try {
+    return MolecularStructure.read(text).bonds.length > 1;
+  } catch {
+    return false;
+  }
+}

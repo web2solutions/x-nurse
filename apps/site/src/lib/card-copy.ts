@@ -11,6 +11,9 @@ const sharedSentence = [
   /^(meia-vida descrita|described half-life):/iu,
   /^(via descrita|described route):/iu,
   /^(frequência descrita|described frequency):/iu,
+  /^(intervalo de ciclo descrito|cycle span described)/iu,
+  /pontuações registradas|scores recorded/iu,
+  /não são grau de evidência|not an evidence grade/iu,
 ];
 
 /** Summary text that belongs to this record. The shared notice stays off the card. */

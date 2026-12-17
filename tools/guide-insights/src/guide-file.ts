@@ -13,6 +13,32 @@ function slugOf(record: unknown): string {
   return record.slug;
 }
 
+/** Slugs whose guide is a peptide record. A supply snapshot must not replace that record. */
+export function peptideOwnedSlugs(raw: string): Set<string> {
+  const parsed: unknown = JSON.parse(raw);
+  if (
+    typeof parsed !== 'object'
+    || parsed === null
+    || !('guides' in parsed)
+    || !Array.isArray(parsed.guides)
+  ) {
+    return new Set();
+  }
+  const owned = new Set<string>();
+  parsed.guides.forEach((guide) => {
+    if (
+      typeof guide === 'object'
+      && guide !== null
+      && 'slug' in guide
+      && typeof guide.slug === 'string'
+      && !('attach' in guide)
+    ) {
+      owned.add(guide.slug);
+    }
+  });
+  return owned;
+}
+
 /** Appends or replaces compound guides at the end of the change set. Peptides stay as they are. */
 export default function mergeGuideCatalog(raw: string, records: readonly unknown[]): string {
   const parsed: unknown = JSON.parse(raw);

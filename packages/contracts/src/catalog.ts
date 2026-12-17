@@ -123,6 +123,9 @@ export const productIndexSchema = z.object({
   sequence: z.string().nullable(),
   mechanism: z.string().nullable(),
   hasStructure: z.boolean(),
+  hasChemistry: z.boolean().default(false),
+  hasTrial: z.boolean().default(false),
+  drawsStructure: z.boolean().default(false),
 });
 
 /** One formula component of a compounded product (001 §8): name, quantity, unit, all required. */

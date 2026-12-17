@@ -10,6 +10,11 @@ import CompoundSnapshot, { type CompoundRow } from '@x-nurse/seed/src/compound-s
 import type { ChemistryCache, ChemistryHit } from './chemistry.ts';
 import { blockStrings, type NameGuard } from './name-guard.ts';
 import normalizeInsights from './normalize.ts';
+import {
+  guideOverlay,
+  type SourceCache,
+  type StackRecord,
+} from './source-facts.ts';
 
 const positionMarker = /^\d+[a-zαβ′']*$/iu;
 const hourUnit = /(?:hours?|hrs?)\b/iu;
@@ -57,7 +62,7 @@ export function halfLifeHours(text: string | null): number | null {
   return converted <= 1_000_000 ? converted : null;
 }
 
-export function snapshotRows(payload: unknown, type: 'steroid' | 'SARM'): CompoundRow[] {
+export function snapshotRows(payload: unknown, type: 'steroid' | 'SARM' | 'supply'): CompoundRow[] {
   if (!Array.isArray(payload)) {
     return [];
   }
@@ -77,22 +82,30 @@ class CompoundGuideBuilder {
     row: CompoundRow,
     cache: ChemistryCache,
     guard: NameGuard | undefined,
+    sources: SourceCache | undefined,
+    stacks: readonly StackRecord[],
+    catalog: ReadonlySet<string>,
   ): { guide: Record<string, unknown>; insights: Record<string, unknown> | undefined } | string {
     if (!(row.slug in cache)) {
       return `${row.slug}: chemistry cache has no entry`;
+    }
+    if (sources && !(row.slug in sources)) {
+      return `${row.slug}: source cache has no entry`;
     }
     if (guard?.denied(row.name)) {
       return `${row.slug}: blocked name (constitution IX)`;
     }
     const chemistry = cache[row.slug] ?? null;
-    const guide = CompoundGuideBuilder.record(row, chemistry, guard);
+    const source = sources ? sources[row.slug] ?? null : undefined;
+    const overlay = guideOverlay(row, chemistry, source, stacks, catalog);
+    const guide = CompoundGuideBuilder.record(row, chemistry, guard, overlay);
     const hit = guard
       ? blockStrings(guide, row.slug).find(([, text]) => guard.denied(text))
       : undefined;
     if (hit) {
       return `${hit[0]}: blocked name (constitution IX)`;
     }
-    const insights = CompoundGuideBuilder.insightBlock(row, chemistry);
+    const insights = CompoundGuideBuilder.insightBlock(row, chemistry, overlay);
     if (insights !== undefined) {
       const parsed = guideInsightsSchema.safeParse(insights);
       if (!parsed.success) {
@@ -106,6 +119,7 @@ class CompoundGuideBuilder {
     row: CompoundRow,
     chemistry: ChemistryHit | null,
     guard: NameGuard | undefined,
+    overlay: ReturnType<typeof guideOverlay>,
   ): Record<string, unknown> {
     const pt = CompoundSnapshot.described(row, 'pt');
     const en = CompoundSnapshot.described(row, 'en');
@@ -127,6 +141,7 @@ class CompoundGuideBuilder {
       scalars.casNumber = chemistry.cas;
       scalars.references = `PubChem CID ${chemistry.cid}`;
     }
+    Object.assign(scalars, overlay.scalars);
     const texts = CompoundGuideBuilder.blankTexts();
     texts.summary = { en: en.summary, pt: pt.summary };
     texts.description = { en: en.description, pt: pt.description };
@@ -134,6 +149,8 @@ class CompoundGuideBuilder {
     if (cycle) {
       texts.cycleInfo = { en: cycle.en, pt: cycle.pt };
     }
+    Object.assign(texts, overlay.texts);
+    const gaps = explicitGaps.filter((gap) => !overlay.dropGaps.includes(gap));
     return {
       attach: row.type,
       slug: row.slug,
@@ -147,30 +164,62 @@ class CompoundGuideBuilder {
       },
       scalars,
       texts,
-      reconstitution: null,
-      syringe: null,
+      reconstitution: overlay.reconstitution,
+      syringe: overlay.syringe,
       protocolTiers: null,
       blendComponents: null,
-      gaps: explicitGaps,
+      gaps,
     };
   }
 
   static insightBlock(
     row: CompoundRow,
     chemistry: ChemistryHit | null,
+    overlay: ReturnType<typeof guideOverlay>,
   ): Record<string, unknown> | undefined {
     const hours = halfLifeHours(row.halfLife);
     const cycle = CompoundGuideBuilder.cycleSpan(row);
     const pk = CompoundGuideBuilder.pkBlock(hours, chemistry);
+    const plateau = overlay.insight.cycle;
+    const plateauWeek = typeof plateau === 'object' && plateau !== null && 'plateauWeek' in plateau
+      ? plateau.plateauWeek
+      : undefined;
+    const rest = Object.fromEntries(
+      Object.entries(overlay.insight).filter(([key]) => key !== 'cycle'),
+    );
     const block = {
       ...(pk ? { pk } : {}),
-      ...(cycle ? { cycle: { weeksMin: cycle.weeksMin, weeksMax: cycle.weeksMax } } : {}),
+      ...(cycle || plateauWeek !== undefined ? {
+        cycle: {
+          ...(cycle ? { weeksMin: cycle.weeksMin, weeksMax: cycle.weeksMax } : {}),
+          ...(plateauWeek !== undefined ? { plateauWeek } : {}),
+        },
+      } : {}),
+      ...rest,
     };
     const normalized = normalizeInsights(block);
-    if (normalized === undefined || typeof normalized !== 'object' || Array.isArray(normalized)) {
+    if ((normalized === undefined || typeof normalized !== 'object' || Array.isArray(normalized))
+      && overlay.trials.length === 0) {
       return undefined;
     }
-    return normalized as Record<string, unknown>;
+    const insight: Record<string, unknown> = (
+      normalized !== undefined && typeof normalized === 'object' && !Array.isArray(normalized)
+        ? { ...normalized }
+        : {}
+    );
+    if (overlay.trials.length > 0) {
+      insight.trials = overlay.trials.map((trial) => ({
+        name: trial.name,
+        year: trial.year,
+        ...(trial.n !== null ? { n: trial.n } : {}),
+        ...(trial.weeks !== null ? { weeks: trial.weeks } : {}),
+        population: trial.population,
+        outcome: trial.outcome,
+        arms: trial.arms,
+        ref: trial.nct,
+      }));
+    }
+    return insight;
   }
 
   static pkBlock(
@@ -264,12 +313,15 @@ export default function buildCompoundGuides(
   rows: readonly CompoundRow[],
   cache: ChemistryCache,
   guard: NameGuard | undefined = undefined,
+  sources: SourceCache | undefined = undefined,
+  stacks: readonly StackRecord[] = [],
 ): CompoundGuideBuild {
   const guides: Record<string, unknown>[] = [];
   const insights: Record<string, Record<string, unknown>> = {};
   const errors: string[] = [];
+  const catalog = new Set(rows.map((row) => row.slug));
   rows.forEach((row) => {
-    const built = CompoundGuideBuilder.one(row, cache, guard);
+    const built = CompoundGuideBuilder.one(row, cache, guard, sources, stacks, catalog);
     if (typeof built === 'string') {
       errors.push(built);
       return;

@@ -99,6 +99,11 @@ const searchIndexColumn = `CASE WHEN to_jsonb(products)->'guide' IS NULL AND NOT
       ${operatorMechanismEn},
       to_jsonb(products)->'guide'->'texts'->'mechanism'->>'pt',
       to_jsonb(products)->'guide'->'texts'->'mechanism'->>'en'), 400),
+    'hasChemistry', coalesce(to_jsonb(products)->'guide'->'scalars'->>'pubChemCid', '') ~ '^[0-9]+$',
+    'hasTrial', coalesce(jsonb_typeof(to_jsonb(products)->'guide'->'insights'->'trials') = 'array'
+      AND jsonb_array_length(to_jsonb(products)->'guide'->'insights'->'trials') > 0, false),
+    'drawsStructure', position('CONECT' in coalesce(
+      to_jsonb(products)->'guide'->'scalars'->>'moleculeStructure', '')) > 0,
     'hasStructure', coalesce(to_jsonb(products)->'guide'->'scalars'->>'moleculeStructure', '') <> ''
   ) END AS search_index`;
 

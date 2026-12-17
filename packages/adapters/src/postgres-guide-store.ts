@@ -72,7 +72,7 @@ export default class PostgresGuideStore implements GuideSeedStore {
   }
 
   /**
-   * Writes the guide onto a steroid or SARM the snapshot already stored.
+   * Writes the guide onto a steroid, SARM, or supply the snapshot already stored.
    * A missing slug, or a slug of another type, is refused. Nothing is inserted.
    */
   async #attach(

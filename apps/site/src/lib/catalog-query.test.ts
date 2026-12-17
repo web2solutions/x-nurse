@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import { productSchema, type Product } from '@x-nurse/contracts';
 import {
-  applyQuery, facetsOf, frequencyLabel, halfLifeHours, initialOf, queryHref, readQuery,
+  applyQuery, catalogTiles, compoundCatalog, facetsOf, frequencyLabel, halfLifeHours, initialOf,
+  queryHref, readQuery,
   residueCount, routeLabel,
   searchText,
 } from './catalog-query';
@@ -44,6 +45,9 @@ const index = (values: Partial<NonNullable<Product['index']>>): NonNullable<Prod
   sequence: null,
   mechanism: null,
   hasStructure: false,
+  hasChemistry: false,
+  hasTrial: false,
+  drawsStructure: false,
   ...values,
 });
 
@@ -137,5 +141,30 @@ describe('C1–C8: public catalog query', () => {
     expect(frequencyLabel('once-daily')).toBe('Uma vez ao dia');
     expect(frequencyLabel('with food')).toBe('with food');
     expect(frequencyLabel(null)).toBe('');
+  });
+
+  it('counts chemistry, a trial and a drawable structure on the compound catalogs', () => {
+    const oxandrolone = product('Oxandrolone', {
+      type: 'steroid',
+      index: index({ hasChemistry: true, hasTrial: true }),
+    });
+    const proviron = product('Proviron', { type: 'steroid' });
+    expect(compoundCatalog('steroid')).toBe(true);
+    expect(compoundCatalog('SARM')).toBe(true);
+    expect(compoundCatalog('supply')).toBe(true);
+    expect(compoundCatalog('peptide')).toBe(false);
+    expect(catalogTiles('steroid', [oxandrolone, proviron], 3, 9)).toEqual([
+      ['Publicados', 2],
+      ['Com química', 1],
+      ['Com ensaio', 1],
+      ['Estrutura desenhada', 0],
+    ]);
+    expect(catalogTiles('SARM', [oxandrolone], 1, 0)[1]).toEqual(['Com química', 1]);
+    expect(catalogTiles('peptide', [oxandrolone], 4, 2)).toEqual([
+      ['Categorias', 4],
+      ['Evidência A ou B', 0],
+      ['Com sequência', 2],
+      ['Com estrutura 3D', 0],
+    ]);
   });
 });
