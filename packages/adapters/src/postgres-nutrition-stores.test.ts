@@ -126,6 +126,14 @@ describe('nutrition stores on Postgres (008/T-102, FR-001..FR-016)', () => {
         calories: 130, protein: 2.7, carbohydrate: 28, fat: 0.3,
       },
     }]);
+    // Two published versions of one value: only the food page shows them, each with its label.
+    await store.save(food({
+      snapshot: {
+        calories: 130, protein: 9, carbohydrate: 28, fat: 0.3,
+      },
+    }));
+    expect((await store.listPublic('arroz'))[0]?.macros).toBeNull();
+    await store.save(food());
     // Once launched, the macros wait for the confirmation of all four values (008/FR-014).
     expect((await store.listPublic('arroz', true))[0]?.macros).toBeNull();
     await store.save(['calories', 'protein', 'carbohydrate', 'fat'].reduce(

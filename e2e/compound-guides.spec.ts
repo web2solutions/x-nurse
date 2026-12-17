@@ -53,9 +53,10 @@ async function withItem(
 }
 
 const test = base.extend<{
-  steroid: Item; sarm: Item; untimed: Item; strong: Item; weak: Item; supply: Item;
+  steroid: Item; slow: Item; sarm: Item; untimed: Item; strong: Item; weak: Item; supply: Item;
 }>({
   steroid: ({ request }, use) => withItem(request, { type: 'steroid', halfLife: '9HR' }, use),
+  slow: ({ request }, use) => withItem(request, { type: 'steroid', halfLife: '10D' }, use),
   sarm: ({ request }, use) => withItem(request, { type: 'SARM', halfLife: '23HR' }, use),
   untimed: ({ request }, use) => withItem(request, { type: 'SARM', halfLife: 'Unknown' }, use),
   strong: ({ request }, use) => withItem(request, {
@@ -92,7 +93,7 @@ async function reach(page: Page, text: ReturnType<Page['locator']>, name: string
   }).toPass({ intervals: [100], timeout: 60_000 });
 }
 
-test('AC-028.1, AC-028.6 the steroid guide empties the vials by the published half-life', async ({ page, steroid }) => {
+test('AC-028.1, AC-028.6 the steroid guide empties the vials by the published half-life', async ({ page, steroid, slow }) => {
   await open(page, '/guia/esteroides');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Arraste o tempo.');
   const left = page.getByTestId('time-left');
@@ -104,6 +105,7 @@ test('AC-028.1, AC-028.6 the steroid guide empties the vials by the published ha
   await expect(left).not.toContainText('100%');
   await expect(page.getByText('Calculado da meia-vida publicada na ficha.')).toBeVisible();
   // Every published half-life is on the ruler, and it leads to its sheet.
+  await expect(page.getByRole('link', { name: new RegExp(`${slow.name}.*10 dias`, 'u') })).toBeVisible();
   await page.getByRole('link', { name: new RegExp(`${steroid.name}.*9 h`, 'u') }).click();
   await expect(page).toHaveURL(new RegExp(`/esteroides/${steroid.slug}$`, 'u'));
   await expect(page.locator('[data-sheet-opening="steroid"]')).toContainText('Meia-vida de 9 h');
