@@ -5,8 +5,10 @@
 - **Author:** Claude Code for Eduardo Almeida
 - **Last updated:** 2026-12-17
 
-This plan covers delivery 1 in two pull requests: the day (FR-001 to FR-015) and the evolution
-(FR-020 to FR-029). Deliveries 2 and 3 extend it before their pull requests start.
+This plan covers delivery 1 in two pull requests, the day (FR-001 to FR-015) and the evolution
+(FR-020 to FR-029), and delivery 2 in three: foods (FR-045 to FR-047), assessment (FR-040), and
+plan (FR-041 to FR-044). FR-048 applies to each of the three. Delivery 3 extends this plan before
+its pull request starts.
 
 ## 1. Constitution check
 
@@ -41,6 +43,15 @@ The web screens live in `apps/web/src/pages/nutrition/`. The Portuguese copy of 
 is in one file. Until delivery 2 the target, measurement, and settings screens of 008 stay
 available in the new navigation.
 
+Delivery 2 adds three screens and no second record of what was eaten. A household measure only
+converts to grams: the client reads every measure the member can use in one request, and the
+diary keeps grams. A recipe is a saved meal with a yield, and logging it sends the grams of the
+portions. Avaliação asks the server for the target of unsaved settings, so the formula stays in
+one place. A planned meal is closed as eaten or replaced in the same transaction that writes its
+diary entries, so it is never logged twice. `PortionAdjustment` finds the grams that bring the
+day closest to energy and the three macronutrients, each measured against its own target, with
+every chosen food between half and twice its grams.
+
 ## 3. Requirement coverage
 
 | Requirement | Design element | Test strategy |
@@ -57,6 +68,13 @@ available in the new navigation.
 | FR-014 | Delayed deletion in the web client | e2e |
 | FR-015 | Forced policies, export, deletion | migration, route, e2e |
 | FR-020 to FR-029 | Evolution route and screen, second pull request | unit, route, e2e |
+| FR-040 | `NutritionAssessment`, `NutritionMember.preview`, Avaliação | unit, route, e2e |
+| FR-041, FR-043, FR-044 | `NutritionPlan`, plan store, Plano, Hoje, Evolução | unit, store, route, e2e |
+| FR-042 | `PortionAdjustment` | unit, e2e |
+| FR-045 | `saved_meals.yield_portions`, recipe form | store, route, e2e |
+| FR-046 | `avoided_foods`, food sheet, comparison | store, e2e |
+| FR-047 | `published_measures`, `member_measures`, logger | seed test, route, e2e |
+| FR-048 | Forced policies, sealed texts, export, deletion | migration, route, e2e |
 
 ## 4. Data model
 
@@ -71,6 +89,21 @@ available in the new navigation.
 
 - New `timeline_marks`, scoped by account, with the text sealed by `HealthFieldVault`.
 - `nutrition_goals`: `weight_kg` and `weight_set_on`.
+
+`20261218100000-nutrition-foods.cjs`:
+
+- `saved_meals.yield_portions`: present only on a recipe.
+- New, scoped by account: `avoided_foods` and `member_measures`.
+- New, shared and read-only for the member: `published_measures`, with the source and the page.
+
+`20261218110000-nutrition-assessment.cjs`:
+
+- New `nutrition_assessments`, one sealed row per account.
+
+`20261218120000-nutrition-plan.cjs`:
+
+- New, scoped by account: `plan_items`, `plan_outcomes` (eaten or replaced, with the diary
+  entries it wrote), and `shopping_ticks`.
 
 Deleting an own food empties the reference in the diary, which keeps the name and the nutrients,
 and removes the food from favorites and saved meals.
@@ -94,6 +127,17 @@ All under `/v1/app/nutrition`, defined in `packages/contracts/src/nutrition.ts`.
 | `GET /evolution?days=` or `?from=&to=`, with `&compare=1` | Sums, means, weights, nutrients, and marks of up to 365 days |
 | `POST /marks`, `DELETE /marks/:id` | The member's own marks |
 | `GET /foods?q=&category=` | Search without accents, within a category |
+| `GET /measures`, `POST /measures`, `DELETE /measures/:id` | Published and own household measures |
+| `PUT /avoided` | Marks or unmarks a food to avoid |
+| `PUT /saved-meals/:id` | Edits a saved meal or a recipe |
+| `GET` and `PUT /assessment` | The assessment |
+| `POST /target/preview` | The target of unsaved settings; stores nothing |
+| `GET /plan?day=` | The week of that day: meals, sums, targets, adherence, shopping |
+| `PUT /plan/meals` | Replaces one planned meal; no foods removes it |
+| `POST /plan/copies` | Copies up to seven days |
+| `POST /plan/adjustments`, `PUT /plan/portions` | Computes the portions; saves the accepted ones |
+| `POST /plan/outcomes`, `DELETE /plan/outcomes/:day/:slot` | Closes a planned meal; undoes it |
+| `PUT /plan/shopping` | Ticks a food of the week |
 
 Photos and lab results keep their routes of 012. The screen reads them there and builds their
 marks, so no health record is copied. The report is the printed page and the CSV is built in the
@@ -119,6 +163,10 @@ account removes the rows by cascade.
 | A reference is read as a prescription | The values are the Dietary Reference Intakes [published by Health Canada](https://www.canada.ca/en/health-canada/services/food-nutrition/healthy-eating/dietary-reference-intakes/tables.html), named on the screen as a comparison |
 | An unfinished day counts against the member | Today is open and is not compared (FR-023) |
 | The deletion is lost when the page closes | The client sends the pending deletion when the page is hidden |
+| A household measure is guessed | The published ones come from the [Tabela de Medidas Referidas para os Alimentos Consumidos no Brasil](https://biblioteca.ibge.gov.br/visualizacao/livros/liv50000.pdf) of IBGE, with the page of each, only where the food and its state match; the rest are the member's own |
+| Adjusted portions are read as a prescription | Only foods the member chose change, within half and twice, shown before saving and labeled as a calculation |
+| A member trusts the avoid mark as an allergen check | The screen says the catalog has no allergen data wherever foods are marked |
+| Planning the past raises the adherence | A past day cannot be planned (AC-041.3) |
 | The old tests lose coverage with the new form | Each criterion of 008 keeps its test, with new steps |
 
 ## 8. Decisions
