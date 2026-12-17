@@ -43,6 +43,14 @@ export const refusals: Record<string, string> = {
   'nutrient-missing': 'Preencha calorias, proteína, carboidrato e gordura.',
   'nutrient-invalid': 'Os valores do rótulo não podem ser negativos.',
   'macros-over-portion': 'Proteína, carboidrato e gordura somam mais que a porção. Confira o rótulo.',
+  factor: 'Use um fator maior que 0 e até 2,5.',
+  adjustmentKcal: 'Use de −2.000 a 2.000 kcal, sem decimais.',
+  proteinRatePerKg: 'Use uma proteína maior que 0 e até 10 g por kg.',
+  fatShare: 'Use uma gordura de 0 a 100% da energia.',
+  birthDay: 'Confira a data de nascimento.',
+  heightCm: 'Use uma altura em centímetros, até 300.',
+  weightKg: 'Use um peso em quilos, até 700.',
+  manualBodyFatPercent: 'Use um percentual de 0 a 100.',
 };
 
 export const genericFailure = 'Não foi possível salvar. Verifique a conexão e tente de novo.';
@@ -87,3 +95,75 @@ export const measureNames: Record<string, string> = {
 export const angleNames = { front: 'Frente', side: 'Lado', back: 'Costas' } as const;
 
 export const weekdayNames = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'] as const;
+
+/** Avaliação. */
+export const assessmentCopy = {
+  goals: {
+    'lose-fat': { name: 'Perder gordura', note: 'Energia abaixo do gasto estimado.' },
+    maintain: { name: 'Manter', note: 'Energia igual ao gasto estimado.' },
+    'gain-muscle': { name: 'Ganhar músculo', note: 'Energia acima do gasto estimado.' },
+  },
+  sexes: { male: 'Masculino', female: 'Feminino', other: 'Outro' },
+  levels: {
+    sedentary: 'Sedentário', moderate: 'Moderado', active: 'Ativo', athlete: 'Atleta',
+  },
+  sexNeeded: 'A equação da meta existe para os sexos masculino e feminino. Sem um deles, não há meta calculada.',
+  privacy: 'Guardada cifrada e só sua: não aparece para o dono do grupo nem no diário compartilhado.',
+  allergens: 'O catálogo não informa alergênicos. Para ver um alerta ao registrar, marque o alimento em Evitar.',
+  methods: {
+    navy: { name: 'Fita métrica', note: 'Fórmula da Marinha dos EUA' },
+    jp3: { name: 'Dobras, 3 pontos', note: 'Adipômetro, Jackson-Pollock' },
+    jp7: { name: 'Dobras, 7 pontos', note: 'Adipômetro, Jackson-Pollock' },
+    manual: { name: 'Percentual pronto', note: 'De uma balança ou de um exame' },
+    tape: { name: 'Só circunferências', note: 'Para acompanhar, sem fórmula' },
+  },
+  methodNeedsSex: 'Esta fórmula usa pontos diferentes para cada sexo. Informe o sexo biológico em Meta.',
+  folds: 'Meça do lado direito do corpo, duas vezes cada ponto, e anote a média.',
+  tape: 'Fita justa, sem apertar a pele. Meça sempre no mesmo horário.',
+  /** How to find each site, by the sex when the protocol differs. */
+  sites: {
+    waistCm: {
+      male: 'Na altura do umbigo, depois de soltar o ar.',
+      female: 'Na parte mais estreita do tronco, depois de soltar o ar.',
+    },
+    neckCm: 'Logo abaixo da laringe, olhando para a frente.',
+    hipCm: 'Na maior largura dos glúteos, com os pés juntos.',
+    chestMm: {
+      male: 'Dobra diagonal, no meio do caminho entre a axila e o mamilo.',
+      female: 'Dobra diagonal, a um terço do caminho da axila para o mamilo.',
+    },
+    midaxillaryMm: 'Dobra vertical, na linha do meio da axila, na altura da ponta do esterno.',
+    tricepsMm: 'Dobra vertical, atrás do braço, entre o ombro e o cotovelo.',
+    subscapularMm: 'Dobra diagonal, logo abaixo da ponta da escápula.',
+    abdomenMm: 'Dobra vertical, 2 cm ao lado do umbigo.',
+    suprailiacMm: 'Dobra diagonal, logo acima do osso do quadril.',
+    thighMm: 'Dobra vertical, na frente da coxa, entre a virilha e o joelho.',
+  },
+  record: {
+    reason: {
+      label: 'Objetivo e motivo',
+      hint: 'O que você quer mudar e por que agora.',
+      suggestions: [],
+    },
+    history: {
+      label: 'Histórico de saúde',
+      hint: 'Diagnósticos, cirurgias, remédios em uso, histórico na família.',
+      suggestions: [],
+    },
+    allergies: {
+      label: 'Alergias e intolerâncias',
+      hint: 'O que aconteceu e com qual alimento.',
+      suggestions: ['Leite', 'Ovo', 'Amendoim', 'Castanhas', 'Trigo', 'Soja', 'Peixe', 'Frutos do mar'],
+    },
+    restrictions: {
+      label: 'Restrições e preferências',
+      hint: 'O que você não come, por escolha ou por orientação.',
+      suggestions: ['Vegetariana', 'Vegana', 'Sem lactose', 'Sem glúten', 'Sem carne de porco'],
+    },
+    routine: {
+      label: 'Rotina',
+      hint: 'Sono, trabalho, treinos, quem cozinha, onde você come.',
+      suggestions: [],
+    },
+  },
+} as const;

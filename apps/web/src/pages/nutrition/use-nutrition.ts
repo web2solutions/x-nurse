@@ -2,14 +2,17 @@ import {
   useCallback, useEffect, useRef, useState,
 } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { DiaryEntryView, FoodShelfView } from '@x-nurse/contracts';
+import type { DiaryEntryView, FoodShelfView, SettingsPatchInput } from '@x-nurse/contracts';
 import { TOAST_TTL_MS, Toasts } from '@x-nurse/ui';
 import { api } from '../../api';
 import { useToken } from '../training-hooks';
 import { failureText, pickOf, type BasketItem } from './amounts';
 
 const keys = {
-  day: ['nutrition-day'], shelf: ['nutrition-shelf'], evolution: ['nutrition-evolution'],
+  day: ['nutrition-day'],
+  shelf: ['nutrition-shelf'],
+  evolution: ['nutrition-evolution'],
+  assessment: ['nutrition-assessment'],
 } as const;
 
 /** The open day, read from one route (014/FR-005). */
@@ -19,6 +22,52 @@ export function useNutritionDay(day: string | undefined) {
     queryKey: [...keys.day, token, day ?? 'today'],
     queryFn: () => api.nutritionDay(token, day),
     placeholderData: keepPreviousData,
+  });
+}
+
+/** The target with the data it was computed from (014/FR-040). */
+export function useTarget() {
+  const token = useToken();
+  return useQuery({
+    queryKey: [...keys.assessment, 'target', token],
+    queryFn: () => api.nutritionTarget(token),
+  });
+}
+
+/** The target of a change that is not saved; null asks for nothing (014/AC-040.2). */
+export function useTargetPreview(patch: SettingsPatchInput | null) {
+  const token = useToken();
+  return useQuery({
+    queryKey: [...keys.assessment, 'preview', token, patch],
+    queryFn: () => api.previewNutritionTarget(token, patch!),
+    enabled: patch !== null,
+    placeholderData: keepPreviousData,
+    retry: false,
+  });
+}
+
+export function useAssessment() {
+  const token = useToken();
+  return useQuery({
+    queryKey: [...keys.assessment, 'record', token],
+    queryFn: () => api.nutritionAssessment(token),
+  });
+}
+
+/** The measurements of today. */
+export function useMeasurement() {
+  const token = useToken();
+  return useQuery({
+    queryKey: [...keys.assessment, 'measurement', token],
+    queryFn: () => api.nutritionMeasurement(token),
+  });
+}
+
+export function useBodyFat() {
+  const token = useToken();
+  return useQuery({
+    queryKey: [...keys.assessment, 'body-fat', token],
+    queryFn: () => api.nutritionBodyFat(token),
   });
 }
 
@@ -73,11 +122,13 @@ export type Run = (
   items?: readonly BasketItem[],
 ) => Promise<string | null>;
 
+export type Writer = { run: Run; busy: boolean };
+
 /**
  * Every write of the nutrition screens. It answers null when it was saved and the reason when
  * it was not, and a text returned by the action becomes the notice of what changed.
  */
-export function useRun(toasts: Toasts): { run: Run; busy: boolean } {
+export function useRun(toasts: Toasts): Writer {
   const token = useToken();
   const client = useQueryClient();
   const [busy, setBusy] = useState(false);
@@ -89,6 +140,7 @@ export function useRun(toasts: Toasts): { run: Run; busy: boolean } {
         client.invalidateQueries({ queryKey: keys.day }),
         client.invalidateQueries({ queryKey: keys.shelf }),
         client.invalidateQueries({ queryKey: keys.evolution }),
+        client.invalidateQueries({ queryKey: keys.assessment }),
       ]);
       if (done) {
         toasts.push({ tone: 'success', title: done });

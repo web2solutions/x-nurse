@@ -39,7 +39,7 @@ test('AC-005.1 the male of 30 years, 180 cm, and 80 kg has a basal rate of 1780.
   const a = await ac0051Male(request, 'basal');
   await signInMemberUi(page, a.email);
   await openNutrition(page);
-  await page.getByTestId('nutrition-nav-meta').click();
+  await page.getByTestId('nutrition-nav-avaliacao').click();
   await expect(page.getByTestId('nutrition-basal')).toContainText('1.780,0 kcal');
 });
 
@@ -71,7 +71,7 @@ test('AC-005.4 the target names the training weight day and ignores the profile 
 
   await signInMemberUi(page, a.email);
   await openNutrition(page);
-  await page.getByTestId('nutrition-nav-meta').click();
+  await page.getByTestId('nutrition-nav-avaliacao').click();
   const source = page.getByTestId('nutrition-weight-source');
   // 011/FR-002: the screen renders the date day/month/year and the weight with a decimal comma.
   const [year, month, day] = body.weightDay.split('-');
@@ -98,12 +98,12 @@ test('AC-005.2 sex other or a missing weight shows no calories and names the mis
   });
   await signInMemberUi(page, noWeight.email);
   await openNutrition(page);
-  await page.getByTestId('nutrition-nav-meta').click();
+  await page.getByTestId('nutrition-nav-avaliacao').click();
   await expect(page.getByText(/Complete:/u)).toContainText('peso');
   await expect(page.getByTestId('nutrition-basal')).toHaveCount(0);
 });
 
-test('AC-005.3 a missing weight names the weight and points to the training adjustments entry', async ({ page, request }) => {
+test('AC-005.3 a missing weight names the weight and asks for it on the same screen', async ({ page, request }) => {
   test.setTimeout(120_000);
   const noWeight = await member(request, 'weightpointer');
   await setProfile(request, noWeight.token, {
@@ -111,13 +111,11 @@ test('AC-005.3 a missing weight names the weight and points to the training adju
   });
   await signInMemberUi(page, noWeight.email);
   await openNutrition(page);
-  await page.getByTestId('nutrition-nav-meta').click();
-  const pointer = page.getByTestId('nutrition-missing-weight-link');
-  await expect(pointer).toBeVisible();
-  await expect(pointer).toContainText('Registrar peso em Ajustes de treino, no campo Peso de hoje');
-  await pointer.click();
-  await expect(page).toHaveURL(/\/treinos\/ajustes$/u);
-  await expect(page.getByTestId('weight-kg')).toBeVisible();
+  await page.getByTestId('nutrition-nav-avaliacao').click();
+  await expect(page.getByTestId('nutrition-missing')).toContainText('Complete: peso.');
+  await page.getByTestId('data-weight').fill('80');
+  await page.getByTestId('data-save').click();
+  await expect(page.getByTestId('nutrition-weight-source')).toContainText('80,0 kg, registrado em Treinos');
 });
 
 test('AC-006.1 the athlete profile starts from the factor 1.9', async ({ page, request }) => {
@@ -126,7 +124,7 @@ test('AC-006.1 the athlete profile starts from the factor 1.9', async ({ page, r
   await setProfile(request, a.token, { activity: 'athlete' });
   await signInMemberUi(page, a.email);
   await openNutrition(page);
-  await page.getByTestId('nutrition-nav-ajustes').click();
+  await page.getByTestId('nutrition-nav-avaliacao').click();
   await expect(page.getByTestId('settings-factor')).toHaveValue('1.9');
 });
 
@@ -137,8 +135,10 @@ test('AC-006.2 an edited factor stays when the profile activity changes', async 
 
   await signInMemberUi(page, a.email);
   await openNutrition(page);
-  await page.getByTestId('nutrition-nav-ajustes').click();
+  await page.getByTestId('nutrition-nav-avaliacao').click();
   await page.getByTestId('settings-activity').selectOption('active');
+  await page.getByTestId('data-save').click();
+  await expect(page.getByText('Dados salvos')).toBeVisible();
   await expect(page.getByTestId('settings-factor')).toHaveValue('1.6');
 });
 
@@ -168,7 +168,7 @@ test('AC-007.1 lose-fat defaults compute 1636 kcal with macros 176.0/45.4/130.8'
 
   await signInMemberUi(page, a.email);
   await openNutrition(page);
-  await page.getByTestId('nutrition-nav-meta').click();
+  await page.getByTestId('nutrition-nav-avaliacao').click();
   const macros = page.getByTestId('nutrition-target-macros');
   await expect(macros).toContainText('1.636 kcal por dia');
   await expect(macros).toContainText('Proteína 176,0 g');
@@ -186,7 +186,7 @@ test('AC-007.2 a fat share that makes carbohydrate energy negative zeroes the ca
 
   await signInMemberUi(page, a.email);
   await openNutrition(page);
-  await page.getByTestId('nutrition-nav-meta').click();
+  await page.getByTestId('nutrition-nav-avaliacao').click();
   const macros = page.getByTestId('nutrition-target-macros');
   await expect(macros).toContainText('Carboidrato 0,0 g');
   await expect(page.getByTestId('nutrition-inconsistent')).toBeVisible();
@@ -199,7 +199,7 @@ test('AC-007.3 an edited adjustment remains while the goal is unchanged', async 
 
   await signInMemberUi(page, a.email);
   await openNutrition(page);
-  await page.getByTestId('nutrition-nav-ajustes').click();
+  await page.getByTestId('nutrition-nav-avaliacao').click();
   await expect(page.getByTestId('settings-adjustment')).toHaveValue('-300');
   const settings = await request.get(`${api}/v1/app/nutrition/settings`, { headers: bearer(a.token) });
   const body = await settings.json() as { adjustmentKcal: number; goal: string };
@@ -211,41 +211,41 @@ test('AC-017.1 the target and the body fat screens label the numbers as calculat
   const a = await ac0051Male(request, 'notice');
   await signInMemberUi(page, a.email);
   await openNutrition(page);
-  await page.getByTestId('nutrition-nav-meta').click();
+  await page.getByTestId('nutrition-nav-avaliacao').click();
   await expect(page.getByText('Calculado a partir das suas medidas e configurações')).toBeVisible();
   await expect(page.getByText(/cálculo informativo/u)).toBeVisible();
-  await page.getByTestId('nutrition-nav-medidas').click();
+  await page.getByRole('tab', { name: 'Medidas' }).click();
   await expect(page.getByText('Calculado a partir das suas medidas e configurações')).toBeVisible();
 });
 
-// XNU-121 / 009/NFR-002: the adjustments profile summary translates every stored sex
-// value to the interface label and falls back to a dash when absent; the stored enum
+// XNU-121 / 009/NFR-002: the member data translates every stored sex
+// value to the interface label and says when it is absent; the stored enum
 // and its API representation stay unchanged.
-test('NFR-002 the adjustments profile summary translates the stored sex value', async ({ page, request }) => {
+test('NFR-002 the member data translates the stored sex value', async ({ page, request }) => {
   test.setTimeout(120_000);
   const a = await member(request, 'sexlabel');
   await setProfile(request, a.token, { biologicalSex: 'male' });
   await signInMemberUi(page, a.email);
   await openNutrition(page);
 
-  const sexSummary = page.locator('section[aria-label="Perfil"] span').first();
-  await page.getByTestId('nutrition-nav-ajustes').click();
-  await expect(sexSummary).toHaveText('Sexo: Masculino');
+  const sexSummary = page.getByTestId('data-sex').locator('option:checked');
+  await page.getByTestId('nutrition-nav-avaliacao').click();
+  await expect(sexSummary).toHaveText('Masculino');
 
   await setProfile(request, a.token, { biologicalSex: 'female' });
   await page.reload();
-  await page.getByTestId('nutrition-nav-ajustes').click();
-  await expect(sexSummary).toHaveText('Sexo: Feminino');
+  await page.getByTestId('nutrition-nav-avaliacao').click();
+  await expect(sexSummary).toHaveText('Feminino');
 
   await setProfile(request, a.token, { biologicalSex: 'other' });
   await page.reload();
-  await page.getByTestId('nutrition-nav-ajustes').click();
-  await expect(sexSummary).toHaveText('Sexo: Outro');
+  await page.getByTestId('nutrition-nav-avaliacao').click();
+  await expect(sexSummary).toHaveText('Outro');
 
   await setProfile(request, a.token, { biologicalSex: null });
   await page.reload();
-  await page.getByTestId('nutrition-nav-ajustes').click();
-  await expect(sexSummary).toHaveText('Sexo: —');
+  await page.getByTestId('nutrition-nav-avaliacao').click();
+  await expect(sexSummary).toHaveText('Não informado');
 
   const stored = await request.get(`${api}/v1/app/nutrition/profile`, { headers: bearer(a.token) });
   const body = await stored.json() as { biologicalSex: string | null };

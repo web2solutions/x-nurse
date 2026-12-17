@@ -74,7 +74,7 @@ test('AC-002.1: the Meta screen reads numbers with a decimal comma and dates as 
   });
   await logWeight(request, account.token, 82.4);
   await signInMemberUi(page, account.email);
-  await page.goto('/nutricao/meta');
+  await page.goto('/nutricao/avaliacao');
 
   const basal = page.getByTestId('nutrition-basal');
   await expect(basal).toContainText(/\d{1,3}(?:\.\d{3})*,\d kcal/u);

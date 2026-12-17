@@ -113,11 +113,10 @@ test('AC-006.1 and AC-006.2 a new goal keeps yesterday, and an older day has no 
     await client.end();
   }
   await signInMemberUi(page, a.email);
-  await page.goto('/nutricao/ajustes');
-  await expect(page.getByTestId('settings-goal')).toBeVisible();
+  await page.goto('/nutricao/avaliacao');
   const saved = page.waitForResponse((response) => response.url().includes('/nutrition/settings') && response.request().method() === 'PUT');
-  await page.getByTestId('settings-goal').selectOption('lose-fat');
-  await page.getByTestId('settings-goal-save').click();
+  await page.getByText('Perder gordura').click();
+  await page.getByTestId('target-save').click();
   expect((await saved).ok()).toBe(true);
   const changed = (await readDay(request, a.token)).target!.calories;
   expect(changed).not.toBe(target!.calories);
@@ -268,7 +267,7 @@ test('FR-014 leaving the page during the six seconds keeps the deletion', async 
   await signInMemberUi(page, a.email);
   await openNutrition(page);
   await page.getByTestId(`diary-delete-${entryId}`).click();
-  await page.getByTestId('nutrition-nav-meta').click();
+  await page.getByTestId('nutrition-nav-alimentos').click();
   await expect.poll(async () => (await readDay(request, a.token)).entries.length).toBe(0);
 });
 

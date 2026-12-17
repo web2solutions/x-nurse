@@ -27,9 +27,7 @@ export function NutritionNav() {
     { href: '/nutricao', label: 'Hoje' },
     { href: '/nutricao/alimentos', label: 'Alimentos' },
     { href: '/nutricao/evolucao', label: 'Evolução', id: 'evolucao' },
-    { href: '/nutricao/meta', label: 'Meta' },
-    { href: '/nutricao/medidas', label: 'Medidas' },
-    { href: '/nutricao/ajustes', label: 'Ajustes' },
+    { href: '/nutricao/avaliacao', label: 'Avaliação', id: 'avaliacao' },
   ];
   return (
     <nav aria-label="Nutrição" className="flex flex-wrap gap-2">
@@ -48,14 +46,6 @@ export function NutritionNav() {
     </nav>
   );
 }
-
-/** Missing-input names in pt-BR (008/AC-005.2). */
-export const missingLabels: Record<string, string> = {
-  biologicalSex: 'sexo biológico',
-  dateOfBirth: 'data de nascimento',
-  height: 'altura',
-  weight: 'peso',
-};
 
 /** One body-fat result row: the label, the percent, and the lean mass when shown. */
 export function bodyFatRow(result: BodyFatResultView): string {

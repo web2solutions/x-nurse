@@ -26,6 +26,7 @@ import {
   type NutritionSettingsPatch,
   type OperatorContext,
   type OperatorSignIn,
+  type TargetComputation,
 } from '@x-nurse/application';
 import {
   confirmFoodFieldSchema,
@@ -200,17 +201,26 @@ export default class NutritionController {
     return this.#member(request, async (memberId) => {
       const day = await this.#deps.services.today(memberId);
       const computed = await this.#deps.services.member.target(memberId, day);
-      const view: TargetView = {
-        settings: computed.settings,
-        profile: computed.profile,
-        weightKg: computed.weightKg,
-        weightDay: computed.weightDay,
-        weightSource: computed.weightSource,
-        basalRate: computed.basalRate,
-        missing: [...computed.missing],
-        target: computed.target,
-      };
-      return ok(view);
+      return ok(NutritionController.#targetView(computed));
+    });
+  }
+
+  /** The target of settings the member is trying; nothing is stored (014/AC-040.2). */
+  async previewTarget(request: ApiRequest): Promise<ApiResponse> {
+    const input = settingsPatchSchema.safeParse(request.body);
+    if (!input.success) {
+      return fail(400, 'validation_failed', NutritionController.#fields(input.error.issues));
+    }
+    return this.#member(request, async (memberId) => {
+      const { services } = this.#deps;
+      const result = await services.member.preview(
+        memberId,
+        await services.today(memberId),
+        NutritionController.#settingsPatch(input.data),
+      );
+      return result.status === 'ok'
+        ? ok(NutritionController.#targetView(result.view))
+        : fail(400, 'refused', [result.reason]);
     });
   }
 
@@ -326,6 +336,7 @@ export default class NutritionController {
         water,
         waterGoalMl: await services.days.goal(memberId),
         weightGoal: await services.days.weightGoal(memberId),
+        assessment: await services.assessments.read(memberId),
         marks: await services.evolutionStore.exportRows(memberId),
         targets,
       });
@@ -656,6 +667,10 @@ export default class NutritionController {
       patch.nameEn = input.nameEn;
     }
     return patch;
+  }
+
+  static #targetView(computed: TargetComputation): TargetView {
+    return { ...computed, missing: [...computed.missing] };
   }
 
   static #settingsView(record: {

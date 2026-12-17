@@ -94,6 +94,10 @@ export type TargetComputation = {
   readonly target: TargetResult | null;
 };
 
+export type PreviewOutcome =
+  | { readonly status: 'ok'; readonly view: TargetComputation }
+  | { readonly status: 'refused'; readonly reason: string };
+
 export interface NutritionProfilePort {
   read(memberId: string): Promise<NutritionProfileView>;
   save(memberId: string, profile: NutritionProfileView): Promise<void>;
@@ -200,6 +204,26 @@ export default class NutritionMember {
   }
 
   async updateSettings(memberId: string, patch: NutritionSettingsPatch): Promise<SettingsOutcome> {
+    const outcome = await this.#changed(memberId, patch);
+    if (outcome.status === 'ok') {
+      await this.#settings.save(memberId, outcome.settings);
+    }
+    return outcome;
+  }
+
+  /** The target of settings the member has not saved; it stores nothing (014/FR-040). */
+  async preview(
+    memberId: string,
+    localDay: string,
+    patch: NutritionSettingsPatch,
+  ): Promise<PreviewOutcome> {
+    const outcome = await this.#changed(memberId, patch);
+    return outcome.status === 'ok'
+      ? { status: 'ok', view: await this.#compute(memberId, localDay, outcome.settings) }
+      : outcome;
+  }
+
+  async #changed(memberId: string, patch: NutritionSettingsPatch): Promise<SettingsOutcome> {
     const stored = await this.#settings.read(memberId);
     const profile = await this.#profiles.read(memberId);
     // A goal choice resets its preset defaults; the individual edits of the same
@@ -247,18 +271,24 @@ export default class NutritionMember {
       proteinRatePerKg: settings.proteinRatePerKg,
       fatShare: settings.fatShare,
     };
-    await this.#settings.save(memberId, record);
     return { status: 'ok', settings: record };
   }
 
   /** The basal rate and the computed macros, or the missing inputs (008/AC-005.2). */
   async target(memberId: string, localDay: string): Promise<TargetComputation> {
+    return this.#compute(memberId, localDay, await this.settings(memberId));
+  }
+
+  async #compute(
+    memberId: string,
+    localDay: string,
+    settings: NutritionSettingsView,
+  ): Promise<TargetComputation> {
     const profile = await this.#profiles.read(memberId);
     const reading = await this.#weights.latestReading(memberId, localDay);
     const weightKg = reading?.weightKg ?? null;
     const weightDay = reading?.localDay ?? null;
     const weightSource = reading?.source ?? null;
-    const settings = await this.settings(memberId);
     const basal = MifflinStJeor.basalRate({
       biologicalSex: profile.biologicalSex ?? 'other',
       birthDay: profile.birthDay,

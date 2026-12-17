@@ -284,6 +284,7 @@ import {
 } from './training';
 import {
   adminFoodListSchema,
+  assessmentViewSchema,
   bodyFatViewSchema,
   diaryEntryViewSchema,
   diaryListSchema,
@@ -300,6 +301,8 @@ import {
   provenanceSchema,
   settingsViewSchema,
   targetViewSchema,
+  type AssessmentInput,
+  type AssessmentView,
   type BodyFatResultView,
   type ConfirmFoodFieldInput,
   type DiaryEntryView,
@@ -1740,6 +1743,25 @@ export default class ApiClient {
 
   async nutritionTarget(token: string): Promise<TargetView> {
     return targetViewSchema.parse(await this.#get(nutritionPaths.memberTarget, token));
+  }
+
+  /** The target of settings that are not saved (014/AC-040.2). */
+  async previewNutritionTarget(token: string, patch: SettingsPatchInput): Promise<TargetView> {
+    const body = await this.#post(
+      nutritionPaths.memberTargetPreview,
+      patch,
+      ApiClient.#bearer(token),
+    );
+    return targetViewSchema.parse(body);
+  }
+
+  async nutritionAssessment(token: string): Promise<AssessmentView> {
+    return assessmentViewSchema.parse(await this.#get(nutritionPaths.memberAssessment, token));
+  }
+
+  async saveNutritionAssessment(token: string, input: AssessmentInput): Promise<AssessmentView> {
+    const body = await this.#post(nutritionPaths.memberAssessment, input, ApiClient.#bearer(token), 'PUT');
+    return assessmentViewSchema.parse(body);
   }
 
   async nutritionSettings(token: string): Promise<SettingsView> {

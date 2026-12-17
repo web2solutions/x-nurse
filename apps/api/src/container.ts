@@ -72,6 +72,7 @@ import GroupProductsController from './group-products-controller';
 import InventoryController from './inventory-controller';
 import NutritionController from './nutrition-controller';
 import NutritionDayController from './nutrition-day-controller';
+import NutritionAssessmentController from './nutrition-assessment-controller';
 import NutritionEvolutionController from './nutrition-evolution-controller';
 import NutritionServices from './nutrition-services';
 import ScheduleController from './schedule-controller';
@@ -506,6 +507,9 @@ export default class Container {
     const nutritionDay = new NutritionDayController({
       services: nutritionServices, accountOf: nutritionCaller, logs: nutritionLogs,
     });
+    const assessment = new NutritionAssessmentController({
+      services: nutritionServices, accountOf: nutritionCaller,
+    });
     const evolution = new NutritionEvolutionController({
       services: nutritionServices, accountOf: nutritionCaller,
     });
@@ -784,6 +788,9 @@ export default class Container {
       .add('DELETE', nutritionPaths.memberDiaryEntry, (request) => nutrition.deleteDiaryEntry(request))
       .add('GET', nutritionPaths.memberSharedDiary, (request) => nutrition.sharedDiary(request))
       .add('GET', nutritionPaths.memberTarget, (request) => nutrition.target(request))
+      .add('POST', nutritionPaths.memberTargetPreview, (request) => nutrition.previewTarget(request))
+      .add('GET', nutritionPaths.memberAssessment, (request) => assessment.read(request))
+      .add('PUT', nutritionPaths.memberAssessment, (request) => assessment.save(request))
       .add('GET', nutritionPaths.memberSettings, (request) => nutrition.settings(request))
       .add('PUT', nutritionPaths.memberSettings, (request) => nutrition.updateSettings(request))
       .add('GET', nutritionPaths.memberProfile, (request) => nutrition.profile(request))
