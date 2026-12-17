@@ -19,7 +19,7 @@
 | T-011 | Evolution: target, quality, lab results, and observed expenditure | FR-023–FR-025, FR-027, FR-028 | T-010 | `e2e/nutrition-evolution.spec.ts` |
 | T-012 | Printed report and CSV, links from Hoje, Progresso, and Exames | FR-029 | T-011 | `e2e/nutrition-evolution.spec.ts` |
 | T-013 | Migration, stores, routes, export, and deletion of measures, foods to avoid, and recipes | FR-045–FR-048, NFR-001 | T-005 | `nutrition-foods-migration.test.ts`, `nutrition-routes.test.ts` |
-| T-014 | Published measures with their page, loaded with the food catalog | FR-047 | T-013 | `food-measures.test.ts` |
+| T-014 | Published measures with their page, loaded with the food catalog | FR-047 | T-013 | `nutrition-foods-migration.test.ts` |
 | T-015 | Alimentos: list, sheet, comparison, foods to avoid, own measures | FR-046, FR-047 | T-013 | `e2e/nutrition-foods.spec.ts` |
 | T-016 | Recipes, and measures and portions in the logger | FR-045, FR-047 | T-015 | `e2e/nutrition-foods.spec.ts` |
 | T-017 | Sealed assessment and the target preview | FR-040, FR-048 | T-005 | `nutrition-assessment.test.ts`, `nutrition-routes.test.ts` |

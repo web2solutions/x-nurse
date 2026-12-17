@@ -12,9 +12,12 @@ type Migration = {
   down(input: { context: QueryInterface }): Promise<void>;
 };
 
-const migration = createRequire(import.meta.url)(
-  '../migrations/20261217100000-nutrition-day.cjs',
-) as Migration;
+const load = createRequire(import.meta.url);
+
+const migration = load('../migrations/20261217100000-nutrition-day.cjs') as Migration;
+
+/** Their tables point at the ones of this migration, so they are undone first, as in a rollback. */
+const laterMigrations = [load('../migrations/20261218100000-nutrition-foods.cjs') as Migration];
 
 const group = '11111111-1111-4111-8111-111111111111';
 const memberA = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -56,6 +59,10 @@ describe('nutrition day migration (014/FR-001, FR-004, FR-015)', () => {
       VALUES ('${ownId}', '${memberA}', 'Barra', 40, '{}')`);
     await as(memberA, `INSERT INTO diary_entries (id, account_id, local_day, own_food_id, food_name, grams, nutrients)
       VALUES ('${mealId}', '${memberA}', '2026-12-07', '${ownId}', 'Barra', 40, '{}')`);
+    await laterMigrations.reduceRight(async (previous, later) => {
+      await previous;
+      await later.down({ context });
+    }, Promise.resolve());
     await migration.down({ context });
     // The older shape cannot hold an own food, so only catalog entries stay.
     expect(await as(memberA, 'SELECT id FROM diary_entries')).toEqual([]);
