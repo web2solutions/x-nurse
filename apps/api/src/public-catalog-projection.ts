@@ -35,6 +35,9 @@ class PublicCatalogProjection {
       sequence: textOf(index.sequence),
       mechanism: textOf(index.mechanism),
       hasStructure: index.hasStructure === true,
+      hasChemistry: index.hasChemistry === true,
+      hasTrial: index.hasTrial === true,
+      drawsStructure: index.drawsStructure === true,
     };
   }
 

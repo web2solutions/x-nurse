@@ -1,4 +1,4 @@
-import type { Product } from '@x-nurse/contracts';
+import type { Product, ProductType } from '@x-nurse/contracts';
 import { readableChain } from '@x-nurse/ui/residues';
 import { inObjective, isObjective, type ObjectiveKey } from './objectives';
 
@@ -166,6 +166,41 @@ const tally = (values: Array<string | null | undefined>): Facet[] => {
   return Array.from(counts, ([value, count]) => ({ value, count }))
     .sort((a, b) => b.count - a.count || a.value.localeCompare(b.value, 'pt-BR'));
 };
+
+/** Steroid, SARM and supply lists count chemistry, not a peptide sequence. */
+export function compoundCatalog(type: ProductType): boolean {
+  return type === 'steroid' || type === 'SARM' || type === 'supply';
+}
+
+/** The four numbers on a catalog hero. Peptide and supplement lists keep their own. */
+export function catalogTiles(
+  type: ProductType,
+  products: Product[],
+  categories: number,
+  sequenceCount: number,
+): Array<[string, number]> {
+  if (compoundCatalog(type)) {
+    const count = (flag: 'hasChemistry' | 'hasTrial' | 'drawsStructure') => (
+      products.filter((item) => item.index?.[flag] === true).length
+    );
+    return [
+      ['Publicados', products.length],
+      ['Com química', count('hasChemistry')],
+      ['Com ensaio', count('hasTrial')],
+      ['Estrutura desenhada', count('drawsStructure')],
+    ];
+  }
+  const graded = products.filter((item) => (
+    ['A', 'B'].includes(item.facts.evidenceGrade ?? '')
+  )).length;
+  const drawn = products.filter((item) => item.index?.hasStructure).length;
+  return [
+    ['Categorias', categories],
+    ['Evidência A ou B', graded],
+    ['Com sequência', sequenceCount],
+    ['Com estrutura 3D', drawn],
+  ];
+}
 
 /** Facet values with their counts over the whole published list (C3). */
 export function facetsOf(products: Product[]) {

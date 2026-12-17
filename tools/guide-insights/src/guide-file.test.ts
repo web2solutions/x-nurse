@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import mergeGuideCatalog from './guide-file.ts';
+import mergeGuideCatalog, { peptideOwnedSlugs } from './guide-file.ts';
 
 const catalog = `{
   "guides": [
@@ -28,6 +28,8 @@ describe('guide catalog merge', () => {
     expect(() => mergeGuideCatalog(catalog, [{}])).toThrow('missing a slug');
     expect(() => mergeGuideCatalog(catalog, [{ slug: 'a' }, { slug: 'a' }])).toThrow('not unique');
     expect(() => mergeGuideCatalog(catalog, [{ slug: 'alfa' }])).toThrow('already belongs');
+    expect(peptideOwnedSlugs(catalog)).toEqual(new Set(['alfa']));
+    expect(peptideOwnedSlugs('[]')).toEqual(new Set());
     expect(() => mergeGuideCatalog('[]', [{ slug: 'a' }])).toThrow('not a change set');
     expect(() => mergeGuideCatalog('{"guides":[]}', [{ slug: 'a' }])).toThrow('no programs array');
     const misplaced = `{

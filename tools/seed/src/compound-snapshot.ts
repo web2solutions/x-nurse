@@ -257,35 +257,8 @@ export default class CompoundSnapshot {
   }
 
   static #summary(row: CompoundRow, language: 'pt' | 'en'): string {
-    const kind = CompoundSnapshot.#kind(row.type, language);
-    // The public header shows the first sentence. The notice has to be that sentence.
-    const bits = [
-      language === 'pt' ? noticePt : noticeEn,
-      language === 'pt'
-        ? `${row.name} é uma ficha de referência (${kind}).`
-        : `${row.name} is a reference card (${kind}).`,
-    ];
-    const klass = row.productClass;
-    if (klass) {
-      bits.push(language === 'pt' ? `Classe descrita: ${klass}.` : `Described class: ${klass}.`);
-    }
-    if (row.halfLife) {
-      bits.push(language === 'pt'
-        ? `Meia-vida descrita: ${row.halfLife}.`
-        : `Described half-life: ${row.halfLife}.`);
-    }
-    const route = CompoundSnapshot.#route(row.primaryRoute, language);
-    if (route) {
-      bits.push(language === 'pt' ? `Via descrita: ${route}.` : `Described route: ${route}.`);
-    }
-    const frequency = CompoundSnapshot.#frequency(row.doseFrequency, language);
-    if (frequency) {
-      bits.push(language === 'pt'
-        ? `Frequência descrita: ${frequency}.`
-        : `Described frequency: ${frequency}.`);
-    }
+    const bits = [language === 'pt' ? noticePt : noticeEn];
     if (row.type === 'blend') {
-      // The composition is a structured fact of the blend; the amounts stay in the link rows.
       const count = (row.components ?? []).length;
       bits.push(language === 'pt'
         ? `Composição descrita pela fonte: ${count} componentes.`
@@ -295,41 +268,7 @@ export default class CompoundSnapshot {
   }
 
   static #description(row: CompoundRow, language: 'pt' | 'en'): string {
-    const lines = [CompoundSnapshot.#summary(row, language)];
-    if (row.cycleMinWeeks !== null && row.cycleMaxWeeks !== null) {
-      lines.push(language === 'pt'
-        ? `Intervalo de ciclo descrito na fonte: ${row.cycleMinWeeks} a ${row.cycleMaxWeeks} semanas.`
-        : `Cycle span described by the source: ${row.cycleMinWeeks} to ${row.cycleMaxWeeks} weeks.`);
-    }
-    const scores = [
-      ['muscleGrowthScore', language === 'pt' ? 'crescimento' : 'growth'],
-      ['fatLossScore', language === 'pt' ? 'perda de gordura' : 'fat loss'],
-      ['strengthScore', language === 'pt' ? 'força' : 'strength'],
-      ['enduranceScore', language === 'pt' ? 'resistência' : 'endurance'],
-      ['recoveryScore', language === 'pt' ? 'recuperação' : 'recovery'],
-      ['cognitionScore', language === 'pt' ? 'cognição' : 'cognition'],
-    ] as const;
-    const listed = scores.flatMap(([key, label]) => {
-      const value = row[key];
-      return value === null || value === undefined ? [] : [`${label} ${value}`];
-    });
-    if (listed.length > 0) {
-      lines.push(language === 'pt'
-        ? `Pontuações registradas na fonte, de 0 a 10. Não são grau de evidência nem de segurança: ${listed.join(', ')}.`
-        : `Scores recorded by the source, from 0 to 10. They are not an evidence grade or a safety grade: ${listed.join(', ')}.`);
-    }
-    return lines.join(' ');
-  }
-
-  static #kind(type: string, language: 'pt' | 'en'): string {
-    const labels: Record<string, [string, string]> = {
-      steroid: ['esteroide', 'steroid'],
-      SARM: ['SARM', 'SARM'],
-      supply: ['insumo', 'supply'],
-      blend: ['blend', 'Blend'],
-    };
-    const pair = labels[type] ?? ['suplemento', 'supplement'];
-    return language === 'pt' ? pair[0] : pair[1];
+    return CompoundSnapshot.#summary(row, language);
   }
 
   /** The same sentences the catalog snapshot publishes, for the guide texts. */

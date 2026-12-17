@@ -2329,7 +2329,8 @@
   "proviron": {
     "cycle": {
       "weeksMin": 8,
-      "weeksMax": 16
+      "weeksMax": 16,
+      "plateauWeek": 12
     }
   },
   "epi-andro": {
@@ -2339,7 +2340,17 @@
     },
     "cycle": {
       "weeksMin": 4,
-      "weeksMax": 8
+      "weeksMax": 8,
+      "plateauWeek": 6
+    },
+    "classification": {
+      "ghs": [
+        "H302",
+        "H312",
+        "H332",
+        "H351",
+        "H361"
+      ]
     }
   },
   "1-andro": {
@@ -2349,7 +2360,8 @@
     },
     "cycle": {
       "weeksMin": 4,
-      "weeksMax": 8
+      "weeksMax": 8,
+      "plateauWeek": 8
     }
   },
   "halotestin": {
@@ -2360,7 +2372,18 @@
     },
     "cycle": {
       "weeksMin": 2,
-      "weeksMax": 4
+      "weeksMax": 4,
+      "plateauWeek": 4
+    },
+    "classification": {
+      "mesh": [
+        "Anabolic Agents"
+      ],
+      "ghs": [
+        "H361"
+      ],
+      "maxPhase": 4,
+      "target": "Androgen receptor"
     }
   },
   "superdrol": {
@@ -2370,7 +2393,14 @@
     },
     "cycle": {
       "weeksMin": 2,
-      "weeksMax": 4
+      "weeksMax": 4,
+      "plateauWeek": 4
+    },
+    "classification": {
+      "ghs": [
+        "H351",
+        "H360FD"
+      ]
     }
   },
   "turinabol": {
@@ -2381,7 +2411,19 @@
     },
     "cycle": {
       "weeksMin": 4,
-      "weeksMax": 8
+      "weeksMax": 8,
+      "plateauWeek": 8
+    },
+    "classification": {
+      "ghs": [
+        "H350",
+        "H351",
+        "H360",
+        "H360FD",
+        "H362",
+        "H372",
+        "H411"
+      ]
     }
   },
   "winstrol": {
@@ -2391,7 +2433,19 @@
     },
     "cycle": {
       "weeksMin": 4,
-      "weeksMax": 8
+      "weeksMax": 8,
+      "plateauWeek": 8
+    },
+    "classification": {
+      "mesh": [
+        "Anabolic Agents",
+        "Androgens"
+      ],
+      "ghs": [
+        "H361"
+      ],
+      "maxPhase": 4,
+      "target": "Androgen receptor"
     }
   },
   "anavar": {
@@ -2402,8 +2456,135 @@
     },
     "cycle": {
       "weeksMin": 6,
-      "weeksMax": 8
-    }
+      "weeksMax": 8,
+      "plateauWeek": 8
+    },
+    "classification": {
+      "mesh": [
+        "Anabolic Agents",
+        "Androgens"
+      ],
+      "ghs": [
+        "H312",
+        "H332",
+        "H351",
+        "H360"
+      ],
+      "maxPhase": 4,
+      "target": "Androgen receptor",
+      "contraindications": [
+        "pregnancy"
+      ]
+    },
+    "trials": [
+      {
+        "name": "The Effects of Hormones in Growth Hormone-Treated Girls With Turner Syndrome",
+        "year": 1992,
+        "n": 80,
+        "population": "Dwarfism, Turner's Syndrome",
+        "outcome": "Medida primária não descrita",
+        "arms": [],
+        "ref": "NCT00001343"
+      },
+      {
+        "name": "Oxandrolone Compared With a Placebo on Growth Rate in Girls With Growth Hormone-Treated Turner's Syndrome",
+        "year": 1999,
+        "n": 80,
+        "population": "Turner's Syndrome",
+        "outcome": "Medida primária não descrita",
+        "arms": [],
+        "ref": "NCT00004275"
+      },
+      {
+        "name": "Nutrition Intervention in AIDS Wasting",
+        "year": 1998,
+        "population": "HIV Wasting Syndrome",
+        "outcome": "Medida primária não descrita",
+        "arms": [],
+        "ref": "NCT00006167"
+      },
+      {
+        "name": "Study of Albuterol and Oxandrolone in Patients With Facioscapulohumeral Dystrophy (FSHD)",
+        "year": 2001,
+        "n": 160,
+        "population": "Muscular Dystrophies",
+        "outcome": "Medida primária não descrita",
+        "arms": [],
+        "ref": "NCT00027391"
+      },
+      {
+        "name": "Oxandrolone to Heal Pressure Ulcers",
+        "year": 2005,
+        "n": 212,
+        "weeks": 24,
+        "population": "Pressure Ulcer",
+        "outcome": "A Healed Pressure Ulcer",
+        "arms": [],
+        "ref": "NCT00101361"
+      },
+      {
+        "name": "The Use of Anabolic Steroids to Improve Function After Spinal Cord Injury",
+        "year": 2004,
+        "n": 40,
+        "population": "Spinal Cord Injury",
+        "outcome": "Part-A: lean body mass, upper extremity muscle strength. Measures are made at baseline, 12-weeks (end of intervention),",
+        "arms": [],
+        "ref": "NCT00223769"
+      },
+      {
+        "name": "Oxandrolone for the Treatment of Bone Marrow Aplasia in Fanconi Anemia",
+        "year": 2004,
+        "n": 10,
+        "population": "Fanconi Anemia",
+        "outcome": "Toxicity associated with oxandrolone therapy in patients with Fanconi Anemia",
+        "arms": [],
+        "ref": "NCT00243399"
+      },
+      {
+        "name": "Bioavailability Study of Oxandrolone Tablets Under Fasting Conditions",
+        "year": 2005,
+        "n": 26,
+        "population": "To Determine the Bioequivalence Under Fasting Conditions",
+        "outcome": "Rate and Extend of Absorption",
+        "arms": [],
+        "ref": "NCT00652886"
+      },
+      {
+        "name": "Assessment of Mechanisms of Improved Wound Healing",
+        "year": 2000,
+        "n": 644,
+        "population": "Burns",
+        "outcome": "Decrease Hypermetabolism as Measured by Stable Isotope Infusion Study",
+        "arms": [],
+        "ref": "NCT00673309"
+      },
+      {
+        "name": "Assessment of the Treatment of Severely Burned With Anabolic Agents on Clinical Outcomes, Recovery and Rehabilitation",
+        "year": 2004,
+        "n": 1126,
+        "population": "Burns",
+        "outcome": "Measures of muscle wasting, weakness, immunosuppression chronic bone loss and decreased growth with increases in metabol",
+        "arms": [],
+        "ref": "NCT00675714"
+      },
+      {
+        "name": "Pilot Study of the Safety and Efficacy of Oxandrolone in the Prevention and Treatment of Malnutrition in Infants",
+        "year": 2010,
+        "n": 20,
+        "population": "Malnutrition",
+        "outcome": "PK testing",
+        "arms": [],
+        "ref": "NCT01048632"
+      },
+      {
+        "name": "RCT of Goal-directed Iron Supplementation of Anemic, Critically Ill Trauma Patients, With and Without Oxandrolone",
+        "year": 2015,
+        "population": "Functional Iron Deficiency, Trauma, Anemia",
+        "outcome": "Serum iron debt (as measured by the transferrin saturation)",
+        "arms": [],
+        "ref": "NCT02047552"
+      }
+    ]
   },
   "anadrol": {
     "pk": {
@@ -2412,7 +2593,20 @@
     },
     "cycle": {
       "weeksMin": 4,
-      "weeksMax": 6
+      "weeksMax": 6,
+      "plateauWeek": 5
+    },
+    "classification": {
+      "mesh": [
+        "Anabolic Agents",
+        "Androgens"
+      ],
+      "ghs": [
+        "H351",
+        "H361"
+      ],
+      "maxPhase": 4,
+      "target": "Androgen receptor"
     }
   },
   "dianabol": {
@@ -2422,7 +2616,19 @@
     },
     "cycle": {
       "weeksMin": 4,
-      "weeksMax": 6
+      "weeksMax": 6,
+      "plateauWeek": 6
+    },
+    "classification": {
+      "mesh": [
+        "Anabolic Agents"
+      ],
+      "ghs": [
+        "H360",
+        "H362"
+      ],
+      "maxPhase": 4,
+      "target": "Androgen receptor"
     }
   },
   "methyltestosterone": {
@@ -2432,7 +2638,25 @@
     },
     "cycle": {
       "weeksMin": 2,
-      "weeksMax": 6
+      "weeksMax": 6,
+      "plateauWeek": 6
+    },
+    "classification": {
+      "mesh": [
+        "Anabolic Agents",
+        "Antineoplastic Agents, Hormonal"
+      ],
+      "ghs": [
+        "H302",
+        "H312",
+        "H332",
+        "H350",
+        "H351",
+        "H360",
+        "H361"
+      ],
+      "maxPhase": 4,
+      "target": "Androgen receptor"
     }
   },
   "equipoise": {
@@ -2442,7 +2666,14 @@
     },
     "cycle": {
       "weeksMin": 16,
-      "weeksMax": 20
+      "weeksMax": 20,
+      "plateauWeek": 18
+    },
+    "classification": {
+      "ghs": [
+        "H351"
+      ],
+      "maxPhase": 2
     }
   },
   "primobolan": {
@@ -2452,7 +2683,49 @@
     },
     "cycle": {
       "weeksMin": 10,
-      "weeksMax": 20
+      "weeksMax": 20,
+      "plateauWeek": 16
+    },
+    "cycles": [
+      {
+        "label": "Classic Aesthetic Steroid Blast",
+        "weeksMin": 1,
+        "weeksMax": 12,
+        "dose": "600–800 mg"
+      }
+    ],
+    "synergy": [
+      {
+        "partnerSlug": "aromasin",
+        "partnerName": "Aromasin",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "enclomiphene",
+        "partnerName": "Enclomiphene",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "masteron",
+        "partnerName": "Masteron",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "testosterone",
+        "partnerName": "Testosterone",
+        "kind": "caution"
+      }
+    ],
+    "classification": {
+      "mesh": [
+        "Anabolic Agents"
+      ],
+      "ghs": [
+        "H302",
+        "H351",
+        "H360",
+        "H362"
+      ]
     }
   },
   "masteron": {
@@ -2462,7 +2735,44 @@
     },
     "cycle": {
       "weeksMin": 8,
-      "weeksMax": 16
+      "weeksMax": 16,
+      "plateauWeek": 14
+    },
+    "cycles": [
+      {
+        "label": "Classic Aesthetic Steroid Blast",
+        "weeksMin": 1,
+        "weeksMax": 12,
+        "dose": "300–400 mg"
+      }
+    ],
+    "synergy": [
+      {
+        "partnerSlug": "aromasin",
+        "partnerName": "Aromasin",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "enclomiphene",
+        "partnerName": "Enclomiphene",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "primobolan",
+        "partnerName": "Primobolan",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "testosterone",
+        "partnerName": "Testosterone",
+        "kind": "caution"
+      }
+    ],
+    "classification": {
+      "ghs": [
+        "H351",
+        "H360FD"
+      ]
     }
   },
   "dhb": {
@@ -2472,7 +2782,19 @@
     },
     "cycle": {
       "weeksMin": 10,
-      "weeksMax": 16
+      "weeksMax": 16,
+      "plateauWeek": 14
+    },
+    "classification": {
+      "ghs": [
+        "H301",
+        "H311",
+        "H315",
+        "H319",
+        "H331",
+        "H335",
+        "H350"
+      ]
     }
   },
   "trestolone": {
@@ -2482,7 +2804,8 @@
     },
     "cycle": {
       "weeksMin": 6,
-      "weeksMax": 10
+      "weeksMax": 10,
+      "plateauWeek": 10
     }
   },
   "trenbolone": {
@@ -2492,7 +2815,16 @@
     },
     "cycle": {
       "weeksMin": 6,
-      "weeksMax": 12
+      "weeksMax": 12,
+      "plateauWeek": 12
+    },
+    "classification": {
+      "mesh": [
+        "Anabolic Agents"
+      ],
+      "ghs": [
+        "H360"
+      ]
     }
   },
   "nandrolone": {
@@ -2502,13 +2834,27 @@
     },
     "cycle": {
       "weeksMin": 12,
-      "weeksMax": 16
+      "weeksMax": 16,
+      "plateauWeek": 16
+    },
+    "classification": {
+      "mesh": [
+        "Anabolic Agents",
+        "Androgens"
+      ],
+      "ghs": [
+        "H302",
+        "H312",
+        "H332"
+      ],
+      "maxPhase": 3
     }
   },
   "sustanon-250": {
     "cycle": {
       "weeksMin": 12,
-      "weeksMax": 16
+      "weeksMax": 16,
+      "plateauWeek": 16
     }
   },
   "testosterone": {
@@ -2518,19 +2864,174 @@
     },
     "cycle": {
       "weeksMin": 12,
-      "weeksMax": 16
-    }
+      "weeksMax": 16,
+      "plateauWeek": 16
+    },
+    "cycles": [
+      {
+        "label": "Classic Aesthetic Steroid Blast",
+        "weeksMin": 1,
+        "weeksMax": 12,
+        "dose": "350–500 mg"
+      }
+    ],
+    "synergy": [
+      {
+        "partnerSlug": "aromasin",
+        "partnerName": "Aromasin",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "enclomiphene",
+        "partnerName": "Enclomiphene",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "masteron",
+        "partnerName": "Masteron",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "primobolan",
+        "partnerName": "Primobolan",
+        "kind": "caution"
+      }
+    ],
+    "classification": {
+      "mesh": [
+        "Androgens"
+      ],
+      "ghs": [
+        "H302",
+        "H350",
+        "H351",
+        "H360",
+        "H361",
+        "H362",
+        "H372",
+        "H400",
+        "H410"
+      ],
+      "atc": "G03BA03",
+      "maxPhase": 4,
+      "target": "Androgen receptor"
+    },
+    "trials": [
+      {
+        "name": "Physiologic Effects of PRMS & Testosterone in the Debilitated Elderly",
+        "year": 1999,
+        "n": 88,
+        "population": "Muscle Weakness, Muscular Atrophy",
+        "outcome": "Medida primária não descrita",
+        "arms": [],
+        "ref": "NCT00018356"
+      },
+      {
+        "name": "Co-Administering Testosterone With PDE5 Inhibitors in ED Patients Non Responders to PDE5 Inhibitors Alone",
+        "year": 2005,
+        "n": 173,
+        "population": "Erectile Dysfunction, Hypogonadism",
+        "outcome": "mean change from baseline in the Erectile Function Domain Score of the IIEF (questions 1-5 + 15) on Tadalafil + Testoste",
+        "arms": [],
+        "ref": "NCT00244023"
+      },
+      {
+        "name": "Testosterone Replacement in Men With Diabetes and Obesity",
+        "year": 2010,
+        "n": 137,
+        "population": "Hypogonadism",
+        "outcome": "Insulin Sensitivity",
+        "arms": [],
+        "ref": "NCT01127659"
+      },
+      {
+        "name": "Testosterone and Alendronate in Hypogonadal Men",
+        "year": 2011,
+        "n": 44,
+        "population": "Hypogonadism, Osteopenia, Osteoporosis",
+        "outcome": "Percent Change in Spine Bone Density From Baseline to 12 Months",
+        "arms": [],
+        "ref": "NCT01460654"
+      },
+      {
+        "name": "Transdermal Testosterone Nanoemulsion in Women Libido",
+        "year": 2015,
+        "n": 70,
+        "weeks": 12,
+        "population": "Menopause",
+        "outcome": "Change in sexual function measured by the Sexual Self-rating Scale (SSS)",
+        "arms": [],
+        "ref": "NCT02445716"
+      }
+    ]
   },
   "ac-262": {
     "cycle": {
       "weeksMin": 6,
-      "weeksMax": 8
-    }
+      "weeksMax": 8,
+      "plateauWeek": 8
+    },
+    "cycles": [
+      {
+        "label": "Dry Look Stack",
+        "weeksMin": 1,
+        "weeksMax": 8,
+        "dose": "15–25 mg"
+      },
+      {
+        "label": "Natty Plus Protocol",
+        "dose": "20–20 mg"
+      },
+      {
+        "label": "Natty Plus Protocol",
+        "dose": "20–20 mg"
+      },
+      {
+        "label": "Shredded Stack",
+        "weeksMin": 3,
+        "weeksMax": 12,
+        "dose": "15–25 mg"
+      },
+      {
+        "label": "Tony Huge Dry Aesthetic SARM Stack",
+        "weeksMin": 1,
+        "weeksMax": 8,
+        "dose": "20–20 mg"
+      }
+    ],
+    "synergy": [
+      {
+        "partnerSlug": "anastrozole",
+        "partnerName": "Anastrozole",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "enclomiphene",
+        "partnerName": "Enclomiphene",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "nolvadex",
+        "partnerName": "Nolvadex",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "s-23",
+        "partnerName": "S-23",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "yk-11",
+        "partnerName": "YK-11",
+        "kind": "caution"
+      }
+    ]
   },
   "acp-105": {
     "cycle": {
       "weeksMin": 6,
-      "weeksMax": 10
+      "weeksMax": 10,
+      "plateauWeek": 10
     }
   },
   "andarine": {
@@ -2541,7 +3042,13 @@
     },
     "cycle": {
       "weeksMin": 6,
-      "weeksMax": 8
+      "weeksMax": 8,
+      "plateauWeek": 8
+    },
+    "classification": {
+      "ghs": [
+        "H319"
+      ]
     }
   },
   "cardarine": {
@@ -2551,7 +3058,32 @@
     },
     "cycle": {
       "weeksMin": 6,
-      "weeksMax": 12
+      "weeksMax": 12,
+      "plateauWeek": 12
+    },
+    "cycles": [
+      {
+        "label": "First SARM Cycle (Recomp)",
+        "weeksMin": 1,
+        "weeksMax": 8,
+        "dose": "10–20 mg"
+      }
+    ],
+    "synergy": [
+      {
+        "partnerSlug": "enclomiphene",
+        "partnerName": "Enclomiphene",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "ostarine",
+        "partnerName": "Ostarine",
+        "kind": "caution"
+      }
+    ],
+    "classification": {
+      "maxPhase": 2,
+      "target": "Peroxisome proliferator-activated receptor delta"
     }
   },
   "lgd-2226": {
@@ -2561,7 +3093,13 @@
     },
     "cycle": {
       "weeksMin": 6,
-      "weeksMax": 12
+      "weeksMax": 12,
+      "plateauWeek": 10
+    },
+    "classification": {
+      "ghs": [
+        "H373"
+      ]
     }
   },
   "lgd-3303": {
@@ -2571,7 +3109,8 @@
     },
     "cycle": {
       "weeksMin": 6,
-      "weeksMax": 10
+      "weeksMax": 10,
+      "plateauWeek": 10
     }
   },
   "lgd-4033": {
@@ -2581,7 +3120,32 @@
     },
     "cycle": {
       "weeksMin": 6,
-      "weeksMax": 8
+      "weeksMax": 8,
+      "plateauWeek": 8
+    },
+    "cycles": [
+      {
+        "label": "Aesthetic Lean Bulk SARM Stack",
+        "weeksMin": 1,
+        "weeksMax": 8,
+        "dose": "10–10 mg"
+      }
+    ],
+    "synergy": [
+      {
+        "partnerSlug": "enclomiphene",
+        "partnerName": "Enclomiphene",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "rad-140",
+        "partnerName": "RAD-140",
+        "kind": "caution"
+      }
+    ],
+    "classification": {
+      "maxPhase": 2,
+      "target": "Androgen receptor"
     }
   },
   "ostarine": {
@@ -2592,13 +3156,90 @@
     },
     "cycle": {
       "weeksMin": 8,
-      "weeksMax": 12
-    }
+      "weeksMax": 12,
+      "plateauWeek": 10
+    },
+    "cycles": [
+      {
+        "label": "First SARM Cycle (Recomp)",
+        "weeksMin": 1,
+        "weeksMax": 8,
+        "dose": "20–25 mg"
+      }
+    ],
+    "synergy": [
+      {
+        "partnerSlug": "cardarine",
+        "partnerName": "Cardarine",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "enclomiphene",
+        "partnerName": "Enclomiphene",
+        "kind": "caution"
+      }
+    ],
+    "classification": {
+      "ghs": [
+        "H361fd"
+      ],
+      "maxPhase": 3,
+      "target": "Androgen receptor",
+      "food": "fasting"
+    },
+    "trials": [
+      {
+        "name": "Pembrolizumab and Enobosarm in Treating Patients With Androgen Receptor Positive Metastatic Triple Negative Breast Cance",
+        "year": 2017,
+        "n": 18,
+        "population": "Androgen Receptor Positive, Estrogen Receptor Negative, HER2/Neu Negative, Metastatic Triple-Negative Breast Carcinoma, Progesterone Receptor Negative, Stage IV Breast Cancer AJCC v6 and v7",
+        "outcome": "Response Rate (Complete Response or Partial Response)",
+        "arms": [],
+        "ref": "NCT02971761"
+      },
+      {
+        "name": "Enobosarm and Anastrozole in Pre-menopausal Women With High Mammographic Breast Density",
+        "year": 2017,
+        "n": 9,
+        "population": "Mammographic Density",
+        "outcome": "Mammographic breast density",
+        "arms": [],
+        "ref": "NCT03264651"
+      },
+      {
+        "name": "Efficacy Evaluation of Enobosarm Monotherapy in Treatment of AR+/ER+/HER2- Metastatic Breast Cancer",
+        "year": 2021,
+        "n": 52,
+        "population": "Metastatic Breast Cancer",
+        "outcome": "To demonstrate the efficacy of Enobosarm in the treatment of androgen receptor positive (AR+) and estrogen receptor posi",
+        "arms": [],
+        "ref": "NCT04869943"
+      },
+      {
+        "name": "Dose-Finding Study Evaluating Effect on Body Composition of Enobosarm in Patients Taking a GLP-1 for Chronic Weight Mgmt",
+        "year": 2024,
+        "n": 168,
+        "population": "Muscle Loss, Obesity",
+        "outcome": "The primary endpoint for the study is the percentage change from baseline in total lean body mass at 112 days.",
+        "arms": [],
+        "ref": "NCT06282458"
+      },
+      {
+        "name": "Proof-of-Concept Study Evaluating Total Body Weight, Physical Function & Safety of Enobosarm in Patients Treated With GL",
+        "year": 2026,
+        "n": 239,
+        "population": "Obesity & Overweight, Mobility Disability, HOMA-IR",
+        "outcome": "To determine the effect of enobosarm in combination with semaglutide on total body weight compared to semaglutide alone.",
+        "arms": [],
+        "ref": "NCT07446998"
+      }
+    ]
   },
   "otr-ac": {
     "cycle": {
       "weeksMin": 6,
-      "weeksMax": 12
+      "weeksMax": 12,
+      "plateauWeek": 10
     }
   },
   "rad-140": {
@@ -2609,13 +3250,39 @@
     },
     "cycle": {
       "weeksMin": 6,
-      "weeksMax": 12
+      "weeksMax": 12,
+      "plateauWeek": 10
+    },
+    "cycles": [
+      {
+        "label": "Aesthetic Lean Bulk SARM Stack",
+        "weeksMin": 1,
+        "weeksMax": 8,
+        "dose": "15–15 mg"
+      }
+    ],
+    "synergy": [
+      {
+        "partnerSlug": "enclomiphene",
+        "partnerName": "Enclomiphene",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "lgd-4033",
+        "partnerName": "LGD-4033",
+        "kind": "caution"
+      }
+    ],
+    "classification": {
+      "maxPhase": 2,
+      "food": "with-food"
     }
   },
   "rad-150": {
     "cycle": {
       "weeksMin": 6,
-      "weeksMax": 8
+      "weeksMax": 8,
+      "plateauWeek": 8
     }
   },
   "s-23": {
@@ -2625,7 +3292,39 @@
     },
     "cycle": {
       "weeksMin": 6,
-      "weeksMax": 10
+      "weeksMax": 10,
+      "plateauWeek": 10
+    },
+    "cycles": [
+      {
+        "label": "Tony Huge Dry Aesthetic SARM Stack",
+        "weeksMin": 1,
+        "weeksMax": 8,
+        "dose": "10–10 mg"
+      }
+    ],
+    "synergy": [
+      {
+        "partnerSlug": "ac-262",
+        "partnerName": "AC-262",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "enclomiphene",
+        "partnerName": "Enclomiphene",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "yk-11",
+        "partnerName": "YK-11",
+        "kind": "caution"
+      }
+    ],
+    "classification": {
+      "ghs": [
+        "H302",
+        "H413"
+      ]
     }
   },
   "yk-11": {
@@ -2635,7 +3334,1725 @@
     },
     "cycle": {
       "weeksMin": 6,
-      "weeksMax": 8
+      "weeksMax": 8,
+      "plateauWeek": 8
+    },
+    "cycles": [
+      {
+        "label": "Tony Huge Dry Aesthetic SARM Stack",
+        "weeksMin": 1,
+        "weeksMax": 8,
+        "dose": "10–10 mg"
+      }
+    ],
+    "synergy": [
+      {
+        "partnerSlug": "ac-262",
+        "partnerName": "AC-262",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "enclomiphene",
+        "partnerName": "Enclomiphene",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "s-23",
+        "partnerName": "S-23",
+        "kind": "caution"
+      }
+    ]
+  },
+  "anastrozole": {
+    "pk": {
+      "molarMass": 293.4,
+      "ref": "PubChem CID 2187"
+    },
+    "cycle": {
+      "weeksMin": 4,
+      "weeksMax": 16,
+      "plateauWeek": 16
+    },
+    "cycles": [
+      {
+        "label": "Dry Look Stack",
+        "weeksMin": 1,
+        "weeksMax": 8,
+        "dose": "0.5–0.5 mg"
+      }
+    ],
+    "synergy": [
+      {
+        "partnerSlug": "ac-262",
+        "partnerName": "AC-262",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "nolvadex",
+        "partnerName": "Nolvadex",
+        "kind": "caution"
+      }
+    ],
+    "classification": {
+      "mesh": [
+        "Antineoplastic Agents, Hormonal",
+        "Aromatase Inhibitors"
+      ],
+      "ghs": [
+        "H301",
+        "H302",
+        "H351",
+        "H360"
+      ],
+      "atc": "L02BG03",
+      "maxPhase": 4,
+      "target": "Aromatase"
+    },
+    "trials": [
+      {
+        "name": "Anastrozole or Tamoxifen in Treating Postmenopausal Women With Ductal Carcinoma in Situ Who Are Undergoing Lumpectomy an",
+        "year": 2003,
+        "n": 3104,
+        "population": "Breast Cancer",
+        "outcome": "Percentage of Patients Free From Breast Cancer",
+        "arms": [],
+        "ref": "NCT00053898"
+      },
+      {
+        "name": "S0226 Anastrozole With or Without Fulvestrant as First-Line Therapy in Postmenopausal Women With Metastatic Breast Cance",
+        "year": 2004,
+        "n": 695,
+        "population": "Breast Cancer",
+        "outcome": "Time to Tumor Progression",
+        "arms": [],
+        "ref": "NCT00075764"
+      },
+      {
+        "name": "Anastrozole Administration in Elderly Hypogonadal Men",
+        "year": 2004,
+        "n": 88,
+        "population": "Hypogonadism",
+        "outcome": "Change in Lean Body Mass",
+        "arms": [],
+        "ref": "NCT00136695"
+      },
+      {
+        "name": "S0511, Goserelin and Anastrozole in Treating Men With Recurrent or Metastatic Breast Cancer",
+        "year": 2005,
+        "population": "Breast Cancer",
+        "outcome": "Progression-free survival (PFS)",
+        "arms": [],
+        "ref": "NCT00217659"
+      },
+      {
+        "name": "Comparison Trial of Letrozole to Anastrozole in the Adjuvant Treatment of Postmenopausal Women With Hormone Receptor and",
+        "year": 2005,
+        "n": 4172,
+        "population": "Breast Cancer",
+        "outcome": "Disease Free Survival",
+        "arms": [],
+        "ref": "NCT00248170"
+      },
+      {
+        "name": "Chemoprevention Trial - Anastrozole in Ductal Carcinoma In Situ (DCIS) in Postmenopausal Women",
+        "year": 2004,
+        "n": 42,
+        "weeks": 4,
+        "population": "DCIS",
+        "outcome": "Number of Participants With a Change in Ki-67 Level",
+        "arms": [],
+        "ref": "NCT00256217"
+      },
+      {
+        "name": "Anastrozole Monotherapy Versus Maximal Oestrogen Blockade With Anastrozole and Fulvestrant Combination Therapy",
+        "year": 2004,
+        "n": 514,
+        "population": "Breast Cancer",
+        "outcome": "Time to Progression (TTP)",
+        "arms": [],
+        "ref": "NCT00256698"
+      },
+      {
+        "name": "Hormone Therapy With or Without Combination Chemotherapy in Treating Women Who Have Undergone Surgery for Node-Negative",
+        "year": 2006,
+        "n": 10273,
+        "population": "Breast Adenocarcinoma, Hormone Receptor Positive, Stage IA Breast Cancer AJCC v7, Stage IB Breast Cancer AJCC v7, Stage IIA Breast Cancer AJCC v6 and v7, Stage IIB Breast Cancer AJCC v6 and v7, Stage",
+        "outcome": "5-year Disease-free Survival",
+        "arms": [],
+        "ref": "NCT00310180"
+      },
+      {
+        "name": "Faslodex Advanced Breast Cancer Local Chinese Study",
+        "year": 2005,
+        "n": 234,
+        "population": "Advanced Breast Cancer",
+        "outcome": "Time to Disease Progression (TTP)",
+        "arms": [],
+        "ref": "NCT00327769"
+      },
+      {
+        "name": "Docetaxel, Epirubicin, and Cyclophosphamide With or Without Trastuzumab in Treating Women With Locally Advanced Breast C",
+        "year": 2006,
+        "n": 94,
+        "population": "Breast Cancer",
+        "outcome": "Rate of pathologic complete remission (pCR) after neoadjuvant therapy comprising docetaxel and trastuzumab (Herceptin®)",
+        "arms": [],
+        "ref": "NCT00398489"
+      },
+      {
+        "name": "Phase 2 Anastrozole and Vandetanib (ZD6474) in Neoadjuvant Treatment of Postmenopausal Hormone Receptor-Positive Breast",
+        "year": 2008,
+        "n": 1,
+        "population": "Breast Cancer",
+        "outcome": "Tumor Objective Response by MRI",
+        "arms": [],
+        "ref": "NCT00481845"
+      },
+      {
+        "name": "Study of Anastrozole, Letrozole, or Exemestane With or Without Tamoxifen in Treating Postmenopausal Women With Hormone-R",
+        "year": 2007,
+        "n": 3697,
+        "population": "Breast Cancer",
+        "outcome": "Disease-free survival",
+        "arms": [],
+        "ref": "NCT00541086"
+      }
+    ]
+  },
+  "aromasin": {
+    "pk": {
+      "halfLifeHours": 24,
+      "molarMass": 296.4,
+      "ref": "PubChem CID 60198. Meia-vida descrita no snapshot do catálogo"
+    },
+    "cycle": {
+      "weeksMin": 4,
+      "weeksMax": 20,
+      "plateauWeek": 20
+    },
+    "cycles": [
+      {
+        "label": "Classic Aesthetic Steroid Blast",
+        "weeksMin": 1,
+        "weeksMax": 12,
+        "dose": "12.5–12.5 mg"
+      }
+    ],
+    "synergy": [
+      {
+        "partnerSlug": "enclomiphene",
+        "partnerName": "Enclomiphene",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "masteron",
+        "partnerName": "Masteron",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "primobolan",
+        "partnerName": "Primobolan",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "testosterone",
+        "partnerName": "Testosterone",
+        "kind": "caution"
+      }
+    ],
+    "classification": {
+      "mesh": [
+        "Antineoplastic Agents",
+        "Aromatase Inhibitors"
+      ],
+      "ghs": [
+        "H319",
+        "H360",
+        "H411"
+      ],
+      "atc": "L02BG06",
+      "maxPhase": 4,
+      "target": "Aromatase"
     }
+  },
+  "atorvastatin": {
+    "cycle": {
+      "weeksMin": 8,
+      "weeksMax": 52,
+      "plateauWeek": 52
+    }
+  },
+  "cabergoline": {
+    "pk": {
+      "molarMass": 451.6,
+      "ref": "PubChem CID 54746"
+    },
+    "cycle": {
+      "weeksMin": 2,
+      "weeksMax": 16,
+      "plateauWeek": 16
+    },
+    "classification": {
+      "mesh": [
+        "Antiparkinson Agents",
+        "Dopamine Agonists"
+      ],
+      "ghs": [
+        "H302",
+        "H315",
+        "H319",
+        "H335"
+      ],
+      "atc": "G02CB03",
+      "maxPhase": 4,
+      "target": "D(2) dopamine receptor"
+    },
+    "trials": [
+      {
+        "name": "A Study of Cabergoline for the Treatment of Cocaine Dependence - 1",
+        "year": 2001,
+        "n": 140,
+        "weeks": 12,
+        "population": "Cocaine-Related Disorders, Substance-Related Disorders",
+        "outcome": "To assess the efficacy of cabergoline in reducing cocaine use in subjects with cocaine dependence",
+        "arms": [],
+        "ref": "NCT00033111"
+      },
+      {
+        "name": "Study of the Effects of Dopaminergic Medications on Dopamine Transporter Density in Subjects With Parkinson's Disease",
+        "year": 2005,
+        "n": 30,
+        "population": "Parkinson Disease, Parkinsonian Syndrome",
+        "outcome": "To determine the influence of short-term levodopa therapy on dopamine transporter density in early Parkinson's disease",
+        "arms": [],
+        "ref": "NCT00129181"
+      },
+      {
+        "name": "Dopamine Turnover Rate as Surrogate Parameter for Diagnosis of Early Parkinson's Disease",
+        "year": 2005,
+        "n": 39,
+        "population": "Parkinson's Disease",
+        "outcome": "Difference of dopamine turnover rate measured by Fluoro-Dopa-PET in the putamen between patients with Parkinson's diseas",
+        "arms": [],
+        "ref": "NCT00153972"
+      },
+      {
+        "name": "Study Of Cabaser and Sinemet CR For The Treatment Of Nighttime Symptoms Associated With Parkinson's Disease.",
+        "year": 2004,
+        "n": 220,
+        "population": "Parkinson Disease",
+        "outcome": "PDSS, UPDRS",
+        "arms": [],
+        "ref": "NCT00174239"
+      },
+      {
+        "name": "Cabergoline Reduces OHSS",
+        "year": 2004,
+        "n": 60,
+        "population": "Ovarian Hyperstimulation Syndrome",
+        "outcome": "Medida primária não descrita",
+        "arms": [],
+        "ref": "NCT00440258"
+      },
+      {
+        "name": "Cardiac Valve Complications in Prolactinomas Treated With Cabergoline",
+        "year": 2007,
+        "n": 50,
+        "population": "Prolactinomas",
+        "outcome": "Prevalence of regurgitation (graded as mild, moderate, severe) at any cardiac valve.",
+        "arms": [],
+        "ref": "NCT00460616"
+      },
+      {
+        "name": "A Study to Determine the Efficacy and Safety of Cabergoline for the Treatment of Patients With RLS",
+        "year": 2003,
+        "n": 361,
+        "weeks": 6,
+        "population": "Restless Legs Syndrome",
+        "outcome": "Change from baseline in the total score of the International RLS Study Group Rating Scale (IRLSSG-RS)",
+        "arms": [],
+        "ref": "NCT00625547"
+      },
+      {
+        "name": "A Study to Evaluate the Efficacy and Safety of Cabergoline Compared With Placebo for the Treatment of RLS",
+        "year": 2002,
+        "n": 43,
+        "weeks": 5,
+        "population": "Restless Legs Syndrome",
+        "outcome": "Sleep efficiency",
+        "arms": [],
+        "ref": "NCT00627003"
+      },
+      {
+        "name": "Bioequivalence Study of Cabergoline Tablets and Dostinex Under Fed Conditions",
+        "year": 2001,
+        "n": 24,
+        "population": "To Determine Bioequivalence Under Fed Conditions",
+        "outcome": "Rate and extent of absorption",
+        "arms": [],
+        "ref": "NCT00652873"
+      },
+      {
+        "name": "Bioequivalence Study of Cabergoline Tablets and Dostinex Under Fasting Conditions",
+        "year": 2001,
+        "n": 40,
+        "population": "To Determine Bioequivalence Under Fasting Conditions",
+        "outcome": "Rate and extent of absorption",
+        "arms": [],
+        "ref": "NCT00653055"
+      },
+      {
+        "name": "Substrate Metabolism and Insulin Sensitivity in Patients With Hyperprolactinemia Before and After Treatment",
+        "year": 2008,
+        "population": "Hyperprolactinemia, Insulin Resistance",
+        "outcome": "Insulin sensitivity",
+        "arms": [],
+        "ref": "NCT00699530"
+      },
+      {
+        "name": "Study of Cabergoline in Treatment of Corticotroph Pituitary Tumor",
+        "year": 2007,
+        "population": "Cushing's Disease, Corticotroph Adenoma",
+        "outcome": "Response in term of mid night cortisol < 5.0 mcg/dl and/or Standard two day dexamethasone suppression test < 1.8 mcg/dl",
+        "arms": [],
+        "ref": "NCT00889525"
+      }
+    ]
+  },
+  "calcium-d-glucarate": {
+    "pk": {
+      "molarMass": 248.2,
+      "ref": "PubChem CID 154911"
+    },
+    "cycle": {
+      "weeksMin": 4,
+      "weeksMax": 16,
+      "plateauWeek": 16
+    },
+    "classification": {
+      "ghs": [
+        "H315",
+        "H319",
+        "H335"
+      ],
+      "maxPhase": 2
+    }
+  },
+  "clomid": {
+    "pk": {
+      "halfLifeHours": 10,
+      "ref": "Meia-vida descrita no snapshot do catálogo"
+    },
+    "cycle": {
+      "weeksMin": 4,
+      "weeksMax": 6,
+      "plateauWeek": 6
+    }
+  },
+  "dim": {
+    "cycle": {
+      "weeksMin": 4,
+      "weeksMax": 12,
+      "plateauWeek": 12
+    }
+  },
+  "enclomiphene": {
+    "pk": {
+      "halfLifeHours": 10,
+      "ref": "Meia-vida descrita no snapshot do catálogo"
+    },
+    "cycle": {
+      "weeksMin": 4,
+      "weeksMax": 16,
+      "plateauWeek": 16
+    },
+    "cycles": [
+      {
+        "label": "Aesthetic Lean Bulk SARM Stack",
+        "weeksMin": 1,
+        "weeksMax": 8,
+        "dose": "12.5–12.5 mg"
+      },
+      {
+        "label": "Aesthetic Lean Bulk SARM Stack",
+        "weeksMin": 9,
+        "weeksMax": 12,
+        "dose": "12.5–12.5 mg"
+      },
+      {
+        "label": "Classic Aesthetic Steroid Blast",
+        "weeksMin": 13,
+        "weeksMax": 16,
+        "dose": "12.5–12.5 mg"
+      },
+      {
+        "label": "First SARM Cycle (Recomp)",
+        "weeksMin": 1,
+        "weeksMax": 8,
+        "dose": "12.5–12.5 mg"
+      },
+      {
+        "label": "First SARM Cycle (Recomp)",
+        "weeksMin": 9,
+        "weeksMax": 12,
+        "dose": "12.5–12.5 mg"
+      },
+      {
+        "label": "HPTA Restart Protocol",
+        "weeksMin": 1,
+        "weeksMax": 8,
+        "dose": "12.5–12.5 mg"
+      },
+      {
+        "label": "Natty Plus Protocol",
+        "dose": "12.5–12.5 mg"
+      },
+      {
+        "label": "Shredded Stack",
+        "weeksMin": 1,
+        "weeksMax": 12,
+        "dose": "12.5–25 mg"
+      },
+      {
+        "label": "Tony Huge Dry Aesthetic SARM Stack",
+        "weeksMin": 1,
+        "weeksMax": 8,
+        "dose": "12.5–12.5 mg"
+      },
+      {
+        "label": "Tony Huge Dry Aesthetic SARM Stack",
+        "weeksMin": 9,
+        "weeksMax": 12,
+        "dose": "25–25 mg"
+      }
+    ],
+    "synergy": [
+      {
+        "partnerSlug": "ac-262",
+        "partnerName": "AC-262",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "aromasin",
+        "partnerName": "Aromasin",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "cardarine",
+        "partnerName": "Cardarine",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "gonadorelin",
+        "partnerName": "Gonadorelin",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "kisspeptin",
+        "partnerName": "Kisspeptin",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "lgd-4033",
+        "partnerName": "LGD-4033",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "masteron",
+        "partnerName": "Masteron",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "ostarine",
+        "partnerName": "Ostarine",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "primobolan",
+        "partnerName": "Primobolan",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "rad-140",
+        "partnerName": "RAD-140",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "s-23",
+        "partnerName": "S-23",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "testosterone",
+        "partnerName": "Testosterone",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "yk-11",
+        "partnerName": "YK-11",
+        "kind": "caution"
+      }
+    ],
+    "classification": {
+      "food": "with-food"
+    }
+  },
+  "ezetimibe": {
+    "pk": {
+      "halfLifeHours": 22,
+      "molarMass": 409.4,
+      "ref": "PubChem CID 150311. Meia-vida descrita no snapshot do catálogo"
+    },
+    "cycle": {
+      "weeksMin": 4,
+      "weeksMax": 52,
+      "plateauWeek": 52
+    },
+    "cycles": [
+      {
+        "label": "Attia Cardiometabolic Core (Med 3.0)",
+        "weeksMin": 1,
+        "weeksMax": 52,
+        "dose": "10–10 mg"
+      }
+    ],
+    "synergy": [
+      {
+        "partnerSlug": "rosuvastatin",
+        "partnerName": "Rosuvastatin",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "telmisartan",
+        "partnerName": "Telmisartan",
+        "kind": "caution"
+      }
+    ],
+    "classification": {
+      "mesh": [
+        "Anticholesteremic Agents"
+      ],
+      "ghs": [
+        "H410"
+      ],
+      "atc": "C10AX09",
+      "maxPhase": 4,
+      "target": "NPC1-like intracellular cholesterol transporter 1"
+    },
+    "trials": [
+      {
+        "name": "A Study to Evaluate the Effects of Ezetimibe (MK-0653) on the Postprandial (Following a Meal) Lipoprotein Response in Pa",
+        "year": 2005,
+        "n": 58,
+        "population": "Hypercholesterolemia",
+        "outcome": "Total Cholesterol Concentration of Chylomicron (Sf≥400) Fractions After a Cholesterol-Rich Test Meal",
+        "arms": [],
+        "ref": "NCT00101439"
+      },
+      {
+        "name": "A 16 Week Comparative Study of Fenofibrate Versus Ezetimibe as Add-on Therapy to Atorvastatin",
+        "year": 2004,
+        "n": 174,
+        "weeks": 12,
+        "population": "Hyperlipidemia",
+        "outcome": "Percent change from Combination Baseline to 12 weeks post-Combination Baseline in direct measured HDL-C and TG.",
+        "arms": [],
+        "ref": "NCT00195793"
+      },
+      {
+        "name": "Ezetimibe Plus Atorvastatin Versus Atorvastatin Alone in Subjects With Primary Hypercholesterolemia (Study P03406)",
+        "year": 2004,
+        "n": 137,
+        "weeks": 6,
+        "population": "Hypercholesterolemia, Atherosclerosis",
+        "outcome": "Percent change from baseline to end of treatment in LDL-C.",
+        "arms": [],
+        "ref": "NCT00651404"
+      },
+      {
+        "name": "Study To Assess The Efficacy Of A Cholesterol Lowering Drug On Top Of Statins In Patients After Myocardial Infarction (M",
+        "year": 2005,
+        "n": 280,
+        "population": "Cardiovascular Disorder",
+        "outcome": "LDL levels",
+        "arms": [],
+        "ref": "NCT00652717"
+      },
+      {
+        "name": "Compare the Safety & Efficacy of Rosuvastatin 40mg in Combination With Ezetimibe 10mg",
+        "year": 2004,
+        "population": "Hypercholesterolemia, Coronary Heart Disease, Atherosclerosis",
+        "outcome": "To compare the efficacy of rosuvastatin alone with rosuvastatin combined with ezetimibe by measuring fasting low-density",
+        "arms": [],
+        "ref": "NCT00653445"
+      },
+      {
+        "name": "Coadministration of Ezetimibe and Atorvastatin in Patients With Primary Hypercholesterolemia (P05456)",
+        "year": 2007,
+        "n": 146,
+        "population": "Hypercholesterolemia",
+        "outcome": "Number of Participants With Adverse Events and Adverse Reactions",
+        "arms": [],
+        "ref": "NCT00654095"
+      },
+      {
+        "name": "INdians Followed for INtensive Lipid Lowering Treatment and Its safetY",
+        "year": 2007,
+        "n": 64,
+        "weeks": 6,
+        "population": "Hypercholesterolemia",
+        "outcome": "The primary measure of efficacy will be the percentage of patients in each treatment arm achieving a target LDL-C > 2.0",
+        "arms": [],
+        "ref": "NCT00664469"
+      },
+      {
+        "name": "Observational Study of Approaches to Lipid-Lowering Therapy in Russian Patients With Coronary Heart Disease <<Treat to G",
+        "year": 2008,
+        "n": 712,
+        "population": "Coronary Heart Disease, Hypercholesterolemia",
+        "outcome": "Percentage of Patients Receiving Each Variant of Modified Lipid-lowering Therapy: Statin Dose Titration, Administration",
+        "arms": [],
+        "ref": "NCT00730132"
+      },
+      {
+        "name": "Ezetrol Post-Marketing Study",
+        "year": 2006,
+        "n": 40,
+        "weeks": 16,
+        "population": "Hyperlipidemia",
+        "outcome": "The change in lipid profiles after study drug treatment.",
+        "arms": [],
+        "ref": "NCT00753883"
+      },
+      {
+        "name": "Pediatric Study to Evaluate the Efficacy and Safety of Ezetimibe Monotherapy in Children With Primary Hypercholesterolem",
+        "year": 2009,
+        "n": 138,
+        "weeks": 12,
+        "population": "Primary Hypercholesterolemia",
+        "outcome": "Percentage Change From Baseline in Low-density Lipoprotein Cholesterol (LDL-C) at Week 12",
+        "arms": [],
+        "ref": "NCT00867165"
+      },
+      {
+        "name": "Addition of Ezetimibe (Ezetrol®) to Ongoing Therapy With Rosuvastatin (Crestor®) in HIV Positive Patients Not Reaching C",
+        "year": 2009,
+        "n": 43,
+        "population": "Hypercholesterolemia, HIV Infections",
+        "outcome": "The Primary Endpoint is the Difference in Final Value of Serum Apolipoprotein B Between Participants Treated With Rosuva",
+        "arms": [],
+        "ref": "NCT00908011"
+      },
+      {
+        "name": "Can Cholesterol Lowering Drugs Influence Circulating Omega-3 Fatty Acid Levels",
+        "year": 2009,
+        "n": 60,
+        "weeks": 6,
+        "population": "Hypercholesterolemia, Hyperlipidemia",
+        "outcome": "Levels of circulating omega-3 fatty acid (ALA)",
+        "arms": [],
+        "ref": "NCT00955227"
+      }
+    ]
+  },
+  "gonadorelin": {
+    "pk": {
+      "molarMass": 1182.3,
+      "ref": "PubChem CID 638793"
+    },
+    "cycle": {
+      "weeksMin": 4,
+      "weeksMax": 52,
+      "plateauWeek": 12
+    },
+    "cycles": [
+      {
+        "label": "HPTA Restart Protocol",
+        "weeksMin": 1,
+        "weeksMax": 4,
+        "dose": "150–150 mcg"
+      }
+    ],
+    "synergy": [
+      {
+        "partnerSlug": "enclomiphene",
+        "partnerName": "Enclomiphene",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "kisspeptin",
+        "partnerName": "Kisspeptin",
+        "kind": "caution"
+      }
+    ],
+    "classification": {
+      "ghs": [
+        "H360"
+      ],
+      "maxPhase": 4
+    }
+  },
+  "hydrochlorothiazide": {
+    "pk": {
+      "molarMass": 297.7,
+      "ref": "PubChem CID 3639"
+    },
+    "cycle": {
+      "weeksMin": 1,
+      "weeksMax": 12,
+      "plateauWeek": 8
+    },
+    "classification": {
+      "mesh": [
+        "Antihypertensive Agents",
+        "Diuretics",
+        "Sodium Chloride Symporter Inhibitors"
+      ],
+      "ghs": [
+        "H302",
+        "H317",
+        "H334",
+        "H372"
+      ],
+      "maxPhase": 4,
+      "target": "Solute carrier family 12 member 3"
+    },
+    "trials": [
+      {
+        "name": "Irbesartan in the Treatment of Hypertensive Patients With Metabolic Syndrome",
+        "year": 2005,
+        "n": 400,
+        "population": "Metabolic Syndrome, Hypertension",
+        "outcome": "Change from baseline in insulin resistance(MatsudaIndex)Week16",
+        "arms": [],
+        "ref": "NCT00110422"
+      },
+      {
+        "name": "Behavioural Treatment of Hypertension",
+        "year": 2001,
+        "n": 150,
+        "population": "Hypertension",
+        "outcome": "Day time ambulatory BP",
+        "arms": [],
+        "ref": "NCT00247910"
+      },
+      {
+        "name": "Double-Blind Randomized Cross-Over Trial Comparing Metabolic Effects of Candesartan, Hydrochlorothiazide and Placebo",
+        "year": 2005,
+        "n": 26,
+        "weeks": 12,
+        "population": "Hypertension, Obesity",
+        "outcome": "Compare the effect of candesartan and hydorclorothiszide treatment on insulin sensitivity assessed with hyperinsulinemic",
+        "arms": [],
+        "ref": "NCT00282178"
+      },
+      {
+        "name": "Examining the Effect of Different Diuretics on Fluid Retention in Diabetics Treated With Rosiglitazone.",
+        "year": 2002,
+        "n": 388,
+        "population": "Diabetes Mellitus",
+        "outcome": "Changes in Haematocrit following 7 days diuretic adminstration.",
+        "arms": [],
+        "ref": "NCT00306696"
+      },
+      {
+        "name": "A Study to Evaluate the Combination of Valsartan and Amlodipine in Hypertensive Patients Not Controlled on Monotherapy",
+        "year": 2006,
+        "n": 894,
+        "population": "Hypertension",
+        "outcome": "Blood pressure less than 140/90 mmHg in non diabetic patients or blood pressure less than 130/80 mmHg in diabetic patien",
+        "arms": [],
+        "ref": "NCT00327145"
+      },
+      {
+        "name": "A Safety and Efficacy Trial of Aliskiren 150mg , 300 mg Compared to Ramipril 5mg, 10mg in the Elderly",
+        "year": 2006,
+        "n": 901,
+        "weeks": 12,
+        "population": "Hypertension",
+        "outcome": "Change From Baseline in Mean Sitting Systolic Blood Pressure to Week 12",
+        "arms": [],
+        "ref": "NCT00368277"
+      },
+      {
+        "name": "Antihypertensive Efficacy and Safety of Candesartan/HCT 32/12.5 and 32/25 mg in Comparison With Candesartan 32 mg",
+        "year": 2006,
+        "n": 1979,
+        "population": "Hypertension",
+        "outcome": "Change (reduction) in sitting BP (24 hours after dose)",
+        "arms": [],
+        "ref": "NCT00383929"
+      },
+      {
+        "name": "Efficacy and Safety of Valsartan and Amlodipine (± HCTZ) in Adults With Moderate, Inadequately Controlled Hypertension",
+        "year": 2007,
+        "n": 257,
+        "population": "Hypertension",
+        "outcome": "Change in Mean Sitting Diastolic Blood Pressure (msDBP) During the Core Phase of the Study",
+        "arms": [],
+        "ref": "NCT00523744"
+      },
+      {
+        "name": "The Antihypertensives and Vascular, Endothelial and Cognitive Function Trial",
+        "year": 2008,
+        "n": 53,
+        "population": "Cognitive Impairment, Hypertension, Aging",
+        "outcome": "Cognitive Assessment: Trail Making Test Part B",
+        "arms": [],
+        "ref": "NCT00605072"
+      },
+      {
+        "name": "Blood Pressure Lowering of Aliskiren HCTZ Compared to HCTZ in Stage 2 Systolic Hypertension in Older Population",
+        "year": 2008,
+        "n": 451,
+        "weeks": 4,
+        "population": "Hypertension",
+        "outcome": "Change in Mean Sitting Systolic Blood Pressure (msSBP) From Baseline to Week 4",
+        "arms": [],
+        "ref": "NCT00760266"
+      },
+      {
+        "name": "Metabolic Effects of Antihypertensive Drugs on People With Metabolic Syndrome (The MEAD Study)",
+        "year": 2007,
+        "n": 24,
+        "population": "Hypertension",
+        "outcome": "Change in Oral Glucose Tolerance Test (OGTT) Area Under Curve (AUC) After Addition of Trandolapril to Hydrochlorothiazid",
+        "arms": [],
+        "ref": "NCT00887510"
+      },
+      {
+        "name": "Aliskiren vs Hydrochlorothiazide in Hypertensive Type II Diabetic Patients on Resistance Arteries",
+        "year": 2012,
+        "population": "Hypertension, Diabetes",
+        "outcome": "The primary endpoint is baseline-adjusted change in media/lumen ratio in patients who were randomized to aliskiren (grou",
+        "arms": [],
+        "ref": "NCT01480791"
+      }
+    ]
+  },
+  "kisspeptin": {
+    "cycle": {
+      "weeksMin": 2,
+      "weeksMax": 6,
+      "plateauWeek": 6
+    },
+    "cycles": [
+      {
+        "label": "HPTA Restart Protocol",
+        "weeksMin": 1,
+        "weeksMax": 4,
+        "dose": "100–100 mcg"
+      }
+    ],
+    "synergy": [
+      {
+        "partnerSlug": "enclomiphene",
+        "partnerName": "Enclomiphene",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "gonadorelin",
+        "partnerName": "Gonadorelin",
+        "kind": "caution"
+      }
+    ]
+  },
+  "letrozole": {
+    "pk": {
+      "halfLifeHours": 42,
+      "molarMass": 285.3,
+      "ref": "PubChem CID 3902. Meia-vida descrita no snapshot do catálogo"
+    },
+    "cycle": {
+      "weeksMin": 2,
+      "weeksMax": 12,
+      "plateauWeek": 12
+    },
+    "classification": {
+      "mesh": [
+        "Antineoplastic Agents",
+        "Aromatase Inhibitors"
+      ],
+      "ghs": [
+        "H315",
+        "H319",
+        "H351",
+        "H360",
+        "H373"
+      ],
+      "atc": "L02BG04",
+      "maxPhase": 4,
+      "target": "Aromatase"
+    },
+    "trials": [
+      {
+        "name": "Zoledronic Acid - Letrozole Adjuvant Synergy Trial (ZFAST) - Cancer Treatment Related Bone Loss in Postmenopausal Women",
+        "year": 2002,
+        "n": 602,
+        "population": "Breast Neoplasms, Osteoporosis",
+        "outcome": "Percent Change From Baseline in Lumbar Spine (L1-L4) Bone Mineral Density (BMD)",
+        "arms": [],
+        "ref": "NCT00050011"
+      },
+      {
+        "name": "Study Comparing Lapatinib (GW572016) And Letrozole Versus Letrozole In Subjects With Advanced Or Metastatic Breast Cance",
+        "year": 2003,
+        "n": 1286,
+        "population": "Breast Neoplasms",
+        "outcome": "Number of Participants With Progression Free Survival (PFS) in the Human Epidermal Growth Factor Receptor 2 (HER2)-Posit",
+        "arms": [],
+        "ref": "NCT00073528"
+      },
+      {
+        "name": "Letrozole in Preventing Breast Cancer in Postmenopausal Women",
+        "year": 2002,
+        "n": 49,
+        "population": "Breast Cancer",
+        "outcome": "Change in Lumbar Density From Baseline to 12 Months",
+        "arms": [],
+        "ref": "NCT00090857"
+      },
+      {
+        "name": "Letrozole in the Treatment of 1st and 2nd Line Hormone Receptor Positive Breast Cancer: Pre-therapeutic Risk Assessment",
+        "year": 2002,
+        "n": 13,
+        "population": "Metastatic Breast Cancer",
+        "outcome": "Comparison of the the individual pretherapeutic predictions from the computer or doctor with the patient data obtained i",
+        "arms": [],
+        "ref": "NCT00241046"
+      },
+      {
+        "name": "Comparison Trial of Letrozole to Anastrozole in the Adjuvant Treatment of Postmenopausal Women With Hormone Receptor and",
+        "year": 2005,
+        "n": 4172,
+        "population": "Breast Cancer",
+        "outcome": "Disease Free Survival",
+        "arms": [],
+        "ref": "NCT00248170"
+      },
+      {
+        "name": "Treatment and Survival Continuation Study of Atamestane Plus Toremifene vs Letrozole in Advanced Breast Cancer",
+        "year": 2005,
+        "n": 200,
+        "population": "Breast Neoplasms, Neoplasms, Hormone-Dependent",
+        "outcome": "In conjunction with the data from Biomed 777-CLP-29, compare the time to progression (TTP) in the atamestane plus toremi",
+        "arms": [],
+        "ref": "NCT00267553"
+      },
+      {
+        "name": "Study of Anastrozole, Letrozole, or Exemestane With or Without Tamoxifen in Treating Postmenopausal Women With Hormone-R",
+        "year": 2007,
+        "n": 3697,
+        "population": "Breast Cancer",
+        "outcome": "Disease-free survival",
+        "arms": [],
+        "ref": "NCT00541086"
+      },
+      {
+        "name": "Rheumatological Evaluation of Anastrozole and Letrozole as Adjuvant Treatment in Post-menopausal Women With Breast Cance",
+        "year": 2008,
+        "n": 261,
+        "weeks": 24,
+        "population": "Breast Cancer",
+        "outcome": "Number of Participants Discontinuing Due to Grade 2 or Higher Arthralgia-myalgia.",
+        "arms": [],
+        "ref": "NCT00688909"
+      },
+      {
+        "name": "Vorinostat in Treating Patients With Stage IV Breast Cancer Receiving Aromatase Inhibitor Therapy",
+        "year": 2010,
+        "n": 8,
+        "population": "Male Breast Cancer, Recurrent Breast Cancer, Stage IV Breast Cancer",
+        "outcome": "Rate of Clinical Benefit According to RECIST",
+        "arms": [],
+        "ref": "NCT01153672"
+      },
+      {
+        "name": "Study of BMS-754807 Combined With Letrozole or BMS-754807 Alone in Patients With Hormone Receptor-Positive Breast Cancer",
+        "year": 2010,
+        "n": 77,
+        "weeks": 24,
+        "population": "Breast Cancer",
+        "outcome": "Progression Free Survival Rate at 24 Weeks",
+        "arms": [],
+        "ref": "NCT01225172"
+      },
+      {
+        "name": "Bioavailability Study of Letrozole Tablets 2.5 mg of Dr.Reddy's Under Fasting Conditions",
+        "year": 2008,
+        "n": 36,
+        "population": "Healthy",
+        "outcome": "Bioavailability based on Cmax and AUC parameters",
+        "arms": [],
+        "ref": "NCT01375452"
+      },
+      {
+        "name": "Open-label, Phase II, Study of Everolimus Plus Letrozole in Postmenopausal Women With ER+, HER2- Metastatic or Locally A",
+        "year": 2013,
+        "n": 202,
+        "population": "Hormone Receptor Positive Breast Cancer",
+        "outcome": "First-line Treatment: Progression-free Survival (PFS)",
+        "arms": [],
+        "ref": "NCT01698918"
+      }
+    ]
+  },
+  "nebivolol": {
+    "pk": {
+      "molarMass": 405.4,
+      "ref": "PubChem CID 71301"
+    },
+    "cycle": {
+      "weeksMin": 4,
+      "weeksMax": 52,
+      "plateauWeek": 52
+    },
+    "classification": {
+      "mesh": [
+        "Adrenergic beta-1 Receptor Agonists",
+        "Antihypertensive Agents",
+        "Vasodilator Agents"
+      ],
+      "ghs": [
+        "H302",
+        "H315",
+        "H319",
+        "H332",
+        "H335",
+        "H361"
+      ],
+      "atc": "C07AB12",
+      "maxPhase": 4
+    },
+    "trials": [
+      {
+        "name": "The Effect of Nebivolol on Insulin Sensitivity",
+        "year": 2006,
+        "n": 54,
+        "population": "Hypertension",
+        "outcome": "Insulin Sensitivity Index (ISI)",
+        "arms": [],
+        "ref": "NCT00125853"
+      },
+      {
+        "name": "A Safety Evaluation of ECG Intervals and Blood Pressure in Normal Healthy Volunteers After Use of Nebivolol, Atenolol, M",
+        "year": 2003,
+        "n": 260,
+        "population": "Hypertension",
+        "outcome": "The primary study endpoint was the change in the average QTc intervals from Day 0 to 2 hours after dosing on Day 7.",
+        "arms": [],
+        "ref": "NCT00158093"
+      },
+      {
+        "name": "A Study of the Efficacy and Safety of Nebivolol Added to Existing Antihypertensive Treatment in Patients With Hypertensi",
+        "year": 2002,
+        "n": 600,
+        "population": "Hypertension",
+        "outcome": "The change from baseline to week 12 in the average sitting DBP at trough.",
+        "arms": [],
+        "ref": "NCT00200434"
+      },
+      {
+        "name": "A Study Evaluating the Effects of Nebivolol on Blood Pressure in Hypertensive Patients",
+        "year": 2001,
+        "n": 825,
+        "population": "Hypertension",
+        "outcome": "The change of the average sitting diastolic blood pressure taken at trough drug plasma level at the end of treatment com",
+        "arms": [],
+        "ref": "NCT00200460"
+      },
+      {
+        "name": "A Study of the Safety and Efficacy of Nebivolol in Hypertensive Patients",
+        "year": 2001,
+        "n": 800,
+        "population": "Hypertension",
+        "outcome": "The change of the average sitting diastolic blood pressure (24 plus/or minus 2 hours post-previous morning's dose) taken",
+        "arms": [],
+        "ref": "NCT00200473"
+      },
+      {
+        "name": "Nebivolol Versus Bisoprolol Versus Carvedilol in Heart Failure",
+        "year": 2007,
+        "n": 60,
+        "population": "Chronic Heart Failure",
+        "outcome": "exercise capacity",
+        "arms": [],
+        "ref": "NCT00517725"
+      },
+      {
+        "name": "Study to Evaluate Symptoms in Patients Treated With Nebivolol or Metoprolol Extended-release (ER) for Hypertension",
+        "year": 2007,
+        "n": 49,
+        "population": "Hypertension",
+        "outcome": "Change From Baseline in the Patient Symptoms Questionnaire (PSQ) Derived Score",
+        "arms": [],
+        "ref": "NCT00547300"
+      },
+      {
+        "name": "A Study of the Effect of Nebivolol to Evaluate Its Vasodilatory Effects in Hypertensive Patients",
+        "year": 2007,
+        "n": 12,
+        "weeks": 10,
+        "population": "Hypertension",
+        "outcome": "Percentage Change From Baseline to End of Treatment for the Difference Between the Post-ischemia and Pre-ischemia Forear",
+        "arms": [],
+        "ref": "NCT00648895"
+      },
+      {
+        "name": "Study of the Glycemic Effects of Nebivolol Compared With Metoprolol and HCTZ in Diabetic Hypertensive Patients",
+        "year": 2008,
+        "n": 231,
+        "population": "Hypertension, Type 2 Diabetes Mellitus",
+        "outcome": "Change From Baseline in Mean Glycosylated Hemoglobin (HbA1c) at Week 26",
+        "arms": [],
+        "ref": "NCT00744237"
+      },
+      {
+        "name": "A Study on the Long-term Efficacy of Nebivolol After Withdrawal of Therapy",
+        "year": 2008,
+        "n": 207,
+        "population": "Hypertension",
+        "outcome": "Trough Sitting Diastolic Blood Pressure",
+        "arms": [],
+        "ref": "NCT00785512"
+      },
+      {
+        "name": "Safety Study to Lower the Risk of Heart Failure is Also Effective in Reducing Stiffness of the Arteries",
+        "year": 2009,
+        "n": 70,
+        "weeks": 26,
+        "population": "Hypertension, Diabetes",
+        "outcome": "Change in Central Systolic Blood Pressure (SBP)",
+        "arms": [],
+        "ref": "NCT00829296"
+      },
+      {
+        "name": "Effects of Nebivolol Versus Carvedilol on Cardiopulmonary Function at High Altitude in Healthy Subjects.",
+        "year": 2006,
+        "n": 27,
+        "population": "Hypoxia, Altitude, Heart Failure",
+        "outcome": "Peak Exercise Oxygen Consumption",
+        "arms": [],
+        "ref": "NCT00924833"
+      }
+    ]
+  },
+  "nolvadex": {
+    "cycle": {
+      "weeksMin": 4,
+      "weeksMax": 6,
+      "plateauWeek": 6
+    },
+    "cycles": [
+      {
+        "label": "Dry Look Stack",
+        "weeksMin": 9,
+        "weeksMax": 12,
+        "dose": "20–20 mg"
+      }
+    ],
+    "synergy": [
+      {
+        "partnerSlug": "ac-262",
+        "partnerName": "AC-262",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "anastrozole",
+        "partnerName": "Anastrozole",
+        "kind": "caution"
+      }
+    ]
+  },
+  "pramipexole": {
+    "pk": {
+      "molarMass": 211.33,
+      "ref": "PubChem CID 119570"
+    },
+    "cycle": {
+      "weeksMin": 4,
+      "weeksMax": 16,
+      "plateauWeek": 16
+    },
+    "classification": {
+      "mesh": [
+        "Antioxidants",
+        "Antiparkinson Agents",
+        "Dopamine Agonists"
+      ],
+      "ghs": [
+        "H302",
+        "H312",
+        "H315",
+        "H317",
+        "H319",
+        "H332",
+        "H412"
+      ],
+      "atc": "N04BC05",
+      "maxPhase": 4
+    },
+    "trials": [
+      {
+        "name": "Clinical Trial of Pramipexole in Bipolar Depression",
+        "year": 2001,
+        "n": 200,
+        "population": "Bipolar Disorder",
+        "outcome": "Medida primária não descrita",
+        "arms": [],
+        "ref": "NCT00025792"
+      },
+      {
+        "name": "Lexapro and Pramipexole and to Treat Major Depression",
+        "year": 2004,
+        "n": 39,
+        "population": "Major Depression",
+        "outcome": "Montgomery Asberg Depression Rating Scale (MADRS)",
+        "arms": [],
+        "ref": "NCT00086307"
+      },
+      {
+        "name": "Neuromodulation and Language Acquisition (Stage Ib)",
+        "year": 2005,
+        "n": 60,
+        "population": "Healthy",
+        "outcome": "Boost in language learning success (percent hits) through neuromodulation",
+        "arms": [],
+        "ref": "NCT00102856"
+      },
+      {
+        "name": "Dose Finding Study of Pramipexole (Sifrol) in Patients With Idiopathic Restless Legs Syndrome (RLS)",
+        "year": 2002,
+        "n": 109,
+        "weeks": 3,
+        "population": "Restless Legs Syndrome",
+        "outcome": "Reduction in periodic limb movements during time in bed index (PLMI) in the polysomnography (PSG).",
+        "arms": [],
+        "ref": "NCT00239486"
+      },
+      {
+        "name": "Efficacy and Safety of Pramipexole (PPX) in Moderate to Severe Idiopathic Restless Legs Syndrome (RLS) Patients",
+        "year": 2002,
+        "n": 346,
+        "population": "Restless Legs Syndrome",
+        "outcome": "Mean change from baseline to week 6 on the RLSRS +",
+        "arms": [],
+        "ref": "NCT00275457"
+      },
+      {
+        "name": "Study of (Mirapex) Pramipexole for the Early Treatment of Parkinsons Disease (PD)",
+        "year": 2006,
+        "n": 535,
+        "population": "Parkinson Disease",
+        "outcome": "Change From Baseline in the Blinded Rater Unified Parkinson's Disease Rating Scale (UPDRS) Total Score at Month 15",
+        "arms": [],
+        "ref": "NCT00321854"
+      },
+      {
+        "name": "SWITCH:Restless Legs Patients Switched to Ropinirole From Pramipexole",
+        "year": 2006,
+        "n": 20,
+        "population": "Restless Legs Syndrome",
+        "outcome": "CGI-S/CGI-I: (Visits 1, 2, and 4)",
+        "arms": [],
+        "ref": "NCT00344994"
+      },
+      {
+        "name": "Profile of Depressive Symptoms in Parkinsons Disease",
+        "year": 2006,
+        "n": 1018,
+        "population": "Parkinson Disease, Depression",
+        "outcome": "HADS, HAMD-17, BDI-1A, FAB (cognitive), DSM-IV (mood- part A, B, C, E) and UPDRS",
+        "arms": [],
+        "ref": "NCT00349310"
+      },
+      {
+        "name": "A Randomized, Double-blind, Active (Pramipexole 0.5 mg Tid) and Placebo Controlled, Study of Pramipexole Given 0.5 mg an",
+        "year": 2006,
+        "n": 312,
+        "weeks": 12,
+        "population": "Parkinson Disease",
+        "outcome": "Unified Parkinson's Disease Rating Scale (UPDRS) Total Score",
+        "arms": [],
+        "ref": "NCT00402233"
+      },
+      {
+        "name": "Long-term Efficacy, Safety and Tolerability of Pramipexole in Patients With Idiopathic Moderate to Severe Restless Legs",
+        "year": 2007,
+        "n": 331,
+        "weeks": 26,
+        "population": "Restless Legs Syndrome",
+        "outcome": "Change From Baseline in International Restless Legs Syndrome Study Group Rating Scale (IRLS) Total Score After 26 Weeks",
+        "arms": [],
+        "ref": "NCT00472199"
+      },
+      {
+        "name": "Long-term Safety Study of Open-label Pramipexole Extended Release (ER) in Patients With Early Parkinson´s Disease (PD).",
+        "year": 2008,
+        "n": 511,
+        "population": "Parkinson Disease",
+        "outcome": "Percentage of Patients With Adverse Events, Adverse Drug Reactions, Serious Adverse Events",
+        "arms": [],
+        "ref": "NCT00601523"
+      },
+      {
+        "name": "Pramipexole in Out-patients With Idiopathic Restless Legs Syndrome (IRLS)",
+        "year": 2008,
+        "n": 306,
+        "weeks": 6,
+        "population": "Restless Legs Syndrome",
+        "outcome": "The Change From Baseline to Week 6 in the Total Score of Restless Legs Syndrome Rating Scale for Severity of the Interna",
+        "arms": [],
+        "ref": "NCT00654498"
+      }
+    ]
+  },
+  "propranolol": {
+    "cycle": {
+      "weeksMin": 0,
+      "weeksMax": 4,
+      "plateauWeek": 4
+    }
+  },
+  "raloxifene": {
+    "cycle": {
+      "weeksMin": 4,
+      "weeksMax": 16,
+      "plateauWeek": 16
+    }
+  },
+  "rosuvastatin": {
+    "pk": {
+      "halfLifeHours": 19,
+      "ref": "Meia-vida descrita no snapshot do catálogo"
+    },
+    "cycle": {
+      "weeksMin": 4,
+      "weeksMax": 52,
+      "plateauWeek": 52
+    },
+    "cycles": [
+      {
+        "label": "Attia Cardiometabolic Core (Med 3.0)",
+        "weeksMin": 1,
+        "weeksMax": 52,
+        "dose": "5–10 mg"
+      }
+    ],
+    "synergy": [
+      {
+        "partnerSlug": "ezetimibe",
+        "partnerName": "Ezetimibe",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "telmisartan",
+        "partnerName": "Telmisartan",
+        "kind": "caution"
+      }
+    ],
+    "classification": {
+      "food": "either"
+    }
+  },
+  "telmisartan": {
+    "pk": {
+      "molarMass": 514.6,
+      "ref": "PubChem CID 65999"
+    },
+    "cycle": {
+      "weeksMin": 4,
+      "weeksMax": 52,
+      "plateauWeek": 52
+    },
+    "cycles": [
+      {
+        "label": "Attia Cardiometabolic Core (Med 3.0)",
+        "weeksMin": 1,
+        "weeksMax": 52,
+        "dose": "40–40 mg"
+      }
+    ],
+    "synergy": [
+      {
+        "partnerSlug": "ezetimibe",
+        "partnerName": "Ezetimibe",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "rosuvastatin",
+        "partnerName": "Rosuvastatin",
+        "kind": "caution"
+      }
+    ],
+    "classification": {
+      "mesh": [
+        "Angiotensin II Type 1 Receptor Blockers",
+        "Antihypertensive Agents"
+      ],
+      "ghs": [
+        "H361",
+        "H411"
+      ],
+      "atc": "C09CA07",
+      "maxPhase": 4,
+      "target": "Type-1 angiotensin II receptor"
+    },
+    "trials": [
+      {
+        "name": "Trial to Compare the Effects of Either Telmisartan (40-80 mg PO Once Daily) or Ramipril (5-10 mg PO Once Daily) on Renal",
+        "year": 2003,
+        "n": 96,
+        "weeks": 9,
+        "population": "Diabetes Mellitus, Type 2, Hypertension",
+        "outcome": "Change from baseline of renal plasma flow (RPF) in response to L-NMMA infusion at the end of treatment.",
+        "arms": [],
+        "ref": "NCT00240422"
+      },
+      {
+        "name": "SAFE-CRP: Structural Alterations and Function of Endothelium in Cardiovascular Risk Patients",
+        "year": 2001,
+        "n": 22,
+        "weeks": 39,
+        "population": "Hypertension, Coronary Arteriosclerosis",
+        "outcome": "Change of intima/media ratio in the femoral artery measured by intravascular ultrasound (IVUS)",
+        "arms": [],
+        "ref": "NCT00274105"
+      },
+      {
+        "name": "DETAIL Study: Diabetes Exposed to Telmisartan and Enalapril",
+        "year": 1997,
+        "n": 250,
+        "population": "Hypertension, Diabetes Mellitus, Type 2",
+        "outcome": "Change from baseline in glomerular filtration rate GFR after five years of treatment.",
+        "arms": [],
+        "ref": "NCT00274118"
+      },
+      {
+        "name": "Combination of Telmisartan and Simvastatin in the Treatment of Hypertension and Hypercholesterolemia",
+        "year": 2006,
+        "n": 1695,
+        "weeks": 8,
+        "population": "Hypertension, Dyslipidemias",
+        "outcome": "Change in 24-hour ambulatory blood pressure measurement (ABPM) measured mean diastolic blood pressure (DBP)",
+        "arms": [],
+        "ref": "NCT00316095"
+      },
+      {
+        "name": "Telmisartan in Haemodialysis Patients With Chronic Heart Failure",
+        "year": 1999,
+        "n": 351,
+        "population": "Heart Failure, Congestive",
+        "outcome": "all cause mortality cardiovascular mortality hospitalization for decompensated heart failure",
+        "arms": [],
+        "ref": "NCT00490958"
+      },
+      {
+        "name": "Effect of the Known Antihypertensive Drug Telmisartan on Red Blood Cells and Circulation in the Smallest Blood Vessels",
+        "year": 2007,
+        "n": 40,
+        "population": "Arterial Hypertension, Diabetes Mellitus Type 2 IRC or NIR",
+        "outcome": "Changes in Elongation-Index (EI) Method: To determine the elongation index (EI) we use the Laser assisted optical rotati",
+        "arms": [],
+        "ref": "NCT00559286"
+      },
+      {
+        "name": "Telmisartan Versus Ramipril After Acute Coronary Syndrome",
+        "year": 2007,
+        "n": 50,
+        "population": "Acute Coronary Syndrome, Myocardial Infarction, Coronary Disease",
+        "outcome": "High sensitivity C-Reactive Protein",
+        "arms": [],
+        "ref": "NCT00702936"
+      },
+      {
+        "name": "Efficacy and Safety of Aliskiren 300 mg Compared to Telmisartan 80 mg After 1 Week of Treatment Withdrawal",
+        "year": 2009,
+        "n": 822,
+        "population": "Hypertension",
+        "outcome": "Change in 24 Hour (24-Hr) Mean Ambulatory Systolic Blood Pressure (MASBP) From the End of the Active Treatment Period to",
+        "arms": [],
+        "ref": "NCT00865020"
+      },
+      {
+        "name": "Nifedipine vs Telmisartan on Prevention of Atrial Fibrillation (AF) Recurrence in Hypertensive Patients With AF",
+        "year": 2007,
+        "n": 160,
+        "population": "Atrial Fibrillation",
+        "outcome": "Recurrence of Atrial Fibrillation",
+        "arms": [],
+        "ref": "NCT01435161"
+      },
+      {
+        "name": "A Clinical Trial for People HIV+ Age > 50 at Risk for Heart Disease",
+        "year": 2012,
+        "n": 17,
+        "weeks": 6,
+        "population": "Endothelial Dysfunction",
+        "outcome": "6-week Change in Diameter and Flow Mediated Dilatation (FMD) of the Brachial Artery With Telmisartan Therapy",
+        "arms": [],
+        "ref": "NCT01578772"
+      },
+      {
+        "name": "HIGH Altitude CArdiovascular REsearch in the ANDES",
+        "year": 2012,
+        "n": 100,
+        "weeks": 6,
+        "population": "Hypertension, High Altitude",
+        "outcome": "Effect of study treatment on 24 h ambulatory systolic blood pressure at high altitude",
+        "arms": [],
+        "ref": "NCT01830530"
+      },
+      {
+        "name": "HALT Progression of Polycystic Kidney Disease Study B",
+        "year": 2006,
+        "n": 486,
+        "population": "Kidney, Polycystic",
+        "outcome": "Number of Participants With 50% Reduction of Baseline eGFR, End Stage Renal Disease (ESRD, Initiation of Dialysis or Pre",
+        "arms": [],
+        "ref": "NCT01885559"
+      }
+    ]
+  },
+  "toremifene": {
+    "cycle": {
+      "weeksMin": 4,
+      "weeksMax": 8,
+      "plateauWeek": 8
+    }
+  },
+  "triptorelin": {
+    "pk": {
+      "halfLifeHours": 3,
+      "molarMass": 1311.4,
+      "ref": "PubChem CID 25074470. Meia-vida descrita no snapshot do catálogo"
+    },
+    "cycle": {
+      "weeksMin": 1,
+      "weeksMax": 6,
+      "plateauWeek": 4
+    },
+    "classification": {
+      "mesh": [
+        "Antineoplastic Agents, Hormonal",
+        "Luteolytic Agents"
+      ],
+      "ghs": [
+        "H360"
+      ],
+      "maxPhase": 4
+    },
+    "trials": [
+      {
+        "name": "Premenopausal Endocrine Responsive Chemotherapy Trial",
+        "year": 2003,
+        "n": 29,
+        "population": "Breast Cancer",
+        "outcome": "Disease-free Survival",
+        "arms": [],
+        "ref": "NCT00066807"
+      },
+      {
+        "name": "HOBOE: A Phase 3 Study of Adjuvant Triptorelin and Tamoxifen, Letrozole, or Letrozole and Zoledronic Acid in Premenopaus",
+        "year": 2004,
+        "n": 1294,
+        "population": "Breast Cancer",
+        "outcome": "disease free survival in premenopausal patients",
+        "arms": [],
+        "ref": "NCT00412022"
+      },
+      {
+        "name": "Triptorelin and Radiation Therapy in Treating Patients Who Have Undergone Surgery for Intermediate-Risk Stage III or Sta",
+        "year": 2008,
+        "n": 424,
+        "population": "Prostate Cancer",
+        "outcome": "Event-free survival",
+        "arms": [],
+        "ref": "NCT00667069"
+      },
+      {
+        "name": "Pregnancy and Neonatal Follow-up of Ongoing Pregnancies Established in Clinical Trial 38833 (P05783)",
+        "year": 2006,
+        "n": 15,
+        "population": "Pregnancy, Neonates",
+        "outcome": "Number of Expectant Mothers Experiencing Adverse Events (AEs)",
+        "arms": [],
+        "ref": "NCT00702520"
+      },
+      {
+        "name": "Efficacy, Safety, and Pharmacokinetics (PK) of Triptorelin 6-month Formulation in Patients With Central Precocious Puber",
+        "year": 2012,
+        "n": 44,
+        "population": "Central Precocious Puberty",
+        "outcome": "Percentage of Children With Luteinizing Hormone (LH) Suppression to Prepubertal Levels 30 Minutes After Leuprolide Stimu",
+        "arms": [],
+        "ref": "NCT01467882"
+      },
+      {
+        "name": "Treatment of Poor Ovarian Responders With Corifollitropin Alfa Followed by hpHMG in a Short GnRH Agonist Protocol",
+        "year": 2012,
+        "n": 51,
+        "population": "Infertility, Poor Ovarian Response",
+        "outcome": "Ongoing pregnancy rate",
+        "arms": [],
+        "ref": "NCT01732068"
+      },
+      {
+        "name": "Prevention of Ovarian Function Damage by a GnRH Analogue During Chemotherapy in Hodgkin Lymphoma Patients",
+        "year": 2004,
+        "n": 72,
+        "population": "Hodgkin Lymphoma, Hodgkin Disease",
+        "outcome": "Premature ovarian failure after chemotherapy",
+        "arms": [],
+        "ref": "NCT01764230"
+      },
+      {
+        "name": "TRial on the Endocrine Activity of Neoadjuvant Degarelix",
+        "year": 2014,
+        "n": 51,
+        "weeks": 24,
+        "population": "Breast Cancer Invasive Nos",
+        "outcome": "Time to Optimal Ovarian Function Suppression",
+        "arms": [],
+        "ref": "NCT02005887"
+      },
+      {
+        "name": "GnRHa Trigger in Asian Oocyte Donors- a Dose Finding Study",
+        "year": 2014,
+        "n": 165,
+        "population": "Normal Oocyte Donors",
+        "outcome": "Number of mature oocytes",
+        "arms": [],
+        "ref": "NCT02208986"
+      },
+      {
+        "name": "Enzalutamide Versus Standard Androgen Deprivation Therapy for the Treatment Hormone Sensitive Prostate Cancer",
+        "year": 2015,
+        "n": 19,
+        "population": "Adenocarcinoma of the Prostate, Recurrent Prostate Cancer, Stage III Prostate Cancer, Stage IV Prostate Cancer",
+        "outcome": "Metabolic Syndrome Incidence, Summarized by the Number of Patients With at Least 3 of the 5 Pre-specified Criteria",
+        "arms": [],
+        "ref": "NCT02278185"
+      },
+      {
+        "name": "Long Protocol and Freeze All Embryos vs Antagonist Protocol With Fresh Embryo Transfer in PCOS Patients Undergoing ICSI",
+        "year": 2017,
+        "n": 204,
+        "weeks": 4,
+        "population": "Invitro Fertilization",
+        "outcome": "clinical pregnancy rate",
+        "arms": [],
+        "ref": "NCT03118830"
+      },
+      {
+        "name": "Single Dose Recombinant Human Follicle Stimulating Hormone Fc Husion Protein (KN015) in Healthy Volunteers",
+        "year": 2017,
+        "n": 50,
+        "population": "Infertility, Female",
+        "outcome": "Number of Participants With Abnormal Laboratory Values and/or Adverse Events That Are Related to Treatment(SAEs) and AEs",
+        "arms": [],
+        "ref": "NCT03192527"
+      }
+    ]
   }
 }

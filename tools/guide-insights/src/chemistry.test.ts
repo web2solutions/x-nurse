@@ -328,4 +328,22 @@ describe('PubChem lookup', () => {
     const missing = await fetchChemistry([sample('Testosterone', ['Testosterone Acetate'])]);
     expect(missing.sample).toBeNull();
   });
+
+  it('keeps a chemistry hit that is already in the cache', async () => {
+    instant();
+    let calls = 0;
+    globalThis.fetch = (() => {
+      calls += 1;
+      return Promise.reject(new Error('no'));
+    }) as unknown as typeof fetch;
+    const hit = {
+      cid: 1, formula: 'C', molarMass: 1, cas: null, iupac: null, query: 'Kept',
+    };
+    const cache = await fetchChemistry(
+      [sample('Kept')],
+      { sample: hit },
+    );
+    expect(cache.sample).toEqual(hit);
+    expect(calls).toBe(0);
+  });
 });
