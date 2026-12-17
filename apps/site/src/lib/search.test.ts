@@ -110,7 +110,7 @@ describe('public search', () => {
       stacks: [],
       terms: [],
       foods: [{
-        id: 'f1', namePt: 'Arroz', nameEn: 'Rice', category: 'Grãos',
+        id: 'f1', namePt: 'Arroz', nameEn: 'Rice', category: 'Grãos', macros: null,
       }],
     });
     expect(catalogsFromRecords(withFood)).toEqual([

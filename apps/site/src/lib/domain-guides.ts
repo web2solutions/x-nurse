@@ -35,16 +35,16 @@ export const domainGuides: Record<DomainKind, DomainGuide> = {
     kind: 'supply', slug: 'insumos', color: '#2dd4bf', line: 'Abra a gaveta.', ready: true,
   },
   stack: {
-    kind: 'stack', slug: 'stacks', color: '#818cf8', line: 'Monte semana a semana.', ready: false,
+    kind: 'stack', slug: 'stacks', color: '#818cf8', line: 'Monte semana a semana.', ready: true,
   },
   food: {
-    kind: 'food', slug: 'alimentos', color: '#7ddc5a', line: 'Monte o prato.', ready: false,
+    kind: 'food', slug: 'alimentos', color: '#7ddc5a', line: 'Monte o prato.', ready: true,
   },
   exercise: {
-    kind: 'exercise', slug: 'exercicios', color: '#ff7a66', line: 'Toque no músculo.', ready: false,
+    kind: 'exercise', slug: 'exercicios', color: '#ff7a66', line: 'Toque no músculo.', ready: true,
   },
   program: {
-    kind: 'program', slug: 'programas', color: '#c8d3e6', line: 'Carregue a barra.', ready: false,
+    kind: 'program', slug: 'programas', color: '#c8d3e6', line: 'Carregue a barra.', ready: true,
   },
 };
 

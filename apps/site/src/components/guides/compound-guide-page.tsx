@@ -1,8 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { ArrowRight } from 'lucide-react';
-import { buttonVariants } from '@x-nurse/ui';
 import { catalog, type Product } from '../../lib/catalog';
 import {
   spreadForms, supplyDrawers, timedForms, type TimedForm,
@@ -11,6 +10,7 @@ import { domainGuides } from '../../lib/domain-guides';
 import { timeLabel } from '../../lib/half-life';
 import { objectives } from '../../lib/objectives';
 import { DrawerStage } from './drawer-stage';
+import { GuideFrame, Heading } from './guide-frame';
 import { JarStage } from './jar-stage';
 import { TimeStage } from './time-stage';
 
@@ -21,10 +21,6 @@ type World = {
   /** The second scene: the whole domain at a glance. */
   glance: (products: Product[]) => ReactNode;
 };
-
-function Heading({ id, children }: { id: string; children: ReactNode }) {
-  return <h2 id={id} className="public-display px-4 text-center text-3xl sm:text-6xl">{children}</h2>;
-}
 
 /** Every published half-life on one ruler; each step of the ruler is twice the one before. */
 function Ruler({ forms }: { forms: TimedForm[] }) {
@@ -154,32 +150,12 @@ const worlds: Record<CompoundKind, World> = {
 export async function CompoundGuidePage({ kind }: { kind: CompoundKind }) {
   const products = await catalog.publicProducts(kind);
   if (products.length === 0) notFound();
-  const { color, line } = domainGuides[kind];
   const {
     list, noun, toy, glance, questions,
   } = worlds[kind];
   return (
-    <main style={{ '--domain': color } as CSSProperties} data-design="domain-guide" data-domain-guide={kind}>
-      <section className="relative overflow-hidden pb-10 pt-8" aria-labelledby="guia-titulo">
-        <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60%_55%_at_50%_35%,color-mix(in_srgb,var(--domain)_20%,transparent),transparent)]" aria-hidden />
-        <h1 id="guia-titulo" className="public-display px-4 text-center text-4xl sm:text-6xl">{line}</h1>
-        {toy(products)}
-        <p className="mt-8 px-4 text-center">
-          <Link href={list} className={buttonVariants({ size: 'lg' })}>Ver os {products.length} {noun}<ArrowRight className="size-4" aria-hidden /></Link>
-        </p>
-      </section>
+    <GuideFrame kind={kind} list={list} action={`Ver os ${products.length} ${noun}`} toy={toy(products)} questions={questions}>
       {glance(products)}
-      <section className="mx-auto max-w-3xl px-4 py-16" aria-labelledby="perguntas">
-        <h2 id="perguntas" className="public-display text-3xl sm:text-5xl">Perguntas rápidas</h2>
-        <dl className="mt-8 divide-y divide-border border-y border-border">
-          {questions.map(([question, answer]) => (
-            <div key={question} className="py-5">
-              <dt className="text-lg font-semibold">{question}</dt>
-              <dd className="mt-1 text-muted">{answer}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-    </main>
+    </GuideFrame>
   );
 }

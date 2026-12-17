@@ -403,6 +403,7 @@ export type {
   EstimateView,
   FoodDraftInput,
   FoodPage,
+  FoodMacros,
   PublicFoodSummary,
   FoodPatchInput,
   FoodView,

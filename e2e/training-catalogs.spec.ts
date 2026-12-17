@@ -42,7 +42,7 @@ test('AC-015.1 footer opens real noindex catalogs and their details before launc
     await expect(page).toHaveURL(/\/programas$/u, { timeout: 30_000 });
     expect(await page.content()).toContain('noindex');
     await expect(async () => {
-      await page.getByRole('link', { name: new RegExp(programTitle, 'u') }).click();
+      await page.getByRole('link', { name: new RegExp(programTitle, 'u') }).last().click();
       await page.waitForURL(new RegExp(`/programas/${programId}$`, 'u'), { timeout: 10_000 });
     }).toPass({ timeout: 60_000 });
     await expect(page.getByRole('heading', { level: 1, name: programTitle })).toBeVisible();
@@ -127,7 +127,7 @@ test('007/NFR-004 catalog cards fit mobile and desktop without horizontal overfl
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${site}/exercicios`);
-  await expect(page.getByRole('heading', { level: 1, name: 'Exercícios' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /Exercícios?/u })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('exercicios-mobile.png'), fullPage: false });
   const mobile = await page.evaluate(() => ({
     content: document.documentElement.scrollWidth,
@@ -137,7 +137,7 @@ test('007/NFR-004 catalog cards fit mobile and desktop without horizontal overfl
 
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`${site}/programas`);
-  await expect(page.getByRole('heading', { level: 1, name: 'Programas' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /Programas?/u })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('programas-desktop.png'), fullPage: false });
   const desktop = await page.evaluate(() => ({
     content: document.documentElement.scrollWidth,
