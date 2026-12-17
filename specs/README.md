@@ -84,6 +84,7 @@ Only `Approved` (or later) specs may be implemented.
 | 010 | Faster development and verification | Implementing | Eduardo Almeida |
 | 011 | Customer area audit and demo data density | Implementing | Eduardo Almeida |
 | 012 | Customer area coming-soon modules | Done | Eduardo Almeida |
+| 013 | Catalog chemistry consistency | Draft (XNU-180) | Eduardo Almeida |
 
 009 retains its approved baseline. The
 [molecular-explorer amendment](features/009-interface-experience/amendment-molecular-explorer.md)
