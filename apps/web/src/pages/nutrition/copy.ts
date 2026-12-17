@@ -104,6 +104,14 @@ export const routineCopy = {
   mealRule: 'Refeição já registrada no dia não gera aviso.',
 } as const;
 
+/** What a search or an open group answers when it has no food. */
+export const noFood = (query: string, category: string | null): string => {
+  const place = category === null ? '' : ` em ${category}`;
+  return query === ''
+    ? `O catálogo ainda não tem alimentos${place}. Cadastre o seu pelo rótulo.`
+    : `Nenhum alimento encontrado para “${query}”${place}. Cadastre o seu pelo rótulo.`;
+};
+
 /** Alimentos. */
 export const foodsCopy = {
   allergens: 'O catálogo não informa alergênicos. A marca Evitar mostra só o que você marcou: confira sempre o rótulo.',
