@@ -202,7 +202,10 @@ test('AC-028.1 the wheel zooms the scene and gives the scroll back to the page',
   const start = await top();
   await page.mouse.wheel(0, -60);
   await page.mouse.wheel(0, -60);
-  await page.waitForTimeout(400);
+  // The browser scrolls on its next frames, when it scrolls at all.
+  await page.evaluate(() => new Promise((done) => {
+    requestAnimationFrame(() => requestAnimationFrame(done));
+  }));
   expect(await top()).toBe(start);
   // Out again to the opening view, and then the page moves.
   await expect.poll(async () => {
