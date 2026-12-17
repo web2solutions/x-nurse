@@ -120,22 +120,28 @@ test('005/AC-002.1 three published peptides and one draft list three items with 
   });
 
   try {
-    // The public API itself sees the three published peptides and not the draft.
+    // The public API itself sees the three published peptides and not the draft. The suite
+    // runs files in parallel against one database, so another spec may publish its own
+    // products while this one runs: assert on this test's tag, not on the whole list.
     const listed = await request.get(`${api}/v1/public/catalog/products?type=peptide`);
     expect(listed.status()).toBe(200);
     const { products } = await listed.json() as { products: { name: string }[] };
-    expect(products.map((product) => product.name).sort())
+    const names = products.map((product) => product.name);
+    expect(names.filter((name) => name.includes(tag)).sort())
       .toEqual(published.map((product) => product.name).sort());
-    expect(products.some((product) => product.name === draft.name)).toBe(false);
+    expect(names.some((name) => name === draft.name)).toBe(false);
 
-    await page.goto(`${site}/peptideos`);
-    await expect(page.getByRole('heading', { level: 1, name: '3 peptídeos' })).toBeVisible();
+    // Same isolation on the page: the search term keeps only this test's items, so the
+    // result count and the links are deterministic. The hero heading counts every
+    // published peptide and is global by design; only its shape is asserted here.
+    await page.goto(`${site}/peptideos?q=${encodeURIComponent(`Contagem ${tag}`)}`);
+    await expect(page.getByRole('heading', { level: 1, name: /\d+ peptídeos/u })).toBeVisible();
     const results = page.getByRole('region', { name: 'Resultados' });
     await expect(results.getByText('3 itens', { exact: true })).toBeVisible();
     await Promise.all(published.map((product) => (
-      expect(page.getByRole('link', { name: new RegExp(product.name, 'u') })).toBeVisible()
+      expect(results.getByRole('link', { name: new RegExp(product.name, 'u') })).toBeVisible()
     )));
-    await expect(page.getByText(draft.name)).toHaveCount(0);
+    await expect(results.getByText(draft.name)).toHaveCount(0);
   } finally {
     await Promise.all(published.map((product) => product.archive()));
     await draft.archive();
