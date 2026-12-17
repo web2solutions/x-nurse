@@ -101,6 +101,8 @@ describe('api client nutrition calls (008/T-103)', () => {
         assessment: null,
         plan: { items: [], outcomes: [], shopping: [] },
         marks: [],
+        checkIns: [],
+        reminders: null,
         targets: [],
       }],
       [204, null],
@@ -165,6 +167,7 @@ describe('api client nutrition calls (008/T-103)', () => {
       week: [],
       previous: { lunch: '2026-12-16' },
       plan: [],
+      checkIn: null,
     };
     const own = {
       foodId: null, ownFoodId: 'o1', name: 'Barra', brand: null, category: null, serving: null, per100: {},
@@ -264,6 +267,32 @@ describe('api client nutrition calls (008/T-103)', () => {
     ]);
   });
 
+  it('records how a day went and the reminders (014/FR-060, FR-061)', async () => {
+    const choices = {
+      meals: {
+        enabled: true,
+        times: {
+          breakfast: null, 'morning-snack': null, lunch: '12:30', 'afternoon-snack': null, dinner: null, supper: null,
+        },
+      },
+      water: {
+        enabled: false, start: '09:00', end: '19:00', everyMinutes: 120 as const,
+      },
+    };
+    const checkIn = {
+      localDay: '2026-12-17', hunger: 3, energy: null, digestion: null, sleepHours: 7.5, note: '',
+    };
+    const { api, calls } = client([[204, null], [200, choices], [200, choices]]);
+    await api.saveCheckIn('tok', checkIn);
+    expect(await api.nutritionReminders('tok')).toEqual(choices);
+    expect(await api.saveNutritionReminders('tok', choices)).toEqual(choices);
+    expect(calls.map(({ method, url, body }) => [method, url.replace('http://api.test', ''), body])).toEqual([
+      ['PUT', '/v1/app/nutrition/check-ins', checkIn],
+      ['GET', '/v1/app/nutrition/reminders', null],
+      ['PUT', '/v1/app/nutrition/reminders', choices],
+    ]);
+  });
+
   it('plans a week and closes a meal (014/FR-041 to FR-044)', async () => {
     const macros = {
       calories: 0, protein: 0, carbohydrate: 0, fat: 0,
@@ -328,6 +357,7 @@ describe('api client nutrition calls (008/T-103)', () => {
         kcal: null, loggedDays: 0, missingDays: 14, weightSpanDays: 0, missingWeightDays: 14,
       },
       marks: [{ kind: 'weight-goal', localDay: '2026-12-17', weightKg: 80 }],
+      checkIns: [],
     };
     const { api, calls } = client([
       [200, evolution], [200, evolution], [201, { id: 'm1' }], [204, null], [204, null],

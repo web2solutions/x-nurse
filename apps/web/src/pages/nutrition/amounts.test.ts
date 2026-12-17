@@ -60,6 +60,7 @@ const day: NutritionDayView = {
   ],
   previous: {},
   plan: [],
+  checkIn: null,
 };
 
 describe('portions', () => {

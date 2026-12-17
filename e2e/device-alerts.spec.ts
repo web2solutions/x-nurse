@@ -1,13 +1,12 @@
-import { generateKeyPairSync, randomBytes, randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import https from 'node:https';
+import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
-import { member, localDayIn } from './nutrition-support';
+import {
+  localDayIn, member, seedFood,
+} from './nutrition-support';
 import {
   api, bearer, db, jobSecret,
 } from './training-support';
-import { ports } from './origins';
-import ensurePushTls from './push-tls.mjs';
+import { pushOrigin, pushSubscription, startPushStub } from './push-support';
 import { publishProduct, signUpCustomer } from './support';
 
 // XNU-62: the group feed (001/FR-025, AC-025.1) and the device alerts (001/FR-047, AC-047.1;
@@ -93,22 +92,7 @@ test('AC-047.1 the account turns alerts on and off on the alerts screen', async 
 
 test('AC-047.1 002/FR-011 the job pushes the reminder, retires a refused device, and never repeats', async ({ request }) => {
   test.setTimeout(120_000);
-  const tls = ensurePushTls(new URL('..', import.meta.url).pathname);
-  const posts: string[] = [];
-  const stub = https.createServer(
-    { key: readFileSync(tls.key), cert: readFileSync(tls.cert) },
-    (incoming, response) => {
-      posts.push(incoming.url ?? '');
-      incoming.resume();
-      incoming.on('end', () => {
-        response.writeHead((incoming.url ?? '').includes('/gone') ? 410 : 201);
-        response.end();
-      });
-    },
-  );
-  await new Promise<void>((resolve) => {
-    stub.listen(ports.pushStub, '127.0.0.1', resolve);
-  });
+  const { posts, stop } = await startPushStub();
 
   try {
     // The shared local database keeps earlier runs; the tallies below are exact, so the alert
@@ -174,28 +158,15 @@ test('AC-047.1 002/FR-011 the job pushes the reminder, retires a refused device,
     }
     await addDose(nowTime);
 
-    // Real P-256 subscription keys: the sender encrypts the payload for them, so fake keys
-    // would fail before reaching the stub.
-    const subscription = () => {
-      const pair = generateKeyPairSync('ec', { namedCurve: 'P-256' });
-      const jwk = pair.publicKey.export({ format: 'jwk' });
-      const p256dh = Buffer.concat([
-        Buffer.from([4]),
-        Buffer.from(jwk.x ?? '', 'base64url'),
-        Buffer.from(jwk.y ?? '', 'base64url'),
-      ]).toString('base64url');
-      return { p256dh, auth: randomBytes(16).toString('base64url') };
-    };
-    const stubOrigin = `https://127.0.0.1:${ports.pushStub}`;
     const register = async (endpoint: string) => {
       const res = await request.post(`${api}/v1/devices`, {
         headers: bearer(account.token),
-        data: { endpoint, keys: subscription(), platform: 'web' },
+        data: { endpoint, keys: pushSubscription().keys, platform: 'web' },
       });
       expect(res.status(), await res.text()).toBe(201);
     };
-    await register(`${stubOrigin}/live`);
-    await register(`${stubOrigin}/gone`);
+    await register(`${pushOrigin}/live`);
+    await register(`${pushOrigin}/gone`);
 
     const savePreference = (data: Record<string, unknown>) => request.put(
       `${api}/v1/alerts/preference`,
@@ -224,8 +195,8 @@ test('AC-047.1 002/FR-011 the job pushes the reminder, retires a refused device,
     expect(first).toMatchObject({
       affected: 1, invalid: 1, failures: 0,
     });
-    expect(posts.some((url) => url.includes('/live'))).toBe(true);
-    expect(posts.some((url) => url.includes('/gone'))).toBe(true);
+    expect(posts.some(({ url }) => url.includes('/live'))).toBe(true);
+    expect(posts.some(({ url }) => url.includes('/gone'))).toBe(true);
     expect(posts).toHaveLength(2);
 
     // 002/FR-011: the refused address is marked invalid and stops receiving.
@@ -270,8 +241,98 @@ test('AC-047.1 002/FR-011 the job pushes the reminder, retires a refused device,
     expect(blocked.skipped).toBeGreaterThanOrEqual(1);
     expect(posts).toHaveLength(2);
   } finally {
-    await new Promise<void>((resolve) => {
-      stub.close(() => resolve());
+    await stop();
+  }
+});
+
+test('AC-061.2 AC-061.3 AC-061.4 meal and water reminders reach the device once and name no food', async ({ request }) => {
+  test.setTimeout(120_000);
+  const { posts, stop } = await startPushStub();
+  const client = await db();
+  try {
+    const account = await member(request, 'reminders');
+    // The group lives where it is about noon now, so no step depends on the hour of the run.
+    const offset = new Date().getUTCHours() - 12;
+    const noonZone = `Etc/GMT${offset < 0 ? '' : '+'}${offset}`;
+    await client.query(
+      'UPDATE groups SET time_zone = $1 WHERE id = (SELECT group_id FROM accounts WHERE email = $2)',
+      [noonZone, account.email],
+    );
+    const device = pushSubscription();
+    const path = `/reminder-${randomUUID()}`;
+    const registered = await request.post(`${api}/v1/devices`, {
+      headers: bearer(account.token),
+      data: { endpoint: `${pushOrigin}${path}`, keys: device.keys, platform: 'web' },
     });
+    expect(registered.status(), await registered.text()).toBe(201);
+
+    const ago = (minutes: number) => timeIn(noonZone, new Date(Date.now() - minutes * 60_000));
+    const times = {
+      breakfast: null, 'morning-snack': null, lunch: null, 'afternoon-snack': null, dinner: null, supper: null,
+    };
+    const off = {
+      enabled: false, start: '09:00', end: '19:00', everyMinutes: 120,
+    };
+    const choose = async (meals: object, water: object) => {
+      const saved = await request.put(`${api}/v1/app/nutrition/reminders`, {
+        headers: bearer(account.token), data: { meals, water },
+      });
+      expect(saved.status(), await saved.text()).toBe(200);
+    };
+    const runJob = async () => {
+      const res = await request.post(`${api}/v1/jobs/device-alerts`, {
+        headers: { authorization: `Bearer ${jobSecret}` },
+      });
+      expect(res.status(), await res.text()).toBe(200);
+    };
+    // The job is shared with the other tests of the database; only this device counts here.
+    const received = () => posts.filter(({ url }) => url === path)
+      .map(({ body }) => device.read(body));
+
+    await choose({ enabled: true, times: { ...times, lunch: ago(1) } }, off);
+    await runJob();
+    await runJob();
+    const meal = { title: 'Hora da refeição', body: 'Abra o diário e registre.', topic: 'meal' };
+    expect(received()).toEqual([meal]);
+
+    // A dinner already in the diary sends nothing when its time comes.
+    const foodId = await seedFood(client, {
+      namePt: 'Arroz do lembrete',
+      nutrients: {
+        calories: 130, protein: 2.7, carbohydrate: 28, fat: 0.3,
+      },
+    });
+    const logged = await request.post(`${api}/v1/app/nutrition/diary/meals`, {
+      headers: bearer(account.token),
+      data: {
+        localDay: localDayIn(noonZone),
+        mealSlot: 'dinner',
+        eatenAt: null,
+        items: [{
+          foodId, ownFoodId: null, quantity: 100, unit: 'g',
+        }],
+      },
+    });
+    expect(logged.status(), await logged.text()).toBe(201);
+    await choose({ enabled: true, times: { ...times, dinner: ago(1) } }, off);
+    await runJob();
+    expect(received()).toEqual([meal]);
+
+    // Every two hours: the second one came five minutes ago. After the end there is none.
+    const none = { enabled: false, times };
+    await choose(none, {
+      ...off, enabled: true, start: ago(125), end: ago(-60),
+    });
+    await runJob();
+    const water = { title: 'Hora da água', body: 'Abra o dia e some o que beber.', topic: 'water' };
+    expect(received()).toEqual([meal, water]);
+    await choose(none, {
+      enabled: true, start: ago(185), end: ago(60), everyMinutes: 60,
+    });
+    await runJob();
+    expect(received()).toEqual([meal, water]);
+  } finally {
+    await client.end();
+    await stop();
   }
 });

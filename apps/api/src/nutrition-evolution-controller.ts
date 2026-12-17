@@ -26,9 +26,13 @@ export default class NutritionEvolutionController {
       if (range === null || !NutritionEvolution.allows(range, today)) {
         return fail(400, 'refused', ['range-invalid']);
       }
-      return ok(await this.#services.evolution.view(memberId, range, {
+      const view = await this.#services.evolution.view(memberId, range, {
         today, compare: request.query.get('compare') === '1',
-      }));
+      });
+      return ok({
+        ...view,
+        checkIns: await this.#services.checkIns.between(memberId, range.from, range.to),
+      });
     });
   }
 

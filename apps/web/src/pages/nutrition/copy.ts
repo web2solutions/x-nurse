@@ -86,6 +86,24 @@ export const planCopy = {
   noTarget: 'Sem meta para comparar com o plano.',
 } as const;
 
+/** Como foi o dia, and the reminders. */
+export const routineCopy = {
+  scales: {
+    hunger: {
+      name: 'Fome', levels: ['Sem fome', 'Pouca', 'Normal', 'Bastante', 'Muita'],
+    },
+    energy: {
+      name: 'Disposição', levels: ['Esgotado', 'Baixa', 'Normal', 'Boa', 'Ótima'],
+    },
+    digestion: {
+      name: 'Digestão', levels: ['Muito ruim', 'Ruim', 'Regular', 'Boa', 'Ótima'],
+    },
+  },
+  privacy: 'Guardado cifrado e só seu.',
+  reminders: 'O aviso nunca mostra alimento, quantidade nem nome. Ele usa os dispositivos registrados abaixo e o fuso do seu grupo.',
+  mealRule: 'Refeição já registrada no dia não gera aviso.',
+} as const;
+
 /** Alimentos. */
 export const foodsCopy = {
   allergens: 'O catálogo não informa alergênicos. A marca Evitar mostra só o que você marcou: confira sempre o rótulo.',

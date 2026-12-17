@@ -27,6 +27,11 @@
 | T-019 | Plan store and rules, portion adjustment, outcomes, and shopping | FR-041–FR-044, FR-048 | T-013 | `nutrition-plan.test.ts`, `portion-adjustment.test.ts` |
 | T-020 | Plano, the planned meals on Hoje, and adherence in Evolução | FR-041–FR-044 | T-019 | `e2e/nutrition-plan.spec.ts` |
 | T-021 | Seed of recipes, measures, assessment, and plan | NFR-003 | T-016, T-018, T-020 | `usage-demo.test.ts` |
+| T-022 | Migration, stores, routes, export, and deletion of the day record and reminders | FR-060–FR-062, NFR-001 | T-005 | `nutrition-routine.test.ts`, `nutrition-routes.test.ts` |
+| T-023 | Which reminders are due, and the shared job | FR-061 | T-022 | `nutrition-reminders.test.ts`, `nutrition-routine.test.ts` |
+| T-024 | How the day went, on Hoje, Evolução, and the report | FR-060 | T-022 | `e2e/nutrition-routine.spec.ts` |
+| T-025 | Reminders on Alertas and the real push | FR-061 | T-023 | `e2e/nutrition-routine.spec.ts`, `e2e/device-alerts.spec.ts` |
+| T-026 | Seed of the day records; reminders stay off, as in a new account | NFR-003 | T-022 | `usage-demo.test.ts` |
 
 ## Progress
 
@@ -51,9 +56,14 @@
 - [x] T-019
 - [x] T-020
 - [x] T-021
+- [x] T-022
+- [x] T-023
+- [x] T-024
+- [x] T-025
+- [x] T-026
 
 ## Done when
 
-- [ ] Every `FR`/`NFR` in the spec is covered by at least one task
-- [ ] Every acceptance criterion has a passing automated test
-- [ ] Spec status set to `Done` and `specs/README.md` index updated
+- [x] Every `FR`/`NFR` in the spec is covered by at least one task
+- [x] Every acceptance criterion has a passing automated test
+- [x] Spec status set to `Done` and `specs/README.md` index updated

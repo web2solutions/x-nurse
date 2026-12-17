@@ -7,8 +7,8 @@
 
 This plan covers delivery 1 in two pull requests, the day (FR-001 to FR-015) and the evolution
 (FR-020 to FR-029), and delivery 2 in three: foods (FR-045 to FR-047), assessment (FR-040), and
-plan (FR-041 to FR-044). FR-048 applies to each of the three. Delivery 3 extends this plan before
-its pull request starts.
+plan (FR-041 to FR-044). FR-048 applies to each of the three. Delivery 3 is one
+pull request, the routine (FR-060 to FR-062).
 
 ## 1. Constitution check
 
@@ -52,6 +52,11 @@ diary entries, so it is never logged twice. `PortionAdjustment` finds the grams 
 day closest to energy and the three macronutrients, each measured against its own target, with
 every chosen food between half and twice its grams.
 
+Delivery 3 adds one sealed record for each day, read with the day and with the range. Reminders
+use the devices, the push sender, and the job that dose alerts already have: `DeviceAlertTick`
+runs both, so there is no new schedule to configure. `NutritionReminders` says which reminders
+opened in the last 30 minutes, counted on the instant, so midnight and a clock change are safe.
+
 ## 3. Requirement coverage
 
 | Requirement | Design element | Test strategy |
@@ -75,6 +80,9 @@ every chosen food between half and twice its grams.
 | FR-046 | `avoided_foods`, food sheet, comparison | store, e2e |
 | FR-047 | `published_measures`, `member_measures`, logger | seed test, route, e2e |
 | FR-048 | Forced policies, sealed texts, export, deletion | migration, route, e2e |
+| FR-060 | `day_check_ins`, day screen, Evolução, report | store, route, e2e |
+| FR-061 | `NutritionReminders`, `NutritionReminderRun`, Alertas | unit, store, e2e with a real push |
+| FR-062 | Forced policies, column grant of the job, export, deletion | migration, route, e2e |
 
 ## 4. Data model
 
@@ -104,6 +112,13 @@ every chosen food between half and twice its grams.
 
 - New, scoped by account: `plan_items`, `plan_outcomes` (eaten or replaced, with the diary
   entries it wrote), and `shopping_ticks`.
+
+`20261219100000-nutrition-routine.cjs`:
+
+- New, scoped by account: `day_check_ins` (sealed answers) and `nutrition_reminders`.
+- New, only for the job: `nutrition_reminder_sends`, kept for seven days.
+- The job role reads `account_id`, `local_day`, and `meal_slot` of `diary_entries`, by column, and
+  only of accounts with meal reminders on.
 
 Deleting an own food empties the reference in the diary, which keeps the name and the nutrients,
 and removes the food from favorites and saved meals.
@@ -138,6 +153,8 @@ All under `/v1/app/nutrition`, defined in `packages/contracts/src/nutrition.ts`.
 | `POST /plan/adjustments`, `PUT /plan/portions` | Computes the portions; saves the accepted ones |
 | `POST /plan/outcomes`, `DELETE /plan/outcomes/:day/:slot` | Closes a planned meal; undoes it |
 | `PUT /plan/shopping` | Ticks a food of the week |
+| `PUT /check-ins` | How a day went; empty answers remove it. `GET /day` and `GET /evolution` answer it |
+| `GET` and `PUT /reminders` | Meal and water reminders |
 
 Photos and lab results keep their routes of 012. The screen reads them there and builds their
 marks, so no health record is copied. The report is the printed page and the CSV is built in the
@@ -167,6 +184,9 @@ account removes the rows by cascade.
 | Adjusted portions are read as a prescription | Only foods the member chose change, within half and twice, shown before saving and labeled as a calculation |
 | A member trusts the avoid mark as an allergen check | The screen says the catalog has no allergen data wherever foods are marked |
 | Planning the past raises the adherence | A past day cannot be planned (AC-041.3) |
+| A reminder shows health data on a locked screen | The message is fixed and generic; e2e decrypts it |
+| A reminder arrives hours late | It is dropped 30 minutes after its time |
+| A reminder nags about a meal already logged | The job skips it and reads only the meal, by column grant |
 | The old tests lose coverage with the new form | Each criterion of 008 keeps its test, with new steps |
 
 ## 8. Decisions

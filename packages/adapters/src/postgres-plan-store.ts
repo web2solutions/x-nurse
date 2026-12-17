@@ -104,6 +104,11 @@ export default class PostgresPlanStore implements PlanStore {
     });
   }
 
+  /**
+   * It takes no advisory lock: one statement checks that every meal is open and writes. A meal
+   * closed at the same moment keeps in the diary what was eaten, and adherence counts meals, not
+   * grams, so neither depends on which of the two came first.
+   */
   async setGrams(
     memberId: string,
     localDay: string,

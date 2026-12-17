@@ -263,6 +263,10 @@ export type { BalanceKey, MacroAmounts, NutrientTotal } from './day-balance';
 export { default as PortionAdjustment } from './portion-adjustment';
 export type { AdjustablePortion } from './portion-adjustment';
 export { default as LocalDayMath } from './local-day';
+export {
+  default as NutritionReminders, reminderGraceMinutes, waterIntervals,
+} from './nutrition-reminders';
+export type { DueReminder, NutritionReminderChoices } from './nutrition-reminders';
 export { default as BlankMinerals, blankMineralKeys } from './blank-minerals';
 export { default as NutrientReference, referencedNutrients } from './nutrient-reference';
 export type { ReferenceAmount, ReferenceKind } from './nutrient-reference';

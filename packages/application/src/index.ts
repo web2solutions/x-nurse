@@ -129,6 +129,7 @@ export type {
   PlanOutcome, PlanResult, PlanStore, PlanView, ShoppingLine,
 } from './nutrition-plan';
 export type { NutritionAssessment, StoredAssessment } from './nutrition-assessment';
+export type { DayCheckIn } from './day-check-in';
 export { default as FoodShelf } from './food-shelf';
 export type {
   FoodMeasure, FoodShelfStore, LabelInput, OwnFoodResult, RecentFood, RecentFoodStore, SavedMeal,
@@ -418,6 +419,12 @@ export { default as AlertPreferences } from './alert-preferences';
 export type { PreferenceResult } from './alert-preferences';
 export { default as DeviceAlerts } from './device-alerts';
 export type { DeviceAlertRun } from './device-alerts';
+export { default as DeviceAlertTick } from './device-alert-tick';
+export type { DeviceAlertPart } from './device-alert-tick';
+export { default as DevicePush } from './device-push';
+export type { PushOutcome } from './device-push';
+export { default as NutritionReminderRun, initialReminders } from './nutrition-reminder-run';
+export type { EnabledReminders, ReminderJobStore } from './nutrition-reminder-run';
 export type {
   ActiveDevice,
   AlertsStore,
@@ -429,5 +436,6 @@ export type {
   FeedFactKind,
   FeedSource,
   NewDevice,
+  PushMessage,
   PushSender,
 } from './alert-ports';

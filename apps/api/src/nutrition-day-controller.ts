@@ -51,6 +51,7 @@ export default class NutritionDayController {
         ...view,
         entries: view.entries.map(NutritionDayController.entry),
         plan: await services.plan.day(memberId, day),
+        checkIn: await services.checkIns.read(memberId, day),
       });
     });
   }

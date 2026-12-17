@@ -1,7 +1,7 @@
 import { timingSafeEqual } from 'node:crypto';
 import { GroupFeed } from '@x-nurse/application';
 import type {
-  AlertPreferences, DeviceAlerts, DeviceView, FeedFact,
+  AlertPreferences, DeviceAlertPart, DeviceView, FeedFact,
 } from '@x-nurse/application';
 import type { PostgresJobRuns } from '@x-nurse/adapters';
 import {
@@ -24,7 +24,7 @@ const device = (entry: DeviceView) => ({
 });
 
 type JobPorts = {
-  alerts: DeviceAlerts;
+  alerts: DeviceAlertPart;
   jobRuns: PostgresJobRuns;
   jobSecret: string;
   clock: { now(): Date };

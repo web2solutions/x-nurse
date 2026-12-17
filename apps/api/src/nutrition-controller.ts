@@ -339,6 +339,8 @@ export default class NutritionController {
         assessment: await services.assessments.read(memberId),
         plan: await services.plans.exportRows(memberId),
         marks: await services.evolutionStore.exportRows(memberId),
+        checkIns: await services.checkIns.exportRows(memberId),
+        reminders: await services.reminders.read(memberId),
         targets,
       });
     });

@@ -13,6 +13,7 @@ import {
   dayText, dayWithout, shiftDay, slotNow,
 } from './amounts';
 import { Balance } from './balance';
+import { CheckIn } from './check-in';
 import { mealNames } from './copy';
 import { Logger } from './logger';
 import { Meals } from './meals';
@@ -195,6 +196,7 @@ export function NutritionDayPage() {
                 }}
                 onDelete={remove}
               />
+              <CheckIn key={day.localDay} day={day} act={act} />
             </div>
             <Rail day={day} act={act} onOpen={open} />
           </div>

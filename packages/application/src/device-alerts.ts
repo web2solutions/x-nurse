@@ -2,8 +2,9 @@ import {
   alertWindowAllows, doseWindowOpened, LocalCalendar, localTimeOf,
 } from '@x-nurse/domain';
 import type {
-  ActiveDevice, DeviceAlertJobStore, DueDose, EnabledPreference, PushSender,
+  ActiveDevice, DeviceAlertJobStore, DueDose, EnabledPreference, PushMessage, PushSender,
 } from './alert-ports';
+import DevicePush, { type PushOutcome } from './device-push';
 
 export type DeviceAlertRun = {
   affected: number;
@@ -30,20 +31,20 @@ const zero: Tally = {
 export default class DeviceAlerts {
   readonly #store: DeviceAlertJobStore;
 
-  readonly #sender: PushSender | null;
+  readonly #push: DevicePush;
 
   readonly #clock: { now(): Date };
 
-  readonly #payload: { title: string; body: string };
+  readonly #payload: PushMessage;
 
   constructor(ports: {
     store: DeviceAlertJobStore;
     sender: PushSender | null;
     clock: { now(): Date };
-    payload: { title: string; body: string };
+    payload: PushMessage;
   }) {
     this.#store = ports.store;
-    this.#sender = ports.sender;
+    this.#push = new DevicePush(ports.store, ports.sender);
     this.#clock = ports.clock;
     this.#payload = ports.payload;
   }
@@ -70,7 +71,7 @@ export default class DeviceAlerts {
       preference.accountId,
       due.map((dose) => dose.id),
     ));
-    const devices = this.#sender ? await this.#store.activeDevices(preference.accountId) : [];
+    const devices = await this.#push.devicesOf(preference.accountId);
     return due.reduce<Promise<Tally>>((previous, dose) => previous.then(async (tally) => {
       if (sent.has(dose.id)) return tally;
       if (devices.length === 0) {
@@ -92,34 +93,13 @@ export default class DeviceAlerts {
     dose: DueDose,
     devices: ActiveDevice[],
     now: Date,
-  ): Promise<{ sent: number; invalid: number; failures: number }> {
-    type Outcome = { sent: number; invalid: number; failures: number };
-    const outcome = await devices.reduce<Promise<Outcome>>(
-      (previous, device) => previous.then(async (acc) => {
-        const result = await this.#trySend(device);
-        if (result === 'delivered') return { ...acc, sent: acc.sent + 1 };
-        if (result === 'invalid') {
-          await this.#store.markInvalid(device.id, now);
-          return { ...acc, invalid: acc.invalid + 1 };
-        }
-        // Transient failure: not recorded, the next tick retries the dose.
-        return { ...acc, failures: acc.failures + 1 };
-      }),
-      Promise.resolve({ sent: 0, invalid: 0, failures: 0 }),
-    );
+  ): Promise<PushOutcome> {
+    const outcome = await this.#push.send(devices, this.#payload, now);
+    // Nothing delivered: not recorded, so the next tick retries the dose.
     if (outcome.sent > 0) {
       await this.#store.recordSend(dose.id, preference.accountId, preference.groupId, now);
     }
     return outcome;
-  }
-
-  async #trySend(device: ActiveDevice): Promise<'delivered' | 'invalid' | 'failed'> {
-    if (!this.#sender) return 'failed';
-    try {
-      return await this.#sender.send(device, this.#payload);
-    } catch {
-      return 'failed';
-    }
   }
 
   async #dueDoses(preference: EnabledPreference, now: Date): Promise<DueDose[]> {

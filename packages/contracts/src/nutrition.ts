@@ -202,6 +202,38 @@ export const assessmentViewSchema = assessmentInputSchema.extend({
   updatedOn: localDay.nullable(),
 });
 
+const feeling = z.number().int().min(1).max(5)
+  .nullable();
+
+/** How a day went; with every answer empty the day keeps no record (014/FR-060). */
+export const checkInSchema = z.object({
+  localDay,
+  hunger: feeling,
+  energy: feeling,
+  digestion: feeling,
+  sleepHours: z.number().min(0).max(24).multipleOf(0.5)
+    .nullable(),
+  note: text(500),
+});
+
+export const waterIntervals = [60, 90, 120, 180, 240] as const;
+
+/** Meal and water reminders, each with its own switch (014/FR-061). */
+export const remindersSchema = z.object({
+  meals: z.object({
+    enabled: z.boolean(),
+    times: z.record(mealSlot, clockTime.nullable()),
+  }).refine(({ enabled, times }) => (
+    !enabled || Object.values(times).some((time) => time !== null)
+  ), { path: ['times'] }),
+  water: z.object({
+    enabled: z.boolean(),
+    start: clockTime,
+    end: clockTime,
+    everyMinutes: z.literal(waterIntervals),
+  }).refine(({ start, end }) => start < end, { path: ['end'] }),
+});
+
 export const profileInputSchema = z.object({
   biologicalSex: z.enum(biologicalSexes).nullable(),
   birthDay: localDay.nullable(),
@@ -379,6 +411,7 @@ export const nutritionDaySchema = z.object({
   })),
   previous: z.partialRecord(mealSlot, localDay),
   plan: z.array(plannedMealSchema),
+  checkIn: checkInSchema.nullable(),
 });
 
 const intakeMeanSchema = z.object({
@@ -472,6 +505,8 @@ export const evolutionSchema = z.object({
     missingWeightDays: z.number().int(),
   }),
   marks: z.array(evolutionMarkSchema),
+  /** Only the days that have a record. */
+  checkIns: z.array(checkInSchema),
 });
 
 export const foodMeasureSchema = z.object({
@@ -603,6 +638,8 @@ export const nutritionExportSchema = z.object({
     shopping: z.array(z.object({ weekStart: localDay, foodKey: z.string() })),
   }),
   marks: z.array(timelineNoteSchema),
+  checkIns: z.array(checkInSchema),
+  reminders: remindersSchema.nullable(),
   targets: z.array(recordedTargetSchema),
 });
 
@@ -718,6 +755,8 @@ export const nutritionPaths = {
   memberTarget: '/v1/app/nutrition/target',
   memberTargetPreview: '/v1/app/nutrition/target/preview',
   memberAssessment: '/v1/app/nutrition/assessment',
+  memberCheckIns: '/v1/app/nutrition/check-ins',
+  memberReminders: '/v1/app/nutrition/reminders',
   memberSettings: '/v1/app/nutrition/settings',
   memberProfile: '/v1/app/nutrition/profile',
   memberMeasurements: '/v1/app/nutrition/measurements',
@@ -761,6 +800,8 @@ export type DiaryLogInput = z.infer<typeof diaryLogSchema>;
 export type SettingsPatchInput = z.infer<typeof settingsPatchSchema>;
 export type AssessmentInput = z.infer<typeof assessmentInputSchema>;
 export type AssessmentView = z.infer<typeof assessmentViewSchema>;
+export type DayCheckIn = z.infer<typeof checkInSchema>;
+export type RemindersView = z.infer<typeof remindersSchema>;
 export type ProfileInput = z.infer<typeof profileInputSchema>;
 export type MeasurementSaveInput = z.infer<typeof measurementSaveSchema>;
 export type FoodDraftInput = z.infer<typeof foodDraftSchema>;
