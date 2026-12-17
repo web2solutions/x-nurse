@@ -95,6 +95,27 @@ describe('closed readings', () => {
     })).toBeNull();
   });
 
+  it('carries the SDF bond block over as CONECT records', () => {
+    const sdf = [
+      'title',
+      '  -OEChem',
+      '',
+      '  3  2  0  0  0  0  0  0  0  0999 V2000',
+      '    0.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0',
+      '    1.0900    0.0000    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0',
+      '    0.0000    1.0900    0.0000 N   0  0  0  0  0  0  0  0  0  0  0  0',
+      '  1  2  1  0  0  0  0',
+      '  1  3  1  0  0  0  0',
+      'M  END',
+    ].join('\n');
+    const pdb = sdfToPdb(sdf);
+    expect(pdb).toContain('CONECT    1    2    3');
+    expect(pdb).toContain('CONECT    2    1');
+    expect(pdb).toContain('CONECT    3    1');
+    // A bond pointing outside the atom block rejects the record, never a partial write.
+    expect(sdfToPdb(sdf.replace('  1  3  1', '  1  9  1'))).toBeNull();
+  });
+
   it('rewrites a V2000 conformer as HETATM records', () => {
     const sdf = [
       'title',

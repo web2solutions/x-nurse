@@ -174,7 +174,7 @@ describe('guide overlay', () => {
     expect(overlay.texts.storageInstructions?.pt).toContain('DailyMed');
     expect(overlay.texts.storageInstructions?.pt).not.toContain('°');
     expect(overlay.reconstitution).toEqual([{ ml: '1' }]);
-    expect(overlay.syringe).toMatchObject({ units: '50', targetMcg: '250' });
+    expect(overlay.syringe).toMatchObject({ units: '50', targetMcg: '250', targetUnit: 'mcg' });
     expect(overlay.texts.reconstitutionSteps?.pt).toContain('1 mL');
     expect(overlay.texts.reconstitutionSteps?.pt).toContain('traço da seringa');
     expect(overlay.texts.reconstitutionSteps?.pt).not.toContain('seringa de insulina');

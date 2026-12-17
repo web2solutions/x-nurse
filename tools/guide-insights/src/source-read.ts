@@ -237,9 +237,32 @@ function hetatm(serial: number, element: string, x: number, y: number, z: number
   return chars.join('');
 }
 
+/** One CONECT record per atom, partners five columns wide, four per line (PDB convention). */
+function conect(atoms: number, bonds: [number, number][]): string[] {
+  const partners = new Map<number, number[]>();
+  bonds.forEach(([a, b]) => {
+    partners.set(a, [...(partners.get(a) ?? []), b]);
+    partners.set(b, [...(partners.get(b) ?? []), a]);
+  });
+  return [...partners.entries()]
+    .sort(([x], [y]) => x - y)
+    .filter(([atom]) => atom >= 1 && atom <= atoms)
+    .flatMap(([atom, linked]) => Array.from(
+      { length: Math.ceil(linked.length / 4) },
+      (_, chunk) => {
+        const serials = linked
+          .slice(chunk * 4, chunk * 4 + 4)
+          .map((partner) => String(partner).padStart(5))
+          .join('');
+        return `CONECT${String(atom).padStart(5)}${serials}`;
+      },
+    ));
+}
+
 /**
  * PubChem no longer serves a PDB record. The 3D conformer arrives as SDF.
- * These coordinates are that conformer, rewritten as HETATM lines.
+ * These coordinates are that conformer, rewritten as HETATM lines, and the SDF bond block
+ * is carried over as CONECT records so every reader (canvas, catalog index) sees the bonds.
  */
 export function sdfToPdb(sdf: string): string | null {
   const lines = sdf.split(/\r?\n/u);
@@ -248,6 +271,7 @@ export function sdfToPdb(sdf: string): string | null {
     return null;
   }
   const atoms = Number(lines[counts]?.slice(0, 3));
+  const bondCount = Number(lines[counts]?.slice(3, 6));
   if (!Number.isInteger(atoms) || atoms < 1 || atoms > 500) {
     return null;
   }
@@ -266,7 +290,22 @@ export function sdfToPdb(sdf: string): string | null {
   if (records.some((line) => line === null) || records.length !== atoms) {
     return null;
   }
-  return `${records.join('\n')}\nEND\n`;
+  let bonds: [number, number][] = [];
+  if (Number.isInteger(bondCount) && bondCount > 0) {
+    const bondLines = lines.slice(counts + 1 + atoms, counts + 1 + atoms + bondCount);
+    const parsed = bondLines.map((line): [number, number] | null => {
+      const a = Number(line.slice(0, 3));
+      const b = Number(line.slice(3, 6));
+      const inside = Number.isInteger(a) && Number.isInteger(b)
+        && a >= 1 && b >= 1 && a <= atoms && b <= atoms;
+      return inside ? [a, b] : null;
+    });
+    if (parsed.length !== bondCount || parsed.some((bond) => bond === null)) {
+      return null;
+    }
+    bonds = parsed as [number, number][];
+  }
+  return `${[...records, ...conect(atoms, bonds)].join('\n')}\nEND\n`;
 }
 
 function textOf(value: unknown, key: string): string {

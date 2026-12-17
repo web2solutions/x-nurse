@@ -195,7 +195,7 @@ function syringeDraw(
       ml: amount(ml),
       units: amount(units),
       targetMcg: amount(milligrams * 1000),
-      targetUnit: 'mg',
+      targetUnit: 'mcg',
     },
     sentence: pair(
       'O traço da seringa é a quantidade única do stack dividida pela concentração do rótulo. Não é uma dose para a pessoa.',
