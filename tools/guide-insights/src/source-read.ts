@@ -65,8 +65,8 @@ export function agreedFood(values: readonly (FoodTiming | null)[]): FoodTiming |
   return kept.length === 1 ? kept[0] ?? null : null;
 }
 
-function sectionNodes(root: unknown, heading: string): unknown[] {
-  const found: unknown[] = [];
+function sectionNodes(root: unknown, heading: string): Record<string, unknown>[] {
+  const found: Record<string, unknown>[] = [];
   const visit = (value: unknown): void => {
     if (Array.isArray(value)) {
       value.forEach(visit);
