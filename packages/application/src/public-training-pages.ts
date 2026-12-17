@@ -148,7 +148,7 @@ export default class PublicTrainingPages {
       .map((exercise) => ({
         name: exercise.name,
         normalizedName: exercise.normalizedName,
-        primaryMuscle: !launched || exercise.muscleConfirmed ? exercise.primaryMuscle : null,
+        primaryMuscle: PublicTrainingPages.#settledMuscle(exercise, launched),
         equipment: launched ? null : exercise.equipment,
       }))
       .sort((left, right) => left.name.localeCompare(right.name, 'pt-BR'));
@@ -171,6 +171,19 @@ export default class PublicTrainingPages {
 
   async #launched(): Promise<boolean> {
     return (await this.#launch.read())?.launched ?? false;
+  }
+
+  /** The muscle a list may draw: confirmed after launch, and never one of two disputed values. */
+  static #settledMuscle(
+    exercise: {
+      primaryMuscle: string | null;
+      conflictingMuscle: string | null;
+      muscleConfirmed: boolean;
+    },
+    launched: boolean,
+  ): string | null {
+    const settled = launched ? exercise.muscleConfirmed : exercise.conflictingMuscle === null;
+    return settled ? exercise.primaryMuscle : null;
   }
 
   static #volume(days: { lines: ProgramLineView[] }[]): { days: number; sets: number } {

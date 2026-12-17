@@ -192,9 +192,11 @@ export async function TrainingExercisePage({ name }: { name: string }) {
     notFound();
   }
   const title = page.values.find((value) => value.field === 'name')?.value ?? name;
-  const read = (field: string) => (
-    page.values.find((value) => value.field === field && value.label !== 'conflict')?.value ?? null
-  );
+  // A field with two published values stays out of the scene; the list below labels both.
+  const read = (field: string) => {
+    const values = page.values.filter((value) => value.field === field);
+    return values.length === 1 ? values[0]!.value : null;
+  };
   const muscle = muscleOf(read('primaryMuscle'));
   const equipment = equipmentLabel(read('equipment'));
   return (

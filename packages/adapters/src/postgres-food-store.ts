@@ -194,10 +194,10 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
            FROM food_nutrients n
            WHERE n.food_id = f.id AND n.working IS NOT NULL
              AND n.nutrient IN ('calories', 'protein', 'carbohydrate', 'fat')
-             AND (NOT :launched OR EXISTS (
+             AND CASE WHEN :launched THEN EXISTS (
                SELECT 1 FROM food_confirmations c
                WHERE c.food_id = f.id AND c.field = n.nutrient
-             ))
+             ) ELSE n.snapshot IS NULL OR n.snapshot = n.working END
            HAVING count(*) = 4
          ) m ON TRUE
          WHERE TRUE ${named}

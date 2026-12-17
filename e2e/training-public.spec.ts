@@ -147,7 +147,7 @@ test('AC-009.4 the public page body is the title, the days, the exercises, the c
     await expect(guest.getByRole('heading', { level: 1 })).toHaveText('Estrutura completa');
     await expect(guest.getByRole('heading', { name: 'Dia puxar' })).toBeVisible();
     await expect(guest.getByRole('heading', { name: 'Dia empurrar' })).toBeVisible();
-    await expect(guest.getByText('Puxada alta')).toBeVisible();
+    await expect(guest.getByRole('paragraph').filter({ hasText: 'Puxada alta' })).toBeVisible();
     await expect(guest.getByText('4 séries de 8–10 repetições · descanso 90s')).toBeVisible();
     await expect(guest.getByText('3 séries de 6–8 repetições')).toBeVisible();
     await guest.close();
