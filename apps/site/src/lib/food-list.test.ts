@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import type { PublicFoodSummary } from '@x-nurse/contracts';
 import {
   foodHref, foodNameGap, foodOtherName, foodTitle, narrowFoods, readFoodQuery,
+  type FoodSort,
 } from './food-list';
 
 const food = (
@@ -45,5 +46,20 @@ describe('food list', () => {
       },
       { categoria: '' },
     )).toBe('/alimentos?q=aveia');
+  });
+
+  it('orders by protein and by energy, with the unknown foods last', () => {
+    const of = (name: string, protein: number, calories: number): PublicFoodSummary => ({
+      ...food(name, null),
+      macros: {
+        calories, protein, carbohydrate: 0, fat: 0,
+      },
+    });
+    const rows = [food('Sem dado', null), of('Aveia', 14, 390), of('Atum', 25, 110), of('Alface', 14, 15)];
+    const names = (ordem: FoodSort) => narrowFoods(rows, { categoria: '', ordem }).map(foodTitle);
+    expect(names('proteina')).toEqual(['Atum', 'Alface', 'Aveia', 'Sem dado']);
+    expect(names('leveza')).toEqual(['Alface', 'Atum', 'Aveia', 'Sem dado']);
+    expect(readFoodQuery({ ordem: 'proteina' }).ordem).toBe('proteina');
+    expect(readFoodQuery({ ordem: 'toString' }).ordem).toBe('nome');
   });
 });

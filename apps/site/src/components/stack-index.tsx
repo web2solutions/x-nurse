@@ -17,6 +17,9 @@ import {
 import { categoryLabel, riskLabel } from '../lib/stack-timeline';
 import { domainGuides } from '../lib/domain-guides';
 import { stackTower, weeksOf } from '../lib/stack-scenes';
+import { stackFacts } from '../lib/item-facts';
+import { countBands, keepBand, stackBands } from '../lib/list-bands';
+import { BandFilter } from './guides/band-filter';
 import { FigureList, type FigureEntry } from './guides/figure-list';
 import { OpeningFrame } from './guides/guide-frame';
 import { CatalogMap } from './UI/catalog-map';
@@ -47,8 +50,6 @@ function categoryLine(stack: StackSummary): string {
   if (stack.categories.length === 0) return 'Sem categoria';
   return stack.categories.map(categoryLabel).join(' · ');
 }
-
-const compoundCount = (count: number) => `${count} ${count === 1 ? 'composto' : 'compostos'}`;
 
 function StackCard({ stack, tallest }: { stack: StackSummary; tallest: number }) {
   const tower = stackTower(stack, tallest, domainGuides.stack.color);
@@ -145,7 +146,10 @@ export async function StackIndex({ params }: { params: StackParams }) {
   const bank = await catalog.publicStacks();
   if (bank.length === 0) notFound();
   const query = readStackQuery(params, bank);
-  const list = narrowStacks(bank, query);
+  const matched = narrowStacks(bank, query);
+  const bands = countBands(stackBands, matched, query.faixa);
+  const band = bands.find(({ key }) => key === query.faixa)?.key ?? '';
+  const list = keepBand(stackBands, band, matched);
   const categoryCounts = new Map<string, number>();
   bank.forEach((stack) => {
     const names = stack.categories.length === 0 ? [uncategorized] : stack.categories;
@@ -163,7 +167,7 @@ export async function StackIndex({ params }: { params: StackParams }) {
     riskRank(left[0]) - riskRank(right[0]) || riskName(left[0]).localeCompare(riskName(right[0]), 'pt')
   ));
   const to = (change: Partial<StackQuery>) => stackHref(query, change);
-  const filtered = Boolean(query.q || query.categoria || query.risco);
+  const filtered = Boolean(query.q || query.categoria || query.risco || band);
   const tallest = Math.max(...bank.map((stack) => weeksOf(stack) ?? 0));
   // The wall goes from the shortest tower to the tallest one.
   const towers = [...list].sort((a, b) => (weeksOf(a) ?? 0) - (weeksOf(b) ?? 0))
@@ -172,18 +176,33 @@ export async function StackIndex({ params }: { params: StackParams }) {
       return prop ? [{
         href: `/stacks/${stack.slug}`,
         name: stack.name,
-        note: `${stackSpanLabel(stack)} · ${compoundCount(stack.compounds)}`,
+        note: stackSpanLabel(stack) ?? '',
+        facts: stackFacts(stack),
         prop,
       }] : [];
     });
   return (
     <main className="mx-auto w-full max-w-7xl px-4 py-10 lg:px-8" data-design="public-stacks">
-      <OpeningFrame kind="stack" title="stacks" total={bank.length}>
+      <OpeningFrame
+        kind="stack"
+        title="stacks"
+        total={bank.length}
+        tools={bands.length ? (
+          <BandFilter
+            label="Duração"
+            bands={bands}
+            band={band}
+            total={matched.length}
+            to={(faixa) => to({ faixa })}
+          />
+        ) : null}
+      >
         {towers.length ? (
           <FigureList
             layout="wall"
             label={`${towers.length} torres em 3D, uma por stack`}
             hint="Toque em uma torre"
+            about="Veja objetivo, compostos e duração"
             entries={towers}
           />
         ) : null}
@@ -202,6 +221,7 @@ export async function StackIndex({ params }: { params: StackParams }) {
           <form role="search" action="/stacks" className="relative">
             {query.categoria ? <input type="hidden" name="categoria" value={query.categoria} /> : null}
             {query.risco ? <input type="hidden" name="risco" value={query.risco} /> : null}
+            {band ? <input type="hidden" name="faixa" value={band} /> : null}
             {query.vista !== 'grade' ? <input type="hidden" name="vista" value={query.vista} /> : null}
             <label htmlFor="stack-q" className="sr-only">Buscar</label>
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
@@ -234,7 +254,9 @@ export async function StackIndex({ params }: { params: StackParams }) {
               ))}
             </ul>
           </div>
-          {filtered ? <Link href={to({ q: '', categoria: '', risco: '' })} className="block text-xs text-primary hover:underline">Limpar todos os filtros</Link> : null}
+          {filtered ? <Link href={to({
+            q: '', categoria: '', risco: '', faixa: '',
+          })} className="block text-xs text-primary hover:underline">Limpar todos os filtros</Link> : null}
         </aside>
         <section aria-label="Resultados" className="min-w-0">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -249,7 +271,9 @@ export async function StackIndex({ params }: { params: StackParams }) {
               icon={<Search />}
               title="Nada encontrado"
               description="Nenhuma stack combina com essa busca neste recorte."
-              action={<Link href={to({ q: '', categoria: '', risco: '' })} className={buttonVariants({ variant: 'outline' })}>Limpar filtros</Link>}
+              action={<Link href={to({
+                q: '', categoria: '', risco: '', faixa: '',
+              })} className={buttonVariants({ variant: 'outline' })}>Limpar filtros</Link>}
             />
           ) : null}
           {list.length > 0 && query.vista === 'tabela' ? <StackTable list={list} /> : null}

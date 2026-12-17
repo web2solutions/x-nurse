@@ -39,16 +39,16 @@ describe('stack list', () => {
     expect(readStackQuery({ categoria: 'nope', risco: 'Low' }, bank).categoria).toBe('');
     expect(readStackQuery({ categoria: uncategorized }, bank).categoria).toBe(uncategorized);
     const bare = narrowStacks(bank, {
-      q: '', categoria: uncategorized, risco: '', vista: 'grade',
+      q: '', categoria: uncategorized, risco: '', faixa: '', vista: 'grade',
     });
     expect(bare.map((item) => item.slug)).toEqual(['a']);
     expect(bare[0]?.compounds).toBe(0);
     expect(narrowStacks(bank, {
-      q: 'sono', categoria: '', risco: '', vista: 'tabela',
+      q: 'sono', categoria: '', risco: '', faixa: '', vista: 'tabela',
     }).map((item) => item.slug)).toEqual(['b']);
     expect(stackHref(
       {
-        q: 'sono', categoria: '', risco: '', vista: 'grade',
+        q: 'sono', categoria: '', risco: '', faixa: '', vista: 'grade',
       },
       {},
     )).toBe('/stacks?q=sono');

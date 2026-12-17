@@ -1,18 +1,19 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowRight } from 'lucide-react';
 import {
   CurtainArt, DomainStage, chainColors, type SceneSpec,
 } from '@x-nurse/ui/scenes';
 import { lampOrder } from '../../lib/lamp-order';
 import type { DrawnChain } from '../../lib/domain-guides';
+import { ItemPanel, type PanelItem } from './item-panel';
 import { StageStep } from './stage-step';
 
 /** The opening of the peptide list: every chain of the result, hung by length (005/FR-029). */
-export function PeptideCurtain({ chains: byLength }: { chains: DrawnChain[] }) {
+export function PeptideCurtain({ chains: byLength, details }: {
+  chains: DrawnChain[]; details: Record<string, Pick<PanelItem, 'facts' | 'grade'>>;
+}) {
   const chains = lampOrder(byLength);
   const router = useRouter();
   const [slug, setSlug] = useState<string | null>(null);
@@ -35,21 +36,16 @@ export function PeptideCurtain({ chains: byLength }: { chains: DrawnChain[] }) {
         className="h-[min(68svh,42rem)] min-h-96"
         poster={<div className="public-rail size-full"><CurtainArt strands={strands} selected={at} className="h-full max-w-none shrink-0" /></div>}
       />
-      <div className="mx-auto max-w-lg px-4 pb-6">
+      <div className="mx-auto max-w-3xl px-4 pb-6">
         <StageStep at={at} count={chains.length} previous="Colar anterior" next="Próximo colar" onStep={(index) => setSlug(chains[index]?.slug ?? null)}>
-          <p className="min-h-14 text-center leading-tight">
-            {shown ? (
-              <>
-                <Link href={shown.href} className="public-display inline-flex items-center gap-2 text-xl text-foreground hover:text-[var(--domain)]">{shown.name}<ArrowRight className="size-5 shrink-0 text-[var(--domain)]" aria-hidden /></Link>
-                <span className="block text-sm text-muted">{shown.tokens.length} aminoácidos</span>
-              </>
-            ) : (
-              <>
-                <span className="public-display block text-xl">Puxe um fio</span>
-                <span className="text-sm text-muted">Arraste para girar</span>
-              </>
-            )}
-          </p>
+          {shown ? (
+            <ItemPanel scope="peptide" item={{ ...shown, note: `${shown.tokens.length} aminoácidos`, ...details[shown.slug] }} />
+          ) : (
+            <p className="min-h-14 text-center leading-tight">
+              <span className="public-display block text-xl">Puxe um fio</span>
+              <span className="text-sm text-muted">Veja os dados, compare ou abra a ficha</span>
+            </p>
+          )}
         </StageStep>
       </div>
     </div>

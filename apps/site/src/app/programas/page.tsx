@@ -13,6 +13,15 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function Page() {
-  return <TrainingCatalog kind="programs" catalog={await catalog.publicProgramCatalog()} />;
+export default async function Page({ searchParams }: {
+  searchParams: Promise<{ faixa?: string | string[] }>;
+}) {
+  const { faixa } = await searchParams;
+  return (
+    <TrainingCatalog
+      kind="programs"
+      catalog={await catalog.publicProgramCatalog()}
+      band={typeof faixa === 'string' ? faixa : ''}
+    />
+  );
 }

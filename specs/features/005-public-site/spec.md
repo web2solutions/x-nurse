@@ -3,7 +3,7 @@
 - **Status:** In Review
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-06
-- **Last updated:** 2026-12-16
+- **Last updated:** 2026-12-17
 - **Related:** [decision 0005](../../decisions/0005-web-platform-and-code-standard.md), [spec 001](../001-mvp-domain/spec.md) (catalog, calculators, news, protocol link, affiliate, public calendar), [spec 003](../003-backoffice/spec.md) (content editing), spec 006 (seed and catalog import)
 
 ## 1. Problem
@@ -150,6 +150,10 @@ A public website that search engines can index, with the catalog, product pages,
 - **AC-029.1** — Given a list, when a visitor filters or searches it, then the opening scene and the cards show only the items of that result.
 - **AC-029.2** — Given a list with items that have a published 3D structure, when a card comes into view, then it draws that structure; and given an item without one, or one whose published mass is too low for its published sequence, then the card draws the sequence or the symbol of the domain.
 - **AC-029.3** — Given the supplement list, when a visitor picks an objective on the shelf, then the list shows only the supplements whose published score for it is 3 or more, and keeps the search and the other filters.
+- **AC-029.4** — Given the steroid, SARM, peptide, supply, stack, or program list, when a visitor picks a band of its scene (how long it lasts, the size of its chain, its class, or its training days), then the scene and the cards show only the items of that band, the address keeps it, and the other filters stay; each band counts the items left by the other filters; and given fewer than two bands with items and none chosen, then no band is offered.
+- **AC-029.5** — Given the scene of one of these lists, when a visitor picks an item, then its published facts show, and the visitor can open it or, for a compound, add it to the comparison.
+- **AC-029.6** — Given the food list, then each card shows energy, the three macronutrients with their part of the energy, the protein for 100 kcal, and its place in its category, all computed from the published 100 g; the opening ranks the foods of the result by each value; the list sorts by protein and by energy; and a food without the four values shows none of these and goes last in those orders.
+- **AC-030.3** — Given an item page, then the name of the item and its scene are in the same hero.
 - **AC-030.1** — Given an item with the data of its scene, when its page opens, then the scene shows that item's published data; and given an item without it, then the page opens without the scene.
 - **AC-030.2** — Given a 390 px wide screen, when a domain guide, a list, or an item page is shown, then the page does not scroll horizontally.
 
@@ -233,3 +237,5 @@ Defaults chosen by the drafting agent on 2026-12-08, reversible by the owner bef
 | 2026-12-16 | Amendment (XNU-178): FR-027 with AC-027.1 to AC-027.4, the home page presents the four roles of decision 0023 and every published catalog. Approved by the owner on 2026-12-16 with the implementation plan; FR-026 stays in review | Claude for Eduardo Almeida |
 | 2026-12-16 | Amendment (XNU-178): FR-027, AC-027.1, and AC-027.3 now put the compound catalogs first and require affirmative copy. The owner reviewed the published page on 2026-12-16 and asked for no negative terms, for the compound catalogs to be sold, for the whole page to be rethought, and for the customer apps and the public pages to be sold properly | Claude for Eduardo Almeida |
 | 2026-12-16 | Amendment (XNU-179): FR-028 to FR-030 with their criteria, one illustrated guide per domain and an identity of its own for each list and item page; FR-009 states when the guide address opens. Approved by the owner on 2026-12-16 with the implementation plan; FR-026 stays in review | Claude for Eduardo Almeida |
+| 2026-12-16 | Amendment (XNU-179): AC-029.4 to AC-029.6 and AC-030.3. The owner used the preview on 2026-12-16 and asked for more informative food cards, scenes with a real function, a richer food opening, and the illustration inside the hero of each item page. | Claude Code for Eduardo Almeida |
+| 2026-12-17 | Amendment (XNU-179): AC-029.4 also covers the stack list (published weeks) and the program list (training days), and AC-029.5 their facts. The owner asked on 2026-12-17 for nothing to be left out. | Claude Code for Eduardo Almeida |

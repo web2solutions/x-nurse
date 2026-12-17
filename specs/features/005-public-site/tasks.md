@@ -183,6 +183,8 @@ Corrections inside the approved scope; no new functional requirements.
   `e2e/domain-guides.spec.ts` and `packages/ui/src/residues.test.ts`.
 - [x] T-042 — Steroids, SARMs, supplements, and supplies (FR-028 to FR-030). Verified by
   `e2e/compound-guides.spec.ts` and the unit tests of `apps/site/src/lib`.
+- [x] T-044 — Lists with tools and one hero per item page (AC-029.4 to AC-029.6, AC-030.3). Verified by
+  `e2e/list-tools.spec.ts` and the unit tests of `list-bands`, `item-facts`, and `food-reading`.
 - [x] T-043 — Stacks, foods, exercises, and programs (FR-028 to FR-030, AC-028.7 to AC-028.9).
   Verified by `e2e/training-guides.spec.ts`, `apps/site/src/lib/wave-scenes.test.ts`, and the
   contract, store, and route tests of the three public lists.
