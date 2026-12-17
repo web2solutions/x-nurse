@@ -98,7 +98,7 @@ XNU-56, XNU-62, XNU-81, XNU-98, XNU-174, XNU-176, XNU-177 and earlier slices.
 | NFR | Evidence | Status |
 | --- | --- | --- |
 | NFR-001 | `e2e/profile.spec.ts` (health fields reach Postgres sealed); `packages/adapters/src/group-access.test.ts` (a foreign group reads nothing); `packages/adapters/src/file-grant.test.ts` (foreign group rejected on the signed url) | Covered |
-| NFR-002 | `e2e/deletion-requests.spec.ts` (support-requested account and member deletion completed on the real stack, XNU-67/XNU-153); the succession-to-oldest-account rule is unit level (`packages/domain/src/delete-account.test.ts`) | **Partial.** Succession e2e missing; 001/T-027 stays open for that half. |
+| NFR-002 | `e2e/deletion-requests.spec.ts` (support-requested account and member deletion completed on the real stack, XNU-67/XNU-153); `e2e/account-succession.spec.ts` (the owner closing the account from `/configuracoes` passes the group to the oldest remaining member account, XNU-190) | Covered |
 | NFR-003 | `e2e/group-settings.spec.ts` (UTC−11 → UTC+14 moves the local day) | Covered |
 | NFR-004 | `e2e/lab-proposals.spec.ts` for the sealed file proposal; the text/photo proposal half shares the AC-026.1/AC-027.1 gap | **Partial.** 001/T-018 stays open. |
 | NFR-005 | `e2e/profile.spec.ts` (out-of-range refused); decimal comma exercised as "2,5" in `e2e/inventory.spec.ts` and "70,5" in `e2e/modules-progress.spec.ts` | Covered |
@@ -120,7 +120,7 @@ XNU-56, XNU-62, XNU-81, XNU-98, XNU-174, XNU-176, XNU-177 and earlier slices.
 11. **AC-048.1 active-sessions screen** → the FR-048 screen does not exist; needs a spec slice before code.
 12. **AC-049.1 group export** → same work as 002/T-140 (002/AC-031.1 gap).
 13. **AC-051.1–051.4 citations** → e2e of the citation rendering rules on the member-facing record.
-14. **NFR-002 succession** → e2e where the owner account deletes and the oldest member account inherits the group.
+14. ~~**NFR-002 succession**~~ → closed by `e2e/account-succession.spec.ts` (XNU-190).
 
 (Superseded, not gaps: NFR-007 and AC-041.1 by decision 0027 — the product is
 English-only; AC-050.2/AC-050.3 covered by `e2e/estimate-omissions.spec.ts`, XNU-183.)
