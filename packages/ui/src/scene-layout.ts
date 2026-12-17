@@ -1,3 +1,12 @@
+/** The muscle groups a body can light. */
+export const muscles = ['chest', 'back', 'shoulders', 'arms', 'core', 'glutes', 'legs'] as const;
+export type Muscle = (typeof muscles)[number];
+
+/** The colors of the macronutrients, in every drawing and every legend. */
+export const macroColors = {
+  protein: '#ff7a66', carbohydrate: '#ffcf5c', fat: '#5cc8ff',
+} as const;
+
 /** The nine public domains that have a figure (005/FR-028, decision 0026). */
 export const figureKinds = [
   'peptide', 'steroid', 'SARM', 'supplement', 'supply', 'stack', 'food', 'exercise', 'program',
@@ -13,7 +22,15 @@ export type Prop =
   /** A closed jar that holds one capsule for each item, up to what it can show. */
   | { kind: 'jar'; color: string; pills: number }
   /** A labelled drawer. It opens when it is chosen. */
-  | { kind: 'drawer'; color: string; label: string };
+  | { kind: 'drawer'; color: string; label: string }
+  /** A tower of blocks, the first at the bottom. `height` is its share of the tallest tower. */
+  | { kind: 'tower'; color: string; floors: { color: string; on: boolean }[]; height: number }
+  /** A plate with one column for each macronutrient. */
+  | { kind: 'plate'; color: string; protein: number; carbohydrate: number; fat: number }
+  /** A loaded bar: one plate for each set, from the middle outwards. */
+  | { kind: 'bar'; color: string; plates: string[] }
+  /** A body with one muscle group lit. */
+  | { kind: 'body'; color: string; lit: Muscle | null };
 export type Figure = { kind: FigureKind; color: string } | Prop;
 
 /** What a stage draws. Every value comes from published data; the scene invents none. */
@@ -26,6 +43,8 @@ export type SceneSpec =
   | { kind: 'domains'; figures: Figure[] }
   /** Figures in rows: a cabinet of drawers or a shelf of jars. */
   | { kind: 'wall'; figures: Prop[] }
+  /** A body that lights the chosen group. A pick answers with the position in `muscles`. */
+  | { kind: 'body'; color: string; muscles: Muscle[] }
   /** Capsules that fall into an open jar, one for each item. `size` is 1 for a plain capsule. */
   | { kind: 'pour'; pills: { color: string; size: number }[] };
 
@@ -96,7 +115,7 @@ export function frontOf(angle: number, count: number): number {
 /** The size of one place on a wall. */
 export const wallCell = (kind: Prop['kind']): { width: number; height: number } => {
   if (kind === 'drawer') return { width: 2.3, height: 0.8 };
-  return kind === 'ampoule' ? { width: 1.45, height: 2.75 } : { width: 2, height: 2.6 };
+  return ['ampoule', 'tower'].includes(kind) ? { width: 1.45, height: 2.75 } : { width: 2, height: 2.6 };
 };
 
 /** How many columns a wall has, so that it fills a stage of this shape best. */
@@ -146,3 +165,59 @@ export function dropHeight(progress: number): number {
   const bounce = (progress - 0.6) / 0.4;
   return 0.16 * 4 * bounce * (1 - bounce);
 }
+
+/** A rounded shape of the drawn body: its center, its half sizes, and its lean. */
+export type BodyShape = { at: Point; size: Point; lean: number };
+
+const shape = (at: Point, size: Point, lean = 0): BodyShape => ({ at, size, lean });
+/** The same shape on both sides of the body. */
+const pair = (at: Point, size: Point, lean = 0): BodyShape[] => [
+  shape(at, size, lean), shape([-at[0], at[1], at[2]], size, -lean),
+];
+
+/** The body under the muscles. One unit is about half a meter; the front looks to +z. */
+export const bodyShapes: BodyShape[] = [
+  shape([0, 1.42, 0.01], [0.16, 0.21, 0.18]),
+  shape([0, 1.17, 0], [0.085, 0.14, 0.09]),
+  shape([0, 0.78, 0], [0.35, 0.42, 0.21]),
+  shape([0, 0.34, 0], [0.265, 0.34, 0.17]),
+  shape([0, 0.03, 0], [0.3, 0.22, 0.19]),
+  ...pair([0.47, 0.7, 0], [0.095, 0.31, 0.1], 0.14),
+  ...pair([0.57, 0.18, 0.04], [0.07, 0.29, 0.075], 0.12),
+  ...pair([0.62, -0.17, 0.06], [0.055, 0.11, 0.045], 0.1),
+  ...pair([0.17, -0.42, 0], [0.145, 0.45, 0.155], 0.03),
+  ...pair([0.19, -1.08, 0], [0.095, 0.4, 0.105]),
+  ...pair([0.2, -1.5, 0.08], [0.075, 0.055, 0.17]),
+];
+
+/** Where each muscle group sits on the body. */
+export const muscleShapes: Record<Muscle, BodyShape[]> = {
+  chest: pair([0.155, 0.9, 0.15], [0.165, 0.135, 0.085], 0.12),
+  back: [
+    ...pair([0.17, 0.7, -0.14], [0.16, 0.31, 0.09], -0.2),
+    shape([0, 1.01, -0.12], [0.2, 0.14, 0.08]),
+  ],
+  shoulders: pair([0.415, 0.98, 0], [0.135, 0.14, 0.135], 0.3),
+  arms: pair([0.48, 0.68, 0.03], [0.11, 0.215, 0.115], 0.14),
+  core: [0.5, 0.35, 0.2].flatMap((y) => pair([0.075, y, 0.15], [0.07, 0.068, 0.045])),
+  glutes: pair([0.135, 0, -0.13], [0.145, 0.15, 0.11]),
+  legs: [
+    ...pair([0.17, -0.4, 0.05], [0.14, 0.36, 0.135], 0.03),
+    ...pair([0.19, -0.98, -0.04], [0.095, 0.22, 0.09]),
+  ],
+};
+
+/** The groups seen from behind. */
+export const isBehind = (muscle: Muscle): boolean => muscle === 'back' || muscle === 'glutes';
+
+/** The most plates a bar holds in view. */
+export const PLATE_LIMIT = 40;
+
+/**
+ * Where plate `index` of `count` sits on a bar: one on each side in turn, from the middle
+ * outwards. A full bar packs them closer, so each set keeps its plate.
+ */
+export const platePlace = (index: number, count: number): number => {
+  const gap = Math.min(0.1, 1.15 / Math.max(Math.ceil(count / 2) - 1, 1));
+  return (index % 2 === 0 ? -1 : 1) * (0.42 + Math.floor(index / 2) * gap);
+};

@@ -3,9 +3,13 @@ import { notFound } from 'next/navigation';
 import type { Stack } from '@x-nurse/contracts';
 import { PageHeader, cn } from '@x-nurse/ui';
 import { catalog } from '../lib/catalog';
+import { domainGuides } from '../lib/domain-guides';
+import { stackPlan } from '../lib/stack-scenes';
 import {
   barBox, categoryLabel, doseLabel, horizon, memberHref, riskLabel,
 } from '../lib/stack-timeline';
+import { SheetFrame } from './guides/guide-frame';
+import { TowerStage } from './guides/tower-stage';
 
 function overlaps(
   member: Stack['members'][number],
@@ -25,6 +29,7 @@ export async function StackPage({ slug, phaseIndex }: { slug: string; phaseIndex
   const members = stack.members.filter((member) => overlaps(member, phase));
   const total = horizon(members.map((member) => member.weekTo));
   const risk = riskLabel(stack.risk);
+  const plan = stackPlan(stack);
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-10">
       <PageHeader
@@ -33,6 +38,13 @@ export async function StackPage({ slug, phaseIndex }: { slug: string; phaseIndex
         description={stack.summary}
       />
       {risk ? <p className="mt-4 text-sm text-muted">Risco descrito: {risk}</p> : null}
+      {plan ? (
+        <div className="mt-6">
+          <SheetFrame kind="stack" label="Stack no tempo em 3D">
+            <TowerStage plans={[plan]} color={domainGuides.stack.color} linked={false} className="h-72 sm:h-96" />
+          </SheetFrame>
+        </div>
+      ) : null}
       {stack.phases.length > 0 ? (
         <nav aria-label="Fases" className="mt-6 flex flex-wrap gap-2">
           {stack.phases.map((item, index) => (

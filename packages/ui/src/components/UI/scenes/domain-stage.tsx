@@ -16,6 +16,7 @@ const control = 'grid size-11 place-items-center rounded-full border border-bord
 const itemCount = (spec: SceneSpec): number => {
   if (spec.kind === 'chain') return spec.colors.length;
   if (spec.kind === 'curtain') return spec.strands.length;
+  if (spec.kind === 'body') return spec.muscles.length;
   return spec.kind === 'pour' ? spec.pills.length : spec.figures.length;
 };
 
@@ -157,7 +158,7 @@ export function DomainStage({
       <div className={cn('grid size-full place-items-center transition-opacity duration-500 motion-reduce:transition-none', live && 'opacity-0')}>
         {poster}
       </div>
-      <div ref={host} className={cn('absolute inset-0 [mask-image:linear-gradient(#000_84%,transparent)] [&>canvas]:block', !live && 'pointer-events-none')} />
+      <div ref={host} className={cn('absolute inset-0 [mask-composite:intersect] [mask-image:linear-gradient(#000_84%,transparent),linear-gradient(90deg,transparent,#000_10%,#000_90%,transparent)] [&>canvas]:block', !live && 'pointer-events-none')} />
       <span ref={tag} hidden aria-hidden className="pointer-events-none absolute left-0 top-0 max-w-60 truncate rounded-full border border-[var(--domain)] bg-background/90 px-3 py-1 text-sm font-semibold text-foreground" />
       {live ? (
         <div className="absolute bottom-3 right-3 flex gap-2" role="group" aria-label="Câmera">

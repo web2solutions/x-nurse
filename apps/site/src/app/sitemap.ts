@@ -25,8 +25,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [articles, news, domains] = await Promise.all([
     publishedArticles(), publishedNews(), publishedDomains(),
   ]);
-  // 005/FR-025: the guides of these domains wait for the launch switch, like their pages.
-  const guides = domains.filter(({ ready, kind }) => ready && !['food', 'exercise', 'program'].includes(kind));
+  // 005/FR-025: the guides of these domains wait for the launch switch, like their pages. The
+  // entries of the API hold a list only once it is launched with eligible pages.
+  const launched = new Set([...training, ...nutrition].map((path) => `/${path.split('/')[1]}`));
+  const guides = domains.filter(({ ready, kind, list }) => (
+    ready && (!['food', 'exercise', 'program'].includes(kind) || launched.has(list))
+  ));
   const fixed = [
     '/',
     ...catalogs,

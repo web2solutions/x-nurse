@@ -173,9 +173,14 @@ describe('PublicTrainingPages (007/T-015, FR-009)', () => {
     const result = await pages.catalogs();
     expect(result).toEqual({
       robots: 'noindex',
-      programs: [{ id: '00000000-0000-4000-8000-0000000000b1', title: 'Starter Strength' }],
-      exercises: [{ name: 'Squat', normalizedName: 'squat' }],
+      programs: [{ id: '00000000-0000-4000-8000-0000000000b1', title: 'Starter Strength', volume: { days: 1, sets: 3 } }],
+      exercises: [{
+        name: 'Squat', normalizedName: 'squat', primaryMuscle: null, equipment: 'barbell',
+      }],
     });
+    // Only the detail shows two disputed muscles, each with its label (AC-009.1).
+    const settled = await useCase([], [exercise({ conflictingMuscle: null })]).pages.catalogs();
+    expect(settled.exercises[0]?.primaryMuscle).toBe('quadriceps');
     expect(JSON.stringify(result)).not.toContain('source-a');
     expect(JSON.stringify(result)).not.toContain('ext-1');
     expect(JSON.stringify(result)).not.toContain('http');
@@ -212,10 +217,14 @@ describe('PublicTrainingPages (007/T-015, FR-009)', () => {
     await launch.write({ launched: true, changedAt: new Date('2026-12-07T10:00:00Z') });
     await expect(pages.catalogs()).resolves.toEqual({
       robots: 'index',
-      programs: [{ id: visibleProgram.id, title: 'Starter Strength' }],
+      programs: [{ id: visibleProgram.id, title: 'Starter Strength', volume: null }],
       exercises: [
-        { name: 'Other', normalizedName: 'other' },
-        { name: 'Squat', normalizedName: 'squat' },
+        {
+          name: 'Other', normalizedName: 'other', primaryMuscle: null, equipment: null,
+        },
+        {
+          name: 'Squat', normalizedName: 'squat', primaryMuscle: 'quadriceps', equipment: null,
+        },
       ],
     });
     await expect(pages.programPage(hiddenProgram.id)).resolves.toEqual({ status: 'not_found' });

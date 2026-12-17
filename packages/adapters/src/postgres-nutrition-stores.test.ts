@@ -118,8 +118,29 @@ describe('nutrition stores on Postgres (008/T-102, FR-001..FR-016)', () => {
     expect((await store.memberReader().findById(id('1')))?.namePt).toBe('Arroz branco');
     expect((await store.publicReader().findById(id('1')))?.nameEn).toBe('White rice');
     expect(await store.listPublic('arroz')).toEqual([{
-      id: id('1'), namePt: 'Arroz branco', nameEn: 'White rice', category: 'Grãos',
+      id: id('1'),
+      namePt: 'Arroz branco',
+      nameEn: 'White rice',
+      category: 'Grãos',
+      macros: {
+        calories: 130, protein: 2.7, carbohydrate: 28, fat: 0.3,
+      },
     }]);
+    // Two published versions of one value: only the food page shows them, each with its label.
+    await store.save(food({
+      snapshot: {
+        calories: 130, protein: 9, carbohydrate: 28, fat: 0.3,
+      },
+    }));
+    expect((await store.listPublic('arroz'))[0]?.macros).toBeNull();
+    await store.save(food());
+    // Once launched, the macros wait for the confirmation of all four values (008/FR-014).
+    expect((await store.listPublic('arroz', true))[0]?.macros).toBeNull();
+    await store.save(['calories', 'protein', 'carbohydrate', 'fat'].reduce(
+      (row, field) => row.withConfirmedField(field as 'calories'),
+      food(),
+    ));
+    expect((await store.listPublic('arroz', true))[0]?.macros?.protein).toBe(2.7);
     // Retired: hidden from the member and the public roles, listed in the backoffice.
     await store.save(new Food({ ...food().props(), retired: true }));
     await expect(store.memberReader().findById(id('1'))).resolves.toBeNull();

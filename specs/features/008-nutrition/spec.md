@@ -128,6 +128,7 @@ A member needs a food diary and a daily target computed from their own measureme
 - **AC-014.3** — Given a Suplementos food page, when its links are read, then none points at a catalog product or a compound.
 - **AC-014.4** — Given the launch switch off, when a visitor without an account opens a food page that has a conflict, then the page is shown, both values are labeled, and the response is `noindex`.
 - **AC-014.5** — Given any food page, when its HTML and response headers are read, then they contain no source key, no source host, and no raw source page.
+- **AC-014.6** — Given a food in the public list with energy, protein, carbohydrate, and fat for 100 g, when the list is read, then it returns the four values, as the plate of 005/FR-028 needs; given one of them missing or with two published versions, or the launch switch on and one of them unconfirmed, then it returns none of the four.
 - **AC-015.1** — Given sharing off, when the group owner requests the diary, then access is denied and the response has no meal.
 - **AC-015.2** — Given sharing on, when the owner reads the diary, then the meals are visible and the measurements are still denied.
 - **AC-015.3** — Given a member without an account, when the owner tries to log a meal for them, then the action is refused.
@@ -225,3 +226,4 @@ None. The owner settled these choices in decision 0007 on 2026-12-06: the four a
 | 2026-12-06 | Approved by the owner Spec 006 gains the food snapshot (006/FR-021) in the same change. | Eduardo Almeida |
 | 2026-12-11 | Owner answered the data-model gaps (decision 0019): a food confirmation records who confirmed it and when. | Claude Code for Eduardo Almeida |
 | 2026-12-11 | FR-005 and AC-005.4: the target names the training weight's local day. The profile weight is not a source. | Eduardo Almeida |
+| 2026-12-16 | XNU-179: AC-014.6, the public food list returns the four values of the illustrated plate (005/FR-028). In the plan the owner approved on 2026-12-16. | Claude Code for Eduardo Almeida |

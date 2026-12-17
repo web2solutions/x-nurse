@@ -25,7 +25,7 @@ export function TimeStage({
   className: string;
 }) {
   const last = horizonOf(figure, forms);
-  const step = figure === 'dial' ? 1 : Math.max(1, last / 112);
+  const step = figure === 'dial' ? 1 : Math.max(1, Math.round(last / 112));
   const [hours, setHours] = useState(0);
   const [at, setAt] = useState(forms.length - 1);
   const playing = useRef(true);

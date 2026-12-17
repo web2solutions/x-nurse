@@ -259,12 +259,19 @@ export const foodPageSchema = z.object({
   fields: z.array(publicFoodFieldSchema),
 });
 
-/** A row of the public food bank. Names and category only; no source key. */
+/** Energy and macronutrients in 100 g. */
+export const foodMacrosSchema = z.object({
+  calories: z.number(), protein: z.number(), carbohydrate: z.number(), fat: z.number(),
+});
+
+/** A row of the public food bank: names, category, and macronutrients; no source key. */
 export const publicFoodSummarySchema = z.object({
   id: z.string(),
   namePt: z.string().nullable(),
   nameEn: z.string().nullable(),
   category: z.enum(foodCategories),
+  /** Null when one of the four values is missing or cannot be shown yet. */
+  macros: foodMacrosSchema.nullable().default(null),
 });
 
 export const publicFoodListSchema = z.object({
@@ -305,6 +312,7 @@ export const nutritionPath = (path: string, params: Record<string, string>): str
   (_, name: string) => encodeURIComponent(params[name] ?? ''),
 );
 
+export type FoodMacros = z.infer<typeof foodMacrosSchema>;
 export type PublicFoodSummary = z.infer<typeof publicFoodSummarySchema>;
 export type FoodView = z.infer<typeof foodViewSchema>;
 export type DiaryEntryView = z.infer<typeof diaryEntryViewSchema>;

@@ -1,12 +1,12 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
 import { cn } from '@x-nurse/ui';
-import type { Product, ProductType } from '../../lib/catalog';
+import type { Product } from '../../lib/catalog';
 import { durationProp, timedForms, timedProp } from '../../lib/compound-scenes';
-import { domainGuides, drawnChains } from '../../lib/domain-guides';
+import { domainGuides, drawnChains, type WorldType } from '../../lib/domain-guides';
 import { objectives, type ObjectiveKey } from '../../lib/objectives';
 import { FigureList, type FigureEntry } from './figure-list';
+import { OpeningFrame } from './guide-frame';
 import { PeptideCurtain } from './peptide-curtain';
 
 type Opening = {
@@ -89,7 +89,7 @@ const cabinet = ({ list }: Opening): ReactNode => (list.length ? (
   />
 ) : null);
 
-const openings: Partial<Record<ProductType, (opening: Opening) => ReactNode>> = {
+const openings: Record<WorldType, (opening: Opening) => ReactNode> = {
   peptide: ({ list }) => {
     const chains = drawnChains(list);
     return chains.length ? <PeptideCurtain chains={chains} /> : null;
@@ -100,26 +100,17 @@ const openings: Partial<Record<ProductType, (opening: Opening) => ReactNode>> = 
   supply: cabinet,
 };
 
-/** True when the list of this type has its own opening (005/FR-029). */
-export const hasOpening = (type: ProductType): boolean => type in openings;
-
 /** The opening of one catalog list: its color, its count, and the scene of the result shown. */
 export function CatalogOpening({
   type, title, total, ...opening
-}: Opening & { type: ProductType; title: string; total: number }) {
-  const { color, slug } = domainGuides[type as 'peptide'];
-  const scene = openings[type]?.(opening) ?? null;
+}: Opening & { type: WorldType; title: string; total: number }) {
   return (
-    <section
-      style={{ '--domain': color } as CSSProperties}
-      className="overflow-hidden rounded-3xl border border-[color-mix(in_srgb,var(--domain)_35%,var(--color-border))] bg-[linear-gradient(180deg,color-mix(in_srgb,var(--domain)_16%,var(--color-card)),var(--color-surface))]"
-      data-list-opening={type}
+    <OpeningFrame
+      kind={type}
+      title={type === 'SARM' ? title : title.toLocaleLowerCase('pt-BR')}
+      total={total}
     >
-      <header className={cn('pointer-events-none relative z-10 flex flex-wrap items-start justify-between gap-4 p-6 sm:p-8', scene && 'sm:-mb-32')}>
-        <h1 className="public-display text-4xl sm:text-6xl"><span className="text-[var(--domain)]">{total}</span> {type === 'SARM' ? title : title.toLocaleLowerCase('pt-BR')}</h1>
-        <Link href={`/guia/${slug}`} className="pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--domain)] px-5 text-sm font-semibold hover:bg-[color-mix(in_srgb,var(--domain)_18%,transparent)]">Abrir o guia<ArrowRight className="size-4" aria-hidden /></Link>
-      </header>
-      {scene}
-    </section>
+      {openings[type](opening)}
+    </OpeningFrame>
   );
 }

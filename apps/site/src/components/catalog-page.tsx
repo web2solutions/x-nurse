@@ -20,7 +20,8 @@ import { ProductCard, gradeVariant } from './product-card';
 import { CatalogMap } from './UI/catalog-map';
 import { CompareToggle, CompareTray } from './compare-tray';
 import { CatalogHero } from './catalog-art';
-import { CatalogOpening, hasOpening } from './guides/catalog-opening';
+import { hasWorld } from '../lib/domain-guides';
+import { CatalogOpening } from './guides/catalog-opening';
 
 const chip = (active: boolean) => cn(
   'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs transition-colors',
@@ -188,7 +189,7 @@ export async function CatalogPage({ type, params }: { type: ProductType; params:
   ];
   return (
     <main className="mx-auto w-full max-w-7xl px-4 py-10 lg:px-8" data-design="public-catalog">
-      {hasOpening(type) ? (
+      {hasWorld(type) ? (
         <CatalogOpening
           type={type}
           title={page.title}

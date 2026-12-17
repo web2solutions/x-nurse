@@ -229,12 +229,20 @@ export const exercisePageSchema = z.object({
 /** FR-015 list contracts are strict so an accidental private field cannot pass unnoticed. */
 export const publicProgramCatalogSchema = z.object({
   robots: z.enum(['noindex', 'index']),
-  programs: z.array(z.object({ id, title: text(120).min(1) }).strict()),
+  programs: z.array(z.object({
+    id,
+    title: text(120).min(1),
+    /** The training days and the sets of all of them; null while they cannot be shown. */
+    volume: z.object({ days: z.number().int(), sets: z.number().int() }).nullable().default(null),
+  }).strict()),
 }).strict();
 export const publicExerciseCatalogSchema = z.object({
   robots: z.enum(['noindex', 'index']),
   exercises: z.array(z.object({
-    name: text(120).min(1), normalizedName: text(120).min(1),
+    name: text(120).min(1),
+    normalizedName: text(120).min(1),
+    primaryMuscle: z.string().nullable().default(null),
+    equipment: z.string().nullable().default(null),
   }).strict()),
 }).strict();
 export const sitemapSchema = z.object({ entries: z.array(z.string()) });

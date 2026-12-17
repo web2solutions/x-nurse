@@ -555,10 +555,14 @@ describe('training routes (007/T-103)', () => {
         .toBe(404);
       // 007/AC-015.1 and AC-015.4: real summaries, no source identifiers or member fields.
       expect(await (await call('GET', '/v1/public/programas')).json()).toEqual({
-        robots: 'noindex', programs: [{ id: PROGRAM_ID, title: 'Força 5x5' }],
+        robots: 'noindex',
+        programs: [{ id: PROGRAM_ID, title: 'Força 5x5', volume: { days: 1, sets: 5 } }],
       });
       expect(await (await call('GET', '/v1/public/exercicios')).json()).toEqual({
-        robots: 'noindex', exercises: [{ name: 'Supino', normalizedName: 'supino' }],
+        robots: 'noindex',
+        exercises: [{
+          name: 'Supino', normalizedName: 'supino', primaryMuscle: 'peito', equipment: null,
+        }],
       });
       expect(await (await call('GET', '/v1/public/training/sitemap')).json()).toEqual({ entries: [] });
 
@@ -573,10 +577,14 @@ describe('training routes (007/T-103)', () => {
       const shown = await call('GET', `/v1/public/programas/${PROGRAM_ID}`);
       expect(await shown.json()).toMatchObject({ robots: 'index' });
       expect(await (await call('GET', '/v1/public/programas')).json()).toEqual({
-        robots: 'index', programs: [{ id: PROGRAM_ID, title: 'Força 5x5' }],
+        robots: 'index',
+        programs: [{ id: PROGRAM_ID, title: 'Força 5x5', volume: { days: 1, sets: 5 } }],
       });
       expect(await (await call('GET', '/v1/public/exercicios')).json()).toEqual({
-        robots: 'index', exercises: [{ name: 'Supino', normalizedName: 'supino' }],
+        robots: 'index',
+        exercises: [{
+          name: 'Supino', normalizedName: 'supino', primaryMuscle: null, equipment: null,
+        }],
       });
       const sitemap = await call('GET', '/v1/public/training/sitemap');
       expect(await sitemap.json()).toEqual({
