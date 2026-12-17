@@ -19,7 +19,7 @@ This plan covers delivery 1 in two pull requests: the day (FR-001 to FR-015) and
 | V. Explicit uncertainty | Pass | Collagen has no proven unit and is not shown |
 | VI. Health data is sensitive | Pass | Section 6 |
 | VII. Simplicity | Pass | No new dependency; charts are SVG with a table |
-| VIII. Decisions are recorded | Pass | Decision 0027 |
+| VIII. Decisions are recorded | Pass | Decision 0028 |
 | IX. Public artifacts stay neutral | Pass | The name guard runs on every push |
 
 ## 2. Approach
@@ -112,7 +112,7 @@ account removes the rows by cascade.
 
 | Risk | Mitigation |
 | --- | --- |
-| A new goal rewrites the history | The target is recorded by day and never recomputed (decision 0027) |
+| A new goal rewrites the history | The target is recorded by day and never recomputed (decision 0028) |
 | A total hides missing data | Each nutrient says how many foods had the value |
 | The catalog has implausible values for liver and minerals at zero | The four minerals at zero count as no data (FR-024); the correction of the source is a Linear task |
 | Vitamin A mixes two units in the catalog | Evolução leaves it out of sums and of the reference (FR-024); XNU-187 corrects the source |
@@ -123,7 +123,7 @@ account removes the rows by cascade.
 
 ## 8. Decisions
 
-[0027](../../decisions/0027-nutrition-history-is-recorded.md), and 0005, 0012, 0015, 0019, 0023.
+[0028](../../decisions/0028-nutrition-history-is-recorded.md), and 0005, 0012, 0015, 0019, 0023.
 
 ## 9. Rollout
 

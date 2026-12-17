@@ -1,4 +1,4 @@
-# 0027: The nutrition history is recorded, not recomputed
+# 0028: The nutrition history is recorded, not recomputed
 
 - **Status:** Accepted
 - **Date:** 2026-12-17

@@ -202,7 +202,7 @@ test('AC-023.1 AC-024.1 AC-027.1 target, coverage, and what the expenditure stil
   };
   const [withIron, without] = await seedFoods([
     { namePt: 'Com ferro e2e', category: 'Grãos', nutrients: { ...nutrients, iron: 1 } },
-    { namePt: 'Sem ferro e2e', category: 'Frutas', nutrients },
+    { namePt: 'Sem ferro e2e', category: 'Frutas', nutrients: { ...nutrients, zinc: 1 } },
   ]);
   const a = await member(request, 'evo-target');
   await setProfile(request, a.token, profile);
@@ -233,6 +233,11 @@ test('AC-023.1 AC-024.1 AC-027.1 target, coverage, and what the expenditure stil
   await expect(iron).toContainText('7 de 10 alimentos com o dado');
   await expect(iron).toContainText('de 8,0 mg');
   await expect(page.getByTestId('evolution-nutrients')).toContainText('Health Canada');
+  // Too few foods carry the value of zinc, so it has no comparison.
+  const zinc = page.getByTestId('nutrient-zinc');
+  await expect(zinc).toContainText('3 de 10 alimentos com o dado');
+  await expect(zinc).toContainText('Poucos dados para comparar');
+  await expect(zinc).not.toContainText('% da referência');
   await expect(page.getByTestId('evolution-variety')).toContainText('2 alimentos diferentes em 10 registros');
 
   // Day 14 completes the calculation.

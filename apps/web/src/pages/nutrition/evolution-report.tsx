@@ -62,9 +62,9 @@ export function EvolutionReport({ view, marks, labs }: {
       />
       <p className="mt-2 text-xs">{`${evolutionCopy.rangeRule} ${evolutionCopy.gapRule}`}</p>
       <Sheet
-        title="Média por semana"
+        title="Média por semana com registro"
         head={['Semana', 'Dias', 'Energia (kcal)', 'Proteína (g)', 'Carboidrato (g)', 'Gordura (g)', 'Água (ml)']}
-        rows={view.weeks.map((week) => [
+        rows={view.weeks.filter((week) => week.days > 0).map((week) => [
           `${date(week.from)} a ${date(week.to)}`, String(week.days), whole(week.mean?.calories),
           whole(week.mean?.protein), whole(week.mean?.carbohydrate), whole(week.mean?.fat),
           whole(week.waterMl),

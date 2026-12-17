@@ -22,7 +22,10 @@ const readable = (value: number) => (value >= 100 ? formatNumber(value, 0) : for
 const amount = (value: number | null, unit: string) => (value === null ? 'sem dado' : `${readable(value)} ${unit}`);
 
 function NutrientRow({ line }: { line: Line }) {
-  const { reference, value, sources } = line;
+  const { value, sources } = line;
+  // A sum that misses most of the foods says nothing against a reference (014/FR-024).
+  const scarce = line.known * 2 < line.foods;
+  const reference = scarce ? null : line.reference;
   const share = reference === null || value === null ? null : (value / reference.amount) * 100;
   return (
     <li className="py-3" data-testid={`nutrient-${line.key}`}>
@@ -42,6 +45,7 @@ function NutrientRow({ line }: { line: Line }) {
       )}
       <div className="mt-1.5 flex flex-wrap justify-between gap-x-4 text-xs text-muted">
         <span>{`${line.known} de ${line.foods} alimentos com o dado`}</span>
+        {scarce && line.reference !== null ? <span>Poucos dados para comparar</span> : null}
         {share === null ? null : <span className="tabular-nums">{`${formatNumber(share, 0)}% da referência`}</span>}
       </div>
       {sources.length === 0 ? null : (
