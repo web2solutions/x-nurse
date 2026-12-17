@@ -45,8 +45,10 @@ test('AC-009.1 launch off: the conflict page is noindex, out of the sitemap, and
     }
 
     const { guest } = await visitor(page, `/exercicios/${encodeURIComponent(normalized)}`);
-    await expect(guest.getByText('peito')).toBeVisible();
-    await expect(guest.getByText('ombro')).toBeVisible();
+    // The labeled values live in the value list; the wave-3 sheet stage repeats the muscle.
+    const values = guest.getByTestId('value-list');
+    await expect(values.getByText('peito')).toBeVisible();
+    await expect(values.getByText('ombro')).toBeVisible();
     await expect(guest.getByText('conteúdo editorial').first()).toBeVisible();
     await expect(guest.getByText('em conflito')).toBeVisible();
     expect(await guest.content()).toContain('noindex');
@@ -147,6 +149,7 @@ test('AC-009.4 the public page body is the title, the days, the exercises, the c
     await expect(guest.getByRole('heading', { level: 1 })).toHaveText('Estrutura completa');
     await expect(guest.getByRole('heading', { name: 'Dia puxar' })).toBeVisible();
     await expect(guest.getByRole('heading', { name: 'Dia empurrar' })).toBeVisible();
+    // The wave-3 bar stage repeats the exercise name; the body list is the paragraph.
     await expect(guest.getByRole('paragraph').filter({ hasText: 'Puxada alta' })).toBeVisible();
     await expect(guest.getByText('4 séries de 8–10 repetições · descanso 90s')).toBeVisible();
     await expect(guest.getByText('3 séries de 6–8 repetições')).toBeVisible();
@@ -232,8 +235,10 @@ test('AC-009.6 launch off: a visitor without an account sees both conflict value
 
     const { guest, response } = await visitor(page, `/exercicios/${encodeURIComponent(name.toLowerCase())}`);
     expect(response?.status()).toBe(200);
-    await expect(guest.getByText('costas')).toBeVisible();
-    await expect(guest.getByText('peito')).toBeVisible();
+    // The labeled values live in the value list; the wave-3 sheet stage repeats the muscle.
+    const values = guest.getByTestId('value-list');
+    await expect(values.getByText('costas')).toBeVisible();
+    await expect(values.getByText('peito')).toBeVisible();
     await expect(guest.getByText('em conflito')).toBeVisible();
     await expect(guest.getByText('conteúdo editorial').first()).toBeVisible();
     expect(await guest.content()).toContain('noindex');
