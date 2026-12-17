@@ -11,11 +11,13 @@ import {
   PostgresMeasurementStore,
   PostgresNutritionDayStore,
   PostgresNutritionSettingsStore,
+  PostgresPlanStore,
   PostgresProfileStore,
   PostgresWeightStore,
 } from '@x-nurse/adapters';
 import {
-  FoodShelf, LoggableFoods, LogMeal, NutritionDay, NutritionEvolution, NutritionMember, localDayIn,
+  FoodShelf, LoggableFoods, LogMeal, NutritionDay, NutritionEvolution, NutritionMember,
+  NutritionPlan, localDayIn,
   type Clock,
 } from '@x-nurse/application';
 
@@ -40,6 +42,8 @@ export default class NutritionServices {
 
   readonly assessments: PostgresAssessmentStore;
 
+  readonly plans: PostgresPlanStore;
+
   readonly evolutionStore: PostgresEvolutionStore;
 
   readonly member: NutritionMember;
@@ -49,6 +53,8 @@ export default class NutritionServices {
   readonly day: NutritionDay;
 
   readonly shelf: FoodShelf;
+
+  readonly plan: NutritionPlan;
 
   readonly evolution: NutritionEvolution;
 
@@ -68,6 +74,7 @@ export default class NutritionServices {
     this.days = new PostgresNutritionDayStore(sequelize);
     this.shelfStore = new PostgresFoodShelfStore(sequelize);
     this.assessments = new PostgresAssessmentStore(sequelize, vault);
+    this.plans = new PostgresPlanStore(sequelize, this.diary);
     this.evolutionStore = new PostgresEvolutionStore(sequelize, vault);
     const weights = new PostgresWeightStore(sequelize);
     this.member = new NutritionMember({
@@ -93,6 +100,13 @@ export default class NutritionServices {
     this.shelf = new FoodShelf({
       foods, shelf: this.shelfStore, recent: this.diary, newId: () => randomUUID(),
     });
+    this.plan = new NutritionPlan({
+      store: this.plans,
+      foods,
+      meals: this.meals,
+      targets: this.days,
+      newId: () => randomUUID(),
+    });
     this.evolution = new NutritionEvolution({
       store: this.evolutionStore,
       goals: this.days,
@@ -100,6 +114,7 @@ export default class NutritionServices {
       weights,
       measurements: this.measurements,
       member: this.member,
+      plan: this.plans,
     });
   }
 
@@ -112,6 +127,7 @@ export default class NutritionServices {
   /** Every nutrition row of the member, deleted on request (008/FR-015, 014/FR-015). */
   async purge(memberId: string): Promise<void> {
     await this.diary.purge(memberId);
+    await this.plans.purge(memberId);
     await this.shelfStore.purge(memberId);
     await this.days.purge(memberId);
     await this.assessments.purge(memberId);

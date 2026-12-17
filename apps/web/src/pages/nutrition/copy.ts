@@ -43,6 +43,10 @@ export const refusals: Record<string, string> = {
   'nutrient-missing': 'Preencha calorias, proteína, carboidrato e gordura.',
   'nutrient-invalid': 'Os valores do rótulo não podem ser negativos.',
   'macros-over-portion': 'Proteína, carboidrato e gordura somam mais que a porção. Confira o rótulo.',
+  'day-closed': 'O plano de um dia que passou não muda.',
+  'meal-closed': 'Esta refeição já foi registrada. Desfaça o registro em Hoje para mudar o plano.',
+  'nothing-planned': 'Não há plano para esta refeição.',
+  'target-missing': 'Complete seus dados em Avaliação para ter uma meta.',
   factor: 'Use um fator maior que 0 e até 2,5.',
   adjustmentKcal: 'Use de −2.000 a 2.000 kcal, sem decimais.',
   proteinRatePerKg: 'Use uma proteína maior que 0 e até 10 g por kg.',
@@ -70,6 +74,16 @@ export const evolutionCopy = {
   expenditure: 'Cálculo: consumo médio menos 7.700 kcal por quilo ganho, dividido pelos dias entre os pesos. Não é uma prescrição.',
   labs: 'Valores como você registrou, sem faixa de referência e sem interpretação. Leve ao profissional que acompanha você.',
   reference: 'Referência: Dietary Reference Intakes por sexo e idade, tabelas publicadas pela Health Canada. Serve de comparação, não de prescrição.',
+} as const;
+
+/** Plano. */
+export const planCopy = {
+  outcomes: { eaten: 'comido como planejado', replaced: 'trocado' },
+  adjustment: 'Cálculo a partir da sua meta, não é prescrição. Cada alimento escolhido fica entre metade e o dobro da porção atual.',
+  shopping: 'Gramas do alimento como está no catálogo, cru ou pronto. O nome diz qual: confira antes de comprar.',
+  gone: 'Fora do catálogo: escolha outro alimento.',
+  past: 'Dia que passou: o plano fica como estava, para comparar com o que você comeu.',
+  noTarget: 'Sem meta para comparar com o plano.',
 } as const;
 
 /** Alimentos. */

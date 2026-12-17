@@ -59,36 +59,41 @@ export default class PostgresDiaryStore implements
       return [];
     }
     return withAccount(this.#sequelize, first.memberId, (transaction) => (
-      entries.reduce<Promise<string[]>>(async (previous, entry, index) => {
-        const ids = await previous;
-        const id = randomUUID();
-        // now() is one value per transaction and a clock may tick slower than the writes, so the
-        // position in the meal keeps the order.
-        await this.#query(
-          transaction,
-          `INSERT INTO diary_entries
-             (id, account_id, local_day, food_id, own_food_id, food_name, grams, nutrients,
-              meal_slot, eaten_at, created_at)
-           VALUES (:id, :memberId, :localDay, :foodId, :ownFoodId, :foodName, :grams,
-                   :nutrients, :mealSlot, :eatenAt,
-                   clock_timestamp() + :index * interval '1 microsecond')`,
-          {
-            id,
-            memberId: entry.memberId,
-            localDay: entry.localDay,
-            foodId: entry.foodId,
-            ownFoodId: entry.ownFoodId,
-            foodName: entry.foodName,
-            grams: entry.grams,
-            nutrients: JSON.stringify(entry.snapshot()),
-            mealSlot: entry.mealSlot,
-            eatenAt: entry.eatenAt,
-            index,
-          },
-        );
-        return [...ids, id];
-      }, Promise.resolve([]))
+      this.appendIn(transaction, entries)
     ));
+  }
+
+  /** Saves inside a transaction already scoped to the member of the entries. */
+  async appendIn(transaction: Transaction, entries: readonly DiaryEntry[]): Promise<string[]> {
+    return entries.reduce<Promise<string[]>>(async (previous, entry, index) => {
+      const ids = await previous;
+      const id = randomUUID();
+      // now() is one value per transaction and a clock may tick slower than the writes, so the
+      // position in the meal keeps the order.
+      await this.#query(
+        transaction,
+        `INSERT INTO diary_entries
+           (id, account_id, local_day, food_id, own_food_id, food_name, grams, nutrients,
+            meal_slot, eaten_at, created_at)
+         VALUES (:id, :memberId, :localDay, :foodId, :ownFoodId, :foodName, :grams,
+                 :nutrients, :mealSlot, :eatenAt,
+                 clock_timestamp() + :index * interval '1 microsecond')`,
+        {
+          id,
+          memberId: entry.memberId,
+          localDay: entry.localDay,
+          foodId: entry.foodId,
+          ownFoodId: entry.ownFoodId,
+          foodName: entry.foodName,
+          grams: entry.grams,
+          nutrients: JSON.stringify(entry.snapshot()),
+          mealSlot: entry.mealSlot,
+          eatenAt: entry.eatenAt,
+          index,
+        },
+      );
+      return [...ids, id];
+    }, Promise.resolve([]));
   }
 
   /**

@@ -285,6 +285,8 @@ import {
 import {
   adminFoodListSchema,
   assessmentViewSchema,
+  planAdjustmentSchema,
+  planViewSchema,
   bodyFatViewSchema,
   diaryEntryViewSchema,
   diaryListSchema,
@@ -301,6 +303,15 @@ import {
   provenanceSchema,
   settingsViewSchema,
   targetViewSchema,
+  type MealSlot,
+  type PlanAdjustment,
+  type PlanAdjustmentInput,
+  type PlanCopyInput,
+  type PlanMealInput,
+  type PlanOutcomeInput,
+  type PlanPortionsInput,
+  type PlanView,
+  type ShoppingTickInput,
   type AssessmentInput,
   type AssessmentView,
   type BodyFatResultView,
@@ -1762,6 +1773,44 @@ export default class ApiClient {
   async saveNutritionAssessment(token: string, input: AssessmentInput): Promise<AssessmentView> {
     const body = await this.#post(nutritionPaths.memberAssessment, input, ApiClient.#bearer(token), 'PUT');
     return assessmentViewSchema.parse(body);
+  }
+
+  /** The week of a day, planned (014/FR-041). */
+  async nutritionPlan(token: string, day?: string): Promise<PlanView> {
+    const query = day === undefined ? '' : `?${new URLSearchParams({ day })}`;
+    return planViewSchema.parse(await this.#get(`${nutritionPaths.memberPlan}${query}`, token));
+  }
+
+  async savePlannedMeal(token: string, input: PlanMealInput): Promise<void> {
+    await this.#post(nutritionPaths.memberPlanMeals, input, ApiClient.#bearer(token), 'PUT');
+  }
+
+  async copyPlan(token: string, input: PlanCopyInput): Promise<void> {
+    await this.#post(nutritionPaths.memberPlanCopies, input, ApiClient.#bearer(token));
+  }
+
+  /** New grams for the chosen foods; nothing is saved (014/AC-042.1). */
+  async adjustPlan(token: string, input: PlanAdjustmentInput): Promise<PlanAdjustment> {
+    return planAdjustmentSchema.parse(
+      await this.#post(nutritionPaths.memberPlanAdjustments, input, ApiClient.#bearer(token)),
+    );
+  }
+
+  async savePlanPortions(token: string, input: PlanPortionsInput): Promise<void> {
+    await this.#post(nutritionPaths.memberPlanPortions, input, ApiClient.#bearer(token), 'PUT');
+  }
+
+  async closePlannedMeal(token: string, input: PlanOutcomeInput): Promise<void> {
+    await this.#post(nutritionPaths.memberPlanOutcomes, input, ApiClient.#bearer(token));
+  }
+
+  async reopenPlannedMeal(token: string, day: string, slot: MealSlot): Promise<void> {
+    const path = nutritionPath(nutritionPaths.memberPlanOutcome, { day, slot });
+    await this.#post(path, {}, ApiClient.#bearer(token), 'DELETE');
+  }
+
+  async tickShopping(token: string, input: ShoppingTickInput): Promise<void> {
+    await this.#post(nutritionPaths.memberShopping, input, ApiClient.#bearer(token), 'PUT');
   }
 
   async nutritionSettings(token: string): Promise<SettingsView> {

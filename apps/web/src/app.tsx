@@ -30,6 +30,7 @@ import { TrainingSettingsPage } from './pages/training-settings';
 import { NutritionAssessmentPage } from './pages/nutrition/assessment';
 import { NutritionDayPage } from './pages/nutrition/day';
 import { NutritionFoodsPage } from './pages/nutrition/foods';
+import { NutritionPlanPage } from './pages/nutrition/plan';
 import { NutritionEvolutionPage } from './pages/nutrition/evolution';
 import { RankingPage } from './pages/ranking';
 import { WritingPage } from './pages/writing';
@@ -82,6 +83,7 @@ export function App() {
         <Route path="/blogs" element={<WritingPage area="blog" />} />
         <Route path="/estimativa" element={<EstimatePage />} />
         <Route path="/nutricao" element={<NutritionDayPage />} />
+        <Route path="/nutricao/plano" element={<NutritionPlanPage />} />
         <Route path="/nutricao/alimentos" element={<NutritionFoodsPage />} />
         <Route path="/nutricao/evolucao" element={<NutritionEvolutionPage />} />
         <Route path="/nutricao/avaliacao" element={<NutritionAssessmentPage />} />

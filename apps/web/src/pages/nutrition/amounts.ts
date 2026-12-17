@@ -188,6 +188,12 @@ export function dayWithout(day: NutritionDayView, gone: ReadonlySet<string>): Nu
   };
 }
 
+/** What is left to the target, or by how much it was passed (014/FR-005). */
+export function leftText(left: number, unit: string, places: number): string {
+  const amount = `${formatNumber(Math.abs(left), places)} ${unit}`;
+  return left < 0 ? `${amount} acima da meta` : `faltam ${amount}`;
+}
+
 /** The meal the clock suggests; the member can always choose another. */
 export function slotNow(hour = new Date().getHours()): MealSlot {
   const ends: [number, MealSlot][] = [

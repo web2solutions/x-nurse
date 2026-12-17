@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import {
-  FoodShelf, LoggableFoods, LogMeal, NutritionDay, type NutritionMember,
+  FoodShelf, LoggableFoods, LogMeal, NutritionDay, type MealItem, type NutritionMember,
 } from '@x-nurse/application';
 import {
   PostgresAssessmentStore, PostgresDiaryStore, PostgresEvolutionStore, PostgresFoodShelfStore,
-  PostgresFoodStore,
-  PostgresNutritionDayStore, PostgresWeightStore, type HealthFieldVault,
+  PostgresFoodStore, PostgresNutritionDayStore, PostgresPlanStore, PostgresWeightStore,
+  type HealthFieldVault,
 } from '@x-nurse/adapters';
 import type { Food, MealSlot } from '@x-nurse/domain';
 
@@ -77,6 +77,13 @@ const isGap = (back: number): boolean => back % 11 === 7;
 /** The recorded target follows the weight about once a month (014/FR-006). */
 const isTargetDay = (back: number, days: number): boolean => back === days - 1 || back % 30 === 0;
 
+/** The plan covers the last days and the next ones. */
+const plannedBack = 13;
+const plannedAhead = 6;
+
+/** Some planned meals were never marked, so adherence is not perfect (014/FR-043). */
+const isUnmarked = (back: number, meal: number): boolean => back > 0 && (back + meal) % 6 === 2;
+
 /**
  * Ninety days of the nutrition day for the local demo: meals with their time, targets, water,
  * an own food, favorites, and a saved meal, all written through the product's own use cases.
@@ -91,6 +98,8 @@ export default class NutritionDemo {
   readonly #marks: PostgresEvolutionStore;
 
   readonly #assessments: PostgresAssessmentStore;
+
+  readonly #plans: PostgresPlanStore;
 
   readonly #weights: PostgresWeightStore;
 
@@ -107,6 +116,7 @@ export default class NutritionDemo {
     this.#assessments = new PostgresAssessmentStore(database, vault);
     this.#weights = new PostgresWeightStore(database);
     this.#diary = new PostgresDiaryStore(database);
+    this.#plans = new PostgresPlanStore(database, this.#diary);
     this.#shelfStore = new PostgresFoodShelfStore(database);
     this.#days = new PostgresNutritionDayStore(database);
     this.#foods = new PostgresFoodStore(database);
@@ -140,7 +150,7 @@ export default class NutritionDemo {
     });
     const written = await this.#diary.caloriesByDay(accountId, dayOf(length - 1), dayOf(0));
     let calories = 2000;
-    return Array.from({ length }, (_unused, index) => length - 1 - index)
+    const logged = await Array.from({ length }, (_unused, index) => length - 1 - index)
       .reduce(async (previous, back) => {
         const count = await previous;
         const localDay = dayOf(back);
@@ -152,9 +162,12 @@ export default class NutritionDemo {
           return count;
         }
         const items = NutritionDemo.#plan(back, calories, catalog, ownId);
-        const result = await this.#meals.log({ memberId: accountId, localDay, items });
-        if (result.status !== 'ok') {
-          throw new Error(`seed: a demo meal was not logged (${result.status}).`);
+        const eaten = items.filter((item) => back > 0 || item.eatenAt! < '13:30');
+        if (back <= plannedBack) {
+          await this.#planDay(accountId, localDay, items);
+          await this.#follow(accountId, localDay, eaten, back);
+        } else {
+          await this.#diary.append((await this.#prepare(accountId, localDay, eaten)).entries);
         }
         await Array.from({ length: back === 0 ? 2 : 3 + (back % 3) }).reduce<Promise<void>>(
           async (earlier) => {
@@ -163,33 +176,82 @@ export default class NutritionDemo {
           },
           Promise.resolve(),
         );
-        return count + items.length;
+        return count + eaten.length;
       }, Promise.resolve(0));
+    const ahead = Array.from({ length: plannedAhead }, (_unused, index) => -1 - index);
+    const known = await this.#plans.items(accountId, dayOf(-1), dayOf(-plannedAhead));
+    await ahead.filter(() => known.length === 0).reduce(async (previous, back) => {
+      await previous;
+      const items = NutritionDemo.#plan(back, calories, catalog, ownId);
+      await this.#planDay(accountId, dayOf(back), items);
+    }, Promise.resolve());
+    return logged;
   }
 
-  /** The day's menu with its portions scaled near the target; today stops after lunch. */
+  async #prepare(memberId: string, localDay: string, items: readonly MealItem[]) {
+    const meal = await this.#meals.prepare({ memberId, localDay, items });
+    if (meal.status !== 'ok') {
+      throw new Error(`seed: a demo meal was not logged (${meal.status}).`);
+    }
+    return meal;
+  }
+
+  async #planDay(accountId: string, localDay: string, items: readonly MealItem[]): Promise<void> {
+    const { entries } = await this.#prepare(accountId, localDay, items);
+    const planned = entries.map((entry) => ({
+      id: randomUUID(),
+      localDay,
+      mealSlot: entry.mealSlot!,
+      foodId: entry.foodId,
+      ownFoodId: entry.ownFoodId,
+      foodName: entry.foodName!,
+      grams: entry.grams,
+    }));
+    await this.#plans.replace(accountId, planned, planned);
+  }
+
+  /** Logs each planned meal; most of them through the plan, as "Comi" does. */
+  async #follow(
+    accountId: string,
+    localDay: string,
+    items: readonly MealItem[],
+    back: number,
+  ): Promise<void> {
+    const slots = [...new Set(items.map((item) => item.mealSlot!))];
+    await slots.reduce(async (previous, mealSlot, index) => {
+      await previous;
+      const { entries } = await this.#prepare(
+        accountId,
+        localDay,
+        items.filter((item) => item.mealSlot === mealSlot),
+      );
+      await (isUnmarked(back, index)
+        ? this.#diary.append(entries)
+        : this.#plans.close(accountId, { localDay, mealSlot, outcome: 'eaten' }, entries));
+    }, Promise.resolve());
+  }
+
+  /** The day's menu with its portions scaled near the target; a negative day is to come. */
   static #plan(
     back: number,
     target: number,
     catalog: ReadonlyMap<string, Food>,
     ownId: string,
   ): Parameters<LogMeal['log']>[0]['items'] {
-    const menu = menus[back % menus.length]!;
+    const menu = menus[((back % menus.length) + menus.length) % menus.length]!;
     const energy = menu.flatMap((meal) => meal.foods).reduce((sum, [name, grams]) => (
       sum + ((catalog.get(name)?.workingValue('calories') ?? 400) * grams) / 100
     ), 0);
     const wave = 0.97 + Math.sin(back * 1.7) * 0.09;
     const scale = (target * wave) / energy;
-    return menu
-      .filter((meal) => back > 0 || meal.at < '13:30')
-      .flatMap((meal) => meal.foods.map(([name, grams]) => ({
-        foodId: catalog.get(name)?.id ?? null,
-        ownFoodId: name === ownFood ? ownId : null,
-        quantity: name === ownFood ? grams : Math.max(5, Math.round((grams * scale) / 5) * 5),
-        unit: 'g' as const,
-        mealSlot: meal.slot,
-        eatenAt: meal.at,
-      })));
+    return menu.flatMap((meal) => meal.foods.map(([name, grams]) => ({
+      foodId: catalog.get(name)?.id ?? null,
+      ownFoodId: name === ownFood ? ownId : null,
+      quantity: name === ownFood ? grams : Math.max(5, Math.round((grams * scale) / 5) * 5),
+      unit: 'g' as const,
+      mealSlot: meal.slot,
+      eatenAt: meal.at,
+    })));
   }
 
   /** The member's own marks and a target weight near the recorded ones (014/FR-026). */

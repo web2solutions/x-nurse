@@ -108,7 +108,7 @@ export type {
 } from './injection-site-ports';
 export { default as LogMeal } from './log-meal';
 export type {
-  CatalogLinkWriter, DiaryEntryStore, LoggedEntry, LogMealResult, MealItem,
+  CatalogLinkWriter, DiaryEntryStore, LoggedEntry, LogMealResult, MealItem, PreparedMeal,
 } from './log-meal';
 export { default as LoggableFoods } from './loggable-foods';
 export type { DiaryFoodReader, FoodRef, OwnFoodReader } from './loggable-foods';
@@ -123,6 +123,11 @@ export type {
   MeasurementHistoryPort, NutrientEvolution, NutrientSource, PeriodSummary, TimelineNote, Variety,
   WeightGoal, WeightHistoryPort,
 } from './nutrition-evolution';
+export { default as NutritionPlan, planAdherenceDays } from './nutrition-plan';
+export type {
+  ClosedMeal, MealKey, PlanAdherence, PlanAdherenceReader, PlanItem, PlannedDay, PlannedMeal,
+  PlanOutcome, PlanResult, PlanStore, PlanView, ShoppingLine,
+} from './nutrition-plan';
 export type { NutritionAssessment, StoredAssessment } from './nutrition-assessment';
 export { default as FoodShelf } from './food-shelf';
 export type {

@@ -814,6 +814,211 @@ describe('nutrition routes (008/T-103)', () => {
     }
   }, 120_000);
 
+  it('plans a week, adjusts it, closes its meals, and lists the shopping (014)', async () => {
+    const rig = await startRig();
+    const call = callerOf(rig.base);
+    const back = (days: number): string => (
+      new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10)
+    );
+    const root = '/v1/app/nutrition';
+    try {
+      const token = await member(call, rig.sent, 'plano@example.com');
+      const other = await member(call, rig.sent, 'vizinha@example.com');
+      const rice = await seedFood(rig.database);
+      const beans = await seedFood(rig.database);
+      await rig.database.query(
+        `UPDATE foods SET name_pt = 'Feijão' WHERE id = '${beans}'`,
+      );
+      const read = async (path: string, as = token) => {
+        const answer = await call('GET', `${root}/${path}`, as);
+        expect(answer.status, path).toBe(200);
+        return await answer.json() as Record<string, any>;
+      };
+      const send = async (
+        method: string,
+        path: string,
+        body: unknown,
+        status = 204,
+        as = token,
+      ) => {
+        const answer = await call(method, `${root}/${path}`, as, body);
+        expect(answer.status, `${method} ${path}`).toBe(status);
+        return status === 204 ? {} : await answer.json() as Record<string, any>;
+      };
+      const food = (foodId: string, grams: number) => ({ foodId, ownFoodId: null, grams });
+      const tomorrow = back(-1);
+      const dayOf = async (localDay: string, as = token) => (
+        (await read(`plan?day=${localDay}`, as)).days
+          .find((one: { localDay: string }) => one.localDay === localDay)
+      );
+      const lunch = {
+        localDay: tomorrow, mealSlot: 'lunch', items: [food(rice, 100), food(beans, 200)],
+      };
+
+      const empty = await read('plan');
+      expect(empty).toMatchObject({
+        today: back(0), adherence: { planned: 0, eaten: 0, days: 30 }, shopping: [],
+      });
+      expect(empty.days).toHaveLength(7);
+      expect(empty.days[0]).toMatchObject({ meals: [], target: null });
+
+      // Planning, and what cannot be planned (AC-041.1, AC-041.3).
+      await send('PUT', 'plan/meals', lunch);
+      const planned = await dayOf(tomorrow);
+      expect(planned.planned.calories).toBe(390);
+      expect(planned.meals).toMatchObject([{
+        mealSlot: 'lunch',
+        outcome: null,
+        calories: 390,
+        items: [{ foodName: 'Arroz branco', grams: 100 }, { foodName: 'Feijão', grams: 200 }],
+      }]);
+      const yesterday = await send('PUT', 'plan/meals', { ...lunch, localDay: back(1) }, 400);
+      expect(yesterday.fields).toEqual(['day-closed']);
+      expect((await send('PUT', 'plan/meals', { ...lunch, localDay: '2026-02-30' }, 400)).fields)
+        .toEqual(['day-invalid']);
+      expect((await send('PUT', 'plan/meals', {
+        ...lunch, items: [food(rice, 1), food(MISSING_ID, 1)],
+      }, 404)).fields).toEqual(['items.1']);
+      expect((await call('GET', `${root}/plan?day=ontem`, token)).status).toBe(400);
+      expect((await dayOf(tomorrow, other)).meals).toEqual([]);
+
+      // Copying replaces the whole day; an empty source erases nothing (AC-041.2).
+      const pairs = (from: string, ...to: string[]) => (
+        { pairs: to.map((toDay) => ({ fromDay: from, toDay })) }
+      );
+      await send('PUT', 'plan/meals', { ...lunch, localDay: back(-2), mealSlot: 'supper' });
+      await send('POST', 'plan/copies', pairs(tomorrow, back(-2), back(-3)));
+      expect((await dayOf(back(-2))).meals.map((one: { mealSlot: string }) => one.mealSlot))
+        .toEqual(['lunch']);
+      expect((await dayOf(back(-3))).planned.calories).toBe(390);
+      expect((await send('POST', 'plan/copies', pairs(back(-9), tomorrow), 400)).fields)
+        .toEqual(['nothing-to-copy']);
+      expect((await send('POST', 'plan/copies', pairs(tomorrow, back(1)), 400)).fields)
+        .toEqual(['day-closed']);
+      expect((await send('POST', 'plan/copies', pairs('2026-02-30', tomorrow), 400)).fields)
+        .toEqual(['day-invalid']);
+      await send('POST', 'plan/copies', {
+        pairs: [{ fromDay: back(-9), toDay: tomorrow }, { fromDay: back(-2), toDay: back(-4) }],
+      });
+      expect((await dayOf(tomorrow)).planned.calories).toBe(390);
+
+      // Adjusting needs a target, writes nothing, and keeps the bounds (AC-042.1).
+      const [first, second] = planned.meals[0].items as { id: string }[];
+      const adjust = { localDay: tomorrow, ids: [first!.id] };
+      expect((await send('POST', 'plan/adjustments', adjust, 400)).fields).toEqual(['target-missing']);
+      await send('PUT', 'profile', {
+        biologicalSex: 'male', birthDay: '1996-01-15', heightCm: 180, activity: 'sedentary',
+      }, 200);
+      await new PostgresWeightStore(rig.database).upsert(accountId(token), back(3), 80, new Date());
+      expect((await read(`plan?day=${tomorrow}`)).days.at(-1).target.calories).toBeGreaterThan(1000);
+      const answer = await send('POST', 'plan/adjustments', adjust, 200);
+      expect(answer.portions).toEqual([{ id: first!.id, grams: 200 }]);
+      expect(answer.planned.calories).toBe(520);
+      expect((await dayOf(tomorrow)).planned.calories).toBe(390);
+      await send('PUT', 'plan/portions', { localDay: tomorrow, portions: answer.portions });
+      expect((await dayOf(tomorrow)).planned.calories).toBe(520);
+      const stranger = { localDay: tomorrow, portions: [{ id: second!.id, grams: 5 }] };
+      await send('PUT', 'plan/portions', stranger, 404, other);
+      await send('PUT', 'plan/portions', { ...stranger, localDay: back(1) }, 400);
+      await send('POST', 'plan/adjustments', { ...adjust, localDay: back(1) }, 400);
+      await send('POST', 'plan/adjustments', { ...adjust, ids: [MISSING_ID] }, 404);
+
+      // Comi writes the diary once; undoing removes only those entries (AC-043.1).
+      const now = { localDay: back(0), mealSlot: 'lunch' };
+      await send('PUT', 'plan/meals', { ...lunch, ...now });
+      await send('POST', 'diary/meals', {
+        ...now,
+        eatenAt: null,
+        items: [{
+          foodId: rice, ownFoodId: null, quantity: 10, unit: 'g',
+        }],
+      }, 201);
+      const eaten = { ...now, outcome: 'eaten', eatenAt: '12:30' };
+      await send('POST', 'plan/outcomes', eaten);
+      expect((await send('POST', 'plan/outcomes', eaten, 400)).fields).toEqual(['meal-closed']);
+      const logged = await read('day');
+      expect(logged.entries).toHaveLength(3);
+      expect(logged.plan).toMatchObject([{ mealSlot: 'lunch', outcome: 'eaten' }]);
+      expect((await send('PUT', 'plan/meals', { ...lunch, ...now }, 400)).fields)
+        .toEqual(['meal-closed']);
+      const closedItem = (await dayOf(back(0))).meals[0].items[0].id as string;
+      expect((await send('PUT', 'plan/portions', {
+        localDay: back(0), portions: [{ id: closedItem, grams: 5 }],
+      }, 400)).fields).toEqual(['meal-closed']);
+      await send('DELETE', `plan/outcomes/${back(0)}/lunch`, undefined, 404, other);
+      await send('DELETE', `plan/outcomes/${back(0)}/lunch`, undefined);
+      await send('DELETE', `plan/outcomes/${back(0)}/lunch`, undefined, 404);
+      await send('DELETE', 'plan/outcomes/hoje/lunch', undefined, 404);
+      await send('DELETE', `plan/outcomes/${back(0)}/brunch`, undefined, 404);
+      expect(await read('day')).toMatchObject({ entries: [{ grams: 10 }], plan: [{ outcome: null }] });
+
+      // Troquei logs the other food only (AC-043.2).
+      await send('POST', 'plan/outcomes', {
+        ...now,
+        outcome: 'replaced',
+        eatenAt: null,
+        items: [{
+          foodId: beans, ownFoodId: null, quantity: 80, unit: 'g',
+        }],
+      });
+      const replaced = await read('day');
+      expect(replaced.entries.map((one: { grams: number }) => one.grams)).toEqual([10, 80]);
+      expect(replaced.plan[0].outcome).toBe('replaced');
+      expect((await send('POST', 'plan/outcomes', { ...eaten, localDay: tomorrow }, 400)).fields)
+        .toEqual(['day-invalid']);
+      expect((await send('POST', 'plan/outcomes', { ...eaten, mealSlot: 'supper' }, 400)).fields)
+        .toEqual(['nothing-planned']);
+
+      // A day moved to the past counts; today does not yet (AC-043.3).
+      await rig.database.query(
+        `UPDATE plan_items SET local_day = '${back(2)}' WHERE local_day = '${back(-2)}'`,
+      );
+      await rig.database.query(
+        `UPDATE plan_items SET local_day = '${back(3)}' WHERE local_day = '${back(-3)}'`,
+      );
+      await send('POST', 'plan/outcomes', { ...eaten, localDay: back(2) });
+      expect((await read('plan')).adherence).toEqual({ planned: 2, eaten: 1, days: 30 });
+      expect((await read('evolution?days=30')).summary.plan).toEqual({ planned: 2, eaten: 1 });
+
+      // The list sums a food over the week and keeps its tick (AC-044.1).
+      const monday = back(-14);
+      await send('PUT', 'plan/meals', { ...lunch, localDay: monday });
+      await send('PUT', 'plan/meals', { ...lunch, localDay: monday, mealSlot: 'dinner' });
+      await send('PUT', 'plan/shopping', { localDay: monday, key: rice, ticked: true });
+      await send('PUT', 'plan/shopping', { localDay: monday, key: rice, ticked: true });
+      await send('PUT', 'plan/shopping', { localDay: '2026-02-30', key: rice, ticked: true }, 400);
+      expect((await read(`plan?day=${monday}`)).shopping).toEqual([
+        {
+          key: rice, foodName: 'Arroz branco', category: 'Grãos', grams: 200, ticked: true,
+        },
+        {
+          key: beans, foodName: 'Feijão', category: 'Grãos', grams: 400, ticked: false,
+        },
+      ]);
+
+      // A food that left the catalog keeps its name and stops the meal from being logged.
+      await rig.database.query(`UPDATE foods SET retired = true WHERE id = '${rice}'`);
+      const gone = (await dayOf(monday)).meals[0].items[0];
+      expect(gone).toMatchObject({ foodName: 'Arroz branco', food: null });
+      expect((await send('POST', 'plan/outcomes', { ...eaten, localDay: back(3) }, 404)).fields)
+        .toEqual(['items.0']);
+
+      const exported = await read('export');
+      expect(exported.plan.outcomes).toHaveLength(2);
+      expect(exported.plan.shopping).toHaveLength(1);
+      expect(exported.plan.items.length).toBeGreaterThan(8);
+      await send('PUT', 'plan/shopping', { localDay: monday, key: rice, ticked: false });
+      await send('PUT', 'plan/meals', { ...lunch, localDay: monday, items: [] });
+      expect((await read(`plan?day=${monday}`)).shopping[0]).toMatchObject({
+        grams: 100, ticked: false,
+      });
+      await send('DELETE', 'data', undefined);
+      expect((await read('export')).plan).toEqual({ items: [], outcomes: [], shopping: [] });
+    } finally {
+      await stopRig(rig);
+    }
+  }, 120_000);
+
   it('answers 401 to anonymous calls and 400 to bad bodies on every member route', async () => {
     const rig = await startRig();
     const call = callerOf(rig.base);
@@ -830,6 +1035,14 @@ describe('nutrition routes (008/T-103)', () => {
         ['POST', '/v1/app/nutrition/target/preview', { factor: 1.5 }],
         ['GET', '/v1/app/nutrition/assessment'],
         ['PUT', '/v1/app/nutrition/assessment', {}],
+        ['GET', '/v1/app/nutrition/plan'],
+        ['PUT', '/v1/app/nutrition/plan/meals', {}],
+        ['POST', '/v1/app/nutrition/plan/copies', {}],
+        ['POST', '/v1/app/nutrition/plan/adjustments', {}],
+        ['PUT', '/v1/app/nutrition/plan/portions', {}],
+        ['POST', '/v1/app/nutrition/plan/outcomes', {}],
+        ['DELETE', '/v1/app/nutrition/plan/outcomes/2026-12-18/lunch'],
+        ['PUT', '/v1/app/nutrition/plan/shopping', {}],
         ['GET', '/v1/app/nutrition/settings'],
         ['PUT', '/v1/app/nutrition/settings', { factor: 1.5 }],
         ['GET', '/v1/app/nutrition/profile'],
@@ -876,6 +1089,9 @@ describe('nutrition routes (008/T-103)', () => {
         ['POST', '/v1/app/nutrition/target/preview', { factor: 3 }, ['factor']],
         ['PUT', '/v1/app/nutrition/assessment', { history: 'x' },
           ['allergies', 'restrictions', 'routine', 'reason']],
+        ['POST', '/v1/app/nutrition/plan/copies', {
+          pairs: [{ fromDay: '2026-12-17', toDay: '2026-12-18' }, { fromDay: '2026-12-16', toDay: '2026-12-18' }],
+        }, ['pairs']],
         ['PUT', '/v1/app/nutrition/settings', { factor: -1 }, ['factor']],
         ['PUT', '/v1/app/nutrition/profile', { biologicalSex: 'nope' },
           ['biologicalSex', 'birthDay', 'heightCm', 'activity']],

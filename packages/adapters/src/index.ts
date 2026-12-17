@@ -61,6 +61,8 @@ export { default as PostgresRoutineStore } from './postgres-routine-store';
 export { default as PostgresSessionStore } from './postgres-session-store';
 export { default as PostgresPreferencesStore } from './postgres-preferences-store';
 export { default as PostgresWeightStore } from './postgres-weight-store';
+export { default as PostgresPlanStore } from './postgres-plan-store';
+export type { PlanRows } from './postgres-plan-store';
 export { default as PostgresNutritionDayStore } from './postgres-nutrition-day-store';
 export type { WaterRow } from './postgres-nutrition-day-store';
 export { default as PostgresAssessmentStore } from './postgres-assessment-store';

@@ -84,6 +84,47 @@ export const diaryCopyResultSchema = z.object({
   logged: z.number().int(), skipped: z.array(z.string()),
 });
 
+/** The foods of one planned meal; none removes the meal from the plan (014/FR-041). */
+export const planMealInputSchema = z.object({
+  localDay,
+  mealSlot,
+  items: z.array(z.object({ ...foodRefShape, grams }).refine(namesOneFood)).max(30),
+});
+
+/** Whole days copied over others: one day to several, or a week to the next (014/AC-041.2). */
+export const planCopySchema = z.object({
+  pairs: z.array(z.object({ fromDay: localDay, toDay: localDay })).min(1).max(7)
+    .refine((pairs) => new Set(pairs.map(({ toDay }) => toDay)).size === pairs.length),
+});
+
+/** The planned foods that may change to reach the target (014/FR-042). */
+export const planAdjustmentInputSchema = z.object({
+  localDay, ids: z.array(z.uuid()).min(1).max(180),
+});
+
+export const planPortionsInputSchema = z.object({
+  localDay,
+  portions: z.array(z.object({ id: z.uuid(), grams })).min(1).max(180)
+    .refine((portions) => new Set(portions.map((one) => one.id)).size === portions.length),
+});
+
+const planOutcomes = ['eaten', 'replaced'] as const;
+
+/** A planned meal eaten as planned, or the foods that took its place (014/FR-043). */
+export const planOutcomeInputSchema = z.discriminatedUnion('outcome', [
+  z.object({
+    outcome: z.literal('eaten'), localDay, mealSlot, eatenAt: clockTime.nullable(),
+  }),
+  mealLogSchema.extend({ outcome: z.literal('replaced') }),
+]);
+
+export const shoppingTickInputSchema = z.object({
+  /** Any day of the week. */
+  localDay,
+  key: z.string().min(1).max(260),
+  ticked: z.boolean(),
+});
+
 const labelAmount = z.number().min(0).max(10_000);
 
 /** The nutrients of one label portion (014/FR-012). */
@@ -260,6 +301,57 @@ const macroAmountsSchema = z.object({
 
 export const recordedTargetSchema = macroAmountsSchema.extend({ effectiveDay: localDay });
 
+/** A food ready to be chosen, with its values in 100 g. */
+export const shelfFoodSchema = z.object({
+  foodId: id.nullable(),
+  ownFoodId: id.nullable(),
+  name: z.string(),
+  brand: z.string().nullable(),
+  category: z.string().nullable(),
+  /** A measured portion; the marked 100 g default of 008/FR-011 is not one. */
+  serving: z.object({ unit: z.enum(['scoop', 'unit']), grams: z.number() }).nullable(),
+  per100: nutrientsSchema,
+});
+
+export const plannedMealSchema = z.object({
+  mealSlot,
+  outcome: z.enum(planOutcomes).nullable(),
+  calories: z.number(),
+  items: z.array(z.object({
+    id,
+    foodName: z.string(),
+    grams: z.number(),
+    /** Null when the food can no longer be logged. */
+    food: shelfFoodSchema.nullable(),
+  })),
+});
+
+const planAdherenceSchema = z.object({ planned: z.number().int(), eaten: z.number().int() });
+
+/** The week of a day: its planned meals, the targets, adherence, and what to buy. */
+export const planViewSchema = z.object({
+  today: localDay,
+  days: z.array(z.object({
+    localDay,
+    meals: z.array(plannedMealSchema),
+    planned: macroAmountsSchema,
+    target: macroAmountsSchema.nullable(),
+  })),
+  adherence: planAdherenceSchema.extend({ days: z.number().int() }),
+  shopping: z.array(z.object({
+    key: z.string(),
+    foodName: z.string(),
+    category: z.string().nullable(),
+    grams: z.number(),
+    ticked: z.boolean(),
+  })),
+});
+
+export const planAdjustmentSchema = z.object({
+  portions: z.array(z.object({ id, grams: z.number() })),
+  planned: macroAmountsSchema,
+});
+
 const weightSource = z.enum(['training', 'progress']);
 
 /** One day of the follow-up, with everything the day screen shows (014/FR-005). */
@@ -286,6 +378,7 @@ export const nutritionDaySchema = z.object({
     localDay, calories: z.number().nullable(), targetCalories: z.number().nullable(),
   })),
   previous: z.partialRecord(mealSlot, localDay),
+  plan: z.array(plannedMealSchema),
 });
 
 const intakeMeanSchema = z.object({
@@ -310,6 +403,7 @@ const periodSummarySchema = z.object({
     spanDays: z.number().int(),
   }).nullable(),
   waistCm: z.object({ first: z.number(), last: z.number() }).nullable(),
+  plan: planAdherenceSchema,
 });
 
 const timelineNoteSchema = z.object({ id, localDay, text: z.string() });
@@ -378,17 +472,6 @@ export const evolutionSchema = z.object({
     missingWeightDays: z.number().int(),
   }),
   marks: z.array(evolutionMarkSchema),
-});
-
-export const shelfFoodSchema = z.object({
-  foodId: id.nullable(),
-  ownFoodId: id.nullable(),
-  name: z.string(),
-  brand: z.string().nullable(),
-  category: z.string().nullable(),
-  /** A measured portion; the marked 100 g default of 008/FR-011 is not one. */
-  serving: z.object({ unit: z.enum(['scoop', 'unit']), grams: z.number() }).nullable(),
-  per100: nutrientsSchema,
 });
 
 export const foodMeasureSchema = z.object({
@@ -506,6 +589,19 @@ export const nutritionExportSchema = z.object({
   waterGoalMl: z.number().int().nullable(),
   weightGoal: z.object({ weightKg: z.number(), setOn: localDay }).nullable(),
   assessment: assessmentViewSchema.nullable(),
+  plan: z.object({
+    items: z.array(z.object({
+      id,
+      localDay,
+      mealSlot,
+      foodId: id.nullable(),
+      ownFoodId: id.nullable(),
+      foodName: z.string(),
+      grams: z.number(),
+    })),
+    outcomes: z.array(z.object({ localDay, mealSlot, outcome: z.enum(planOutcomes) })),
+    shopping: z.array(z.object({ weekStart: localDay, foodKey: z.string() })),
+  }),
   marks: z.array(timelineNoteSchema),
   targets: z.array(recordedTargetSchema),
 });
@@ -591,6 +687,14 @@ export const nutritionSitemapSchema = z.object({ entries: z.array(z.string()) })
 export const nutritionPaths = {
   memberFoods: '/v1/app/nutrition/foods',
   memberDay: '/v1/app/nutrition/day',
+  memberPlan: '/v1/app/nutrition/plan',
+  memberPlanMeals: '/v1/app/nutrition/plan/meals',
+  memberPlanCopies: '/v1/app/nutrition/plan/copies',
+  memberPlanAdjustments: '/v1/app/nutrition/plan/adjustments',
+  memberPlanPortions: '/v1/app/nutrition/plan/portions',
+  memberPlanOutcomes: '/v1/app/nutrition/plan/outcomes',
+  memberPlanOutcome: '/v1/app/nutrition/plan/outcomes/:day/:slot',
+  memberShopping: '/v1/app/nutrition/plan/shopping',
   memberEvolution: '/v1/app/nutrition/evolution',
   memberMarks: '/v1/app/nutrition/marks',
   memberMark: '/v1/app/nutrition/marks/:id',
@@ -676,6 +780,15 @@ export type FoodMeasure = z.infer<typeof foodMeasureSchema>;
 export type SavedMealInput = z.infer<typeof savedMealInputSchema>;
 export type WaterInput = z.infer<typeof waterInputSchema>;
 export type NutritionDayView = z.infer<typeof nutritionDaySchema>;
+export type PlanView = z.infer<typeof planViewSchema>;
+export type PlannedMeal = z.infer<typeof plannedMealSchema>;
+export type PlanAdjustment = z.infer<typeof planAdjustmentSchema>;
+export type PlanMealInput = z.infer<typeof planMealInputSchema>;
+export type PlanCopyInput = z.infer<typeof planCopySchema>;
+export type PlanAdjustmentInput = z.infer<typeof planAdjustmentInputSchema>;
+export type PlanPortionsInput = z.infer<typeof planPortionsInputSchema>;
+export type PlanOutcomeInput = z.infer<typeof planOutcomeInputSchema>;
+export type ShoppingTickInput = z.infer<typeof shoppingTickInputSchema>;
 export type EvolutionView = z.infer<typeof evolutionSchema>;
 export type EvolutionMark = z.infer<typeof evolutionMarkSchema>;
 export type TimelineNoteInput = z.infer<typeof timelineNoteInputSchema>;

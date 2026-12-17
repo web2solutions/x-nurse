@@ -1,0 +1,43 @@
+import { describe, expect, test } from 'bun:test';
+import {
+  adherenceText, massText, mealCount, nextWeekPairs, shoppingGroups, type PlanDay,
+} from './plan-data';
+
+const none = {
+  calories: 0, protein: 0, carbohydrate: 0, fat: 0,
+};
+const day = (localDay: string, planned = true): PlanDay => ({
+  localDay,
+  planned: none,
+  target: null,
+  meals: planned ? [{
+    mealSlot: 'lunch', outcome: null, calories: 0, items: [],
+  }] : [],
+});
+
+describe('the plan on the screen', () => {
+  test('a week goes to the next one without its free days and the days already gone', () => {
+    const week = [day('2026-12-07'), day('2026-12-10', false), day('2026-12-11')];
+    expect(nextWeekPairs(week, '2026-12-17')).toEqual([
+      { fromDay: '2026-12-11', toDay: '2026-12-18' },
+    ]);
+    expect(nextWeekPairs([], '2026-12-17')).toEqual([]);
+  });
+
+  test('amounts to buy, counts, and adherence read well', () => {
+    expect([999, 1_000, 1_250].map(massText)).toEqual(['999 g', '1,00 kg', '1,25 kg']);
+    expect([1, 2].map(mealCount)).toEqual(['1 refeição', '2 refeições']);
+    expect(adherenceText({ planned: 0, eaten: 0 })).toBe('sem plano');
+    expect(adherenceText({ planned: 4, eaten: 3 })).toBe('3 de 4');
+  });
+
+  test('the list follows the food groups, with own foods under their own name', () => {
+    const line = (foodName: string, category: string | null) => ({
+      key: foodName, foodName, category, grams: 1, ticked: false,
+    });
+    expect(shoppingGroups([line('Barra', null), line('Arroz', 'Grãos'), line('Aveia', 'Grãos')])
+      .map(({ name, lines }) => [name, lines.length])).toEqual([
+      ['Grãos', 2], ['Meus alimentos e outros', 1],
+    ]);
+  });
+});

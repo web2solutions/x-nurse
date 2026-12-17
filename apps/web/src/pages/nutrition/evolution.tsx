@@ -26,6 +26,7 @@ import { QualityPart } from './evolution-quality';
 import { EvolutionRail, markIcons, markText } from './evolution-rail';
 import { EvolutionReport } from './evolution-report';
 import { TargetPart } from './evolution-target';
+import { adherenceText } from './plan-data';
 import {
   useEvolution, useHealthBooks, useNutritionDay, useRun, type RangeQuery,
 } from './use-nutrition';
@@ -57,12 +58,17 @@ function rangeFrom(params: URLSearchParams): RangeQuery {
 }
 
 function Tile({
-  label, value, hint, before, testId,
+  label, value, hint, before, testId, className,
 }: {
-  label: string; value: string; hint: string; before: string | null; testId: string;
+  className?: string;
+  label: string;
+  value: string;
+  hint: string;
+  before: string | null;
+  testId: string;
 }) {
   return (
-    <Card className="p-4" data-testid={testId}>
+    <Card className={cn('p-4', className)} data-testid={testId}>
       <p className="text-sm text-muted">{label}</p>
       <p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{value}</p>
       <p className="text-xs text-muted">{hint}</p>
@@ -78,6 +84,7 @@ const waistText = ({ waistCm }: Summary) => (waistCm === null ? 'sem medida' : `
 const insideText = ({ adherence }: Summary) => (
   adherence.compared === 0 ? 'sem meta' : `${adherence.inside} de ${adherence.compared}`
 );
+const planText = ({ plan }: Summary) => adherenceText(plan);
 const energyText = ({ intake }: Summary) => (intake.mean === null ? 'sem registro' : `${formatNumber(intake.mean.calories, 0)} kcal`);
 
 function Tiles({ view }: { view: EvolutionView }) {
@@ -85,11 +92,12 @@ function Tiles({ view }: { view: EvolutionView }) {
   const { weight, waistCm, intake } = summary;
   const earlier = (text: (one: Summary) => string) => (previous === null ? null : text(previous));
   return (
-    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4 xl:gap-4">
+    <div className="grid grid-cols-2 gap-3 xl:grid-cols-5 xl:gap-4">
       <Tile testId="tile-weight" label="Peso" value={weightText(summary)} before={earlier(weightText)} hint={weight === null ? 'Registre em Progresso' : `${signed(weight.changeKg)} kg em ${weight.spanDays} dias`} />
       <Tile testId="tile-waist" label="Cintura" value={waistText(summary)} before={earlier(waistText)} hint={waistCm === null ? 'Registre em Medidas' : `${signed(waistCm.last - waistCm.first)} cm no período`} />
       <Tile testId="tile-inside" label="Dentro da faixa" value={insideText(summary)} before={earlier(insideText)} hint="dias com registro e meta" />
       <Tile testId="tile-energy" label="Energia por dia" value={energyText(summary)} before={earlier(energyText)} hint={`média de ${intake.days} de ${summary.totalDays} dias`} />
+      <Tile className="col-span-2 xl:col-span-1" testId="tile-plan" label="Plano seguido" value={planText(summary)} before={earlier(planText)} hint="refeições planejadas, sem contar hoje" />
     </div>
   );
 }
