@@ -8,6 +8,7 @@ import { catalogsFromRecords } from '../lib/search';
 import { loadSearchRecords } from '../lib/search-data';
 import { publishedDomains } from '../lib/domain-guides';
 import { publishedArticles, publishedNews } from '../lib/editorial';
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '../lib/seo';
 
 const inter = localFont({
   src: [
@@ -30,9 +31,21 @@ const orbitron = localFont({
   variable: '--font-orbitron',
 });
 
+const defaultTitle = 'X-Coach: peptídeos, SARMs, esteroides, suplementos, treino e nutrição';
+
+// 005/FR-017: metadataBase resolves every relative canonical and sharing URL to the site origin.
 export const metadata: Metadata = {
-  title: { default: 'X-Coach: peptídeos, SARMs, esteroides, suplementos, treino e nutrição', template: '%s · x-coach' },
-  description: 'Catálogos abertos de compostos, calculadoras, alimentos e exercícios, e um app grátis para protocolos, estoque, treinos, refeições e progresso. Em português.',
+  metadataBase: new URL(SITE_URL),
+  title: { default: defaultTitle, template: '%s · x-coach' },
+  description: SITE_DESCRIPTION,
+  openGraph: {
+    title: defaultTitle,
+    description: SITE_DESCRIPTION,
+    url: '/',
+    siteName: SITE_NAME,
+    type: 'website',
+  },
+  twitter: { card: 'summary' },
 };
 
 // The navigation depends on what is published right now (005/FR-002), so no page is cached.

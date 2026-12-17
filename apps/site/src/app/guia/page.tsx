@@ -2,15 +2,13 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowRight } from 'lucide-react';
+import { pageMeta } from '../../lib/seo';
 import { DomainWheel } from '../../components/guides/domain-wheel';
 import { publishedDomains } from '../../lib/domain-guides';
 import { publishedArticles } from '../../lib/editorial';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = {
-  title: 'Guia',
-  description: 'Gire, toque e abra: peptídeos, esteroides, SARMs, suplementos, alimentos, treino e mais.',
-};
+export const metadata: Metadata = pageMeta('Guia', '/guia', 'Gire, toque e abra: peptídeos, esteroides, SARMs, suplementos, alimentos, treino e mais.');
 
 const dateLabel = (iso: string): string => {
   const date = new Date(`${iso}T12:00:00Z`);

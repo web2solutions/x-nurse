@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
+import { pageMeta } from '../../lib/seo';
 import { LegalPage } from '../../components/legal-page';
 
-export const metadata: Metadata = { title: 'Privacidade' };
+export const metadata: Metadata = pageMeta('Privacidade', '/privacidade');
 
 /** Privacy policy (005/FR-015 and FR-024). Preliminary draft pending the backoffice version. */
 export default function Page() {
