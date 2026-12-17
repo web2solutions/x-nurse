@@ -98,7 +98,7 @@ A member needs a food diary and a daily target computed from their own measureme
 - **AC-004.1** — Given protein 20 g and leucine 2 g per 100 g, when the member logs 100 g, then protein is 20 g and leucine is shown as detail and is not inside the protein total.
 - **AC-005.1** — Given a male, 30 years, 180 cm, and 80 kg, when the target is read, then the basal rate is 1780.0.
 - **AC-005.2** — Given sex `other`, or a missing weight, when the target is read, then no calorie number is shown and the screen names the missing input.
-- **AC-005.3** — Given the target is absent because the weight is missing, when the screen is read, then it names the weight and points to the training adjustments entry where the day's weight is recorded.
+- **AC-005.3** — Given the target is absent because the weight is missing, when the screen is read, then it names the weight and asks for it on the same screen, which records the day's weight (amended 2026-12-17 by 014/AC-040.3).
 - **AC-005.4** — Given a training weight of 80 kg on a local day and a profile weight of 99 kg, when the target is read, then the screen shows 80 kg and that local day, and it does not show 99 kg as the weight used.
 - **AC-006.1** — Given a profile activity of athlete and no edited factor, when nutrition settings are read, then the factor is 1.9.
 - **AC-006.2** — Given the member set the factor to 1.6, when the profile activity later changes, then the factor stays 1.6.
@@ -227,4 +227,5 @@ None. The owner settled these choices in decision 0007 on 2026-12-06: the four a
 | 2026-12-11 | Owner answered the data-model gaps (decision 0019): a food confirmation records who confirmed it and when. | Claude Code for Eduardo Almeida |
 | 2026-12-11 | FR-005 and AC-005.4: the target names the training weight's local day. The profile weight is not a source. | Eduardo Almeida |
 | 2026-12-17 | XNU-184: FR-003, FR-005, FR-007, and FR-013 point to spec 014 for meals, past days, the two weight sources, the recorded target, and own foods. In the plan the owner approved on 2026-12-17. | Claude Code for Eduardo Almeida |
+| 2026-12-17 | XNU-194: AC-005.3, the screen that names the missing weight also asks for it (014/AC-040.3). In the plan the owner approved on 2026-12-17. | Claude Code for Eduardo Almeida |
 | 2026-12-16 | XNU-179: AC-014.6, the public food list returns the four values of the illustrated plate (005/FR-028). In the plan the owner approved on 2026-12-16. | Claude Code for Eduardo Almeida |

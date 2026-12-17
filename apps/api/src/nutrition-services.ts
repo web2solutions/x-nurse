@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { Sequelize } from 'sequelize';
 import {
   accountTimeZone,
+  PostgresAssessmentStore,
   type HealthFieldVault,
   PostgresDiaryStore,
   PostgresEvolutionStore,
@@ -37,6 +38,8 @@ export default class NutritionServices {
 
   readonly shelfStore: PostgresFoodShelfStore;
 
+  readonly assessments: PostgresAssessmentStore;
+
   readonly evolutionStore: PostgresEvolutionStore;
 
   readonly member: NutritionMember;
@@ -64,6 +67,7 @@ export default class NutritionServices {
     this.profiles = new PostgresProfileStore(sequelize, vault, clock);
     this.days = new PostgresNutritionDayStore(sequelize);
     this.shelfStore = new PostgresFoodShelfStore(sequelize);
+    this.assessments = new PostgresAssessmentStore(sequelize, vault);
     this.evolutionStore = new PostgresEvolutionStore(sequelize, vault);
     const weights = new PostgresWeightStore(sequelize);
     this.member = new NutritionMember({
@@ -110,6 +114,7 @@ export default class NutritionServices {
     await this.diary.purge(memberId);
     await this.shelfStore.purge(memberId);
     await this.days.purge(memberId);
+    await this.assessments.purge(memberId);
     await this.evolutionStore.purge(memberId);
     await this.settings.purge(memberId);
     await this.measurements.purge(memberId);

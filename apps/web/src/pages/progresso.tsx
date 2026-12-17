@@ -103,7 +103,7 @@ function NutritionProgress() {
         <p className="text-sm text-subtle">
           Nenhuma fórmula de gordura corporal tem os dados desta conta.
           {' '}
-          <Link to="/nutricao/medidas" className="underline">Medidas</Link>
+          <Link to="/nutricao/avaliacao?parte=medidas" className="underline">Medidas</Link>
         </p>
       )}
     </>

@@ -25,7 +25,7 @@ function NoTarget({ day }: { day: NutritionDayView }) {
       {day.localDay === day.today && names !== '' ? (
         <>
           {`Para calcular sua meta, informe: ${names}. `}
-          <Link to="/nutricao/meta" className="font-medium text-primary underline underline-offset-2">Completar dados</Link>
+          <Link to="/nutricao/avaliacao" className="font-medium text-primary underline underline-offset-2">Completar dados</Link>
         </>
       ) : 'Não há meta registrada para este dia. O consumo continua no histórico.'}
     </p>

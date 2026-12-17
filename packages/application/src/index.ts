@@ -123,6 +123,7 @@ export type {
   MeasurementHistoryPort, NutrientEvolution, NutrientSource, PeriodSummary, TimelineNote, Variety,
   WeightGoal, WeightHistoryPort,
 } from './nutrition-evolution';
+export type { NutritionAssessment, StoredAssessment } from './nutrition-assessment';
 export { default as FoodShelf } from './food-shelf';
 export type {
   FoodMeasure, FoodShelfStore, LabelInput, OwnFoodResult, RecentFood, RecentFoodStore, SavedMeal,

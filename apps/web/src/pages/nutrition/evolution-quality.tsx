@@ -94,7 +94,7 @@ export function QualityPart({ view, chosen, day }: PartProps & {
         {missing === '' ? null : (
           <p className="rounded-lg border border-border bg-surface p-3 text-sm text-muted" data-testid="reference-missing">
             {`Para comparar com a referência, falta: ${missing}. `}
-            <Link to="/nutricao/ajustes" className="font-medium text-primary-text underline-offset-2 hover:underline">Completar ficha</Link>
+            <Link to="/nutricao/avaliacao" className="font-medium text-primary-text underline-offset-2 hover:underline">Completar ficha</Link>
           </p>
         )}
         {lines.length === 0 ? <Nothing>{scope === 'day' ? 'Nenhum alimento registrado neste dia.' : 'Nenhum alimento registrado neste período.'}</Nothing> : (

@@ -27,12 +27,10 @@ import { TrainingSessionPage } from './pages/training-session';
 import { TrainingHistoryPage } from './pages/training-history';
 import { TrainingSocialPage } from './pages/training-social';
 import { TrainingSettingsPage } from './pages/training-settings';
+import { NutritionAssessmentPage } from './pages/nutrition/assessment';
 import { NutritionDayPage } from './pages/nutrition/day';
 import { NutritionFoodsPage } from './pages/nutrition/foods';
 import { NutritionEvolutionPage } from './pages/nutrition/evolution';
-import { NutritionTargetPage } from './pages/nutrition-target';
-import { NutritionSettingsPage } from './pages/nutrition-settings';
-import { NutritionMeasurementsPage } from './pages/nutrition-measurements';
 import { RankingPage } from './pages/ranking';
 import { WritingPage } from './pages/writing';
 import { EstimatePage } from './pages/estimate';
@@ -86,9 +84,11 @@ export function App() {
         <Route path="/nutricao" element={<NutritionDayPage />} />
         <Route path="/nutricao/alimentos" element={<NutritionFoodsPage />} />
         <Route path="/nutricao/evolucao" element={<NutritionEvolutionPage />} />
-        <Route path="/nutricao/meta" element={<NutritionTargetPage />} />
-        <Route path="/nutricao/ajustes" element={<NutritionSettingsPage />} />
-        <Route path="/nutricao/medidas" element={<NutritionMeasurementsPage />} />
+        <Route path="/nutricao/avaliacao" element={<NutritionAssessmentPage />} />
+        {/* The addresses before spec 014 open the matching part (014/AC-040.5). */}
+        <Route path="/nutricao/meta" element={<Navigate to="/nutricao/avaliacao" replace />} />
+        <Route path="/nutricao/ajustes" element={<Navigate to="/nutricao/avaliacao" replace />} />
+        <Route path="/nutricao/medidas" element={<Navigate to="/nutricao/avaliacao?parte=medidas" replace />} />
         <Route path="*" element={<NotFound />} />
       </Route>
       </Route>

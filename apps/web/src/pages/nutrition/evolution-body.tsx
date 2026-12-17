@@ -122,7 +122,7 @@ export function BodyPart({
   const measures = [...circumferences, ...skinfolds].filter((key) => (
     view.measurements.some(({ values }) => typeof values[key] === 'number')
   ));
-  const record = <Link to="/nutricao/medidas" className={linkStyle}>Registrar medidas</Link>;
+  const record = <Link to="/nutricao/avaliacao?parte=medidas" className={linkStyle}>Registrar medidas</Link>;
   return (
     <>
       <Photos photos={photos} view={view} chosen={chosen} />

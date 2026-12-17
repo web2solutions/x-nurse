@@ -613,6 +613,24 @@ describe('nutrition routes (008/T-103)', () => {
       expect(kept.map((one) => one.foodName)).toEqual(['Arroz branco', 'Barra']);
       await send('DELETE', `saved-meals/${saved.id}`, undefined, 204);
 
+      // A preview answers the new target and stores nothing (014/AC-040.2).
+      const before = await read('target');
+      const tried = await send('POST', 'target/preview', { goal: 'lose-fat', fatShare: 0.3 }, 200);
+      expect(tried.settings).toMatchObject({ goal: 'lose-fat', fatShare: 0.3 });
+      expect(tried.target.dayCalories).toBeLessThan(before.target.dayCalories);
+      expect(await read('target')).toEqual(before);
+
+      // The assessment belongs to the account that wrote it (014/AC-040.1, AC-048.1).
+      const blank = {
+        history: '', allergies: '', restrictions: '', routine: '', reason: '',
+      };
+      expect(await read('assessment')).toEqual({ ...blank, updatedOn: null });
+      const answers = { ...blank, allergies: 'Amendoim' };
+      await send('PUT', 'assessment', answers, 200);
+      expect(await read('assessment')).toEqual({ ...answers, updatedOn: back(0) });
+      expect(await read('assessment', other)).toEqual({ ...blank, updatedOn: null });
+      expect((await read('export')).assessment).toEqual({ ...answers, updatedOn: back(0) });
+
       // A new goal changes today and not the days before (014/FR-006).
       await rig.database.query(
         `UPDATE recorded_targets SET effective_day = '${back(1)}'`,
@@ -632,6 +650,7 @@ describe('nutrition routes (008/T-103)', () => {
         savedMeals: [],
         water: [],
         waterGoalMl: null,
+        assessment: null,
         targets: [],
       });
     } finally {
@@ -808,6 +827,9 @@ describe('nutrition routes (008/T-103)', () => {
         ['DELETE', `/v1/app/nutrition/diary/${MISSING_ID}`],
         ['GET', `/v1/app/nutrition/shared/${MISSING_ID}/diary`],
         ['GET', '/v1/app/nutrition/target'],
+        ['POST', '/v1/app/nutrition/target/preview', { factor: 1.5 }],
+        ['GET', '/v1/app/nutrition/assessment'],
+        ['PUT', '/v1/app/nutrition/assessment', {}],
         ['GET', '/v1/app/nutrition/settings'],
         ['PUT', '/v1/app/nutrition/settings', { factor: 1.5 }],
         ['GET', '/v1/app/nutrition/profile'],
@@ -851,6 +873,9 @@ describe('nutrition routes (008/T-103)', () => {
           foodId: MISSING_ID, ownFoodId: MISSING_ID, favorite: true,
         }, ['']],
         ['PUT', '/v1/app/nutrition/settings', {}, ['']],
+        ['POST', '/v1/app/nutrition/target/preview', { factor: 3 }, ['factor']],
+        ['PUT', '/v1/app/nutrition/assessment', { history: 'x' },
+          ['allergies', 'restrictions', 'routine', 'reason']],
         ['PUT', '/v1/app/nutrition/settings', { factor: -1 }, ['factor']],
         ['PUT', '/v1/app/nutrition/profile', { biologicalSex: 'nope' },
           ['biologicalSex', 'birthDay', 'heightCm', 'activity']],

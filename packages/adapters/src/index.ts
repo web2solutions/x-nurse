@@ -63,6 +63,7 @@ export { default as PostgresPreferencesStore } from './postgres-preferences-stor
 export { default as PostgresWeightStore } from './postgres-weight-store';
 export { default as PostgresNutritionDayStore } from './postgres-nutrition-day-store';
 export type { WaterRow } from './postgres-nutrition-day-store';
+export { default as PostgresAssessmentStore } from './postgres-assessment-store';
 export { default as PostgresEvolutionStore } from './postgres-evolution-store';
 export { default as PostgresFoodShelfStore } from './postgres-food-shelf-store';
 export { default as PostgresFeedStore } from './postgres-feed-store';

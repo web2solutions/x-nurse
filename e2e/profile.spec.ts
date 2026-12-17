@@ -67,14 +67,14 @@ test('AC-002.1 NFR-005 a member saves the profile, reads it back, and out-of-ran
   }
 
   // Decision 0012: nutrition reads the same sealed profile, and a change made there shows here.
-  await page.goto(`${new URL(page.url()).origin}/nutricao/ajustes`);
-  const nutritionProfile = page.getByRole('region', { name: 'Perfil' });
-  await expect(nutritionProfile).toContainText('Sexo: Feminino');
-  await expect(nutritionProfile).toContainText('Altura: 168 cm');
+  await page.goto(`${new URL(page.url()).origin}/nutricao/avaliacao`);
+  await expect(page.getByTestId('data-sex')).toHaveValue('female');
+  await expect(page.getByTestId('data-height')).toHaveValue('168');
   await expect(page.getByTestId('settings-activity')).toHaveValue('active');
   const saved = page.waitForResponse((response) => response.url().includes('/v1/app/nutrition/profile')
     && response.request().method() !== 'GET');
   await page.getByTestId('settings-activity').selectOption('athlete');
+  await page.getByTestId('data-save').click();
   expect((await saved).ok()).toBe(true);
   await page.goto(`${new URL(page.url()).origin}/perfil`);
   await expect(page.getByLabel('Nível de atividade')).toHaveValue('athlete');

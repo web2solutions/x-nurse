@@ -6,16 +6,16 @@ import {
 
 // 008/T-035 (NFR-004): the automated half of the WCAG 2.1 AA check of the nutrition screens —
 // every form control has an accessible name, every button has one, and each screen has one
-// top-level heading. Covers the member screens (diary, target, measurements, settings), the
+// top-level heading. Covers the member screens (diary, foods, and the parts of Avaliação), the
 // backoffice food editor including the provenance panel, and the public site food page. The
 // manual half is the review note in the spec folder.
 
 const memberScreens = [
   '/nutricao',
   '/nutricao/alimentos',
-  '/nutricao/meta',
-  '/nutricao/medidas',
-  '/nutricao/ajustes',
+  '/nutricao/avaliacao',
+  '/nutricao/avaliacao?parte=medidas',
+  '/nutricao/avaliacao?parte=ficha',
 ];
 
 async function assertChrome(page: Page) {

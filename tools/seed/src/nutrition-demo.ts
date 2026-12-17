@@ -3,7 +3,8 @@ import {
   FoodShelf, LoggableFoods, LogMeal, NutritionDay, type NutritionMember,
 } from '@x-nurse/application';
 import {
-  PostgresDiaryStore, PostgresEvolutionStore, PostgresFoodShelfStore, PostgresFoodStore,
+  PostgresAssessmentStore, PostgresDiaryStore, PostgresEvolutionStore, PostgresFoodShelfStore,
+  PostgresFoodStore,
   PostgresNutritionDayStore, PostgresWeightStore, type HealthFieldVault,
 } from '@x-nurse/adapters';
 import type { Food, MealSlot } from '@x-nurse/domain';
@@ -21,6 +22,14 @@ const ownFood = 'Barra de proteína caseira';
 
 /** The food the demo member marks to avoid; it is in no menu. */
 const avoidedFood = 'Amendoim';
+
+const demoAssessment = {
+  reason: 'Perder gordura sem perder força e chegar às férias com mais disposição.',
+  history: 'Colesterol limítrofe no último exame. Sem cirurgias. Pai com diabetes tipo 2.',
+  allergies: 'Amendoim: coceira na boca.',
+  restrictions: 'Evita frituras durante a semana.',
+  routine: 'Trabalha sentado das 9h às 18h, treina às 19h e dorme perto das 23h. Cozinha aos domingos.',
+};
 
 /** Four days of ordinary Brazilian eating, which the history rotates (014/plan, seed). */
 const menus: readonly (readonly Meal[])[] = [
@@ -81,6 +90,8 @@ export default class NutritionDemo {
 
   readonly #marks: PostgresEvolutionStore;
 
+  readonly #assessments: PostgresAssessmentStore;
+
   readonly #weights: PostgresWeightStore;
 
   readonly #foods: PostgresFoodStore;
@@ -93,6 +104,7 @@ export default class NutritionDemo {
 
   constructor(database: Database, vault: HealthFieldVault) {
     this.#marks = new PostgresEvolutionStore(database, vault);
+    this.#assessments = new PostgresAssessmentStore(database, vault);
     this.#weights = new PostgresWeightStore(database);
     this.#diary = new PostgresDiaryStore(database);
     this.#shelfStore = new PostgresFoodShelfStore(database);
@@ -115,6 +127,9 @@ export default class NutritionDemo {
     const catalog = await this.load();
     const ownId = await this.#shelf(accountId, catalog);
     await this.#timeline(accountId, length, dayOf);
+    if (await this.#assessments.read(accountId) === null) {
+      await this.#assessments.save(accountId, demoAssessment, dayOf(20));
+    }
     const day = new NutritionDay({
       diary: this.#diary,
       foods: this.#loggable,

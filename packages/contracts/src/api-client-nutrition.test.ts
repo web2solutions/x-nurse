@@ -98,6 +98,7 @@ describe('api client nutrition calls (008/T-103)', () => {
         water: [],
         waterGoalMl: null,
         weightGoal: null,
+        assessment: null,
         marks: [],
         targets: [],
       }],
@@ -238,6 +239,27 @@ describe('api client nutrition calls (008/T-103)', () => {
     ]);
     expect(calls.every((call) => call.auth === 'Bearer tok')).toBe(true);
     expect(calls.at(-1)!.body).toEqual({ waterMl: 2500 });
+  });
+
+  it('previews a target and keeps the assessment (014/FR-040)', async () => {
+    const answers = {
+      history: '', allergies: 'Amendoim', restrictions: '', routine: '', reason: '',
+    };
+    const { api, calls } = client([
+      [200, {
+        settings, profile, weightKg: null, weightDay: null, weightSource: null, basalRate: null, missing: ['weight'], target: null,
+      }],
+      [200, { ...answers, updatedOn: null }],
+      [200, { ...answers, updatedOn: '2026-12-17' }],
+    ]);
+    expect((await api.previewNutritionTarget('tok', { goal: 'lose-fat' })).missing).toEqual(['weight']);
+    expect((await api.nutritionAssessment('tok')).allergies).toBe('Amendoim');
+    expect((await api.saveNutritionAssessment('tok', answers)).updatedOn).toBe('2026-12-17');
+    expect(calls.map(({ method, url, body }) => [method, url.replace('http://api.test', ''), body])).toEqual([
+      ['POST', '/v1/app/nutrition/target/preview', { goal: 'lose-fat' }],
+      ['GET', '/v1/app/nutrition/assessment', null],
+      ['PUT', '/v1/app/nutrition/assessment', answers],
+    ]);
   });
 
   it('reads a range and writes marks and the target weight (014)', async () => {

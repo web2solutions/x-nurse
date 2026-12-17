@@ -150,6 +150,17 @@ export const settingsPatchSchema = z.object({
   fatShare: z.number().min(0).max(1).optional(),
 }).refine((patch) => Object.values(patch).some((value) => value !== undefined));
 
+const answer = text(2_000);
+
+/** The assessment in the member's own words; every answer may stay empty (014/FR-040). */
+export const assessmentInputSchema = z.object({
+  history: answer, allergies: answer, restrictions: answer, routine: answer, reason: answer,
+});
+
+export const assessmentViewSchema = assessmentInputSchema.extend({
+  updatedOn: localDay.nullable(),
+});
+
 export const profileInputSchema = z.object({
   biologicalSex: z.enum(biologicalSexes).nullable(),
   birthDay: localDay.nullable(),
@@ -494,6 +505,7 @@ export const nutritionExportSchema = z.object({
   water: z.array(z.object({ id, localDay, millilitres: z.number().int() })),
   waterGoalMl: z.number().int().nullable(),
   weightGoal: z.object({ weightKg: z.number(), setOn: localDay }).nullable(),
+  assessment: assessmentViewSchema.nullable(),
   marks: z.array(timelineNoteSchema),
   targets: z.array(recordedTargetSchema),
 });
@@ -600,6 +612,8 @@ export const nutritionPaths = {
   memberDiaryEntry: '/v1/app/nutrition/diary/:id',
   memberSharedDiary: '/v1/app/nutrition/shared/:id/diary',
   memberTarget: '/v1/app/nutrition/target',
+  memberTargetPreview: '/v1/app/nutrition/target/preview',
+  memberAssessment: '/v1/app/nutrition/assessment',
   memberSettings: '/v1/app/nutrition/settings',
   memberProfile: '/v1/app/nutrition/profile',
   memberMeasurements: '/v1/app/nutrition/measurements',
@@ -641,6 +655,8 @@ export type FoodPage = z.infer<typeof foodPageSchema>;
 export type NutritionExportView = z.infer<typeof nutritionExportSchema>;
 export type DiaryLogInput = z.infer<typeof diaryLogSchema>;
 export type SettingsPatchInput = z.infer<typeof settingsPatchSchema>;
+export type AssessmentInput = z.infer<typeof assessmentInputSchema>;
+export type AssessmentView = z.infer<typeof assessmentViewSchema>;
 export type ProfileInput = z.infer<typeof profileInputSchema>;
 export type MeasurementSaveInput = z.infer<typeof measurementSaveSchema>;
 export type FoodDraftInput = z.infer<typeof foodDraftSchema>;
