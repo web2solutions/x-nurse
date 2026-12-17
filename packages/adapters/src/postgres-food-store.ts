@@ -169,11 +169,12 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
    * The public food bank. Names and category only, so a source key never leaves the store.
    * Retired rows stay hidden by the public policy.
    */
-  async listPublic(query = ''): Promise<{
+  async listPublic(query = '', launched = false): Promise<{
     id: string;
     namePt: string | null;
     nameEn: string | null;
     category: Food['category'];
+    macros: Record<'calories' | 'protein' | 'carbohydrate' | 'fat', number> | null;
   }[]> {
     const text = query.trim().replaceAll('%', '').replaceAll('_', '');
     const needle = `%${text}%`;
@@ -187,21 +188,34 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
     return this.#as('app_public', async (transaction) => {
       const rows = await this.#query(
         transaction,
-        `SELECT id, name_pt, name_en, category FROM foods f
+        `SELECT id, name_pt, name_en, category, m.macros FROM foods f
+         LEFT JOIN LATERAL (
+           SELECT jsonb_object_agg(n.nutrient, n.working) AS macros
+           FROM food_nutrients n
+           WHERE n.food_id = f.id AND n.working IS NOT NULL
+             AND n.nutrient IN ('calories', 'protein', 'carbohydrate', 'fat')
+             AND (NOT :launched OR EXISTS (
+               SELECT 1 FROM food_confirmations c
+               WHERE c.food_id = f.id AND c.field = n.nutrient
+             ))
+           HAVING count(*) = 4
+         ) m ON TRUE
          WHERE TRUE ${named}
          ORDER BY name_pt, name_en`,
-        { needle },
+        { needle, launched },
       ) as unknown as {
         id: string;
         name_pt: string | null;
         name_en: string | null;
         category: Food['category'];
+        macros: Record<'calories' | 'protein' | 'carbohydrate' | 'fat', number> | null;
       }[];
       return rows.map((row) => ({
         id: row.id,
         namePt: row.name_pt,
         nameEn: row.name_en,
         category: row.category,
+        macros: row.macros,
       }));
     });
   }

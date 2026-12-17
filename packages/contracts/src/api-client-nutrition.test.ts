@@ -193,7 +193,7 @@ describe('api client nutrition calls (008/T-103)', () => {
 
   it('reads the public food bank without a session', async () => {
     const row = {
-      id: 'f1', namePt: 'Arroz', nameEn: null, category: 'Grãos' as const,
+      id: 'f1', namePt: 'Arroz', nameEn: null, category: 'Grãos' as const, macros: null,
     };
     const { api, calls } = client([[200, { foods: [row] }]]);
     expect(await api.publicFoods('arroz')).toEqual([row]);

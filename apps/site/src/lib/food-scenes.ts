@@ -1,0 +1,97 @@
+import type { FoodMacros, PublicFoodSummary } from '@x-nurse/contracts';
+import type { Prop } from '@x-nurse/ui/scene-layout';
+import { foodTitle } from './food-list';
+
+/** A food that can go on the plate: every macronutrient of it is published. */
+export type PlateFood = {
+  id: string; name: string; category: string; href: string; macros: FoodMacros;
+};
+
+export function plateFoods(foods: readonly PublicFoodSummary[]): PlateFood[] {
+  return foods.flatMap((food) => (food.macros ? [{
+    id: food.id,
+    name: foodTitle(food),
+    category: food.category,
+    href: `/alimentos/${encodeURIComponent(food.id)}`,
+    macros: food.macros,
+  }] : []));
+}
+
+/** What is on the plate, with 100 g of each food. */
+export function plateTotal(foods: readonly Pick<PlateFood, 'macros'>[]): FoodMacros {
+  const sum = (key: keyof FoodMacros) => (
+    Math.round(foods.reduce((total, { macros }) => total + macros[key], 0) * 10) / 10
+  );
+  return {
+    calories: sum('calories'), protein: sum('protein'), carbohydrate: sum('carbohydrate'), fat: sum('fat'),
+  };
+}
+
+/** A plate whose columns are full at `full` grams. */
+export function plateProp(macros: FoodMacros, color: string, full = 100): Prop {
+  const share = (grams: number) => Math.min(1, Math.max(0, grams / full));
+  return {
+    kind: 'plate',
+    color,
+    protein: share(macros.protein),
+    carbohydrate: share(macros.carbohydrate),
+    fat: share(macros.fat),
+  };
+}
+
+/** The grams that fill the columns: the plate grows in steps, so a new food is always seen. */
+export const plateFull = (macros: FoodMacros, step = 60): number => {
+  const most = Math.max(macros.protein, macros.carbohydrate, macros.fat);
+  return Math.max(step, Math.ceil(most / step) * step);
+};
+
+export type Stall = { category: string; count: number };
+
+/** The stalls of the market: the categories of a result, the fullest first. */
+export function stalls(foods: readonly Pick<PublicFoodSummary, 'category'>[]): Stall[] {
+  const counts = new Map<string, number>();
+  foods.forEach(({ category }) => counts.set(category, (counts.get(category) ?? 0) + 1));
+  return [...counts].map(([category, count]) => ({ category, count }))
+    .sort((a, b) => b.count - a.count || a.category.localeCompare(b.category, 'pt-BR'));
+}
+
+/** The foods with the most of one macronutrient in 100 g. */
+export function richest(
+  foods: readonly PlateFood[],
+  macro: 'protein' | 'carbohydrate' | 'fat',
+  limit = 5,
+): PlateFood[] {
+  return [...foods]
+    .sort((a, b) => b.macros[macro] - a.macros[macro] || a.name.localeCompare(b.name, 'pt-BR'))
+    .slice(0, limit);
+}
+
+/**
+ * The stalls that serve the plate: what each one is picked for, and the everyday foods it offers
+ * first when they are published.
+ */
+const servings: [string, 'protein' | 'carbohydrate' | 'fat', RegExp][] = [
+  ['Carnes', 'protein', /frango|patinho/iu],
+  ['Grãos', 'carbohydrate', /^arroz|aveia/iu],
+  ['Leguminosas', 'protein', /feijão|lentilha/iu],
+  ['Vegetais', 'carbohydrate', /batata|brócolis/iu],
+  ['Frutas', 'carbohydrate', /banana|abacate/iu],
+  ['Oleaginosas', 'fat', /castanha|amêndoa/iu],
+  ['Frutos do Mar', 'protein', /salmão|atum/iu],
+  ['Laticínios', 'protein', /iogurte|queijo/iu],
+  ['Óleos e Gorduras', 'fat', /azeite|manteiga/iu],
+];
+
+/**
+ * The shelf beside the plate: the first pick of each stall, then the second one. A bank without
+ * these stalls serves its own order.
+ */
+export function shelfFoods(foods: readonly PlateFood[], limit = 12): PlateFood[] {
+  const picks = servings.map(([category, macro, everyday]) => {
+    const ranked = richest(foods.filter((food) => food.category === category), macro, foods.length);
+    const known = ranked.filter(({ name }) => everyday.test(name));
+    return [...known, ...ranked.filter((food) => !known.includes(food))];
+  });
+  const served = [0, 1].flatMap((turn) => picks.flatMap((own) => own[turn] ?? []));
+  return (served.length ? served : [...foods]).slice(0, limit);
+}

@@ -410,10 +410,13 @@ describe('training api client (007)', () => {
     await expect(client.adminChangeTrainingLaunch('t', { password: 'p', launched: true }))
       .resolves.toEqual({ launched: true });
     await expect(client.publicProgramCatalog()).resolves.toEqual({
-      robots: 'noindex', programs: [{ id: 'pr1', title: 'P' }],
+      robots: 'noindex', programs: [{ id: 'pr1', title: 'P', volume: null }],
     });
     await expect(client.publicExerciseCatalog()).resolves.toEqual({
-      robots: 'noindex', exercises: [{ name: 'Supino', normalizedName: 'supino' }],
+      robots: 'noindex',
+      exercises: [{
+        name: 'Supino', normalizedName: 'supino', primaryMuscle: null, equipment: null,
+      }],
     });
     await expect(client.publicProgramPage('pr1')).resolves.toMatchObject({ robots: 'index' });
     await expect(client.publicProgramPage('gone')).resolves.toBeNull();

@@ -5,8 +5,9 @@ import {
 } from 'lucide-react';
 import type { StackSummary } from '@x-nurse/contracts';
 import {
-  Badge, EmptyState, PageHeader, buttonVariants, cn,
+  Badge, EmptyState, buttonVariants, cn,
 } from '@x-nurse/ui';
+import { PropArt } from '@x-nurse/ui/scenes';
 import { catalog } from '../lib/catalog';
 import { initialOf } from '../lib/catalog-query';
 import {
@@ -14,7 +15,10 @@ import {
   type StackParams, type StackQuery,
 } from '../lib/stack-list';
 import { categoryLabel, riskLabel } from '../lib/stack-timeline';
-import { StackPhaseArt } from './catalog-art';
+import { domainGuides } from '../lib/domain-guides';
+import { stackTower, weeksOf } from '../lib/stack-scenes';
+import { FigureList, type FigureEntry } from './guides/figure-list';
+import { OpeningFrame } from './guides/guide-frame';
 import { CatalogMap } from './UI/catalog-map';
 
 const chip = (active: boolean) => cn(
@@ -44,7 +48,10 @@ function categoryLine(stack: StackSummary): string {
   return stack.categories.map(categoryLabel).join(' · ');
 }
 
-function StackCard({ stack }: { stack: StackSummary }) {
+const compoundCount = (count: number) => `${count} ${count === 1 ? 'composto' : 'compostos'}`;
+
+function StackCard({ stack, tallest }: { stack: StackSummary; tallest: number }) {
+  const tower = stackTower(stack, tallest, domainGuides.stack.color);
   const span = stack.compounds === 0 ? null : stackSpanLabel(stack);
   const risk = riskLabel(stack.risk);
   return (
@@ -56,7 +63,13 @@ function StackCard({ stack }: { stack: StackSummary }) {
         </div>
         <ArrowUpRight className="size-4 shrink-0 text-muted group-hover:text-primary" aria-hidden />
       </div>
-      {stack.summary ? <p className="mt-2 line-clamp-2 text-sm text-muted">{stack.summary}</p> : null}
+      {tower ? (
+        <div className="mt-4 flex items-end gap-4 rounded-xl bg-[color-mix(in_srgb,#818cf8_10%,transparent)] px-4 pt-3">
+          <PropArt prop={tower} className="h-32 shrink-0" />
+          <p className="pb-4"><span className="public-display block text-4xl leading-none">{stack.compounds}</span><span className="text-sm text-muted">{stack.compounds === 1 ? 'composto' : 'compostos'}</span></p>
+        </div>
+      ) : null}
+      {stack.summary ? <p className="mt-3 line-clamp-2 text-sm text-muted">{stack.summary}</p> : null}
       {span || risk ? (
         <dl className="mt-4 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-border pt-4">
           {span ? (
@@ -151,40 +164,30 @@ export async function StackIndex({ params }: { params: StackParams }) {
   ));
   const to = (change: Partial<StackQuery>) => stackHref(query, change);
   const filtered = Boolean(query.q || query.categoria || query.risco);
-  const withoutCompounds = bank.filter((stack) => stack.compounds === 0).length;
-  const tiles: Array<[string, number]> = [
-    ...risks.map(([key, count]): [string, number] => [riskName(key), count]),
-    ['Sem compostos', withoutCompounds],
-  ];
+  const tallest = Math.max(...bank.map((stack) => weeksOf(stack) ?? 0));
+  // The wall goes from the shortest tower to the tallest one.
+  const towers = [...list].sort((a, b) => (weeksOf(a) ?? 0) - (weeksOf(b) ?? 0))
+    .flatMap((stack): FigureEntry[] => {
+      const prop = stackTower(stack, tallest, domainGuides.stack.color);
+      return prop ? [{
+        href: `/stacks/${stack.slug}`,
+        name: stack.name,
+        note: `${stackSpanLabel(stack)} · ${compoundCount(stack.compounds)}`,
+        prop,
+      }] : [];
+    });
   return (
     <main className="mx-auto w-full max-w-7xl px-4 py-10 lg:px-8" data-design="public-stacks">
-      <PageHeader
-        eyebrow="Catálogo"
-        title="Stacks"
-        description="Fases, compostos e duração de cada combinação publicada."
-      />
-      <section className="public-hero mt-8 grid items-center gap-5 overflow-hidden p-5 sm:p-7 lg:grid-cols-[1fr_240px]" aria-label="Orientação das stacks">
-        <div>
-        <p className="public-kicker">Leitura por combinação</p>
-        <h2 className="public-display mt-2 text-xl font-semibold sm:text-2xl">Escolha uma combinação para ver as fases.</h2>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">Cada ficha mostra o resumo, as categorias, o risco e o intervalo que o registro publicou.</p>
-        <div className="mt-4 flex flex-wrap gap-2 text-xs text-muted">
-          <span className="rounded-full border border-border bg-background/60 px-3 py-1.5">{bank.length} publicados</span>
-          <span className="rounded-full border border-border bg-background/60 px-3 py-1.5">{list.length} neste recorte</span>
-          {query.categoria ? <span className="rounded-full border border-primary/30 bg-primary/10 px-3 py-1.5 text-primary">{query.categoria === uncategorized ? 'Sem categoria' : categoryLabel(query.categoria)}</span> : null}
-          {query.risco ? <span className="rounded-full border border-primary/30 bg-primary/10 px-3 py-1.5 text-primary">{riskName(query.risco)}</span> : null}
-        </div>
-        <dl className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Números das stacks">
-          {tiles.map(([name, value]) => (
-            <div key={name} className="rounded-xl border border-border bg-background/60 px-3 py-2">
-              <dt className="text-[11px] uppercase tracking-wider text-muted">{name}</dt>
-              <dd className="public-display mt-0.5 text-xl font-semibold">{value}</dd>
-            </div>
-          ))}
-        </dl>
-        </div>
-        <StackPhaseArt className="pointer-events-none hidden w-full text-primary lg:block" />
-      </section>
+      <OpeningFrame kind="stack" title="stacks" total={bank.length}>
+        {towers.length ? (
+          <FigureList
+            layout="wall"
+            label={`${towers.length} torres em 3D, uma por stack`}
+            hint="Toque em uma torre"
+            entries={towers}
+          />
+        ) : null}
+      </OpeningFrame>
       <CatalogMap
         base="/stacks"
         total={bank.length}
@@ -252,7 +255,7 @@ export async function StackIndex({ params }: { params: StackParams }) {
           {list.length > 0 && query.vista === 'tabela' ? <StackTable list={list} /> : null}
           {list.length > 0 && query.vista === 'grade' ? (
             <div className="grid items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {list.map((stack) => <StackCard key={stack.slug} stack={stack} />)}
+              {list.map((stack) => <StackCard key={stack.slug} stack={stack} tallest={tallest} />)}
             </div>
           ) : null}
         </section>

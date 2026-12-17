@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { PropArt } from '@x-nurse/ui/scenes';
@@ -9,22 +9,12 @@ import { rhythm, timedForms } from '../../lib/compound-scenes';
 import { domainGuides } from '../../lib/domain-guides';
 import { scoresOf } from '../../lib/objectives';
 import { ChainViewer } from './chain-viewer';
+import { SheetFrame } from './guide-frame';
 import { TimeStage } from './time-stage';
 
-function Frame({ product, label, children }: {
+const Frame = ({ product, label, children }: {
   product: Product; label: string; children: ReactNode;
-}) {
-  return (
-    <section
-      aria-label={label}
-      style={{ '--domain': domainGuides[product.type as 'peptide'].color } as CSSProperties}
-      className="mb-6 rounded-3xl border border-[color-mix(in_srgb,var(--domain)_35%,var(--color-border))] bg-[radial-gradient(60%_80%_at_50%_30%,color-mix(in_srgb,var(--domain)_18%,transparent),transparent)] pb-5"
-      data-sheet-opening={product.type}
-    >
-      {children}
-    </section>
-  );
-}
+}) => <SheetFrame kind={product.type as 'peptide'} label={label}>{children}</SheetFrame>;
 
 /** The open jar of a supplement: how often, which way, and its published scores. */
 function JarSheet({ product }: { product: Product }) {

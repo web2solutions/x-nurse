@@ -13,6 +13,7 @@ const food = (
   namePt,
   nameEn,
   category,
+  macros: null,
 });
 
 describe('food list', () => {

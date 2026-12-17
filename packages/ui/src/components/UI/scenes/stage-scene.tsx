@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import {
-  chainPoints, curtainPoints, curtainRadius, dropHeight, frontOf, pourPlaces, turnTo, wallCell,
-  wallColumns, wallPlaces, type Figure, type FigureKind, type Point, type SceneSpec,
+  chainPoints, curtainPoints, curtainRadius, dropHeight, frontOf, isBehind, muscles, pourPlaces,
+  turnTo, wallCell, wallColumns, wallPlaces, type Figure, type FigureKind, type Point, type SceneSpec,
 } from '../../../scene-layout';
 import domainFigure, { glass, lathe, part, pillGeometry, solid } from './figures';
 import PropFigure from './prop-figure';
@@ -14,7 +14,7 @@ const NEAREST = 0.4;
 const FARTHEST = 1.7;
 /** The camera height, as an angle, before the visitor tilts it. */
 const LEAN = {
-  chain: 0.2, curtain: 0.2, domains: 0.3, wall: 0.1, pour: 0.22,
+  chain: 0.2, curtain: 0.2, domains: 0.3, wall: 0.1, pour: 0.22, body: 0.06,
 } as const;
 /** How far, as an angle, a wall turns: its back has nothing to show. */
 const WALL_TURN = 0.6;
@@ -203,7 +203,7 @@ export default class StageScene {
   }
 
   static #isProp(figure: Figure): figure is Exclude<Figure, { kind: FigureKind }> {
-    return ['ampoule', 'dial', 'jar', 'drawer'].includes(figure.kind);
+    return ['ampoule', 'dial', 'jar', 'drawer', 'tower', 'plate', 'bar', 'body'].includes(figure.kind);
   }
 
   /** Brings an item to the front, with the camera close to it. Null steps back. */
@@ -213,6 +213,11 @@ export default class StageScene {
     this.#set.paint(this.host);
     if (changed) this.#zoomGoal = 1;
     if (index !== null && this.#count > 0) this.#target = turnTo(this.#angle, index, this.#count);
+    if (this.#spec.kind === 'body' && changed && index !== null) {
+      // The body turns its back when the chosen group is there.
+      const turned = isBehind(this.#spec.muscles[index]!) ? 1 : 0;
+      this.#target = turnTo(this.#angle, turned, 2);
+    }
     this.#tint();
   }
 
@@ -403,6 +408,10 @@ export default class StageScene {
     let object: THREE.Object3D | null = hit.object;
     while (object) {
       if (typeof object.userData.index === 'number') return object.userData.index;
+      if (this.#spec.kind === 'body' && typeof object.userData.muscle === 'number') {
+        const at = this.#spec.muscles.indexOf(muscles[object.userData.muscle]!);
+        return at < 0 ? null : at;
+      }
       object = object.parent;
     }
     return null;
@@ -435,6 +444,7 @@ export default class StageScene {
     else if (spec.kind === 'curtain') this.#buildCurtain(spec.strands);
     else if (spec.kind === 'pour') this.#buildPour(spec.pills);
     else if (spec.kind === 'wall') this.#buildWall(spec.figures);
+    else if (spec.kind === 'body') this.#buildBody(spec.color);
     else this.#buildRing(spec.figures);
     this.#tint();
     this.#fit();
@@ -461,6 +471,15 @@ export default class StageScene {
       this.#seat(figure, index, [Math.sin(angle) * reach, 0, Math.cos(angle) * reach]);
     });
     this.#angle = turnTo(0, this.#selected ?? 0, figures.length);
+  }
+
+  #buildBody(color: string): void {
+    const body = new PropFigure({ kind: 'body', color, lit: null });
+    body.object.traverse((object) => { object.castShadow = true; });
+    this.#props = [body];
+    this.#root.add(body.object);
+    const chosen = this.#selected === null ? null : (this.#spec as Extract<SceneSpec, { kind: 'body' }>).muscles[this.#selected];
+    this.#angle = chosen && isBehind(chosen) ? Math.PI : 0.35;
   }
 
   #buildWall(figures: Extract<SceneSpec, { kind: 'wall' }>['figures']): void {
@@ -714,15 +733,26 @@ export default class StageScene {
   #view(): View {
     const wide = HALF * this.#camera.aspect;
     if (this.#spec.kind === 'wall') return this.#viewWall(this.#spec.figures, wide);
+    if (this.#spec.kind === 'body') {
+      return { look: new THREE.Vector3(0, -0.03, 0), distance: Math.max(1.32 / HALF, 0.8 / wide) };
+    }
     if (this.#spec.kind === 'pour') {
       return {
         look: new THREE.Vector3(0, 0.1, 0), distance: Math.max(2.1 / HALF, 1.8 / wide) + 1.5,
       };
     }
+    if (this.#spec.kind === 'domains' && this.#count === 1) {
+      // One figure alone fills the picture, with floor below it.
+      return {
+        look: new THREE.Vector3(0, -0.2, this.#reach),
+        distance: Math.max(1.95 / HALF, 2.3 / wide) + 0.6,
+      };
+    }
     if (this.#spec.kind === 'domains') {
       return {
         look: new THREE.Vector3(0, 0.15, this.#reach * 0.55),
-        distance: Math.max(1.9 / HALF, 2.1 / wide) + this.#reach * 0.45,
+        distance: Math.max(1.9 / HALF, (this.#spec.figures[0]?.kind === 'bar' ? 2.7 : 2.1) / wide)
+          + this.#reach * 0.45,
       };
     }
     if (this.#spec.kind === 'curtain') {
@@ -783,7 +813,8 @@ export default class StageScene {
       const { width: across, height: tall } = wallCell(figures[0]?.kind ?? 'jar');
       const rows = Math.ceil(figures.length / this.#columns);
       this.#set.arrange(-(rows * tall) / 2 - 0.2, Math.max(4, this.#columns * across * 0.7), whole.distance);
-    } else if (this.#spec.kind === 'pour') this.#set.arrange(JAR_FLOOR - 0.04, 4, whole.distance);
+    } else if (this.#spec.kind === 'body') this.#set.arrange(-1.13, 2, whole.distance);
+    else if (this.#spec.kind === 'pour') this.#set.arrange(JAR_FLOOR - 0.04, 4, whole.distance);
     else this.#set.arrange(-1.45, this.#reach + 2, whole.distance);
     if (this.#drawn) return;
     // The first drawing opens with a short move of the camera towards it.
@@ -837,6 +868,9 @@ export default class StageScene {
       prop?.open(kind === 'wall' && (index === this.#selected || index === this.#hovered));
       prop?.step(step * 7);
     });
+    if (this.#spec.kind === 'body') {
+      this.#props[0]?.light(this.#spec.muscles[this.#hovered ?? this.#selected ?? -1] ?? null);
+    }
     if (kind === 'pour') this.#fall(now, step);
     if (kind === 'chain') this.#grow(step);
     else if (this.#beads) this.#swingBeads(now / 1000);

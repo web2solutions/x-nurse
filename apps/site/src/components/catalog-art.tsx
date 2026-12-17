@@ -226,6 +226,11 @@ const foodFiles: Record<string, string> = {
   Outros: 'outros.jpg',
 };
 
+/** The photograph of a food group; null for the groups without one. */
+export const foodPhoto = (category: string): string | null => (
+  foodFiles[category] ? `/catalog-art/${foodFiles[category]}` : null
+);
+
 /**
  * A public-domain photograph of the food group. It is not the measured composition.
  * Suplementos stays a drawing: the photographs of that group are branded pots.

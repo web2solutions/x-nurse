@@ -1,5 +1,7 @@
 import * as THREE from 'three';
-import type { Prop } from '../../../scene-layout';
+import {
+  bodyShapes, macroColors, muscleShapes, muscles, PLATE_LIMIT, platePlace, type BodyShape, type Muscle, type Prop,
+} from '../../../scene-layout';
 import {
   capsule, glass, lathe, metal, part, solid,
 } from './figures';
@@ -9,6 +11,12 @@ type Kind<K extends Prop['kind']> = Extract<Prop, { kind: K }>;
 const BODY = 1.26;
 const FLOOR = -0.94;
 const DARK = '#22335a';
+
+const bodyPart = ({ at, size, lean }: BodyShape, material: THREE.Material) => {
+  const mesh = part(new THREE.SphereGeometry(1, 36, 24), material, { at: [...at], turn: [0, 0, lean] });
+  mesh.scale.set(...size);
+  return mesh;
+};
 
 /** One object that shows a published item. A new value moves it; it is never built again. */
 export default class PropFigure {
@@ -28,6 +36,10 @@ export default class PropFigure {
     if (prop.kind === 'ampoule') this.#ampoule(prop);
     else if (prop.kind === 'dial') this.#dial(prop);
     else if (prop.kind === 'jar') this.#jar(prop);
+    else if (prop.kind === 'tower') this.#tower(prop);
+    else if (prop.kind === 'plate') this.#plate(prop);
+    else if (prop.kind === 'bar') this.#bar(prop);
+    else if (prop.kind === 'body') this.#body(prop);
     else this.#drawer(prop);
     this.step(1);
   }
@@ -36,9 +48,20 @@ export default class PropFigure {
   update(prop: Prop): boolean {
     const same = prop.kind === this.#prop.kind && prop.color === this.#prop.color
       && (prop.kind !== 'jar' || prop.pills === (this.#prop as Kind<'jar'>).pills)
-      && (prop.kind !== 'drawer' || prop.label === (this.#prop as Kind<'drawer'>).label);
+      && (prop.kind !== 'drawer' || prop.label === (this.#prop as Kind<'drawer'>).label)
+      && (prop.kind !== 'tower' || PropFigure.#sameTower(prop, this.#prop as Kind<'tower'>));
     if (same) this.#prop = prop;
     return same;
+  }
+
+  /** Lights one muscle group of a body. */
+  light(lit: Muscle | null): void {
+    if (this.#prop.kind === 'body' && this.#prop.lit !== lit) this.#prop = { ...this.#prop, lit };
+  }
+
+  static #sameTower(one: Kind<'tower'>, other: Kind<'tower'>): boolean {
+    return one.height === other.height && one.floors.length === other.floors.length
+      && one.floors.every(({ color }, index) => color === other.floors[index]?.color);
   }
 
   open(opened: boolean): void { this.#opened = opened; }
@@ -167,6 +190,118 @@ export default class PropFigure {
     this.#follow = () => {
       face.position.z = this.#open * 1.05;
       front.color.lerpColors(own, lit, this.#open * 0.75);
+    };
+  }
+
+  /** A block that leaves slides out to the side, and the blocks above it come down. */
+  #tower({ floors, height }: Kind<'tower'>): void {
+    const each = (Math.max(height, 0.08) * 1.95) / Math.max(floors.length, 1);
+    const blocks = floors.map(({ color, on }, index) => {
+      const mesh = part(new THREE.BoxGeometry(1, 1, 1), solid(color));
+      mesh.position.y = -0.97 + (index + 0.5) * each;
+      this.object.add(mesh);
+      return { mesh, here: on ? 1 : 0 };
+    });
+    this.#follow = (rate) => {
+      const goal = (this.#prop as Kind<'tower'>).floors;
+      let top = -0.97;
+      blocks.forEach((block, index) => {
+        block.here += ((goal[index]?.on ? 1 : 0) - block.here) * rate;
+        const { mesh, here } = block;
+        mesh.visible = here > 0.01;
+        mesh.position.set((index % 2 ? 1 : -1) * (1 - here) * 1.1, top + (each * here) / 2, 0);
+        mesh.scale.set(0.96 * here, Math.max(each * 0.88 * here, 0.001), 0.96 * here);
+        mesh.rotation.y = (1 - here) * 1.2 + (index % 2 ? 0.05 : -0.05);
+        top += each * here;
+      });
+    };
+  }
+
+  #plate(prop: Kind<'plate'>): void {
+    const names = ['protein', 'carbohydrate', 'fat'] as const;
+    const columns = names.map((name, index) => {
+      const mesh = part(
+        new THREE.CylinderGeometry(0.21, 0.21, 1, 40).translate(0, 0.5, 0),
+        solid(macroColors[name]),
+        { at: [(index - 1) * 0.52, -0.84, 0] },
+      );
+      this.object.add(mesh);
+      return { name, mesh, shown: 0 };
+    });
+    this.object.add(
+      part(lathe([[0, -0.94], [0.62, -0.94], [0.7, -0.9], [1.02, -0.78], [1.04, -0.75], [0.98, -0.75], [0.7, -0.85], [0, -0.86]], 72), solid('#eef4ff')),
+      part(new THREE.TorusGeometry(1.02, 0.018, 10, 96), solid(prop.color), { at: [0, -0.76, 0], turn: [Math.PI / 2, 0, 0] }),
+    );
+    this.#follow = (rate) => {
+      const goal = this.#prop as Kind<'plate'>;
+      columns.forEach((column) => {
+        column.shown += (Math.min(goal[column.name], 1) - column.shown) * rate;
+        column.mesh.scale.y = Math.max(column.shown * 1.8, 0.001);
+        column.mesh.visible = column.shown > 0.003;
+      });
+    };
+  }
+
+  #bar({ plates }: Kind<'bar'>): void {
+    const rod = (radius: number, length: number) => part(
+      new THREE.CylinderGeometry(radius, radius, length, 24),
+      metal(),
+      { turn: [0, 0, Math.PI / 2] },
+    );
+    this.object.add(rod(0.035, 3.3));
+    const discs = Array.from({ length: PLATE_LIMIT }, (_, index) => {
+      const mesh = part(
+        lathe([[0.05, -0.045], [0.5, -0.045], [0.66, -0.045], [0.7, -0.03], [0.7, 0.03], [0.66, 0.045], [0.5, 0.045], [0.05, 0.045]], 56),
+        solid('#ffffff'),
+        { turn: [0, 0, Math.PI / 2] },
+      );
+      this.object.add(mesh);
+      return { mesh, here: index < plates.length ? 1 : 0 };
+    });
+    const paint = new THREE.Color();
+    this.#follow = (rate) => {
+      const goal = (this.#prop as Kind<'bar'>).plates;
+      discs.forEach((disc, index) => {
+        const color = goal[index];
+        // The outer plates arrive after the inner ones.
+        disc.here += ((color ? 1 : 0) - disc.here) * Math.min(1, rate / (1 + index * 0.08));
+        const { mesh, here } = disc;
+        mesh.visible = here > 0.02;
+        const place = platePlace(index, goal.length);
+        mesh.position.x = place + Math.sign(place) * (1 - here) * 1.6;
+        mesh.scale.setScalar(0.4 + here * 0.6);
+        if (color) (mesh.material as THREE.MeshStandardMaterial).color.copy(paint.set(color));
+      });
+    };
+    this.object.rotation.y = -0.5;
+  }
+
+  #body({ color }: Kind<'body'>): void {
+    const skin = solid('#33466f', { roughness: 0.55 });
+    const groups = muscles.map((muscle, index) => {
+      const material = solid('#47608f', { roughness: 0.5 });
+      const meshes = muscleShapes[muscle].map((own) => bodyPart(own, material));
+      meshes.forEach((mesh) => { mesh.userData.muscle = index; });
+      return { muscle, material, meshes, glow: 0 };
+    });
+    const figure = new THREE.Group();
+    figure.add(...bodyShapes.map((own) => bodyPart(own, skin)), ...groups.flatMap(({ meshes }) => meshes));
+    figure.scale.setScalar(0.72);
+    this.object.add(figure);
+    const rest = new THREE.Color('#47608f');
+    const lit = new THREE.Color(color);
+    this.#follow = (rate) => {
+      const goal = this.#prop as Kind<'body'>;
+      groups.forEach((group) => {
+        group.glow += ((group.muscle === goal.lit ? 1 : 0) - group.glow) * rate;
+        group.material.color.lerpColors(rest, lit, group.glow);
+        group.material.emissive.copy(lit).multiplyScalar(group.glow * 0.35);
+        group.meshes.forEach((mesh, index) => {
+          const [x, y, z] = muscleShapes[group.muscle][index]!.size;
+          const size = 1 + group.glow * 0.1;
+          mesh.scale.set(x * size, y * size, z * size);
+        });
+      });
     };
   }
 

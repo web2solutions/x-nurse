@@ -512,9 +512,11 @@ export default class NutritionController {
 
   // Public routes: the food bank, the food page, and the sitemap entries.
 
-  /** Every non-retired food, by name. The answer has no source key. */
+  /** Every non-retired food, by name. Once launched, macros need confirmation (008/FR-014). */
   async publicFoods(request: ApiRequest): Promise<ApiResponse> {
-    const foods = await this.#stores().foods.listPublic(request.query.get('q') ?? '');
+    const { foods: store, launch } = this.#stores();
+    const launched = (await launch.read())?.launched ?? false;
+    const foods = await store.listPublic(request.query.get('q') ?? '', launched);
     return ok({ foods });
   }
 

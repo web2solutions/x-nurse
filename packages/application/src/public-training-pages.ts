@@ -31,8 +31,10 @@ export type ExercisePageView = {
 
 export type TrainingCatalogsView = {
   robots: 'noindex' | 'index';
-  programs: { id: string; title: string }[];
-  exercises: { name: string; normalizedName: string }[];
+  programs: { id: string; title: string; volume: { days: number; sets: number } | null }[];
+  exercises: {
+    name: string; normalizedName: string; primaryMuscle: string | null; equipment: string | null;
+  }[];
 };
 
 export type PageResult<T> = { status: 'ok'; value: T } | { status: 'not_found' };
@@ -134,12 +136,21 @@ export default class PublicTrainingPages {
         title: !launched || program.confirmedFields.includes('title')
           ? program.title
           : 'Programa de treino',
+        volume: !launched || program.confirmedFields.includes('days')
+          ? PublicTrainingPages.#volume(program.days)
+          : null,
       }))
       .sort((left, right) => left.title.localeCompare(right.title, 'pt-BR'));
     // The operator-made library name is already a confirmed public field (FR-009); muscle
-    // confirmation controls that value on the detail, never whether the exercise can be listed.
+    // confirmation controls that value, never whether the exercise can be listed. The equipment is
+    // imported and has no confirmation, so it leaves the list at launch, as on the detail.
     const exercises = (await this.#exercises.listLibrary())
-      .map((exercise) => ({ name: exercise.name, normalizedName: exercise.normalizedName }))
+      .map((exercise) => ({
+        name: exercise.name,
+        normalizedName: exercise.normalizedName,
+        primaryMuscle: !launched || exercise.muscleConfirmed ? exercise.primaryMuscle : null,
+        equipment: launched ? null : exercise.equipment,
+      }))
       .sort((left, right) => left.name.localeCompare(right.name, 'pt-BR'));
     return { robots: launched ? 'index' : 'noindex', programs, exercises };
   }
@@ -160,6 +171,13 @@ export default class PublicTrainingPages {
 
   async #launched(): Promise<boolean> {
     return (await this.#launch.read())?.launched ?? false;
+  }
+
+  static #volume(days: { lines: ProgramLineView[] }[]): { days: number; sets: number } {
+    return {
+      days: days.length,
+      sets: days.flatMap(({ lines }) => lines).reduce((sum, { setCount }) => sum + setCount, 0),
+    };
   }
 
   static #structure(

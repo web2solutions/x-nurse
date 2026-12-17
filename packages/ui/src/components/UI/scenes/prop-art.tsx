@@ -1,4 +1,6 @@
-import type { Prop } from '../../../scene-layout';
+import {
+  bodyShapes, isBehind, macroColors, muscleShapes, muscles, PLATE_LIMIT, platePlace, type BodyShape, type Prop,
+} from '../../../scene-layout';
 import { cn } from '../../../cn';
 
 const glass = { fill: '#dbeafe', fillOpacity: 0.08, stroke: '#9fb4d8', strokeOpacity: 0.7, strokeWidth: 1.6 };
@@ -31,7 +33,6 @@ function Dial({
 }: Extract<Prop, { kind: 'dial' }>) {
   const bars = (values: number[], opacity: number) => values.map((value, index) => (
     <rect
-      // eslint-disable-next-line react/no-array-index-key -- a bar is its hour
       key={index}
       x="-2.1"
       y={-(22 + value * 30)}
@@ -57,7 +58,6 @@ function Jar({ color, pills }: Extract<Prop, { kind: 'jar' }>) {
   return (
     <>
       {Array.from({ length: Math.min(pills, 24) }, (_, index) => (
-        // eslint-disable-next-line react/no-array-index-key -- the capsules are all alike
         <Pill key={index} x={32 + (index % 4) * 12} y={104 - Math.floor(index / 4) * 11} turn={index * 67} color={color} />
       ))}
       <path d="M28 24h44v6q10 4 10 16v60a8 8 0 0 1-8 8H26a8 8 0 0 1-8-8V46q0-12 10-16z" {...glass} />
@@ -80,7 +80,75 @@ function Drawer({ color, label }: Extract<Prop, { kind: 'drawer' }>) {
   );
 }
 
+function Tower({ floors, height }: Extract<Prop, { kind: 'tower' }>) {
+  const standing = floors.filter(({ on }) => on);
+  const each = (Math.max(height, 0.08) * 100) / Math.max(floors.length, 1);
+  return (
+    <>
+      <rect x="14" y="115" width="72" height="4" rx="2" fill="#c8d3e6" fillOpacity="0.4" />
+      {standing.map(({ color }, index) => (
+        <g key={index} transform={`translate(0 ${114 - (index + 1) * each})`}>
+          <rect x="26" width="48" height={Math.max(each * 0.88, 1)} rx={Math.min(3, each / 3)} fill={color} />
+          <rect x="62" width="12" height={Math.max(each * 0.88, 1)} rx={Math.min(3, each / 3)} fill="#0b1220" fillOpacity="0.22" />
+        </g>
+      ))}
+    </>
+  );
+}
+
+function Plate({
+  color, protein, carbohydrate, fat,
+}: Extract<Prop, { kind: 'plate' }>) {
+  const columns = [[protein, macroColors.protein], [carbohydrate, macroColors.carbohydrate], [fat, macroColors.fat]] as const;
+  return (
+    <>
+      <ellipse cx="50" cy="104" rx="46" ry="13" fill="#eef4ff" stroke={color} strokeWidth="2" />
+      <ellipse cx="50" cy="104" rx="32" ry="8" fill="#d5e0f2" />
+      {columns.map(([share, own], index) => {
+        const tall = Math.min(share, 1) * 84;
+        return tall > 0.3 ? (
+          <g key={own} transform={`translate(${26 + index * 24} 104)`}>
+            <path d={`M-8 0v${-tall}h16v${tall}a8 3 0 0 1-16 0z`} fill={own} />
+            <ellipse cy={-tall} rx="8" ry="3" fill="#fff" fillOpacity="0.35" />
+          </g>
+        ) : null;
+      })}
+    </>
+  );
+}
+
+function Bar({ plates }: Extract<Prop, { kind: 'bar' }>) {
+  return (
+    <g transform="translate(50 64)">
+      <rect x="-49" y="-1.6" width="98" height="3.2" rx="1.6" fill="#c8d3e6" />
+      {plates.slice(0, PLATE_LIMIT).map((color, index) => (
+        <rect key={index} x={platePlace(index, plates.length) * 29 - 1.2} y="-27" width="2.4" height="54" rx="1" fill={color} />
+      ))}
+    </g>
+  );
+}
+
+function Body({ color, lit }: Extract<Prop, { kind: 'body' }>) {
+  const behind = lit !== null && isBehind(lit);
+  const round = ({ at: [x, y], size: [wide, tall], lean }: BodyShape, fill: string, key: string) => (
+    <ellipse key={key} rx={wide * 37} ry={tall * 37} fill={fill} transform={`translate(${50 + x * 37} ${61 - y * 37}) rotate(${(-lean * 180) / Math.PI})`} />
+  );
+  return (
+    <>
+      {bodyShapes.map((own, index) => round(own, '#33466f', `b${index}`))}
+      {muscles.filter((muscle) => (muscle === 'back' || muscle === 'glutes') === behind || ['shoulders', 'arms', 'legs'].includes(muscle))
+        .flatMap((muscle) => muscleShapes[muscle].map((own, index) => (
+          round(own, muscle === lit ? color : '#47608f', `${muscle}${index}`)
+        )))}
+    </>
+  );
+}
+
 const draw = (prop: Prop) => {
+  if (prop.kind === 'tower') return <Tower {...prop} />;
+  if (prop.kind === 'plate') return <Plate {...prop} />;
+  if (prop.kind === 'bar') return <Bar {...prop} />;
+  if (prop.kind === 'body') return <Body {...prop} />;
   if (prop.kind === 'ampoule') return <Ampoule {...prop} />;
   if (prop.kind === 'dial') return <Dial {...prop} />;
   return prop.kind === 'jar' ? <Jar {...prop} /> : <Drawer {...prop} />;
@@ -98,7 +166,6 @@ export function PropRow({ props, selected }: { props: Prop[]; selected: number |
   return (
     <div className="flex max-h-full flex-wrap items-center justify-center gap-3 overflow-hidden p-4">
       {props.map((prop, index) => (
-        // eslint-disable-next-line react/no-array-index-key -- the places never move
         <PropArt key={index} prop={prop} className={cn('w-20 transition-transform motion-reduce:transition-none', index === selected && 'scale-125')} />
       ))}
     </div>

@@ -630,10 +630,18 @@ describe('nutrition routes (008/T-103)', () => {
       const bank = await call('GET', '/v1/public/alimentos?q=Arroz');
       expect(bank.status).toBe(200);
       const bankBody = await bank.json() as {
-        foods: { id: string; namePt: string; nameEn: string; category: string }[];
+        foods: {
+          id: string; namePt: string; nameEn: string; category: string; macros: object;
+        }[];
       };
       expect(bankBody.foods).toEqual([{
-        id: foodId, namePt: 'Arroz branco', nameEn: 'White rice', category: 'Grãos',
+        id: foodId,
+        namePt: 'Arroz branco',
+        nameEn: 'White rice',
+        category: 'Grãos',
+        macros: {
+          calories: 130, protein: 5, carbohydrate: 20, fat: 3,
+        },
       }]);
       expect(JSON.stringify(bankBody)).not.toContain('source');
       expect((await call('GET', `/v1/public/alimentos/${MISSING_ID}`)).status).toBe(404);
