@@ -24,7 +24,10 @@ const failure = (error: unknown) => (
   refusals[error instanceof ApiFailure ? error.code : ''] ?? 'Não foi possível concluir. Tente de novo.'
 );
 
-const protocolUrl = (token: string) => `${window.location.origin}/p/protocolo/${token}`;
+// 005/FR-013: the public site serves the protocol link; VITE_SITE_URL is set by the host
+// tooling, and the app origin stays the fallback for links shared before the move.
+const siteOrigin = (import.meta.env.VITE_SITE_URL as string | undefined) ?? window.location.origin;
+const protocolUrl = (token: string) => `${siteOrigin}/p/protocolo/${token}`;
 
 const calendarUrl = (token: string) => `${window.location.origin}/p/agenda/${token}`;
 

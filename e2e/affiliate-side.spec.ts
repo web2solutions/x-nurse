@@ -9,7 +9,7 @@ import { createOperator, operatorPassword, signUpCustomer } from './support';
 // up through it (the pending commission is created); finance approves it; the affiliate asks
 // for a payout up to the available balance, and everything stays after leaving and coming back.
 
-const { backoffice, api } = origins;
+const { backoffice, api, site } = origins;
 
 test('XNU-157 affiliate side: link, click, commission at sign-up, payout request (AC-037.1)', async ({ page, request, browser }) => {
   test.setTimeout(300_000);
@@ -50,12 +50,14 @@ test('XNU-157 affiliate side: link, click, commission at sign-up, payout request
   await affiliate.getByLabel('Código').fill(code);
   await affiliate.getByRole('button', { name: 'Ativar código' }).click();
   await expect(affiliate.getByTestId('referral-notice')).toContainText('Código ativado');
-  await expect(affiliate.getByTestId('referral-link')).toContainText(`/criar-conta?ref=${code}`);
+  await expect(affiliate.getByTestId('referral-link')).toContainText(`/convite/${code}`);
 
   // AC-037.1: another person opens the link; the click is recorded and the page says so, and
   // the sign-up through the link creates the pending commission with the account.
   const invited = await browser.newPage();
-  await invited.goto(`/criar-conta?ref=${code}`);
+  // 005/FR-014: the site landing records the click and leads to the app's sign-up with the code.
+  await invited.goto(`${site}/convite/${code}`);
+  await expect(invited).toHaveURL(/\/criar-conta\?ref=.*/u);
   await expect(invited.getByTestId('referral-note')).toContainText(code);
   await invited.getByLabel('E-mail').fill(`e2e-${randomUUID()}@example.test`);
   await invited.getByLabel('Senha', { exact: true }).fill('uma frase longa e segura');
@@ -106,7 +108,7 @@ test('XNU-157 affiliate side: link, click, commission at sign-up, payout request
   // Everything stays: leave the screen and come back.
   await affiliate.goto('/hoje');
   await affiliate.getByRole('link', { name: 'Indicar amigos' }).click();
-  await expect(affiliate.getByTestId('referral-link')).toContainText(`/criar-conta?ref=${code}`);
+  await expect(affiliate.getByTestId('referral-link')).toContainText(`/convite/${code}`);
   await expect(affiliate.locator('[data-testid^="my-payout-"]')).toHaveCount(1);
   await affiliate.close();
 

@@ -3,6 +3,45 @@ import {
 } from 'react';
 import { Badge, PageHeader } from '@x-nurse/ui';
 import { FileCheck2, LockKeyhole } from 'lucide-react';
+import type { LegalDocumentView } from '@x-nurse/contracts';
+import { catalog } from '../lib/catalog';
+
+/** The version the backoffice published for a kind, when there is one (005/FR-015). */
+export async function publishedLegal(kind: LegalDocumentView['kind']): Promise<LegalDocumentView | null> {
+  const documents = await catalog.publicLegal().catch(() => [] as LegalDocumentView[]);
+  return documents.find((document) => document.kind === kind) ?? null;
+}
+
+const publishedDate = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { timeZone: 'UTC' });
+
+/**
+ * The backoffice-published version of a legal document (005/FR-015): the body the operator
+ * wrote, as paragraphs, with its version and publication date. Replaces the preliminary draft
+ * the moment a version exists.
+ */
+export function PublishedLegalPage({ title, document }: {
+  title: string;
+  document: LegalDocumentView;
+}) {
+  const Icon = title === 'Política de privacidade' ? LockKeyhole : FileCheck2;
+  return (
+    <main className="mx-auto w-full max-w-3xl px-4 py-10 lg:px-8" data-design="public-legal">
+      <PageHeader
+        eyebrow="Legal"
+        title={title}
+        actions={<Badge variant="secondary">{`Versão ${document.version}`}</Badge>}
+      />
+      <p className="mt-2 text-sm text-muted">{`Publicada em ${publishedDate(document.publishedAt)}. A versão vigente é sempre a desta página.`}</p>
+      <div className="public-surface mt-6 flex items-center gap-5 p-5">
+        <span className="rounded-2xl border border-primary/30 bg-primary/10 p-4"><Icon className="size-9 text-primary" aria-hidden /></span>
+        <div><p className="public-kicker">Documento vigente</p><p className="mt-2 text-sm text-muted">Texto oficial publicado pela equipe.</p></div>
+      </div>
+      <article className="public-surface public-reading mt-8 space-y-4 p-6 sm:p-8 [&_p]:text-muted">
+        {document.bodyPt.split(/\n{2,}/u).map((paragraph) => <p key={paragraph.slice(0, 40)}>{paragraph}</p>)}
+      </article>
+    </main>
+  );
+}
 
 /**
  * Shared shell for the legal pages (005/FR-015). The backoffice does not publish a versioned

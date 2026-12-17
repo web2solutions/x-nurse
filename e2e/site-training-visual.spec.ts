@@ -25,9 +25,10 @@ test('007/AC-015.1 the footer opens the real training catalogs without Em breve 
   const footer = page.locator('footer');
   await expect(footer.getByRole('link', { name: 'Exercícios' })).toBeVisible();
   await expect(footer.getByRole('link', { name: 'Programas' })).toBeVisible();
-  // Only Sobre e Afiliados remain on the honest coming-soon list; Notícias is a real page
-  // once a news item is published and stays out of the footer while none is (005/FR-002).
-  await expect(footer.getByText('Em breve')).toHaveCount(2);
+  // Only Afiliados remains on the honest coming-soon list (Sobre is a real page since XNU-53,
+  // 005/FR-015); Notícias is a real page once a news item is published and stays out of the
+  // footer while none is (005/FR-002).
+  await expect(footer.getByText('Em breve')).toHaveCount(1);
 
   await footer.getByRole('link', { name: 'Exercícios' }).click();
   await expect(page).toHaveURL(/\/exercicios$/u, { timeout: 30_000 });

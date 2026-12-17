@@ -36,6 +36,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...catalogs,
     ...(foods.length > 0 ? ['/alimentos'] : []),
     ...(stacks.length > 0 ? ['/stacks'] : []),
+    '/sobre',
     '/busca',
     '/calculadoras',
     ...(articles.length > 0 || domains.length > 0 ? ['/guia'] : []),

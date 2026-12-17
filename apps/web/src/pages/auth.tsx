@@ -173,7 +173,10 @@ export function SignUpPage() {
   // AC-037.1: opening the link records one click for the affiliate. A failure never blocks
   // sign-up; the API answers the same whether or not the code exists.
   useEffect(() => {
-    if (referral && !clicked.current) {
+    // 005/FR-014: the site's affiliate landing already recorded the click; a direct
+    // /criar-conta?ref= visit (an old shared link) still records it here.
+    const viaLanding = new URLSearchParams(search).get('via') === 'convite';
+    if (referral && !viaLanding && !clicked.current) {
       clicked.current = true;
       api.recordAffiliateClick(referral).catch(() => {});
     }
