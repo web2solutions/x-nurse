@@ -9,6 +9,8 @@ import { db, withLaunchState } from './training-support';
 // scenes. Real screens, real API, real Postgres.
 
 const { site } = origins;
+test.describe.configure({ timeout: 120_000 });
+
 const tagOf = () => randomUUID().slice(0, 8);
 
 async function steroid(request: Parameters<typeof publishProduct>[0], halfLife: string) {
@@ -52,7 +54,7 @@ test('AC-029.4, AC-029.5, AC-030.3 a band narrows the scene and the cards, and t
     await expect(panel).toContainText('Meia-vida de 10 dias');
     await expect(panel.locator('dl')).toContainText('Oral');
     await panel.getByRole('button', { name: /Comparar/u }).click();
-    await expect(panel.getByRole('button', { name: /Comparar/u })).toHaveAttribute('aria-pressed', 'true');
+    await expect(panel.getByRole('button', { name: /^Comparando/u })).toHaveAttribute('aria-pressed', 'true');
     await panel.getByRole('link', { name: 'Abrir ficha' }).click();
     await expect(page).toHaveURL(new RegExp(`/esteroides/${long.slug}$`, 'u'));
     const hero = page.locator('[data-sheet-hero="steroid"]');
@@ -103,6 +105,7 @@ test('AC-029.6, AC-030.3 food cards read the published 100 g, and the opening ra
       await expect(cards.first()).toContainText(`Forte ${tag}`);
       await expect(cards.last()).toContainText(`Incompleto ${tag}`);
 
+      await board.getByRole('button', { name: new RegExp(`Forte ${tag}`, 'u') }).click();
       await board.getByRole('link', { name: `Forte ${tag}` }).click();
       await expect(page).toHaveURL(new RegExp(`/alimentos/${ids[1]}$`, 'u'));
       const hero = page.locator('[data-sheet-hero="food"]');

@@ -51,6 +51,16 @@ describe('list bands (005/AC-029.4)', () => {
     expect(bandsOf([item('a', 'supplement'), item('b', 'supplement')])).toEqual([]);
   });
 
+  it('counts the result of the other filters, and lets the visitor leave a chosen band', () => {
+    const result = steroids.slice(0, 1);
+    expect(bandsOf(steroids, result)).toEqual([]);
+    expect(bandsOf(steroids, result, 'mais-de-uma-semana').map(({ key, count }) => [key, count]))
+      .toEqual([['ate-um-dia', 1], ['mais-de-uma-semana', 0]]);
+    expect(inBand(steroids, 'mais-de-uma-semana', result)).toEqual([]);
+    expect(slugs(inBand(steroids, '', result))).toEqual(['day']);
+    expect(bandsOf(steroids, result, 'inventada')).toEqual([]);
+  });
+
   it('bands peptides by chain and supplies by class', () => {
     const peptides = [
       item('short', 'peptide', { sequence: 'GHK' }),

@@ -171,10 +171,11 @@ export async function CatalogPage({ type, params }: { type: ProductType; params:
   const selected = categories.find((c) => c.slug === query.categoria);
   // 005/FR-008: the pairs the backoffice curated for the selected category, up to six.
   const pairs = selected ? await suggestedPairs(selected.slug) : [];
-  // The bands are read from the whole list, so a band keeps its meaning under any other filter.
-  const bands = bandsOf(products);
+  const matched = applyQuery(products, query, selected?.id ?? null, (p) => localText(p.texts, 'summary'));
+  // A band is defined by the whole list and counted in the result of the other filters.
+  const bands = bandsOf(products, matched, query.faixa);
   const band = bands.find(({ key }) => key === query.faixa)?.key ?? '';
-  const list = applyQuery(band ? inBand(products, band) : products, query, selected?.id ?? null, (p) => localText(p.texts, 'summary'));
+  const list = inBand(products, band, matched);
   const counts = new Map<string, number>();
   products.forEach((p) => {
     if (!p.categoryId) return;
@@ -204,6 +205,7 @@ export async function CatalogPage({ type, params }: { type: ProductType; params:
           objectiveHref={(objetivo) => to({ objetivo })}
           bands={bands}
           band={band}
+          bandTotal={matched.length}
           bandHref={(faixa) => to({ faixa })}
         />
       ) : (

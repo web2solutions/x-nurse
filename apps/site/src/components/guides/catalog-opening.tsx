@@ -15,7 +15,7 @@ import { PeptideCurtain } from './peptide-curtain';
 type Opening = {
   products: Product[]; list: Product[]; objective: ObjectiveKey | '';
   objectiveHref: (key: ObjectiveKey | '') => string;
-  bands: Band[]; band: string; bandHref: (key: string) => string;
+  bands: Band[]; band: string; bandTotal: number; bandHref: (key: string) => string;
 };
 
 /** The published facts a scene shows about one item, without the one it already draws. */
@@ -141,7 +141,7 @@ export function CatalogOpening({
           label={bandNames[type]}
           bands={opening.bands}
           band={opening.band}
-          total={opening.products.length}
+          total={opening.bandTotal}
           to={opening.bandHref}
         />
       ) : null}

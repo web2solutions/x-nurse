@@ -56,16 +56,28 @@ const rulesOf = (products: readonly Product[]): Rule[] => {
   }
 };
 
-/** The bands with at least one item. One band alone would filter nothing, so it is not offered. */
-export function bandsOf(products: readonly Product[]): Band[] {
+/**
+ * The bands of a list, counted in the result of its other filters, so none leads to an empty
+ * page. One band alone would filter nothing, so it is not offered; the chosen one always stays,
+ * so a visitor can leave it.
+ */
+export function bandsOf(
+  products: readonly Product[],
+  result: readonly Product[] = products,
+  chosen = '',
+): Band[] {
   const bands = rulesOf(products)
-    .map(({ key, label, has }) => ({ key, label, count: products.filter(has).length }))
-    .filter(({ count }) => count > 0);
-  return bands.length > 1 ? bands : [];
+    .map(({ key, label, has }) => ({ key, label, count: result.filter(has).length }))
+    .filter(({ key, count }) => count > 0 || key === chosen);
+  return bands.length > 1 || bands.some(({ key }) => key === chosen) ? bands : [];
 }
 
 /** The items of one band; an unknown or empty key keeps them all. */
-export function inBand(products: Product[], key: string): Product[] {
+export function inBand(
+  products: readonly Product[],
+  key: string,
+  result: readonly Product[] = products,
+): Product[] {
   const rule = rulesOf(products).find((one) => one.key === key);
-  return rule ? products.filter(rule.has) : products;
+  return rule ? result.filter(rule.has) : [...result];
 }
