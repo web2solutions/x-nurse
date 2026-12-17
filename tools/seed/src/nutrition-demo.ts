@@ -19,6 +19,9 @@ type Meal = {
 
 const ownFood = 'Barra de proteína caseira';
 
+/** The food the demo member marks to avoid; it is in no menu. */
+const avoidedFood = 'Amendoim';
+
 /** Four days of ordinary Brazilian eating, which the history rotates (014/plan, seed). */
 const menus: readonly (readonly Meal[])[] = [
   [
@@ -50,9 +53,10 @@ const menus: readonly (readonly Meal[])[] = [
   ],
 ];
 
-/** Every catalog food the menus need. */
+/** Every catalog food the demo needs. */
 export const demoFoodNames: readonly string[] = [
   ...new Set(menus.flat().flatMap((meal) => meal.foods.map(([name]) => name))),
+  avoidedFood,
 ].filter((name) => name !== ownFood);
 
 /** The first account holds a season; the others hold a month, so the seed stays quick. */
@@ -246,7 +250,7 @@ export default class NutritionDemo {
         { ...ref('Ovo de Galinha'), grams: 200 },
       ],
     });
-    await shelf.setAvoided(accountId, ref('Camarão'), true);
+    await shelf.setAvoided(accountId, ref(avoidedFood), true);
     await shelf.addMeasure(accountId, { ...ref('Filé de Frango'), label: 'filé da marmita', grams: 110 });
     await this.#days.setGoal(accountId, 2500);
     return bar.food.ownFoodId!;
