@@ -12,6 +12,7 @@ import {
 
 const memberScreens = [
   '/nutricao',
+  '/nutricao/plano',
   '/nutricao/alimentos',
   '/nutricao/avaliacao',
   '/nutricao/avaliacao?parte=medidas',
@@ -91,6 +92,17 @@ test('WCAG automated check of the nutrition screens', async ({ page, request }) 
   await page.keyboard.press('Escape');
   await page.getByTestId('recipe-new').click();
   await pickFood(page, foodId, 'Acessibilidade e2e');
+  await assertChrome(page);
+
+  // 014/NFR-002: planning a meal, the planned day, and the dialogs of the plan.
+  await page.goto('/nutricao/plano');
+  await page.getByTestId('plan-edit-lunch').click();
+  await pickFood(page, foodId, 'Acessibilidade e2e');
+  await assertChrome(page);
+  await page.getByTestId('plan-meal-save').click();
+  await expect(page.getByTestId(`shopping-${foodId}`)).toBeVisible();
+  await assertChrome(page);
+  await page.getByTestId('plan-copy').click();
   await assertChrome(page);
 
   // The backoffice food editor, with the provenance panel open so its controls are checked.

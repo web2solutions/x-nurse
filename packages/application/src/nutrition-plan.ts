@@ -1,0 +1,448 @@
+import {
+  DayBalance, DiaryEntry, LocalDayMath, mealSlots, OwnFood, PortionAdjustment,
+  type Food, type MacroAmounts, type MealSlot,
+} from '@x-nurse/domain';
+import FoodShelf, { type ShelfFood } from './food-shelf';
+import type LogMeal from './log-meal';
+import type { LogMealResult, MealItem } from './log-meal';
+import type LoggableFoods from './loggable-foods';
+import type { FoodRef } from './loggable-foods';
+import type { RecordedTarget, RecordedTargetStore } from './nutrition-day';
+
+export type PlanOutcome = 'eaten' | 'replaced';
+
+export type MealKey = { readonly localDay: string; readonly mealSlot: MealSlot };
+
+export type PlanItem = MealKey & FoodRef & {
+  readonly id: string;
+  readonly foodName: string;
+  readonly grams: number;
+};
+
+export type ClosedMeal = MealKey & { readonly outcome: PlanOutcome };
+
+/** A planned food ready to show; `food` is null when it can no longer be logged. */
+export type PlannedFood = {
+  readonly id: string;
+  readonly foodName: string;
+  readonly grams: number;
+  readonly food: ShelfFood | null;
+};
+
+export type PlannedMeal = {
+  readonly mealSlot: MealSlot;
+  /** Null while the meal was neither eaten nor replaced. */
+  readonly outcome: PlanOutcome | null;
+  readonly calories: number;
+  readonly items: readonly PlannedFood[];
+};
+
+export type PlannedDay = {
+  readonly localDay: string;
+  readonly meals: readonly PlannedMeal[];
+  readonly planned: MacroAmounts;
+  readonly target: MacroAmounts | null;
+};
+
+/** Meals planned in past days, and how many of them were logged as eaten (014/FR-043). */
+export type PlanAdherence = { readonly planned: number; readonly eaten: number };
+
+export type ShoppingLine = {
+  readonly key: string;
+  readonly foodName: string;
+  readonly category: string | null;
+  readonly grams: number;
+  readonly ticked: boolean;
+};
+
+export type PlanView = {
+  readonly today: string;
+  readonly days: readonly PlannedDay[];
+  readonly adherence: PlanAdherence & { readonly days: number };
+  readonly shopping: readonly ShoppingLine[];
+};
+
+export interface PlanAdherenceReader {
+  adherence(memberId: string, from: string, to: string): Promise<PlanAdherence>;
+}
+
+export interface PlanStore extends PlanAdherenceReader {
+  items(memberId: string, from: string, to: string): Promise<readonly PlanItem[]>;
+  closed(memberId: string, from: string, to: string): Promise<readonly ClosedMeal[]>;
+  /** Replaces the foods of each meal; false, with nothing written, when one is closed. */
+  replace(
+    memberId: string,
+    meals: readonly MealKey[],
+    items: readonly PlanItem[],
+  ): Promise<boolean>;
+  /** Changes grams of one day; false, with nothing written, when a food is not there. */
+  setGrams(
+    memberId: string,
+    localDay: string,
+    portions: readonly { readonly id: string; readonly grams: number }[],
+  ): Promise<boolean>;
+  /** Writes the diary and the outcome together; false when the meal was already closed. */
+  close(
+    memberId: string,
+    meal: ClosedMeal,
+    entries: readonly DiaryEntry[],
+  ): Promise<boolean>;
+  /** Removes the outcome and the entries it wrote; false when the meal is not closed. */
+  reopen(memberId: string, meal: MealKey): Promise<boolean>;
+  ticks(memberId: string, weekStart: string): Promise<ReadonlySet<string>>;
+  tick(memberId: string, weekStart: string, key: string, ticked: boolean): Promise<void>;
+}
+
+export type PlanRefusal =
+  | 'day-closed' | 'day-invalid' | 'meal-closed' | 'nothing-planned' | 'nothing-to-copy'
+  | 'target-missing';
+
+export type PlanResult =
+  | { readonly status: 'ok' }
+  | { readonly status: 'refused'; readonly reason: PlanRefusal }
+  | { readonly status: 'not_found'; readonly index: number | null };
+
+export type AdjustmentResult =
+  | {
+    readonly status: 'ok';
+    readonly portions: readonly { readonly id: string; readonly grams: number }[];
+    readonly planned: MacroAmounts;
+  }
+  | Exclude<PlanResult, { status: 'ok' }>;
+
+/** The days the plan screen counts adherence over, the last one being today. */
+export const planAdherenceDays = 30;
+
+const ok = { status: 'ok' } as const;
+const refused = (reason: PlanRefusal) => ({ status: 'refused', reason } as const);
+
+type Resolved = { readonly item: PlanItem; readonly food: Food | OwnFood | null };
+
+/**
+ * The plan of the member (014/FR-041 to FR-044): what they mean to eat in each meal, how it
+ * ended, and what to buy. The member chooses every food. A past day and a meal that was already
+ * logged keep their plan, so adherence always compares with what was planned.
+ */
+export default class NutritionPlan {
+  readonly #store: PlanStore;
+
+  readonly #foods: LoggableFoods;
+
+  readonly #meals: LogMeal;
+
+  readonly #targets: RecordedTargetStore;
+
+  readonly #newId: () => string;
+
+  constructor(deps: {
+    store: PlanStore;
+    foods: LoggableFoods;
+    meals: LogMeal;
+    targets: RecordedTargetStore;
+    newId: () => string;
+  }) {
+    this.#store = deps.store;
+    this.#foods = deps.foods;
+    this.#meals = deps.meals;
+    this.#targets = deps.targets;
+    this.#newId = deps.newId;
+  }
+
+  static isDay(value: string): boolean {
+    return LocalDayMath.isDay(value);
+  }
+
+  async view(memberId: string, day: string, today: string): Promise<PlanView> {
+    const week = LocalDayMath.weekOf(day);
+    const from = week[0]!;
+    const to = week[6]!;
+    // One read after another, so a screen holds one connection of the pool at a time.
+    const resolved = await this.#resolve(memberId, from, to);
+    const closed = await this.#store.closed(memberId, from, to);
+    const before = await this.#targets.upTo(memberId, from);
+    const changes = await this.#targets.between(memberId, from, to);
+    const ticks = await this.#store.ticks(memberId, from);
+    const first = LocalDayMath.shift(today, 1 - planAdherenceDays);
+    const adherence = await this.#store.adherence(memberId, first, LocalDayMath.shift(today, -1));
+    const recorded = [...(before === null ? [] : [before]), ...changes];
+    return {
+      today,
+      days: week.map((localDay) => {
+        const target = recorded.filter((one) => one.effectiveDay <= localDay).at(-1);
+        return {
+          localDay,
+          meals: NutritionPlan.#mealsOf(resolved, closed, localDay),
+          planned: NutritionPlan.#planned(resolved.filter(({ item }) => (
+            item.localDay === localDay
+          ))),
+          target: target === undefined ? null : NutritionPlan.#amounts(target),
+        };
+      }),
+      adherence: { ...adherence, days: planAdherenceDays },
+      shopping: NutritionPlan.#shopping(resolved, ticks),
+    };
+  }
+
+  /** The planned meals of one day, for the day screen (014/FR-043). */
+  async day(memberId: string, localDay: string): Promise<readonly PlannedMeal[]> {
+    const resolved = await this.#resolve(memberId, localDay, localDay);
+    const closed = await this.#store.closed(memberId, localDay, localDay);
+    return NutritionPlan.#mealsOf(resolved, closed, localDay);
+  }
+
+  /** Writes the foods of one meal; with none, the meal leaves the plan. */
+  async setMeal(memberId: string, today: string, input: MealKey & {
+    readonly items: readonly (FoodRef & { readonly grams: number })[];
+  }): Promise<PlanResult> {
+    const { localDay, mealSlot, items } = input;
+    const stopped = NutritionPlan.#stopped(localDay, today);
+    if (stopped !== null) {
+      return refused(stopped);
+    }
+    const foods = await this.#foods.find(memberId, items);
+    const missing = foods.indexOf(null);
+    if (missing !== -1) {
+      return { status: 'not_found', index: missing };
+    }
+    const planned = items.map(({ foodId, ownFoodId, grams }, index): PlanItem => ({
+      id: this.#newId(),
+      localDay,
+      mealSlot,
+      foodId,
+      ownFoodId,
+      foodName: FoodShelf.present(foods[index]!).name,
+      grams,
+    }));
+    return await this.#store.replace(memberId, [{ localDay, mealSlot }], planned)
+      ? ok
+      : refused('meal-closed');
+  }
+
+  /**
+   * Copies whole days, each over another one (014/AC-041.2). A source with no plan changes
+   * nothing, so copying a week with a free day never erases one.
+   */
+  async copy(
+    memberId: string,
+    today: string,
+    pairs: readonly { readonly fromDay: string; readonly toDay: string }[],
+  ): Promise<PlanResult> {
+    const stopped = pairs.map(({ fromDay, toDay }) => (
+      LocalDayMath.isDay(fromDay) ? NutritionPlan.#stopped(toDay, today) : 'day-invalid'
+    )).find((reason) => reason !== null);
+    if (stopped) {
+      return refused(stopped);
+    }
+    const sources = await pairs.reduce<Promise<(
+    readonly PlanItem[])[]>>(
+      async (previous, { fromDay }) => [
+        ...await previous, await this.#store.items(memberId, fromDay, fromDay),
+      ],
+      Promise.resolve([]),
+      );
+    const items = pairs.flatMap(({ toDay }, index) => sources[index]!.map((item): PlanItem => ({
+      ...item, id: this.#newId(), localDay: toDay,
+    })));
+    if (items.length === 0) {
+      return refused('nothing-to-copy');
+    }
+    const meals = pairs.filter((_pair, index) => sources[index]!.length > 0)
+      .flatMap(({ toDay }) => mealSlots.map((mealSlot) => ({ localDay: toDay, mealSlot })));
+    return await this.#store.replace(memberId, meals, items) ? ok : refused('meal-closed');
+  }
+
+  /** Computes new grams for the chosen foods and writes nothing (014/AC-042.1). */
+  async adjust(memberId: string, today: string, input: {
+    readonly localDay: string; readonly ids: readonly string[];
+  }): Promise<AdjustmentResult> {
+    const { localDay, ids } = input;
+    const stopped = NutritionPlan.#stopped(localDay, today);
+    if (stopped !== null) {
+      return refused(stopped);
+    }
+    const resolved = await this.#resolve(memberId, localDay, localDay);
+    const open = await this.#open(memberId, localDay, resolved, ids);
+    if (open.status !== 'ok') {
+      return open;
+    }
+    const target = await this.#targets.upTo(memberId, localDay);
+    if (target === null) {
+      return refused('target-missing');
+    }
+    const portions = PortionAdjustment.toTarget(resolved.map(({ item, food }) => ({
+      id: item.id,
+      grams: item.grams,
+      per100: food?.working() ?? {},
+      chosen: food !== null && ids.includes(item.id),
+    })), target);
+    const changed = new Map(portions.map(({ id, grams }) => [id, grams]));
+    return {
+      status: 'ok',
+      portions,
+      planned: NutritionPlan.#planned(resolved.map(({ item, food }) => ({
+        item: { ...item, grams: changed.get(item.id) ?? item.grams }, food,
+      }))),
+    };
+  }
+
+  async setPortions(memberId: string, today: string, input: {
+    readonly localDay: string;
+    readonly portions: readonly { readonly id: string; readonly grams: number }[];
+  }): Promise<PlanResult> {
+    const { localDay, portions } = input;
+    const stopped = NutritionPlan.#stopped(localDay, today);
+    if (stopped !== null) {
+      return refused(stopped);
+    }
+    const resolved = await this.#resolve(memberId, localDay, localDay);
+    const open = await this.#open(memberId, localDay, resolved, portions.map(({ id }) => id));
+    if (open.status !== 'ok') {
+      return open;
+    }
+    return await this.#store.setGrams(memberId, localDay, portions)
+      ? ok
+      : { status: 'not_found', index: null };
+  }
+
+  /**
+   * Logs a planned meal as it was planned, or the foods that took its place (014/FR-043). The
+   * diary and the outcome are written together, so a second tap adds nothing.
+   */
+  async close(memberId: string, today: string, input: MealKey & {
+    readonly eatenAt: string | null;
+    /** The foods eaten instead; null when the plan was followed. */
+    readonly instead: readonly Pick<MealItem, 'foodId' | 'ownFoodId' | 'quantity' | 'unit'>[] | null;
+  }): Promise<PlanResult | Exclude<LogMealResult, { status: 'ok' }>> {
+    const {
+      localDay, mealSlot, eatenAt, instead,
+    } = input;
+    if (!LocalDayMath.isDay(localDay) || localDay > today) {
+      return refused('day-invalid');
+    }
+    const planned = (await this.#store.items(memberId, localDay, localDay))
+      .filter((item) => item.mealSlot === mealSlot);
+    if (planned.length === 0) {
+      return refused('nothing-planned');
+    }
+    const eaten = instead ?? planned.map(({ foodId, ownFoodId, grams }) => ({
+      foodId, ownFoodId, quantity: grams, unit: 'g' as const,
+    }));
+    const meal = await this.#meals.prepare({
+      memberId, localDay, items: eaten.map((item) => ({ ...item, mealSlot, eatenAt })),
+    });
+    if (meal.status !== 'ok') {
+      return meal;
+    }
+    const outcome: PlanOutcome = instead === null ? 'eaten' : 'replaced';
+    if (!await this.#store.close(memberId, { localDay, mealSlot, outcome }, meal.entries)) {
+      return refused('meal-closed');
+    }
+    await this.#meals.link(memberId, meal.foods);
+    return ok;
+  }
+
+  async reopen(memberId: string, meal: MealKey): Promise<boolean> {
+    return this.#store.reopen(memberId, meal);
+  }
+
+  async tick(memberId: string, input: {
+    readonly localDay: string; readonly key: string; readonly ticked: boolean;
+  }): Promise<PlanResult> {
+    if (!LocalDayMath.isDay(input.localDay)) {
+      return refused('day-invalid');
+    }
+    const weekStart = LocalDayMath.weekOf(input.localDay)[0]!;
+    await this.#store.tick(memberId, weekStart, input.key, input.ticked);
+    return ok;
+  }
+
+  /** Why the plan of a day cannot change; null when it can. */
+  static #stopped(localDay: string, today: string): PlanRefusal | null {
+    if (!LocalDayMath.isDay(localDay)) {
+      return 'day-invalid';
+    }
+    return localDay < today ? 'day-closed' : null;
+  }
+
+  /** Every named food is in the plan of the day, and in a meal that is still open. */
+  async #open(
+    memberId: string,
+    localDay: string,
+    resolved: readonly Resolved[],
+    ids: readonly string[],
+  ): Promise<PlanResult> {
+    const closed = await this.#store.closed(memberId, localDay, localDay);
+    const items = ids.map((id) => resolved.find(({ item }) => item.id === id)?.item);
+    if (items.includes(undefined)) {
+      return { status: 'not_found', index: items.indexOf(undefined) };
+    }
+    return items.some((item) => closed.some(({ mealSlot }) => mealSlot === item!.mealSlot))
+      ? refused('meal-closed')
+      : ok;
+  }
+
+  async #resolve(memberId: string, from: string, to: string): Promise<Resolved[]> {
+    const items = await this.#store.items(memberId, from, to);
+    const foods = await this.#foods.find(memberId, items);
+    return items.map((item, index) => ({ item, food: foods[index] ?? null }));
+  }
+
+  static #mealsOf(
+    resolved: readonly Resolved[],
+    closed: readonly ClosedMeal[],
+    localDay: string,
+  ): PlannedMeal[] {
+    return mealSlots.flatMap((mealSlot) => {
+      const own = resolved.filter(({ item }) => (
+        item.localDay === localDay && item.mealSlot === mealSlot
+      ));
+      return own.length === 0 ? [] : [{
+        mealSlot,
+        outcome: closed.find((meal) => (
+          meal.localDay === localDay && meal.mealSlot === mealSlot
+        ))?.outcome ?? null,
+        calories: NutritionPlan.#planned(own).calories,
+        items: own.map(({ item, food }) => ({
+          id: item.id,
+          foodName: item.foodName,
+          grams: item.grams,
+          food: food === null ? null : FoodShelf.present(food),
+        })),
+      }];
+    });
+  }
+
+  /** What the planned foods supply with the current values of each one. */
+  static #planned(resolved: readonly Resolved[]): MacroAmounts {
+    return new DayBalance(resolved.flatMap(({ item, food }) => (
+      food === null ? [] : [DiaryEntry.log({
+        memberId: '', localDay: item.localDay, food, grams: item.grams,
+      }).snapshot()]
+    ))).consumed();
+  }
+
+  static #shopping(resolved: readonly Resolved[], ticks: ReadonlySet<string>): ShoppingLine[] {
+    const lines = new Map<string, ShoppingLine>();
+    resolved.forEach(({ item, food }) => {
+      const key = item.foodId ?? item.ownFoodId ?? `name:${item.foodName}`;
+      lines.set(key, {
+        key,
+        foodName: item.foodName,
+        category: food === null || food instanceof OwnFood ? null : food.category,
+        grams: (lines.get(key)?.grams ?? 0) + item.grams,
+        ticked: ticks.has(key),
+      });
+    });
+    return [...lines.values()].sort((first, second) => (
+      first.foodName.localeCompare(second.foodName, 'pt-BR')
+    ));
+  }
+
+  static #amounts({
+    calories, protein, carbohydrate, fat,
+  }: RecordedTarget): MacroAmounts {
+    return {
+      calories, protein, carbohydrate, fat,
+    };
+  }
+}

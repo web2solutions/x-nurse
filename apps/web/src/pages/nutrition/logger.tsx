@@ -44,9 +44,16 @@ function Preview({ day, items }: { day: NutritionDayView; items: readonly Basket
  * and the meal stay side by side; on a phone the member switches between them.
  */
 export function Logger({
-  day, slot: initialSlot, time, run, busy, onClose,
+  day, slot: initialSlot, time, replacing, run, busy, onClose,
 }: {
-  day: NutritionDayView; slot: MealSlot; time: string; run: Run; busy: boolean; onClose: () => void;
+  day: NutritionDayView;
+  slot: MealSlot;
+  time: string;
+  /** The foods take the place of the planned meal of this slot (014/AC-043.2). */
+  replacing: boolean;
+  run: Run;
+  busy: boolean;
+  onClose: () => void;
 }) {
   const shelf = useFoodShelf();
   const body = useRef<HTMLDivElement>(null);
@@ -83,12 +90,15 @@ export function Logger({
       return;
     }
     run(async (token) => {
-      await api.logMeal(token, {
+      const meal = {
         localDay: day.localDay,
         mealSlot: slot,
         eatenAt: eatenAt === '' ? null : eatenAt,
         items: items.map((item) => ({ ...refOf(item.food), ...amountOf(item) })),
-      });
+      };
+      await (replacing
+        ? api.closePlannedMeal(token, { ...meal, outcome: 'replaced' })
+        : api.logMeal(token, meal));
       return `${count} em ${mealNames[slot]}`;
     }, items).then((reason) => {
       setFailure(reason);
@@ -136,7 +146,7 @@ export function Logger({
       side
       open
       onClose={leave}
-      title={`Registrar em ${mealNames[slot]}`}
+      title={replacing ? `O que você comeu no lugar: ${mealNames[slot]}` : `Registrar em ${mealNames[slot]}`}
       description={when}
       footer={items.length === 0 ? null : (
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -166,7 +176,7 @@ export function Logger({
         <div className="grid grid-cols-[1fr_8rem] gap-3 lg:max-w-md">
           <Field label="Refeição">
             {(id) => (
-              <Select id={id} data-testid="nutrition-slot" value={slot} onChange={(event) => setSlot(event.target.value as MealSlot)}>
+              <Select id={id} data-testid="nutrition-slot" disabled={replacing} value={slot} onChange={(event) => setSlot(event.target.value as MealSlot)}>
                 {mealSlots.map((one) => <option key={one} value={one}>{mealNames[one]}</option>)}
               </Select>
             )}

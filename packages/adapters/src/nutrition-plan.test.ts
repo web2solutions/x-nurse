@@ -1,0 +1,122 @@
+import { createRequire } from 'node:module';
+import {
+  afterEach, beforeEach, describe, expect, it,
+} from 'bun:test';
+import type { QueryInterface, Sequelize } from 'sequelize';
+import { DiaryEntry } from '@x-nurse/domain';
+import { dryRunDatabase } from './dry-run-database';
+import { withAccount } from './group-access';
+import { migrateUp, migrationsDirectory } from './migrate';
+import PostgresDiaryStore from './postgres-diary-store';
+import PostgresPlanStore from './postgres-plan-store';
+
+type Migration = {
+  up(input: { context: QueryInterface }): Promise<void>;
+  down(input: { context: QueryInterface }): Promise<void>;
+};
+
+const migration = createRequire(import.meta.url)(
+  '../migrations/20261218120000-nutrition-plan.cjs',
+) as Migration;
+
+const group = '11111111-1111-4111-8111-111111111111';
+const memberA = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const memberB = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+const ownId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+const itemId = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+const meal = { localDay: '2026-12-18', mealSlot: 'lunch' } as const;
+const item = {
+  ...meal, id: itemId, foodId: null, ownFoodId: ownId, foodName: 'Barra', grams: 40,
+};
+const entry = DiaryEntry.restore({
+  memberId: memberA,
+  localDay: meal.localDay,
+  foodId: null,
+  ownFoodId: ownId,
+  foodName: 'Barra',
+  grams: 40,
+  nutrients: { calories: 160 },
+  mealSlot: 'lunch',
+  eatenAt: null,
+});
+
+describe('nutrition plan store (014/FR-041 to FR-044, FR-048)', () => {
+  let database: Sequelize;
+  let diary: PostgresDiaryStore;
+  let plans: PostgresPlanStore;
+
+  beforeEach(async () => {
+    database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    await database.query(`INSERT INTO groups (id, group_id) VALUES ('${group}', '${group}')`);
+    await database.query(
+      `INSERT INTO accounts (id, group_id, email, time_zone, email_confirmed_at) VALUES
+         ('${memberA}', '${group}', 'a@example.com', 'UTC', now()),
+         ('${memberB}', '${group}', 'b@example.com', 'UTC', now())`,
+    );
+    await withAccount(database, memberA, (transaction) => database.query(
+      `INSERT INTO own_foods (id, account_id, name, portion_grams, per_100)
+       VALUES ('${ownId}', '${memberA}', 'Barra', 40, '{}')`,
+      { transaction },
+    ));
+    diary = new PostgresDiaryStore(database);
+    plans = new PostgresPlanStore(database, diary);
+  }, 60_000);
+
+  afterEach(async () => {
+    await database.close();
+  });
+
+  it('closes a meal once, even when it is asked twice', async () => {
+    await plans.replace(memberA, [meal], [item]);
+    // The test database has one connection, so the two calls run one after the other.
+    const close = () => plans.close(memberA, { ...meal, outcome: 'eaten' }, [entry]);
+    expect([await close(), await close()]).toEqual([true, false]);
+    expect(await diary.listRows(memberA, meal.localDay)).toHaveLength(1);
+    // A closed meal keeps its plan, and its grams.
+    expect(await plans.replace(memberA, [meal], [])).toBe(false);
+    expect(await plans.setGrams(memberA, meal.localDay, [{ id: itemId, grams: 80 }])).toBe(false);
+    expect(await plans.items(memberA, meal.localDay, meal.localDay)).toEqual([item]);
+    expect(await plans.reopen(memberA, meal)).toBe(true);
+    expect(await diary.listRows(memberA, meal.localDay)).toEqual([]);
+    expect(await plans.setGrams(memberA, meal.localDay, [
+      { id: itemId, grams: 80 }, { id: memberB, grams: 1 },
+    ])).toBe(false);
+    expect(await plans.setGrams(memberA, meal.localDay, [{ id: itemId, grams: 80 }])).toBe(true);
+  });
+
+  it('writes neither the diary nor the outcome when one of them fails', async () => {
+    await plans.replace(memberA, [meal], [item]);
+    const broken = { ...meal, outcome: 'other' as 'eaten' };
+    await expect(plans.close(memberA, broken, [entry])).rejects.toThrow(/check constraint/u);
+    expect(await diary.listRows(memberA, meal.localDay)).toEqual([]);
+    expect(await plans.closed(memberA, meal.localDay, meal.localDay)).toEqual([]);
+  });
+
+  it('keeps the name of a deleted own food, and everything to one account', async () => {
+    await plans.replace(memberA, [meal], [item]);
+    await plans.tick(memberA, '2026-12-14', ownId, true);
+    await withAccount(database, memberA, (transaction) => (
+      database.query('DELETE FROM own_foods', { transaction })
+    ));
+    expect(await plans.items(memberA, meal.localDay, meal.localDay))
+      .toEqual([{ ...item, ownFoodId: null }]);
+    expect(await plans.exportRows(memberB)).toEqual({ items: [], outcomes: [], shopping: [] });
+    expect(await plans.ticks(memberB, '2026-12-14')).toEqual(new Set());
+    await plans.purge(memberB);
+    expect((await plans.exportRows(memberA)).items).toHaveLength(1);
+    await expect(withAccount(database, memberB, (transaction) => database.query(
+      `INSERT INTO shopping_ticks (account_id, week_start, food_key)
+       VALUES ('${memberA}', '2026-12-14', 'x')`,
+      { transaction },
+    ))).rejects.toThrow(/row-level security/u);
+  });
+
+  it('undoes and applies itself again', async () => {
+    const context = database.getQueryInterface();
+    await migration.down({ context });
+    await expect(database.query('SELECT 1 FROM plan_items')).rejects.toThrow(/does not exist/u);
+    await migration.up({ context });
+    expect(await plans.items(memberA, meal.localDay, meal.localDay)).toEqual([]);
+  });
+});

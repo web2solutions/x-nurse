@@ -337,6 +337,7 @@ export default class NutritionController {
         waterGoalMl: await services.days.goal(memberId),
         weightGoal: await services.days.weightGoal(memberId),
         assessment: await services.assessments.read(memberId),
+        plan: await services.plans.exportRows(memberId),
         marks: await services.evolutionStore.exportRows(memberId),
         targets,
       });

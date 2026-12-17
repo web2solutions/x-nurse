@@ -260,6 +260,8 @@ export type {
 } from './own-food';
 export { default as DayBalance, balanceKeys } from './day-balance';
 export type { BalanceKey, MacroAmounts, NutrientTotal } from './day-balance';
+export { default as PortionAdjustment } from './portion-adjustment';
+export type { AdjustablePortion } from './portion-adjustment';
 export { default as LocalDayMath } from './local-day';
 export { default as BlankMinerals, blankMineralKeys } from './blank-minerals';
 export { default as NutrientReference, referencedNutrients } from './nutrient-reference';

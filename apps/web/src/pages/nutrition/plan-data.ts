@@ -1,0 +1,45 @@
+import type { PlanView } from '@x-nurse/contracts';
+import { formatNumber } from '../../format';
+import { shiftDay } from './amounts';
+
+export type PlanDay = PlanView['days'][number];
+export type PlanMeal = PlanDay['meals'][number];
+export type Amounts = PlanDay['planned'];
+export type ShoppingLine = PlanView['shopping'][number];
+export type CopyPair = { fromDay: string; toDay: string };
+
+/** A plan can change from today on (014/AC-041.3). */
+export const isOpenDay = (day: string, today: string): boolean => day >= today;
+
+export const mealCount = (count: number): string => (
+  `${count} ${count === 1 ? 'refeição' : 'refeições'}`
+);
+
+/** "3 de 4", or that there is nothing to compare yet (014/AC-043.3). */
+export const adherenceText = ({ planned, eaten }: { planned: number; eaten: number }): string => (
+  planned === 0 ? 'sem plano' : `${eaten} de ${planned}`
+);
+
+/** An amount to buy, in kilograms from 1,000 g on. */
+export const massText = (grams: number): string => (
+  grams >= 1_000 ? `${formatNumber(grams / 1_000, 2)} kg` : `${formatNumber(grams, 0)} g`
+);
+
+/** The same weekday of the next week for each planned day; a day already gone stays out. */
+export const nextWeekPairs = (days: readonly PlanDay[], today: string): CopyPair[] => days
+  .filter(({ meals }) => meals.length > 0)
+  .map(({ localDay }) => ({ fromDay: localDay, toDay: shiftDay(localDay, 7) }))
+  .filter(({ toDay }) => isOpenDay(toDay, today));
+
+/** The list by food group, as it is walked in a market. */
+export function shoppingGroups(
+  lines: readonly ShoppingLine[],
+): { name: string; lines: ShoppingLine[] }[] {
+  const groups = new Map<string, ShoppingLine[]>();
+  lines.forEach((line) => {
+    const name = line.category ?? 'Meus alimentos e outros';
+    groups.set(name, [...groups.get(name) ?? [], line]);
+  });
+  return [...groups].map(([name, own]) => ({ name, lines: own }))
+    .sort((first, second) => first.name.localeCompare(second.name, 'pt-BR'));
+}

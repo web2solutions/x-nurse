@@ -3,7 +3,9 @@ import { Link } from 'react-router';
 import type { NutritionDayView } from '@x-nurse/contracts';
 import { Card, cn } from '@x-nurse/ui';
 import { formatNumber } from '../../format';
-import { macros, sourcesOf, type Macro } from './amounts';
+import {
+  leftText, macros, sourcesOf, type Macro,
+} from './amounts';
 import { macroNames, missingNames } from './copy';
 import { FoodThumb } from './food-thumb';
 import { Plate } from './plate';
@@ -11,12 +13,6 @@ import { Plate } from './plate';
 const barColor: Record<Macro, string> = {
   protein: 'bg-primary', carbohydrate: 'bg-accent', fat: 'bg-success',
 };
-
-/** What is left of the day, or by how much it was passed (014/FR-005). */
-function leftText(left: number, unit: string, places: number): string {
-  const amount = `${formatNumber(Math.abs(left), places)} ${unit}`;
-  return left < 0 ? `${amount} acima da meta` : `faltam ${amount}`;
-}
 
 function NoTarget({ day }: { day: NutritionDayView }) {
   const names = day.missing.map((key) => missingNames[key] ?? key).join(', ');

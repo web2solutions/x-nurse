@@ -5,6 +5,7 @@ import { formulaLabels, nutritionNotice } from '../nutrition-hooks';
 import { dayText } from './amounts';
 import { evolutionCopy, measureNames } from './copy';
 import type { LabSeries, Mark } from './evolution-data';
+import { adherenceText } from './plan-data';
 import { signed } from './evolution-parts';
 import { markText } from './evolution-rail';
 
@@ -54,6 +55,7 @@ export function EvolutionReport({ view, marks, labs }: {
           ['Dias registrados', `${days} de ${summary.totalDays}`],
           ['Média por dia', mean === null ? '—' : `${whole(mean.calories)} kcal, ${whole(mean.protein)} g de proteína, ${whole(mean.carbohydrate)} g de carboidrato, ${whole(mean.fat)} g de gordura`],
           ['Dentro da faixa da meta', `${summary.adherence.inside} de ${summary.adherence.compared} dias com meta`],
+          ['Refeições comidas como planejado', adherenceText(summary.plan)],
           ['Água', summary.intake.waterMl === null ? '—' : `${whole(summary.intake.waterMl)} ml em média, ${summary.intake.waterDays} dias`],
           ['Peso', summary.weight === null ? '—' : `${formatKg(summary.weight.last.weightKg)} em ${date(summary.weight.last.localDay)} (${signed(summary.weight.changeKg)} kg)`],
           ['Peso-alvo', view.weightGoal === null ? '—' : formatKg(view.weightGoal.weightKg)],

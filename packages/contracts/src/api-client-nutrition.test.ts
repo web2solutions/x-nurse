@@ -99,6 +99,7 @@ describe('api client nutrition calls (008/T-103)', () => {
         waterGoalMl: null,
         weightGoal: null,
         assessment: null,
+        plan: { items: [], outcomes: [], shopping: [] },
         marks: [],
         targets: [],
       }],
@@ -163,6 +164,7 @@ describe('api client nutrition calls (008/T-103)', () => {
       water: { totalMl: 0, goalMl: null, lastId: null },
       week: [],
       previous: { lunch: '2026-12-16' },
+      plan: [],
     };
     const own = {
       foodId: null, ownFoodId: 'o1', name: 'Barra', brand: null, category: null, serving: null, per100: {},
@@ -262,6 +264,39 @@ describe('api client nutrition calls (008/T-103)', () => {
     ]);
   });
 
+  it('plans a week and closes a meal (014/FR-041 to FR-044)', async () => {
+    const macros = {
+      calories: 0, protein: 0, carbohydrate: 0, fat: 0,
+    };
+    const day = '2026-12-18';
+    const id = '11111111-1111-4111-8111-111111111111';
+    const week = {
+      today: day, days: [], adherence: { planned: 4, eaten: 3, days: 30 }, shopping: [],
+    };
+    const { api, calls } = client([
+      [200, week], [200, week], [204, null], [204, null],
+      [200, { portions: [{ id, grams: 120 }], planned: macros }],
+      [204, null], [204, null], [204, null], [204, null],
+    ]);
+    expect((await api.nutritionPlan('tok')).adherence.eaten).toBe(3);
+    await api.nutritionPlan('tok', day);
+    const meal = { localDay: day, mealSlot: 'lunch' } as const;
+    await api.savePlannedMeal('tok', { ...meal, items: [] });
+    await api.copyPlan('tok', { pairs: [{ fromDay: day, toDay: '2026-12-19' }] });
+    expect((await api.adjustPlan('tok', { localDay: day, ids: [id] })).portions[0]!.grams).toBe(120);
+    await api.savePlanPortions('tok', { localDay: day, portions: [{ id, grams: 120 }] });
+    await api.closePlannedMeal('tok', { ...meal, outcome: 'eaten', eatenAt: null });
+    await api.reopenPlannedMeal('tok', day, 'lunch');
+    await api.tickShopping('tok', { localDay: day, key: id, ticked: true });
+    const root = '/v1/app/nutrition/plan';
+    expect(calls.map(({ method, url }) => [method, url.replace('http://api.test', '')])).toEqual([
+      ['GET', root], ['GET', `${root}?day=${day}`], ['PUT', `${root}/meals`],
+      ['POST', `${root}/copies`], ['POST', `${root}/adjustments`], ['PUT', `${root}/portions`],
+      ['POST', `${root}/outcomes`], ['DELETE', `${root}/outcomes/${day}/lunch`],
+      ['PUT', `${root}/shopping`],
+    ]);
+  });
+
   it('reads a range and writes marks and the target weight (014)', async () => {
     const intake = {
       days: 0, mean: null, waterDays: 0, waterMl: null,
@@ -276,6 +311,7 @@ describe('api client nutrition calls (008/T-103)', () => {
         adherence: { compared: 0, inside: 0 },
         weight: null,
         waistCm: null,
+        plan: { planned: 0, eaten: 0 },
       },
       previous: null,
       days: [],

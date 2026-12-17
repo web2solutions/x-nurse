@@ -35,6 +35,15 @@ export type LogMealResult =
   | { readonly status: 'not_found'; readonly index: number }
   | { readonly status: 'refused'; readonly index: number; readonly reason: string };
 
+/** The foods of a meal checked and turned into entries, with nothing written yet. */
+export type PreparedMeal =
+  | {
+    readonly status: 'ok';
+    readonly entries: readonly DiaryEntry[];
+    readonly foods: readonly (Food | OwnFood)[];
+  }
+  | Exclude<LogMealResult, { status: 'ok' }>;
+
 /**
  * Logs the foods of a meal in one step (014/FR-002). Every food is checked before the first
  * write, and the store writes them together, so a meal is never half saved.
@@ -56,14 +65,15 @@ export default class LogMeal {
     this.#links = deps.links ?? null;
   }
 
-  async log(input: {
+  async prepare(input: {
     memberId: string;
     localDay: string;
     items: readonly MealItem[];
-  }): Promise<LogMealResult> {
+  }): Promise<PreparedMeal> {
     const { memberId, localDay, items } = input;
     const foods = await this.#foods.find(memberId, items);
     const entries: DiaryEntry[] = [];
+    const ready: (Food | OwnFood)[] = [];
     for (let index = 0; index < items.length; index += 1) {
       const item = items[index]!;
       const food = foods[index] ?? null;
@@ -79,6 +89,7 @@ export default class LogMeal {
       if (!(food instanceof OwnFood) && food.retired) {
         return { status: 'refused', index, reason: 'food-retired' };
       }
+      ready.push(food);
       entries.push(DiaryEntry.log({
         memberId,
         localDay,
@@ -88,8 +99,21 @@ export default class LogMeal {
         eatenAt: item.eatenAt,
       }));
     }
+    return { status: 'ok', entries, foods: ready };
+  }
+
+  async log(input: {
+    memberId: string;
+    localDay: string;
+    items: readonly MealItem[];
+  }): Promise<LogMealResult> {
+    const meal = await this.prepare(input);
+    if (meal.status !== 'ok') {
+      return meal;
+    }
+    const { entries, foods } = meal;
     const ids = await this.#diary.append(entries);
-    await this.#link(memberId, foods);
+    await this.link(input.memberId, foods);
     return {
       status: 'ok',
       entries: entries.map((entry, index) => {
@@ -102,14 +126,14 @@ export default class LogMeal {
   }
 
   /** A Suplementos food links to the catalog only when its row names a product (XNU-131). */
-  async #link(memberId: string, foods: readonly (Food | OwnFood | null)[]): Promise<void> {
+  async link(memberId: string, foods: readonly (Food | OwnFood)[]): Promise<void> {
     const links = this.#links;
     if (links === null) {
       return;
     }
     await foods.reduce(async (previous, food) => {
       await previous;
-      if (food === null || food instanceof OwnFood || food.category !== 'Suplementos' || food.catalogProductId === null) {
+      if (food instanceof OwnFood || food.category !== 'Suplementos' || food.catalogProductId === null) {
         return;
       }
       await links.link({ memberId, foodId: food.id, productId: food.catalogProductId });

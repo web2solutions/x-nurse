@@ -13,6 +13,7 @@ const keys = {
   shelf: ['nutrition-shelf'],
   evolution: ['nutrition-evolution'],
   assessment: ['nutrition-assessment'],
+  plan: ['nutrition-plan'],
 } as const;
 
 /** The open day, read from one route (014/FR-005). */
@@ -22,6 +23,28 @@ export function useNutritionDay(day: string | undefined) {
     queryKey: [...keys.day, token, day ?? 'today'],
     queryFn: () => api.nutritionDay(token, day),
     placeholderData: keepPreviousData,
+  });
+}
+
+/** The week of a day, planned (014/FR-041). */
+export function usePlan(day: string | undefined) {
+  const token = useToken();
+  return useQuery({
+    queryKey: [...keys.plan, 'week', token, day ?? 'today'],
+    queryFn: () => api.nutritionPlan(token, day),
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** New grams for the chosen foods of a day, which are not saved (014/AC-042.1). */
+export function usePlanAdjustment(localDay: string, ids: string[]) {
+  const token = useToken();
+  return useQuery({
+    queryKey: [...keys.plan, 'adjustment', token, localDay, ids],
+    queryFn: () => api.adjustPlan(token, { localDay, ids }),
+    enabled: ids.length > 0,
+    placeholderData: keepPreviousData,
+    retry: false,
   });
 }
 
@@ -119,7 +142,7 @@ export function useFoodSearch(
 
 export type Run = (
   action: (token: string) => Promise<string | void>,
-  items?: readonly BasketItem[],
+  items?: readonly Pick<BasketItem, 'food'>[],
 ) => Promise<string | null>;
 
 export type Writer = { run: Run; busy: boolean };
@@ -141,6 +164,7 @@ export function useRun(toasts: Toasts): Writer {
         client.invalidateQueries({ queryKey: keys.shelf }),
         client.invalidateQueries({ queryKey: keys.evolution }),
         client.invalidateQueries({ queryKey: keys.assessment }),
+        client.invalidateQueries({ queryKey: keys.plan }),
       ]);
       if (done) {
         toasts.push({ tone: 'success', title: done });

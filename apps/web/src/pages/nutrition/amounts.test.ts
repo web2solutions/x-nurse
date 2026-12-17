@@ -59,6 +59,7 @@ const day: NutritionDayView = {
     { localDay: '2026-12-17', calories: 300, targetCalories: 1_000 },
   ],
   previous: {},
+  plan: [],
 };
 
 describe('portions', () => {

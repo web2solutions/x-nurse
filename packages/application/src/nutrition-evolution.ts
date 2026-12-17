@@ -7,6 +7,7 @@ import {
 } from '@x-nurse/domain';
 import type { RecordedTarget, RecordedTargetStore } from './nutrition-day';
 import NutritionMember from './nutrition-member';
+import type { PlanAdherence, PlanAdherenceReader } from './nutrition-plan';
 
 export const evolutionMaximumDays = 365;
 
@@ -69,6 +70,7 @@ export type PeriodSummary = {
   readonly adherence: TargetAdherence;
   readonly weight: WeightChange | null;
   readonly waistCm: LengthChange | null;
+  readonly plan: PlanAdherence;
 };
 
 export type EvolutionView = {
@@ -148,6 +150,8 @@ export default class NutritionEvolution {
 
   readonly #member: NutritionMember;
 
+  readonly #plan: PlanAdherenceReader;
+
   constructor(deps: {
     store: EvolutionStore;
     goals: EvolutionGoalStore;
@@ -155,6 +159,7 @@ export default class NutritionEvolution {
     weights: WeightHistoryPort;
     measurements: MeasurementHistoryPort;
     member: NutritionMember;
+    plan: PlanAdherenceReader;
   }) {
     this.#store = deps.store;
     this.#goals = deps.goals;
@@ -162,6 +167,7 @@ export default class NutritionEvolution {
     this.#weights = deps.weights;
     this.#measurements = deps.measurements;
     this.#member = deps.member;
+    this.#plan = deps.plan;
   }
 
   /** A range of up to 365 days that ends today or earlier (014/FR-020). */
@@ -266,6 +272,9 @@ export default class NutritionEvolution {
     const intake = await this.#store.intakeByDay(memberId, from, to);
     const water = await this.#goals.waterByDay(memberId, from, to);
     const targets = await this.#targetsOf(memberId, { from, to });
+    // A meal planned for today may still be eaten (014/FR-043).
+    const past = to < today ? to : LocalDayMath.shift(today, -1);
+    const plan = await this.#plan.adherence(memberId, from, past);
     const totalDays = LocalDayMath.between(from, to) + 1;
     const days = Array.from({ length: totalDays }, (_unused, index): IntakeDay => {
       const localDay = LocalDayMath.shift(from, index);
@@ -294,6 +303,7 @@ export default class NutritionEvolution {
         adherence: series.adherence(today),
         weight: trend.change(from, to),
         waistCm: waists.length < 2 ? null : { first: waists[0]!, last: waists.at(-1)! },
+        plan,
       },
     };
   }

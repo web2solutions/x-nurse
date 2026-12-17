@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  BookmarkPlus, ChevronDown, Plus, RotateCcw, Trash2,
+  BookmarkPlus, CalendarCheck, Check, ChevronDown, Plus, RefreshCw, RotateCcw, Trash2,
 } from 'lucide-react';
 import {
   mealSlots, type DiaryEntryView, type MealSlot, type NutritionDayView,
@@ -14,7 +14,15 @@ import { relevantNutrients } from '../../nutrients';
 import { dayReference } from './amounts';
 import { mealNames, noMeal } from './copy';
 import { FoodThumb } from './food-thumb';
+import type { PlanMeal } from './plan-data';
+import { OutcomeIcon } from './plan-week';
 import type { Run } from './use-nutrition';
+
+type PlanActs = {
+  onEat: (slot: MealSlot) => void;
+  onReplace: (slot: MealSlot) => void;
+  onReopen: (slot: MealSlot) => void;
+};
 
 type Act = { run: Run; busy: boolean; onFailure: (text: string | null) => void };
 
@@ -175,9 +183,54 @@ function SaveMeal({
   );
 }
 
-function Meal({
-  slot, day, act, onAdd, onCopy, onDelete,
+/** What was planned for this meal, and how it ended (014/FR-043). */
+function Planned({
+  slot, meal, busy, onEat, onReplace, onReopen,
 }: {
+  slot: MealSlot; meal: PlanMeal; busy: boolean;
+} & PlanActs) {
+  const gone = meal.items.filter(({ food }) => food === null).map(({ foodName }) => foodName);
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-border bg-surface px-4 py-3" data-testid={`meal-plan-${slot}`}>
+      {meal.outcome === null ? (
+        <>
+          <div className="min-w-48 flex-1 text-sm">
+            <p className="flex items-center gap-2 text-xs font-medium text-muted">
+              <CalendarCheck className="size-3.5 text-primary" aria-hidden />
+              {`Planejado · ${formatNumber(meal.calories, 0)} kcal`}
+            </p>
+            <p className="mt-1">{meal.items.map(({ foodName, grams }) => `${foodName} ${formatNumber(grams, 0)} g`).join(' · ')}</p>
+            {gone.length === 0 ? null : <p className="mt-1 text-xs text-warning">{`Fora do catálogo: ${gone.join(', ')}. Registre em Troquei.`}</p>}
+          </div>
+          <div className="flex gap-2">
+            <Button size="sm" data-testid={`meal-eat-${slot}`} disabled={busy || gone.length > 0} onClick={() => onEat(slot)}>
+              <Check />
+              Comi
+            </Button>
+            <Button size="sm" variant="outline" data-testid={`meal-replace-${slot}`} disabled={busy} onClick={() => onReplace(slot)}>
+              <RefreshCw />
+              Troquei
+            </Button>
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="flex flex-1 items-center gap-2 text-xs text-muted" data-testid={`meal-outcome-${slot}`}>
+            <OutcomeIcon outcome={meal.outcome} />
+            {meal.outcome === 'eaten'
+              ? 'Comido como planejado'
+              : `Trocado. O plano era: ${meal.items.map(({ foodName }) => foodName).join(', ')}`}
+          </p>
+          <Button size="sm" variant="ghost" data-testid={`meal-reopen-${slot}`} disabled={busy} onClick={() => onReopen(slot)}>Desfazer</Button>
+        </>
+      )}
+    </div>
+  );
+}
+
+function Meal({
+  slot, day, act, onAdd, onCopy, onDelete, ...plan
+}: PlanActs & {
   slot: MealSlot | null;
   day: NutritionDayView;
   act: Act;
@@ -188,6 +241,7 @@ function Meal({
   const [saving, setSaving] = useState(false);
   const entries = day.entries.filter((entry) => entry.mealSlot === slot);
   const name = slot === null ? noMeal : mealNames[slot];
+  const planned = day.plan.find(({ mealSlot }) => mealSlot === slot);
   const previous = slot === null ? undefined : day.previous[slot];
   const calories = sum(entries, 'calories');
   const share = day.target ? Math.round((calories / day.target.calories) * 100) : null;
@@ -205,12 +259,13 @@ function Meal({
           )}
           </div>
           <div className="flex shrink-0 items-center gap-1">
-            {entries.length === 0 && previous !== undefined && slot !== null ? (
+            {entries.length === 0 && planned === undefined
+              && previous !== undefined && slot !== null ? (
               <Button variant="ghost" size="sm" disabled={act.busy} data-testid={`meal-repeat-${slot}`} onClick={() => onCopy(previous, slot)}>
                 <RotateCcw />
                 {`Repetir de ${dayReference(previous, day.localDay)}`}
               </Button>
-            ) : null}
+              ) : null}
             {entries.length > 0 ? (
               <Button variant="ghost" size="icon" aria-label={`Salvar ${name} para usar de novo`} data-testid={`meal-save-${slot ?? 'none'}`} onClick={() => setSaving(true)}><BookmarkPlus /></Button>
             ) : null}
@@ -219,6 +274,9 @@ function Meal({
             )}
           </div>
         </div>
+        {planned === undefined || slot === null ? null : (
+          <Planned slot={slot} meal={planned} busy={act.busy} {...plan} />
+        )}
         {entries.length === 0 ? null : (
           <ul className="divide-y divide-border border-t border-border">
             {entries.map((entry) => (

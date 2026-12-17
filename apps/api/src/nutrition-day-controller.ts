@@ -47,7 +47,11 @@ export default class NutritionDayController {
         return fail(400, 'refused', ['day-invalid']);
       }
       const view = await services.day.view(memberId, day, today);
-      return ok({ ...view, entries: view.entries.map(NutritionDayController.entry) });
+      return ok({
+        ...view,
+        entries: view.entries.map(NutritionDayController.entry),
+        plan: await services.plan.day(memberId, day),
+      });
     });
   }
 

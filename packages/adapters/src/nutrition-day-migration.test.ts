@@ -17,7 +17,10 @@ const load = createRequire(import.meta.url);
 const migration = load('../migrations/20261217100000-nutrition-day.cjs') as Migration;
 
 /** Their tables point at the ones of this migration, so they are undone first, as in a rollback. */
-const laterMigrations = [load('../migrations/20261218100000-nutrition-foods.cjs') as Migration];
+const laterMigrations = [
+  load('../migrations/20261218100000-nutrition-foods.cjs') as Migration,
+  load('../migrations/20261218120000-nutrition-plan.cjs') as Migration,
+];
 
 const group = '11111111-1111-4111-8111-111111111111';
 const memberA = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';

@@ -73,6 +73,7 @@ import InventoryController from './inventory-controller';
 import NutritionController from './nutrition-controller';
 import NutritionDayController from './nutrition-day-controller';
 import NutritionAssessmentController from './nutrition-assessment-controller';
+import NutritionPlanController from './nutrition-plan-controller';
 import NutritionEvolutionController from './nutrition-evolution-controller';
 import NutritionServices from './nutrition-services';
 import ScheduleController from './schedule-controller';
@@ -510,6 +511,9 @@ export default class Container {
     const assessment = new NutritionAssessmentController({
       services: nutritionServices, accountOf: nutritionCaller,
     });
+    const plan = new NutritionPlanController({
+      services: nutritionServices, accountOf: nutritionCaller,
+    });
     const evolution = new NutritionEvolutionController({
       services: nutritionServices, accountOf: nutritionCaller,
     });
@@ -763,6 +767,14 @@ export default class Container {
       .add('POST', trainingPaths.jobDrafts, (request) => training.sweepDrafts(request))
       .add('GET', nutritionPaths.memberFoods, (request) => nutrition.foods(request))
       .add('GET', nutritionPaths.memberDay, (request) => nutritionDay.day(request))
+      .add('GET', nutritionPaths.memberPlan, (request) => plan.week(request))
+      .add('PUT', nutritionPaths.memberPlanMeals, (request) => plan.setMeal(request))
+      .add('POST', nutritionPaths.memberPlanCopies, (request) => plan.copy(request))
+      .add('POST', nutritionPaths.memberPlanAdjustments, (request) => plan.adjust(request))
+      .add('PUT', nutritionPaths.memberPlanPortions, (request) => plan.setPortions(request))
+      .add('POST', nutritionPaths.memberPlanOutcomes, (request) => plan.close(request))
+      .add('DELETE', nutritionPaths.memberPlanOutcome, (request) => plan.reopen(request))
+      .add('PUT', nutritionPaths.memberShopping, (request) => plan.tick(request))
       .add('GET', nutritionPaths.memberEvolution, (request) => evolution.view(request))
       .add('POST', nutritionPaths.memberMarks, (request) => evolution.addNote(request))
       .add('DELETE', nutritionPaths.memberMark, (request) => evolution.removeNote(request))

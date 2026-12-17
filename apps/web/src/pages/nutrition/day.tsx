@@ -79,7 +79,9 @@ export function NutritionDayPage() {
   const toasts = useMemo(() => new Toasts(), []);
   const { run, busy } = useRun(toasts);
   const { gone, remove } = useUndoableDelete(toasts);
-  const [logging, setLogging] = useState<{ slot: MealSlot; time: string } | null>(null);
+  const [logging, setLogging] = useState<{
+    slot: MealSlot; time: string; replacing: boolean;
+  } | null>(null);
   const [copying, setCopying] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
 
@@ -88,9 +90,18 @@ export function NutritionDayPage() {
     setFailure(null);
     setParams(day !== undefined && next === day.today ? {} : { dia: next });
   };
-  const start = (slot?: MealSlot) => {
-    const today = day?.localDay === day?.today;
-    setLogging({ slot: slot ?? (today ? slotNow() : 'breakfast'), time: today ? clock() : '' });
+  const isToday = day?.localDay === day?.today;
+  const start = (slot?: MealSlot, replacing = false) => setLogging({
+    slot: slot ?? (isToday ? slotNow() : 'breakfast'), time: isToday ? clock() : '', replacing,
+  });
+  const eat = (slot: MealSlot) => {
+    run((token) => api.closePlannedMeal(token, {
+      localDay: day!.localDay, mealSlot: slot, outcome: 'eaten', eatenAt: isToday ? clock() : null,
+    }).then(() => `${mealNames[slot]} registrado como planejado`)).then(setFailure).catch(() => undefined);
+  };
+  const reopen = (slot: MealSlot) => {
+    run((token) => api.reopenPlannedMeal(token, day!.localDay, slot).then(() => undefined))
+      .then(setFailure).catch(() => undefined);
   };
   const copy = (fromDay: string, mealSlot: MealSlot | null) => run(async (token) => {
     const { logged, skipped } = await api.copyDiary(token, {
@@ -176,6 +187,9 @@ export function NutritionDayPage() {
                 day={day}
                 act={act}
                 onAdd={start}
+                onEat={eat}
+                onReplace={(slot) => start(slot, true)}
+                onReopen={reopen}
                 onCopy={(from, slot) => {
                   copy(from, slot).then(setFailure).catch(() => undefined);
                 }}
