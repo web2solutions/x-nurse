@@ -5,6 +5,8 @@
  * and still readable by the extraction model. Photos already small pass through untouched.
  */
 
+import { labelPhotoContentTypes } from '@x-nurse/contracts';
+
 /** Longest side of the re-encoded photo; well above the server's 640×480 quality floor. */
 export const labelPhotoMaxSide = 1600;
 
@@ -14,7 +16,15 @@ export const labelPhotoJpegQuality = 0.85;
 /** A file under this size goes to the API as it is — no re-encode, no quality loss. */
 export const labelPhotoPassthroughBytes = 700 * 1024;
 
-export type LabelPhotoUpload = { contentType: string; dataBase64: string };
+export type LabelPhotoContentType = (typeof labelPhotoContentTypes)[number];
+
+export type LabelPhotoUpload = { contentType: LabelPhotoContentType; dataBase64: string };
+
+/** The contract's image types as a runtime guard for a file the browser handed us. */
+const knownLabelPhotoType = (type: string): LabelPhotoContentType | null =>
+  (labelPhotoContentTypes as readonly string[]).includes(type)
+    ? (type as LabelPhotoContentType)
+    : null;
 
 /** The re-encoded dimensions for a photo of `width`×`height` (pure, unit-tested). */
 export const downscaleTarget = (
@@ -67,7 +77,10 @@ const canvasJpeg = (bitmap: ImageBitmap): Promise<Blob> => {
  */
 export const readLabelPhoto = async (file: File): Promise<LabelPhotoUpload> => {
   if (file.size <= labelPhotoPassthroughBytes) {
-    return { contentType: file.type, dataBase64: await blobBase64(file) };
+    const contentType = knownLabelPhotoType(file.type);
+    if (contentType !== null) {
+      return { contentType, dataBase64: await blobBase64(file) };
+    }
   }
   const bitmap = await createImageBitmap(file);
   try {
