@@ -4,13 +4,13 @@ import {
   ArrowLeft, ChevronDown, Dumbbell, ListChecks,
 } from 'lucide-react';
 import { Badge } from '@x-nurse/ui';
-import { PropArt } from '@x-nurse/ui/scenes';
 import type { ProgramPage } from '@x-nurse/contracts';
 import { catalog } from '../lib/catalog';
 import { domainGuides } from '../lib/domain-guides';
 import { equipmentLabel, muscleLabel, muscleOf } from '../lib/training-scenes';
 import { BarStage } from './guides/bar-stage';
-import { SheetFrame } from './guides/guide-frame';
+import { SheetFrame, SheetHero } from './guides/guide-frame';
+import { PropStage } from './guides/prop-stage';
 import { StructureArt } from './illustrations';
 import { PublicLearningArt } from './UI/public-learning-art';
 
@@ -110,22 +110,17 @@ function Structure({ structure }: { structure: ProgramPage['structure'] }) {
   );
 }
 
-/** Header block with the deterministic training glyph, shared by both public training pages. */
-function TrainingHeader({ badge, title, art }: {
-  badge: string; title: string;
-  /** False when a scene of the item follows. */
-  art: boolean;
-}) {
+/** The name of a training item, for the hero of its page. */
+function TrainingName({ badge, title }: { badge: string; title: string }) {
   return (
-    <header className="public-hero grid items-center gap-6 border-b border-border p-6 sm:grid-cols-[1fr_220px] sm:p-8">
-      <div className="min-w-0">
-        <Badge variant="outline"><Dumbbell className="size-3.5" aria-hidden /> {badge}</Badge>
-        <h1 className="public-display mt-4 break-words text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1>
-      </div>
-      {art ? <div className="mx-auto w-48 sm:w-full"><PublicLearningArt kind="training" /></div> : null}
-    </header>
+    <>
+      <Badge variant="outline"><Dumbbell className="size-3.5" aria-hidden /> {badge}</Badge>
+      <h1 className="public-display mt-4 break-words text-3xl font-semibold tracking-tight sm:text-5xl">{title}</h1>
+    </>
   );
 }
+
+const trainingArt = <div className="mx-auto w-48"><PublicLearningArt kind="training" /></div>;
 
 /** Public program page, read from the API on every request (007/FR-009). */
 export async function TrainingProgramPage({ id }: { id: string }) {
@@ -142,13 +137,18 @@ export async function TrainingProgramPage({ id }: { id: string }) {
           <ArrowLeft className="size-4" aria-hidden />Programas
         </Link>
       </nav>
-      <TrainingHeader badge="Programa de treino" title={title} art={!loaded} />
-      <div className="mt-8 space-y-8">
-        {loaded ? (
+      <SheetHero
+        kind="program"
+        wide={loaded}
+        scene={loaded ? (
           <SheetFrame kind="program" label="Barra do programa em 3D">
             <BarStage programs={[{ title, href: '', days: page.structure }]} color={domainGuides.program.color} linked={false} className="h-64 sm:h-80" />
           </SheetFrame>
-        ) : null}
+        ) : trainingArt}
+      >
+        <TrainingName badge="Programa de treino" title={title} />
+      </SheetHero>
+      <div className="mt-8 space-y-8">
         <ValueList values={page.values} />
         <Structure structure={page.structure} />
       </div>
@@ -200,25 +200,25 @@ export async function TrainingExercisePage({ name }: { name: string }) {
   const muscle = muscleOf(read('primaryMuscle'));
   const equipment = equipmentLabel(read('equipment'));
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-8 lg:px-8" data-design="public-training">
+    <main className="mx-auto w-full max-w-5xl px-4 py-8 lg:px-8" data-design="public-training">
       <nav aria-label="Trilha" className="mb-6 text-sm text-muted">
         <Link href="/exercicios" className="inline-flex items-center gap-1 hover:text-foreground">
           <ArrowLeft className="size-4" aria-hidden />Exercícios
         </Link>
       </nav>
-      <TrainingHeader badge="Exercício" title={title} art={!muscle} />
-      <div className="mt-8 space-y-8">
-        {muscle ? (
+      <SheetHero
+        kind="exercise"
+        scene={muscle ? (
           <SheetFrame kind="exercise" label="Músculo do exercício">
-            <div className="grid items-center gap-6 p-6 sm:grid-cols-[16rem_minmax(0,1fr)] sm:p-8">
-              <PropArt prop={{ kind: 'body', color: domainGuides.exercise.color, lit: muscle }} className="mx-auto h-80" />
-              <div>
-                <p className="public-display text-4xl text-[var(--domain)] sm:text-6xl" data-testid="sheet-muscle">{muscleLabel(muscle)}</p>
-                {equipment ? <p className="public-display mt-3 text-2xl">{equipment}</p> : null}
-              </div>
-            </div>
+            <PropStage prop={{ kind: 'body', color: domainGuides.exercise.color, lit: muscle }} label={`Corpo com ${muscleLabel(muscle)} em destaque em 3D`} className="h-80 sm:h-[28rem]" />
           </SheetFrame>
-        ) : null}
+        ) : trainingArt}
+      >
+        <TrainingName badge="Exercício" title={title} />
+        {muscle ? <p className="public-display mt-6 text-3xl text-[var(--domain)] sm:text-4xl" data-testid="sheet-muscle">{muscleLabel(muscle)}</p> : null}
+        {muscle && equipment ? <p className="public-display mt-2 text-xl">{equipment}</p> : null}
+      </SheetHero>
+      <div className="mt-8 space-y-8">
         <ValueList values={page.values} />
         <ExerciseVideo name={name} />
       </div>

@@ -144,7 +144,7 @@ test('AC-028.8, AC-029.1, AC-030.1 the plate adds the published 100 g, by touch 
       // Each food opens its own page, with its own plate.
       await onPlate.getByRole('link', { name: `Prato A ${tag}` }).click();
       await expect(page).toHaveURL(new RegExp(`/alimentos/${ids[0]}$`, 'u'));
-      await expect(page.locator('[data-sheet-opening="food"] [data-macro="protein"]')).toHaveText('31 g');
+      await expect(page.locator('[data-sheet-hero="food"] [data-macro="protein"]')).toHaveText('31 g');
       await page.goto(`${site}/alimentos/${ids[2]}`);
       await expect(page.locator('[data-sheet-opening]')).toHaveCount(0);
 

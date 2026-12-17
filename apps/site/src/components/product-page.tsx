@@ -26,6 +26,8 @@ import {
 import { guideBlocks, guideKindLabel, type GuideBlocks } from '../lib/guide-blocks';
 import { vialOptionsMg } from '../lib/vial-options';
 import { ApplicationWizard } from './application-wizard';
+import { hasWorld } from '../lib/domain-guides';
+import { SheetHero } from './guides/guide-frame';
 import { SheetOpening } from './guides/sheet-opening';
 import { HeroFacts } from './hero-facts';
 import { HeroPrep } from './hero-prep';
@@ -669,19 +671,11 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
   return <GuideSyncProvider initialPhase={openingPhase} initialVialMg={openingVial} initialWaterMl={2} initialDoseMcg={defaultDose ?? 0} publishedVialMg={isBlend ? null : (vialMg ?? null)} publishedWaterMl={waterMl}><main className="guide-page mx-auto w-full max-w-[1360px] px-4 py-7 lg:px-8" data-design="public-product">
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</gu, '\\u003c') }} />
     <nav aria-label="Trilha" className="mb-7 flex flex-wrap items-center gap-2 text-xs text-muted"><Link href={back[0]} className="inline-flex min-h-8 items-center gap-2 hover:text-foreground"><ArrowLeft className="size-3.5" aria-hidden />{back[1]}</Link><span aria-hidden>/</span><span>{categoryName(categories, p.categoryId)}</span><span aria-hidden>/</span><span className="text-foreground">{p.name}</span></nav>
-    <SheetOpening product={p} sequence={sequence} />
-    <header className="public-hero overflow-clip p-6 sm:p-9"><div className="relative z-10 grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(20rem,32rem)] lg:items-center">
-      <div><p className="public-kicker" data-testid="guide-kicker">Guia de {guideKind} · {categoryName(categories, p.categoryId)}</p><h1 className="public-display mt-4 text-4xl sm:text-6xl">{p.name}</h1>
-        {p.profile.synonyms.length > 0 ? (
-          <p className="mt-2 text-sm text-muted">Também chamado: {p.profile.synonyms.join(', ')}</p>
-        ) : null}
-        {p.profile.productClass ? (
-          <p className="mt-2 text-sm text-muted">Classe: {p.profile.productClass}</p>
-        ) : null}
-        {summary ? <p className="mt-5 max-w-2xl text-base leading-relaxed text-muted sm:text-lg" data-testid="product-summary">{GuideView.short(summary)}</p> : null}
-        {ins?.bestFor.length ? <div className="mt-5"><BestFor items={ins.bestFor} /></div> : null}
-        <div className="mt-5 flex flex-wrap gap-2">{p.facts.evidenceGrade ? <Badge variant={gradeVariant(p.facts.evidenceGrade)}>Evidência {p.facts.evidenceGrade}</Badge> : null}{p.facts.safetyGrade ? <Badge variant={gradeVariant(p.facts.safetyGrade)}>Segurança {p.facts.safetyGrade}</Badge> : null}{p.facts.regulatoryStatus ? <Badge variant="secondary">{p.facts.regulatoryStatus}</Badge> : null}</div>
-        <div className="mt-4"><ReviewMeta reviewedAt={view.scalar('reviewedAt')} difficulty="" ceiling="" /></div>
+    <SheetHero
+      kind={hasWorld(p.type) ? p.type : 'supply'}
+      scene={<SheetOpening product={p} sequence={sequence} />}
+      below={(
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(20rem,32rem)] lg:items-center">
         <HeroFacts
           dose={p.facts.commonDose ?? ''}
           halfLife={p.facts.halfLife ?? ''}
@@ -694,7 +688,6 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
           afterDays={afterDays}
           afterText={afterMix}
         />
-      </div>
       <div className="rounded-2xl border border-accent/20 bg-background/50 p-4">
         {!isBlend ? <HeroPrep vials={vials} /> : null}
         <a href={`${APP_URL}/estoque?adicionar=${encodeURIComponent(p.slug)}`} className={cn(buttonVariants({ size: 'lg' }), 'mt-3 w-full whitespace-normal text-center')}><Plus className="size-4 shrink-0" aria-hidden />Adicionar ao meu estoque</a><p className="mt-2 text-center text-xs text-muted">Seu estoque fica na área do cliente.</p>
@@ -703,7 +696,21 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
           {related[0] ? <Link href={compareHref([p.slug, related[0].slug], back[0])} className="inline-flex min-h-8 items-center gap-1 text-xs text-accent underline-offset-4 hover:underline">Comparar com {related[0].name}<ArrowRight className="size-3" aria-hidden /></Link> : null}
         </div>
       </div>
-    </div></header>
+        </div>
+      )}
+    >
+      <p className="public-kicker" data-testid="guide-kicker">Guia de {guideKind} · {categoryName(categories, p.categoryId)}</p><h1 className="public-display mt-4 text-4xl sm:text-6xl">{p.name}</h1>
+        {p.profile.synonyms.length > 0 ? (
+          <p className="mt-2 text-sm text-muted">Também chamado: {p.profile.synonyms.join(', ')}</p>
+        ) : null}
+        {p.profile.productClass ? (
+          <p className="mt-2 text-sm text-muted">Classe: {p.profile.productClass}</p>
+        ) : null}
+        {summary ? <p className="mt-5 max-w-2xl text-base leading-relaxed text-muted sm:text-lg" data-testid="product-summary">{GuideView.short(summary)}</p> : null}
+        {ins?.bestFor.length ? <div className="mt-5"><BestFor items={ins.bestFor} /></div> : null}
+        <div className="mt-5 flex flex-wrap gap-2">{p.facts.evidenceGrade ? <Badge variant={gradeVariant(p.facts.evidenceGrade)}>Evidência {p.facts.evidenceGrade}</Badge> : null}{p.facts.safetyGrade ? <Badge variant={gradeVariant(p.facts.safetyGrade)}>Segurança {p.facts.safetyGrade}</Badge> : null}{p.facts.regulatoryStatus ? <Badge variant="secondary">{p.facts.regulatoryStatus}</Badge> : null}</div>
+        <div className="mt-4"><ReviewMeta reviewedAt={view.scalar('reviewedAt')} difficulty="" ceiling="" /></div>
+    </SheetHero>
     <ShareBar title={p.name} dock />
     <p className="my-4 flex items-start gap-2 text-xs leading-relaxed text-muted"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />Conteúdo informativo. Não é recomendação de uso nem substitui uma avaliação profissional.</p>
     <GuideNav links={links} />

@@ -9,7 +9,7 @@ import {
 import { cardProp } from '../lib/card-prop';
 import { cardLead } from '../lib/card-copy';
 import { localText, productHref, type Product } from '../lib/catalog';
-import { frequencyLabel, routeLabel } from '../lib/catalog-query';
+import { itemFacts, type FactName } from '../lib/item-facts';
 import { structureFits } from '../lib/domain-guides';
 import { CatalogGlyph } from './catalog-art';
 
@@ -17,33 +17,15 @@ export const gradeVariant = (g: string | null) => ({
   A: 'success', B: 'default', C: 'warning', D: 'danger',
 } as const)[g as 'A'] ?? 'secondary';
 
-const sameText = (left: string, right: string): boolean => (
-  left.localeCompare(right, 'pt', { sensitivity: 'accent' }) === 0
-);
-
-const cycleLabel = (min: number | null, max: number | null): string | null => {
-  if (min === null || max === null || max < min) return null;
-  return min === max ? `${min} sem` : `${min}–${max} sem`;
+const factIcons: Record<FactName, typeof Clock> = {
+  'Meia-vida': Clock, Via: Syringe, Classe: Atom, Frequência: Repeat, Ciclo: CalendarRange, Massa: Scale, Sequência: Atom,
 };
 
 export function ProductCard({ p, category }: { p: Product; category: string }) {
   const lead = cardLead(PublishedText.plain(localText(p.texts, 'summary')))
     || cardLead(p.index?.mechanism ?? '');
-  const klass = p.profile.productClass;
   const chain = p.type === 'peptide' ? readableChain(p.index?.sequence) : null;
-  const facts: [typeof Clock, string, string | null][] = [
-    [Clock, 'Meia-vida', p.facts.halfLife],
-    [Syringe, 'Via', routeLabel(p.facts.primaryRoute) || null],
-    [Atom, 'Classe', klass && !sameText(klass, category) ? klass : null],
-    [Repeat, 'Frequência', frequencyLabel(p.profile.doseFrequency) || null],
-    [CalendarRange, 'Ciclo', cycleLabel(p.profile.cycleMinWeeks, p.profile.cycleMaxWeeks)],
-    [Scale, 'Massa', p.index?.molarMass
-      ? `${p.index.molarMass.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} g/mol` : null],
-    [Atom, 'Sequência', chain ? `${chain.length} aminoácidos` : null],
-  ];
-  const shownFacts = facts
-    .filter((entry): entry is [typeof Clock, string, string] => entry[2] !== null)
-    .slice(0, 4);
+  const shownFacts = itemFacts(p, category).slice(0, 4);
   const prop = cardProp(p);
   const flat = chain ? (
     <ChainArt tokens={chain} className="relative max-h-28 w-[82%] transition-transform group-hover:scale-105 motion-reduce:transition-none" />
@@ -83,7 +65,9 @@ export function ProductCard({ p, category }: { p: Product; category: string }) {
         {lead ? <p className="mt-2 line-clamp-2 text-sm text-muted">{lead}</p> : null}
         {shownFacts.length ? (
           <dl className="mt-4 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-border pt-4">
-            {shownFacts.map(([Icon, label, value]) => (
+            {shownFacts.map(([label, value]) => {
+              const Icon = factIcons[label];
+              return (
               <div key={label} className="min-w-0">
                 <dt className="text-[11px] uppercase tracking-wide text-muted">{label}</dt>
                 <dd className="mt-0.5 flex items-center gap-1.5 text-sm">
@@ -91,7 +75,8 @@ export function ProductCard({ p, category }: { p: Product; category: string }) {
                   <span className="truncate">{value}</span>
                 </dd>
               </div>
-            ))}
+              );
+            })}
           </dl>
         ) : null}
       </div>

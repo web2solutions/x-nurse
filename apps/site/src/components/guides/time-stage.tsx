@@ -57,6 +57,14 @@ export function TimeStage({
   const name = shown.form ? `${shown.name} ${shown.form}` : shown.name;
   const left = shareLabel(remaining(shown, hours));
   const clock = timeLabel(Math.round(hours));
+  const reading = (
+          <p className="text-center leading-tight" data-testid="time-left">
+            {linked ? (
+              <Link href={shown.href} className="public-display inline-flex items-center gap-3 text-2xl hover:text-[var(--domain)] sm:text-4xl">{name}<ArrowRight className="size-6 shrink-0 text-[var(--domain)]" aria-hidden /></Link>
+            ) : shown.form && <span className="public-display text-2xl first-letter:uppercase">{shown.form}</span>}
+            <span className="mt-1 block text-muted"><strong className="text-[var(--domain)]">{left}</strong> depois de {clock}. Meia-vida de {shown.range}.</span>
+          </p>
+  );
   return (
     <div data-testid="time-stage" data-figure={figure}>
       <div className="relative isolate">
@@ -72,14 +80,9 @@ export function TimeStage({
         />
       </div>
       <div className="mx-auto max-w-3xl px-4">
-        <StageStep at={at} count={forms.length} previous="Item anterior" next="Próximo item" onStep={setAt}>
-          <p className="text-center leading-tight" data-testid="time-left">
-            {linked ? (
-              <Link href={shown.href} className="public-display inline-flex items-center gap-3 text-2xl hover:text-[var(--domain)] sm:text-4xl">{name}<ArrowRight className="size-6 shrink-0 text-[var(--domain)]" aria-hidden /></Link>
-            ) : <span className="public-display text-2xl sm:text-3xl">{name}</span>}
-            <span className="mt-1 block text-muted"><strong className="text-[var(--domain)]">{left}</strong> depois de {clock}. Meia-vida de {shown.range}.</span>
-          </p>
-        </StageStep>
+        {forms.length > 1 ? (
+          <StageStep at={at} count={forms.length} previous="Item anterior" next="Próximo item" onStep={setAt}>{reading}</StageStep>
+        ) : reading}
         <input
           type="range"
           min={0}

@@ -1,14 +1,14 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Stack } from '@x-nurse/contracts';
-import { PageHeader, cn } from '@x-nurse/ui';
+import { cn } from '@x-nurse/ui';
 import { catalog } from '../lib/catalog';
 import { domainGuides } from '../lib/domain-guides';
 import { stackPlan } from '../lib/stack-scenes';
 import {
   barBox, categoryLabel, doseLabel, horizon, memberHref, riskLabel,
 } from '../lib/stack-timeline';
-import { SheetFrame } from './guides/guide-frame';
+import { SheetFrame, SheetHero } from './guides/guide-frame';
 import { TowerStage } from './guides/tower-stage';
 
 function overlaps(
@@ -32,19 +32,20 @@ export async function StackPage({ slug, phaseIndex }: { slug: string; phaseIndex
   const plan = stackPlan(stack);
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-10">
-      <PageHeader
-        eyebrow={stack.categories.map(categoryLabel).join(' · ') || 'Stack'}
-        title={stack.name}
-        description={stack.summary}
-      />
-      {risk ? <p className="mt-4 text-sm text-muted">Risco descrito: {risk}</p> : null}
-      {plan ? (
-        <div className="mt-6">
+      <SheetHero
+        kind="stack"
+        wide
+        scene={plan ? (
           <SheetFrame kind="stack" label="Stack no tempo em 3D">
             <TowerStage plans={[plan]} color={domainGuides.stack.color} linked={false} className="h-72 sm:h-96" />
           </SheetFrame>
-        </div>
-      ) : null}
+        ) : null}
+      >
+        <p className="public-kicker">{stack.categories.map(categoryLabel).join(' · ') || 'Stack'}</p>
+        <h1 className="public-display mt-4 text-4xl sm:text-6xl">{stack.name}</h1>
+        {stack.summary ? <p className="mt-4 max-w-2xl text-muted">{stack.summary}</p> : null}
+        {risk ? <p className="mt-3 text-sm text-muted">Risco descrito: {risk}</p> : null}
+      </SheetHero>
       {stack.phases.length > 0 ? (
         <nav aria-label="Fases" className="mt-6 flex flex-wrap gap-2">
           {stack.phases.map((item, index) => (

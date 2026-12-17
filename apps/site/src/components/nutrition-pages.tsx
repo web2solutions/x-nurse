@@ -11,14 +11,21 @@ import { PropArt } from '@x-nurse/ui/scenes';
 import { catalog } from '../lib/catalog';
 import { initialOf } from '../lib/catalog-query';
 import {
-  foodHref, foodNameGap, foodOtherName, foodTitle, narrowFoods, readFoodQuery,
-  type FoodParams, type FoodQuery,
+  foodHref, foodNameGap, foodOtherName, foodSorts, foodTitle, narrowFoods, readFoodQuery,
+  type FoodParams, type FoodQuery, type FoodSort,
 } from '../lib/food-list';
 import { CatalogMap } from './UI/catalog-map';
 import { domainGuides } from '../lib/domain-guides';
-import { plateFull, plateProp, stalls } from '../lib/food-scenes';
-import { OpeningFrame, SheetFrame } from './guides/guide-frame';
-import { MacroFacts } from './guides/macro-facts';
+import {
+  bestRank, energyShares, macroNames, proteinPer100Kcal, rankings, type FoodRank,
+} from '../lib/food-reading';
+import {
+  plateFoods, plateFull, plateProp, stalls,
+} from '../lib/food-scenes';
+import { OpeningFrame, SheetFrame, SheetHero } from './guides/guide-frame';
+import { MacroBars } from './guides/macro-facts';
+import { PropStage } from './guides/prop-stage';
+import { FoodBoard } from './guides/food-board';
 import { Market } from './guides/market';
 import { PublicLearningArt } from './UI/public-learning-art';
 
@@ -90,6 +97,8 @@ function FieldRow({ field }: { field: FoodPage['fields'][number] }) {
   );
 }
 
+const decimal = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
+
 /** The four values of the plate; null when one is missing or has two published versions. */
 function pageMacros(page: FoodPage): FoodMacros | null {
   const read = (name: keyof FoodMacros): number | null => {
@@ -119,11 +128,17 @@ export async function NutritionFoodPage({ id }: { id: string }) {
           <ArrowLeft className="size-4" aria-hidden />Alimentos
         </Link>
       </nav>
-      <header className="public-hero grid items-center gap-6 border-b border-border p-6 pb-8 sm:grid-cols-[1fr_220px] sm:p-8">
-        <div className="min-w-0">
+      <SheetHero
+        kind="food"
+        scene={macros ? (
+          <SheetFrame kind="food" label="Prato com 100 g">
+            <PropStage prop={plateProp(macros, domainGuides.food.color, plateFull(macros, 20))} label={`Prato com 100 g de ${title} em 3D`} className="h-72 sm:h-96" />
+          </SheetFrame>
+        ) : <div className="mx-auto w-48"><PublicLearningArt kind="nutrition" /></div>}
+      >
         <p className="public-kicker" data-testid="guide-kicker">Guia de alimentos</p>
         <Badge variant="outline" className="mt-4"><Apple className="size-3.5" aria-hidden /> {page.category}</Badge>
-        <h1 className="public-display mt-4 text-4xl font-semibold tracking-tight">{title}</h1>
+        <h1 className="public-display mt-4 text-4xl font-semibold tracking-tight sm:text-6xl">{title}</h1>
         {page.namePt !== null && page.nameEn !== null ? (
           <p className="mt-2 text-sm text-muted">{page.nameEn}</p>
         ) : null}
@@ -132,19 +147,17 @@ export async function NutritionFoodPage({ id }: { id: string }) {
             <Badge key={gap} variant="warning">nome {gap} em falta</Badge>
           ))}
         </div>
+        {macros ? (
+          <>
+            <p className="mt-6 leading-none">
+              <span className="public-display text-5xl text-[var(--domain)]" data-macro="calories">{decimal.format(macros.calories)}</span>
+              <span className="ml-2 text-muted">kcal em 100 g</span>
+            </p>
+            <MacroBars macros={macros} shares={energyShares(macros)} />
+          </>
+        ) : null}
         <p className="mt-5 max-w-xl text-sm leading-relaxed text-muted">Composição descrita por 100 g. O registro não define uma porção para você. As etiquetas mostram o estado de revisão de cada valor.</p>
-        </div>
-        {macros ? null : <div className="mx-auto w-48 sm:w-full"><PublicLearningArt kind="nutrition" /></div>}
-      </header>
-      {macros ? (
-        <div className="mt-8">
-          <SheetFrame kind="food" label="Prato com 100 g">
-            <PropArt prop={plateProp(macros, domainGuides.food.color, plateFull(macros, 20))} className="mx-auto h-64" />
-            <MacroFacts macros={macros} />
-            <p className="mt-3 text-center text-sm text-muted">Em 100 g</p>
-          </SheetFrame>
-        </div>
-      ) : null}
+      </SheetHero>
       <div className="mt-8 space-y-8">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div><p className="public-kicker">Composição</p><h2 className="mt-2 text-xl">Valores para 100 g</h2></div>
@@ -174,14 +187,42 @@ const chip = (active: boolean) => cn(
 
 const aside = 'public-surface h-fit min-w-0 space-y-6 p-4 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto';
 
+const tableMacros = [['calories', 'kcal'], ['protein', 'Proteína (g)'], ['carbohydrate', 'Carboidrato (g)'], ['fat', 'Gordura (g)']] as const;
+
 const letterId = (letter: string) => `letra-${letter === '#' ? 'num' : letter}`;
 
-function FoodCard({ food }: { food: PublicFoodSummary }) {
+/** What the four published values say about a food: each line is computed from them. */
+function FoodReading({ food, rank }: { food: PublicFoodSummary; rank: FoodRank | null }) {
+  if (!food.macros) return null;
+  const shares = energyShares(food.macros);
+  const density = proteinPer100Kcal(food.macros);
+  return (
+    <>
+      <MacroBars macros={food.macros} shares={shares} />
+      <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-border pt-3 text-sm">
+        {density === null ? null : (
+          <div>
+            <dt className="text-xs text-muted">Proteína em 100 kcal</dt>
+            <dd className="font-semibold" data-testid="food-density">{decimal.format(density)} g</dd>
+          </div>
+        )}
+        {rank ? (
+          <div>
+            <dt className="text-xs text-muted">Em {food.category.toLocaleLowerCase('pt-BR')}</dt>
+            <dd className="font-semibold" data-testid="food-rank">{rank.place}º de {rank.of} em {macroNames[rank.macro].toLocaleLowerCase('pt-BR')}</dd>
+          </div>
+        ) : null}
+      </dl>
+    </>
+  );
+}
+
+function FoodCard({ food, rank }: { food: PublicFoodSummary; rank: FoodRank | null }) {
   const title = foodTitle(food);
   const other = foodOtherName(food);
   const gap = foodNameGap(food);
   return (
-    <Link href={`/alimentos/${encodeURIComponent(food.id)}`} className="public-surface-hover group flex flex-col rounded-2xl border border-border bg-card p-5 transition-colors hover:bg-elevated/40">
+    <Link href={`/alimentos/${encodeURIComponent(food.id)}`} data-design="food-card" className="public-surface-hover group flex flex-col rounded-2xl border border-border bg-card p-5 transition-colors hover:bg-elevated/40">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs text-muted">{food.category}</p>
@@ -191,11 +232,15 @@ function FoodCard({ food }: { food: PublicFoodSummary }) {
         <ArrowUpRight className="size-4 shrink-0 text-muted group-hover:text-primary" aria-hidden />
       </div>
       {food.macros ? (
-        <div className="mt-auto flex items-end gap-4 pt-4">
-          <PropArt prop={plateProp(food.macros, domainGuides.food.color)} className="h-24 shrink-0" />
-          <MacroFacts macros={food.macros} small />
+        <div className="mt-2 flex items-end justify-between gap-4">
+          <p className="leading-none">
+            <span className="public-display text-4xl" data-macro="calories">{decimal.format(food.macros.calories)}</span>
+            <span className="ml-1.5 text-sm text-muted">kcal em 100 g</span>
+          </p>
+          <PropArt prop={plateProp(food.macros, domainGuides.food.color)} className="-mt-4 h-20 shrink-0" />
         </div>
       ) : null}
+      <FoodReading food={food} rank={rank} />
       {gap ? <Badge variant="warning" className="mt-3 w-fit">nome em {gap} em falta</Badge> : null}
     </Link>
   );
@@ -218,12 +263,13 @@ function FoodTable({ list }: { list: PublicFoodSummary[] }) {
       ) : null}
       <div className="overflow-x-auto rounded-2xl border border-border">
         <table className="w-full min-w-[640px] text-left text-sm">
-          <caption className="sr-only">Alimentos publicados neste recorte</caption>
+          <caption className="sr-only">Alimentos publicados neste recorte, com valores para 100 g</caption>
           <thead className="bg-surface text-xs uppercase tracking-wider text-muted">
             <tr>
               <th scope="col" className="px-4 py-3 font-medium">Nome</th>
               <th scope="col" className="px-4 py-3 font-medium">Outro nome</th>
               <th scope="col" className="px-4 py-3 font-medium">Categoria</th>
+              {tableMacros.map(([key, label]) => <th key={key} scope="col" className="px-4 py-3 text-right font-medium">{label}</th>)}
             </tr>
           </thead>
           <tbody>
@@ -239,6 +285,7 @@ function FoodTable({ list }: { list: PublicFoodSummary[] }) {
                   </th>
                   <td className="px-4 py-3 text-muted">{foodOtherName(food) ?? '—'}</td>
                   <td className="px-4 py-3 text-muted">{food.category}</td>
+                  {tableMacros.map(([key]) => <td key={key} className="px-4 py-3 text-right font-mono">{food.macros ? decimal.format(food.macros[key]) : '—'}</td>)}
                 </tr>
               );
             })}
@@ -265,8 +312,14 @@ export async function NutritionFoodList({ params }: { params: FoodParams }) {
     <main className="mx-auto w-full max-w-7xl px-4 py-10 lg:px-8" data-design="public-nutrition">
       <p className="sr-only" data-testid="guide-kicker">Guia de alimentos</p>
       <OpeningFrame kind="food" title="alimentos" total={bank.length} guide={bank.some(({ macros }) => macros)} overlap={false}>
+        <FoodBoard
+          key={`${query.q}|${query.categoria}`}
+          rankings={rankings(plateFoods(list))}
+          color={domainGuides.food.color}
+        />
         <Market
-          stalls={stalls(list)}
+          compact
+          stalls={stalls(matched)}
           chosen={query.categoria}
           to={(categoria) => to({ categoria })}
         />
@@ -308,8 +361,9 @@ export async function NutritionFoodList({ params }: { params: FoodParams }) {
             <div className="flex flex-wrap items-center gap-3">
               <nav aria-label="Ordenar por" className="flex flex-wrap items-center gap-1.5">
                 <ArrowDownAZ className="size-4 text-muted" aria-hidden />
-                <Link href={to({ ordem: 'nome' })} className={chip(query.ordem === 'nome')} aria-current={query.ordem === 'nome' ? 'true' : undefined}>A–Z</Link>
-                <Link href={to({ ordem: 'categoria' })} className={chip(query.ordem === 'categoria')} aria-current={query.ordem === 'categoria' ? 'true' : undefined}>Categoria</Link>
+                {(Object.keys(foodSorts) as FoodSort[]).map((key) => (
+                  <Link key={key} href={to({ ordem: key })} className={chip(query.ordem === key)} aria-current={query.ordem === key ? 'true' : undefined}>{foodSorts[key]}</Link>
+                ))}
               </nav>
               <nav aria-label="Modo de exibição" className="flex gap-1">
                 <Link href={to({ vista: 'grade' })} className={chip(query.vista === 'grade')} aria-current={query.vista === 'grade' ? 'true' : undefined}><LayoutGrid className="size-3.5" aria-hidden />Grade</Link>
@@ -328,7 +382,9 @@ export async function NutritionFoodList({ params }: { params: FoodParams }) {
           {list.length > 0 && query.vista === 'tabela' ? <FoodTable list={list} /> : null}
           {list.length > 0 && query.vista === 'grade' ? (
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {list.map((food) => <FoodCard key={food.id} food={food} />)}
+              {list.map((food) => (
+                <FoodCard key={food.id} food={food} rank={bestRank(food, bank)} />
+              ))}
             </div>
           ) : null}
         </section>

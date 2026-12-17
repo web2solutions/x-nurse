@@ -1,6 +1,10 @@
 import { foodCategories, type PublicFoodSummary } from '@x-nurse/contracts';
 
-export type FoodSort = 'nome' | 'categoria';
+export type FoodSort = 'nome' | 'categoria' | 'proteina' | 'leveza';
+
+export const foodSorts: Record<FoodSort, string> = {
+  nome: 'A–Z', categoria: 'Categoria', proteina: 'Mais proteína', leveza: 'Menos kcal',
+};
 export type FoodView = 'grade' | 'tabela';
 
 export type FoodQuery = {
@@ -25,7 +29,7 @@ export function readFoodQuery(params: FoodParams): FoodQuery {
   return {
     q: first(params.q),
     categoria: knownCategories.has(categoria) ? categoria : '',
-    ordem: ordem === 'categoria' ? 'categoria' : 'nome',
+    ordem: Object.hasOwn(foodSorts, ordem) ? ordem as FoodSort : 'nome',
     vista: first(params.vista) === 'tabela' ? 'tabela' : 'grade',
   };
 }
@@ -60,6 +64,15 @@ export function foodNameGap(food: PublicFoodSummary): 'português' | 'inglês' |
   return null;
 }
 
+/** Foods without the four values go last: their place is unknown, not zero. */
+const byMacros = (ordem: FoodSort, left: PublicFoodSummary, right: PublicFoodSummary): number => {
+  if (ordem !== 'proteina' && ordem !== 'leveza') return 0;
+  if (!left.macros || !right.macros) return Number(!left.macros) - Number(!right.macros);
+  return ordem === 'proteina'
+    ? right.macros.protein - left.macros.protein
+    : left.macros.calories - right.macros.calories;
+};
+
 /**
  * Category and order only. Text search stays on the API so an alias match is not dropped
  * when the public names do not contain the query.
@@ -76,6 +89,7 @@ export function narrowFoods(
         const byCategory = left.category.localeCompare(right.category, 'pt');
         if (byCategory !== 0) return byCategory;
       }
-      return foodTitle(left).localeCompare(foodTitle(right), 'pt');
+      return byMacros(query.ordem, left, right)
+        || foodTitle(left).localeCompare(foodTitle(right), 'pt');
     });
 }

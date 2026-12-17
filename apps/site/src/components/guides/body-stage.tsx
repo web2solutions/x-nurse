@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { cn } from '@x-nurse/ui';
 import { DomainStage, PropArt, type SceneSpec } from '@x-nurse/ui/scenes';
-import type { Muscle } from '@x-nurse/ui/scene-layout';
 import { muscleLabel, partId, type BodyPart } from '../../lib/training-scenes';
 
 /**
@@ -17,11 +16,13 @@ export function BodyStage({
 }: {
   parts: BodyPart[]; color: string; jump?: boolean; className: string;
 }) {
-  const groups = parts.flatMap(({ muscle, ...part }) => (muscle ? [{ ...part, muscle }] : []));
-  const names = groups.map(({ muscle }) => muscle).join(',');
+  const groups = useMemo(
+    () => parts.flatMap(({ muscle, ...part }) => (muscle ? [{ ...part, muscle }] : [])),
+    [parts],
+  );
   const spec = useMemo<SceneSpec>(
-    () => ({ kind: 'body', color, muscles: names.split(',') as Muscle[] }),
-    [color, names],
+    () => ({ kind: 'body', color, muscles: groups.map(({ muscle }) => muscle) }),
+    [color, groups],
   );
   // The guide opens with the fullest group lit; the list opens on the whole body.
   const [at, setAt] = useState<number | null>(() => (jump ? null : groups.reduce(

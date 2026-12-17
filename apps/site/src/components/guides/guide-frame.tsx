@@ -50,13 +50,15 @@ export function GuideFrame({
 
 /** The frame that opens a list: the color of its domain, its count, and its scene (005/FR-029). */
 export function OpeningFrame({
-  kind, title, total, guide = true, overlap = true, children,
+  kind, title, total, guide = true, overlap = true, tools = null, children,
 }: {
   kind: DomainKind; title: string; total: number;
   /** False while the guide of the domain has nothing to show. */
   guide?: boolean;
   /** The title sits over the empty top of a 3D scene. */
   overlap?: boolean;
+  /** The filters of the scene, below the title. */
+  tools?: ReactNode;
   children: ReactNode;
 }) {
   const { color, slug } = domainGuides[kind];
@@ -69,24 +71,43 @@ export function OpeningFrame({
       <header className={cn('pointer-events-none relative z-10 flex flex-wrap items-start justify-between gap-4 p-6 sm:p-8', children && overlap && 'sm:-mb-32')}>
         <h1 className="public-display text-4xl sm:text-6xl"><span className="text-[var(--domain)]">{total}</span> {title}</h1>
         {guide ? <Link href={`/guia/${slug}`} className="pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--domain)] px-5 text-sm font-semibold hover:bg-[color-mix(in_srgb,var(--domain)_18%,transparent)]">Abrir o guia<ArrowRight className="size-4" aria-hidden /></Link> : null}
+        {tools ? <div className="pointer-events-auto basis-full">{tools}</div> : null}
       </header>
       {children}
     </section>
   );
 }
 
-/** The frame of the scene that opens an item page (005/FR-030). */
+/**
+ * The hero of an item page: its name and its scene in one block (005/FR-030). A wide scene takes
+ * the full width below the name.
+ */
+export function SheetHero({
+  kind, scene, wide = false, below, children,
+}: {
+  kind: DomainKind; scene: ReactNode; wide?: boolean; below?: ReactNode; children: ReactNode;
+}) {
+  return (
+    <header
+      style={{
+        '--domain': domainGuides[kind].color,
+        background: 'radial-gradient(60% 90% at 78% 30%, color-mix(in srgb, var(--domain) 20%, transparent), transparent), linear-gradient(150deg, color-mix(in srgb, var(--domain) 9%, var(--color-card)), var(--color-surface))',
+      } as CSSProperties}
+      className="public-hero overflow-clip p-6 sm:p-8"
+      data-sheet-hero={kind}
+    >
+      <div className={cn('relative z-10 grid gap-6', !wide && 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-center')}>
+        <div className="min-w-0">{children}</div>
+        {scene}
+      </div>
+      {below ? <div className="relative z-10 mt-8 border-t border-border pt-8">{below}</div> : null}
+    </header>
+  );
+}
+
+/** The scene of an item, inside its hero (005/FR-030). */
 export function SheetFrame({ kind, label, children }: {
   kind: DomainKind; label: string; children: ReactNode;
 }) {
-  return (
-    <section
-      aria-label={label}
-      style={{ '--domain': domainGuides[kind].color } as CSSProperties}
-      className="mb-6 rounded-3xl border border-[color-mix(in_srgb,var(--domain)_35%,var(--color-border))] bg-[radial-gradient(60%_80%_at_50%_30%,color-mix(in_srgb,var(--domain)_18%,transparent),transparent)] pb-5"
-      data-sheet-opening={kind}
-    >
-      {children}
-    </section>
-  );
+  return <section aria-label={label} className="min-w-0" data-sheet-opening={kind}>{children}</section>;
 }

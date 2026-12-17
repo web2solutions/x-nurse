@@ -60,6 +60,7 @@ describe('C1–C8: public catalog query', () => {
       status: '',
       sequencia: true,
       objetivo: '',
+      faixa: '',
       ordem: 'massa',
       vista: 'tabela',
     });

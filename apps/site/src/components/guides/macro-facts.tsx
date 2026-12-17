@@ -1,6 +1,7 @@
 import type { FoodMacros } from '@x-nurse/contracts';
 import { cn } from '@x-nurse/ui';
 import { macroColors } from '@x-nurse/ui/scene-layout';
+import type { Macro } from '../../lib/food-reading';
 
 const figure = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
 
@@ -18,6 +19,28 @@ export function MacroFacts({ macros, small = false }: { macros: FoodMacros; smal
         <div key={key} className="flex flex-col-reverse">
           <dt className="text-xs text-muted">{label}</dt>
           <dd className={cn('public-display leading-none', small ? 'text-lg' : 'text-2xl sm:text-4xl')} style={{ color: macroColors[key] }} data-macro={key}>{figure.format(macros[key])} g</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** The grams of each macronutrient in 100 g as a bar, and its part of the energy. */
+export function MacroBars({ macros, shares }: {
+  macros: FoodMacros; shares: Record<Macro, number> | null;
+}) {
+  return (
+    <dl className="mt-4 space-y-2.5">
+      {names.map(([key, label]) => (
+        <div key={key}>
+          <div className="flex items-baseline justify-between gap-2 text-sm">
+            <dt>{label}</dt>
+            <dd className="flex items-baseline gap-2">
+              <span className="font-semibold" style={{ color: macroColors[key] }} data-macro={key}>{figure.format(macros[key])} g</span>
+              {shares ? <span className="w-24 text-right text-xs text-muted">{shares[key]}% da energia</span> : null}
+            </dd>
+          </div>
+          <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-border" aria-hidden><span className="block h-full rounded-full" style={{ width: `${Math.min(100, macros[key])}%`, backgroundColor: macroColors[key] }} /></div>
         </div>
       ))}
     </dl>

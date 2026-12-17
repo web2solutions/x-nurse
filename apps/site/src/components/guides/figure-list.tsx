@@ -1,25 +1,27 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowRight } from 'lucide-react';
 import {
   DomainStage, PropRow, type Prop, type SceneSpec,
 } from '@x-nurse/ui/scenes';
+import { ItemPanel, type PanelItem } from './item-panel';
 import { StageStep } from './stage-step';
 
-export type FigureEntry = { href: string; name: string; note: string; prop: Prop };
+export type FigureEntry = PanelItem & { prop: Prop };
 
 /** The opening of a list: one object for each result, and the chosen one opens (005/FR-029). */
 export function FigureList({
-  entries, layout, label, hint,
+  entries, layout, label, hint, scope, about = 'Dois cliques abrem',
 }: {
   entries: FigureEntry[];
   /** A turntable always has one in front; a wall starts with none chosen. */
   layout: 'domains' | 'wall';
   label: string;
   hint: string;
+  /** The comparison the chosen item can join; absent when the list has none. */
+  scope?: string;
+  about?: string;
 }) {
   const router = useRouter();
   const first = layout === 'domains' ? 0 : null;
@@ -46,21 +48,14 @@ export function FigureList({
         className="h-[min(64svh,38rem)] min-h-96"
         poster={<PropRow props={figures} selected={at} />}
       />
-      <div className="mx-auto max-w-lg px-4 pb-6">
+      <div className="mx-auto max-w-3xl px-4 pb-6">
         <StageStep at={at} count={entries.length} previous="Item anterior" next="Próximo item" onStep={pick}>
-          <p className="min-h-14 text-center leading-tight">
-            {shown ? (
-              <>
-                <Link href={shown.href} className="public-display inline-flex items-center gap-2 text-xl hover:text-[var(--domain)]">{shown.name}<ArrowRight className="size-5 shrink-0 text-[var(--domain)]" aria-hidden /></Link>
-                <span className="block text-sm text-muted">{shown.note}</span>
-              </>
-            ) : (
-              <>
-                <span className="public-display block text-xl">{hint}</span>
-                <span className="text-sm text-muted">Dois cliques abrem</span>
-              </>
-            )}
-          </p>
+          {shown ? <ItemPanel item={shown} scope={scope} /> : (
+            <p className="min-h-14 text-center leading-tight">
+              <span className="public-display block text-xl">{hint}</span>
+              <span className="text-sm text-muted">{about}</span>
+            </p>
+          )}
         </StageStep>
       </div>
     </div>

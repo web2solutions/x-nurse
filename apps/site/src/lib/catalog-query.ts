@@ -16,6 +16,8 @@ export type CatalogQuery = {
   sequencia: boolean;
   /** An objective the published scores of the item reach (005/FR-029); empty for all. */
   objetivo: ObjectiveKey | '';
+  /** A band of the list scene (005/AC-029.4); empty for all. */
+  faixa: string;
   ordem: SortKey;
   vista: 'grade' | 'tabela';
 };
@@ -84,6 +86,7 @@ export function readQuery(params: CatalogParams): CatalogQuery {
     status: first(params.status),
     sequencia: first(params.sequencia) === '1',
     objetivo: isObjective(objetivo) ? objetivo : '',
+    faixa: first(params.faixa),
     ordem: isSort(ordem) ? ordem : 'nome',
     vista: first(params.vista) === 'tabela' ? 'tabela' : 'grade',
   };
@@ -104,6 +107,7 @@ export function queryHref(
   if (next.status) params.set('status', next.status);
   if (next.sequencia) params.set('sequencia', '1');
   if (next.objetivo) params.set('objetivo', next.objetivo);
+  if (next.faixa) params.set('faixa', next.faixa);
   if (next.ordem !== 'nome') params.set('ordem', next.ordem);
   if (next.vista !== 'grade') params.set('vista', next.vista);
   const search = params.toString();

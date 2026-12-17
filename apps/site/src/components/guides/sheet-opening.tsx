@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
-import { PropArt } from '@x-nurse/ui/scenes';
 import { readableChain } from '@x-nurse/ui/residues';
 import { catalog, type Product } from '../../lib/catalog';
 import { routeLabel } from '../../lib/catalog-query';
@@ -10,6 +9,7 @@ import { domainGuides, hasWorld } from '../../lib/domain-guides';
 import { scoresOf } from '../../lib/objectives';
 import { ChainViewer } from './chain-viewer';
 import { SheetFrame } from './guide-frame';
+import { PropStage } from './prop-stage';
 import { TimeStage } from './time-stage';
 
 const Frame = ({ product, label, children }: {
@@ -30,9 +30,9 @@ function JarSheet({ product }: { product: Product }) {
   if (!scores.length && !facts.length) return null;
   return (
     <Frame product={product} label="Resumo do suplemento">
-      <div className="grid items-center gap-6 p-6 sm:grid-cols-[14rem_minmax(0,1fr)] sm:p-8">
-        <PropArt prop={{ kind: 'jar', color: domainGuides.supplement.color, pills: perDay }} className="mx-auto h-56" />
-        <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid items-center gap-6 sm:grid-cols-2">
+        <PropStage prop={{ kind: 'jar', color: domainGuides.supplement.color, pills: perDay }} label="Pote do suplemento em 3D" className="h-64 sm:h-80" />
+        <div className="grid gap-6">
           <dl className="space-y-3">
             {facts.map(([name, value]) => (
               <div key={name}>
@@ -68,8 +68,8 @@ async function DrawerSheet({ product }: { product: Product }) {
     .filter(({ memberSlugs }) => memberSlugs.includes(product.slug));
   return (
     <Frame product={product} label="Gaveta do insumo">
-      <div className="grid items-center gap-6 p-6 sm:grid-cols-[16rem_minmax(0,1fr)] sm:p-8">
-        <PropArt prop={{ kind: 'drawer', color: domainGuides.supply.color, label: product.name }} className="mx-auto h-56" />
+      <div className="grid items-center gap-6 sm:grid-cols-2">
+        <PropStage prop={{ kind: 'drawer', color: domainGuides.supply.color, label: product.name }} label="Gaveta do insumo em 3D" className="h-64 sm:h-80" />
         <div>
           <p className="public-display text-2xl sm:text-3xl">{stacks.length ? `Entra em ${stacks.length} ${stacks.length === 1 ? 'stack' : 'stacks'}` : product.profile.productClass}</p>
           <ul className="mt-4 flex flex-wrap gap-2">

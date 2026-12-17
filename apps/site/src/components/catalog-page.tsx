@@ -20,6 +20,7 @@ import { ProductCard, gradeVariant } from './product-card';
 import { CatalogMap } from './UI/catalog-map';
 import { CompareToggle, CompareTray } from './compare-tray';
 import { CatalogHero } from './catalog-art';
+import { bandsOf, inBand } from '../lib/list-bands';
 import { hasWorld } from '../lib/domain-guides';
 import { CatalogOpening } from './guides/catalog-opening';
 
@@ -170,7 +171,10 @@ export async function CatalogPage({ type, params }: { type: ProductType; params:
   const selected = categories.find((c) => c.slug === query.categoria);
   // 005/FR-008: the pairs the backoffice curated for the selected category, up to six.
   const pairs = selected ? await suggestedPairs(selected.slug) : [];
-  const list = applyQuery(products, query, selected?.id ?? null, (p) => localText(p.texts, 'summary'));
+  // The bands are read from the whole list, so a band keeps its meaning under any other filter.
+  const bands = bandsOf(products);
+  const band = bands.find(({ key }) => key === query.faixa)?.key ?? '';
+  const list = applyQuery(band ? inBand(products, band) : products, query, selected?.id ?? null, (p) => localText(p.texts, 'summary'));
   const counts = new Map<string, number>();
   products.forEach((p) => {
     if (!p.categoryId) return;
@@ -180,7 +184,7 @@ export async function CatalogPage({ type, params }: { type: ProductType; params:
   const facets = facetsOf(products);
   const to = (change: Partial<CatalogQuery>) => queryHref(base, query, change);
   const filtered = Boolean(query.q || selected || query.via || query.evidencia
-    || query.status || query.sequencia || query.objetivo);
+    || query.status || query.sequencia || query.objetivo || band);
   const tiles: Array<[string, number]> = [
     ['Categorias', shown.length],
     ['Evidência A ou B', products.filter((p) => ['A', 'B'].includes(p.facts.evidenceGrade ?? '')).length],
@@ -198,6 +202,9 @@ export async function CatalogPage({ type, params }: { type: ProductType; params:
           list={list}
           objective={query.objetivo}
           objectiveHref={(objetivo) => to({ objetivo })}
+          bands={bands}
+          band={band}
+          bandHref={(faixa) => to({ faixa })}
         />
       ) : (
         <>
@@ -266,6 +273,7 @@ export async function CatalogPage({ type, params }: { type: ProductType; params:
               query[key] ? <input key={key} type="hidden" name={key} value={query[key]} /> : null
             ))}
             {query.sequencia ? <input type="hidden" name="sequencia" value="1" /> : null}
+            {band ? <input type="hidden" name="faixa" value={band} /> : null}
             {query.objetivo ? <input type="hidden" name="objetivo" value={query.objetivo} /> : null}
             {query.ordem !== 'nome' ? <input type="hidden" name="ordem" value={query.ordem} /> : null}
             {query.vista !== 'grade' ? <input type="hidden" name="vista" value={query.vista} /> : null}
