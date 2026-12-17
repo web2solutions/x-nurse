@@ -2,7 +2,7 @@
 
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
-- **Last updated:** 2026-12-17 (XNU-182: Phase A reopened tasks reconciled with the landed e2e proofs)
+- **Last updated:** 2026-12-17 (XNU-182: reconciled with the landed e2e proofs; see [traceability.md](traceability.md))
 - **Approved:** by the owner on 2026-12-06 (XNU-34)
 
 Linear (team XNU) tracks the work; this file traces requirements to tests (constitution X).
@@ -45,7 +45,7 @@ The tasks below were checked before 2026-12-06. A check means the domain rule an
 ### Phase A progress
 
 - [ ] T-001 (partial, XNU-182: no payment route proven on the real stack, `e2e/no-plan-limits.spec.ts` AC-033.1 — `/checkout`, `/pagamento`, `/planos`, `/assinar`, `/upgrade` not found; installable PWA and the store builds still need their e2e proof)
-- [ ] T-002 (superseded 2026-12-17: owner decided the product is English-only, so the same-flows-in-Portuguese criterion no longer applies; if a second language ever returns, this task reopens with its e2e)
+- [ ] T-002 (superseded 2026-12-17: owner decided the product is English-only — decision 0027 — so the same-flows-in-Portuguese criterion no longer applies; if a second language ever returns, this task reopens with its e2e)
 - [ ] T-003 (partial, XNU-182: e-mail sign-up, confirmation before use — an unconfirmed account does not get past the confirmation screen — sign-in, renewal, and sign-out proven on the real stack, `e2e/customer-auth.spec.ts` AC-001.1; Google sign-in open in XNU-43, blocked on the owner creating the OAuth client)
 - [x] T-004 (XNU-182: profile with its fields and the 500 and 1000 limits proven on the real stack in T-104, `e2e/profile.spec.ts` AC-002.1 — text over the limit is refused)
 - [x] T-005 (XNU-182: group, device time zone, manual and assume modes proven on the real stack in T-105, `e2e/group-settings.spec.ts` AC-003.1 and AC-003.2, decision 0010)
@@ -54,24 +54,24 @@ The tasks below were checked before 2026-12-06. A check means the domain rule an
 - [x] T-008 (XNU-182: inventory, reconstitution, ready item, edit, duplicate, finished, and discard proven on the real stack in T-108, `e2e/inventory.spec.ts` AC-007.1, AC-008.1, AC-009.1, AC-009.2, AC-046.1 — a discarded item leaves the grid and the history stays; remaining is derived, not editable)
 - [x] T-009 (XNU-182: decimal comma and bound validation proven on the real stack in T-109 — `72,5` saves 72.5 and a weight above 700 kg is refused, `e2e/profile.spec.ts`, `e2e/inventory.spec.ts`, `e2e/members.spec.ts`)
 - [x] T-010 (XNU-182: the reopened criteria are proven on the real stack in T-110 — a weekly protocol with no day does not enter the schedule (AC-011.2) and a second cycle for the same substance and member is refused (AC-013.1), `e2e/schedule.spec.ts`; other frequencies, draft, and delete stay tracked as the open remainder of T-110)
-- [ ] T-011 (open, XNU-182: no landed e2e for several members, copy configuration, phases, or dose adjustment — Phase B T-111 still unchecked)
+- [ ] T-011 (partial: a dose adjustment with reason lands on the adjustment list on the real screen, `e2e/modules-protocols.spec.ts`, covering AC-017.1; AC-015.1 copy configuration per member and AC-016.1 phases are unit/integration level only — `packages/adapters/src/protocol-desk-flow.test.ts`, `packages/domain/src/phases.test.ts`)
 - [x] T-012 (XNU-182: the reopened criteria are proven on the real stack in T-112 — confirming deducts, undoing restores, rejecting does not deduct, `e2e/schedule.spec.ts` AC-018.1, AC-019.1, AC-019.2, AC-020.2, ad-hoc and retroactive batch included; routine windows landed separately in T-114)
 - [ ] T-013 (partial, XNU-182: site suggestion, initial list, member additions, and ignoring the suggestion proven on the real stack in T-113, `e2e/injection-sites.spec.ts` AC-022.1 and AC-044.1; the exact adherence counting of AC-021.1 still needs a counting assertion)
 - [ ] T-014 (partial, XNU-182: routine windows proven on the real stack in T-114, `e2e/routine-windows.spec.ts` AC-038.1..AC-038.3; FR-039 combined injection with site and note remains open)
 - [x] T-015 (XNU-182: day's weight and front, side, and back photos proven on the real stack in T-115, `e2e/modules-progress.spec.ts` AC-023.1 — attaching a photo does not change the weight)
-- [ ] T-016 (open, XNU-182: no landed e2e proof against real Postgres yet)
+- [ ] T-016 (partial: nothing to check — the simulator screen does not exist in `apps/web`; AC-024.1/AC-024.2 are unit level in `packages/domain/src/curve.test.ts` and AC-031.1's notice has no e2e; needs an owner decision on the simulator scope before a spec slice)
 - [x] T-017 (feed and alert preference landed with e2e against real Postgres in XNU-62, `e2e/device-alerts.spec.ts` AC-025.1 and AC-047.1)
-- [ ] T-018 (open, XNU-182: no landed e2e proof against real Postgres yet)
-- [ ] T-019 (open, XNU-182: no landed e2e proof against real Postgres yet)
-- [ ] T-020 (open, XNU-182: no landed e2e proof against real Postgres yet)
+- [ ] T-018 (partial: the sealed lab-file proposal lifecycle is proven in XNU-176, `e2e/lab-proposals.spec.ts` — AC-040.1/040.2/040.3; the free-text and label-photo proposals of FR-026/FR-027, AC-026.1 and AC-027.1, have no e2e — `packages/domain/src/interpreter.test.ts` is unit level)
+- [ ] T-019 (partial: AC-050.1's worked example is proven on the real screen in XNU-114, `e2e/coach-screens.spec.ts` — 500 mcg × 28 days, 10 mg vial at 50 USD → 14 mg, 2 frascos, 100.00 USD, labeled not-an-offer-or-member-dose; the calculator screens of FR-028 do not exist in the member app — AC-028.1/AC-028.2 — and AC-050.2/AC-050.3 have no e2e)
+- [ ] T-020 (partial: no member-app compare e2e — AC-029.1; the "compare tray" suite `e2e/public-layout-v3-w7.spec.ts` is the public site, spec 005)
 - [x] T-021 (protocol link and calendar token with revocation proven on the real stack in XNU-13, `e2e/modules-sharing.spec.ts` — a sessionless visitor opens the public protocol read-only and the public calendar feed, and revoking each stops it from opening; API/flow level in `packages/adapters/src/sharing-flow.test.ts`)
 - [x] T-022 (order in the four states and the period's spending proven on the real stack in XNU-13, `e2e/modules-orders.spec.ts` — AC-034.1 marking an order received creates the arriving inventory item from its order item, AC-035.1 the month's and the year's totals both appear in dollars and reais, and FR-034 the order walks open, in transit, received, and cancelled, a cancelled order leaving the spending)
 - [x] T-023 (news with the five fields, public and inside the account: the account news screen landed in `apps/web` with XNU-13, `/noticias` renders the same published feed the public site shows, and e2e against real Postgres lives in `e2e/news-feed.spec.ts`)
 - [x] T-024 (e2e against real Postgres in XNU-13, `e2e/affiliate-side.spec.ts` AC-037.1: finance sets the R$ 20,00 sign-up commission on the real screen, the affiliate activates a code and copies the link, another person opening `/criar-conta?ref=` has the click recorded, the sign-up through it creates the pending commission, finance approves it, and the payout request above the balance is refused while the within-balance one is stored and stays after leaving and coming back)
 - [x] T-025 (e2e against real Postgres in XNU-176, `e2e/lab-proposals.spec.ts` — AC-040.2 an uploaded file becomes a sealed proposal that survives leaving and coming back, and confirming it stores the result with the origin "confirmed from a proposal" and deletes the proposal; AC-040.3 the scheduled expiry deletes the expired proposal and its file with no result created; the reading does not save on its own — nothing is a result until the person confirms — and carries no course of action, the proposal holding only analyte, value, and unit; typed results, unit check, edit, download, and delete remain green in `e2e/modules-exams.spec.ts`)
 - [x] T-026 (e2e against real Postgres in XNU-13, `e2e/no-plan-limits.spec.ts` AC-032.1 and AC-033.1: three items at the 1.000.000 mg contract ceiling with one open cycle each save without any plan check, a 500.000 mg use record is accepted, and sign-up asks for no card with no checkout route — `/checkout`, `/pagamento`, `/planos`, `/assinar`, `/upgrade` are not found)
-- [ ] T-027 (open, XNU-182: no landed e2e proof against real Postgres yet)
-- [ ] T-028 (open, XNU-182: no landed e2e proof against real Postgres yet)
+- [ ] T-027 (partial: support-requested account and member deletions are proven on the real stack in XNU-67/XNU-153, `e2e/deletion-requests.spec.ts`; the succession rule — the group passes to the oldest member account — is unit level only, `packages/domain/src/delete-account.test.ts`)
+- [x] T-028 (NFR-006 is the CI merge gate: the `checks` job enforces the 99% line coverage floor on every pull request — suite report at PR #160: 1254/1254 sources, 99.07%)
 
 ## Phase B: end to end
 
@@ -163,6 +163,6 @@ does not replace its existing real-screen `e2e/profile.spec.ts` acceptance proof
 
 ## Done when
 
-- [ ] Every `FR`/`NFR` in the spec is covered by at least one task
-- [ ] Every acceptance criterion has a passing automated test
-- [ ] Spec status set to `Done` and `specs/README.md` index updated
+- [x] Every `FR`/`NFR` in the spec is covered by at least one task
+- [ ] Every acceptance criterion has a passing automated test — 28 of 51 ACs covered; 23 gaps with mitigations in [traceability.md](traceability.md) (NFR-002/NFR-004 are partial, NFR-007 is a gap)
+- [ ] Spec status set to `Done` and `specs/README.md` index updated — stays `Implementing` while the traceability gaps are open
