@@ -13,6 +13,7 @@ const dailyDose = async (page: Page, productName: string) => {
   await page.getByLabel('Forma').selectOption('liquid');
   await page.getByLabel('Concentração (mg/ml)').fill('2,5');
   await page.getByLabel('Volume (ml)').fill('4');
+  await page.getByLabel('Protocolo').selectOption('ad-hoc');
   await page.getByRole('button', { name: 'Salvar item' }).click();
   const item = page.getByTestId('inventory-row').filter({ hasText: productName });
   await item.getByRole('button', { name: 'Abrir' }).click();

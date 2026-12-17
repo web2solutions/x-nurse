@@ -26,6 +26,7 @@ test('AC-003.1 AC-003.2 manual keeps an earlier dose pending, assume takes it an
   await page.getByLabel('Forma').selectOption('liquid');
   await page.getByLabel('Concentração (mg/ml)').fill('2,5');
   await page.getByLabel('Volume (ml)').fill('4');
+  await page.getByLabel('Protocolo').selectOption('ad-hoc');
   await page.getByRole('button', { name: 'Salvar item' }).click();
   const item = page.getByTestId('inventory-row').filter({ hasText: product.name });
   await item.getByRole('button', { name: 'Abrir' }).click();

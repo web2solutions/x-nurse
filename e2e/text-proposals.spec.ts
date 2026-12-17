@@ -42,6 +42,7 @@ const addLiquid = async (page: Page, productName: string, batch: string) => {
   await page.getByLabel('Concentração (mg/ml)').fill('2,5');
   await page.getByLabel('Volume (ml)').fill('4');
   await page.getByLabel('Lote').fill(batch);
+  await page.getByLabel('Protocolo').selectOption('ad-hoc');
   await page.getByRole('button', { name: 'Salvar item' }).click();
 };
 

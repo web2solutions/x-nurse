@@ -19,6 +19,7 @@ test('AC-044.1 adding a site in the app makes the rotation suggest it', async ({
   await page.getByLabel('Produto').selectOption({ label: product.name });
   await page.getByLabel('Quantidade total (mg)').fill('10');
   await page.getByLabel('Lote').fill('L-175');
+  await page.getByLabel('Protocolo').selectOption('ad-hoc');
   await page.getByRole('button', { name: 'Salvar item' }).click();
   await expect(page.getByRole('status')).toHaveText('Item adicionado ao estoque.');
 
@@ -89,6 +90,7 @@ test('AC-022.1 a confirmation may ignore the suggestion without a site', async (
   await page.getByLabel('Produto').selectOption({ label: product.name });
   await page.getByLabel('Quantidade total (mg)').fill('10');
   await page.getByLabel('Lote').fill('L-175b');
+  await page.getByLabel('Protocolo').selectOption('ad-hoc');
   await page.getByRole('button', { name: 'Salvar item' }).click();
   await expect(page.getByRole('status')).toHaveText('Item adicionado ao estoque.');
 

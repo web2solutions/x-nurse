@@ -30,6 +30,7 @@ test('new protocol explains the missing in-use item until one exists (XNU-102)',
   await page.getByLabel('Quantidade total (mg)').fill('10');
   await page.getByLabel('Precisa reconstituir').uncheck();
   await page.getByLabel('Lote').fill('P-1');
+  await page.getByLabel('Protocolo').selectOption('ad-hoc');
   await page.getByRole('button', { name: 'Salvar item' }).click();
   await expect(page.getByRole('status')).toHaveText('Item adicionado ao estoque.');
 
