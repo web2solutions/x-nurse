@@ -128,6 +128,8 @@ export {
   editProtocolDetailSchema,
   editProtocolSchema,
   newProtocolSchema,
+  proposalSchema,
+  proposeProtocolSchema,
   protocolListSchema,
   protocolSchema,
   routineWindowSchema,
@@ -138,7 +140,7 @@ export {
   windowsListSchema,
 } from './schedule';
 export type {
-  Adherence, Adjustment, AdjustmentReason, Dose, EditProtocol, NewProtocol, Protocol,
+  Adherence, Adjustment, AdjustmentReason, Dose, EditProtocol, NewProtocol, Proposal, Protocol,
   ProtocolDetail, RoutineWindow, SaveWindows, Today,
 } from './schedule';
 export {

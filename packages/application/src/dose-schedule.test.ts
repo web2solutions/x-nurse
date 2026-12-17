@@ -101,4 +101,69 @@ describe('dose schedule protocol branches (XNU-175)', () => {
     const answer = await dose.recordBatch(customer, { itemId: open.itemId, amountsMg: [1, 1] });
     expect(answer).toEqual({ status: 'refused', code: 'amount_over_remaining' });
   });
+
+  it('records the confirmed reason as the first adjustment of a proposed protocol (AC-026.1)', async () => {
+    const inserted: Array<Record<string, unknown>> = [];
+    const dose = schedule({
+      insertProtocol: () => Promise.resolve('created'),
+      insertAdjustment: (_group: string, row: Record<string, unknown>) => {
+        inserted.push(row);
+        return Promise.resolve();
+      },
+      groupTimeZone: () => Promise.resolve(null),
+      plan: () => Promise.resolve(),
+    }, {
+      item: () => Promise.resolve({
+        id: open.itemId,
+        state: 'in_use',
+        productId: open.productId,
+        productName: open.name,
+        expiresOn: null,
+      }),
+    });
+    const answer = await dose.create(customer, {
+      itemId: open.itemId,
+      doseMg: 0.5,
+      frequency: 'daily',
+      times: ['08:00'],
+      reason: 'titration_up',
+      reasonNote: 'started from the free-text proposal',
+    });
+    expect(answer.status).toBe('ok');
+    expect(inserted).toEqual([{
+      id: '00000000-0000-4000-8000-0000000000c9',
+      protocolId: '00000000-0000-4000-8000-0000000000c9',
+      previousDoseMg: null,
+      newDoseMg: 0.5,
+      previousFrequency: null,
+      newFrequency: 'daily',
+      reason: 'titration_up',
+      note: 'started from the free-text proposal',
+      effectiveOn: '2026-12-08',
+    }]);
+  });
+
+  it('stays silent when the create carries no reason (plain form path)', async () => {
+    const dose = schedule({
+      insertProtocol: () => Promise.resolve('created'),
+      insertAdjustment: () => Promise.reject(new Error('must not record')),
+      groupTimeZone: () => Promise.resolve(null),
+      plan: () => Promise.resolve(),
+    }, {
+      item: () => Promise.resolve({
+        id: open.itemId,
+        state: 'in_use',
+        productId: open.productId,
+        productName: open.name,
+        expiresOn: null,
+      }),
+    });
+    const answer = await dose.create(customer, {
+      itemId: open.itemId,
+      doseMg: 0.5,
+      frequency: 'daily',
+      times: ['08:00'],
+    });
+    expect(answer.status).toBe('ok');
+  });
 });

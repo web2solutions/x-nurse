@@ -1,12 +1,12 @@
 import { createHash } from 'node:crypto';
 import type {
   DeskResult, DoseSchedule, IdempotencyDeps, InjectionSiteRefused, InjectionSites, ProtocolDesk,
-  RoutineWindowRecord, RoutineWindows, ScheduleResult, WindowsResult,
+  ProtocolProposals, RoutineWindowRecord, RoutineWindows, ScheduleResult, WindowsResult,
 } from '@x-nurse/application';
 import { idempotencyHeader, runOnce } from '@x-nurse/application';
 import {
   batchSchema, confirmDoseSchema, editDoseSchema, editProtocolDetailSchema, editProtocolSchema,
-  newProtocolSchema, saveWindowsSchema,
+  newProtocolSchema, proposeProtocolSchema, saveWindowsSchema,
 } from '@x-nurse/contracts';
 import CustomerGate from './customer-gate';
 import type { ApiRequest, ApiResponse } from './router';
@@ -32,6 +32,8 @@ export default class ScheduleController {
 
   readonly #desk: ProtocolDesk;
 
+  readonly #proposals: ProtocolProposals;
+
   readonly #windows: RoutineWindows;
 
   readonly #gate: CustomerGate;
@@ -42,6 +44,7 @@ export default class ScheduleController {
     schedule: DoseSchedule,
     sites: InjectionSites,
     desk: ProtocolDesk,
+    proposals: ProtocolProposals,
     windows: RoutineWindows,
     gate: CustomerGate,
     idempotency: IdempotencyDeps | null = null,
@@ -49,6 +52,7 @@ export default class ScheduleController {
     this.#schedule = schedule;
     this.#sites = sites;
     this.#desk = desk;
+    this.#proposals = proposals;
     this.#windows = windows;
     this.#gate = gate;
     this.#idempotency = idempotency;
@@ -67,6 +71,20 @@ export default class ScheduleController {
         return fail(400, 'validation_failed', CustomerGate.fields(input.error.issues));
       }
       return ScheduleController.#answer(await this.#schedule.create(customer, input.data), 201);
+    });
+  }
+
+  /**
+   * 001/FR-026, NFR-004 (XNU-192): proposes protocol fields from free text, parsed in our
+   * own process. Saves nothing — the confirmation endpoint is the first write.
+   */
+  propose(request: ApiRequest): Promise<ApiResponse> {
+    return this.#gate.run(request, async () => {
+      const input = proposeProtocolSchema.safeParse(request.body);
+      if (!input.success) {
+        return fail(400, 'validation_failed', CustomerGate.fields(input.error.issues));
+      }
+      return { status: 200, body: { proposal: this.#proposals.propose(input.data.text) } };
     });
   }
 

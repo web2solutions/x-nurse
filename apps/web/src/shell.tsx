@@ -18,6 +18,7 @@ const main: NavItem[] = [
   { href: '/estoque', label: 'Estoque', icon: <Package /> },
   { href: '/treinos', label: 'Treinos', icon: <Dumbbell /> },
   { href: '/protocolos', label: 'Protocolos', icon: <ClipboardList /> },
+  { href: '/proposta', label: 'Assistente', icon: <Sparkles /> },
   { href: '/nutricao', label: 'Nutrição', icon: <Apple /> },
   { href: '/estimativa', label: 'Estimativa', icon: <FlaskConical /> },
   { href: '/aparencia', label: 'Aparência', icon: <Sparkles /> },
