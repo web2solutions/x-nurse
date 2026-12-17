@@ -14,6 +14,7 @@ import {
 import { api } from '../api';
 import { useSession } from '../session';
 import { ListEmpty } from '../empty';
+import { readLabelPhoto } from './inventory-label-photo';
 
 type View = 'active' | 'archive';
 type Action = { kind: 'reconstitute' | 'use' | 'edit' | 'discard'; item: InventoryItem } | null;
@@ -56,14 +57,6 @@ const numberOf = (data: FormData, name: string) => {
   const raw = String(data.get(name) ?? '').replace(',', '.').trim();
   return raw === '' ? null : Number(raw);
 };
-
-/** A chosen file as base64, without the data URL prefix (the lab upload shape, 001/FR-040). */
-const readFile = (file: File): Promise<string> => new Promise((resolve, reject) => {
-  const reader = new FileReader();
-  reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '');
-  reader.onerror = () => reject(new Error('read_failed'));
-  reader.readAsDataURL(file);
-});
 
 /** One component row of the new formula form (001/FR-006). */
 type ComponentDraft = { name: string; quantity: string; unit: string };
@@ -210,10 +203,10 @@ export function InventoryPage() {
       return;
     }
     setReadingPhoto(true);
-    void readFile(file)
-      .then((dataBase64) => api.proposeItem(token, {
-        file: { contentType, dataBase64 },
-      }))
+    // XNU-200: a phone photo is past the 1 MiB envelope of the proposal route; the
+    // downscale re-encodes it client-side, a small photo passes through untouched.
+    void readLabelPhoto(file)
+      .then((upload) => api.proposeItem(token, { file: upload }))
       .then((answer) => {
         setProposal(answer);
         setProposalKey((key) => key + 1);

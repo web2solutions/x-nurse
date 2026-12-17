@@ -10,8 +10,10 @@ const maxBodyBytes = 1024 * 1024;
 
 // 8 MiB: the JSON envelope of a 5 MB base64 file (012/NFR-005) fits with room to spare.
 // Only the upload routes get the larger envelope; everything else keeps the 1 MiB cap.
+// inventory/proposals carries the label photo (001/FR-027); the client downscales it
+// (XNU-200), and the use case keeps the 5 MB file ceiling.
 const maxUploadBodyBytes = 8 * 1024 * 1024;
-const uploadPath = /^\/v1\/app\/(?:exams|progress\/[^/]+\/photos)$/u;
+const uploadPath = /^\/v1\/app\/(?:exams|progress\/[^/]+\/photos|inventory\/proposals)$/u;
 
 const securityHeaders: Record<string, string> = {
   'content-type': 'application/json; charset=utf-8',
