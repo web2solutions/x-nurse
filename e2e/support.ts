@@ -92,22 +92,30 @@ export function createOperator(roles: string): string {
   return email;
 }
 
-const EDITOR_REUSE_MS = 10 * 60_000;
-let editor: { token: string; since: number } | null = null;
-
 /**
- * The session of one catalog editor for each worker. Sign-in is limited by address (002/FR-021)
- * and every suite shares one, so a new operator for each product would lock out the next suites.
+ * XNU-181: one operator session per roles per worker. A fresh sign-in per helper call pushed
+ * the growing suite past the 003/FR-021 `operator_sign_in` address budget (50 attempts per 15
+ * minutes, a production value the suite keeps on purpose so it still proves the limiter); the
+ * helpers then read `token` out of a 429 answer and every admin call failed with
+ * `session_ended`. Workers are separate processes, so this module-level cache stays per worker.
  */
-async function editorToken(request: APIRequestContext): Promise<string> {
-  if (editor && Date.now() - editor.since < EDITOR_REUSE_MS) return editor.token;
-  const signIn = await request.post(`${api}/v1/admin/auth/sign-in`, {
-    data: { email: createOperator('catalog editor'), password: operatorPassword },
-  });
-  expect(signIn.status(), await signIn.text()).toBe(200);
-  const { token } = await signIn.json() as { token: string };
-  editor = { token, since: Date.now() };
-  return token;
+const operatorSessions = new Map<string, string>();
+
+/** Signs in once per roles per worker and answers the cached bearer headers. */
+export async function operatorSession(
+  request: APIRequestContext,
+  roles: string,
+): Promise<{ authorization: string }> {
+  let token = operatorSessions.get(roles);
+  if (!token) {
+    const signIn = await request.post(`${api}/v1/admin/auth/sign-in`, {
+      data: { email: createOperator(roles), password: operatorPassword },
+    });
+    expect(signIn.status(), await signIn.text()).toBe(200);
+    token = (await signIn.json() as { token: string }).token;
+    operatorSessions.set(roles, token);
+  }
+  return { authorization: `Bearer ${token}` };
 }
 
 /**
@@ -123,7 +131,7 @@ export async function publishProduct(
 ): Promise<{ slug: string; name: string; archive: () => Promise<void> }> {
   const suffix = randomUUID().slice(0, 8);
   const json = { 'content-type': 'application/json' };
-  const headers = { ...json, authorization: `Bearer ${await editorToken(request)}` };
+  const headers = { ...json, ...await operatorSession(request, 'catalog editor') };
   const category = await request.post(`${api}/v1/admin/catalog/categories`, {
     headers,
     data: {

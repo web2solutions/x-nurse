@@ -44,3 +44,7 @@ next-env.d.ts
 
 # ZAP baseline reports (.circleci/zap-baseline.sh)
 /zap-reports/
+
+# Database backup dumps (tools/dev/db-backup.sh; 002/NFR-005)
+/backups/
+*.dump

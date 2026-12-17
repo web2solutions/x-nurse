@@ -12,4 +12,32 @@ Spec 002 NFR-005: a daily database backup is kept 30 days, and a restore has to 
 
 ## This drill
 
-No production database exists yet, so this note does not claim a restore was executed. The first drill happens after the production project is created, and this file is where the result is written.
+No production database exists yet, so this note does not claim a restore of the
+production data was executed. The first production drill happens after the
+production project is created, and this file is where the result is written.
+
+## Drill 2026-12-16 — local real-Postgres stack
+
+Until production exists, the drill runs on the docker-compose Postgres service
+(Postgres 16, the same engine as production — docker-compose.yml header), which
+is the real stack local runs and CI share. The backup and restore ran through
+`tools/dev/db-backup.sh` (002/NFR-005, T-031/T-131), the daily-backup script the
+production host schedules; retention prunes dumps older than 30 days.
+
+Source: database `xnurse` in container `x-nurse-postgres-1` (volume
+`xnurse-postgres`, long-lived dev/CI data).
+
+| Step | Result |
+| --- | --- |
+| Backup | `pg_dump -Fc`, 2.0 MB, ~1 s (script-reported 0 s) |
+| Restore into empty database | `xnurse_restore_check` created empty, `pg_restore` ~1–3 s, zero errors |
+| Migration status check | 52 migrations applied in the restored database, identical to the source `SequelizeMeta`; identical to the source's applied set |
+| Group-owned row read back | `groups` returned all 5 source rows; the sampled row id matched the source |
+
+One migration file has no row in the source database:
+`20261216120000-product-publications` was merged on 2026-12-16 and the long-lived
+volume predates it; CI and fresh databases apply all 53. This is source lag, not
+a restore defect — the restored database matched the source exactly.
+
+Retention: the script keeps `xnurse-*.dump` files for 30 days and prunes older
+files on every backup run (no file was old enough to prune on 2026-12-16).
