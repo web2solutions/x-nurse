@@ -1,6 +1,6 @@
 # 0029: Label-photo extraction runs behind a server-side reader port
 
-- **Status:** Proposed <!-- Proposed | Accepted | Superseded by NNNN -->
+- **Status:** Accepted <!-- Proposed | Accepted | Superseded by NNNN -->
 - **Date:** 2026-12-17
 - **Deciders:** Eduardo Almeida
 - **Related specs:** 001-mvp-domain, 002-platform-backend
@@ -18,7 +18,8 @@ The codebase has no OCR and no vision model. The text proposal is deliberately
 in-process with no outbound model (002/T-021, FR-014). Plan 001 §6 states that the
 client sends no health data to an outside model, and a vial label is health-adjacent
 data. The choice of extraction backend is an architecture decision the approved spec
-does not make; the owner has not spoken on it.
+does not make. The owner accepted this decision on 2026-12-17 by merging PR #212
+(XNU-196), which recorded it as Proposed together with plan 001 §11.
 
 ## Decision
 
