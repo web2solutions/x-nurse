@@ -3,7 +3,8 @@ import {
   FoodShelf, LoggableFoods, LogMeal, NutritionDay, type NutritionMember,
 } from '@x-nurse/application';
 import {
-  PostgresDiaryStore, PostgresFoodShelfStore, PostgresFoodStore, PostgresNutritionDayStore,
+  PostgresDiaryStore, PostgresEvolutionStore, PostgresFoodShelfStore, PostgresFoodStore,
+  PostgresNutritionDayStore, PostgresWeightStore, type HealthFieldVault,
 } from '@x-nurse/adapters';
 import type { Food, MealSlot } from '@x-nurse/domain';
 
@@ -74,6 +75,10 @@ export default class NutritionDemo {
 
   readonly #days: PostgresNutritionDayStore;
 
+  readonly #marks: PostgresEvolutionStore;
+
+  readonly #weights: PostgresWeightStore;
+
   readonly #foods: PostgresFoodStore;
 
   readonly #loggable: LoggableFoods;
@@ -82,7 +87,9 @@ export default class NutritionDemo {
 
   #catalog: ReadonlyMap<string, Food> | null = null;
 
-  constructor(database: Database) {
+  constructor(database: Database, vault: HealthFieldVault) {
+    this.#marks = new PostgresEvolutionStore(database, vault);
+    this.#weights = new PostgresWeightStore(database);
     this.#diary = new PostgresDiaryStore(database);
     this.#shelfStore = new PostgresFoodShelfStore(database);
     this.#days = new PostgresNutritionDayStore(database);
@@ -103,6 +110,7 @@ export default class NutritionDemo {
     } = input;
     const catalog = await this.load();
     const ownId = await this.#shelf(accountId, catalog);
+    await this.#timeline(accountId, length, dayOf);
     const day = new NutritionDay({
       diary: this.#diary,
       foods: this.#loggable,
@@ -163,6 +171,32 @@ export default class NutritionDemo {
         mealSlot: meal.slot,
         eatenAt: meal.at,
       })));
+  }
+
+  /** The member's own marks and a target weight near the recorded ones (014/FR-026). */
+  async #timeline(
+    accountId: string,
+    length: number,
+    dayOf: (back: number) => string,
+  ): Promise<void> {
+    if ((await this.#marks.exportRows(accountId)).length > 0) {
+      return;
+    }
+    const notes = [
+      [62, 'Voltei de viagem'], [41, 'Semana de provas'], [18, 'Comecei a levar marmita'],
+      [5, 'Treino novo'],
+    ] as const;
+    await notes.filter(([back]) => back < length).reduce(async (previous, [back, text]) => {
+      await previous;
+      await this.#marks.addNote(accountId, dayOf(back), text);
+    }, Promise.resolve());
+    const weights = await this.#weights.readings(accountId, dayOf(0));
+    const latest = weights.at(-1);
+    if (latest !== undefined) {
+      const step = latest.weightKg < weights[0]!.weightKg ? -2 : 2;
+      const goal = Math.round(latest.weightKg + step);
+      await this.#days.setWeightGoal(accountId, goal, dayOf(Math.min(45, length - 1)));
+    }
   }
 
   async #shelf(accountId: string, catalog: ReadonlyMap<string, Food>): Promise<string> {

@@ -8,7 +8,9 @@ import { api } from '../../api';
 import { useToken } from '../training-hooks';
 import { failureText, type BasketItem } from './amounts';
 
-const keys = { day: ['nutrition-day'], shelf: ['nutrition-shelf'] } as const;
+const keys = {
+  day: ['nutrition-day'], shelf: ['nutrition-shelf'], evolution: ['nutrition-evolution'],
+} as const;
 
 /** The open day, read from one route (014/FR-005). */
 export function useNutritionDay(day: string | undefined) {
@@ -18,6 +20,26 @@ export function useNutritionDay(day: string | undefined) {
     queryFn: () => api.nutritionDay(token, day),
     placeholderData: keepPreviousData,
   });
+}
+
+export type RangeQuery = { days: number } | { from: string; to: string };
+
+/** A range with its sums done by the server (014/FR-020). */
+export function useEvolution(range: RangeQuery, compare: boolean) {
+  const token = useToken();
+  return useQuery({
+    queryKey: [...keys.evolution, token, range, compare],
+    queryFn: () => api.nutritionEvolution(token, range, compare),
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Photos and lab results stay in the books of 012; Evolução only reads them. */
+export function useHealthBooks() {
+  const token = useToken();
+  const progress = useQuery({ queryKey: [...keys.evolution, 'progress', token], queryFn: () => api.progress(token) });
+  const labs = useQuery({ queryKey: [...keys.evolution, 'labs', token], queryFn: () => api.exams(token) });
+  return { progress, labs };
 }
 
 /** Recent foods, favorites, saved meals, and own foods (014/FR-011). */
@@ -46,6 +68,7 @@ export function useRun(toasts: Toasts): { run: Run; busy: boolean } {
       await Promise.all([
         client.invalidateQueries({ queryKey: keys.day }),
         client.invalidateQueries({ queryKey: keys.shelf }),
+        client.invalidateQueries({ queryKey: keys.evolution }),
       ]);
       if (done) {
         toasts.push({ tone: 'success', title: done });

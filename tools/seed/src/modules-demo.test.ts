@@ -100,7 +100,7 @@ describe('modules demo (012/T-017)', () => {
       await new UsageDemo().apply(database, database, env);
       const first = await new ModulesDemo().apply(database, database, env);
       expect(first).toMatchObject({
-        protocols: 0, weights: 9, photos: 2, labs: 2, orders: 3, links: 2,
+        protocols: 0, weights: 9, photos: 4, labs: 4, orders: 3, links: 2,
       });
       // The 011 usage demo already confirmed some past doses of its protocols; the module
       // demo's history insert skips those (ON CONFLICT) and reports the rest.
@@ -128,12 +128,12 @@ describe('modules demo (012/T-017)', () => {
       expect(counts).toEqual([{
         adjustments: expect.any(Number),
         weights: expect.any(Number),
-        photos: 2,
-        labs: 2,
+        photos: 4,
+        labs: 4,
         orders: 3,
         links: 1,
         calendars: 1,
-        files: 3,
+        files: 5,
       }]);
     } finally {
       await close();

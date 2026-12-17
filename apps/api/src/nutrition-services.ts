@@ -4,6 +4,7 @@ import {
   accountTimeZone,
   type HealthFieldVault,
   PostgresDiaryStore,
+  PostgresEvolutionStore,
   PostgresFoodShelfStore,
   PostgresFoodStore,
   PostgresMeasurementStore,
@@ -13,7 +14,8 @@ import {
   PostgresWeightStore,
 } from '@x-nurse/adapters';
 import {
-  FoodShelf, LoggableFoods, LogMeal, NutritionDay, NutritionMember, localDayIn, type Clock,
+  FoodShelf, LoggableFoods, LogMeal, NutritionDay, NutritionEvolution, NutritionMember, localDayIn,
+  type Clock,
 } from '@x-nurse/application';
 
 /**
@@ -35,6 +37,8 @@ export default class NutritionServices {
 
   readonly shelfStore: PostgresFoodShelfStore;
 
+  readonly evolutionStore: PostgresEvolutionStore;
+
   readonly member: NutritionMember;
 
   readonly meals: LogMeal;
@@ -42,6 +46,8 @@ export default class NutritionServices {
   readonly day: NutritionDay;
 
   readonly shelf: FoodShelf;
+
+  readonly evolution: NutritionEvolution;
 
   readonly #sequelize: Sequelize;
 
@@ -58,11 +64,13 @@ export default class NutritionServices {
     this.profiles = new PostgresProfileStore(sequelize, vault, clock);
     this.days = new PostgresNutritionDayStore(sequelize);
     this.shelfStore = new PostgresFoodShelfStore(sequelize);
+    this.evolutionStore = new PostgresEvolutionStore(sequelize, vault);
+    const weights = new PostgresWeightStore(sequelize);
     this.member = new NutritionMember({
       profiles: this.profiles,
       settings: this.settings,
       measurements: this.measurements,
-      weights: new PostgresWeightStore(sequelize),
+      weights,
     });
     const foods = new LoggableFoods(this.foods.memberReader(), this.shelfStore);
     this.meals = new LogMeal({
@@ -81,6 +89,14 @@ export default class NutritionServices {
     this.shelf = new FoodShelf({
       foods, shelf: this.shelfStore, recent: this.diary, newId: () => randomUUID(),
     });
+    this.evolution = new NutritionEvolution({
+      store: this.evolutionStore,
+      goals: this.days,
+      targets: this.days,
+      weights,
+      measurements: this.measurements,
+      member: this.member,
+    });
   }
 
   /** Today in the account's own time zone (001/FR-022). */
@@ -94,6 +110,7 @@ export default class NutritionServices {
     await this.diary.purge(memberId);
     await this.shelfStore.purge(memberId);
     await this.days.purge(memberId);
+    await this.evolutionStore.purge(memberId);
     await this.settings.purge(memberId);
     await this.measurements.purge(memberId);
     await this.profiles.purge(memberId);

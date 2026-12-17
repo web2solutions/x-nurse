@@ -3,6 +3,7 @@ import {
   BodyFatReport,
   DailyTarget,
   DiaryAccessPolicy,
+  LocalDayMath,
   Measurement,
   MifflinStJeor,
   NutritionLogRedactor,
@@ -349,27 +350,36 @@ export default class NutritionMember {
     const profile = await this.#profiles.read(memberId);
     const weightKg = (await this.#weights.latestReading(memberId, localDay))?.weightKg ?? null;
     const measurement = await this.#measurements.read(memberId, localDay);
-    const values = Measurement.restore(memberId, localDay, measurement?.values ?? {}).values();
-    const results = BodyFatReport.results({
+    return {
+      results: NutritionMember.bodyFatResults({
+        profile,
+        localDay,
+        weightKg,
+        values: measurement?.values ?? {},
+        manualPercent: measurement?.manualBodyFatPercent ?? null,
+      }),
+    };
+  }
+
+  /** The results of one measurement day from values already read. */
+  static bodyFatResults(input: {
+    readonly profile: NutritionProfileView;
+    readonly localDay: string;
+    readonly weightKg: number | null;
+    readonly values: MeasurementPatch;
+    readonly manualPercent: number | null;
+  }): BodyFatResult[] {
+    const { profile, localDay } = input;
+    return BodyFatReport.results({
+      ...Measurement.restore('', localDay, input.values).values(),
       sex: profile.biologicalSex ?? 'other',
       ageYears: profile.birthDay === null
         ? null
-        : NutritionMember.completedYears(profile.birthDay, localDay),
+        : LocalDayMath.completedYears(profile.birthDay, localDay),
       heightCm: profile.heightCm,
-      weightKg,
-      waistCm: values.waistCm,
-      neckCm: values.neckCm,
-      hipCm: values.hipCm,
-      chestMm: values.chestMm,
-      midaxillaryMm: values.midaxillaryMm,
-      tricepsMm: values.tricepsMm,
-      subscapularMm: values.subscapularMm,
-      abdomenMm: values.abdomenMm,
-      suprailiacMm: values.suprailiacMm,
-      thighMm: values.thighMm,
-      manualPercent: measurement?.manualBodyFatPercent ?? null,
+      weightKg: input.weightKg,
+      manualPercent: input.manualPercent,
     });
-    return { results };
   }
 
   /** The resolved settings: the stored row wins, else the maintain defaults (008/FR-007). */
@@ -397,22 +407,6 @@ export default class NutritionMember {
       proteinRatePerKg: target.proteinRatePerKg,
       fatShare: target.fatShare,
     };
-  }
-
-  /** Completed years on the local day; null when the birth day is in the future. */
-  private static completedYears(birthDay: string, localDay: string): number | null {
-    const birth = new Date(`${birthDay}T00:00:00Z`);
-    const day = new Date(`${localDay}T00:00:00Z`);
-    if (Number.isNaN(birth.getTime()) || birth.getTime() > day.getTime()) {
-      return null;
-    }
-    let years = day.getUTCFullYear() - birth.getUTCFullYear();
-    const birthdayPassed = day.getUTCMonth() > birth.getUTCMonth()
-      || (day.getUTCMonth() === birth.getUTCMonth() && day.getUTCDate() >= birth.getUTCDate());
-    if (!birthdayPassed) {
-      years -= 1;
-    }
-    return years < 0 ? null : years;
   }
 }
 

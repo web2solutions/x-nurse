@@ -28,6 +28,7 @@ export const missingNames: Record<string, string> = {
   dateOfBirth: 'data de nascimento',
   height: 'altura',
   weight: 'peso',
+  age: 'idade de 9 anos ou mais',
 };
 
 /** What stopped a write, in words the member can act on. */
@@ -45,3 +46,37 @@ export const refusals: Record<string, string> = {
 };
 
 export const genericFailure = 'Não foi possível salvar. Verifique a conexão e tente de novo.';
+
+/** Evolução. */
+export const evolutionCopy = {
+  unlogged: 'sem registro',
+  status: {
+    inside: 'dentro da faixa',
+    outside: 'fora da faixa',
+    open: 'em andamento',
+    logged: 'registrado, sem meta',
+    gap: 'sem registro',
+  },
+  rangeRule: 'Dentro da faixa: energia entre 90% e 110% da meta do dia.',
+  gapRule: 'Dia sem registro não vira zero e não entra nas médias.',
+  expenditure: 'Cálculo: consumo médio menos 7.700 kcal por quilo ganho, dividido pelos dias entre os pesos. Não é uma prescrição.',
+  labs: 'Valores como você registrou, sem faixa de referência e sem interpretação. Leve ao profissional que acompanha você.',
+  reference: 'Referência: Dietary Reference Intakes por sexo e idade, tabelas publicadas pela Health Canada. Serve de comparação, não de prescrição.',
+} as const;
+
+export const measureNames: Record<string, string> = {
+  waistCm: 'Cintura',
+  hipCm: 'Quadril',
+  neckCm: 'Pescoço',
+  chestMm: 'Peitoral',
+  midaxillaryMm: 'Axilar média',
+  tricepsMm: 'Tríceps',
+  subscapularMm: 'Subescapular',
+  abdomenMm: 'Abdominal',
+  suprailiacMm: 'Supra-ilíaca',
+  thighMm: 'Coxa',
+};
+
+export const angleNames = { front: 'Frente', side: 'Lado', back: 'Costas' } as const;
+
+export const weekdayNames = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'] as const;

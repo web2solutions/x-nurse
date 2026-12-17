@@ -329,7 +329,10 @@ import {
   type FavoriteInput,
   type FoodShelfView,
   type MealLogInput,
+  type EvolutionView,
   type NutritionDayView,
+  type TimelineNoteInput,
+  evolutionSchema,
   type OwnFoodInput,
   type SavedMealInput,
   type ShelfFood,
@@ -1618,6 +1621,34 @@ export default class ApiClient {
   async nutritionDay(token: string, day?: string): Promise<NutritionDayView> {
     const suffix = day === undefined ? '' : `?day=${encodeURIComponent(day)}`;
     return nutritionDaySchema.parse(await this.#get(`${nutritionPaths.memberDay}${suffix}`, token));
+  }
+
+  /** A preset ending today, or a chosen range, with the period before it (014/FR-020). */
+  async nutritionEvolution(
+    token: string,
+    range: { days: number } | { from: string; to: string },
+    compare = false,
+  ): Promise<EvolutionView> {
+    const query = new URLSearchParams({
+      ...('days' in range ? { days: String(range.days) } : range),
+      ...(compare ? { compare: '1' } : {}),
+    });
+    return evolutionSchema.parse(
+      await this.#get(`${nutritionPaths.memberEvolution}?${query}`, token),
+    );
+  }
+
+  async addTimelineNote(token: string, input: TimelineNoteInput): Promise<void> {
+    await this.#post(nutritionPaths.memberMarks, input, ApiClient.#bearer(token));
+  }
+
+  async removeTimelineNote(token: string, id: string): Promise<void> {
+    const path = nutritionPath(nutritionPaths.memberMark, { id });
+    await this.#post(path, {}, ApiClient.#bearer(token), 'DELETE');
+  }
+
+  async setWeightGoal(token: string, weightKg: number | null): Promise<void> {
+    await this.#post(nutritionPaths.memberGoals, { weightKg }, ApiClient.#bearer(token), 'PUT');
   }
 
   /** Every food of a meal in one step (014/FR-002). */

@@ -1,9 +1,10 @@
+import { Link } from 'react-router';
 import {
   type ChangeEvent, type FormEvent, useCallback, useEffect, useState,
 } from 'react';
 import {
   Badge, Button, Card, CardContent, CardHeader, CardTitle, Dialog, Field, Input, PageHeader,
-  Select, TBody, TD, TH, THead, TR, Table,
+  Select, TBody, TD, TH, THead, TR, Table, buttonVariants,
 } from '@x-nurse/ui';
 import {
   ApiFailure, type LabProposal, type LabResult, labFileContentTypes, type Member,
@@ -287,7 +288,11 @@ export function ExamsPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <PageHeader title="Exames" description="Resultados de exames do grupo, guardados à mão." />
+      <PageHeader
+        title="Exames"
+        description="Resultados de exames do grupo, guardados à mão."
+        actions={<Link to="/nutricao/evolucao?parte=exames" className={buttonVariants({ variant: 'outline' })}>Ver na Evolução</Link>}
+      />
       {error ? (
         <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p>
       ) : null}

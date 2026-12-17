@@ -117,6 +117,12 @@ export type {
   CopyResult, DayDiaryStore, NutritionDayView, RecordedTarget, RecordedTargetStore, WaterDay,
   WaterStore, WeekDay,
 } from './nutrition-day';
+export { default as NutritionEvolution, evolutionMaximumDays } from './nutrition-evolution';
+export type {
+  EvolutionGoalStore, EvolutionMark, EvolutionRange, EvolutionStore, EvolutionView, MealEnergy,
+  MeasurementHistoryPort, NutrientEvolution, NutrientSource, PeriodSummary, TimelineNote, Variety,
+  WeightGoal, WeightHistoryPort,
+} from './nutrition-evolution';
 export { default as FoodShelf } from './food-shelf';
 export type {
   FoodShelfStore, LabelInput, OwnFoodResult, RecentFood, RecentFoodStore, SavedMeal,

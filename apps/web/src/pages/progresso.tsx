@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import {
   Badge, Button, Card, CardContent, CardHeader, CardTitle, Dialog, Field, Input, PageHeader,
-  Select,
+  Select, buttonVariants,
 } from '@x-nurse/ui';
 import {
   ApiFailure, type Member, type PhotoAngle, photoContentTypes, type ProgressPhoto,
@@ -306,6 +306,7 @@ export function ProgressPage() {
       <PageHeader
         title="Progresso"
         description="Peso e fotos de evolução de cada membro do grupo."
+        actions={<Link to="/nutricao/evolucao" className={buttonVariants({ variant: 'outline' })}>Ver na Evolução</Link>}
       />
       {error ? (
         <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p>

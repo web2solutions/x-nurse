@@ -2,7 +2,7 @@ import type { Server } from 'node:http';
 import { describe, expect, it } from 'bun:test';
 import {
   hashPassword, migrateUp, migrationsDirectory,
-  PostgresFoodStore, PostgresWeightStore,
+  PostgresFoodStore, PostgresMeasurementStore, PostgresWeightStore,
 } from '@x-nurse/adapters';
 import { dryRunDatabase } from '@x-nurse/adapters/testing';
 import { Food } from '@x-nurse/application';
@@ -611,6 +611,162 @@ describe('nutrition routes (008/T-103)', () => {
     }
   }, 120_000);
 
+  it('follows a range: means, weights, nutrients, marks, and expenditure (014)', async () => {
+    const rig = await startRig();
+    const call = callerOf(rig.base);
+    const back = (days: number): string => (
+      new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10)
+    );
+    const root = '/v1/app/nutrition';
+    try {
+      const token = await member(call, rig.sent, 'evolui@example.com');
+      const other = await member(call, rig.sent, 'alheia@example.com');
+      const rice = await seedFood(rig.database);
+      const read = async (path: string, as = token) => {
+        const answer = await call('GET', `${root}/${path}`, as);
+        expect(answer.status, path).toBe(200);
+        return await answer.json() as Record<string, any>;
+      };
+      const send = async (method: string, path: string, body: unknown, status: number) => {
+        const answer = await call(method, `${root}/${path}`, token, body);
+        expect(answer.status, `${method} ${path}`).toBe(status);
+        return status === 204 ? {} : await answer.json() as Record<string, any>;
+      };
+
+      // An account with nothing has gaps and no number made up.
+      const empty = await read('evolution');
+      expect(empty.summary).toMatchObject({
+        from: back(29),
+        to: back(0),
+        totalDays: 30,
+        weight: null,
+        waistCm: null,
+        intake: { days: 0, mean: null },
+        adherence: { compared: 0, inside: 0 },
+      });
+      expect(empty).toMatchObject({
+        previous: null,
+        nutrients: [],
+        weights: [],
+        marks: [],
+        weightGoal: null,
+        referenceMissing: ['biologicalSex', 'dateOfBirth'],
+        expenditure: { kcal: null, missingDays: 14, missingWeightDays: 14 },
+      });
+      expect(empty.days.every((one: { intake: unknown }) => one.intake === null)).toBe(true);
+
+      const ranges = ['days=8', 'days=x', `from=${back(0)}&to=${back(1)}`, `from=${back(1)}&to=${back(-1)}`,
+        `from=${back(365)}&to=${back(0)}`, 'from=ontem&to=hoje'];
+      await ranges.reduce(async (previous, query) => {
+        await previous;
+        expect((await call('GET', `${root}/evolution?${query}`, token)).status, query).toBe(400);
+      }, Promise.resolve());
+      expect((await read(`evolution?from=${back(364)}&to=${back(0)}`)).days).toHaveLength(365);
+
+      // Fourteen logged days over 20, with the weight going down one kilogram.
+      await send('PUT', 'profile', {
+        biologicalSex: 'male', birthDay: '1996-01-15', heightCm: 180, activity: 'sedentary',
+      }, 200);
+      const weights = new PostgresWeightStore(rig.database);
+      await weights.upsert(accountId(token), back(19), 81, new Date());
+      await weights.upsert(accountId(token), back(0), 80, new Date());
+      const { target } = await read('day');
+      await rig.database.query(`UPDATE recorded_targets SET effective_day = '${back(10)}'`);
+      const logged = [19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 0];
+      await logged.reduce(async (previous, days) => {
+        await previous;
+        await send('POST', 'diary/meals', {
+          localDay: back(days),
+          mealSlot: days === 0 ? 'dinner' : 'lunch',
+          eatenAt: null,
+          items: [{
+            foodId: rice, ownFoodId: null, quantity: 1000, unit: 'g',
+          }],
+        }, 201);
+      }, Promise.resolve());
+      await send('POST', 'water', { localDay: back(1), millilitres: 400 }, 204);
+      await send('POST', 'water', { localDay: back(1), millilitres: 600 }, 204);
+      await send('PUT', 'measurements', { values: { waistCm: 90 } }, 200);
+      await new PostgresMeasurementStore(rig.database).save(accountId(token), back(9), {
+        values: { waistCm: 92, neckCm: 40 }, manualBodyFatPercent: 20,
+      });
+
+      const view = await read('evolution?days=30&compare=1');
+      const energy = view.days.at(-1).intake.calories;
+      expect(view.summary.intake).toMatchObject({
+        days: 14, mean: { calories: energy }, waterDays: 1, waterMl: 1000,
+      });
+      // Today is still open, so it is not compared yet.
+      expect(view.summary.adherence.compared).toBe(4);
+      // The catalog mixes two units of vitamin A, so the range does not add it up.
+      expect(view.nutrients.some((one: { key: string }) => one.key === 'vitaminA')).toBe(false);
+      expect(view.summary.weight).toMatchObject({ changeKg: -1, spanDays: 19 });
+      expect(view.previous).toMatchObject({ from: back(59), to: back(30), intake: { days: 0 } });
+      expect(view.days.at(-2)).toMatchObject({ intake: null, waterMl: 1000 });
+      expect(view.days.at(-20).target).toBeNull();
+      expect(view.days.at(-1).target.calories).toBe(target.calories);
+      expect(view.expenditure.kcal).toBe(Math.round(energy + 7700 / 19));
+      expect(view.meals).toContainEqual({ mealSlot: 'lunch', days: 13, calories: energy });
+      expect(view.weekdays).toHaveLength(7);
+      expect(view.weights.map((one: { mean7: number }) => one.mean7)).toEqual([81, 80]);
+      expect(view.variety).toEqual({
+        entries: 14, foods: 1, groups: [{ category: 'Grãos', entries: 14 }],
+      });
+      expect(view.referenceMissing).toEqual([]);
+      const iron = view.nutrients.find((one: { key: string }) => one.key === 'iron');
+      expect(iron).toMatchObject({ foods: 14, reference: { amount: 8, kind: 'rda' } });
+      expect(view.nutrients.some((one: { key: string }) => one.key === 'fiber')).toBe(false);
+      const [older] = view.measurements;
+      expect(older).toMatchObject({ localDay: back(9), values: { waistCm: 92 } });
+      expect(older.bodyFat.map((one: { formula: string }) => one.formula)).toContain('us-navy');
+
+      // Marks: the target, the weight goal from the day it was set, and the member's own.
+      await send('PUT', 'goals', { weightKg: 80, waterMl: 2000 }, 204);
+      const note = await send('POST', 'marks', { localDay: back(2), text: 'Viagem' }, 201);
+      await send('POST', 'marks', { localDay: back(-1), text: 'Amanhã' }, 400);
+      await send('POST', 'marks', { localDay: back(1), text: ' ' }, 400);
+      await send('POST', 'marks', { localDay: back(1), text: 'a'.repeat(201) }, 400);
+      const marked = await read('evolution?days=30');
+      expect(marked.weightGoal).toEqual({ weightKg: 80, setOn: back(0) });
+      expect(marked.marks).toEqual([
+        {
+          kind: 'target', localDay: back(10), calories: target.calories, previousCalories: null,
+        },
+        {
+          kind: 'note', localDay: back(2), id: note.id, text: 'Viagem',
+        },
+        { kind: 'weight-goal', localDay: back(0), weightKg: 80 },
+      ]);
+      const [[stored]] = await rig.database.query('SELECT text_sealed FROM timeline_marks') as [
+        { text_sealed: string }[], unknown,
+      ];
+      expect(stored!.text_sealed).not.toContain('Viagem');
+
+      // Nothing crosses accounts.
+      const theirs = await read('evolution?days=30', other);
+      expect(theirs).toMatchObject({ marks: [], weights: [], variety: { entries: 0 } });
+      expect((await call('DELETE', `${root}/marks/${note.id}`, other)).status).toBe(404);
+
+      expect(await read('export')).toMatchObject({
+        marks: [{ text: 'Viagem' }], weightGoal: { weightKg: 80 },
+      });
+      await send('DELETE', `marks/${note.id}`, undefined, 204);
+      await send('DELETE', 'marks/nope', undefined, 404);
+      await send('PUT', 'goals', { weightKg: null }, 204);
+      const cleared = await read('evolution?days=30');
+      expect(cleared.weightGoal).toBeNull();
+      expect(cleared.marks).toHaveLength(1);
+      // Clearing the weight goal leaves the water goal.
+      expect((await read('day')).water.goalMl).toBe(2000);
+
+      await send('POST', 'marks', { localDay: back(2), text: 'Outra' }, 201);
+      await send('DELETE', 'data', undefined, 204);
+      expect(await read('export')).toMatchObject({ marks: [], weightGoal: null });
+    } finally {
+      await stopRig(rig);
+    }
+  }, 120_000);
+
   it('answers 401 to anonymous calls and 400 to bad bodies on every member route', async () => {
     const rig = await startRig();
     const call = callerOf(rig.base);
@@ -648,6 +804,9 @@ describe('nutrition routes (008/T-103)', () => {
         ['POST', '/v1/app/nutrition/water', {}],
         ['DELETE', `/v1/app/nutrition/water/${MISSING_ID}`],
         ['PUT', '/v1/app/nutrition/goals', {}],
+        ['GET', '/v1/app/nutrition/evolution'],
+        ['POST', '/v1/app/nutrition/marks', {}],
+        ['DELETE', `/v1/app/nutrition/marks/${MISSING_ID}`],
       ];
       await routes.reduce(async (previous, [method, path, body]) => {
         await previous;
@@ -659,6 +818,7 @@ describe('nutrition routes (008/T-103)', () => {
         ['PATCH', `/v1/app/nutrition/diary/${MISSING_ID}`, {}, ['']],
         ['GET', '/v1/app/nutrition/foods?category=Nada', undefined, ['category']],
         ['PUT', '/v1/app/nutrition/goals', { waterMl: 10 }, ['waterMl']],
+        ['PUT', '/v1/app/nutrition/goals', {}, ['']],
         ['PUT', '/v1/app/nutrition/favorites', {
           foodId: MISSING_ID, ownFoodId: MISSING_ID, favorite: true,
         }, ['']],

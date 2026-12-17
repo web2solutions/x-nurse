@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import type { RecordedTarget, RecordedTargetStore, WaterStore } from '@x-nurse/application';
+import type {
+  EvolutionGoalStore, RecordedTarget, RecordedTargetStore, WaterStore, WeightGoal,
+} from '@x-nurse/application';
 import type { Sequelize } from 'sequelize';
 import { withAccount } from './group-access';
 
@@ -30,7 +32,8 @@ export type WaterRow = {
  * Recorded targets, water, and goals of one account (014/FR-006, FR-013), read and written
  * as app_customer under the forced account policy.
  */
-export default class PostgresNutritionDayStore implements RecordedTargetStore, WaterStore {
+export default class PostgresNutritionDayStore implements
+  RecordedTargetStore, WaterStore, EvolutionGoalStore {
   readonly #sequelize: Sequelize;
 
   constructor(sequelize: Sequelize) {
@@ -121,6 +124,39 @@ export default class PostgresNutritionDayStore implements RecordedTargetStore, W
       `INSERT INTO nutrition_goals (account_id, water_ml) VALUES (:memberId, :millilitres)
        ON CONFLICT (account_id) DO UPDATE SET water_ml = EXCLUDED.water_ml`,
       { millilitres },
+    );
+  }
+
+  /** The water of each day that has a record (014/FR-023). */
+  async waterByDay(memberId: string, from: string, to: string): Promise<Map<string, number>> {
+    const rows = await this.#query<{ day: string; total: string }>(
+      memberId,
+      `SELECT to_char(local_day, 'YYYY-MM-DD') AS day, sum(millilitres) AS total
+       FROM water_entries WHERE account_id = :memberId AND local_day BETWEEN :from AND :to
+       GROUP BY local_day`,
+      { from, to },
+    );
+    return new Map(rows.map((row) => [row.day, Number(row.total)]));
+  }
+
+  async weightGoal(memberId: string): Promise<WeightGoal | null> {
+    const rows = await this.#query<{ weight_kg: string; set_on: string }>(
+      memberId,
+      `SELECT weight_kg, to_char(weight_set_on, 'YYYY-MM-DD') AS set_on
+       FROM nutrition_goals WHERE account_id = :memberId AND weight_kg IS NOT NULL`,
+    );
+    return rows[0] ? { weightKg: Number(rows[0].weight_kg), setOn: rows[0].set_on } : null;
+  }
+
+  /** Sets or clears the target weight and the day it was set (014/FR-021). */
+  async setWeightGoal(memberId: string, weightKg: number | null, today: string): Promise<void> {
+    await this.#query(
+      memberId,
+      `INSERT INTO nutrition_goals (account_id, weight_kg, weight_set_on)
+       VALUES (:memberId, :weightKg, :setOn)
+       ON CONFLICT (account_id) DO UPDATE SET
+         weight_kg = EXCLUDED.weight_kg, weight_set_on = EXCLUDED.weight_set_on`,
+      { weightKg, setOn: weightKg === null ? null : today },
     );
   }
 
