@@ -1,0 +1,125 @@
+# Traceability 001: MVP domain
+
+- **Spec:** [spec.md](spec.md)
+- **Tasks:** [tasks.md](tasks.md)
+- **Compiled:** 2026-12-17 (XNU-182), against `origin/main` at fdfab4fa
+
+Every acceptance criterion of spec 001 mapped to the automated test that proves it.
+Levels: **unit** (in-process), **integration** (real Postgres engine, PGlite locally,
+PostgreSQL with row-level security in CI), **e2e** (Playwright: real screen, real API,
+real Postgres). Integration suites run against PostgreSQL in CI; the e2e column names
+the Playwright proof where one exists. Rows marked **Gap** name the mitigation that is
+part of the work (AGENTS.md section 7); none is silently assumed.
+
+This compilation reconciles the Phase A tasks reopened on 2026-12-06 (each done only
+with a Playwright proof on the real stack) with the suites that landed under XNU-13,
+XNU-56, XNU-62, XNU-81, XNU-98, XNU-174, XNU-176, XNU-177 and earlier slices.
+
+## Acceptance criteria
+
+| AC | Test | Level | Status |
+| --- | --- | --- | --- |
+| AC-001.1 | `e2e/customer-auth.spec.ts` › "a customer signs up, confirms by e-mail, signs in, stays signed in, and signs out" | e2e | Covered |
+| AC-001.2 | — | — | **Gap.** Google sign-in has no e2e: the OAuth flow waits on the owner's Google client credentials. Tracked as XNU-43; 001/T-003 stays open for this half. |
+| AC-002.1 | `e2e/profile.spec.ts` › "a member saves the profile, reads it back, and out-of-range values are refused" (limits 500/1000 included) | e2e | Covered |
+| AC-003.1 | `e2e/group-settings.spec.ts` › "manual keeps an earlier dose pending…" | e2e | Covered |
+| AC-003.2 | `e2e/group-settings.spec.ts` › "…assume takes it and undo restores it" (stock down, undo restores pending + inventory) | e2e | Covered |
+| AC-004.1 | `e2e/members.spec.ts` › "an invited member joins with their own account and sees only their own doses" (T-106, XNU-56, decision 0011) | e2e | Covered |
+| AC-005.1 | `e2e/group-products.spec.ts` (T-007, XNU-174: the household catalog reads published records under row-level security); sealed/reconstituted periods and half-life asserted in `packages/adapters/src/catalog-flow.test.ts` | e2e, integration | Covered |
+| AC-006.1 | `e2e/blend-components.spec.ts` (XNU-170: a compounded product saved with its components appears in the household catalog with its composition) | e2e | Covered |
+| AC-007.1 | `e2e/inventory.spec.ts` › "a liquid item is concentration times volume and opens without reconstitution" | e2e | Covered |
+| AC-008.1 | `e2e/inventory.spec.ts` › "a vial is reconstituted, used, and archived" (5 mg/ml, expiry = local date + period, zero-quantity history entry) | e2e | Covered |
+| AC-008.2 | `e2e/inventory.spec.ts` (the liquid/arrived-ready path uses the reconstituted period; the state becomes in use only on open) | e2e | Covered |
+| AC-009.1 | `e2e/inventory.spec.ts` › "a vial is reconstituted, used, and archived" (archive keeps history, active grid loses the item, future schedule disappears) | e2e | Covered |
+| AC-009.2 | `e2e/inventory.spec.ts` › "an item is edited, duplicated on confirmation only, and discarded" | e2e | Covered |
+| AC-010.1 | `e2e/schedule.spec.ts` › "a completed cycle keeps its end day, and a product gets one open cycle"; pause/resume/complete walk in `e2e/modules-protocols.spec.ts` | e2e | Covered |
+| AC-010.2 | `e2e/modules-protocols.spec.ts` (pausar → ativar → concluir with status confirmations) | e2e | Covered |
+| AC-011.1 | `packages/adapters/src/schedule-flow.test.ts` › "refuses a weekly protocol without a day…" (`weekday_required`); `e2e/schedule.spec.ts` lines 186-187 record why the screen cannot produce this state: the form always sends a weekday for a weekly protocol, so the refusal is proven at the API/integration level | integration | Covered |
+| AC-011.2 | `e2e/schedule.spec.ts` › "a protocol drives the day and a batch confirms it" (deleting the second time leaves one) | e2e | Covered |
+| AC-012.1 | `packages/adapters/src/schedule-flow.test.ts` (linkable search returns only in-use, non-expired items); `e2e/schedule.spec.ts` › "saving an item opens one cycle for the member, and a linked item does not open another" | integration, e2e | Covered |
+| AC-013.1 | `e2e/schedule.spec.ts` › "a completed cycle keeps its end day, and a product gets one open cycle" (protocol, ad-hoc, and duplicate paths refused on screen; `packages/adapters/src/schedule-flow.test.ts` covers the API paths) | e2e, integration | Covered |
+| AC-014.1 | `e2e/schedule.spec.ts` (an unlinked item save opens one visible cycle for the member) | e2e | Covered |
+| AC-014.2 | `e2e/schedule.spec.ts` (a save already linked makes no second cycle) | e2e | Covered |
+| AC-015.1 | — | — | **Gap.** Copying a protocol configuration to a second member and keeping per-member doses has no e2e; the rule is unit/integration level (`packages/adapters/src/protocol-desk-flow.test.ts`). 001/T-011 stays open. |
+| AC-016.1 | — | — | **Gap.** Phase 1 of N doses / phase 2 until a date changes the scheduled dose — unit level only (`packages/domain/src/phases.test.ts`). 001/T-011 stays open. |
+| AC-017.1 | `e2e/modules-protocols.spec.ts` › "protocol detail, adherence, and a dose adjustment" (a dose change asks for the reason and lands on the adjustment list with the note, on the real screen; the file header cites spec 012, whose module exercises the same real behavior) | e2e | Covered |
+| AC-018.1 | `e2e/schedule.spec.ts` (the pending dose falls on the group's local today; NFR-003's UTC-midnight crossing is in `e2e/group-settings.spec.ts`) | e2e | Covered |
+| AC-018.2 | `e2e/inventory.spec.ts` (the archived item loses its future schedule, AC-009.1); the discarded/expired/sealed cases are integration level in `packages/adapters/src/schedule-flow.test.ts` | e2e, integration | Covered |
+| AC-019.1 | `e2e/schedule.spec.ts` (10 mg − 0.5 mg confirms; undo restores 10 mg and pending) | e2e | Covered |
+| AC-019.2 | `e2e/schedule.spec.ts` (reject does not deduct; undo returns to pending) | e2e | Covered |
+| AC-020.1 | `e2e/inventory.spec.ts` (ad-hoc use drops remaining without a pending dose) | e2e | Covered |
+| AC-020.2 | `e2e/schedule.spec.ts` › "…and a batch confirms it" (two retroactive doses sum and confirm today) | e2e | Covered |
+| AC-021.1 | — | — | **Gap.** The adherence counts (3 scheduled, 1 taken, 1 skipped, percentage) have no e2e; the screen proof stops at the "Adesão dos últimos 30 dias" label in `e2e/modules-protocols.spec.ts`. 001/T-013 stays open. |
+| AC-022.1 | `e2e/injection-sites.spec.ts` › "a confirmation may ignore the suggestion without a site" (XNU-175) | e2e | Covered |
+| AC-023.1 | `e2e/modules-progress.spec.ts` (photos attach to the day without editing the saved weight) | e2e | Covered |
+| AC-023.2 | `e2e/modules-progress.spec.ts` (deleting the day removes the record and its photos, the other remains) | e2e | Covered |
+| AC-024.1 | — | — | **Gap.** The simulator screen does not exist in `apps/web` (no simulator page); the exclusion rule is unit level (`packages/domain/src/curve.test.ts`). 001/T-016 stays open. |
+| AC-024.2 | — | — | **Gap.** Calibration rendering a point with no dose-recommendation text is unit level (`packages/domain/src/curve.test.ts`) with no screen. 001/T-016 stays open. |
+| AC-025.1 | `e2e/device-alerts.spec.ts` › "the feed lists the day facts of the group" (reconstitution, confirmation, activated protocol on the local day; XNU-62) | e2e | Covered |
+| AC-026.1 | — | — | **Gap.** A free-text proposal that saves only on confirmation has no e2e; `packages/domain/src/interpreter.test.ts` covers the rule in unit. 001/T-018 stays open. |
+| AC-027.1 | — | — | **Gap.** The label-photo proposal with a low-confidence warning has no e2e (the sealed lab-file proposal of FR-040 is proven in `e2e/lab-proposals.spec.ts`, a different flow). 001/T-018 stays open. |
+| AC-028.1 | — | — | **Gap.** The member calculator screen does not exist in `apps/web` (no calculator page); the cycle-adjusted dose default is unproven. 001/T-019 stays open. |
+| AC-028.2 | — | — | **Gap.** The three-component calculation with one anchor has no screen and no e2e. 001/T-019 stays open. |
+| AC-029.1 | — | — | **Gap.** Comparing two products with the inventory mark has no member-app e2e; the "compare tray" suite (`e2e/public-layout-v3-w7.spec.ts`) is the public site (spec 005). 001/T-020 stays open. |
+| AC-030.1 | `e2e/modules-sharing.spec.ts` (a sessionless visitor opens the shared protocol read-only; revoking stops it; T-121, XNU-13) | e2e | Covered |
+| AC-031.1 | — | — | **Gap.** The "not a usage recommendation" notice exists on the public product page (`apps/site/src/components/product-page.tsx`) but no e2e asserts it, and the simulator/calculator screens it must accompany do not exist in the member app. 001/T-016 stays open. |
+| AC-032.1 | `e2e/no-plan-limits.spec.ts` (creations beyond any former plan cap accepted; T-026/T-126) | e2e | Covered |
+| AC-033.1 | `e2e/no-plan-limits.spec.ts` (no card at sign-up; `/checkout`, `/pagamento`, `/planos`, `/assinar`, `/upgrade` answer 404) | e2e | Covered |
+| AC-034.1 | `e2e/modules-orders.spec.ts` (receiving an order creates the arriving item linked to the order item; T-122) | e2e | Covered |
+| AC-035.1 | `e2e/modules-orders.spec.ts` (month and year totals in dollars and reais; T-122) | e2e | Covered |
+| AC-036.1 | `e2e/news-feed.spec.ts` (public feed with title, date, source, summary; T-123) | e2e | Covered |
+| AC-037.1 | `e2e/affiliate-side.spec.ts` (click recorded for the affiliate; T-124) | e2e | Covered |
+| AC-038.1 | `e2e/routine-windows.spec.ts` › "the doses group under their window and one click confirms the whole window" | e2e | Covered |
+| AC-038.2 | `e2e/routine-windows.spec.ts` › "assume mode closes the dose at the window end, not at the end of the day" (XNU-177) | e2e | Covered |
+| AC-038.3 | `e2e/routine-windows.spec.ts` › "a member window override regroups the doses of Today" | e2e | Covered |
+| AC-039.1 | — | — | **Gap.** The combined injection (one shot, two products, shared group id, per-product deduction) has no e2e and no screen found in `apps/web`. 001/T-014 stays open for this half; its FR-038 half is covered by routine-windows. |
+| AC-040.1 | `e2e/lab-proposals.spec.ts` (nothing is saved until the person confirms; the record carries no course of action; T-125, XNU-176) | e2e | Covered |
+| AC-040.2 | `e2e/lab-proposals.spec.ts` (the sealed proposal survives 5 days, confirm records the origin and deletes the proposal; XNU-176) | e2e | Covered |
+| AC-040.3 | `e2e/lab-proposals.spec.ts` (the scheduled expiry deletes the proposal and its file; XNU-176) | e2e | Covered |
+| AC-041.1 | — | — | **Gap.** The language switch (fixed texts change, typed names do not) has no member-app e2e; `e2e/backoffice-language.spec.ts` is spec 003. 001/T-002 stays open. |
+| AC-042.1 | `e2e/modules-orders.spec.ts` (US$ 38,00 shows R$ 190,00 at the seeded PTAX rate; T-122) | e2e | Covered |
+| AC-043.1 | — | — | **Gap.** Same account on phone and desktop is implied by server-side data (every e2e re-reads the same group and inventory after reload, `e2e/customer-auth.spec.ts`), but the install half of FR-043 has no manifest and no test, and the owner canceled XNU-60 (PWA shell). The owner decides whether FR-043 keeps the install claim. 001/T-001 stays open. |
+| AC-044.1 | `e2e/injection-sites.spec.ts` › "adding a site in the app makes the rotation suggest it" (XNU-175) | e2e | Covered |
+| AC-045.1 | `e2e/modules-sharing.spec.ts` (the calendar token feeds the next seven days and dies on revoke; T-121) | e2e | Covered |
+| AC-046.1 | `e2e/inventory.spec.ts` (remaining is always derived from the entries; saving a different remaining by hand does not stick) | e2e | Covered |
+| AC-047.1 | `e2e/device-alerts.spec.ts` (alerts off → no device alert in the window; XNU-62) | e2e | Covered |
+| AC-048.1 | — | — | **Gap.** The active-sessions screen of FR-048 does not exist in `apps/web`; ending another session is unit level (`packages/domain/src/session-policy.test.ts`) and the password-change variant is integration level (002/AC-030.1). 001/T-001's FR-048 half stays open. |
+| AC-049.1 | — | — | **Gap.** The group data export (password-confirmed, files included) is not implemented; only member-scoped training and nutrition exports exist. Same gap as 002/AC-031.1; 002/T-140 stays open. |
+| AC-050.1 | `e2e/coach-screens.spec.ts` › "ranking, estimate, writing, and account close use the server" (500 mcg × 28 days → 14 mg, 2 frascos, 100.00 USD, labeled not-an-offer-or-member-dose; XNU-114) | e2e | Covered |
+| AC-050.2 | — | — | **Gap.** The missing-duration row naming the omission has no e2e; the reasons table exists in `apps/web/src/pages/estimate.tsx`. 001/T-019's FR-050 half stays open. |
+| AC-050.3 | — | — | **Gap.** No e2e asserts that running the estimate creates no order. 001/T-019's FR-050 half stays open. |
+| AC-051.1 | — | — | **Gap.** Scientific citations (title, journal, year, public identifier) on the member-facing product record have no e2e. 001/T-016's FR-031 sibling and the FR-051 citations are unproven. |
+| AC-051.2 | — | — | **Gap.** The community-citation label has no e2e. With AC-051.1. |
+| AC-051.3 | — | — | **Gap.** The reference-app absence rule is constitution IX; no e2e asserts the rendered record stays neutral. With AC-051.1. |
+| AC-051.4 | — | — | **Gap.** No e2e asserts a citation-only dose is not stored as the member's dose. With AC-051.1. |
+
+## Non-functional evidence
+
+| NFR | Evidence | Status |
+| --- | --- | --- |
+| NFR-001 | `e2e/profile.spec.ts` (health fields reach Postgres sealed); `packages/adapters/src/group-access.test.ts` (a foreign group reads nothing); `packages/adapters/src/file-grant.test.ts` (foreign group rejected on the signed url) | Covered |
+| NFR-002 | `e2e/deletion-requests.spec.ts` (support-requested account and member deletion completed on the real stack, XNU-67/XNU-153); the succession-to-oldest-account rule is unit level (`packages/domain/src/delete-account.test.ts`) | **Partial.** Succession e2e missing; 001/T-027 stays open for that half. |
+| NFR-003 | `e2e/group-settings.spec.ts` (UTC−11 → UTC+14 moves the local day) | Covered |
+| NFR-004 | `e2e/lab-proposals.spec.ts` for the sealed file proposal; the text/photo proposal half shares the AC-026.1/AC-027.1 gap | **Partial.** 001/T-018 stays open. |
+| NFR-005 | `e2e/profile.spec.ts` (out-of-range refused); decimal comma exercised as "2,5" in `e2e/inventory.spec.ts` and "70,5" in `e2e/modules-progress.spec.ts` | Covered |
+| NFR-006 | The CI `checks` job enforces the 99% line gate on every pull request (suite report: 1254/1254 sources, 99.07% at PR #160) | Covered |
+| NFR-007 | — | **Gap.** No member-app flow walked in both languages; `e2e/backoffice-language.spec.ts` covers spec 003 only. 001/T-002 stays open. |
+
+## Gap summary (mitigations)
+
+1. **AC-001.2 Google sign-in** → XNU-43 (blocked on the owner's Google client credentials).
+2. **FR-043 install-as-web-app** → no manifest, no install test; XNU-60 (PWA shell) was canceled. Owner decision: amend FR-043 or stage install support.
+3. **NFR-007 member-app bilingual e2e** → one member flow walked in English and Portuguese (AC-041.1 in the same run).
+4. **AC-015.1/AC-016.1 copy configuration and phases** → e2e driving the protocol screen through copy + phase edit.
+5. **AC-021.1 adherence counts** → e2e asserting the scheduled/taken/skipped numbers and percentage.
+6. **AC-024.1/AC-024.2 simulator** → the simulator screen does not exist; needs an owner-approved spec slice (or a descope decision) before code.
+7. **AC-026.1/AC-027.1 text and photo proposals** → e2e of the proposal-confirm flow.
+8. **AC-028.1/AC-028.2 calculator** → the calculator screens do not exist in the member app; owner decision needed (FR-028 scope).
+9. **AC-029.1 member compare** → e2e comparing two products with the inventory mark in the member app.
+10. **AC-031.1 notice** → e2e asserting the notice where the catalog/simulator/calculator render.
+11. **AC-039.1 combined injection** → no screen or e2e found; owner decision on priority.
+12. **AC-048.1 active-sessions screen** → the FR-048 screen does not exist; needs a spec slice before code.
+13. **AC-049.1 group export** → same work as 002/T-140 (002/AC-031.1 gap).
+14. **AC-050.2/AC-050.3 estimate omissions and no-order** → e2e of the missing-duration row and the orders list after an estimate.
+15. **AC-051.1–051.4 citations** → e2e of the citation rendering rules on the member-facing record.
+16. **NFR-002 succession** → e2e where the owner account deletes and the oldest member account inherits the group.
