@@ -76,7 +76,7 @@ XNU-56, XNU-62, XNU-81, XNU-98, XNU-174, XNU-176, XNU-177 and earlier slices.
 | AC-040.1 | `e2e/lab-proposals.spec.ts` (nothing is saved until the person confirms; the record carries no course of action; T-125, XNU-176) | e2e | Covered |
 | AC-040.2 | `e2e/lab-proposals.spec.ts` (the sealed proposal survives 5 days, confirm records the origin and deletes the proposal; XNU-176) | e2e | Covered |
 | AC-040.3 | `e2e/lab-proposals.spec.ts` (the scheduled expiry deletes the proposal and its file; XNU-176) | e2e | Covered |
-| AC-041.1 | — | — | **Gap.** The language switch (fixed texts change, typed names do not) has no member-app e2e; `e2e/backoffice-language.spec.ts` is spec 003. 001/T-002 stays open. |
+| AC-041.1 | — | — | **Superseded by decision 0027** (product is English-only, 2026-12-17): the bilingual criterion no longer applies while that decision stands; 001/T-002 is superseded with it. |
 | AC-042.1 | `e2e/modules-orders.spec.ts` (US$ 38,00 shows R$ 190,00 at the seeded PTAX rate; T-122) | e2e | Covered |
 | AC-043.1 | — | — | **Gap.** Same account on phone and desktop is implied by server-side data (every e2e re-reads the same group and inventory after reload, `e2e/customer-auth.spec.ts`), but the install half of FR-043 has no manifest and no test, and the owner canceled XNU-60 (PWA shell). The owner decides whether FR-043 keeps the install claim. 001/T-001 stays open. |
 | AC-044.1 | `e2e/injection-sites.spec.ts` › "adding a site in the app makes the rotation suggest it" (XNU-175) | e2e | Covered |
@@ -86,8 +86,8 @@ XNU-56, XNU-62, XNU-81, XNU-98, XNU-174, XNU-176, XNU-177 and earlier slices.
 | AC-048.1 | — | — | **Gap.** The active-sessions screen of FR-048 does not exist in `apps/web`; ending another session is unit level (`packages/domain/src/session-policy.test.ts`) and the password-change variant is integration level (002/AC-030.1). 001/T-001's FR-048 half stays open. |
 | AC-049.1 | — | — | **Gap.** The group data export (password-confirmed, files included) is not implemented; only member-scoped training and nutrition exports exist. Same gap as 002/AC-031.1; 002/T-140 stays open. |
 | AC-050.1 | `e2e/coach-screens.spec.ts` › "ranking, estimate, writing, and account close use the server" (500 mcg × 28 days → 14 mg, 2 frascos, 100.00 USD, labeled not-an-offer-or-member-dose; XNU-114) | e2e | Covered |
-| AC-050.2 | — | — | **Gap.** The missing-duration row naming the omission has no e2e; the reasons table exists in `apps/web/src/pages/estimate.tsx`. 001/T-019's FR-050 half stays open. |
-| AC-050.3 | — | — | **Gap.** No e2e asserts that running the estimate creates no order. 001/T-019's FR-050 half stays open. |
+| AC-050.2 | `e2e/estimate-omissions.spec.ts` (the missing-duration row names the omission and no estimate-low/estimate-high is rendered; XNU-183) | e2e | Covered |
+| AC-050.3 | `e2e/estimate-omissions.spec.ts` (`GET /v1/app/orders` answers `{ orders: [] }` after the estimate; XNU-183) | e2e | Covered |
 | AC-051.1 | — | — | **Gap.** Scientific citations (title, journal, year, public identifier) on the member-facing product record have no e2e. 001/T-016's FR-031 sibling and the FR-051 citations are unproven. |
 | AC-051.2 | — | — | **Gap.** The community-citation label has no e2e. With AC-051.1. |
 | AC-051.3 | — | — | **Gap.** The reference-app absence rule is constitution IX; no e2e asserts the rendered record stays neutral. With AC-051.1. |
@@ -103,23 +103,24 @@ XNU-56, XNU-62, XNU-81, XNU-98, XNU-174, XNU-176, XNU-177 and earlier slices.
 | NFR-004 | `e2e/lab-proposals.spec.ts` for the sealed file proposal; the text/photo proposal half shares the AC-026.1/AC-027.1 gap | **Partial.** 001/T-018 stays open. |
 | NFR-005 | `e2e/profile.spec.ts` (out-of-range refused); decimal comma exercised as "2,5" in `e2e/inventory.spec.ts` and "70,5" in `e2e/modules-progress.spec.ts` | Covered |
 | NFR-006 | The CI `checks` job enforces the 99% line gate on every pull request (suite report: 1254/1254 sources, 99.07% at PR #160) | Covered |
-| NFR-007 | — | **Gap.** No member-app flow walked in both languages; `e2e/backoffice-language.spec.ts` covers spec 003 only. 001/T-002 stays open. |
+| NFR-007 | — | **Superseded by decision 0027** (product is English-only, 2026-12-17): no bilingual walk is a requirement while that decision stands. |
 
 ## Gap summary (mitigations)
 
 1. **AC-001.2 Google sign-in** → XNU-43 (blocked on the owner's Google client credentials).
 2. **FR-043 install-as-web-app** → no manifest, no install test; XNU-60 (PWA shell) was canceled. Owner decision: amend FR-043 or stage install support.
-3. **NFR-007 member-app bilingual e2e** → one member flow walked in English and Portuguese (AC-041.1 in the same run).
-4. **AC-015.1/AC-016.1 copy configuration and phases** → e2e driving the protocol screen through copy + phase edit.
-5. **AC-021.1 adherence counts** → e2e asserting the scheduled/taken/skipped numbers and percentage.
-6. **AC-024.1/AC-024.2 simulator** → the simulator screen does not exist; needs an owner-approved spec slice (or a descope decision) before code.
-7. **AC-026.1/AC-027.1 text and photo proposals** → e2e of the proposal-confirm flow.
-8. **AC-028.1/AC-028.2 calculator** → the calculator screens do not exist in the member app; owner decision needed (FR-028 scope).
-9. **AC-029.1 member compare** → e2e comparing two products with the inventory mark in the member app.
-10. **AC-031.1 notice** → e2e asserting the notice where the catalog/simulator/calculator render.
-11. **AC-039.1 combined injection** → no screen or e2e found; owner decision on priority.
-12. **AC-048.1 active-sessions screen** → the FR-048 screen does not exist; needs a spec slice before code.
-13. **AC-049.1 group export** → same work as 002/T-140 (002/AC-031.1 gap).
-14. **AC-050.2/AC-050.3 estimate omissions and no-order** → e2e of the missing-duration row and the orders list after an estimate.
-15. **AC-051.1–051.4 citations** → e2e of the citation rendering rules on the member-facing record.
-16. **NFR-002 succession** → e2e where the owner account deletes and the oldest member account inherits the group.
+3. **AC-015.1/AC-016.1 copy configuration and phases** → e2e driving the protocol screen through copy + phase edit.
+4. **AC-021.1 adherence counts** → e2e asserting the scheduled/taken/skipped numbers and percentage.
+5. **AC-024.1/AC-024.2 simulator** → the simulator screen does not exist; needs an owner-approved spec slice (or a descope decision) before code.
+6. **AC-026.1/AC-027.1 text and photo proposals** → e2e of the proposal-confirm flow.
+7. **AC-028.1/AC-028.2 calculator** → the calculator screens do not exist in the member app; owner decision needed (FR-028 scope).
+8. **AC-029.1 member compare** → e2e comparing two products with the inventory mark in the member app.
+9. **AC-031.1 notice** → e2e asserting the notice where the catalog/simulator/calculator render.
+10. **AC-039.1 combined injection** → no screen or e2e found; owner decision on priority.
+11. **AC-048.1 active-sessions screen** → the FR-048 screen does not exist; needs a spec slice before code.
+12. **AC-049.1 group export** → same work as 002/T-140 (002/AC-031.1 gap).
+13. **AC-051.1–051.4 citations** → e2e of the citation rendering rules on the member-facing record.
+14. **NFR-002 succession** → e2e where the owner account deletes and the oldest member account inherits the group.
+
+(Superseded, not gaps: NFR-007 and AC-041.1 by decision 0027 — the product is
+English-only; AC-050.2/AC-050.3 covered by `e2e/estimate-omissions.spec.ts`, XNU-183.)

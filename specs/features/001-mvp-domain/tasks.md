@@ -164,5 +164,5 @@ does not replace its existing real-screen `e2e/profile.spec.ts` acceptance proof
 ## Done when
 
 - [x] Every `FR`/`NFR` in the spec is covered by at least one task
-- [ ] Every acceptance criterion has a passing automated test — 28 of 51 ACs covered; 23 gaps with mitigations in [traceability.md](traceability.md) (NFR-002/NFR-004 are partial, NFR-007 is a gap)
+- [ ] Every acceptance criterion has a passing automated test — 30 of 51 ACs covered; 20 gaps with mitigations in [traceability.md](traceability.md) (NFR-002/NFR-004 are partial; AC-041.1 is superseded by decision 0027, not a gap)
 - [ ] Spec status set to `Done` and `specs/README.md` index updated — stays `Implementing` while the traceability gaps are open
