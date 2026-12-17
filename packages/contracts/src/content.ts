@@ -130,6 +130,15 @@ export const publicEntryListSchema = z.object({ entries: z.array(publicEntrySche
 
 export const restoreInputSchema = z.object({ version: z.number().int().min(1) });
 
+/**
+ * Addresses under `/guia` that belong to a page of the site (005/FR-028, AC-028.5): the guide of
+ * each public domain and the reconstitution guide. A guide article cannot take one of them.
+ */
+export const reservedGuideSlugs = [
+  'peptideos', 'esteroides', 'sarms', 'suplementos', 'insumos', 'stacks', 'alimentos',
+  'exercicios', 'programas', 'reconstituicao',
+] as const;
+
 export const editorialDraftSchema = z.object({ slug, fields: z.record(z.string(), z.unknown()) });
 
 export type EditorialKindValue = z.infer<typeof editorialKindSchema>;

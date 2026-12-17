@@ -3,9 +3,11 @@ import {
   ArrowUpRight, Atom, CalendarRange, Clock, Repeat, Scale, Syringe,
 } from 'lucide-react';
 import { Badge, PublishedText } from '@x-nurse/ui';
+import { ChainArt, MoleculeThumb, readableChain } from '@x-nurse/ui/scenes';
 import { cardLead } from '../lib/card-copy';
 import { localText, productHref, type Product } from '../lib/catalog';
-import { frequencyLabel, residueCount, routeLabel } from '../lib/catalog-query';
+import { frequencyLabel, routeLabel } from '../lib/catalog-query';
+import { structureFits } from '../lib/domain-guides';
 import { CatalogGlyph } from './catalog-art';
 
 export const gradeVariant = (g: string | null) => ({
@@ -25,7 +27,7 @@ export function ProductCard({ p, category }: { p: Product; category: string }) {
   const lead = cardLead(PublishedText.plain(localText(p.texts, 'summary')))
     || cardLead(p.index?.mechanism ?? '');
   const klass = p.profile.productClass;
-  const residues = residueCount(p.index?.sequence);
+  const chain = p.type === 'peptide' ? readableChain(p.index?.sequence) : null;
   const facts: [typeof Clock, string, string | null][] = [
     [Clock, 'Meia-vida', p.facts.halfLife],
     [Syringe, 'Via', routeLabel(p.facts.primaryRoute) || null],
@@ -34,20 +36,27 @@ export function ProductCard({ p, category }: { p: Product; category: string }) {
     [CalendarRange, 'Ciclo', cycleLabel(p.profile.cycleMinWeeks, p.profile.cycleMaxWeeks)],
     [Scale, 'Massa', p.index?.molarMass
       ? `${p.index.molarMass.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} g/mol` : null],
-    [Atom, 'Sequência', residues ? `${residues} resíduos` : null],
+    [Atom, 'Sequência', chain ? `${chain.length} aminoácidos` : null],
   ];
   const shownFacts = facts
     .filter((entry): entry is [typeof Clock, string, string] => entry[2] !== null)
     .slice(0, 4);
+  const drawing = chain ? (
+    <ChainArt tokens={chain} className="relative max-h-28 w-[82%] transition-transform group-hover:scale-105 motion-reduce:transition-none" />
+  ) : (
+    <div className="relative grid size-20 place-items-center rounded-2xl border border-primary/25 bg-primary/10 transition-transform group-hover:scale-105">
+      <CatalogGlyph type={p.type} className="size-14" />
+    </div>
+  );
   return (
     <Link href={productHref(p)} className="public-surface-hover group flex w-full flex-col overflow-hidden rounded-2xl border border-border bg-card transition-colors hover:bg-elevated/40" data-design="product-card">
-      <div className="relative flex h-32 items-center justify-center border-b border-border bg-surface">
+      <div className="relative flex h-48 items-center justify-center border-b border-border bg-surface">
         <div className="bg-grid absolute inset-0 opacity-30" aria-hidden />
-        <div className="relative grid size-20 place-items-center rounded-2xl border border-primary/25 bg-primary/10 transition-transform group-hover:scale-105">
-          <CatalogGlyph type={p.type} className="size-14" />
-        </div>
-        {p.index?.hasStructure ? (
-          <span className="absolute left-3 top-3 rounded-full border border-border bg-background/80 px-2 py-0.5 text-[11px] text-muted">Estrutura 3D</span>
+        {structureFits(p) ? (
+          <MoleculeThumb source={`/molecula/${p.slug}`} poster={drawing} className="size-full" />
+        ) : drawing}
+        {structureFits(p) ? (
+          <span className="pointer-events-none absolute left-3 top-3 rounded-full border border-border bg-background/80 px-2 py-0.5 text-[11px] text-muted">Estrutura 3D</span>
         ) : null}
         {p.facts.evidenceGrade ? (
           <Badge variant={gradeVariant(p.facts.evidenceGrade)} className="absolute right-3 top-3">Evidência {p.facts.evidenceGrade}</Badge>

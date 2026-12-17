@@ -2,13 +2,14 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowRight } from 'lucide-react';
-import { PageHeader } from '@x-nurse/ui';
+import { DomainWheel } from '../../components/guides/domain-wheel';
+import { publishedDomains } from '../../lib/domain-guides';
 import { publishedArticles } from '../../lib/editorial';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
   title: 'Guia',
-  description: 'Artigos do guia publicados pela equipe: preparo, leitura de ficha e evidência.',
+  description: 'Gire, toque e abra: peptídeos, esteroides, SARMs, suplementos, alimentos, treino e mais.',
 };
 
 const dateLabel = (iso: string): string => {
@@ -17,31 +18,38 @@ const dateLabel = (iso: string): string => {
 };
 
 /**
- * The published guide articles (005/FR-009, XNU-154). With nothing published the guide leaves
- * the navigation and the sitemap and its address answers not-found (005/FR-002).
+ * The guide hub (005/FR-009, FR-028): every published domain, then the published articles. With
+ * neither, the guide leaves the navigation and the sitemap and answers not-found (005/FR-002).
  */
 export default async function Page() {
-  const articles = await publishedArticles();
-  if (articles.length === 0) notFound();
+  const [domains, articles] = await Promise.all([publishedDomains(), publishedArticles()]);
+  if (domains.length === 0 && articles.length === 0) notFound();
   return (
-    <main className="mx-auto w-full max-w-7xl px-4 py-10 lg:px-8" data-design="public-guide">
-      <PageHeader eyebrow="Guia" title="Artigos do guia" description="Conteúdo educativo publicado pela equipe; não substitui orientação profissional." />
-      <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {articles.map((article) => (
-          <li key={article.slug}>
-            <Link href={`/guia/${article.slug}`} className="public-surface-hover flex h-full flex-col rounded-2xl border border-border p-5 hover:bg-elevated/40">
-              <span className="text-xs text-muted">{dateLabel(article.date)}</span>
-              <h2 className="public-display mt-2 text-lg font-semibold">{article.title}</h2>
-              {article.summary ? <span className="mt-2 line-clamp-3 text-sm text-muted">{article.summary}</span> : null}
-              <span className="mt-auto inline-flex items-center gap-1 pt-4 text-sm text-primary">Ler artigo<ArrowRight className="size-3.5" aria-hidden /></span>
+    <main className="pb-16" data-design="public-guide">
+      <h1 className="public-display px-4 pt-8 text-center text-3xl sm:text-5xl">O que você quer abrir?</h1>
+      {domains.length > 0 ? <DomainWheel domains={domains} /> : null}
+      <section className="mx-auto mt-16 max-w-7xl px-4 lg:px-8" aria-labelledby="leituras">
+        <h2 id="leituras" className="public-display text-2xl sm:text-4xl">Para ler e preparar</h2>
+        <ol className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <li>
+            <Link href="/guia/reconstituicao" className="public-surface-hover flex h-full flex-col rounded-2xl border border-border p-5 hover:bg-elevated/40">
+              <h3 className="public-display text-lg font-semibold">Reconstituição passo a passo</h3>
+              <span className="mt-2 text-sm text-muted">Pó, diluente e seringa, na ordem certa.</span>
+              <span className="mt-auto inline-flex items-center gap-1 pt-4 text-sm text-primary">Abrir<ArrowRight className="size-3.5" aria-hidden /></span>
             </Link>
           </li>
-        ))}
-      </ol>
-      <p className="mt-8 text-sm text-muted">
-        <Link href="/guia/reconstituicao" className="text-primary hover:underline">Guia de reconstituição passo a passo</Link>
-        {' '}— a ferramenta interativa de preparo.
-      </p>
+          {articles.map((article) => (
+            <li key={article.slug}>
+              <Link href={`/guia/${article.slug}`} className="public-surface-hover flex h-full flex-col rounded-2xl border border-border p-5 hover:bg-elevated/40">
+                <span className="text-xs text-muted">{dateLabel(article.date)}</span>
+                <h3 className="public-display mt-2 text-lg font-semibold">{article.title}</h3>
+                {article.summary ? <span className="mt-2 line-clamp-3 text-sm text-muted">{article.summary}</span> : null}
+                <span className="mt-auto inline-flex items-center gap-1 pt-4 text-sm text-primary">Ler artigo<ArrowRight className="size-3.5" aria-hidden /></span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      </section>
     </main>
   );
 }

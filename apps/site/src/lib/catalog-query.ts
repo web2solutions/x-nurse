@@ -1,4 +1,5 @@
 import type { Product } from '@x-nurse/contracts';
+import { readableChain } from '@x-nurse/ui/residues';
 
 /**
  * Public catalog list reading (C1–C8): wide search, facets, sort and view, all kept in the URL so
@@ -192,12 +193,7 @@ export function initialOf(name: string): string {
   return /[A-Z]/u.test(letter) ? letter : '#';
 }
 
-/** Residue count of a published sequence written as three-letter codes or one-letter codes. */
+/** Residue count of a published sequence, or null when it is not one readable chain. */
 export function residueCount(sequence: string | null | undefined): number | null {
-  const clean = (sequence ?? '').replace(/^H-|-(NH2|OH)$/gu, '').trim();
-  if (!clean) return null;
-  const parts = clean.split(/[-\s]+/u).filter(Boolean);
-  if (parts.length > 1) return parts.length;
-  const [only = ''] = parts;
-  return /^[A-Z]+$/u.test(only) ? only.length : 1;
+  return readableChain(sequence)?.length ?? null;
 }

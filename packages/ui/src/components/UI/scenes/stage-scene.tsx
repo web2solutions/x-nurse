@@ -1,0 +1,732 @@
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import {
+  chainPoints, curtainPoints, curtainRadius, frontOf, turnTo, type Point, type SceneSpec,
+} from '../../../scene-layout';
+import domainFigure from './figures';
+import StageSet from './stage-set';
+
+const FOV = 34;
+const HALF = Math.tan((FOV * Math.PI) / 360);
+const NEAREST = 0.4;
+const FARTHEST = 1.7;
+/** The camera height, as an angle, before the visitor tilts it. */
+const LEAN = { chain: 0.2, curtain: 0.2, domains: 0.3 } as const;
+
+type Beads = {
+  mesh: THREE.InstancedMesh; home: Point[]; owner: number[]; size: number; colors: THREE.Color[];
+  /** A chain only: where each bead is now, on its way home, and the links that follow. */
+  moving?: { places: THREE.Vector3[]; sizes: number[]; links: THREE.InstancedMesh };
+};
+type View = { look: THREE.Vector3; distance: number };
+type Drag = { x: number; y: number; moved: boolean; id: number; speed: number; time: number };
+type Handlers = {
+  onPick: (index: number | null) => void;
+  /** The item under the pointer, with the pointer place inside the stage. */
+  onHover: (index: number | null, x: number, y: number) => void;
+  onOpen: (index: number) => void;
+  onLost: () => void;
+};
+
+const approach = (from: number, to: number, rate: number) => from + (to - from) * Math.min(1, rate);
+
+/**
+ * Browser boundary of one public scene (005/FR-028, decision 0026). It draws a `SceneSpec`, moves
+ * the camera, and reports picks. The wheel and a pinch zoom, a sideways wheel turns. The stage
+ * never traps the scroll: a vertical touch stays with the page, and so does the wheel at both ends
+ * of the zoom or while the page is already moving.
+ */
+export default class StageScene {
+  readonly #renderer: THREE.WebGLRenderer;
+
+  readonly #scene = new THREE.Scene();
+
+  readonly #camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 400);
+
+  readonly #root = new THREE.Group();
+
+  readonly #raycaster = new THREE.Raycaster();
+
+  readonly #resize: ResizeObserver;
+
+  readonly #visibility: IntersectionObserver;
+
+  readonly #set: StageSet;
+
+  readonly #environment: THREE.Texture;
+
+  readonly #fingers = new Map<number, { x: number; y: number }>();
+
+  #spec: SceneSpec;
+
+  #beads: Beads | null = null;
+
+  #selected: number | null;
+
+  #hovered: number | null = null;
+
+  #pointer: { x: number; y: number } | null = null;
+
+  #probe = false;
+
+  #angle = 0;
+
+  #target: number | null = null;
+
+  #speed = 0;
+
+  #swing = 0;
+
+  #tilt = 0;
+
+  #tiltGoal = 0;
+
+  #zoom = 1;
+
+  #zoomGoal = 1;
+
+  #look = new THREE.Vector3();
+
+  #distance = 1;
+
+  #drawn = false;
+
+  #drag: Drag | null = null;
+
+  #pinch = 0;
+
+  #scrolled = -1000;
+
+  /** Where the pointer last was, from the center: the zoom goes there. */
+  readonly #aim = new THREE.Vector2();
+
+  #touched = false;
+
+  #visible = true;
+
+  #frame = 0;
+
+  #last = performance.now();
+
+  /** Slow frames in a row, and how many times the picture was made lighter. */
+  #slow = 0;
+
+  #lighter = 0;
+
+  constructor(
+    private readonly host: HTMLElement,
+    spec: SceneSpec,
+    selected: number | null,
+    private readonly handlers: Handlers,
+  ) {
+    this.#spec = spec;
+    this.#selected = selected;
+    this.#renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    this.#renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.#renderer.shadowMap.enabled = true;
+    this.#renderer.shadowMap.type = THREE.PCFShadowMap;
+    const canvas = this.#renderer.domElement;
+    canvas.setAttribute('aria-hidden', 'true');
+    canvas.style.touchAction = 'pan-y';
+    canvas.style.cursor = 'grab';
+    host.append(canvas);
+    const generator = new THREE.PMREMGenerator(this.#renderer);
+    const room = new RoomEnvironment();
+    this.#environment = generator.fromScene(room, 0.04).texture;
+    room.dispose();
+    generator.dispose();
+    this.#scene.environment = this.#environment;
+    this.#scene.environmentIntensity = 0.34;
+    this.#set = new StageSet(this.#scene);
+    this.#scene.add(this.#root);
+    canvas.addEventListener('pointerdown', this.#down);
+    canvas.addEventListener('pointermove', this.#move);
+    canvas.addEventListener('pointerup', this.#up);
+    canvas.addEventListener('pointercancel', this.#cancel);
+    canvas.addEventListener('pointerleave', this.#leave);
+    canvas.addEventListener('dblclick', this.#double);
+    canvas.addEventListener('wheel', this.#wheel, { passive: false });
+    canvas.addEventListener('webglcontextlost', this.#lost);
+    window.addEventListener('scroll', this.#scroll, { passive: true });
+    this.#resize = new ResizeObserver(() => this.#fit());
+    this.#resize.observe(host);
+    this.#visibility = new IntersectionObserver((entries) => {
+      this.#visible = entries.at(-1)?.isIntersecting ?? true;
+    });
+    this.#visibility.observe(host);
+    this.#build();
+    this.#animate();
+  }
+
+  /** Replaces the drawing. A chain grows or shrinks from the one before it. */
+  show(spec: SceneSpec): void {
+    if (spec === this.#spec) return;
+    if (spec.kind !== 'chain' || this.#spec.kind !== 'chain') this.#angle = 0;
+    this.#spec = spec;
+    this.#target = null;
+    this.#hovered = null;
+    this.#build();
+  }
+
+  /** Brings an item to the front, with the camera close to it. Null steps back. */
+  select(index: number | null): void {
+    const changed = index !== this.#selected;
+    this.#selected = index;
+    this.#set.paint(this.host);
+    if (changed) this.#zoomGoal = 1;
+    if (index !== null && this.#count > 0) this.#target = turnTo(this.#angle, index, this.#count);
+    this.#tint();
+  }
+
+  /** Moves the camera closer (above 1) or away (below 1). */
+  zoom(factor: number): void {
+    this.#zoomGoal = THREE.MathUtils.clamp(this.#zoomGoal / factor, NEAREST, FARTHEST);
+  }
+
+  /** Turns the scene by an angle, for the keyboard. */
+  turn(radians: number): void {
+    this.#touched = true;
+    this.#speed = radians * 3;
+  }
+
+  /** Puts the camera back where the scene started. */
+  reset(): void {
+    this.#zoomGoal = 1;
+    this.#tiltGoal = 0;
+    this.#speed = 0;
+    if (this.#spec.kind === 'chain') this.#target = 0;
+  }
+
+  dispose(): void {
+    cancelAnimationFrame(this.#frame);
+    window.removeEventListener('scroll', this.#scroll);
+    this.#resize.disconnect();
+    this.#visibility.disconnect();
+    this.#clear();
+    this.#set.dispose();
+    this.#environment.dispose();
+    this.#renderer.dispose();
+    this.#renderer.domElement.remove();
+  }
+
+  /** How many places the turntable has. A chain has none: its camera goes around it. */
+  get #count(): number {
+    if (this.#spec.kind === 'domains') return this.#spec.figures.length;
+    return this.#spec.kind === 'curtain' ? this.#spec.strands.length : 0;
+  }
+
+  #lost = (event: Event) => {
+    event.preventDefault();
+    cancelAnimationFrame(this.#frame);
+    this.handlers.onLost();
+  };
+
+  #spread(): number {
+    const [first, second] = [...this.#fingers.values()];
+    return first && second ? Math.hypot(first.x - second.x, first.y - second.y) : 0;
+  }
+
+  #down = (event: PointerEvent) => {
+    this.#fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (this.#fingers.size > 1) {
+      this.#pinch = this.#spread();
+      this.#drag = null;
+      return;
+    }
+    this.#drag = {
+      x: event.clientX, y: event.clientY, moved: false, id: event.pointerId, speed: 0, time: event.timeStamp,
+    };
+    this.#speed = 0;
+  };
+
+  #move = (event: PointerEvent) => {
+    const rect = this.#renderer.domElement.getBoundingClientRect();
+    if (event.pointerType !== 'touch') {
+      this.#pointer = { x: event.clientX - rect.left, y: event.clientY - rect.top };
+      this.#probe = true;
+    }
+    if (this.#fingers.has(event.pointerId)) {
+      this.#fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    }
+    if (this.#pinch) {
+      const spread = this.#spread();
+      if (spread) this.zoom(spread / this.#pinch);
+      this.#pinch = spread;
+      return;
+    }
+    const drag = this.#drag;
+    if (!drag || drag.id !== event.pointerId) return;
+    const across = event.clientX - drag.x;
+    const along = event.clientY - drag.y;
+    if (!drag.moved && Math.hypot(across, along) < 5) return;
+    if (!drag.moved) {
+      drag.moved = true;
+      this.#touched = true;
+      this.#target = null;
+      this.#renderer.domElement.setPointerCapture(event.pointerId);
+    }
+    // One full stage is half a turn, so the scene stays under the pointer on any screen.
+    const radians = (across / Math.max(rect.width, 1)) * Math.PI * (this.#spec.kind === 'curtain' ? 0.6 : 1);
+    this.#angle += radians;
+    const seconds = Math.max((event.timeStamp - drag.time) / 1000, 0.004);
+    drag.speed = approach(drag.speed, radians / seconds, 0.4);
+    this.#tiltGoal = THREE.MathUtils.clamp(this.#tiltGoal + along * 0.003, -0.3, 0.75);
+    Object.assign(drag, { x: event.clientX, y: event.clientY, time: event.timeStamp });
+  };
+
+  #up = (event: PointerEvent) => {
+    this.#fingers.delete(event.pointerId);
+    if (this.#fingers.size < 2) this.#pinch = 0;
+    const drag = this.#drag;
+    this.#drag = null;
+    if (!drag) return;
+    if (!drag.moved) {
+      const index = this.#hit(event.clientX, event.clientY);
+      if (index !== null || this.#spec.kind !== 'domains') this.handlers.onPick(index);
+      return;
+    }
+    // A pointer that rested before it left throws nothing.
+    const speed = event.timeStamp - drag.time > 90 ? 0 : THREE.MathUtils.clamp(drag.speed, -7, 7);
+    if (this.#count === 0) {
+      this.#speed = speed;
+      return;
+    }
+    // The turntable coasts, and settles on the item that ends in front.
+    const front = frontOf(this.#angle + speed * 0.3, this.#count);
+    this.#target = this.#angle + speed * 0.3;
+    this.#target = turnTo(this.#target, front, this.#count);
+    this.handlers.onPick(front);
+  };
+
+  #cancel = (event: PointerEvent) => {
+    this.#fingers.delete(event.pointerId);
+    this.#pinch = 0;
+    this.#drag = null;
+  };
+
+  #leave = () => {
+    this.#pointer = null;
+    this.#hover(null);
+  };
+
+  #double = (event: MouseEvent) => {
+    const index = this.#hit(event.clientX, event.clientY);
+    if (index !== null && this.#count > 0) this.handlers.onOpen(index);
+    else if (index === null) this.reset();
+    else this.zoom(1.5);
+  };
+
+  #wheel = (event: WheelEvent) => {
+    const line = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : 1;
+    const along = THREE.MathUtils.clamp(event.deltaY * line, -60, 60);
+    const across = THREE.MathUtils.clamp(event.deltaX * line, -60, 60);
+    const pinch = event.ctrlKey || event.metaKey;
+    // A page already on the move keeps the wheel when the stage passes under the pointer.
+    if (!pinch && event.timeStamp - this.#scrolled < 220) return;
+    if (!pinch && Math.abs(across) > Math.abs(along)) {
+      event.preventDefault();
+      this.#touched = true;
+      this.#target = null;
+      this.#angle -= across * 0.004;
+      return;
+    }
+    // Back at the opening view, or at the closest one, the wheel belongs to the page again.
+    const widest = pinch ? FARTHEST : 1;
+    if (along > 0 ? this.#zoomGoal >= widest : this.#zoomGoal <= NEAREST) return;
+    event.preventDefault();
+    this.#zoomGoal = THREE.MathUtils.clamp(
+      this.#zoomGoal * Math.exp(along * (pinch ? 0.008 : 0.0035)),
+      NEAREST,
+      widest,
+    );
+  };
+
+  #scroll = (event: Event) => { this.#scrolled = event.timeStamp; };
+
+  #hover(index: number | null): void {
+    if (index !== this.#hovered) {
+      this.#hovered = index;
+      this.#renderer.domElement.style.cursor = index === null ? 'grab' : 'pointer';
+    }
+    this.handlers.onHover(index, this.#pointer?.x ?? 0, this.#pointer?.y ?? 0);
+  }
+
+  #hit(clientX: number, clientY: number): number | null {
+    const rect = this.#renderer.domElement.getBoundingClientRect();
+    this.#raycaster.setFromCamera(new THREE.Vector2(
+      ((clientX - rect.left) / rect.width) * 2 - 1,
+      -((clientY - rect.top) / rect.height) * 2 + 1,
+    ), this.#camera);
+    const [hit] = this.#raycaster.intersectObject(this.#root, true);
+    if (!hit) return null;
+    if (this.#beads && hit.object === this.#beads.mesh) {
+      return this.#beads.owner[hit.instanceId ?? -1] ?? null;
+    }
+    let object: THREE.Object3D | null = hit.object;
+    while (object) {
+      if (typeof object.userData.index === 'number') return object.userData.index;
+      object = object.parent;
+    }
+    return null;
+  }
+
+  #clear(): void {
+    this.#root.traverse((object) => {
+      if (object instanceof THREE.InstancedMesh) object.dispose();
+      if (!(object instanceof THREE.Mesh)) return;
+      object.geometry.dispose();
+      (Array.isArray(object.material) ? object.material : [object.material])
+        .forEach((material: THREE.Material) => material.dispose());
+    });
+    this.#root.clear();
+    this.#beads = null;
+  }
+
+  #build(): void {
+    const before = this.#beads?.moving;
+    this.#clear();
+    this.#root.rotation.set(0, 0, 0);
+    this.#set.paint(this.host);
+    const spec = this.#spec;
+    if (spec.kind === 'chain') this.#buildChain(spec.colors, before);
+    else if (spec.kind === 'curtain') this.#buildCurtain(spec.strands);
+    else {
+      const reach = this.#reach;
+      spec.figures.forEach(({ kind, color }, index) => {
+        const angle = (index / spec.figures.length) * Math.PI * 2;
+        const seat = new THREE.Group();
+        seat.position.set(Math.sin(angle) * reach, 0, Math.cos(angle) * reach);
+        seat.userData.index = index;
+        seat.add(domainFigure(kind, color));
+        seat.traverse((object) => {
+          if (object instanceof THREE.Mesh && !object.material.transparent) object.castShadow = true;
+        });
+        this.#root.add(seat);
+      });
+      this.#angle = turnTo(0, this.#selected ?? 0, spec.figures.length);
+    }
+    this.#tint();
+    this.#fit();
+  }
+
+  #buildChain(colors: string[], before: Beads['moving']): void {
+    const points = chainPoints(colors.length);
+    this.#hang(points, colors, points.map((_, index) => index), 0.46);
+    const links = this.#thread(points.slice(1).map((to, at) => [points[at]!, to]), 0.1);
+    const tail = before?.places.at(-1);
+    if (!this.#beads || !links) return;
+    this.#beads.moving = {
+      places: points.map((home, index) => (
+        before?.places[index] ?? tail?.clone() ?? new THREE.Vector3(...home))),
+      sizes: points.map((_, index) => before?.sizes[index] ?? (before ? 0 : 1)),
+      links,
+    };
+  }
+
+  #buildCurtain(strands: string[][]): void {
+    const hung = curtainPoints(strands.map((strand) => strand.length));
+    this.#hang(
+      hung.flat(),
+      hung.flatMap((points, at) => points.map((_, bead) => strands[at]?.[bead] ?? '#94a3b8')),
+      hung.flatMap((points, at) => points.map(() => at)),
+      0.21,
+    );
+    // The beads of a strand touch, so only the piece up to the hoop shows.
+    this.#thread(hung.flatMap((points) => {
+      const [top] = points;
+      return top ? [[[top[0], 0, top[2]], top] as [Point, Point]] : [];
+    }), 0.03);
+    const metal = new THREE.MeshStandardMaterial({ color: '#c8d3e6', metalness: 0.9, roughness: 0.25 });
+    const radius = curtainRadius(strands.length);
+    const hoop = new THREE.Mesh(new THREE.TorusGeometry(Math.max(radius, 0.4), 0.11, 14, 160), metal);
+    hoop.rotation.x = Math.PI / 2;
+    this.#root.add(hoop);
+    // Three cables hold the hoop, so it reads as a lamp and not as a wall.
+    Array.from({ length: 3 }, (_, index) => (index / 3) * Math.PI * 2 + 0.4).forEach((angle) => {
+      const foot = new THREE.Vector3(Math.sin(angle) * radius, 0, Math.cos(angle) * radius);
+      const way = new THREE.Vector3(0, 14, 0).sub(foot);
+      const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, way.length(), 6), metal);
+      cable.position.copy(foot).addScaledVector(way, 0.5);
+      cable.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), way.normalize());
+      this.#root.add(cable);
+    });
+  }
+
+  #hang(home: Point[], colors: string[], owner: number[], size: number): void {
+    const many = home.length > 400;
+    const mesh = new THREE.InstancedMesh(
+      new THREE.SphereGeometry(1, many ? 16 : 28, many ? 12 : 20),
+      new THREE.MeshPhysicalMaterial({
+        roughness: 0.22, metalness: 0.04, clearcoat: 0.9, clearcoatRoughness: 0.15,
+      }),
+      Math.max(home.length, 1),
+    );
+    mesh.count = home.length;
+    mesh.castShadow = true;
+    mesh.receiveShadow = !many;
+    this.#beads = {
+      mesh, home, owner, size, colors: colors.map((value) => new THREE.Color(value)),
+    };
+    this.#root.add(mesh);
+  }
+
+  /** Dims what is not chosen, so the chosen strand stands out of the curtain. */
+  #tint(): void {
+    if (!this.#beads) return;
+    const { mesh, colors, owner } = this.#beads;
+    const dim = this.#spec.kind === 'curtain' && this.#selected !== null;
+    const color = new THREE.Color();
+    colors.forEach((own, index) => {
+      color.copy(own);
+      if (dim && owner[index] !== this.#selected) color.multiplyScalar(0.32);
+      mesh.setColorAt(index, color);
+    });
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }
+
+  /** Moves a chain one step towards its shape, with its links. */
+  #grow(step: number): void {
+    const {
+      mesh, home, size, moving,
+    } = this.#beads!;
+    const goal = new THREE.Vector3();
+    const matrix = new THREE.Matrix4();
+    home.forEach((own, index) => {
+      const place = moving?.places[index] ?? new THREE.Vector3(...own);
+      place.lerp(goal.set(...own), Math.min(1, step * 7));
+      let scale = size;
+      if (index === this.#selected) scale *= 1.45;
+      else if (index === this.#hovered) scale *= 1.2;
+      if (moving) {
+        moving.sizes[index] = approach(moving.sizes[index] ?? 0, scale, step * 9);
+        scale = moving.sizes[index]!;
+      }
+      mesh.setMatrixAt(index, matrix.makeScale(scale, scale, scale).setPosition(place));
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.computeBoundingSphere();
+    if (moving) {
+      StageScene.#link(moving.links, moving.places.slice(1).map((to, at) => [moving.places[at]!, to]));
+    }
+  }
+
+  /** Swings the strands: a fast turn throws them outwards, like a ride at a fair. */
+  #swingBeads(seconds: number): void {
+    const {
+      mesh, home, owner, size,
+    } = this.#beads!;
+    const matrix = new THREE.Matrix4();
+    const radius = Math.max(curtainRadius(this.#count), 0.001);
+    const out = Math.min(Math.abs(this.#swing) * 0.16, 0.5);
+    home.forEach(([x, y, z], index) => {
+      const strand = owner[index]!;
+      let scale = size;
+      if (strand === this.#selected) scale *= 1.25;
+      else if (strand === this.#hovered) scale *= 1.15;
+      const sway = (Math.sin(seconds * 1.1 + strand * 0.7) * 0.01 + out) * -y;
+      const lag = this.#swing * 0.05 * -y;
+      matrix.makeScale(scale, scale, scale).setPosition(
+        x + (x / radius) * sway - (z / radius) * lag,
+        y,
+        z + (z / radius) * sway + (x / radius) * lag,
+      );
+      mesh.setMatrixAt(index, matrix);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.computeBoundingSphere();
+  }
+
+  #thread(pairs: [Point, Point][], radius: number): THREE.InstancedMesh | null {
+    if (!pairs.length) return null;
+    const mesh = new THREE.InstancedMesh(
+      new THREE.CylinderGeometry(radius, radius, 1, 8),
+      new THREE.MeshStandardMaterial({ color: '#8ea3c7', roughness: 0.45, metalness: 0.3 }),
+      pairs.length,
+    );
+    StageScene.#link(mesh, pairs.map(([from, to]) => [new THREE.Vector3(...from), new THREE.Vector3(...to)]));
+    // The links take no picks, and a growing chain moves them out of their first box.
+    mesh.raycast = () => {};
+    mesh.frustumCulled = false;
+    mesh.castShadow = true;
+    this.#root.add(mesh);
+    return mesh;
+  }
+
+  /** Lays one rod between each pair of points. */
+  static #link(mesh: THREE.InstancedMesh, links: [THREE.Vector3, THREE.Vector3][]): void {
+    const up = new THREE.Vector3(0, 1, 0);
+    const rod = new THREE.Object3D();
+    links.forEach(([start, end], index) => {
+      const way = end.clone().sub(start);
+      rod.position.copy(start).addScaledVector(way, 0.5);
+      rod.scale.set(1, Math.max(way.length(), 0.001), 1);
+      rod.quaternion.setFromUnitVectors(up, way.normalize());
+      rod.updateMatrix();
+      mesh.setMatrixAt(index, rod.matrix);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+  }
+
+  get #reach(): number { return Math.max(2.6, this.#count * 0.52); }
+
+  get #depth(): number { return Math.max(3, ...(this.#beads?.home ?? []).map(([, y]) => -y)); }
+
+  /** Where the camera looks and from how far: the whole scene, or the chosen item. */
+  #view(): View {
+    const wide = HALF * this.#camera.aspect;
+    if (this.#spec.kind === 'domains') {
+      return {
+        look: new THREE.Vector3(0, 0.15, this.#reach * 0.55),
+        distance: Math.max(1.9 / HALF, 2.1 / wide) + this.#reach * 0.45,
+      };
+    }
+    if (this.#spec.kind === 'curtain') {
+      const radius = curtainRadius(this.#count);
+      if (this.#selected !== null) {
+        const beads = this.#beads!.home.filter((_, at) => this.#beads!.owner[at] === this.#selected);
+        const length = Math.max(2, ...beads.map(([, y]) => -y));
+        return {
+          look: new THREE.Vector3(0, -length / 2, radius),
+          distance: Math.max((length / 2 + 0.9) / HALF, 7),
+        };
+      }
+      const depth = this.#depth;
+      return {
+        look: new THREE.Vector3(0, -depth / 2, 0),
+        distance: Math.max((depth / 2 + 2.4) / HALF, (radius + 1) / wide) + radius * 0.95,
+      };
+    }
+    const home = this.#beads?.home ?? [];
+    const reach = Math.max(2, ...home.map((point) => Math.hypot(...point))) + 0.7;
+    const tall = Math.max(1.8, ...home.map(([, y, z]) => Math.hypot(y, z))) + 0.7;
+    const distance = Math.max(reach / wide, tall / HALF) + reach * 0.35;
+    const place = this.#selected === null ? null : this.#beads?.moving?.places[this.#selected];
+    if (!place) return { look: new THREE.Vector3(), distance };
+    return {
+      look: this.#root.localToWorld(place.clone()).multiplyScalar(0.85),
+      distance: Math.max(distance * 0.45, 5),
+    };
+  }
+
+  /** Sizes the canvas and the set around the drawing. */
+  #fit(): void {
+    const { clientWidth: width, clientHeight: height } = this.host;
+    if (!width || !height) return;
+    this.#renderer.setSize(width, height);
+    this.#camera.aspect = width / height;
+    this.#camera.updateProjectionMatrix();
+    const chosen = this.#selected;
+    this.#selected = null;
+    const whole = this.#view();
+    this.#selected = chosen;
+    const home = this.#beads?.home ?? [];
+    if (this.#spec.kind === 'curtain') {
+      this.#set.arrange(-this.#depth - 1.1, curtainRadius(this.#count) + 3, whole.distance);
+    } else if (this.#spec.kind === 'chain') {
+      const low = Math.max(1.5, ...home.map(([, y, z]) => Math.hypot(y, z)));
+      this.#set.arrange(-low - 1, Math.max(4, ...home.map((point) => Math.hypot(...point))), whole.distance);
+    } else this.#set.arrange(-1.45, this.#reach + 2, whole.distance);
+    if (this.#drawn) return;
+    // The first drawing opens with a short move of the camera towards it.
+    this.#look.copy(whole.look);
+    this.#distance = whole.distance * 1.35;
+    this.#drawn = true;
+  }
+
+  /**
+   * Keeps the page answering on a slow machine: after a run of slow frames the scene drops its
+   * shadows, then draws at half the resolution.
+   */
+  #lighten(step: number): void {
+    this.#slow = step > 0.05 ? this.#slow + 1 : 0;
+    if (this.#slow < 15 || this.#lighter === 2) return;
+    this.#slow = 0;
+    this.#lighter += 1;
+    if (this.#lighter === 1) {
+      this.#scene.traverse((object) => {
+        if (object instanceof THREE.Light) Object.assign(object, { castShadow: false });
+      });
+    } else this.#renderer.setPixelRatio(0.5);
+  }
+
+  #animate = () => {
+    this.#frame = requestAnimationFrame(this.#animate);
+    const now = performance.now();
+    const step = Math.min((now - this.#last) / 1000, 0.1);
+    this.#last = now;
+    if (!this.#visible || document.hidden) {
+      this.#slow = 0;
+      return;
+    }
+    this.#lighten(step);
+    const { kind } = this.#spec;
+    const previous = this.#angle;
+    if (this.#target !== null) {
+      this.#angle = approach(this.#angle, this.#target, step * 4.5);
+      if (Math.abs(this.#target - this.#angle) < 0.0005) this.#target = null;
+    } else if (!this.#drag) {
+      this.#angle += this.#speed * step;
+      this.#speed *= Math.exp(-step * 2.4);
+      if (kind === 'curtain' && !this.#touched && this.#selected === null) this.#angle += 0.1 * step;
+    }
+    this.#swing = approach(this.#swing, (this.#angle - previous) / Math.max(step, 0.001), step * 5);
+    if (kind !== 'chain') this.#root.rotation.y = this.#angle;
+    else if (this.#selected === null && !this.#drag) this.#root.rotation.x += 0.22 * step;
+    if (this.#spec.kind === 'domains') this.#poseFigures(now, step);
+    if (kind === 'chain') this.#grow(step);
+    else if (this.#beads) this.#swingBeads(now / 1000);
+    this.#film(step);
+    this.#set.drift(now / 1000, step);
+    if (this.#probe && this.#pointer && !this.#drag) {
+      const rect = this.#renderer.domElement.getBoundingClientRect();
+      this.#hover(this.#hit(this.#pointer.x + rect.left, this.#pointer.y + rect.top));
+    } else if (this.#drag?.moved) this.#hover(null);
+    this.#probe = false;
+    this.#renderer.render(this.#scene, this.#camera);
+  };
+
+  /** Every figure faces the visitor; the one in front turns slowly and grows. */
+  #poseFigures(now: number, step: number): void {
+    const front = frontOf(this.#angle, this.#count);
+    this.#root.children.forEach((seat, index) => {
+      let size = index === front ? 1.3 : 0.8;
+      if (index === this.#hovered && index !== front) size = 0.95;
+      seat.scale.setScalar(approach(seat.scale.x, size, step * 6));
+      const lift = index === front ? 0.12 + Math.sin(now / 900) * 0.06 : -0.25;
+      seat.position.setY(approach(seat.position.y, lift, step * 5));
+      seat.rotation.set(0, -this.#angle + (index === front ? Math.sin(now / 1400) * 0.5 : 0), 0);
+    });
+  }
+
+  /** Moves the camera: to the view of the moment, with the zoom, the tilt and the pointer. */
+  #film(step: number): void {
+    const view = this.#view();
+    this.#look.lerp(view.look, Math.min(1, step * 4));
+    this.#distance = approach(this.#distance, view.distance, step * 3.5);
+    this.#zoom = approach(this.#zoom, this.#zoomGoal, step * 8);
+    // The scene leans a little towards the pointer, which is what gives it depth at rest.
+    const across = this.#pointer ? this.#pointer.x / Math.max(this.host.clientWidth, 1) - 0.5 : 0;
+    const along = this.#pointer ? this.#pointer.y / Math.max(this.host.clientHeight, 1) - 0.5 : 0;
+    this.#tilt = approach(this.#tilt, this.#tiltGoal + along * 0.12, step * 5);
+    this.#side = approach(this.#side, across * 0.22, step * 5);
+    if (this.#pointer) this.#aim.set(across, -along);
+    const yaw = this.#side - (this.#spec.kind === 'chain' ? this.#angle : 0);
+    const pitch = LEAN[this.#spec.kind] + this.#tilt;
+    const away = this.#distance * this.#zoom;
+    this.#camera.position.set(
+      this.#look.x + Math.sin(yaw) * Math.cos(pitch) * away,
+      this.#look.y + Math.sin(pitch) * away,
+      this.#look.z + Math.cos(yaw) * Math.cos(pitch) * away,
+    );
+    this.#camera.lookAt(this.#look);
+    // Closer than the opening view, the camera also slides towards the pointer.
+    const closer = Math.max(0, 1 - this.#zoom) * this.#distance * HALF * 1.6;
+    this.#slide.lerp(this.#aim, Math.min(1, step * 5));
+    this.#camera.translateX(this.#slide.x * closer * this.#camera.aspect);
+    this.#camera.translateY(this.#slide.y * closer);
+  }
+
+  readonly #slide = new THREE.Vector2();
+
+  #side = 0;
+}

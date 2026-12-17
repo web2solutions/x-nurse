@@ -174,3 +174,12 @@ Corrections inside the approved scope; no new functional requirements.
 - [x] T-039 — Put the compound catalogs first on the home page, with affirmative copy (FR-027 as
   amended on 2026-12-16). Verified by `apps/site/src/lib/home-showcase.test.ts` and
   `e2e/public-home.spec.ts` (AC-027.1 to AC-027.4).
+
+## Domain guides (2026-12-16, XNU-179)
+
+- [x] T-040 — Scene engine, guide hub, and reserved guide addresses (FR-009, FR-028, AC-028.2 to
+  AC-028.5). Verified by `e2e/domain-guides.spec.ts` and `packages/application/src/editorial.test.ts`.
+- [x] T-041 — Peptides: guide, list identity, and item opening (FR-028 to FR-030). Verified by
+  `e2e/domain-guides.spec.ts` and `packages/ui/src/residues.test.ts`.
+- [ ] T-042 — Steroids, SARMs, supplements, and supplies (FR-028 to FR-030).
+- [ ] T-043 — Stacks, foods, exercises, and programs (FR-028 to FR-030).

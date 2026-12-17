@@ -6,6 +6,9 @@
   "exports": {
     ".": "./src/index.tsx",
     "./guide": "./src/guide.tsx",
+    "./residues": "./src/residues.ts",
+    "./scene-layout": "./src/scene-layout.ts",
+    "./scenes": "./src/scenes.tsx",
     "./syringe": "./src/components/UI/guide/syringe.tsx",
     "./styles.css": "./src/styles.css"
   },

@@ -41,12 +41,10 @@ test('the compare tray collects published products and opens the side-by-side pa
 
 test('guide pages and the glossary replace their coming-soon links', async ({ page, request }) => {
   test.setTimeout(90_000);
-  // XNU-154: /guia and the glossary read the editorial API. With nothing published the guide
-  // answers not-found (005/FR-002); the reconstitution tool and the glossary stay up.
-  const missing = await page.goto(`${site}/guia`);
-  expect(missing?.status()).toBe(404);
+  // XNU-154: the glossary reads the editorial API. The guide address follows the published
+  // domains and articles (005/FR-009); the empty-catalog and domain-guides suites prove it.
+  await page.goto(`${site}/`);
   const footer = page.locator('footer');
-  await expect(footer.getByRole('link', { name: 'Guia', exact: true })).toHaveCount(0);
   await expect(footer.getByRole('link', { name: 'Glossário' })).toHaveAttribute('href', '/glossario');
   await page.goto(`${site}/guia/reconstituicao`);
   await page.getByRole('button', { name: 'Iniciar', exact: true }).click();
@@ -56,6 +54,5 @@ test('guide pages and the glossary replace their coming-soon links', async ({ pa
   await expect(page.getByText(/Nenhum termo/u)).toBeVisible();
   const sitemap = await request.get(`${site}/sitemap.xml`);
   const xml = await sitemap.text();
-  expect(xml).not.toContain('/guia</loc>');
   ['/guia/reconstituicao', '/glossario'].forEach((path) => expect(xml).toContain(`${path}</loc>`));
 });

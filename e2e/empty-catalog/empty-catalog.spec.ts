@@ -34,7 +34,17 @@ async function expectHidden(page: Page, path: '/peptideos' | '/suplementos') {
   await expect(page.locator(`main a[href="${path}"]`)).toHaveCount(0);
 }
 
+/** 005/AC-028.2: no published item, no guide address, no link, and no sitemap entry. */
+async function expectNoGuide(page: Page, path: '/guia' | '/guia/peptideos') {
+  await page.goto(`${site}/`);
+  expect(await catalogLinks(page)).not.toContain(path);
+  expect(await sitemapPaths(page)).not.toContain(path);
+  expect((await page.goto(`${site}${path}`))?.status()).toBe(404);
+}
+
 async function expectNoCatalog(page: Page) {
+  await expectNoGuide(page, '/guia');
+  await expectNoGuide(page, '/guia/peptideos');
   await expectHidden(page, '/peptideos');
   await expectHidden(page, '/suplementos');
 }
@@ -94,6 +104,10 @@ test('AC-002.4 with nothing published the site lists no catalog until an item is
     await expect(page.getByRole('link', { name: new RegExp(supplement.name, 'u') })).toBeVisible();
     // A catalog stays hidden until an item of its own type is published.
     await expectHidden(page, '/peptideos');
+    // The guide opens with the one published domain and names no other.
+    await expectNoGuide(page, '/guia/peptideos');
+    expect((await page.goto(`${site}/guia`))?.status()).toBe(200);
+    await expect(page.getByTestId('domain-wheel').getByRole('button', { name: 'Peptídeos' })).toHaveCount(0);
   } finally {
     await supplement.archive();
   }
