@@ -93,6 +93,32 @@ export function createOperator(roles: string): string {
 }
 
 /**
+ * XNU-181: one operator session per roles per worker. A fresh sign-in per helper call pushed
+ * the growing suite past the 003/FR-021 `operator_sign_in` address budget (50 attempts per 15
+ * minutes, a production value the suite keeps on purpose so it still proves the limiter); the
+ * helpers then read `token` out of a 429 answer and every admin call failed with
+ * `session_ended`. Workers are separate processes, so this module-level cache stays per worker.
+ */
+const operatorSessions = new Map<string, string>();
+
+/** Signs in once per roles per worker and answers the cached bearer headers. */
+export async function operatorSession(
+  request: APIRequestContext,
+  roles: string,
+): Promise<{ authorization: string }> {
+  let token = operatorSessions.get(roles);
+  if (!token) {
+    const signIn = await request.post(`${api}/v1/admin/auth/sign-in`, {
+      data: { email: createOperator(roles), password: operatorPassword },
+    });
+    expect(signIn.status(), await signIn.text()).toBe(200);
+    token = (await signIn.json() as { token: string }).token;
+    operatorSessions.set(roles, token);
+  }
+  return { authorization: `Bearer ${token}` };
+}
+
+/**
  * Publishes a product (a peptide unless told otherwise) through the admin API as a catalog
  * editor. The catalog screens have their own end-to-end test; other tests only need a published
  * product. `archive` takes it off the public catalog again through the same API.
@@ -105,12 +131,7 @@ export async function publishProduct(
 ): Promise<{ slug: string; name: string; archive: () => Promise<void> }> {
   const suffix = randomUUID().slice(0, 8);
   const json = { 'content-type': 'application/json' };
-  const signIn = await request.post(`${api}/v1/admin/auth/sign-in`, {
-    headers: json,
-    data: { email: createOperator('catalog editor'), password: operatorPassword },
-  });
-  const { token } = await signIn.json() as { token: string };
-  const headers = { ...json, authorization: `Bearer ${token}` };
+  const headers = { ...json, ...await operatorSession(request, 'catalog editor') };
   const category = await request.post(`${api}/v1/admin/catalog/categories`, {
     headers,
     data: {
