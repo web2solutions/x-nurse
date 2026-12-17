@@ -13,6 +13,7 @@ const summary = (slug: string, name = slug): StackSummary => ({
   weekTo: 8,
   span: 'week',
   compounds: 2,
+  memberSlugs: ['ostarine'],
 });
 
 const view = (row: StackSummary): StackView => ({

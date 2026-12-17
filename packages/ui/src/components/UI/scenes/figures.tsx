@@ -4,33 +4,33 @@ import type { FigureKind } from '../../../scene-layout';
 const steel = '#c8d3e6';
 const shade = '#1b2a4a';
 
-const solid = (color: string, extra: THREE.MeshPhysicalMaterialParameters = {}) => (
+export const solid = (color: string, extra: THREE.MeshPhysicalMaterialParameters = {}) => (
   new THREE.MeshPhysicalMaterial({
     color, roughness: 0.28, metalness: 0.05, clearcoat: 0.8, clearcoatRoughness: 0.2, ...extra,
   })
 );
 
-const metal = (color = steel) => solid(color, { metalness: 0.9, roughness: 0.25, clearcoat: 0 });
+export const metal = (color = steel) => solid(color, { metalness: 0.9, roughness: 0.25, clearcoat: 0 });
 
-const glass = () => solid('#dbeafe', {
+export const glass = () => solid('#dbeafe', {
   transparent: true, opacity: 0.2, roughness: 0.05, side: THREE.DoubleSide, depthWrite: false,
 });
 
 type Place = { at?: [number, number, number]; turn?: [number, number, number] };
 
-const part = (geometry: THREE.BufferGeometry, material: THREE.Material, place: Place = {}) => {
+export const part = (geometry: THREE.BufferGeometry, material: THREE.Material, place: Place = {}) => {
   const mesh = new THREE.Mesh(geometry, material);
   mesh.position.set(...(place.at ?? [0, 0, 0]));
   mesh.rotation.set(...(place.turn ?? [0, 0, 0]));
   return mesh;
 };
 
-const lathe = (profile: [number, number][], segments = 48) => new THREE.LatheGeometry(
+export const lathe = (profile: [number, number][], segments = 48) => new THREE.LatheGeometry(
   profile.map(([x, y]) => new THREE.Vector2(x, y)),
   segments,
 );
 
-const capsule = (color: string, place: Place) => {
+export const capsule = (color: string, place: Place) => {
   const pill = new THREE.Group();
   const half = () => new THREE.SphereGeometry(0.17, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2);
   const tube = () => new THREE.CylinderGeometry(0.17, 0.17, 0.2, 20, 1, true);
@@ -43,6 +43,23 @@ const capsule = (color: string, place: Place) => {
   pill.position.set(...(place.at ?? [0, 0, 0]));
   pill.rotation.set(...(place.turn ?? [0, 0, 0]));
   return pill;
+};
+
+/** A two-color capsule as one piece, for a scene that shows many of them. */
+export const pillGeometry = (color: string): THREE.BufferGeometry => {
+  // Every face has its own corners, so the two colors meet on a clean line.
+  const geometry = new THREE.CapsuleGeometry(0.2, 0.36, 8, 20, 2).toNonIndexed();
+  const own = new THREE.Color(color);
+  const white = new THREE.Color('#f8fafc');
+  const places = geometry.getAttribute('position');
+  const faceHeight = (index: number) => {
+    const first = index - (index % 3);
+    return places.getY(first) + places.getY(first + 1) + places.getY(first + 2);
+  };
+  const colors = Array.from({ length: places.count }, (_, index) => (
+    (faceHeight(index) > 0 ? own : white).toArray()
+  ));
+  return geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors.flat(), 3));
 };
 
 const builders: Record<FigureKind, (color: string) => THREE.Object3D[]> = {
@@ -68,9 +85,10 @@ const builders: Record<FigureKind, (color: string) => THREE.Object3D[]> = {
     return [...links, ...beads];
   },
   steroid: (color) => [
-    part(lathe([[0, -1], [0.5, -1], [0.55, -0.92], [0.55, 0.3], [0.2, 0.6], [0.2, 0.8], [0.3, 0.95], [0.18, 1.25], [0, 1.3]]), glass()),
+    part(lathe([[0, -1], [0.42, -1], [0.52, -0.97], [0.55, -0.88], [0.55, 0.34], [0.53, 0.44], [0.45, 0.54], [0.32, 0.61], [0.22, 0.68], [0.2, 0.76]], 64), glass()),
     part(new THREE.CylinderGeometry(0.49, 0.49, 0.95, 40), solid(color, { transparent: true, opacity: 0.9 }), { at: [0, -0.46, 0] }),
-    part(new THREE.TorusGeometry(0.21, 0.03, 10, 40), solid(color), { at: [0, 0.68, 0], turn: [Math.PI / 2, 0, 0] }),
+    part(new THREE.CylinderGeometry(0.27, 0.27, 0.24, 48), metal(), { at: [0, 0.88, 0] }),
+    part(new THREE.CylinderGeometry(0.24, 0.25, 0.1, 48), solid(color), { at: [0, 1.05, 0] }),
   ],
   SARM: (color) => [
     part(new THREE.TorusGeometry(0.95, 0.1, 18, 72), solid(color)),

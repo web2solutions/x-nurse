@@ -27,6 +27,9 @@ interactive 3D guide per public domain, and for an identity of its own in every 
 - The cards of a list draw the published structures with the atoms and bonds of the molecular
   viewer. One shared renderer draws every card in view, because a browser keeps only about sixteen
   WebGL contexts.
+- A scene that shows time shows only the share that remains, computed from the published half-life
+  and labeled as computed. It never shows a dose. A slow machine gets the scene without shadows,
+  and then at half the resolution.
 - Each domain has one accent color, applied through the `--domain` CSS variable. The brand blue of
   decision 0017 stays the color of actions.
 
