@@ -21,4 +21,4 @@ The picture is a catalog still of the category. It is not the measured food and 
 | frutos-do-mar.jpg | Frutos do Mar | A shrimp on a plain ground, no brand | Public domain (Renee Comet) | https://commons.wikimedia.org/wiki/File:Shrimp_(1).jpg |
 | outros.jpg | Outros | Button mushrooms, no brand | CC0 | https://commons.wikimedia.org/wiki/File:Agaricus_bisporus_(1).jpg |
 
-Suplementos has no photograph. The pictures found for that group were branded pots, so the index draws a capsule instead.
+Suplementos has no photograph. The pictures found for that group were branded pots, so the app draws a capsule instead.

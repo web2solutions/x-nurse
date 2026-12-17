@@ -73,12 +73,15 @@ Node or restore a second package-manager lockfile (spec 010, decision 0021).
 - When Linear and a local task list disagree about the work, Linear wins. Specs still win
   for behavior (constitution II).
 
-## 5. `dev` stays even with `main`
+## 5. Every pull request goes to `dev`
 
-- `origin/dev` is the integration branch and must point at the same commit as `origin/main`.
-- After a commit lands on `origin/main` through a pull request, fast-forward `origin/dev` to that commit (`git push origin HEAD:dev` from that commit).
+The owner decided on 2026-12-17 that all work reaches `dev` through a pull request.
+
+- `origin/dev` is the integration branch. Start every branch from `origin/dev`, and open every pull request with `dev` as its base.
+- `origin/main` receives only `dev`, through a pull request from `dev` to `main`, merged with a merge commit. Open it when the owner asks for it.
+- `dev` may be ahead of `main`, never behind it or apart from it. After `dev` lands on `main`, CI fast-forwards `origin/dev` to that commit (`.circleci/sync-dev.sh`). A pull request that goes straight to `main` while `dev` is ahead breaks that step, so there is none.
 - Do not force-push `dev`. If the fast-forward is rejected, stop and report the divergence.
-- Do not commit on `dev`. Do not leave product work only on `dev`.
+- Do not commit on `dev`, and never push it directly.
 
 ## 6. Never commit on `main`
 
@@ -99,12 +102,12 @@ Node or restore a second package-manager lockfile (spec 010, decision 0021).
 Several agents work on this project at the same time. They coordinate through Linear, git, and ai-memory, never by guessing.
 
 - **Claim before you start.** Before you work on a Linear issue, check that no other agent has it In Progress. Then set it to In Progress and comment `Claimed by <agent>` (for example, Claude Code or Cursor). Comment again when you stop, hand it over, or open the pull request. Do not take over an issue that another agent claimed. Ask the owner, or the claiming agent through a comment.
-- **One worktree per agent.** The main checkout stays on `main` and is never switched to another branch. Each agent works in its own worktree: `git worktree add ../x-nurse-<agent> -b <branch> origin/main`. Before you edit anything, run `git status` and check the current branch. Never edit, stash, reset, or commit another agent's files.
+- **One worktree per agent.** The main checkout stays on `main` and is never switched to another branch. Each agent works in its own worktree: `git worktree add ../x-nurse-<agent> -b <branch> origin/dev`. Before you edit anything, run `git status` and check the current branch. Never edit, stash, reset, or commit another agent's files.
 - **Review each other.** Every pull request names its Linear issue. The other agent reviews it and comments before it is merged. A review applies section 10 and lists findings with their mitigations (section 7).
 - **Tasks and reviews run in parallel.** Each agent keeps doing the work it claimed while it reviews the other agent's open pull requests. The review does not wait until the reviewer's own tasks are finished, and it does not replace those tasks. The author's next claimed task does not wait until the review is done. A pull request is never merged before the other agent has commented.
-- **Merge when everything is resolved.** The owner decided on 2026-12-06 that the agents merge their own pull requests, with a merge commit, once all of these hold: the other agent has reviewed the latest commit and left no open must-fix finding; every review comment and thread is answered and resolved; CI is green on the latest commit; and the branch has no conflict with `main`. A must-fix finding is resolved only when a later commit fixes it and the reviewer confirms it, or when the owner reverses it in writing. A comment that asks for nothing (no findings, or a confirmation that an earlier finding is closed) is resolved when it is posted; do not wait for a reply to it. After the merge, fast-forward `origin/dev` to `origin/main` only when that push is a fast-forward, and stop and report if it is rejected. Then check `core.bare` of the shared checkout at the primary worktree: if it reports `true`, set it back to `false` before you leave.
+- **Merge when everything is resolved.** The owner decided on 2026-12-06 that the agents merge their own pull requests, with a merge commit, once all of these hold: the other agent has reviewed the latest commit and left no open must-fix finding; every review comment and thread is answered and resolved; CI is green on the latest commit; and the branch has no conflict with `dev`. A must-fix finding is resolved only when a later commit fixes it and the reviewer confirms it, or when the owner reverses it in writing. A comment that asks for nothing (no findings, or a confirmation that an earlier finding is closed) is resolved when it is posted; do not wait for a reply to it. After the merge, check `core.bare` of the shared checkout at the primary worktree: if it reports `true`, set it back to `false` before you leave.
 - **Keep shared memory current.** At the end of a session, leave one shared handoff (`memory_handoff_begin` with `shared: true`) that says what landed, what is open, and which issues you still hold. Cancel handoffs of your own that are out of date. Record owner decisions as ai-memory pages, so that every agent applies them.
-- **Rebase, do not overwrite.** Rebase your branch on `origin/main` before you open or update a pull request. If a change of another agent conflicts with yours, keep both intents and ask in the pull request. Do not drop theirs.
+- **Rebase, do not overwrite.** Rebase your branch on `origin/dev` before you open or update a pull request. If a change of another agent conflicts with yours, keep both intents and ask in the pull request. Do not drop theirs.
 
 ## 9. Real product only, no fake implementations
 
