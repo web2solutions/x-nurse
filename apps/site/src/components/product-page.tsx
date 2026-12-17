@@ -19,6 +19,7 @@ import {
   ProtocolStudio, ResultProjector, RiskTiers, SynergyTable, TrialExplorer, UsageBoard,
 } from '@x-nurse/ui/guide';
 import { moleculeTabs } from '../lib/blend-molecules';
+import { SITE_NAME } from '../lib/seo';
 import { guideInsights } from '../lib/guide-insights';
 import {
   catalog, categoryName, localText, productHref, type Product,
@@ -771,9 +772,17 @@ export async function productMeta(slug: string, section: Section) {
   const p = await published(slug, section);
   if (!p) return {};
   const summary = localText(p.texts, 'summary') || new GuideView(p).text('summary');
+  const description = PublishedText.short(summary);
   return {
     title: p.name,
-    description: PublishedText.short(summary),
+    description,
     alternates: { canonical: productHref(p) },
+    openGraph: {
+      title: p.name,
+      description,
+      url: productHref(p),
+      siteName: SITE_NAME,
+      type: 'article',
+    },
   };
 }

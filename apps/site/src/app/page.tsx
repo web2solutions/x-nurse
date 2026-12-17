@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { ArrowRight, ShieldCheck } from 'lucide-react';
 import { buttonVariants, cn } from '@x-nurse/ui';
 import { SiteSearch } from '../components/site-search';
@@ -11,8 +12,15 @@ import HomeDomains from '../lib/home-domains';
 import HomeShowcase from '../lib/home-showcase';
 import { loadSearchRecords } from '../lib/search-data';
 import { APP_URL } from '../lib/urls';
+import { SITE_NAME } from '../lib/seo';
 
 export const dynamic = 'force-dynamic';
+
+// 005/FR-017: the home page declares its canonical address and sharing preview.
+export const metadata: Metadata = {
+  alternates: { canonical: '/' },
+  openGraph: { url: '/', siteName: SITE_NAME, type: 'website' },
+};
 
 const homeDomains = new HomeDomains(catalog);
 

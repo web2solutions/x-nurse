@@ -43,6 +43,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/guia/reconstituicao',
     '/glossario',
     ...(news.length > 0 ? ['/noticias'] : []),
+    '/termos',
+    '/privacidade',
   ];
   // Every published product a public catalog page lists, dated by its last change.
   const products = (await catalog.publicProducts().catch(() => [] as Product[]))

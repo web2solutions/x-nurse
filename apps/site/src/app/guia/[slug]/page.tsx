@@ -7,6 +7,7 @@ import {
   catalog, productHref, type Product,
 } from '../../../lib/catalog';
 import { publishedArticles } from '../../../lib/editorial';
+import { SITE_NAME } from '../../../lib/seo';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,7 +22,19 @@ const findArticle = async (slug: string) => {
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const article = await findArticle((await params).slug);
-  return article ? { title: article.title, description: article.summary } : {};
+  if (!article) return {};
+  return {
+    title: article.title,
+    description: article.summary,
+    alternates: { canonical: `/guia/${article.slug}` },
+    openGraph: {
+      title: article.title,
+      description: article.summary,
+      url: `/guia/${article.slug}`,
+      siteName: SITE_NAME,
+      type: 'article',
+    },
+  };
 }
 
 const dateLabel = (iso: string): string => {

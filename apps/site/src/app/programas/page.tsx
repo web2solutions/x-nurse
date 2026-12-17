@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { TrainingCatalog } from '../../components/training-catalogs';
 import { catalog } from '../../lib/catalog';
+import { SITE_NAME } from '../../lib/seo';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,6 +10,10 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: 'Programas',
     description: 'Conheça os programas públicos de treino do X-Coach.',
+    alternates: { canonical: '/programas' },
+    openGraph: {
+      title: 'Programas', description: 'Conheça os programas públicos de treino do X-Coach.', url: '/programas', siteName: SITE_NAME, type: 'website',
+    },
     robots: result.robots === 'index' ? { index: true } : { index: false },
   };
 }

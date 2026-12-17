@@ -1,12 +1,10 @@
 import type { Metadata } from 'next';
+import { pageMeta } from '../../lib/seo';
 import { SearchScreen } from '../../components/search-screen';
 import { loadSearchRecords } from '../../lib/search-data';
 import { searchKind } from '../../lib/search';
 
-export const metadata: Metadata = {
-  title: 'Busca',
-  description: 'Busca por nome, sinônimo, número CAS, categoria e trecho das fichas publicadas.',
-};
+export const metadata: Metadata = pageMeta('Busca', '/busca', 'Busca por nome, sinônimo, número CAS, categoria e trecho das fichas publicadas.');
 
 export default async function Page({ searchParams }: {
   searchParams: Promise<{ q?: string | string[]; tipo?: string | string[] }>;

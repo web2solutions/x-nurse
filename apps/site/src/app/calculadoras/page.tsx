@@ -6,12 +6,13 @@ import {
 import {
   Card, CardContent, CardDescription, CardHeader, CardTitle, PageHeader,
 } from '@x-nurse/ui';
+import { pageMeta } from '../../lib/seo';
 import { ReconstitutionCalc } from '../../components/reconstitution-calc';
 import {
   AccumulationTool, BlendTool, ConverterTool, DiscardTool, LadderTool, ReverseTool,
 } from '../../components/tools';
 
-export const metadata: Metadata = { title: 'Calculadoras' };
+export const metadata: Metadata = pageMeta('Calculadoras', '/calculadoras');
 
 type Tool = { id: string; icon: ReactNode; title: string; text: string; body: ReactNode };
 

@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
+import { pageMeta } from '../../lib/seo';
 import { LegalPage } from '../../components/legal-page';
 
-export const metadata: Metadata = { title: 'Termos de uso' };
+export const metadata: Metadata = pageMeta('Termos de uso', '/termos');
 
 /** Terms of use (005/FR-015). Preliminary draft pending the backoffice-published version. */
 export default function Page() {
