@@ -112,7 +112,7 @@ XNU-56, XNU-62, XNU-81, XNU-98, XNU-174, XNU-176, XNU-177 and earlier slices.
 3. **AC-015.1/AC-016.1 copy configuration and phases** → e2e driving the protocol screen through copy + phase edit.
 4. **AC-021.1 adherence counts** → e2e asserting the scheduled/taken/skipped numbers and percentage.
 5. **AC-024.1/AC-024.2 simulator** → the simulator screen does not exist; needs an owner-approved spec slice (or a descope decision) before code.
-6. **AC-027.1 photo proposal** → e2e of the label-photo proposal-confirm flow (the free-text half of item 6 is covered by `e2e/text-proposals.spec.ts`, XNU-192).
+6. **AC-027.1 photo proposal** → e2e of the label-photo proposal-confirm flow (the free-text half of item 6 is covered by `e2e/text-proposals.spec.ts`, XNU-192). Design settled in plan 001 §11 with decision 0029 (server-side `LabelReaderPort`, environment-configured adapter); implementation in XNU-196.
 7. **AC-028.1/AC-028.2 calculator** → the calculator screens do not exist in the member app; owner decision needed (FR-028 scope).
 8. **AC-029.1 member compare** → e2e comparing two products with the inventory mark in the member app.
 9. **AC-031.1 notice** → e2e asserting the notice where the catalog/simulator/calculator render.

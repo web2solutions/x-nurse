@@ -61,7 +61,7 @@ Map, site sequence, news, and the three photo angles are not locked. There is no
 | FR-024 | Simulator per member, no dose recommendation | e2e |
 | FR-025 | Group feed and alert preferences | e2e |
 | FR-026 | Free text becomes a proposal; nothing saves without confirmation | e2e |
-| FR-027 | Label photo, quality warning, confirmation | e2e |
+| FR-027 | Label photo becomes an item proposal through a server-side reader port; poor-image warning; confirm creates the item | e2e (§11, decision 0029) |
 | FR-028 | Three calculators; saved calculation in the account | unit test of the local syringe arithmetic and e2e of saving |
 | FR-029 | Comparison of two products and inventory mark | e2e |
 | FR-030 | Public link with the allowed fields | e2e without a session |
@@ -102,7 +102,7 @@ Screens talk to `/v1/app/*` and, without a session, to `/v1/public/*`, in the fo
 
 ## 6. Security and privacy
 
-A linked member requests only their own doses and their own progress. The owner requests the group. Link and calendar visitors receive only the fields in the spec. Photos and lab results upload through a short-lived signed URL. The client sends no health data to an outside model. Catalog, simulator, and calculator show that they are organization, not recommendation.
+A linked member requests only their own doses and their own progress. The owner requests the group. Link and calendar visitors receive only the fields in the spec. Photos and lab results upload through a short-lived signed URL. The client sends no health data to an outside model; the server sends only a label image to the extraction model, per §11 and decision 0029. Catalog, simulator, and calculator show that they are organization, not recommendation.
 
 ## 7. Risks and mitigations
 
@@ -134,3 +134,25 @@ profile fields. Opening that same persisted value with a different master key
 under the same identifier must fail. Preserve existing rotation, missing-key,
 profile readback and account-isolation checks. Focused PGlite tests exercise fresh
 unmodified randomness; normal CI retains the full real-Postgres and browser gates.
+
+## 11. FR-027: the label-photo item proposal (XNU-196, decision 0029)
+
+The photo half of the proposal flow mirrors the free-text half (XNU-192): the
+proposal exists only in the response and nothing saves until the person confirms
+(NFR-004, 002/T-021's "proposal is not stored" stays true).
+
+- `POST /v1/app/inventory/proposals` takes the image (the same upload shape the lab
+  proposal uses) and answers with a proposal contract: the item fields (`productName`,
+  `quantityMode`, `totalMg`, `concentrationMgPerMl`, `volumeMl`, `needsReconstitution`),
+  a `confidence` flag, an in-process `qualityWarning` when the image looks poor, and
+  `saved: false` as a literal. The poor image still processes, per the spec.
+- Extraction sits behind a `LabelReaderPort` in the application layer; the adapter is
+  environment-configured (decision 0029) and the endpoint fails closed when no
+  adapter is configured — never a fabricated proposal.
+- The form on the client prefills the item form with the proposal, marks the
+  low-confidence fields, and the confirm path is the existing inventory creation
+  (`POST /v1/app/inventory`); a closed or discarded proposal writes nothing.
+- Verification: unit tests of the field mapping, the quality warning, and the
+  fail-closed path; the AC-027.1 e2e drives the real screen against the real API on
+  real Postgres with a test adapter at the port, and asserts that no item exists
+  until the person confirms.
