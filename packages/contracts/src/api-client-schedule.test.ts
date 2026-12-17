@@ -102,4 +102,47 @@ describe('api client schedule calls (XNU-81)', () => {
     ]);
     expect(calls.every((call) => call.auth === 'Bearer t')).toBe(true);
   });
+
+  it('sends the combined injection with its doses, site, and note (001/FR-039)', async () => {
+    const calls: { url: string; method: string; auth: string | null; body: unknown }[] = [];
+    const taken = {
+      ...dose,
+      state: 'taken',
+      usageLogId: 'log-1',
+      injectionGroupId: '11111111-1111-4111-8111-111111111111',
+    };
+    const api = new ApiClient('http://api.test', async (url, init) => {
+      calls.push({
+        url: url.replace('http://api.test', ''),
+        method: init?.method ?? 'GET',
+        auth: new Headers(init?.headers).get('authorization'),
+        body: JSON.parse(String(init?.body ?? '{}')) as unknown,
+      });
+      return new Response(JSON.stringify({
+        doses: [taken, { ...taken, id: 'd2', usageLogId: 'log-2' }],
+      }), { status: 200 });
+    });
+    const doses = await api.confirmCombined(
+      't',
+      ['00000000-0000-4000-8000-0000000000d1', '00000000-0000-4000-8000-0000000000d2'],
+      '00000000-0000-4000-8000-0000000000e1',
+      'nota do shot',
+    );
+    expect(calls).toEqual([{
+      url: '/v1/app/doses/combined-injection',
+      method: 'POST',
+      auth: 'Bearer t',
+      body: {
+        doseIds: [
+          '00000000-0000-4000-8000-0000000000d1',
+          '00000000-0000-4000-8000-0000000000d2',
+        ],
+        siteId: '00000000-0000-4000-8000-0000000000e1',
+        note: 'nota do shot',
+      },
+    }]);
+    expect(doses).toHaveLength(2);
+    expect(doses[0]!.injectionGroupId).toBe('11111111-1111-4111-8111-111111111111');
+    expect(doses[1]!.injectionGroupId).toBe(doses[0]!.injectionGroupId);
+  });
 });

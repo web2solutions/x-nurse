@@ -234,4 +234,52 @@ describe('member-owned injection sites on Postgres (XNU-175, 001/FR-022, FR-044,
     ) as [{ count: number }[], unknown];
     expect(rows[0]!.count).toBe(0);
   });
+
+  it('001/FR-039 AC-039.1 records one site on the whole shot and advances every product of it', async () => {
+    await vial('bpc-157', ['21:00', '22:00']);
+    await vial('tb-500', ['21:00', '22:00']);
+    const day = await sites.today(home);
+    const bpc = day.doses.find((dose) => dose.dueTime === '21:00' && dose.name === 'BPC-157');
+    const tb = day.doses.find((dose) => dose.dueTime === '21:00' && dose.name === 'TB-500');
+    const gluteLeft = (await sites.list(home)).find((site) => site.code === 'glute-left');
+    if (!bpc || !tb || !gluteLeft) throw new Error('expected the doses and the site');
+
+    const confirmed = await sites.confirmCombined(home, [bpc.id, tb.id], gluteLeft.id, ' Shot da manhã ');
+    expect(confirmed).toMatchObject({ status: 'ok' });
+    const [first, second] = (confirmed as { value: { injectionGroupId: string | null }[] }).value;
+    expect(first!.injectionGroupId).not.toBeNull();
+    expect(second!.injectionGroupId).toBe(first!.injectionGroupId);
+
+    // One site on every entry of the shot, and the shot's own row names it too.
+    const [entries] = await database.query(
+      `SELECT site_id AS "siteId" FROM usage_logs
+        WHERE group_id = :groupId AND kind = 'dose' ORDER BY occurred_at`,
+      { replacements: { groupId: home.groupId } },
+    ) as [{ siteId: string | null }[], unknown];
+    expect(entries).toEqual([{ siteId: gluteLeft.id }, { siteId: gluteLeft.id }]);
+    const [groups] = await database.query(
+      'SELECT site_id AS "siteId" FROM injection_groups',
+    ) as [{ siteId: string | null }[], unknown];
+    expect(groups).toEqual([{ siteId: gluteLeft.id }]);
+
+    // The rotation advances per product: both products' next doses suggest the site that
+    // follows glute-left in the sequence (001/FR-022).
+    const next = (await sites.today(home)).doses.filter((dose) => dose.dueTime === '22:00');
+    const sequence = await sites.list(home);
+    const afterGluteLeft = sequence[sequence.findIndex((site) => site.id === gluteLeft.id) + 1];
+    expect(next.map((dose) => dose.suggestedSite?.id))
+      .toEqual([afterGluteLeft?.id, afterGluteLeft?.id]);
+
+    // A site outside the member's rotation refuses the shot and records nothing.
+    const owned = await sites.add(sibling, 'Panturrilha esquerda');
+    if (owned.status !== 'ok') throw new Error('expected the sibling site');
+    const bpcNext = next.find((dose) => dose.name === 'BPC-157');
+    const tbNext = next.find((dose) => dose.name === 'TB-500');
+    if (!bpcNext || !tbNext) throw new Error('expected the next doses');
+    await expect(sites.confirmCombined(home, [bpcNext.id, tbNext.id], owned.value.id, null))
+      .resolves.toEqual({ status: 'refused', code: 'site_unknown' });
+    const refused = await sites.today(home);
+    expect(refused.doses.filter((dose) => dose.state === 'pending')).toHaveLength(2);
+    expect(refused.doses.filter((dose) => dose.state === 'taken')).toHaveLength(2);
+  });
 });

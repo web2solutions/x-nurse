@@ -1,5 +1,5 @@
 import {
-  LocalCalendar, ProtocolCalendar, RoutineWindows, logRetroactiveBatch,
+  LocalCalendar, ProtocolCalendar, RoutineWindows, checkCombinedInjection, logRetroactiveBatch,
 } from '@x-nurse/domain';
 import type { CustomerContext, InventoryStore } from './inventory-ports';
 import type { Clock, IdSource } from './ports';
@@ -21,7 +21,8 @@ export type ScheduleRefusal =
   | 'not_decided'
   | 'not_in_use'
   | 'window_unknown'
-  | 'amount_over_remaining';
+  | 'amount_over_remaining'
+  | 'not_combinable';
 
 export type ScheduleResult<T> =
   | { status: 'ok'; value: T }
@@ -416,6 +417,77 @@ export default class DoseSchedule {
       state: 'taken', decidedAt: now, origin: 'manual', entry,
     });
     return this.#decided(customer, id, outcome, 'not_pending');
+  }
+
+  /**
+   * Confirms several pending doses of the same member at the same time as one shot (001/FR-039,
+   * AC-039.1): one deduction per product, one site, one note, and every usage entry pointing at
+   * the same group. The store claims every dose in one transaction before writing anything, so
+   * a race on one dose saves nothing ('stale') and the usage guard rolls the whole shot back
+   * when an item cannot cover its product ('over_remaining').
+   */
+  async confirmCombined(
+    customer: CustomerContext,
+    doseIds: string[],
+    siteId: string | null,
+    note: string | null,
+  ): Promise<ScheduleResult<DoseRecord[]>> {
+    const ids = [...new Set(doseIds)];
+    if (ids.length < 2) {
+      return refused('not_combinable');
+    }
+    const doses = await Promise.all(ids.map((id) => this.#own(customer, id)));
+    if (doses.some((dose) => dose === null)) {
+      return { status: 'not_found' };
+    }
+    const picked = doses as DoseRecord[];
+    const checked = checkCombinedInjection(picked.map((dose) => ({
+      memberId: dose.memberId ?? customer.memberId,
+      dueOn: dose.dueOn,
+      dueTime: dose.dueTime,
+      state: dose.state,
+    })));
+    if (checked.status === 'refused') {
+      return refused(checked.code === 'not_pending' ? 'not_pending' : 'not_combinable');
+    }
+    const items = await Promise.all(
+      picked.map((dose) => this.#inventory.item(customer.groupId, dose.itemId)),
+    );
+    if (items.some((item, index) => !item || picked[index]!.doseMg > item.remainingMg)) {
+      return refused('amount_over_remaining');
+    }
+    const now = this.#clock.now();
+    const groupId = this.#ids.next();
+    const outcome = await this.#store.decideCombined(customer.groupId, {
+      group: {
+        id: groupId,
+        memberId: picked[0]!.memberId ?? customer.memberId,
+        siteId,
+        note: note?.trim() || null,
+        at: now,
+      },
+      doses: picked.map((dose) => ({
+        doseId: dose.id,
+        entry: {
+          id: this.#ids.next(),
+          itemId: dose.itemId,
+          quantityMg: dose.doseMg,
+          kind: 'dose',
+          at: now,
+          siteId,
+          injectionGroupId: groupId,
+        },
+      })),
+      decidedAt: now,
+    });
+    if (outcome === 'stale') {
+      return refused('not_pending');
+    }
+    if (outcome === 'over_remaining') {
+      return refused('amount_over_remaining');
+    }
+    const decided = await Promise.all(picked.map((dose) => this.#own(customer, dose.id)));
+    return { status: 'ok', value: decided.flatMap((dose) => (dose ? [dose] : [])) };
   }
 
   /** Rejects a pending dose; the inventory does not change (AC-019.2). */

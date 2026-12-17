@@ -759,4 +759,69 @@ describe('protocols and doses on Postgres (XNU-81, 001/FR-010..FR-013, FR-018, F
     await expect(scheduleStore.allWindows(other.groupId)).resolves.toEqual([]);
     await expect(useCase.list(other)).resolves.toMatchObject({ own: false, windows: [] });
   });
+
+  it('AC-039.1 confirms two doses of the same member at the same time as one combined injection', async () => {
+    const firstId = await vial('bpc-157');
+    const secondId = await vial('tb-500');
+    await openCycle(firstId, ['08:00']);
+    await openCycle(secondId, ['08:00']);
+    const { doses } = await schedule.today(home);
+    expect(doses).toHaveLength(2);
+    const ids = doses.map((dose) => dose.id);
+
+    const confirmed = await schedule.confirmCombined(home, ids, null, ' primeira aplicação ');
+    expect(confirmed.status).toBe('ok');
+    type CombinedDose = { id: string; injectionGroupId: string | null };
+    const [first, second] = (confirmed as { value: CombinedDose[] }).value;
+    expect(first!.injectionGroupId).not.toBeNull();
+    expect(second!.injectionGroupId).toBe(first!.injectionGroupId);
+    await expect(inventory.list(home, false)).resolves.toMatchObject([
+      { remainingMg: 9.5 }, { remainingMg: 9.5 },
+    ]);
+    // The shot's note is sealed at rest; the column never holds plaintext (002/NFR-001).
+    const [notes] = await database.query('SELECT note FROM injection_groups');
+    expect((notes as { note: string }[])[0]!.note).not.toContain('primeira aplicação');
+
+    // A decided shot cannot be confirmed again.
+    await expect(schedule.confirmCombined(home, ids, null, null))
+      .resolves.toEqual({ status: 'refused', code: 'not_pending' });
+
+    // Undoing every dose of the shot removes the entries and the shot's own row.
+    await expect(schedule.undo(home, first!.id))
+      .resolves.toMatchObject({ value: { state: 'pending', usageLogId: null, injectionGroupId: null } });
+    await expect(schedule.undo(home, second!.id))
+      .resolves.toMatchObject({ value: { state: 'pending', usageLogId: null, injectionGroupId: null } });
+    const [groups] = await database.query('SELECT count(*)::int AS count FROM injection_groups');
+    expect(groups).toEqual([{ count: 0 }]);
+    await expect(inventory.list(home, false)).resolves.toMatchObject([
+      { remainingMg: 10 }, { remainingMg: 10 },
+    ]);
+  });
+
+  it('AC-039.1 refuses a combined injection a product cannot cover and deducts nothing', async () => {
+    const firstId = await vial('bpc-157');
+    const secondId = await vial('tb-500');
+    await openCycle(firstId, ['08:00']);
+    await openCycle(secondId, ['08:00']);
+    await inventory.use(home, secondId, 9.8);
+    const { doses } = await schedule.today(home);
+    await expect(schedule.confirmCombined(home, doses.map((dose) => dose.id), null, null))
+      .resolves.toEqual({ status: 'refused', code: 'amount_over_remaining' });
+    await expect(remaining(firstId)).resolves.toBe(10);
+    await expect(remaining(secondId)).resolves.toBeCloseTo(0.2, 6);
+    const [groups] = await database.query('SELECT count(*)::int AS count FROM injection_groups');
+    expect(groups).toEqual([{ count: 0 }]);
+  });
+
+  it('001/FR-039 refuses doses of mixed times as not_combinable', async () => {
+    const firstId = await vial('bpc-157');
+    const secondId = await vial('tb-500');
+    await openCycle(firstId, ['08:00']);
+    await openCycle(secondId, ['09:00']);
+    const { doses } = await schedule.today(home);
+    await expect(schedule.confirmCombined(home, doses.map((dose) => dose.id), null, null))
+      .resolves.toEqual({ status: 'refused', code: 'not_combinable' });
+    const [groups] = await database.query('SELECT count(*)::int AS count FROM injection_groups');
+    expect(groups).toEqual([{ count: 0 }]);
+  });
 });

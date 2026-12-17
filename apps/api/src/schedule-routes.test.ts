@@ -377,4 +377,114 @@ describe('schedule routes (XNU-81, 001/FR-010, FR-011, FR-013, FR-018, FR-019)',
       await container.close();
     }
   }, 60_000);
+
+  it('001/FR-039 AC-039.1 confirms two doses of the same member at the same time as one shot', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    await database.query(`
+      INSERT INTO product_categories (id, slug, name_en, name_pt)
+        VALUES ('00000000-0000-4000-8000-0000000000a1', 'cat', 'Cat', 'Cat');
+      INSERT INTO products (id, slug, name, type, category_id, lifecycle, reconstituted_shelf_days,
+          content_origin, created_at, updated_at)
+        VALUES ('00000000-0000-4000-8000-0000000000b1', 'bpc-157', 'BPC-157', 'peptide',
+          '00000000-0000-4000-8000-0000000000a1', 'published', 60, 'operator', now(), now()),
+         ('00000000-0000-4000-8000-0000000000b2', 'tb-500', 'TB-500', 'peptide',
+          '00000000-0000-4000-8000-0000000000a1', 'published', 60, 'operator', now(), now());
+    `);
+    const sent: string[] = [];
+    const container = new Container(env, () => database, async (_url, init) => {
+      sent.push(String(init.body));
+      return new Response('{}', { status: 200 });
+    });
+    const server = container.server().create();
+    const base = await listen(server);
+    const call = async (method: string, path: string, token?: string, body?: unknown) => {
+      const response = await fetch(`${base}${path}`, {
+        method,
+        headers: {
+          'content-type': 'application/json',
+          ...(token ? { authorization: `Bearer ${token}` } : {}),
+        },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      });
+      return { status: response.status, body: await response.json() as Record<string, unknown> };
+    };
+    try {
+      await call('POST', '/v1/app/auth/sign-up', undefined, {
+        email: 'ana@example.com', password: 'correct horse battery', timeZone: 'UTC',
+      });
+      const token = /confirmar#([\w-]+)/u.exec(JSON.parse(sent.at(-1)!).Text as string)![1];
+      await call('POST', '/v1/app/auth/confirm', undefined, { token });
+      const signed = await call('POST', '/v1/app/auth/sign-in', undefined, {
+        email: 'ana@example.com', password: 'correct horse battery',
+      });
+      const ana = signed.body.accessToken as string;
+
+      await Promise.all(['bpc-157', 'tb-500'].map(async (slug) => {
+        const added = await call('POST', '/v1/app/inventory', ana, {
+          productSlug: slug, quantityMode: 'mass', totalMg: 10, needsReconstitution: true,
+        });
+        const itemId = added.body.id as string;
+        await call('POST', `/v1/app/inventory/${itemId}/reconstitute`, ana, { volumeMl: 2 });
+        const listed = await call('GET', '/v1/app/protocols', ana);
+        const protocol = (listed.body.protocols as { id: string; itemId: string }[])
+          .find((row) => row.itemId === itemId)!;
+        expect((await call('PATCH', `/v1/app/protocols/${protocol.id}`, ana, {
+          itemId, doseMg: 0.5, frequency: 'daily', times: ['08:00'],
+        })).status).toBe(200);
+        return itemId;
+      }));
+
+      const today = await call('GET', '/v1/app/today', ana);
+      const doses = today.body.doses as { id: string }[];
+      expect(doses).toHaveLength(2);
+      const ids = doses.map((dose) => dose.id);
+
+      expect((await call('POST', '/v1/app/doses/combined-injection', undefined, { doseIds: ids })).status)
+        .toBe(401);
+      expect((await call('POST', '/v1/app/doses/combined-injection', ana, { doseIds: [ids[0]] })).status)
+        .toBe(400);
+      expect(await call('POST', '/v1/app/doses/combined-injection', ana, {
+        doseIds: ['00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-0000000000e2'],
+      })).toEqual({ status: 404, body: { code: 'not_found', fields: [] } });
+      // A site outside the member's rotation refuses the shot and records nothing.
+      expect(await call('POST', '/v1/app/doses/combined-injection', ana, {
+        doseIds: ids,
+        siteId: '00000000-0000-4000-8000-0000000000ff',
+      })).toEqual({ status: 409, body: { code: 'site_unknown', fields: [] } });
+
+      const confirmed = await call('POST', '/v1/app/doses/combined-injection', ana, {
+        doseIds: ids, note: 'aplicação dupla',
+      });
+      expect(confirmed.status).toBe(200);
+      const decided = confirmed.body.doses as { state: string; injectionGroupId: string | null }[];
+      expect(decided.map((dose) => dose.state)).toEqual(['taken', 'taken']);
+      expect(decided[0]!.injectionGroupId).not.toBeNull();
+      expect(decided[1]!.injectionGroupId).toBe(decided[0]!.injectionGroupId);
+
+      // Each product deducted its own quantity from its own item.
+      const stock = await call('GET', '/v1/app/inventory', ana);
+      expect((stock.body.items as { remainingMg: number }[]).map((item) => item.remainingMg))
+        .toEqual([9.5, 9.5]);
+
+      // A decided shot answers not_pending, never a second deduction.
+      expect(await call('POST', '/v1/app/doses/combined-injection', ana, { doseIds: ids }))
+        .toEqual({ status: 409, body: { code: 'not_pending', fields: [] } });
+      expect((await call('GET', '/v1/app/inventory', ana)).body).toEqual(stock.body);
+
+      // Undoing both doses removes the entries and the shot's own row.
+      await Promise.all(ids.map(async (id) => {
+        expect((await call('POST', `/v1/app/doses/${id}/undo`, ana)).body)
+          .toMatchObject({ state: 'pending', injectionGroupId: null });
+      }));
+      const [groups] = await database.query('SELECT count(*)::int AS count FROM injection_groups');
+      expect(groups).toEqual([{ count: 0 }]);
+      const restored = await call('GET', '/v1/app/inventory', ana);
+      expect((restored.body.items as { remainingMg: number }[]).map((item) => item.remainingMg))
+        .toEqual([10, 10]);
+    } finally {
+      await new Promise((resolve) => { server.close(resolve); });
+      await container.close();
+    }
+  }, 60_000);
 });

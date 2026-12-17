@@ -51,6 +51,8 @@ export type UsageEntry = {
   at: Date;
   /** The injection site the entry used (001/FR-022, decision 0019 item 18); null otherwise. */
   siteId?: string | null;
+  /** The combined injection the entry belongs to (001/FR-039); null or absent otherwise. */
+  injectionGroupId?: string | null;
 };
 
 export type ItemChange = {

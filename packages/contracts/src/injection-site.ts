@@ -21,6 +21,18 @@ export const confirmDoseSchema = z.object({
   siteId: z.string().uuid().nullable().optional(),
 });
 
+/**
+ * A combined injection (001/FR-039, AC-039.1): two or more pending doses of the same member at
+ * the same time confirmed as one shot — one site, one note, one deduction per product.
+ */
+export const confirmCombinedSchema = z.object({
+  doseIds: z.array(z.string().uuid()).min(2).max(20),
+  siteId: z.string().uuid().nullable().optional(),
+  note: z.string().trim().max(280)
+    .nullable()
+    .optional(),
+});
+
 export const injectionSitePaths = {
   sites: '/v1/app/injection-sites',
 } as const;

@@ -1,7 +1,8 @@
 import type {
-  AdjustmentRecord, AdjustmentWrite, BatchWrite, DecideOutcome, DoseCounts, DoseDecision,
-  DoseRecord, NewRoutineWindow, PlannedDose, ProtocolDetailPatch, ProtocolPatch,
-  ProtocolRecord, ProtocolState, RoutineWindowRecord, RoutineWindowStore, ScheduleStore,
+  AdjustmentRecord, AdjustmentWrite, BatchWrite, CombinedInjectionWrite, DecideOutcome,
+  DoseCounts, DoseDecision, DoseRecord, NewRoutineWindow, PlannedDose, ProtocolDetailPatch,
+  ProtocolPatch, ProtocolRecord, ProtocolState, RoutineWindowRecord, RoutineWindowStore,
+  ScheduleStore,
 } from '@x-nurse/application';
 import type { Sequelize, Transaction } from 'sequelize';
 import HealthFieldVault from './health-field-vault';
@@ -47,6 +48,7 @@ type DoseRow = {
   batch_id: string | null;
   member_id: string | null;
   window_id: string | null;
+  injection_group_id: string | null;
 };
 
 type WindowRow = {
@@ -74,8 +76,9 @@ const protocolSelect = `SELECT p.id, p.product_id, p.item_id, p.name, p.dose_mg,
 
 const doseSelect = `SELECT d.id, d.protocol_id, d.item_id, p.name,
     to_char(d.due_on, 'YYYY-MM-DD') AS due_on, d.due_time, d.dose_mg, d.state, d.usage_log_id,
-    d.note, d.batch_id, d.origin, p.member_id, d.window_id
-  FROM scheduled_doses d JOIN protocols p ON p.id = d.protocol_id`;
+    d.note, d.batch_id, d.origin, p.member_id, d.window_id, u.injection_group_id
+  FROM scheduled_doses d JOIN protocols p ON p.id = d.protocol_id
+  LEFT JOIN usage_logs u ON u.id = d.usage_log_id`;
 
 /**
  * Protocols and scheduled doses on Postgres. Every statement runs as app_customer with the
@@ -512,6 +515,78 @@ export default class PostgresScheduleStore implements ScheduleStore, RoutineWind
   }
 
   /**
+   * Claims each dose of the shot before writing anything: the UPDATE that expects 'pending'
+   * serializes against a concurrent decision on the same dose, and a claim that no longer
+   * matches throws, so the whole shot — claims included — rolls back as 'stale' and one product
+   * is never deducted without the others (001/FR-039, AC-039.1). The group's row and the
+   * entries then write under the item lock of the usage_within_total trigger; a refusal there
+   * rolls everything back as 'over_remaining'. The shot's note is sealed like the dose notes
+   * (002/NFR-001).
+   */
+  async decideCombined(groupId: string, write: CombinedInjectionWrite): Promise<DecideOutcome> {
+    let stale = false;
+    let within: boolean;
+    try {
+      const work = withGroup(
+        this.#sequelize,
+        groupId,
+        async (transaction) => {
+          await write.doses.reduce(async (previous, dose) => {
+            await previous;
+            const claimed = await this.#query(
+              transaction,
+              `UPDATE scheduled_doses SET state = 'taken', decided_at = :decidedAt,
+                 usage_log_id = :entryId
+               WHERE id = :doseId AND state = 'pending'
+               RETURNING id`,
+              { doseId: dose.doseId, decidedAt: write.decidedAt, entryId: dose.entry.id },
+            );
+            if (claimed.length === 0) {
+              stale = true;
+              throw new Error('stale_combined_claim');
+            }
+          }, Promise.resolve());
+          await this.#query(
+            transaction,
+            `INSERT INTO injection_groups (id, group_id, member_id, site_id, note, occurred_at)
+             VALUES (:id, :groupId, :memberId, :siteId, :note, :at)`,
+            {
+              id: write.group.id,
+              groupId,
+              memberId: write.group.memberId,
+              siteId: write.group.siteId,
+              note: write.group.note === null ? null : this.#vault.seal(write.group.note),
+              at: write.group.at,
+            },
+          );
+          await write.doses.reduce(async (previous, dose) => {
+            await previous;
+            await this.#query(
+              transaction,
+              `INSERT INTO usage_logs (id, group_id, item_id, quantity, kind, occurred_at,
+                 site_id, injection_group_id)
+               VALUES (:id, :groupId, :itemId, :quantityMg, :kind, :at, :siteId, :injectionGroupId)`,
+              {
+                ...dose.entry,
+                groupId,
+                siteId: dose.entry.siteId ?? null,
+                injectionGroupId: write.group.id,
+              },
+            );
+          }, Promise.resolve());
+        },
+      );
+      within = await UsageGuard.within(() => work);
+    } catch (error) {
+      if (!stale || (error as Error).message !== 'stale_combined_claim') {
+        throw error;
+      }
+      return 'stale';
+    }
+    return within ? 'saved' : 'over_remaining';
+  }
+
+  /**
    * Writes a decision only over the state it expects: a pending dose for confirm, reject, or an
    * assume-mode close, a decided dose for undo. A dose that changed since it was read (two tabs,
    * or a close racing a confirmation) is left alone and answers 'stale', so no second usage entry
@@ -555,9 +630,23 @@ export default class PostgresScheduleStore implements ScheduleStore, RoutineWind
           );
         }
         if (decision.removeEntryId) {
-          await this.#query(transaction, 'DELETE FROM usage_logs WHERE id = :entryId', {
-            entryId: decision.removeEntryId,
-          });
+          const removed = await this.#query(
+            transaction,
+            'DELETE FROM usage_logs WHERE id = :entryId RETURNING injection_group_id',
+            { entryId: decision.removeEntryId },
+          ) as { injection_group_id: string | null }[];
+          const injectionGroupId = removed[0]?.injection_group_id ?? null;
+          if (injectionGroupId !== null) {
+            // Undoing every dose of a combined injection removes the shot's own row with its
+            // last entry, so no empty group outlives its uses (001/FR-039).
+            await this.#query(
+              transaction,
+              `DELETE FROM injection_groups
+               WHERE id = :injectionGroupId
+                 AND NOT EXISTS (SELECT 1 FROM usage_logs WHERE injection_group_id = :injectionGroupId)`,
+              { injectionGroupId },
+            );
+          }
         }
         if (decision.removeBatchId) {
           await this.#query(transaction, 'DELETE FROM usage_logs WHERE batch_id = :batchId', {
@@ -639,6 +728,7 @@ export default class PostgresScheduleStore implements ScheduleStore, RoutineWind
       batchId: row.batch_id,
       memberId: row.member_id,
       windowId: row.window_id,
+      injectionGroupId: row.injection_group_id,
     };
   }
 }

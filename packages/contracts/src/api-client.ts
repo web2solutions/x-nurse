@@ -158,6 +158,7 @@ import {
 } from './schedule';
 import {
   addInjectionSiteSchema,
+  confirmCombinedSchema,
   injectionSiteListSchema,
   injectionSitePaths,
   injectionSiteSchema,
@@ -1149,6 +1150,29 @@ export default class ApiClient {
     const path = catalogPath(schedulePaths[action], { id });
     const body = action === 'confirm' && siteId !== undefined && siteId !== null ? { siteId } : {};
     return doseSchema.parse(await this.#post(path, body, ApiClient.#bearer(token)));
+  }
+
+  /**
+   * Confirms several pending doses of the same member at the same time as one shot (001/FR-039,
+   * AC-039.1): one site, one note, one deduction per product.
+   */
+  async confirmCombined(
+    token: string,
+    doseIds: string[],
+    siteId: string | null,
+    note: string | null,
+  ): Promise<Dose[]> {
+    const input = confirmCombinedSchema.parse({
+      doseIds,
+      ...(siteId === null ? {} : { siteId }),
+      ...(note === null ? {} : { note }),
+    });
+    const body = await this.#post(
+      schedulePaths.combinedInjection,
+      input,
+      ApiClient.#bearer(token),
+    ) as { doses: unknown[] };
+    return body.doses.map((dose) => doseSchema.parse(dose));
   }
 
   /** The system's injection sites plus the member's own, in rotation order (001/FR-044). */

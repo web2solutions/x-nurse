@@ -651,6 +651,7 @@ export default class Container {
       .add('GET', injectionSitePaths.sites, (request) => injectionSitesRoutes.list(request))
       .add('POST', injectionSitePaths.sites, (request) => injectionSitesRoutes.add(request))
       .add('POST', schedulePaths.batch, (request) => schedule.batch(request))
+      .add('POST', schedulePaths.combinedInjection, (request) => schedule.decideCombined(request))
       .add('PATCH', schedulePaths.dose, (request) => schedule.editDose(request))
       .add('POST', schedulePaths.confirm, (request) => schedule.decide(request, 'confirm'))
       .add('POST', schedulePaths.reject, (request) => schedule.decide(request, 'reject'))
