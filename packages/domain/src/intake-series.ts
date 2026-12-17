@@ -19,7 +19,7 @@ export type IntakeMean = {
 };
 
 export type TargetAdherence = {
-  /** Logged days that had a target. */
+  /** Logged and finished days that had a target. */
   readonly compared: number;
   readonly inside: number;
 };
@@ -57,8 +57,10 @@ export default class IntakeSeries {
     return IntakeSeries.#mean(this.#days);
   }
 
-  adherence(): TargetAdherence {
-    const compared = this.#days.map(IntakeSeries.inside).filter((inside) => inside !== null);
+  /** The day still open is left out: it is not outside the range, it is unfinished. */
+  adherence(today: string): TargetAdherence {
+    const compared = this.#days.filter(({ localDay }) => localDay < today)
+      .map(IntakeSeries.inside).filter((inside) => inside !== null);
     return { compared: compared.length, inside: compared.filter(Boolean).length };
   }
 

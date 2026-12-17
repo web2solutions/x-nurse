@@ -306,14 +306,15 @@ test('AC-015.1 every kind of row is exported and deleted, and no other account r
       headers, data: { name: 'Salva e2e', items: [{ foodId, ownFoodId: null, grams: 100 }] },
     }),
     request.post(`${path}/water`, { headers, data: { localDay: today, millilitres: 300 } }),
-    request.put(`${path}/goals`, { headers, data: { waterMl: 2_000 } }),
+    request.put(`${path}/goals`, { headers, data: { waterMl: 2_000, weightKg: 77.7 } }),
+    request.post(`${path}/marks`, { headers, data: { localDay: today, text: 'Marco e2e' } }),
   ];
   (await Promise.all(writes)).forEach((response) => (
     expect(response.ok(), response.url()).toBe(true)
   ));
 
   const exported = await (await request.get(`${path}/export`, { headers })).text();
-  ['Exportar e2e', 'Privado e2e', 'Salva e2e', '"millilitres":300', '2000'].forEach((text) => (
+  ['Exportar e2e', 'Privado e2e', 'Salva e2e', '"millilitres":300', '2000', '77.7', 'Marco e2e'].forEach((text) => (
     expect(exported).toContain(text)
   ));
   const other = await (await request.get(`${path}/export`, { headers: bearer(b.token) })).text();
@@ -325,7 +326,7 @@ test('AC-015.1 every kind of row is exported and deleted, and no other account r
     const id = await accountId(client, a.email);
     const tables = [
       'diary_entries', 'own_foods', 'favorite_foods', 'saved_meals', 'water_entries',
-      'recorded_targets', 'nutrition_goals',
+      'recorded_targets', 'nutrition_goals', 'timeline_marks',
     ];
     const counts = tables.map((table) => (
       `SELECT count(*)::int AS n FROM ${table} WHERE account_id = $1`

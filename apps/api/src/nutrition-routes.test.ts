@@ -696,7 +696,10 @@ describe('nutrition routes (008/T-103)', () => {
       expect(view.summary.intake).toMatchObject({
         days: 14, mean: { calories: energy }, waterDays: 1, waterMl: 1000,
       });
-      expect(view.summary.adherence.compared).toBe(5);
+      // Today is still open, so it is not compared yet.
+      expect(view.summary.adherence.compared).toBe(4);
+      // The catalog mixes two units of vitamin A, so the range does not add it up.
+      expect(view.nutrients.some((one: { key: string }) => one.key === 'vitaminA')).toBe(false);
       expect(view.summary.weight).toMatchObject({ changeKg: -1, spanDays: 19 });
       expect(view.previous).toMatchObject({ from: back(59), to: back(30), intake: { days: 0 } });
       expect(view.days.at(-2)).toMatchObject({ intake: null, waterMl: 1000 });

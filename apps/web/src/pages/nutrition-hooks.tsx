@@ -20,11 +20,12 @@ export const formulaLabels: Record<string, string> = {
   'jackson-pollock-7': 'Jackson-Pollock 7 pontos',
 };
 
-/** The four nutrition screens share this section nav. */
+/** The nutrition screens share this section nav. */
 export function NutritionNav() {
   const { pathname } = useLocation();
   const items = [
     { href: '/nutricao', label: 'Hoje' },
+    { href: '/nutricao/evolucao', label: 'Evolução', id: 'evolucao' },
     { href: '/nutricao/meta', label: 'Meta' },
     { href: '/nutricao/medidas', label: 'Medidas' },
     { href: '/nutricao/ajustes', label: 'Ajustes' },
@@ -35,7 +36,7 @@ export function NutritionNav() {
         <Link
           key={item.href}
           to={item.href}
-          data-testid={`nutrition-nav-${item.label.toLowerCase()}`}
+          data-testid={`nutrition-nav-${item.id ?? item.label.toLowerCase()}`}
           className={pathname === item.href
             ? 'rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground'
             : 'rounded-lg px-3 py-1.5 text-sm font-medium text-subtle hover:text-foreground'}

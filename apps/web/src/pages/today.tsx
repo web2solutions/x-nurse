@@ -15,6 +15,7 @@ import {
 import { api } from '../api';
 import { useSession } from '../session';
 import { ListEmpty } from '../empty';
+import { NutritionTodayCard } from './nutrition/today-card';
 
 const doseBadge = {
   pending: ['outline', 'Pendente'],
@@ -359,6 +360,8 @@ export function TodayPage() {
           </CardContent>
         </Card>
 
+        <div className="space-y-6">
+        <NutritionTodayCard />
         <Card>
           <CardHeader><CardTitle className="flex items-center gap-2"><AlertTriangle className="size-4 text-warning" aria-hidden />Alertas de estoque</CardTitle></CardHeader>
           <CardContent className="space-y-4">
@@ -385,6 +388,7 @@ export function TodayPage() {
             <Link to="/estoque" className={cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'w-full')}><Package /> Abrir estoque</Link>
           </CardContent>
         </Card>
+        </div>
       </div>
 
       <Card>

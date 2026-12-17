@@ -8,7 +8,7 @@ import {
   PostgresInventoryStore, PostgresLabStore, PostgresOrderStore, PostgresProgressStore,
   PostgresScheduleStore, PostgresSharingStore, RandomTokens, SystemClock, UuidSource,
 } from '@x-nurse/adapters';
-import { requireSeedStep } from './usage-demo.ts';
+import { demoWeight, requireSeedStep } from './usage-demo.ts';
 
 type Database = ConstructorParameters<typeof PostgresAuthStore>[0];
 
@@ -50,8 +50,46 @@ const crc32 = (bytes: Buffer): number => {
 };
 /* eslint-enable no-bitwise */
 
-/** A solid-color PNG, so the demo photos are real files a browser renders. */
-function solidPng(size: number, red: number, green: number, blue: number): Buffer {
+type Rgb = readonly [number, number, number];
+
+/**
+ * A drawn figure, so the demo photos are real files a browser renders and the two dates can be
+ * compared. `waist` is the half width of the waist as a share of the image.
+ */
+function figurePng(angle: 'front' | 'side', waist: number): Buffer {
+  const width = 240;
+  const height = 320;
+  const back: Rgb = angle === 'front' ? [38, 52, 80] : [46, 46, 74];
+  const body: Rgb = [196, 160, 134];
+  const cloth: Rgb = [66, 101, 249];
+  const deep = angle === 'front' ? 1 : 0.62;
+  const colorAt = (x: number, y: number): Rgb => {
+    const side = Math.abs(x);
+    const head = (x / 0.075) ** 2 + ((y - 0.13) / 0.075) ** 2 <= 1
+      || (side < 0.035 && y > 0.18 && y < 0.24);
+    // Shoulder, waist, and hip widths joined by straight lines.
+    const points = [[0.24, 0.17 * deep], [0.46, waist * deep], [0.58, 0.14 * deep]] as const;
+    const index = y < 0.46 ? 0 : 1;
+    const [top, from] = points[index]!;
+    const [bottom, to] = points[index + 1]!;
+    const trunk = y >= 0.24 && y <= 0.58
+      && side <= from + ((to - from) * (y - top)) / (bottom - top);
+    const arm = angle === 'front' && y >= 0.25 && y <= 0.56
+      && Math.abs(side - (0.18 + (y - 0.25) * 0.16)) < 0.026;
+    const leg = y > 0.58 && y < 0.94
+      && (angle === 'front' ? Math.abs(side - 0.07) : side) < 0.066 - (y - 0.58) * 0.07;
+    if ((trunk && y > 0.52) || (leg && y < 0.68)) {
+      return cloth;
+    }
+    return head || trunk || arm || leg ? body : back;
+  };
+  const raw = Buffer.alloc(height * (1 + width * 3));
+  for (let row = 0; row < height; row += 1) {
+    for (let column = 0; column < width; column += 1) {
+      const color = colorAt((column - width / 2) / height, row / height);
+      raw.set(color, row * (1 + width * 3) + 1 + column * 3);
+    }
+  }
   const chunk = (type: string, data: Buffer): Buffer => {
     const head = Buffer.from(type, 'ascii');
     const length = Buffer.alloc(4);
@@ -61,17 +99,10 @@ function solidPng(size: number, red: number, green: number, blue: number): Buffe
     return Buffer.concat([length, head, data, crc]);
   };
   const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(size, 0);
-  ihdr.writeUInt32BE(size, 4);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
   ihdr[8] = 8; // bit depth
   ihdr[9] = 2; // truecolor
-  const scanline = Buffer.alloc(1 + size * 3);
-  for (let x = 0; x < size; x += 1) {
-    scanline[1 + x * 3] = red;
-    scanline[2 + x * 3] = green;
-    scanline[3 + x * 3] = blue;
-  }
-  const raw = Buffer.concat(Array.from({ length: size }, () => scanline));
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]),
     chunk('IHDR', ihdr),
@@ -305,7 +336,10 @@ export default class ModulesDemo {
     return (taken as unknown[]).length + weeklyCount;
   }
 
-  /** Eight weekly weight records and two photos of the last one (012/FR-010, FR-011). */
+  /**
+   * Eight weekly weight records and today's, with photos of the first and the last day
+   * (012/FR-010, FR-011).
+   */
   async #progress(
     database: Database,
     vault: HealthFieldVault,
@@ -326,50 +360,58 @@ export default class ModulesDemo {
         customer.groupId,
         memberId,
         day(-49 + index * 7),
-        Math.round((64 - index * 0.4) * 10) / 10,
+        demoWeight(64, 4, 49 - index * 7),
         notes[index] ?? null,
         this.#clock.now(),
       );
     }, Promise.resolve());
-    const files = new PostgresFileStore(database, vault);
-    const frontFile = this.#ids.next();
-    const sideFile = this.#ids.next();
-    await files.saveFile(customer.groupId, {
-      id: frontFile,
-      kind: 'progress_photo',
-      contentType: 'image/png',
-      bytes: solidPng(320, 46, 64, 96),
-    });
-    await files.saveFile(customer.groupId, {
-      id: sideFile,
-      kind: 'progress_photo',
-      contentType: 'image/png',
-      bytes: solidPng(320, 72, 84, 112),
-    });
     const latest = day(0);
-    await store.upsertWeight(customer.groupId, memberId, latest, 61.2, 'Peso de hoje.', this.#clock.now());
-    await store.upsertPhoto(customer.groupId, {
-      id: this.#ids.next(),
+    await store.upsertWeight(
+      customer.groupId,
       memberId,
-      day: latest,
-      angle: 'front',
-      note: 'Foto de frente da nona semana.',
-      fileId: frontFile,
-      createdAt: this.#clock.now(),
-    });
-    await store.upsertPhoto(customer.groupId, {
-      id: this.#ids.next(),
-      memberId,
-      day: latest,
-      angle: 'side',
-      note: null,
-      fileId: sideFile,
-      createdAt: this.#clock.now(),
-    });
-    return { weights: 9, photos: 2 };
+      latest,
+      demoWeight(64, 4, 0),
+      'Peso de hoje.',
+      this.#clock.now(),
+    );
+    const files = new PostgresFileStore(database, vault);
+    const photos = [
+      {
+        on: day(-49), angle: 'front', waist: 0.145, note: 'Primeira foto.',
+      },
+      {
+        on: day(-49), angle: 'side', waist: 0.16, note: null,
+      },
+      {
+        on: latest, angle: 'front', waist: 0.115, note: 'Foto de frente da oitava semana.',
+      },
+      {
+        on: latest, angle: 'side', waist: 0.125, note: null,
+      },
+    ] as const;
+    await photos.reduce(async (previous, photo) => {
+      await previous;
+      const fileId = this.#ids.next();
+      await files.saveFile(customer.groupId, {
+        id: fileId,
+        kind: 'progress_photo',
+        contentType: 'image/png',
+        bytes: figurePng(photo.angle, photo.waist),
+      });
+      await store.upsertPhoto(customer.groupId, {
+        id: this.#ids.next(),
+        memberId,
+        day: photo.on,
+        angle: photo.angle,
+        note: photo.note,
+        fileId,
+        createdAt: this.#clock.now(),
+      });
+    }, Promise.resolve());
+    return { weights: 9, photos: photos.length };
   }
 
-  /** A typed result and a PDF result (012/FR-020). */
+  /** A PDF result and three typed ones, so each analyte has a history (012/FR-020). */
   async #labs(
     database: Database,
     vault: HealthFieldVault,
@@ -410,30 +452,30 @@ export default class ModulesDemo {
         },
       ],
     );
-    await store.insertResult(
-      customer.groupId,
-      {
-        id: this.#ids.next(),
-        memberId: customer.memberId,
-        collectedOn: day(-7),
-        source: 'typed',
-        origin: 'typed',
-        fileId: null,
-        createdAt: this.#clock.now(),
-      },
-      [
+    const typed = [
+      [-84, [['Colesterol total', '198', 'mg/dL'], ['HDL', '48', 'mg/dL'], ['LDL', '121', 'mg/dL'], ['Hematócrito', '46', '%']]],
+      [-42, [['Testosterona total', '574', 'ng/dL'], ['Estradiol', '31', 'pg/mL'], ['Hematócrito', '47,5', '%']]],
+      [-7, [['Colesterol total', '178', 'mg/dL'], ['HDL', '55', 'mg/dL'], ['LDL', '101', 'mg/dL'], ['Testosterona total', '612', 'ng/dL'], ['Estradiol', '28', 'pg/mL'], ['Hematócrito', '49', '%']]],
+    ] as const;
+    await typed.reduce(async (previous, [offset, values]) => {
+      await previous;
+      await store.insertResult(
+        customer.groupId,
         {
-          analyte: 'Testosterona total', value: '612', unit: 'ng/dL', position: 0,
+          id: this.#ids.next(),
+          memberId: customer.memberId,
+          collectedOn: day(offset),
+          source: 'typed',
+          origin: 'typed',
+          fileId: null,
+          createdAt: this.#clock.now(),
         },
-        {
-          analyte: 'Estradiol', value: '28', unit: 'pg/mL', position: 1,
-        },
-        {
-          analyte: 'Hematócrito', value: '49', unit: '%', position: 2,
-        },
-      ],
-    );
-    return 2;
+        values.map(([analyte, value, unit], position) => ({
+          analyte, value, unit, position,
+        })),
+      );
+    }, Promise.resolve());
+    return 1 + typed.length;
   }
 
   /** Orders in three states; the received one lands in the inventory (012/FR-030, FR-031). */

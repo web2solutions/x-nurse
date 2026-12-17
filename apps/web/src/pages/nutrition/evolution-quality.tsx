@@ -1,0 +1,129 @@
+import { useState } from 'react';
+import { Link } from 'react-router';
+import type { EvolutionView, NutritionDayView } from '@x-nurse/contracts';
+import { cn } from '@x-nurse/ui';
+import { formatNumber, formatNutrient } from '../../format';
+import { nutrientName } from '../../nutrients';
+import { seriesColors } from './chart';
+import { evolutionCopy, missingNames } from './copy';
+import {
+  Choice, DayTag, Nothing, Section, type PartProps,
+} from './evolution-parts';
+
+type Nutrient = EvolutionView['nutrients'][number];
+
+type Line = Pick<Nutrient, 'key' | 'unit' | 'known' | 'foods' | 'reference' | 'sources'> & {
+  value: number | null;
+};
+
+/** From a hundred up, a decimal says nothing. */
+const readable = (value: number) => (value >= 100 ? formatNumber(value, 0) : formatNutrient(value));
+
+const amount = (value: number | null, unit: string) => (value === null ? 'sem dado' : `${readable(value)} ${unit}`);
+
+function NutrientRow({ line }: { line: Line }) {
+  const { reference, value, sources } = line;
+  const share = reference === null || value === null ? null : (value / reference.amount) * 100;
+  return (
+    <li className="py-3" data-testid={`nutrient-${line.key}`}>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 text-sm">
+        <span className="font-medium">{nutrientName(line.key)}</span>
+        <span className="tabular-nums">
+          <span className="font-semibold">{amount(value, line.unit)}</span>
+          {reference === null ? null : <span className="text-muted">{` de ${readable(reference.amount)} ${line.unit}`}</span>}
+        </span>
+      </div>
+      {share === null ? null : (
+        <span aria-hidden className="relative mt-1.5 block h-2 rounded-full bg-elevated">
+          {/* Twice the reference fills the track, so the middle line is the reference. */}
+          <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${Math.min(100, share / 2)}%`, background: seriesColors[2] }} />
+          <span className="absolute -inset-y-0.5 left-1/2 border-l-2 border-foreground" />
+        </span>
+      )}
+      <div className="mt-1.5 flex flex-wrap justify-between gap-x-4 text-xs text-muted">
+        <span>{`${line.known} de ${line.foods} alimentos com o dado`}</span>
+        {share === null ? null : <span className="tabular-nums">{`${formatNumber(share, 0)}% da referência`}</span>}
+      </div>
+      {sources.length === 0 ? null : (
+        <p className="mt-1 text-xs text-muted">
+          {`Mais vem de: ${sources.map((source) => `${source.name} (${amount(source.total, line.unit)})`).join(', ')}`}
+        </p>
+      )}
+    </li>
+  );
+}
+
+export function QualityPart({ view, chosen, day }: PartProps & {
+  day: NutritionDayView | undefined;
+}) {
+  const [scope, setScope] = useState<'range' | 'day'>('range');
+  const [all, setAll] = useState(false);
+  const eaten = day?.localDay === chosen ? day.nutrients : [];
+  const byDay = new Map(eaten.map((one) => [one.key, one]));
+  const lines: Line[] = scope === 'range'
+    ? view.nutrients.map((one) => ({ ...one, value: one.mean }))
+    : view.nutrients.flatMap((one) => {
+      const found = byDay.get(one.key);
+      return found === undefined ? [] : [{
+        ...one, value: found.total, known: found.known, foods: found.foods, sources: [],
+      }];
+    });
+  const compared = lines.filter(({ reference }) => reference !== null);
+  const others = lines.filter(({ reference }) => reference === null);
+  const shown = compared.length === 0 || all ? lines : compared;
+  const missing = view.referenceMissing.map((key) => missingNames[key] ?? key).join(' e ');
+  const { groups } = view.variety;
+  const top = Math.max(1, ...groups.map(({ entries }) => entries));
+  return (
+    <>
+      <Section
+        title="Vitaminas e minerais"
+        note={scope === 'range' ? 'Média por dia registrado no período.' : 'Total do dia escolhido.'}
+        testId="evolution-nutrients"
+        actions={(
+          <div className="flex flex-wrap items-center gap-2">
+            <DayTag day={chosen} />
+            <Choice label="Período ou dia" name="scope" value={scope} onChange={setScope} options={[{ id: 'range', label: 'Média do período' }, { id: 'day', label: 'Dia escolhido' }]} />
+          </div>
+        )}
+      >
+        {missing === '' ? null : (
+          <p className="rounded-lg border border-border bg-surface p-3 text-sm text-muted" data-testid="reference-missing">
+            {`Para comparar com a referência, falta: ${missing}. `}
+            <Link to="/nutricao/ajustes" className="font-medium text-primary-text underline-offset-2 hover:underline">Completar ficha</Link>
+          </p>
+        )}
+        {lines.length === 0 ? <Nothing>{scope === 'day' ? 'Nenhum alimento registrado neste dia.' : 'Nenhum alimento registrado neste período.'}</Nothing> : (
+          <ul className={cn('grid divide-y divide-border gap-x-8 lg:grid-cols-2 lg:divide-y-0')}>
+            {shown.map((line) => <NutrientRow key={line.key} line={line} />)}
+          </ul>
+        )}
+        {compared.length === 0 || others.length === 0 ? null : (
+          <button type="button" className="rounded text-sm font-medium text-primary-text underline-offset-2 hover:underline" aria-expanded={all} onClick={() => setAll(!all)}>
+            {all ? 'Mostrar só os que têm referência' : `Mostrar mais ${others.length} sem referência`}
+          </button>
+        )}
+        <p className="text-xs text-muted">{evolutionCopy.reference}</p>
+      </Section>
+      <Section
+        title="Variedade"
+        note={`${view.variety.foods} ${view.variety.foods === 1 ? 'alimento diferente' : 'alimentos diferentes'} em ${view.variety.entries} registros do período.`}
+        testId="evolution-variety"
+      >
+        {groups.length === 0 ? <Nothing>Nenhum alimento registrado neste período.</Nothing> : (
+          <ul className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
+            {groups.map(({ category, entries }) => (
+              <li key={category ?? 'own'} className="text-sm">
+                <span className="flex justify-between gap-3">
+                  <span>{category ?? 'Meus alimentos'}</span>
+                  <span className="text-muted tabular-nums">{`${entries} ${entries === 1 ? 'vez' : 'vezes'}`}</span>
+                </span>
+                <span aria-hidden className="mt-1 block h-2 rounded-r" style={{ width: `${(entries / top) * 100}%`, background: seriesColors[2] }} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+    </>
+  );
+}

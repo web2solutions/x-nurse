@@ -428,6 +428,11 @@ async function insertOperator(
   return true;
 }
 
+/** The demo weight so many days ago: a gentle trend plus a small wave. */
+export const demoWeight = (current: number, drift: number, back: number): number => (
+  Math.round((current + (drift * back) / 89 + Math.sin((89 - back) / 4) * 0.4) * 10) / 10
+);
+
 /**
  * Twelve local customer accounts and five operators (one per role, one with two roles). Each
  * customer stocks three peptides, two steroids, and three supplements, logs a meal day, keeps
@@ -468,7 +473,7 @@ export default class UsageDemo {
       return { ...empty, skipped: 'catalog' };
     }
     const vault = new HealthFieldVault(UsageDemo.#keys(env.HEALTH_FIELD_KEYS ?? ''));
-    const diary = new NutritionDemo(database);
+    const diary = new NutritionDemo(database, vault);
     await diary.load();
     const report = { ...empty };
     const accountIds: string[] = [];
@@ -1097,9 +1102,7 @@ export default class UsageDemo {
     const backs = Array.from({ length: 90 }, (_unused, index) => 89 - index);
     await backs.reduce(async (previous, back) => {
       await previous;
-      const progress = (89 - back) / 89;
-      const wave = Math.sin((89 - back) / 4) * 0.4;
-      const kg = Math.round((person.weight + drift * (1 - progress) + wave) * 10) / 10;
+      const kg = demoWeight(person.weight, drift, back);
       const at = UsageDemo.#daysAgo(back);
       await weights.upsert(accountId, UsageDemo.#day(at), kg, at);
     }, Promise.resolve());

@@ -67,6 +67,11 @@ available in the new navigation.
 - New, all scoped by account: `own_foods`, `recorded_targets`, `favorite_foods`, `saved_meals`,
   `saved_meal_items`, `water_entries`, `nutrition_goals`.
 
+`20261217110000-nutrition-evolution.cjs`:
+
+- New `timeline_marks`, scoped by account, with the text sealed by `HealthFieldVault`.
+- `nutrition_goals`: `weight_kg` and `weight_set_on`.
+
 Deleting an own food empties the reference in the diary, which keeps the name and the nutrients,
 and removes the food from favorites and saved meals.
 
@@ -85,8 +90,14 @@ All under `/v1/app/nutrition`, defined in `packages/contracts/src/nutrition.ts`.
 | `PUT /favorites` | Marks or unmarks a favorite |
 | `POST /saved-meals`, `DELETE /saved-meals/:id` | Saved meals |
 | `POST /water`, `DELETE /water/:id` | Water |
-| `PUT /goals` | Daily water goal |
+| `PUT /goals` | Daily water goal and target weight; only the given one changes |
+| `GET /evolution?days=` or `?from=&to=`, with `&compare=1` | Sums, means, weights, nutrients, and marks of up to 365 days |
+| `POST /marks`, `DELETE /marks/:id` | The member's own marks |
 | `GET /foods?q=&category=` | Search without accents, within a category |
+
+Photos and lab results keep their routes of 012. The screen reads them there and builds their
+marks, so no health record is copied. The report is the printed page and the CSV is built in the
+browser from the same answer; neither is stored.
 
 A refused meal answers with the reason and `items.N`, the food that stopped it.
 
@@ -104,6 +115,9 @@ account removes the rows by cascade.
 | A new goal rewrites the history | The target is recorded by day and never recomputed (decision 0027) |
 | A total hides missing data | Each nutrient says how many foods had the value |
 | The catalog has implausible values for liver and minerals at zero | The four minerals at zero count as no data (FR-024); the correction of the source is a Linear task |
+| Vitamin A mixes two units in the catalog | Evolução leaves it out of sums and of the reference (FR-024); XNU-187 corrects the source |
+| A reference is read as a prescription | The values are the Dietary Reference Intakes [published by Health Canada](https://www.canada.ca/en/health-canada/services/food-nutrition/healthy-eating/dietary-reference-intakes/tables.html), named on the screen as a comparison |
+| An unfinished day counts against the member | Today is open and is not compared (FR-023) |
 | The deletion is lost when the page closes | The client sends the pending deletion when the page is hidden |
 | The old tests lose coverage with the new form | Each criterion of 008 keeps its test, with new steps |
 

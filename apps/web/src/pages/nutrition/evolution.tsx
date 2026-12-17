@@ -1,0 +1,413 @@
+import {
+  useEffect, useId, useMemo, useState,
+} from 'react';
+import { Link, useSearchParams } from 'react-router';
+import {
+  ChevronLeft, ChevronRight, Download, Printer,
+} from 'lucide-react';
+import { evolutionPresets, type EvolutionView } from '@x-nurse/contracts';
+import {
+  Button, Card, Disclaimer, Input, Tabs, ToastViewport, Toasts, cn,
+} from '@x-nurse/ui';
+import { formatKg, formatNumber } from '../../format';
+import { NutritionNav, nutritionNotice } from '../nutrition-hooks';
+import { dayText, shiftDay } from './amounts';
+import {
+  DataTable, Legend, LineChart, seriesColors,
+} from './chart';
+import { evolutionCopy } from './copy';
+import { BodyPart } from './evolution-body';
+import {
+  dayCount, dayStatus, evolutionCsv, labSeries, marksOf, photosOf, pointAt, shortDay, type Mark,
+} from './evolution-data';
+import { LabsPart } from './evolution-labs';
+import { Choice, signed } from './evolution-parts';
+import { QualityPart } from './evolution-quality';
+import { EvolutionRail, markIcons, markText } from './evolution-rail';
+import { EvolutionReport } from './evolution-report';
+import { TargetPart } from './evolution-target';
+import {
+  useEvolution, useHealthBooks, useNutritionDay, useRun, type RangeQuery,
+} from './use-nutrition';
+
+const parts = [
+  { id: 'corpo', label: 'Corpo' },
+  { id: 'meta', label: 'Meta' },
+  { id: 'qualidade', label: 'Qualidade da dieta' },
+  { id: 'exames', label: 'Exames' },
+] as const;
+
+type Part = (typeof parts)[number]['id'];
+
+const presetNames: Record<number, string> = {
+  7: '7 dias', 30: '30 dias', 90: '90 dias', 365: '1 ano',
+};
+
+const isDay = (text: string | null): text is string => /^\d{4}-\d{2}-\d{2}$/u.test(text ?? '');
+
+/** The address keeps the range, so a reload or a shared link opens the same screen. */
+function rangeFrom(params: URLSearchParams): RangeQuery {
+  const from = params.get('de');
+  const to = params.get('ate');
+  if (isDay(from) && isDay(to)) {
+    return { from, to };
+  }
+  const days = Number(params.get('dias'));
+  return { days: evolutionPresets.find((preset) => preset === days) ?? 30 };
+}
+
+function Tile({
+  label, value, hint, before, testId,
+}: {
+  label: string; value: string; hint: string; before: string | null; testId: string;
+}) {
+  return (
+    <Card className="p-4" data-testid={testId}>
+      <p className="text-sm text-muted">{label}</p>
+      <p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{value}</p>
+      <p className="text-xs text-muted">{hint}</p>
+      {before === null ? null : <p className="mt-2 border-t border-border pt-2 text-xs text-muted" data-testid={`${testId}-before`}>{`Período anterior: ${before}`}</p>}
+    </Card>
+  );
+}
+
+type Summary = EvolutionView['summary'];
+
+const weightText = ({ weight }: Summary) => (weight === null ? 'sem peso' : formatKg(weight.last.weightKg));
+const waistText = ({ waistCm }: Summary) => (waistCm === null ? 'sem medida' : `${formatNumber(waistCm.last)} cm`);
+const insideText = ({ adherence }: Summary) => (
+  adherence.compared === 0 ? 'sem meta' : `${adherence.inside} de ${adherence.compared}`
+);
+const energyText = ({ intake }: Summary) => (intake.mean === null ? 'sem registro' : `${formatNumber(intake.mean.calories, 0)} kcal`);
+
+function Tiles({ view }: { view: EvolutionView }) {
+  const { summary, previous } = view;
+  const { weight, waistCm, intake } = summary;
+  const earlier = (text: (one: Summary) => string) => (previous === null ? null : text(previous));
+  return (
+    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4 xl:gap-4">
+      <Tile testId="tile-weight" label="Peso" value={weightText(summary)} before={earlier(weightText)} hint={weight === null ? 'Registre em Progresso' : `${signed(weight.changeKg)} kg em ${weight.spanDays} dias`} />
+      <Tile testId="tile-waist" label="Cintura" value={waistText(summary)} before={earlier(waistText)} hint={waistCm === null ? 'Registre em Medidas' : `${signed(waistCm.last - waistCm.first)} cm no período`} />
+      <Tile testId="tile-inside" label="Dentro da faixa" value={insideText(summary)} before={earlier(insideText)} hint="dias com registro e meta" />
+      <Tile testId="tile-energy" label="Energia por dia" value={energyText(summary)} before={earlier(energyText)} hint={`média de ${intake.days} de ${summary.totalDays} dias`} />
+    </div>
+  );
+}
+
+/** Marks too close to be pressed apart share one button that walks through their days. */
+function MarkRow({
+  view, marks, chosen, onChoose,
+}: {
+  view: EvolutionView; marks: readonly Mark[]; chosen: string; onChoose: (day: string) => void;
+}) {
+  const { from, totalDays } = view.summary;
+  const near = Math.ceil(totalDays * 0.14);
+  const groups = marks.reduce<Mark[][]>((all, mark) => {
+    const last = all.at(-1);
+    if (last !== undefined && dayCount(last[0]!.localDay, mark.localDay) - 1 < near) {
+      last.push(mark);
+      return all;
+    }
+    return [...all, [mark]];
+  }, []);
+  return (
+    <div className="relative ml-11 h-8" data-testid="mark-row">
+      {groups.map((group) => {
+        const days = [...new Set(group.map(({ localDay }) => localDay))];
+        const next = days[(days.indexOf(chosen) + 1) % days.length]!;
+        const Icon = markIcons[group[0]!.kind];
+        const at = totalDays === 1 ? 50 : ((dayCount(from, days[0]!) - 1) / (totalDays - 1)) * 100;
+        const spoken = group.map((mark) => `${shortDay(mark.localDay)}, ${markText(mark)}`).join('; ');
+        return (
+          <button
+            key={days[0]}
+            type="button"
+            aria-label={`Marcos: ${spoken}`}
+            title={spoken}
+            onClick={() => onChoose(next)}
+            className={cn(
+              'absolute top-0.5 flex h-7 min-w-7 -translate-x-1/2 items-center justify-center gap-1 rounded-full border bg-elevated px-1.5 text-xs tabular-nums hover:border-foreground [&_svg]:size-3.5',
+              days.includes(chosen) ? 'border-foreground' : 'border-input',
+            )}
+            style={{ left: `${at}%` }}
+          >
+            <Icon aria-hidden />
+            {group.length > 1 ? group.length : null}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function Timeline({
+  view, marks, chosen, onChoose,
+}: {
+  view: EvolutionView; marks: readonly Mark[]; chosen: string; onChoose: (day: string) => void;
+}) {
+  const { summary } = view;
+  const recorded = view.weights.map((one) => ({ day: one.localDay, value: one.weightKg }));
+  const averaged = view.weights.map((one) => ({ day: one.localDay, value: one.mean7 }));
+  const day = view.days.find(({ localDay }) => localDay === chosen)!;
+  const weight = pointAt(recorded, chosen);
+  const series = [
+    {
+      name: 'Peso', color: seriesColors[0], points: recorded, dots: true,
+    },
+    { name: 'Média de 7 dias', color: seriesColors[1], points: averaged },
+  ];
+  const facts = [
+    weight === undefined ? 'sem peso até este dia' : `${formatKg(weight.value)}${weight.day === chosen ? '' : ` em ${shortDay(weight.day)}`}`,
+    day.intake === null ? evolutionCopy.unlogged : `${formatNumber(day.intake.calories, 0)} kcal`,
+    ...(day.target === null ? [] : [`meta ${formatNumber(day.target.calories, 0)} kcal`]),
+    ...(day.intake === null || day.target === null
+      ? []
+      : [evolutionCopy.status[dayStatus(day, view.today)]]),
+    ...marks.filter(({ localDay }) => localDay === chosen).map(markText),
+  ].join(', ');
+  const named = dayText(chosen, { weekday: 'long', day: 'numeric', month: 'long' });
+  return (
+    <Card className="p-4 sm:p-5">
+      <section aria-label="Linha do tempo" className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <div className="flex min-w-0 items-center gap-1">
+            <Button variant="ghost" size="icon" aria-label="Dia anterior na linha do tempo" disabled={chosen <= summary.from} onClick={() => onChoose(shiftDay(chosen, -1))}><ChevronLeft /></Button>
+            <div className="min-w-0" data-testid="chosen-day" data-day={chosen}>
+              <p className="text-sm font-semibold first-letter:uppercase">{named}</p>
+              <p className="text-xs text-muted">{facts}</p>
+            </div>
+            <Button variant="ghost" size="icon" aria-label="Próximo dia na linha do tempo" disabled={chosen >= summary.to} onClick={() => onChoose(shiftDay(chosen, 1))}><ChevronRight /></Button>
+          </div>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          {recorded.length === 0 ? null : <Legend items={series} />}
+          <Link
+            to={`/nutricao?dia=${chosen}`}
+            data-testid="open-day"
+            className="rounded-lg border border-input px-3 py-1.5 text-sm font-medium hover:bg-elevated"
+          >
+            Abrir dia
+          </Link>
+          </div>
+        </div>
+        <LineChart
+          label="Dia escolhido na linha do tempo"
+          slider={`${named}: ${facts}`}
+          range={summary}
+          series={recorded.length === 0 ? [] : series}
+          reference={recorded.length === 0 || view.weightGoal === null ? undefined : { name: 'Peso-alvo', value: view.weightGoal.weightKg }}
+          chosen={chosen}
+          onChoose={onChoose}
+          format={(value) => formatKg(value)}
+          className="h-28"
+        />
+        {marks.length === 0 ? null : (
+          <MarkRow view={view} marks={marks} chosen={chosen} onChoose={onChoose} />
+        )}
+        {recorded.length === 0 ? (
+          <p className="text-sm text-muted">
+            Nenhum peso neste período.
+            {' '}
+            <Link to="/progresso" className="font-medium text-primary-text underline-offset-2 hover:underline">Registrar em Progresso</Link>
+          </p>
+        ) : null}
+      </section>
+    </Card>
+  );
+}
+
+/** Both dates are sent together, and only when the range is one the server accepts. */
+function DateRange({
+  from, to, today, onApply,
+}: {
+  from: string; to: string; today: string; onApply: (from: string, to: string) => void;
+}) {
+  const id = useId();
+  const [start, setStart] = useState(from);
+  const [end, setEnd] = useState(to);
+  const [problem, setProblem] = useState<string | null>(null);
+  return (
+    <form
+      className="flex w-full flex-wrap items-end gap-2"
+      data-testid="range-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const days = dayCount(start, end);
+        if (days < 1) {
+          setProblem('O primeiro dia vem antes do último.');
+        } else if (days > 365) {
+          setProblem('Escolha até 365 dias.');
+        } else {
+          setProblem(null);
+          onApply(start, end);
+        }
+      }}
+    >
+      <label htmlFor={`${id}-from`} className="text-xs text-muted">
+        De
+        <Input id={`${id}-from`} type="date" required max={today} value={start} data-testid="range-from" onChange={(event) => setStart(event.target.value)} />
+      </label>
+      <label htmlFor={`${id}-to`} className="text-xs text-muted">
+        Até
+        <Input id={`${id}-to`} type="date" required max={today} value={end} data-testid="range-to" onChange={(event) => setEnd(event.target.value)} />
+      </label>
+      <Button type="submit" variant="secondary">Aplicar</Button>
+      {problem === null ? null : <p role="alert" className="w-full text-sm text-danger">{problem}</p>}
+    </form>
+  );
+}
+
+function download(view: EvolutionView) {
+  const url = URL.createObjectURL(new Blob([evolutionCsv(view)], { type: 'text/csv;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `evolucao-${view.summary.from}-${view.summary.to}.csv`;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+/** Body, target, diet quality, and lab results of a range on one timeline (014/FR-020). */
+export function NutritionEvolutionPage() {
+  // The choices live here and the address follows them. The router updates in a transition, so
+  // reading them back from it would lose a key pressed while a range is still rendering.
+  const [address, setAddress] = useSearchParams();
+  const [params, setParams] = useState(address);
+  useEffect(() => {
+    setAddress(params, { replace: true, preventScrollReset: true });
+  }, [params]);
+  const range = rangeFrom(params);
+  const compare = params.get('comparar') === '1';
+  const part: Part = parts.find(({ id }) => id === params.get('parte'))?.id ?? 'corpo';
+  const query = useEvolution(range, compare);
+  const { progress, labs } = useHealthBooks();
+  const toasts = useMemo(() => new Toasts(), []);
+  const { run, busy } = useRun(toasts);
+  const [dating, setDating] = useState('from' in range);
+
+  const view = query.data;
+  const wanted = params.get('dia');
+  const inRange = view !== undefined && isDay(wanted)
+    && wanted >= view.summary.from && wanted <= view.summary.to;
+  const chosen = inRange ? wanted : view?.summary.to;
+  const day = useNutritionDay(chosen);
+
+  const put = (changes: Record<string, string | null>) => setParams((current) => {
+    const next = new URLSearchParams(current);
+    Object.entries(changes).forEach(([key, value]) => {
+      if (value === null) next.delete(key);
+      else next.set(key, value);
+    });
+    return next;
+  });
+  const choose = (one: string) => put({ dia: one });
+
+  const photos = photosOf(progress.data);
+  const results = labs.data?.results ?? [];
+  const marks = view === undefined ? [] : marksOf(view, photos, results);
+  const shared = { view: view!, chosen: chosen!, onChoose: choose };
+  const book = part === 'corpo' ? progress : labs;
+  const unread = (part === 'corpo' || part === 'exames') && book.isError;
+
+  return (
+    <>
+      <div className="space-y-6 print:hidden">
+        <NutritionNav />
+        <header className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Evolução</h1>
+            {view === undefined ? null : (
+              <p className="text-sm text-muted" data-testid="evolution-range">
+                {`${dayText(view.summary.from, { day: 'numeric', month: 'long', year: 'numeric' })} a ${dayText(view.summary.to, { day: 'numeric', month: 'long', year: 'numeric' })}`}
+              </p>
+            )}
+          </div>
+          <div className="flex gap-2">
+            <Button variant="outline" disabled={view === undefined || view.summary.intake.days === 0} data-testid="evolution-csv" onClick={() => download(view!)}>
+              <Download />
+              Baixar CSV
+            </Button>
+            <Button variant="outline" disabled={view === undefined} data-testid="evolution-print" onClick={() => window.print()}>
+              <Printer />
+              Imprimir
+            </Button>
+          </div>
+        </header>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+          <Choice
+            label="Período"
+            name="range"
+            value={dating ? 'dates' : String('days' in range ? range.days : 'dates')}
+            options={[...evolutionPresets.map((days) => ({ id: String(days), label: presetNames[days]! })), { id: 'dates', label: 'Datas' }]}
+            onChange={(id) => {
+              setDating(id === 'dates');
+              if (id !== 'dates') put({ dias: id, de: null, ate: null });
+            }}
+          />
+          <label className="flex cursor-pointer items-center gap-2 text-sm">
+            <input type="checkbox" className="size-4 accent-primary" data-testid="compare" checked={compare} onChange={(event) => put({ comparar: event.target.checked ? '1' : null })} />
+            Comparar com o período anterior
+          </label>
+          {dating && view !== undefined ? (
+            <DateRange
+              key={`${view.summary.from} ${view.summary.to}`}
+              from={view.summary.from}
+              to={view.summary.to}
+              today={view.today}
+              onApply={(from, to) => put({ de: from, ate: to, dias: null })}
+            />
+          ) : null}
+        </div>
+        {query.isError ? (
+          <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-danger/30 bg-danger/10 p-4 text-sm text-danger">
+            <p>Não foi possível abrir este período.</p>
+            <Button size="sm" variant="outline" onClick={() => { query.refetch().catch(() => undefined); }}>Tentar de novo</Button>
+            <Button size="sm" variant="outline" onClick={() => { setDating(false); setParams(new URLSearchParams()); }}>Abrir 30 dias</Button>
+          </div>
+        ) : null}
+        {view === undefined && !query.isError ? <p role="status" className="text-sm text-muted">Abrindo a evolução…</p> : null}
+        {view === undefined || chosen === undefined ? null : (
+          <div className={cn('space-y-6 transition-opacity', query.isPlaceholderData && 'opacity-60')} aria-busy={query.isPlaceholderData}>
+            <Tiles view={view} />
+            <div className="z-20 bg-background lg:sticky lg:top-16 lg:py-2 [@media(max-height:720px)]:static">
+              <Timeline view={view} marks={marks} chosen={chosen} onChoose={choose} />
+            </div>
+            {view.weights.length === 0 ? null : (
+              <DataTable
+                caption="Peso do período"
+                label="Ver pesos em tabela"
+                head={['Dia', 'Peso', 'Média de 7 dias']}
+                rows={view.weights.map((one) => [
+                  dayText(one.localDay, { dateStyle: 'short' }), formatKg(one.weightKg), formatKg(one.mean7),
+                ])}
+              />
+            )}
+            <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+              <div className="min-w-0 space-y-6">
+                <Tabs label="Partes da evolução" tabs={[...parts]} value={part} onChange={(id) => put({ parte: id })} />
+                {unread ? (
+                  <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-danger/30 bg-danger/10 p-4 text-sm text-danger">
+                    <p>{part === 'corpo' ? 'Não foi possível ler as fotos.' : 'Não foi possível ler os exames.'}</p>
+                    <Button size="sm" variant="outline" onClick={() => { book.refetch().catch(() => undefined); }}>Tentar de novo</Button>
+                  </div>
+                ) : null}
+                {part === 'corpo' ? <BodyPart {...shared} photos={photos} /> : null}
+                {part === 'meta' ? <TargetPart {...shared} waterGoal={day.data?.water.goalMl ?? null} /> : null}
+                {part === 'qualidade' ? <QualityPart {...shared} day={day.data} /> : null}
+                {part === 'exames' ? <LabsPart {...shared} results={results} /> : null}
+              </div>
+              <EvolutionRail {...shared} marks={marks} run={run} busy={busy} />
+            </div>
+            <Disclaimer>{`${nutritionNotice.label}. ${nutritionNotice.notice}`}</Disclaimer>
+          </div>
+        )}
+        <ToastViewport toasts={toasts} />
+      </div>
+      {view === undefined ? null : (
+        <EvolutionReport
+          view={view}
+          marks={marks}
+          labs={labSeries(results, view.summary.from, view.summary.to)}
+        />
+      )}
+    </>
+  );
+}

@@ -67,7 +67,12 @@ describe('IntakeSeries (014/FR-023, FR-028)', () => {
     expect(new IntakeSeries([
       day('2026-12-14', 1900), day('2026-12-15', 2600), day('2026-12-16', null),
       day('2026-12-17', 1900, null),
-    ]).adherence()).toEqual({ compared: 2, inside: 1 });
+    ]).adherence('2026-12-18')).toEqual({ compared: 2, inside: 1 });
+  });
+
+  it('leaves the open day out of the adherence', () => {
+    const series = new IntakeSeries([day('2026-12-16', 1900), day('2026-12-17', 400)]);
+    expect(series.adherence('2026-12-17')).toEqual({ compared: 1, inside: 1 });
   });
 
   it('splits the range into weeks and weekdays, Monday first', () => {

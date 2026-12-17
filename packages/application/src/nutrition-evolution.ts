@@ -121,7 +121,13 @@ export interface MeasurementHistoryPort {
 
 export type EvolutionRange = { readonly from: string; readonly to: string };
 
-const micronutrients: readonly LoggedNutrientKey[] = ['fiber', ...vitaminKeys, ...mineralKeys];
+/**
+ * Vitamin A is absent: the catalog snapshot writes it in micrograms for some foods and in
+ * international units for others, so neither its sum nor its reference holds (XNU-187).
+ */
+const micronutrients: readonly LoggedNutrientKey[] = (
+  ['fiber', ...vitaminKeys, ...mineralKeys] as const
+).filter((key) => key !== 'vitaminA');
 
 const sourcesShown = 3;
 
@@ -184,9 +190,21 @@ export default class NutritionEvolution {
     // One read after another, so a screen holds one connection of the pool at a time.
     const trend = new WeightTrend(await this.#weights.readings(memberId, to));
     const measured = await this.#measurements.exportRows(memberId);
-    const { summary, series, days } = await this.#period(memberId, range, trend, measured);
+    const { summary, series, days } = await this.#period(
+      memberId,
+      range,
+      trend,
+      measured,
+      options.today,
+    );
     const previous = options.compare
-      ? (await this.#period(memberId, NutritionEvolution.before(range), trend, measured)).summary
+      ? (await this.#period(
+        memberId,
+        NutritionEvolution.before(range),
+        trend,
+        measured,
+        options.today,
+      )).summary
       : null;
     const meals = await this.#store.mealEnergy(memberId, from, to);
     const sources = await this.#store.nutrientSources(memberId, from, to);
@@ -243,6 +261,7 @@ export default class NutritionEvolution {
     { from, to }: EvolutionRange,
     trend: WeightTrend,
     measured: readonly MeasurementPoint[],
+    today: string,
   ): Promise<{ summary: PeriodSummary; series: IntakeSeries; days: IntakeDay[] }> {
     const intake = await this.#store.intakeByDay(memberId, from, to);
     const water = await this.#goals.waterByDay(memberId, from, to);
@@ -272,7 +291,7 @@ export default class NutritionEvolution {
         to,
         totalDays,
         intake: series.mean(),
-        adherence: series.adherence(),
+        adherence: series.adherence(today),
         weight: trend.change(from, to),
         waistCm: waists.length < 2 ? null : { first: waists[0]!, last: waists.at(-1)! },
       },

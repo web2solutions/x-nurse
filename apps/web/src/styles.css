@@ -18,6 +18,16 @@
   animation: route-enter 180ms ease-out;
 }
 
+/* Paper has no dark background: the same tokens turn into ink (014/FR-029). */
+@media print {
+  :root {
+    --color-background: #fff;
+    --color-foreground: #111;
+    --color-muted: #444;
+    --color-border: #bbb;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .route-enter {
     animation: none;

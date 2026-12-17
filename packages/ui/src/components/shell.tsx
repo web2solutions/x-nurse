@@ -63,8 +63,8 @@ export function AppShell({
     </nav>
   );
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[260px_1fr]">
-      <aside className="sticky top-0 hidden h-dvh flex-col border-r border-border bg-surface lg:flex">
+    <div className="min-h-dvh lg:grid lg:grid-cols-[260px_1fr] print:block">
+      <aside className="sticky top-0 hidden h-dvh flex-col border-r border-border bg-surface lg:flex print:hidden">
         <div className="flex h-16 items-center border-b border-border px-5">{brand}</div>
         {sidebar}
         {footer ? <div className="border-t border-border p-3">{footer}</div> : null}
@@ -89,14 +89,14 @@ export function AppShell({
         </div>
       ) : null}
       <div className="flex min-w-0 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-background/80 px-4 backdrop-blur lg:px-8">
+        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-background/80 px-4 backdrop-blur lg:px-8 print:hidden">
           <Button variant="ghost" size="icon" className="lg:hidden" aria-label={InterfaceCopy.text(locale, 'openMenu')} onClick={() => setOpen(true)}><Menu /></Button>
           {topbar}
         </header>
         <main className={cn('flex-1 px-4 py-6 lg:px-8 lg:py-8', mobileNav ? 'pb-24 lg:pb-8' : '')}>{children}</main>
       </div>
       {mobileNav ? (
-        <nav aria-label="Atalhos" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-border bg-surface/95 backdrop-blur lg:hidden">
+        <nav aria-label="Atalhos" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-border bg-surface/95 backdrop-blur lg:hidden print:hidden">
           {mobileNav.map((item) => (
             <Link
               key={item.href}
