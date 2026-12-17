@@ -53,7 +53,15 @@ describe('C1–C8: public catalog query', () => {
       q: [' sono ', 'x'], evidencia: 'a', sequencia: '1', ordem: 'massa', vista: 'tabela',
     });
     expect(query).toEqual({
-      q: 'sono', categoria: '', via: '', evidencia: 'A', status: '', sequencia: true, ordem: 'massa', vista: 'tabela',
+      q: 'sono',
+      categoria: '',
+      via: '',
+      evidencia: 'A',
+      status: '',
+      sequencia: true,
+      objetivo: '',
+      ordem: 'massa',
+      vista: 'tabela',
     });
     expect(readQuery({ ordem: 'preco', vista: 'lista' })).toMatchObject({ ordem: 'nome', vista: 'grade' });
     expect(queryHref('/peptideos', readQuery({}))).toBe('/peptideos');

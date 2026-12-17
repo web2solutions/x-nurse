@@ -73,6 +73,7 @@ export default class PostgresStackStore implements StackCatalogStore {
         `SELECT s.slug, s.name, s.categories, s.risk, s.summary,
            MIN(m.week_from) AS week_from, MAX(m.week_to) AS week_to,
            COUNT(m.id) AS compounds,
+           array_remove(array_agg(DISTINCT m.compound_slug), NULL) AS member_slugs,
            CASE WHEN COUNT(DISTINCT m.span) = 1 THEN MIN(m.span) ELSE NULL END AS span
          FROM stacks s
          LEFT JOIN stack_members m ON m.stack_id = s.id
@@ -90,6 +91,7 @@ export default class PostgresStackStore implements StackCatalogStore {
         weekTo: numberOrNull(row.week_to),
         span: row.span === 'week' || row.span === 'day' ? row.span : null,
         compounds: Number(row.compounds ?? 0),
+        memberSlugs: textList(row.member_slugs),
       }));
     });
   }

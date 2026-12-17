@@ -3,7 +3,10 @@ import {
   ArrowUpRight, Atom, CalendarRange, Clock, Repeat, Scale, Syringe,
 } from 'lucide-react';
 import { Badge, PublishedText } from '@x-nurse/ui';
-import { ChainArt, MoleculeThumb, readableChain } from '@x-nurse/ui/scenes';
+import {
+  ChainArt, MoleculeThumb, PropArt, readableChain,
+} from '@x-nurse/ui/scenes';
+import { cardProp } from '../lib/card-prop';
 import { cardLead } from '../lib/card-copy';
 import { localText, productHref, type Product } from '../lib/catalog';
 import { frequencyLabel, routeLabel } from '../lib/catalog-query';
@@ -41,13 +44,17 @@ export function ProductCard({ p, category }: { p: Product; category: string }) {
   const shownFacts = facts
     .filter((entry): entry is [typeof Clock, string, string] => entry[2] !== null)
     .slice(0, 4);
-  const drawing = chain ? (
+  const prop = cardProp(p);
+  const flat = chain ? (
     <ChainArt tokens={chain} className="relative max-h-28 w-[82%] transition-transform group-hover:scale-105 motion-reduce:transition-none" />
   ) : (
     <div className="relative grid size-20 place-items-center rounded-2xl border border-primary/25 bg-primary/10 transition-transform group-hover:scale-105">
       <CatalogGlyph type={p.type} className="size-14" />
     </div>
   );
+  const drawing = prop ? (
+    <PropArt prop={prop} className="relative h-40 transition-transform group-hover:scale-110 motion-reduce:transition-none" />
+  ) : flat;
   return (
     <Link href={productHref(p)} className="public-surface-hover group flex w-full flex-col overflow-hidden rounded-2xl border border-border bg-card transition-colors hover:bg-elevated/40" data-design="product-card">
       <div className="relative flex h-48 items-center justify-center border-b border-border bg-surface">

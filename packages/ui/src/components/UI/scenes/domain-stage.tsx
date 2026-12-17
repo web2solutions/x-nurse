@@ -15,7 +15,8 @@ const control = 'grid size-11 place-items-center rounded-full border border-bord
 /** How many items a pick can name. */
 const itemCount = (spec: SceneSpec): number => {
   if (spec.kind === 'chain') return spec.colors.length;
-  return spec.kind === 'curtain' ? spec.strands.length : spec.figures.length;
+  if (spec.kind === 'curtain') return spec.strands.length;
+  return spec.kind === 'pour' ? spec.pills.length : spec.figures.length;
 };
 
 /**

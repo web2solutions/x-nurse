@@ -14,6 +14,7 @@ const stack = (over: Partial<StackSummary>): StackSummary => ({
   weekTo: 8,
   span: 'week',
   compounds: 2,
+  memberSlugs: [],
   ...over,
 });
 
@@ -29,7 +30,7 @@ describe('stack list', () => {
   it('drops an unknown cut and keeps a stack with no category or no compounds', () => {
     const bank = [
       stack({
-        slug: 'a', name: 'Alpha', categories: [], risk: 'High', compounds: 0,
+        slug: 'a', name: 'Alpha', categories: [], risk: 'High', compounds: 0, memberSlugs: [],
       }),
       stack({
         slug: 'b', name: 'Beta', categories: ['recovery'], risk: null, summary: 'Sono',

@@ -8,3 +8,5 @@ export { STRAND_LIMIT, figureKinds } from './scene-layout';
 export type { FigureKind, SceneSpec } from './scene-layout';
 export type { ResidueClass } from './residues';
 export { readableChain, residueInfo, residueLegend } from './residues';
+export { PropArt, PropRow } from './components/UI/scenes/prop-art';
+export type { Prop } from './scene-layout';
