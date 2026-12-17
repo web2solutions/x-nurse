@@ -244,3 +244,14 @@ test('NFR-002 at 375 px the foods screen and the comparison have no side scroll'
   await expect(page.getByTestId('food-compare')).toBeVisible();
   expect(await overflow()).toBe(0);
 });
+
+test('a group without a match says which group was searched', async ({ page, request }) => {
+  const a = await member(request, 'emptygroup');
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  await openFoods(page);
+  await page.getByRole('button', { name: 'Suplementos' }).click();
+  const nonsense = `zz${randomUUID()}`;
+  await page.getByTestId('foods-search').fill(nonsense);
+  await expect(page.getByText(`Nenhum alimento encontrado para “${nonsense}” em Suplementos.`)).toBeVisible();
+});

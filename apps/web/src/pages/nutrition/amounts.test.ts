@@ -6,6 +6,7 @@ import {
   amountOf, dayReference, dayWithout, failureText, gramsOf, measuresOf, newItem, nutrientIn,
   pickOf, plateShares, portionOf, shiftDay, slotNow, sourcesOf, unitsOf, type BasketItem,
 } from './amounts';
+import { noFood } from './copy';
 
 // 014: the numbers the day screen works out on its own.
 
@@ -192,5 +193,13 @@ describe('days, meals, and failures', () => {
     );
     expect(failureText(new ApiFailure(400, 'refused', ['day-invalid']))).toBe('Escolha um dia até hoje.');
     expect(failureText(new ApiFailure(500, 'unexpected', []))).toContain('Não foi possível salvar');
+  });
+});
+
+describe('a search or a group without food', () => {
+  test('names the group and the search only when there is one', () => {
+    expect(noFood('', 'Suplementos')).toBe('O catálogo ainda não tem alimentos em Suplementos. Cadastre o seu pelo rótulo.');
+    expect(noFood('xyz', 'Frutas')).toBe('Nenhum alimento encontrado para “xyz” em Frutas. Cadastre o seu pelo rótulo.');
+    expect(noFood('xyz', null)).toBe('Nenhum alimento encontrado para “xyz”. Cadastre o seu pelo rótulo.');
   });
 });

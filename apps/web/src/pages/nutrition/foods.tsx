@@ -9,7 +9,7 @@ import {
 import { api } from '../../api';
 import { NutritionNav } from '../nutrition-hooks';
 import { keyOf, measuresOf, refOf } from './amounts';
-import { foodsCopy } from './copy';
+import { foodsCopy, noFood } from './copy';
 import { FoodCompare } from './food-compare';
 import { FoodSheet } from './food-sheet';
 import { OwnFoodForm } from './own-food-form';
@@ -118,7 +118,7 @@ export function NutritionFoodsPage() {
         </div>
       ) : null}
       {search.isSuccess && searching && results.length === 0
-        ? empty(`Nada encontrado para “${query}”. Cadastre pelo rótulo em Meus.`) : null}
+        ? empty(noFood(query, category)) : null}
       {searching ? list(results) : null}
     </div>
   );
