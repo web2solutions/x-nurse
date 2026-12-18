@@ -208,7 +208,15 @@ describe('PersonalTrainer Today, evolution, performance (016/FR-010, FR-015 to F
     expect(view.bodyWeight).toEqual([{ localDay: '2026-12-01', weightKg: 84 }]);
     expect(view.goal).toBe('hypertrophy');
     expect(view.plannedPerWeek).toBe(4);
+    expect(view.weeklySetRange).toEqual({ low: 10, high: 20 });
     expect(view.records).toHaveLength(1);
+  });
+
+  it('AC-016.1: reads a period with no plan as no goal, no range, and no planned days', async () => {
+    const { trainer } = setup();
+    const view = await trainer.evolution(MEMBER, 12);
+    expect(view).toMatchObject({ goal: null, weeklySetRange: null, plannedPerWeek: null });
+    expect(view.weeks).toHaveLength(12);
   });
 
   it('AC-017.1: lists the plateau, the muscles below range, balance, and consistency', async () => {

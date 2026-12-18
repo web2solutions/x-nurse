@@ -2,6 +2,7 @@ import {
   ExerciseName,
   TrainingAnalysis,
   TrainingPlan,
+  goalRules,
   type AnalysisSession,
   type CatalogExercise,
   type ExerciseTrend,
@@ -62,6 +63,8 @@ export type TrainingEvolution = {
   bodyWeight: { localDay: string; weightKg: number }[];
   plannedPerWeek: number | null;
   goal: PlanAnswers['goal'] | null;
+  /** Weekly work sets per muscle the goal aims at; null without a plan. */
+  weeklySetRange: { low: number; high: number } | null;
   means: { sessions: number | null; tonnageKg: number | null; meanRpe: number | null };
 };
 
@@ -283,6 +286,10 @@ export default class PersonalTrainer {
         .map(({ localDay, weightKg }) => ({ localDay, weightKg })),
       plannedPerWeek: read.plan?.daysPerWeek ?? null,
       goal: read.plan?.goal ?? null,
+      weeklySetRange: read.plan ? {
+        low: goalRules[read.plan.goal].weeklySets[0],
+        high: goalRules[read.plan.goal].weeklySets[1],
+      } : null,
       means: {
         sessions: TrainingAnalysis.meanOverWeeks(read.rows, (row) => row.sessions),
         tonnageKg: TrainingAnalysis.meanOverWeeks(read.rows, (row) => row.tonnageKg),

@@ -322,6 +322,7 @@ describe('training api client (007)', () => {
         bodyWeight: [{ localDay: '2026-12-14', weightKg: 80 }],
         plannedPerWeek: 3,
         goal: 'strength',
+        weeklySetRange: { low: 6, high: 12 },
         means: { sessions: 1, tonnageKg: 1000, meanRpe: 8 },
       },
       {

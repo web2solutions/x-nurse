@@ -2,10 +2,14 @@ import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, Trash2 } from 'lucide-react';
 import {
-  Button, Card, CardContent, CardHeader, CardTitle, Input, Label, PageHeader,
+  Button, Card, CardContent, CardHeader, CardTitle, PageHeader,
 } from '@x-nurse/ui';
 import { api } from '../api';
 import { kg, useToken } from './training-hooks';
+import { Chips, Stepper, TrainerNav } from './training/kit';
+
+const barOptions = [0, 10, 15, 20].map((id) => ({ id, name: id === 0 ? 'Sem barra' : kg(id) }));
+const stepOptions = [1, 1.25, 2.5, 5].map((id) => ({ id, name: kg(id) }));
 
 /** Training settings (007): bar and step, body-weight log, owner share, export, and erasure. */
 export function TrainingSettingsPage() {
@@ -19,15 +23,20 @@ export function TrainingSettingsPage() {
     queryKey: ['training-share', token],
     queryFn: () => api.trainingShare(token),
   });
-  const [barKg, setBarKg] = useState('');
-  const [loadStepKg, setLoadStepKg] = useState('');
-  const [weightKg, setWeightKg] = useState('');
+  const evolution = useQuery({
+    queryKey: ['trainer-evolution', token, 52],
+    queryFn: () => api.trainerEvolution(token, 52),
+  });
+  const [barKg, setBarKg] = useState<number | null>(null);
+  const [loadStepKg, setLoadStepKg] = useState<number | null>(null);
+  const [weightKg, setWeightKg] = useState<number | null>(null);
+  const lastWeight = evolution.data?.bodyWeight.at(-1)?.weightKg ?? 70;
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
     if (preferences.data) {
-      setBarKg(String(preferences.data.barKg));
-      setLoadStepKg(String(preferences.data.loadStepKg));
+      setBarKg(preferences.data.barKg);
+      setLoadStepKg(preferences.data.loadStepKg);
     }
   }, [preferences.data]);
 
@@ -37,14 +46,16 @@ export function TrainingSettingsPage() {
   };
   const savePreferences = useMutation({
     mutationFn: () => api.updateTrainingPreferences(token, {
-      barKg: Number(barKg),
-      loadStepKg: Number(loadStepKg),
+      ...(barKg !== null ? { barKg } : {}),
+      ...(loadStepKg !== null ? { loadStepKg } : {}),
     }),
     onSuccess: invalidate,
   });
   const saveWeight = useMutation({
-    mutationFn: () => api.logTrainingWeight(token, Number(weightKg)),
-    onSuccess: () => setWeightKg(''),
+    mutationFn: () => api.logTrainingWeight(token, weightKg ?? lastWeight),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['trainer-evolution', token] });
+    },
   });
   const saveShare = useMutation({
     mutationFn: (shareWithOwner: boolean) => api.updateTrainingShare(token, shareWithOwner),
@@ -70,6 +81,7 @@ export function TrainingSettingsPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
+      <TrainerNav />
       <PageHeader
         title="Ajustes de treino"
         description="Barra, incremento, peso corporal e privacidade dos seus dados de treino."
@@ -78,28 +90,14 @@ export function TrainingSettingsPage() {
       <Card>
         <CardHeader><CardTitle>Barra e incremento</CardTitle></CardHeader>
         <CardContent className="space-y-3">
-          <div className="grid gap-2 md:grid-cols-2">
-            <div>
-              <Label htmlFor="bar-kg">Peso da barra (kg)</Label>
-              <Input
-                id="bar-kg"
-                data-testid="bar-kg"
-                type="number"
-                min={0}
-                value={barKg}
-                onChange={(event) => setBarKg(event.target.value)}
-              />
+          <div className="space-y-3">
+            <div className="space-y-1">
+              <p className="text-sm font-medium">Peso da barra</p>
+              <Chips label="Peso da barra" testId="bar-kg" options={barOptions} value={barKg} onChange={setBarKg} />
             </div>
-            <div>
-              <Label htmlFor="load-step">Incremento (kg)</Label>
-              <Input
-                id="load-step"
-                data-testid="load-step"
-                type="number"
-                min={0}
-                value={loadStepKg}
-                onChange={(event) => setLoadStepKg(event.target.value)}
-              />
+            <div className="space-y-1">
+              <p className="text-sm font-medium">Incremento de carga</p>
+              <Chips label="Incremento de carga" testId="load-step" options={stepOptions} value={loadStepKg} onChange={setLoadStepKg} />
             </div>
           </div>
           <Button
@@ -116,20 +114,14 @@ export function TrainingSettingsPage() {
       <Card>
         <CardHeader><CardTitle>Peso corporal</CardTitle></CardHeader>
         <CardContent className="space-y-3">
-          <div>
-            <Label htmlFor="weight-kg">Peso de hoje (kg)</Label>
-            <Input
-              id="weight-kg"
-              data-testid="weight-kg"
-              type="number"
-              min={1}
-              value={weightKg}
-              onChange={(event) => setWeightKg(event.target.value)}
-            />
+          <div className="flex flex-wrap items-end gap-2">
+            <Button variant="ghost" size="sm" data-testid="weight-kg-minus1" onClick={() => setWeightKg(Math.max(20, Math.round(((weightKg ?? lastWeight) - 1) * 10) / 10))}>−1</Button>
+            <Stepper label="Peso de hoje" value={weightKg ?? lastWeight} step={0.1} min={20} max={300} format={kg} onChange={setWeightKg} testId="weight-kg" big />
+            <Button variant="ghost" size="sm" data-testid="weight-kg-plus1" onClick={() => setWeightKg(Math.min(300, Math.round(((weightKg ?? lastWeight) + 1) * 10) / 10))}>+1</Button>
           </div>
           <Button
             data-testid="save-weight"
-            disabled={!Number(weightKg) || saveWeight.isPending}
+            disabled={saveWeight.isPending}
             onClick={() => saveWeight.mutate()}
           >
             Registrar peso

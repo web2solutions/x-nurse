@@ -150,6 +150,7 @@ export const trainerEvolutionSchema = z.object({
   bodyWeight: z.array(z.object({ localDay, weightKg: z.number() })),
   plannedPerWeek: z.number().nullable(),
   goal: z.enum(trainerGoals).nullable(),
+  weeklySetRange: z.object({ low: z.number(), high: z.number() }).nullable(),
   means: z.object({
     sessions: z.number().nullable(),
     tonnageKg: z.number().nullable(),

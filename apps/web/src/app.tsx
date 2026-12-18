@@ -22,9 +22,14 @@ import { OrdersPage } from './pages/pedidos';
 import { SharingPage } from './pages/compartilhar';
 import { PublicProtocolPage } from './pages/public-protocol';
 import { PublicCalendarPage } from './pages/public-calendar';
-import { TrainingPage } from './pages/training';
+import { TrainingPage } from './pages/training/today';
+import { TrainingWizardPage } from './pages/training/wizard';
+import { TrainingPlanPage } from './pages/training/plan';
+import { TrainingExercisesPage } from './pages/training/exercises';
+import { TrainingExerciseSheetPage } from './pages/training/exercise-sheet';
+import { TrainingEvolutionPage } from './pages/training/evolution';
 import { TrainingRoutinePage } from './pages/training-routine';
-import { TrainingSessionPage } from './pages/training-session';
+import { TrainingSessionPage } from './pages/training/session';
 import { TrainingHistoryPage } from './pages/training-history';
 import { TrainingSocialPage } from './pages/training-social';
 import { TrainingSettingsPage } from './pages/training-settings';
@@ -75,6 +80,11 @@ export function App() {
         <Route path="/pedidos" element={<OrdersPage />} />
         <Route path="/compartilhar" element={<SharingPage />} />
         <Route path="/treinos" element={<TrainingPage />} />
+        <Route path="/treinos/novo-plano" element={<TrainingWizardPage />} />
+        <Route path="/treinos/plano" element={<TrainingPlanPage />} />
+        <Route path="/treinos/exercicios" element={<TrainingExercisesPage />} />
+        <Route path="/treinos/exercicios/:slug" element={<TrainingExerciseSheetPage />} />
+        <Route path="/treinos/evolucao" element={<TrainingEvolutionPage />} />
         <Route path="/treinos/rotinas/:id" element={<TrainingRoutinePage />} />
         <Route path="/treinos/sessao/:id" element={<TrainingSessionPage />} />
         <Route path="/treinos/historico" element={<TrainingHistoryPage />} />
