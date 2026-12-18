@@ -40,6 +40,7 @@ test('AC-025.1 the feed lists the day facts of the group', async ({ page, reques
   await page.getByLabel('Produto').selectOption({ label: product.name });
   await page.getByLabel('Quantidade total (mg)').fill('10');
   await page.getByLabel('Lote').fill('L-62');
+  await page.getByLabel('Protocolo').selectOption('ad-hoc');
   await page.getByRole('button', { name: 'Salvar item' }).click();
   await expect(page.getByRole('status')).toHaveText('Item adicionado ao estoque.');
 

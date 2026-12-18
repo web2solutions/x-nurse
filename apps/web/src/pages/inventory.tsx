@@ -484,7 +484,8 @@ export function InventoryPage() {
           <Field label="Apelido">{(id) => <Input id={id} name="nickname" maxLength={80} defaultValue={draft?.nickname ?? ''} />}</Field>
           <Field label="Lote">{(id) => <Input id={id} name="batch" maxLength={80} defaultValue={draft?.batch ?? ''} />}</Field>
           <Field label="Protocolo" hint="Abrir um ciclo avulso não inventa dose nem horário: os dois se preenchem na Agenda. Ligar a um protocolo aberto não cria outro ciclo.">{(id) => (
-            <Select id={id} name="protocol" required defaultValue="ad-hoc">
+            <Select id={id} name="protocol" required defaultValue="">
+              <option value=""> </option>
               <option value="ad-hoc">Abrir um ciclo avulso</option>
               {protocols.filter((protocol) => protocol.state !== 'completed').map((protocol) => (
                 <option key={protocol.id} value={protocol.id}>{protocol.name}</option>

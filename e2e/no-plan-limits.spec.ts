@@ -80,6 +80,7 @@ test('AC-032.1 creating items, cycles, and use records is never refused because 
     await page.getByLabel('Produto').selectOption({ label: product.name });
     await page.getByLabel('Quantidade total (mg)').fill('1000000');
     await page.getByLabel('Lote').fill(`L-${index}`);
+    await page.getByLabel('Protocolo').selectOption('ad-hoc');
     await page.getByRole('button', { name: 'Salvar item' }).click();
     await expect(page.getByRole('status')).toHaveText('Item adicionado ao estoque.');
     const row = page.getByTestId('inventory-row').filter({ hasText: product.name });

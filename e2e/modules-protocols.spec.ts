@@ -19,6 +19,7 @@ test('AC-001.1 AC-003.1 AC-004.1 protocol detail, adherence, and a dose adjustme
   await page.getByLabel('Concentração (mg/ml)').fill('2,5');
   await page.getByLabel('Volume (ml)').fill('4');
   await page.getByLabel('Lote').fill('L-1');
+  await page.getByLabel('Protocolo').selectOption('ad-hoc');
   await page.getByRole('button', { name: 'Salvar item' }).click();
   await expect(page.getByRole('status')).toHaveText('Item adicionado ao estoque.');
   const item = page.getByTestId('inventory-row').filter({ hasText: product.name });

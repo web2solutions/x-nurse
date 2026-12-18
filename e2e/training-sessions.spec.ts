@@ -25,6 +25,7 @@ test('AC-003.1 a work set of 100 kg for 6 reps at RPE 8 in a superset stores tho
   await page.getByTestId('start-blank-session').click();
   await expect(page).toHaveURL(/\/treinos\/sessao\/[\w-]+$/u);
 
+  await page.getByTestId('set-kind').selectOption('work');
   await page.getByTestId('set-exercise').fill('Supino reto');
   await page.getByTestId('set-load').fill('100');
   await page.getByTestId('set-reps').fill('6');
@@ -64,6 +65,7 @@ test('AC-003.2 RPE 0 or 11, a load above 1000 kg, or reps above 100 are refused'
   await signInMemberUi(page, email);
   await page.goto(`/treinos/sessao/${sessionId}`);
 
+  await page.getByTestId('set-kind').selectOption('work');
   await page.getByTestId('set-exercise').fill('Agachamento');
   await page.getByTestId('set-load').fill('100');
   await page.getByTestId('set-reps').fill('6');
@@ -199,6 +201,7 @@ test('AC-006.3 a rest timer stopped at 90 seconds stores 90 and a reload shows 9
   await signInMemberUi(page, email);
   await page.goto(`/treinos/sessao/${sessionId}`);
 
+  await page.getByTestId('set-kind').selectOption('work');
   await page.getByTestId('set-exercise').fill('Puxada');
   await page.getByTestId('set-load').fill('60');
   await page.getByTestId('set-reps').fill('10');
@@ -223,6 +226,7 @@ test('AC-006.4 a 60 kg load on a 10 kg bar mounts one 25 kg plate per side; 61 k
   await signInMemberUi(page, email);
   await page.goto(`/treinos/sessao/${sessionId}`);
 
+  await page.getByTestId('set-kind').selectOption('work');
   await page.getByTestId('set-exercise').fill('Levantamento terra');
   await page.getByTestId('set-load').fill('60');
   await page.getByTestId('set-reps').fill('5');
@@ -260,6 +264,7 @@ test('AC-006.5 client storage and the service-worker cache hold no load, rest, o
   const sessionId = await openDraft(request, token);
   await signInMemberUi(page, email);
   await page.goto(`/treinos/sessao/${sessionId}`);
+  await page.getByTestId('set-kind').selectOption('work');
   await page.getByTestId('set-exercise').fill('Desenvolvimento');
   await page.getByTestId('set-load').fill('40');
   await page.getByTestId('set-reps').fill('8');

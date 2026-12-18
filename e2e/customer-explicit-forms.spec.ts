@@ -36,8 +36,9 @@ test('customer forms start empty and name every field (explicit values)', async 
 
   await page.goto('/estoque');
   await page.getByRole('button', { name: 'Adicionar item' }).click();
-  await expect(page.getByLabel('Protocolo')).toHaveValue('ad-hoc');
+  await expect(page.getByLabel('Protocolo')).toHaveValue('');
   await expect(page.getByLabel('Protocolo')).toContainText('Abrir um ciclo avulso');
+  await page.getByLabel('Protocolo').selectOption('ad-hoc');
   await page.getByLabel('Produto').selectOption({ label: product.name });
   await page.getByLabel('Quantidade total (mg)').fill('10');
   await page.getByRole('button', { name: 'Salvar item' }).click();

@@ -272,6 +272,72 @@ describe('StartProgram (007/T-001, FR-001, FR-002)', () => {
     await expect(start.routines(member)).resolves.toHaveLength(1);
   });
 
+  it('keeps a target load when one unused line matches and clears every other line', async () => {
+    const { routines, start } = useCase([]);
+    const built = await start.build(member, {
+      title: 'Plan',
+      days: [{
+        label: 'A',
+        lines: [
+          {
+            exerciseName: 'Row', setCount: 4, repLow: 6, repHigh: 10, restSeconds: null,
+          },
+          {
+            exerciseName: 'Curl', setCount: 3, repLow: 8, repHigh: 12, restSeconds: null,
+          },
+        ],
+      }],
+    });
+    if (built.status !== 'ok') throw new Error('expected a routine');
+    const [row, curl] = built.value.days[0]?.lines ?? [];
+    if (!row || !curl) throw new Error('expected two lines');
+    await routines.setTargetLoad(member, row.id, 80);
+    await routines.setTargetLoad(member, curl.id, 40);
+    const edited = await start.edit(member, built.value.id, {
+      title: 'Plan',
+      days: [{
+        label: 'A',
+        lines: [
+          {
+            exerciseName: ' Row ', setCount: 4, repLow: 6, repHigh: 10, restSeconds: null,
+          },
+          {
+            exerciseName: 'Press', setCount: 3, repLow: 8, repHigh: 12, restSeconds: null,
+          },
+          {
+            exerciseName: 'Curl', setCount: 3, repLow: 8, repHigh: 12, restSeconds: null,
+          },
+          {
+            exerciseName: 'Curl', setCount: 2, repLow: 10, repHigh: 12, restSeconds: null,
+          },
+        ],
+      }],
+    });
+    if (edited.status !== 'ok') throw new Error('expected a routine');
+    expect(edited.value.days[0]?.lines.map((line) => line.exerciseName)).toEqual([
+      'Row', 'Press', 'Curl', 'Curl',
+    ]);
+    expect(edited.value.days[0]?.lines.map((line) => line.targetLoadKg)).toEqual([
+      80, null, 40, null,
+    ]);
+    const repeated = edited.value.days[0]?.lines.filter((line) => line.exerciseName === 'Curl') ?? [];
+    const [firstCurl, secondCurl] = repeated;
+    if (!firstCurl || !secondCurl) throw new Error('expected two curls');
+    await routines.setTargetLoad(member, firstCurl.id, 50);
+    await routines.setTargetLoad(member, secondCurl.id, 60);
+    const collapsed = await start.edit(member, built.value.id, {
+      title: 'Plan',
+      days: [{
+        label: 'A',
+        lines: [{
+          exerciseName: 'Curl', setCount: 3, repLow: 8, repHigh: 12, restSeconds: null,
+        }],
+      }],
+    });
+    if (collapsed.status !== 'ok') throw new Error('expected a routine');
+    expect(collapsed.value.days[0]?.lines[0]?.targetLoadKg).toBeNull();
+  });
+
   it('refuses an edit whose rep range breaks the rules and exposes the stored days', async () => {
     const { start } = useCase();
     const built = await start.build(member, {
