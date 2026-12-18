@@ -151,3 +151,53 @@ test('AC-014.5 the page and its headers carry no source key, host, or raw page',
     headerPairs.forEach((line) => expect(line).not.toContain(sourceId));
   });
 });
+
+test('AC-014.7 launch off: the sheet reads 100 g against the daily reference', async ({ page }) => {
+  test.setTimeout(120_000);
+  await withLaunchState(false, async () => {
+    const client = await db();
+    let foodId = '';
+    try {
+      foodId = await seedFood(client, {
+        namePt: 'Ficha ilustrada e2e',
+        category: 'Outros',
+        nutrients: {
+          calories: 120,
+          protein: 20,
+          vitaminB12: 70,
+          vitaminC: 27,
+          vitaminA: 4968,
+          fiber: 0,
+          collagen: 5,
+        },
+        snapshot: {
+          calories: 120,
+          protein: 20,
+          vitaminB12: 70,
+          vitaminC: 27,
+          vitaminA: 16000,
+          fiber: 0,
+          collagen: 5,
+        },
+      });
+    } finally {
+      await client.end();
+    }
+
+    await page.goto(`${site}/alimentos/${foodId}`);
+    await expect(page.getByTestId('food-reading')).toBeVisible();
+    const charts = page.getByTestId('nutrient-compare');
+    await expect(charts).toBeVisible();
+    await expect(charts.getByTestId('compare-vitaminB12')).toContainText('70');
+    const conflict = charts.getByTestId('compare-vitaminA');
+    await expect(conflict).toContainText('4.968');
+    await expect(conflict).toContainText('16.000');
+    await expect(conflict).toContainText('valor de trabalho');
+    await expect(conflict).toContainText('importado');
+    await expect(conflict.locator('[aria-hidden]').last()).toBeVisible();
+    await expect(charts.getByTestId('compare-fiber')).toContainText('0');
+    await expect(charts).not.toContainText('Colágeno');
+    await expect(page.getByTestId('food-field-collagen')).toContainText('Colágeno');
+    await expect(page.getByTestId('food-reading')).not.toContainText('Colágeno');
+  });
+});
