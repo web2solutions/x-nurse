@@ -3329,7 +3329,8 @@
     "flexora-elastico",
     "panturrilha-em-pe",
     "panturrilha-halteres",
-    "panturrilha-livre"
+    "panturrilha-livre",
+    "cadeira-isometrica"
    ]
   },
   {
@@ -3362,7 +3363,8 @@
     "cadeira-extensora",
     "panturrilha-em-pe",
     "panturrilha-halteres",
-    "panturrilha-livre"
+    "panturrilha-livre",
+    "cadeira-isometrica"
    ]
   },
   {
@@ -3395,7 +3397,8 @@
     "cadeira-extensora",
     "panturrilha-em-pe",
     "panturrilha-halteres",
-    "panturrilha-livre"
+    "panturrilha-livre",
+    "cadeira-isometrica"
    ]
   },
   {
@@ -3428,7 +3431,8 @@
     "cadeira-extensora",
     "panturrilha-em-pe",
     "panturrilha-halteres",
-    "panturrilha-livre"
+    "panturrilha-livre",
+    "cadeira-isometrica"
    ]
   },
   {
@@ -3804,7 +3808,8 @@
     "cadeira-extensora",
     "cadeira-flexora",
     "mesa-flexora",
-    "flexora-elastico"
+    "flexora-elastico",
+    "cadeira-isometrica"
    ]
   },
   {
@@ -3837,7 +3842,8 @@
     "cadeira-extensora",
     "cadeira-flexora",
     "mesa-flexora",
-    "flexora-elastico"
+    "flexora-elastico",
+    "cadeira-isometrica"
    ]
   },
   {
@@ -3870,7 +3876,8 @@
     "cadeira-extensora",
     "cadeira-flexora",
     "mesa-flexora",
-    "flexora-elastico"
+    "flexora-elastico",
+    "cadeira-isometrica"
    ]
   },
   {
@@ -4115,8 +4122,8 @@
    "slug": "cadeira-isometrica",
    "namePt": "Cadeira isométrica",
    "nameEn": "Wall sit",
-   "family": "squat",
-   "pattern": "squat",
+   "family": "isometric-legs",
+   "pattern": "isolation",
    "primaryMuscle": "legs",
    "secondaryMuscles": [
     "glutes"
@@ -4126,27 +4133,25 @@
    "movement": "wall-sit",
    "load": "none",
    "steps": [
-    "Fique com os pés na largura dos ombros e as pontas levemente para fora.",
-    "Desça levando o quadril para trás e para baixo, com os joelhos na direção dos pés.",
-    "Suba empurrando o chão com o pé inteiro até estender quadril e joelhos."
+    "Apoie as costas na parede e desça até os joelhos formarem cerca de 90°.",
+    "Mantenha os joelhos sobre os pés e o peso nos calcanhares.",
+    "Sustente o tempo combinado e suba devagar."
    ],
    "tips": [
-    "Mantenha o peito aberto e o olhar à frente.",
-    "Desça até onde mantiver a coluna neutra."
+    "Respire de forma contínua durante a sustentação."
    ],
    "mistakes": [
-    "Deixar os joelhos caírem para dentro.",
-    "Tirar os calcanhares do chão."
+    "Apoiar as mãos nas coxas.",
+    "Deixar os joelhos passarem muito à frente dos pés."
    ],
    "alternatives": [
-    "agachamento",
-    "agachamento-frontal",
-    "agachamento-goblet",
-    "agachamento-goblet-kettlebell",
-    "agachamento-livre",
-    "agachamento-smith",
-    "agachamento-sumo",
-    "agachamento-elastico"
+    "cadeira-extensora",
+    "cadeira-flexora",
+    "mesa-flexora",
+    "flexora-elastico",
+    "panturrilha-em-pe",
+    "panturrilha-halteres",
+    "panturrilha-livre"
    ]
   },
   {

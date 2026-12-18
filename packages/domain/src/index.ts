@@ -228,6 +228,43 @@ export { default as PersonalRecord } from './personal-record';
 export { default as PreviousSet } from './previous-set';
 export type { PersonalRecordRow, RecordSession, RecordSet } from './training-records';
 export { default as LoadSuggestion } from './load-suggestion';
+export {
+  default as TrainingPlan,
+  equipmentAllowed,
+  equipmentSets,
+  focuses,
+  goalRules,
+  goals,
+  levels,
+  muscles,
+  patterns,
+  sessionLengths,
+} from './training-plan';
+export type {
+  CatalogExercise,
+  EquipmentSet,
+  Focus,
+  Goal,
+  GoalRule,
+  Level,
+  Muscle,
+  Pattern,
+  PlanAnswers,
+  PlanDay,
+  PlanLine,
+  SessionLength,
+} from './training-plan';
+export { default as TrainingAnalysis } from './training-analysis';
+export type {
+  AnalysisSession,
+  AnalysisSet,
+  ExerciseTrend,
+  Fact,
+  Period,
+  RecordMoment,
+  TrendPoint,
+  WeekRow,
+} from './training-analysis';
 export { default as Plates } from './plates';
 export type { PlateBreakdownValue } from './plates';
 export { default as LogRedaction } from './log-redaction';
