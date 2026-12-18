@@ -35,6 +35,22 @@ export default class FakeRoutineStore implements RoutineStore {
     return true;
   }
 
+  async activePlan(memberId: string): Promise<RoutineRecord | null> {
+    const found = [...this.#routines.values()].find((routine) => routine.memberId === memberId
+      && routine.plan && routine.plan.replacedAt === null);
+    return found ? copy(found) : null;
+  }
+
+  async replacePlan(routine: RoutineRecord, at: Date): Promise<void> {
+    [...this.#routines.values()].forEach((existing) => {
+      if (existing.memberId === routine.memberId && existing.plan?.replacedAt === null) {
+        const plan = { ...existing.plan, replacedAt: at };
+        this.#routines.set(existing.id, { ...existing, plan });
+      }
+    });
+    this.#routines.set(routine.id, copy(routine));
+  }
+
   stored(): RoutineRecord[] {
     return [...this.#routines.values()].map(copy);
   }

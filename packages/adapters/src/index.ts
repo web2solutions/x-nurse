@@ -56,6 +56,7 @@ export { default as PostgresOperationsStore } from './postgres-operations-store'
 export { default as PostgresAffiliateProgramStore } from './postgres-affiliate-program-store';
 export { default as PostgresProgramStore } from './postgres-program-store';
 export { default as PostgresExerciseStore } from './postgres-exercise-store';
+export { default as PostgresExerciseCatalogStore } from './postgres-exercise-catalog-store';
 export { default as PostgresLaunchStore } from './postgres-launch-store';
 export { default as PostgresRoutineStore } from './postgres-routine-store';
 export { default as PostgresSessionStore } from './postgres-session-store';

@@ -1,5 +1,9 @@
 /** Ports of the training use cases (007/plan §4, §5). Adapters implement them on Postgres. */
 
+import type {
+  Level, Muscle, Pattern, PlanAnswers,
+} from '@x-nurse/domain';
+
 export type LineInput = {
   exerciseName: string;
   setCount: number;
@@ -32,12 +36,17 @@ export type RoutineLine = StoredLine & { targetLoadKg: number | null };
 
 export type RoutineDay = { id: string; label: string; lines: RoutineLine[] };
 
+/** The wizard answers that built a routine (016/FR-008); a replaced plan stays in history. */
+export type RoutinePlan = PlanAnswers & { replacedAt: Date | null };
+
 export type RoutineRecord = {
   id: string;
   memberId: string;
   title: string;
   createdAt: Date;
   days: RoutineDay[];
+  /** Absent or null for a routine built by hand or started from a program. */
+  plan?: RoutinePlan | null;
 };
 
 /** The shared program catalog. The member view never carries the source identifiers. */
@@ -62,6 +71,10 @@ export interface RoutineStore {
   save(routine: RoutineRecord): Promise<void>;
   setTargetLoad(memberId: string, lineId: string, loadKg: number | null): Promise<boolean>;
   deleteAll(memberId: string): Promise<void>;
+  /** The member's plan that nothing replaced yet (016/FR-008). */
+  activePlan(memberId: string): Promise<RoutineRecord | null>;
+  /** Marks the active plan replaced at the instant and saves the new one, all or nothing. */
+  replacePlan(routine: RoutineRecord, at: Date): Promise<void>;
 }
 
 export const setKinds = ['work', 'warm-up', 'drop', 'failure'] as const;
@@ -232,4 +245,28 @@ export type LaunchRecord = {
 export interface LaunchStore {
   read(): Promise<LaunchRecord | null>;
   write(record: LaunchRecord): Promise<void>;
+}
+
+/** One exercise of the catalog, as the screens and the plan rules read it (016/FR-001). */
+export type CatalogEntry = {
+  slug: string;
+  name: string;
+  nameEn: string;
+  family: string;
+  pattern: Pattern;
+  primaryMuscle: Muscle;
+  secondaryMuscles: string[];
+  equipment: string;
+  level: Level;
+  movement: string;
+  load: 'hands' | 'back' | 'front' | 'hips' | 'none';
+  steps: string[];
+  tips: string[];
+  mistakes: string[];
+  alternatives: string[];
+};
+
+export interface ExerciseCatalogStore {
+  /** Every live catalog exercise, ordered by name. */
+  catalog(): Promise<CatalogEntry[]>;
 }

@@ -12,6 +12,7 @@ import {
 } from 'bun:test';
 import { dryRunDatabase } from './dry-run-database';
 import { migrateUp, migrationsDirectory } from './migrate';
+import PostgresExerciseCatalogStore from './postgres-exercise-catalog-store';
 import PostgresExerciseStore from './postgres-exercise-store';
 import PostgresFeedStore from './postgres-feed-store';
 import PostgresLaunchStore from './postgres-launch-store';
@@ -163,6 +164,61 @@ describe('training stores on Postgres (007/T-102, FR-001..FR-008, FR-011)', () =
     expect(reloaded?.days[0]?.lines[0]?.targetLoadKg).toBe(100);
   });
 
+  it('keeps one active plan, replaces it, and reads the answers back (016/FR-008)', async () => {
+    const store = new PostgresRoutineStore(database);
+    const answers = {
+      goal: 'strength', daysPerWeek: 3, sessionMinutes: 60, equipment: 'gym', level: 'beginner',
+    } as const;
+    await store.save(routine());
+    await expect(store.activePlan(memberA)).resolves.toBeNull();
+    const day = (dayId: string, lineId: string) => ({
+      ...routine().days[0]!,
+      id: id(dayId),
+      lines: [{ ...routine().days[0]!.lines[0]!, id: id(lineId) }],
+    });
+    await store.replacePlan({
+      ...routine(), id: id('13'), plan: { ...answers, replacedAt: null }, days: [day('16', '17')],
+    }, now);
+    await expect(store.activePlan(memberA)).resolves.toMatchObject({
+      id: id('13'),
+      plan: { ...answers, replacedAt: null },
+      days: [{ lines: [{ exerciseName: 'Squat' }] }],
+    });
+    const later = new Date('2026-12-08T10:00:00Z');
+    const next = {
+      ...routine(),
+      id: id('14'),
+      plan: { ...answers, goal: 'health', replacedAt: null } as const,
+      days: [day('15', '18')],
+    };
+    await store.replacePlan(next, later);
+    await expect(store.activePlan(memberA)).resolves.toMatchObject({ id: id('14') });
+    const old = await store.find(memberA, id('13'));
+    expect(old?.plan?.replacedAt).toEqual(later);
+    await expect(store.find(memberA, id('10'))).resolves.toMatchObject({ plan: null });
+    await expect(store.activePlan(memberB)).resolves.toBeNull();
+  });
+
+  it('reads the exercise catalog with its texts and drawings (016/FR-001)', async () => {
+    const catalog = await new PostgresExerciseCatalogStore(database).catalog();
+    expect(catalog.length).toBeGreaterThanOrEqual(150);
+    const bench = catalog.find((entry) => entry.slug === 'supino-reto');
+    expect(bench).toMatchObject({
+      name: 'Supino reto',
+      nameEn: 'Barbell bench press',
+      pattern: 'horizontal-push',
+      primaryMuscle: 'chest',
+      secondaryMuscles: ['arms', 'shoulders'],
+      equipment: 'barbell',
+      movement: 'bench-press',
+      load: 'hands',
+    });
+    expect(bench?.steps).toHaveLength(3);
+    expect(bench?.steps[1]).toContain(',');
+    expect(bench?.alternatives).toContain('supino-reto-halteres');
+    expect(catalog.find((entry) => entry.slug === 'dead-bug')?.secondaryMuscles).toEqual([]);
+  });
+
   it('logs sets, completes the session, and sweeps stale drafts', async () => {
     const store = new PostgresSessionStore(database, memberA);
     await store.create(session('draft'));
@@ -287,7 +343,9 @@ describe('training stores on Postgres (007/T-102, FR-001..FR-008, FR-011)', () =
     await expect(exercises.findByNormalized('squat')).resolves.toMatchObject({
       muscleConfirmed: true, equipment: 'barbell',
     });
-    await expect(exercises.listLibrary()).resolves.toHaveLength(1);
+    // The library also holds the spec 016 catalog that the migration loads.
+    const library = await exercises.listLibrary();
+    expect(library.filter((exercise) => exercise.name === 'Squat')).toHaveLength(1);
 
     const launch = new PostgresLaunchStore(database);
     await expect(launch.read()).resolves.toMatchObject({ launched: false });
