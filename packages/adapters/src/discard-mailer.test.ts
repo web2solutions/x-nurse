@@ -1,0 +1,19 @@
+import { describe, expect, it } from 'bun:test';
+import DiscardMailer from './discard-mailer';
+
+describe('discard mailer', () => {
+  it('accepts every account message and does not keep the address', async () => {
+    const mailer = new DiscardMailer('no-reply@x-coach.preview');
+    await mailer.sendConfirmation('person@example.com', 'https://app.example/confirm#t');
+    await mailer.sendRecovery('person@example.com', 'https://app.example/recover#t');
+    await mailer.sendPasswordChangedNotice('person@example.com');
+    await mailer.sendOperatorInvite('op@example.com', 'https://office.example/invite#t');
+    await mailer.sendDeletionConfirmation('person@example.com', 'https://app.example/delete#t');
+    expect(mailer.discarded).toBe(5);
+    expect(mailer).not.toHaveProperty('to');
+  });
+
+  it('refuses to be built without a from address', () => {
+    expect(() => new DiscardMailer('nope')).toThrow('from address');
+  });
+});

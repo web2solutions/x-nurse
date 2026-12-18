@@ -3,7 +3,8 @@ import { appendFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import {
   AesSecretBox, ApiLogin, ArgonHasher, authorizeAccess, bundledBreachedPasswords,
-  createGmailTransport, createIdempotencyStore, createSequelize, DatabaseHealth, GmailMailer,
+  createGmailTransport, createIdempotencyStore, createSequelize, DatabaseHealth,
+  DiscardMailer, GmailMailer,
   HealthFieldVault,
   HmacAccessIssuer,
   MailpitMailer, nodeHmacSha1, PostgresAttemptStore, PostgresAuditStore, PostgresAuthStore,
@@ -111,12 +112,7 @@ export default class Container {
     const { config } = this;
     const health = new HealthController(new DatabaseHealth(this.sequelize));
     const clock = new SystemClock();
-    const mailer = config.mail.mode === 'gmail'
-      ? new GmailMailer(
-        config.mail.from,
-        createGmailTransport(config.mail.user, config.mail.appPassword),
-      )
-      : new MailpitMailer(config.mail.url, config.mail.from, fetchImpl);
+    const mailer = Container.#mailer(config, fetchImpl);
     const ports: AuthPorts = {
       store: new PostgresAuthStore(this.sequelize),
       clock,
@@ -874,6 +870,23 @@ export default class Container {
       .add('GET', nutritionPaths.publicFoods, (request) => nutrition.publicFoods(request))
       .add('GET', nutritionPaths.publicFood, (request) => nutrition.publicFood(request))
       .add('GET', nutritionPaths.publicNutritionSitemap, () => nutrition.publicSitemap());
+  }
+
+  /** Gmail, Mailpit, or the preview discard. Never more than one. */
+  static #mailer(
+    config: ApiConfig,
+    fetchImpl: HttpFetch,
+  ): GmailMailer | MailpitMailer | DiscardMailer {
+    if (config.mail.mode === 'gmail') {
+      return new GmailMailer(
+        config.mail.from,
+        createGmailTransport(config.mail.user, config.mail.appPassword),
+      );
+    }
+    if (config.mail.mode === 'preview') {
+      return new DiscardMailer(config.mail.from);
+    }
+    return new MailpitMailer(config.mail.url, config.mail.from, fetchImpl);
   }
 
   /** Fails start-up when the database role could bypass row-level security. */

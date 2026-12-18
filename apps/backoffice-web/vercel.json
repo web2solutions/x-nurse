@@ -1,0 +1,10 @@
+{
+  "installCommand": "bun install --cwd ../..",
+  "framework": "vite",
+  "rewrites": [
+    {
+      "source": "/v1/:path*",
+      "destination": "https://x-coach-api.vercel.app/v1/:path*"
+    }
+  ]
+}

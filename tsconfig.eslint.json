@@ -2,6 +2,7 @@
   "extends": "./tsconfig.json",
   "include": [
     "apps/*/src/**/*.ts",
+    "apps/api/api/**/*.ts",
     "packages/*/src/**/*.ts",
     "tools/*/src/**/*.ts",
     "apps/client/vite.config.ts",
