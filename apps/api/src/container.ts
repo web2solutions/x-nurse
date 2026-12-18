@@ -39,7 +39,7 @@ import {
 import {
   adminAuthPaths, appAuthPaths, auditPaths, backofficePaths, catalogPaths,
   coachPaths, groupPaths, injectionSitePaths, inventoryPaths, memberPaths, nutritionPaths,
-  operatorPaths, profilePaths,
+  operatorPaths, profilePaths, trainerPaths,
   schedulePaths, stackPaths, trainingPaths, deletionPaths, feedbackPaths, contentPaths, pairPaths,
   legalPaths, affiliatePaths, operationsPaths, reservedGuideSlugs,
   labPaths, orderPaths, progressPaths, sharingPaths, alertsPaths,
@@ -89,6 +89,7 @@ import SharingController from './sharing-controller';
 import FilesController from './files-controller';
 import CoachController from './coach-controller';
 import Router from './router';
+import TrainerController from './trainer-controller';
 import TrainingController from './training-controller';
 import PublicCatalogProjection from './public-catalog-projection';
 import PublicNameGuard from './public-name-guard';
@@ -502,6 +503,15 @@ export default class Container {
       jobSecret: config.jobSecret,
       newFollowCode: () => randomBytes(6).toString('base64url'),
     });
+    const trainer = new TrainerController({
+      sequelize: this.sequelize,
+      clock,
+      ids: ports.ids,
+      accountOf: (token) => {
+        const result = authorizeAccess(token, 'app', config.accessTokenSecret, clock.now());
+        return result.status === 'authorized' ? result.accountId : null;
+      },
+    });
     const nutritionServices = new NutritionServices({ sequelize: this.sequelize, clock, vault });
     const nutritionCaller = (token: string): string | null => {
       const result = authorizeAccess(token, 'app', config.accessTokenSecret, clock.now());
@@ -733,6 +743,20 @@ export default class Container {
       .add('GET', operationsPaths.adminRates, (request) => operations.rates(request))
       .add('POST', operationsPaths.adminRates, (request) => operations.setManualRate(request))
       .add('GET', backofficePaths.adminDashboard, (request) => reads.dashboard(request))
+      .add('GET', trainerPaths.catalog, (request) => trainer.catalog(request))
+      .add('POST', trainerPaths.planPreview, (request) => trainer.preview(request))
+      .add('GET', trainerPaths.planAlternatives, (request) => trainer.alternatives(request))
+      .add('GET', trainerPaths.plan, (request) => trainer.plan(request))
+      .add('POST', trainerPaths.plan, (request) => trainer.savePlan(request))
+      .add('PATCH', trainerPaths.planLine, (request) => trainer.changeLine(request))
+      .add('GET', trainerPaths.today, (request) => trainer.today(request))
+      .add('GET', trainerPaths.evolution, (request) => trainer.evolution(request))
+      .add('GET', trainerPaths.performance, (request) => trainer.performance(request))
+      .add('GET', trainerPaths.plans, (request) => trainer.plans(request))
+      .add('GET', trainerPaths.planStats, (request) => trainer.planStats(request))
+      .add('POST', trainerPaths.planActivate, (request) => trainer.activatePlan(request))
+      .add('POST', trainerPaths.planArchive, (request) => trainer.archivePlan(request))
+      .add('PUT', trainerPaths.planWeekdays, (request) => trainer.planWeekdays(request))
       .add('GET', trainingPaths.memberPrograms, (request) => training.programs(request))
       .add('POST', trainingPaths.memberStartProgram, (request) => training.startProgram(request))
       .add('GET', trainingPaths.memberRoutines, (request) => training.routines(request))

@@ -558,11 +558,17 @@ describe('training routes (007/T-103)', () => {
         robots: 'noindex',
         programs: [{ id: PROGRAM_ID, title: 'Força 5x5', volume: { days: 1, sets: 5 } }],
       });
-      expect(await (await call('GET', '/v1/public/exercicios')).json()).toEqual({
-        robots: 'noindex',
-        exercises: [{
-          name: 'Supino', normalizedName: 'supino', primaryMuscle: 'peito', equipment: null,
-        }],
+      const listed = await (await call('GET', '/v1/public/exercicios')).json() as {
+        robots: string; exercises: {
+          name: string; normalizedName: string; primaryMuscle: string | null;
+          equipment: string | null;
+        }[];
+      };
+      expect(listed.robots).toBe('noindex');
+      // The spec 016 catalog joins the library, so the list holds it too.
+      expect(listed.exercises.length).toBeGreaterThanOrEqual(150);
+      expect(listed.exercises).toContainEqual({
+        name: 'Supino', normalizedName: 'supino', primaryMuscle: 'peito', equipment: null,
       });
       expect(await (await call('GET', '/v1/public/training/sitemap')).json()).toEqual({ entries: [] });
 
@@ -580,16 +586,25 @@ describe('training routes (007/T-103)', () => {
         robots: 'index',
         programs: [{ id: PROGRAM_ID, title: 'Força 5x5', volume: { days: 1, sets: 5 } }],
       });
-      expect(await (await call('GET', '/v1/public/exercicios')).json()).toEqual({
-        robots: 'index',
-        exercises: [{
-          name: 'Supino', normalizedName: 'supino', primaryMuscle: null, equipment: null,
-        }],
+      const launchedList = await (await call('GET', '/v1/public/exercicios')).json() as {
+        robots: string; exercises: {
+          name: string; normalizedName: string; primaryMuscle: string | null;
+          equipment: string | null;
+        }[];
+      };
+      expect(launchedList.robots).toBe('index');
+      expect(launchedList.exercises).toContainEqual({
+        name: 'Supino', normalizedName: 'supino', primaryMuscle: null, equipment: null,
       });
-      const sitemap = await call('GET', '/v1/public/training/sitemap');
-      expect(await sitemap.json()).toEqual({
-        entries: ['/programas', `/programas/${PROGRAM_ID}`, '/exercicios', '/exercicios/supino'],
+      // A catalog row is written by the product, so its muscle counts as confirmed.
+      expect(launchedList.exercises).toContainEqual({
+        name: 'Supino reto', normalizedName: 'supino reto', primaryMuscle: 'chest', equipment: null,
       });
+      const sitemap = await (await call('GET', '/v1/public/training/sitemap')).json() as {
+        entries: string[];
+      };
+      expect(sitemap.entries.slice(0, 3)).toEqual(['/programas', `/programas/${PROGRAM_ID}`, '/exercicios']);
+      expect(sitemap.entries).toContain('/exercicios/supino');
     } finally {
       await stopRig(rig);
     }

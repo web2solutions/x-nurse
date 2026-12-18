@@ -30,7 +30,7 @@ A signed-in member needs routines, sessions, and history for weight training, pl
 
 - Filling the next session's set inputs from a suggestion, or writing a load the member's history does not support.
 - Importing another person's logged session or a social post as a program.
-- Video or images, until the owner supplies media this product has the right to ship.
+- Video, and photographs of people. Original drawings made for this product are allowed (amended by spec 016 on 2026-12-18).
 - The member publishing a routine back into the shared catalog.
 - Reading a member's session from the backoffice.
 - The development-time pipeline. It stays outside this repository. This spec covers the change set the product applies.
@@ -100,14 +100,14 @@ A signed-in member needs routines, sessions, and history for weight training, pl
 - **AC-003.3** — Given a draft with no sets, when the member completes it, then completion is refused and it stays a draft.
 - **AC-003.4** — Given a draft and a completed session, when the member opens history, volume, or records, then the draft is absent.
 - **AC-003.5** — Given a draft last updated more than 24 hours ago, when the scheduled job runs, then the draft is deleted and still absent from history.
-- **AC-004.1** — Given a previous completed set of 80 kg for 5 reps, when the member logs that exercise again, then the screen shows 80 kg and 5 reps labeled as history and the inputs are empty.
+- **AC-004.1** — Given a previous completed set of 80 kg for 5 reps, when the member logs that exercise again, then the screen shows 80 kg and 5 reps labeled as history, and the load stepper starts at 80 kg; nothing is saved until the member confirms (amended by spec 016 FR-012 on 2026-12-18).
 - **AC-004.2** — Given two completed work sets for a muscle and one warm-up, when volume is read, then the count is 2.
 - **AC-004.3** — Given a completed work set on an exercise with no primary muscle, when volume is read, then that set adds nothing.
 - **AC-004.4** — Given a completed work set of 100 kg for 6 reps, when records are read, then the estimated one-rep max is 120.0, labeled estimated, and the routine target is unchanged.
 - **AC-004.5** — Given a warm-up at 200 kg and a work set at 100 kg, when the best load is read, then it is 100 kg.
 - **AC-005.1** — Given a line whose rep range ends at 8, every work set at 8 or more, a top load of 100 kg, and a step of 2.5 kg, when the session is completed, then the suggestion is 102.5 kg.
 - **AC-005.2** — Given one work set below the high end, when the session is completed, then the suggestion equals that session's highest work-set load.
-- **AC-005.3** — Given a suggestion on a routine line, when the session is completed, then the routine line's target load is the suggestion, the next session's set inputs are empty, and the screen has no accept control.
+- **AC-005.3** — Given a suggestion on a routine line, when the session is completed, then the routine line's target load is the suggestion, the next session of that day starts the load stepper at the target, and the screen has no accept control (amended by spec 016 FR-012 on 2026-12-18).
 - **AC-005.4** — Given a completed session that already wrote a target, when the member opens it, then there is no dismiss control and the target load stays the suggestion completion wrote.
 - **AC-005.5** — Reversed by decision 0014. Given a completed session whose history supports a load, when the member does not press accept, then that load is already the target. A session with no work set writes no target. Dismiss does not erase the target the completion wrote.
 - **AC-006.1** — Given a member's first training use, when preferences are read, then the bar is 10 kg and the step is 2.5 kg.
@@ -230,7 +230,9 @@ The load step starts at 2.5 kg so the suggestion written on completion has one d
 | 2026-12-06 | NFR-007: every acceptance criterion is proven by a Playwright test through the real screen, API, and Postgres, as AGENTS.md section 9 requires. | Eduardo Almeida |
 | 2026-12-06 | Approved by the owner | Eduardo Almeida |
 | 2026-12-07 | Done: PR #35 merged as cef180b; every acceptance criterion is green on main through Playwright against Postgres (T-110..T-117 checked, NFR-007 added to the Phase B covers). | Eduardo Almeida |
+| 2026-12-18 | Spec 016: sets are composed by taps; AC-004.1 and AC-005.3 start the load stepper at the history or target load instead of an empty input. | Eduardo Almeida |
 | 2026-12-11 | FR-005, AC-005.3, and AC-005.4 follow the 2026-12-08 amendment: completion writes the target, and the screen has no accept or dismiss step. | Eduardo Almeida |
 | 2026-12-12 | XNU-164: the owner requested activation of the training footer links. FR-015 and AC-015.1 through AC-015.4 add real public catalogs while preserving launch, indexing, sitemap, and privacy controls. | Eduardo Almeida |
 | 2026-12-12 | XNU-164: T-030 through T-032 and T-118 pass. Real Postgres browser proofs cover navigation, detail access, retirement, launch, sitemap, privacy, empty states, and mobile/desktop overflow; status returns to Done. | Eduardo Almeida |
 | 2026-12-16 | XNU-179: FR-015 lets the two catalogs return the main muscle, the equipment, and the number of days and sets, which the illustrated lists of 005/FR-029 draw. The muscle and the equipment are in the plan the owner approved on 2026-12-16; the days and sets follow the approved bar of plates. | Claude Code for Eduardo Almeida |
+| 2026-12-18 | Spec 016 amends this spec: original exercise drawings are allowed, and programs gain goal, level, days per week, and equipment. | Eduardo Almeida |

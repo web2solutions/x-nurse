@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import ApiClient, { type FetchLike } from './api-client';
+import type { CatalogEntryView } from './trainer';
 
 function answering(status: number, body: unknown, seen: string[] = []): FetchLike {
   return async (input) => {
@@ -261,6 +262,168 @@ describe('training api client (007)', () => {
     equipment: 'barra',
     retiredAt: null,
   };
+
+  it('calls the personal trainer routes with the contract shape (016/FR-006..FR-017)', async () => {
+    const calls: { url: string; method: string; body: string | null }[] = [];
+    const answers = {
+      goal: 'strength', daysPerWeek: 3, sessionMinutes: 60, equipment: 'gym', level: 'beginner',
+    } as const;
+    const plan = {
+      ...routine, answers, origin: 'wizard', weekdays: [1, 3, 5], archivedAt: null,
+    };
+    const entry: CatalogEntryView = {
+      slug: 'supino-reto',
+      name: 'Supino reto',
+      nameEn: 'Barbell bench press',
+      family: 'bench',
+      pattern: 'horizontal-push',
+      primaryMuscle: 'chest',
+      secondaryMuscles: ['arms'],
+      equipment: 'barbell',
+      level: 'beginner',
+      movement: 'bench-press',
+      load: 'hands',
+      steps: ['Deite.'],
+      tips: ['Respire.'],
+      mistakes: ['Quicar.'],
+      alternatives: ['supino-reto-halteres'],
+    };
+    const week = {
+      localDay: '2026-12-14', weekday: 1, today: false, status: 'done',
+    };
+    const summary = {
+      id: 'r1',
+      title: 'Força · 3 dias',
+      origin: 'wizard',
+      answers,
+      weekdays: [1, 3, 5],
+      dayLabels: ['A'],
+      exerciseCount: 1,
+      createdAt: '2026-12-01T10:00:00.000Z',
+      active: true,
+      archivedAt: null,
+      firstDay: '2026-12-01',
+      lastDay: '2026-12-18',
+      sessionsDone: 5,
+      sessionsPlanned: 7,
+    };
+    const replies: unknown[] = [
+      { exercises: [entry] },
+      {
+        days: [{
+          label: 'A',
+          focus: 'full',
+          lines: [{
+            slug: 'supino-reto', setCount: 3, repLow: 5, repHigh: 8, restSeconds: 150,
+          }],
+        }],
+      },
+      { slugs: ['supino-reto-halteres'] },
+      { plan: null },
+      { plan },
+      { plan },
+      {
+        plan: {
+          id: 'r1', title: 'Força · 3 dias', origin: 'wizard', answers, weekdays: [1, 3, 5],
+        },
+        next: routine.days[0],
+        nextOn: '2026-12-16',
+        trainsToday: false,
+        trainedToday: false,
+        week: [week],
+        doneThisWeek: 1,
+        plannedThisWeek: 3,
+        streakWeeks: 0,
+        records: [
+          {
+            localDay: '2026-12-14', exerciseName: 'Supino reto', measure: 'load', estimateKg: 80,
+          },
+          {
+            localDay: '2026-12-14', exerciseName: 'Barra fixa', measure: 'reps', reps: 10,
+          },
+        ],
+      },
+      {
+        period: { from: '2026-11-23', to: '2026-12-20', weeks: 4 },
+        weeks: [{
+          weekStart: '2026-12-14', sessions: 1, tonnageKg: 1000, workSets: 9, meanRpe: 8, setsByMuscle: { chest: 9 },
+        }, {
+          weekStart: '2026-12-07', sessions: 0, tonnageKg: null, workSets: null, meanRpe: null, setsByMuscle: null,
+        }],
+        trends: [{ exerciseName: 'Supino reto', points: [{ localDay: '2026-12-14', estimateKg: 80, bestLoadKg: 70 }], bestEstimateKg: 80 }],
+        records: [],
+        bodyWeight: [{ localDay: '2026-12-14', weightKg: 80 }],
+        plannedPerWeek: 3,
+        goal: 'strength',
+        weeklySetRange: { low: 6, high: 12 },
+        means: { sessions: 1, tonnageKg: 1000, meanRpe: 8 },
+      },
+      {
+        facts: [
+          {
+            kind: 'plateau', exerciseName: 'Supino reto', sessions: 3, bestKg: 80,
+          },
+          {
+            kind: 'consistency', done: 3, planned: 4, percent: 75,
+          },
+        ],
+      },
+      { plans: [summary] },
+      {
+        plan: summary,
+        adherence: [{ weekStart: '2026-12-14', done: 2, planned: 3 }],
+        weeks: [],
+        trends: [],
+        records: [],
+        tonnageKg: 1000,
+        workSets: 9,
+        setsByMuscle: { chest: 9 },
+      },
+      null,
+      null,
+      null,
+    ];
+    const client = new ApiClient('http://api.test', async (url, init) => {
+      calls.push({ url, method: init?.method ?? 'GET', body: (init?.body as string | undefined) ?? null });
+      const reply = replies.shift();
+      return reply === null
+        ? new Response(null, { status: 204 })
+        : new Response(JSON.stringify(reply), { status: 200 });
+    });
+    await expect(client.trainerCatalog('t')).resolves.toEqual([entry]);
+    await expect(client.previewPlan('t', answers)).resolves.toMatchObject({ days: [{ label: 'A' }] });
+    await expect(client.planAlternatives('t', 'supino-reto', 'gym')).resolves.toEqual(['supino-reto-halteres']);
+    await expect(client.activePlan('t')).resolves.toBeNull();
+    await expect(client.savePlan('t', { answers, swaps: [] })).resolves.toMatchObject({ answers });
+    await expect(client.changePlanLine('t', 'l1', { kind: 'move', direction: 'up' }))
+      .resolves.toMatchObject({ id: 'r1' });
+    await expect(client.trainerToday('t')).resolves.toMatchObject({ doneThisWeek: 1 });
+    await expect(client.trainerEvolution('t', 4)).resolves.toMatchObject({ period: { weeks: 4 } });
+    await expect(client.trainerPerformance('t', 12)).resolves.toHaveLength(2);
+    await expect(client.trainerPlans('t')).resolves.toMatchObject([{ id: 'r1', active: true }]);
+    await expect(client.trainerPlanStats('t', 'r1')).resolves.toMatchObject({ tonnageKg: 1000 });
+    await expect(client.activateTrainerPlan('t', 'r1')).resolves.toBeUndefined();
+    await expect(client.archiveTrainerPlan('t', 'r1')).resolves.toBeUndefined();
+    await expect(client.setTrainerPlanWeekdays('t', 'r1', [2, 4])).resolves.toBeUndefined();
+    expect(calls.map((call) => `${call.method} ${call.url}`)).toEqual([
+      'GET http://api.test/v1/app/training/catalog',
+      'POST http://api.test/v1/app/training/plan/preview',
+      'GET http://api.test/v1/app/training/plan/alternatives?slug=supino-reto&equipment=gym',
+      'GET http://api.test/v1/app/training/plan',
+      'POST http://api.test/v1/app/training/plan',
+      'PATCH http://api.test/v1/app/training/plan/lines/l1',
+      'GET http://api.test/v1/app/training/today',
+      'GET http://api.test/v1/app/training/evolution?weeks=4',
+      'GET http://api.test/v1/app/training/performance?weeks=12',
+      'GET http://api.test/v1/app/training/plans',
+      'GET http://api.test/v1/app/training/plans/r1/stats',
+      'POST http://api.test/v1/app/training/plans/r1/activate',
+      'POST http://api.test/v1/app/training/plans/r1/archive',
+      'PUT http://api.test/v1/app/training/plans/r1/weekdays',
+    ]);
+    expect(calls[5]?.body).toBe('{"kind":"move","direction":"up"}');
+    expect(calls.at(-1)?.body).toBe('{"weekdays":[2,4]}');
+  });
 
   it('calls every member, operator, and public training route with the contract shape', async () => {
     const calls: { url: string; method: string }[] = [];

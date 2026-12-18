@@ -133,7 +133,8 @@ describe('coach routes', () => {
       expect(posts.posts[0]?.title).toBe('Nota');
       expect(JSON.stringify(posts)).not.toMatch(/affiliate|vendor|offer/iu);
 
-      const missingVideo = await call('GET', '/v1/public/exercises/agachamento/video');
+      // Agachamento now comes with the catalog, so an unknown name stands for the missing row.
+      const missingVideo = await call('GET', '/v1/public/exercises/desconhecido/video');
       expect(missingVideo.status).toBe(404);
 
       const hash = await hashPassword('operator long password');
@@ -245,6 +246,8 @@ describe('coach routes', () => {
          VALUES (:id, 'sample', 'Sample', 'peptide', :categoryId, 'published')`,
         { replacements: { id: productId, categoryId } },
       );
+      // The spec 016 catalog already holds this name; the test row takes its place.
+      await database.query("DELETE FROM library_exercises WHERE normalized_name = 'agachamento'");
       await database.query(
         `INSERT INTO library_exercises (id, name, normalized_name)
          VALUES (:id, 'Agachamento', 'agachamento')`,

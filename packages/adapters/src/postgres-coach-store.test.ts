@@ -44,6 +44,8 @@ async function seed(database: Sequelize): Promise<void> {
      VALUES (:id, 'sample', 'Sample', 'peptide', :categoryId, 'published')`,
     { replacements: { id: productId, categoryId } },
   );
+  // The spec 016 catalog already holds this name; the test row takes its place.
+  await database.query("DELETE FROM library_exercises WHERE normalized_name = 'agachamento'");
   await database.query(
     'INSERT INTO library_exercises (id, name, normalized_name) VALUES (:id, \'Agachamento\', \'agachamento\')',
     { replacements: { id: exerciseId } },
