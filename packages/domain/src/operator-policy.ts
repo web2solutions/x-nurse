@@ -11,7 +11,15 @@ export default class OperatorPolicy {
 
   readonly #secondFactorRoles: readonly OperatorRole[] = ['super admin', 'support'];
 
+  readonly #secondFactor: boolean;
+
+  /** Preview hosts have no mail and no enrolled authenticator, so they sign in with the password. */
+  constructor(secondFactor = true) {
+    this.#secondFactor = secondFactor;
+  }
+
   requiresSecondFactor(roles: readonly string[]): boolean {
+    if (!this.#secondFactor) return false;
     return roles.some((role) => (this.#secondFactorRoles as readonly string[]).includes(role));
   }
 

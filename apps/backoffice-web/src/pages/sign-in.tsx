@@ -162,9 +162,12 @@ export function OfficeSignIn() {
           <>
             <Field label={t('E-mail', 'E-mail')}>{(id) => <Input id={id} name="email" type="email" autoComplete="username" required maxLength={254} defaultValue={login?.email} />}</Field>
             <Field label={t('Senha', 'Password')}>{(id) => <Input id={id} name="password" type="password" autoComplete="current-password" required minLength={12} maxLength={128} defaultValue={login?.password} />}</Field>
-            {login ? <p className="text-xs text-muted">{t(
-              'Ambiente local: a conta de operador já está preenchida. O primeiro acesso pede o segundo fator.',
-              'Local environment: the operator account is filled in. The first sign-in asks for the second factor.',
+            {login ? <p className="text-xs text-muted">{import.meta.env.DEV ? t(
+              'A conta de operador já está preenchida. O primeiro acesso pede o segundo fator.',
+              'The operator account is filled in. The first sign-in asks for the second factor.',
+            ) : t(
+              'A conta de operador já está preenchida.',
+              'The operator account is filled in.',
             )}</p> : null}
             <Button type="submit" className="w-full" disabled={busy}><KeyRound /> {t('Continuar', 'Continue')}</Button>
           </>

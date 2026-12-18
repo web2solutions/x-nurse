@@ -44,13 +44,17 @@ const publicReadsCacheEnabled = () => process.env.SITE_PUBLIC_READS_CACHE !== 'o
  * dropped socket from turning that load into an error page.
  */
 const readCatalog = async (input: string, init?: RequestInit): Promise<Response> => {
+  const headers = new Headers(init?.headers);
+  const bypass = process.env.API_PROTECTION_BYPASS;
+  if (bypass) headers.set('x-vercel-protection-bypass', bypass);
   const load = () => fetch(input, publicReadsCacheEnabled()
     ? {
       ...init,
+      headers,
       cache: 'force-cache',
       next: { tags: cacheTagsFor(input), revalidate: SELF_REVALIDATE_SECONDS },
     }
-    : { ...init, cache: 'no-store' });
+    : { ...init, headers, cache: 'no-store' });
   try {
     return await load();
   } catch (error) {

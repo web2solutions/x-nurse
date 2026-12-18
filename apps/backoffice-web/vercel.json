@@ -1,10 +1,8 @@
 {
-  "installCommand": "bun install --cwd ../..",
+  "installCommand": "curl -fsSL https://bun.sh/install | bash -s \"bun-v1.4.5\" && cp \"$HOME/.bun/bin/bun\" \"$(command -v bun)\" && bun install --cwd ../..",
+  "buildCommand": "VITE_PREVIEW_LOGIN=1 bun run build",
   "framework": "vite",
   "rewrites": [
-    {
-      "source": "/v1/:path*",
-      "destination": "https://x-coach-api.vercel.app/v1/:path*"
-    }
+    { "source": "/((?!v1(?:/|$)).*)", "destination": "/index.html" }
   ]
 }

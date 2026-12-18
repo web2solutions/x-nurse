@@ -10,6 +10,8 @@ export type OperatorSignInPorts = {
   tokens: TokenCodec;
   /** node:crypto in the API (ASVS 6.2.2); the domain holds no cryptographic code. */
   hmacSha1: HmacSha1;
+  /** False only on the hosted preview, which cannot deliver a second-factor code. */
+  secondFactor?: boolean;
 };
 
 export type OperatorSession = { status: 'signed_in'; token: string; email: string; roles: string[] };
@@ -30,7 +32,7 @@ const enrollMs = 10 * 60 * 1000;
 export default class OperatorSignIn {
   readonly #ports: OperatorSignInPorts;
 
-  readonly #policy = new OperatorPolicy();
+  readonly #policy: OperatorPolicy;
 
   readonly #totp: TotpVerifier;
 
@@ -38,6 +40,7 @@ export default class OperatorSignIn {
 
   constructor(ports: OperatorSignInPorts) {
     this.#ports = ports;
+    this.#policy = new OperatorPolicy(ports.secondFactor !== false);
     this.#totp = new TotpVerifier(ports.hmacSha1);
   }
 

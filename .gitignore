@@ -18,6 +18,7 @@ Thumbs.db
 # Dependencies / build
 node_modules/
 apps/api/api/*.js
+!apps/api/api/index.js
 dist/
 dev-dist/
 build/

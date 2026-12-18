@@ -53,7 +53,7 @@ export const photoOf = (category: string | null): string | null => {
     Outros: 'outros',
   };
   const file = category === null ? undefined : files[category];
-  return file === undefined ? null : `/food/${file}.jpg`;
+  return file === undefined ? null : `${import.meta.env.BASE_URL}food/${file}.jpg`;
 };
 
 /** A catalog search result in the shape the logger picks from. */
