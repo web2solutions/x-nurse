@@ -18,6 +18,11 @@ export type AnalysisSet = {
   reps: number;
   kind: 'work' | 'warm-up' | 'drop' | 'failure';
   rpe: number | null;
+  /**
+   * How progress is read (016/FR-024): `load` for exercises moved with external weight, `reps`
+   * for body-weight, band, and assisted exercises, which never yield an estimated 1RM.
+   */
+  measure: 'load' | 'reps';
 };
 
 export type AnalysisSession = { localDay: string; sets: readonly AnalysisSet[] };
@@ -42,7 +47,9 @@ export type ExerciseTrend = {
   bestEstimateKg: number;
 };
 
-export type RecordMoment = { localDay: string; exerciseName: string; estimateKg: number };
+export type RecordMoment =
+  | { localDay: string; exerciseName: string; measure: 'load'; estimateKg: number }
+  | { localDay: string; exerciseName: string; measure: 'reps'; reps: number };
 
 export type Fact =
   | { kind: 'plateau'; exerciseName: string; sessions: number; bestKg: number }
@@ -127,7 +134,7 @@ export default class TrainingAnalysis {
     [...sessions].sort((left, right) => left.localDay.localeCompare(right.localDay))
       .forEach((session) => {
         const best = new Map<string, TrendPoint & { name: string }>();
-        session.sets.filter(counts).forEach((set) => {
+        session.sets.filter((set) => counts(set) && set.measure === 'load').forEach((set) => {
           const estimate = Epley.estimate(set.loadKg, set.reps);
           if (estimate === null) return;
           const key = ExerciseName.normalize(set.exerciseName);
@@ -155,17 +162,44 @@ export default class TrainingAnalysis {
         || left.exerciseName.localeCompare(right.exerciseName, 'pt-BR'));
   }
 
-  /** Each session where an exercise beat its earlier best estimate. */
-  static records(trends: readonly ExerciseTrend[]): RecordMoment[] {
-    return trends.flatMap(({ exerciseName, points }) => {
+  /**
+   * Each session where an exercise beat its earlier best (FR-024): the estimated 1RM of a loaded
+   * exercise, or the most reps in one set of a body-weight one.
+   */
+  static records(
+    trends: readonly ExerciseTrend[],
+    sessions: readonly AnalysisSession[] = [],
+  ): RecordMoment[] {
+    const loads = trends.flatMap(({ exerciseName, points }) => {
       let best = Number.POSITIVE_INFINITY;
-      return points.flatMap((point) => {
+      return points.flatMap((point): RecordMoment[] => {
         const beaten = point.estimateKg > best;
         const { localDay, estimateKg } = point;
         best = best === Number.POSITIVE_INFINITY ? estimateKg : Math.max(best, estimateKg);
-        return beaten ? [{ localDay, exerciseName, estimateKg }] : [];
+        return beaten ? [{
+          localDay, exerciseName, measure: 'load', estimateKg,
+        }] : [];
       });
-    }).sort((left, right) => right.localDay.localeCompare(left.localDay)
+    });
+    const bestReps = new Map<string, number>();
+    const reps = [...sessions].sort((left, right) => left.localDay.localeCompare(right.localDay))
+      .flatMap((session) => {
+        const top = new Map<string, { name: string; reps: number }>();
+        session.sets.filter((set) => counts(set) && set.measure === 'reps').forEach((set) => {
+          const key = ExerciseName.normalize(set.exerciseName);
+          if ((top.get(key)?.reps ?? 0) < set.reps) {
+            top.set(key, { name: set.exerciseName, reps: set.reps });
+          }
+        });
+        return [...top.entries()].flatMap(([key, value]): RecordMoment[] => {
+          const earlier = bestReps.get(key);
+          bestReps.set(key, Math.max(earlier ?? 0, value.reps));
+          return earlier !== undefined && value.reps > earlier ? [{
+            localDay: session.localDay, exerciseName: value.name, measure: 'reps', reps: value.reps,
+          }] : [];
+        });
+      });
+    return [...loads, ...reps].sort((left, right) => right.localDay.localeCompare(left.localDay)
       || left.exerciseName.localeCompare(right.exerciseName, 'pt-BR'));
   }
 

@@ -14,6 +14,7 @@ const set = (
   reps,
   kind: 'work',
   rpe: 8,
+  measure: 'load',
   ...patch,
 });
 
@@ -91,7 +92,31 @@ describe('TrainingAnalysis trends and records (016/FR-015)', () => {
 
   it('marks a record only when an earlier best is beaten', () => {
     expect(TrainingAnalysis.records(TrainingAnalysis.trends(history))).toEqual([
-      { localDay: '2026-12-03', exerciseName: 'Supino reto', estimateKg: 122.5 },
+      {
+        localDay: '2026-12-03', exerciseName: 'Supino reto', measure: 'load', estimateKg: 122.5,
+      },
+    ]);
+  });
+
+  it('AC-024.1: reads body-weight records in reps and never as an estimated 1RM', () => {
+    const pullUp = (reps: number) => set('Barra fixa', 58, reps, {
+      measure: 'reps', primaryMuscle: 'back', pattern: 'vertical-pull',
+    });
+    const sessions = [
+      session('2026-12-01', [pullUp(8), pullUp(6)]),
+      session('2026-12-03', [pullUp(10), set('Barra fixa', 0, 12, { kind: 'warm-up', measure: 'reps' })]),
+      session('2026-12-05', [pullUp(9)]),
+      session('2026-12-07', [pullUp(11)]),
+    ];
+    const trends = TrainingAnalysis.trends(sessions);
+    expect(trends).toEqual([]);
+    expect(TrainingAnalysis.records(trends, sessions)).toEqual([
+      {
+        localDay: '2026-12-07', exerciseName: 'Barra fixa', measure: 'reps', reps: 11,
+      },
+      {
+        localDay: '2026-12-03', exerciseName: 'Barra fixa', measure: 'reps', reps: 10,
+      },
     ]);
   });
 });

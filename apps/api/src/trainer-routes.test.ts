@@ -176,7 +176,50 @@ describe('personal trainer routes (016/T-104, FR-001, FR-006..FR-010, FR-015..FR
         answers: { ...answers, goal: 'health', daysPerWeek: 2 }, swaps: [],
       })).json() as PlanBody;
       expect(health.plan?.id).not.toBe(plan!.id);
+
+      // 016/FR-020..FR-022: both plans are listed, one is active, and the old one comes back.
+      type Summary = { id: string; active: boolean; archivedAt: string | null; weekdays: number[] };
+      const listed = await (await call('GET', '/v1/app/training/plans', token))
+        .json() as { plans: Summary[] };
+      expect(listed.plans.map((one) => [one.id, one.active])).toEqual([
+        [health.plan!.id, true], [plan!.id, false],
+      ]);
+      expect(listed.plans[0]!.weekdays).toEqual([1, 4]);
+      expect((await call('POST', `/v1/app/training/plans/${plan!.id}/activate`, token)).status)
+        .toBe(204);
+      expect((await (await call('GET', '/v1/app/training/plan', token)).json() as PlanBody)
+        .plan?.id).toBe(plan!.id);
+      expect((await call('PUT', `/v1/app/training/plans/${plan!.id}/weekdays`, token, {
+        weekdays: [2, 4, 6],
+      })).status).toBe(204);
+      expect((await call('PUT', `/v1/app/training/plans/${plan!.id}/weekdays`, token, {
+        weekdays: [],
+      })).status).toBe(400);
+      const stats = await call('GET', `/v1/app/training/plans/${plan!.id}/stats`, token);
+      expect(stats.status).toBe(200);
+      expect(await stats.json()).toMatchObject({
+        plan: { id: plan!.id, active: true, weekdays: [2, 4, 6] },
+        workSets: 0,
+        adherence: expect.any(Array),
+      });
+      expect((await call('POST', `/v1/app/training/plans/${health.plan!.id}/archive`, token)).status)
+        .toBe(204);
+      const archived = await (await call('GET', '/v1/app/training/plans', token))
+        .json() as { plans: Summary[] };
+      expect(archived.plans.find((one) => one.id === health.plan!.id)?.archivedAt)
+        .toEqual(expect.any(String));
+
       const other = await member(call, rig.sent, 'outra@example.com');
+      expect((await call('POST', `/v1/app/training/plans/${plan!.id}/activate`, other)).status)
+        .toBe(404);
+      expect((await call('POST', `/v1/app/training/plans/${plan!.id}/archive`, other)).status)
+        .toBe(404);
+      expect((await call('PUT', `/v1/app/training/plans/${plan!.id}/weekdays`, other, {
+        weekdays: [1],
+      })).status).toBe(404);
+      expect((await call('GET', `/v1/app/training/plans/${plan!.id}/stats`, other)).status)
+        .toBe(404);
+      expect(await (await call('GET', '/v1/app/training/plans', other)).json()).toEqual({ plans: [] });
       expect(await (await call('GET', '/v1/app/training/plan', other)).json()).toEqual({ plan: null });
       expect((await call('PATCH', `/v1/app/training/plan/lines/${line.id}`, other, {
         kind: 'move', direction: 'up',

@@ -1,12 +1,18 @@
-import { useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { NavLink } from 'react-router';
+import { NavLink, useLocation } from 'react-router';
 import { Minus, Plus } from 'lucide-react';
-import type { CatalogEntryView, PlanAnswersInput } from '@x-nurse/contracts';
-import { Button, Dialog, cn } from '@x-nurse/ui';
+import type {
+  CatalogEntryView, PlanAnswersInput, PlanSummaryView, RecordMomentView,
+} from '@x-nurse/contracts';
+import {
+  Button, Card, Dialog, cn,
+} from '@x-nurse/ui';
 import { ExerciseFigure, type Equipment } from '@x-nurse/ui/exercise-figure';
 import { api } from '../../api';
-import { useToken } from '../training-hooks';
+import { kg, useToken } from '../training-hooks';
+
+type PlanOrigin = PlanSummaryView['origin'];
 
 /** Portuguese names for every value of the personal trainer (spec 016). */
 export const goalText: Record<PlanAnswersInput['goal'], { name: string; line: string }> = {
@@ -222,7 +228,8 @@ export function Picker({
 
 const sections = [
   { to: '/treinos', name: 'Hoje', end: true },
-  { to: '/treinos/plano', name: 'Plano', end: false },
+  { to: '/treinos/plano', name: 'Plano', end: true },
+  { to: '/treinos/planos', name: 'Meus planos', end: false },
   { to: '/treinos/exercicios', name: 'Exercícios', end: false },
   { to: '/treinos/evolucao', name: 'Evolução', end: false },
   { to: '/treinos/historico', name: 'Histórico', end: false },
@@ -254,12 +261,68 @@ export function TrainerNav() {
   );
 }
 
+/**
+ * Scrolls to the element the address's hash names once the page has its data (016/FR-025), so a
+ * widget can open a section such as `#historico` of another screen.
+ */
+export function useHashScroll(ready: boolean): void {
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (!ready || hash.length < 2) return;
+    document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView({ block: 'start' });
+  }, [hash, ready]);
+}
+
 /** Seconds as the clock reads them: 90 is 1:30. */
 export const clock = (seconds: number): string => (
   `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 );
 
 export const reps = (low: number, high: number): string => (low === high ? `${low}` : `${low}–${high}`);
+
+/**
+ * A record as it reads (016/FR-024): a lift with external load shows its estimated 1RM, body
+ * weight, assisted and band work show the best repetitions.
+ */
+export const recordText = (record: RecordMomentView): string => (
+  record.measure === 'load'
+    ? `1RM estimado ${kg(record.estimateKg)}`
+    : `${record.reps} ${record.reps === 1 ? 'repetição' : 'repetições'}`
+);
+
+/**
+ * How a lift is measured (016/FR-024), the same rule as the server's: body weight, band and
+ * assisted work grow in repetitions, everything else in load.
+ */
+export const measureOf = (entry: CatalogEntryView | undefined, name: string): 'load' | 'reps' => (
+  /assistid/iu.test(name) || entry?.equipment === 'bodyweight' || entry?.equipment === 'band'
+    ? 'reps'
+    : 'load'
+);
+
+/** One set as it reads: "60 kg × 8", or "8 repetições" when it carries no load. */
+export const setText = (set: { loadKg: number; reps: number }, measure: 'load' | 'reps'): string => (
+  measure === 'reps' || set.loadKg === 0
+    ? `${set.reps} rep.${set.loadKg > 0 ? ` (${kg(set.loadKg)})` : ''}`
+    : `${kg(set.loadKg)} × ${set.reps}`
+);
+
+/** Short weekday names, Monday first, as ISO numbers them 1 to 7. */
+export const weekdayText: Record<number, string> = {
+  1: 'seg', 2: 'ter', 3: 'qua', 4: 'qui', 5: 'sex', 6: 'sáb', 7: 'dom',
+};
+
+/** Where a plan came from (016/FR-020). */
+export const originText: Record<PlanOrigin, string> = {
+  wizard: 'Assistente',
+  team: 'Programa da equipe',
+  own: 'Rotina própria',
+};
+
+/** A calendar day as "sex, 18/12". */
+export const dayName = (day: string): string => new Date(`${day}T12:00:00Z`).toLocaleDateString('pt-BR', {
+  weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'UTC',
+}).replace('.', '');
 
 /** A read that failed, kept apart from the empty state (009/FR-008), with a retry. */
 export function LoadFailed({ testId, what, onRetry }: {
@@ -274,5 +337,20 @@ export function LoadFailed({ testId, what, onRetry }: {
       <p>{`Não foi possível carregar ${what}. Verifique a conexão e tente de novo.`}</p>
       <Button size="sm" variant="outline" onClick={onRetry}>Tentar de novo</Button>
     </div>
+  );
+}
+
+/** One headline number with its label. */
+export function Tile({
+  icon, label, value, testId,
+}: { icon: ReactNode; label: string; value: string; testId: string }) {
+  return (
+    <Card className="flex items-center gap-3 p-4" data-testid={testId}>
+      <span className="text-primary" aria-hidden>{icon}</span>
+      <div>
+        <p className="text-xl font-semibold tabular-nums">{value}</p>
+        <p className="text-xs text-muted">{label}</p>
+      </div>
+    </Card>
   );
 }

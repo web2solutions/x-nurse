@@ -164,7 +164,7 @@ describe('training stores on Postgres (007/T-102, FR-001..FR-008, FR-011)', () =
     expect(reloaded?.days[0]?.lines[0]?.targetLoadKg).toBe(100);
   });
 
-  it('keeps one active plan, replaces it, and reads the answers back (016/FR-008)', async () => {
+  it('keeps one active plan, switches, archives, and records each stretch (016/FR-008, FR-020)', async () => {
     const store = new PostgresRoutineStore(database);
     const answers = {
       goal: 'strength', daysPerWeek: 3, sessionMinutes: 60, equipment: 'gym', level: 'beginner',
@@ -177,26 +177,50 @@ describe('training stores on Postgres (007/T-102, FR-001..FR-008, FR-011)', () =
       lines: [{ ...routine().days[0]!.lines[0]!, id: id(lineId) }],
     });
     await store.replacePlan({
-      ...routine(), id: id('13'), plan: { ...answers, replacedAt: null }, days: [day('16', '17')],
+      ...routine(), id: id('13'), plan: answers, origin: 'wizard', days: [day('16', '17')],
     }, now);
     await expect(store.activePlan(memberA)).resolves.toMatchObject({
       id: id('13'),
-      plan: { ...answers, replacedAt: null },
+      plan: answers,
+      origin: 'wizard',
+      weekdays: null,
+      archivedAt: null,
       days: [{ lines: [{ exerciseName: 'Squat' }] }],
     });
     const later = new Date('2026-12-08T10:00:00Z');
     const next = {
       ...routine(),
       id: id('14'),
-      plan: { ...answers, goal: 'health', replacedAt: null } as const,
+      plan: { ...answers, goal: 'health' } as const,
+      origin: 'wizard' as const,
       days: [day('15', '18')],
     };
     await store.replacePlan(next, later);
     await expect(store.activePlan(memberA)).resolves.toMatchObject({ id: id('14') });
-    const old = await store.find(memberA, id('13'));
-    expect(old?.plan?.replacedAt).toEqual(later);
-    await expect(store.find(memberA, id('10'))).resolves.toMatchObject({ plan: null });
+    await expect(store.find(memberA, id('10'))).resolves.toMatchObject({ plan: null, origin: 'own' });
     await expect(store.activePlan(memberB)).resolves.toBeNull();
+
+    const third = new Date('2026-12-10T10:00:00Z');
+    await expect(store.activate(memberA, id('13'), third)).resolves.toBe(true);
+    await expect(store.activate(memberB, id('13'), third)).resolves.toBe(false);
+    await expect(store.activePlan(memberA)).resolves.toMatchObject({ id: id('13') });
+    await expect(store.setWeekdays(memberA, id('13'), [2, 4])).resolves.toBe(true);
+    await expect(store.setWeekdays(memberB, id('13'), [2])).resolves.toBe(false);
+    await expect(store.find(memberA, id('13'))).resolves.toMatchObject({ weekdays: [2, 4] });
+    await expect(store.setWeekdays(memberA, id('13'), null)).resolves.toBe(true);
+    const fourth = new Date('2026-12-12T10:00:00Z');
+    await expect(store.archive(memberA, id('13'), fourth)).resolves.toBe(true);
+    await expect(store.archive(memberB, id('13'), fourth)).resolves.toBe(false);
+    await expect(store.activePlan(memberA)).resolves.toBeNull();
+    await expect(store.find(memberA, id('13'))).resolves.toMatchObject({ archivedAt: fourth, weekdays: null });
+    await expect(store.activations(memberA)).resolves.toEqual([
+      { routineId: id('13'), startedAt: now, endedAt: later },
+      { routineId: id('14'), startedAt: later, endedAt: third },
+      { routineId: id('13'), startedAt: third, endedAt: fourth },
+    ]);
+    await expect(store.activations(memberB)).resolves.toEqual([]);
+    await store.deleteAll(memberA);
+    await expect(store.activations(memberA)).resolves.toEqual([]);
   });
 
   it('reads the exercise catalog with its texts and drawings (016/FR-001)', async () => {

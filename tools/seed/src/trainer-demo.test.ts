@@ -1,14 +1,18 @@
 import { migrateUp, migrationsDirectory } from '@x-nurse/adapters';
 import { dryRunDatabase } from '@x-nurse/adapters/testing';
 import { describe, expect, it } from 'bun:test';
-import TrainerDemo, { demoPlans, missedWeek, planWeeks } from './trainer-demo.ts';
+import { TrainingWeek } from '@x-nurse/domain';
+import TrainerDemo, {
+  demoPlans, missedWeek, planWeeks, switchWeek,
+} from './trainer-demo.ts';
 
-// 016/FR-019: the trainer demo writes one plan and its calendar weeks, once per account.
+// 016/FR-019, FR-020: the trainer demo writes an earlier plan, the active plan, and their
+// calendar weeks on the plans' weekdays, once per account.
 
 const group = '11111111-1111-4111-8111-111111111111';
 const account = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const missing = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
-// A Wednesday, so the current week has started and is left empty.
+// A Wednesday, so this week holds Monday's session and nothing after it.
 const now = Date.parse('2026-12-16T15:00:00Z');
 
 async function database() {
@@ -44,13 +48,34 @@ describe('trainer demo (016/FR-019)', () => {
         { replacements: { account } },
       );
       const rows = weeks as { week: string; sessions: number }[];
-      expect(rows).toHaveLength(planWeeks - 1);
-      rows.forEach((row) => expect(row.sessions).toBe(demoPlans[3]!.daysPerWeek));
+      expect(rows).toHaveLength(planWeeks);
+      const loaded = demoPlans.filter((plan) => plan.equipment === 'gym' && plan.goal !== demoPlans[3]!.goal);
+      const earlier = loaded[3 % loaded.length]!.daysPerWeek;
+      const current = demoPlans[3]!.daysPerWeek;
       // Twelve weeks before this one start on 2026-09-21; the seventh, 2026-11-02, is missed.
       expect(rows[0]!.week).toBe('2026-09-21');
-      expect(rows.at(-1)!.week).toBe('2026-12-07');
+      expect(rows.at(-1)).toEqual({ week: '2026-12-14', sessions: 1 });
       expect(missedWeek).toBe(6);
+      expect(switchWeek).toBe(6);
       expect(rows.map((row) => row.week)).not.toContain('2026-11-02');
+      expect(rows.slice(0, switchWeek).every((row) => row.sessions === earlier)).toBe(true);
+      expect(rows.slice(switchWeek, -1).every((row) => row.sessions === current)).toBe(true);
+      // Sessions fall on the plans' weekdays only.
+      const expected = [...new Set([
+        ...TrainingWeek.defaultWeekdays(earlier), ...TrainingWeek.defaultWeekdays(current),
+      ])].sort();
+      const [days] = await db.query(
+        `SELECT DISTINCT extract(isodow FROM local_day)::int AS weekday FROM training_sessions
+         WHERE account_id = :account ORDER BY 1`,
+        { replacements: { account } },
+      );
+      expect((days as { weekday: number }[]).map((row) => row.weekday)).toEqual(expected);
+      const [stretches] = await db.query(
+        `SELECT ended_at IS NULL AS open FROM routine_activations
+         WHERE account_id = :account ORDER BY started_at`,
+        { replacements: { account } },
+      );
+      expect(stretches).toEqual([{ open: false }, { open: true }]);
       await expect(demo.apply(db, account, 3)).resolves.toBe(false);
     } finally {
       await db.close();

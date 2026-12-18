@@ -237,12 +237,11 @@ const archivedStock = { slug: 'creatine', peptide: false, totalMg: 5000 } as con
 
 /** Completed sessions per account (011/FR-007): twelve sessions over six weeks, alternating
  * the two routine days, with work sets whose loads creep up the way a log does. */
-const sessionDaysAgo = [41, 38, 34, 31, 27, 24, 20, 17, 13, 10, 6, 3] as const;
 
 const measurementDaysAgo = [49, 42, 35, 28, 21, 14, 7, 0] as const;
 
-/** Two catalog programs (011/FR-008), upserted by source key, so Treinos shows the
- * published section populated. Written by the seed itself, so no deny-list term. */
+/** Four complete catalog programs (011/FR-008, 016/FR-023), upserted by source key: every day
+ * it promises, 5 to 6 catalog exercises each. Written by the seed itself, so no deny-list term. */
 const demoPrograms: ChangeSetRow[] = [
   {
     sourceKey: 'demo-seed',
@@ -261,19 +260,31 @@ const demoPrograms: ChangeSetRow[] = [
           {
             name: 'Remada curvada', sets: 5, repLow: 5, repHigh: 5, rest: 150, primaryMuscle: 'back', equipment: 'barbell',
           },
+          {
+            name: 'Elevação pélvica', sets: 3, repLow: 8, repHigh: 10, rest: 90, primaryMuscle: 'glutes', equipment: 'barbell',
+          },
+          {
+            name: 'Abdominal supra', sets: 3, repLow: 12, repHigh: 15, rest: 60, primaryMuscle: 'core', equipment: 'bodyweight',
+          },
         ],
       },
       {
         label: 'Dia B',
         exercises: [
           {
-            name: 'Levantamento terra', sets: 3, repLow: 5, repHigh: 5, rest: 240, primaryMuscle: 'back', equipment: 'barbell',
+            name: 'Agachamento', sets: 5, repLow: 5, repHigh: 5, rest: 180, primaryMuscle: 'legs', equipment: 'barbell',
           },
           {
             name: 'Desenvolvimento', sets: 5, repLow: 5, repHigh: 5, rest: 150, primaryMuscle: 'shoulders', equipment: 'barbell',
           },
           {
+            name: 'Levantamento terra', sets: 1, repLow: 5, repHigh: 5, rest: 240, primaryMuscle: 'back', equipment: 'barbell',
+          },
+          {
             name: 'Barra fixa', sets: 3, repLow: 6, repHigh: 10, rest: 120, primaryMuscle: 'back', equipment: 'bodyweight',
+          },
+          {
+            name: 'Roda abdominal', sets: 3, repLow: 8, repHigh: 12, rest: 60, primaryMuscle: 'core', equipment: 'machine',
           },
         ],
       },
@@ -285,8 +296,11 @@ const demoPrograms: ChangeSetRow[] = [
     title: 'Hipertrofia ABCD',
     days: [
       {
-        label: 'Peito e tríceps',
+        label: 'A · Peito e tríceps',
         exercises: [
+          {
+            name: 'Supino reto', sets: 4, repLow: 8, repHigh: 12, rest: 90, primaryMuscle: 'chest', equipment: 'barbell',
+          },
           {
             name: 'Supino inclinado', sets: 4, repLow: 8, repHigh: 12, rest: 90, primaryMuscle: 'chest', equipment: 'dumbbell',
           },
@@ -294,21 +308,225 @@ const demoPrograms: ChangeSetRow[] = [
             name: 'Crucifixo', sets: 3, repLow: 10, repHigh: 15, rest: 60, primaryMuscle: 'chest', equipment: 'machine',
           },
           {
+            name: 'Crossover na polia', sets: 3, repLow: 12, repHigh: 15, rest: 60, primaryMuscle: 'chest', equipment: 'cable',
+          },
+          {
             name: 'Tríceps corda', sets: 3, repLow: 10, repHigh: 15, rest: 60, primaryMuscle: 'arms', equipment: 'cable',
+          },
+          {
+            name: 'Tríceps francês', sets: 3, repLow: 10, repHigh: 12, rest: 60, primaryMuscle: 'arms', equipment: 'dumbbell',
           },
         ],
       },
       {
-        label: 'Costas e bíceps',
+        label: 'B · Costas e bíceps',
         exercises: [
           {
             name: 'Puxada alta', sets: 4, repLow: 8, repHigh: 12, rest: 90, primaryMuscle: 'back', equipment: 'cable',
           },
           {
-            name: 'Remada sentada', sets: 3, repLow: 10, repHigh: 12, rest: 90, primaryMuscle: 'back', equipment: 'cable',
+            name: 'Remada curvada', sets: 4, repLow: 8, repHigh: 12, rest: 90, primaryMuscle: 'back', equipment: 'barbell',
           },
           {
-            name: 'Rosca direta', sets: 3, repLow: 10, repHigh: 15, rest: 60, primaryMuscle: 'arms', equipment: 'barbell',
+            name: 'Remada sentada', sets: 3, repLow: 10, repHigh: 12, rest: 75, primaryMuscle: 'back', equipment: 'cable',
+          },
+          {
+            name: 'Face pull', sets: 3, repLow: 12, repHigh: 15, rest: 60, primaryMuscle: 'shoulders', equipment: 'cable',
+          },
+          {
+            name: 'Rosca direta', sets: 3, repLow: 10, repHigh: 12, rest: 60, primaryMuscle: 'arms', equipment: 'barbell',
+          },
+          {
+            name: 'Rosca martelo', sets: 3, repLow: 10, repHigh: 12, rest: 60, primaryMuscle: 'arms', equipment: 'dumbbell',
+          },
+        ],
+      },
+      {
+        label: 'C · Pernas',
+        exercises: [
+          {
+            name: 'Agachamento', sets: 4, repLow: 6, repHigh: 10, rest: 150, primaryMuscle: 'legs', equipment: 'barbell',
+          },
+          {
+            name: 'Leg press', sets: 4, repLow: 10, repHigh: 12, rest: 120, primaryMuscle: 'legs', equipment: 'machine',
+          },
+          {
+            name: 'Levantamento terra romeno', sets: 3, repLow: 8, repHigh: 10, rest: 120, primaryMuscle: 'back', equipment: 'barbell',
+          },
+          {
+            name: 'Cadeira extensora', sets: 3, repLow: 12, repHigh: 15, rest: 60, primaryMuscle: 'legs', equipment: 'machine',
+          },
+          {
+            name: 'Mesa flexora', sets: 3, repLow: 10, repHigh: 12, rest: 60, primaryMuscle: 'legs', equipment: 'machine',
+          },
+          {
+            name: 'Panturrilha em pé', sets: 4, repLow: 12, repHigh: 15, rest: 45, primaryMuscle: 'legs', equipment: 'machine',
+          },
+        ],
+      },
+      {
+        label: 'D · Ombros e core',
+        exercises: [
+          {
+            name: 'Desenvolvimento com halteres', sets: 4, repLow: 8, repHigh: 12, rest: 90, primaryMuscle: 'shoulders', equipment: 'dumbbell',
+          },
+          {
+            name: 'Elevação lateral', sets: 4, repLow: 12, repHigh: 15, rest: 45, primaryMuscle: 'shoulders', equipment: 'dumbbell',
+          },
+          {
+            name: 'Crucifixo invertido', sets: 3, repLow: 12, repHigh: 15, rest: 45, primaryMuscle: 'shoulders', equipment: 'dumbbell',
+          },
+          {
+            name: 'Encolhimento com halteres', sets: 3, repLow: 10, repHigh: 12, rest: 60, primaryMuscle: 'back', equipment: 'dumbbell',
+          },
+          {
+            name: 'Abdominal na polia', sets: 3, repLow: 10, repHigh: 15, rest: 45, primaryMuscle: 'core', equipment: 'cable',
+          },
+          {
+            name: 'Elevação de pernas deitado', sets: 3, repLow: 10, repHigh: 15, rest: 45, primaryMuscle: 'core', equipment: 'bodyweight',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    sourceKey: 'demo-seed',
+    externalId: 'full-body-iniciante',
+    title: 'Full body iniciante',
+    days: [
+      {
+        label: 'Dia 1',
+        exercises: [
+          {
+            name: 'Agachamento goblet', sets: 3, repLow: 10, repHigh: 12, rest: 90, primaryMuscle: 'legs', equipment: 'dumbbell',
+          },
+          {
+            name: 'Supino reto com halteres', sets: 3, repLow: 10, repHigh: 12, rest: 90, primaryMuscle: 'chest', equipment: 'dumbbell',
+          },
+          {
+            name: 'Remada unilateral', sets: 3, repLow: 10, repHigh: 12, rest: 75, primaryMuscle: 'back', equipment: 'dumbbell',
+          },
+          {
+            name: 'Elevação pélvica com halter', sets: 3, repLow: 10, repHigh: 12, rest: 75, primaryMuscle: 'glutes', equipment: 'dumbbell',
+          },
+          {
+            name: 'Dead bug', sets: 3, repLow: 8, repHigh: 10, rest: 45, primaryMuscle: 'core', equipment: 'bodyweight',
+          },
+        ],
+      },
+      {
+        label: 'Dia 2',
+        exercises: [
+          {
+            name: 'Leg press', sets: 3, repLow: 10, repHigh: 12, rest: 90, primaryMuscle: 'legs', equipment: 'machine',
+          },
+          {
+            name: 'Puxada alta', sets: 3, repLow: 10, repHigh: 12, rest: 90, primaryMuscle: 'back', equipment: 'cable',
+          },
+          {
+            name: 'Desenvolvimento com halteres', sets: 3, repLow: 10, repHigh: 12, rest: 75, primaryMuscle: 'shoulders', equipment: 'dumbbell',
+          },
+          {
+            name: 'Afundo', sets: 3, repLow: 8, repHigh: 10, rest: 75, primaryMuscle: 'legs', equipment: 'dumbbell',
+          },
+          {
+            name: 'Dead bug', sets: 3, repLow: 8, repHigh: 10, rest: 45, primaryMuscle: 'core', equipment: 'bodyweight',
+          },
+        ],
+      },
+      {
+        label: 'Dia 3',
+        exercises: [
+          {
+            name: 'Terra romeno com halteres', sets: 3, repLow: 10, repHigh: 12, rest: 90, primaryMuscle: 'back', equipment: 'dumbbell',
+          },
+          {
+            name: 'Supino na máquina', sets: 3, repLow: 10, repHigh: 12, rest: 75, primaryMuscle: 'chest', equipment: 'machine',
+          },
+          {
+            name: 'Remada na máquina', sets: 3, repLow: 10, repHigh: 12, rest: 75, primaryMuscle: 'back', equipment: 'machine',
+          },
+          {
+            name: 'Subida no banco', sets: 3, repLow: 8, repHigh: 10, rest: 75, primaryMuscle: 'legs', equipment: 'dumbbell',
+          },
+          {
+            name: 'Perdigueiro', sets: 3, repLow: 8, repHigh: 10, rest: 45, primaryMuscle: 'core', equipment: 'bodyweight',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    sourceKey: 'demo-seed',
+    externalId: 'emagrecimento-circuito',
+    title: 'Emagrecimento em circuito',
+    days: [
+      {
+        label: 'Circuito 1',
+        exercises: [
+          {
+            name: 'Agachamento goblet', sets: 3, repLow: 12, repHigh: 15, rest: 30, primaryMuscle: 'legs', equipment: 'dumbbell',
+          },
+          {
+            name: 'Flexão de braço', sets: 3, repLow: 10, repHigh: 15, rest: 30, primaryMuscle: 'chest', equipment: 'bodyweight',
+          },
+          {
+            name: 'Swing com kettlebell', sets: 3, repLow: 15, repHigh: 20, rest: 30, primaryMuscle: 'glutes', equipment: 'kettlebell',
+          },
+          {
+            name: 'Remada curvada com halteres', sets: 3, repLow: 12, repHigh: 15, rest: 30, primaryMuscle: 'back', equipment: 'dumbbell',
+          },
+          {
+            name: 'Escalador', sets: 3, repLow: 20, repHigh: 30, rest: 30, primaryMuscle: 'legs', equipment: 'bodyweight',
+          },
+          {
+            name: 'Polichinelo', sets: 3, repLow: 30, repHigh: 40, rest: 30, primaryMuscle: 'legs', equipment: 'bodyweight',
+          },
+        ],
+      },
+      {
+        label: 'Circuito 2',
+        exercises: [
+          {
+            name: 'Afundo', sets: 3, repLow: 10, repHigh: 12, rest: 30, primaryMuscle: 'legs', equipment: 'dumbbell',
+          },
+          {
+            name: 'Desenvolvimento com halteres', sets: 3, repLow: 12, repHigh: 15, rest: 30, primaryMuscle: 'shoulders', equipment: 'dumbbell',
+          },
+          {
+            name: 'Thruster', sets: 3, repLow: 10, repHigh: 12, rest: 30, primaryMuscle: 'glutes', equipment: 'dumbbell',
+          },
+          {
+            name: 'Remada invertida', sets: 3, repLow: 8, repHigh: 12, rest: 30, primaryMuscle: 'back', equipment: 'bodyweight',
+          },
+          {
+            name: 'Burpee', sets: 3, repLow: 8, repHigh: 12, rest: 45, primaryMuscle: 'legs', equipment: 'bodyweight',
+          },
+          {
+            name: 'Abdominal supra', sets: 3, repLow: 15, repHigh: 20, rest: 30, primaryMuscle: 'core', equipment: 'bodyweight',
+          },
+        ],
+      },
+      {
+        label: 'Circuito 3',
+        exercises: [
+          {
+            name: 'Subida no banco', sets: 3, repLow: 10, repHigh: 12, rest: 30, primaryMuscle: 'legs', equipment: 'dumbbell',
+          },
+          {
+            name: 'Supino reto com halteres', sets: 3, repLow: 12, repHigh: 15, rest: 30, primaryMuscle: 'chest', equipment: 'dumbbell',
+          },
+          {
+            name: 'Levantamento terra com kettlebell', sets: 3, repLow: 12, repHigh: 15, rest: 30, primaryMuscle: 'back', equipment: 'kettlebell',
+          },
+          {
+            name: 'Puxada alta', sets: 3, repLow: 12, repHigh: 15, rest: 30, primaryMuscle: 'back', equipment: 'cable',
+          },
+          {
+            name: 'Agachamento com salto', sets: 3, repLow: 10, repHigh: 12, rest: 45, primaryMuscle: 'glutes', equipment: 'bodyweight',
+          },
+          {
+            name: 'Giro russo', sets: 3, repLow: 16, repHigh: 20, rest: 30, primaryMuscle: 'core', equipment: 'plate',
           },
         ],
       },
@@ -341,6 +559,20 @@ const trainingDays = [
         repHigh: 12,
         restSeconds: 90,
       },
+      {
+        exerciseName: 'Elevação lateral',
+        setCount: 3,
+        repLow: 12,
+        repHigh: 15,
+        restSeconds: 45,
+      },
+      {
+        exerciseName: 'Dead bug',
+        setCount: 3,
+        repLow: 8,
+        repHigh: 10,
+        restSeconds: 45,
+      },
     ],
   },
   {
@@ -355,17 +587,31 @@ const trainingDays = [
       },
       {
         exerciseName: 'Desenvolvimento',
-        setCount: 3,
+        setCount: 4,
         repLow: 6,
         repHigh: 10,
         restSeconds: 90,
       },
       {
-        exerciseName: 'Barra fixa',
+        exerciseName: 'Puxada alta',
         setCount: 3,
-        repLow: 5,
-        repHigh: 10,
+        repLow: 8,
+        repHigh: 12,
         restSeconds: 90,
+      },
+      {
+        exerciseName: 'Rosca direta',
+        setCount: 3,
+        repLow: 10,
+        repHigh: 12,
+        restSeconds: 60,
+      },
+      {
+        exerciseName: 'Tríceps corda',
+        setCount: 3,
+        repLow: 10,
+        repHigh: 12,
+        restSeconds: 60,
       },
     ],
   },
@@ -822,7 +1068,6 @@ export default class UsageDemo {
     const loggedMeals = await this.#nutrition(database, vault, account.id, person, diary);
     const routines = await this.#training(database, account.id, person.title);
     await this.#activity(database, vault, customer);
-    await this.#trainingHistory(database, account.id);
     await new TrainerDemo(this.#ids).apply(database, account.id, people.indexOf(person));
     await this.#writings(database, account.id);
     return {
@@ -1220,69 +1465,6 @@ export default class UsageDemo {
       await previous;
       const decided = await schedule.confirm(customer, dose.id);
       requireSeedStep(decided.status === 'ok', `seed: ${dose.name} was not confirmed.`);
-    }, Promise.resolve());
-  }
-
-  /**
-   * Twelve completed sessions over six weeks (011/FR-007), alternating the routine days,
-   * with work sets whose loads creep up. Histórico, recordes, volume and Ranking read
-   * them. An account with any completed session is left as it is.
-   */
-  async #trainingHistory(database: Database, accountId: string): Promise<void> {
-    const routines = await new StartProgram(
-      new PostgresProgramStore(database),
-      new PostgresRoutineStore(database),
-      this.#clock,
-      this.#ids,
-    ).routines(accountId);
-    const days = routines[0]?.days ?? [];
-    if (days.length === 0) {
-      return;
-    }
-    const sessionsStore = new PostgresSessionStore(database, accountId);
-    const sessions = new TrainingSessions(
-      sessionsStore,
-      new PostgresRoutineStore(database),
-      new PostgresExerciseStore(database),
-      this.#clock,
-      this.#ids,
-      (at) => UsageDemo.#day(at),
-    );
-    if ((await sessions.history(accountId)).length > 0) {
-      return;
-    }
-    await sessionDaysAgo.reduce(async (previous, back, sessionIndex) => {
-      await previous;
-      const at = UsageDemo.#daysAgo(back, 19);
-      const dated = new TrainingSessions(
-        sessionsStore,
-        new PostgresRoutineStore(database),
-        new PostgresExerciseStore(database),
-        { now: () => at },
-        this.#ids,
-        (date) => UsageDemo.#day(date),
-      );
-      const day = days[sessionIndex % days.length]!;
-      const opened = await dated.openDraft(accountId, { routineDayId: day.id });
-      requireSeedStep(opened.status === 'ok', `seed: a demo session did not open (${opened.status}).`);
-      await day.lines.reduce(async (chain, line, lineIndex) => {
-        await chain;
-        await Array.from({ length: line.setCount }, (_unused, setIndex) => setIndex)
-          .reduce(async (sets, setIndex) => {
-            await sets;
-            const load = Math.round((20 + lineIndex * 12 + sessionIndex * 1.25) * 2) / 2;
-            const reps = Math.max(line.repLow, line.repHigh - (setIndex % 2));
-            const logged = await dated.logSet(accountId, opened.value.id, {
-              exerciseName: line.exerciseName,
-              loadKg: load,
-              reps,
-              kind: 'work',
-            });
-            requireSeedStep(logged.status === 'ok', `seed: a demo set was refused (${logged.status}).`);
-          }, Promise.resolve());
-      }, Promise.resolve());
-      const done = await dated.complete(accountId, opened.value.id);
-      requireSeedStep(done.status === 'ok', `seed: a demo session did not complete (${done.status}).`);
     }, Promise.resolve());
   }
 

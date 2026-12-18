@@ -23,7 +23,8 @@ type LineDraft = {
   restSeconds: number;
   targetLoadKg: number | null;
 };
-type DayDraft = { key: number; lines: LineDraft[] };
+/** A day being edited; a day read from the plan keeps its own label. */
+type DayDraft = { key: number; label?: string; lines: LineDraft[] };
 
 const titles = ['Minha rotina', 'Rotina de força', 'Rotina de hipertrofia', 'Rotina em casa', 'Rotina rápida'];
 const letters = 'ABCDEFGHIJKLMN';
@@ -55,6 +56,7 @@ export function TrainingRoutinePage() {
     setTitle(existing.data.title);
     setDays(existing.data.days.map((day) => ({
       key: key(),
+      label: day.label,
       lines: day.lines.map((line) => ({
         key: key(),
         exerciseName: line.exerciseName,
@@ -72,15 +74,16 @@ export function TrainingRoutinePage() {
       ? api.createRoutine(token, input)
       : api.updateRoutine(token, id, input)),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['training-routines', token] });
-      go('/treinos');
+      await Promise.all(['training-routines', 'trainer-plans', 'trainer-plan', 'trainer-today', 'training-routine']
+        .map((name) => queryClient.invalidateQueries({ queryKey: [name, token] })));
+      go(isNew ? '/treinos/planos' : `/treinos/planos/${id}`);
     },
   });
   const input: RoutineInput | null = days.length > 0 && days.every((day) => day.lines.length > 0)
     ? {
       title,
       days: days.map((day, at) => ({
-        label: `Dia ${letters[at]}`,
+        label: day.label ?? `Dia ${letters[at]}`,
         lines: day.lines.map((line) => ({
           exerciseName: line.exerciseName,
           setCount: line.setCount,
@@ -128,7 +131,7 @@ export function TrainingRoutinePage() {
       {days.map((day, dayIndex) => (
         <Card key={day.key} className="space-y-3 p-4" data-testid={`day-${dayIndex}`}>
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold" data-testid={`day-${dayIndex}-label`}>Dia {letters[dayIndex]}</h2>
+            <h2 className="text-lg font-semibold" data-testid={`day-${dayIndex}-label`}>{day.label ?? `Dia ${letters[dayIndex]}`}</h2>
             <Button variant="ghost" size="icon" aria-label={`Remover o dia ${letters[dayIndex]}`} disabled={days.length === 1} onClick={() => setDays((current) => current.filter((one) => one.key !== day.key))}><Trash2 /></Button>
           </div>
           {day.lines.length === 0 ? <p className="text-sm text-muted">Escolha os exercícios deste dia no catálogo.</p> : null}

@@ -36,8 +36,14 @@ export type RoutineLine = StoredLine & { targetLoadKg: number | null };
 
 export type RoutineDay = { id: string; label: string; lines: RoutineLine[] };
 
-/** The wizard answers that built a routine (016/FR-008); a replaced plan stays in history. */
-export type RoutinePlan = PlanAnswers & { replacedAt: Date | null };
+/** The wizard answers that built a routine (016/FR-008). */
+export type RoutinePlan = PlanAnswers;
+
+/** Where a plan came from (016/FR-020). */
+export type PlanOrigin = 'wizard' | 'team' | 'own';
+
+/** ISO weekdays, 1 = Monday. */
+export type Weekday = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 export type RoutineRecord = {
   id: string;
@@ -47,7 +53,15 @@ export type RoutineRecord = {
   days: RoutineDay[];
   /** Absent or null for a routine built by hand or started from a program. */
   plan?: RoutinePlan | null;
+  /** Absent means `own`. */
+  origin?: PlanOrigin;
+  /** The training weekdays (016/FR-022); null or absent means the default for its days. */
+  weekdays?: Weekday[] | null;
+  archivedAt?: Date | null;
 };
+
+/** One stretch during which a plan was the active one (016/FR-020, FR-021). */
+export type PlanActivation = { routineId: string; startedAt: Date; endedAt: Date | null };
 
 /** The shared program catalog. The member view never carries the source identifiers. */
 export interface ProgramStore {
@@ -71,10 +85,17 @@ export interface RoutineStore {
   save(routine: RoutineRecord): Promise<void>;
   setTargetLoad(memberId: string, lineId: string, loadKg: number | null): Promise<boolean>;
   deleteAll(memberId: string): Promise<void>;
-  /** The member's plan that nothing replaced yet (016/FR-008). */
+  /** The member's active plan, whatever its origin (016/FR-020). */
   activePlan(memberId: string): Promise<RoutineRecord | null>;
-  /** Marks the active plan replaced at the instant and saves the new one, all or nothing. */
+  /** Saves the routine and makes it the active plan, ending the earlier one, all or nothing. */
   replacePlan(routine: RoutineRecord, at: Date): Promise<void>;
+  /** Makes a routine of the member the active plan and unarchives it; false when not found. */
+  activate(memberId: string, routineId: string, at: Date): Promise<boolean>;
+  /** Archives a routine; it stops being the active plan. False when not found. */
+  archive(memberId: string, routineId: string, at: Date): Promise<boolean>;
+  setWeekdays(memberId: string, routineId: string, weekdays: Weekday[] | null): Promise<boolean>;
+  /** Every stretch of every plan of the member, oldest first. */
+  activations(memberId: string): Promise<PlanActivation[]>;
 }
 
 export const setKinds = ['work', 'warm-up', 'drop', 'failure'] as const;

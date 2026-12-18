@@ -1,4 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
+import { Link, useSearchParams } from 'react-router';
+import { ChevronDown } from 'lucide-react';
 import {
   Badge, Card, CardContent, CardHeader, CardTitle, PageHeader,
   Table, TBody, TD, TH, THead, TR,
@@ -9,11 +11,19 @@ import { ListEmpty } from '../empty';
 import { formatDay } from '../format';
 import { Skeleton } from '../skeletons';
 import { kg, useToken } from './training-hooks';
-import { LoadFailed } from './training/kit';
+import {
+  LoadFailed, TrainerNav, measureOf, muscleText, setText, useCatalog,
+} from './training/kit';
 
-/** History screen (007): past sessions, volume per muscle, and labeled records. */
+/**
+ * History screen (007, 016/FR-025): past sessions, each opening to its sets, volume per muscle,
+ * and labeled records. `?dia=` narrows the sessions to one day, as the week widget links it.
+ */
 export function TrainingHistoryPage() {
   const token = useToken();
+  const [params, setParams] = useSearchParams();
+  const day = params.get('dia');
+  const { byName } = useCatalog(token);
   const history = useQuery({
     queryKey: ['training-history', token],
     queryFn: () => api.trainingHistory(token),
@@ -57,11 +67,15 @@ export function TrainingHistoryPage() {
                 <TD className="font-mono tabular-nums">{kg(record.bestLoadKg)}</TD>
                 <TD className="font-mono tabular-nums">{record.bestRepsAtBestLoad}</TD>
                 <TD>
-                  {record.bestEstimateKg !== null ? (
+                  {measureOf(byName(record.exerciseName), record.exerciseName) === 'reps' ? (
+                    <span className="text-subtle">peso do corpo: conta em repetições</span>
+                  ) : null}
+                  {measureOf(byName(record.exerciseName), record.exerciseName) === 'load' && record.bestEstimateKg !== null ? (
                     <span className="font-mono tabular-nums">
                       {kg(record.bestEstimateKg)} <Badge variant="info">estimativa</Badge>
                     </span>
-                  ) : '—'}
+                  ) : null}
+                  {measureOf(byName(record.exerciseName), record.exerciseName) === 'load' && record.bestEstimateKg === null ? '—' : null}
                 </TD>
               </TR>
             ))}
@@ -94,7 +108,7 @@ export function TrainingHistoryPage() {
           caption="Séries de trabalho"
           items={rows.map((row) => ({
             key: row.muscle,
-            label: row.muscle,
+            label: muscleText[row.muscle] ?? row.muscle,
             value: row.workSets,
             text: `${row.workSets} séries`,
           }))}
@@ -102,7 +116,7 @@ export function TrainingHistoryPage() {
         <div className="flex flex-wrap gap-2">
           {rows.map((row) => (
             <Badge key={row.muscle} variant="default" data-testid={`volume-${row.muscle}`}>
-              {row.muscle} · {row.workSets} séries de trabalho
+              {muscleText[row.muscle] ?? row.muscle} · {row.workSets} séries de trabalho
             </Badge>
           ))}
         </div>
@@ -129,23 +143,58 @@ export function TrainingHistoryPage() {
     if (history.isError) {
       return <LoadFailed testId="sessions-error" what="as sessões" onRetry={() => { void history.refetch(); }} />;
     }
-    if (history.data?.length) {
+    const sessions = (history.data ?? []).filter((session) => !day || session.localDay === day);
+    if (day && sessions.length === 0) {
+      return (
+        <p className="text-sm text-subtle" data-testid="history-day-empty">
+          Nenhuma sessão em {formatDay(day)}.
+        </p>
+      );
+    }
+    if (sessions.length) {
       return (
         <ul className="space-y-2">
-          {history.data.map((session) => (
-            <li
-              key={session.id}
-              data-testid={`history-${session.id}`}
-              className="rounded-lg border border-border p-3 text-sm"
-            >
-              <p className="font-medium">
-                {formatDay(session.localDay)} · {session.routineTitle ?? 'Sessão livre'}
-              </p>
-              <p className="text-subtle">
-                {session.sets.length} séries · {session.status === 'completed' ? 'concluída' : 'rascunho'}
-              </p>
-            </li>
-          ))}
+          {sessions.map((session) => {
+            const work = session.sets.filter((set) => set.kind === 'work');
+            const names = [...new Set(session.sets.map((set) => set.exerciseName))];
+            return (
+              <li key={session.id} data-testid={`history-${session.id}`} className="rounded-lg border border-border text-sm">
+                {session.status === 'draft' ? (
+                  <Link to={`/treinos/sessao/${session.id}`} className="flex items-center justify-between gap-2 p-3 hover:bg-elevated">
+                    <span>
+                      <span className="font-medium">{formatDay(session.localDay)} · {session.routineTitle ?? 'Sessão livre'}</span>
+                      <span className="block text-subtle">{session.sets.length} séries · em andamento</span>
+                    </span>
+                    <Badge variant="info">Continuar</Badge>
+                  </Link>
+                ) : (
+                  <details open={Boolean(day)}>
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-2 p-3 hover:bg-elevated">
+                      <span>
+                        <span className="font-medium">{formatDay(session.localDay)} · {session.routineTitle ?? 'Sessão livre'}</span>
+                        <span className="block text-subtle">{work.length} séries de trabalho · {names.length} exercícios</span>
+                      </span>
+                      <ChevronDown className="size-4 shrink-0 text-muted" aria-hidden />
+                    </summary>
+                    <ul className="divide-y divide-border border-t border-border px-3" data-testid={`history-sets-${session.id}`}>
+                      {names.map((name) => {
+                        const entry = byName(name);
+                        const sets = session.sets.filter((set) => set.exerciseName === name);
+                        return (
+                          <li key={name} className="flex flex-wrap items-baseline justify-between gap-2 py-2">
+                            {entry ? <Link to={`/treinos/exercicios/${entry.slug}#historico`} className="font-medium hover:underline">{name}</Link> : <span className="font-medium">{name}</span>}
+                            <span className="font-mono text-xs tabular-nums text-muted">
+                              {sets.map((set) => setText(set, measureOf(entry, name))).join(' · ')}
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </details>
+                )}
+              </li>
+            );
+          })}
         </ul>
       );
     }
@@ -161,6 +210,7 @@ export function TrainingHistoryPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
+      <TrainerNav />
       <PageHeader
         title="Histórico e recordes"
         description="Sessões concluídas, volume por músculo e suas melhores marcas."
@@ -181,7 +231,14 @@ export function TrainingHistoryPage() {
       </Card>
 
       <Card>
-        <CardHeader><CardTitle>Sessões</CardTitle></CardHeader>
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+          <CardTitle>{day ? `Sessões de ${formatDay(day)}` : 'Sessões'}</CardTitle>
+          {day ? (
+            <button type="button" className="text-sm font-medium text-primary-text hover:underline" data-testid="history-all" onClick={() => setParams({}, { replace: true })}>
+              Ver todas
+            </button>
+          ) : null}
+        </CardHeader>
         <CardContent>
           {historyList()}
         </CardContent>

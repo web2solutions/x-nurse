@@ -255,6 +255,8 @@ export type {
   SessionLength,
 } from './training-plan';
 export { default as TrainingAnalysis } from './training-analysis';
+export { default as TrainingWeek } from './training-week';
+export type { DayStatus, WeekDay, WeekdayNumber } from './training-week';
 export type {
   AnalysisSession,
   AnalysisSet,

@@ -13,9 +13,10 @@ import {
 import { api } from '../../api';
 import { ListEmpty } from '../../empty';
 import { Skeleton } from '../../skeletons';
-import { kg, useToken } from '../training-hooks';
+import { useToken } from '../training-hooks';
 import {
   Figure, TrainerNav, gearText, levelText, muscleText, nameKey, patternText, useCatalog, LoadFailed,
+  measureOf, setText, useHashScroll,
 } from './kit';
 
 const bodyColor = '#ff7a66';
@@ -35,6 +36,7 @@ export function TrainingExerciseSheetPage() {
   const { catalog, bySlug } = useCatalog(token);
   const entry = bySlug(slug);
   const history = useQuery({ queryKey: ['training-history', token], queryFn: () => api.trainingHistory(token) });
+  useHashScroll(Boolean(history.data));
   const spec = useMemo<SceneSpec | null>(() => {
     if (!entry) return null;
     const [primary] = asMuscles([entry.primaryMuscle]);
@@ -131,7 +133,7 @@ export function TrainingExerciseSheetPage() {
           })}
         </ul>
       </section>
-      <section aria-labelledby="mine-title" className="space-y-3">
+      <section aria-labelledby="mine-title" id="historico" className="scroll-mt-20 space-y-3">
         <h2 id="mine-title" className="text-lg font-semibold">O seu histórico</h2>
         {mine.length === 0 ? (
           <p className="text-sm text-muted" data-testid="sheet-history-empty">Você ainda não registrou este exercício. As suas séries aparecem aqui depois do primeiro treino.</p>
@@ -140,7 +142,7 @@ export function TrainingExerciseSheetPage() {
             {mine.map((session) => (
               <li key={session.localDay} className="flex flex-wrap items-center gap-3 px-4 py-2 text-sm">
                 <span className="w-24 text-muted">{new Date(`${session.localDay}T12:00:00Z`).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</span>
-                <span className="font-mono tabular-nums">{session.sets.map((set) => `${kg(set.loadKg)} × ${set.reps}`).join(' · ')}</span>
+                <span className="font-mono tabular-nums">{session.sets.map((set) => setText(set, measureOf(entry, entry.name))).join(' · ')}</span>
               </li>
             ))}
           </ul>

@@ -89,7 +89,7 @@ describe('personal trainer migration (016/FR-001, FR-008)', () => {
     expect(await count('SELECT count(*) AS n FROM library_exercises')).toBe(1);
   });
 
-  it('allows one active plan per member and refuses a half-filled plan', async () => {
+  it('allows one open activation per member, checks weekdays, and refuses a half-filled plan', async () => {
     const accountId = '00000000-0000-4000-8000-0000000000a1';
     await database.query(
       `INSERT INTO groups (id, group_id) VALUES (:accountId, :accountId);
@@ -97,23 +97,39 @@ describe('personal trainer migration (016/FR-001, FR-008)', () => {
          VALUES (:accountId, :accountId, 'plan@example.test', 'UTC')`,
       { replacements: { accountId } },
     );
-    const plan = (id: string, replaced: string) => database.query(
+    const plan = (id: string) => database.query(
       `INSERT INTO routines (id, account_id, title, goal, days_per_week, session_minutes,
-         equipment_set, level, replaced_at)
-       VALUES (:id, :accountId, 'Plano', 'strength', 3, 60, 'gym', 'beginner', ${replaced})`,
+         equipment_set, level, origin)
+       VALUES (:id, :accountId, 'Plano', 'strength', 3, 60, 'gym', 'beginner', 'wizard')`,
       { replacements: { id, accountId } },
     );
-    await plan('00000000-0000-4000-8000-0000000000b1', 'now()');
-    await plan('00000000-0000-4000-8000-0000000000b2', 'NULL');
+    const activation = (id: string, routineId: string, ended: string) => database.query(
+      `INSERT INTO routine_activations (id, account_id, routine_id, started_at, ended_at)
+       VALUES (:id, :accountId, :routineId, now() - interval '1 day', ${ended})`,
+      { replacements: { id, accountId, routineId } },
+    );
+    await plan('00000000-0000-4000-8000-0000000000b1');
+    await plan('00000000-0000-4000-8000-0000000000b2');
+    await activation('00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-8000-0000000000b1', 'now()');
+    await activation('00000000-0000-4000-8000-0000000000c2', '00000000-0000-4000-8000-0000000000b2', 'NULL');
     let duplicate = false;
-    await plan('00000000-0000-4000-8000-0000000000b3', 'NULL').catch(() => { duplicate = true; });
+    await activation('00000000-0000-4000-8000-0000000000c3', '00000000-0000-4000-8000-0000000000b1', 'NULL')
+      .catch(() => { duplicate = true; });
     expect(duplicate).toBe(true);
-    let half = false;
-    await database.query(
-      `INSERT INTO routines (id, account_id, title, goal)
-       VALUES ('00000000-0000-4000-8000-0000000000b4', :accountId, 'Meio', 'strength')`,
-      { replacements: { accountId } },
-    ).catch(() => { half = true; });
-    expect(half).toBe(true);
+    const refused = async (sql: string) => {
+      let failed = false;
+      await database.query(sql, { replacements: { accountId } }).catch(() => { failed = true; });
+      return failed;
+    };
+    expect(await refused(`UPDATE routines SET weekdays = '{8}'
+      WHERE id = '00000000-0000-4000-8000-0000000000b1'`)).toBe(true);
+    expect(await refused(`UPDATE routines SET weekdays = '{}'
+      WHERE id = '00000000-0000-4000-8000-0000000000b1'`)).toBe(true);
+    expect(await refused(`UPDATE routines SET weekdays = '{1,3,5}'
+      WHERE id = '00000000-0000-4000-8000-0000000000b1'`)).toBe(false);
+    expect(await refused(`UPDATE routines SET origin = 'shop'
+      WHERE id = '00000000-0000-4000-8000-0000000000b1'`)).toBe(true);
+    expect(await refused(`INSERT INTO routines (id, account_id, title, goal)
+       VALUES ('00000000-0000-4000-8000-0000000000b4', :accountId, 'Meio', 'strength')`)).toBe(true);
   });
 });

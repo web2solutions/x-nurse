@@ -2,19 +2,72 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
 import {
-  ArrowDown, ArrowUp, Play, Repeat2, Sparkles,
+  ArrowDown, ArrowUp, ArrowLeftRight, BarChart3, Play, Repeat2, Sparkles,
 } from 'lucide-react';
 import type { ActivePlan, PlanLineChange } from '@x-nurse/contracts';
 import {
-  Badge, Button, Card, Dialog, PageHeader,
+  Badge, Button, Card, Dialog, PageHeader, Tabs, cn,
 } from '@x-nurse/ui';
 import { api } from '../../api';
 import { ListEmpty } from '../../empty';
 import { Skeleton } from '../../skeletons';
 import { kg, useToken } from '../training-hooks';
 import {
-  Figure, Stepper, TrainerNav, clock, equipmentText, goalText, levelText, useCatalog, LoadFailed,
+  Figure, Stepper, TrainerNav, clock, equipmentText, goalText, levelText, originText, useCatalog,
+  weekdayText, LoadFailed,
 } from './kit';
+
+const allWeekdays = [1, 2, 3, 4, 5, 6, 7] as const;
+
+/**
+ * The plan's training weekdays, chosen by tapping (016/FR-022). At least one stays chosen; each
+ * tap is saved at once and the week on Today follows it.
+ */
+function WeekdayPicker({ planId, weekdays }: { planId: string; weekdays: number[] }) {
+  const token = useToken();
+  const queryClient = useQueryClient();
+  const save = useMutation({
+    mutationFn: (next: number[]) => api.setTrainerPlanWeekdays(token, planId, next),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['trainer-plan', token] }),
+        queryClient.invalidateQueries({ queryKey: ['trainer-today', token] }),
+        queryClient.invalidateQueries({ queryKey: ['trainer-plans', token] }),
+      ]);
+    },
+  });
+  const chosen = new Set(weekdays);
+  const toggle = (day: number) => {
+    const next = chosen.has(day)
+      ? weekdays.filter((value) => value !== day)
+      : [...weekdays, day].sort((left, right) => left - right);
+    if (next.length > 0) save.mutate(next);
+  };
+  return (
+    <div className="space-y-2" data-testid="plan-weekdays">
+      <p className="text-sm font-medium" id="weekdays-label">Dias de treino na semana</p>
+      <div role="group" aria-labelledby="weekdays-label" className="flex flex-wrap gap-1.5">
+        {allWeekdays.map((day) => (
+          <button
+            key={day}
+            type="button"
+            aria-pressed={chosen.has(day)}
+            data-testid={`weekday-${day}`}
+            disabled={save.isPending || (chosen.has(day) && chosen.size === 1)}
+            onClick={() => toggle(day)}
+            className={cn(
+              'min-h-10 min-w-12 rounded-full border px-3 text-sm font-medium transition-colors disabled:opacity-60',
+              chosen.has(day) ? 'border-primary bg-primary text-primary-foreground' : 'border-border text-muted hover:bg-elevated',
+            )}
+          >
+            {weekdayText[day]}
+          </button>
+        ))}
+      </div>
+      {save.isError ? <p role="alert" className="text-sm text-danger">Os dias não foram salvos. Tente de novo.</p> : null}
+    </div>
+  );
+}
 
 type Line = ActivePlan['days'][number]['lines'][number];
 
@@ -68,17 +121,22 @@ function PlanLine({
   );
 }
 
-/** The week of the active plan, day by day (016/FR-008, FR-009). */
+/**
+ * The active plan of any origin (016/FR-008, FR-009, FR-020, FR-022): one tab per day, the
+ * training weekdays, and the way to its statistics, to another plan, or to a new one.
+ */
 export function TrainingPlanPage() {
   const token = useToken();
   const go = useNavigate();
   const queryClient = useQueryClient();
   const { byName, bySlug } = useCatalog(token);
   const [swapping, setSwapping] = useState<{ lineId: string; slug: string } | null>(null);
+  const [dayId, setDayId] = useState<string | null>(null);
   const plan = useQuery({ queryKey: ['trainer-plan', token], queryFn: () => api.activePlan(token) });
+  const equipment = plan.data?.answers?.equipment ?? 'gym';
   const alternatives = useQuery({
-    queryKey: ['trainer-alternatives', token, swapping?.slug, plan.data?.answers.equipment],
-    queryFn: () => api.planAlternatives(token, swapping!.slug, plan.data!.answers.equipment),
+    queryKey: ['trainer-alternatives', token, swapping?.slug, equipment],
+    queryFn: () => api.planAlternatives(token, swapping!.slug, equipment),
     enabled: swapping !== null && Boolean(plan.data),
   });
   const change = useMutation({
@@ -104,6 +162,9 @@ export function TrainingPlanPage() {
         </div>
       );
     }
+    if (plan.isError) {
+      return <LoadFailed testId="plan-error" what="o plano" onRetry={() => { void plan.refetch(); }} />;
+    }
     if (!plan.data) {
       return (
         <ListEmpty
@@ -111,50 +172,93 @@ export function TrainingPlanPage() {
           variant="treino"
           title="Monte o seu plano em um minuto"
           description="Escolha a meta, os dias, o tempo, o equipamento e o nível. O app monta a semana para você."
-          action={<Button onClick={() => go('/treinos/novo-plano')} data-testid="start-wizard"><Sparkles /> Montar meu plano</Button>}
+          action={(
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button onClick={() => go('/treinos/novo-plano')} data-testid="start-wizard"><Sparkles /> Montar meu plano</Button>
+              <Button variant="outline" onClick={() => go('/treinos/planos')} data-testid="open-plans">Meus planos</Button>
+            </div>
+          )}
         />
       );
     }
-    const { answers } = plan.data;
+    const { answers, days } = plan.data;
+    const day = days.find((row) => row.id === dayId) ?? days[0];
     return (
       <div className="space-y-4">
-        <Card className="flex flex-wrap items-center gap-2 p-4" data-testid="plan-summary">
-          <Badge>{goalText[answers.goal].name}</Badge>
-          <Badge variant="outline">{answers.daysPerWeek} dias</Badge>
-          <Badge variant="outline">{answers.sessionMinutes} min</Badge>
-          <Badge variant="outline">{equipmentText[answers.equipment].name}</Badge>
-          <Badge variant="outline">{levelText[answers.level].name}</Badge>
-          <Button variant="outline" size="sm" className="ml-auto" data-testid="redo-plan" onClick={() => go('/treinos/novo-plano')}>
-            Refazer plano
-          </Button>
+        <Card className="space-y-4 p-4" data-testid="plan-summary">
+          <div className="flex flex-wrap items-center gap-2">
+            {answers ? (
+              <>
+                <Badge>{goalText[answers.goal].name}</Badge>
+                <Badge variant="outline">{answers.daysPerWeek} dias</Badge>
+                <Badge variant="outline">{answers.sessionMinutes} min</Badge>
+                <Badge variant="outline">{equipmentText[answers.equipment].name}</Badge>
+                <Badge variant="outline">{levelText[answers.level].name}</Badge>
+              </>
+            ) : (
+              <>
+                <Badge>{originText[plan.data.origin]}</Badge>
+                <Badge variant="outline">{days.length} {days.length === 1 ? 'dia' : 'dias'}</Badge>
+              </>
+            )}
+            <span className="ml-auto flex flex-wrap gap-2">
+              <Button variant="outline" size="sm" data-testid="plan-stats" onClick={() => go(`/treinos/planos/${plan.data!.id}`)}>
+                <BarChart3 /> Estatísticas
+              </Button>
+              <Button variant="outline" size="sm" data-testid="switch-plan" onClick={() => go('/treinos/planos')}>
+                <ArrowLeftRight /> Trocar de plano
+              </Button>
+              <Button variant="outline" size="sm" data-testid="redo-plan" onClick={() => go('/treinos/novo-plano')}>
+                <Sparkles /> Novo plano
+              </Button>
+            </span>
+          </div>
+          <WeekdayPicker planId={plan.data.id} weekdays={plan.data.weekdays} />
         </Card>
         {change.isError ? <p role="alert" className="text-sm text-danger">A mudança não foi salva. Tente de novo.</p> : null}
-        {plan.data.days.map((day) => (
-          <Card key={day.id} className="p-4" data-testid={`plan-day-${day.id}`}>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-lg font-semibold">{day.label}</h3>
-              <Button size="sm" data-testid={`start-day-${day.id}`} disabled={open.isPending} onClick={() => open.mutate(day.id)}>
-                <Play /> Treinar este dia
-              </Button>
-            </div>
-            <ul className="divide-y divide-border">
-              {day.lines.map((line, at) => (
-                <PlanLine
-                  key={line.id}
-                  line={line}
-                  first={at === 0}
-                  last={at === day.lines.length - 1}
-                  busy={change.isPending}
-                  onChange={(body) => change.mutate({ lineId: line.id, body })}
-                  onSwap={() => {
-                    const entry = byName(line.exerciseName);
-                    if (entry) setSwapping({ lineId: line.id, slug: entry.slug });
-                  }}
-                />
-              ))}
-            </ul>
-          </Card>
-        ))}
+        {open.isError ? <p role="alert" className="text-sm text-danger">Não foi possível abrir o treino. Tente de novo.</p> : null}
+        {days.length === 0 || !day ? (
+          <ListEmpty
+            testId="plan-no-days"
+            variant="treino"
+            title="Este plano ainda não tem dias"
+            description="Abra a rotina para escolher os exercícios de cada dia."
+            action={<Button onClick={() => go(`/treinos/rotinas/${plan.data!.id}`)}>Editar a rotina</Button>}
+          />
+        ) : (
+          <>
+            {days.length > 1 ? (
+              <Tabs label="Dias do plano" tabs={days.map((row) => ({ id: row.id, label: row.label }))} value={day.id} onChange={setDayId} />
+            ) : null}
+            <Card className="p-4" role={days.length > 1 ? 'tabpanel' : undefined} data-testid={`plan-day-${day.id}`}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-lg font-semibold">{day.label}</h3>
+                  <p className="text-sm text-muted">{day.lines.length} exercícios · {day.lines.reduce((sum, line) => sum + line.setCount, 0)} séries</p>
+                </div>
+                <Button size="sm" data-testid={`start-day-${day.id}`} disabled={open.isPending} onClick={() => open.mutate(day.id)}>
+                  <Play /> Treinar este dia
+                </Button>
+              </div>
+              <ul className="divide-y divide-border">
+                {day.lines.map((line, at) => (
+                  <PlanLine
+                    key={line.id}
+                    line={line}
+                    first={at === 0}
+                    last={at === day.lines.length - 1}
+                    busy={change.isPending}
+                    onChange={(body) => change.mutate({ lineId: line.id, body })}
+                    onSwap={() => {
+                      const entry = byName(line.exerciseName);
+                      if (entry) setSwapping({ lineId: line.id, slug: entry.slug });
+                    }}
+                  />
+                ))}
+              </ul>
+            </Card>
+          </>
+        )}
       </div>
     );
   };

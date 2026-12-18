@@ -15,6 +15,7 @@ import { Skeleton } from '../../skeletons';
 import { kg, useToken } from '../training-hooks';
 import {
   Chips, Figure, Picker, Stepper, clock, nameKey, reps, useCatalog, LoadFailed,
+  recordText,
 } from './kit';
 
 type Line = Routine['days'][number]['lines'][number];
@@ -342,7 +343,7 @@ export function TrainingSessionPage() {
           {recordsToday.length ? (
             <ul className="space-y-1" data-testid="summary-records">
               {recordsToday.map((record) => (
-                <li key={record.exerciseName} className="flex items-center gap-2 text-sm"><Trophy className="size-4 text-warning" aria-hidden /> Recorde em {record.exerciseName}: 1RM estimado de {kg(record.estimateKg)}</li>
+                <li key={record.exerciseName} className="flex items-center gap-2 text-sm"><Trophy className="size-4 text-warning" aria-hidden /> Recorde em {record.exerciseName}: {recordText(record)}</li>
               ))}
             </ul>
           ) : null}

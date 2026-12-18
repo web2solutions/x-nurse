@@ -1,6 +1,6 @@
 # Spec 016: Personal trainer
 
-- **Status:** Done
+- **Status:** Implementing
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-18
 - **Last updated:** 2026-12-18
@@ -43,6 +43,7 @@ The owner asked on 2026-12-18 for a complete personal trainer app, without forms
 
 | Role | Description | What they need here |
 | --- | --- | --- |
+| 2026-12-18 | FR-020 to FR-026 and their criteria after the owner's review of the first build: plans with history and statistics, a real week, complete team programs, honest records, navigable widgets, and every control working in Treinos and Agenda. | Eduardo Almeida |
 | Member | Signed-in customer | Get a plan, train it, see progress |
 | Group owner | Owner of the member's group | Unchanged from spec 007: sees shared sessions only when sharing is on |
 | Operator | Backoffice staff | Unchanged catalog editor; the new catalog fields are read-only there |
@@ -91,6 +92,13 @@ The owner asked on 2026-12-18 for a complete personal trainer app, without forms
 | FR-017 | Performance lists calculated facts with their numbers. **Plateau:** 3 or more sessions of one exercise with no rise in estimated 1RM. **Regression:** the latest estimated 1RM is 5% or more below the best of the period. **Balance:** push-to-pull and upper-to-lower work-set ratios. **Muscles below range:** muscles under the goal's weekly range. **Consistency:** the share of planned sessions done. A fact may carry a labeled suggestion (another variation, a lighter week), never a diagnosis. | Must |
 | FR-018 | History, settings, and social stay. Settings use steppers and chips instead of typed numbers. | Must |
 | FR-019 | Seed data gives every demo account a plan and 12 weeks of sessions, with a real progression, one plateau, and one missed week. | Must |
+| FR-020 | Every routine is a plan with an origin: wizard, team program, or own. "Meus planos" lists the active plan and the earlier ones. The member activates, archives, or reactivates a plan with one tap; a team program is copied into a plan of the member's own, which the member may edit. One plan is active per account; activating one ends the other, and its history stays. | Must |
+| FR-021 | Each plan, active or earlier, has its own statistics over the time it was active: sessions done against planned, adherence per week, work sets per muscle, tonnage per week, records set, and the estimated 1RM of each of its exercises. Each chart has an equivalent table. | Must |
+| FR-022 | A plan has training weekdays, chosen by tapping. The default follows the days per week: 2 = Mon/Thu, 3 = Mon/Wed/Fri, 4 = Mon/Tue/Thu/Fri, 5 = Mon-Fri, 6 = Mon-Sat. The week on Today marks today and, for each day, done, planned, missed, or rest, in the member's time zone. The hero names today's workout, or says today is a rest day and names the next planned day. | Must |
+| FR-023 | A published team program has as many days as it promises and 5 to 8 catalog exercises per day, each with sets, a rep range, and rest. Publishing refuses a program with an empty day or an exercise outside the catalog. | Must |
+| FR-024 | Records are honest: an estimated 1RM only for exercises loaded with external weight. Body-weight exercises record their best reps; assisted exercises never yield a 1RM. | Must |
+| FR-025 | Every summary widget opens its detail: a weekday opens that day's session or history, a record opens the exercise sheet at the member's history, the streak opens consistency in Evolução, the "x of y" count opens the plan, and a program card opens the program with all its days. | Must |
+| FR-026 | Every control in Treinos and Agenda does what its label says, against the real API: no control without an effect, and a failed request shows an error with a retry. In Agenda: new protocol, edit, pause, resume, complete, delete (with confirmation), and reuse. | Must |
 
 ### Acceptance criteria
 
@@ -114,6 +122,16 @@ The owner asked on 2026-12-18 for a complete personal trainer app, without forms
 - **AC-017.1:** Given the seeded plateau, when Performance opens, then it names that exercise and the number of sessions without a rise.
 - **AC-018.1:** Given settings, when the member taps the 15 kg bar chip and plus on body weight, then the bar and the weight are saved without typing.
 - **AC-019.1:** Given the seed, when a demo member opens Treinos, then a plan, 12 weeks of history, and at least one performance fact are shown.
+- **AC-020.1:** Given an active wizard plan, when the member uses a team program, confirms the switch, and later reactivates the first plan from "Meus planos", then each switch keeps one active plan and Today follows it.
+- **AC-020.2:** Given a team program in use, when the member changes a line, then the program itself is unchanged and the member's plan keeps the change.
+- **AC-021.1:** Given an archived plan with seeded sessions, when the member opens its statistics, then sessions done, planned, adherence, and tonnage equal the values computed from its logged sessions.
+- **AC-022.1:** Given a Mon/Wed/Fri plan and a clock on Friday with Monday done and Wednesday not, then the week shows Monday done, Wednesday missed, Friday as today and planned, and the hero names Friday's workout.
+- **AC-022.2:** Given the same plan on a Saturday, then the hero says today is a rest day and names Monday's workout.
+- **AC-023.1:** Given the seeded team programs, when the member opens one, then every day it promises is listed with 5 to 8 exercises; publishing a program with an empty day is refused.
+- **AC-024.1:** Given body-weight pull-ups logged with reps, when records show, then the record reads in reps and carries no estimated 1RM.
+- **AC-025.1:** Given Today, when the member taps a weekday, a record, the streak, and the count, then each opens its detail.
+- **AC-026.1:** Given the click-through audit of every Treinos and Agenda screen, then no control lacks an effect and no request fails.
+- **AC-026.2:** Given an Agenda protocol, when the member edits, pauses, resumes, completes, reuses, and deletes it, then each change is stored and shown.
 
 ## 7. Non-functional requirements
 

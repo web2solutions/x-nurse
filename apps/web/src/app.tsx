@@ -25,6 +25,9 @@ import { PublicCalendarPage } from './pages/public-calendar';
 import { TrainingPage } from './pages/training/today';
 import { TrainingWizardPage } from './pages/training/wizard';
 import { TrainingPlanPage } from './pages/training/plan';
+import { TrainingPlansPage } from './pages/training/plans';
+import { TrainingPlanStatsPage } from './pages/training/plan-stats';
+import { TrainingProgramPage } from './pages/training/program';
 import { TrainingExercisesPage } from './pages/training/exercises';
 import { TrainingExerciseSheetPage } from './pages/training/exercise-sheet';
 import { TrainingEvolutionPage } from './pages/training/evolution';
@@ -82,6 +85,9 @@ export function App() {
         <Route path="/treinos" element={<TrainingPage />} />
         <Route path="/treinos/novo-plano" element={<TrainingWizardPage />} />
         <Route path="/treinos/plano" element={<TrainingPlanPage />} />
+        <Route path="/treinos/planos" element={<TrainingPlansPage />} />
+        <Route path="/treinos/planos/:id" element={<TrainingPlanStatsPage />} />
+        <Route path="/treinos/programas/:id" element={<TrainingProgramPage />} />
         <Route path="/treinos/exercicios" element={<TrainingExercisesPage />} />
         <Route path="/treinos/exercicios/:slug" element={<TrainingExerciseSheetPage />} />
         <Route path="/treinos/evolucao" element={<TrainingEvolutionPage />} />

@@ -18,6 +18,7 @@ import {
 import { kg, useToken } from '../training-hooks';
 import {
   Chips, Figure, TrainerNav, muscleText, useCatalog, LoadFailed,
+  Tile, recordText, useHashScroll,
 } from './kit';
 
 const periodName: Record<(typeof trainerPeriods)[number], string> = {
@@ -33,28 +34,17 @@ const short = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString('
 const number = (value: number, digits = 0) => value.toLocaleString('pt-BR', { maximumFractionDigits: digits });
 const tons = (value: number) => (value >= 1000 ? `${number(value / 1000, 1)} t` : kg(value));
 
-function Tile({
-  icon, label, value, testId,
-}: { icon: React.ReactNode; label: string; value: string; testId: string }) {
-  return (
-    <Card className="flex items-center gap-3 p-4" data-testid={testId}>
-      <span className="text-primary" aria-hidden>{icon}</span>
-      <div>
-        <p className="text-xl font-semibold tabular-nums">{value}</p>
-        <p className="text-xs text-muted">{label}</p>
-      </div>
-    </Card>
-  );
-}
-
 /** Strength over time for one exercise: the Epley estimate and the best load per session. */
-function StrengthChart({ view }: { view: EvolutionBody }) {
+export function StrengthChart({ trends, period }: {
+  trends: EvolutionBody['trends'];
+  period: { from: string; to: string };
+}) {
   const token = useToken();
   const { byName } = useCatalog(token);
-  const ranked = [...view.trends].sort((left, right) => right.points.length - left.points.length);
+  const ranked = [...trends].sort((left, right) => right.points.length - left.points.length);
   const [picked, setPicked] = useState<string | null>(null);
   const trend = ranked.find((one) => one.exerciseName === picked) ?? ranked[0];
-  const [chosen, setChosen] = useState(view.period.to);
+  const [chosen, setChosen] = useState(period.to);
   if (!trend) {
     return <p className="text-sm text-muted" data-testid="strength-empty">Sem séries de trabalho no período. Conclua um treino e a curva de força começa aqui.</p>;
   }
@@ -70,7 +60,7 @@ function StrengthChart({ view }: { view: EvolutionBody }) {
       <Legend items={[{ name: '1RM estimado', color: seriesColors[0] }, { name: 'Melhor carga', color: seriesColors[1] }]} />
       <LineChart
         label={`Força em ${trend.exerciseName}`}
-        range={view.period}
+        range={period}
         series={[
           {
             name: '1RM estimado', color: seriesColors[0], points: estimate, dots: true,
@@ -287,6 +277,7 @@ export function TrainingEvolutionPage() {
     queryFn: () => api.trainerEvolution(token, weeks),
   });
   const view = evolution.data;
+  useHashScroll(Boolean(view));
   const adherence = view?.plannedPerWeek && view.means.sessions !== null
     ? Math.round((view.means.sessions / view.plannedPerWeek) * 100)
     : null;
@@ -314,10 +305,10 @@ export function TrainingEvolutionPage() {
           </div>
           <Card className="space-y-3 p-4">
             <h2 className="font-semibold">Força</h2>
-            <StrengthChart key={weeks} view={view} />
+            <StrengthChart key={weeks} trends={view.trends} period={view.period} />
           </Card>
           <div className="grid gap-4 lg:grid-cols-2">
-            <Card className="space-y-3 p-4">
+            <Card className="scroll-mt-20 space-y-3 p-4" id="consistencia">
               <h2 className="font-semibold">Treinos por semana</h2>
               <WeekColumns view={view} value={(row) => (row.sessions === 0 ? null : row.sessions)} target={view.plannedPerWeek} format={(value) => number(value)} color={seriesColors[0]} caption="Treinos" testId="sessions-chart" />
             </Card>
@@ -344,7 +335,7 @@ export function TrainingEvolutionPage() {
                   {view.records.map((record) => (
                     <li key={`${record.localDay}-${record.exerciseName}`} className="flex justify-between gap-2">
                       <span><span className="text-muted">{short(record.localDay)}</span> · {record.exerciseName}</span>
-                      <span className="font-mono tabular-nums">{kg(record.estimateKg)}</span>
+                      <span className="font-mono tabular-nums">{recordText(record)}</span>
                     </li>
                   ))}
                 </ol>

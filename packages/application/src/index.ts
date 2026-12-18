@@ -179,6 +179,9 @@ export type {
   RoutineDay,
   RoutineLine,
   RoutinePlan,
+  PlanActivation,
+  PlanOrigin,
+  Weekday,
   CatalogEntry,
   ExerciseCatalogStore,
   RoutineRecord,
@@ -201,7 +204,8 @@ export type {
 export { default as TrainingInsights } from './training-insights';
 export { default as PersonalTrainer, periodWeeks } from './personal-trainer';
 export type {
-  LineChange, PeriodWeeks, PlanSwap, TodayView, TrainerPlanResult, TrainerWeekDay,
+  LineChange, PeriodWeeks, PlanActionResult, PlanStats, PlanSummary, PlanSwap, TodayView,
+  TrainerPlanResult, TrainerWeekDay,
   TrainingEvolution,
 } from './personal-trainer';
 export type { PreviousSetView, RecordView } from './training-insights';

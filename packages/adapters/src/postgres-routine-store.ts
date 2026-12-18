@@ -1,4 +1,6 @@
-import type { RoutinePlan, RoutineRecord, RoutineStore } from '@x-nurse/application';
+import type {
+  PlanActivation, PlanOrigin, RoutinePlan, RoutineRecord, RoutineStore, Weekday,
+} from '@x-nurse/application';
 import type { Sequelize, Transaction } from 'sequelize';
 import { withAccount } from './group-access';
 
@@ -12,11 +14,16 @@ type RoutineRow = {
   session_minutes: number | null;
   equipment_set: RoutinePlan['equipment'] | null;
   level: RoutinePlan['level'] | null;
-  replaced_at: Date | null;
+  origin: PlanOrigin;
+  /** A driver may hand an array column back as its text form, `{1,3,5}`. */
+  weekdays: number[] | string | null;
+  archived_at: Date | null;
 };
 
 const routineColumns = `id, account_id, title, created_at, goal, days_per_week, session_minutes,
-  equipment_set, level, replaced_at`;
+  equipment_set, level, origin, weekdays, archived_at`;
+
+type ActivationRow = { routine_id: string; started_at: Date; ended_at: Date | null };
 
 type DayRow = { id: string; routine_id: string; position: number; label: string };
 
@@ -66,7 +73,9 @@ export default class PostgresRoutineStore implements RoutineStore {
   async activePlan(memberId: string): Promise<RoutineRecord | null> {
     const found = await withAccount(this.#sequelize, memberId, (transaction) => this.#routines(
       transaction,
-      'WHERE account_id = :memberId AND goal IS NOT NULL AND replaced_at IS NULL',
+      `WHERE account_id = :memberId AND id = (
+         SELECT routine_id FROM routine_activations
+         WHERE account_id = :memberId AND ended_at IS NULL)`,
       { memberId },
     ));
     return found[0] ?? null;
@@ -74,14 +83,91 @@ export default class PostgresRoutineStore implements RoutineStore {
 
   async replacePlan(routine: RoutineRecord, at: Date): Promise<void> {
     await withAccount(this.#sequelize, routine.memberId, async (transaction) => {
+      await this.#write(transaction, routine);
+      await this.#activate(transaction, routine.memberId, routine.id, at);
+    });
+  }
+
+  async activate(memberId: string, routineId: string, at: Date): Promise<boolean> {
+    return withAccount(this.#sequelize, memberId, async (transaction) => {
+      const rows = await this.#query(
+        transaction,
+        `UPDATE routines SET archived_at = NULL
+         WHERE account_id = :memberId AND id = :routineId RETURNING id`,
+        { memberId, routineId },
+      );
+      if (rows.length === 0) return false;
+      await this.#activate(transaction, memberId, routineId, at);
+      return true;
+    });
+  }
+
+  async archive(memberId: string, routineId: string, at: Date): Promise<boolean> {
+    return withAccount(this.#sequelize, memberId, async (transaction) => {
+      const rows = await this.#query(
+        transaction,
+        `UPDATE routines SET archived_at = :at
+         WHERE account_id = :memberId AND id = :routineId RETURNING id`,
+        { memberId, routineId, at },
+      );
+      if (rows.length === 0) return false;
       await this.#query(
         transaction,
-        `UPDATE routines SET replaced_at = :at
-         WHERE account_id = :memberId AND goal IS NOT NULL AND replaced_at IS NULL`,
-        { memberId: routine.memberId, at },
+        `UPDATE routine_activations SET ended_at = :at
+         WHERE account_id = :memberId AND routine_id = :routineId AND ended_at IS NULL`,
+        { memberId, routineId, at },
       );
-      await this.#write(transaction, routine);
+      return true;
     });
+  }
+
+  async setWeekdays(
+    memberId: string,
+    routineId: string,
+    weekdays: Weekday[] | null,
+  ): Promise<boolean> {
+    const rows = await withAccount(this.#sequelize, memberId, (transaction) => this.#query(
+      transaction,
+      `UPDATE routines SET weekdays = CAST(:weekdays AS smallint[])
+       WHERE account_id = :memberId AND id = :routineId RETURNING id`,
+      { memberId, routineId, weekdays: weekdays ? `{${weekdays.join(',')}}` : null },
+    ));
+    return rows.length > 0;
+  }
+
+  async activations(memberId: string): Promise<PlanActivation[]> {
+    const rows = await withAccount(this.#sequelize, memberId, (transaction) => this.#query(
+      transaction,
+      `SELECT routine_id, started_at, ended_at FROM routine_activations
+       WHERE account_id = :memberId ORDER BY started_at, id`,
+      { memberId },
+    )) as unknown as ActivationRow[];
+    return rows.map((row) => ({
+      routineId: row.routine_id,
+      startedAt: new Date(row.started_at),
+      endedAt: row.ended_at === null ? null : new Date(row.ended_at),
+    }));
+  }
+
+  /** Ends the open stretch, if any, and opens one for the routine at the instant. */
+  async #activate(
+    transaction: Transaction,
+    memberId: string,
+    routineId: string,
+    at: Date,
+  ): Promise<void> {
+    await this.#query(
+      transaction,
+      `UPDATE routine_activations SET ended_at = GREATEST(started_at, :at)
+       WHERE account_id = :memberId AND ended_at IS NULL`,
+      { memberId, at },
+    );
+    await this.#query(
+      transaction,
+      `INSERT INTO routine_activations (id, account_id, routine_id, started_at)
+       VALUES (gen_random_uuid(), :memberId, :routineId, :at)`,
+      { memberId, routineId, at },
+    );
   }
 
   async #write(transaction: Transaction, routine: RoutineRecord): Promise<void> {
@@ -89,10 +175,10 @@ export default class PostgresRoutineStore implements RoutineStore {
     await this.#query(
       transaction,
       `INSERT INTO routines (id, account_id, title, created_at, goal, days_per_week,
-         session_minutes, equipment_set, level, replaced_at)
+         session_minutes, equipment_set, level, origin, weekdays, archived_at)
        VALUES (:id, :accountId, :title, :createdAt, :goal, :daysPerWeek, :sessionMinutes,
-         :equipment, :level, :replacedAt)
-       ON CONFLICT (id) DO UPDATE SET title = EXCLUDED.title`,
+         :equipment, :level, :origin, CAST(:weekdays AS smallint[]), :archivedAt)
+       ON CONFLICT (id) DO UPDATE SET title = EXCLUDED.title, weekdays = EXCLUDED.weekdays`,
       {
         id: routine.id,
         accountId: routine.memberId,
@@ -103,7 +189,9 @@ export default class PostgresRoutineStore implements RoutineStore {
         sessionMinutes: plan?.sessionMinutes ?? null,
         equipment: plan?.equipment ?? null,
         level: plan?.level ?? null,
-        replacedAt: plan?.replacedAt ?? null,
+        origin: routine.origin ?? (plan ? 'wizard' : 'own'),
+        weekdays: routine.weekdays ? `{${routine.weekdays.join(',')}}` : null,
+        archivedAt: routine.archivedAt ?? null,
       },
     );
     await this.#query(
@@ -218,7 +306,7 @@ export default class PostgresRoutineStore implements RoutineStore {
   static #plan(row: RoutineRow): RoutinePlan | null {
     const {
       goal, days_per_week: daysPerWeek, session_minutes: sessionMinutes, equipment_set: equipment,
-      level, replaced_at: replacedAt,
+      level,
     } = row;
     if (goal === null || daysPerWeek === null || sessionMinutes === null || equipment === null
       || level === null) {
@@ -230,8 +318,15 @@ export default class PostgresRoutineStore implements RoutineStore {
       sessionMinutes: sessionMinutes as RoutinePlan['sessionMinutes'],
       equipment,
       level,
-      replacedAt: replacedAt === null ? null : new Date(replacedAt),
     };
+  }
+
+  static #weekdays(value: RoutineRow['weekdays']): Weekday[] | null {
+    if (value === null) return null;
+    const list = typeof value === 'string'
+      ? value.replace(/[{}]/gu, '').split(',').filter((part) => part !== '')
+      : value;
+    return list.map(Number) as Weekday[];
   }
 
   static #record(row: RoutineRow, days: DayRow[], lines: LineRow[]): RoutineRecord {
@@ -241,6 +336,9 @@ export default class PostgresRoutineStore implements RoutineStore {
       title: row.title,
       createdAt: new Date(row.created_at),
       plan: PostgresRoutineStore.#plan(row),
+      origin: row.origin,
+      weekdays: PostgresRoutineStore.#weekdays(row.weekdays),
+      archivedAt: row.archived_at === null ? null : new Date(row.archived_at),
       days: days
         .filter((day) => day.routine_id === row.id)
         .map((day) => ({

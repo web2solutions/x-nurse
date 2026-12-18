@@ -293,12 +293,16 @@ import {
   alternativesSchema,
   catalogSchema,
   performanceSchema,
+  planListSchema,
   planPreviewSchema,
+  planStatsSchema,
   savedPlanSchema,
   trainerEvolutionSchema,
   trainerPaths,
   trainerTodaySchema,
   type ActivePlan,
+  type PlanStatsView,
+  type PlanSummaryView,
   type CatalogEntryView,
   type EvolutionBody,
   type FactView,
@@ -1383,6 +1387,37 @@ export default class ApiClient {
     const path = trainingPath(trainerPaths.planLine, { id: lineId });
     const body = await this.#post(path, change, ApiClient.#bearer(token), 'PATCH');
     return savedPlanSchema.parse(body).plan;
+  }
+
+  /** Meus planos (016/FR-020): the active plan first. */
+  async trainerPlans(token: string): Promise<PlanSummaryView[]> {
+    return planListSchema.parse(await this.#get(trainerPaths.plans, token)).plans;
+  }
+
+  /** One plan's statistics over the time it was active (016/FR-021). */
+  async trainerPlanStats(token: string, planId: string): Promise<PlanStatsView> {
+    const path = trainingPath(trainerPaths.planStats, { id: planId });
+    return planStatsSchema.parse(await this.#get(path, token));
+  }
+
+  async activateTrainerPlan(token: string, planId: string): Promise<void> {
+    const path = trainingPath(trainerPaths.planActivate, { id: planId });
+    await this.#post(path, {}, ApiClient.#bearer(token));
+  }
+
+  async archiveTrainerPlan(token: string, planId: string): Promise<void> {
+    const path = trainingPath(trainerPaths.planArchive, { id: planId });
+    await this.#post(path, {}, ApiClient.#bearer(token));
+  }
+
+  /** Training weekdays chosen by tapping (016/FR-022); null restores the default. */
+  async setTrainerPlanWeekdays(
+    token: string,
+    planId: string,
+    weekdays: number[] | null,
+  ): Promise<void> {
+    const path = trainingPath(trainerPaths.planWeekdays, { id: planId });
+    await this.#post(path, { weekdays }, ApiClient.#bearer(token), 'PUT');
   }
 
   async trainerToday(token: string): Promise<TodayViewBody> {

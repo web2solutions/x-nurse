@@ -8,7 +8,7 @@ import {
   PostgresWeightStore,
   UuidSource,
 } from '@x-nurse/adapters';
-import { TrainingAnalysis, type PlanAnswers } from '@x-nurse/domain';
+import { TrainingAnalysis, TrainingWeek, type PlanAnswers } from '@x-nurse/domain';
 
 type Database = ConstructorParameters<typeof PostgresRoutineStore>[0];
 
@@ -38,11 +38,14 @@ export const demoPlans: readonly PlanAnswers[] = [
 ];
 
 /**
- * Twelve calendar weeks of plan sessions, Monday to Sunday, ending with last week; the seventh
- * week is missed whole, so the gap shows (016/FR-016).
+ * Twelve calendar weeks of plan sessions, Monday to Sunday, ending with last week, then this
+ * week up to yesterday; the seventh week is missed whole, so the gap shows (016/FR-016). The
+ * first six weeks follow an earlier plan and the rest the active one, so "Meus planos" has a
+ * plan with history to compare (016/FR-020, FR-021).
  */
 export const planWeeks = 12;
 export const missedWeek = 6;
+export const switchWeek = 6;
 /** The first exercise of the first day stops rising for the last weeks (016/FR-017). */
 export const plateauWeeks = 4;
 
@@ -51,15 +54,13 @@ const startLoad: Readonly<Record<string, number>> = {
   barbell: 40, dumbbell: 12, kettlebell: 16, cable: 25, machine: 45, plate: 10,
 };
 
-/** The weekday of each plan day, Monday first, so days spread over the week. */
-const weekdays = [0, 2, 4, 1, 3, 5] as const;
-
 const zone = 'America/Sao_Paulo';
 const dayMs = 24 * 60 * 60 * 1000;
 
 /**
- * The personal trainer demo of one account (016/FR-019): a plan generated from the answers of
- * its goal, then twelve calendar weeks of completed sessions on it, ending last week. Loads rise
+ * The personal trainer demo of one account (016/FR-019, FR-020): an earlier plan, then the
+ * active plan of its goal, and twelve calendar weeks of completed sessions on the plans'
+ * weekdays (FR-022), ending yesterday. Loads rise
  * 3% a week; the first exercise of the first day stops rising for the last four weeks, so the
  * plateau fact has content; one week is missed whole, so the gap shows. An account with an
  * active plan is left as it is. The e2e suite runs it through the command at the end of this
@@ -76,25 +77,41 @@ export default class TrainerDemo {
   }
 
   async apply(database: Database, accountId: string, index: number): Promise<boolean> {
-    const answers = demoPlans[index % demoPlans.length]!;
-    const first = TrainerDemo.#at(this.#monday(planWeeks) - dayMs, 7);
+    const current = demoPlans[index % demoPlans.length]!;
+    // The earlier plan lifts external load, so its statistics show strength and tonnage.
+    const loaded = demoPlans.filter((plan) => plan.equipment === 'gym' && plan.goal !== current.goal);
+    const earlier = loaded[index % loaded.length]!;
+    const first = TrainerDemo.#at(this.#monday(planWeeks), 6);
     if (await this.#trainer(database, accountId, first).plan(accountId)) return false;
-    const saved = await this.#trainer(database, accountId, first).savePlan(accountId, answers, []);
+    const old = await this.#trainer(database, accountId, first).savePlan(accountId, earlier, []);
+    TrainerDemo.require(old.status, 'the earlier trainer plan was not saved');
+    const switched = TrainerDemo.#at(this.#monday(planWeeks - switchWeek), 6);
+    const saved = await this.#trainer(database, accountId, switched)
+      .savePlan(accountId, current, []);
     TrainerDemo.require(saved.status, 'the trainer plan was not saved');
-    if (saved.status !== 'ok') return false;
+    if (old.status !== 'ok' || saved.status !== 'ok') return false;
     const catalog = await new PostgresExerciseCatalogStore(database).catalog();
     const equipmentOf = new Map(catalog.map((entry) => [entry.name, entry.equipment]));
-    const { days } = saved.value;
-    const slots = Array.from({ length: planWeeks }, (_unused, week) => week)
+    const today = TrainerDemo.#day(new Date(this.#now()));
+    // Weeks 0 to 11 lie in the past; week 12 is this week, up to yesterday.
+    const slots = Array.from({ length: planWeeks + 1 }, (_unused, week) => week)
       .filter((week) => week !== missedWeek)
-      .flatMap((week) => Array.from(
-        { length: answers.daysPerWeek },
-        (_unused, slot) => ({ week, slot }),
-      ));
-    await slots.reduce(async (previous, { week, slot }) => {
+      .flatMap((week) => {
+        const plan = week < switchWeek ? old.value : saved.value;
+        const answers = week < switchWeek ? earlier : current;
+        return TrainingWeek.defaultWeekdays(answers.daysPerWeek).map((weekday, slot) => ({
+          week,
+          slot,
+          plan,
+          at: TrainerDemo.#at(this.#monday(planWeeks - week) + (weekday - 1) * dayMs, 18),
+        }));
+      })
+      .filter(({ at }) => TrainerDemo.#day(at) < today);
+    await slots.reduce(async (previous, {
+      week, slot, plan, at,
+    }) => {
       await previous;
       let logging = false;
-      const at = TrainerDemo.#at(this.#monday(planWeeks - week) + weekdays[slot]! * dayMs, 18);
       const dated = new TrainingSessions(
         new PostgresSessionStore(database, accountId),
         new PostgresRoutineStore(database),
@@ -105,7 +122,7 @@ export default class TrainerDemo {
         this.#ids,
         (date) => TrainerDemo.#day(date),
       );
-      const day = days[slot % days.length]!;
+      const day = plan.days[slot % plan.days.length]!;
       const opened = await dated.openDraft(accountId, { routineDayId: day.id });
       TrainerDemo.require(opened.status, 'a plan session did not open');
       if (opened.status !== 'ok') return;
@@ -113,7 +130,8 @@ export default class TrainerDemo {
       await day.lines.reduce(async (chain, line, lineIndex) => {
         await chain;
         const base = startLoad[equipmentOf.get(line.exerciseName) ?? ''] ?? 0;
-        const stalled = slot === 0 && lineIndex === 0 && week >= planWeeks - plateauWeeks;
+        const stalled = plan === saved.value && slot === 0 && lineIndex === 0
+          && week >= planWeeks - plateauWeeks;
         const weeks = stalled ? planWeeks - plateauWeeks : week;
         const load = base === 0 ? 0 : Math.round(base * (1 + 0.03 * weeks) * 2) / 2;
         await Array.from({ length: line.setCount }, (_unused, setIndex) => setIndex)
@@ -122,7 +140,9 @@ export default class TrainerDemo {
             const logged = await dated.logSet(accountId, opened.value.id, {
               exerciseName: line.exerciseName,
               loadKg: load,
-              reps: Math.max(line.repLow, line.repHigh - setIndex),
+              // Body-weight work grows in reps instead of load.
+              reps: Math.max(line.repLow, line.repHigh - setIndex)
+                + (base === 0 ? Math.floor(week / 3) : 0),
               kind: 'work',
               rpe: Math.min(10, 7 + (setIndex % 3)),
             });

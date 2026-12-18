@@ -109,9 +109,10 @@ describe('PersonalTrainer plan (016/FR-005 to FR-009)', () => {
     expect(second.status).toBe('ok');
     const stored = routines.stored();
     expect(stored).toHaveLength(2);
-    expect(stored.find((routine) => routine.id === first.value.id)?.plan?.replacedAt).toEqual(
-      new Date('2026-12-18T12:00:00Z'),
-    );
+    expect(await routines.activations(MEMBER)).toEqual([
+      { routineId: first.value.id, startedAt: new Date('2026-12-18T12:00:00Z'), endedAt: new Date('2026-12-18T12:00:00Z') },
+      { routineId: second.status === 'ok' ? second.value.id : '', startedAt: new Date('2026-12-18T12:00:00Z'), endedAt: null },
+    ]);
     expect((await trainer.plan(MEMBER))?.plan?.goal).toBe('strength');
     expect(await trainer.plan(OTHER)).toBeNull();
   });
@@ -170,9 +171,14 @@ describe('PersonalTrainer Today, evolution, performance (016/FR-010, FR-015 to F
     await sessions.create(session(2, '2026-12-16', [{ loadKg: 110 }]));
     const today = await trainer.today(MEMBER);
     expect(today.plan).toBeNull();
-    expect(today.week.map((day) => day.done))
-      .toEqual([false, true, true, false, false, false, false]);
-    expect(today.records).toEqual([{ localDay: '2026-12-16', exerciseName: 'Supino reto', estimateKg: 128.3 }]);
+    expect(today.week.map((day) => day.status))
+      .toEqual(['rest', 'done', 'done', 'rest', 'rest', 'rest', 'rest']);
+    expect(today.week.map((day) => day.today))
+      .toEqual([false, false, false, false, true, false, false]);
+    expect(today.nextOn).toBeNull();
+    expect(today.records).toEqual([{
+      localDay: '2026-12-16', exerciseName: 'Supino reto', measure: 'load', estimateKg: 128.3,
+    }]);
   });
 
   it('goes to the day after the last one done, and counts the streak of full weeks', async () => {
@@ -191,7 +197,52 @@ describe('PersonalTrainer Today, evolution, performance (016/FR-010, FR-015 to F
     expect(today.next?.id).toBe(saved.value.days[1]?.id);
     expect(today.doneThisWeek).toBe(1);
     expect(today.streakWeeks).toBe(2);
-    expect(today.plan?.answers.daysPerWeek).toBe(2);
+    expect(today.plan?.answers?.daysPerWeek).toBe(2);
+    expect(today.plan?.weekdays).toEqual([1, 4]);
+    expect(today.week.map((day) => day.status))
+      .toEqual(['rest', 'done', 'rest', 'rest', 'rest', 'rest', 'rest']);
+    expect(today.trainsToday).toBe(false);
+    expect(today.nextOn).toBe('2026-12-21');
+  });
+
+  it('AC-022.1, AC-022.2: names today\'s workout on a planned day and the next one on a rest day', async () => {
+    const { trainer, sessions, move } = setup('2026-12-14T08:00:00Z');
+    const saved = await trainer.savePlan(MEMBER, { ...answers, daysPerWeek: 3 }, []);
+    if (saved.status !== 'ok') throw new Error('plan');
+    const linked = { routineId: saved.value.id, routineDayId: saved.value.days[0]?.id ?? null };
+    await sessions.create(session(1, '2026-12-14', [{}], linked));
+    move('2026-12-18T12:00:00Z');
+    const friday = await trainer.today(MEMBER);
+    expect(friday.week.map((day) => day.status))
+      .toEqual(['done', 'rest', 'missed', 'rest', 'planned', 'rest', 'rest']);
+    expect(friday.trainsToday).toBe(true);
+    expect(friday.nextOn).toBe('2026-12-18');
+    expect(friday.next?.id).toBe(saved.value.days[1]?.id);
+    expect(friday.plannedThisWeek).toBe(3);
+    move('2026-12-19T12:00:00Z');
+    const saturday = await trainer.today(MEMBER);
+    expect(saturday.trainsToday).toBe(false);
+    expect(saturday.nextOn).toBe('2026-12-21');
+    expect(saturday.week[4]?.status).toBe('missed');
+  });
+
+  it('AC-024.1: reads body-weight records in reps', async () => {
+    const { trainer, sessions } = setup();
+    await sessions.create(session(1, '2026-12-14', [{ exerciseName: 'Barra fixa', loadKg: 58, reps: 8 }]));
+    await sessions.create(session(2, '2026-12-16', [{ exerciseName: 'Barra fixa', loadKg: 58, reps: 10 }]));
+    await sessions.create(session(3, '2026-12-17', [{ exerciseName: 'Barra fixa assistida', loadKg: 30, reps: 8 }]));
+    await sessions.create(session(4, '2026-12-18', [{ exerciseName: 'Barra fixa assistida', loadKg: 20, reps: 9 }]));
+    const { records } = await trainer.today(MEMBER);
+    expect(records).toEqual([
+      {
+        localDay: '2026-12-18', exerciseName: 'Barra fixa assistida', measure: 'reps', reps: 9,
+      },
+      {
+        localDay: '2026-12-16', exerciseName: 'Barra fixa', measure: 'reps', reps: 10,
+      },
+    ]);
+    expect(PersonalTrainer.measureOf(null, 'Exercício novo')).toBe('load');
+    expect(PersonalTrainer.measureOf({ equipment: 'band' }, 'Remada')).toBe('reps');
   });
 
   it('AC-016.1: reads the period with gaps, means without them, and body weight', async () => {
@@ -237,5 +288,82 @@ describe('PersonalTrainer Today, evolution, performance (016/FR-010, FR-015 to F
     });
     const empty = setup();
     expect(await empty.trainer.performance(OTHER, 12)).toEqual([]);
+  });
+});
+
+describe('PersonalTrainer plans (016/FR-020 to FR-022)', () => {
+  it('AC-020.1: lists, activates, archives, and reactivates plans, one active at a time', async () => {
+    const { trainer, routines, move } = setup('2026-12-01T12:00:00Z');
+    const first = await trainer.savePlan(MEMBER, answers, []);
+    if (first.status !== 'ok') throw new Error('plan');
+    move('2026-12-08T12:00:00Z');
+    const second = await trainer.savePlan(MEMBER, { ...answers, goal: 'strength', daysPerWeek: 3 }, []);
+    if (second.status !== 'ok') throw new Error('plan');
+    await routines.save({
+      id: 'own-1', memberId: MEMBER, title: 'Minha rotina', createdAt: new Date('2026-12-09T12:00:00Z'), origin: 'own', days: [],
+    });
+    move('2026-12-18T12:00:00Z');
+    let plans = await trainer.plans(MEMBER);
+    expect(plans.map((plan) => [plan.title, plan.active])).toEqual([
+      ['Força · 3 dias', true], ['Minha rotina', false], ['Hipertrofia · 4 dias', false],
+    ]);
+    expect(plans[0]).toMatchObject({
+      origin: 'wizard', weekdays: [1, 3, 5], firstDay: '2026-12-08', lastDay: '2026-12-18', sessionsPlanned: 5,
+    });
+    expect(plans[2]).toMatchObject({ firstDay: '2026-12-01', lastDay: '2026-12-08', sessionsPlanned: 5 });
+    expect(await trainer.activate(MEMBER, first.value.id)).toEqual({ status: 'ok' });
+    expect((await trainer.plan(MEMBER))?.id).toBe(first.value.id);
+    expect(await trainer.archive(MEMBER, first.value.id)).toEqual({ status: 'ok' });
+    expect(await trainer.plan(MEMBER)).toBeNull();
+    plans = await trainer.plans(MEMBER);
+    expect(plans.at(-1)).toMatchObject({ id: first.value.id, active: false });
+    expect(plans.at(-1)?.archivedAt).toEqual(new Date('2026-12-18T12:00:00Z'));
+    expect(await trainer.activate(MEMBER, first.value.id)).toEqual({ status: 'ok' });
+    expect((await trainer.plans(MEMBER))[0])
+      .toMatchObject({ id: first.value.id, active: true, archivedAt: null });
+    expect(await trainer.activate(OTHER, first.value.id)).toEqual({ status: 'not_found' });
+    expect(await trainer.archive(OTHER, first.value.id)).toEqual({ status: 'not_found' });
+    expect(await trainer.archive(MEMBER, second.value.id)).toEqual({ status: 'ok' });
+    expect((await trainer.plan(MEMBER))?.id).toBe(first.value.id);
+  });
+
+  it('FR-022: sets weekdays by tapping and refuses invalid ones', async () => {
+    const { trainer } = setup();
+    const saved = await trainer.savePlan(MEMBER, answers, []);
+    if (saved.status !== 'ok') throw new Error('plan');
+    expect(await trainer.setWeekdays(MEMBER, saved.value.id, [6, 2])).toEqual({ status: 'ok' });
+    expect((await trainer.today(MEMBER)).plan?.weekdays).toEqual([2, 6]);
+    expect(await trainer.setWeekdays(MEMBER, saved.value.id, [0])).toEqual({ status: 'invalid', fields: ['weekdays'] });
+    expect(await trainer.setWeekdays(MEMBER, saved.value.id, null)).toEqual({ status: 'ok' });
+    expect((await trainer.today(MEMBER)).plan?.weekdays).toEqual([1, 2, 4, 5]);
+    expect(await trainer.setWeekdays(OTHER, saved.value.id, [1])).toEqual({ status: 'not_found' });
+  });
+
+  it('AC-021.1: reads a plan\'s statistics from its own sessions and stretches', async () => {
+    const { trainer, sessions, move } = setup('2026-11-30T12:00:00Z');
+    const old = await trainer.savePlan(MEMBER, { ...answers, daysPerWeek: 3 }, []);
+    if (old.status !== 'ok') throw new Error('plan');
+    const linked = { routineId: old.value.id, routineDayId: old.value.days[0]?.id ?? null };
+    await sessions.create(session(1, '2026-11-30', [{ loadKg: 100 }, { loadKg: 100, reps: 6 }], linked));
+    await sessions.create(session(2, '2026-12-02', [{ loadKg: 105 }], linked));
+    await sessions.create(session(3, '2026-12-07', [{ loadKg: 110 }], linked));
+    await sessions.create(session(4, '2026-12-08', [{ loadKg: 60 }]));
+    move('2026-12-09T12:00:00Z');
+    await trainer.savePlan(MEMBER, answers, []);
+    move('2026-12-18T12:00:00Z');
+    const stats = await trainer.planStats(MEMBER, old.value.id);
+    expect(stats?.plan).toMatchObject({
+      active: false, firstDay: '2026-11-30', lastDay: '2026-12-09', sessionsDone: 3, sessionsPlanned: 5,
+    });
+    expect(stats?.adherence).toEqual([
+      { weekStart: '2026-11-30', done: 2, planned: 3 },
+      { weekStart: '2026-12-07', done: 1, planned: 2 },
+    ]);
+    expect(stats?.tonnageKg).toBe(2175);
+    expect(stats?.workSets).toBe(4);
+    expect(stats?.setsByMuscle).toEqual({ chest: 4 });
+    expect(stats?.trends[0]?.points).toHaveLength(3);
+    expect(stats?.records.map((record) => record.localDay)).toEqual(['2026-12-07', '2026-12-02']);
+    expect(await trainer.planStats(OTHER, old.value.id)).toBeNull();
   });
 });

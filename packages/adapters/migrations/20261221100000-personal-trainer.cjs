@@ -4,8 +4,9 @@
 //   product (016/FR-001). It joins library_exercises: a row whose normalized name already
 //   exists gains the catalog fields and keeps its id, so imported programs and history still
 //   link. Its earlier muscle and equipment are kept in catalog_prior, so undo puts them back.
-// - A routine made by the plan wizard records the answers that built it (016/FR-008). A new
-//   plan replaces the active one; the old routine stays, marked replaced.
+// - A routine made by the plan wizard records the answers that built it (016/FR-008).
+// - Every routine is a plan with an origin, weekdays, and an archive mark; routine_activations
+//   records when each was the active one (016/FR-020 to FR-022).
 
 const { exercises } = require('../data/exercises.json');
 
@@ -91,22 +92,51 @@ const statements = [
      CHECK (equipment_set IN ('gym', 'dumbbells', 'home', 'bands'))`,
   `ALTER TABLE routines ADD COLUMN level text
      CHECK (level IN ('beginner', 'intermediate', 'advanced'))`,
-  'ALTER TABLE routines ADD COLUMN replaced_at timestamptz',
+  // Every routine is a plan (016/FR-020): built by the wizard, copied from a team program, or
+  // the member's own. Its training weekdays (ISO, 1 = Monday) are chosen by tapping (FR-022);
+  // null means the default for its number of days.
+  `ALTER TABLE routines ADD COLUMN origin text NOT NULL DEFAULT 'own'
+     CHECK (origin IN ('wizard', 'team', 'own'))`,
+  `ALTER TABLE routines ADD COLUMN weekdays smallint[]
+     CHECK (weekdays IS NULL OR (cardinality(weekdays) BETWEEN 1 AND 7
+       AND weekdays <@ ARRAY[1, 2, 3, 4, 5, 6, 7]::smallint[]))`,
+  'ALTER TABLE routines ADD COLUMN archived_at timestamptz',
+  // A routine copied from a team program before this migration keeps the program's title.
+  `UPDATE routines r SET origin = 'team'
+     WHERE EXISTS (SELECT 1 FROM programs p WHERE p.title = r.title)`,
   `ALTER TABLE routines ADD CONSTRAINT routines_plan_whole CHECK (
      (goal IS NULL AND days_per_week IS NULL AND session_minutes IS NULL
        AND equipment_set IS NULL AND level IS NULL)
      OR (goal IS NOT NULL AND days_per_week IS NOT NULL AND session_minutes IS NOT NULL
        AND equipment_set IS NOT NULL AND level IS NOT NULL)
    )`,
-  // One active plan per member.
-  `CREATE UNIQUE INDEX routines_active_plan ON routines (account_id)
-     WHERE goal IS NOT NULL AND replaced_at IS NULL`,
+  // When each plan was in use (016/FR-020, FR-021): one open row per member is the active
+  // plan; a reactivated plan gains another row, so its statistics cover every stretch.
+  `CREATE TABLE routine_activations (
+     id uuid PRIMARY KEY,
+     account_id uuid NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
+     routine_id uuid NOT NULL REFERENCES routines (id) ON DELETE CASCADE,
+     started_at timestamptz NOT NULL,
+     ended_at timestamptz,
+     CHECK (ended_at IS NULL OR ended_at >= started_at)
+   )`,
+  'CREATE INDEX routine_activations_routine ON routine_activations (routine_id)',
+  `CREATE UNIQUE INDEX routine_activations_open ON routine_activations (account_id)
+     WHERE ended_at IS NULL`,
+  'GRANT SELECT, INSERT, UPDATE, DELETE ON routine_activations TO app_customer',
+  'ALTER TABLE routine_activations ENABLE ROW LEVEL SECURITY',
+  'ALTER TABLE routine_activations FORCE ROW LEVEL SECURITY',
+  `CREATE POLICY routine_activations_account ON routine_activations TO app_customer
+     USING (account_id = NULLIF(current_setting('app.account_id', true), '')::uuid)
+     WITH CHECK (account_id = NULLIF(current_setting('app.account_id', true), '')::uuid)`,
 ];
 
 const undo = [
-  'DROP INDEX routines_active_plan',
+  'DROP TABLE routine_activations',
   'ALTER TABLE routines DROP CONSTRAINT routines_plan_whole',
-  'ALTER TABLE routines DROP COLUMN replaced_at',
+  'ALTER TABLE routines DROP COLUMN archived_at',
+  'ALTER TABLE routines DROP COLUMN weekdays',
+  'ALTER TABLE routines DROP COLUMN origin',
   'ALTER TABLE routines DROP COLUMN level',
   'ALTER TABLE routines DROP COLUMN equipment_set',
   'ALTER TABLE routines DROP COLUMN session_minutes',
