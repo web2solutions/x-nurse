@@ -39,11 +39,14 @@ export function TrainingExercisesPage() {
   const chosen = Object.fromEntries(
     filters.map((key) => [key, params.get(key)]),
   ) as Record<Filter, string | null>;
+  // From the latest URL, not this render's: two quick taps keep both filters.
   const put = (key: Filter, value: string | null) => {
-    const next = new URLSearchParams(params);
-    if (value === null || next.get(key) === value) next.delete(key);
-    else next.set(key, value);
-    setParams(next, { replace: true });
+    setParams((current) => {
+      const next = new URLSearchParams(current);
+      if (value === null || next.get(key) === value) next.delete(key);
+      else next.set(key, value);
+      return next;
+    }, { replace: true });
   };
   const shown = entries.filter((entry) => matches(entry, chosen));
   const spec = useMemo<SceneSpec>(() => ({ kind: 'body', color: bodyColor, muscles: [...bodyMuscles] }), []);

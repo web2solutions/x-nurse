@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { createHmac, randomUUID } from 'node:crypto';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -255,7 +255,8 @@ export async function seedProgram(
 }
 
 /** Inserts a library exercise; the muscle is what a work set snapshots for the volume. The
- * shared database keeps earlier runs, so an existing row with the same name answers its id. */
+ * shared database keeps earlier runs, so an existing row with the same name answers its id;
+ * a catalog row (016) keeps its own muscle. */
 export async function seedExercise(
   client: Db,
   exercise: { name: string; muscle?: string | null; confirmed?: boolean },
@@ -267,10 +268,17 @@ export async function seedExercise(
      VALUES ($1, $2, $3, $4, $5)
      ON CONFLICT (normalized_name) DO UPDATE SET
        primary_muscle = EXCLUDED.primary_muscle, muscle_confirmed = EXCLUDED.muscle_confirmed
+     WHERE library_exercises.slug IS NULL
      RETURNING id`,
     [id, exercise.name, normalized, exercise.muscle ?? null, exercise.confirmed ?? false],
   );
-  return rows[0]!.id;
+  if (rows[0]) return rows[0].id;
+  // A catalog exercise (016) is never rewritten by a test; its id is answered as it is.
+  const kept = await client.query<{ id: string }>(
+    'SELECT id FROM library_exercises WHERE normalized_name = $1',
+    [normalized],
+  );
+  return kept.rows[0]!.id;
 }
 
 /** Runs the draft-sweep job through its route, as the scheduler does (007/AC-003.5). */
@@ -341,4 +349,56 @@ export function importPrograms(file: string, extraEnv: Record<string, string> = 
     },
   );
   return `${result.stdout ?? ''}${result.stderr ?? ''}exit:${result.status ?? '?'}`;
+}
+
+type CatalogFile = { exercises: { slug: string; namePt: string; primaryMuscle: string }[] };
+const catalogFile = JSON.parse(readFileSync(
+  fileURLToPath(new URL('../packages/adapters/data/exercises.json', import.meta.url)),
+  'utf8',
+)) as CatalogFile;
+
+/** The catalog row of an exercise, by slug, as the migration loads it (016/FR-001). */
+export function catalogEntry(slug: string): CatalogFile['exercises'][number] {
+  const entry = catalogFile.exercises.find((one) => one.slug === slug);
+  if (!entry) throw new Error(`no catalog exercise ${slug}`);
+  return entry;
+}
+
+const kilos = (text: string): number => Number(text.replace(/\s*kg$/u, '').replace(/\./gu, '').replace(',', '.'));
+
+/** Moves a stepper to a value by its buttons, the only way the screen takes a number. */
+type BigStep = { up: string; down: string; by: number };
+
+async function stepTo(page: Page, testId: string, target: number, big?: BigStep): Promise<void> {
+  const read = async () => kilos(await page.getByTestId(testId).innerText());
+  /* eslint-disable no-await-in-loop -- each tap waits for the value it changes */
+  for (let guard = 0; guard < 400; guard += 1) {
+    const now = await read();
+    if (Math.abs(now - target) < 1e-9) return;
+    if (big && target - now >= big.by) await page.getByTestId(big.up).click();
+    else if (big && now - target >= big.by) await page.getByTestId(big.down).click();
+    else await page.getByTestId(`${testId}-${now < target ? 'up' : 'down'}`).click();
+    await expect.poll(read).not.toBe(now);
+  }
+  /* eslint-enable no-await-in-loop */
+  throw new Error(`stepper ${testId} did not reach ${target}`);
+}
+
+/**
+ * Logs one extra set on the session screen by taps only (016/FR-012): the exercise from the
+ * catalog picker, the load and reps by steppers, the kind, RPE, and bi-set by chips.
+ */
+export async function composeSet(page: Page, set: {
+  slug: string; loadKg: number; reps: number; kind?: string; rpe?: number; superset?: string;
+}): Promise<void> {
+  const entry = catalogEntry(set.slug);
+  await page.getByTestId('set-exercise').click();
+  await page.getByTestId(`pick-muscle-${entry.primaryMuscle}`).click();
+  await page.getByTestId(`pick-${set.slug}`).click();
+  await expect(page.getByTestId('set-exercise-chosen')).toContainText(entry.namePt);
+  await stepTo(page, 'set-load', set.loadKg, { up: 'set-load-plus10', down: 'set-load-minus10', by: 10 });
+  await stepTo(page, 'set-reps', set.reps);
+  await page.getByTestId(`set-kind-${set.kind ?? 'work'}`).click();
+  if (set.rpe !== undefined) await page.getByTestId(`set-rpe-${set.rpe}`).click();
+  if (set.superset !== undefined) await page.getByTestId(`set-superset-${set.superset}`).click();
 }

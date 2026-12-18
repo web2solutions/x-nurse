@@ -78,7 +78,7 @@ export function TrainingExerciseSheetPage() {
         <Card className="flex items-center justify-center p-4" data-testid="sheet-figure">
           <Figure entry={entry} className="h-72 w-full" />
         </Card>
-        <Card className="overflow-hidden p-0" data-testid="sheet-body">
+        <Card className="overflow-hidden p-0" data-testid="sheet-body" data-lit={entry.primaryMuscle} data-also={asMuscles(entry.secondaryMuscles).join(' ')}>
           {spec ? (
             <DomainStage
               spec={spec}

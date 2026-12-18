@@ -75,7 +75,7 @@ The owner asked on 2026-12-18 for a complete personal trainer app, without forms
 | FR-001 | The catalog holds about 150 exercises. Each has a Portuguese and English name, a movement pattern, a primary muscle, secondary muscles, equipment, a level, steps, tips, common mistakes, alternatives, and drawing poses. The text is written for this product. | Must |
 | FR-002 | Each exercise shows an original animated figure that moves between its key poses with its equipment. With reduced motion, the poses are shown side by side and nothing moves. | Must |
 | FR-003 | Each exercise shows a body with its primary muscle and secondary muscles lit. Without WebGL, a 2D body is shown. | Must |
-| FR-004 | The catalog can be filtered by muscle (tapping the body), equipment, movement pattern, and level, and searched by name. | Must |
+| FR-004 | The catalog can be filtered by muscle (tapping the body), equipment, movement pattern, and level. There is no typed search: every filter is a tap. | Must |
 | FR-005 | A plan wizard asks, using cards only: goal (hypertrophy, strength, fat loss, beginner or health, muscular endurance, athletic conditioning, mobility and posture), days per week (2 to 6), session length (30, 45, 60, 75 min), equipment (full gym, dumbbells, home with body weight, bands), and level (beginner, intermediate, advanced). | Must |
 | FR-006 | The plan generator builds a week from those answers using fixed rules per goal: the split by days, the patterns per session, sets, rep range, and rest. It uses only exercises the chosen equipment allows. The same answers always give the same plan. | Must |
 | FR-007 | Before saving, the member sees the whole week and can swap any exercise for an alternative with the same pattern and primary muscle that the equipment allows. | Must |
@@ -84,7 +84,7 @@ The owner asked on 2026-12-18 for a complete personal trainer app, without forms
 | FR-010 | Today shows the next planned day, a drawing of its first exercise, this week's days (done, planned, missed), the current streak of weeks that met the plan, and recent records. | Must |
 | FR-011 | Starting a workout from the plan opens the session linked to that routine day. Each planned set is listed with its target load, or the last load when there is no target. | Must |
 | FR-012 | A set is logged by confirming the planned values with one tap, or after changing load (by the load step) and reps (by one) with steppers. RPE is chosen on a 6 to 10 scale of buttons. Set type is chosen from chips. | Must |
-| FR-013 | An exercise not in the plan is added from a catalog picker with search and filters, never as free text. | Must |
+| FR-013 | An exercise not in the plan is added from a catalog picker filtered by muscle, never as free text. | Must |
 | FR-014 | Completing a workout shows records beaten, total work sets, tonnage, and the next suggested load per exercise. It writes the suggestion onto the routine as spec 007 FR-005 says. | Must |
 | FR-015 | Evolução offers 4 weeks, 12 weeks, 6 months, and 1 year. Over the period it shows: estimated 1RM and best load per exercise, work sets per muscle per week against the goal's range, tonnage per week, sessions per week against planned days, the timeline of records, body weight from the existing weight records, and mean RPE per week. | Must |
 | FR-016 | Each chart has an equivalent table. A week with no session is a gap, never zero, and is left out of averages. | Must |
@@ -97,7 +97,7 @@ The owner asked on 2026-12-18 for a complete personal trainer app, without forms
 - **AC-001.1:** Given the catalog, when it is loaded, then it has at least 140 exercises, and every one has steps, a primary muscle, equipment, a level, at least two poses, and at least one alternative.
 - **AC-002.1:** Given an exercise sheet, when it opens, then the figure is drawn and changes pose over time.
 - **AC-002.2:** Given reduced motion, when the sheet opens, then the poses are shown side by side and nothing animates.
-- **AC-003.1:** Given "Supino reto com barra", when its sheet opens, then the body lights the chest as primary, and the triceps and shoulders as secondary.
+- **AC-003.1:** Given "Supino reto" (barbell), when its sheet opens, then the body lights the chest as primary, and the arms (triceps) and shoulders as secondary.
 - **AC-004.1:** Given the catalog, when the member taps the back on the body and chooses dumbbells, then only back exercises with dumbbells are listed.
 - **AC-005.1:** Given a member with no plan, when they tap hypertrophy, 4 days, 60 min, full gym, intermediate, then a preview shows 4 days and no text field is shown in any step.
 - **AC-006.1:** Given the same answers twice, when the plan is generated, then the two plans are identical.
@@ -112,7 +112,7 @@ The owner asked on 2026-12-18 for a complete personal trainer app, without forms
 - **AC-015.1:** Given the seeded history, when the member picks 12 weeks, then the 1RM chart and its table show the values computed from the logged sets.
 - **AC-016.1:** Given the seeded missed week, when Evolução shows sessions per week, then that week is a gap and the average leaves it out.
 - **AC-017.1:** Given the seeded plateau, when Performance opens, then it names that exercise and the number of sessions without a rise.
-- **AC-018.1:** Given settings, when the member taps plus on bar weight, then it rises by the step and is saved.
+- **AC-018.1:** Given settings, when the member taps the 15 kg bar chip and plus on body weight, then the bar and the weight are saved without typing.
 - **AC-019.1:** Given the seed, when a demo member opens Treinos, then a plan, 12 weeks of history, and at least one performance fact are shown.
 
 ## 7. Non-functional requirements
@@ -164,4 +164,6 @@ None. The owner's answers of 2026-12-18 close them:
 
 | Date | Change | By |
 | --- | --- | --- |
+| 2026-12-18 | FR-004 and FR-013 drop the typed search, per the owner's no-typed-fields rule; AC-003.1 and AC-018.1 name the catalog's barbell bench press and the tap controls. | Eduardo Almeida |
+| 2026-12-18 | Amends spec 007 AC-004.1 and AC-005.3: with FR-012 the load stepper starts at the history or target load. | Eduardo Almeida |
 | 2026-12-18 | Written and approved with the plan; amends spec 007 (images non-goal removed; goal, level, days, and equipment on programs). | Eduardo Almeida |

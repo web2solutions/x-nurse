@@ -138,8 +138,11 @@ export function Stepper({
         >
           <Minus />
         </Button>
-        <output
+        {/* A live span, not <output>: its implicit status role would compete with the page's
+            status messages. */}
+        <span
           aria-live="polite"
+          aria-atomic="true"
           data-testid={testId}
           className={cn(
             'min-w-14 text-center font-mono font-semibold tabular-nums',
@@ -147,7 +150,7 @@ export function Stepper({
           )}
         >
           {format(value)}
-        </output>
+        </span>
         <Button
           type="button"
           variant="outline"

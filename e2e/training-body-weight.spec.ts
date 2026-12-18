@@ -12,11 +12,17 @@ test('AC-007.1 AC-007.2 logging 82 kg then 81 kg keeps one row for the local day
   await signUpMember(request, email);
   await signInMemberUi(page, email);
   await page.goto('/treinos/ajustes');
+  // A new account starts the stepper at 70 kg; the weight moves by taps only (016/FR-009).
+  await expect(page.getByTestId('weight-kg')).toHaveText('70 kg');
 
   const firstSaved = page.waitForResponse(
     (res) => res.url().includes('/v1/app/training/weight') && res.status() === 201,
   );
-  await page.getByTestId('weight-kg').fill('82');
+  await Array.from({ length: 12 }).reduce(async (previous) => {
+    await previous;
+    await page.getByTestId('weight-kg-plus1').click();
+  }, Promise.resolve());
+  await expect(page.getByTestId('weight-kg')).toHaveText('82 kg');
   await page.getByTestId('save-weight').click();
   await firstSaved;
   await expect(page.getByRole('status')).toContainText('Peso registrado');
@@ -34,7 +40,9 @@ test('AC-007.1 AC-007.2 logging 82 kg then 81 kg keeps one row for the local day
     const secondSaved = page.waitForResponse(
       (res) => res.url().includes('/v1/app/training/weight') && res.status() === 201,
     );
-    await page.getByTestId('weight-kg').fill('81');
+    await expect(page.getByTestId('weight-kg')).toHaveText('82 kg');
+    await page.getByTestId('weight-kg-minus1').click();
+    await expect(page.getByTestId('weight-kg')).toHaveText('81 kg');
     await page.getByTestId('save-weight').click();
     await secondSaved;
     await expect(page.getByRole('status')).toContainText('Peso registrado');

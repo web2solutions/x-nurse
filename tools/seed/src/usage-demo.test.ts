@@ -188,11 +188,20 @@ describe('demo accounts (006/FR-023)', () => {
           items: 96,
           protocols: 96,
           scheduled: 96,
-          routines: 12,
+          // One routine and one personal trainer plan per account (016/FR-019).
+          routines: 24,
           meals: 4891,
           settings: 12,
           operators: 5,
         }]);
+        const [plans] = await stocked.query(
+          `SELECT count(*)::int AS plans, count(DISTINCT goal)::int AS goals,
+             (SELECT count(*)::int FROM training_sessions s JOIN routines r ON r.id = s.routine_id
+              WHERE r.goal IS NOT NULL AND s.status = 'completed') AS sessions
+           FROM routines WHERE goal IS NOT NULL AND replaced_at IS NULL`,
+        );
+        expect(plans).toEqual([{ plans: 12, goals: 7, sessions: expect.any(Number) }]);
+        expect((plans as { sessions: number }[])[0]!.sessions).toBeGreaterThan(12 * 11);
         const [rich] = await stocked.query(
           `SELECT
              (SELECT count(*)::int FROM training_sessions WHERE status = 'completed') AS sessions,

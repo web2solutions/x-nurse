@@ -219,6 +219,17 @@ describe('training stores on Postgres (007/T-102, FR-001..FR-008, FR-011)', () =
     expect(catalog.find((entry) => entry.slug === 'dead-bug')?.secondaryMuscles).toEqual([]);
   });
 
+  it('leaves out a catalog row whose muscle was confirmed outside the vocabulary', async () => {
+    await database.query("UPDATE library_exercises SET primary_muscle = 'peito' WHERE slug = 'prancha'");
+    try {
+      const catalog = await new PostgresExerciseCatalogStore(database).catalog();
+      expect(catalog.some((entry) => entry.slug === 'prancha')).toBe(false);
+      expect(catalog.some((entry) => entry.slug === 'supino-reto')).toBe(true);
+    } finally {
+      await database.query("UPDATE library_exercises SET primary_muscle = 'core' WHERE slug = 'prancha'");
+    }
+  });
+
   it('logs sets, completes the session, and sweeps stale drafts', async () => {
     const store = new PostgresSessionStore(database, memberA);
     await store.create(session('draft'));

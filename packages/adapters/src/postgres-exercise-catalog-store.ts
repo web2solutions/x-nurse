@@ -1,4 +1,5 @@
 import type { CatalogEntry, ExerciseCatalogStore } from '@x-nurse/application';
+import { muscles } from '@x-nurse/domain';
 import type { Sequelize } from 'sequelize';
 
 type CatalogRow = {
@@ -43,9 +44,11 @@ export default class PostgresExerciseCatalogStore implements ExerciseCatalogStor
            load_place, ${['secondary_muscles', 'steps', 'tips', 'mistakes', 'alternatives']
     .map(joined).join(', ')}
          FROM library_exercises
-         WHERE slug IS NOT NULL
+         WHERE slug IS NOT NULL AND primary_muscle IN (:muscles)
          ORDER BY name`,
-        { transaction },
+        // A muscle an operator confirmed outside the catalog vocabulary keeps the row in the
+        // 007 library but out of the trainer catalog, so one edit never breaks the whole list.
+        { transaction, replacements: { muscles: [...muscles] } },
       );
       return found as CatalogRow[];
     });

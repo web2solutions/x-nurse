@@ -43,6 +43,7 @@ import {
 } from '@x-nurse/adapters';
 import type { NutritionGoal, ProfileActivity } from '@x-nurse/domain';
 import NutritionDemo, { demoDiaryDays } from './nutrition-demo.ts';
+import TrainerDemo from './trainer-demo.ts';
 
 type Database = ConstructorParameters<typeof PostgresAuthStore>[0];
 
@@ -822,6 +823,7 @@ export default class UsageDemo {
     const routines = await this.#training(database, account.id, person.title);
     await this.#activity(database, vault, customer);
     await this.#trainingHistory(database, account.id);
+    await new TrainerDemo(this.#ids).apply(database, account.id, people.indexOf(person));
     await this.#writings(database, account.id);
     return {
       accountId: account.id,

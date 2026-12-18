@@ -14,7 +14,7 @@ test('training hub: designed empty state for the routines of a fresh account', a
 
   await page.goto('/treinos');
   await expect(page.getByTestId('empty-routines')).toBeVisible();
-  await expect(page.getByTestId('empty-routines')).toContainText('Nenhuma rotina ainda');
+  await expect(page.getByTestId('empty-routines')).toContainText('Nenhuma rotina própria');
 
   // The illustrated empty state is a labelled image, not a bare paragraph.
   await expect(page.getByTestId('empty-routines').getByRole('img')).toBeVisible();
@@ -22,7 +22,7 @@ test('training hub: designed empty state for the routines of a fresh account', a
   // The "Nova rotina" call to action stays available next to the empty state.
   await page.getByTestId('new-routine').click();
   await expect(page).toHaveURL(/\/treinos\/rotinas\/nova$/u);
-  await expect(page.getByTestId('routine-title')).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Nome da rotina' })).toBeVisible();
 });
 
 test('training history: designed empty state for an account without sessions', async ({ page, request }) => {

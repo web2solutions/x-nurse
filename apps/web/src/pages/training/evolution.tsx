@@ -313,7 +313,7 @@ export function TrainingEvolutionPage() {
           <div className="grid gap-4 lg:grid-cols-2">
             <Card className="space-y-3 p-4">
               <h2 className="font-semibold">Treinos por semana</h2>
-              <WeekColumns view={view} value={(row) => row.sessions} target={view.plannedPerWeek} format={(value) => number(value)} color={seriesColors[0]} caption="Treinos" testId="sessions-chart" />
+              <WeekColumns view={view} value={(row) => (row.sessions === 0 ? null : row.sessions)} target={view.plannedPerWeek} format={(value) => number(value)} color={seriesColors[0]} caption="Treinos" testId="sessions-chart" />
             </Card>
             <Card className="space-y-3 p-4">
               <h2 className="font-semibold">Tonelagem por semana</h2>
