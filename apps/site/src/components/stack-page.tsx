@@ -8,7 +8,7 @@ import { stackPlan } from '../lib/stack-scenes';
 import {
   barBox, categoryLabel, doseLabel, horizon, memberHref, riskLabel,
 } from '../lib/stack-timeline';
-import { SheetFrame, SheetHero } from './guides/guide-frame';
+import { SheetFrame, SheetHero, sheetStage } from './guides/guide-frame';
 import { TowerStage } from './guides/tower-stage';
 
 function overlaps(
@@ -37,12 +37,17 @@ export async function StackPage({ slug, phaseIndex }: { slug: string; phaseIndex
         wide
         scene={plan ? (
           <SheetFrame kind="stack" label="Stack no tempo em 3D">
-            <TowerStage plans={[plan]} color={domainGuides.stack.color} linked={false} className="h-72 sm:h-96" />
+            <TowerStage
+              plans={[plan]}
+              color={domainGuides.stack.color}
+              linked={false}
+              className={sheetStage}
+            />
           </SheetFrame>
         ) : null}
       >
         <p className="public-kicker">{stack.categories.map(categoryLabel).join(' · ') || 'Stack'}</p>
-        <h1 className="public-display mt-4 text-4xl sm:text-6xl">{stack.name}</h1>
+        <h1 className="public-display mt-3 text-4xl sm:text-5xl">{stack.name}</h1>
         {stack.summary ? <p className="mt-4 max-w-2xl text-muted">{stack.summary}</p> : null}
         {risk ? <p className="mt-3 text-sm text-muted">Risco descrito: {risk}</p> : null}
       </SheetHero>
