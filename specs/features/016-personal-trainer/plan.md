@@ -132,7 +132,7 @@ cached on the client.
 | Archiving deletes history | Archive only sets `archived_at`; sessions and statistics stay, and the plan can return; e2e AC-021.1. |
 | Agenda delete or complete by a stray tap | Both ask in a confirmation dialog; delete says it cannot be undone; e2e AC-026.2. |
 | A failed Agenda load looks like an empty agenda | The load error shows with "Tentar de novo" and the empty state stays hidden. |
-| Agenda week calendar view is out of this round | Tracked as a Linear issue; the list view keeps every action. |
+| Agenda week calendar view is out of this round | Tracked as XNU-209; the list view keeps every action. |
 
 ## 8. Decisions
 

@@ -40,7 +40,7 @@ Every finding has a requirement and an automated proof; none is left as a note
 | 16 | Agenda | A failed load looked like an empty agenda. | A load error with "Tentar de novo"; a skeleton while loading. | e2e AC-026.1 |
 | 17 | Agenda | A second tap during a request sent it twice. | Buttons are disabled while a request is in flight. | e2e AC-026.2 |
 | 18 | Agenda | The action column overflowed at 375 px; the member select cut names. | Actions wrap; the member select is wider. | visual pass at 375 px |
-| 19 | Agenda | No week calendar view. | Out of this round's scope: tracked as a Linear issue. The list keeps every action. | Linear |
+| 19 | Agenda | No week calendar view. | Out of this round's scope: tracked as XNU-209. The list keeps every action. | XNU-209 |
 
 ## Re-audit
 
