@@ -88,6 +88,39 @@ describe('dose schedule protocol branches (XNU-175)', () => {
     expect(answer).toEqual({ status: 'refused', code: 'cycle_open' });
   });
 
+  it('answers not_found when assign finds no protocol (XNU-205 guard)', async () => {
+    const dose = schedule({ protocol: () => Promise.resolve(null) });
+    await expect(dose.assign(customer, open.id, customer.memberId))
+      .resolves.toEqual({ status: 'not_found' });
+  });
+
+  it('answers not_found when the assign move saves nothing (XNU-205 guard)', async () => {
+    const dose = schedule({
+      protocol: () => Promise.resolve(open),
+      isMember: () => Promise.resolve(true),
+      hasOpenCycle: () => Promise.resolve(false),
+      assignMember: () => Promise.resolve(false),
+    });
+    await expect(dose.assign(customer, open.id, customer.memberId))
+      .resolves.toEqual({ status: 'not_found' });
+  });
+
+  it('refuses the copy when the insert races an open cycle (AC-015.1)', async () => {
+    const dose = schedule({
+      protocol: () => Promise.resolve(open),
+      isMember: () => Promise.resolve(true),
+      hasOpenCycle: () => Promise.resolve(false),
+      groupTimeZone: () => Promise.resolve(null),
+      insertProtocol: () => Promise.resolve('cycle_open'),
+    });
+    const answer = await dose.copy(
+      customer,
+      open.id,
+      '00000000-0000-4000-8000-0000000000b2',
+    );
+    expect(answer).toEqual({ status: 'refused', code: 'cycle_open' });
+  });
+
   it('refuses the batch when the store answers over_remaining (XNU-177 rebase)', async () => {
     const dose = schedule({
       protocols: () => Promise.resolve([]),
