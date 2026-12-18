@@ -107,6 +107,7 @@ test('AC-027.1 a label photo proposes the item fields and saves only after confi
 
     // The confirmation is the existing creation route; the saved item carries the proposal.
     await page.getByLabel('Produto').selectOption({ label: product.name });
+    await page.getByLabel('Protocolo').selectOption('ad-hoc');
     await page.getByRole('button', { name: 'Salvar item' }).click();
     await expect(page.getByRole('status')).toHaveText('Item adicionado ao estoque.');
     const saved = await stockOf(request, token);

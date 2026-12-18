@@ -11,7 +11,6 @@ import {
 import { ApiFailure } from '@x-nurse/contracts';
 import { api } from '../api';
 import { BrandArt } from '../art';
-import { devLogin } from '../dev-login';
 import { useSession } from '../session';
 import { SystemStatus } from '../system-status';
 
@@ -125,7 +124,6 @@ export function SignInPage() {
   const { signIn } = useSession();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const login = devLogin('customer');
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setBusy(true);
@@ -148,9 +146,8 @@ export function SignInPage() {
   return (
     <Shell title="Entrar" description="Bem-vindo de volta." footer={<>Ainda não tem conta? <Link to="/criar-conta" className="text-primary hover:underline">Criar conta grátis</Link></>}>
       <form onSubmit={submit} className="space-y-4">
-        <Field label="E-mail">{(id) => <Input id={id} name="email" type="email" autoComplete="email" required maxLength={254} defaultValue={login?.email} />}</Field>
-        <Field label="Senha">{(id) => <Password id={id} autoComplete="current-password" defaultValue={login?.password} />}</Field>
-        {login ? <p className="text-xs text-muted">Ambiente local: a conta de demonstração já está preenchida.</p> : null}
+        <Field label="E-mail">{(id) => <Input id={id} name="email" type="email" autoComplete="email" required maxLength={254} />}</Field>
+        <Field label="Senha">{(id) => <Password id={id} autoComplete="current-password" />}</Field>
         {error ? <Notice tone="danger" title={error} /> : null}
         <Button type="submit" className="w-full" disabled={busy}>Entrar</Button>
         <p className="text-center text-sm"><Link to="/esqueci-a-senha" className="text-primary hover:underline">Esqueci minha senha</Link></p>

@@ -72,7 +72,7 @@ export function TrainingSessionPage() {
   const [exerciseName, setExerciseName] = useState('');
   const [loadKg, setLoadKg] = useState('');
   const [reps, setReps] = useState('');
-  const [kind, setKind] = useState<SetInput['kind']>('work');
+  const [kind, setKind] = useState('');
   const [rpe, setRpe] = useState('');
   const [rest, setRest] = useState('');
   const [superset, setSuperset] = useState('');
@@ -116,6 +116,7 @@ export function TrainingSessionPage() {
       || !Number.isFinite(loadNumber)
       || reps.trim() === ''
       || !Number(reps)
+      || !trainingSetKinds.some((option) => option === kind)
     ) {
       return;
     }
@@ -123,7 +124,7 @@ export function TrainingSessionPage() {
       exerciseName: exerciseName.trim(),
       loadKg: loadNumber,
       reps: Number(reps),
-      kind,
+      kind: kind as SetInput['kind'],
       ...(rpe !== '' ? { rpe: Number(rpe) } : {}),
       ...(rest !== '' ? { restSeconds: Number(rest) } : {}),
       ...(superset.trim() !== '' ? { supersetGroup: superset.trim() } : {}),
@@ -239,8 +240,9 @@ export function TrainingSessionPage() {
                   id="set-kind"
                   data-testid="set-kind"
                   value={kind}
-                  onChange={(event) => setKind(event.target.value as SetInput['kind'])}
+                  onChange={(event) => setKind(event.target.value)}
                 >
+                  <option value=""> </option>
                   {trainingSetKinds.map((option) => (
                     <option key={option} value={option}>{kindLabels[option]}</option>
                   ))}
@@ -265,7 +267,6 @@ export function TrainingSessionPage() {
                   id="set-superset"
                   data-testid="set-superset"
                   value={superset}
-                  placeholder="Ex.: A1"
                   onChange={(event) => setSuperset(event.target.value)}
                 />
               </div>

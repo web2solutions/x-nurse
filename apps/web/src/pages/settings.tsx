@@ -189,9 +189,9 @@ export function SettingsPage() {
               {windowRows.map((row, index) => (
                 <li key={row.key} data-testid="window-row" className="flex flex-wrap items-center gap-2">
                   <Input aria-label={`Nome da janela ${index + 1}`} className="w-36" maxLength={40} value={row.name} onChange={(event) => changeRow(index, 'name', event.currentTarget.value)} />
-                  <Input aria-label={`Início da janela ${index + 1}`} className="w-24 font-mono" placeholder="HH:MM" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" value={row.startsAt} onChange={(event) => changeRow(index, 'startsAt', event.currentTarget.value)} />
+                  <Input aria-label={`Início da janela ${index + 1}`} className="w-24 font-mono" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" value={row.startsAt} onChange={(event) => changeRow(index, 'startsAt', event.currentTarget.value)} />
                   <span className="text-sm text-subtle">até</span>
-                  <Input aria-label={`Fim da janela ${index + 1}`} className="w-24 font-mono" placeholder="HH:MM" pattern="(([01][0-9]|2[0-3]):[0-5][0-9]|24:00)" value={row.endsAt} onChange={(event) => changeRow(index, 'endsAt', event.currentTarget.value)} />
+                  <Input aria-label={`Fim da janela ${index + 1}`} className="w-24 font-mono" pattern="(([01][0-9]|2[0-3]):[0-5][0-9]|24:00)" value={row.endsAt} onChange={(event) => changeRow(index, 'endsAt', event.currentTarget.value)} />
                   <Button
                     type="button"
                     size="sm"

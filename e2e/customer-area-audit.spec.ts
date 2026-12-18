@@ -142,6 +142,7 @@ test.describe('phone viewport', () => {
     await page.getByLabel('Produto').selectOption({ label: product.name });
     await page.getByLabel('Quantidade total (mg)').fill('10');
     await page.getByLabel('Precisa reconstituir').uncheck();
+    await page.getByLabel('Protocolo').selectOption('ad-hoc');
     await page.getByRole('button', { name: 'Salvar item' }).click();
     await expect(page.getByRole('status')).toHaveText('Item adicionado ao estoque.');
     const row = page.getByTestId('inventory-row').filter({ hasText: product.name });
@@ -169,6 +170,7 @@ test.describe('phone viewport', () => {
 
     await page.goto('/progresso');
     await expect(page.getByLabel('Membro')).not.toHaveValue('');
+    await page.getByLabel('Dia').fill(new Date().toLocaleDateString('en-CA'));
     await page.getByLabel('Peso (kg)').fill('70');
     await page.getByRole('button', { name: 'Salvar peso' }).click();
     await expect(page.getByRole('status')).toHaveText('Peso salvo.');

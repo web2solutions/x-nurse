@@ -20,6 +20,8 @@ const addLiquid = async (
   await page.getByLabel('Lote').fill(batch);
   if (protocolName) {
     await page.getByLabel('Protocolo').selectOption({ label: protocolName });
+  } else {
+    await page.getByLabel('Protocolo').selectOption('ad-hoc');
   }
   await page.getByRole('button', { name: 'Salvar item' }).click();
 };

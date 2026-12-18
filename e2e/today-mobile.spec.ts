@@ -39,6 +39,7 @@ test('the Today screen has no horizontal scroll on a phone, empty and with a dos
   await page.getByLabel('Quantidade total (mg)').fill('10');
   await page.getByLabel('Precisa reconstituir').uncheck();
   await page.getByLabel('Lote').fill('M-1');
+  await page.getByLabel('Protocolo').selectOption('ad-hoc');
   await page.getByRole('button', { name: 'Salvar item' }).click();
   await expect(page.getByRole('status')).toHaveText('Item adicionado ao estoque.');
   const item = page.getByTestId('inventory-row').filter({ hasText: product.name });

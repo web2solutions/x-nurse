@@ -2,7 +2,7 @@ import {
   useDeferredValue, useState, type KeyboardEvent, type ReactNode,
 } from 'react';
 import {
-  Ban, ChevronLeft, Pencil, Plus, Search, Star, Trash2,
+  Ban, ChevronLeft, Pencil, Pill, Plus, Search, Star, Trash2,
 } from 'lucide-react';
 import type { FoodShelfView, ShelfFood } from '@x-nurse/contracts';
 import {
@@ -13,6 +13,7 @@ import { formatNumber } from '../../format';
 import {
   finePointer, keyOf, nutrientIn, photoOf, portionOf, refOf,
 } from './amounts';
+import { noFood } from './copy';
 import { FoodThumb } from './food-thumb';
 import { useFoodSearch, type Run } from './use-nutrition';
 
@@ -126,7 +127,9 @@ export function CategoryGrid({ onChoose, wide = false }: {
               onClick={() => onChoose(name)}
               className="relative flex h-20 w-full items-end overflow-hidden rounded-lg border border-border bg-elevated p-2 text-left text-sm font-medium hover:border-primary"
             >
-              {photo === null ? null : (
+              {photo === null ? (
+                <Pill className="absolute right-3 top-3 size-7 text-muted" aria-hidden />
+              ) : (
                 <>
                   <img src={photo} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
                   <span className="absolute inset-0 bg-linear-to-t from-background to-background/20" aria-hidden />
@@ -303,7 +306,7 @@ export function Picker({
           ) : null}
           {search.isSuccess && results.length === 0 ? (
             <div data-testid="nutrition-food-search-empty" className="space-y-3 p-4 text-center text-sm text-muted">
-              <p>{`Nenhum alimento encontrado para “${query}”. Cadastre pelo rótulo e use quando quiser.`}</p>
+              <p>{noFood(query, category)}</p>
               {onOwnFood ? <Button variant="outline" size="sm" onClick={() => onOwnFood(null)}>Criar meu alimento</Button> : null}
             </div>
           ) : null}

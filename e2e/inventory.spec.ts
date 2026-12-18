@@ -20,6 +20,7 @@ test('AC-008.1 AC-020.1 AC-046.1 AC-009.1 a vial is reconstituted, used, and arc
   await page.getByLabel('Produto').selectOption({ label: product.name });
   await page.getByLabel('Quantidade total (mg)').fill('10');
   await page.getByLabel('Lote').fill('L-42');
+  await page.getByLabel('Protocolo').selectOption('ad-hoc');
   await page.getByRole('button', { name: 'Salvar item' }).click();
   await expect(page.getByRole('status')).toHaveText('Item adicionado ao estoque.');
 
@@ -74,6 +75,7 @@ test('AC-007.1 a liquid item is concentration times volume and opens without rec
   await page.getByLabel('Forma').selectOption('liquid');
   await page.getByLabel('Concentração (mg/ml)').fill('2,5');
   await page.getByLabel('Volume (ml)').fill('4');
+  await page.getByLabel('Protocolo').selectOption('ad-hoc');
   await page.getByRole('button', { name: 'Salvar item' }).click();
 
   const row = page.getByTestId('inventory-row').filter({ hasText: product.name });
@@ -98,6 +100,7 @@ test('AC-009.2 an item is edited, duplicated on confirmation only, and discarded
   await page.getByRole('button', { name: 'Adicionar item' }).click();
   await page.getByLabel('Produto').selectOption({ label: product.name });
   await page.getByLabel('Quantidade total (mg)').fill('10');
+  await page.getByLabel('Protocolo').selectOption('ad-hoc');
   await page.getByRole('button', { name: 'Salvar item' }).click();
   await expect(page.getByRole('status')).toHaveText('Item adicionado ao estoque.');
   const rows = page.getByTestId('inventory-row');
@@ -118,6 +121,7 @@ test('AC-009.2 an item is edited, duplicated on confirmation only, and discarded
   await expect(draft.getByRole('heading', { name: 'Duplicar item' })).toBeVisible();
   await expect(draft.getByLabel('Quantidade total (mg)')).toHaveValue('10');
   await expect(draft.getByLabel('Lote')).toHaveValue('L-7');
+  await draft.getByLabel('Protocolo').selectOption('ad-hoc');
   await draft.getByRole('button', { name: 'Salvar item' }).click();
   await expect(page.getByRole('alert')).toHaveText('Já existe um protocolo aberto para este produto. Escolha-o para ligar o item.');
   await draft.getByRole('button', { name: 'Cancelar' }).click();
