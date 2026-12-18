@@ -30,7 +30,7 @@ A signed-in member needs routines, sessions, and history for weight training, pl
 
 - Filling the next session's set inputs from a suggestion, or writing a load the member's history does not support.
 - Importing another person's logged session or a social post as a program.
-- Video or images, until the owner supplies media this product has the right to ship.
+- Video, and photographs of people. Original drawings made for this product are allowed (amended by spec 016 on 2026-12-18).
 - The member publishing a routine back into the shared catalog.
 - Reading a member's session from the backoffice.
 - The development-time pipeline. It stays outside this repository. This spec covers the change set the product applies.
@@ -234,3 +234,4 @@ The load step starts at 2.5 kg so the suggestion written on completion has one d
 | 2026-12-12 | XNU-164: the owner requested activation of the training footer links. FR-015 and AC-015.1 through AC-015.4 add real public catalogs while preserving launch, indexing, sitemap, and privacy controls. | Eduardo Almeida |
 | 2026-12-12 | XNU-164: T-030 through T-032 and T-118 pass. Real Postgres browser proofs cover navigation, detail access, retirement, launch, sitemap, privacy, empty states, and mobile/desktop overflow; status returns to Done. | Eduardo Almeida |
 | 2026-12-16 | XNU-179: FR-015 lets the two catalogs return the main muscle, the equipment, and the number of days and sets, which the illustrated lists of 005/FR-029 draw. The muscle and the equipment are in the plan the owner approved on 2026-12-16; the days and sets follow the approved bar of plates. | Claude Code for Eduardo Almeida |
+| 2026-12-18 | Spec 016 amends this spec: original exercise drawings are allowed, and programs gain goal, level, days per week, and equipment. | Eduardo Almeida |
