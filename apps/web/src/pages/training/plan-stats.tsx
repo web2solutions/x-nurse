@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router';
 import {
-  Activity, Archive, CalendarCheck, Dumbbell, Scale, Trophy,
+  Activity, Archive, CalendarCheck, Dumbbell, PenLine, Scale, Trophy,
 } from 'lucide-react';
 import {
   Badge, Button, Card, PageHeader, buttonVariants,
@@ -19,7 +19,7 @@ import {
   LoadFailed,
 } from './kit';
 import {
-  SwitchDialog, adherenceOf, stretchText, usePlanRefresh, usePlans,
+  ArchiveDialog, SwitchDialog, adherenceOf, stretchText, usePlanRefresh, usePlans,
 } from './plans';
 
 const tons = (value: number): string => (value >= 1000 ? `${(value / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} t` : kg(value));
@@ -51,9 +51,13 @@ export function TrainingPlanStatsPage() {
       await refresh();
     },
   });
+  const [archiving, setArchiving] = useState(false);
   const archive = useMutation({
     mutationFn: () => api.archiveTrainerPlan(token, id),
-    onSuccess: refresh,
+    onSuccess: async () => {
+      setArchiving(false);
+      await refresh();
+    },
   });
   const view = stats.data;
   const active = plans.data?.find((plan) => plan.active) ?? null;
@@ -82,16 +86,19 @@ export function TrainingPlanStatsPage() {
             {plan.active ? (
               <Link to="/treinos/plano" className={buttonVariants({ size: 'sm' })}>Abrir o plano</Link>
             ) : (
-              <Button size="sm" data-testid="stats-activate" disabled={activate.isPending} onClick={() => setSwitching(true)}>Usar este plano</Button>
+              <Button size="sm" data-testid="stats-activate" disabled={activate.isPending} onClick={() => (active ? setSwitching(true) : activate.mutate())}>Usar este plano</Button>
             )}
+            <Link to={`/treinos/rotinas/${plan.id}`} data-testid="stats-edit" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
+              <PenLine /> Editar
+            </Link>
             {plan.archivedAt ? null : (
-              <Button size="sm" variant="ghost" data-testid="stats-archive" disabled={archive.isPending} onClick={() => archive.mutate()}>
+              <Button size="sm" variant="ghost" data-testid="stats-archive" disabled={archive.isPending} onClick={() => setArchiving(true)}>
                 <Archive /> Arquivar
               </Button>
             )}
           </span>
         </Card>
-        {archive.isError ? <p role="alert" className="text-sm text-danger">Não foi possível arquivar. Tente de novo.</p> : null}
+        {activate.isError && !switching ? <p role="alert" className="text-sm text-danger">Não foi possível usar este plano. Tente de novo.</p> : null}
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Tile testId="stats-sessions" icon={<CalendarCheck />} label="treinos feitos de planejados" value={`${plan.sessionsDone} de ${plan.sessionsPlanned}`} />
           <Tile testId="stats-adherence" icon={<Activity />} label="adesão ao plano" value={adherence === null ? '—' : `${adherence}%`} />
@@ -212,6 +219,13 @@ export function TrainingPlanStatsPage() {
       </nav>
       <PageHeader title={view?.plan.title ?? 'Plano'} description="Estatísticas do período em que o plano esteve ativo." />
       {body()}
+      <ArchiveDialog
+        plan={archiving && view ? view.plan : null}
+        onClose={() => { setArchiving(false); archive.reset(); }}
+        onConfirm={() => archive.mutate()}
+        busy={archive.isPending}
+        failed={archive.isError}
+      />
       <SwitchDialog
         open={switching}
         onClose={() => { setSwitching(false); activate.reset(); }}

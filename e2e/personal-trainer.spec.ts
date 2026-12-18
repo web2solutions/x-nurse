@@ -371,8 +371,13 @@ test(
       week.sessions === 0 && week.weekStart < body.period.to
     ));
     expect(gaps.length).toBeGreaterThanOrEqual(1);
-    expect(body.means.sessions).toBe(plan.answers.daysPerWeek);
-    await expect(page.getByTestId('mean-sessions')).toContainText(String(plan.answers.daysPerWeek));
+    // The seed trains an earlier plan, then the active one (016/FR-020), so the mean leaves the
+    // gap out and averages the trained weeks of both.
+    const trained = body.weeks.filter((week) => week.sessions > 0);
+    const mean = trained.reduce((sum, week) => sum + week.sessions, 0) / trained.length;
+    expect(body.means.sessions).toBeCloseTo(mean, 1);
+    await expect(page.getByTestId('mean-sessions'))
+      .toContainText(body.means.sessions!.toLocaleString('pt-BR', { maximumFractionDigits: 1 }));
     const sessions = page.getByTestId('sessions-chart');
     await sessions.getByText('Ver em tabela').click();
     await expect(sessions.locator('tbody')).toContainText('sem treino');

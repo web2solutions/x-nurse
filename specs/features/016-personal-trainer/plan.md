@@ -74,6 +74,13 @@
 | FR-017 | TrainingAnalysis.facts, Performance tab | unit; e2e AC-017.1 |
 | FR-018 | settings chips and steppers; history and social kept | e2e AC-018.1; body-weight and sessions suites |
 | FR-019 | TrainerDemo in the usage demo | seed test; e2e AC-019.1 |
+| FR-020 | routines.origin and archived_at, routine_activations, Meus planos, program page, SwitchDialog | adapter and application tests; e2e AC-020.1, AC-020.2 |
+| FR-021 | PersonalTrainer.planStats, plan statistics page | application test; e2e AC-021.1 |
+| FR-022 | routines.weekdays, TrainingWeek.week with since, Today hero and week, weekday chips | domain and application tests; e2e AC-022.1, AC-022.2 |
+| FR-023 | four complete programs in data/demo-programs.json, UsageDemo.programGaps, importer empty-day rule | seed test; e2e AC-023.1 |
+| FR-024 | measureOf and the record union in TrainingAnalysis, recordText | domain and application tests; e2e AC-024.1 |
+| FR-025 | links on week days, records, streak, count, and program cards; hash scroll | e2e AC-025.1 |
+| FR-026 | Agenda confirmations, errors inside dialogs, retry, busy state | e2e AC-026.1, AC-026.2 |
 | NFR-001 | named controls, chart tables | e2e training-a11y over every new screen |
 | NFR-002 | reduced motion in the figure | e2e AC-002.2 |
 | NFR-003 | withAccount RLS stores | e2e NFR-003; route test isolation |
@@ -87,6 +94,11 @@
 load, steps, tips, mistakes, and alternatives. `routines` gains goal, days_per_week,
 session_minutes, equipment, level, and replaced_at; one active plan per account is enforced by
 a partial unique index. Sessions and sets are unchanged.
+
+The second round (FR-020 to FR-022) adds `routines.origin` (wizard, team, own), `weekdays
+smallint[]`, and `archived_at`, and the table `routine_activations` (routine, started_at,
+ended_at) with at most one open row per account. Plan statistics and the week read the
+activation stretches.
 
 ## 5. Interfaces and contracts
 
@@ -111,6 +123,16 @@ cached on the client.
 | An operator confirms a muscle outside the vocabulary on a catalog row | The trainer catalog leaves that row out instead of failing; adapter test. |
 | A missed week drawn as zero would bias reading | Weeks without sessions render as "sem treino" and are left out of means; e2e AC-016.1. |
 | Exercises without WebGL show nothing | The PropArt body poster is the fallback. |
+| Two plans active at once after a race | A partial unique index allows one open activation per account; the switch ends the open row and opens the new one in one transaction; migration test. |
+| Switching plans mid-week counts the old plan's days as missed | Each plan's planned days come from its own activation stretches, and the week starts at the open activation (`since`); application test. |
+| A seeded session before the plan began reads as missed | `TrainingWeek.week` never marks a day before `since` as missed; domain test. |
+| A body-weight lift shows a fake 1RM | Body-weight, band, and assisted lifts are measured in repetitions on the server and the screen; e2e AC-024.1. |
+| A team program ships with a short day or an exercise outside the catalog | The seed stops before publishing (`UsageDemo.programGaps`); the importer refuses an empty day. Operator imports keep 007/AC-010.5. |
+| Using the same team program twice piles up copies | The program page reactivates the existing copy with the same title; e2e AC-020.1. |
+| Archiving deletes history | Archive only sets `archived_at`; sessions and statistics stay, and the plan can return; e2e AC-021.1. |
+| Agenda delete or complete by a stray tap | Both ask in a confirmation dialog; delete says it cannot be undone; e2e AC-026.2. |
+| A failed Agenda load looks like an empty agenda | The load error shows with "Tentar de novo" and the empty state stays hidden. |
+| Agenda week calendar view is out of this round | Tracked as a Linear issue; the list view keeps every action. |
 
 ## 8. Decisions
 

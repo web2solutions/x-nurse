@@ -56,6 +56,38 @@ export const adherenceOf = (plan: Pick<PlanSummaryView, 'sessionsDone' | 'sessio
  * Asks before a plan takes the place of the active one (016/FR-020, AC-020.1). The old plan keeps
  * its sessions and statistics and can come back with one tap.
  */
+/** Asks before a plan moves to Arquivados (016/FR-020); its sessions and statistics stay. */
+export function ArchiveDialog({
+  plan, onClose, onConfirm, busy, failed,
+}: {
+  plan: Pick<PlanSummaryView, 'title' | 'active'> | null;
+  onClose: () => void;
+  onConfirm: () => void;
+  busy: boolean;
+  failed: boolean;
+}) {
+  return (
+    <Dialog
+      open={plan !== null}
+      onClose={onClose}
+      title={`Arquivar “${plan?.title ?? ''}”?`}
+      description={plan?.active
+        ? 'Ele deixa de ser o plano ativo e vai para Arquivados. Os treinos e as estatísticas ficam guardados, e ele pode voltar quando você quiser.'
+        : 'Ele vai para Arquivados. Os treinos e as estatísticas ficam guardados, e ele pode voltar quando você quiser.'}
+      footer={(
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button variant="outline" onClick={onClose} disabled={busy}>Cancelar</Button>
+          <Button onClick={onConfirm} disabled={busy} data-testid="confirm-archive">
+            <Archive /> Arquivar
+          </Button>
+        </div>
+      )}
+    >
+      {failed ? <p role="alert" className="text-sm text-danger">Não foi possível arquivar. Tente de novo.</p> : null}
+    </Dialog>
+  );
+}
+
 export function SwitchDialog({
   open, onClose, onConfirm, busy, failed, target, current,
 }: {
@@ -136,6 +168,9 @@ function PlanCard({
         ) : (
           <Button size="sm" disabled={busy} data-testid={`plan-activate-${plan.id}`} onClick={onActivate}>Usar este plano</Button>
         )}
+        <Link to={`/treinos/rotinas/${plan.id}`} data-testid={`plan-edit-${plan.id}`} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
+          <PenLine /> Editar
+        </Link>
         {plan.archivedAt ? null : (
           <Button variant="ghost" size="sm" disabled={busy} data-testid={`plan-archive-${plan.id}`} onClick={onArchive}>
             <Archive /> Arquivar
@@ -182,7 +217,7 @@ export function TrainingPlansPage() {
           <PlanCard
             plan={plan}
             busy={busy}
-            onActivate={() => setSwitching(plan)}
+            onActivate={() => (active ? setSwitching(plan) : activate.mutate(plan.id))}
             onArchive={() => setArchiving(plan)}
           />
         </li>
@@ -205,6 +240,7 @@ export function TrainingPlansPage() {
     }
     return (
       <div className="space-y-8">
+        {activate.isError && !switching ? <p role="alert" className="text-sm text-danger">Não foi possível usar este plano. Tente de novo.</p> : null}
         <section aria-labelledby="active-title" className="space-y-3">
           <h2 id="active-title" className="text-lg font-semibold">Plano ativo</h2>
           {active ? grid([active], 'plans-active') : (
@@ -247,24 +283,13 @@ export function TrainingPlansPage() {
         target={switching?.title ?? ''}
         current={active && active.id !== switching?.id ? active.title : null}
       />
-      <Dialog
-        open={archiving !== null}
-        onClose={() => setArchiving(null)}
-        title={`Arquivar “${archiving?.title ?? ''}”?`}
-        description={archiving?.active
-          ? 'Ele deixa de ser o plano ativo e vai para Arquivados. Os treinos e as estatísticas ficam guardados, e ele pode voltar quando você quiser.'
-          : 'Ele vai para Arquivados. Os treinos e as estatísticas ficam guardados, e ele pode voltar quando você quiser.'}
-        footer={(
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button variant="outline" onClick={() => setArchiving(null)} disabled={archive.isPending}>Cancelar</Button>
-            <Button onClick={() => { if (archiving) archive.mutate(archiving.id); }} disabled={archive.isPending} data-testid="confirm-archive">
-              <Archive /> Arquivar
-            </Button>
-          </div>
-        )}
-      >
-        {null}
-      </Dialog>
+      <ArchiveDialog
+        plan={archiving}
+        onClose={() => { setArchiving(null); archive.reset(); }}
+        onConfirm={() => { if (archiving) archive.mutate(archiving.id); }}
+        busy={archive.isPending}
+        failed={archive.isError}
+      />
     </div>
   );
 }

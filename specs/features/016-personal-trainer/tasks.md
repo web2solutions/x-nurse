@@ -20,6 +20,13 @@
 | T-010 | Evolution and performance | FR-015–FR-017, NFR-001 | T-006 | e2e AC-015.1–AC-017.1; training-a11y |
 | T-011 | Routine editor and settings by taps | FR-009, FR-018 | T-007 | e2e AC-018.1; routine-labels, programs, body-weight suites |
 | T-012 | Seed: plans and twelve weeks | FR-019 | T-005 | usage-demo test; e2e AC-019.1 |
+| T-013 | Plans: origin, activations, archive, switch, Meus planos, program page | FR-020 | T-005 | adapter and application tests; e2e AC-020.1, AC-020.2 |
+| T-014 | Plan statistics page | FR-021 | T-013 | application test; e2e AC-021.1 |
+| T-015 | Real week and weekdays | FR-022 | T-013 | domain test; e2e AC-022.1, AC-022.2 |
+| T-016 | Complete team programs and seed check | FR-023 | — | seed test; e2e AC-023.1 |
+| T-017 | Records in repetitions for body weight | FR-024 | T-004 | domain test; e2e AC-024.1 |
+| T-018 | Navigable widgets | FR-025 | T-013 | e2e AC-025.1 |
+| T-019 | Agenda actions and Treinos sweep | FR-026 | — | e2e AC-026.1, AC-026.2; audit.md |
 
 ## Progress
 
@@ -35,9 +42,16 @@
 - [x] T-010
 - [x] T-011
 - [x] T-012
+- [ ] T-013
+- [ ] T-014
+- [ ] T-015
+- [ ] T-016
+- [ ] T-017
+- [ ] T-018
+- [ ] T-019
 
 ## Done when
 
 - [x] Every `FR`/`NFR` in the spec is covered by at least one task
-- [x] Every acceptance criterion has a passing automated test
+- [ ] Every acceptance criterion has a passing automated test
 - [ ] Spec status set to `Done` and `specs/README.md` index updated

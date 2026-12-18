@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test';
 import {
   api, bearer, changeSetFile, createOperator, db, importPrograms, memberToken, newEmail,
-  openDraft, openTraining, resetAttempts, seedProgram, signInMemberUi, signInOperatorUi,
+  openDraft, openNewRoutine, openTraining, resetAttempts, seedProgram, signInMemberUi,
+  signInOperatorUi,
   signUpMember, site, withLaunchState,
 } from './training-support';
 
@@ -59,8 +60,12 @@ test('AC-001.1 an imported program shows in the catalog with its structure; the 
     await signInMemberUi(page, email);
     await openTraining(page);
     await expect(page.getByTestId(`program-${programId}`)).toContainText('Força total E2E');
-    await expect(page.getByTestId(`program-${programId}`)).toContainText('Dia A');
-    await expect(page.getByTestId(`program-${programId}`)).toContainText('Dia B');
+    await expect(page.getByTestId(`program-${programId}`)).toContainText('2 dias');
+    // 016/FR-023: the program page shows every day the program promises.
+    await page.getByTestId(`program-${programId}`).click();
+    await expect(page.getByTestId('program-day-Dia A')).toBeVisible();
+    await expect(page.getByTestId('program-day-Dia B')).toBeVisible();
+    await openTraining(page);
 
     // The public page shows the structure and never the source key (007/FR-009).
     await withLaunchState(false, async () => {
@@ -156,9 +161,11 @@ test('AC-002.1 starting a published program copies days and lines with no link b
   await signUpMember(request, email);
   await signInMemberUi(page, email);
   await openTraining(page);
-  await page.getByTestId(`start-program-${programId}`).click();
-  await expect(page).toHaveURL(/\/treinos\/rotinas\//u);
-  await expect(page.getByTestId('routine-title-Cópia destacada')).toHaveAttribute('aria-pressed', 'true');
+  // 016/FR-020: with no plan yet, using a program makes its copy the active plan at once.
+  await page.getByTestId(`program-${programId}`).click();
+  await page.getByTestId('use-program').click();
+  await expect(page).toHaveURL(/\/treinos\/plano$/u);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cópia destacada');
 
   const token = await memberToken(request, email);
   const routines = await request.get(`${api}/v1/app/training/routines`, { headers: bearer(token) });
@@ -215,8 +222,7 @@ test('AC-002.3 a routine built without a program is saved with the chosen days',
   await signUpMember(request, email);
   await signInMemberUi(page, email);
   await openTraining(page);
-  await page.getByTestId('new-routine').click();
-  await expect(page).toHaveURL(/\/treinos\/rotinas\/nova$/u);
+  await openNewRoutine(page);
 
   // 016/FR-009, FR-013: title by chip, exercises from the catalog picker, numbers by steppers.
   await page.getByTestId('routine-title-Rotina de hipertrofia').click();
@@ -238,7 +244,7 @@ test('AC-002.3 a routine built without a program is saved with the chosen days',
   await second.getByTestId('line-1-0-sets-up').click();
   await second.getByTestId('line-1-0-sets-up').click();
   await page.getByTestId('save-routine').click();
-  await expect(page).toHaveURL(/\/treinos$/u);
+  await expect(page).toHaveURL(/\/treinos\/planos$/u);
 
   const token = await memberToken(request, email);
   const routines = await request.get(`${api}/v1/app/training/routines`, { headers: bearer(token) });
@@ -272,8 +278,7 @@ test('a new routine opens with a labeled day, no typed field, and cannot save em
   await signUpMember(request, email);
   await signInMemberUi(page, email);
   await openTraining(page);
-  await page.getByTestId('new-routine').click();
-  await expect(page).toHaveURL(/\/treinos\/rotinas\/nova$/u);
+  await openNewRoutine(page);
 
   await expect(page.getByTestId('day-0-label')).toHaveText('Dia A');
   await expect(page.getByTestId('day-0-line-0')).toHaveCount(0);

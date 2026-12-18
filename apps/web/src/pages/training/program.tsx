@@ -76,12 +76,13 @@ export function TrainingProgramPage() {
             {isActive ? (
               <Badge variant="success">Seu plano ativo</Badge>
             ) : (
-              <Button size="lg" data-testid="use-program" disabled={use.isPending || plans.isPending} onClick={() => setConfirming(true)}>
+              <Button size="lg" data-testid="use-program" disabled={use.isPending || plans.isPending} onClick={() => (active ? setConfirming(true) : use.mutate())}>
                 <Play /> Usar este plano
               </Button>
             )}
           </span>
         </Card>
+        {use.isError && !confirming ? <p role="alert" className="text-sm text-danger">Não foi possível usar este plano. Tente de novo.</p> : null}
         {earlier && !isActive ? (
           <p className="text-sm text-muted" data-testid="program-used-before">
             Você já usou este programa. Ao usar de novo, ele volta com o seu histórico.

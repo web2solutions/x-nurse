@@ -43,7 +43,6 @@ The owner asked on 2026-12-18 for a complete personal trainer app, without forms
 
 | Role | Description | What they need here |
 | --- | --- | --- |
-| 2026-12-18 | FR-020 to FR-026 and their criteria after the owner's review of the first build: plans with history and statistics, a real week, complete team programs, honest records, navigable widgets, and every control working in Treinos and Agenda. | Eduardo Almeida |
 | Member | Signed-in customer | Get a plan, train it, see progress |
 | Group owner | Owner of the member's group | Unchanged from spec 007: sees shared sessions only when sharing is on |
 | Operator | Backoffice staff | Unchanged catalog editor; the new catalog fields are read-only there |
@@ -95,7 +94,7 @@ The owner asked on 2026-12-18 for a complete personal trainer app, without forms
 | FR-020 | Every routine is a plan with an origin: wizard, team program, or own. "Meus planos" lists the active plan and the earlier ones. The member activates, archives, or reactivates a plan with one tap; a team program is copied into a plan of the member's own, which the member may edit. One plan is active per account; activating one ends the other, and its history stays. | Must |
 | FR-021 | Each plan, active or earlier, has its own statistics over the time it was active: sessions done against planned, adherence per week, work sets per muscle, tonnage per week, records set, and the estimated 1RM of each of its exercises. Each chart has an equivalent table. | Must |
 | FR-022 | A plan has training weekdays, chosen by tapping. The default follows the days per week: 2 = Mon/Thu, 3 = Mon/Wed/Fri, 4 = Mon/Tue/Thu/Fri, 5 = Mon-Fri, 6 = Mon-Sat. The week on Today marks today and, for each day, done, planned, missed, or rest, in the member's time zone. The hero names today's workout, or says today is a rest day and names the next planned day. | Must |
-| FR-023 | A published team program has as many days as it promises and 5 to 8 catalog exercises per day, each with sets, a rep range, and rest. Publishing refuses a program with an empty day or an exercise outside the catalog. | Must |
+| FR-023 | A published team program has as many days as it promises and 5 to 8 catalog exercises per day, each with sets, a rep range, and rest. The importer refuses a program with an empty day (007/FR-010). The seed checks its team programs before it publishes them and stops on a short day or an exercise outside the catalog. The importer keeps 007/AC-010.5, where a new name joins the library, so an operator import is not blocked by a name the catalog lacks. | Must |
 | FR-024 | Records are honest: an estimated 1RM only for exercises loaded with external weight. Body-weight exercises record their best reps; assisted exercises never yield a 1RM. | Must |
 | FR-025 | Every summary widget opens its detail: a weekday opens that day's session or history, a record opens the exercise sheet at the member's history, the streak opens consistency in Evolução, the "x of y" count opens the plan, and a program card opens the program with all its days. | Must |
 | FR-026 | Every control in Treinos and Agenda does what its label says, against the real API: no control without an effect, and a failed request shows an error with a retry. In Agenda: new protocol, edit, pause, resume, complete, delete (with confirmation), and reuse. | Must |
@@ -127,7 +126,7 @@ The owner asked on 2026-12-18 for a complete personal trainer app, without forms
 - **AC-021.1:** Given an archived plan with seeded sessions, when the member opens its statistics, then sessions done, planned, adherence, and tonnage equal the values computed from its logged sessions.
 - **AC-022.1:** Given a Mon/Wed/Fri plan and a clock on Friday with Monday done and Wednesday not, then the week shows Monday done, Wednesday missed, Friday as today and planned, and the hero names Friday's workout.
 - **AC-022.2:** Given the same plan on a Saturday, then the hero says today is a rest day and names Monday's workout.
-- **AC-023.1:** Given the seeded team programs, when the member opens one, then every day it promises is listed with 5 to 8 exercises; publishing a program with an empty day is refused.
+- **AC-023.1:** Given the seeded team programs, when the member opens one, then every day it promises is listed with 5 to 8 exercises. An import with an empty day is refused, and the seed check names a short day and an exercise outside the catalog.
 - **AC-024.1:** Given body-weight pull-ups logged with reps, when records show, then the record reads in reps and carries no estimated 1RM.
 - **AC-025.1:** Given Today, when the member taps a weekday, a record, the streak, and the count, then each opens its detail.
 - **AC-026.1:** Given the click-through audit of every Treinos and Agenda screen, then no control lacks an effect and no request fails.
@@ -182,6 +181,8 @@ None. The owner's answers of 2026-12-18 close them:
 
 | Date | Change | By |
 | --- | --- | --- |
+| 2026-12-18 | FR-023 keeps 007/AC-010.5: the catalog check runs on the seed's programs before publishing, not on operator imports. | Eduardo Almeida |
+| 2026-12-18 | FR-020 to FR-026 and their criteria after the owner's review of the first build: plans with history and statistics, a real week, complete team programs, honest records, navigable widgets, and every control working in Treinos and Agenda. | Eduardo Almeida |
 | 2026-12-18 | FR-004 and FR-013 drop the typed search, per the owner's no-typed-fields rule; AC-003.1 and AC-018.1 name the catalog's barbell bench press and the tap controls. | Eduardo Almeida |
 | 2026-12-18 | Amends spec 007 AC-004.1 and AC-005.3: with FR-012 the load stepper starts at the history or target load. | Eduardo Almeida |
 | 2026-12-18 | Written and approved with the plan; amends spec 007 (images non-goal removed; goal, level, days, and equipment on programs). | Eduardo Almeida |

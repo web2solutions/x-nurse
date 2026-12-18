@@ -1,6 +1,7 @@
 import { expect, test, type Locator } from '@playwright/test';
 import {
-  api, bearer, db, memberToken, newEmail, openTraining, resetAttempts, signInMemberUi, signUpMember,
+  api, bearer, db, memberToken, newEmail, openNewRoutine, openTraining, resetAttempts,
+  signInMemberUi, signUpMember,
 } from './training-support';
 
 // XNU-106 (007/AC-002.1..AC-002.3, NFR-004; 016/FR-009, FR-013): every number of a routine line
@@ -41,7 +42,7 @@ test('routine line targets carry visible labels when creating and editing (XNU-1
   await signUpMember(request, email);
   await signInMemberUi(page, email);
   await openTraining(page);
-  await page.getByTestId('new-routine').click();
+  await openNewRoutine(page);
 
   await page.getByTestId('routine-title-Rotina de força').click();
   await expect(page.getByTestId('day-0-label')).toHaveText('Dia A');
@@ -58,7 +59,7 @@ test('routine line targets carry visible labels when creating and editing (XNU-1
   await tap(line, 'line-0-0-rest-down', 1);
   await expect(line.getByTestId('line-0-0-rest')).toHaveText('1:15');
   await page.getByTestId('save-routine').click();
-  await expect(page).toHaveURL(/\/treinos$/u);
+  await expect(page).toHaveURL(/\/treinos\/planos$/u);
 
   const token = await memberToken(request, email);
   const read = async () => {
@@ -83,13 +84,13 @@ test('routine line targets carry visible labels when creating and editing (XNU-1
 
   // On a phone the labels stay visible, and an edit is saved.
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.getByTestId(`routine-${created.id}`).click();
+  await page.getByTestId(`plan-edit-${created.id}`).click();
   const edited = page.getByTestId('day-0-line-0');
   await expectVisibleLabels(edited);
   await expect(edited.getByTestId('line-0-0-rest')).toHaveText('1:15');
   await tap(edited, 'line-0-0-rest-up', 3);
   await expect(edited.getByTestId('line-0-0-rest')).toHaveText('2:00');
   await page.getByTestId('save-routine').click();
-  await expect(page).toHaveURL(/\/treinos$/u);
+  await expect(page).toHaveURL(new RegExp(`/treinos/planos/${created.id}$`, 'u'));
   expect((await read()).days[0]!.lines[0]!.restSeconds).toBe(120);
 });

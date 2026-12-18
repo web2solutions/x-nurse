@@ -119,6 +119,14 @@ export async function openTraining(page: Page): Promise<void> {
   await expect(page).toHaveURL(/\/treinos$/u);
 }
 
+/** Opens the routine builder from Meus planos (016/FR-020), where every plan starts. */
+export async function openNewRoutine(page: Page): Promise<void> {
+  await page.getByRole('navigation', { name: 'Seções de treino' }).getByRole('link', { name: 'Meus planos' }).click();
+  await expect(page).toHaveURL(/\/treinos\/planos$/u);
+  await page.getByTestId('plans-own').click();
+  await expect(page).toHaveURL(/\/treinos\/rotinas\/nova$/u);
+}
+
 export async function accountId(client: Db, email: string): Promise<string> {
   const { rows } = await client.query<{ id: string }>('SELECT id FROM accounts WHERE email = $1', [email]);
   expect(rows).toHaveLength(1);
