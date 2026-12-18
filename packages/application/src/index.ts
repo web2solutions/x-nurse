@@ -100,7 +100,8 @@ export type {
 export { default as RoutineWindows } from './routine-windows';
 export type { WindowsResult } from './routine-windows';
 export type {
-  AdjustmentReason, AdjustmentRecord, AdjustmentWrite, BatchWrite, DecideOutcome, DoseCounts,
+  AdjustmentReason, AdjustmentRecord, AdjustmentWrite, BatchWrite, CombinedInjectionWrite,
+  DecideOutcome, DoseCounts,
   DoseDecision, DoseOrigin, DoseRecord, DoseState, Frequency,
   NewRoutineWindow, PlannedDose, ProtocolDetailPatch, ProtocolPatch, ProtocolRecord, ProtocolState,
   RoutineWindowRecord, RoutineWindowStore, ScheduleStore,
@@ -148,6 +149,7 @@ export type { LaunchSwitchPort, PublicFoodReader } from './show-public-food';
 export { default as BackofficeFoodEditor } from './backoffice-food-editor';
 export type {
   BackofficeFoodStore, EditorWriteResult, FoodEditorPorts, ProvenanceField, ProvenanceResult,
+  PublishedSource,
 } from './backoffice-food-editor';
 export { default as ImportFoodsFromFile } from './import-foods-from-file';
 export { default as InvalidSnapshotFile } from './invalid-snapshot-file';

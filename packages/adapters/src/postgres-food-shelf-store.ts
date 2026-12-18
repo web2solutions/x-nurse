@@ -31,6 +31,7 @@ type MeasureRow = {
   grams: string;
   source: string | null;
   page: number | null;
+  reference: string | null;
 };
 
 const ownFood = (row: OwnFoodRow): OwnFood => new OwnFood({
@@ -114,10 +115,11 @@ export default class PostgresFoodShelfStore implements FoodShelfStore {
   async measures(memberId: string): Promise<FoodMeasure[]> {
     const rows = await this.#query<MeasureRow>(
       memberId,
-      `SELECT id, food_id, own_food_id, label, grams, NULL AS source, NULL::integer AS page
+      `SELECT id, food_id, own_food_id, label, grams, NULL AS source, NULL::integer AS page,
+         NULL AS reference
        FROM member_measures WHERE account_id = :memberId
        UNION ALL
-       SELECT NULL, s.food_id, NULL, m.label, m.grams, m.source, m.page
+       SELECT NULL, s.food_id, NULL, m.label, m.grams, m.source, m.page, m.reference
        FROM published_measures m JOIN food_source_ids s ON s.source_id = m.source_id
        ORDER BY source NULLS FIRST, food_id, grams`,
     );
@@ -127,7 +129,11 @@ export default class PostgresFoodShelfStore implements FoodShelfStore {
       ownFoodId: row.own_food_id,
       label: row.label,
       grams: Number(row.grams),
-      source: row.source === null ? null : { name: row.source, page: Number(row.page) },
+      source: row.source === null ? null : {
+        name: row.source,
+        page: row.page === null ? null : Number(row.page),
+        reference: row.reference,
+      },
     }));
   }
 

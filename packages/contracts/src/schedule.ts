@@ -190,6 +190,10 @@ export const doseSchema = z.object({
   suggestedSite: injectionSiteSchema.nullable().default(null),
   /** The routine window the dose belongs to (FR-038); null keeps the end-of-day rule. */
   windowId: z.string().nullable().default(null),
+  /** The member of the dose's cycle (decision 0011); null on doses of the caller's own cycles. */
+  memberId: z.string().nullable().default(null),
+  /** The combined injection the confirmation belongs to (FR-039); null when not part of one. */
+  injectionGroupId: z.string().nullable().default(null),
 });
 
 /** `earlier` lists the doses assume mode closed in the last week (decision 0010). `windows`
@@ -251,6 +255,7 @@ export const schedulePaths = {
   reject: '/v1/app/doses/:id/reject',
   undo: '/v1/app/doses/:id/undo',
   batch: '/v1/app/doses/batch',
+  combinedInjection: '/v1/app/doses/combined-injection',
   windows: '/v1/app/windows',
   groupWindows: '/v1/app/group/windows',
   windowConfirm: '/v1/app/windows/:id/confirm',

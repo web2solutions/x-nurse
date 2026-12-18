@@ -120,6 +120,9 @@
   "packages/domain/src/catalog.ts": [
     "visibleCatalog"
   ],
+  "packages/domain/src/combined-injection.ts": [
+    "checkCombinedInjection"
+  ],
   "packages/domain/src/customer-auth.ts": [
     "registerEmail",
     "confirmEmail",

@@ -40,7 +40,8 @@ describe('Food (008/FR-001, T-001)', () => {
     nutrientKeys.forEach((key) => {
       expect(food.workingValue(key)).toBe(1);
     });
-    expect(nutrientKeys).toHaveLength(40);
+    // 40 of 008/FR-001 plus fiber (015/FR-004).
+    expect(nutrientKeys).toHaveLength(41);
     expect(aminoAcidKeys).toHaveLength(13);
     expect(vitaminKeys).toHaveLength(12);
     expect(mineralKeys).toHaveLength(10);

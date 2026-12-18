@@ -154,6 +154,48 @@ describe('FoodImporter (008/FR-011, T-019)', () => {
     expect(food?.snapshot.protein).toBe(3.3);
   });
 
+  it('015/AC-007.1: a published value wins over the snapshot, on a new food and on a later import', () => {
+    const published = new Map([['a', { vitaminA: 370, fiber: 1.3 }]]);
+    const first = FoodImporter.plan([row({
+      sourceId: 'a', nutrients: { calories: 15, vitaminA: 7405 },
+    })], [], published);
+    expect(first.upserts[0]?.working.vitaminA).toBe(370);
+    expect(first.upserts[0]?.working.fiber).toBe(1.3);
+    expect(first.upserts[0]?.snapshot.vitaminA).toBe(7405);
+    const second = FoodImporter.plan([row({
+      sourceId: 'a', nutrients: { calories: 15, vitaminA: 7405 },
+    })], [{ ...first.upserts[0]!, confirmedFields: [] }], published);
+    expect(second.upserts[0]?.working.vitaminA).toBe(370);
+    expect(second.upserts[0]?.working.fiber).toBe(1.3);
+  });
+
+  it('015/AC-007.1: a confirmed value wins over the published one', () => {
+    const first = FoodImporter.plan([row({ sourceId: 'a', nutrients: { calories: 15 } })], []);
+    const existing = [{
+      ...first.upserts[0]!,
+      confirmedFields: ['fiber'],
+      working: { calories: 15, fiber: 2 },
+    }];
+    const plan = FoodImporter.plan(
+      [row({ sourceId: 'a', nutrients: { calories: 15 } })],
+      existing,
+      new Map([['a', { fiber: 1.3, sodium: 28 }]]),
+    );
+    expect(plan.upserts[0]?.working.fiber).toBe(2);
+    expect(plan.upserts[0]?.working.sodium).toBe(28);
+  });
+
+  it('015/FR-003: a published value fills a gap left by a negative snapshot number', () => {
+    const plan = FoodImporter.plan(
+      [row({ sourceId: 'a', nutrients: { calories: 15, sodium: -1 } })],
+      [],
+      new Map([['a', { sodium: 28 }]]),
+    );
+    expect(plan.upserts[0]?.working.sodium).toBe(28);
+    expect(plan.upserts[0]?.gaps).toEqual([]);
+    expect(plan.report.negativeGaps).toHaveLength(1);
+  });
+
   it('a confirmed serving survives the next import', () => {
     const first = FoodImporter.plan([row({ sourceId: 'a' })], []);
     const existing = [{

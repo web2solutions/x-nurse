@@ -29,6 +29,7 @@ const refusals: Record<string, string> = {
   not_in_use: 'Abra o item antes de registrar o lote.',
   dose_invalid: 'Informe quantidades maiores que zero.',
   amount_over_remaining: 'O item não tem o suficiente para esta dose.',
+  not_combinable: 'Só é possível combinar doses do mesmo membro no mesmo horário.',
   unauthorized: 'Sua sessão terminou. Entre de novo.',
 };
 
@@ -37,6 +38,13 @@ const failure = (error: unknown) => refusals[error instanceof ApiFailure ? error
 const mg = (value: number) => `${value.toLocaleString('pt-BR', { maximumFractionDigits: 3 })} mg`;
 
 const shortDay = (day: string) => day.split('-').reverse().slice(0, 2).join('/');
+
+/** The grouping rule of 001/FR-039 as the screen applies it: same member, same day and time. */
+const sameShot = (a: Dose, b: Dose) => (
+  (a.memberId ?? '') === (b.memberId ?? '')
+  && a.dueOn === b.dueOn
+  && a.dueTime === b.dueTime
+);
 
 type Decide = (dose: Dose, action: 'confirm' | 'reject' | 'undo') => Promise<void>;
 
@@ -61,7 +69,7 @@ function DoseRow({
         {dose.dueTime}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="flex flex-wrap items-center gap-2 font-medium">{dose.name}<Badge variant={variant}>{label}</Badge></p>
+        <p className="flex flex-wrap items-center gap-2 font-medium">{dose.name}<Badge variant={variant}>{label}</Badge>{dose.state === 'taken' && dose.injectionGroupId ? <Badge variant="outline">Aplicação combinada</Badge> : null}</p>
         <p className="mt-0.5 font-mono text-xs text-muted tabular-nums">
           {mg(dose.doseMg)}{dose.note ? ` · ${dose.note}` : ''}
           {dose.state === 'pending' && dose.suggestedSite
@@ -113,6 +121,7 @@ export function TodayPage() {
   const [owner, setOwner] = useState(false);
   const [editing, setEditing] = useState<Dose | null>(null);
   const [confirming, setConfirming] = useState<Dose | null>(null);
+  const [withShot, setWithShot] = useState<string[]>([]);
   const [batching, setBatching] = useState(false);
   const [loggingUse, setLoggingUse] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -154,19 +163,31 @@ export function TodayPage() {
     }
   };
 
-  /** The confirmation with the injection site it used; null ignores the suggestion (001/FR-022). */
+  /**
+   * The confirmation with the injection site it used; null ignores the suggestion (001/FR-022).
+   * With other doses of the same member at the same time checked, the confirmation is one shot:
+   * one site, one note, one deduction per product (001/FR-039, AC-039.1).
+   */
   const confirmDose = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!confirming) {
       return;
     }
-    const { id } = confirming;
-    const siteId = String(new FormData(event.currentTarget).get('site') ?? '');
+    const data = new FormData(event.currentTarget);
+    const siteId = String(data.get('site') ?? '');
+    const site = siteId === '' ? null : siteId;
     setError(null);
     setNotice(null);
     try {
-      await api.decideDose(token, id, 'confirm', siteId === '' ? null : siteId);
+      if (withShot.length > 0) {
+        const note = String(data.get('note') ?? '').trim();
+        await api.confirmCombined(token, [confirming.id, ...withShot], site, note || null);
+        setNotice(`Aplicação combinada confirmada: ${withShot.length + 1} doses.`);
+      } else {
+        await api.decideDose(token, confirming.id, 'confirm', site);
+      }
       setConfirming(null);
+      setWithShot([]);
       await load();
     } catch (problem) {
       setError(failure(problem));
@@ -258,6 +279,10 @@ export function TodayPage() {
   const inUse = items.filter((item) => item.state === 'in_use');
 
   const list = doses ?? [];
+  /** Every other pending dose of the same member at the same time: combinable into one shot. */
+  const combinableWith = (dose: Dose) => list.filter(
+    (other) => other.id !== dose.id && other.state === 'pending' && sameShot(dose, other),
+  );
   const taken = list.filter((dose) => dose.state === 'taken').length;
   const next = list.find((dose) => dose.state === 'pending');
   const low = items.filter((item) => item.state === 'in_use' && item.totalMg > 0 && item.remainingMg / item.totalMg < 0.25);
@@ -336,8 +361,8 @@ export function TodayPage() {
                           when={`às ${dose.dueTime}`}
                           decide={decide}
                           confirm={
-                            dose.suggestedSite
-                              ? (row) => { setConfirming(row); setError(null); }
+                            dose.suggestedSite || combinableWith(dose).length > 0
+                              ? (row) => { setConfirming(row); setWithShot([]); setError(null); }
                               : undefined
                           }
                           edit={owner ? () => { setEditing(dose); setError(null); } : undefined}
@@ -416,7 +441,7 @@ export function TodayPage() {
         </CardContent>
       </Card>
 
-      <Dialog open={confirming !== null} onClose={() => setConfirming(null)} title="Confirmar dose" description="A rotação sugere um local para esta aplicação. Você pode seguir a sugestão, escolher outro local da sua rotação ou confirmar sem local.">
+      <Dialog open={confirming !== null} onClose={() => { setConfirming(null); setWithShot([]); }} title="Confirmar dose" description="A rotação sugere um local para esta aplicação. Você pode seguir a sugestão, escolher outro local da sua rotação ou confirmar sem local. Doses do mesmo membro no mesmo horário podem sair em uma aplicação só.">
         {confirming ? (
           <form key={confirming.id} onSubmit={confirmDose} className="space-y-4">
             <Field label="Local da aplicação" hint="Sem local confirma sem registrar onde foi.">{(id) => (
@@ -428,9 +453,38 @@ export function TodayPage() {
               </Select>
             )}
             </Field>
+            {combinableWith(confirming).length > 0 ? (
+              <fieldset data-testid="combine-shot" className="space-y-2 rounded-lg border border-border p-3">
+                <legend className="px-1 text-sm font-medium">Aplicar junto</legend>
+                <p className="text-xs text-subtle">Uma aplicação, um local, uma nota. Cada produto desconta a sua dose do próprio item.</p>
+                {combinableWith(confirming).map((other) => (
+                  <label key={other.id} className="flex items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      name="also"
+                      value={other.id}
+                      checked={withShot.includes(other.id)}
+                      onChange={(event) => {
+                        setWithShot(event.target.checked
+                          ? [...withShot, other.id]
+                          : withShot.filter((id) => id !== other.id));
+                      }}
+                      className="size-4"
+                    />
+                    {`${other.name} · ${mg(other.doseMg)}`}
+                  </label>
+                ))}
+              </fieldset>
+            ) : null}
+            {withShot.length > 0 ? (
+              <Field label="Nota da aplicação" hint="Opcional. Até 280 caracteres. Vale para a aplicação toda.">{(id) => (
+                <Input id={id} name="note" maxLength={280} />
+              )}
+              </Field>
+            ) : null}
             <div className="flex justify-end gap-2">
-              <Button type="button" variant="ghost" onClick={() => setConfirming(null)}>Cancelar</Button>
-              <Button type="submit">Confirmar dose</Button>
+              <Button type="button" variant="ghost" onClick={() => { setConfirming(null); setWithShot([]); }}>Cancelar</Button>
+              <Button type="submit">{withShot.length > 0 ? `Confirmar aplicação (${withShot.length + 1})` : 'Confirmar dose'}</Button>
             </div>
           </form>
         ) : null}

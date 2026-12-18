@@ -1,7 +1,8 @@
 /**
  * Shared food catalog row (008/FR-001, T-002). A nutrient outside the FR-001
  * allowlist is refused: the import stores each named nutrient and no invented one.
- * A zero stays zero and a null stays null (008/AC-001.2, AC-001.3).
+ * A zero stays zero and a null stays null (008/AC-001.2, AC-001.3). Fiber joined the
+ * allowlist with its published values (015/FR-004).
  */
 
 export const macroNutrientKeys = [
@@ -9,6 +10,7 @@ export const macroNutrientKeys = [
   'protein',
   'carbohydrate',
   'fat',
+  'fiber',
   'collagen',
 ] as const;
 
@@ -68,11 +70,8 @@ export type NutrientKey = (typeof nutrientKeys)[number];
 
 export type NutrientValues = Readonly<Partial<Record<NutrientKey, number | null>>>;
 
-/**
- * What a diary entry can carry: the catalog nutrients plus fiber, which only a label gives
- * (014/FR-012). The shared catalog has no fiber column (008/FR-001).
- */
-export type LoggedNutrientKey = NutrientKey | 'fiber';
+/** What a diary entry can carry: the catalog nutrients, fiber included (015/FR-004). */
+export type LoggedNutrientKey = NutrientKey;
 
 export type LoggedNutrientValues = Readonly<Partial<Record<LoggedNutrientKey, number | null>>>;
 

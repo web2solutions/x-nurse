@@ -35,6 +35,10 @@ function recordingStore(): RecordingStore {
       calls.push('existingFoods');
       return [];
     },
+    async publishedValues() {
+      calls.push('publishedValues');
+      return new Map([['a', { fiber: 2.8 }]]);
+    },
     async apply(plan: ImportPlan) {
       calls.push('apply');
       state.plan = plan;
@@ -121,8 +125,10 @@ describe('ImportFoodsFromFile (008/FR-018, T-033)', () => {
     expect(outcome.status).toBe('ok');
     expect(outcome.upserts).toBe(1);
     expect(outcome.report.collapsedTwins).toHaveLength(1);
-    expect(store.calls).toEqual(['existingFoods', 'apply']);
+    expect(store.calls).toEqual(['existingFoods', 'publishedValues', 'apply']);
     expect(store.applied()?.upserts[0]?.sourceIds).toEqual(['a', 'b']);
+    // 015/FR-007: the published value reaches the new food.
+    expect(store.applied()?.upserts[0]?.working.fiber).toBe(2.8);
   });
 
   it('AC-018.1: the whole module graph has no network client and no model SDK', () => {

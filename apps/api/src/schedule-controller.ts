@@ -1,12 +1,14 @@
 import { createHash } from 'node:crypto';
 import type {
-  DeskResult, DoseSchedule, IdempotencyDeps, InjectionSiteRefused, InjectionSites, ProtocolDesk,
-  ProtocolProposals, RoutineWindowRecord, RoutineWindows, ScheduleResult, WindowsResult,
+  DeskResult, DoseRecord, DoseSchedule, IdempotencyDeps, InjectionSiteRefused, InjectionSites,
+  ProtocolDesk, ProtocolProposals, RoutineWindowRecord, RoutineWindows, ScheduleResult,
+  WindowsResult,
 } from '@x-nurse/application';
 import { idempotencyHeader, runOnce } from '@x-nurse/application';
 import {
-  batchSchema, confirmDoseSchema, editDoseSchema, editProtocolDetailSchema, editProtocolSchema,
-  newProtocolSchema, proposeProtocolSchema, saveWindowsSchema,
+  batchSchema, confirmCombinedSchema, confirmDoseSchema, editDoseSchema,
+  editProtocolDetailSchema, editProtocolSchema, newProtocolSchema, proposeProtocolSchema,
+  saveWindowsSchema,
 } from '@x-nurse/contracts';
 import CustomerGate from './customer-gate';
 import type { ApiRequest, ApiResponse } from './router';
@@ -223,6 +225,36 @@ export default class ScheduleController {
     }, 'member');
   }
 
+  /**
+   * Confirms several pending doses of the same member at the same time as one shot (001/FR-039,
+   * AC-039.1): one site, one note, one deduction per product, every entry pointing at the same
+   * group. Idempotent like the single confirmation (002/T-109, decision 0019 item 8).
+   */
+  decideCombined(request: ApiRequest): Promise<ApiResponse> {
+    return this.#gate.run(request, async (customer) => {
+      const input = confirmCombinedSchema.safeParse(request.body ?? {});
+      if (!input.success) {
+        return fail(400, 'validation_failed', CustomerGate.fields(input.error.issues));
+      }
+      const { doseIds, siteId = null, note = null } = input.data;
+      const run = () => this.#sites.confirmCombined(customer, doseIds, siteId, note);
+      const key = (request.headers[idempotencyHeader.toLowerCase()] ?? '').trim();
+      if (!this.#idempotency || key.length === 0) {
+        return ScheduleController.#combinedAnswer(await run());
+      }
+      const outcome = await runOnce(this.#idempotency, {
+        groupId: customer.groupId,
+        key,
+        requestHash: requestHash(request),
+        run,
+      });
+      if (outcome.status === 'conflict') {
+        return fail(422, 'idempotency_conflict');
+      }
+      return ScheduleController.#combinedAnswer(outcome.value);
+    }, 'member');
+  }
+
   /** The routine windows ruling the signed-in member (001/FR-038). */
   windows(request: ApiRequest): Promise<ApiResponse> {
     return this.#gate.run(request, async (customer) => ({
@@ -288,5 +320,17 @@ export default class ScheduleController {
       return fail(404, 'not_found');
     }
     return fail(409, result.status === 'refused' ? result.code : 'internal');
+  }
+
+  static #combinedAnswer(
+    result: ScheduleResult<DoseRecord[]> | InjectionSiteRefused,
+  ): ApiResponse {
+    if (result.status === 'ok') {
+      return { status: 200, body: { doses: result.value } };
+    }
+    if (result.status === 'not_found') {
+      return fail(404, 'not_found');
+    }
+    return fail(409, result.code);
   }
 }

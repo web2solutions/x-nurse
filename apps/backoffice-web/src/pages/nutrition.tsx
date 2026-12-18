@@ -93,6 +93,11 @@ function fieldBadges(
   if (field.gap) {
     badges.push(<Badge key="gap" variant="danger">{t('sem dado', 'no data')}</Badge>);
   }
+  if (field.published !== null) {
+    badges.push(field.published.closest
+      ? <Badge key="published" variant="secondary">{t('tabela, linha mais próxima', 'table, closest row')}</Badge>
+      : <Badge key="published" variant="success">{t('tabela publicada', 'published table')}</Badge>);
+  }
   return badges;
 }
 
@@ -314,6 +319,12 @@ function ProvenancePanel({ food, onChanged, onError }: {
                     {entry.confirmedAt !== null
                       ? ` ${t('em', 'on')} ${new Date(entry.confirmedAt).toLocaleString(t('pt-BR', 'en-US'))}`
                       : ''}
+                  </p>
+                ) : null}
+                {entry.published !== null ? (
+                  <p className="mt-1 text-xs opacity-70" data-testid={`prov-source-${entry.field}`}>
+                    {`${entry.published.source} · ${entry.published.reference}`}
+                    {entry.published.note !== null ? ` · ${entry.published.note}` : ''}
                   </p>
                 ) : null}
               </TD>

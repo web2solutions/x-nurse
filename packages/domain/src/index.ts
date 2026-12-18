@@ -170,6 +170,9 @@ export type { ListedCycle, ProtocolRow, ProtocolState } from './protocol-life';
 
 export { adHocPending, logAdHoc, logRetroactiveBatch } from './use-log';
 
+export { checkCombinedInjection } from './combined-injection';
+export type { CombinedDose, CombinedInjectionCheck, CombinedInjectionRefusal } from './combined-injection';
+
 export { ConcentrationCurve, exclusionReason } from './curve';
 export type { CalibrationInput, CalibrationPoint, CurveCycle } from './curve';
 
@@ -309,6 +312,7 @@ export type {
   ExistingFoodState,
   ImportedFoodDraft,
   ImportPlan,
+  PublishedValues,
   ImportReport,
   SnapshotFoodRow,
 } from './food-importer';

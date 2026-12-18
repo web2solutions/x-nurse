@@ -12,7 +12,9 @@ import { nutrientSheet } from '../../nutrients';
 import {
   keyOf, macros, nutrientIn, refOf, unitsOf,
 } from './amounts';
-import { foodsCopy, macroNames } from './copy';
+import {
+  foodsCopy, macroNames, measureCite, measureSourceLink,
+} from './copy';
 import { FoodThumb } from './food-thumb';
 import type { Run } from './use-nutrition';
 
@@ -57,7 +59,9 @@ function Measures({
 }: {
   food: ShelfFood; measures: readonly FoodMeasure[]; run: Run; busy: boolean;
 }) {
-  const published = measures.find(({ source }) => source !== null)?.source;
+  const published = [...new Set(measures.flatMap(({ source }) => (
+    source === null ? [] : [source.name]
+  )))];
   return (
     <section aria-label="Medidas caseiras" className="space-y-3">
       <h3 className="font-semibold">Medidas caseiras</h3>
@@ -66,7 +70,7 @@ function Measures({
           {measures.map((measure) => (
             <li key={measure.id ?? measure.label} className="flex min-h-11 items-center gap-3 px-3 py-1 text-sm">
               <span className="flex-1">{measure.label}</span>
-              <span className="text-xs text-muted">{measure.source === null ? 'sua medida' : `página ${measure.source.page}`}</span>
+              <span className="text-xs text-muted">{measure.source === null ? 'sua medida' : measureCite(measure.source)}</span>
               <span className="w-16 text-right font-mono tabular-nums">{`${formatNumber(measure.grams, measure.grams % 1 === 0 ? 0 : 1)} g`}</span>
               {measure.id === null ? null : (
                 <Button
@@ -85,10 +89,15 @@ function Measures({
           ))}
         </ul>
       )}
-      {published ? (
+      {published.length > 0 ? (
         <p className="text-xs text-muted" data-testid="measure-source">
           {'Fonte: '}
-          <a className="underline" href={foodsCopy.measureSource} target="_blank" rel="noreferrer">{published.name}</a>
+          {published.map((name, index) => (
+            <span key={name}>
+              {index > 0 ? '; ' : null}
+              <a className="underline" href={measureSourceLink(name)} target="_blank" rel="noreferrer">{name}</a>
+            </span>
+          ))}
         </p>
       ) : null}
       <MeasureForm food={food} run={run} busy={busy} />

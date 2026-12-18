@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type {
-  BackofficeFoodStore, DiaryFoodReader, FoodCatalogStore, PublicFoodReader,
+  BackofficeFoodStore, DiaryFoodReader, FoodCatalogStore, PublicFoodReader, PublishedSource,
 } from '@x-nurse/application';
 import {
   Food,
@@ -135,6 +135,30 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
         { foodId },
       ) as unknown as { source_id: string }[];
       return rows.map((row) => row.source_id);
+    });
+  }
+
+  async publishedSources(foodId: string): Promise<readonly PublishedSource[]> {
+    return this.#as('app_operator', async (transaction) => {
+      const rows = await this.#query(
+        transaction,
+        `SELECT DISTINCT ON (p.nutrient) p.nutrient, p.value, p.source, p.reference, p.closest, p.note
+         FROM published_nutrients p JOIN food_source_ids s ON s.source_id = p.source_id
+         WHERE s.food_id = :foodId
+         ORDER BY p.nutrient, p.source_id`,
+        { foodId },
+      ) as unknown as {
+        nutrient: string; value: string; source: string; reference: string;
+        closest: boolean; note: string | null;
+      }[];
+      return rows.map((row) => ({
+        field: row.nutrient,
+        value: Number(row.value),
+        source: row.source,
+        reference: row.reference,
+        closest: row.closest,
+        note: row.note,
+      }));
     });
   }
 
