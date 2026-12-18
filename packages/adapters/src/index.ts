@@ -27,6 +27,7 @@ export { default as ArgonHasher } from './argon-hasher';
 export { default as RandomTokens } from './random-tokens';
 export { default as HmacAccessIssuer } from './access-issuer';
 export { default as MailpitMailer } from './mailpit-mailer';
+export { default as DiscardMailer } from './discard-mailer';
 export type { HttpPost } from './mailpit-mailer';
 export { default as GmailMailer, createGmailTransport } from './gmail-mailer';
 export type { SmtpTransport } from './gmail-mailer';

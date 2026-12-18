@@ -2,6 +2,7 @@
   "extends": "./tsconfig.base.json",
   "include": [
     "apps/*/src/**/*.ts",
+    "apps/api/api/**/*.ts",
     "packages/*/src/**/*.ts",
     "tools/*/src/**/*.ts"
   ],
