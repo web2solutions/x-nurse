@@ -69,7 +69,8 @@ describe('nutrition foods migration (014/FR-045 to FR-048)', () => {
   });
 
   it('publishes measures of known foods, each with its source and page, read-only', async () => {
-    const rows = await as(memberA, 'SELECT source_id, grams, source, page FROM published_measures') as {
+    // The IBGE rows of this migration; spec 015 adds USDA rows with no page.
+    const rows = await as(memberA, 'SELECT source_id, grams, source, page FROM published_measures WHERE page IS NOT NULL') as {
       source_id: string; grams: string; source: string; page: number;
     }[];
     const snapshot = JSON.parse(readFileSync(

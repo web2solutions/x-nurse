@@ -516,7 +516,12 @@ export const foodMeasureSchema = z.object({
   ownFoodId: id.nullable(),
   label: z.string(),
   grams: z.number(),
-  source: z.object({ name: z.string(), page: z.number().int() }).nullable(),
+  /** IBGE measures cite a page; USDA portions cite their row (015/FR-006). */
+  source: z.object({
+    name: z.string(),
+    page: z.number().int().nullable(),
+    reference: z.string().nullable(),
+  }).nullable(),
 });
 
 /** The foods the member picks from when logging (014/FR-011). */
@@ -664,6 +669,13 @@ export const provenanceFieldSchema = z.object({
   /** Who confirmed and when (decision 0019 item 14); null before the author was recorded. */
   confirmedBy: z.string().nullable(),
   confirmedAt: z.string().nullable(),
+  /** The published table behind the working value (015/FR-006); null otherwise. */
+  published: z.object({
+    source: z.string(),
+    reference: z.string(),
+    closest: z.boolean(),
+    note: z.string().nullable(),
+  }).nullable(),
 });
 
 export const provenanceSchema = z.object({

@@ -395,6 +395,7 @@ describe('api client nutrition calls (008/T-103)', () => {
           gap: false,
           confirmedBy: 'editor@example.com',
           confirmedAt: '2026-12-15T12:00:00.000Z',
+          published: null,
         }],
         flags: [],
         estimates: [],
