@@ -79,6 +79,7 @@ The owner decided on 2026-12-17 that all work reaches `dev` through a pull reque
 
 - `origin/dev` is the integration branch. Start every branch from `origin/dev`, and open every pull request with `dev` as its base.
 - `origin/main` receives only `dev`, through a pull request from `dev` to `main`, merged with a merge commit. Open it when the owner asks for it.
+- Branch protection on `main` enforces this, for admins too: no direct push, no force-push, no deletion, a pull request with green CI, and the `only-dev` check of `.github/workflows/main-source.yml`, which fails any pull request whose source is not `dev` of this repository.
 - `dev` may be ahead of `main`, never behind it or apart from it. After `dev` lands on `main`, CI fast-forwards `origin/dev` to that commit (`.circleci/sync-dev.sh`). A pull request that goes straight to `main` while `dev` is ahead breaks that step, so there is none.
 - Do not force-push `dev`. If the fast-forward is rejected, stop and report the divergence.
 - Do not commit on `dev`, and never push it directly.

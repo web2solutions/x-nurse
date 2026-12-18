@@ -1,0 +1,31 @@
+name: Main source
+
+# main receives only dev, through a pull request from dev in this repository
+# (AGENTS.md section 5). Branch protection on main requires this check.
+# pull_request_target runs the copy of this file on main, so a pull request
+# cannot change the rule it is judged by. Nothing from the pull request is
+# checked out or run.
+
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened, synchronize, edited]
+
+permissions: {}
+
+jobs:
+  only-dev:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: The pull request comes from dev in this repository
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPO: ${{ github.repository }}
+        run: |
+          if [ "$HEAD_REF" != "dev" ] || [ "$HEAD_REPO" != "$BASE_REPO" ]; then
+            echo "main accepts pull requests only from dev in $BASE_REPO; this one comes from $HEAD_REPO:$HEAD_REF."
+            exit 1
+          fi
+          echo "Source is dev in $BASE_REPO."
