@@ -5,6 +5,12 @@ import { buttonVariants, cn } from '@x-nurse/ui';
 import { domainGuides } from '../../lib/domain-guides';
 import type { DomainKind } from '../../lib/home-domains';
 
+/** Item-page scene: tall enough to operate, short enough for one laptop glance (005/FR-032). */
+export const sheetStage = 'h-48 min-h-48 max-h-48';
+
+/** Domain-guide first screen: title, scene, and the list button share 1280×800 (005/FR-032). */
+export const guideStage = 'h-[min(calc(100dvh-26rem),22rem)] min-h-48';
+
 export function Heading({ id, children }: { id: string; children: ReactNode }) {
   return <h2 id={id} className="public-display px-4 text-center text-3xl sm:text-6xl">{children}</h2>;
 }
@@ -24,11 +30,11 @@ export function GuideFrame({
   const { color, line } = domainGuides[kind];
   return (
     <main style={{ '--domain': color } as CSSProperties} data-design="domain-guide" data-domain-guide={kind}>
-      <section className="relative overflow-hidden pb-10 pt-8" aria-labelledby="guia-titulo">
+      <section className="relative overflow-hidden pb-6 pt-6" aria-labelledby="guia-titulo">
         <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60%_55%_at_50%_35%,color-mix(in_srgb,var(--domain)_20%,transparent),transparent)]" aria-hidden />
-        <h1 id="guia-titulo" className="public-display px-4 text-center text-4xl sm:text-6xl">{line}</h1>
+        <h1 id="guia-titulo" className="public-display px-4 text-center text-4xl sm:text-5xl">{line}</h1>
         {toy}
-        <p className="mt-8 px-4 text-center">
+        <p className="mt-4 px-4 text-center">
           <Link href={list} className={buttonVariants({ size: 'lg' })}>{action}<ArrowRight className="size-4" aria-hidden /></Link>
         </p>
       </section>
@@ -79,14 +85,15 @@ export function OpeningFrame({
 }
 
 /**
- * The hero of an item page: its name and its scene in one block (005/FR-030). A wide scene takes
- * the full width below the name.
+ * The hero of an item page: its name and its scene in one block (005/FR-030, FR-032). A wide
+ * scene takes the full width below the name. Columns align to the start so short copy does not
+ * float in the height of the scene.
  */
 export function SheetHero({
-  kind, scene, wide = false, below, children,
+  kind, scene, wide = false, children,
 }: {
   /** Null for a type without a world of its own: the hero takes the color of the brand. */
-  kind: DomainKind | null; scene: ReactNode; wide?: boolean; below?: ReactNode; children: ReactNode;
+  kind: DomainKind | null; scene: ReactNode; wide?: boolean; children: ReactNode;
 }) {
   return (
     <header
@@ -94,14 +101,13 @@ export function SheetHero({
         '--domain': kind ? domainGuides[kind].color : 'var(--color-primary)',
         background: 'radial-gradient(60% 90% at 78% 30%, color-mix(in srgb, var(--domain) 20%, transparent), transparent), linear-gradient(150deg, color-mix(in srgb, var(--domain) 9%, var(--color-card)), var(--color-surface))',
       } as CSSProperties}
-      className="public-hero overflow-clip p-6 sm:p-8"
+      className="public-hero overflow-clip p-5 sm:p-6"
       data-sheet-hero={kind ?? 'other'}
     >
-      <div className={cn('relative z-10 grid gap-6', !wide && 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-center')}>
+      <div className={cn('relative z-10 grid gap-5', !wide && 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-start')}>
         <div className="min-w-0">{children}</div>
         {scene}
       </div>
-      {below ? <div className="relative z-10 mt-8 border-t border-border pt-8">{below}</div> : null}
     </header>
   );
 }

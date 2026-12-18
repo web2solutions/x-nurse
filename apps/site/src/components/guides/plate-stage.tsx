@@ -8,6 +8,7 @@ import { DomainStage, PropArt, type SceneSpec } from '@x-nurse/ui/scenes';
 import {
   plateFull, plateProp, plateTotal, type PlateFood,
 } from '../../lib/food-scenes';
+import { guideStage } from './guide-frame';
 import { MacroFacts } from './macro-facts';
 
 const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -55,7 +56,7 @@ export function PlateStage({ foods, starters, color }: {
           label={`Prato com ${onPlate.length} alimentos em 3D`}
           selected={0}
           onPick={() => {}}
-          className="h-[min(46svh,30rem)] min-h-72"
+          className={guideStage}
           poster={<PropArt prop={plate} className="h-[85%]" />}
         />
         <div className="min-h-16" aria-live="polite"><MacroFacts macros={total} /></div>

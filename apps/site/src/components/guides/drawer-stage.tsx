@@ -7,6 +7,7 @@ import {
   DomainStage, PropRow, type Prop, type SceneSpec,
 } from '@x-nurse/ui/scenes';
 import type { Drawer } from '../../lib/compound-scenes';
+import { guideStage } from './guide-frame';
 import { StageStep } from './stage-step';
 
 /** Open a drawer: the supplies of one class come out of it (005/FR-028). */
@@ -23,7 +24,7 @@ export function DrawerStage({ drawers, color }: { drawers: Drawer[]; color: stri
         selected={at}
         onPick={setAt}
         nameOf={(index) => { const drawer = drawers[index]; return drawer && `${drawer.label}: ${drawer.items.length}`; }}
-        className="h-[min(56svh,36rem)] min-h-80"
+        className={guideStage}
         poster={<PropRow props={figures} selected={at} />}
       />
       <div className="mx-auto max-w-4xl px-4">

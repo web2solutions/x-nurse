@@ -79,7 +79,7 @@ export function HeroPrep({ vials }: { vials: number[] }) {
         <p className="text-xs text-muted">{`O texto cita ${GuideModel.number(cited)} mL. A conta usa até 3 mL.`}</p>
       ) : null}
       </div>
-      <CalculationDiagram flow="column" mass={prep.vialMg} water={water} concentration={mixture} />
+      <CalculationDiagram flow="row" mass={prep.vialMg} water={water} concentration={mixture} />
     </div>
   );
 }
