@@ -156,6 +156,13 @@ export const editProtocolSchema = newProtocolSchema.extend({
     .optional(),
 });
 
+/** 001/FR-015 (AC-015.1): the member that receives the copied configuration. */
+export const copyProtocolSchema = z.object({
+  memberId: z.string().min(1),
+});
+
+export type CopyProtocol = z.input<typeof copyProtocolSchema>;
+
 export const editDoseSchema = z.object({
   doseMg: z.number().positive().max(1_000_000),
   /** Stock in this slice is milligrams, so another unit is refused rather than mis-counted. */
@@ -249,6 +256,7 @@ export const schedulePaths = {
   resume: '/v1/app/protocols/:id/resume',
   complete: '/v1/app/protocols/:id/complete',
   reuse: '/v1/app/protocols/:id/reuse',
+  copy: '/v1/app/protocols/:id/copy',
   today: '/v1/app/today',
   dose: '/v1/app/doses/:id',
   confirm: '/v1/app/doses/:id/confirm',
