@@ -34,6 +34,14 @@ if git merge-base --is-ancestor "$CIRCLE_SHA1" origin/dev; then
   echo 'dev already contains the tested commit (dev is ahead); nothing to sync.'
   exit 0
 fi
+# XNU-210: dev synced through merge pull requests carries the tested tree under its
+# own merge commits, so neither ancestor relation holds even though there is nothing
+# to push. Compare the trees: equal trees mean dev already serves main's content and
+# only a real content divergence should fail the fast-forward guard below.
+if git diff --quiet "$CIRCLE_SHA1" origin/dev; then
+  echo 'dev carries the tested tree under its own sync merges; nothing to push.'
+  exit 0
+fi
 git merge-base --is-ancestor origin/dev "$CIRCLE_SHA1"
 git push origin "$CIRCLE_SHA1:refs/heads/dev"
 git fetch origin main dev
