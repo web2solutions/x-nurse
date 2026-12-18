@@ -128,6 +128,7 @@ export {
   batchResultSchema,
   batchSchema,
   doseSchema,
+  copyProtocolSchema,
   editDoseSchema,
   editProtocolDetailSchema,
   editProtocolSchema,

@@ -606,6 +606,7 @@ export default class Container {
       .add('POST', schedulePaths.complete, (request) => schedule.setState(request, 'complete'))
       .add('DELETE', schedulePaths.protocol, (request) => schedule.remove(request))
       .add('POST', schedulePaths.reuse, (request) => schedule.reuse(request))
+      .add('POST', schedulePaths.copy, (request) => schedule.copy(request))
       .add('PATCH', schedulePaths.detail, (request) => schedule.detail(request))
       .add('GET', schedulePaths.adherence, (request) => schedule.adherence(request))
       .add('GET', schedulePaths.adjustments, (request) => schedule.adjustments(request))

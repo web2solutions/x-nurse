@@ -1160,6 +1160,13 @@ export default class ApiClient {
     return protocolSchema.parse(await this.#post(path, {}, ApiClient.#bearer(token)));
   }
 
+  /** 001/FR-015 (AC-015.1): copies a protocol configuration to another member of the group. */
+  async copyProtocol(token: string, id: string, memberId: string): Promise<Protocol> {
+    const path = catalogPath(schedulePaths.copy, { id });
+    const body = await this.#post(path, { memberId }, ApiClient.#bearer(token));
+    return protocolSchema.parse(body);
+  }
+
   async today(token: string): Promise<Today> {
     return todaySchema.parse(await this.#get(schedulePaths.today, token));
   }
