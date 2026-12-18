@@ -209,6 +209,14 @@ describe('personal trainer routes (016/T-104, FR-001, FR-006..FR-010, FR-015..FR
       expect(archived.plans.find((one) => one.id === health.plan!.id)?.archivedAt)
         .toEqual(expect.any(String));
 
+      // A malformed id names no plan: 404, never a SQL error; signed out it stays 401.
+      expect((await call('GET', '/v1/app/training/plans/nao-e-um-id/stats', token)).status)
+        .toBe(404);
+      expect((await call('POST', '/v1/app/training/plans/nao-e-um-id/activate', token)).status)
+        .toBe(404);
+      expect((await call('GET', '/v1/app/training/plans/nao-e-um-id/stats', '')).status)
+        .toBe(401);
+
       const other = await member(call, rig.sent, 'outra@example.com');
       expect((await call('POST', `/v1/app/training/plans/${plan!.id}/activate`, other)).status)
         .toBe(404);

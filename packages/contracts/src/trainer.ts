@@ -139,6 +139,7 @@ export const trainerTodaySchema = z.object({
   next: routineDaySchema.nullable(),
   nextOn: localDay.nullable(),
   trainsToday: z.boolean(),
+  trainedToday: z.boolean(),
   week: z.array(z.object({
     localDay, weekday, today: z.boolean(), status: z.enum(dayStatuses),
   })),

@@ -270,6 +270,23 @@ test('AC-022.1 AC-022.2 the week marks today, and a day off the plan is a rest d
   await expect(cell).toHaveAttribute('data-status', 'planned');
   await expect(page.getByTestId('today-day')).toContainText('Hoje:');
 
+  // Trained today: the planned day reads as done, never as rest, and names the next workout.
+  const done = await openDraft(request, token);
+  await logSet(request, token, done, {
+    exerciseName: 'Agachamento livre', loadKg: 60, reps: 8, kind: 'work',
+  });
+  await completeSession(request, token, done);
+  await page.reload();
+  await expect(page.getByTestId('today-day')).toHaveText('Treino de hoje feito');
+  await expect(page.getByTestId('today-next-on')).toContainText('Próximo treino:');
+  await expect(cell).toHaveAttribute('data-status', 'done');
+  const client = await db();
+  try {
+    await client.query('DELETE FROM training_sessions WHERE id = $1', [done]);
+  } finally {
+    await client.end();
+  }
+
   // Off today: the hero says rest and names the next planned day.
   await page.goto('/treinos/plano');
   if (!(await plans(request, token))[0]!.weekdays.includes(others[0]!)) {

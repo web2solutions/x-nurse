@@ -329,6 +329,7 @@ describe('training api client (007)', () => {
         next: routine.days[0],
         nextOn: '2026-12-16',
         trainsToday: false,
+        trainedToday: false,
         week: [week],
         doneThisWeek: 1,
         plannedThisWeek: 3,

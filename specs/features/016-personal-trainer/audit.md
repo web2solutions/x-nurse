@@ -47,6 +47,11 @@ Every finding has a requirement and an automated proof; none is left as a note
 | 23 | Today | At 375 px exercise names in the hero were cut ("Agachamento gob…"). | Names wrap; the prescription keeps its own column. | visual pass at 375 px |
 | 24 | Plans | Using a plan with no active plan still asked to confirm a switch. | With no active plan the program or plan applies at once; a failure shows next to the button. | e2e AC-002.1 (007), AC-020.2 |
 | 25 | Plans | Archive asked first in Meus planos but not on the statistics page, and a failure was silent in the list. | One archive dialog on both screens, with its failure inside it. | e2e AC-021.1 |
+| 26 | Today | After the planned workout of today was done, the hero read "Hoje é descanso" on a training day. | Today returns `trainedToday`; the hero reads "Treino de hoje feito" and names the next workout. | Unit FR-010/FR-022 switch test; e2e AC-022.1 |
+| 27 | Today | The streak judged earlier weeks by the current plan's day count, so a switch to a plan with more days broke it. | Each week is judged by the plans active in it, over their stretches. | Unit FR-010/FR-022 switch test |
+| 28 | Today | "x de y" counted every weekday of the plan and every session of the week, even before a mid-week switch. | Planned and done count from the plan's first day; earlier days stay on the strip. | Unit FR-010/FR-022 switch test |
+| 29 | Migration | Members with routines before 016 had no active plan after the migration. | The migration opens one activation for each member's newest routine from its creation time. | Migration test FR-020 |
+| 30 | API | A plan route with an id that is not a UUID answered 500. | The trainer controller answers 404 for such an id, after the session check. | Route test |
 
 ## Re-audit
 

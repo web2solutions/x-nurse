@@ -65,6 +65,8 @@ export type TodayView = {
   nextOn: string | null;
   /** True when the next training is today; false when today is a rest day or already done. */
   trainsToday: boolean;
+  /** True when a session was completed today, so a training day reads as done, not rest. */
+  trainedToday: boolean;
   week: TrainerWeekDay[];
   doneThisWeek: number;
   plannedThisWeek: number;
@@ -303,13 +305,17 @@ export default class PersonalTrainer {
     const week = TrainingWeek.week({
       today, weekdays, doneDays, since,
     });
-    const doneThisWeek = week.filter((day) => day.status === 'done').length;
+    // The counter speaks of the current plan: days done before it started stay done on the
+    // strip but do not count toward it.
+    const doneThisWeek = week
+      .filter((day) => day.status === 'done' && day.localDay >= (since ?? '')).length;
     if (!routine || !weekdays) {
       return {
         plan: null,
         next: null,
         nextOn: null,
         trainsToday: false,
+        trainedToday: doneDays.has(today),
         week,
         doneThisWeek,
         plannedThisWeek: 0,
@@ -317,13 +323,14 @@ export default class PersonalTrainer {
         records,
       };
     }
-    const planned = weekdays.length;
-    const rows = TrainingAnalysis.weeks(analysis, TrainingAnalysis.period(today, 52));
-    let streakWeeks = doneThisWeek >= planned ? 1 : 0;
-    for (let index = rows.length - 2; index >= 0 && (rows[index]?.sessions ?? 0) >= planned;
-      index -= 1) {
-      streakWeeks += 1;
-    }
+    // This week plans only the plan's weekdays from the day it became active (FR-022).
+    const chosen = new Set(weekdays);
+    const plannedThisWeek = week.filter((day) => (
+      chosen.has(day.weekday) && day.localDay >= (since ?? '')
+    )).length;
+    const streakWeeks = await this.#streak(memberId, analysis, today, {
+      done: doneThisWeek, planned: plannedThisWeek,
+    });
     const nextOn = TrainingWeek.nextTrainingDay({
       today, weekdays, doneToday: doneDays.has(today),
     });
@@ -341,9 +348,10 @@ export default class PersonalTrainer {
       ),
       nextOn,
       trainsToday: nextOn === today,
+      trainedToday: doneDays.has(today),
       week,
       doneThisWeek,
-      plannedThisWeek: planned,
+      plannedThisWeek,
       streakWeeks,
       records,
     };
@@ -425,6 +433,37 @@ export default class PersonalTrainer {
       workSets: weeks.reduce((total, row) => total + (row.workSets ?? 0), 0),
       setsByMuscle,
     };
+  }
+
+  /**
+   * Weeks in a row that met their plan (FR-010): each earlier week is judged by the plans
+   * active in it, over their stretches, so a switch to a plan with more days keeps the streak
+   * the member earned. This week counts once it is met; a week with nothing planned ends it.
+   */
+  async #streak(
+    memberId: string,
+    analysis: readonly AnalysisSession[],
+    today: string,
+    thisWeek: { done: number; planned: number },
+  ): Promise<number> {
+    const routines = await this.#routines.list(memberId);
+    const activations = await this.#routines.activations(memberId);
+    const stretches = routines.flatMap((routine) => this.#spans(routine.id, activations, today)
+      .map((span) => ({ ...span, weekdays: PersonalTrainer.weekdaysOf(routine) })));
+    const rows = TrainingAnalysis.weeks(analysis, TrainingAnalysis.period(today, 52));
+    let streak = thisWeek.planned > 0 && thisWeek.done >= thisWeek.planned ? 1 : 0;
+    for (let index = rows.length - 2; index >= 0; index -= 1) {
+      const row = rows[index]!;
+      const end = TrainingWeek.addDays(row.weekStart, 6);
+      const planned = stretches.reduce((total, span) => total + TrainingWeek.plannedDays(
+        span.from > row.weekStart ? span.from : row.weekStart,
+        span.to < end ? span.to : end,
+        span.weekdays,
+      ), 0);
+      if (planned === 0 || row.sessions < planned) break;
+      streak += 1;
+    }
+    return streak;
   }
 
   #spans(

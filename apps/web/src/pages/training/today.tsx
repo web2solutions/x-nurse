@@ -137,9 +137,11 @@ export function TrainingPage() {
     const goal = data.plan.answers
       ? goalText[data.plan.answers.goal].name
       : originText[data.plan.origin];
-    const heading = data.trainsToday
-      ? `Hoje: ${data.next.label}`
-      : 'Hoje é descanso';
+    const heading = () => {
+      if (data.trainsToday) return `Hoje: ${data.next!.label}`;
+      if (data.trainedToday) return 'Treino de hoje feito';
+      return 'Hoje é descanso';
+    };
     return (
       <Card className="grid gap-6 overflow-hidden p-6 md:grid-cols-[1fr_18rem]" data-testid="today-next">
         <div className="min-w-0 space-y-4">
@@ -147,7 +149,7 @@ export function TrainingPage() {
             <p className="text-sm font-medium text-primary-text">
               <Link to="/treinos/plano" className="hover:underline" data-testid="today-plan-link">{data.plan.title}</Link> · {goal}
             </p>
-            <h2 className="text-2xl font-semibold" data-testid="today-day">{heading}</h2>
+            <h2 className="text-2xl font-semibold" data-testid="today-day">{heading()}</h2>
             {!data.trainsToday && data.nextOn ? (
               <p className="text-muted" data-testid="today-next-on">Próximo treino: {dayName(data.nextOn)} · {data.next.label}</p>
             ) : null}

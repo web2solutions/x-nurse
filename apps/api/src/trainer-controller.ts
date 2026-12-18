@@ -24,6 +24,7 @@ import {
   planSaveSchema,
   weekdaysInputSchema,
 } from '@x-nurse/contracts';
+import { uuidPattern } from './operator-call';
 import type { ApiRequest, ApiResponse } from './router';
 
 const fail = (status: number, code: string, fields: string[] = []): ApiResponse => ({
@@ -164,6 +165,10 @@ export default class TrainerController {
     const token = header.startsWith('Bearer ') ? header.slice(7) : '';
     const memberId = token ? this.#deps.accountOf(token) : null;
     if (!memberId) return fail(401, 'session_ended');
+    // A plan or line route with an id that is not a UUID names nothing: 404, not a SQL error.
+    if (request.params?.id !== undefined && !uuidPattern.test(request.params.id)) {
+      return fail(404, 'not_found');
+    }
     const { sequelize, clock, ids } = this.#deps;
     const timeZone = await accountTimeZone(sequelize, memberId);
     const trainer = new PersonalTrainer({

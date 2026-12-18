@@ -123,6 +123,11 @@ const statements = [
   'CREATE INDEX routine_activations_routine ON routine_activations (routine_id)',
   `CREATE UNIQUE INDEX routine_activations_open ON routine_activations (account_id)
      WHERE ended_at IS NULL`,
+  // A member who already had routines keeps a plan on Today: the newest routine becomes the
+  // active one from the day it was made. Runs before row security is forced on the table.
+  `INSERT INTO routine_activations (id, account_id, routine_id, started_at)
+     SELECT DISTINCT ON (account_id) gen_random_uuid(), account_id, id, created_at
+     FROM routines ORDER BY account_id, created_at DESC, id`,
   'GRANT SELECT, INSERT, UPDATE, DELETE ON routine_activations TO app_customer',
   'ALTER TABLE routine_activations ENABLE ROW LEVEL SECURITY',
   'ALTER TABLE routine_activations FORCE ROW LEVEL SECURITY',

@@ -132,4 +132,33 @@ describe('personal trainer migration (016/FR-001, FR-008)', () => {
     expect(await refused(`INSERT INTO routines (id, account_id, title, goal)
        VALUES ('00000000-0000-4000-8000-0000000000b4', :accountId, 'Meio', 'strength')`)).toBe(true);
   });
+
+  it('makes the newest routine of a member who had routines the active plan (FR-020)', async () => {
+    await migration.down({ context: database.getQueryInterface() });
+    const accountId = '00000000-0000-4000-8000-0000000000a2';
+    await database.query(
+      `INSERT INTO groups (id, group_id) VALUES (:accountId, :accountId);
+       INSERT INTO accounts (id, group_id, email, time_zone)
+         VALUES (:accountId, :accountId, 'old@example.test', 'UTC');
+       INSERT INTO routines (id, account_id, title, created_at) VALUES
+         ('00000000-0000-4000-8000-0000000000d1', :accountId, 'Antiga', '2026-11-01T10:00:00Z'),
+         ('00000000-0000-4000-8000-0000000000d2', :accountId, 'Nova', '2026-12-01T10:00:00Z')`,
+      { replacements: { accountId } },
+    );
+    await migration.up({ context: database.getQueryInterface() });
+    const [rows] = await database.query(
+      `SELECT routine_id, started_at, ended_at FROM routine_activations
+       WHERE account_id = :accountId`,
+      { replacements: { accountId } },
+    ) as [{ routine_id: string; started_at: Date; ended_at: Date | null }[], unknown];
+    expect(rows.map((row) => ({
+      routine: row.routine_id,
+      started: new Date(row.started_at).toISOString(),
+      ended: row.ended_at,
+    }))).toEqual([{
+      routine: '00000000-0000-4000-8000-0000000000d2',
+      started: '2026-12-01T10:00:00.000Z',
+      ended: null,
+    }]);
+  });
 });

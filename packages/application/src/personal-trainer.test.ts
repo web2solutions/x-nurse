@@ -182,11 +182,12 @@ describe('PersonalTrainer Today, evolution, performance (016/FR-010, FR-015 to F
   });
 
   it('goes to the day after the last one done, and counts the streak of full weeks', async () => {
-    const { trainer, sessions } = setup();
+    const { trainer, sessions, move } = setup('2026-11-30T08:00:00Z');
     const saved = await trainer.savePlan(MEMBER, { ...answers, daysPerWeek: 2 }, []);
     if (saved.status !== 'ok') throw new Error('plan');
     const [dayA] = saved.value.days;
     expect((await trainer.today(MEMBER)).next?.id).toBe(dayA?.id);
+    move('2026-12-18T12:00:00Z');
     const linked = { routineId: saved.value.id, routineDayId: dayA?.id ?? null };
     await sessions.create(session(1, '2026-12-01', [{}], linked));
     await sessions.create(session(2, '2026-12-03', [{}]));
@@ -200,9 +201,34 @@ describe('PersonalTrainer Today, evolution, performance (016/FR-010, FR-015 to F
     expect(today.plan?.answers?.daysPerWeek).toBe(2);
     expect(today.plan?.weekdays).toEqual([1, 4]);
     expect(today.week.map((day) => day.status))
-      .toEqual(['rest', 'done', 'rest', 'rest', 'rest', 'rest', 'rest']);
+      .toEqual(['missed', 'done', 'rest', 'missed', 'rest', 'rest', 'rest']);
+    expect(today.plannedThisWeek).toBe(2);
     expect(today.trainsToday).toBe(false);
+    expect(today.trainedToday).toBe(false);
     expect(today.nextOn).toBe('2026-12-21');
+  });
+
+  it('FR-010, FR-022: keeps the streak across a switch and plans this week from the switch day', async () => {
+    const { trainer, sessions, move } = setup('2026-11-30T08:00:00Z');
+    const first = await trainer.savePlan(MEMBER, { ...answers, daysPerWeek: 2 }, []);
+    if (first.status !== 'ok') throw new Error('plan');
+    await Promise.all(([[1, '2026-11-30'], [2, '2026-12-03'], [3, '2026-12-07'], [4, '2026-12-10']] as const)
+      .map(([id, day]) => sessions.create(session(id, day, [{}]))));
+    // Thursday: a five-day plan starts; only Thursday and Friday of this week are planned.
+    move('2026-12-17T09:00:00Z');
+    const second = await trainer.savePlan(MEMBER, { ...answers, daysPerWeek: 5 }, []);
+    if (second.status !== 'ok') throw new Error('plan');
+    await sessions.create(session(5, '2026-12-14', [{}]));
+    await sessions.create(session(6, '2026-12-17', [{}]));
+    move('2026-12-18T12:00:00Z');
+    const before = await trainer.today(MEMBER);
+    expect(before.plannedThisWeek).toBe(2);
+    expect(before.streakWeeks).toBe(2);
+    await sessions.create(session(7, '2026-12-18', [{}]));
+    const after = await trainer.today(MEMBER);
+    expect(after.trainedToday).toBe(true);
+    expect(after.trainsToday).toBe(false);
+    expect(after.streakWeeks).toBe(3);
   });
 
   it('AC-022.1, AC-022.2: names today\'s workout on a planned day and the next one on a rest day', async () => {
