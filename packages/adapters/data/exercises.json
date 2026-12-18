@@ -1,0 +1,5440 @@
+{
+ "source": "Written for x-coach, spec 016",
+ "exercises": [
+  {
+   "slug": "supino-reto",
+   "namePt": "Supino reto",
+   "nameEn": "Barbell bench press",
+   "family": "chest-press",
+   "pattern": "horizontal-push",
+   "primaryMuscle": "chest",
+   "secondaryMuscles": [
+    "arms",
+    "shoulders"
+   ],
+   "equipment": "barbell",
+   "level": "beginner",
+   "movement": "bench-press",
+   "load": "hands",
+   "steps": [
+    "Deite com os pés firmes no chão e as escápulas encaixadas para trás e para baixo.",
+    "Desça a carga controlando até a linha do peito, com os cotovelos a cerca de 45° do tronco.",
+    "Empurre de volta até estender os braços, sem tirar o quadril do apoio."
+   ],
+   "tips": [
+    "Mantenha o punho alinhado sobre o cotovelo.",
+    "Expire na subida."
+   ],
+   "mistakes": [
+    "Quicar a carga no peito.",
+    "Abrir os cotovelos a 90° do tronco."
+   ],
+   "alternatives": [
+    "supino-reto-halteres",
+    "supino-maquina",
+    "supino-inclinado",
+    "supino-inclinado-barra",
+    "supino-declinado",
+    "supino-pegada-fechada",
+    "supino-elastico"
+   ]
+  },
+  {
+   "slug": "supino-reto-halteres",
+   "namePt": "Supino reto com halteres",
+   "nameEn": "Dumbbell bench press",
+   "family": "chest-press",
+   "pattern": "horizontal-push",
+   "primaryMuscle": "chest",
+   "secondaryMuscles": [
+    "arms",
+    "shoulders"
+   ],
+   "equipment": "dumbbell",
+   "level": "beginner",
+   "movement": "bench-press",
+   "load": "hands",
+   "steps": [
+    "Deite com os pés firmes no chão e as escápulas encaixadas para trás e para baixo.",
+    "Desça a carga controlando até a linha do peito, com os cotovelos a cerca de 45° do tronco.",
+    "Empurre de volta até estender os braços, sem tirar o quadril do apoio."
+   ],
+   "tips": [
+    "Mantenha o punho alinhado sobre o cotovelo.",
+    "Expire na subida."
+   ],
+   "mistakes": [
+    "Quicar a carga no peito.",
+    "Abrir os cotovelos a 90° do tronco."
+   ],
+   "alternatives": [
+    "supino-reto",
+    "supino-maquina",
+    "supino-inclinado",
+    "supino-inclinado-barra",
+    "supino-declinado",
+    "supino-pegada-fechada",
+    "supino-elastico"
+   ]
+  },
+  {
+   "slug": "supino-maquina",
+   "namePt": "Supino na máquina",
+   "nameEn": "Machine chest press",
+   "family": "chest-press",
+   "pattern": "horizontal-push",
+   "primaryMuscle": "chest",
+   "secondaryMuscles": [
+    "arms",
+    "shoulders"
+   ],
+   "equipment": "machine",
+   "level": "beginner",
+   "movement": "pec-deck",
+   "load": "hands",
+   "steps": [
+    "Deite com os pés firmes no chão e as escápulas encaixadas para trás e para baixo.",
+    "Desça a carga controlando até a linha do peito, com os cotovelos a cerca de 45° do tronco.",
+    "Empurre de volta até estender os braços, sem tirar o quadril do apoio."
+   ],
+   "tips": [
+    "Mantenha o punho alinhado sobre o cotovelo.",
+    "Expire na subida."
+   ],
+   "mistakes": [
+    "Quicar a carga no peito.",
+    "Abrir os cotovelos a 90° do tronco."
+   ],
+   "alternatives": [
+    "supino-reto",
+    "supino-reto-halteres",
+    "supino-inclinado",
+    "supino-inclinado-barra",
+    "supino-declinado",
+    "supino-pegada-fechada",
+    "supino-elastico"
+   ]
+  },
+  {
+   "slug": "supino-inclinado",
+   "namePt": "Supino inclinado",
+   "nameEn": "Incline dumbbell press",
+   "family": "chest-press",
+   "pattern": "horizontal-push",
+   "primaryMuscle": "chest",
+   "secondaryMuscles": [
+    "shoulders",
+    "arms"
+   ],
+   "equipment": "dumbbell",
+   "level": "beginner",
+   "movement": "incline-press",
+   "load": "hands",
+   "steps": [
+    "Deite com os pés firmes no chão e as escápulas encaixadas para trás e para baixo.",
+    "Desça a carga controlando até a linha do peito, com os cotovelos a cerca de 45° do tronco.",
+    "Empurre de volta até estender os braços, sem tirar o quadril do apoio."
+   ],
+   "tips": [
+    "Mantenha o punho alinhado sobre o cotovelo.",
+    "Expire na subida."
+   ],
+   "mistakes": [
+    "Quicar a carga no peito.",
+    "Abrir os cotovelos a 90° do tronco."
+   ],
+   "alternatives": [
+    "supino-reto",
+    "supino-reto-halteres",
+    "supino-maquina",
+    "supino-inclinado-barra",
+    "supino-declinado",
+    "supino-pegada-fechada",
+    "supino-elastico"
+   ]
+  },
+  {
+   "slug": "supino-inclinado-barra",
+   "namePt": "Supino inclinado com barra",
+   "nameEn": "Incline barbell press",
+   "family": "chest-press",
+   "pattern": "horizontal-push",
+   "primaryMuscle": "chest",
+   "secondaryMuscles": [
+    "shoulders",
+    "arms"
+   ],
+   "equipment": "barbell",
+   "level": "intermediate",
+   "movement": "incline-press",
+   "load": "hands",
+   "steps": [
+    "Deite com os pés firmes no chão e as escápulas encaixadas para trás e para baixo.",
+    "Desça a carga controlando até a linha do peito, com os cotovelos a cerca de 45° do tronco.",
+    "Empurre de volta até estender os braços, sem tirar o quadril do apoio."
+   ],
+   "tips": [
+    "Mantenha o punho alinhado sobre o cotovelo.",
+    "Expire na subida."
+   ],
+   "mistakes": [
+    "Quicar a carga no peito.",
+    "Abrir os cotovelos a 90° do tronco."
+   ],
+   "alternatives": [
+    "supino-reto",
+    "supino-reto-halteres",
+    "supino-maquina",
+    "supino-inclinado",
+    "supino-declinado",
+    "supino-pegada-fechada",
+    "supino-elastico"
+   ]
+  },
+  {
+   "slug": "supino-declinado",
+   "namePt": "Supino declinado",
+   "nameEn": "Decline barbell press",
+   "family": "chest-press",
+   "pattern": "horizontal-push",
+   "primaryMuscle": "chest",
+   "secondaryMuscles": [
+    "arms"
+   ],
+   "equipment": "barbell",
+   "level": "intermediate",
+   "movement": "decline-press",
+   "load": "hands",
+   "steps": [
+    "Deite com os pés firmes no chão e as escápulas encaixadas para trás e para baixo.",
+    "Desça a carga controlando até a linha do peito, com os cotovelos a cerca de 45° do tronco.",
+    "Empurre de volta até estender os braços, sem tirar o quadril do apoio."
+   ],
+   "tips": [
+    "Mantenha o punho alinhado sobre o cotovelo.",
+    "Expire na subida."
+   ],
+   "mistakes": [
+    "Quicar a carga no peito.",
+    "Abrir os cotovelos a 90° do tronco."
+   ],
+   "alternatives": [
+    "supino-reto",
+    "supino-reto-halteres",
+    "supino-maquina",
+    "supino-inclinado",
+    "supino-inclinado-barra",
+    "supino-pegada-fechada",
+    "supino-elastico"
+   ]
+  },
+  {
+   "slug": "supino-pegada-fechada",
+   "namePt": "Supino pegada fechada",
+   "nameEn": "Close-grip bench press",
+   "family": "chest-press",
+   "pattern": "horizontal-push",
+   "primaryMuscle": "chest",
+   "secondaryMuscles": [
+    "arms",
+    "shoulders"
+   ],
+   "equipment": "barbell",
+   "level": "intermediate",
+   "movement": "bench-press",
+   "load": "hands",
+   "steps": [
+    "Deite com os pés firmes no chão e as escápulas encaixadas para trás e para baixo.",
+    "Desça a carga controlando até a linha do peito, com os cotovelos a cerca de 45° do tronco.",
+    "Empurre de volta até estender os braços, sem tirar o quadril do apoio."
+   ],
+   "tips": [
+    "Mantenha o punho alinhado sobre o cotovelo.",
+    "Expire na subida."
+   ],
+   "mistakes": [
+    "Quicar a carga no peito.",
+    "Abrir os cotovelos a 90° do tronco."
+   ],
+   "alternatives": [
+    "supino-reto",
+    "supino-reto-halteres",
+    "supino-maquina",
+    "supino-inclinado",
+    "supino-inclinado-barra",
+    "supino-declinado",
+    "supino-elastico"
+   ]
+  },
+  {
+   "slug": "supino-elastico",
+   "namePt": "Supino com elástico",
+   "nameEn": "Band chest press",
+   "family": "chest-press",
+   "pattern": "horizontal-push",
+   "primaryMuscle": "chest",
+   "secondaryMuscles": [
+    "arms"
+   ],
+   "equipment": "band",
+   "level": "beginner",
+   "movement": "cable-crossover",
+   "load": "hands",
+   "steps": [
+    "Deite com os pés firmes no chão e as escápulas encaixadas para trás e para baixo.",
+    "Desça a carga controlando até a linha do peito, com os cotovelos a cerca de 45° do tronco.",
+    "Empurre de volta até estender os braços, sem tirar o quadril do apoio."
+   ],
+   "tips": [
+    "Mantenha o punho alinhado sobre o cotovelo.",
+    "Expire na subida."
+   ],
+   "mistakes": [
+    "Quicar a carga no peito.",
+    "Abrir os cotovelos a 90° do tronco."
+   ],
+   "alternatives": [
+    "supino-reto",
+    "supino-reto-halteres",
+    "supino-maquina",
+    "supino-inclinado",
+    "supino-inclinado-barra",
+    "supino-declinado",
+    "supino-pegada-fechada"
+   ]
+  },
+  {
+   "slug": "flexao",
+   "namePt": "Flexão de braço",
+   "nameEn": "Push-up",
+   "family": "push-up",
+   "pattern": "horizontal-push",
+   "primaryMuscle": "chest",
+   "secondaryMuscles": [
+    "arms",
+    "core"
+   ],
+   "equipment": "bodyweight",
+   "level": "beginner",
+   "movement": "push-up",
+   "load": "none",
+   "steps": [
+    "Apoie as mãos um pouco além da largura dos ombros e alinhe cabeça, tronco e pernas.",
+    "Desça o peito em direção ao chão com os cotovelos perto de 45° do tronco.",
+    "Empurre o chão até estender os braços mantendo o corpo em bloco."
+   ],
+   "tips": [
+    "Contraia abdômen e glúteos durante toda a série.",
+    "Toque o peito no mesmo ponto a cada repetição."
+   ],
+   "mistakes": [
+    "Deixar o quadril cair.",
+    "Encurtar a amplitude no fim da série."
+   ],
+   "alternatives": [
+    "flexao-joelhos",
+    "flexao-inclinada",
+    "flexao-declinada",
+    "flexao-diamante"
+   ]
+  },
+  {
+   "slug": "flexao-joelhos",
+   "namePt": "Flexão com joelhos apoiados",
+   "nameEn": "Knee push-up",
+   "family": "push-up",
+   "pattern": "horizontal-push",
+   "primaryMuscle": "chest",
+   "secondaryMuscles": [
+    "arms"
+   ],
+   "equipment": "bodyweight",
+   "level": "beginner",
+   "movement": "push-up",
+   "load": "none",
+   "steps": [
+    "Apoie as mãos um pouco além da largura dos ombros e alinhe cabeça, tronco e pernas.",
+    "Desça o peito em direção ao chão com os cotovelos perto de 45° do tronco.",
+    "Empurre o chão até estender os braços mantendo o corpo em bloco."
+   ],
+   "tips": [
+    "Contraia abdômen e glúteos durante toda a série.",
+    "Toque o peito no mesmo ponto a cada repetição."
+   ],
+   "mistakes": [
+    "Deixar o quadril cair.",
+    "Encurtar a amplitude no fim da série."
+   ],
+   "alternatives": [
+    "flexao",
+    "flexao-inclinada",
+    "flexao-declinada",
+    "flexao-diamante"
+   ]
+  },
+  {
+   "slug": "flexao-inclinada",
+   "namePt": "Flexão inclinada",
+   "nameEn": "Incline push-up",
+   "family": "push-up",
+   "pattern": "horizontal-push",
+   "primaryMuscle": "chest",
+   "secondaryMuscles": [
+    "arms"
+   ],
+   "equipment": "bodyweight",
+   "level": "beginner",
+   "movement": "push-up",
+   "load": "none",
+   "steps": [
+    "Apoie as mãos um pouco além da largura dos ombros e alinhe cabeça, tronco e pernas.",
+    "Desça o peito em direção ao chão com os cotovelos perto de 45° do tronco.",
+    "Empurre o chão até estender os braços mantendo o corpo em bloco."
+   ],
+   "tips": [
+    "Contraia abdômen e glúteos durante toda a série.",
+    "Toque o peito no mesmo ponto a cada repetição."
+   ],
+   "mistakes": [
+    "Deixar o quadril cair.",
+    "Encurtar a amplitude no fim da série."
+   ],
+   "alternatives": [
+    "flexao",
+    "flexao-joelhos",
+    "flexao-declinada",
+    "flexao-diamante"
+   ]
+  },
+  {
+   "slug": "flexao-declinada",
+   "namePt": "Flexão declinada",
+   "nameEn": "Decline push-up",
+   "family": "push-up",
+   "pattern": "horizontal-push",
+   "primaryMuscle": "chest",
+   "secondaryMuscles": [
+    "shoulders",
+    "arms"
+   ],
+   "equipment": "bodyweight",
+   "level": "intermediate",
+   "movement": "push-up",
+   "load": "none",
+   "steps": [
+    "Apoie as mãos um pouco além da largura dos ombros e alinhe cabeça, tronco e pernas.",
+    "Desça o peito em direção ao chão com os cotovelos perto de 45° do tronco.",
+    "Empurre o chão até estender os braços mantendo o corpo em bloco."
+   ],
+   "tips": [
+    "Contraia abdômen e glúteos durante toda a série.",
+    "Toque o peito no mesmo ponto a cada repetição."
+   ],
+   "mistakes": [
+    "Deixar o quadril cair.",
+    "Encurtar a amplitude no fim da série."
+   ],
+   "alternatives": [
+    "flexao",
+    "flexao-joelhos",
+    "flexao-inclinada",
+    "flexao-diamante"
+   ]
+  },
+  {
+   "slug": "flexao-diamante",
+   "namePt": "Flexão diamante",
+   "nameEn": "Diamond push-up",
+   "family": "push-up",
+   "pattern": "horizontal-push",
+   "primaryMuscle": "chest",
+   "secondaryMuscles": [
+    "arms"
+   ],
+   "equipment": "bodyweight",
+   "level": "intermediate",
+   "movement": "push-up",
+   "load": "none",
+   "steps": [
+    "Apoie as mãos um pouco além da largura dos ombros e alinhe cabeça, tronco e pernas.",
+    "Desça o peito em direção ao chão com os cotovelos perto de 45° do tronco.",
+    "Empurre o chão até estender os braços mantendo o corpo em bloco."
+   ],
+   "tips": [
+    "Contraia abdômen e glúteos durante toda a série.",
+    "Toque o peito no mesmo ponto a cada repetição."
+   ],
+   "mistakes": [
+    "Deixar o quadril cair.",
+    "Encurtar a amplitude no fim da série."
+   ],
+   "alternatives": [
+    "flexao",
+    "flexao-joelhos",
+    "flexao-inclinada",
+    "flexao-declinada"
+   ]
+  },
+  {
+   "slug": "mergulho-paralelas",
+   "namePt": "Mergulho nas paralelas",
+   "nameEn": "Parallel bar dip",
+   "family": "dip",
+   "pattern": "vertical-push",
+   "primaryMuscle": "chest",
+   "secondaryMuscles": [
+    "arms",
+    "shoulders"
+   ],
+   "equipment": "bodyweight",
+   "level": "intermediate",
+   "movement": "dip",
+   "load": "none",
+   "steps": [
+    "Segure as barras com os braços estendidos e o corpo suspenso.",
+    "Desça flexionando os cotovelos até os ombros ficarem um pouco abaixo deles.",
+    "Empurre até estender os braços sem travar os cotovelos com tranco."
+   ],
+   "tips": [
+    "Incline o tronco à frente para mais peito, mais vertical para mais tríceps."
+   ],
+   "mistakes": [
+    "Descer rápido demais.",
+    "Encolher os ombros perto das orelhas."
+   ],
+   "alternatives": [
+    "mergulho-assistido",
+    "supino-reto",
+    "supino-reto-halteres",
+    "supino-maquina",
+    "supino-inclinado",
+    "supino-inclinado-barra",
+    "supino-declinado",
+    "supino-pegada-fechada"
+   ]
+  },
+  {
+   "slug": "mergulho-assistido",
+   "namePt": "Mergulho assistido",
+   "nameEn": "Assisted dip",
+   "family": "dip",
+   "pattern": "vertical-push",
+   "primaryMuscle": "chest",
+   "secondaryMuscles": [
+    "arms",
+    "shoulders"
+   ],
+   "equipment": "machine",
+   "level": "beginner",
+   "movement": "dip",
+   "load": "none",
+   "steps": [
+    "Segure as barras com os braços estendidos e o corpo suspenso.",
+    "Desça flexionando os cotovelos até os ombros ficarem um pouco abaixo deles.",
+    "Empurre até estender os braços sem travar os cotovelos com tranco."
+   ],
+   "tips": [
+    "Incline o tronco à frente para mais peito, mais vertical para mais tríceps."
+   ],
+   "mistakes": [
+    "Descer rápido demais.",
+    "Encolher os ombros perto das orelhas."
+   ],
+   "alternatives": [
+    "mergulho-paralelas",
+    "supino-reto",
+    "supino-reto-halteres",
+    "supino-maquina",
+    "supino-inclinado",
+    "supino-inclinado-barra",
+    "supino-declinado",
+    "supino-pegada-fechada"
+   ]
+  },
+  {
+   "slug": "crucifixo",
+   "namePt": "Crucifixo",
+   "nameEn": "Machine fly",
+   "family": "chest-fly",
+   "pattern": "horizontal-push",
+   "primaryMuscle": "chest",
+   "secondaryMuscles": [
+    "shoulders"
+   ],
+   "equipment": "machine",
+   "level": "beginner",
+   "movement": "pec-deck",
+   "load": "hands",
+   "steps": [
+    "Comece com os braços estendidos à frente do peito e os cotovelos levemente flexionados.",
+    "Abra os braços em arco até sentir o peito alongar, sem mudar o ângulo dos cotovelos.",
+    "Feche o arco contraindo o peito, como num abraço."
+   ],
+   "tips": [
+    "Pense em aproximar os cotovelos, não as mãos.",
+    "Use carga que permita controlar a descida."
+   ],
+   "mistakes": [
+    "Transformar o movimento em supino dobrando os cotovelos.",
+    "Descer além do que o ombro tolera."
+   ],
+   "alternatives": [
+    "crucifixo-halteres",
+    "crucifixo-inclinado",
+    "crossover",
+    "crucifixo-elastico",
+    "pullover-halter"
+   ]
+  },
+  {
+   "slug": "crucifixo-halteres",
+   "namePt": "Crucifixo com halteres",
+   "nameEn": "Dumbbell fly",
+   "family": "chest-fly",
+   "pattern": "horizontal-push",
+   "primaryMuscle": "chest",
+   "secondaryMuscles": [
+    "shoulders"
+   ],
+   "equipment": "dumbbell",
+   "level": "beginner",
+   "movement": "chest-fly",
+   "load": "hands",
+   "steps": [
+    "Comece com os braços estendidos à frente do peito e os cotovelos levemente flexionados.",
+    "Abra os braços em arco até sentir o peito alongar, sem mudar o ângulo dos cotovelos.",
+    "Feche o arco contraindo o peito, como num abraço."
+   ],
+   "tips": [
+    "Pense em aproximar os cotovelos, não as mãos.",
+    "Use carga que permita controlar a descida."
+   ],
+   "mistakes": [
+    "Transformar o movimento em supino dobrando os cotovelos.",
+    "Descer além do que o ombro tolera."
+   ],
+   "alternatives": [
+    "crucifixo",
+    "crucifixo-inclinado",
+    "crossover",
+    "crucifixo-elastico",
+    "pullover-halter"
+   ]
+  },
+  {
+   "slug": "crucifixo-inclinado",
+   "namePt": "Crucifixo inclinado",
+   "nameEn": "Incline dumbbell fly",
+   "family": "chest-fly",
+   "pattern": "horizontal-push",
+   "primaryMuscle": "chest",
+   "secondaryMuscles": [
+    "shoulders"
+   ],
+   "equipment": "dumbbell",
+   "level": "intermediate",
+   "movement": "chest-fly",
+   "load": "hands",
+   "steps": [
+    "Comece com os braços estendidos à frente do peito e os cotovelos levemente flexionados.",
+    "Abra os braços em arco até sentir o peito alongar, sem mudar o ângulo dos cotovelos.",
+    "Feche o arco contraindo o peito, como num abraço."
+   ],
+   "tips": [
+    "Pense em aproximar os cotovelos, não as mãos.",
+    "Use carga que permita controlar a descida."
+   ],
+   "mistakes": [
+    "Transformar o movimento em supino dobrando os cotovelos.",
+    "Descer além do que o ombro tolera."
+   ],
+   "alternatives": [
+    "crucifixo",
+    "crucifixo-halteres",
+    "crossover",
+    "crucifixo-elastico",
+    "pullover-halter"
+   ]
+  },
+  {
+   "slug": "crossover",
+   "namePt": "Crossover na polia",
+   "nameEn": "Cable crossover",
+   "family": "chest-fly",
+   "pattern": "horizontal-push",
+   "primaryMuscle": "chest",
+   "secondaryMuscles": [
+    "shoulders"
+   ],
+   "equipment": "cable",
+   "level": "intermediate",
+   "movement": "cable-crossover",
+   "load": "hands",
+   "steps": [
+    "Comece com os braços estendidos à frente do peito e os cotovelos levemente flexionados.",
+    "Abra os braços em arco até sentir o peito alongar, sem mudar o ângulo dos cotovelos.",
+    "Feche o arco contraindo o peito, como num abraço."
+   ],
+   "tips": [
+    "Pense em aproximar os cotovelos, não as mãos.",
+    "Use carga que permita controlar a descida."
+   ],
+   "mistakes": [
+    "Transformar o movimento em supino dobrando os cotovelos.",
+    "Descer além do que o ombro tolera."
+   ],
+   "alternatives": [
+    "crucifixo",
+    "crucifixo-halteres",
+    "crucifixo-inclinado",
+    "crucifixo-elastico",
+    "pullover-halter"
+   ]
+  },
+  {
+   "slug": "crucifixo-elastico",
+   "namePt": "Crucifixo com elástico",
+   "nameEn": "Band fly",
+   "family": "chest-fly",
+   "pattern": "horizontal-push",
+   "primaryMuscle": "chest",
+   "secondaryMuscles": [
+    "shoulders"
+   ],
+   "equipment": "band",
+   "level": "beginner",
+   "movement": "cable-crossover",
+   "load": "hands",
+   "steps": [
+    "Comece com os braços estendidos à frente do peito e os cotovelos levemente flexionados.",
+    "Abra os braços em arco até sentir o peito alongar, sem mudar o ângulo dos cotovelos.",
+    "Feche o arco contraindo o peito, como num abraço."
+   ],
+   "tips": [
+    "Pense em aproximar os cotovelos, não as mãos.",
+    "Use carga que permita controlar a descida."
+   ],
+   "mistakes": [
+    "Transformar o movimento em supino dobrando os cotovelos.",
+    "Descer além do que o ombro tolera."
+   ],
+   "alternatives": [
+    "crucifixo",
+    "crucifixo-halteres",
+    "crucifixo-inclinado",
+    "crossover",
+    "pullover-halter"
+   ]
+  },
+  {
+   "slug": "pullover-halter",
+   "namePt": "Pullover com halter",
+   "nameEn": "Dumbbell pullover",
+   "family": "chest-fly",
+   "pattern": "horizontal-push",
+   "primaryMuscle": "chest",
+   "secondaryMuscles": [
+    "back"
+   ],
+   "equipment": "dumbbell",
+   "level": "intermediate",
+   "movement": "pullover",
+   "load": "hands",
+   "steps": [
+    "Comece com os braços estendidos à frente do peito e os cotovelos levemente flexionados.",
+    "Abra os braços em arco até sentir o peito alongar, sem mudar o ângulo dos cotovelos.",
+    "Feche o arco contraindo o peito, como num abraço."
+   ],
+   "tips": [
+    "Pense em aproximar os cotovelos, não as mãos.",
+    "Use carga que permita controlar a descida."
+   ],
+   "mistakes": [
+    "Transformar o movimento em supino dobrando os cotovelos.",
+    "Descer além do que o ombro tolera."
+   ],
+   "alternatives": [
+    "crucifixo",
+    "crucifixo-halteres",
+    "crucifixo-inclinado",
+    "crossover",
+    "crucifixo-elastico"
+   ]
+  },
+  {
+   "slug": "barra-fixa",
+   "namePt": "Barra fixa",
+   "nameEn": "Pull-up",
+   "family": "vertical-pull",
+   "pattern": "vertical-pull",
+   "primaryMuscle": "back",
+   "secondaryMuscles": [
+    "arms",
+    "core"
+   ],
+   "equipment": "bodyweight",
+   "level": "intermediate",
+   "movement": "pull-up",
+   "load": "none",
+   "steps": [
+    "Segure a barra ou a pegada com as mãos um pouco além dos ombros.",
+    "Puxe levando os cotovelos para baixo e para trás até a pegada chegar perto do peito.",
+    "Volte estendendo os braços por completo, sem soltar a tensão das costas."
+   ],
+   "tips": [
+    "Comece o movimento descendo as escápulas.",
+    "Mantenha o peito aberto."
+   ],
+   "mistakes": [
+    "Balançar o corpo para ganhar impulso.",
+    "Puxar só com os braços."
+   ],
+   "alternatives": [
+    "barra-fixa-supinada",
+    "barra-fixa-assistida",
+    "barra-fixa-elastico",
+    "puxada-alta",
+    "puxada-supinada",
+    "puxada-triangulo",
+    "puxada-elastico"
+   ]
+  },
+  {
+   "slug": "barra-fixa-supinada",
+   "namePt": "Barra fixa supinada",
+   "nameEn": "Chin-up",
+   "family": "vertical-pull",
+   "pattern": "vertical-pull",
+   "primaryMuscle": "back",
+   "secondaryMuscles": [
+    "arms"
+   ],
+   "equipment": "bodyweight",
+   "level": "intermediate",
+   "movement": "chin-up",
+   "load": "none",
+   "steps": [
+    "Segure a barra ou a pegada com as mãos um pouco além dos ombros.",
+    "Puxe levando os cotovelos para baixo e para trás até a pegada chegar perto do peito.",
+    "Volte estendendo os braços por completo, sem soltar a tensão das costas."
+   ],
+   "tips": [
+    "Comece o movimento descendo as escápulas.",
+    "Mantenha o peito aberto."
+   ],
+   "mistakes": [
+    "Balançar o corpo para ganhar impulso.",
+    "Puxar só com os braços."
+   ],
+   "alternatives": [
+    "barra-fixa",
+    "barra-fixa-assistida",
+    "barra-fixa-elastico",
+    "puxada-alta",
+    "puxada-supinada",
+    "puxada-triangulo",
+    "puxada-elastico"
+   ]
+  },
+  {
+   "slug": "barra-fixa-assistida",
+   "namePt": "Barra fixa assistida",
+   "nameEn": "Assisted pull-up",
+   "family": "vertical-pull",
+   "pattern": "vertical-pull",
+   "primaryMuscle": "back",
+   "secondaryMuscles": [
+    "arms"
+   ],
+   "equipment": "machine",
+   "level": "beginner",
+   "movement": "pull-up",
+   "load": "none",
+   "steps": [
+    "Segure a barra ou a pegada com as mãos um pouco além dos ombros.",
+    "Puxe levando os cotovelos para baixo e para trás até a pegada chegar perto do peito.",
+    "Volte estendendo os braços por completo, sem soltar a tensão das costas."
+   ],
+   "tips": [
+    "Comece o movimento descendo as escápulas.",
+    "Mantenha o peito aberto."
+   ],
+   "mistakes": [
+    "Balançar o corpo para ganhar impulso.",
+    "Puxar só com os braços."
+   ],
+   "alternatives": [
+    "barra-fixa",
+    "barra-fixa-supinada",
+    "barra-fixa-elastico",
+    "puxada-alta",
+    "puxada-supinada",
+    "puxada-triangulo",
+    "puxada-elastico"
+   ]
+  },
+  {
+   "slug": "barra-fixa-elastico",
+   "namePt": "Barra fixa com elástico",
+   "nameEn": "Band-assisted pull-up",
+   "family": "vertical-pull",
+   "pattern": "vertical-pull",
+   "primaryMuscle": "back",
+   "secondaryMuscles": [
+    "arms"
+   ],
+   "equipment": "band",
+   "level": "beginner",
+   "movement": "pull-up",
+   "load": "none",
+   "steps": [
+    "Segure a barra ou a pegada com as mãos um pouco além dos ombros.",
+    "Puxe levando os cotovelos para baixo e para trás até a pegada chegar perto do peito.",
+    "Volte estendendo os braços por completo, sem soltar a tensão das costas."
+   ],
+   "tips": [
+    "Comece o movimento descendo as escápulas.",
+    "Mantenha o peito aberto."
+   ],
+   "mistakes": [
+    "Balançar o corpo para ganhar impulso.",
+    "Puxar só com os braços."
+   ],
+   "alternatives": [
+    "barra-fixa",
+    "barra-fixa-supinada",
+    "barra-fixa-assistida",
+    "puxada-alta",
+    "puxada-supinada",
+    "puxada-triangulo",
+    "puxada-elastico"
+   ]
+  },
+  {
+   "slug": "puxada-alta",
+   "namePt": "Puxada alta",
+   "nameEn": "Lat pulldown",
+   "family": "vertical-pull",
+   "pattern": "vertical-pull",
+   "primaryMuscle": "back",
+   "secondaryMuscles": [
+    "arms"
+   ],
+   "equipment": "cable",
+   "level": "beginner",
+   "movement": "lat-pulldown",
+   "load": "hands",
+   "steps": [
+    "Segure a barra ou a pegada com as mãos um pouco além dos ombros.",
+    "Puxe levando os cotovelos para baixo e para trás até a pegada chegar perto do peito.",
+    "Volte estendendo os braços por completo, sem soltar a tensão das costas."
+   ],
+   "tips": [
+    "Comece o movimento descendo as escápulas.",
+    "Mantenha o peito aberto."
+   ],
+   "mistakes": [
+    "Balançar o corpo para ganhar impulso.",
+    "Puxar só com os braços."
+   ],
+   "alternatives": [
+    "barra-fixa",
+    "barra-fixa-supinada",
+    "barra-fixa-assistida",
+    "barra-fixa-elastico",
+    "puxada-supinada",
+    "puxada-triangulo",
+    "puxada-elastico"
+   ]
+  },
+  {
+   "slug": "puxada-supinada",
+   "namePt": "Puxada supinada",
+   "nameEn": "Reverse-grip pulldown",
+   "family": "vertical-pull",
+   "pattern": "vertical-pull",
+   "primaryMuscle": "back",
+   "secondaryMuscles": [
+    "arms"
+   ],
+   "equipment": "cable",
+   "level": "beginner",
+   "movement": "lat-pulldown",
+   "load": "hands",
+   "steps": [
+    "Segure a barra ou a pegada com as mãos um pouco além dos ombros.",
+    "Puxe levando os cotovelos para baixo e para trás até a pegada chegar perto do peito.",
+    "Volte estendendo os braços por completo, sem soltar a tensão das costas."
+   ],
+   "tips": [
+    "Comece o movimento descendo as escápulas.",
+    "Mantenha o peito aberto."
+   ],
+   "mistakes": [
+    "Balançar o corpo para ganhar impulso.",
+    "Puxar só com os braços."
+   ],
+   "alternatives": [
+    "barra-fixa",
+    "barra-fixa-supinada",
+    "barra-fixa-assistida",
+    "barra-fixa-elastico",
+    "puxada-alta",
+    "puxada-triangulo",
+    "puxada-elastico"
+   ]
+  },
+  {
+   "slug": "puxada-triangulo",
+   "namePt": "Puxada com triângulo",
+   "nameEn": "Close-grip pulldown",
+   "family": "vertical-pull",
+   "pattern": "vertical-pull",
+   "primaryMuscle": "back",
+   "secondaryMuscles": [
+    "arms"
+   ],
+   "equipment": "cable",
+   "level": "beginner",
+   "movement": "lat-pulldown",
+   "load": "hands",
+   "steps": [
+    "Segure a barra ou a pegada com as mãos um pouco além dos ombros.",
+    "Puxe levando os cotovelos para baixo e para trás até a pegada chegar perto do peito.",
+    "Volte estendendo os braços por completo, sem soltar a tensão das costas."
+   ],
+   "tips": [
+    "Comece o movimento descendo as escápulas.",
+    "Mantenha o peito aberto."
+   ],
+   "mistakes": [
+    "Balançar o corpo para ganhar impulso.",
+    "Puxar só com os braços."
+   ],
+   "alternatives": [
+    "barra-fixa",
+    "barra-fixa-supinada",
+    "barra-fixa-assistida",
+    "barra-fixa-elastico",
+    "puxada-alta",
+    "puxada-supinada",
+    "puxada-elastico"
+   ]
+  },
+  {
+   "slug": "puxada-elastico",
+   "namePt": "Puxada com elástico",
+   "nameEn": "Band pulldown",
+   "family": "vertical-pull",
+   "pattern": "vertical-pull",
+   "primaryMuscle": "back",
+   "secondaryMuscles": [
+    "arms"
+   ],
+   "equipment": "band",
+   "level": "beginner",
+   "movement": "lat-pulldown",
+   "load": "hands",
+   "steps": [
+    "Segure a barra ou a pegada com as mãos um pouco além dos ombros.",
+    "Puxe levando os cotovelos para baixo e para trás até a pegada chegar perto do peito.",
+    "Volte estendendo os braços por completo, sem soltar a tensão das costas."
+   ],
+   "tips": [
+    "Comece o movimento descendo as escápulas.",
+    "Mantenha o peito aberto."
+   ],
+   "mistakes": [
+    "Balançar o corpo para ganhar impulso.",
+    "Puxar só com os braços."
+   ],
+   "alternatives": [
+    "barra-fixa",
+    "barra-fixa-supinada",
+    "barra-fixa-assistida",
+    "barra-fixa-elastico",
+    "puxada-alta",
+    "puxada-supinada",
+    "puxada-triangulo"
+   ]
+  },
+  {
+   "slug": "remada-curvada",
+   "namePt": "Remada curvada",
+   "nameEn": "Barbell bent-over row",
+   "family": "row",
+   "pattern": "horizontal-pull",
+   "primaryMuscle": "back",
+   "secondaryMuscles": [
+    "arms",
+    "shoulders"
+   ],
+   "equipment": "barbell",
+   "level": "intermediate",
+   "movement": "bent-over-row",
+   "load": "hands",
+   "steps": [
+    "Fique com a coluna neutra e o tronco firme na posição inicial.",
+    "Puxe a carga em direção ao abdômen levando os cotovelos para trás.",
+    "Segure um instante com as escápulas juntas e volte devagar."
+   ],
+   "tips": [
+    "Pense em levar o cotovelo para o bolso de trás.",
+    "Mantenha o pescoço alinhado."
+   ],
+   "mistakes": [
+    "Arredondar a lombar.",
+    "Usar o tronco para dar impulso."
+   ],
+   "alternatives": [
+    "remada-curvada-halteres",
+    "remada-unilateral",
+    "remada-sentada",
+    "remada-maquina",
+    "remada-elastico",
+    "remada-invertida",
+    "remada-cavalinho"
+   ]
+  },
+  {
+   "slug": "remada-curvada-halteres",
+   "namePt": "Remada curvada com halteres",
+   "nameEn": "Dumbbell bent-over row",
+   "family": "row",
+   "pattern": "horizontal-pull",
+   "primaryMuscle": "back",
+   "secondaryMuscles": [
+    "arms",
+    "shoulders"
+   ],
+   "equipment": "dumbbell",
+   "level": "beginner",
+   "movement": "bent-over-row",
+   "load": "hands",
+   "steps": [
+    "Fique com a coluna neutra e o tronco firme na posição inicial.",
+    "Puxe a carga em direção ao abdômen levando os cotovelos para trás.",
+    "Segure um instante com as escápulas juntas e volte devagar."
+   ],
+   "tips": [
+    "Pense em levar o cotovelo para o bolso de trás.",
+    "Mantenha o pescoço alinhado."
+   ],
+   "mistakes": [
+    "Arredondar a lombar.",
+    "Usar o tronco para dar impulso."
+   ],
+   "alternatives": [
+    "remada-curvada",
+    "remada-unilateral",
+    "remada-sentada",
+    "remada-maquina",
+    "remada-elastico",
+    "remada-invertida",
+    "remada-cavalinho"
+   ]
+  },
+  {
+   "slug": "remada-unilateral",
+   "namePt": "Remada unilateral",
+   "nameEn": "One-arm dumbbell row",
+   "family": "row",
+   "pattern": "horizontal-pull",
+   "primaryMuscle": "back",
+   "secondaryMuscles": [
+    "arms"
+   ],
+   "equipment": "dumbbell",
+   "level": "beginner",
+   "movement": "one-arm-row",
+   "load": "hands",
+   "steps": [
+    "Fique com a coluna neutra e o tronco firme na posição inicial.",
+    "Puxe a carga em direção ao abdômen levando os cotovelos para trás.",
+    "Segure um instante com as escápulas juntas e volte devagar."
+   ],
+   "tips": [
+    "Pense em levar o cotovelo para o bolso de trás.",
+    "Mantenha o pescoço alinhado."
+   ],
+   "mistakes": [
+    "Arredondar a lombar.",
+    "Usar o tronco para dar impulso."
+   ],
+   "alternatives": [
+    "remada-curvada",
+    "remada-curvada-halteres",
+    "remada-sentada",
+    "remada-maquina",
+    "remada-elastico",
+    "remada-invertida",
+    "remada-cavalinho"
+   ]
+  },
+  {
+   "slug": "remada-sentada",
+   "namePt": "Remada sentada",
+   "nameEn": "Seated cable row",
+   "family": "row",
+   "pattern": "horizontal-pull",
+   "primaryMuscle": "back",
+   "secondaryMuscles": [
+    "arms"
+   ],
+   "equipment": "cable",
+   "level": "beginner",
+   "movement": "seated-row",
+   "load": "hands",
+   "steps": [
+    "Fique com a coluna neutra e o tronco firme na posição inicial.",
+    "Puxe a carga em direção ao abdômen levando os cotovelos para trás.",
+    "Segure um instante com as escápulas juntas e volte devagar."
+   ],
+   "tips": [
+    "Pense em levar o cotovelo para o bolso de trás.",
+    "Mantenha o pescoço alinhado."
+   ],
+   "mistakes": [
+    "Arredondar a lombar.",
+    "Usar o tronco para dar impulso."
+   ],
+   "alternatives": [
+    "remada-curvada",
+    "remada-curvada-halteres",
+    "remada-unilateral",
+    "remada-maquina",
+    "remada-elastico",
+    "remada-invertida",
+    "remada-cavalinho"
+   ]
+  },
+  {
+   "slug": "remada-maquina",
+   "namePt": "Remada na máquina",
+   "nameEn": "Machine row",
+   "family": "row",
+   "pattern": "horizontal-pull",
+   "primaryMuscle": "back",
+   "secondaryMuscles": [
+    "arms"
+   ],
+   "equipment": "machine",
+   "level": "beginner",
+   "movement": "seated-row",
+   "load": "hands",
+   "steps": [
+    "Fique com a coluna neutra e o tronco firme na posição inicial.",
+    "Puxe a carga em direção ao abdômen levando os cotovelos para trás.",
+    "Segure um instante com as escápulas juntas e volte devagar."
+   ],
+   "tips": [
+    "Pense em levar o cotovelo para o bolso de trás.",
+    "Mantenha o pescoço alinhado."
+   ],
+   "mistakes": [
+    "Arredondar a lombar.",
+    "Usar o tronco para dar impulso."
+   ],
+   "alternatives": [
+    "remada-curvada",
+    "remada-curvada-halteres",
+    "remada-unilateral",
+    "remada-sentada",
+    "remada-elastico",
+    "remada-invertida",
+    "remada-cavalinho"
+   ]
+  },
+  {
+   "slug": "remada-elastico",
+   "namePt": "Remada com elástico",
+   "nameEn": "Band row",
+   "family": "row",
+   "pattern": "horizontal-pull",
+   "primaryMuscle": "back",
+   "secondaryMuscles": [
+    "arms"
+   ],
+   "equipment": "band",
+   "level": "beginner",
+   "movement": "seated-row",
+   "load": "hands",
+   "steps": [
+    "Fique com a coluna neutra e o tronco firme na posição inicial.",
+    "Puxe a carga em direção ao abdômen levando os cotovelos para trás.",
+    "Segure um instante com as escápulas juntas e volte devagar."
+   ],
+   "tips": [
+    "Pense em levar o cotovelo para o bolso de trás.",
+    "Mantenha o pescoço alinhado."
+   ],
+   "mistakes": [
+    "Arredondar a lombar.",
+    "Usar o tronco para dar impulso."
+   ],
+   "alternatives": [
+    "remada-curvada",
+    "remada-curvada-halteres",
+    "remada-unilateral",
+    "remada-sentada",
+    "remada-maquina",
+    "remada-invertida",
+    "remada-cavalinho"
+   ]
+  },
+  {
+   "slug": "remada-invertida",
+   "namePt": "Remada invertida",
+   "nameEn": "Inverted row",
+   "family": "row",
+   "pattern": "horizontal-pull",
+   "primaryMuscle": "back",
+   "secondaryMuscles": [
+    "arms",
+    "core"
+   ],
+   "equipment": "bodyweight",
+   "level": "beginner",
+   "movement": "inverted-row",
+   "load": "none",
+   "steps": [
+    "Fique com a coluna neutra e o tronco firme na posição inicial.",
+    "Puxe a carga em direção ao abdômen levando os cotovelos para trás.",
+    "Segure um instante com as escápulas juntas e volte devagar."
+   ],
+   "tips": [
+    "Pense em levar o cotovelo para o bolso de trás.",
+    "Mantenha o pescoço alinhado."
+   ],
+   "mistakes": [
+    "Arredondar a lombar.",
+    "Usar o tronco para dar impulso."
+   ],
+   "alternatives": [
+    "remada-curvada",
+    "remada-curvada-halteres",
+    "remada-unilateral",
+    "remada-sentada",
+    "remada-maquina",
+    "remada-elastico",
+    "remada-cavalinho"
+   ]
+  },
+  {
+   "slug": "remada-cavalinho",
+   "namePt": "Remada cavalinho",
+   "nameEn": "T-bar row",
+   "family": "row",
+   "pattern": "horizontal-pull",
+   "primaryMuscle": "back",
+   "secondaryMuscles": [
+    "arms"
+   ],
+   "equipment": "barbell",
+   "level": "intermediate",
+   "movement": "bent-over-row",
+   "load": "hands",
+   "steps": [
+    "Fique com a coluna neutra e o tronco firme na posição inicial.",
+    "Puxe a carga em direção ao abdômen levando os cotovelos para trás.",
+    "Segure um instante com as escápulas juntas e volte devagar."
+   ],
+   "tips": [
+    "Pense em levar o cotovelo para o bolso de trás.",
+    "Mantenha o pescoço alinhado."
+   ],
+   "mistakes": [
+    "Arredondar a lombar.",
+    "Usar o tronco para dar impulso."
+   ],
+   "alternatives": [
+    "remada-curvada",
+    "remada-curvada-halteres",
+    "remada-unilateral",
+    "remada-sentada",
+    "remada-maquina",
+    "remada-elastico",
+    "remada-invertida"
+   ]
+  },
+  {
+   "slug": "levantamento-terra",
+   "namePt": "Levantamento terra",
+   "nameEn": "Deadlift",
+   "family": "hinge",
+   "pattern": "hinge",
+   "primaryMuscle": "back",
+   "secondaryMuscles": [
+    "glutes",
+    "legs"
+   ],
+   "equipment": "barbell",
+   "level": "intermediate",
+   "movement": "deadlift",
+   "load": "hands",
+   "steps": [
+    "Fique com os pés na largura do quadril e a carga perto do corpo.",
+    "Leve o quadril para trás com a coluna neutra até sentir os posteriores alongarem.",
+    "Estenda o quadril contraindo glúteos até ficar em pé, sem hiperestender a lombar."
+   ],
+   "tips": [
+    "A carga desliza rente às pernas.",
+    "Os joelhos dobram pouco; o movimento é do quadril."
+   ],
+   "mistakes": [
+    "Arredondar as costas.",
+    "Transformar o movimento em agachamento."
+   ],
+   "alternatives": [
+    "terra-halteres",
+    "terra-kettlebell",
+    "terra-romeno",
+    "terra-romeno-halteres",
+    "terra-romeno-unilateral",
+    "bom-dia",
+    "hiperextensao"
+   ]
+  },
+  {
+   "slug": "terra-halteres",
+   "namePt": "Levantamento terra com halteres",
+   "nameEn": "Dumbbell deadlift",
+   "family": "hinge",
+   "pattern": "hinge",
+   "primaryMuscle": "back",
+   "secondaryMuscles": [
+    "glutes",
+    "legs"
+   ],
+   "equipment": "dumbbell",
+   "level": "beginner",
+   "movement": "deadlift",
+   "load": "hands",
+   "steps": [
+    "Fique com os pés na largura do quadril e a carga perto do corpo.",
+    "Leve o quadril para trás com a coluna neutra até sentir os posteriores alongarem.",
+    "Estenda o quadril contraindo glúteos até ficar em pé, sem hiperestender a lombar."
+   ],
+   "tips": [
+    "A carga desliza rente às pernas.",
+    "Os joelhos dobram pouco; o movimento é do quadril."
+   ],
+   "mistakes": [
+    "Arredondar as costas.",
+    "Transformar o movimento em agachamento."
+   ],
+   "alternatives": [
+    "levantamento-terra",
+    "terra-kettlebell",
+    "terra-romeno",
+    "terra-romeno-halteres",
+    "terra-romeno-unilateral",
+    "bom-dia",
+    "hiperextensao"
+   ]
+  },
+  {
+   "slug": "terra-kettlebell",
+   "namePt": "Levantamento terra com kettlebell",
+   "nameEn": "Kettlebell deadlift",
+   "family": "hinge",
+   "pattern": "hinge",
+   "primaryMuscle": "back",
+   "secondaryMuscles": [
+    "glutes",
+    "legs"
+   ],
+   "equipment": "kettlebell",
+   "level": "beginner",
+   "movement": "deadlift",
+   "load": "hands",
+   "steps": [
+    "Fique com os pés na largura do quadril e a carga perto do corpo.",
+    "Leve o quadril para trás com a coluna neutra até sentir os posteriores alongarem.",
+    "Estenda o quadril contraindo glúteos até ficar em pé, sem hiperestender a lombar."
+   ],
+   "tips": [
+    "A carga desliza rente às pernas.",
+    "Os joelhos dobram pouco; o movimento é do quadril."
+   ],
+   "mistakes": [
+    "Arredondar as costas.",
+    "Transformar o movimento em agachamento."
+   ],
+   "alternatives": [
+    "levantamento-terra",
+    "terra-halteres",
+    "terra-romeno",
+    "terra-romeno-halteres",
+    "terra-romeno-unilateral",
+    "bom-dia",
+    "hiperextensao"
+   ]
+  },
+  {
+   "slug": "terra-romeno",
+   "namePt": "Levantamento terra romeno",
+   "nameEn": "Romanian deadlift",
+   "family": "hinge",
+   "pattern": "hinge",
+   "primaryMuscle": "back",
+   "secondaryMuscles": [
+    "glutes",
+    "legs"
+   ],
+   "equipment": "barbell",
+   "level": "intermediate",
+   "movement": "romanian-deadlift",
+   "load": "hands",
+   "steps": [
+    "Fique com os pés na largura do quadril e a carga perto do corpo.",
+    "Leve o quadril para trás com a coluna neutra até sentir os posteriores alongarem.",
+    "Estenda o quadril contraindo glúteos até ficar em pé, sem hiperestender a lombar."
+   ],
+   "tips": [
+    "A carga desliza rente às pernas.",
+    "Os joelhos dobram pouco; o movimento é do quadril."
+   ],
+   "mistakes": [
+    "Arredondar as costas.",
+    "Transformar o movimento em agachamento."
+   ],
+   "alternatives": [
+    "levantamento-terra",
+    "terra-halteres",
+    "terra-kettlebell",
+    "terra-romeno-halteres",
+    "terra-romeno-unilateral",
+    "bom-dia",
+    "hiperextensao"
+   ]
+  },
+  {
+   "slug": "terra-romeno-halteres",
+   "namePt": "Terra romeno com halteres",
+   "nameEn": "Dumbbell Romanian deadlift",
+   "family": "hinge",
+   "pattern": "hinge",
+   "primaryMuscle": "back",
+   "secondaryMuscles": [
+    "glutes",
+    "legs"
+   ],
+   "equipment": "dumbbell",
+   "level": "beginner",
+   "movement": "romanian-deadlift",
+   "load": "hands",
+   "steps": [
+    "Fique com os pés na largura do quadril e a carga perto do corpo.",
+    "Leve o quadril para trás com a coluna neutra até sentir os posteriores alongarem.",
+    "Estenda o quadril contraindo glúteos até ficar em pé, sem hiperestender a lombar."
+   ],
+   "tips": [
+    "A carga desliza rente às pernas.",
+    "Os joelhos dobram pouco; o movimento é do quadril."
+   ],
+   "mistakes": [
+    "Arredondar as costas.",
+    "Transformar o movimento em agachamento."
+   ],
+   "alternatives": [
+    "levantamento-terra",
+    "terra-halteres",
+    "terra-kettlebell",
+    "terra-romeno",
+    "terra-romeno-unilateral",
+    "bom-dia",
+    "hiperextensao"
+   ]
+  },
+  {
+   "slug": "terra-romeno-unilateral",
+   "namePt": "Terra romeno unilateral",
+   "nameEn": "Single-leg Romanian deadlift",
+   "family": "hinge",
+   "pattern": "hinge",
+   "primaryMuscle": "back",
+   "secondaryMuscles": [
+    "glutes",
+    "core"
+   ],
+   "equipment": "dumbbell",
+   "level": "advanced",
+   "movement": "romanian-deadlift",
+   "load": "hands",
+   "steps": [
+    "Fique com os pés na largura do quadril e a carga perto do corpo.",
+    "Leve o quadril para trás com a coluna neutra até sentir os posteriores alongarem.",
+    "Estenda o quadril contraindo glúteos até ficar em pé, sem hiperestender a lombar."
+   ],
+   "tips": [
+    "A carga desliza rente às pernas.",
+    "Os joelhos dobram pouco; o movimento é do quadril."
+   ],
+   "mistakes": [
+    "Arredondar as costas.",
+    "Transformar o movimento em agachamento."
+   ],
+   "alternatives": [
+    "levantamento-terra",
+    "terra-halteres",
+    "terra-kettlebell",
+    "terra-romeno",
+    "terra-romeno-halteres",
+    "bom-dia",
+    "hiperextensao"
+   ]
+  },
+  {
+   "slug": "bom-dia",
+   "namePt": "Bom-dia",
+   "nameEn": "Good morning",
+   "family": "hinge",
+   "pattern": "hinge",
+   "primaryMuscle": "back",
+   "secondaryMuscles": [
+    "glutes",
+    "legs"
+   ],
+   "equipment": "barbell",
+   "level": "advanced",
+   "movement": "good-morning",
+   "load": "back",
+   "steps": [
+    "Fique com os pés na largura do quadril e a carga perto do corpo.",
+    "Leve o quadril para trás com a coluna neutra até sentir os posteriores alongarem.",
+    "Estenda o quadril contraindo glúteos até ficar em pé, sem hiperestender a lombar."
+   ],
+   "tips": [
+    "A carga desliza rente às pernas.",
+    "Os joelhos dobram pouco; o movimento é do quadril."
+   ],
+   "mistakes": [
+    "Arredondar as costas.",
+    "Transformar o movimento em agachamento."
+   ],
+   "alternatives": [
+    "levantamento-terra",
+    "terra-halteres",
+    "terra-kettlebell",
+    "terra-romeno",
+    "terra-romeno-halteres",
+    "terra-romeno-unilateral",
+    "hiperextensao"
+   ]
+  },
+  {
+   "slug": "hiperextensao",
+   "namePt": "Hiperextensão lombar",
+   "nameEn": "Back extension",
+   "family": "hinge",
+   "pattern": "hinge",
+   "primaryMuscle": "back",
+   "secondaryMuscles": [
+    "glutes"
+   ],
+   "equipment": "bodyweight",
+   "level": "beginner",
+   "movement": "back-extension",
+   "load": "none",
+   "steps": [
+    "Fique com os pés na largura do quadril e a carga perto do corpo.",
+    "Leve o quadril para trás com a coluna neutra até sentir os posteriores alongarem.",
+    "Estenda o quadril contraindo glúteos até ficar em pé, sem hiperestender a lombar."
+   ],
+   "tips": [
+    "A carga desliza rente às pernas.",
+    "Os joelhos dobram pouco; o movimento é do quadril."
+   ],
+   "mistakes": [
+    "Arredondar as costas.",
+    "Transformar o movimento em agachamento."
+   ],
+   "alternatives": [
+    "levantamento-terra",
+    "terra-halteres",
+    "terra-kettlebell",
+    "terra-romeno",
+    "terra-romeno-halteres",
+    "terra-romeno-unilateral",
+    "bom-dia"
+   ]
+  },
+  {
+   "slug": "face-pull",
+   "namePt": "Face pull",
+   "nameEn": "Face pull",
+   "family": "rear-delt",
+   "pattern": "horizontal-pull",
+   "primaryMuscle": "shoulders",
+   "secondaryMuscles": [
+    "back"
+   ],
+   "equipment": "cable",
+   "level": "beginner",
+   "movement": "face-pull",
+   "load": "hands",
+   "steps": [
+    "Incline o tronco à frente ou segure a pegada à altura do rosto.",
+    "Abra os braços para trás em arco, liderando com os cotovelos.",
+    "Volte devagar sem perder a postura."
+   ],
+   "tips": [
+    "Use pouca carga e muito controle."
+   ],
+   "mistakes": [
+    "Encolher os ombros.",
+    "Balançar o tronco."
+   ],
+   "alternatives": [
+    "face-pull-elastico",
+    "crucifixo-invertido",
+    "crucifixo-invertido-maquina",
+    "abertura-elastico"
+   ]
+  },
+  {
+   "slug": "face-pull-elastico",
+   "namePt": "Face pull com elástico",
+   "nameEn": "Band face pull",
+   "family": "rear-delt",
+   "pattern": "horizontal-pull",
+   "primaryMuscle": "shoulders",
+   "secondaryMuscles": [
+    "back"
+   ],
+   "equipment": "band",
+   "level": "beginner",
+   "movement": "face-pull",
+   "load": "hands",
+   "steps": [
+    "Incline o tronco à frente ou segure a pegada à altura do rosto.",
+    "Abra os braços para trás em arco, liderando com os cotovelos.",
+    "Volte devagar sem perder a postura."
+   ],
+   "tips": [
+    "Use pouca carga e muito controle."
+   ],
+   "mistakes": [
+    "Encolher os ombros.",
+    "Balançar o tronco."
+   ],
+   "alternatives": [
+    "face-pull",
+    "crucifixo-invertido",
+    "crucifixo-invertido-maquina",
+    "abertura-elastico"
+   ]
+  },
+  {
+   "slug": "crucifixo-invertido",
+   "namePt": "Crucifixo invertido",
+   "nameEn": "Reverse dumbbell fly",
+   "family": "rear-delt",
+   "pattern": "horizontal-pull",
+   "primaryMuscle": "shoulders",
+   "secondaryMuscles": [
+    "back"
+   ],
+   "equipment": "dumbbell",
+   "level": "beginner",
+   "movement": "rear-delt-fly",
+   "load": "hands",
+   "steps": [
+    "Incline o tronco à frente ou segure a pegada à altura do rosto.",
+    "Abra os braços para trás em arco, liderando com os cotovelos.",
+    "Volte devagar sem perder a postura."
+   ],
+   "tips": [
+    "Use pouca carga e muito controle."
+   ],
+   "mistakes": [
+    "Encolher os ombros.",
+    "Balançar o tronco."
+   ],
+   "alternatives": [
+    "face-pull",
+    "face-pull-elastico",
+    "crucifixo-invertido-maquina",
+    "abertura-elastico"
+   ]
+  },
+  {
+   "slug": "crucifixo-invertido-maquina",
+   "namePt": "Crucifixo invertido na máquina",
+   "nameEn": "Reverse machine fly",
+   "family": "rear-delt",
+   "pattern": "horizontal-pull",
+   "primaryMuscle": "shoulders",
+   "secondaryMuscles": [
+    "back"
+   ],
+   "equipment": "machine",
+   "level": "beginner",
+   "movement": "pec-deck",
+   "load": "hands",
+   "steps": [
+    "Incline o tronco à frente ou segure a pegada à altura do rosto.",
+    "Abra os braços para trás em arco, liderando com os cotovelos.",
+    "Volte devagar sem perder a postura."
+   ],
+   "tips": [
+    "Use pouca carga e muito controle."
+   ],
+   "mistakes": [
+    "Encolher os ombros.",
+    "Balançar o tronco."
+   ],
+   "alternatives": [
+    "face-pull",
+    "face-pull-elastico",
+    "crucifixo-invertido",
+    "abertura-elastico"
+   ]
+  },
+  {
+   "slug": "abertura-elastico",
+   "namePt": "Abertura com elástico",
+   "nameEn": "Band pull-apart",
+   "family": "rear-delt",
+   "pattern": "horizontal-pull",
+   "primaryMuscle": "shoulders",
+   "secondaryMuscles": [
+    "back"
+   ],
+   "equipment": "band",
+   "level": "beginner",
+   "movement": "band-pull-apart",
+   "load": "hands",
+   "steps": [
+    "Incline o tronco à frente ou segure a pegada à altura do rosto.",
+    "Abra os braços para trás em arco, liderando com os cotovelos.",
+    "Volte devagar sem perder a postura."
+   ],
+   "tips": [
+    "Use pouca carga e muito controle."
+   ],
+   "mistakes": [
+    "Encolher os ombros.",
+    "Balançar o tronco."
+   ],
+   "alternatives": [
+    "face-pull",
+    "face-pull-elastico",
+    "crucifixo-invertido",
+    "crucifixo-invertido-maquina"
+   ]
+  },
+  {
+   "slug": "encolhimento-halteres",
+   "namePt": "Encolhimento com halteres",
+   "nameEn": "Dumbbell shrug",
+   "family": "trap",
+   "pattern": "vertical-pull",
+   "primaryMuscle": "back",
+   "secondaryMuscles": [
+    "shoulders"
+   ],
+   "equipment": "dumbbell",
+   "level": "beginner",
+   "movement": "shrug",
+   "load": "hands",
+   "steps": [
+    "Segure a carga ao lado do corpo com os braços estendidos.",
+    "Eleve os ombros em direção às orelhas sem dobrar os cotovelos.",
+    "Segure um instante no alto e desça devagar."
+   ],
+   "tips": [
+    "Pense em subir reto, sem girar os ombros."
+   ],
+   "mistakes": [
+    "Dobrar os cotovelos.",
+    "Projetar a cabeça à frente."
+   ],
+   "alternatives": [
+    "encolhimento-barra",
+    "barra-fixa",
+    "barra-fixa-supinada",
+    "barra-fixa-assistida",
+    "barra-fixa-elastico",
+    "puxada-alta",
+    "puxada-supinada",
+    "puxada-triangulo"
+   ]
+  },
+  {
+   "slug": "encolhimento-barra",
+   "namePt": "Encolhimento com barra",
+   "nameEn": "Barbell shrug",
+   "family": "trap",
+   "pattern": "vertical-pull",
+   "primaryMuscle": "back",
+   "secondaryMuscles": [
+    "shoulders"
+   ],
+   "equipment": "barbell",
+   "level": "beginner",
+   "movement": "shrug",
+   "load": "hands",
+   "steps": [
+    "Segure a carga ao lado do corpo com os braços estendidos.",
+    "Eleve os ombros em direção às orelhas sem dobrar os cotovelos.",
+    "Segure um instante no alto e desça devagar."
+   ],
+   "tips": [
+    "Pense em subir reto, sem girar os ombros."
+   ],
+   "mistakes": [
+    "Dobrar os cotovelos.",
+    "Projetar a cabeça à frente."
+   ],
+   "alternatives": [
+    "encolhimento-halteres",
+    "barra-fixa",
+    "barra-fixa-supinada",
+    "barra-fixa-assistida",
+    "barra-fixa-elastico",
+    "puxada-alta",
+    "puxada-supinada",
+    "puxada-triangulo"
+   ]
+  },
+  {
+   "slug": "desenvolvimento",
+   "namePt": "Desenvolvimento",
+   "nameEn": "Barbell overhead press",
+   "family": "delt-press",
+   "pattern": "vertical-push",
+   "primaryMuscle": "shoulders",
+   "secondaryMuscles": [
+    "arms",
+    "core"
+   ],
+   "equipment": "barbell",
+   "level": "intermediate",
+   "movement": "overhead-press",
+   "load": "hands",
+   "steps": [
+    "Segure a carga na altura dos ombros com os punhos sobre os cotovelos.",
+    "Empurre acima da cabeça até estender os braços.",
+    "Desça controlando de volta à altura dos ombros."
+   ],
+   "tips": [
+    "Contraia abdômen e glúteos para não arquear a lombar."
+   ],
+   "mistakes": [
+    "Arquear a lombar para empurrar.",
+    "Descer só até a metade."
+   ],
+   "alternatives": [
+    "desenvolvimento-halteres",
+    "desenvolvimento-maquina",
+    "desenvolvimento-arnold",
+    "desenvolvimento-kettlebell",
+    "desenvolvimento-elastico",
+    "flexao-pike"
+   ]
+  },
+  {
+   "slug": "desenvolvimento-halteres",
+   "namePt": "Desenvolvimento com halteres",
+   "nameEn": "Seated dumbbell press",
+   "family": "delt-press",
+   "pattern": "vertical-push",
+   "primaryMuscle": "shoulders",
+   "secondaryMuscles": [
+    "arms"
+   ],
+   "equipment": "dumbbell",
+   "level": "beginner",
+   "movement": "seated-press",
+   "load": "hands",
+   "steps": [
+    "Segure a carga na altura dos ombros com os punhos sobre os cotovelos.",
+    "Empurre acima da cabeça até estender os braços.",
+    "Desça controlando de volta à altura dos ombros."
+   ],
+   "tips": [
+    "Contraia abdômen e glúteos para não arquear a lombar."
+   ],
+   "mistakes": [
+    "Arquear a lombar para empurrar.",
+    "Descer só até a metade."
+   ],
+   "alternatives": [
+    "desenvolvimento",
+    "desenvolvimento-maquina",
+    "desenvolvimento-arnold",
+    "desenvolvimento-kettlebell",
+    "desenvolvimento-elastico",
+    "flexao-pike"
+   ]
+  },
+  {
+   "slug": "desenvolvimento-maquina",
+   "namePt": "Desenvolvimento na máquina",
+   "nameEn": "Machine shoulder press",
+   "family": "delt-press",
+   "pattern": "vertical-push",
+   "primaryMuscle": "shoulders",
+   "secondaryMuscles": [
+    "arms"
+   ],
+   "equipment": "machine",
+   "level": "beginner",
+   "movement": "seated-press",
+   "load": "hands",
+   "steps": [
+    "Segure a carga na altura dos ombros com os punhos sobre os cotovelos.",
+    "Empurre acima da cabeça até estender os braços.",
+    "Desça controlando de volta à altura dos ombros."
+   ],
+   "tips": [
+    "Contraia abdômen e glúteos para não arquear a lombar."
+   ],
+   "mistakes": [
+    "Arquear a lombar para empurrar.",
+    "Descer só até a metade."
+   ],
+   "alternatives": [
+    "desenvolvimento",
+    "desenvolvimento-halteres",
+    "desenvolvimento-arnold",
+    "desenvolvimento-kettlebell",
+    "desenvolvimento-elastico",
+    "flexao-pike"
+   ]
+  },
+  {
+   "slug": "desenvolvimento-arnold",
+   "namePt": "Desenvolvimento Arnold",
+   "nameEn": "Arnold press",
+   "family": "delt-press",
+   "pattern": "vertical-push",
+   "primaryMuscle": "shoulders",
+   "secondaryMuscles": [
+    "arms"
+   ],
+   "equipment": "dumbbell",
+   "level": "intermediate",
+   "movement": "arnold-press",
+   "load": "hands",
+   "steps": [
+    "Segure a carga na altura dos ombros com os punhos sobre os cotovelos.",
+    "Empurre acima da cabeça até estender os braços.",
+    "Desça controlando de volta à altura dos ombros."
+   ],
+   "tips": [
+    "Contraia abdômen e glúteos para não arquear a lombar."
+   ],
+   "mistakes": [
+    "Arquear a lombar para empurrar.",
+    "Descer só até a metade."
+   ],
+   "alternatives": [
+    "desenvolvimento",
+    "desenvolvimento-halteres",
+    "desenvolvimento-maquina",
+    "desenvolvimento-kettlebell",
+    "desenvolvimento-elastico",
+    "flexao-pike"
+   ]
+  },
+  {
+   "slug": "desenvolvimento-kettlebell",
+   "namePt": "Desenvolvimento com kettlebell",
+   "nameEn": "Kettlebell press",
+   "family": "delt-press",
+   "pattern": "vertical-push",
+   "primaryMuscle": "shoulders",
+   "secondaryMuscles": [
+    "arms",
+    "core"
+   ],
+   "equipment": "kettlebell",
+   "level": "intermediate",
+   "movement": "overhead-press",
+   "load": "hands",
+   "steps": [
+    "Segure a carga na altura dos ombros com os punhos sobre os cotovelos.",
+    "Empurre acima da cabeça até estender os braços.",
+    "Desça controlando de volta à altura dos ombros."
+   ],
+   "tips": [
+    "Contraia abdômen e glúteos para não arquear a lombar."
+   ],
+   "mistakes": [
+    "Arquear a lombar para empurrar.",
+    "Descer só até a metade."
+   ],
+   "alternatives": [
+    "desenvolvimento",
+    "desenvolvimento-halteres",
+    "desenvolvimento-maquina",
+    "desenvolvimento-arnold",
+    "desenvolvimento-elastico",
+    "flexao-pike"
+   ]
+  },
+  {
+   "slug": "desenvolvimento-elastico",
+   "namePt": "Desenvolvimento com elástico",
+   "nameEn": "Band overhead press",
+   "family": "delt-press",
+   "pattern": "vertical-push",
+   "primaryMuscle": "shoulders",
+   "secondaryMuscles": [
+    "arms"
+   ],
+   "equipment": "band",
+   "level": "beginner",
+   "movement": "overhead-press",
+   "load": "hands",
+   "steps": [
+    "Segure a carga na altura dos ombros com os punhos sobre os cotovelos.",
+    "Empurre acima da cabeça até estender os braços.",
+    "Desça controlando de volta à altura dos ombros."
+   ],
+   "tips": [
+    "Contraia abdômen e glúteos para não arquear a lombar."
+   ],
+   "mistakes": [
+    "Arquear a lombar para empurrar.",
+    "Descer só até a metade."
+   ],
+   "alternatives": [
+    "desenvolvimento",
+    "desenvolvimento-halteres",
+    "desenvolvimento-maquina",
+    "desenvolvimento-arnold",
+    "desenvolvimento-kettlebell",
+    "flexao-pike"
+   ]
+  },
+  {
+   "slug": "flexao-pike",
+   "namePt": "Flexão pike",
+   "nameEn": "Pike push-up",
+   "family": "delt-press",
+   "pattern": "vertical-push",
+   "primaryMuscle": "shoulders",
+   "secondaryMuscles": [
+    "arms",
+    "chest"
+   ],
+   "equipment": "bodyweight",
+   "level": "intermediate",
+   "movement": "push-up",
+   "load": "none",
+   "steps": [
+    "Segure a carga na altura dos ombros com os punhos sobre os cotovelos.",
+    "Empurre acima da cabeça até estender os braços.",
+    "Desça controlando de volta à altura dos ombros."
+   ],
+   "tips": [
+    "Contraia abdômen e glúteos para não arquear a lombar."
+   ],
+   "mistakes": [
+    "Arquear a lombar para empurrar.",
+    "Descer só até a metade."
+   ],
+   "alternatives": [
+    "desenvolvimento",
+    "desenvolvimento-halteres",
+    "desenvolvimento-maquina",
+    "desenvolvimento-arnold",
+    "desenvolvimento-kettlebell",
+    "desenvolvimento-elastico"
+   ]
+  },
+  {
+   "slug": "elevacao-lateral",
+   "namePt": "Elevação lateral",
+   "nameEn": "Dumbbell lateral raise",
+   "family": "delt-raise",
+   "pattern": "vertical-push",
+   "primaryMuscle": "shoulders",
+   "secondaryMuscles": [],
+   "equipment": "dumbbell",
+   "level": "beginner",
+   "movement": "lateral-raise",
+   "load": "hands",
+   "steps": [
+    "Fique em pé com a carga ao lado ou à frente do corpo.",
+    "Eleve os braços até a altura dos ombros com os cotovelos levemente flexionados.",
+    "Desça devagar, sem deixar a carga cair."
+   ],
+   "tips": [
+    "Lidere o movimento pelos cotovelos.",
+    "Prefira carga leve e controle."
+   ],
+   "mistakes": [
+    "Balançar o tronco.",
+    "Subir acima da linha dos ombros encolhendo-os."
+   ],
+   "alternatives": [
+    "elevacao-lateral-polia",
+    "elevacao-lateral-elastico",
+    "elevacao-frontal",
+    "elevacao-frontal-anilha",
+    "remada-alta"
+   ]
+  },
+  {
+   "slug": "elevacao-lateral-polia",
+   "namePt": "Elevação lateral na polia",
+   "nameEn": "Cable lateral raise",
+   "family": "delt-raise",
+   "pattern": "vertical-push",
+   "primaryMuscle": "shoulders",
+   "secondaryMuscles": [],
+   "equipment": "cable",
+   "level": "intermediate",
+   "movement": "lateral-raise",
+   "load": "hands",
+   "steps": [
+    "Fique em pé com a carga ao lado ou à frente do corpo.",
+    "Eleve os braços até a altura dos ombros com os cotovelos levemente flexionados.",
+    "Desça devagar, sem deixar a carga cair."
+   ],
+   "tips": [
+    "Lidere o movimento pelos cotovelos.",
+    "Prefira carga leve e controle."
+   ],
+   "mistakes": [
+    "Balançar o tronco.",
+    "Subir acima da linha dos ombros encolhendo-os."
+   ],
+   "alternatives": [
+    "elevacao-lateral",
+    "elevacao-lateral-elastico",
+    "elevacao-frontal",
+    "elevacao-frontal-anilha",
+    "remada-alta"
+   ]
+  },
+  {
+   "slug": "elevacao-lateral-elastico",
+   "namePt": "Elevação lateral com elástico",
+   "nameEn": "Band lateral raise",
+   "family": "delt-raise",
+   "pattern": "vertical-push",
+   "primaryMuscle": "shoulders",
+   "secondaryMuscles": [],
+   "equipment": "band",
+   "level": "beginner",
+   "movement": "lateral-raise",
+   "load": "hands",
+   "steps": [
+    "Fique em pé com a carga ao lado ou à frente do corpo.",
+    "Eleve os braços até a altura dos ombros com os cotovelos levemente flexionados.",
+    "Desça devagar, sem deixar a carga cair."
+   ],
+   "tips": [
+    "Lidere o movimento pelos cotovelos.",
+    "Prefira carga leve e controle."
+   ],
+   "mistakes": [
+    "Balançar o tronco.",
+    "Subir acima da linha dos ombros encolhendo-os."
+   ],
+   "alternatives": [
+    "elevacao-lateral",
+    "elevacao-lateral-polia",
+    "elevacao-frontal",
+    "elevacao-frontal-anilha",
+    "remada-alta"
+   ]
+  },
+  {
+   "slug": "elevacao-frontal",
+   "namePt": "Elevação frontal",
+   "nameEn": "Dumbbell front raise",
+   "family": "delt-raise",
+   "pattern": "vertical-push",
+   "primaryMuscle": "shoulders",
+   "secondaryMuscles": [
+    "chest"
+   ],
+   "equipment": "dumbbell",
+   "level": "beginner",
+   "movement": "front-raise",
+   "load": "hands",
+   "steps": [
+    "Fique em pé com a carga ao lado ou à frente do corpo.",
+    "Eleve os braços até a altura dos ombros com os cotovelos levemente flexionados.",
+    "Desça devagar, sem deixar a carga cair."
+   ],
+   "tips": [
+    "Lidere o movimento pelos cotovelos.",
+    "Prefira carga leve e controle."
+   ],
+   "mistakes": [
+    "Balançar o tronco.",
+    "Subir acima da linha dos ombros encolhendo-os."
+   ],
+   "alternatives": [
+    "elevacao-lateral",
+    "elevacao-lateral-polia",
+    "elevacao-lateral-elastico",
+    "elevacao-frontal-anilha",
+    "remada-alta"
+   ]
+  },
+  {
+   "slug": "elevacao-frontal-anilha",
+   "namePt": "Elevação frontal com anilha",
+   "nameEn": "Plate front raise",
+   "family": "delt-raise",
+   "pattern": "vertical-push",
+   "primaryMuscle": "shoulders",
+   "secondaryMuscles": [
+    "chest"
+   ],
+   "equipment": "plate",
+   "level": "beginner",
+   "movement": "front-raise",
+   "load": "hands",
+   "steps": [
+    "Fique em pé com a carga ao lado ou à frente do corpo.",
+    "Eleve os braços até a altura dos ombros com os cotovelos levemente flexionados.",
+    "Desça devagar, sem deixar a carga cair."
+   ],
+   "tips": [
+    "Lidere o movimento pelos cotovelos.",
+    "Prefira carga leve e controle."
+   ],
+   "mistakes": [
+    "Balançar o tronco.",
+    "Subir acima da linha dos ombros encolhendo-os."
+   ],
+   "alternatives": [
+    "elevacao-lateral",
+    "elevacao-lateral-polia",
+    "elevacao-lateral-elastico",
+    "elevacao-frontal",
+    "remada-alta"
+   ]
+  },
+  {
+   "slug": "remada-alta",
+   "namePt": "Remada alta",
+   "nameEn": "Upright row",
+   "family": "delt-raise",
+   "pattern": "vertical-push",
+   "primaryMuscle": "shoulders",
+   "secondaryMuscles": [
+    "back",
+    "arms"
+   ],
+   "equipment": "barbell",
+   "level": "intermediate",
+   "movement": "upright-row",
+   "load": "hands",
+   "steps": [
+    "Fique em pé com a carga ao lado ou à frente do corpo.",
+    "Eleve os braços até a altura dos ombros com os cotovelos levemente flexionados.",
+    "Desça devagar, sem deixar a carga cair."
+   ],
+   "tips": [
+    "Lidere o movimento pelos cotovelos.",
+    "Prefira carga leve e controle."
+   ],
+   "mistakes": [
+    "Balançar o tronco.",
+    "Subir acima da linha dos ombros encolhendo-os."
+   ],
+   "alternatives": [
+    "elevacao-lateral",
+    "elevacao-lateral-polia",
+    "elevacao-lateral-elastico",
+    "elevacao-frontal",
+    "elevacao-frontal-anilha"
+   ]
+  },
+  {
+   "slug": "rosca-direta",
+   "namePt": "Rosca direta",
+   "nameEn": "Barbell curl",
+   "family": "biceps",
+   "pattern": "isolation",
+   "primaryMuscle": "arms",
+   "secondaryMuscles": [],
+   "equipment": "barbell",
+   "level": "beginner",
+   "movement": "biceps-curl",
+   "load": "hands",
+   "steps": [
+    "Fique com os cotovelos junto ao tronco e os braços estendidos.",
+    "Flexione os cotovelos levando a carga em direção aos ombros.",
+    "Desça devagar até estender os braços por completo."
+   ],
+   "tips": [
+    "Os cotovelos ficam parados.",
+    "Aperte o bíceps no alto."
+   ],
+   "mistakes": [
+    "Balançar o corpo.",
+    "Encurtar a descida."
+   ],
+   "alternatives": [
+    "rosca-alternada",
+    "rosca-martelo",
+    "rosca-scott",
+    "rosca-polia",
+    "rosca-concentrada",
+    "rosca-elastico",
+    "rosca-kettlebell"
+   ]
+  },
+  {
+   "slug": "rosca-alternada",
+   "namePt": "Rosca alternada",
+   "nameEn": "Alternating dumbbell curl",
+   "family": "biceps",
+   "pattern": "isolation",
+   "primaryMuscle": "arms",
+   "secondaryMuscles": [],
+   "equipment": "dumbbell",
+   "level": "beginner",
+   "movement": "biceps-curl",
+   "load": "hands",
+   "steps": [
+    "Fique com os cotovelos junto ao tronco e os braços estendidos.",
+    "Flexione os cotovelos levando a carga em direção aos ombros.",
+    "Desça devagar até estender os braços por completo."
+   ],
+   "tips": [
+    "Os cotovelos ficam parados.",
+    "Aperte o bíceps no alto."
+   ],
+   "mistakes": [
+    "Balançar o corpo.",
+    "Encurtar a descida."
+   ],
+   "alternatives": [
+    "rosca-direta",
+    "rosca-martelo",
+    "rosca-scott",
+    "rosca-polia",
+    "rosca-concentrada",
+    "rosca-elastico",
+    "rosca-kettlebell"
+   ]
+  },
+  {
+   "slug": "rosca-martelo",
+   "namePt": "Rosca martelo",
+   "nameEn": "Hammer curl",
+   "family": "biceps",
+   "pattern": "isolation",
+   "primaryMuscle": "arms",
+   "secondaryMuscles": [],
+   "equipment": "dumbbell",
+   "level": "beginner",
+   "movement": "hammer-curl",
+   "load": "hands",
+   "steps": [
+    "Fique com os cotovelos junto ao tronco e os braços estendidos.",
+    "Flexione os cotovelos levando a carga em direção aos ombros.",
+    "Desça devagar até estender os braços por completo."
+   ],
+   "tips": [
+    "Os cotovelos ficam parados.",
+    "Aperte o bíceps no alto."
+   ],
+   "mistakes": [
+    "Balançar o corpo.",
+    "Encurtar a descida."
+   ],
+   "alternatives": [
+    "rosca-direta",
+    "rosca-alternada",
+    "rosca-scott",
+    "rosca-polia",
+    "rosca-concentrada",
+    "rosca-elastico",
+    "rosca-kettlebell"
+   ]
+  },
+  {
+   "slug": "rosca-scott",
+   "namePt": "Rosca Scott",
+   "nameEn": "Preacher curl",
+   "family": "biceps",
+   "pattern": "isolation",
+   "primaryMuscle": "arms",
+   "secondaryMuscles": [],
+   "equipment": "barbell",
+   "level": "intermediate",
+   "movement": "preacher-curl",
+   "load": "hands",
+   "steps": [
+    "Fique com os cotovelos junto ao tronco e os braços estendidos.",
+    "Flexione os cotovelos levando a carga em direção aos ombros.",
+    "Desça devagar até estender os braços por completo."
+   ],
+   "tips": [
+    "Os cotovelos ficam parados.",
+    "Aperte o bíceps no alto."
+   ],
+   "mistakes": [
+    "Balançar o corpo.",
+    "Encurtar a descida."
+   ],
+   "alternatives": [
+    "rosca-direta",
+    "rosca-alternada",
+    "rosca-martelo",
+    "rosca-polia",
+    "rosca-concentrada",
+    "rosca-elastico",
+    "rosca-kettlebell"
+   ]
+  },
+  {
+   "slug": "rosca-polia",
+   "namePt": "Rosca na polia",
+   "nameEn": "Cable curl",
+   "family": "biceps",
+   "pattern": "isolation",
+   "primaryMuscle": "arms",
+   "secondaryMuscles": [],
+   "equipment": "cable",
+   "level": "beginner",
+   "movement": "biceps-curl",
+   "load": "hands",
+   "steps": [
+    "Fique com os cotovelos junto ao tronco e os braços estendidos.",
+    "Flexione os cotovelos levando a carga em direção aos ombros.",
+    "Desça devagar até estender os braços por completo."
+   ],
+   "tips": [
+    "Os cotovelos ficam parados.",
+    "Aperte o bíceps no alto."
+   ],
+   "mistakes": [
+    "Balançar o corpo.",
+    "Encurtar a descida."
+   ],
+   "alternatives": [
+    "rosca-direta",
+    "rosca-alternada",
+    "rosca-martelo",
+    "rosca-scott",
+    "rosca-concentrada",
+    "rosca-elastico",
+    "rosca-kettlebell"
+   ]
+  },
+  {
+   "slug": "rosca-concentrada",
+   "namePt": "Rosca concentrada",
+   "nameEn": "Concentration curl",
+   "family": "biceps",
+   "pattern": "isolation",
+   "primaryMuscle": "arms",
+   "secondaryMuscles": [],
+   "equipment": "dumbbell",
+   "level": "beginner",
+   "movement": "preacher-curl",
+   "load": "hands",
+   "steps": [
+    "Fique com os cotovelos junto ao tronco e os braços estendidos.",
+    "Flexione os cotovelos levando a carga em direção aos ombros.",
+    "Desça devagar até estender os braços por completo."
+   ],
+   "tips": [
+    "Os cotovelos ficam parados.",
+    "Aperte o bíceps no alto."
+   ],
+   "mistakes": [
+    "Balançar o corpo.",
+    "Encurtar a descida."
+   ],
+   "alternatives": [
+    "rosca-direta",
+    "rosca-alternada",
+    "rosca-martelo",
+    "rosca-scott",
+    "rosca-polia",
+    "rosca-elastico",
+    "rosca-kettlebell"
+   ]
+  },
+  {
+   "slug": "rosca-elastico",
+   "namePt": "Rosca com elástico",
+   "nameEn": "Band curl",
+   "family": "biceps",
+   "pattern": "isolation",
+   "primaryMuscle": "arms",
+   "secondaryMuscles": [],
+   "equipment": "band",
+   "level": "beginner",
+   "movement": "biceps-curl",
+   "load": "hands",
+   "steps": [
+    "Fique com os cotovelos junto ao tronco e os braços estendidos.",
+    "Flexione os cotovelos levando a carga em direção aos ombros.",
+    "Desça devagar até estender os braços por completo."
+   ],
+   "tips": [
+    "Os cotovelos ficam parados.",
+    "Aperte o bíceps no alto."
+   ],
+   "mistakes": [
+    "Balançar o corpo.",
+    "Encurtar a descida."
+   ],
+   "alternatives": [
+    "rosca-direta",
+    "rosca-alternada",
+    "rosca-martelo",
+    "rosca-scott",
+    "rosca-polia",
+    "rosca-concentrada",
+    "rosca-kettlebell"
+   ]
+  },
+  {
+   "slug": "rosca-kettlebell",
+   "namePt": "Rosca com kettlebell",
+   "nameEn": "Kettlebell curl",
+   "family": "biceps",
+   "pattern": "isolation",
+   "primaryMuscle": "arms",
+   "secondaryMuscles": [],
+   "equipment": "kettlebell",
+   "level": "beginner",
+   "movement": "hammer-curl",
+   "load": "hands",
+   "steps": [
+    "Fique com os cotovelos junto ao tronco e os braços estendidos.",
+    "Flexione os cotovelos levando a carga em direção aos ombros.",
+    "Desça devagar até estender os braços por completo."
+   ],
+   "tips": [
+    "Os cotovelos ficam parados.",
+    "Aperte o bíceps no alto."
+   ],
+   "mistakes": [
+    "Balançar o corpo.",
+    "Encurtar a descida."
+   ],
+   "alternatives": [
+    "rosca-direta",
+    "rosca-alternada",
+    "rosca-martelo",
+    "rosca-scott",
+    "rosca-polia",
+    "rosca-concentrada",
+    "rosca-elastico"
+   ]
+  },
+  {
+   "slug": "triceps-corda",
+   "namePt": "Tríceps corda",
+   "nameEn": "Rope pushdown",
+   "family": "triceps",
+   "pattern": "isolation",
+   "primaryMuscle": "arms",
+   "secondaryMuscles": [],
+   "equipment": "cable",
+   "level": "beginner",
+   "movement": "triceps-pushdown",
+   "load": "hands",
+   "steps": [
+    "Fixe os cotovelos na posição inicial.",
+    "Estenda os cotovelos até os braços ficarem retos.",
+    "Volte devagar até a flexão inicial, sem mover os ombros."
+   ],
+   "tips": [
+    "Só o antebraço se move.",
+    "Contraia o tríceps no fim."
+   ],
+   "mistakes": [
+    "Abrir os cotovelos.",
+    "Usar o ombro para ajudar."
+   ],
+   "alternatives": [
+    "triceps-pulley",
+    "triceps-testa",
+    "triceps-frances",
+    "triceps-polia-acima",
+    "triceps-coice",
+    "triceps-banco",
+    "triceps-elastico"
+   ]
+  },
+  {
+   "slug": "triceps-pulley",
+   "namePt": "Tríceps pulley",
+   "nameEn": "Bar pushdown",
+   "family": "triceps",
+   "pattern": "isolation",
+   "primaryMuscle": "arms",
+   "secondaryMuscles": [],
+   "equipment": "cable",
+   "level": "beginner",
+   "movement": "triceps-pushdown",
+   "load": "hands",
+   "steps": [
+    "Fixe os cotovelos na posição inicial.",
+    "Estenda os cotovelos até os braços ficarem retos.",
+    "Volte devagar até a flexão inicial, sem mover os ombros."
+   ],
+   "tips": [
+    "Só o antebraço se move.",
+    "Contraia o tríceps no fim."
+   ],
+   "mistakes": [
+    "Abrir os cotovelos.",
+    "Usar o ombro para ajudar."
+   ],
+   "alternatives": [
+    "triceps-corda",
+    "triceps-testa",
+    "triceps-frances",
+    "triceps-polia-acima",
+    "triceps-coice",
+    "triceps-banco",
+    "triceps-elastico"
+   ]
+  },
+  {
+   "slug": "triceps-testa",
+   "namePt": "Tríceps testa",
+   "nameEn": "Skull crusher",
+   "family": "triceps",
+   "pattern": "isolation",
+   "primaryMuscle": "arms",
+   "secondaryMuscles": [],
+   "equipment": "barbell",
+   "level": "intermediate",
+   "movement": "skull-crusher",
+   "load": "hands",
+   "steps": [
+    "Fixe os cotovelos na posição inicial.",
+    "Estenda os cotovelos até os braços ficarem retos.",
+    "Volte devagar até a flexão inicial, sem mover os ombros."
+   ],
+   "tips": [
+    "Só o antebraço se move.",
+    "Contraia o tríceps no fim."
+   ],
+   "mistakes": [
+    "Abrir os cotovelos.",
+    "Usar o ombro para ajudar."
+   ],
+   "alternatives": [
+    "triceps-corda",
+    "triceps-pulley",
+    "triceps-frances",
+    "triceps-polia-acima",
+    "triceps-coice",
+    "triceps-banco",
+    "triceps-elastico"
+   ]
+  },
+  {
+   "slug": "triceps-frances",
+   "namePt": "Tríceps francês",
+   "nameEn": "Overhead dumbbell extension",
+   "family": "triceps",
+   "pattern": "isolation",
+   "primaryMuscle": "arms",
+   "secondaryMuscles": [],
+   "equipment": "dumbbell",
+   "level": "beginner",
+   "movement": "overhead-triceps",
+   "load": "hands",
+   "steps": [
+    "Fixe os cotovelos na posição inicial.",
+    "Estenda os cotovelos até os braços ficarem retos.",
+    "Volte devagar até a flexão inicial, sem mover os ombros."
+   ],
+   "tips": [
+    "Só o antebraço se move.",
+    "Contraia o tríceps no fim."
+   ],
+   "mistakes": [
+    "Abrir os cotovelos.",
+    "Usar o ombro para ajudar."
+   ],
+   "alternatives": [
+    "triceps-corda",
+    "triceps-pulley",
+    "triceps-testa",
+    "triceps-polia-acima",
+    "triceps-coice",
+    "triceps-banco",
+    "triceps-elastico"
+   ]
+  },
+  {
+   "slug": "triceps-polia-acima",
+   "namePt": "Tríceps na polia acima da cabeça",
+   "nameEn": "Overhead cable extension",
+   "family": "triceps",
+   "pattern": "isolation",
+   "primaryMuscle": "arms",
+   "secondaryMuscles": [],
+   "equipment": "cable",
+   "level": "intermediate",
+   "movement": "overhead-triceps",
+   "load": "hands",
+   "steps": [
+    "Fixe os cotovelos na posição inicial.",
+    "Estenda os cotovelos até os braços ficarem retos.",
+    "Volte devagar até a flexão inicial, sem mover os ombros."
+   ],
+   "tips": [
+    "Só o antebraço se move.",
+    "Contraia o tríceps no fim."
+   ],
+   "mistakes": [
+    "Abrir os cotovelos.",
+    "Usar o ombro para ajudar."
+   ],
+   "alternatives": [
+    "triceps-corda",
+    "triceps-pulley",
+    "triceps-testa",
+    "triceps-frances",
+    "triceps-coice",
+    "triceps-banco",
+    "triceps-elastico"
+   ]
+  },
+  {
+   "slug": "triceps-coice",
+   "namePt": "Tríceps coice",
+   "nameEn": "Dumbbell kickback",
+   "family": "triceps",
+   "pattern": "isolation",
+   "primaryMuscle": "arms",
+   "secondaryMuscles": [],
+   "equipment": "dumbbell",
+   "level": "beginner",
+   "movement": "triceps-kickback",
+   "load": "hands",
+   "steps": [
+    "Fixe os cotovelos na posição inicial.",
+    "Estenda os cotovelos até os braços ficarem retos.",
+    "Volte devagar até a flexão inicial, sem mover os ombros."
+   ],
+   "tips": [
+    "Só o antebraço se move.",
+    "Contraia o tríceps no fim."
+   ],
+   "mistakes": [
+    "Abrir os cotovelos.",
+    "Usar o ombro para ajudar."
+   ],
+   "alternatives": [
+    "triceps-corda",
+    "triceps-pulley",
+    "triceps-testa",
+    "triceps-frances",
+    "triceps-polia-acima",
+    "triceps-banco",
+    "triceps-elastico"
+   ]
+  },
+  {
+   "slug": "triceps-banco",
+   "namePt": "Tríceps no banco",
+   "nameEn": "Bench dip",
+   "family": "triceps",
+   "pattern": "isolation",
+   "primaryMuscle": "arms",
+   "secondaryMuscles": [
+    "chest",
+    "shoulders"
+   ],
+   "equipment": "bodyweight",
+   "level": "beginner",
+   "movement": "bench-dip",
+   "load": "none",
+   "steps": [
+    "Fixe os cotovelos na posição inicial.",
+    "Estenda os cotovelos até os braços ficarem retos.",
+    "Volte devagar até a flexão inicial, sem mover os ombros."
+   ],
+   "tips": [
+    "Só o antebraço se move.",
+    "Contraia o tríceps no fim."
+   ],
+   "mistakes": [
+    "Abrir os cotovelos.",
+    "Usar o ombro para ajudar."
+   ],
+   "alternatives": [
+    "triceps-corda",
+    "triceps-pulley",
+    "triceps-testa",
+    "triceps-frances",
+    "triceps-polia-acima",
+    "triceps-coice",
+    "triceps-elastico"
+   ]
+  },
+  {
+   "slug": "triceps-elastico",
+   "namePt": "Tríceps com elástico",
+   "nameEn": "Band pushdown",
+   "family": "triceps",
+   "pattern": "isolation",
+   "primaryMuscle": "arms",
+   "secondaryMuscles": [],
+   "equipment": "band",
+   "level": "beginner",
+   "movement": "triceps-pushdown",
+   "load": "hands",
+   "steps": [
+    "Fixe os cotovelos na posição inicial.",
+    "Estenda os cotovelos até os braços ficarem retos.",
+    "Volte devagar até a flexão inicial, sem mover os ombros."
+   ],
+   "tips": [
+    "Só o antebraço se move.",
+    "Contraia o tríceps no fim."
+   ],
+   "mistakes": [
+    "Abrir os cotovelos.",
+    "Usar o ombro para ajudar."
+   ],
+   "alternatives": [
+    "triceps-corda",
+    "triceps-pulley",
+    "triceps-testa",
+    "triceps-frances",
+    "triceps-polia-acima",
+    "triceps-coice",
+    "triceps-banco"
+   ]
+  },
+  {
+   "slug": "agachamento",
+   "namePt": "Agachamento",
+   "nameEn": "Barbell back squat",
+   "family": "squat",
+   "pattern": "squat",
+   "primaryMuscle": "legs",
+   "secondaryMuscles": [
+    "glutes",
+    "core"
+   ],
+   "equipment": "barbell",
+   "level": "intermediate",
+   "movement": "squat",
+   "load": "back",
+   "steps": [
+    "Fique com os pés na largura dos ombros e as pontas levemente para fora.",
+    "Desça levando o quadril para trás e para baixo, com os joelhos na direção dos pés.",
+    "Suba empurrando o chão com o pé inteiro até estender quadril e joelhos."
+   ],
+   "tips": [
+    "Mantenha o peito aberto e o olhar à frente.",
+    "Desça até onde mantiver a coluna neutra."
+   ],
+   "mistakes": [
+    "Deixar os joelhos caírem para dentro.",
+    "Tirar os calcanhares do chão."
+   ],
+   "alternatives": [
+    "agachamento-frontal",
+    "agachamento-goblet",
+    "agachamento-goblet-kettlebell",
+    "agachamento-livre",
+    "agachamento-smith",
+    "agachamento-sumo",
+    "agachamento-elastico",
+    "hack"
+   ]
+  },
+  {
+   "slug": "agachamento-frontal",
+   "namePt": "Agachamento frontal",
+   "nameEn": "Front squat",
+   "family": "squat",
+   "pattern": "squat",
+   "primaryMuscle": "legs",
+   "secondaryMuscles": [
+    "glutes",
+    "core"
+   ],
+   "equipment": "barbell",
+   "level": "advanced",
+   "movement": "front-squat",
+   "load": "front",
+   "steps": [
+    "Fique com os pés na largura dos ombros e as pontas levemente para fora.",
+    "Desça levando o quadril para trás e para baixo, com os joelhos na direção dos pés.",
+    "Suba empurrando o chão com o pé inteiro até estender quadril e joelhos."
+   ],
+   "tips": [
+    "Mantenha o peito aberto e o olhar à frente.",
+    "Desça até onde mantiver a coluna neutra."
+   ],
+   "mistakes": [
+    "Deixar os joelhos caírem para dentro.",
+    "Tirar os calcanhares do chão."
+   ],
+   "alternatives": [
+    "agachamento",
+    "agachamento-goblet",
+    "agachamento-goblet-kettlebell",
+    "agachamento-livre",
+    "agachamento-smith",
+    "agachamento-sumo",
+    "agachamento-elastico",
+    "hack"
+   ]
+  },
+  {
+   "slug": "agachamento-goblet",
+   "namePt": "Agachamento goblet",
+   "nameEn": "Goblet squat",
+   "family": "squat",
+   "pattern": "squat",
+   "primaryMuscle": "legs",
+   "secondaryMuscles": [
+    "glutes",
+    "core"
+   ],
+   "equipment": "dumbbell",
+   "level": "beginner",
+   "movement": "goblet-squat",
+   "load": "front",
+   "steps": [
+    "Fique com os pés na largura dos ombros e as pontas levemente para fora.",
+    "Desça levando o quadril para trás e para baixo, com os joelhos na direção dos pés.",
+    "Suba empurrando o chão com o pé inteiro até estender quadril e joelhos."
+   ],
+   "tips": [
+    "Mantenha o peito aberto e o olhar à frente.",
+    "Desça até onde mantiver a coluna neutra."
+   ],
+   "mistakes": [
+    "Deixar os joelhos caírem para dentro.",
+    "Tirar os calcanhares do chão."
+   ],
+   "alternatives": [
+    "agachamento",
+    "agachamento-frontal",
+    "agachamento-goblet-kettlebell",
+    "agachamento-livre",
+    "agachamento-smith",
+    "agachamento-sumo",
+    "agachamento-elastico",
+    "hack"
+   ]
+  },
+  {
+   "slug": "agachamento-goblet-kettlebell",
+   "namePt": "Agachamento goblet com kettlebell",
+   "nameEn": "Kettlebell goblet squat",
+   "family": "squat",
+   "pattern": "squat",
+   "primaryMuscle": "legs",
+   "secondaryMuscles": [
+    "glutes",
+    "core"
+   ],
+   "equipment": "kettlebell",
+   "level": "beginner",
+   "movement": "goblet-squat",
+   "load": "front",
+   "steps": [
+    "Fique com os pés na largura dos ombros e as pontas levemente para fora.",
+    "Desça levando o quadril para trás e para baixo, com os joelhos na direção dos pés.",
+    "Suba empurrando o chão com o pé inteiro até estender quadril e joelhos."
+   ],
+   "tips": [
+    "Mantenha o peito aberto e o olhar à frente.",
+    "Desça até onde mantiver a coluna neutra."
+   ],
+   "mistakes": [
+    "Deixar os joelhos caírem para dentro.",
+    "Tirar os calcanhares do chão."
+   ],
+   "alternatives": [
+    "agachamento",
+    "agachamento-frontal",
+    "agachamento-goblet",
+    "agachamento-livre",
+    "agachamento-smith",
+    "agachamento-sumo",
+    "agachamento-elastico",
+    "hack"
+   ]
+  },
+  {
+   "slug": "agachamento-livre",
+   "namePt": "Agachamento livre",
+   "nameEn": "Bodyweight squat",
+   "family": "squat",
+   "pattern": "squat",
+   "primaryMuscle": "legs",
+   "secondaryMuscles": [
+    "glutes"
+   ],
+   "equipment": "bodyweight",
+   "level": "beginner",
+   "movement": "squat",
+   "load": "none",
+   "steps": [
+    "Fique com os pés na largura dos ombros e as pontas levemente para fora.",
+    "Desça levando o quadril para trás e para baixo, com os joelhos na direção dos pés.",
+    "Suba empurrando o chão com o pé inteiro até estender quadril e joelhos."
+   ],
+   "tips": [
+    "Mantenha o peito aberto e o olhar à frente.",
+    "Desça até onde mantiver a coluna neutra."
+   ],
+   "mistakes": [
+    "Deixar os joelhos caírem para dentro.",
+    "Tirar os calcanhares do chão."
+   ],
+   "alternatives": [
+    "agachamento",
+    "agachamento-frontal",
+    "agachamento-goblet",
+    "agachamento-goblet-kettlebell",
+    "agachamento-smith",
+    "agachamento-sumo",
+    "agachamento-elastico",
+    "hack"
+   ]
+  },
+  {
+   "slug": "agachamento-smith",
+   "namePt": "Agachamento no Smith",
+   "nameEn": "Smith machine squat",
+   "family": "squat",
+   "pattern": "squat",
+   "primaryMuscle": "legs",
+   "secondaryMuscles": [
+    "glutes"
+   ],
+   "equipment": "machine",
+   "level": "beginner",
+   "movement": "squat",
+   "load": "back",
+   "steps": [
+    "Fique com os pés na largura dos ombros e as pontas levemente para fora.",
+    "Desça levando o quadril para trás e para baixo, com os joelhos na direção dos pés.",
+    "Suba empurrando o chão com o pé inteiro até estender quadril e joelhos."
+   ],
+   "tips": [
+    "Mantenha o peito aberto e o olhar à frente.",
+    "Desça até onde mantiver a coluna neutra."
+   ],
+   "mistakes": [
+    "Deixar os joelhos caírem para dentro.",
+    "Tirar os calcanhares do chão."
+   ],
+   "alternatives": [
+    "agachamento",
+    "agachamento-frontal",
+    "agachamento-goblet",
+    "agachamento-goblet-kettlebell",
+    "agachamento-livre",
+    "agachamento-sumo",
+    "agachamento-elastico",
+    "hack"
+   ]
+  },
+  {
+   "slug": "agachamento-sumo",
+   "namePt": "Agachamento sumô",
+   "nameEn": "Sumo squat",
+   "family": "squat",
+   "pattern": "squat",
+   "primaryMuscle": "legs",
+   "secondaryMuscles": [
+    "glutes"
+   ],
+   "equipment": "dumbbell",
+   "level": "beginner",
+   "movement": "goblet-squat",
+   "load": "front",
+   "steps": [
+    "Fique com os pés na largura dos ombros e as pontas levemente para fora.",
+    "Desça levando o quadril para trás e para baixo, com os joelhos na direção dos pés.",
+    "Suba empurrando o chão com o pé inteiro até estender quadril e joelhos."
+   ],
+   "tips": [
+    "Mantenha o peito aberto e o olhar à frente.",
+    "Desça até onde mantiver a coluna neutra."
+   ],
+   "mistakes": [
+    "Deixar os joelhos caírem para dentro.",
+    "Tirar os calcanhares do chão."
+   ],
+   "alternatives": [
+    "agachamento",
+    "agachamento-frontal",
+    "agachamento-goblet",
+    "agachamento-goblet-kettlebell",
+    "agachamento-livre",
+    "agachamento-smith",
+    "agachamento-elastico",
+    "hack"
+   ]
+  },
+  {
+   "slug": "agachamento-elastico",
+   "namePt": "Agachamento com elástico",
+   "nameEn": "Band squat",
+   "family": "squat",
+   "pattern": "squat",
+   "primaryMuscle": "legs",
+   "secondaryMuscles": [
+    "glutes"
+   ],
+   "equipment": "band",
+   "level": "beginner",
+   "movement": "squat",
+   "load": "none",
+   "steps": [
+    "Fique com os pés na largura dos ombros e as pontas levemente para fora.",
+    "Desça levando o quadril para trás e para baixo, com os joelhos na direção dos pés.",
+    "Suba empurrando o chão com o pé inteiro até estender quadril e joelhos."
+   ],
+   "tips": [
+    "Mantenha o peito aberto e o olhar à frente.",
+    "Desça até onde mantiver a coluna neutra."
+   ],
+   "mistakes": [
+    "Deixar os joelhos caírem para dentro.",
+    "Tirar os calcanhares do chão."
+   ],
+   "alternatives": [
+    "agachamento",
+    "agachamento-frontal",
+    "agachamento-goblet",
+    "agachamento-goblet-kettlebell",
+    "agachamento-livre",
+    "agachamento-smith",
+    "agachamento-sumo",
+    "hack"
+   ]
+  },
+  {
+   "slug": "hack",
+   "namePt": "Agachamento hack",
+   "nameEn": "Hack squat",
+   "family": "squat",
+   "pattern": "squat",
+   "primaryMuscle": "legs",
+   "secondaryMuscles": [
+    "glutes"
+   ],
+   "equipment": "machine",
+   "level": "intermediate",
+   "movement": "squat",
+   "load": "back",
+   "steps": [
+    "Fique com os pés na largura dos ombros e as pontas levemente para fora.",
+    "Desça levando o quadril para trás e para baixo, com os joelhos na direção dos pés.",
+    "Suba empurrando o chão com o pé inteiro até estender quadril e joelhos."
+   ],
+   "tips": [
+    "Mantenha o peito aberto e o olhar à frente.",
+    "Desça até onde mantiver a coluna neutra."
+   ],
+   "mistakes": [
+    "Deixar os joelhos caírem para dentro.",
+    "Tirar os calcanhares do chão."
+   ],
+   "alternatives": [
+    "agachamento",
+    "agachamento-frontal",
+    "agachamento-goblet",
+    "agachamento-goblet-kettlebell",
+    "agachamento-livre",
+    "agachamento-smith",
+    "agachamento-sumo",
+    "agachamento-elastico"
+   ]
+  },
+  {
+   "slug": "leg-press",
+   "namePt": "Leg press",
+   "nameEn": "Leg press",
+   "family": "squat",
+   "pattern": "squat",
+   "primaryMuscle": "legs",
+   "secondaryMuscles": [
+    "glutes"
+   ],
+   "equipment": "machine",
+   "level": "beginner",
+   "movement": "leg-press",
+   "load": "none",
+   "steps": [
+    "Fique com os pés na largura dos ombros e as pontas levemente para fora.",
+    "Desça levando o quadril para trás e para baixo, com os joelhos na direção dos pés.",
+    "Suba empurrando o chão com o pé inteiro até estender quadril e joelhos."
+   ],
+   "tips": [
+    "Mantenha o peito aberto e o olhar à frente.",
+    "Desça até onde mantiver a coluna neutra."
+   ],
+   "mistakes": [
+    "Deixar os joelhos caírem para dentro.",
+    "Tirar os calcanhares do chão."
+   ],
+   "alternatives": [
+    "agachamento",
+    "agachamento-frontal",
+    "agachamento-goblet",
+    "agachamento-goblet-kettlebell",
+    "agachamento-livre",
+    "agachamento-smith",
+    "agachamento-sumo",
+    "agachamento-elastico"
+   ]
+  },
+  {
+   "slug": "cadeira-extensora",
+   "namePt": "Cadeira extensora",
+   "nameEn": "Leg extension",
+   "family": "quad",
+   "pattern": "isolation",
+   "primaryMuscle": "legs",
+   "secondaryMuscles": [],
+   "equipment": "machine",
+   "level": "beginner",
+   "movement": "leg-extension",
+   "load": "none",
+   "steps": [
+    "Ajuste o aparelho para o joelho ficar alinhado ao eixo.",
+    "Estenda os joelhos até as pernas ficarem retas.",
+    "Volte devagar sem deixar a carga bater."
+   ],
+   "tips": [
+    "Segure um instante no alto."
+   ],
+   "mistakes": [
+    "Dar tranco na subida.",
+    "Tirar o quadril do banco."
+   ],
+   "alternatives": [
+    "cadeira-flexora",
+    "mesa-flexora",
+    "flexora-elastico",
+    "panturrilha-em-pe",
+    "panturrilha-halteres",
+    "panturrilha-livre"
+   ]
+  },
+  {
+   "slug": "cadeira-flexora",
+   "namePt": "Cadeira flexora",
+   "nameEn": "Seated leg curl",
+   "family": "hamstring",
+   "pattern": "isolation",
+   "primaryMuscle": "legs",
+   "secondaryMuscles": [],
+   "equipment": "machine",
+   "level": "beginner",
+   "movement": "leg-curl",
+   "load": "none",
+   "steps": [
+    "Ajuste o aparelho para o joelho ficar alinhado ao eixo.",
+    "Flexione os joelhos trazendo os calcanhares em direção ao glúteo.",
+    "Volte devagar até estender as pernas."
+   ],
+   "tips": [
+    "Mantenha o quadril colado no banco."
+   ],
+   "mistakes": [
+    "Levantar o quadril.",
+    "Soltar a carga na volta."
+   ],
+   "alternatives": [
+    "mesa-flexora",
+    "flexora-elastico",
+    "cadeira-extensora",
+    "panturrilha-em-pe",
+    "panturrilha-halteres",
+    "panturrilha-livre"
+   ]
+  },
+  {
+   "slug": "mesa-flexora",
+   "namePt": "Mesa flexora",
+   "nameEn": "Lying leg curl",
+   "family": "hamstring",
+   "pattern": "isolation",
+   "primaryMuscle": "legs",
+   "secondaryMuscles": [],
+   "equipment": "machine",
+   "level": "beginner",
+   "movement": "leg-curl",
+   "load": "none",
+   "steps": [
+    "Ajuste o aparelho para o joelho ficar alinhado ao eixo.",
+    "Flexione os joelhos trazendo os calcanhares em direção ao glúteo.",
+    "Volte devagar até estender as pernas."
+   ],
+   "tips": [
+    "Mantenha o quadril colado no banco."
+   ],
+   "mistakes": [
+    "Levantar o quadril.",
+    "Soltar a carga na volta."
+   ],
+   "alternatives": [
+    "cadeira-flexora",
+    "flexora-elastico",
+    "cadeira-extensora",
+    "panturrilha-em-pe",
+    "panturrilha-halteres",
+    "panturrilha-livre"
+   ]
+  },
+  {
+   "slug": "flexora-elastico",
+   "namePt": "Flexão de joelho com elástico",
+   "nameEn": "Band leg curl",
+   "family": "hamstring",
+   "pattern": "isolation",
+   "primaryMuscle": "legs",
+   "secondaryMuscles": [],
+   "equipment": "band",
+   "level": "beginner",
+   "movement": "leg-curl",
+   "load": "none",
+   "steps": [
+    "Ajuste o aparelho para o joelho ficar alinhado ao eixo.",
+    "Flexione os joelhos trazendo os calcanhares em direção ao glúteo.",
+    "Volte devagar até estender as pernas."
+   ],
+   "tips": [
+    "Mantenha o quadril colado no banco."
+   ],
+   "mistakes": [
+    "Levantar o quadril.",
+    "Soltar a carga na volta."
+   ],
+   "alternatives": [
+    "cadeira-flexora",
+    "mesa-flexora",
+    "cadeira-extensora",
+    "panturrilha-em-pe",
+    "panturrilha-halteres",
+    "panturrilha-livre"
+   ]
+  },
+  {
+   "slug": "afundo",
+   "namePt": "Afundo",
+   "nameEn": "Dumbbell lunge",
+   "family": "lunge",
+   "pattern": "lunge",
+   "primaryMuscle": "legs",
+   "secondaryMuscles": [
+    "glutes"
+   ],
+   "equipment": "dumbbell",
+   "level": "beginner",
+   "movement": "lunge",
+   "load": "hands",
+   "steps": [
+    "Fique com o tronco ereto e um pé à frente do outro.",
+    "Desça até o joelho de trás quase tocar o chão, com o joelho da frente sobre o pé.",
+    "Suba empurrando com a perna da frente."
+   ],
+   "tips": [
+    "Distribua o peso no calcanhar da frente.",
+    "Mantenha o quadril nivelado."
+   ],
+   "mistakes": [
+    "Passo curto demais, que joga o joelho muito à frente.",
+    "Inclinar o tronco para os lados."
+   ],
+   "alternatives": [
+    "afundo-livre",
+    "afundo-barra",
+    "passada",
+    "agachamento-bulgaro",
+    "agachamento-bulgaro-livre",
+    "agachamento-dividido",
+    "subida-banco",
+    "subida-banco-livre"
+   ]
+  },
+  {
+   "slug": "afundo-livre",
+   "namePt": "Afundo sem carga",
+   "nameEn": "Bodyweight lunge",
+   "family": "lunge",
+   "pattern": "lunge",
+   "primaryMuscle": "legs",
+   "secondaryMuscles": [
+    "glutes"
+   ],
+   "equipment": "bodyweight",
+   "level": "beginner",
+   "movement": "lunge",
+   "load": "none",
+   "steps": [
+    "Fique com o tronco ereto e um pé à frente do outro.",
+    "Desça até o joelho de trás quase tocar o chão, com o joelho da frente sobre o pé.",
+    "Suba empurrando com a perna da frente."
+   ],
+   "tips": [
+    "Distribua o peso no calcanhar da frente.",
+    "Mantenha o quadril nivelado."
+   ],
+   "mistakes": [
+    "Passo curto demais, que joga o joelho muito à frente.",
+    "Inclinar o tronco para os lados."
+   ],
+   "alternatives": [
+    "afundo",
+    "afundo-barra",
+    "passada",
+    "agachamento-bulgaro",
+    "agachamento-bulgaro-livre",
+    "agachamento-dividido",
+    "subida-banco",
+    "subida-banco-livre"
+   ]
+  },
+  {
+   "slug": "afundo-barra",
+   "namePt": "Afundo com barra",
+   "nameEn": "Barbell lunge",
+   "family": "lunge",
+   "pattern": "lunge",
+   "primaryMuscle": "legs",
+   "secondaryMuscles": [
+    "glutes",
+    "core"
+   ],
+   "equipment": "barbell",
+   "level": "intermediate",
+   "movement": "lunge",
+   "load": "back",
+   "steps": [
+    "Fique com o tronco ereto e um pé à frente do outro.",
+    "Desça até o joelho de trás quase tocar o chão, com o joelho da frente sobre o pé.",
+    "Suba empurrando com a perna da frente."
+   ],
+   "tips": [
+    "Distribua o peso no calcanhar da frente.",
+    "Mantenha o quadril nivelado."
+   ],
+   "mistakes": [
+    "Passo curto demais, que joga o joelho muito à frente.",
+    "Inclinar o tronco para os lados."
+   ],
+   "alternatives": [
+    "afundo",
+    "afundo-livre",
+    "passada",
+    "agachamento-bulgaro",
+    "agachamento-bulgaro-livre",
+    "agachamento-dividido",
+    "subida-banco",
+    "subida-banco-livre"
+   ]
+  },
+  {
+   "slug": "passada",
+   "namePt": "Passada andando",
+   "nameEn": "Walking lunge",
+   "family": "lunge",
+   "pattern": "lunge",
+   "primaryMuscle": "legs",
+   "secondaryMuscles": [
+    "glutes"
+   ],
+   "equipment": "dumbbell",
+   "level": "intermediate",
+   "movement": "lunge",
+   "load": "hands",
+   "steps": [
+    "Fique com o tronco ereto e um pé à frente do outro.",
+    "Desça até o joelho de trás quase tocar o chão, com o joelho da frente sobre o pé.",
+    "Suba empurrando com a perna da frente."
+   ],
+   "tips": [
+    "Distribua o peso no calcanhar da frente.",
+    "Mantenha o quadril nivelado."
+   ],
+   "mistakes": [
+    "Passo curto demais, que joga o joelho muito à frente.",
+    "Inclinar o tronco para os lados."
+   ],
+   "alternatives": [
+    "afundo",
+    "afundo-livre",
+    "afundo-barra",
+    "agachamento-bulgaro",
+    "agachamento-bulgaro-livre",
+    "agachamento-dividido",
+    "subida-banco",
+    "subida-banco-livre"
+   ]
+  },
+  {
+   "slug": "agachamento-bulgaro",
+   "namePt": "Agachamento búlgaro",
+   "nameEn": "Bulgarian split squat",
+   "family": "lunge",
+   "pattern": "lunge",
+   "primaryMuscle": "legs",
+   "secondaryMuscles": [
+    "glutes"
+   ],
+   "equipment": "dumbbell",
+   "level": "intermediate",
+   "movement": "bulgarian-split-squat",
+   "load": "hands",
+   "steps": [
+    "Fique com o tronco ereto e um pé à frente do outro.",
+    "Desça até o joelho de trás quase tocar o chão, com o joelho da frente sobre o pé.",
+    "Suba empurrando com a perna da frente."
+   ],
+   "tips": [
+    "Distribua o peso no calcanhar da frente.",
+    "Mantenha o quadril nivelado."
+   ],
+   "mistakes": [
+    "Passo curto demais, que joga o joelho muito à frente.",
+    "Inclinar o tronco para os lados."
+   ],
+   "alternatives": [
+    "afundo",
+    "afundo-livre",
+    "afundo-barra",
+    "passada",
+    "agachamento-bulgaro-livre",
+    "agachamento-dividido",
+    "subida-banco",
+    "subida-banco-livre"
+   ]
+  },
+  {
+   "slug": "agachamento-bulgaro-livre",
+   "namePt": "Búlgaro sem carga",
+   "nameEn": "Bodyweight Bulgarian split squat",
+   "family": "lunge",
+   "pattern": "lunge",
+   "primaryMuscle": "legs",
+   "secondaryMuscles": [
+    "glutes"
+   ],
+   "equipment": "bodyweight",
+   "level": "beginner",
+   "movement": "bulgarian-split-squat",
+   "load": "none",
+   "steps": [
+    "Fique com o tronco ereto e um pé à frente do outro.",
+    "Desça até o joelho de trás quase tocar o chão, com o joelho da frente sobre o pé.",
+    "Suba empurrando com a perna da frente."
+   ],
+   "tips": [
+    "Distribua o peso no calcanhar da frente.",
+    "Mantenha o quadril nivelado."
+   ],
+   "mistakes": [
+    "Passo curto demais, que joga o joelho muito à frente.",
+    "Inclinar o tronco para os lados."
+   ],
+   "alternatives": [
+    "afundo",
+    "afundo-livre",
+    "afundo-barra",
+    "passada",
+    "agachamento-bulgaro",
+    "agachamento-dividido",
+    "subida-banco",
+    "subida-banco-livre"
+   ]
+  },
+  {
+   "slug": "agachamento-dividido",
+   "namePt": "Agachamento dividido",
+   "nameEn": "Split squat",
+   "family": "lunge",
+   "pattern": "lunge",
+   "primaryMuscle": "legs",
+   "secondaryMuscles": [
+    "glutes"
+   ],
+   "equipment": "dumbbell",
+   "level": "beginner",
+   "movement": "split-squat",
+   "load": "hands",
+   "steps": [
+    "Fique com o tronco ereto e um pé à frente do outro.",
+    "Desça até o joelho de trás quase tocar o chão, com o joelho da frente sobre o pé.",
+    "Suba empurrando com a perna da frente."
+   ],
+   "tips": [
+    "Distribua o peso no calcanhar da frente.",
+    "Mantenha o quadril nivelado."
+   ],
+   "mistakes": [
+    "Passo curto demais, que joga o joelho muito à frente.",
+    "Inclinar o tronco para os lados."
+   ],
+   "alternatives": [
+    "afundo",
+    "afundo-livre",
+    "afundo-barra",
+    "passada",
+    "agachamento-bulgaro",
+    "agachamento-bulgaro-livre",
+    "subida-banco",
+    "subida-banco-livre"
+   ]
+  },
+  {
+   "slug": "subida-banco",
+   "namePt": "Subida no banco",
+   "nameEn": "Step-up",
+   "family": "lunge",
+   "pattern": "lunge",
+   "primaryMuscle": "legs",
+   "secondaryMuscles": [
+    "glutes"
+   ],
+   "equipment": "dumbbell",
+   "level": "beginner",
+   "movement": "step-up",
+   "load": "hands",
+   "steps": [
+    "Fique com o tronco ereto e um pé à frente do outro.",
+    "Desça até o joelho de trás quase tocar o chão, com o joelho da frente sobre o pé.",
+    "Suba empurrando com a perna da frente."
+   ],
+   "tips": [
+    "Distribua o peso no calcanhar da frente.",
+    "Mantenha o quadril nivelado."
+   ],
+   "mistakes": [
+    "Passo curto demais, que joga o joelho muito à frente.",
+    "Inclinar o tronco para os lados."
+   ],
+   "alternatives": [
+    "afundo",
+    "afundo-livre",
+    "afundo-barra",
+    "passada",
+    "agachamento-bulgaro",
+    "agachamento-bulgaro-livre",
+    "agachamento-dividido",
+    "subida-banco-livre"
+   ]
+  },
+  {
+   "slug": "subida-banco-livre",
+   "namePt": "Subida no banco sem carga",
+   "nameEn": "Bodyweight step-up",
+   "family": "lunge",
+   "pattern": "lunge",
+   "primaryMuscle": "legs",
+   "secondaryMuscles": [
+    "glutes"
+   ],
+   "equipment": "bodyweight",
+   "level": "beginner",
+   "movement": "step-up",
+   "load": "none",
+   "steps": [
+    "Fique com o tronco ereto e um pé à frente do outro.",
+    "Desça até o joelho de trás quase tocar o chão, com o joelho da frente sobre o pé.",
+    "Suba empurrando com a perna da frente."
+   ],
+   "tips": [
+    "Distribua o peso no calcanhar da frente.",
+    "Mantenha o quadril nivelado."
+   ],
+   "mistakes": [
+    "Passo curto demais, que joga o joelho muito à frente.",
+    "Inclinar o tronco para os lados."
+   ],
+   "alternatives": [
+    "afundo",
+    "afundo-livre",
+    "afundo-barra",
+    "passada",
+    "agachamento-bulgaro",
+    "agachamento-bulgaro-livre",
+    "agachamento-dividido",
+    "subida-banco"
+   ]
+  },
+  {
+   "slug": "panturrilha-em-pe",
+   "namePt": "Panturrilha em pé",
+   "nameEn": "Standing calf raise",
+   "family": "calf",
+   "pattern": "isolation",
+   "primaryMuscle": "legs",
+   "secondaryMuscles": [],
+   "equipment": "machine",
+   "level": "beginner",
+   "movement": "calf-raise",
+   "load": "none",
+   "steps": [
+    "Apoie a parte da frente dos pés com os calcanhares livres.",
+    "Suba na ponta dos pés o mais alto possível.",
+    "Desça devagar até alongar a panturrilha."
+   ],
+   "tips": [
+    "Faça uma pausa no alto e outra embaixo."
+   ],
+   "mistakes": [
+    "Quicar no fundo.",
+    "Dobrar os joelhos para ajudar."
+   ],
+   "alternatives": [
+    "panturrilha-halteres",
+    "panturrilha-livre",
+    "cadeira-extensora",
+    "cadeira-flexora",
+    "mesa-flexora",
+    "flexora-elastico"
+   ]
+  },
+  {
+   "slug": "panturrilha-halteres",
+   "namePt": "Panturrilha com halteres",
+   "nameEn": "Dumbbell calf raise",
+   "family": "calf",
+   "pattern": "isolation",
+   "primaryMuscle": "legs",
+   "secondaryMuscles": [],
+   "equipment": "dumbbell",
+   "level": "beginner",
+   "movement": "calf-raise",
+   "load": "hands",
+   "steps": [
+    "Apoie a parte da frente dos pés com os calcanhares livres.",
+    "Suba na ponta dos pés o mais alto possível.",
+    "Desça devagar até alongar a panturrilha."
+   ],
+   "tips": [
+    "Faça uma pausa no alto e outra embaixo."
+   ],
+   "mistakes": [
+    "Quicar no fundo.",
+    "Dobrar os joelhos para ajudar."
+   ],
+   "alternatives": [
+    "panturrilha-em-pe",
+    "panturrilha-livre",
+    "cadeira-extensora",
+    "cadeira-flexora",
+    "mesa-flexora",
+    "flexora-elastico"
+   ]
+  },
+  {
+   "slug": "panturrilha-livre",
+   "namePt": "Panturrilha sem carga",
+   "nameEn": "Bodyweight calf raise",
+   "family": "calf",
+   "pattern": "isolation",
+   "primaryMuscle": "legs",
+   "secondaryMuscles": [],
+   "equipment": "bodyweight",
+   "level": "beginner",
+   "movement": "calf-raise",
+   "load": "none",
+   "steps": [
+    "Apoie a parte da frente dos pés com os calcanhares livres.",
+    "Suba na ponta dos pés o mais alto possível.",
+    "Desça devagar até alongar a panturrilha."
+   ],
+   "tips": [
+    "Faça uma pausa no alto e outra embaixo."
+   ],
+   "mistakes": [
+    "Quicar no fundo.",
+    "Dobrar os joelhos para ajudar."
+   ],
+   "alternatives": [
+    "panturrilha-em-pe",
+    "panturrilha-halteres",
+    "cadeira-extensora",
+    "cadeira-flexora",
+    "mesa-flexora",
+    "flexora-elastico"
+   ]
+  },
+  {
+   "slug": "elevacao-pelvica",
+   "namePt": "Elevação pélvica",
+   "nameEn": "Barbell hip thrust",
+   "family": "glute",
+   "pattern": "hinge",
+   "primaryMuscle": "glutes",
+   "secondaryMuscles": [
+    "legs"
+   ],
+   "equipment": "barbell",
+   "level": "intermediate",
+   "movement": "hip-thrust",
+   "load": "hips",
+   "steps": [
+    "Apoie as costas ou deite com os pés firmes no chão.",
+    "Eleve o quadril contraindo os glúteos até alinhar joelhos, quadril e ombros.",
+    "Desça devagar sem perder a tensão."
+   ],
+   "tips": [
+    "Encaixe a pelve, sem arquear a lombar.",
+    "Segure um instante no alto."
+   ],
+   "mistakes": [
+    "Empurrar com a lombar.",
+    "Abrir os joelhos para fora."
+   ],
+   "alternatives": [
+    "elevacao-pelvica-halter",
+    "ponte-gluteo",
+    "ponte-gluteo-elastico"
+   ]
+  },
+  {
+   "slug": "elevacao-pelvica-halter",
+   "namePt": "Elevação pélvica com halter",
+   "nameEn": "Dumbbell hip thrust",
+   "family": "glute",
+   "pattern": "hinge",
+   "primaryMuscle": "glutes",
+   "secondaryMuscles": [
+    "legs"
+   ],
+   "equipment": "dumbbell",
+   "level": "beginner",
+   "movement": "hip-thrust",
+   "load": "hips",
+   "steps": [
+    "Apoie as costas ou deite com os pés firmes no chão.",
+    "Eleve o quadril contraindo os glúteos até alinhar joelhos, quadril e ombros.",
+    "Desça devagar sem perder a tensão."
+   ],
+   "tips": [
+    "Encaixe a pelve, sem arquear a lombar.",
+    "Segure um instante no alto."
+   ],
+   "mistakes": [
+    "Empurrar com a lombar.",
+    "Abrir os joelhos para fora."
+   ],
+   "alternatives": [
+    "elevacao-pelvica",
+    "ponte-gluteo",
+    "ponte-gluteo-elastico"
+   ]
+  },
+  {
+   "slug": "ponte-gluteo",
+   "namePt": "Ponte de glúteo",
+   "nameEn": "Glute bridge",
+   "family": "glute",
+   "pattern": "hinge",
+   "primaryMuscle": "glutes",
+   "secondaryMuscles": [
+    "legs",
+    "core"
+   ],
+   "equipment": "bodyweight",
+   "level": "beginner",
+   "movement": "glute-bridge",
+   "load": "none",
+   "steps": [
+    "Apoie as costas ou deite com os pés firmes no chão.",
+    "Eleve o quadril contraindo os glúteos até alinhar joelhos, quadril e ombros.",
+    "Desça devagar sem perder a tensão."
+   ],
+   "tips": [
+    "Encaixe a pelve, sem arquear a lombar.",
+    "Segure um instante no alto."
+   ],
+   "mistakes": [
+    "Empurrar com a lombar.",
+    "Abrir os joelhos para fora."
+   ],
+   "alternatives": [
+    "elevacao-pelvica",
+    "elevacao-pelvica-halter",
+    "ponte-gluteo-elastico"
+   ]
+  },
+  {
+   "slug": "ponte-gluteo-elastico",
+   "namePt": "Ponte de glúteo com elástico",
+   "nameEn": "Band glute bridge",
+   "family": "glute",
+   "pattern": "hinge",
+   "primaryMuscle": "glutes",
+   "secondaryMuscles": [
+    "legs"
+   ],
+   "equipment": "band",
+   "level": "beginner",
+   "movement": "glute-bridge",
+   "load": "none",
+   "steps": [
+    "Apoie as costas ou deite com os pés firmes no chão.",
+    "Eleve o quadril contraindo os glúteos até alinhar joelhos, quadril e ombros.",
+    "Desça devagar sem perder a tensão."
+   ],
+   "tips": [
+    "Encaixe a pelve, sem arquear a lombar.",
+    "Segure um instante no alto."
+   ],
+   "mistakes": [
+    "Empurrar com a lombar.",
+    "Abrir os joelhos para fora."
+   ],
+   "alternatives": [
+    "elevacao-pelvica",
+    "elevacao-pelvica-halter",
+    "ponte-gluteo"
+   ]
+  },
+  {
+   "slug": "abducao-maquina",
+   "namePt": "Abdução na máquina",
+   "nameEn": "Machine hip abduction",
+   "family": "abduction",
+   "pattern": "isolation",
+   "primaryMuscle": "glutes",
+   "secondaryMuscles": [],
+   "equipment": "machine",
+   "level": "beginner",
+   "movement": "hip-abduction",
+   "load": "none",
+   "steps": [
+    "Fique com o tronco firme e a perna de apoio estável.",
+    "Afaste a perna para o lado sem girar o quadril.",
+    "Volte devagar à posição inicial."
+   ],
+   "tips": [
+    "Movimento curto e controlado."
+   ],
+   "mistakes": [
+    "Inclinar o tronco.",
+    "Girar o pé para fora."
+   ],
+   "alternatives": [
+    "abducao-elastico",
+    "abducao-polia",
+    "elevacao-pelvica",
+    "elevacao-pelvica-halter",
+    "ponte-gluteo",
+    "ponte-gluteo-elastico",
+    "swing-kettlebell",
+    "swing-halter"
+   ]
+  },
+  {
+   "slug": "abducao-elastico",
+   "namePt": "Abdução com elástico",
+   "nameEn": "Band hip abduction",
+   "family": "abduction",
+   "pattern": "isolation",
+   "primaryMuscle": "glutes",
+   "secondaryMuscles": [],
+   "equipment": "band",
+   "level": "beginner",
+   "movement": "hip-abduction",
+   "load": "none",
+   "steps": [
+    "Fique com o tronco firme e a perna de apoio estável.",
+    "Afaste a perna para o lado sem girar o quadril.",
+    "Volte devagar à posição inicial."
+   ],
+   "tips": [
+    "Movimento curto e controlado."
+   ],
+   "mistakes": [
+    "Inclinar o tronco.",
+    "Girar o pé para fora."
+   ],
+   "alternatives": [
+    "abducao-maquina",
+    "abducao-polia",
+    "elevacao-pelvica",
+    "elevacao-pelvica-halter",
+    "ponte-gluteo",
+    "ponte-gluteo-elastico",
+    "swing-kettlebell",
+    "swing-halter"
+   ]
+  },
+  {
+   "slug": "abducao-polia",
+   "namePt": "Abdução na polia",
+   "nameEn": "Cable hip abduction",
+   "family": "abduction",
+   "pattern": "isolation",
+   "primaryMuscle": "glutes",
+   "secondaryMuscles": [],
+   "equipment": "cable",
+   "level": "intermediate",
+   "movement": "hip-abduction",
+   "load": "none",
+   "steps": [
+    "Fique com o tronco firme e a perna de apoio estável.",
+    "Afaste a perna para o lado sem girar o quadril.",
+    "Volte devagar à posição inicial."
+   ],
+   "tips": [
+    "Movimento curto e controlado."
+   ],
+   "mistakes": [
+    "Inclinar o tronco.",
+    "Girar o pé para fora."
+   ],
+   "alternatives": [
+    "abducao-maquina",
+    "abducao-elastico",
+    "elevacao-pelvica",
+    "elevacao-pelvica-halter",
+    "ponte-gluteo",
+    "ponte-gluteo-elastico",
+    "swing-kettlebell",
+    "swing-halter"
+   ]
+  },
+  {
+   "slug": "cadeira-isometrica",
+   "namePt": "Cadeira isométrica",
+   "nameEn": "Wall sit",
+   "family": "squat",
+   "pattern": "squat",
+   "primaryMuscle": "legs",
+   "secondaryMuscles": [
+    "glutes"
+   ],
+   "equipment": "bodyweight",
+   "level": "beginner",
+   "movement": "wall-sit",
+   "load": "none",
+   "steps": [
+    "Fique com os pés na largura dos ombros e as pontas levemente para fora.",
+    "Desça levando o quadril para trás e para baixo, com os joelhos na direção dos pés.",
+    "Suba empurrando o chão com o pé inteiro até estender quadril e joelhos."
+   ],
+   "tips": [
+    "Mantenha o peito aberto e o olhar à frente.",
+    "Desça até onde mantiver a coluna neutra."
+   ],
+   "mistakes": [
+    "Deixar os joelhos caírem para dentro.",
+    "Tirar os calcanhares do chão."
+   ],
+   "alternatives": [
+    "agachamento",
+    "agachamento-frontal",
+    "agachamento-goblet",
+    "agachamento-goblet-kettlebell",
+    "agachamento-livre",
+    "agachamento-smith",
+    "agachamento-sumo",
+    "agachamento-elastico"
+   ]
+  },
+  {
+   "slug": "prancha",
+   "namePt": "Prancha",
+   "nameEn": "Plank",
+   "family": "anti-extension",
+   "pattern": "core",
+   "primaryMuscle": "core",
+   "secondaryMuscles": [
+    "shoulders"
+   ],
+   "equipment": "bodyweight",
+   "level": "beginner",
+   "movement": "plank",
+   "load": "none",
+   "steps": [
+    "Assuma a posição com o corpo alinhado da cabeça aos pés.",
+    "Contraia abdômen e glúteos para manter a lombar neutra.",
+    "Sustente ou mova os membros sem deixar o tronco mexer."
+   ],
+   "tips": [
+    "Respire curto e mantenha a tensão."
+   ],
+   "mistakes": [
+    "Deixar o quadril cair.",
+    "Prender a respiração."
+   ],
+   "alternatives": [
+    "prancha-lateral",
+    "dead-bug",
+    "perdigueiro",
+    "roda-abdominal"
+   ]
+  },
+  {
+   "slug": "prancha-lateral",
+   "namePt": "Prancha lateral",
+   "nameEn": "Side plank",
+   "family": "anti-extension",
+   "pattern": "core",
+   "primaryMuscle": "core",
+   "secondaryMuscles": [
+    "glutes"
+   ],
+   "equipment": "bodyweight",
+   "level": "beginner",
+   "movement": "side-plank",
+   "load": "none",
+   "steps": [
+    "Assuma a posição com o corpo alinhado da cabeça aos pés.",
+    "Contraia abdômen e glúteos para manter a lombar neutra.",
+    "Sustente ou mova os membros sem deixar o tronco mexer."
+   ],
+   "tips": [
+    "Respire curto e mantenha a tensão."
+   ],
+   "mistakes": [
+    "Deixar o quadril cair.",
+    "Prender a respiração."
+   ],
+   "alternatives": [
+    "prancha",
+    "dead-bug",
+    "perdigueiro",
+    "roda-abdominal"
+   ]
+  },
+  {
+   "slug": "dead-bug",
+   "namePt": "Dead bug",
+   "nameEn": "Dead bug",
+   "family": "anti-extension",
+   "pattern": "core",
+   "primaryMuscle": "core",
+   "secondaryMuscles": [],
+   "equipment": "bodyweight",
+   "level": "beginner",
+   "movement": "dead-bug",
+   "load": "none",
+   "steps": [
+    "Assuma a posição com o corpo alinhado da cabeça aos pés.",
+    "Contraia abdômen e glúteos para manter a lombar neutra.",
+    "Sustente ou mova os membros sem deixar o tronco mexer."
+   ],
+   "tips": [
+    "Respire curto e mantenha a tensão."
+   ],
+   "mistakes": [
+    "Deixar o quadril cair.",
+    "Prender a respiração."
+   ],
+   "alternatives": [
+    "prancha",
+    "prancha-lateral",
+    "perdigueiro",
+    "roda-abdominal"
+   ]
+  },
+  {
+   "slug": "perdigueiro",
+   "namePt": "Perdigueiro",
+   "nameEn": "Bird dog",
+   "family": "anti-extension",
+   "pattern": "core",
+   "primaryMuscle": "core",
+   "secondaryMuscles": [
+    "glutes",
+    "back"
+   ],
+   "equipment": "bodyweight",
+   "level": "beginner",
+   "movement": "bird-dog",
+   "load": "none",
+   "steps": [
+    "Assuma a posição com o corpo alinhado da cabeça aos pés.",
+    "Contraia abdômen e glúteos para manter a lombar neutra.",
+    "Sustente ou mova os membros sem deixar o tronco mexer."
+   ],
+   "tips": [
+    "Respire curto e mantenha a tensão."
+   ],
+   "mistakes": [
+    "Deixar o quadril cair.",
+    "Prender a respiração."
+   ],
+   "alternatives": [
+    "prancha",
+    "prancha-lateral",
+    "dead-bug",
+    "roda-abdominal"
+   ]
+  },
+  {
+   "slug": "roda-abdominal",
+   "namePt": "Roda abdominal",
+   "nameEn": "Ab wheel rollout",
+   "family": "anti-extension",
+   "pattern": "core",
+   "primaryMuscle": "core",
+   "secondaryMuscles": [
+    "shoulders"
+   ],
+   "equipment": "machine",
+   "level": "advanced",
+   "movement": "ab-wheel",
+   "load": "none",
+   "steps": [
+    "Assuma a posição com o corpo alinhado da cabeça aos pés.",
+    "Contraia abdômen e glúteos para manter a lombar neutra.",
+    "Sustente ou mova os membros sem deixar o tronco mexer."
+   ],
+   "tips": [
+    "Respire curto e mantenha a tensão."
+   ],
+   "mistakes": [
+    "Deixar o quadril cair.",
+    "Prender a respiração."
+   ],
+   "alternatives": [
+    "prancha",
+    "prancha-lateral",
+    "dead-bug",
+    "perdigueiro"
+   ]
+  },
+  {
+   "slug": "abdominal-supra",
+   "namePt": "Abdominal supra",
+   "nameEn": "Crunch",
+   "family": "abs",
+   "pattern": "core",
+   "primaryMuscle": "core",
+   "secondaryMuscles": [],
+   "equipment": "bodyweight",
+   "level": "beginner",
+   "movement": "crunch",
+   "load": "none",
+   "steps": [
+    "Deite ou fique na posição inicial com a lombar estável.",
+    "Contraia o abdômen aproximando costelas e quadril.",
+    "Volte devagar sem relaxar por completo."
+   ],
+   "tips": [
+    "Expire ao contrair.",
+    "Qualidade antes de quantidade."
+   ],
+   "mistakes": [
+    "Puxar o pescoço com as mãos.",
+    "Usar impulso."
+   ],
+   "alternatives": [
+    "abdominal-polia",
+    "elevacao-pernas",
+    "elevacao-pernas-barra",
+    "abdominal-infra-banco"
+   ]
+  },
+  {
+   "slug": "abdominal-polia",
+   "namePt": "Abdominal na polia",
+   "nameEn": "Cable crunch",
+   "family": "abs",
+   "pattern": "core",
+   "primaryMuscle": "core",
+   "secondaryMuscles": [],
+   "equipment": "cable",
+   "level": "intermediate",
+   "movement": "cable-crunch",
+   "load": "none",
+   "steps": [
+    "Deite ou fique na posição inicial com a lombar estável.",
+    "Contraia o abdômen aproximando costelas e quadril.",
+    "Volte devagar sem relaxar por completo."
+   ],
+   "tips": [
+    "Expire ao contrair.",
+    "Qualidade antes de quantidade."
+   ],
+   "mistakes": [
+    "Puxar o pescoço com as mãos.",
+    "Usar impulso."
+   ],
+   "alternatives": [
+    "abdominal-supra",
+    "elevacao-pernas",
+    "elevacao-pernas-barra",
+    "abdominal-infra-banco"
+   ]
+  },
+  {
+   "slug": "elevacao-pernas",
+   "namePt": "Elevação de pernas deitado",
+   "nameEn": "Lying leg raise",
+   "family": "abs",
+   "pattern": "core",
+   "primaryMuscle": "core",
+   "secondaryMuscles": [],
+   "equipment": "bodyweight",
+   "level": "beginner",
+   "movement": "lying-leg-raise",
+   "load": "none",
+   "steps": [
+    "Deite ou fique na posição inicial com a lombar estável.",
+    "Contraia o abdômen aproximando costelas e quadril.",
+    "Volte devagar sem relaxar por completo."
+   ],
+   "tips": [
+    "Expire ao contrair.",
+    "Qualidade antes de quantidade."
+   ],
+   "mistakes": [
+    "Puxar o pescoço com as mãos.",
+    "Usar impulso."
+   ],
+   "alternatives": [
+    "abdominal-supra",
+    "abdominal-polia",
+    "elevacao-pernas-barra",
+    "abdominal-infra-banco"
+   ]
+  },
+  {
+   "slug": "elevacao-pernas-barra",
+   "namePt": "Elevação de pernas na barra",
+   "nameEn": "Hanging leg raise",
+   "family": "abs",
+   "pattern": "core",
+   "primaryMuscle": "core",
+   "secondaryMuscles": [
+    "arms"
+   ],
+   "equipment": "bodyweight",
+   "level": "advanced",
+   "movement": "hanging-leg-raise",
+   "load": "none",
+   "steps": [
+    "Deite ou fique na posição inicial com a lombar estável.",
+    "Contraia o abdômen aproximando costelas e quadril.",
+    "Volte devagar sem relaxar por completo."
+   ],
+   "tips": [
+    "Expire ao contrair.",
+    "Qualidade antes de quantidade."
+   ],
+   "mistakes": [
+    "Puxar o pescoço com as mãos.",
+    "Usar impulso."
+   ],
+   "alternatives": [
+    "abdominal-supra",
+    "abdominal-polia",
+    "elevacao-pernas",
+    "abdominal-infra-banco"
+   ]
+  },
+  {
+   "slug": "abdominal-infra-banco",
+   "namePt": "Abdominal infra no banco",
+   "nameEn": "Bench reverse crunch",
+   "family": "abs",
+   "pattern": "core",
+   "primaryMuscle": "core",
+   "secondaryMuscles": [],
+   "equipment": "bodyweight",
+   "level": "beginner",
+   "movement": "lying-leg-raise",
+   "load": "none",
+   "steps": [
+    "Deite ou fique na posição inicial com a lombar estável.",
+    "Contraia o abdômen aproximando costelas e quadril.",
+    "Volte devagar sem relaxar por completo."
+   ],
+   "tips": [
+    "Expire ao contrair.",
+    "Qualidade antes de quantidade."
+   ],
+   "mistakes": [
+    "Puxar o pescoço com as mãos.",
+    "Usar impulso."
+   ],
+   "alternatives": [
+    "abdominal-supra",
+    "abdominal-polia",
+    "elevacao-pernas",
+    "elevacao-pernas-barra"
+   ]
+  },
+  {
+   "slug": "giro-russo",
+   "namePt": "Giro russo",
+   "nameEn": "Russian twist",
+   "family": "oblique",
+   "pattern": "core",
+   "primaryMuscle": "core",
+   "secondaryMuscles": [],
+   "equipment": "plate",
+   "level": "beginner",
+   "movement": "russian-twist",
+   "load": "hands",
+   "steps": [
+    "Fique com o tronco firme na posição inicial.",
+    "Gire ou incline o tronco de forma controlada.",
+    "Volte ao centro antes de ir para o outro lado."
+   ],
+   "tips": [
+    "O movimento sai das costelas, não só dos braços."
+   ],
+   "mistakes": [
+    "Girar rápido demais.",
+    "Arredondar as costas."
+   ],
+   "alternatives": [
+    "giro-russo-livre",
+    "rotacao-polia",
+    "rotacao-elastico"
+   ]
+  },
+  {
+   "slug": "giro-russo-livre",
+   "namePt": "Giro russo sem carga",
+   "nameEn": "Bodyweight Russian twist",
+   "family": "oblique",
+   "pattern": "core",
+   "primaryMuscle": "core",
+   "secondaryMuscles": [],
+   "equipment": "bodyweight",
+   "level": "beginner",
+   "movement": "russian-twist",
+   "load": "none",
+   "steps": [
+    "Fique com o tronco firme na posição inicial.",
+    "Gire ou incline o tronco de forma controlada.",
+    "Volte ao centro antes de ir para o outro lado."
+   ],
+   "tips": [
+    "O movimento sai das costelas, não só dos braços."
+   ],
+   "mistakes": [
+    "Girar rápido demais.",
+    "Arredondar as costas."
+   ],
+   "alternatives": [
+    "giro-russo",
+    "rotacao-polia",
+    "rotacao-elastico"
+   ]
+  },
+  {
+   "slug": "rotacao-polia",
+   "namePt": "Rotação na polia",
+   "nameEn": "Cable woodchop",
+   "family": "oblique",
+   "pattern": "core",
+   "primaryMuscle": "core",
+   "secondaryMuscles": [
+    "shoulders"
+   ],
+   "equipment": "cable",
+   "level": "intermediate",
+   "movement": "cable-crossover",
+   "load": "hands",
+   "steps": [
+    "Fique com o tronco firme na posição inicial.",
+    "Gire ou incline o tronco de forma controlada.",
+    "Volte ao centro antes de ir para o outro lado."
+   ],
+   "tips": [
+    "O movimento sai das costelas, não só dos braços."
+   ],
+   "mistakes": [
+    "Girar rápido demais.",
+    "Arredondar as costas."
+   ],
+   "alternatives": [
+    "giro-russo",
+    "giro-russo-livre",
+    "rotacao-elastico"
+   ]
+  },
+  {
+   "slug": "rotacao-elastico",
+   "namePt": "Rotação com elástico",
+   "nameEn": "Band woodchop",
+   "family": "oblique",
+   "pattern": "core",
+   "primaryMuscle": "core",
+   "secondaryMuscles": [
+    "shoulders"
+   ],
+   "equipment": "band",
+   "level": "beginner",
+   "movement": "cable-crossover",
+   "load": "hands",
+   "steps": [
+    "Fique com o tronco firme na posição inicial.",
+    "Gire ou incline o tronco de forma controlada.",
+    "Volte ao centro antes de ir para o outro lado."
+   ],
+   "tips": [
+    "O movimento sai das costelas, não só dos braços."
+   ],
+   "mistakes": [
+    "Girar rápido demais.",
+    "Arredondar as costas."
+   ],
+   "alternatives": [
+    "giro-russo",
+    "giro-russo-livre",
+    "rotacao-polia"
+   ]
+  },
+  {
+   "slug": "escalador",
+   "namePt": "Escalador",
+   "nameEn": "Mountain climber",
+   "family": "conditioning",
+   "pattern": "conditioning",
+   "primaryMuscle": "legs",
+   "secondaryMuscles": [
+    "core",
+    "shoulders"
+   ],
+   "equipment": "bodyweight",
+   "level": "beginner",
+   "movement": "mountain-climber",
+   "load": "none",
+   "steps": [
+    "Comece em ritmo moderado para aquecer.",
+    "Mantenha um ritmo que permita respirar e manter a técnica.",
+    "Reduza o ritmo nos últimos segundos antes de parar."
+   ],
+   "tips": [
+    "Controle o tempo de trabalho e de descanso."
+   ],
+   "mistakes": [
+    "Perder a postura no cansaço.",
+    "Começar rápido demais."
+   ],
+   "alternatives": [
+    "burpee",
+    "polichinelo",
+    "pular-corda",
+    "corrida-estacionaria",
+    "remo-ergometro",
+    "corda-naval"
+   ]
+  },
+  {
+   "slug": "caminhada-fazendeiro",
+   "namePt": "Caminhada do fazendeiro",
+   "nameEn": "Farmer's carry",
+   "family": "carry",
+   "pattern": "carry",
+   "primaryMuscle": "core",
+   "secondaryMuscles": [
+    "arms",
+    "back"
+   ],
+   "equipment": "dumbbell",
+   "level": "beginner",
+   "movement": "farmer-carry",
+   "load": "hands",
+   "steps": [
+    "Pegue a carga com a coluna neutra.",
+    "Caminhe em passos curtos com o tronco ereto e os ombros para trás.",
+    "Apoie a carga no chão com o mesmo cuidado que a pegou."
+   ],
+   "tips": [
+    "Olhe à frente e respire."
+   ],
+   "mistakes": [
+    "Inclinar o tronco para o lado da carga.",
+    "Encolher os ombros."
+   ],
+   "alternatives": [
+    "caminhada-fazendeiro-kettlebell",
+    "prancha",
+    "prancha-lateral",
+    "dead-bug",
+    "perdigueiro",
+    "roda-abdominal",
+    "abdominal-supra",
+    "abdominal-polia"
+   ]
+  },
+  {
+   "slug": "caminhada-fazendeiro-kettlebell",
+   "namePt": "Fazendeiro com kettlebell",
+   "nameEn": "Kettlebell farmer's carry",
+   "family": "carry",
+   "pattern": "carry",
+   "primaryMuscle": "core",
+   "secondaryMuscles": [
+    "arms",
+    "back"
+   ],
+   "equipment": "kettlebell",
+   "level": "beginner",
+   "movement": "farmer-carry",
+   "load": "hands",
+   "steps": [
+    "Pegue a carga com a coluna neutra.",
+    "Caminhe em passos curtos com o tronco ereto e os ombros para trás.",
+    "Apoie a carga no chão com o mesmo cuidado que a pegou."
+   ],
+   "tips": [
+    "Olhe à frente e respire."
+   ],
+   "mistakes": [
+    "Inclinar o tronco para o lado da carga.",
+    "Encolher os ombros."
+   ],
+   "alternatives": [
+    "caminhada-fazendeiro",
+    "prancha",
+    "prancha-lateral",
+    "dead-bug",
+    "perdigueiro",
+    "roda-abdominal",
+    "abdominal-supra",
+    "abdominal-polia"
+   ]
+  },
+  {
+   "slug": "burpee",
+   "namePt": "Burpee",
+   "nameEn": "Burpee",
+   "family": "conditioning",
+   "pattern": "conditioning",
+   "primaryMuscle": "legs",
+   "secondaryMuscles": [
+    "chest",
+    "core"
+   ],
+   "equipment": "bodyweight",
+   "level": "intermediate",
+   "movement": "burpee",
+   "load": "none",
+   "steps": [
+    "Comece em ritmo moderado para aquecer.",
+    "Mantenha um ritmo que permita respirar e manter a técnica.",
+    "Reduza o ritmo nos últimos segundos antes de parar."
+   ],
+   "tips": [
+    "Controle o tempo de trabalho e de descanso."
+   ],
+   "mistakes": [
+    "Perder a postura no cansaço.",
+    "Começar rápido demais."
+   ],
+   "alternatives": [
+    "escalador",
+    "polichinelo",
+    "pular-corda",
+    "corrida-estacionaria",
+    "remo-ergometro",
+    "corda-naval"
+   ]
+  },
+  {
+   "slug": "polichinelo",
+   "namePt": "Polichinelo",
+   "nameEn": "Jumping jack",
+   "family": "conditioning",
+   "pattern": "conditioning",
+   "primaryMuscle": "legs",
+   "secondaryMuscles": [
+    "shoulders"
+   ],
+   "equipment": "bodyweight",
+   "level": "beginner",
+   "movement": "jumping-jack",
+   "load": "none",
+   "steps": [
+    "Comece em ritmo moderado para aquecer.",
+    "Mantenha um ritmo que permita respirar e manter a técnica.",
+    "Reduza o ritmo nos últimos segundos antes de parar."
+   ],
+   "tips": [
+    "Controle o tempo de trabalho e de descanso."
+   ],
+   "mistakes": [
+    "Perder a postura no cansaço.",
+    "Começar rápido demais."
+   ],
+   "alternatives": [
+    "escalador",
+    "burpee",
+    "pular-corda",
+    "corrida-estacionaria",
+    "remo-ergometro",
+    "corda-naval"
+   ]
+  },
+  {
+   "slug": "pular-corda",
+   "namePt": "Pular corda",
+   "nameEn": "Jump rope",
+   "family": "conditioning",
+   "pattern": "conditioning",
+   "primaryMuscle": "legs",
+   "secondaryMuscles": [
+    "shoulders"
+   ],
+   "equipment": "bodyweight",
+   "level": "beginner",
+   "movement": "jump-rope",
+   "load": "none",
+   "steps": [
+    "Comece em ritmo moderado para aquecer.",
+    "Mantenha um ritmo que permita respirar e manter a técnica.",
+    "Reduza o ritmo nos últimos segundos antes de parar."
+   ],
+   "tips": [
+    "Controle o tempo de trabalho e de descanso."
+   ],
+   "mistakes": [
+    "Perder a postura no cansaço.",
+    "Começar rápido demais."
+   ],
+   "alternatives": [
+    "escalador",
+    "burpee",
+    "polichinelo",
+    "corrida-estacionaria",
+    "remo-ergometro",
+    "corda-naval"
+   ]
+  },
+  {
+   "slug": "corrida-estacionaria",
+   "namePt": "Corrida estacionária",
+   "nameEn": "High knees",
+   "family": "conditioning",
+   "pattern": "conditioning",
+   "primaryMuscle": "legs",
+   "secondaryMuscles": [
+    "core"
+   ],
+   "equipment": "bodyweight",
+   "level": "beginner",
+   "movement": "high-knees",
+   "load": "none",
+   "steps": [
+    "Comece em ritmo moderado para aquecer.",
+    "Mantenha um ritmo que permita respirar e manter a técnica.",
+    "Reduza o ritmo nos últimos segundos antes de parar."
+   ],
+   "tips": [
+    "Controle o tempo de trabalho e de descanso."
+   ],
+   "mistakes": [
+    "Perder a postura no cansaço.",
+    "Começar rápido demais."
+   ],
+   "alternatives": [
+    "escalador",
+    "burpee",
+    "polichinelo",
+    "pular-corda",
+    "remo-ergometro",
+    "corda-naval"
+   ]
+  },
+  {
+   "slug": "remo-ergometro",
+   "namePt": "Remo ergômetro",
+   "nameEn": "Rowing machine",
+   "family": "conditioning",
+   "pattern": "conditioning",
+   "primaryMuscle": "legs",
+   "secondaryMuscles": [
+    "back",
+    "arms"
+   ],
+   "equipment": "machine",
+   "level": "beginner",
+   "movement": "rowing-machine",
+   "load": "none",
+   "steps": [
+    "Comece em ritmo moderado para aquecer.",
+    "Mantenha um ritmo que permita respirar e manter a técnica.",
+    "Reduza o ritmo nos últimos segundos antes de parar."
+   ],
+   "tips": [
+    "Controle o tempo de trabalho e de descanso."
+   ],
+   "mistakes": [
+    "Perder a postura no cansaço.",
+    "Começar rápido demais."
+   ],
+   "alternatives": [
+    "escalador",
+    "burpee",
+    "polichinelo",
+    "pular-corda",
+    "corrida-estacionaria",
+    "corda-naval"
+   ]
+  },
+  {
+   "slug": "corda-naval",
+   "namePt": "Corda naval",
+   "nameEn": "Battle ropes",
+   "family": "conditioning",
+   "pattern": "conditioning",
+   "primaryMuscle": "legs",
+   "secondaryMuscles": [
+    "shoulders",
+    "arms",
+    "core"
+   ],
+   "equipment": "bodyweight",
+   "level": "intermediate",
+   "movement": "battle-rope",
+   "load": "none",
+   "steps": [
+    "Comece em ritmo moderado para aquecer.",
+    "Mantenha um ritmo que permita respirar e manter a técnica.",
+    "Reduza o ritmo nos últimos segundos antes de parar."
+   ],
+   "tips": [
+    "Controle o tempo de trabalho e de descanso."
+   ],
+   "mistakes": [
+    "Perder a postura no cansaço.",
+    "Começar rápido demais."
+   ],
+   "alternatives": [
+    "escalador",
+    "burpee",
+    "polichinelo",
+    "pular-corda",
+    "corrida-estacionaria",
+    "remo-ergometro"
+   ]
+  },
+  {
+   "slug": "swing-kettlebell",
+   "namePt": "Swing com kettlebell",
+   "nameEn": "Kettlebell swing",
+   "family": "power",
+   "pattern": "conditioning",
+   "primaryMuscle": "glutes",
+   "secondaryMuscles": [
+    "back",
+    "legs"
+   ],
+   "equipment": "kettlebell",
+   "level": "intermediate",
+   "movement": "kettlebell-swing",
+   "load": "hands",
+   "steps": [
+    "Comece com os pés firmes e o tronco preparado.",
+    "Gere força com quadril e pernas de forma explosiva.",
+    "Aterrisse ou receba a carga com os joelhos levemente flexionados."
+   ],
+   "tips": [
+    "A força vem do quadril.",
+    "Aterrisse em silêncio."
+   ],
+   "mistakes": [
+    "Usar os braços para levantar a carga.",
+    "Aterrissar com os joelhos travados."
+   ],
+   "alternatives": [
+    "swing-halter",
+    "salto-caixa",
+    "agachamento-salto",
+    "thruster",
+    "thruster-barra"
+   ]
+  },
+  {
+   "slug": "swing-halter",
+   "namePt": "Swing com halter",
+   "nameEn": "Dumbbell swing",
+   "family": "power",
+   "pattern": "conditioning",
+   "primaryMuscle": "glutes",
+   "secondaryMuscles": [
+    "back",
+    "legs"
+   ],
+   "equipment": "dumbbell",
+   "level": "intermediate",
+   "movement": "kettlebell-swing",
+   "load": "hands",
+   "steps": [
+    "Comece com os pés firmes e o tronco preparado.",
+    "Gere força com quadril e pernas de forma explosiva.",
+    "Aterrisse ou receba a carga com os joelhos levemente flexionados."
+   ],
+   "tips": [
+    "A força vem do quadril.",
+    "Aterrisse em silêncio."
+   ],
+   "mistakes": [
+    "Usar os braços para levantar a carga.",
+    "Aterrissar com os joelhos travados."
+   ],
+   "alternatives": [
+    "swing-kettlebell",
+    "salto-caixa",
+    "agachamento-salto",
+    "thruster",
+    "thruster-barra"
+   ]
+  },
+  {
+   "slug": "salto-caixa",
+   "namePt": "Salto na caixa",
+   "nameEn": "Box jump",
+   "family": "power",
+   "pattern": "conditioning",
+   "primaryMuscle": "glutes",
+   "secondaryMuscles": [
+    "legs"
+   ],
+   "equipment": "bodyweight",
+   "level": "intermediate",
+   "movement": "box-jump",
+   "load": "none",
+   "steps": [
+    "Comece com os pés firmes e o tronco preparado.",
+    "Gere força com quadril e pernas de forma explosiva.",
+    "Aterrisse ou receba a carga com os joelhos levemente flexionados."
+   ],
+   "tips": [
+    "A força vem do quadril.",
+    "Aterrisse em silêncio."
+   ],
+   "mistakes": [
+    "Usar os braços para levantar a carga.",
+    "Aterrissar com os joelhos travados."
+   ],
+   "alternatives": [
+    "swing-kettlebell",
+    "swing-halter",
+    "agachamento-salto",
+    "thruster",
+    "thruster-barra"
+   ]
+  },
+  {
+   "slug": "agachamento-salto",
+   "namePt": "Agachamento com salto",
+   "nameEn": "Jump squat",
+   "family": "power",
+   "pattern": "conditioning",
+   "primaryMuscle": "glutes",
+   "secondaryMuscles": [
+    "legs"
+   ],
+   "equipment": "bodyweight",
+   "level": "intermediate",
+   "movement": "squat",
+   "load": "none",
+   "steps": [
+    "Comece com os pés firmes e o tronco preparado.",
+    "Gere força com quadril e pernas de forma explosiva.",
+    "Aterrisse ou receba a carga com os joelhos levemente flexionados."
+   ],
+   "tips": [
+    "A força vem do quadril.",
+    "Aterrisse em silêncio."
+   ],
+   "mistakes": [
+    "Usar os braços para levantar a carga.",
+    "Aterrissar com os joelhos travados."
+   ],
+   "alternatives": [
+    "swing-kettlebell",
+    "swing-halter",
+    "salto-caixa",
+    "thruster",
+    "thruster-barra"
+   ]
+  },
+  {
+   "slug": "thruster",
+   "namePt": "Thruster",
+   "nameEn": "Dumbbell thruster",
+   "family": "power",
+   "pattern": "conditioning",
+   "primaryMuscle": "glutes",
+   "secondaryMuscles": [
+    "legs",
+    "shoulders"
+   ],
+   "equipment": "dumbbell",
+   "level": "intermediate",
+   "movement": "thruster",
+   "load": "hands",
+   "steps": [
+    "Comece com os pés firmes e o tronco preparado.",
+    "Gere força com quadril e pernas de forma explosiva.",
+    "Aterrisse ou receba a carga com os joelhos levemente flexionados."
+   ],
+   "tips": [
+    "A força vem do quadril.",
+    "Aterrisse em silêncio."
+   ],
+   "mistakes": [
+    "Usar os braços para levantar a carga.",
+    "Aterrissar com os joelhos travados."
+   ],
+   "alternatives": [
+    "swing-kettlebell",
+    "swing-halter",
+    "salto-caixa",
+    "agachamento-salto",
+    "thruster-barra"
+   ]
+  },
+  {
+   "slug": "thruster-barra",
+   "namePt": "Thruster com barra",
+   "nameEn": "Barbell thruster",
+   "family": "power",
+   "pattern": "conditioning",
+   "primaryMuscle": "glutes",
+   "secondaryMuscles": [
+    "legs",
+    "shoulders"
+   ],
+   "equipment": "barbell",
+   "level": "advanced",
+   "movement": "thruster",
+   "load": "hands",
+   "steps": [
+    "Comece com os pés firmes e o tronco preparado.",
+    "Gere força com quadril e pernas de forma explosiva.",
+    "Aterrisse ou receba a carga com os joelhos levemente flexionados."
+   ],
+   "tips": [
+    "A força vem do quadril.",
+    "Aterrisse em silêncio."
+   ],
+   "mistakes": [
+    "Usar os braços para levantar a carga.",
+    "Aterrissar com os joelhos travados."
+   ],
+   "alternatives": [
+    "swing-kettlebell",
+    "swing-halter",
+    "salto-caixa",
+    "agachamento-salto",
+    "thruster"
+   ]
+  },
+  {
+   "slug": "gato-vaca",
+   "namePt": "Gato e vaca",
+   "nameEn": "Cat-cow",
+   "family": "mobility-spine",
+   "pattern": "mobility",
+   "primaryMuscle": "back",
+   "secondaryMuscles": [
+    "core"
+   ],
+   "equipment": "bodyweight",
+   "level": "beginner",
+   "movement": "cat-cow",
+   "load": "none",
+   "steps": [
+    "Entre na posição devagar, sem dor.",
+    "Mova a coluna em toda a amplitude confortável, segmento por segmento.",
+    "Faça de 8 a 12 repetições lentas."
+   ],
+   "tips": [
+    "Sincronize o movimento com a respiração."
+   ],
+   "mistakes": [
+    "Mover rápido.",
+    "Forçar além do confortável."
+   ],
+   "alternatives": [
+    "rotacao-toracica",
+    "postura-crianca",
+    "barra-fixa",
+    "barra-fixa-supinada",
+    "barra-fixa-assistida",
+    "barra-fixa-elastico",
+    "puxada-alta",
+    "puxada-supinada"
+   ]
+  },
+  {
+   "slug": "rotacao-toracica",
+   "namePt": "Rotação torácica",
+   "nameEn": "Thoracic rotation",
+   "family": "mobility-spine",
+   "pattern": "mobility",
+   "primaryMuscle": "back",
+   "secondaryMuscles": [
+    "shoulders"
+   ],
+   "equipment": "bodyweight",
+   "level": "beginner",
+   "movement": "thoracic-rotation",
+   "load": "none",
+   "steps": [
+    "Entre na posição devagar, sem dor.",
+    "Mova a coluna em toda a amplitude confortável, segmento por segmento.",
+    "Faça de 8 a 12 repetições lentas."
+   ],
+   "tips": [
+    "Sincronize o movimento com a respiração."
+   ],
+   "mistakes": [
+    "Mover rápido.",
+    "Forçar além do confortável."
+   ],
+   "alternatives": [
+    "gato-vaca",
+    "postura-crianca",
+    "barra-fixa",
+    "barra-fixa-supinada",
+    "barra-fixa-assistida",
+    "barra-fixa-elastico",
+    "puxada-alta",
+    "puxada-supinada"
+   ]
+  },
+  {
+   "slug": "postura-crianca",
+   "namePt": "Postura da criança",
+   "nameEn": "Child's pose",
+   "family": "mobility-spine",
+   "pattern": "mobility",
+   "primaryMuscle": "back",
+   "secondaryMuscles": [
+    "shoulders"
+   ],
+   "equipment": "bodyweight",
+   "level": "beginner",
+   "movement": "childs-pose",
+   "load": "none",
+   "steps": [
+    "Entre na posição devagar, sem dor.",
+    "Mova a coluna em toda a amplitude confortável, segmento por segmento.",
+    "Faça de 8 a 12 repetições lentas."
+   ],
+   "tips": [
+    "Sincronize o movimento com a respiração."
+   ],
+   "mistakes": [
+    "Mover rápido.",
+    "Forçar além do confortável."
+   ],
+   "alternatives": [
+    "gato-vaca",
+    "rotacao-toracica",
+    "barra-fixa",
+    "barra-fixa-supinada",
+    "barra-fixa-assistida",
+    "barra-fixa-elastico",
+    "puxada-alta",
+    "puxada-supinada"
+   ]
+  },
+  {
+   "slug": "alongamento-flexor-quadril",
+   "namePt": "Alongamento do flexor do quadril",
+   "nameEn": "Hip flexor stretch",
+   "family": "mobility-hip",
+   "pattern": "mobility",
+   "primaryMuscle": "glutes",
+   "secondaryMuscles": [
+    "legs"
+   ],
+   "equipment": "bodyweight",
+   "level": "beginner",
+   "movement": "hip-flexor-stretch",
+   "load": "none",
+   "steps": [
+    "Entre na posição devagar, sem dor.",
+    "Respire fundo e solte a região a cada expiração.",
+    "Sustente de 30 a 60 segundos e troque de lado quando houver."
+   ],
+   "tips": [
+    "Desconforto leve é normal; dor não é."
+   ],
+   "mistakes": [
+    "Forçar com impulso.",
+    "Prender a respiração."
+   ],
+   "alternatives": [
+    "alongamento-posterior",
+    "agachamento-profundo",
+    "elevacao-pelvica",
+    "elevacao-pelvica-halter",
+    "ponte-gluteo",
+    "ponte-gluteo-elastico",
+    "abducao-maquina",
+    "abducao-elastico"
+   ]
+  },
+  {
+   "slug": "alongamento-posterior",
+   "namePt": "Alongamento de posteriores",
+   "nameEn": "Seated hamstring stretch",
+   "family": "mobility-hip",
+   "pattern": "mobility",
+   "primaryMuscle": "glutes",
+   "secondaryMuscles": [
+    "legs",
+    "back"
+   ],
+   "equipment": "bodyweight",
+   "level": "beginner",
+   "movement": "hamstring-stretch",
+   "load": "none",
+   "steps": [
+    "Entre na posição devagar, sem dor.",
+    "Respire fundo e solte a região a cada expiração.",
+    "Sustente de 30 a 60 segundos e troque de lado quando houver."
+   ],
+   "tips": [
+    "Desconforto leve é normal; dor não é."
+   ],
+   "mistakes": [
+    "Forçar com impulso.",
+    "Prender a respiração."
+   ],
+   "alternatives": [
+    "alongamento-flexor-quadril",
+    "agachamento-profundo",
+    "elevacao-pelvica",
+    "elevacao-pelvica-halter",
+    "ponte-gluteo",
+    "ponte-gluteo-elastico",
+    "abducao-maquina",
+    "abducao-elastico"
+   ]
+  },
+  {
+   "slug": "agachamento-profundo",
+   "namePt": "Agachamento profundo sustentado",
+   "nameEn": "Deep squat hold",
+   "family": "mobility-hip",
+   "pattern": "mobility",
+   "primaryMuscle": "glutes",
+   "secondaryMuscles": [
+    "legs"
+   ],
+   "equipment": "bodyweight",
+   "level": "beginner",
+   "movement": "deep-squat-hold",
+   "load": "none",
+   "steps": [
+    "Entre na posição devagar, sem dor.",
+    "Respire fundo e solte a região a cada expiração.",
+    "Sustente de 30 a 60 segundos e troque de lado quando houver."
+   ],
+   "tips": [
+    "Desconforto leve é normal; dor não é."
+   ],
+   "mistakes": [
+    "Forçar com impulso.",
+    "Prender a respiração."
+   ],
+   "alternatives": [
+    "alongamento-flexor-quadril",
+    "alongamento-posterior",
+    "elevacao-pelvica",
+    "elevacao-pelvica-halter",
+    "ponte-gluteo",
+    "ponte-gluteo-elastico",
+    "abducao-maquina",
+    "abducao-elastico"
+   ]
+  },
+  {
+   "slug": "mobilidade-ombro-elastico",
+   "namePt": "Mobilidade de ombro com elástico",
+   "nameEn": "Band shoulder dislocate",
+   "family": "mobility-shoulder",
+   "pattern": "mobility",
+   "primaryMuscle": "shoulders",
+   "secondaryMuscles": [
+    "back"
+   ],
+   "equipment": "band",
+   "level": "beginner",
+   "movement": "shoulder-dislocate",
+   "load": "hands",
+   "steps": [
+    "Segure a faixa ou fique na posição com os braços relaxados.",
+    "Leve os ombros pela amplitude confortável sem dobrar os cotovelos.",
+    "Volte devagar e repita de 10 a 15 vezes."
+   ],
+   "tips": [
+    "Pegada mais larga deixa o movimento mais fácil."
+   ],
+   "mistakes": [
+    "Arquear a lombar para compensar.",
+    "Forçar com tranco."
+   ],
+   "alternatives": [
+    "abertura-ombro-elastico",
+    "face-pull",
+    "face-pull-elastico",
+    "crucifixo-invertido",
+    "crucifixo-invertido-maquina",
+    "abertura-elastico",
+    "desenvolvimento",
+    "desenvolvimento-halteres"
+   ]
+  },
+  {
+   "slug": "abertura-ombro-elastico",
+   "namePt": "Abertura de ombros com elástico",
+   "nameEn": "Band pull-apart for posture",
+   "family": "mobility-shoulder",
+   "pattern": "mobility",
+   "primaryMuscle": "shoulders",
+   "secondaryMuscles": [
+    "back"
+   ],
+   "equipment": "band",
+   "level": "beginner",
+   "movement": "band-pull-apart",
+   "load": "hands",
+   "steps": [
+    "Segure a faixa ou fique na posição com os braços relaxados.",
+    "Leve os ombros pela amplitude confortável sem dobrar os cotovelos.",
+    "Volte devagar e repita de 10 a 15 vezes."
+   ],
+   "tips": [
+    "Pegada mais larga deixa o movimento mais fácil."
+   ],
+   "mistakes": [
+    "Arquear a lombar para compensar.",
+    "Forçar com tranco."
+   ],
+   "alternatives": [
+    "mobilidade-ombro-elastico",
+    "face-pull",
+    "face-pull-elastico",
+    "crucifixo-invertido",
+    "crucifixo-invertido-maquina",
+    "abertura-elastico",
+    "desenvolvimento",
+    "desenvolvimento-halteres"
+   ]
+  }
+ ]
+}
