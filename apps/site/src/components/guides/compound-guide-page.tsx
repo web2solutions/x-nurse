@@ -10,7 +10,7 @@ import { domainGuides } from '../../lib/domain-guides';
 import { timeLabel } from '../../lib/half-life';
 import { objectives } from '../../lib/objectives';
 import { DrawerStage } from './drawer-stage';
-import { GuideFrame, Heading } from './guide-frame';
+import { GuideFrame, Heading, guideStage } from './guide-frame';
 import { JarStage } from './jar-stage';
 import { TimeStage } from './time-stage';
 
@@ -56,7 +56,7 @@ const timed = (kind: 'steroid' | 'SARM'): Pick<World, 'toy' | 'glance'> => ({
   toy: (products) => {
     const forms = spreadForms(timedForms(products), 9);
     return forms.length ? (
-      <TimeStage figure={kind === 'SARM' ? 'dial' : 'ampoule'} forms={forms} color={domainGuides[kind].color} className="h-[min(52svh,36rem)] min-h-80" />
+      <TimeStage figure={kind === 'SARM' ? 'dial' : 'ampoule'} forms={forms} color={domainGuides[kind].color} className={guideStage} />
     ) : null;
   },
   glance: (products) => <Ruler forms={timedForms(products)} />,

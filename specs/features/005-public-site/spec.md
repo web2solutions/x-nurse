@@ -3,7 +3,7 @@
 - **Status:** In Review
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-06
-- **Last updated:** 2026-12-17
+- **Last updated:** 2026-12-18
 - **Related:** [decision 0005](../../decisions/0005-web-platform-and-code-standard.md), [spec 001](../001-mvp-domain/spec.md) (catalog, calculators, news, protocol link, affiliate, public calendar), [spec 003](../003-backoffice/spec.md) (content editing), spec 006 (seed and catalog import)
 
 ## 1. Problem
@@ -96,6 +96,7 @@ A public website that search engines can index, with the catalog, product pages,
 | FR-029 | Each catalog list has its own identity: its own color, its own opening scene, and its own card drawing, all built from the published data of the items the list shows. Search, filters, sorting, views, comparison, and addresses work as FR-002 states in every list. | Must |
 | FR-030 | Each item page opens with a scene of its own domain, drawn from that item's published data. An item without the data of the scene opens without it. Every section, notice, risk, and reference of FR-003, FR-021, and FR-025 stays on the page. | Must |
 | FR-031 | The page of a steroid, a SARM, or a supply without a peptide guide opens a compound dossier under the domain hero, built from the stored record: class, route, frequency, half-life, cycle weeks, horizon, weekly rates, flags, and trial counts, each in its own cell. A supply that carries a peptide guide (an evidence grade, a sequence, or protocol tiers — the hCG pattern) keeps the peptide reading of FR-003. On a compound page the peptide-only sections the dossier replaces stay out; the molecular canvas opens only when the structure draws, while a peptide page always mounts the explorer so unusable geometry is shown as invalid, never hidden (009/AC-018.1). A stored SDF bond block is carried over as CONECT records, and the catalog index and the canvas read the same definition of a drawable structure. A cited syringe target keeps its number and its unit together. | Must |
+| FR-032 | On a window of at least 1280×800, the opening of an item page, a domain guide, and the home page is read in one glance below the site header, without scrolling the page. An item page shows the name, the scene when the item has one, the published opening facts, and the stock action when the page offers it. A domain guide shows the title, the scene, and the way to the list. The home page shows the title, the catalog search, and the catalog map. The scene stays operable by pointer and keyboard. Text stays readable. Contrast and visible focus stay. A 390 px wide screen stacks the opening and keeps AC-030.2. A list keeps its title over the empty top of its scene and does not grow taller for this requirement. | Must |
 
 ### Acceptance criteria
 
@@ -161,6 +162,11 @@ A public website that search engines can index, with the catalog, product pages,
 - **AC-031.2** — Given a published supply that carries a peptide guide, when its page opens, then the peptide guide sections render and the compound dossier does not.
 - **AC-031.3** — Given a peptide page whose stored structure does not parse as usable geometry, when the page opens, then the molecular explorer reports the invalid state instead of disappearing.
 - **AC-031.4** — Given a stored structure converted from SDF, when the catalog index or the canvas reads it, then both agree on whether the structure draws, because the bond block is stored as CONECT records.
+- **AC-032.1** — Given a window of 1280×800 and a published peptide with a scene, a published opening fact, and the stock action, when its page opens, then the name, the scene, that fact, and the stock action are fully visible below the site header, and the page has not been scrolled.
+- **AC-032.2** — Given a window of 1280×800 and a published food or exercise with a scene, when its page opens, then the name and the scene are fully visible below the site header, and the page has not been scrolled.
+- **AC-032.3** — Given a window of 1280×800, when the peptide domain guide opens, then the title, the scene, and the button to the list are fully visible below the site header, and the page has not been scrolled.
+- **AC-032.4** — Given a 390 px wide screen, when an item page, a domain guide, or the home page is shown, then the page does not scroll horizontally.
+- **AC-032.5** — Given a window of 1280×800, when the home page opens, then the title, the catalog search, and the catalog map are fully visible below the site header, and the page has not been scrolled.
 
 ## 7. Non-functional requirements
 
@@ -246,3 +252,4 @@ Defaults chosen by the drafting agent on 2026-12-08, reversible by the owner bef
 | 2026-12-17 | Amendment (XNU-179): AC-029.4 also covers the stack list (published weeks) and the program list (training days), and AC-029.5 their facts. The owner asked on 2026-12-17 for nothing to be left out. | Claude Code for Eduardo Almeida |
 | 2026-12-17 | Amendment (XNU-55, owner decision 2026-12-17): the product is single-language — the owner answered "tudo ingles" to the open i18n question — so the language-alternate requirements of FR-017, AC-016.2, AC-017.1, and AC-018.1 are superseded: every indexable page declares one canonical address and no hreflang pairs, and the page list carries each page once. If a second language ever launches, those requirements return in full. | Kimi for Eduardo Almeida |
 | 2026-12-17 | Amendment (XNU-191): FR-031 with AC-031.1 to AC-031.4, the compound dossier under the domain hero for steroids, SARMs, and supplies without a peptide guide, recorded retroactively for PR #198 (the feature was built under the owner's compound-guides direction, as #181 before it). | Kimi for Eduardo Almeida |
+| 2026-12-18 | Amendment (XNU-211): FR-032 with AC-032.1 to AC-032.5. The owner reviewed the published item page on 2026-12-18, asked for the hero to fit the screen and for the empty space inside it to carry the opening, and accepted the implementation plan. FR-026 stays in review. | Cursor for Eduardo Almeida |

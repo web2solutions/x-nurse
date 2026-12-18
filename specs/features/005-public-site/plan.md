@@ -258,3 +258,21 @@ Every risk has a mitigation in this plan.
 | A scene traps the page scroll on a phone. | The stage handles only horizontal drags (`touch-action: pan-y`). |
 | A scene states a wrong chemistry. | The chain comes from one tested reader that returns nothing when it is in doubt. |
 | A scene hides content from assistive technology. | The canvas is hidden from it; buttons and links outside the canvas hold every control and value. |
+
+## 11. One-glance openings (XNU-211, FR-032)
+
+The item hero is one grid aligned to the start. The left column holds the name and the published opening facts in two columns. The right column holds the scene, capped at 12 rem so the preparation card and the stock action stay inside the first screen, and the preparation card with the stock action when the page has them. The preparation card uses the short row diagram. The second full-width band and its divider go away. Sheet scenes of food, exercise, program, and stack use the same cap. Domain-guide stages use `min(calc(100dvh - 26rem), 22rem)` so the title, the scene controls, and the list button stay with the scene. The home hero drops the large vertical padding and the wide gap. List openings keep the title over the empty top of the scene. Pages that open with a page header stay as they are.
+
+| Requirement | Design element(s) | Test strategy |
+| --- | --- | --- |
+| FR-032, AC-032.1 | `SheetHero`, product page, `HeroFacts`, sheet scene cap | Playwright at 1280×800 on a published peptide |
+| FR-032, AC-032.2 | Food and exercise sheet scenes | Playwright at 1280×800 on a published food |
+| FR-032, AC-032.3 | Domain-guide stage cap | Playwright at 1280×800 on `/guia/peptideos` |
+| FR-032, AC-032.4 | Stacked opening, existing overflow rule | Playwright at 390 px |
+| FR-032, AC-032.5 | Home hero padding and gap | Playwright at 1280×800 on `/` |
+
+| Risk | Mitigation |
+| --- | --- |
+| The preparation card under the scene pushes the stock action below the fold. | The scene cap and the two-column facts leave the card in the right column of the same grid; the proof fails if the stock action is not fully visible. |
+| A shorter scene becomes a thumbnail. | The cap keeps a minimum height of 12 rem, and the scene stays operable. |
+| A phone loses the stacked reading. | Below the large breakpoint the columns stack; AC-032.4 keeps the 390 px overflow check. |
