@@ -62,6 +62,12 @@ const norm = (value: string): string => value
 
 const bannedMeasure = /\b(oz|ounce|ounces|lb|lbs|pound|pounds|package|packages|yield|yields)\b/iu;
 
+// AC-004.1: sugar, grain, legume, starchy root, sweetened product, fruit other than
+// avocado, olive, lemon and lime, and a ready-made dish. Word boundaries keep
+// "corned" and "grapeseed" out of the grain and fruit classes.
+const bannedClass = /\b(sugar|sugars|honey|syrup|molasses|candy|chocolate|jam|jelly|wheat|rice|oats?|oatmeal|barley|rye|corn|maize|flour|bread|pasta|noodles?|cereal|quinoa|millet|buckwheat|couscous|beans?|lentils?|chickpeas?|peas|soybeans?|peanuts?|potatoes?|yams?|cassava|manioc|taro|plantains?|apples?|bananas?|oranges?|grapes?|mango|pineapple|strawberr(?:y|ies)|blueberr(?:y|ies)|coconut|peaches?|pears?|melons?|watermelon|papaya|kiwi|cherr(?:y|ies)|plums?|soup|stew|pizza|sandwich|casserole|pie|cake|cookies?|pancake|lasagna|risotto|burger)\b/iu;
+const bannedName = /\b(acucar|arroz|trigo|aveia|milho|feijao|lentilha|batata|mandioca|inhame|banana|maca|laranja|coco|sopa|feijoada|farofa)\b/u;
+
 const publishedValue = (food: BatchFood, nutrient: string): number => {
   const entry = food.values[nutrient];
   if (entry === undefined) {
@@ -121,7 +127,11 @@ describe('keto batch file (017)', () => {
         expect(food.description).toMatch(/olive|lemon|lime/iu);
       }
       expect(food.description).not.toMatch(/\b(garlic|onion|tomato|sweetened|honey)\b/iu);
+      expect(food.description).not.toMatch(bannedClass);
+      expect(food.nameEn).not.toMatch(bannedClass);
       expect(norm(food.namePt)).not.toMatch(/\b(alho|cebola|tomate|feijoada|farofa)\b/u);
+      expect(norm(food.namePt)).not.toMatch(bannedName);
+      expect(norm(food.nameEn)).not.toMatch(bannedName);
     });
   });
 

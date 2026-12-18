@@ -87,7 +87,7 @@ Only `Approved` (or later) specs may be implemented.
 | 013 | Catalog chemistry consistency | Draft (XNU-180) | Eduardo Almeida |
 | 014 | Nutrition follow-up | Done | Eduardo Almeida |
 | 015 | Food catalog corrections | Done | Eduardo Almeida |
-| 017 | Ketogenic foods in the catalog | Done (XNU-207) | Eduardo Almeida |
+| 017 | Ketogenic foods in the catalog | Implementing (XNU-207) | Eduardo Almeida |
 
 016 is the personal trainer spec on pull request 234. It is not on this branch, so the index skips from 015 to 017 until that pull request lands.
 

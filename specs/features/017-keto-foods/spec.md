@@ -1,6 +1,6 @@
 # Spec 017: Ketogenic foods in the catalog
 
-- **Status:** Done
+- **Status:** Implementing
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-18
 - **Last updated:** 2026-12-18
@@ -119,3 +119,4 @@ None. The gate, the source, and the nearest-row rule were approved when the plan
 | 2026-12-18 | Created as Approved. The owner accepted the plan, which approves the gate, the USDA SR Legacy source, and the nearest-row rule. | Eduardo Almeida |
 | 2026-12-18 | Implemented. The batch is 105 Brazilian foods and 113 American foods, each cited to SR Legacy. | Eduardo Almeida |
 | 2026-12-18 | Renumbered from 016 to 017. Spec 016 is the personal trainer feature on pull request 234. | Eduardo Almeida |
+| 2026-12-18 | Status returned to Implementing while the pull request is open. The member Playwright proof of scenario 1 is in `e2e/nutrition-keto-foods.spec.ts`. | Eduardo Almeida |
