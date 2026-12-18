@@ -93,12 +93,15 @@ export default class TrainerDemo {
       ));
     await slots.reduce(async (previous, { week, slot }) => {
       await previous;
+      let logging = false;
       const at = TrainerDemo.#at(this.#monday(planWeeks - week) + weekdays[slot]! * dayMs, 18);
       const dated = new TrainingSessions(
         new PostgresSessionStore(database, accountId),
         new PostgresRoutineStore(database),
         new PostgresExerciseStore(database),
-        { now: () => at },
+        // The session's own dates are in the past, but every set touches the draft at the real
+        // time, so the 24-hour draft sweep (007/AC-003.5) never takes a draft mid-seed.
+        { now: () => (logging ? new Date(this.#now()) : at) },
         this.#ids,
         (date) => TrainerDemo.#day(date),
       );
@@ -106,6 +109,7 @@ export default class TrainerDemo {
       const opened = await dated.openDraft(accountId, { routineDayId: day.id });
       TrainerDemo.require(opened.status, 'a plan session did not open');
       if (opened.status !== 'ok') return;
+      logging = true;
       await day.lines.reduce(async (chain, line, lineIndex) => {
         await chain;
         const base = startLoad[equipmentOf.get(line.exerciseName) ?? ''] ?? 0;
@@ -125,6 +129,7 @@ export default class TrainerDemo {
             TrainerDemo.require(logged.status, 'a plan set was refused');
           }, Promise.resolve());
       }, Promise.resolve());
+      logging = false;
       const done = await dated.complete(accountId, opened.value.id);
       TrainerDemo.require(done.status, 'a plan session did not complete');
     }, Promise.resolve());

@@ -10,7 +10,7 @@ import {
 import { Skeleton } from '../../skeletons';
 import { useToken } from '../training-hooks';
 import {
-  Chips, Figure, TrainerNav, gearText, levelText, muscleText, patternText, useCatalog,
+  Chips, Figure, TrainerNav, gearText, levelText, muscleText, patternText, useCatalog, LoadFailed,
 } from './kit';
 
 const bodyColor = '#ff7a66';
@@ -96,6 +96,9 @@ export function TrainingExercisesPage() {
         <section aria-label="Lista de exercícios" className="space-y-3">
           <p className="text-sm text-muted" aria-live="polite" data-testid="exercise-count">{shown.length} {shown.length === 1 ? 'exercício' : 'exercícios'}</p>
           {catalog.isPending ? <Skeleton className="h-96 rounded-xl" /> : null}
+          {catalog.isError ? (
+            <LoadFailed testId="catalog-error" what="o catálogo" onRetry={() => { void catalog.refetch(); }} />
+          ) : null}
           <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {visible.map((entry) => (
               <li key={entry.slug}>

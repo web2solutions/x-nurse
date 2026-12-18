@@ -15,7 +15,7 @@ import { ListEmpty } from '../../empty';
 import { Skeleton } from '../../skeletons';
 import { kg, useToken } from '../training-hooks';
 import {
-  Figure, TrainerNav, gearText, levelText, muscleText, nameKey, patternText, useCatalog,
+  Figure, TrainerNav, gearText, levelText, muscleText, nameKey, patternText, useCatalog, LoadFailed,
 } from './kit';
 
 const bodyColor = '#ff7a66';
@@ -46,6 +46,9 @@ export function TrainingExerciseSheetPage() {
   }, [entry]);
 
   if (catalog.isPending) return <Skeleton className="mx-auto h-96 max-w-5xl rounded-2xl" />;
+  if (catalog.isError) {
+    return <LoadFailed testId="catalog-error" what="o exercício" onRetry={() => { void catalog.refetch(); }} />;
+  }
   if (!entry) {
     return (
       <div className="mx-auto max-w-5xl space-y-6">

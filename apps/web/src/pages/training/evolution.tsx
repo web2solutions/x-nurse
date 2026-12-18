@@ -17,7 +17,7 @@ import {
 } from '../nutrition/chart';
 import { kg, useToken } from '../training-hooks';
 import {
-  Chips, Figure, TrainerNav, muscleText, useCatalog,
+  Chips, Figure, TrainerNav, muscleText, useCatalog, LoadFailed,
 } from './kit';
 
 const periodName: Record<(typeof trainerPeriods)[number], string> = {
@@ -241,7 +241,10 @@ function Performance({ weeks }: { weeks: (typeof trainerPeriods)[number] }) {
     queryFn: () => api.trainerPerformance(token, weeks),
   });
   if (facts.isPending) return <Skeleton className="h-64 rounded-xl" />;
-  if (!facts.data?.length) {
+  if (facts.isError) {
+    return <LoadFailed testId="facts-error" what="a análise" onRetry={() => { void facts.refetch(); }} />;
+  }
+  if (!facts.data.length) {
     return <p className="text-sm text-muted" data-testid="facts-empty">Ainda não há dados suficientes no período. Com alguns treinos concluídos a análise aparece aqui.</p>;
   }
   return (
@@ -298,6 +301,9 @@ export function TrainingEvolutionPage() {
       </div>
       {part === 'performance' ? <Performance weeks={weeks} /> : null}
       {part === 'evolucao' && evolution.isPending ? <Skeleton className="h-96 rounded-xl" /> : null}
+      {part === 'evolucao' && evolution.isError ? (
+        <LoadFailed testId="evolution-error" what="a evolução" onRetry={() => { void evolution.refetch(); }} />
+      ) : null}
       {part === 'evolucao' && view ? (
         <div className="space-y-6">
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

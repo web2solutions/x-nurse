@@ -13,7 +13,7 @@ import { ListEmpty } from '../../empty';
 import { Skeleton } from '../../skeletons';
 import { kg, useToken } from '../training-hooks';
 import {
-  Figure, Stepper, TrainerNav, clock, equipmentText, goalText, levelText, useCatalog,
+  Figure, Stepper, TrainerNav, clock, equipmentText, goalText, levelText, useCatalog, LoadFailed,
 } from './kit';
 
 type Line = ActivePlan['days'][number]['lines'][number];
@@ -172,6 +172,9 @@ export function TrainingPlanPage() {
         side
       >
         {alternatives.isPending ? <Skeleton className="h-40 w-full" /> : null}
+        {alternatives.isError ? (
+          <LoadFailed testId="alternatives-error" what="as opções" onRetry={() => { void alternatives.refetch(); }} />
+        ) : null}
         <ul className="divide-y divide-border">
           {alternatives.data?.map((slug) => {
             const entry = bySlug(slug);

@@ -260,3 +260,19 @@ export const clock = (seconds: number): string => (
 );
 
 export const reps = (low: number, high: number): string => (low === high ? `${low}` : `${low}–${high}`);
+
+/** A read that failed, kept apart from the empty state (009/FR-008), with a retry. */
+export function LoadFailed({ testId, what, onRetry }: {
+  testId: string; what: string; onRetry: () => void;
+}) {
+  return (
+    <div
+      role="alert"
+      data-testid={testId}
+      className="flex w-full flex-wrap items-center gap-2 rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger"
+    >
+      <p>{`Não foi possível carregar ${what}. Verifique a conexão e tente de novo.`}</p>
+      <Button size="sm" variant="outline" onClick={onRetry}>Tentar de novo</Button>
+    </div>
+  );
+}

@@ -13,7 +13,7 @@ import { api } from '../../api';
 import { Skeleton } from '../../skeletons';
 import { useToken } from '../training-hooks';
 import {
-  Figure, TrainerNav, clock, equipmentText, goalText, levelText, reps, useCatalog,
+  Figure, TrainerNav, clock, equipmentText, goalText, levelText, reps, useCatalog, LoadFailed,
 } from './kit';
 
 type Swap = PlanSaveInput['swaps'][number];
@@ -271,6 +271,9 @@ export function TrainingWizardPage() {
         side
       >
         {alternatives.isPending ? <Skeleton className="h-40 w-full" /> : null}
+        {alternatives.isError ? (
+          <LoadFailed testId="alternatives-error" what="as opções" onRetry={() => { void alternatives.refetch(); }} />
+        ) : null}
         {alternatives.data?.length === 0 ? <p className="text-sm text-muted">Este exercício não tem outra opção com o seu equipamento.</p> : null}
         <ul className="divide-y divide-border">
           {alternatives.data?.map((slug) => {

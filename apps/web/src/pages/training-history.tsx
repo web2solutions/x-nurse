@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import {
-  Badge, Button, Card, CardContent, CardHeader, CardTitle, PageHeader,
+  Badge, Card, CardContent, CardHeader, CardTitle, PageHeader,
   Table, TBody, TD, TH, THead, TR,
 } from '@x-nurse/ui';
 import { api } from '../api';
@@ -9,22 +9,7 @@ import { ListEmpty } from '../empty';
 import { formatDay } from '../format';
 import { Skeleton } from '../skeletons';
 import { kg, useToken } from './training-hooks';
-
-/** A read that failed, kept apart from the empty state (009/FR-008), with a retry. */
-function LoadFailed({ testId, what, onRetry }: {
-  testId: string; what: string; onRetry: () => void;
-}) {
-  return (
-    <div
-      role="alert"
-      data-testid={testId}
-      className="flex w-full flex-wrap items-center gap-2 rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger"
-    >
-      <p>{`Não foi possível carregar ${what}. Verifique a conexão e tente de novo.`}</p>
-      <Button size="sm" variant="outline" onClick={onRetry}>Tentar de novo</Button>
-    </div>
-  );
-}
+import { LoadFailed } from './training/kit';
 
 /** History screen (007): past sessions, volume per muscle, and labeled records. */
 export function TrainingHistoryPage() {

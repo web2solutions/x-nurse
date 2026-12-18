@@ -429,3 +429,23 @@ test('NFR-003 another account reads none of the plan or its evolution', async ({
   const evolution = await request.get(`${api}/v1/app/training/evolution?weeks=4`, { headers: bearer(other.token) });
   expect((await evolution.json() as { plannedPerWeek: number | null }).plannedPerWeek).toBeNull();
 });
+
+test('a failed trainer read shows a failure with a retry, never the empty state (009/FR-008)', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const { email } = await member(request, 'trainer-failure');
+  await signInMemberUi(page, email);
+
+  const failing = /\/v1\/app\/training\/(performance|today)(\?|$)/u;
+  await page.route(failing, (route) => route.abort());
+  await page.goto('/treinos');
+  await expect(page.getByTestId('today-error')).toContainText('Não foi possível carregar', { timeout: 30_000 });
+  await expect(page.getByTestId('today-no-plan')).toHaveCount(0);
+
+  await page.goto('/treinos/evolucao?parte=performance');
+  await expect(page.getByTestId('facts-error')).toContainText('Não foi possível carregar', { timeout: 30_000 });
+  await expect(page.getByTestId('facts-empty')).toHaveCount(0);
+
+  await page.unroute(failing);
+  await page.getByTestId('facts-error').getByRole('button', { name: 'Tentar de novo' }).click();
+  await expect(page.getByTestId('facts-empty')).toBeVisible();
+});

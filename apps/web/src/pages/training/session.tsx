@@ -14,7 +14,7 @@ import { api } from '../../api';
 import { Skeleton } from '../../skeletons';
 import { kg, useToken } from '../training-hooks';
 import {
-  Chips, Figure, Picker, Stepper, clock, nameKey, reps, useCatalog,
+  Chips, Figure, Picker, Stepper, clock, nameKey, reps, useCatalog, LoadFailed,
 } from './kit';
 
 type Line = Routine['days'][number]['lines'][number];
@@ -396,6 +396,9 @@ export function TrainingSessionPage() {
       <Card className="p-4">
         <h2 className="font-semibold">Séries registradas</h2>
         {session.isPending ? <Skeleton className="mt-2 h-10 w-full" /> : null}
+        {session.isError ? (
+          <LoadFailed testId="session-error" what="o treino" onRetry={() => { void session.refetch(); }} />
+        ) : null}
         {data && data.sets.length === 0 ? <p className="mt-2 text-sm text-subtle">Nenhuma série ainda.</p> : null}
         <ul className="mt-2 space-y-2">
           {data?.sets.map((set) => (

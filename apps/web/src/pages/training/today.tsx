@@ -11,7 +11,7 @@ import { ListEmpty } from '../../empty';
 import { Skeleton } from '../../skeletons';
 import { kg, useToken } from '../training-hooks';
 import {
-  Figure, TrainerNav, clock, goalText, reps, useCatalog,
+  Figure, TrainerNav, clock, goalText, reps, useCatalog, LoadFailed,
 } from './kit';
 
 const weekday = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString('pt-BR', { weekday: 'short', timeZone: 'UTC' }).replace('.', '');
@@ -44,6 +44,9 @@ function ProgramsAndRoutines() {
   );
   const routineList = () => {
     if (routines.isPending) return <Skeleton className="h-32 rounded-xl" />;
+    if (routines.isError) {
+      return <LoadFailed testId="routines-error" what="as rotinas" onRetry={() => { void routines.refetch(); }} />;
+    }
     if (!routines.data?.length) {
       return (
         <ListEmpty
@@ -130,6 +133,9 @@ export function TrainingPage() {
 
   const hero = () => {
     if (today.isPending) return <Skeleton className="h-72 rounded-2xl" />;
+    if (today.isError) {
+      return <LoadFailed testId="today-error" what="o treino de hoje" onRetry={() => { void today.refetch(); }} />;
+    }
     if (!data?.plan || !data.next) {
       return (
         <Card className="grid items-center gap-6 overflow-hidden p-6 md:grid-cols-[1fr_16rem]" data-testid="today-no-plan">
