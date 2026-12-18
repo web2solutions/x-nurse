@@ -77,10 +77,12 @@ export type DoseRecord = {
   memberId: string | null;
   /** The routine window the dose belongs to (FR-038); null keeps the end-of-day rule. */
   windowId: string | null;
+  /** The combined injection the confirmation belongs to (FR-039); null when not part of one. */
+  injectionGroupId: string | null;
 };
 
 export type PlannedDose = Omit<
-DoseRecord, 'state' | 'usageLogId' | 'origin' | 'note' | 'batchId' | 'memberId'
+DoseRecord, 'state' | 'usageLogId' | 'origin' | 'note' | 'batchId' | 'memberId' | 'injectionGroupId'
 >;
 
 export type DoseDecision = {
@@ -151,6 +153,24 @@ export type BatchWrite = {
   decidedAt: Date;
 };
 
+/** The combined injection write of 001/FR-039 (AC-039.1): one shot, several products. */
+export type CombinedInjectionWrite = {
+  /** The shot's own record: one member, one site, one note, one time. */
+  group: {
+    id: string;
+    memberId: string;
+    siteId: string | null;
+    note: string | null;
+    at: Date;
+  };
+  /** One per dose; every entry carries the group's id, so the entries point to the same group. */
+  doses: {
+    doseId: string;
+    entry: UsageEntry;
+  }[];
+  decidedAt: Date;
+};
+
 export interface ScheduleStore {
   protocols(groupId: string): Promise<ProtocolRecord[]>;
   protocol(groupId: string, id: string): Promise<ProtocolRecord | null>;
@@ -209,6 +229,13 @@ export interface ScheduleStore {
    * confirm, close, or batch claimed it first), so the sum is never deducted twice.
    */
   recordBatch(groupId: string, write: BatchWrite): Promise<DecideOutcome>;
+  /**
+   * Confirms a combined injection (001/FR-039, AC-039.1): claims every dose of the shot
+   * before writing anything, then writes the group's row and one entry per product, each
+   * pointing at the group. 'stale' saves nothing when a dose is no longer pending;
+   * 'over_remaining' saves nothing when an entry would pass its item's total.
+   */
+  decideCombined(groupId: string, write: CombinedInjectionWrite): Promise<DecideOutcome>;
   /**
    * 'over_remaining' saves nothing when the decision's entry would pass the item's total;
    * 'stale' saves nothing when the dose is no longer in the state the decision expects.

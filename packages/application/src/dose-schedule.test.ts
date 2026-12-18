@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import DoseSchedule from './dose-schedule';
 import type { CustomerContext } from './inventory-ports';
-import type { ProtocolRecord, ScheduleStore } from './schedule-ports';
+import type { DoseRecord, ProtocolRecord, ScheduleStore } from './schedule-ports';
 
 // Unit level of the protocol branches the flow suites reach only through Postgres (XNU-175
 // coverage repair): an edit the store refuses to save, the missing protocol of remove and
@@ -49,6 +49,10 @@ const schedule = (
   { next: () => '00000000-0000-4000-8000-0000000000c9' },
   // The routine-window store of 001/FR-038; these branches never read it (XNU-177 rebase).
   { allWindows: () => Promise.resolve([]) } as never,
+);
+
+const doseFinder = (rows: DoseRecord[]) => (_groupId: string, id: string) => Promise.resolve(
+  rows.find((row) => row.id === id) ?? null,
 );
 
 describe('dose schedule protocol branches (XNU-175)', () => {
@@ -165,5 +169,141 @@ describe('dose schedule protocol branches (XNU-175)', () => {
       times: ['08:00'],
     });
     expect(answer.status).toBe('ok');
+  });
+});
+
+describe('combined injection (001/FR-039, AC-039.1)', () => {
+  const pendingDose = (overrides: Partial<DoseRecord> = {}): DoseRecord => ({
+    id: '00000000-0000-4000-8000-0000000000d1',
+    protocolId: '00000000-0000-4000-8000-0000000000c1',
+    itemId: open.itemId,
+    name: 'BPC-157',
+    dueOn: '2026-12-08',
+    dueTime: '08:00',
+    doseMg: 0.5,
+    state: 'pending',
+    usageLogId: null,
+    origin: null,
+    note: null,
+    batchId: null,
+    memberId: customer.memberId,
+    windowId: null,
+    injectionGroupId: null,
+    ...overrides,
+  });
+
+  const stock = { item: () => Promise.resolve({ remainingMg: 10 }) };
+
+  it('refuses a single id and doses of mixed times or members as not_combinable', async () => {
+    const dose = schedule({ dose: () => Promise.resolve(pendingDose()) });
+    await expect(dose.confirmCombined(customer, [pendingDose().id], null, null))
+      .resolves.toEqual({ status: 'refused', code: 'not_combinable' });
+    const two = schedule({
+      dose: (() => {
+        const rows = [pendingDose(), pendingDose({
+          id: '00000000-0000-4000-8000-0000000000d2',
+          dueTime: '09:00',
+        })];
+        return doseFinder(rows);
+      })(),
+    });
+    await expect(two.confirmCombined(customer, [
+      '00000000-0000-4000-8000-0000000000d1',
+      '00000000-0000-4000-8000-0000000000d2',
+    ], null, null)).resolves.toEqual({ status: 'refused', code: 'not_combinable' });
+  });
+
+  it('answers not_found when a dose is missing and not_pending when one is decided', async () => {
+    const missing = schedule({ dose: () => Promise.resolve(null) });
+    await expect(missing.confirmCombined(customer, [
+      '00000000-0000-4000-8000-0000000000d1',
+      '00000000-0000-4000-8000-0000000000d2',
+    ], null, null)).resolves.toEqual({ status: 'not_found' });
+    const decided = schedule({
+      dose: (() => {
+        const rows = [pendingDose({ state: 'taken' }), pendingDose({
+          id: '00000000-0000-4000-8000-0000000000d2',
+        })];
+        return doseFinder(rows);
+      })(),
+    });
+    await expect(decided.confirmCombined(customer, [
+      '00000000-0000-4000-8000-0000000000d1',
+      '00000000-0000-4000-8000-0000000000d2',
+    ], null, null)).resolves.toEqual({ status: 'refused', code: 'not_pending' });
+  });
+
+  it('refuses when an item cannot cover its product and maps stale and over_remaining', async () => {
+    const short = schedule(
+      {
+        dose: (() => {
+          const rows = [pendingDose(), pendingDose({
+            id: '00000000-0000-4000-8000-0000000000d2',
+          })];
+          return doseFinder(rows);
+        })(),
+      },
+      { item: () => Promise.resolve({ remainingMg: 0.25 }) },
+    );
+    await expect(short.confirmCombined(customer, [
+      '00000000-0000-4000-8000-0000000000d1',
+      '00000000-0000-4000-8000-0000000000d2',
+    ], null, null)).resolves.toEqual({ status: 'refused', code: 'amount_over_remaining' });
+
+    const ids = [
+      '00000000-0000-4000-8000-0000000000d1',
+      '00000000-0000-4000-8000-0000000000d2',
+    ];
+    const outcomes = [
+      { outcome: 'stale' as const, code: 'not_pending' as const },
+      { outcome: 'over_remaining' as const, code: 'amount_over_remaining' as const },
+    ];
+    await Promise.all(outcomes.map(async ({ outcome, code }) => {
+      const failing = schedule(
+        {
+          dose: (() => {
+            const rows = [pendingDose(), pendingDose({
+              id: '00000000-0000-4000-8000-0000000000d2',
+            })];
+            return doseFinder(rows);
+          })(),
+          decideCombined: () => Promise.resolve(outcome),
+        },
+        stock,
+      );
+      await expect(failing.confirmCombined(customer, ids, null, null))
+        .resolves.toEqual({ status: 'refused', code });
+    }));
+  });
+
+  it('writes one group with one entry per product, every entry pointing at the group', async () => {
+    let captured: Record<string, unknown> = {};
+    const rows = [pendingDose(), pendingDose({
+      id: '00000000-0000-4000-8000-0000000000d2',
+      itemId: '00000000-0000-4000-8000-0000000000c4',
+      name: 'TB-500',
+    })];
+    const ok = schedule(
+      {
+        dose: doseFinder(rows),
+        decideCombined: (_group: string, write: Record<string, unknown>) => {
+          captured = write;
+          return Promise.resolve('saved');
+        },
+      },
+      stock,
+    );
+    const answer = await ok.confirmCombined(customer, rows.map((row) => row.id), null, ' primeira aplicação ');
+    expect(answer.status).toBe('ok');
+    const write = captured as {
+      group: { id: string; note: string | null; siteId: string | null };
+      doses: { doseId: string; entry: { injectionGroupId: string; quantityMg: number } }[];
+    };
+    expect(write.group.note).toBe('primeira aplicação');
+    expect(write.group.siteId).toBeNull();
+    expect(write.doses.map((dose) => dose.doseId)).toEqual(rows.map((row) => row.id));
+    expect(write.doses.map((dose) => dose.entry.injectionGroupId))
+      .toEqual([write.group.id, write.group.id]);
+    expect(write.doses.map((dose) => dose.entry.quantityMg)).toEqual([0.5, 0.5]);
   });
 });

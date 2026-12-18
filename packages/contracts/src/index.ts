@@ -149,6 +149,7 @@ export type {
 } from './schedule';
 export {
   addInjectionSiteSchema,
+  confirmCombinedSchema,
   confirmDoseSchema,
   injectionSiteListSchema,
   injectionSitePaths,

@@ -145,4 +145,31 @@ export default class InjectionSites {
     }
     return this.#schedule.confirm(customer, doseId, siteId);
   }
+
+  /**
+   * Confirms several doses of the same member at the same time as one shot (001/FR-039,
+   * AC-039.1). The shot has one site, validated against the rotation of the member the doses
+   * belong to; the schedule refuses doses of mixed members or mixed times as 'not_combinable'.
+   */
+  async confirmCombined(
+    customer: CustomerContext,
+    doseIds: string[],
+    siteId: string | null,
+    note: string | null,
+  ): Promise<ScheduleResult<DoseRecord[]> | InjectionSiteRefused> {
+    if (siteId === null) {
+      return this.#schedule.confirmCombined(customer, doseIds, null, note);
+    }
+    const doses = await Promise.all(doseIds.map((id) => this.#schedule.find(customer, id)));
+    const first = doses.find((dose) => dose !== null);
+    if (!first) {
+      return { status: 'not_found' };
+    }
+    const memberId = first.memberId ?? customer.memberId;
+    const sequence = await this.#store.list({ groupId: customer.groupId, memberId });
+    if (!sequence.some((site) => site.id === siteId)) {
+      return refused('site_unknown');
+    }
+    return this.#schedule.confirmCombined(customer, doseIds, siteId, note);
+  }
 }

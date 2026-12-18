@@ -100,7 +100,8 @@ export type {
 export { default as RoutineWindows } from './routine-windows';
 export type { WindowsResult } from './routine-windows';
 export type {
-  AdjustmentReason, AdjustmentRecord, AdjustmentWrite, BatchWrite, DecideOutcome, DoseCounts,
+  AdjustmentReason, AdjustmentRecord, AdjustmentWrite, BatchWrite, CombinedInjectionWrite,
+  DecideOutcome, DoseCounts,
   DoseDecision, DoseOrigin, DoseRecord, DoseState, Frequency,
   NewRoutineWindow, PlannedDose, ProtocolDetailPatch, ProtocolPatch, ProtocolRecord, ProtocolState,
   RoutineWindowRecord, RoutineWindowStore, ScheduleStore,
