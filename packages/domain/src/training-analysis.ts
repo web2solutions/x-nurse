@@ -198,10 +198,13 @@ export default class TrainingAnalysis {
     const balance = TrainingAnalysis.#balance(input.sessions);
     if (balance) facts.push(balance);
     if (input.plannedPerWeek !== null && input.weeks.length > 0) {
-      const done = input.weeks.reduce((sum, row) => sum + row.sessions, 0);
-      const planned = input.plannedPerWeek * input.weeks.length;
+      // Sessions beyond the plan in a week do not make up for another week: the share is of
+      // planned sessions, so it never passes 100%.
+      const planned = input.plannedPerWeek;
+      const done = input.weeks.reduce((sum, row) => sum + Math.min(row.sessions, planned), 0);
+      const total = planned * input.weeks.length;
       facts.push({
-        kind: 'consistency', done, planned, percent: Math.round((done / planned) * 100),
+        kind: 'consistency', done, planned: total, percent: Math.round((done / total) * 100),
       });
     }
     return facts;
@@ -239,7 +242,8 @@ export default class TrainingAnalysis {
   /** A regression wins over a plateau: it already says the estimate did not rise. */
   static #progress({ exerciseName, points, bestEstimateKg }: ExerciseTrend): Fact | null {
     const latest = points.at(-1);
-    if (latest === undefined || points.length < 2) return null;
+    // An exercise with no load (body weight, bands) has no estimate to judge.
+    if (latest === undefined || points.length < 2 || bestEstimateKg <= 0) return null;
     if (latest.estimateKg <= bestEstimateKg * 0.95) {
       return {
         kind: 'regression',

@@ -181,6 +181,28 @@ describe('TrainingAnalysis facts (016/FR-017)', () => {
       });
   });
 
+  it('judges no progress on an exercise without load', () => {
+    const sessions = [0, 0, 0, 0].map((load, index) => (
+      session(`2026-12-0${index + 1}`, [set('Prancha', load, 1)])
+    ));
+    const facts = TrainingAnalysis.facts({
+      sessions, weeks: weeks(sessions), goal: null, plannedPerWeek: null,
+    });
+    expect(facts.filter((fact) => fact.kind === 'regression' || fact.kind === 'plateau'))
+      .toEqual([]);
+  });
+
+  it('counts at most the planned sessions of each week toward consistency', () => {
+    const sessions = ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04']
+      .map((day) => session(day, [set('Supino reto', 100, 5)]));
+    const facts = TrainingAnalysis.facts({
+      sessions, weeks: weeks(sessions), goal: null, plannedPerWeek: 2,
+    });
+    expect(facts).toContainEqual({
+      kind: 'consistency', done: 2, planned: 4, percent: 50,
+    });
+  });
+
   it('lists muscles below the goal range over weeks with sessions, and consistency', () => {
     const sessions = [session('2026-12-01', [set('Supino reto', 100, 5)])];
     const facts = TrainingAnalysis.facts({
