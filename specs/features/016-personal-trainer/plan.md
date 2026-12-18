@@ -105,7 +105,9 @@ cached on the client.
 | --- | --- |
 | Concurrent reads on one PGlite connection mix the account role | PersonalTrainer reads sequentially; route test covers it. |
 | Old tests assumed an empty exercise library | They now look up or replace their own rows; public list checks use containment. |
-| Two quick filter taps lose a filter | The filter update reads the latest URL (functional update); e2e AC-004.1 taps twice. |
+| Two quick filter taps lose a filter | Filters live in React state and the address only mirrors them; e2e AC-004.1 taps twice. |
+| A barbell set logged without plates loses 007 FR-007 | The plates query feeds both the drawing and the logged set, and logging waits for it; 007 AC-006.4 e2e. |
+| An operator confirms a muscle outside the vocabulary on a catalog row | The trainer catalog leaves that row out instead of failing; adapter test. |
 | A missed week drawn as zero would bias reading | Weeks without sessions render as "sem treino" and are left out of means; e2e AC-016.1. |
 | Exercises without WebGL show nothing | The PropArt body poster is the fallback. |
 

@@ -29,15 +29,15 @@
 - [x] T-004
 - [x] T-005
 - [x] T-006
-- [ ] T-007
-- [ ] T-008
-- [ ] T-009
-- [ ] T-010
-- [ ] T-011
-- [ ] T-012
+- [x] T-007
+- [x] T-008
+- [x] T-009
+- [x] T-010
+- [x] T-011
+- [x] T-012
 
 ## Done when
 
-- [ ] Every `FR`/`NFR` in the spec is covered by at least one task
-- [ ] Every acceptance criterion has a passing automated test
+- [x] Every `FR`/`NFR` in the spec is covered by at least one task
+- [x] Every acceptance criterion has a passing automated test
 - [ ] Spec status set to `Done` and `specs/README.md` index updated

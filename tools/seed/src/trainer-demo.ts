@@ -80,9 +80,8 @@ export default class TrainerDemo {
     const first = TrainerDemo.#at(this.#monday(planWeeks) - dayMs, 7);
     if (await this.#trainer(database, accountId, first).plan(accountId)) return false;
     const saved = await this.#trainer(database, accountId, first).savePlan(accountId, answers, []);
-    if (saved.status !== 'ok') {
-      throw new Error(`seed: the trainer plan was not saved (${saved.status}).`);
-    }
+    TrainerDemo.require(saved.status, 'the trainer plan was not saved');
+    if (saved.status !== 'ok') return false;
     const catalog = await new PostgresExerciseCatalogStore(database).catalog();
     const equipmentOf = new Map(catalog.map((entry) => [entry.name, entry.equipment]));
     const { days } = saved.value;
@@ -105,9 +104,8 @@ export default class TrainerDemo {
       );
       const day = days[slot % days.length]!;
       const opened = await dated.openDraft(accountId, { routineDayId: day.id });
-      if (opened.status !== 'ok') {
-        throw new Error(`seed: a plan session did not open (${opened.status}).`);
-      }
+      TrainerDemo.require(opened.status, 'a plan session did not open');
+      if (opened.status !== 'ok') return;
       await day.lines.reduce(async (chain, line, lineIndex) => {
         await chain;
         const base = startLoad[equipmentOf.get(line.exerciseName) ?? ''] ?? 0;
@@ -124,17 +122,18 @@ export default class TrainerDemo {
               kind: 'work',
               rpe: Math.min(10, 7 + (setIndex % 3)),
             });
-            if (logged.status !== 'ok') {
-              throw new Error(`seed: a plan set was refused (${logged.status}).`);
-            }
+            TrainerDemo.require(logged.status, 'a plan set was refused');
           }, Promise.resolve());
       }, Promise.resolve());
       const done = await dated.complete(accountId, opened.value.id);
-      if (done.status !== 'ok') {
-        throw new Error(`seed: a plan session did not complete (${done.status}).`);
-      }
+      TrainerDemo.require(done.status, 'a plan session did not complete');
     }, Promise.resolve());
     return true;
+  }
+
+  /** Stops the seed on a refused step, naming it. */
+  static require(status: string, what: string): void {
+    if (status !== 'ok') throw new Error(`seed: ${what} (${status}).`);
   }
 
   #trainer(database: Database, accountId: string, at: Date): PersonalTrainer {
@@ -171,6 +170,8 @@ export default class TrainerDemo {
   static async command(
     argv: readonly string[],
     env: Record<string, string | undefined>,
+    open: (url: string) => Promise<Database> = async (url) => (
+      await import('@x-nurse/adapters')).createSequelize(url),
   ): Promise<number> {
     const accountId = argv[2];
     const url = env.DATABASE_URL;
@@ -178,8 +179,7 @@ export default class TrainerDemo {
       process.stderr.write('usage: DATABASE_URL=… trainer-demo.ts <accountId> [goal index]\n');
       return 2;
     }
-    const { createSequelize } = await import('@x-nurse/adapters');
-    const database = createSequelize(url);
+    const database = await open(url);
     try {
       await new TrainerDemo().apply(database, accountId, Number(argv[3] ?? 0));
       return 0;

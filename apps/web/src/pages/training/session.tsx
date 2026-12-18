@@ -41,14 +41,18 @@ function useElapsed(startedAt: number | null): number {
   return startedAt === null ? 0 : Math.max(0, Math.round((now - startedAt) / 1000));
 }
 
-/** The plates of a barbell load, drawn from the member's own bar (007/FR-007). */
-function Plates({ load }: { load: number }) {
+/** The plates of a barbell load from the member's own bar; shown and stored (007/FR-007). */
+function usePlates(load: number, barbell: boolean) {
   const token = useToken();
-  const plates = useQuery({
+  return useQuery({
     queryKey: ['training-plates', token, load],
     queryFn: () => api.trainingPlates(token, load),
-    enabled: load > 0,
+    enabled: barbell && load > 0,
   });
+}
+
+function Plates({ load }: { load: number }) {
+  const plates = usePlates(load, true);
   if (load <= 0 || plates.isPending) return null;
   if (plates.data === null || plates.data === undefined) {
     return <p role="alert" className="text-xs text-muted">Carga indisponível com a sua barra e anilhas.</p>;
@@ -85,6 +89,7 @@ function PlannedExercise({
   const [rpe, setRpe] = useState<number | null>(null);
   const shownLoad = load ?? done.at(-1)?.loadKg ?? start;
   const shownReps = count ?? line.repHigh;
+  const plates = usePlates(shownLoad, entry?.equipment === 'barbell');
   const finished = done.length >= line.setCount;
   return (
     <Card className={cn('p-4', finished && 'border-success/50')} data-testid={`planned-${line.id}`}>
@@ -121,7 +126,7 @@ function PlannedExercise({
               <Button
                 size="lg"
                 data-testid={`done-${line.id}`}
-                disabled={busy}
+                disabled={busy || plates.isFetching}
                 onClick={() => {
                   onLog({
                     exerciseName: line.exerciseName,
@@ -129,6 +134,7 @@ function PlannedExercise({
                     reps: shownReps,
                     kind: 'work',
                     ...(rpe !== null ? { rpe } : {}),
+                    ...(plates.data ? { plates: plates.data } : {}),
                   }, line.restSeconds);
                   setRpe(null);
                 }}
@@ -171,6 +177,7 @@ function ExtraSet({
     enabled: entry !== null,
   });
   const shownLoad = load ?? previous.data?.loadKg ?? (entry?.equipment === 'barbell' ? bar : 0);
+  const plates = usePlates(shownLoad, entry?.equipment === 'barbell');
   return (
     <Card className="space-y-4 p-4" data-testid="extra-set">
       <h2 className="font-semibold">Registrar outra série</h2>
@@ -220,7 +227,7 @@ function ExtraSet({
       </div>
       <Button
         data-testid="log-set"
-        disabled={!entry || busy}
+        disabled={!entry || busy || plates.isFetching}
         onClick={() => {
           if (!entry) return;
           onLog({
@@ -231,6 +238,7 @@ function ExtraSet({
             ...(rpe !== null ? { rpe } : {}),
             ...(rest !== null ? { restSeconds: rest } : {}),
             ...(superset !== '' ? { supersetGroup: superset } : {}),
+            ...(plates.data ? { plates: plates.data } : {}),
           }, () => { setRest(null); setRpe(null); setLoad(shownLoad); });
         }}
       >

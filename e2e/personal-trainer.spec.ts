@@ -156,7 +156,8 @@ test('AC-004.1 back and dumbbells list only back exercises with dumbbells', asyn
   await page.getByTestId('filter-gear-dumbbell').click();
   await expect(page).toHaveURL(/equipamento=dumbbell/u);
   await expect(page).toHaveURL(/musculo=back/u);
-  const listed = page.locator('[data-testid^="exercise-"]:not([data-testid="exercise-count"])');
+  await expect(page.getByTestId('exercise-count')).toHaveText(`${expected.length} exercícios`);
+  const listed = page.getByRole('region', { name: 'Lista de exercícios' }).locator('a[data-testid^="exercise-"]');
   await expect(listed).toHaveCount(expected.length);
   const shown = await listed.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-testid')));
   expect(shown.sort()).toEqual(expected.map((slug) => `exercise-${slug}`).sort());

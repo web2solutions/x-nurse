@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import type { CatalogEntryView } from '@x-nurse/contracts';
 import {
@@ -36,17 +36,24 @@ export function TrainingExercisesPage() {
   const { catalog, entries } = useCatalog(token);
   const [params, setParams] = useSearchParams();
   const [all, setAll] = useState(false);
-  const chosen = Object.fromEntries(
+  // The filters live in state, read once from the address; the address only mirrors them,
+  // so taps in quick succession each build on the one before.
+  const [chosen, setChosen] = useState(() => Object.fromEntries(
     filters.map((key) => [key, params.get(key)]),
-  ) as Record<Filter, string | null>;
-  // From the latest URL, not this render's: two quick taps keep both filters.
+  ) as Record<Filter, string | null>);
+  useEffect(() => {
+    const next = new URLSearchParams();
+    filters.forEach((key) => {
+      const value = chosen[key];
+      if (value !== null) next.set(key, value);
+    });
+    setParams(next, { replace: true });
+  }, [chosen, setParams]);
   const put = (key: Filter, value: string | null) => {
-    setParams((current) => {
-      const next = new URLSearchParams(current);
-      if (value === null || next.get(key) === value) next.delete(key);
-      else next.set(key, value);
-      return next;
-    }, { replace: true });
+    setChosen((current) => ({
+      ...current,
+      [key]: value === null || current[key] === value ? null : value,
+    }));
   };
   const shown = entries.filter((entry) => matches(entry, chosen));
   const spec = useMemo<SceneSpec>(() => ({ kind: 'body', color: bodyColor, muscles: [...bodyMuscles] }), []);
@@ -80,7 +87,9 @@ export function TrainingExercisesPage() {
             <p className="text-xs font-medium text-muted">Nível</p>
             <Chips label="Nível" testId="filter-level" options={Object.entries(levelText).map(([id, { name }]) => ({ id, name }))} value={chosen.nivel} onChange={(id) => put('nivel', id)} />
             {filters.some((key) => chosen[key] !== null) ? (
-              <Button variant="ghost" size="sm" data-testid="filter-clear" onClick={() => setParams({}, { replace: true })}>Limpar filtros</Button>
+              <Button variant="ghost" size="sm" data-testid="filter-clear" onClick={() => setChosen({
+                musculo: null, equipamento: null, padrao: null, nivel: null,
+              })}>Limpar filtros</Button>
             ) : null}
           </div>
         </aside>

@@ -235,7 +235,9 @@ describe('demo accounts (006/FR-023)', () => {
              (SELECT count(*)::int FROM groups WHERE name <> '') AS namedgroups`,
         );
         expect(rich).toEqual([{
-          sessions: 144,
+          // 144 sessions of 011 plus eleven trained weeks of each trainer plan (016/FR-019):
+          // 11 × (4 + 3 + 4 + 2 + 3 + 5 + 3 + 4 + 3 + 4 + 2 + 3) = 440.
+          sessions: 584,
           sets: expect.any(Number),
           measurements: 96,
           weights: 1080,
