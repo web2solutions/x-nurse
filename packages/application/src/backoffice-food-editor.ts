@@ -21,7 +21,20 @@ export interface BackofficeFoodStore {
   saveEstimate(foodId: string, estimate: NutrientEstimateRecord): Promise<void>;
   /** The import source ids of a food; empty when the food was created manually (XNU-123). */
   sourceIds(foodId: string): Promise<readonly string[]>;
+  /** The published table values of a food, by nutrient (015/FR-006). */
+  publishedSources(foodId: string): Promise<readonly PublishedSource[]>;
 }
+
+/** One value a published table gave a food (015/FR-006). */
+export type PublishedSource = {
+  readonly field: string;
+  readonly value: number;
+  readonly source: string;
+  readonly reference: string;
+  /** True when the table has no row for this food and the closest row stands for it. */
+  readonly closest: boolean;
+  readonly note: string | null;
+};
 
 /** One field of the provenance view (003/FR-031): every contributing value, labeled. */
 export type ProvenanceField = {
@@ -34,6 +47,8 @@ export type ProvenanceField = {
   /** Who confirmed and when (decision 0019 item 14); null before the author was recorded. */
   readonly confirmedBy: string | null;
   readonly confirmedAt: Date | null;
+  /** The table behind the working value, when the working value is the published one. */
+  readonly published: Omit<PublishedSource, 'field' | 'value'> | null;
 };
 
 /** The audit and clock ports of the confirmation write (XNU-172). */
@@ -92,12 +107,16 @@ export default class BackofficeFoodEditor {
     if (food === null) {
       return { status: 'not_found' };
     }
+    const published = new Map(
+      (await this.store.publishedSources(foodId)).map((entry) => [entry.field, entry]),
+    );
     const fields = nutrientKeys
       .filter((key) => food.workingValue(key) !== null || food.snapshotValue(key) !== null)
       .map((key) => {
         const working = food.workingValue(key);
         const snapshot = food.snapshotValue(key);
         const confirmation = food.confirmationOf(key);
+        const table = published.get(key);
         return {
           field: key as string,
           working,
@@ -107,6 +126,12 @@ export default class BackofficeFoodEditor {
           gap: working === null && snapshot !== null,
           confirmedBy: confirmation?.confirmedByEmail ?? confirmation?.confirmedBy ?? null,
           confirmedAt: confirmation?.confirmedAt ?? null,
+          published: table === undefined || table.value !== working ? null : {
+            source: table.source,
+            reference: table.reference,
+            closest: table.closest,
+            note: table.note,
+          },
         };
       });
     const sourceIds = await this.store.sourceIds(foodId);

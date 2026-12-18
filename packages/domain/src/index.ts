@@ -312,6 +312,7 @@ export type {
   ExistingFoodState,
   ImportedFoodDraft,
   ImportPlan,
+  PublishedValues,
   ImportReport,
   SnapshotFoodRow,
 } from './food-importer';
