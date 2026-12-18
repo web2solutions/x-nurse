@@ -15,6 +15,7 @@ import {
   type FoodParams, type FoodQuery, type FoodSort,
 } from '../lib/food-list';
 import { CatalogMap } from './UI/catalog-map';
+import { nutrientNames, unitSuffix } from '../lib/daily-reference';
 import { domainGuides } from '../lib/domain-guides';
 import {
   bestRank, energyShares, macroNames, proteinPer100Kcal, rankings, type FoodRank,
@@ -24,12 +25,15 @@ import {
 } from '../lib/food-scenes';
 import { OpeningFrame, SheetFrame, SheetHero } from './guides/guide-frame';
 import { MacroBars } from './guides/macro-facts';
+import { FoodReadingStrip, NutrientCompare } from './guides/nutrient-compare';
 import { PropStage } from './guides/prop-stage';
 import { FoodBoard } from './guides/food-board';
 import { Market } from './guides/market';
 import { PublicLearningArt } from './UI/public-learning-art';
 
 type LabeledValue = FoodPage['fields'][number]['values'][number];
+
+const quantity = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
 
 /** The Portuguese label of each provenance kind (003/FR-031 mirrored on 008/FR-014). */
 const labelText: Record<LabeledValue['kind'], string> = {
@@ -40,57 +44,26 @@ const labelText: Record<LabeledValue['kind'], string> = {
   default: 'padrão',
 };
 
-/** Portuguese names of the nutrient fields shown on the public page. */
-const fieldText: Record<string, string> = {
-  calories: 'Calorias',
-  protein: 'Proteína',
-  carbohydrate: 'Carboidrato',
-  fat: 'Gordura',
-  collagen: 'Colágeno',
-  servingUnit: 'Unidade da porção',
-  servingSizeGrams: 'Gramas da porção',
-  serving: 'Porção descrita',
-  vitaminA: 'Vitamina A',
-  vitaminC: 'Vitamina C',
-  vitaminE: 'Vitamina E',
-  vitaminK: 'Vitamina K',
-  vitaminD: 'Vitamina D',
-  iron: 'Ferro',
-  zinc: 'Zinco',
-  magnesium: 'Magnésio',
-  calcium: 'Cálcio',
-  potassium: 'Potássio',
-  sodium: 'Sódio',
-  leucine: 'Leucina',
-  isoleucine: 'Isoleucina',
-  valine: 'Valina',
-};
-
 function FieldRow({ field }: { field: FoodPage['fields'][number] }) {
-  const massField = ['protein', 'carbohydrate', 'fat', 'collagen'].includes(field.field);
+  const suffix = unitSuffix(field.field);
   return (
-    <div className="bg-card p-4" data-testid={`food-field-${field.field}`}>
+    <div className="bg-card p-3" data-testid={`food-field-${field.field}`}>
       <dt className="flex items-center gap-2 text-xs text-subtle">
-        {fieldText[field.field] ?? field.field}
+        {nutrientNames[field.field] ?? field.field}
         {field.gap ? <Badge variant="outline">sem dado</Badge> : null}
         {field.conflict ? <Badge variant="warning">em conflito</Badge> : null}
       </dt>
       <dd className="mt-1 space-y-1 text-sm font-medium">
         {field.values.length === 0 ? <p>—</p> : null}
         {field.values.map((value, at) => (
-          <div key={`${value.kind}-${at}`}>
-            <p className="flex flex-wrap items-center gap-2">
-              <span className={massField ? 'font-mono text-xl tabular-nums' : ''}>{value.value}{massField ? ' g' : ''}{field.field === 'calories' ? ' kcal' : ''}</span>
-              <Badge variant={value.kind === 'default' ? 'secondary' : 'outline'}>
-                {labelText[value.kind]}
-              </Badge>
-            </p>
-            {massField && typeof value.value === 'number' && value.value >= 0 ? (
-              <div aria-hidden className="mt-3 h-2 overflow-hidden rounded-full bg-elevated">
-                <div className="h-full rounded-full bg-accent" style={{ width: `${Math.min(100, value.value)}%` }} />
-              </div>
-            ) : null}
-          </div>
+          <p key={`${value.kind}-${at}`} className="flex flex-wrap items-center gap-2">
+            <span className="font-mono tabular-nums">
+              {typeof value.value === 'number' ? `${quantity.format(value.value)}${suffix}` : value.value}
+            </span>
+            <Badge variant={value.kind === 'default' ? 'secondary' : 'outline'}>
+              {labelText[value.kind]}
+            </Badge>
+          </p>
         ))}
       </dd>
     </div>
@@ -121,6 +94,19 @@ export async function NutritionFoodPage({ id }: { id: string }) {
   }
   const title = page.namePt ?? page.nameEn ?? 'Alimento';
   const macros = pageMacros(page);
+  const bank = await catalog.publicFoods().catch(() => [] as PublicFoodSummary[]);
+  const subject: PublicFoodSummary | null = macros === null ? null : {
+    id,
+    namePt: page.namePt,
+    nameEn: page.nameEn,
+    category: page.category as PublicFoodSummary['category'],
+    macros,
+  };
+  const rank = subject === null ? null : bestRank(subject, bank);
+  const place = rank === null ? null : {
+    category: page.category,
+    line: `${rank.place}º de ${rank.of} em ${macroNames[rank.macro].toLocaleLowerCase('pt-BR')}`,
+  };
   return (
     <main className="mx-auto w-full max-w-5xl px-4 py-8 lg:px-8" data-design="public-nutrition">
       <nav aria-label="Trilha" className="mb-6 text-sm text-muted">
@@ -135,6 +121,13 @@ export async function NutritionFoodPage({ id }: { id: string }) {
             <PropStage prop={plateProp(macros, domainGuides.food.color, plateFull(macros, 20))} label={`Prato com 100 g de ${title} em 3D`} className="h-72 sm:h-96" />
           </SheetFrame>
         ) : <div className="mx-auto w-48"><PublicLearningArt kind="nutrition" /></div>}
+        below={(
+          <FoodReadingStrip
+            fields={page.fields}
+            density={macros === null ? null : proteinPer100Kcal(macros)}
+            place={place}
+          />
+        )}
       >
         <p className="public-kicker" data-testid="guide-kicker">Guia de alimentos</p>
         <Badge variant="outline" className="mt-4"><Apple className="size-3.5" aria-hidden /> {page.category}</Badge>
@@ -156,12 +149,19 @@ export async function NutritionFoodPage({ id }: { id: string }) {
             <MacroBars macros={macros} shares={energyShares(macros)} />
           </>
         ) : null}
-        <p className="mt-5 max-w-xl text-sm leading-relaxed text-muted">Composição descrita por 100 g. O registro não define uma porção para você. As etiquetas mostram o estado de revisão de cada valor.</p>
+        <p className="mt-5 max-w-xl text-sm leading-relaxed text-muted">Composição descrita por 100 g. O registro não define uma porção para você.</p>
       </SheetHero>
       <div className="mt-8 space-y-8">
+        <NutrientCompare fields={page.fields} />
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <div><p className="public-kicker">Composição</p><h2 className="mt-2 text-xl">Valores para 100 g</h2></div>
-          <p className="max-w-sm text-xs leading-relaxed text-muted">As barras representam gramas em 100 g; valores acima de 100 g ocupam a barra inteira. O número continua visível.</p>
+          <div>
+            <p className="public-kicker">Revisão</p>
+            <h2 className="mt-2 text-lg">Estado de revisão</h2>
+          </div>
+          <p className="max-w-sm text-xs leading-relaxed text-muted">
+            Cada número traz a unidade e o estado de revisão.
+            A comparação com a referência diária está nas barras acima.
+          </p>
         </div>
         <details className="public-surface group p-4 text-sm">
           <summary className="cursor-pointer font-medium text-primary">Como ler as etiquetas</summary>

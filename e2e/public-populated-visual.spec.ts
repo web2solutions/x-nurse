@@ -263,7 +263,7 @@ test('009/AC-007.2: populated public food and program graphics preserve zero, ga
   }
 
   await page.goto(`${site}/alimentos/${foodId}`);
-  await expect(page.getByRole('heading', { name: 'Valores para 100 g' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Estado de revisão' })).toBeVisible();
   await expect(page.getByTestId('food-field-protein')).toContainText('0 g');
   await expect(page.getByTestId('food-field-fat')).toHaveCount(0);
   await page.goto(`${site}/exercicios/${encodeURIComponent(exerciseName.toLowerCase())}`);

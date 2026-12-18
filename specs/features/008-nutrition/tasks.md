@@ -72,6 +72,8 @@ Each task ends with a Playwright test in `e2e/` that runs in the Postgres e2e jo
 | T-113 | e2e: food import | AC-001.1 to AC-001.3, AC-011.1 to AC-011.7, AC-018.1 | T-107, T-105 | Playwright passes on Postgres after the command runs; the run makes no network call. Proof: `e2e/nutrition-food-import.spec.ts`, one test per criterion whose title starts with the AC id; the box stays unchecked until that file is on `main` and green. |
 | T-114 | e2e: operator estimates, confirmation, and food creation | AC-012.1, AC-012.2, AC-013.1, AC-016.1, AC-016.2 | T-105 | Playwright passes on Postgres. Proof: `e2e/nutrition-operator.spec.ts`, one test per criterion whose title starts with the AC id; the box stays unchecked until that file is on `main` and green. |
 | T-115 | e2e: public food page | AC-014.1 to AC-014.5 | T-106 | Playwright passes on Postgres; response headers and sitemap checked. Proof: `e2e/nutrition-public.spec.ts`, one test per criterion whose title starts with the AC id; the box stays unchecked until that file is on `main` and green. |
+| T-118 | e2e: public food sheet charts, conflict, zero, and collagen | AC-014.7 | T-115 | Playwright `e2e/nutrition-public.spec.ts` on Postgres |
+| T-119 | Drift test: the public 19-to-30 table matches `NutrientReference` | AC-014.8 | — | `packages/adapters/src/daily-reference-drift.test.ts` |
 | T-116 | e2e: privacy, sharing, local day, export, deletion, and logs | AC-015.1 to AC-015.7 | T-104, T-103 | Playwright passes on Postgres; client storage and the API log are inspected. Proof: `e2e/nutrition-privacy.spec.ts`, one test per criterion whose title starts with the AC id; the box stays unchecked until that file is on `main` and green. |
 | T-117 | Food confirmation author: `food_confirmations.confirmed_by`, the store keeps the first confirmer and moment, the provenance screen shows them, and the audit keeps the event (decision 0019 item 14; XNU-172) | FR-016, entity table "Food confirmation" | T-102, T-103, T-105 | PGlite test keeps author and moment across saves; Playwright proof in `e2e/nutrition-operator.spec.ts` reads the row and the audit event on Postgres |
 ## Progress
@@ -129,6 +131,8 @@ Each task ends with a Playwright test in `e2e/` that runs in the Postgres e2e jo
 - [x] T-115
 - [x] T-116
 - [ ] T-117
+- [x] T-118
+- [x] T-119
 
 ## Done when
 
