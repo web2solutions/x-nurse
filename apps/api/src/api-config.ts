@@ -31,12 +31,14 @@ export default class ApiConfig {
   readonly backofficeOrigin: string | null;
 
   /**
-   * Account mail: Gmail SMTP in production (002/FR-028), Mailpit in local and CI.
-   * The union narrows so the container never mixes the two transports.
+   * Account mail: Gmail SMTP in production (002/FR-028), Mailpit in local and CI,
+   * and a discard transport on the hosted preview (APP_ENV=preview), which has
+   * neither. The union narrows so the container never mixes the transports.
    */
   readonly mail:
   | { readonly mode: 'gmail'; readonly user: string; readonly appPassword: string; readonly from: string }
-  | { readonly mode: 'mailpit'; readonly url: string; readonly from: string };
+  | { readonly mode: 'mailpit'; readonly url: string; readonly from: string }
+  | { readonly mode: 'preview'; readonly from: string };
 
   /** Base64 AES-256 key that seals operator second-factor secrets. */
   readonly operatorSecretKey: string;
@@ -115,8 +117,15 @@ export default class ApiConfig {
     if (backofficeRaw !== '' && !URL.canParse(backofficeRaw)) {
       throw new Error('BACKOFFICE_ORIGIN must be the origin of the backoffice web app.');
     }
-    const isProduction = env.APP_ENV === 'production' || env.NODE_ENV === 'production';
-    if (isProduction) {
+    // An explicit preview wins over the NODE_ENV=production that Vercel sets,
+    // so this host does not demand Gmail. Official production stays APP_ENV=production.
+    if (env.APP_ENV === 'preview') {
+      const from = env.MAIL_FROM?.trim() || 'no-reply@x-coach.preview';
+      if (!from.includes('@')) {
+        throw new Error('MAIL_FROM must be an e-mail address.');
+      }
+      this.mail = Object.freeze({ mode: 'preview', from });
+    } else if (env.APP_ENV === 'production' || env.NODE_ENV === 'production') {
       const user = env.GMAIL_USER?.trim() ?? '';
       if (!/^[^\s@]+@gmail\.com$/u.test(user)) {
         throw new Error('GMAIL_USER must be the full @gmail.com address that sends production mail (002/FR-028).');

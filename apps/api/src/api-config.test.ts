@@ -113,5 +113,25 @@ describe('api config', () => {
     expect(new ApiConfig({ ...production, ...gmail, MAIL_FROM: 'no-reply@x-nurse.app' }))
       .toMatchObject({ mail: { mode: 'gmail', from: 'no-reply@x-nurse.app' } });
     expect(() => new ApiConfig({ ...production, ...gmail, MAIL_FROM: 'nope' })).toThrow('MAIL_FROM');
+    expect(() => new ApiConfig({
+      ...auth, DATABASE_URL: 'postgres://x', NODE_ENV: 'production',
+    })).toThrow('GMAIL_USER');
+  });
+
+  it('discards mail on an explicit preview even when the platform sets production', () => {
+    const preview = {
+      ...auth,
+      DATABASE_URL: 'postgres://x',
+      APP_ENV: 'preview',
+      NODE_ENV: 'production',
+      MAILPIT_URL: '',
+    };
+    expect(new ApiConfig(preview).mail).toEqual({
+      mode: 'preview',
+      from: 'no-reply@x-coach.preview',
+    });
+    expect(new ApiConfig({ ...preview, MAIL_FROM: 'ops@x-coach.preview' }).mail)
+      .toEqual({ mode: 'preview', from: 'ops@x-coach.preview' });
+    expect(() => new ApiConfig({ ...preview, MAIL_FROM: 'nope' })).toThrow('MAIL_FROM');
   });
 });

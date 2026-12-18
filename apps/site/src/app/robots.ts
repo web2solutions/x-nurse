@@ -1,10 +1,6 @@
 import type { MetadataRoute } from 'next';
-
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://127.0.0.1:3100';
+import { robotsPolicy } from '../lib/robots-policy';
 
 export default function robots(): MetadataRoute.Robots {
-  return {
-    rules: { userAgent: '*', allow: '/', disallow: ['/internal', '/p', '/convite'] },
-    sitemap: `${SITE_URL}/sitemap.xml`,
-  };
+  return robotsPolicy(process.env);
 }

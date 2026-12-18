@@ -14,6 +14,21 @@ describe('migration pipeline', () => {
     await sequelize.close();
   });
 
+  it('caps the pool and uses the unnamed client for the transaction pooler', async () => {
+    expect(() => createSequelize('postgres://pipeline:pipeline@127.0.0.1:1/x_nurse', { max: 0 }))
+      .toThrow('pool max');
+    const sequelize = createSequelize('postgres://pipeline:pipeline@127.0.0.1:1/x_nurse', { max: 1 });
+    const options = sequelize as unknown as {
+      options: {
+        pool: { max: number; min: number; idle: number };
+        dialectModule?: { Client?: { name?: string } };
+      };
+    };
+    expect(options.options.pool).toMatchObject({ max: 1, min: 0, idle: 0 });
+    expect(options.options.dialectModule?.Client?.name).toBe('PoolerClient');
+    await sequelize.close();
+  });
+
   it('applies and rolls back the sample migration', async () => {
     const sequelize = await pgliteDatabase();
     const probe = 'migration_probe';
