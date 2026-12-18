@@ -14,6 +14,11 @@ const screens = [
   '/treinos/historico',
   '/treinos/social',
   '/treinos/ajustes',
+  '/treinos/novo-plano',
+  '/treinos/plano',
+  '/treinos/exercicios',
+  '/treinos/exercicios/supino-reto',
+  '/treinos/evolucao',
 ];
 
 async function checkChrome(page: Page, path: string) {

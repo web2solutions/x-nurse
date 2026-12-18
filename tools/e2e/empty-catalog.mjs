@@ -6,8 +6,12 @@ import '../tooling/optional-env.mjs';
 // 1. refuses to run unless the isolated database differs from the shared one;
 // 2. outside CI, starts the in-memory postgres-empty-catalog service of docker-compose.yml;
 // 3. applies the migrations to the isolated database;
-// 4. runs playwright.empty-catalog.config.ts with every server pointed at that database.
+// 4. removes the exercise catalog the personal-trainer migration ships (016/FR-001), so the
+//    empty training catalog and the absent exercise guide stay provable (007/AC-015.2,
+//    005/AC-028.2); only rows that migration created go, and the database is the isolated one;
+// 5. runs playwright.empty-catalog.config.ts with every server pointed at that database.
 import { fileURLToPath } from 'node:url';
+import pg from 'pg';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const tooling = new EngineeringProcess(root);
@@ -49,4 +53,11 @@ if (!process.env.CI) {
   tooling.docker(['compose', '--profile', 'empty-catalog', 'up', '-d', '--wait', 'postgres-empty-catalog'], env);
 }
 tooling.step(['run', 'db:migrate'], env);
+const client = new pg.Client({ connectionString: owner });
+await client.connect().catch((error) => fail(`cannot reach the isolated database: ${error.message}`));
+try {
+  await client.query('DELETE FROM library_exercises WHERE catalog_created');
+} finally {
+  await client.end();
+}
 tooling.playwright(['test', '-c', 'playwright.empty-catalog.config.ts', ...process.argv.slice(2)], env);

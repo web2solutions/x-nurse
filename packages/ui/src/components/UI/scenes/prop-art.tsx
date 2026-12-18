@@ -128,7 +128,7 @@ function Bar({ plates }: Extract<Prop, { kind: 'bar' }>) {
   );
 }
 
-function Body({ color, lit }: Extract<Prop, { kind: 'body' }>) {
+function Body({ color, lit, also = [] }: Extract<Prop, { kind: 'body' }>) {
   const behind = lit !== null && isBehind(lit);
   const round = ({ at: [x, y], size: [wide, tall], lean }: BodyShape, fill: string, key: string) => (
     <ellipse key={key} rx={wide * 37} ry={tall * 37} fill={fill} transform={`translate(${50 + x * 37} ${61 - y * 37}) rotate(${(-lean * 180) / Math.PI})`} />
@@ -138,7 +138,7 @@ function Body({ color, lit }: Extract<Prop, { kind: 'body' }>) {
       {bodyShapes.map((own, index) => round(own, '#33466f', `b${index}`))}
       {muscles.filter((muscle) => (muscle === 'back' || muscle === 'glutes') === behind || ['shoulders', 'arms', 'legs'].includes(muscle))
         .flatMap((muscle) => muscleShapes[muscle].map((own, index) => (
-          round(own, muscle === lit ? color : '#47608f', `${muscle}${index}`)
+          round(own, muscle === lit ? color : also.includes(muscle) ? `color-mix(in srgb, ${color} 45%, #47608f)` : '#47608f', `${muscle}${index}`)
         )))}
     </>
   );

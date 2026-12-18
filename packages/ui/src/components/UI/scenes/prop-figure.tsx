@@ -293,7 +293,8 @@ export default class PropFigure {
     this.#follow = (rate) => {
       const goal = this.#prop as Kind<'body'>;
       groups.forEach((group) => {
-        group.glow += ((group.muscle === goal.lit ? 1 : 0) - group.glow) * rate;
+        const target = group.muscle === goal.lit ? 1 : (goal.also ?? []).includes(group.muscle) ? 0.45 : 0;
+        group.glow += (target - group.glow) * rate;
         group.material.color.lerpColors(rest, lit, group.glow);
         group.material.emissive.copy(lit).multiplyScalar(group.glow * 0.35);
         group.meshes.forEach((mesh, index) => {

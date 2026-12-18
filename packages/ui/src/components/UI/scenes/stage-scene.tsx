@@ -474,7 +474,8 @@ export default class StageScene {
   }
 
   #buildBody(color: string): void {
-    const body = new PropFigure({ kind: 'body', color, lit: null });
+    const { also } = this.#spec as Extract<SceneSpec, { kind: 'body' }>;
+    const body = new PropFigure({ kind: 'body', color, lit: null, also });
     body.object.traverse((object) => { object.castShadow = true; });
     this.#props = [body];
     this.#root.add(body.object);

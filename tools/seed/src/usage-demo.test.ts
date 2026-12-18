@@ -20,7 +20,10 @@ import { dryRunDatabase } from '@x-nurse/adapters/testing';
 import { describe, expect, it } from 'bun:test';
 import PeptideCards from './peptide-cards.ts';
 import { demoFoodNames } from './nutrition-demo.ts';
-import UsageDemo, { demoOperators, requireSeedStep } from './usage-demo.ts';
+import demoPrograms from './demo-programs.ts';
+import UsageDemo, {
+  demoOperators, requireSeedStep,
+} from './usage-demo.ts';
 
 const key = `k1:${Buffer.alloc(32, 4).toString('base64')}`;
 
@@ -188,11 +191,27 @@ describe('demo accounts (006/FR-023)', () => {
           items: 96,
           protocols: 96,
           scheduled: 96,
-          routines: 12,
+          // An own routine, an earlier plan, and the active plan per account (016/FR-019, FR-020).
+          routines: 36,
           meals: 4891,
           settings: 12,
           operators: 5,
         }]);
+        const [plans] = await stocked.query(
+          `SELECT count(*)::int AS plans, count(DISTINCT goal)::int AS goals,
+             (SELECT count(*)::int FROM training_sessions s JOIN routines p ON p.id = s.routine_id
+              WHERE p.goal IS NOT NULL AND s.status = 'completed') AS sessions
+           FROM routines r WHERE goal IS NOT NULL AND EXISTS (
+             SELECT 1 FROM routine_activations a WHERE a.routine_id = r.id AND a.ended_at IS NULL)`,
+        );
+        expect(plans).toEqual([{ plans: 12, goals: 7, sessions: expect.any(Number) }]);
+        // Every completed session follows a plan and falls on one of its weekdays (016/FR-022).
+        const [loose] = await stocked.query(
+          `SELECT count(*)::int AS loose FROM training_sessions
+           WHERE status = 'completed' AND routine_id IS NULL`,
+        );
+        expect(loose).toEqual([{ loose: 0 }]);
+        expect((plans as { sessions: number }[])[0]!.sessions).toBeGreaterThan(12 * 11);
         const [rich] = await stocked.query(
           `SELECT
              (SELECT count(*)::int FROM training_sessions WHERE status = 'completed') AS sessions,
@@ -226,7 +245,9 @@ describe('demo accounts (006/FR-023)', () => {
              (SELECT count(*)::int FROM groups WHERE name <> '') AS namedgroups`,
         );
         expect(rich).toEqual([{
-          sessions: 144,
+          // Every session follows a trainer plan (016/FR-019, FR-022): eleven trained weeks per
+          // account plus this week up to yesterday, so the count depends on today's weekday.
+          sessions: expect.any(Number),
           sets: expect.any(Number),
           measurements: 96,
           weights: 1080,
@@ -242,7 +263,8 @@ describe('demo accounts (006/FR-023)', () => {
           planneddays: 12 * 19,
           targets: 12,
           water: 12,
-          programs: 2,
+          // Four complete team programs (016/FR-023).
+          programs: 4,
           archived: 12,
           lowstock: expect.any(Number),
           follows: 12,
@@ -253,6 +275,10 @@ describe('demo accounts (006/FR-023)', () => {
           members: 24,
           namedgroups: 12,
         }]);
+        const { sessions: total } = (rich as { sessions: number }[])[0]!;
+        // At least two and at most five sessions a week, eleven trained weeks, twelve accounts.
+        expect(total).toBeGreaterThanOrEqual(12 * 11 * 2);
+        expect(total).toBeLessThanOrEqual(12 * 12 * 5);
         const [operators] = await stocked.query("SELECT email, array_to_string(roles, ',') AS roles FROM operators ORDER BY email");
         expect(operators).toEqual(demoOperators
           .map((operator) => ({ email: operator.email, roles: operator.roles.join(',') }))
@@ -278,5 +304,30 @@ describe('demo accounts (006/FR-023)', () => {
     expect(web).toContain(UsageDemo.password);
     expect(office).toContain(UsageDemo.operatorEmail);
     expect(office).toContain(UsageDemo.password);
+  });
+});
+
+describe('team programs of the seed (016/FR-023)', () => {
+  it('names a short day and an exercise outside the catalog, and passes the shipped programs', async () => {
+    const raw = JSON.parse(await readFile(
+      new URL('../../../packages/adapters/data/exercises.json', import.meta.url),
+      'utf8',
+    )) as { exercises: { namePt: string }[] };
+    const catalog = new Set(raw.exercises.map((entry) => entry.namePt));
+    expect(UsageDemo.programGaps(demoPrograms, catalog)).toEqual([]);
+    expect(demoPrograms.map((program) => program.days?.length)).toEqual([2, 4, 3, 3]);
+    expect(UsageDemo.programGaps([{
+      sourceKey: 'demo-seed',
+      externalId: 'curto',
+      days: [{
+        label: 'Dia A',
+        exercises: [{
+          name: 'Exercício inventado', sets: 3, repLow: 8, repHigh: 10,
+        }],
+      }],
+    }], catalog)).toEqual([
+      'curto Dia A: 1 exercises',
+      'curto Dia A: Exercício inventado is not in the catalog',
+    ]);
   });
 });
