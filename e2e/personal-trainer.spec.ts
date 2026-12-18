@@ -149,9 +149,10 @@ test('AC-004.1 back and dumbbells list only back exercises with dumbbells', asyn
     .map((entry) => entry.slug);
   expect(expected.length).toBeGreaterThan(0);
   await signInMemberUi(page, email);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/treinos/exercicios');
   await expect(page.getByTestId('exercise-count')).toContainText(String(exercises.length));
-  await page.getByTestId('filter-muscle-back').click();
+  await page.getByRole('application', { name: /Corpo em 3D/u }).getByRole('button', { name: 'Costas' }).click();
   await expect(page).toHaveURL(/musculo=back/u);
   await page.getByTestId('filter-gear-dumbbell').click();
   await expect(page).toHaveURL(/equipamento=dumbbell/u);

@@ -74,7 +74,32 @@ export function TrainingExercisesPage() {
               onPick={(index) => put('musculo', index === null ? null : bodyMuscles[index] ?? null)}
               nameOf={(index) => muscleText[bodyMuscles[index] ?? ''] ?? undefined}
               className="h-72"
-              poster={<PropArt prop={{ kind: 'body', color: bodyColor, lit: muscleAt === null ? null : bodyMuscles[muscleAt]! }} className="h-[85%]" />}
+              poster={(
+                <div className="flex h-[85%] w-full items-center justify-center gap-1">
+                  <PropArt
+                    prop={{
+                      kind: 'body',
+                      color: bodyColor,
+                      lit: isBodyMuscle(chosen.musculo) && chosen.musculo !== 'back' && chosen.musculo !== 'glutes'
+                        ? chosen.musculo
+                        : null,
+                    }}
+                    side="front"
+                    className="h-full"
+                    onPickMuscle={(muscle) => put('musculo', muscle)}
+                  />
+                  <PropArt
+                    prop={{
+                      kind: 'body',
+                      color: bodyColor,
+                      lit: chosen.musculo === 'back' || chosen.musculo === 'glutes' ? chosen.musculo : null,
+                    }}
+                    side="back"
+                    className="h-full"
+                    onPickMuscle={(muscle) => put('musculo', muscle)}
+                  />
+                </div>
+              )}
             />
           </Card>
           <div className="space-y-3">
