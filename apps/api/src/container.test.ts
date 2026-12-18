@@ -104,6 +104,24 @@ describe('api composition root', () => {
     }
   });
 
+  it('wires the discard transport when the host is the preview', async () => {
+    const database = await dryRunDatabase();
+    const container = new Container({
+      ...env,
+      APP_ENV: 'preview',
+      NODE_ENV: 'production',
+      MAILPIT_URL: '',
+    }, () => database);
+    try {
+      expect(container.config.mail).toEqual({
+        mode: 'preview',
+        from: 'no-reply@x-coach.preview',
+      });
+    } finally {
+      await container.close();
+    }
+  });
+
   it('reports 503 when the database is gone, and 404, 405, 400, 413 for bad requests', async () => {
     const database = await dryRunDatabase();
     const container = new Container(env, () => database);

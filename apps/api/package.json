@@ -8,12 +8,15 @@
   },
   "scripts": {
     "start": "node --env-file-if-exists=../../.env --experimental-strip-types --import ../../tools/node-ts/register.mjs src/serve.ts",
-    "dev": "bun --no-orphans --no-env-file --preload ../../tools/toolchain/runtime.cjs --preload ../../tools/tooling/optional-env.mjs src/serve.ts"
+    "dev": "bun --no-orphans --no-env-file --preload ../../tools/toolchain/runtime.cjs --preload ../../tools/tooling/optional-env.mjs src/serve.ts",
+    "build": "bun build \"api/[...path].ts\" --outfile \"api/[...path].js\" --target node --external argon2 --external pg-hstore"
   },
   "dependencies": {
     "@x-nurse/adapters": "workspace:*",
     "@x-nurse/application": "workspace:*",
     "@x-nurse/contracts": "workspace:*",
+    "argon2": "0.45.2",
+    "pg-hstore": "2.3.4",
     "sequelize": "6.37.8",
     "zod": "4.6.7"
   }

@@ -55,20 +55,7 @@ export default class ApiServer {
 
   create(): Server {
     const server = createServer((request, response) => {
-      const inbound = request.headers[CorrelationId.header];
-      const correlation = new CorrelationId(typeof inbound === 'string' ? inbound : undefined);
-      this.#serve(request, response, correlation).catch((error: unknown) => {
-        this.#log?.(`request failed ${correlation.value}: ${String(error)}`);
-        if (response.headersSent) {
-          response.destroy();
-          return;
-        }
-        ApiServer.#send(
-          response,
-          { status: 500, body: { code: 'internal', fields: [] } },
-          correlation.headers(),
-        );
-      });
+      this.respond(request, response);
     });
     // Outlive the client's idle keep-alive window: undici drops a socket after 4s idle,
     // so Node's 5s default can close first and kill a queued request with UND_ERR_SOCKET
@@ -77,6 +64,24 @@ export default class ApiServer {
     server.keepAliveTimeout = 75_000;
     server.headersTimeout = 76_000;
     return server;
+  }
+
+  /** One request, the same pipeline the listening server and the Vercel function use. */
+  respond(request: IncomingMessage, response: ServerResponse): Promise<void> {
+    const inbound = request.headers[CorrelationId.header];
+    const correlation = new CorrelationId(typeof inbound === 'string' ? inbound : undefined);
+    return this.#serve(request, response, correlation).catch((error: unknown) => {
+      this.#log?.(`request failed ${correlation.value}: ${String(error)}`);
+      if (response.headersSent) {
+        response.destroy();
+        return;
+      }
+      ApiServer.#send(
+        response,
+        { status: 500, body: { code: 'internal', fields: [] } },
+        correlation.headers(),
+      );
+    });
   }
 
   async #serve(

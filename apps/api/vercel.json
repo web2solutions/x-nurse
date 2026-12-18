@@ -1,0 +1,7 @@
+{
+  "installCommand": "bun install --cwd ../..",
+  "buildCommand": "bun run build && rm \"api/[...path].ts\"",
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/api/$1" }
+  ]
+}
