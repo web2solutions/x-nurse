@@ -18,6 +18,7 @@ const disk: SnapshotFilePort = { read: (path) => readFile(path, 'utf8') };
 
 const compoundsDefault = new URL('../data/compounds.json', import.meta.url);
 const foodsDefault = new URL('../data/foods.json', import.meta.url);
+const ketoFoodsDefault = new URL('../data/keto-foods.json', import.meta.url);
 const sarmsDefault = new URL('../../../seed/sarms-supplies.json', import.meta.url);
 const stacksDefault = new URL('../../../seed/stacks.json', import.meta.url);
 
@@ -112,6 +113,10 @@ export default class SeedCli {
       const stacks = await new PostgresStackStore(sequelize).apply(stackRows.ready, new Date());
       const foods = new ImportFoodsFromFile(disk, new PostgresFoodImportStore(sequelize));
       const food = await foods.run(foodsPath);
+      // The committed catalog is the 233 plus the 017 batch. A fixture file stays alone.
+      const keto = foodsPath === fileURLToPath(foodsDefault)
+        ? await foods.run(fileURLToPath(ketoFoodsDefault))
+        : null;
       const demo = await new UsageDemo().apply(sequelize, owner, env);
       // The five customer-area modules of 012 get their own demo block on the same accounts.
       const modules = await new ModulesDemo().apply(sequelize, owner, env);
@@ -139,12 +144,16 @@ export default class SeedCli {
           rejected: stackRows.rejected.length,
         },
         foods: {
-          upserts: food.upserts,
-          negativeGaps: food.report.negativeGaps.length,
-          calorieMismatches: food.report.calorieMismatches.length,
-          unknownCategories: food.report.unknownCategories.length,
-          collapsedTwins: food.report.collapsedTwins.length,
-          nameConflicts: food.report.nameConflicts.length,
+          upserts: food.upserts + (keto?.upserts ?? 0),
+          negativeGaps: food.report.negativeGaps.length + (keto?.report.negativeGaps.length ?? 0),
+          calorieMismatches: food.report.calorieMismatches.length
+            + (keto?.report.calorieMismatches.length ?? 0),
+          unknownCategories: food.report.unknownCategories.length
+            + (keto?.report.unknownCategories.length ?? 0),
+          collapsedTwins: food.report.collapsedTwins.length
+            + (keto?.report.collapsedTwins.length ?? 0),
+          nameConflicts: food.report.nameConflicts.length
+            + (keto?.report.nameConflicts.length ?? 0),
         },
         demo,
         modules,

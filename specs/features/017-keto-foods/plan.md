@@ -1,0 +1,80 @@
+# Plan 017: Ketogenic foods in the catalog
+
+- **Spec:** [spec.md](spec.md) (Approved)
+- **Status:** Approved
+- **Author:** Eduardo Almeida
+- **Last updated:** 2026-12-18
+
+## 1. Constitution check
+
+| Principle | Status | Notes |
+| --- | --- | --- |
+| I. Spec first | Pass | Spec 017 is Approved before the batch is written. |
+| II. Spec is source of truth | Pass | The gate, the source, and the nearest-row rule come from the spec. |
+| III. Testable requirements | Pass | AC-001.1 through AC-009.1 have automated checks. |
+| IV. Traceability | Pass | Tasks name FR and AC ids. |
+| V. Explicit uncertainty | Pass | No open question remains. Coconut meat stays out, as section 8 says. |
+| VI. Health data is sensitive | Pass | Reference composition only. No member record is added. |
+| VII. Simplicity | Pass | Same import and the same published-nutrient table as 015. No new screen. |
+| VIII. Decisions are recorded | Pass | Uses decision 0007 and 015. No new decision. |
+| IX. Public artifacts stay neutral | Pass | No diet label in the product. Interface stays English. |
+| XI. Object-oriented standard | Pass | No new domain type. The batch is data plus the existing importer. |
+| XII. Real data store | Pass | The import test runs against the migrated database. |
+
+## 2. Approach
+
+The 233 foods stay in `tools/seed/data/foods.json`. The new foods are a sibling file, `tools/seed/data/keto-foods.json`, with the same row shape the importer already accepts. Provenance is `packages/adapters/data/keto-food-sources.json`, in the same shape as `food-corrections.json`, plus `kitchen` (`br` or `us`) so the batch can be counted. `kitchen` is not a column and not a label.
+
+The 015 migration already ran on any database that has the catalog. Editing `food-corrections.json` would not run again there, and it would make the 015 test expect the new ids inside the original snapshot. A new migration inserts `published_nutrients` and `published_measures` for this batch only, with `ON CONFLICT DO NOTHING`, so a fresh database and an already-migrated one both end with the rows. The seed reads the sibling file after `foods.json` only when it is seeding the committed catalog. A test that passes its own food file does not pick up the batch.
+
+Numbers are copied from USDA FoodData Central, SR Legacy, April 2018. A nutrient the row does not publish is JSON `null`. Collagen and citrulline are `null`. Zero is written only when the row publishes zero. The calorie figure is the published kilocalorie value. The importer's existing mismatch flag is left to do its job.
+
+## 3. Requirement coverage
+
+| Requirement | Design element(s) | Test strategy |
+| --- | --- | --- |
+| FR-001 | `kitchen` on each provenance row | Count `br` and `us`, and reject a shared source id |
+| FR-002 | Build compares names and USDA descriptions with the 233 | Test repeats that comparison |
+| FR-003 | Build drops a row over the gate | Test recomputes net carbohydrate and the fat rule |
+| FR-004 | Candidate list excludes the banned classes | Test rejects sugar, grain, legume, starch, fruit, dish, garlic, onion, and tomato |
+| FR-005 | Nutrient map from the row; null when absent | Test checks the allowlist, fiber, null collagen, and that a null is not stored as zero in provenance |
+| FR-006 | `closest` text on the provenance row | Test requires table, edition, and row id on every nearest value |
+| FR-007 | Measures copied only for an own row, in grams | Test rejects nearest-row measures and ounce, pound, package, yield |
+| FR-008 | `usda-sr-legacy-<fdc id>` and existing categories | Test checks the prefix, collisions, and that import flags a mismatch without changing the calorie |
+| FR-009 | New migration plus the existing importer | Import, re-import, a confirmed field, and the member Playwright proof |
+
+## 4. Data model
+
+No new table. `published_nutrients` and `published_measures` gain rows keyed by `usda-sr-legacy-<fdc id>`.
+
+`keto-foods.json` row: `sourceId`, `namePt`, `nameEn`, `category`, `servingUnit`, `servingSizeGrams`, `nutrients`.
+
+`keto-food-sources.json` row: `sourceId`, `namePt`, `nameEn`, `kitchen`, `category`, `fdcId`, `description`, `closest`, `values`, `measures`.
+
+## 5. Interfaces and contracts
+
+The seed command, when given the committed food file, imports `keto-foods.json` next. The summary adds that file's upserts to the food counts. A missing sibling file fails the committed seed before it reports success.
+
+The product still has no network call on import.
+
+## 6. Security and privacy
+
+Reference rows are readable by the same roles that already read `published_nutrients`. The migration grants nothing new.
+
+## 7. Risks and mitigations
+
+| Risk | Mitigation |
+| --- | --- |
+| A shipped 015 migration will not pick up a JSON edit | New migration inserts this batch into the same tables |
+| The historical 233-count test fails if the original file grows | The batch is a sibling file; that count stays 233 |
+| Two foods share one USDA row | The build and the test reject a repeated fdc id |
+| A nearest row's household measure is copied | Measures are empty when `closest` is set |
+| An unpublished nutrient is stored as zero | Provenance omits nulls; the snapshot stores null; the test rejects a zero that the row did not publish |
+
+## 8. Decisions
+
+None new. Source rule of 015 and decision 0007.
+
+## 9. Rollout
+
+Migration `20261221120000-keto-foods.cjs` inserts the batch. Down deletes published nutrients and measures for those source ids only.

@@ -1,0 +1,122 @@
+# Spec 017: Ketogenic foods in the catalog
+
+- **Status:** Implementing
+- **Owner:** Eduardo Almeida
+- **Created:** 2026-12-18
+- **Last updated:** 2026-12-18
+- **Related:** 008 (nutrition catalog), 015 (published USDA values), XNU-207
+
+> The catalog grows by foods that can sit in a ketogenic meal, taken from the same published table as 015. Accepting the plan on 2026-12-18 approved the gate in section 6. This file does not add a diet label, a ketone tracker, or medical advice.
+
+## 1. Problem
+
+A member building a low-carbohydrate day finds many everyday foods missing from the catalog of 233. The foods that are present already follow the published-nutrient rules of 008 and 015. New foods have to follow those same rules. A number that was never published must not appear as zero, and a food the table does not list must not be given a made-up row.
+
+## 2. Goals
+
+- Add at least 100 foods of Brazilian cuisine and 100 foods of American cuisine that are not already in the catalog.
+- Every new food carries the same nutrient profile the catalog already stores, filled only from a published row.
+- A later import keeps a published value, including on these new foods (015/FR-007).
+
+## 3. Non-goals
+
+- A "ketogenic" label on a food, a screen, or a search filter.
+- Ketone measurement, a meal plan, or advice about who should follow the diet.
+- Ready-made dishes (the member builds a plate from foods).
+- Replacing or re-checking the 233 foods already corrected under 015.
+- TACO or any source other than the one named in section 8.
+- Translating the product interface. Food rows keep a Portuguese name and an English name because the catalog already has both. The interface stays English (decision 0027).
+
+## 4. Users and roles
+
+| Role | Description | What they need here |
+| --- | --- | --- |
+| Member | Records meals | Foods from both cuisines, with the nutrients the diary already reads |
+| Operator | Confirms or corrects a food | A cited published value, and a written reason when the row is only the nearest one |
+
+## 5. User scenarios
+
+### Scenario 1: A food from the batch is recorded
+
+1. The member searches for a food this batch added.
+2. The diary shows the published nutrients for the stated state (raw or cooked), per the edible portion the catalog uses.
+3. Carbohydrate and fiber are both present, so the day can show them as it already does.
+
+### Scenario 2: The table has no row for that food
+
+1. The operator opens a food that the published table does not name (for example a Brazilian cut).
+2. The values shown are those of the nearest published row.
+3. The reason is stored with the value. The household measure of that neighboring row is not copied.
+
+## 6. Functional requirements
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| FR-001 | The catalog gains at least 100 Brazilian-cuisine foods and 100 American-cuisine foods. The two lists do not share a food. A food that could sit in both cuisines is counted once, on the side whose name is the more specific one. | Must |
+| FR-002 | A new food is not already in the catalog of 233. Sameness is the Portuguese name, the English name, or the published description. | Must |
+| FR-003 | A new food enters only when, per 100 g of the edible portion in the state being stored, net carbohydrate is at most 10 g. Net carbohydrate is total carbohydrate minus fiber. A cooking oil or cooking fat enters when carbohydrate is at most 1 g per 100 g. | Must |
+| FR-004 | This batch does not include sugar, grains, legumes, starchy roots, sweetened products, or fruit, except avocado, olive, lemon, and lime. Garlic, onion, and tomato are out of this batch even as a condiment, because the catalog stores values per 100 g and those foods are above the gate at that amount. | Must |
+| FR-005 | Each new food points at one row of the published table named in section 8. Nutrients, including fiber and amino acids, are that row's published numbers. A value the row does not publish is empty, not zero. Collagen is empty: the table does not publish it per food. | Must |
+| FR-006 | A food the table does not list uses the nearest published row, chosen by hand. The record says it is the nearest row, names the table, the edition, and the row, and gives the reason. The household measure of that neighboring row is not copied. | Must |
+| FR-007 | A household measure in grams is stored only when the row is the same food and the measure is not an ounce, a pound, a package, or a yield. | Must |
+| FR-008 | The stable source id of a new food is new, prefixed with the published-table origin, and does not collide with the ids of the 233. The category is one of the categories the catalog already has. Calories that disagree with 4 kcal/g of protein, 4 kcal/g of carbohydrate, and 9 kcal/g of fat are flagged with the existing calorie mismatch. The number is not edited by hand. | Must |
+| FR-009 | Import stays a file the product already reads. The running product does not fetch the table and does not call a model. Provenance is stored so the published-value rule of 015/FR-007 applies to these foods: a later import does not erase a published value, and an operator-confirmed value still wins. | Must |
+
+### Acceptance criteria
+
+- **AC-001.1** — Given the committed batch, when it is counted by cuisine, then each cuisine has at least 100 foods and no food is in both.
+- **AC-002.1** — Given the catalog of 233 and the batch, when names and published descriptions are compared, then no batch food matches an existing food.
+- **AC-003.1** — Given a batch food, when net carbohydrate is computed per 100 g, then it is at most 10 g, and a cooking fat has carbohydrate of at most 1 g.
+- **AC-004.1** — Given the batch, when each food is classified, then none is sugar, a grain, a legume, a starchy root, a sweetened product, garlic, onion, tomato, or a fruit other than avocado, olive, lemon, or lime, and none is a ready-made dish.
+- **AC-005.1** — Given a batch food, when its nutrients are read, then every key is one the catalog already allows, fiber is present, collagen is empty, and a missing published value is empty rather than zero.
+- **AC-006.1** — Given a value that did not come from the food's own row, when provenance is read, then the nearest-row reason names the table, the edition, and the row.
+- **AC-007.1** — Given a food marked as the nearest row only, when measures are read, then the list is empty. Given a measure on a food's own row, when it is stored, then it is in grams and is not an ounce, a pound, a package, or a yield.
+- **AC-008.1** — Given the batch, when source ids are read, then each is prefixed with the published-table origin and none equals an id of the 233. A calorie mismatch is flagged and the calorie number is the published one.
+- **AC-009.1** — Given a batch food whose published fiber (or other published value) was applied, when the snapshot is imported again, then that published value remains. An operator-confirmed value on that food remains the confirmed value.
+
+## 7. Non-functional requirements
+
+| ID | Requirement | Measure |
+| --- | --- | --- |
+| NFR-001 | The batch is reference data, reviewed as data, with no unpublished number filled in. | AC-005.1 and AC-006.1 |
+| NFR-002 | Adding the batch does not weaken the corrections of 015. | The 015 import proof still passes |
+
+## 8. Domain terms and data
+
+| Term | Meaning |
+| --- | --- |
+| Net carbohydrate | Total carbohydrate minus fiber, per 100 g edible portion, in the state stored (raw or cooked). |
+| Published table | USDA FoodData Central, SR Legacy, April 2018, public domain. The same table as 015. |
+| Own row | The published row is the same food in the same state. |
+| Nearest row | The published row chosen by hand when the table has no row for that food. The reason is part of the record. |
+| Cuisine | Brazilian or American, for this batch only. It is not a label in the product. |
+| Cooking fat | An oil or solid fat used as fat. It uses the 1 g carbohydrate gate instead of the 10 g net gate. |
+
+Coconut meat, coconut milk, and other sweet-fruit flesh stay out. The fruit exception is only avocado, olive, lemon, and lime. Oilseeds and nuts are not that exception; they enter only when they pass the net-carbohydrate gate and are not already in the catalog.
+
+## 9. Health data and privacy
+
+- **Data involved:** Reference food composition. No member measurement and no health record is added.
+- **Who can see it:** The same roles that already read the food catalog.
+- **Retention and deletion:** Same as the catalog. Removing a food from the batch file removes it on the next import that applies this file.
+
+## 10. Edge cases and errors
+
+- A published zero stays zero and keeps its source. An unpublished nutrient stays empty.
+- Two batch rows that share a published row are not both imported. One food, one row.
+- A food that fails the gate is left out, not rounded into the gate.
+- A category outside the existing list is not given a new category; the food is not imported under a new name for a category.
+- Garlic, onion, and tomato are not reclassified as condiments to slip past the per-100 g gate.
+
+## 11. Open questions
+
+None. The gate, the source, and the nearest-row rule were approved when the plan was accepted on 2026-12-18.
+
+## 12. Changelog
+
+| Date | Change | Author |
+| --- | --- | --- |
+| 2026-12-18 | Created as Approved. The owner accepted the plan, which approves the gate, the USDA SR Legacy source, and the nearest-row rule. | Eduardo Almeida |
+| 2026-12-18 | Implemented. The batch is 105 Brazilian foods and 113 American foods, each cited to SR Legacy. | Eduardo Almeida |
+| 2026-12-18 | Renumbered from 016 to 017. Spec 016 is the personal trainer feature on pull request 234. | Eduardo Almeida |
+| 2026-12-18 | Status returned to Implementing while the pull request is open. The member Playwright proof of scenario 1 is in `e2e/nutrition-keto-foods.spec.ts`. | Eduardo Almeida |
