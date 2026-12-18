@@ -79,7 +79,7 @@ Only `Approved` (or later) specs may be implemented.
 | 005 | Public website | In Review (amendment: FR-026 clinical recommendations) | Eduardo Almeida |
 | 006 | Seed and catalog import | Approved | Eduardo Almeida |
 | 007 | Weight training | Done | Eduardo Almeida |
-| 008 | Nutrition | Done | Eduardo Almeida |
+| 008 | Nutrition | Implementing | Eduardo Almeida |
 | 009 | Interface experience across product surfaces | Implementing | Eduardo Almeida |
 | 010 | Faster development and verification | Implementing | Eduardo Almeida |
 | 011 | Customer area audit and demo data density | Implementing | Eduardo Almeida |
