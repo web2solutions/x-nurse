@@ -207,18 +207,71 @@ export default class DoseSchedule {
 
   /**
    * Gives the cycle to a member of the group (AC-004.1, decision 0011). Its doses then belong to
-   * that member, and a linked member sees them on their own Hoje list.
+   * that member, and a linked member sees them on their own Hoje list. The move is refused when
+   * the target member already holds an open cycle of the same product (FR-013, per member since
+   * XNU-205), because the unique index protocols_open_product_member would reject the row.
    */
   async assign(
     customer: CustomerContext,
     id: string,
     memberId: string,
   ): Promise<ScheduleResult<ProtocolRecord>> {
+    const protocol = await this.#store.protocol(customer.groupId, id);
+    if (!protocol) {
+      return { status: 'not_found' };
+    }
+    if (!await this.#store.isMember(customer.groupId, memberId)) {
+      return { status: 'not_found' };
+    }
+    if (await this.#store.hasOpenCycle(customer.groupId, protocol.productId, memberId, id)) {
+      return refused('cycle_open');
+    }
     if (!await this.#store.assignMember(customer.groupId, id, memberId)) {
       return { status: 'not_found' };
     }
     const next = await this.#store.protocol(customer.groupId, id);
     return next ? { status: 'ok', value: next } : { status: 'not_found' };
+  }
+
+  /**
+   * Copies an active or paused protocol to another member of the group (001/FR-015, AC-015.1):
+   * the same product, item, dose, frequency, days, times, and window, owned from today by the
+   * target member. Each member then keeps their own dose, and a second copy to the same member
+   * is refused with the per-member cycle rule (FR-013). Drafts have nothing scheduled to copy
+   * and a completed cycle restarts through reuse (FR-010).
+   */
+  async copy(
+    customer: CustomerContext,
+    id: string,
+    memberId: string,
+  ): Promise<ScheduleResult<ProtocolRecord>> {
+    const protocol = await this.#store.protocol(customer.groupId, id);
+    if (!protocol) {
+      return { status: 'not_found' };
+    }
+    if (protocol.state === 'draft' || protocol.state === 'completed') {
+      return refused('not_editable');
+    }
+    if (!await this.#store.isMember(customer.groupId, memberId)) {
+      return { status: 'not_found' };
+    }
+    if (await this.#store.hasOpenCycle(customer.groupId, protocol.productId, memberId, null)) {
+      return refused('cycle_open');
+    }
+    const today = await this.#today(customer);
+    const row: ProtocolRecord = {
+      ...protocol,
+      id: this.#ids.next(),
+      memberId,
+      memberEmail: null,
+      startedOn: today,
+      endedOn: null,
+      kind: 'explicit',
+    };
+    if (await this.#store.insertProtocol(customer.groupId, row) === 'cycle_open') {
+      return refused('cycle_open');
+    }
+    return { status: 'ok', value: row };
   }
 
   /**

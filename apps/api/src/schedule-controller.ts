@@ -6,7 +6,7 @@ import type {
 } from '@x-nurse/application';
 import { idempotencyHeader, runOnce } from '@x-nurse/application';
 import {
-  batchSchema, confirmCombinedSchema, confirmDoseSchema, editDoseSchema,
+  batchSchema, confirmCombinedSchema, confirmDoseSchema, copyProtocolSchema, editDoseSchema,
   editProtocolDetailSchema, editProtocolSchema, newProtocolSchema, proposeProtocolSchema,
   saveWindowsSchema,
 } from '@x-nurse/contracts';
@@ -154,6 +154,20 @@ export default class ScheduleController {
       await this.#schedule.reuse(customer, request.params?.id ?? ''),
       201,
     ));
+  }
+
+  /** 001/FR-015 (AC-015.1): copies a protocol configuration to another member of the group. */
+  copy(request: ApiRequest): Promise<ApiResponse> {
+    return this.#gate.run(request, async (customer) => {
+      const input = copyProtocolSchema.safeParse(request.body);
+      if (!input.success) {
+        return fail(400, 'validation_failed', CustomerGate.fields(input.error.issues));
+      }
+      return ScheduleController.#answer(
+        await this.#schedule.copy(customer, request.params?.id ?? '', input.data.memberId),
+        201,
+      );
+    });
   }
 
   setState(request: ApiRequest, action: keyof typeof protocolStates): Promise<ApiResponse> {

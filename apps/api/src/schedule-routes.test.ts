@@ -153,6 +153,104 @@ describe('schedule routes (XNU-81, 001/FR-010, FR-011, FR-013, FR-018, FR-019)',
     }
   }, 60_000);
 
+  it('001/FR-015 AC-015.1 copies a protocol configuration to another member of the group (XNU-205)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    await database.query(`
+      INSERT INTO product_categories (id, slug, name_en, name_pt)
+        VALUES ('00000000-0000-4000-8000-0000000000a1', 'cat', 'Cat', 'Cat');
+      INSERT INTO products (id, slug, name, type, category_id, lifecycle, reconstituted_shelf_days,
+          content_origin, created_at, updated_at)
+        VALUES ('00000000-0000-4000-8000-0000000000b1', 'bpc-157', 'BPC-157', 'peptide',
+          '00000000-0000-4000-8000-0000000000a1', 'published', 60, 'operator', now(), now());
+    `);
+    const sent: string[] = [];
+    const container = new Container(env, () => database, async (_url, init) => {
+      sent.push(String(init.body));
+      return new Response('{}', { status: 200 });
+    });
+    const server = container.server().create();
+    const base = await listen(server);
+    const call = async (method: string, path: string, token?: string, body?: unknown) => {
+      const response = await fetch(`${base}${path}`, {
+        method,
+        headers: {
+          'content-type': 'application/json',
+          ...(token ? { authorization: `Bearer ${token}` } : {}),
+        },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      });
+      return { status: response.status, body: await response.json() as Record<string, unknown> };
+    };
+    const customer = async (email: string) => {
+      const credentials = { email, password: 'correct horse battery' };
+      await call('POST', '/v1/app/auth/sign-up', undefined, { ...credentials, timeZone: 'UTC' });
+      const token = /confirmar#([\w-]+)/u.exec(JSON.parse(sent.at(-1)!).Text as string)![1];
+      await call('POST', '/v1/app/auth/confirm', undefined, { token });
+      const signed = await call('POST', '/v1/app/auth/sign-in', undefined, credentials);
+      return signed.body.accessToken as string;
+    };
+    try {
+      const ana = await customer('ana@example.com');
+      const bia = await customer('bia@example.com');
+      const added = await call('POST', '/v1/app/inventory', ana, {
+        productSlug: 'bpc-157', quantityMode: 'mass', totalMg: 10, needsReconstitution: true,
+      });
+      const itemId = added.body.id as string;
+      await call('POST', `/v1/app/inventory/${itemId}/reconstitute`, ana, { volumeMl: 2 });
+      const listed = await call('GET', '/v1/app/protocols', ana);
+      const protocolId = (listed.body.protocols as { id: string }[])[0]?.id ?? '';
+      const protocol = `/v1/app/protocols/${protocolId}`;
+      expect(await call('PATCH', protocol, ana, {
+        itemId, doseMg: 0.5, frequency: 'daily', times: ['08:00'],
+      })).toMatchObject({ status: 200, body: { state: 'active' } });
+
+      const theo = (await call('POST', '/v1/app/members', ana, { name: 'Theo', role: 'dependent' }))
+        .body as { id: string };
+      expect((await call('POST', `${protocol}/copy`, ana, {})).status).toBe(400);
+      // An unknown or malformed member answers not_found, the domain vocabulary for a
+      // target that does not exist in the group (members carry no uuid schema elsewhere).
+      expect(await call('POST', `${protocol}/copy`, ana, { memberId: 'x' }))
+        .toMatchObject({ status: 404, body: { code: 'not_found' } });
+      const copied = await call('POST', `${protocol}/copy`, ana, { memberId: theo.id });
+      expect(copied.status).toBe(201);
+      expect(copied.body).toMatchObject({
+        state: 'active', doseMg: 0.5, memberId: theo.id, itemId, kind: 'explicit',
+      });
+
+      // The per-member cycle rule refuses a second open cycle of the product for Theo;
+      // a protocol another group owns never opens to this group.
+      expect((await call('POST', `${protocol}/copy`, ana, { memberId: theo.id })).body.code)
+        .toBe('cycle_open');
+      expect((await call('POST', `${protocol}/copy`, bia, { memberId: theo.id })).status).toBe(404);
+      expect((await call('GET', '/v1/app/protocols', ana)).body.protocols).toHaveLength(2);
+
+      // Each member keeps their own dose: Theo's copy moves to 1 mg and the owner's stays.
+      const copyUrl = `/v1/app/protocols/${(copied.body as { id: string }).id}`;
+      expect(await call('PATCH', copyUrl, ana, {
+        itemId, doseMg: 1, frequency: 'daily', times: ['08:00'], reason: 'manual',
+      })).toMatchObject({ status: 200, body: { doseMg: 1 } });
+      const after = (await call('GET', '/v1/app/protocols', ana)).body.protocols as {
+        id: string; doseMg: number; memberId: string;
+      }[];
+      expect(after.find((row) => row.id === protocolId)).toMatchObject({ doseMg: 0.5 });
+      expect(after.find((row) => row.id === (copied.body as { id: string }).id))
+        .toMatchObject({ doseMg: 1, memberId: theo.id });
+
+      // Both members have their own dose on the real schedule.
+      const ownerRow = after.find((row) => row.id === protocolId) as { memberId: string };
+      const today = (await call('GET', '/v1/app/today', ana)).body.doses as {
+        doseMg: number; memberId: string;
+      }[];
+      expect(today).toHaveLength(2);
+      expect(today.map((dose) => `${dose.doseMg}:${dose.memberId}`).sort())
+        .toEqual([`0.5:${ownerRow.memberId}`, `1:${theo.id}`].sort());
+    } finally {
+      await new Promise((resolve) => { server.close(resolve); });
+      await container.close();
+    }
+  }, 60_000);
+
   it('replays the stored dose confirmation for the same key and refuses another request with 422 (XNU-169)', async () => {
     const database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);
