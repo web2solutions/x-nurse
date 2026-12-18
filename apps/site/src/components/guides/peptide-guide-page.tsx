@@ -28,11 +28,11 @@ export async function PeptideGuidePage() {
   const shares = residueShares(chains);
   return (
     <main style={{ '--domain': domainGuides.peptide.color } as CSSProperties} data-design="domain-guide" data-domain-guide="peptide">
-      <section className="relative overflow-hidden pb-10 pt-8" aria-labelledby="guia-titulo">
+      <section className="relative overflow-hidden pb-6 pt-6" aria-labelledby="guia-titulo">
         <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60%_55%_at_50%_35%,color-mix(in_srgb,var(--domain)_20%,transparent),transparent)]" aria-hidden />
-        <h1 id="guia-titulo" className="public-display px-4 text-center text-4xl sm:text-6xl">{domainGuides.peptide.line}</h1>
+        <h1 id="guia-titulo" className="public-display px-4 text-center text-4xl sm:text-5xl">{domainGuides.peptide.line}</h1>
         {featured.length ? <PeptideStage chains={featured} /> : null}
-        <p className="mt-8 px-4 text-center">
+        <p className="mt-4 px-4 text-center">
           <Link href="/peptideos" className={buttonVariants({ size: 'lg' })}>Ver os {products.length} peptídeos<ArrowRight className="size-4" aria-hidden /></Link>
         </p>
       </section>
