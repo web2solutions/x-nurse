@@ -229,10 +229,9 @@ export default class PersonalTrainer {
   /** Today (016/FR-010): the next day of the plan, this week, the streak, recent records. */
   async today(memberId: string): Promise<TodayView> {
     const today = this.#localDay(this.#clock.now());
-    const [routine, sessions] = await Promise.all([
-      this.#routines.activePlan(memberId),
-      this.#sessions.completedSessions(memberId),
-    ]);
+    // One read after the other: a store may share a single connection whose role is per call.
+    const routine = await this.#routines.activePlan(memberId);
+    const sessions = await this.#sessions.completedSessions(memberId);
     const monday = TrainingAnalysis.weekStart(today);
     const doneDays = new Set(sessions.map((session) => session.localDay));
     const week = Array.from({ length: 7 }, (_, offset) => {
@@ -305,11 +304,9 @@ export default class PersonalTrainer {
 
   async #period(memberId: string, weeks: PeriodWeeks) {
     const period = TrainingAnalysis.period(this.#localDay(this.#clock.now()), weeks);
-    const [routine, sessions, entries] = await Promise.all([
-      this.#routines.activePlan(memberId),
-      this.#sessions.completedSessions(memberId),
-      this.#catalog.catalog(),
-    ]);
+    const routine = await this.#routines.activePlan(memberId);
+    const sessions = await this.#sessions.completedSessions(memberId);
+    const entries = await this.#catalog.catalog();
     const analysis = TrainingAnalysis.inPeriod(
       PersonalTrainer.#analysisSessions(sessions, entries),
       period,

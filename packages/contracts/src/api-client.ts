@@ -289,6 +289,26 @@ import {
   type VolumeView,
 } from './training';
 import {
+  activePlanSchema,
+  alternativesSchema,
+  catalogSchema,
+  performanceSchema,
+  planPreviewSchema,
+  savedPlanSchema,
+  trainerEvolutionSchema,
+  trainerPaths,
+  trainerTodaySchema,
+  type ActivePlan,
+  type CatalogEntryView,
+  type EvolutionBody,
+  type FactView,
+  type PlanAnswersInput,
+  type PlanLineChange,
+  type PlanPreview,
+  type PlanSaveInput,
+  type TodayViewBody,
+} from './trainer';
+import {
   adminFoodListSchema,
   assessmentViewSchema,
   remindersSchema,
@@ -1327,6 +1347,56 @@ export default class ApiClient {
     const path = trainingPath(trainingPaths.memberRoutine, { id });
     const body = await this.#post(path, input, ApiClient.#bearer(token), 'PUT');
     return routineSchema.parse(body);
+  }
+
+  // Personal trainer (spec 016).
+
+  async trainerCatalog(token: string): Promise<CatalogEntryView[]> {
+    return catalogSchema.parse(await this.#get(trainerPaths.catalog, token)).exercises;
+  }
+
+  async previewPlan(token: string, answers: PlanAnswersInput): Promise<PlanPreview> {
+    const body = await this.#post(trainerPaths.planPreview, answers, ApiClient.#bearer(token));
+    return planPreviewSchema.parse(body);
+  }
+
+  async planAlternatives(
+    token: string,
+    slug: string,
+    equipment: PlanAnswersInput['equipment'],
+  ): Promise<string[]> {
+    const query = new URLSearchParams({ slug, equipment }).toString();
+    const body = await this.#get(`${trainerPaths.planAlternatives}?${query}`, token);
+    return alternativesSchema.parse(body).slugs;
+  }
+
+  async activePlan(token: string): Promise<ActivePlan | null> {
+    return activePlanSchema.parse(await this.#get(trainerPaths.plan, token)).plan;
+  }
+
+  async savePlan(token: string, input: PlanSaveInput): Promise<ActivePlan> {
+    const body = await this.#post(trainerPaths.plan, input, ApiClient.#bearer(token));
+    return savedPlanSchema.parse(body).plan;
+  }
+
+  async changePlanLine(token: string, lineId: string, change: PlanLineChange): Promise<ActivePlan> {
+    const path = trainingPath(trainerPaths.planLine, { id: lineId });
+    const body = await this.#post(path, change, ApiClient.#bearer(token), 'PATCH');
+    return savedPlanSchema.parse(body).plan;
+  }
+
+  async trainerToday(token: string): Promise<TodayViewBody> {
+    return trainerTodaySchema.parse(await this.#get(trainerPaths.today, token));
+  }
+
+  async trainerEvolution(token: string, weeks: number): Promise<EvolutionBody> {
+    const body = await this.#get(`${trainerPaths.evolution}?weeks=${weeks}`, token);
+    return trainerEvolutionSchema.parse(body);
+  }
+
+  async trainerPerformance(token: string, weeks: number): Promise<FactView[]> {
+    const body = await this.#get(`${trainerPaths.performance}?weeks=${weeks}`, token);
+    return performanceSchema.parse(body).facts;
   }
 
   async openTrainingSession(token: string, input: OpenDraftInput = {}): Promise<TrainingSession> {
