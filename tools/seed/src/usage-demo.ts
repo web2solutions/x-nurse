@@ -22,6 +22,7 @@ import {
   PostgresAttemptStore,
   PostgresAuthStore,
   PostgresCatalogStore,
+  PostgresExerciseCatalogStore,
   PostgresCoachStore,
   PostgresExerciseStore,
   PostgresFeedStore,
@@ -43,6 +44,8 @@ import {
 } from '@x-nurse/adapters';
 import type { NutritionGoal, ProfileActivity } from '@x-nurse/domain';
 import NutritionDemo, { demoDiaryDays } from './nutrition-demo.ts';
+import TrainerDemo from './trainer-demo.ts';
+import demoPrograms from './demo-programs.ts';
 
 type Database = ConstructorParameters<typeof PostgresAuthStore>[0];
 
@@ -234,86 +237,7 @@ const usagePlan: Record<string, number[]> = {
 /** One finished item per account (011/FR-007): the Arquivo tab of Estoque has content. */
 const archivedStock = { slug: 'creatine', peptide: false, totalMg: 5000 } as const;
 
-/** Completed sessions per account (011/FR-007): twelve sessions over six weeks, alternating
- * the two routine days, with work sets whose loads creep up the way a log does. */
-const sessionDaysAgo = [41, 38, 34, 31, 27, 24, 20, 17, 13, 10, 6, 3] as const;
-
 const measurementDaysAgo = [49, 42, 35, 28, 21, 14, 7, 0] as const;
-
-/** Two catalog programs (011/FR-008), upserted by source key, so Treinos shows the
- * published section populated. Written by the seed itself, so no deny-list term. */
-const demoPrograms: ChangeSetRow[] = [
-  {
-    sourceKey: 'demo-seed',
-    externalId: 'forca-base-5x5',
-    title: 'Força base 5×5',
-    days: [
-      {
-        label: 'Dia A',
-        exercises: [
-          {
-            name: 'Agachamento', sets: 5, repLow: 5, repHigh: 5, rest: 180, primaryMuscle: 'legs', equipment: 'barbell',
-          },
-          {
-            name: 'Supino reto', sets: 5, repLow: 5, repHigh: 5, rest: 150, primaryMuscle: 'chest', equipment: 'barbell',
-          },
-          {
-            name: 'Remada curvada', sets: 5, repLow: 5, repHigh: 5, rest: 150, primaryMuscle: 'back', equipment: 'barbell',
-          },
-        ],
-      },
-      {
-        label: 'Dia B',
-        exercises: [
-          {
-            name: 'Levantamento terra', sets: 3, repLow: 5, repHigh: 5, rest: 240, primaryMuscle: 'back', equipment: 'barbell',
-          },
-          {
-            name: 'Desenvolvimento', sets: 5, repLow: 5, repHigh: 5, rest: 150, primaryMuscle: 'shoulders', equipment: 'barbell',
-          },
-          {
-            name: 'Barra fixa', sets: 3, repLow: 6, repHigh: 10, rest: 120, primaryMuscle: 'back', equipment: 'bodyweight',
-          },
-        ],
-      },
-    ],
-  },
-  {
-    sourceKey: 'demo-seed',
-    externalId: 'hipertrofia-abcd',
-    title: 'Hipertrofia ABCD',
-    days: [
-      {
-        label: 'Peito e tríceps',
-        exercises: [
-          {
-            name: 'Supino inclinado', sets: 4, repLow: 8, repHigh: 12, rest: 90, primaryMuscle: 'chest', equipment: 'dumbbell',
-          },
-          {
-            name: 'Crucifixo', sets: 3, repLow: 10, repHigh: 15, rest: 60, primaryMuscle: 'chest', equipment: 'machine',
-          },
-          {
-            name: 'Tríceps corda', sets: 3, repLow: 10, repHigh: 15, rest: 60, primaryMuscle: 'arms', equipment: 'cable',
-          },
-        ],
-      },
-      {
-        label: 'Costas e bíceps',
-        exercises: [
-          {
-            name: 'Puxada alta', sets: 4, repLow: 8, repHigh: 12, rest: 90, primaryMuscle: 'back', equipment: 'cable',
-          },
-          {
-            name: 'Remada sentada', sets: 3, repLow: 10, repHigh: 12, rest: 90, primaryMuscle: 'back', equipment: 'cable',
-          },
-          {
-            name: 'Rosca direta', sets: 3, repLow: 10, repHigh: 15, rest: 60, primaryMuscle: 'arms', equipment: 'barbell',
-          },
-        ],
-      },
-    ],
-  },
-];
 
 const trainingDays = [
   {
@@ -340,6 +264,20 @@ const trainingDays = [
         repHigh: 12,
         restSeconds: 90,
       },
+      {
+        exerciseName: 'Elevação lateral',
+        setCount: 3,
+        repLow: 12,
+        repHigh: 15,
+        restSeconds: 45,
+      },
+      {
+        exerciseName: 'Dead bug',
+        setCount: 3,
+        repLow: 8,
+        repHigh: 10,
+        restSeconds: 45,
+      },
     ],
   },
   {
@@ -354,17 +292,31 @@ const trainingDays = [
       },
       {
         exerciseName: 'Desenvolvimento',
-        setCount: 3,
+        setCount: 4,
         repLow: 6,
         repHigh: 10,
         restSeconds: 90,
       },
       {
-        exerciseName: 'Barra fixa',
+        exerciseName: 'Puxada alta',
         setCount: 3,
-        repLow: 5,
-        repHigh: 10,
+        repLow: 8,
+        repHigh: 12,
         restSeconds: 90,
+      },
+      {
+        exerciseName: 'Rosca direta',
+        setCount: 3,
+        repLow: 10,
+        repHigh: 12,
+        restSeconds: 60,
+      },
+      {
+        exerciseName: 'Tríceps corda',
+        setCount: 3,
+        repLow: 10,
+        repHigh: 12,
+        restSeconds: 60,
       },
     ],
   },
@@ -821,7 +773,7 @@ export default class UsageDemo {
     const loggedMeals = await this.#nutrition(database, vault, account.id, person, diary);
     const routines = await this.#training(database, account.id, person.title);
     await this.#activity(database, vault, customer);
-    await this.#trainingHistory(database, account.id);
+    await new TrainerDemo(this.#ids).apply(database, account.id, people.indexOf(person));
     await this.#writings(database, account.id);
     return {
       accountId: account.id,
@@ -1221,69 +1173,6 @@ export default class UsageDemo {
     }, Promise.resolve());
   }
 
-  /**
-   * Twelve completed sessions over six weeks (011/FR-007), alternating the routine days,
-   * with work sets whose loads creep up. Histórico, recordes, volume and Ranking read
-   * them. An account with any completed session is left as it is.
-   */
-  async #trainingHistory(database: Database, accountId: string): Promise<void> {
-    const routines = await new StartProgram(
-      new PostgresProgramStore(database),
-      new PostgresRoutineStore(database),
-      this.#clock,
-      this.#ids,
-    ).routines(accountId);
-    const days = routines[0]?.days ?? [];
-    if (days.length === 0) {
-      return;
-    }
-    const sessionsStore = new PostgresSessionStore(database, accountId);
-    const sessions = new TrainingSessions(
-      sessionsStore,
-      new PostgresRoutineStore(database),
-      new PostgresExerciseStore(database),
-      this.#clock,
-      this.#ids,
-      (at) => UsageDemo.#day(at),
-    );
-    if ((await sessions.history(accountId)).length > 0) {
-      return;
-    }
-    await sessionDaysAgo.reduce(async (previous, back, sessionIndex) => {
-      await previous;
-      const at = UsageDemo.#daysAgo(back, 19);
-      const dated = new TrainingSessions(
-        sessionsStore,
-        new PostgresRoutineStore(database),
-        new PostgresExerciseStore(database),
-        { now: () => at },
-        this.#ids,
-        (date) => UsageDemo.#day(date),
-      );
-      const day = days[sessionIndex % days.length]!;
-      const opened = await dated.openDraft(accountId, { routineDayId: day.id });
-      requireSeedStep(opened.status === 'ok', `seed: a demo session did not open (${opened.status}).`);
-      await day.lines.reduce(async (chain, line, lineIndex) => {
-        await chain;
-        await Array.from({ length: line.setCount }, (_unused, setIndex) => setIndex)
-          .reduce(async (sets, setIndex) => {
-            await sets;
-            const load = Math.round((20 + lineIndex * 12 + sessionIndex * 1.25) * 2) / 2;
-            const reps = Math.max(line.repLow, line.repHigh - (setIndex % 2));
-            const logged = await dated.logSet(accountId, opened.value.id, {
-              exerciseName: line.exerciseName,
-              loadKg: load,
-              reps,
-              kind: 'work',
-            });
-            requireSeedStep(logged.status === 'ok', `seed: a demo set was refused (${logged.status}).`);
-          }, Promise.resolve());
-      }, Promise.resolve());
-      const done = await dated.complete(accountId, opened.value.id);
-      requireSeedStep(done.status === 'ok', `seed: a demo session did not complete (${done.status}).`);
-    }, Promise.resolve());
-  }
-
   /** One text per writing area (011/FR-007): Aparência and Blogs no longer open empty. */
   async #writings(database: Database, accountId: string): Promise<void> {
     const coach = new PostgresCoachStore(database);
@@ -1392,15 +1281,35 @@ export default class UsageDemo {
   }
 
   /**
-   * The two catalog programs (011/FR-008) through the real importer, upserted by source
-   * key: a later run updates the same rows. The text is written by the seed itself, so
-   * the deny-list guard is a plain pass-through check, not a file.
+   * What keeps a team program from being published (016/FR-023): a day without 5 to 8
+   * exercises, or an exercise outside the trainer catalog. Empty when every program is whole.
+   */
+  static programGaps(programs: readonly ChangeSetRow[], catalog: ReadonlySet<string>): string[] {
+    return programs.flatMap((program) => (program.days ?? []).flatMap((day) => [
+      ...(day.exercises.length < 5 || day.exercises.length > 8
+        ? [`${program.externalId} ${day.label}: ${day.exercises.length} exercises`]
+        : []),
+      ...day.exercises
+        .filter((exercise) => !catalog.has(exercise.name))
+        .map((exercise) => `${program.externalId} ${day.label}: ${exercise.name} is not in the catalog`),
+    ]));
+  }
+
+  /**
+   * The team programs (011/FR-008, 016/FR-023) through the real importer, upserted by source
+   * key: a later run updates the same rows. The text is written by the seed itself, so the
+   * deny-list guard is a plain pass-through check, not a file. A program with a short day or
+   * an exercise outside the catalog stops the seed before anything is published.
    */
   static async #programs(
     database: Database,
     clock: SystemClock,
     ids: UuidSource,
   ): Promise<void> {
+    const names = new Set((await new PostgresExerciseCatalogStore(database).catalog())
+      .map((entry) => entry.name));
+    const gaps = UsageDemo.programGaps(demoPrograms, names);
+    requireSeedStep(gaps.length === 0, `seed: incomplete team programs (${gaps.join('; ')}).`);
     const importer = new ProgramImporter(
       new PostgresProgramStore(database),
       new PostgresExerciseStore(database),

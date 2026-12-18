@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import {
-  accountId, api, bearer, completeSession, db, logSet, memberToken, newEmail, openDraft,
+  accountId, api, bearer, completeSession, composeSet, db, logSet, memberToken, newEmail, openDraft,
   openTraining, resetAttempts, signInMemberUi, signUpMember, sweepDrafts,
 } from './training-support';
 
@@ -25,17 +25,16 @@ test('AC-003.1 a work set of 100 kg for 6 reps at RPE 8 in a superset stores tho
   await page.getByTestId('start-blank-session').click();
   await expect(page).toHaveURL(/\/treinos\/sessao\/[\w-]+$/u);
 
-  await page.getByTestId('set-kind').selectOption('work');
-  await page.getByTestId('set-exercise').fill('Supino reto');
-  await page.getByTestId('set-load').fill('100');
-  await page.getByTestId('set-reps').fill('6');
-  await page.getByTestId('set-rpe').fill('8');
-  await page.getByTestId('set-superset').fill('A1');
+  // 016/FR-012: the set is composed by taps only; the extra-set panel has no text field.
+  await expect(page.getByTestId('extra-set').locator('input, textarea, select')).toHaveCount(0);
+  await composeSet(page, {
+    slug: 'supino-reto', loadKg: 100, reps: 6, rpe: 8, superset: 'A',
+  });
   await page.getByTestId('log-set').click();
   await expect(page.getByTestId('set-1')).toBeVisible();
   await expect(page.getByTestId('set-1')).toContainText('100 kg × 6');
   await expect(page.getByTestId('set-1')).toContainText('RPE 8');
-  await expect(page.getByTestId('set-1')).toContainText('bi-set A1');
+  await expect(page.getByTestId('set-1')).toContainText('bi-set A');
 
   const client = await db();
   try {
@@ -49,7 +48,7 @@ test('AC-003.1 a work set of 100 kg for 6 reps at RPE 8 in a superset stores tho
       [await accountId(client, email)],
     );
     expect(rows).toEqual([{
-      exercise_name: 'Supino reto', load_kg: '100.000', reps: 6, rpe: 8, superset_group: 'A1',
+      exercise_name: 'Supino reto', load_kg: '100.000', reps: 6, rpe: 8, superset_group: 'A',
     }]);
   } finally {
     await client.end();
@@ -62,30 +61,28 @@ test('AC-003.2 RPE 0 or 11, a load above 1000 kg, or reps above 100 are refused'
   await signUpMember(request, email);
   const token = await memberToken(request, email);
   const sessionId = await openDraft(request, token);
+  // The API refuses each value out of range.
+  const refused = [
+    { rpe: 0 }, { rpe: 11 }, { loadKg: 1001 }, { reps: 101 },
+  ];
+  await refused.reduce(async (previous, change) => {
+    await previous;
+    const res = await request.post(`${api}/v1/app/training/sessions/${sessionId}/sets`, {
+      headers: bearer(token),
+      data: {
+        exerciseName: 'Agachamento', loadKg: 100, reps: 6, kind: 'work', ...change,
+      },
+    });
+    expect(res.status()).toBe(400);
+  }, Promise.resolve());
+
+  // The screen cannot express them: RPE is a chip from 6 to 10 and numbers move by steppers.
   await signInMemberUi(page, email);
   await page.goto(`/treinos/sessao/${sessionId}`);
-
-  await page.getByTestId('set-kind').selectOption('work');
-  await page.getByTestId('set-exercise').fill('Agachamento');
-  await page.getByTestId('set-load').fill('100');
-  await page.getByTestId('set-reps').fill('6');
-  await page.getByTestId('set-rpe').fill('0');
-  await page.getByTestId('log-set').click();
-  await expect(page.getByRole('alert').filter({ hasText: 'Série recusada' })).toBeVisible();
-
-  await page.getByTestId('set-rpe').fill('11');
-  await page.getByTestId('log-set').click();
-  await expect(page.getByRole('alert').filter({ hasText: 'Série recusada' })).toBeVisible();
-
-  await page.getByTestId('set-rpe').fill('');
-  await page.getByTestId('set-load').fill('1001');
-  await page.getByTestId('log-set').click();
-  await expect(page.getByRole('alert').filter({ hasText: 'Série recusada' })).toBeVisible();
-
-  await page.getByTestId('set-load').fill('100');
-  await page.getByTestId('set-reps').fill('101');
-  await page.getByTestId('log-set').click();
-  await expect(page.getByRole('alert').filter({ hasText: 'Série recusada' })).toBeVisible();
+  const rpe = page.getByRole('group', { name: 'Esforço (RPE)' }).getByRole('button');
+  await expect(rpe).toHaveText(['6', '7', '8', '9', '10']);
+  await expect(page.getByTestId('set-load-down')).toBeDisabled();
+  await expect(page.getByTestId('extra-set').locator('input, textarea, select')).toHaveCount(0);
   await expect(page.getByText('Nenhuma série ainda.')).toBeVisible();
 });
 
@@ -168,8 +165,8 @@ test('AC-006.1 first use reads the default bar of 10 kg and step of 2.5 kg', asy
   await signUpMember(request, email);
   await signInMemberUi(page, email);
   await page.goto('/treinos/ajustes');
-  await expect(page.getByTestId('bar-kg')).toHaveValue('10');
-  await expect(page.getByTestId('load-step')).toHaveValue('2.5');
+  await expect(page.getByTestId('bar-kg-10')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('load-step-2.5')).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('AC-006.2 the bar of 15 kg and step of 5 kg are stored on the server', async ({ page, request }) => {
@@ -179,9 +176,9 @@ test('AC-006.2 the bar of 15 kg and step of 5 kg are stored on the server', asyn
   const token = await memberToken(request, email);
   await signInMemberUi(page, email);
   await page.goto('/treinos/ajustes');
-  await expect(page.getByTestId('bar-kg')).toHaveValue('10');
-  await page.getByTestId('bar-kg').fill('15');
-  await page.getByTestId('load-step').fill('5');
+  await expect(page.getByTestId('bar-kg-10')).toHaveAttribute('aria-pressed', 'true');
+  await page.getByTestId('bar-kg-15').click();
+  await page.getByTestId('load-step-5').click();
   await page.getByTestId('save-preferences').click();
   await expect(page.getByRole('status')).toContainText('Ajustes salvos');
 
@@ -201,15 +198,12 @@ test('AC-006.3 a rest timer stopped at 90 seconds stores 90 and a reload shows 9
   await signInMemberUi(page, email);
   await page.goto(`/treinos/sessao/${sessionId}`);
 
-  await page.getByTestId('set-kind').selectOption('work');
-  await page.getByTestId('set-exercise').fill('Puxada');
-  await page.getByTestId('set-load').fill('60');
-  await page.getByTestId('set-reps').fill('10');
+  await composeSet(page, { slug: 'puxada-alta', loadKg: 60, reps: 10 });
   await page.getByTestId('rest-start').click();
   await page.clock.runFor(90_000);
   await expect(page.getByTestId('rest-elapsed')).toHaveText('90s');
   await page.getByTestId('rest-stop').click();
-  await expect(page.getByTestId('set-rest')).toHaveValue('90');
+  await expect(page.getByTestId('set-rest')).toHaveText('90s');
   await page.getByTestId('log-set').click();
   await expect(page.getByTestId('set-1-rest')).toHaveText('descanso 90s');
 
@@ -223,19 +217,21 @@ test('AC-006.4 a 60 kg load on a 10 kg bar mounts one 25 kg plate per side; 61 k
   await signUpMember(request, email);
   const token = await memberToken(request, email);
   const sessionId = await openDraft(request, token);
+  // A 1 kg step lets the steppers reach 61 kg.
+  const step = await request.put(`${api}/v1/app/training/preferences`, {
+    headers: bearer(token), data: { loadStepKg: 1 },
+  });
+  expect(step.status()).toBe(200);
   await signInMemberUi(page, email);
   await page.goto(`/treinos/sessao/${sessionId}`);
 
-  await page.getByTestId('set-kind').selectOption('work');
-  await page.getByTestId('set-exercise').fill('Levantamento terra');
-  await page.getByTestId('set-load').fill('60');
-  await page.getByTestId('set-reps').fill('5');
+  await composeSet(page, { slug: 'levantamento-terra', loadKg: 60, reps: 5 });
   await expect(page.getByTestId('plates')).toContainText('Barra 10 kg + anilhas: 25 kg');
   await page.getByTestId('log-set').click();
   await expect(page.getByTestId('set-1')).toBeVisible();
 
-  await page.getByTestId('set-load').fill('61');
-  await page.getByTestId('set-reps').fill('5');
+  await page.getByTestId('set-load-up').click();
+  await expect(page.getByTestId('set-load')).toHaveText('61 kg');
   await expect(page.getByTestId('plates')).toContainText('restam 0,5 kg');
   await page.getByTestId('log-set').click();
   await expect(page.getByTestId('set-2')).toBeVisible();
@@ -264,11 +260,7 @@ test('AC-006.5 client storage and the service-worker cache hold no load, rest, o
   const sessionId = await openDraft(request, token);
   await signInMemberUi(page, email);
   await page.goto(`/treinos/sessao/${sessionId}`);
-  await page.getByTestId('set-kind').selectOption('work');
-  await page.getByTestId('set-exercise').fill('Desenvolvimento');
-  await page.getByTestId('set-load').fill('40');
-  await page.getByTestId('set-reps').fill('8');
-  await page.getByTestId('set-rest').fill('90');
+  await composeSet(page, { slug: 'desenvolvimento', loadKg: 40, reps: 8 });
   await page.getByTestId('log-set').click();
   await expect(page.getByTestId('set-1')).toBeVisible();
 

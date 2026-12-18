@@ -22,9 +22,10 @@ export type CatalogView = {
 }[];
 
 /**
- * Starting a program and building routines (007/FR-001, FR-002): the copy keeps the days, the
- * lines, and the exercise names as they were, and holds no link back to the program. A started
- * or built routine begins with every target load empty. An edit keeps a load only when the
+ * Starting a program and building routines (007/FR-001, FR-002, 016/FR-020): the copy keeps
+ * the days, the lines, and the exercise names as they were, and holds no link back to the
+ * program; a started program becomes the active plan. A started or built routine begins with
+ * every target load empty. An edit keeps a load only when the
  * trimmed exercise name matches exactly one previous line that is still unused.
  */
 export default class StartProgram {
@@ -71,7 +72,10 @@ export default class StartProgram {
     return found ? { status: 'ok', value: found } : { status: 'not_found' };
   }
 
-  /** Copies a published program into a new detached routine (AC-002.1). */
+  /**
+   * Copies a published program into a new detached routine (AC-002.1) and makes it the active
+   * plan (016/FR-020). Later edits change the copy only (016/AC-020.2).
+   */
   async start(memberId: string, programId: string): Promise<RoutineResult> {
     const program = await this.#programs.find(programId);
     if (!program || program.retiredAt !== null) {
@@ -82,13 +86,15 @@ export default class StartProgram {
       memberId,
       title: program.title,
       createdAt: this.#clock.now(),
+      origin: 'team',
       days: program.days.map((day) => ({
         id: this.#ids.next(),
         label: day.label,
         lines: day.lines.map((line) => this.#line(line)),
       })),
     };
-    await this.#routines.save(routine);
+    // The copy becomes the member's active plan; the earlier one keeps its history (016/FR-020).
+    await this.#routines.replacePlan(routine, routine.createdAt);
     return { status: 'ok', value: routine };
   }
 
@@ -106,6 +112,7 @@ export default class StartProgram {
       memberId,
       title: plan.title.trim(),
       createdAt: this.#clock.now(),
+      origin: 'own',
       days: plan.days.map((day) => ({
         id: this.#ids.next(),
         label: day.label,

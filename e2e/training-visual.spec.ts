@@ -8,21 +8,21 @@ import { signUpCustomer } from './support';
 // Routines and sessions are member-scoped, so a fresh account always sees them empty;
 // the programs catalog is shared, so its empty state is not deterministic in e2e.
 
-test('training hub: designed empty state for the routines of a fresh account', async ({ page, request }) => {
+test('training plans: designed empty state for a fresh account', async ({ page, request }) => {
   test.setTimeout(90_000);
   await signUpCustomer(page, request);
 
-  await page.goto('/treinos');
-  await expect(page.getByTestId('empty-routines')).toBeVisible();
-  await expect(page.getByTestId('empty-routines')).toContainText('Nenhuma rotina ainda');
+  await page.goto('/treinos/planos');
+  await expect(page.getByTestId('plans-empty')).toBeVisible();
+  await expect(page.getByTestId('plans-empty')).toContainText('Nenhum plano ainda');
 
   // The illustrated empty state is a labelled image, not a bare paragraph.
-  await expect(page.getByTestId('empty-routines').getByRole('img')).toBeVisible();
+  await expect(page.getByTestId('plans-empty').getByRole('img')).toBeVisible();
 
-  // The "Nova rotina" call to action stays available next to the empty state.
-  await page.getByTestId('new-routine').click();
+  // The way to build an own routine stays available next to the empty state (016/FR-020).
+  await page.getByTestId('plans-own').click();
   await expect(page).toHaveURL(/\/treinos\/rotinas\/nova$/u);
-  await expect(page.getByTestId('routine-title')).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Nome da rotina' })).toBeVisible();
 });
 
 test('training history: designed empty state for an account without sessions', async ({ page, request }) => {

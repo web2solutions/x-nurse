@@ -178,6 +178,12 @@ export type {
   ReactionRecord,
   RoutineDay,
   RoutineLine,
+  RoutinePlan,
+  PlanActivation,
+  PlanOrigin,
+  Weekday,
+  CatalogEntry,
+  ExerciseCatalogStore,
   RoutineRecord,
   RoutineStore,
   TrainingSessionRecord,
@@ -196,6 +202,12 @@ export type {
   LocalDay, SessionResult, SetInput, SetResult,
 } from './training-sessions';
 export { default as TrainingInsights } from './training-insights';
+export { default as PersonalTrainer, periodWeeks } from './personal-trainer';
+export type {
+  LineChange, PeriodWeeks, PlanActionResult, PlanStats, PlanSummary, PlanSwap, TodayView,
+  TrainerPlanResult, TrainerWeekDay,
+  TrainingEvolution,
+} from './personal-trainer';
 export type { PreviousSetView, RecordView } from './training-insights';
 export { default as SuggestionBox, defaultLoadStepKg } from './suggestion-box';
 export type { SuggestionView } from './suggestion-box';

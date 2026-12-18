@@ -289,6 +289,30 @@ import {
   type VolumeView,
 } from './training';
 import {
+  activePlanSchema,
+  alternativesSchema,
+  catalogSchema,
+  performanceSchema,
+  planListSchema,
+  planPreviewSchema,
+  planStatsSchema,
+  savedPlanSchema,
+  trainerEvolutionSchema,
+  trainerPaths,
+  trainerTodaySchema,
+  type ActivePlan,
+  type PlanStatsView,
+  type PlanSummaryView,
+  type CatalogEntryView,
+  type EvolutionBody,
+  type FactView,
+  type PlanAnswersInput,
+  type PlanLineChange,
+  type PlanPreview,
+  type PlanSaveInput,
+  type TodayViewBody,
+} from './trainer';
+import {
   adminFoodListSchema,
   assessmentViewSchema,
   remindersSchema,
@@ -1329,6 +1353,87 @@ export default class ApiClient {
     return routineSchema.parse(body);
   }
 
+  // Personal trainer (spec 016).
+
+  async trainerCatalog(token: string): Promise<CatalogEntryView[]> {
+    return catalogSchema.parse(await this.#get(trainerPaths.catalog, token)).exercises;
+  }
+
+  async previewPlan(token: string, answers: PlanAnswersInput): Promise<PlanPreview> {
+    const body = await this.#post(trainerPaths.planPreview, answers, ApiClient.#bearer(token));
+    return planPreviewSchema.parse(body);
+  }
+
+  async planAlternatives(
+    token: string,
+    slug: string,
+    equipment: PlanAnswersInput['equipment'],
+  ): Promise<string[]> {
+    const query = new URLSearchParams({ slug, equipment }).toString();
+    const body = await this.#get(`${trainerPaths.planAlternatives}?${query}`, token);
+    return alternativesSchema.parse(body).slugs;
+  }
+
+  async activePlan(token: string): Promise<ActivePlan | null> {
+    return activePlanSchema.parse(await this.#get(trainerPaths.plan, token)).plan;
+  }
+
+  async savePlan(token: string, input: PlanSaveInput): Promise<ActivePlan> {
+    const body = await this.#post(trainerPaths.plan, input, ApiClient.#bearer(token));
+    return savedPlanSchema.parse(body).plan;
+  }
+
+  async changePlanLine(token: string, lineId: string, change: PlanLineChange): Promise<ActivePlan> {
+    const path = trainingPath(trainerPaths.planLine, { id: lineId });
+    const body = await this.#post(path, change, ApiClient.#bearer(token), 'PATCH');
+    return savedPlanSchema.parse(body).plan;
+  }
+
+  /** Meus planos (016/FR-020): the active plan first. */
+  async trainerPlans(token: string): Promise<PlanSummaryView[]> {
+    return planListSchema.parse(await this.#get(trainerPaths.plans, token)).plans;
+  }
+
+  /** One plan's statistics over the time it was active (016/FR-021). */
+  async trainerPlanStats(token: string, planId: string): Promise<PlanStatsView> {
+    const path = trainingPath(trainerPaths.planStats, { id: planId });
+    return planStatsSchema.parse(await this.#get(path, token));
+  }
+
+  async activateTrainerPlan(token: string, planId: string): Promise<void> {
+    const path = trainingPath(trainerPaths.planActivate, { id: planId });
+    await this.#post(path, {}, ApiClient.#bearer(token));
+  }
+
+  async archiveTrainerPlan(token: string, planId: string): Promise<void> {
+    const path = trainingPath(trainerPaths.planArchive, { id: planId });
+    await this.#post(path, {}, ApiClient.#bearer(token));
+  }
+
+  /** Training weekdays chosen by tapping (016/FR-022); null restores the default. */
+  async setTrainerPlanWeekdays(
+    token: string,
+    planId: string,
+    weekdays: number[] | null,
+  ): Promise<void> {
+    const path = trainingPath(trainerPaths.planWeekdays, { id: planId });
+    await this.#post(path, { weekdays }, ApiClient.#bearer(token), 'PUT');
+  }
+
+  async trainerToday(token: string): Promise<TodayViewBody> {
+    return trainerTodaySchema.parse(await this.#get(trainerPaths.today, token));
+  }
+
+  async trainerEvolution(token: string, weeks: number): Promise<EvolutionBody> {
+    const body = await this.#get(`${trainerPaths.evolution}?weeks=${weeks}`, token);
+    return trainerEvolutionSchema.parse(body);
+  }
+
+  async trainerPerformance(token: string, weeks: number): Promise<FactView[]> {
+    const body = await this.#get(`${trainerPaths.performance}?weeks=${weeks}`, token);
+    return performanceSchema.parse(body).facts;
+  }
+
   async openTrainingSession(token: string, input: OpenDraftInput = {}): Promise<TrainingSession> {
     const body = await this.#post(trainingPaths.memberSessions, input, ApiClient.#bearer(token));
     return sessionSchema.parse(body);
@@ -1372,7 +1477,7 @@ export default class ApiClient {
   async previousSet(
     token: string,
     exerciseName: string,
-  ): Promise<{ loadKg: number; reps: number; kind: string; label: 'history' } | null> {
+  ): Promise<z.infer<typeof previousSetSchema>['previous']> {
     const query = new URLSearchParams({ exercise: exerciseName }).toString();
     const body = await this.#get(`${trainingPaths.memberPreviousSet}?${query}`, token);
     return previousSetSchema.parse(body).previous;
