@@ -54,6 +54,12 @@ export type ImportReport = {
   readonly nameConflicts: readonly { namePt: string | null; keys: readonly string[] }[];
 };
 
+/**
+ * Values of a published table by catalog source id (015/FR-007). A field that no operator
+ * confirmed takes the published value over the snapshot, so a later import keeps it.
+ */
+export type PublishedValues = ReadonlyMap<string, Readonly<Partial<Record<NutrientKey, number>>>>;
+
 export type ImportPlan = {
   readonly upserts: readonly ImportedFoodDraft[];
   readonly report: ImportReport;
@@ -66,6 +72,11 @@ type MutableReport = {
   collapsedTwins: { key: string; mergedSourceIds: readonly string[] }[];
   nameConflicts: { namePt: string | null; keys: readonly string[] }[];
 };
+
+const existingConfirmed = (
+  existing: readonly ExistingFoodState[],
+  key: string,
+): readonly string[] => existing.find((food) => food.key === key)?.confirmedFields ?? [];
 
 /**
  * The food import of 008/FR-011 (T-020). A pure planner: it upserts by the
@@ -82,6 +93,7 @@ export default class FoodImporter {
   static plan(
     rows: readonly SnapshotFoodRow[],
     existing: readonly ExistingFoodState[],
+    published: PublishedValues = new Map(),
   ): ImportPlan {
     const report: MutableReport = {
       negativeGaps: [],
@@ -103,7 +115,36 @@ export default class FoodImporter {
       report,
     ));
     const created = FoodImporter.createFromUnmatched(unmatched, report);
-    return { upserts: [...refreshed, ...created], report };
+    const upserts = [...refreshed, ...created].map((draft) => FoodImporter.withPublished(
+      draft,
+      published,
+      new Set(existingConfirmed(existing, draft.key)),
+    ));
+    return { upserts, report };
+  }
+
+  /** Published values win over the snapshot, except on confirmed fields (015/FR-007). */
+  private static withPublished(
+    draft: ImportedFoodDraft,
+    published: PublishedValues,
+    confirmed: ReadonlySet<string>,
+  ): ImportedFoodDraft {
+    const values: Partial<Record<NutrientKey, number>> = {};
+    draft.sourceIds.forEach((sourceId) => {
+      Object.entries(published.get(sourceId) ?? {}).forEach(([key, value]) => {
+        if (!confirmed.has(key) && !(key in values)) {
+          values[key as NutrientKey] = value;
+        }
+      });
+    });
+    if (Object.keys(values).length === 0) {
+      return draft;
+    }
+    return {
+      ...draft,
+      working: { ...draft.working, ...values },
+      gaps: draft.gaps.filter((key) => !(key in values)),
+    };
   }
 
   private static refresh(

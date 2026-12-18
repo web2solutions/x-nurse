@@ -8,6 +8,7 @@ import type {
   ImportPlan,
   NutrientKey,
   NutrientValues,
+  PublishedValues,
   ServingUnit,
 } from '@x-nurse/domain';
 import type { Sequelize, Transaction } from 'sequelize';
@@ -110,6 +111,25 @@ export default class PostgresFoodImportStore implements FoodImportStore {
   }
 
   /** Applies the whole plan or nothing (006/FR-021, 008/FR-011). */
+  async publishedValues(): Promise<PublishedValues> {
+    const rows = await this.#sequelize.transaction(async (transaction) => {
+      await this.#sequelize.query('SET LOCAL ROLE app_operator', { transaction });
+      const [found] = await this.#sequelize.query(
+        'SELECT source_id, nutrient, value FROM published_nutrients',
+        { transaction },
+      );
+      return found as { source_id: string; nutrient: NutrientKey; value: string }[];
+    });
+    const published = new Map<string, Partial<Record<NutrientKey, number>>>();
+    rows.forEach((row) => {
+      published.set(row.source_id, {
+        ...published.get(row.source_id),
+        [row.nutrient]: Number(row.value),
+      });
+    });
+    return published;
+  }
+
   async apply(plan: ImportPlan): Promise<void> {
     await this.#sequelize.transaction(async (transaction) => {
       await this.#sequelize.query('SET LOCAL ROLE app_operator', { transaction });

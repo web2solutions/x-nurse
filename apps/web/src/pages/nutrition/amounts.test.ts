@@ -98,7 +98,7 @@ describe('portions', () => {
 
 describe('household measures and recipes (014/FR-045, FR-047)', () => {
   const spoon = {
-    id: null, foodId: 'f1', ownFoodId: null, label: 'colher de sopa', grams: 25, source: { name: 'IBGE', page: 35 },
+    id: null, foodId: 'f1', ownFoodId: null, label: 'colher de sopa', grams: 25, source: { name: 'IBGE', page: 35, reference: null },
   };
   const mine = {
     ...spoon, id: 'm1', label: 'copo', grams: 12.5, source: null,

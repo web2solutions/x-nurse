@@ -42,7 +42,11 @@ export type FoodMeasure = FoodRef & {
   readonly id: string | null;
   readonly label: string;
   readonly grams: number;
-  readonly source: { readonly name: string; readonly page: number } | null;
+  readonly source: {
+    readonly name: string;
+    readonly page: number | null;
+    readonly reference: string | null;
+  } | null;
 };
 
 export type SavedMealInput = {

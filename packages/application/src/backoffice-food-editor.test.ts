@@ -62,6 +62,26 @@ function memoryStore(initial: Food | null, sourceIds: string[] = []): MemoryStor
     async sourceIds(foodId: string) {
       return foodId === 'food-1' ? state.sourceIds : [];
     },
+    async publishedSources(foodId: string) {
+      return foodId === 'food-1' ? [
+        {
+          field: 'protein',
+          value: 2.7,
+          source: 'USDA FoodData Central, SR Legacy, April 2018',
+          reference: 'FDC 172224: Cheese, white, queso blanco',
+          closest: true,
+          note: 'no coalho row',
+        },
+        {
+          field: 'calories',
+          value: 480,
+          source: 'USDA FoodData Central, SR Legacy, April 2018',
+          reference: 'FDC 1: other',
+          closest: false,
+          note: null,
+        },
+      ] : [];
+    },
   };
 }
 
@@ -232,6 +252,22 @@ describe('BackofficeFoodEditor (008/FR-012, FR-016, T-029)', () => {
     expect(iron?.working).toBeNull();
     expect(iron?.confirmedBy).toBeNull();
     expect(iron?.confirmedAt).toBeNull();
+  });
+
+  it('015/AC-006.1: a published working value shows its table, row, and closest mark', async () => {
+    const view = await editor(memoryStore(makeFood({}))).provenance(operator, 'food-1');
+    if (view.status !== 'ok') {
+      throw new Error('not ok');
+    }
+    expect(view.fields.find((field) => field.field === 'protein')?.published).toEqual({
+      source: 'USDA FoodData Central, SR Legacy, April 2018',
+      reference: 'FDC 172224: Cheese, white, queso blanco',
+      closest: true,
+      note: 'no coalho row',
+    });
+    // A published value that is no longer the working value names no source.
+    expect(view.fields.find((field) => field.field === 'calories')?.published).toBeNull();
+    expect(view.fields.find((field) => field.field === 'iron')?.published).toBeNull();
   });
 
   it('the provenance origin is real evidence: manual without source ids, imported with them (XNU-123)', async () => {

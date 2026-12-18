@@ -117,7 +117,17 @@ export const foodsCopy = {
   allergens: 'O catálogo não informa alergênicos. A marca Evitar mostra só o que você marcou: confira sempre o rótulo.',
   noData: 'sem dado',
   measureSource: 'https://biblioteca.ibge.gov.br/visualizacao/livros/liv50000.pdf',
+  usdaSource: 'https://fdc.nal.usda.gov/',
 } as const;
+
+/** Where the member reads a published measure: IBGE by page, USDA by its row (015/FR-006). */
+export const measureCite = (source: { name: string; page: number | null }): string => (
+  source.page === null ? 'USDA' : `página ${source.page}`
+);
+
+export const measureSourceLink = (name: string): string => (
+  name.startsWith('USDA') ? foodsCopy.usdaSource : foodsCopy.measureSource
+);
 
 export const measureNames: Record<string, string> = {
   waistCm: 'Cintura',

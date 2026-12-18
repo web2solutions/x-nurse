@@ -3,6 +3,7 @@ import {
   type ExistingFoodState,
   type ImportPlan,
   type ImportReport,
+  type PublishedValues,
   type SnapshotFoodRow,
 } from '@x-nurse/domain';
 import InvalidSnapshotFile from './invalid-snapshot-file';
@@ -19,6 +20,8 @@ export interface SnapshotFilePort {
 /** Applies one import plan in a single all-or-nothing write (006/FR-021). */
 export interface FoodImportStore {
   existingFoods(): Promise<ExistingFoodState[]>;
+  /** The published table values that win over the snapshot (015/FR-007). */
+  publishedValues(): Promise<PublishedValues>;
   apply(plan: ImportPlan): Promise<void>;
 }
 
@@ -63,6 +66,7 @@ export default class ImportFoodsFromFile {
     const plan = FoodImporter.plan(
       rows as readonly SnapshotFoodRow[],
       await this.store.existingFoods(),
+      await this.store.publishedValues(),
     );
     await this.store.apply(plan);
     return { status: 'ok', report: plan.report, upserts: plan.upserts.length };
