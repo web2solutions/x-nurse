@@ -127,7 +127,8 @@ export default class PostgresScheduleStore implements ScheduleStore, RoutineWind
          VALUES (:id, :groupId, :kind, :productId, :itemId, :name, :doseMg, :frequency,
            :weekday, :weekdaysText, :intervalDays, :firstTime, :secondTime, :state, :startedOn,
            :memberId, :windowId)
-         ON CONFLICT (group_id, product_id) WHERE state <> 'completed' AND product_id IS NOT NULL
+         ON CONFLICT (group_id, product_id, member_id)
+           WHERE state <> 'completed' AND product_id IS NOT NULL
          DO NOTHING RETURNING id`,
         {
           ...row,
@@ -277,11 +278,50 @@ export default class PostgresScheduleStore implements ScheduleStore, RoutineWind
         transaction,
         `UPDATE protocols SET member_id = :memberId
          WHERE id = :id AND EXISTS (SELECT 1 FROM members WHERE id = :memberId)
+           AND NOT EXISTS (
+             SELECT 1 FROM protocols blocked
+             WHERE blocked.group_id = protocols.group_id
+               AND blocked.product_id = protocols.product_id
+               AND blocked.member_id = :memberId
+               AND blocked.state <> 'completed'
+               AND blocked.id <> :id
+           )
          RETURNING id`,
         { id, memberId },
       );
       return updated.length === 1;
     });
+  }
+
+  async isMember(groupId: string, memberId: string): Promise<boolean> {
+    if (!uuid.test(memberId)) {
+      return false;
+    }
+    const rows = await withGroup(this.#sequelize, groupId, (transaction) => this.#query(
+      transaction,
+      'SELECT 1 FROM members WHERE id = :memberId AND group_id = :groupId',
+      { memberId, groupId },
+    )) as unknown[];
+    return rows.length === 1;
+  }
+
+  async hasOpenCycle(
+    groupId: string,
+    productId: string,
+    memberId: string,
+    exceptProtocolId: string | null,
+  ): Promise<boolean> {
+    const rows = await withGroup(this.#sequelize, groupId, (transaction) => this.#query(
+      transaction,
+      `SELECT 1 FROM protocols
+       WHERE group_id = :groupId AND product_id = :productId AND member_id = :memberId
+         AND state <> 'completed' AND (:exceptProtocolId::uuid IS NULL OR id <> :exceptProtocolId)
+       LIMIT 1`,
+      {
+        groupId, productId, memberId, exceptProtocolId,
+      },
+    )) as unknown[];
+    return rows.length === 1;
   }
 
   async groupTimeZone(groupId: string): Promise<string | null> {

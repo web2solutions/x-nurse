@@ -195,6 +195,19 @@ export interface ScheduleStore {
   ): Promise<DoseCounts>;
   /** Gives the cycle to a member of the same group; false when either is not found. */
   assignMember(groupId: string, id: string, memberId: string): Promise<boolean>;
+  /** True when the member belongs to the group (001/FR-015 copy target validation). */
+  isMember(groupId: string, memberId: string): Promise<boolean>;
+  /**
+   * True when the member already holds a non-completed protocol of the product (FR-013,
+   * now per product and member). `exceptProtocolId` excludes one protocol from the look-up
+   * (an assign keeps its own cycle out of the conflict).
+   */
+  hasOpenCycle(
+    groupId: string,
+    productId: string,
+    memberId: string,
+    exceptProtocolId: string | null,
+  ): Promise<boolean>;
   /** The time zone stored on the group, or null when the column is empty. */
   groupTimeZone(groupId: string): Promise<string | null>;
   setProtocolState(
