@@ -67,7 +67,9 @@ test('AC-014.2 launch on: an unconfirmed calorie is absent from the page', async
     const page = await request.get(`${site}/alimentos/${foodId}`);
     expect(page.status()).toBe(200);
     const html = await page.text();
-    expect(html).not.toContain('4321');
+    // The number alone, never inside an id or an asset hash: a random UUID such as
+    // ...-b4321c3333a0 of another food on the page holds the same digits.
+    expect(html).not.toMatch(/(?<![0-9A-Za-z-])4\.?321(?![0-9A-Za-z-])/u);
     expect(html).not.toContain('Calorias');
   });
 });
