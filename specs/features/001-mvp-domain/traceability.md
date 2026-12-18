@@ -2,7 +2,7 @@
 
 - **Spec:** [spec.md](spec.md)
 - **Tasks:** [tasks.md](tasks.md)
-- **Compiled:** 2026-12-17 (XNU-182), against `origin/main` at fdfab4fa
+- **Compiled:** 2026-12-17 (XNU-182), against `origin/main` at fdfab4fa; updated 2026-12-17 (XNU-201: AC-051.1–AC-051.4 and the AC-031.1 catalog notice closed by `e2e/product-citations.spec.ts`; AC-039.1 closed by `e2e/combined-injection.spec.ts`, XNU-199; AC-021.1 closed by `e2e/adherence-counting.spec.ts`, XNU-189)
 
 Every acceptance criterion of spec 001 mapped to the automated test that proves it.
 Levels: **unit** (in-process), **integration** (real Postgres engine, PGlite locally,
@@ -49,7 +49,7 @@ XNU-56, XNU-62, XNU-81, XNU-98, XNU-174, XNU-176, XNU-177 and earlier slices.
 | AC-019.2 | `e2e/schedule.spec.ts` (reject does not deduct; undo returns to pending) | e2e | Covered |
 | AC-020.1 | `e2e/inventory.spec.ts` (ad-hoc use drops remaining without a pending dose) | e2e | Covered |
 | AC-020.2 | `e2e/schedule.spec.ts` › "…and a batch confirms it" (two retroactive doses sum and confirm today) | e2e | Covered |
-| AC-021.1 | — | — | **Gap.** The adherence counts (3 scheduled, 1 taken, 1 skipped, percentage) have no e2e; the screen proof stops at the "Adesão dos últimos 30 dias" label in `e2e/modules-protocols.spec.ts`. 001/T-013 stays open. |
+| AC-021.1 | `e2e/adherence-counting.spec.ts` › "AC-021.1 adherence counts scheduled, taken, and skipped across group days" (XNU-189: across two group days the protocol dialog counts 3 scheduled, 1 taken, 1 skipped, and 33%) | e2e | Covered |
 | AC-022.1 | `e2e/injection-sites.spec.ts` › "a confirmation may ignore the suggestion without a site" (XNU-175) | e2e | Covered |
 | AC-023.1 | `e2e/modules-progress.spec.ts` (photos attach to the day without editing the saved weight) | e2e | Covered |
 | AC-023.2 | `e2e/modules-progress.spec.ts` (deleting the day removes the record and its photos, the other remains) | e2e | Covered |
@@ -62,7 +62,7 @@ XNU-56, XNU-62, XNU-81, XNU-98, XNU-174, XNU-176, XNU-177 and earlier slices.
 | AC-028.2 | — | — | **Gap.** The three-component calculation with one anchor has no screen and no e2e. 001/T-019 stays open. |
 | AC-029.1 | — | — | **Gap.** Comparing two products with the inventory mark has no member-app e2e; the "compare tray" suite (`e2e/public-layout-v3-w7.spec.ts`) is the public site (spec 005). 001/T-020 stays open. |
 | AC-030.1 | `e2e/modules-sharing.spec.ts` (a sessionless visitor opens the shared protocol read-only; revoking stops it; T-121, XNU-13) | e2e | Covered |
-| AC-031.1 | — | — | **Gap.** The "not a usage recommendation" notice exists on the public product page (`apps/site/src/components/product-page.tsx`) but no e2e asserts it, and the simulator/calculator screens it must accompany do not exist in the member app. 001/T-016 stays open. |
+| AC-031.1 | `e2e/product-citations.spec.ts` (XNU-201: the FR-031 notice "Conteúdo informativo. Não é recomendação de uso…" and the dosage notice "A dose que você informa não é uma prescrição." are asserted on the product record) | e2e | **Gap (catalog half covered).** The notice on the catalog surface is proven; the simulator and calculator screens the criterion also covers do not exist in the member app. 001/T-016 and 001/T-019 stay open for those halves. |
 | AC-032.1 | `e2e/no-plan-limits.spec.ts` (creations beyond any former plan cap accepted; T-026/T-126) | e2e | Covered |
 | AC-033.1 | `e2e/no-plan-limits.spec.ts` (no card at sign-up; `/checkout`, `/pagamento`, `/planos`, `/assinar`, `/upgrade` answer 404) | e2e | Covered |
 | AC-034.1 | `e2e/modules-orders.spec.ts` (receiving an order creates the arriving item linked to the order item; T-122) | e2e | Covered |
@@ -72,7 +72,7 @@ XNU-56, XNU-62, XNU-81, XNU-98, XNU-174, XNU-176, XNU-177 and earlier slices.
 | AC-038.1 | `e2e/routine-windows.spec.ts` › "the doses group under their window and one click confirms the whole window" | e2e | Covered |
 | AC-038.2 | `e2e/routine-windows.spec.ts` › "assume mode closes the dose at the window end, not at the end of the day" (XNU-177) | e2e | Covered |
 | AC-038.3 | `e2e/routine-windows.spec.ts` › "a member window override regroups the doses of Today" | e2e | Covered |
-| AC-039.1 | — | — | **Gap.** The combined injection (one shot, two products, shared group id, per-product deduction) has no e2e and no screen found in `apps/web`. 001/T-014 stays open for this half; its FR-038 half is covered by routine-windows. |
+| AC-039.1 | `e2e/combined-injection.spec.ts` (XNU-199: doses of the same member at the same time confirm as one shot from the Today dialog — one site, one sealed note, one usage entry and one deduction per product, all entries on the same injection group; undo removes the group row with its last entry) | e2e | Covered |
 | AC-040.1 | `e2e/lab-proposals.spec.ts` (nothing is saved until the person confirms; the record carries no course of action; T-125, XNU-176) | e2e | Covered |
 | AC-040.2 | `e2e/lab-proposals.spec.ts` (the sealed proposal survives 5 days, confirm records the origin and deletes the proposal; XNU-176) | e2e | Covered |
 | AC-040.3 | `e2e/lab-proposals.spec.ts` (the scheduled expiry deletes the proposal and its file; XNU-176) | e2e | Covered |
@@ -88,10 +88,10 @@ XNU-56, XNU-62, XNU-81, XNU-98, XNU-174, XNU-176, XNU-177 and earlier slices.
 | AC-050.1 | `e2e/coach-screens.spec.ts` › "ranking, estimate, writing, and account close use the server" (500 mcg × 28 days → 14 mg, 2 frascos, 100.00 USD, labeled not-an-offer-or-member-dose; XNU-114) | e2e | Covered |
 | AC-050.2 | `e2e/estimate-omissions.spec.ts` (the missing-duration row names the omission and no estimate-low/estimate-high is rendered; XNU-183) | e2e | Covered |
 | AC-050.3 | `e2e/estimate-omissions.spec.ts` (`GET /v1/app/orders` answers `{ orders: [] }` after the estimate; XNU-183) | e2e | Covered |
-| AC-051.1 | — | — | **Gap.** Scientific citations (title, journal, year, public identifier) on the member-facing product record have no e2e. 001/T-016's FR-031 sibling and the FR-051 citations are unproven. |
-| AC-051.2 | — | — | **Gap.** The community-citation label has no e2e. With AC-051.1. |
-| AC-051.3 | — | — | **Gap.** The reference-app absence rule is constitution IX; no e2e asserts the rendered record stays neutral. With AC-051.1. |
-| AC-051.4 | — | — | **Gap.** No e2e asserts a citation-only dose is not stored as the member's dose. With AC-051.1. |
+| AC-051.1 | `e2e/product-citations.spec.ts` › "001/AC-051.1 AC-051.2 AC-051.3 AC-051.4 AC-031.1…" (XNU-201: the paper keeps title, journal, year, and public identifier when its fact agrees with both catalog citations, and each catalog citation appears once) | e2e | Covered |
+| AC-051.2 | `e2e/product-citations.spec.ts` (same test: the community report carries "Relato da comunidade. Não é um artigo científico." and no publication metadata) | e2e | Covered |
+| AC-051.3 | `e2e/product-citations.spec.ts` (same test: the reference-app citation renders with no link for an identifier that is not a public DOI/PMID, no "http" text, and the section's only link resolves through a public resolver — the name strip itself lives in the out-of-repo import pipeline, constitution IX) | e2e | Covered |
+| AC-051.4 | `e2e/product-citations.spec.ts` (same test: a dose stated only by a citation stays out of the dosage presentation, which keeps the catalog dose) | e2e | Covered |
 
 ## Non-functional evidence
 
@@ -110,16 +110,16 @@ XNU-56, XNU-62, XNU-81, XNU-98, XNU-174, XNU-176, XNU-177 and earlier slices.
 1. **AC-001.2 Google sign-in** → XNU-43 (blocked on the owner's Google client credentials).
 2. **FR-043 install-as-web-app** → no manifest, no install test; XNU-60 (PWA shell) was canceled. Owner decision: amend FR-043 or stage install support.
 3. **AC-015.1/AC-016.1 copy configuration and phases** → e2e driving the protocol screen through copy + phase edit.
-4. **AC-021.1 adherence counts** → e2e asserting the scheduled/taken/skipped numbers and percentage.
+4. ~~**AC-021.1 adherence counts**~~ → closed by `e2e/adherence-counting.spec.ts` (XNU-189).
 5. **AC-024.1/AC-024.2 simulator** → the simulator screen does not exist; needs an owner-approved spec slice (or a descope decision) before code.
 6. ~~**AC-027.1 photo proposal**~~ → closed by `e2e/label-photo-proposal.spec.ts` (XNU-198): the label-photo proposal behind the server-side `LabelReaderPort` (plan 001 §11, decision 0029) is proven on the real stack.
 7. **AC-028.1/AC-028.2 calculator** → the calculator screens do not exist in the member app; owner decision needed (FR-028 scope).
 8. **AC-029.1 member compare** → e2e comparing two products with the inventory mark in the member app.
-9. **AC-031.1 notice** → e2e asserting the notice where the catalog/simulator/calculator render.
-10. **AC-039.1 combined injection** → no screen or e2e found; owner decision on priority.
+9. **AC-031.1 notice** → catalog half closed by `e2e/product-citations.spec.ts` (XNU-201); the simulator/calculator halves need the screens to exist (owner decision, items 5 and 7).
+10. ~~**AC-039.1 combined injection**~~ → closed by `e2e/combined-injection.spec.ts` (XNU-199).
 11. **AC-048.1 active-sessions screen** → the FR-048 screen does not exist; needs a spec slice before code.
 12. **AC-049.1 group export** → same work as 002/T-140 (002/AC-031.1 gap).
-13. **AC-051.1–051.4 citations** → e2e of the citation rendering rules on the member-facing record.
+13. ~~**AC-051.1–051.4 citations**~~ → closed by `e2e/product-citations.spec.ts` (XNU-201).
 14. ~~**NFR-002 succession**~~ → closed by `e2e/account-succession.spec.ts` (XNU-190).
 
 (Superseded, not gaps: NFR-007 and AC-041.1 by decision 0027 — the product is

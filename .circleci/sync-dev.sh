@@ -26,6 +26,14 @@ if [ "$(git rev-parse origin/main)" != "$CIRCLE_SHA1" ]; then
   echo 'A newer main commit exists; skipping the stale tested pipeline.'
   exit 0
 fi
+# XNU-202: dev ahead of main is a legal state (AGENTS.md section 5) — a pull request can
+# land on dev between the promotion merge and this job. When the tested commit already
+# sits in dev's history there is nothing to sync; only a dev that lacks it gets the
+# fast-forward, and a dev that forked away still fails the ancestor check below.
+if git merge-base --is-ancestor "$CIRCLE_SHA1" origin/dev; then
+  echo 'dev already contains the tested commit (dev is ahead); nothing to sync.'
+  exit 0
+fi
 git merge-base --is-ancestor origin/dev "$CIRCLE_SHA1"
 git push origin "$CIRCLE_SHA1:refs/heads/dev"
 git fetch origin main dev
