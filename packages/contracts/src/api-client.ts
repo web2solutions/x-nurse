@@ -1442,7 +1442,7 @@ export default class ApiClient {
   async previousSet(
     token: string,
     exerciseName: string,
-  ): Promise<{ loadKg: number; reps: number; kind: string; label: 'history' } | null> {
+  ): Promise<z.infer<typeof previousSetSchema>['previous']> {
     const query = new URLSearchParams({ exercise: exerciseName }).toString();
     const body = await this.#get(`${trainingPaths.memberPreviousSet}?${query}`, token);
     return previousSetSchema.parse(body).previous;

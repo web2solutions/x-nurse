@@ -104,6 +104,7 @@ cached on the client.
 | Risk | Mitigation |
 | --- | --- |
 | Concurrent reads on one PGlite connection mix the account role | PersonalTrainer reads sequentially; route test covers it. |
+| The shipped catalog makes the empty training catalog and the absent exercise guide unreachable on a fresh database | `e2e:empty-catalog` removes the rows the migration created after migrating its isolated database, so 007/AC-015.2 and 005/AC-028.2 stay proven. |
 | Old tests assumed an empty exercise library | They now look up or replace their own rows; public list checks use containment. |
 | Two quick filter taps lose a filter | Filters live in React state and the address only mirrors them; e2e AC-004.1 taps twice. |
 | A barbell set logged without plates loses 007 FR-007 | The plates query feeds both the drawing and the logged set, and logging waits for it; 007 AC-006.4 e2e. |
