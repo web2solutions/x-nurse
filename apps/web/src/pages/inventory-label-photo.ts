@@ -21,10 +21,10 @@ export type LabelPhotoContentType = (typeof labelPhotoContentTypes)[number];
 export type LabelPhotoUpload = { contentType: LabelPhotoContentType; dataBase64: string };
 
 /** The contract's image types as a runtime guard for a file the browser handed us. */
-const knownLabelPhotoType = (type: string): LabelPhotoContentType | null =>
-  (labelPhotoContentTypes as readonly string[]).includes(type)
-    ? (type as LabelPhotoContentType)
-    : null;
+const knownLabelPhotoType = (type: string): LabelPhotoContentType | null => {
+  const known = (labelPhotoContentTypes as readonly string[]).includes(type);
+  return known ? (type as LabelPhotoContentType) : null;
+};
 
 /** The re-encoded dimensions for a photo of `width`×`height` (pure, unit-tested). */
 export const downscaleTarget = (
