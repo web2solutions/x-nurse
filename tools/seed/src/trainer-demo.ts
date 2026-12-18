@@ -54,6 +54,25 @@ const startLoad: Readonly<Record<string, number>> = {
   barbell: 40, dumbbell: 12, kettlebell: 16, cable: 25, machine: 45, plate: 10,
 };
 
+/**
+ * How much of the equipment's starting load a movement takes: big hinges and squats move the
+ * most, isolation and core work the least, so every exercise has its own believable load.
+ */
+const patternShare: Readonly<Record<string, number>> = {
+  hinge: 1.6,
+  squat: 1.4,
+  'horizontal-push': 1,
+  'horizontal-pull': 1,
+  'vertical-pull': 0.9,
+  lunge: 0.8,
+  'vertical-push': 0.7,
+  carry: 1.2,
+  isolation: 0.45,
+  core: 0.4,
+  conditioning: 0.5,
+  mobility: 0.3,
+};
+
 const zone = 'America/Sao_Paulo';
 const dayMs = 24 * 60 * 60 * 1000;
 
@@ -91,7 +110,14 @@ export default class TrainerDemo {
     TrainerDemo.require(saved.status, 'the trainer plan was not saved');
     if (old.status !== 'ok' || saved.status !== 'ok') return false;
     const catalog = await new PostgresExerciseCatalogStore(database).catalog();
-    const equipmentOf = new Map(catalog.map((entry) => [entry.name, entry.equipment]));
+    const byName = new Map(catalog.map((entry) => [entry.name, entry]));
+    // Each member starts at their own strength: 85% to 115% of the reference loads.
+    const strength = 0.85 + 0.05 * (index % 7);
+    const startOf = (name: string): number => {
+      const entry = byName.get(name);
+      const base = startLoad[entry?.equipment ?? ''] ?? 0;
+      return base === 0 ? 0 : base * (patternShare[entry?.pattern ?? ''] ?? 1) * strength;
+    };
     const today = TrainerDemo.#day(new Date(this.#now()));
     // Weeks 0 to 11 lie in the past; week 12 is this week, up to yesterday.
     const slots = Array.from({ length: planWeeks + 1 }, (_unused, week) => week)
@@ -129,7 +155,7 @@ export default class TrainerDemo {
       logging = true;
       await day.lines.reduce(async (chain, line, lineIndex) => {
         await chain;
-        const base = startLoad[equipmentOf.get(line.exerciseName) ?? ''] ?? 0;
+        const base = startOf(line.exerciseName);
         const stalled = plan === saved.value && slot === 0 && lineIndex === 0
           && week >= planWeeks - plateauWeeks;
         const weeks = stalled ? planWeeks - plateauWeeks : week;

@@ -41,7 +41,26 @@ Every finding has a requirement and an automated proof; none is left as a note
 | 17 | Agenda | A second tap during a request sent it twice. | Buttons are disabled while a request is in flight. | e2e AC-026.2 |
 | 18 | Agenda | The action column overflowed at 375 px; the member select cut names. | Actions wrap; the member select is wider. | visual pass at 375 px |
 | 19 | Agenda | No week calendar view. | Out of this round's scope: tracked as XNU-209. The list keeps every action. | XNU-209 |
+| 20 | Plan statistics | The switch day counted as planned for both plans: "30 de 31" and an empty last week on the earlier plan. | The day a plan ends belongs to the plan that follows it. | application test AC-021.1 |
+| 21 | Plan statistics | Every seeded exercise had the same load, so ten records read "1RM estimado 58,3 kg". | The seed derives each load from the equipment, the movement pattern, and a per-member strength. | visual pass; seed test |
+| 22 | Agenda | At 375 px the table scrolled sideways and hid every action. | Below md each protocol stacks as a card with labelled cells and its actions in view. | visual pass at 375 px; e2e AC-026.2 |
+| 23 | Today | At 375 px exercise names in the hero were cut ("Agachamento gob…"). | Names wrap; the prescription keeps its own column. | visual pass at 375 px |
+| 24 | Plans | Using a plan with no active plan still asked to confirm a switch. | With no active plan the program or plan applies at once; a failure shows next to the button. | e2e AC-002.1 (007), AC-020.2 |
+| 25 | Plans | Archive asked first in Meus planos but not on the statistics page, and a failure was silent in the list. | One archive dialog on both screens, with its failure inside it. | e2e AC-021.1 |
 
 ## Re-audit
 
-[Filled after the re-run of the robot and the visual pass on the final build.]
+The robot ran again on the final build over `/treinos`, `/treinos/plano`, `/treinos/planos`,
+`/treinos/historico`, `/treinos/evolucao`, `/treinos/ajustes`, and `/agenda`: no failed
+request, no console error, and no control without an effect. What it listed as "no effect"
+is by design and was checked by hand:
+
+- the Treinos tab of the screen already open (it is the current page);
+- a chip that is already chosen (the default exercise on Evolução, the default bar and step
+  on Ajustes);
+- links inside a closed session in Histórico (they open once the session is expanded);
+- "Subir na ordem" on the first exercise of a day, which is disabled.
+
+The e2e sweep AC-026.1 repeats the load check on every Treinos screen in CI. The visual pass
+at 375 and 1440 px on Today, Meus planos, plan statistics, and Agenda found findings 20 to 25,
+all fixed above.

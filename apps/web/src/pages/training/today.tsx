@@ -156,12 +156,12 @@ export function TrainingPage() {
             {data.next.lines.map((line, at) => {
               const entry = byName(line.exerciseName);
               return (
-                <li key={line.id} className="flex items-center gap-3">
+                <li key={line.id} className="flex items-start gap-3">
                   <span className="w-5 text-right font-mono text-xs text-subtle">{at + 1}</span>
                   {entry ? (
-                    <Link to={`/treinos/exercicios/${entry.slug}`} className="min-w-0 flex-1 truncate hover:underline">{line.exerciseName}</Link>
-                  ) : <span className="min-w-0 flex-1 truncate">{line.exerciseName}</span>}
-                  <span className="font-mono text-xs tabular-nums text-muted">
+                    <Link to={`/treinos/exercicios/${entry.slug}`} className="min-w-0 flex-1 break-words hover:underline">{line.exerciseName}</Link>
+                  ) : <span className="min-w-0 flex-1 break-words">{line.exerciseName}</span>}
+                  <span className="shrink-0 pt-0.5 font-mono text-xs tabular-nums text-muted">
                     {line.setCount} × {reps(line.repLow, line.repHigh)}
                     {line.targetLoadKg !== null ? ` · ${kg(line.targetLoadKg)}` : ''}
                     {line.restSeconds !== null ? ` · ${clock(line.restSeconds)}` : ''}

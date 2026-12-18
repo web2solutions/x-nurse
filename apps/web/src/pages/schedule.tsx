@@ -19,6 +19,9 @@ import { Skeleton } from '../skeletons';
 
 const weekdays = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
+/** A table cell that becomes a labelled line when the row stacks below md. */
+const stackCell = 'max-md:flex max-md:items-baseline max-md:gap-2 max-md:py-1.5 max-md:before:w-24 max-md:before:shrink-0 max-md:before:text-xs max-md:before:uppercase max-md:before:tracking-wide max-md:before:text-subtle max-md:before:content-[attr(data-label)]';
+
 const stateBadge = {
   draft: ['secondary', 'Rascunho'],
   active: ['default', 'Ativo'],
@@ -227,15 +230,16 @@ export function SchedulePage({ title = 'Agenda' }: { title?: string }) {
       ) : null}
       {protocols !== null && protocols.length > 0 ? (
         <Card>
-          <Table>
-            <THead><TR><TH>Produto</TH><TH>Estado</TH><TH>Dose</TH><TH>Frequência</TH><TH>Horários</TH><TH className="text-right">Ações</TH></TR></THead>
-            <TBody>
+          {/* Below md rows stack as cards with labelled cells; every action stays in view. */}
+          <Table className="max-md:block max-md:min-w-0">
+            <THead className="border-b border-border text-left text-xs uppercase tracking-wide text-subtle max-md:hidden"><TR><TH>Produto</TH><TH>Estado</TH><TH>Dose</TH><TH>Frequência</TH><TH>Horários</TH><TH className="text-right">Ações</TH></TR></THead>
+            <TBody className="divide-y divide-border max-md:block [&>tr:nth-child(even)]:bg-elevated/30">
               {(protocols ?? []).map((protocol) => {
                 const [variant, label] = stateBadge[protocol.state];
                 const linked = items.find((item) => item.id === protocol.itemId);
                 return (
-                  <TR key={protocol.id} data-testid="protocol-row">
-                    <TD>
+                  <TR key={protocol.id} data-testid="protocol-row" className="max-md:block max-md:py-2">
+                    <TD className="max-md:block max-md:py-1.5">
                       <p className="font-medium">{protocol.name}</p>
                       <p className="text-xs text-subtle">{protocol.memberEmail ?? '—'}{linked?.batch ? ` · Lote ${linked.batch}` : ''}</p>
                       {members.length > 1 && protocol.state !== 'completed' ? (
@@ -255,18 +259,18 @@ export function SchedulePage({ title = 'Agenda' }: { title?: string }) {
                         </Select>
                       ) : null}
                     </TD>
-                    <TD>
+                    <TD className={stackCell} data-label="Estado">
                       <span className="flex flex-wrap gap-1.5">
                         <Badge variant={variant}>{label}</Badge>
                         {protocol.kind === 'ad-hoc' ? <Badge variant="outline">Avulso</Badge> : null}
                       </span>
                       {protocol.endedOn ? <p className="mt-1 text-xs text-subtle" data-testid="ended-on">Encerrado em {localDate(protocol.endedOn)}</p> : null}
                     </TD>
-                    <TD className="font-mono tabular-nums">{protocol.doseMg === null ? '—' : mg(protocol.doseMg)}</TD>
-                    <TD>{frequencyLabel(protocol)}</TD>
-                    <TD className="font-mono tabular-nums">{protocol.times.join(' · ') || '—'}</TD>
-                    <TD className="text-right">
-                      <div className="flex flex-wrap justify-end gap-1.5">
+                    <TD className={`${stackCell} whitespace-nowrap font-mono tabular-nums`} data-label="Dose">{protocol.doseMg === null ? '—' : mg(protocol.doseMg)}</TD>
+                    <TD className={stackCell} data-label="Frequência">{frequencyLabel(protocol)}</TD>
+                    <TD className={`${stackCell} font-mono tabular-nums`} data-label="Horários">{protocol.times.join(' · ') || '—'}</TD>
+                    <TD className="text-right max-md:block max-md:pt-2 max-md:text-left">
+                      <div className="flex flex-wrap justify-end gap-1.5 max-md:justify-start">
                         {protocol.state !== 'completed' ? <Button size="sm" variant="secondary" onClick={() => { setEditing(protocol); setEditFrequency(protocol.frequency); setError(null); }}><Pencil /> Editar</Button> : null}
                         {protocol.state === 'draft' ? <Button size="sm" variant="secondary" disabled={busy} onClick={() => { void run(() => api.protocolState(token, protocol.id, 'resume'), 'Protocolo ativado.'); }}><Play /> Ativar</Button> : null}
                         {protocol.state === 'active' ? <Button size="sm" variant="secondary" disabled={busy} onClick={() => { void run(() => api.protocolState(token, protocol.id, 'pause'), 'Protocolo pausado.'); }}><Pause /> Pausar</Button> : null}

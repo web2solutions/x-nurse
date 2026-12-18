@@ -432,10 +432,14 @@ export default class PersonalTrainer {
     activations: readonly PlanActivation[],
     today: string,
   ): { from: string; to: string }[] {
+    // The day a plan ends belongs to the plan that follows it, so a switch never counts one
+    // day as planned for two plans; a plan ended on the day it began plans nothing.
     return activations.filter((row) => row.routineId === routineId).map((row) => ({
       from: this.#localDay(row.startedAt),
-      to: row.endedAt === null ? today : this.#localDay(row.endedAt),
-    }));
+      to: row.endedAt === null
+        ? today
+        : TrainingWeek.addDays(this.#localDay(row.endedAt), -1),
+    })).filter((span) => span.from <= span.to);
   }
 
   #summary(

@@ -310,7 +310,8 @@ describe('PersonalTrainer plans (016/FR-020 to FR-022)', () => {
     expect(plans[0]).toMatchObject({
       origin: 'wizard', weekdays: [1, 3, 5], firstDay: '2026-12-08', lastDay: '2026-12-18', sessionsPlanned: 5,
     });
-    expect(plans[2]).toMatchObject({ firstDay: '2026-12-01', lastDay: '2026-12-08', sessionsPlanned: 5 });
+    // The switch day belongs to the new plan, so the first plan ends the day before.
+    expect(plans[2]).toMatchObject({ firstDay: '2026-12-01', lastDay: '2026-12-07', sessionsPlanned: 4 });
     expect(await trainer.activate(MEMBER, first.value.id)).toEqual({ status: 'ok' });
     expect((await trainer.plan(MEMBER))?.id).toBe(first.value.id);
     expect(await trainer.archive(MEMBER, first.value.id)).toEqual({ status: 'ok' });
@@ -353,11 +354,12 @@ describe('PersonalTrainer plans (016/FR-020 to FR-022)', () => {
     move('2026-12-18T12:00:00Z');
     const stats = await trainer.planStats(MEMBER, old.value.id);
     expect(stats?.plan).toMatchObject({
-      active: false, firstDay: '2026-11-30', lastDay: '2026-12-09', sessionsDone: 3, sessionsPlanned: 5,
+      active: false, firstDay: '2026-11-30', lastDay: '2026-12-08', sessionsDone: 3, sessionsPlanned: 4,
     });
+    // Wednesday 9 is the switch day: it belongs to the new plan, never to both.
     expect(stats?.adherence).toEqual([
       { weekStart: '2026-11-30', done: 2, planned: 3 },
-      { weekStart: '2026-12-07', done: 1, planned: 2 },
+      { weekStart: '2026-12-07', done: 1, planned: 1 },
     ]);
     expect(stats?.tonnageKg).toBe(2175);
     expect(stats?.workSets).toBe(4);
