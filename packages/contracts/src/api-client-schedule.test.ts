@@ -46,6 +46,7 @@ describe('api client schedule calls (XNU-81)', () => {
     const calls: { url: string; method: string; auth: string | null }[] = [];
     const answers: unknown[] = [
       { protocols: [protocol] }, protocol, protocol, protocol, protocol, protocol,
+      protocol,
       { day: '2026-12-07', doses: [dose], earlier: [] }, dose, dose, dose, dose,
       { deductedMg: 0.5, confirmed: true },
       { windows: [windowRow], own: false }, { windows: [windowRow] }, { windows: [windowRow] },
@@ -69,6 +70,8 @@ describe('api client schedule calls (XNU-81)', () => {
     await api.protocolState('t', 'p1', 'pause');
     await api.protocolState('t', 'p1', 'resume');
     await api.protocolState('t', 'p1', 'complete');
+    await expect(api.copyProtocol('t', 'p1', '00000000-0000-4000-8000-0000000000b1'))
+      .resolves.toMatchObject({ id: 'p1' });
     await expect(api.today('t')).resolves.toMatchObject({ day: '2026-12-07' });
     await api.decideDose('t', 'd1', 'confirm');
     await api.decideDose('t', 'd1', 'reject');
@@ -88,6 +91,7 @@ describe('api client schedule calls (XNU-81)', () => {
       'POST /v1/app/protocols/p1/pause',
       'POST /v1/app/protocols/p1/resume',
       'POST /v1/app/protocols/p1/complete',
+      'POST /v1/app/protocols/p1/copy',
       'GET /v1/app/today',
       'POST /v1/app/doses/d1/confirm',
       'POST /v1/app/doses/d1/reject',

@@ -52,6 +52,7 @@ const refusals: Record<string, string> = {
   validation_failed: 'Revise os campos.',
   unauthorized: 'Sua sessão terminou. Entre de novo.',
   not_found: 'O protocolo não existe mais.',
+  cycle_open: 'Este membro já tem um ciclo aberto deste produto.',
 };
 
 const failure = (error: unknown) => (
@@ -89,6 +90,7 @@ export function ProtocolsPage() {
   const [filter, setFilter] = useState<string>('all');
   const [detail, setDetail] = useState<Detail | null>(null);
   const [editingDose, setEditingDose] = useState(false);
+  const [copying, setCopying] = useState<Protocol | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -183,6 +185,22 @@ export function ProtocolsPage() {
 
   const shown = (protocols ?? []).filter((protocol) => filter === 'all' || protocol.state === filter);
 
+  const saveCopy = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!copying) {
+      return;
+    }
+    const memberId = String(new FormData(event.currentTarget).get('memberId') ?? '');
+    const name = members.find((member) => member.id === memberId)?.name ?? 'membro';
+    setError(null);
+    setNotice(null);
+    api.copyProtocol(token, copying.id, memberId).then(async () => {
+      setCopying(null);
+      setNotice(`Configuração copiada para ${name}.`);
+      await load();
+    }, (problem: unknown) => setError(failure(problem)));
+  };
+
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <PageHeader
@@ -273,6 +291,15 @@ export function ProtocolsPage() {
                         onClick={() => run(api.protocolState(token, protocol.id, 'complete'), 'Protocolo concluído.')}
                       >
                         Concluir
+                      </Button>
+                    ) : null}
+                    {protocol.state === 'active' || protocol.state === 'paused' ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => { setError(null); setCopying(protocol); }}
+                      >
+                        Copiar
                       </Button>
                     ) : null}
                     {protocol.state === 'completed' ? (
@@ -422,6 +449,29 @@ export function ProtocolsPage() {
               )}
             </section>
           </div>
+        </Dialog>
+      ) : null}
+      {copying ? (
+        <Dialog open onClose={() => setCopying(null)} title={`Copiar ${copying.name}`}>
+          <form onSubmit={saveCopy} className="space-y-3">
+            <Field label="Copiar a configuração para">
+              {(id) => (
+                <Select id={id} name="memberId" required defaultValue="">
+                  <option value="" disabled>Escolha o membro</option>
+                  {members
+                    .filter((member) => member.id !== copying.memberId)
+                    .map((member) => (
+                      <option key={member.id} value={member.id}>{member.name}</option>
+                    ))}
+                </Select>
+              )}
+            </Field>
+            <p className="text-sm text-muted">
+              Dose, frequência, dias e horários vão junto. Depois da cópia cada membro mantém a
+              própria dose.
+            </p>
+            <Button type="submit" size="sm">Copiar configuração</Button>
+          </form>
         </Dialog>
       ) : null}
     </div>
