@@ -7,6 +7,7 @@ import { ArrowRight } from 'lucide-react';
 import { DomainGlyph, DomainStage, type SceneSpec } from '@x-nurse/ui/scenes';
 import { cn } from '@x-nurse/ui';
 import type { OpenDomain } from '../../lib/domain-guides';
+import { guideStage } from './guide-frame';
 
 /** The guide hub: every published domain on one turntable (005/FR-028). */
 export function DomainWheel({ domains }: { domains: OpenDomain[] }) {
@@ -26,7 +27,7 @@ export function DomainWheel({ domains }: { domains: OpenDomain[] }) {
         onOpen={(index) => { const domain = domains[index]; if (domain) router.push(domain.href); }}
         selected={at}
         onPick={(index) => setAt(index ?? 0)}
-        className="h-[min(52svh,34rem)] min-h-72"
+        className={guideStage}
         poster={<DomainGlyph kind={shown.kind} className="size-48 text-[var(--domain)] sm:size-64" />}
       />
       <div className="text-center" aria-live="polite">

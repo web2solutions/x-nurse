@@ -237,7 +237,7 @@ export function HeroFacts({
   }
   if (!items.length) return null;
   return (
-    <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-3" aria-label="Fatos do registro">
+    <ul className="mt-4 grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2" aria-label="Fatos do registro">
       {items.map((item) => (
         <li key={item.key}>
           <Fact href={item.href} label={item.label} value={item.value}>{item.art}</Fact>
