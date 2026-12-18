@@ -9,14 +9,14 @@ function proxyHeaders(upstream) {
     headers.append(key, value);
   });
   const cookies = typeof upstream.getSetCookie === 'function' ? upstream.getSetCookie() : [];
-  for (const cookie of cookies) headers.append('set-cookie', cookie);
+  cookies.forEach((cookie) => headers.append('set-cookie', cookie));
   return headers;
 }
 
 /** Forwards /v1 to the protected API. The browser only talks to this origin. */
 export default async function middleware(request) {
   const url = new URL(request.url);
-  if (url.pathname !== '/v1' && !url.pathname.startsWith('/v1/')) return;
+  if (url.pathname !== '/v1' && !url.pathname.startsWith('/v1/')) return undefined;
   const target = new URL(url.pathname + url.search, API_ORIGIN);
   const headers = new Headers(request.headers);
   headers.delete('host');

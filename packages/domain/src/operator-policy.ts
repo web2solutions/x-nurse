@@ -13,7 +13,10 @@ export default class OperatorPolicy {
 
   readonly #secondFactor: boolean;
 
-  /** Preview hosts have no mail and no enrolled authenticator, so they sign in with the password. */
+  /**
+   * Preview hosts have no mail and no enrolled authenticator, so they sign in
+   * with the password.
+   */
   constructor(secondFactor = true) {
     this.#secondFactor = secondFactor;
   }

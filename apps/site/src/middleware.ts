@@ -11,7 +11,7 @@ function proxyHeaders(upstream: Headers): Headers {
     headers.append(key, value);
   });
   const cookies = typeof upstream.getSetCookie === 'function' ? upstream.getSetCookie() : [];
-  for (const cookie of cookies) headers.append('set-cookie', cookie);
+  cookies.forEach((cookie) => headers.append('set-cookie', cookie));
   return headers;
 }
 

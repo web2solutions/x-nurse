@@ -3,6 +3,8 @@
   "include": [
     "apps/*/src/**/*.ts",
     "apps/api/api/**/*.ts",
+    "apps/api/api/index.js",
+    "apps/backoffice-web/middleware.js",
     "packages/*/src/**/*.ts",
     "tools/*/src/**/*.ts",
     "apps/client/vite.config.ts",
