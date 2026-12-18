@@ -156,6 +156,13 @@ export default class PostgresRoutineStore implements RoutineStore {
     routineId: string,
     at: Date,
   ): Promise<void> {
+    // Two switches of one member at once take turns, so the second closes the first's stretch
+    // instead of colliding with it on the one-open-row index.
+    await this.#query(
+      transaction,
+      "SELECT pg_advisory_xact_lock(hashtextextended('routine_activations:' || :memberId, 0))",
+      { memberId },
+    );
     await this.#query(
       transaction,
       `UPDATE routine_activations SET ended_at = GREATEST(started_at, :at)

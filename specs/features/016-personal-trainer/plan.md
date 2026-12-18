@@ -133,6 +133,7 @@ cached on the client.
 | Agenda delete or complete by a stray tap | Both ask in a confirmation dialog; delete says it cannot be undone; e2e AC-026.2. |
 | A failed Agenda load looks like an empty agenda | The load error shows with "Tentar de novo" and the empty state stays hidden. |
 | Agenda week calendar view is out of this round | Tracked as XNU-209; the list view keeps every action. |
+| Two plan switches of one member at the same instant | The store takes a per-member transaction lock before it closes and opens a stretch, so the second waits and closes the first instead of failing on the one-open-row index. PGlite runs one connection, so the proof is the CI run on Postgres plus the index itself, which refuses a second open row. |
 
 ## 8. Decisions
 

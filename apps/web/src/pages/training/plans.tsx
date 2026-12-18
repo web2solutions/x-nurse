@@ -52,10 +52,6 @@ export const adherenceOf = (plan: Pick<PlanSummaryView, 'sessionsDone' | 'sessio
     : Math.min(100, Math.round((plan.sessionsDone / plan.sessionsPlanned) * 100))
 );
 
-/**
- * Asks before a plan takes the place of the active one (016/FR-020, AC-020.1). The old plan keeps
- * its sessions and statistics and can come back with one tap.
- */
 /** Asks before a plan moves to Arquivados (016/FR-020); its sessions and statistics stay. */
 export function ArchiveDialog({
   plan, onClose, onConfirm, busy, failed,
@@ -88,6 +84,10 @@ export function ArchiveDialog({
   );
 }
 
+/**
+ * Asks before a plan takes the place of the active one (016/FR-020, AC-020.1). The old plan keeps
+ * its sessions and statistics and can come back with one tap.
+ */
 export function SwitchDialog({
   open, onClose, onConfirm, busy, failed, target, current,
 }: {

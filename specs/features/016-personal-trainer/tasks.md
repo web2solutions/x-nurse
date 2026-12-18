@@ -42,16 +42,16 @@
 - [x] T-010
 - [x] T-011
 - [x] T-012
-- [ ] T-013
-- [ ] T-014
-- [ ] T-015
-- [ ] T-016
-- [ ] T-017
-- [ ] T-018
-- [ ] T-019
+- [x] T-013
+- [x] T-014
+- [x] T-015
+- [x] T-016
+- [x] T-017
+- [x] T-018
+- [x] T-019
 
 ## Done when
 
 - [x] Every `FR`/`NFR` in the spec is covered by at least one task
-- [ ] Every acceptance criterion has a passing automated test
-- [ ] Spec status set to `Done` and `specs/README.md` index updated
+- [x] Every acceptance criterion has a passing automated test
+- [x] Spec status set to `Done` and `specs/README.md` index updated

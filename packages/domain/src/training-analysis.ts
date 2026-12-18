@@ -164,7 +164,9 @@ export default class TrainingAnalysis {
 
   /**
    * Each session where an exercise beat its earlier best (FR-024): the estimated 1RM of a loaded
-   * exercise, or the most reps in one set of a body-weight one.
+   * exercise, or the most reps in one set of a body-weight one. A loaded exercise's first session
+   * is its first record, since its estimate already says what the member can lift; a reps record
+   * needs an earlier session to beat, so a first set of a few repetitions is not celebrated.
    */
   static records(
     trends: readonly ExerciseTrend[],

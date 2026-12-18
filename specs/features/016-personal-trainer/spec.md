@@ -1,6 +1,6 @@
 # Spec 016: Personal trainer
 
-- **Status:** Implementing
+- **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-18
 - **Last updated:** 2026-12-18
