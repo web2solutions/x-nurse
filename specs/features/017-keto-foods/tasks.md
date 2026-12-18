@@ -1,0 +1,25 @@
+# Tasks 017: Ketogenic foods in the catalog
+
+- **Spec:** [spec.md](spec.md)
+- **Plan:** [plan.md](plan.md)
+- **Last updated:** 2026-12-18
+
+| ID | Task | Covers | Depends on | Verification |
+| --- | --- | --- | --- | --- |
+| T-001 | Commit the batch and the provenance built from SR Legacy, with the gate applied and no invented number | FR-001–FR-008 | — | `keto batch file` passes |
+| T-002 | Migration inserts published nutrients and measures for the batch | FR-006, FR-009 | T-001 | `keto import` sees fiber from the published table |
+| T-003 | Seed reads the sibling file after the committed catalog | FR-009 | T-001 | Seed test still passes and the second import does not erase a published value |
+| T-004 | Re-import keeps a published value and an operator-confirmed value | FR-009, AC-009.1 | T-002 | `keto import` passes; 015 catalog-corrections test still passes |
+
+## Progress
+
+- [x] T-001
+- [x] T-002
+- [x] T-003
+- [x] T-004
+
+## Done when
+
+- [x] Every `FR`/`NFR` in the spec is covered by at least one task
+- [x] Every acceptance criterion has a passing automated test
+- [x] Spec status set to `Done` and `specs/README.md` index updated
