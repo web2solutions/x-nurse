@@ -30,7 +30,8 @@ A migration loads it into a new shared table `published_nutrients`, adds the USD
 `published_measures` (which gains a `reference` column, because a USDA portion has no page), and
 writes the corrected values into the working column of `food_nutrients`, skipping every field
 an operator confirmed. The snapshot column keeps the imported number, so undoing the migration
-puts it back.
+puts it back. Undo removes a row it added (no snapshot) only while that row still holds the
+published value, so a value an operator wrote by hand afterwards stays.
 
 Fiber joins the catalog nutrient keys. The food importer takes the published values as a third
 input: a field that is not confirmed takes the published value over the snapshot, both for an

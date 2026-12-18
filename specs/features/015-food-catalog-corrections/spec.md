@@ -1,6 +1,6 @@
 # Spec 015: Food catalog corrections
 
-- **Status:** Approved
+- **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-17
 - **Last updated:** 2026-12-17

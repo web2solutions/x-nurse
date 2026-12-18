@@ -80,9 +80,13 @@ const statements = [
 ];
 
 const undo = [
-  // A fiber row with no snapshot came from the published table.
-  `DELETE FROM food_nutrients n WHERE n.nutrient = 'fiber' AND n.snapshot IS NULL
-     AND ${notConfirmed}`,
+  // A row with no snapshot that still holds the published value came from the
+  // published table. A row an operator wrote by hand holds another value and stays.
+  `DELETE FROM food_nutrients n
+     USING published_nutrients p, food_source_ids s
+     WHERE s.source_id = p.source_id AND n.food_id = s.food_id
+       AND n.nutrient = p.nutrient AND n.snapshot IS NULL AND n.working = p.value
+       AND ${notConfirmed}`,
   `UPDATE food_nutrients n SET working = n.snapshot
      FROM published_nutrients p JOIN food_source_ids s ON s.source_id = p.source_id
      WHERE n.food_id = s.food_id AND n.nutrient = p.nutrient AND n.working = p.value

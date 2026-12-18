@@ -155,7 +155,14 @@ describe('food catalog corrections (015, XNU-187)', () => {
 
   it('NFR-002: undo restores the snapshot numbers; applying again corrects foods already imported', async () => {
     const context = database.getQueryInterface();
+    // A fiber value written by hand after the migration is not the published one.
+    await database.query(
+      `UPDATE food_nutrients SET working = 0.5 WHERE nutrient = 'fiber'
+       AND food_id = (SELECT food_id FROM food_source_ids WHERE source_id = :sourceId)`,
+      { replacements: { sourceId: idOf('Queijo coalho') } },
+    );
     await migration.down({ context });
+    expect(await working('Queijo coalho', 'fiber')).toBe(0.5);
     expect(await working('Alface', 'vitaminA')).toBe(7405);
     expect(await working('Queijo coalho', 'calcium')).toBe(0);
     expect(await working('Alface', 'fiber')).toBeNull();
