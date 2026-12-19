@@ -82,8 +82,8 @@ test('sign-in brand, honest nav, coming soon vs 404, session chip, and dead cont
   const menu = page.getByRole('navigation', { name: 'Principal' });
   await expect(menu.getByText('em breve')).toHaveCount(0);
   await expect(menu.getByRole('link')).toHaveText([
-    'Painel', 'Contas', 'Exclusões', 'Feedback', 'Afiliados', 'Catálogo', 'Treinos', 'Alimentos',
-    'Categorias',
+    'Painel', 'Contas', 'Exclusões', 'Feedback', 'Profissionais', 'Afiliados', 'Catálogo', 'Treinos',
+    'Alimentos', 'Categorias',
     'Glossário', 'Artigos', 'Notícias', 'Termos', 'Auditoria', 'Rotinas', 'Câmbio', 'Operadores',
   ]);
 
@@ -128,8 +128,8 @@ test('each role sees only its areas, and an area outside the role shows the deni
   // food catalog, which is catalog editing.
   const menu = page.getByRole('navigation', { name: 'Principal' });
   await expect(menu.getByRole('link')).toHaveText([
-    'Painel', 'Contas', 'Exclusões', 'Feedback', 'Catálogo', 'Treinos', 'Categorias', 'Glossário',
-    'Artigos', 'Notícias', 'Auditoria',
+    'Painel', 'Contas', 'Exclusões', 'Feedback', 'Profissionais', 'Catálogo', 'Treinos', 'Categorias',
+    'Glossário', 'Artigos', 'Notícias', 'Auditoria',
   ]);
   await expect(menu.getByRole('link', { name: 'Alimentos' })).toHaveCount(0);
   await expect(page.getByTestId('operator-roles')).toHaveText('Suporte');
