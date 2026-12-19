@@ -104,6 +104,7 @@ describe('api client nutrition calls (008/T-103)', () => {
         checkIns: [],
         reminders: null,
         targets: [],
+        dietChoice: { dietSlug: null, fastingWindow: null },
       }],
       [204, null],
     ]);
