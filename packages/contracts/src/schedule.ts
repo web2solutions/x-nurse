@@ -57,6 +57,17 @@ const frequency = z.enum([
 ]);
 const weekdays = z.array(z.number().int().min(0).max(6)).max(6);
 
+/** One ordered titration phase of a member's use (001/FR-016, AC-016.1). */
+export const titrationPhaseSchema = z.object({
+  doseMg: z.number().positive().max(1_000_000),
+  /** Phase 1 ends after this many taken doses; null leaves the end to endOn. */
+  endAfterDoses: z.number().int().min(1).nullable()
+    .default(null),
+  /** The last phase ends on this local day; null leaves the phase open. */
+  endOn: day.nullable().default(null),
+});
+export type TitrationPhase = z.infer<typeof titrationPhaseSchema>;
+
 /** Dose adjustment reasons (012/FR-004, 001/FR-017). */
 export const adjustmentReasons = [
   'titration_up',
@@ -79,6 +90,8 @@ export const newProtocolSchema = z.object({
     .nullable()
     .optional(),
   times: z.array(time).max(2),
+  /** 001/FR-016: ordered titration phases of the member's use; absent means a single dose. */
+  phases: z.array(titrationPhaseSchema).max(2).optional(),
   state: z.enum(['draft', 'active']).optional(),
   /** The routine window the protocol points at; null derives it from the dose time (FR-038). */
   windowId: z.string().min(1).max(64)
@@ -105,6 +118,7 @@ export const protocolSchema = z.object({
   weekdays: weekdays.default([]),
   intervalDays: z.number().int().nullable().default(null),
   times: z.array(time),
+  phases: z.array(titrationPhaseSchema).default([]),
   state: z.enum(['draft', 'active', 'paused', 'completed']),
   startedOn: day,
   endedOn: day.nullable(),

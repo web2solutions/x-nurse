@@ -4,26 +4,41 @@ export type TitrationPhase = {
   endOn: string | null;
 };
 
+/** The end condition of one phase; generic so mg-numbered phases reuse the rule (AC-016.1). */
+export type PhaseWindow = {
+  endAfterDoses: number | null;
+  endOn: string | null;
+};
+
 export const phaseEnds = ['doses', 'date'] as const;
 
-export function currentPhaseDose(
-  phases: readonly TitrationPhase[],
+/** The phase that rules on the local day: the first until its doses run out, then the second. */
+export function currentPhase<T extends PhaseWindow>(
+  phases: readonly T[],
   dosesTaken: number,
   today: string,
-): string | null {
+): T | null {
   const first = phases[0];
   const second = phases[1];
   if (!first) {
     return null;
   }
   if (first.endAfterDoses !== null && dosesTaken < first.endAfterDoses) {
-    return first.dose;
+    return first;
   }
   if (!second) {
-    return first.dose;
+    return first;
   }
   if (second.endOn !== null && today > second.endOn) {
-    return first.dose;
+    return first;
   }
-  return second.dose;
+  return second;
+}
+
+export function currentPhaseDose(
+  phases: readonly TitrationPhase[],
+  dosesTaken: number,
+  today: string,
+): string | null {
+  return currentPhase(phases, dosesTaken, today)?.dose ?? null;
 }

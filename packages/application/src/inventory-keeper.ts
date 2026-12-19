@@ -162,6 +162,7 @@ export default class InventoryKeeper {
         weekdays: [],
         intervalDays: null,
         times: [],
+        phases: [],
         state: 'active',
         startedOn: today,
         endedOn: null,

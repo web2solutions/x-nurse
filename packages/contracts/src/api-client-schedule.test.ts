@@ -149,4 +149,42 @@ describe('api client schedule calls (XNU-81)', () => {
     expect(doses[0]!.injectionGroupId).toBe('11111111-1111-4111-8111-111111111111');
     expect(doses[1]!.injectionGroupId).toBe(doses[0]!.injectionGroupId);
   });
+
+  it('sends titration phases on edit and surfaces them on parse (001/FR-016, AC-016.1)', async () => {
+    const calls: { url: string; method: string; body: unknown }[] = [];
+    const phased = {
+      ...protocol,
+      phases: [
+        { doseMg: 0.25, endAfterDoses: 1, endOn: null },
+        { doseMg: 0.75, endAfterDoses: null, endOn: '2027-12-31' },
+      ],
+    };
+    const api = new ApiClient('http://api.test', async (url, init) => {
+      calls.push({
+        url: url.replace('http://api.test', ''),
+        method: init?.method ?? 'GET',
+        body: JSON.parse(String(init?.body ?? '{}')) as unknown,
+      });
+      return new Response(JSON.stringify(phased), { status: 200 });
+    });
+    const saved = await api.editProtocol('t', 'p1', {
+      itemId: 'i1',
+      doseMg: 0.5,
+      frequency: 'daily',
+      times: ['08:00'],
+      phases: phased.phases,
+    });
+    expect(calls).toEqual([{
+      url: '/v1/app/protocols/p1',
+      method: 'PATCH',
+      body: {
+        itemId: 'i1',
+        doseMg: 0.5,
+        frequency: 'daily',
+        times: ['08:00'],
+        phases: phased.phases,
+      },
+    }]);
+    expect(saved.phases).toEqual(phased.phases);
+  });
 });
