@@ -51,8 +51,10 @@ describe('hosted catalog public list (019)', () => {
                 count(DISTINCT name_pt)::int AS names
          FROM foods WHERE retired = false`,
       ) as [{ rows: number; names: number }[], unknown];
-      expect(listed.length).toBe(counts[0]?.rows);
-      expect(listed.length).toBeGreaterThan(counts[0]?.names ?? 0);
+      const foodCounts = counts[0];
+      expect(foodCounts).toBeDefined();
+      expect(foodCounts?.rows).toBe(listed.length);
+      expect(listed.length).toBeGreaterThan(foodCounts?.names ?? 0);
       expect(listed.length).not.toBe(448);
     } finally {
       await database.close();

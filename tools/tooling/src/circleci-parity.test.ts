@@ -12,6 +12,7 @@ type Step = {
   add_ssh_keys?: unknown;
   save_cache?: { key: string; paths: string[]; when?: string };
   restore_cache?: { keys: string[] };
+  when?: string;
 };
 type Configuration = {
   jobs: Record<string, { steps: Step[]; environment?: Record<string, string> }>;

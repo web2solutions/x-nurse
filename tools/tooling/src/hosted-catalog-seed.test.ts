@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process';
+import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import {
   chmodSync,
   mkdirSync,
@@ -64,7 +64,7 @@ exit 0
 function runSeed(
   box: ReturnType<typeof fixture>,
   extra: Record<string, string> = {},
-): ReturnType<typeof spawnSync> {
+): SpawnSyncReturns<string> {
   return spawnSync('bash', [script], {
     encoding: 'utf8',
     env: {
