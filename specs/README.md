@@ -90,6 +90,7 @@ Only `Approved` (or later) specs may be implemented.
 | 016 | Personal trainer | Done (XNU-206) | Eduardo Almeida |
 | 017 | Ketogenic foods in the catalog | Done (XNU-207) | Eduardo Almeida |
 | 018 | Account active sessions | Draft (XNU-213) | Eduardo Almeida |
+| 019 | Hosted catalog seed | In Review (XNU-214) | Eduardo Almeida |
 
 009 retains its approved baseline. The
 [molecular-explorer amendment](features/009-interface-experience/amendment-molecular-explorer.md)
