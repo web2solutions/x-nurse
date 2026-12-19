@@ -15,6 +15,9 @@ Thumbs.db
 *.pem
 .claude/settings.local.json
 
+# CircleCI hosted catalog seed state (019, decision 0031)
+.circleci-cache/
+
 # Dependencies / build
 node_modules/
 apps/api/api/*.js
