@@ -41,3 +41,22 @@ export function deletionConfirmationMessage(link: string, days: number): AuthMai
     text: `O suporte do x-nurse registrou um pedido para excluir sua conta.\n\nSe foi você quem pediu, abra este link e confirme:\n\n${link}\n\nO link vale por ${days} dias. Depois da confirmação, o suporte conclui a exclusão, que não pode ser desfeita. Se você não pediu, ignore este e-mail: nada será excluído.`,
   };
 }
+
+/** The mail of the professional accounts (021/FR-020). */
+export class ProfessionalMailMessages {
+  /** The link that sets the password of a professional account, at first or again (021/FR-020). */
+  static password(link: string): AuthMailMessage {
+    return {
+      subject: 'Defina a senha da sua conta profissional',
+      text: `Abra este link para definir a senha da sua conta profissional no x-nurse:\n\n${link}\n\nO link vale por 24 horas e só pode ser usado uma vez. Se você não pediu, ignore este e-mail.`,
+    };
+  }
+
+  /** A professional sign-up with the address of a customer account (021, section 10). */
+  static emailInUse(): AuthMailMessage {
+    return {
+      subject: 'Use outro e-mail na conta profissional',
+      text: 'Este e-mail já é de uma conta pessoal no x-nurse. A conta profissional é separada: faça o cadastro com outro e-mail.\n\nSe você não pediu, ignore este e-mail. Sua conta não mudou.',
+    };
+  }
+}

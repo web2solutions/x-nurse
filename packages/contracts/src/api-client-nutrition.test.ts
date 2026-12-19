@@ -103,6 +103,7 @@ describe('api client nutrition calls (008/T-103)', () => {
         marks: [],
         checkIns: [],
         reminders: null,
+        professionalAccess: { grants: [], reads: [] },
         targets: [],
       }],
       [204, null],

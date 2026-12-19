@@ -619,3 +619,6 @@ export type {
   TrendView,
   WeekRowView,
 } from './trainer';
+
+export * from './nutrition-grant';
+export * from './professional';

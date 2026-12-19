@@ -56,6 +56,14 @@ import {
   type FeedbackEntryView, type FeedbackInputValue, type FeedbackStateValue,
 } from './feedback';
 import {
+  grantedPeopleSchema, grantedSectionViewSchema, grantInvitationSchema, grantListSchema,
+  grantReadListSchema, professionalListingSchema, professionalListSchema, professionalMeSchema,
+  professionalPaths, type GrantedPersonView, type GrantedSectionResponse, type GrantInviteInput,
+  type GrantPeriodValue, type GrantReadView, type GrantSectionValue, type GrantView,
+  type ProfessionalDecisionInput, type ProfessionalListingView, type ProfessionalMe,
+  type ProfessionalRegistrationInput, type ProfessionalStatusValue,
+} from './professional';
+import {
   contentCategoryListSchema, contentCategorySchema, contentPaths, editorialEntrySchema,
   editorialListSchema, editorialWriteSchema, publicationListSchema, publicEntryListSchema,
   type CategoryKindValue, type ContentCategoryInput, type ContentCategoryView,
@@ -2441,6 +2449,152 @@ export default class ApiClient {
       }
       throw error;
     }
+  }
+
+  // The access a member gives to a professional (021, delivery 3).
+
+  async nutritionGrants(token: string): Promise<GrantView[]> {
+    return grantListSchema.parse(await this.#get(professionalPaths.memberGrants, token)).grants;
+  }
+
+  /** The token is answered once, for the link of the invitation (021/FR-022). */
+  async inviteProfessional(
+    token: string,
+    input: GrantInviteInput,
+  ): Promise<{ token: string; grant: GrantView }> {
+    return grantInvitationSchema.parse(
+      await this.#post(professionalPaths.memberGrants, input, ApiClient.#bearer(token)),
+    );
+  }
+
+  async confirmGrant(token: string, id: string): Promise<void> {
+    const path = catalogPath(professionalPaths.memberGrantConfirmation, { id });
+    await this.#post(path, {}, ApiClient.#bearer(token), 'PUT');
+  }
+
+  async renewGrant(token: string, id: string, periodDays: GrantPeriodValue): Promise<void> {
+    const path = catalogPath(professionalPaths.memberGrantPeriod, { id });
+    await this.#post(path, { periodDays }, ApiClient.#bearer(token), 'PUT');
+  }
+
+  async setGrantSections(
+    token: string,
+    id: string,
+    sections: readonly GrantSectionValue[],
+  ): Promise<void> {
+    const path = catalogPath(professionalPaths.memberGrantSections, { id });
+    await this.#post(path, { sections }, ApiClient.#bearer(token), 'PUT');
+  }
+
+  async endGrant(token: string, id: string): Promise<void> {
+    const path = catalogPath(professionalPaths.memberGrant, { id });
+    await this.#post(path, {}, ApiClient.#bearer(token), 'DELETE');
+  }
+
+  async grantReads(token: string): Promise<GrantReadView[]> {
+    return grantReadListSchema.parse(await this.#get(professionalPaths.memberReads, token)).reads;
+  }
+
+  // The professional account, with a session of its own.
+
+  async professionalSignUp(
+    input: ProfessionalRegistrationInput & { email: string },
+  ): Promise<void> {
+    await this.#post(professionalPaths.signUp, input);
+  }
+
+  async professionalPasswordLink(email: string): Promise<void> {
+    await this.#post(professionalPaths.passwordLink, { email });
+  }
+
+  async professionalSetPassword(token: string, password: string): Promise<void> {
+    await this.#post(professionalPaths.password, { token, password });
+  }
+
+  async professionalSignIn(input: {
+    email: string; password: string; code?: string;
+  }): Promise<AdminSignInResponse> {
+    return adminSignInResponseSchema.parse(await this.#post(professionalPaths.signIn, input));
+  }
+
+  async professionalEnroll(ticket: string, code: string): Promise<AdminSession> {
+    return adminSessionSchema.parse(await this.#post(professionalPaths.enroll, { ticket, code }));
+  }
+
+  async professionalSignOut(token: string): Promise<void> {
+    await this.#post(professionalPaths.signOut, {}, ApiClient.#bearer(token));
+  }
+
+  async professionalMe(token: string): Promise<ProfessionalMe> {
+    return professionalMeSchema.parse(await this.#get(professionalPaths.me, token));
+  }
+
+  async correctRegistration(
+    token: string,
+    input: ProfessionalRegistrationInput,
+  ): Promise<ProfessionalMe> {
+    return professionalMeSchema.parse(
+      await this.#post(professionalPaths.registration, input, ApiClient.#bearer(token), 'PUT'),
+    );
+  }
+
+  async removeProfessional(token: string, password: string): Promise<void> {
+    await this.#post(professionalPaths.removal, { password }, ApiClient.#bearer(token));
+  }
+
+  async acceptGrant(token: string, invitation: string): Promise<void> {
+    const body = { token: invitation };
+    await this.#post(professionalPaths.invitations, body, ApiClient.#bearer(token));
+  }
+
+  async grantedPeople(token: string): Promise<GrantedPersonView[]> {
+    return grantedPeopleSchema.parse(await this.#get(professionalPaths.people, token)).people;
+  }
+
+  async grantedSection(
+    token: string,
+    id: string,
+    section: GrantSectionValue,
+    from?: string,
+  ): Promise<GrantedSectionResponse> {
+    const path = catalogPath(professionalPaths.section, { id, section });
+    return grantedSectionViewSchema.parse(
+      await this.#get(from === undefined ? path : `${path}?from=${from}`, token),
+    );
+  }
+
+  // The support desk of professional accounts (021/FR-021).
+
+  async adminProfessionals(
+    token: string,
+    status: ProfessionalStatusValue | null,
+  ): Promise<ProfessionalListingView[]> {
+    const path = professionalPaths.adminProfessionals;
+    return professionalListSchema.parse(
+      await this.#get(status === null ? path : `${path}?status=${status}`, token),
+    ).professionals;
+  }
+
+  async adminDecideProfessional(
+    token: string,
+    id: string,
+    input: ProfessionalDecisionInput,
+  ): Promise<ProfessionalListingView> {
+    const path = catalogPath(professionalPaths.adminDecision, { id });
+    return professionalListingSchema.parse(
+      await this.#post(path, input, ApiClient.#bearer(token), 'PUT'),
+    );
+  }
+
+  async adminResetProfessionalFactor(
+    token: string,
+    id: string,
+    reason: string,
+  ): Promise<ProfessionalListingView> {
+    const path = catalogPath(professionalPaths.adminSecondFactor, { id });
+    return professionalListingSchema.parse(
+      await this.#post(path, { reason }, ApiClient.#bearer(token), 'DELETE'),
+    );
   }
 
   #get(path: string, token?: string): Promise<unknown> {

@@ -24,6 +24,16 @@ export type {
   TokenCodec,
 } from './ports';
 export { default as OperatorSignIn } from './operator-sign-in';
+export { default as ProfessionalAccounts } from './professional-accounts';
+export type {
+  ProfessionalDecision, ProfessionalDirectory, ProfessionalListing, ProfessionalMailer,
+  ProfessionalProfile, ProfessionalRegistration, ProfessionalResult, ProfessionalStatus,
+} from './professional-accounts';
+export { default as NutritionGrants } from './nutrition-grants';
+export type {
+  GrantedPerson, GrantedRange, GrantedReadingStore, GrantedSectionView, GrantPeriod, GrantRead,
+  GrantSection, GrantState, NutritionGrant, NutritionGrantStore,
+} from './nutrition-grants';
 export type {
   OperatorSession, OperatorSignInPorts, OperatorSignInResult,
 } from './operator-sign-in';

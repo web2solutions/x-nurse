@@ -41,6 +41,14 @@ import { NutritionDayPage } from './pages/nutrition/day';
 import { NutritionFoodsPage } from './pages/nutrition/foods';
 import { NutritionPlanPage } from './pages/nutrition/plan';
 import { NutritionEvolutionPage } from './pages/nutrition/evolution';
+import { NutritionAccessPage } from './pages/nutrition/access';
+import { ProfessionalArea, RequireProfessional } from './pages/professional/session';
+import {
+  ProfessionalInvitationPage, ProfessionalLinkPage, ProfessionalPasswordPage,
+  ProfessionalSignInPage, ProfessionalSignUpPage,
+} from './pages/professional/enter';
+import { ProfessionalHomePage } from './pages/professional/home';
+import { ProfessionalPersonPage } from './pages/professional/person';
 import { RankingPage } from './pages/ranking';
 import { WritingPage } from './pages/writing';
 import { EstimatePage } from './pages/estimate';
@@ -62,6 +70,18 @@ export function App() {
       {/* The public shares of 012/FR-040, FR-041 open without a session. */}
       <Route path="/p/protocolo/:token" element={<PublicProtocolPage />} />
       <Route path="/p/agenda/:token" element={<PublicCalendarPage />} />
+      {/* The professional account has a session of its own (021/FR-020). */}
+      <Route path="/profissional" element={<ProfessionalArea />}>
+        <Route path="entrar" element={<ProfessionalSignInPage />} />
+        <Route path="cadastro" element={<ProfessionalSignUpPage />} />
+        <Route path="esqueci-a-senha" element={<ProfessionalLinkPage />} />
+        <Route path="senha" element={<ProfessionalPasswordPage />} />
+        <Route path="convite" element={<ProfessionalInvitationPage />} />
+        <Route element={<RequireProfessional />}>
+          <Route index element={<ProfessionalHomePage />} />
+          <Route path="pessoas/:id" element={<ProfessionalPersonPage />} />
+        </Route>
+      </Route>
       <Route element={<RequireSession />}>
       <Route element={<CustomerShell />}>
         <Route path="/" element={<Navigate to="/hoje" replace />} />
@@ -107,6 +127,7 @@ export function App() {
         <Route path="/nutricao/alimentos" element={<NutritionFoodsPage />} />
         <Route path="/nutricao/evolucao" element={<NutritionEvolutionPage />} />
         <Route path="/nutricao/avaliacao" element={<NutritionAssessmentPage />} />
+        <Route path="/nutricao/acessos" element={<NutritionAccessPage />} />
         {/* The addresses before spec 014 open the matching part (014/AC-040.5). */}
         <Route path="/nutricao/meta" element={<Navigate to="/nutricao/avaliacao" replace />} />
         <Route path="/nutricao/ajustes" element={<Navigate to="/nutricao/avaliacao" replace />} />

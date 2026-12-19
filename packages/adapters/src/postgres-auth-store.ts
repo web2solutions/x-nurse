@@ -47,6 +47,15 @@ export default class PostgresAuthStore implements AuthStore {
   }
 
   async createAccount(account: NewAccount, token: EmailToken): Promise<'created' | 'taken'> {
+    // A professional account has an e-mail of its own (021, section 10).
+    const professionals = await this.#asAuth((transaction) => this.#run(
+      transaction,
+      'SELECT 1 FROM professional_accounts WHERE email = :email',
+      { email: account.email },
+    ));
+    if (professionals.length > 0) {
+      return 'taken';
+    }
     try {
       await this.#asAuth(async (transaction) => {
         const values: Record<string, unknown> = { ...account, ...PostgresAuthStore.#token(token) };

@@ -11,6 +11,8 @@ import {
   PostgresFoodStore,
   PostgresMealPhotoStore,
   PostgresMeasurementStore,
+  PostgresNutritionGrantStore,
+  RandomTokens,
   PostgresNutritionDayStore,
   PostgresNutritionSettingsStore,
   PostgresPlanStore,
@@ -20,6 +22,7 @@ import {
 } from '@x-nurse/adapters';
 import {
   FoodShelf, LoggableFoods, LogMeal, MealProposal, NutritionDay, NutritionEvolution,
+  NutritionGrants,
   NutritionMember,
   NutritionPlan, localDayIn,
   type Clock, type MealReaderPort,
@@ -65,6 +68,10 @@ export default class NutritionServices {
   readonly photoAccess: PostgresMealPhotoStore;
 
   readonly photos: MealProposal;
+
+  readonly grantStore: PostgresNutritionGrantStore;
+
+  readonly grants: NutritionGrants;
 
   readonly plan: NutritionPlan;
 
@@ -124,6 +131,10 @@ export default class NutritionServices {
       now: () => new Date(),
     });
     this.photoAccess = new PostgresMealPhotoStore(sequelize);
+    this.grantStore = new PostgresNutritionGrantStore(sequelize);
+    this.grants = new NutritionGrants({
+      store: this.grantStore, tokens: new RandomTokens(), ids: { next: () => randomUUID() },
+    });
     this.photos = new MealProposal({
       reader: deps.mealReader,
       store: this.photoAccess,
@@ -161,6 +172,7 @@ export default class NutritionServices {
     await this.shelfStore.purge(memberId);
     await this.days.purge(memberId);
     await this.photoAccess.purge(memberId);
+    await this.grantStore.purge(memberId);
     await this.assessments.purge(memberId);
     await this.checkIns.purge(memberId);
     await this.reminders.purge(memberId);

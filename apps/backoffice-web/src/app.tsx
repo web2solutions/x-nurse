@@ -16,6 +16,7 @@ import { NutritionAdminPage } from './pages/nutrition';
 import { OutOfScope } from './pages/out-of-scope';
 import { OperatorsPage } from './pages/operators';
 import { FeedbackPage } from './pages/feedback';
+import { ProfessionalsPage } from './pages/professionals';
 import { CategoriesPage } from './pages/categories';
 import { EditorialPage } from './pages/editorial';
 import { LegalPage } from './pages/legal';
@@ -39,6 +40,7 @@ const router = createBrowserRouter([
         { path: '/contas', element: <AccountsPage /> },
         { path: '/exclusoes', element: <DeletionsPage /> },
         { path: '/feedback', element: <FeedbackPage /> },
+        { path: '/profissionais', element: <ProfessionalsPage /> },
         { path: '/categorias', element: <CategoriesPage /> },
         { path: '/glossario', element: <EditorialPage key="term" kind="term" /> },
         { path: '/artigos', element: <EditorialPage key="article" kind="article" /> },

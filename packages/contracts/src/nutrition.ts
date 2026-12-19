@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { grantReadSchema, grantSchema } from './nutrition-grant';
 
 /** Nutrition contracts (008): member routes, operator routes, and the public food page. */
 
@@ -653,6 +654,10 @@ export const nutritionExportSchema = z.object({
   marks: z.array(timelineNoteSchema),
   checkIns: z.array(checkInSchema),
   reminders: remindersSchema.nullable(),
+  /** The access given to professionals and what each one read (021, section 9). */
+  professionalAccess: z.object({
+    grants: z.array(grantSchema), reads: z.array(grantReadSchema),
+  }),
   targets: z.array(recordedTargetSchema),
 });
 

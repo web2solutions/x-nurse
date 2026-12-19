@@ -1,6 +1,6 @@
 # Spec 021: Professional access, barcode, and meal photo
 
-- **Status:** Implementing
+- **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-19
 - **Last updated:** 2026-12-19
@@ -175,6 +175,8 @@ several foods takes one search for each food. The owner decided the three on 202
 - A person who is a customer and a professional has two accounts with two different e-mails.
 - A grant counts its period from the member's confirmation, in the member's time zone.
 - If the member removes the last section, the access ends.
+- A professional who lost the phone asks support, which clears the second factor with a reason. The next sign-in sets up a new one.
+- A refused professional can correct the registration, which goes back to the check.
 
 ## 11. Open questions
 
@@ -187,3 +189,4 @@ also suggests grams. 008/FR-018 and 014 §3 were amended in the same change.
 | --- | --- | --- |
 | 2026-12-19 | Created from the owner's three decisions on XNU-188 | Claude Code for Eduardo Almeida |
 | 2026-12-19 | Approved by the owner. The model also suggests grams, marked as an estimate (FR-011, FR-012, AC-011.4). | Claude Code for Eduardo Almeida |
+| 2026-12-19 | The three deliveries are implemented. Section 10 gained the lost phone and the correction of a refused registration. | Claude Code for Eduardo Almeida |

@@ -1,7 +1,7 @@
 # Plan 021: Professional access, barcode, and meal photo
 
 - **Spec:** [spec.md](spec.md)
-- **Status:** Approved for deliveries 1 and 2; delivery 3 gets its design here before its code
+- **Status:** Approved
 - **Author:** Claude Code for Eduardo Almeida
 - **Last updated:** 2026-12-19
 
@@ -41,8 +41,19 @@ name is a match, the first result of the usual search is a match marked to be ch
 with no result goes back as a search to finish. The proposal fills the basket of the logger,
 which is already a draft, so saving follows the one rule of 014/FR-002.
 
-**Delivery 3.** A third audience beside the customer and the operator, with grants enforced by
-row-level policies.
+**Delivery 3.** A third audience beside the customer and the operator.
+
+- `ProfessionalAccounts` owns the registration, the password link, the check by an operator, and
+  the end of the account. `OperatorSignIn` is reused over the professional store with a second
+  factor that is always asked, so both audiences follow one set of sign-in rules.
+- `NutritionGrants` owns what the member does: invite, confirm, change sections, renew, end, and
+  read the history. The account always comes from the member's token.
+- `PostgresGrantedReadingStore` is the only way a professional reads. Each read is one transaction
+  as the role `app_professional`: it checks the grant, writes the history row, and selects the
+  section. A failed history row fails the read. The stores of the member are not reused, because
+  they run as a role that can write.
+- The professional area is part of the customer app, outside the customer session, and keeps its
+  token in memory only. The check is one page of the backoffice.
 
 ## 3. Requirement coverage
 
@@ -56,7 +67,12 @@ row-level policies.
 | FR-011, FR-016 | Basket of the logger with estimate, check, and avoid marks | e2e |
 | FR-013, FR-015 | `meal_photo_access`, one statement checks the notice and the limit | store, route, e2e |
 | FR-014 | `BareJpeg` and the body of `HttpMealReader` | unit, e2e with the bytes the reader got |
-| FR-020 to FR-028 | Delivery 3 | designed before its code |
+| FR-020 | `professional_accounts`, `ProfessionalAccounts`, `OperatorSignIn` | unit, route, e2e |
+| FR-021 | `professionals:write` in `RoleGate`, backoffice page, audit | route, e2e |
+| FR-022, FR-023, FR-025, FR-027 | `NutritionGrants`, `nutrition_grants`, page Acesso profissional | store, route, e2e |
+| FR-024, NFR-001 | Role `app_professional` and `professional_may_read` | store with direct reads, e2e |
+| FR-026, NFR-004 | `nutrition_grant_reads` in the transaction of the read | store with the write failing, e2e |
+| FR-028 | Professional area with its own list and the notice | e2e |
 
 ## 4. Data model
 
@@ -71,6 +87,20 @@ Both are dropped by the undo.
 policy: `accepted_at`, `used_day`, and `used`. Deleting the nutrition data withdraws the notice
 and keeps only the count of the day, so a deletion does not renew the limit.
 
+`20261224100000-professional-access.cjs` creates:
+
+- `professional_accounts` and `professional_sessions`, of the role `app_auth`;
+- `nutrition_grants`, an invitation and the access it turns into, with a copy of the name and
+  registration of the professional so that the history keeps them;
+- `nutrition_grant_reads`, the history, which the professional only inserts and the member only reads;
+- the role `app_professional`, with SELECT on the columns of the five sections and one policy for
+  each table that calls `professional_may_read`;
+- `accept_nutrition_grant`, which accepts an invitation by the hash of its token.
+
+The access ends at the start of the day after the last day of the period, in the time zone of the
+member's group. A new invitation replaces the one still waiting. Confirming a new access ends an
+older one of the same professional.
+
 ## 5. Interfaces and contracts
 
 - `POST` and `PUT /v1/app/nutrition/own-foods` accept `barcode` and `moveBarcode`. An absent
@@ -84,6 +114,13 @@ and keeps only the count of the day, so a deletion does not renew the limit.
   the foods. It answers 409 `notice_required`, 429 `daily_limit`, or 503 `meal_reader_unavailable`.
 - `MEAL_READER_URL` and `MEAL_READER_KEY` turn the reader on. It receives
   `{ contentType, dataBase64 }` and answers `{ foods: [{ name, grams, confidence }] }`.
+- `/v1/app/nutrition/professionals` is the access of the member: list, invite, confirm, sections,
+  period, and end. `/v1/app/nutrition/professional-reads` is the history. The bodies are strict, so
+  a field that names another member is refused.
+- `/v1/professional/*` is the professional account: registration, password link, sign-in, second
+  factor, invitation, people, and one section of one person. No route writes nutrition.
+- `/v1/admin/professionals` lists the registrations; `decision` and `second-factor` change them.
+- What is not granted answers 404, the same as what does not exist.
 
 ## 6. Security and privacy
 
@@ -91,6 +128,10 @@ and keeps only the count of the day, so a deletion does not renew the limit.
 - The camera starts only when the member asks and stops when the dialog closes. Frames stay in
   memory. The decoder is bundled with the app, and nothing is fetched from another host.
 - The deletion of nutrition data already removes `own_foods`.
+- The registration and the password link answer the same for any address, and a professional
+  token and a customer token do not open each other's routes.
+- Tokens of invitations and links are stored as hashes and travel in the fragment of the URL.
+- The answer of a section is `no-store`. The export and the deletion include grants and history.
 
 ## 7. Risks and mitigations
 
@@ -102,6 +143,8 @@ and keeps only the count of the day, so a deletion does not renew the limit.
 | A photo carries where it was taken | Drawn again in the browser, and stripped again on the server |
 | Two photos at once pass the limit | One conditional update takes the use |
 | The label of a product changes | The day of the label is on the screen, with Editar beside it |
+| A professional loses the phone | The support desk clears the second factor, with a reason and audit |
+| An operator approves by mistake | Suspending stops every read at once |
 
 The other risks of deliveries 2 and 3 are in section 9 of the spec.
 

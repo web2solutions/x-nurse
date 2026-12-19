@@ -29,6 +29,7 @@ export function NutritionNav() {
     { href: '/nutricao/alimentos', label: 'Alimentos' },
     { href: '/nutricao/evolucao', label: 'Evolução', id: 'evolucao' },
     { href: '/nutricao/avaliacao', label: 'Avaliação', id: 'avaliacao' },
+    { href: '/nutricao/acessos', label: 'Acessos', id: 'acessos' },
   ];
   return (
     <nav aria-label="Nutrição" className="flex flex-wrap gap-2">

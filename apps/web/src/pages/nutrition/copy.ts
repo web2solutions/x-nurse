@@ -140,7 +140,7 @@ export const routineCopy = {
       name: 'Digestão', levels: ['Muito ruim', 'Ruim', 'Regular', 'Boa', 'Ótima'],
     },
   },
-  privacy: 'Guardado cifrado e só seu.',
+  privacy: 'Guardado cifrado. Só você vê, e o profissional que você autorizar.',
   reminders: 'O aviso nunca mostra alimento, quantidade nem nome. Ele usa os dispositivos registrados abaixo e o fuso do seu grupo.',
   mealRule: 'Refeição já registrada no dia não gera aviso.',
 } as const;
@@ -152,6 +152,28 @@ export const noFood = (query: string, category: string | null): string => {
     ? `O catálogo ainda não tem alimentos${place}. Cadastre o seu pelo rótulo.`
     : `Nenhum alimento encontrado para “${query}”${place}. Cadastre o seu pelo rótulo.`;
 };
+
+/** Acessos: what the member opens to a professional (021, delivery 3). */
+export const grantCopy = {
+  sections: {
+    diary: { name: 'Diário e meta', note: 'O que você comeu, com horário, e a meta de cada dia.' },
+    body: { name: 'Peso e medidas', note: 'Os últimos 180 dias.' },
+    plan: { name: 'Plano', note: 'As refeições planejadas e o que você seguiu.' },
+    record: { name: 'Como foi o dia', note: 'Fome, disposição, digestão, sono e observação.' },
+    assessment: { name: 'Ficha de avaliação', note: 'Histórico, alergias, restrições e rotina.' },
+  },
+  states: {
+    invited: 'Convite aberto',
+    accepted: 'Esperando você confirmar',
+    active: 'Em vigor',
+    expired: 'Prazo encerrado',
+    ended: 'Encerrado',
+  },
+  rule: 'O profissional só lê. Ele não muda nada e só vê as partes que você marcar.',
+  invite: 'O link vale por 7 dias e serve para um profissional. Nada fica visível antes de você conferir o registro e confirmar.',
+  check: 'Confira o nome e o registro com o seu profissional. Se não for quem você convidou, recuse.',
+  gone: 'Este acesso mudou. A lista foi atualizada.',
+} as const;
 
 /** Alimentos. */
 export const foodsCopy = {
@@ -199,7 +221,7 @@ export const assessmentCopy = {
     sedentary: 'Sedentário', moderate: 'Moderado', active: 'Ativo', athlete: 'Atleta',
   },
   sexNeeded: 'A equação da meta existe para os sexos masculino e feminino. Sem um deles, não há meta calculada.',
-  privacy: 'Guardada cifrada e só sua: não aparece para o dono do grupo nem no diário compartilhado.',
+  privacy: 'Guardada cifrada. Só você vê, e o profissional que você autorizar: não aparece para o dono do grupo nem no diário compartilhado.',
   allergens: 'O catálogo não informa alergênicos. Para ver um alerta ao registrar, marque o alimento em Evitar.',
   methods: {
     navy: { name: 'Fita métrica', note: 'Fórmula da Marinha dos EUA' },

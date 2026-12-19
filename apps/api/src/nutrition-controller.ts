@@ -48,6 +48,7 @@ import {
   type TargetView,
 } from '@x-nurse/contracts';
 import NutritionDayController from './nutrition-day-controller';
+import NutritionGrantController from './nutrition-grant-controller';
 import type NutritionServices from './nutrition-services';
 import {
   addressOf, type ApiRequest, type ApiResponse,
@@ -343,6 +344,11 @@ export default class NutritionController {
         marks: await services.evolutionStore.exportRows(memberId),
         checkIns: await services.checkIns.exportRows(memberId),
         reminders: await services.reminders.read(memberId),
+        professionalAccess: {
+          grants: (await services.grantStore.list(memberId)).map(NutritionGrantController.grant),
+          reads: (await services.grantStore.reads(memberId, null))
+            .map(NutritionGrantController.read),
+        },
         targets,
       });
     });
