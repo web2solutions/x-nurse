@@ -37,9 +37,9 @@ test('AC-016.1 titration phases drive the scheduled dose', async ({ page, reques
   const editor = page.getByRole('dialog');
   await editor.getByLabel('Dose (mg)', { exact: true }).fill('0,5');
   await editor.getByLabel('Horário', { exact: true }).fill('19:00');
-  await editor.getByLabel('Fase 1 · dose (mg)').fill('0,25');
+  await editor.getByLabel('Fase 1 · quantidade (mg)').fill('0,25');
   await editor.getByLabel('Fase 1 · após N doses').fill('1');
-  await editor.getByLabel('Fase 2 · dose (mg)').fill('0,5');
+  await editor.getByLabel('Fase 2 · quantidade (mg)').fill('0,5');
   await editor.getByLabel('Fase 2 · até (data)').fill(until);
   await page.getByRole('button', { name: 'Salvar alterações' }).click();
   await expect(page.getByRole('status')).toHaveText('Protocolo atualizado.');

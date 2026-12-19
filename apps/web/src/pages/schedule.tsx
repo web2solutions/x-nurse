@@ -464,7 +464,7 @@ export function SchedulePage({ title = 'Agenda' }: { title?: string }) {
                 Vazio mantém a dose única.
               </p>
               <div className="grid grid-cols-2 gap-3">
-                <Field label="Fase 1 · dose (mg)">
+                <Field label="Fase 1 · quantidade (mg)">
                   {(id) => (
                     <Input
                       id={id}
@@ -487,7 +487,7 @@ export function SchedulePage({ title = 'Agenda' }: { title?: string }) {
                     />
                   )}
                 </Field>
-                <Field label="Fase 2 · dose (mg)">
+                <Field label="Fase 2 · quantidade (mg)">
                   {(id) => (
                     <Input
                       id={id}
