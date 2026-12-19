@@ -5,7 +5,7 @@
 - **Created:** 2026-12-19
 - **Last updated:** 2026-12-19
 - **Related:** [approved baseline](spec.md) (001/FR-010, FR-011, FR-018, FR-019, FR-038, FR-039),
-  spec 011 (customer area, mobile rules), spec 016 audit finding 19 (XNU-209, XNU-226),
+  spec 011 (customer area, mobile rules), spec 016 audit finding 19 (XNU-209),
   decisions 0010 (assume-taken window) and 0019 (routine windows)
 
 ## 1. Problem

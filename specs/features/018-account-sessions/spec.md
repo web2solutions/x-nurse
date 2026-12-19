@@ -4,7 +4,7 @@
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-18
 - **Last updated:** 2026-12-19
-- **Related:** 001 (FR-048, AC-048.1, T-129), 002 (FR-029, FR-030, AC-030.1, T-139), decision 0006, XNU-213, XNU-225
+- **Related:** 001 (FR-048, AC-048.1, T-129), 002 (FR-029, FR-030, AC-030.1, T-139), decision 0006, XNU-213
 
 > FR-048 (001) and FR-030 (002) are approved but stop at one sentence each: the account
 > screen lists active sessions and ends one or all after re-authentication. This slice

@@ -172,7 +172,8 @@ it('019/FR-004 runs the hosted catalog seed only on main after the required chec
   expect(job.steps.some((step) => step.add_ssh_keys)).toBe(false);
   const saveStep = job.steps.find((step) => step.save_cache);
   expect(saveStep?.save_cache?.key).toContain('v1-hosted-catalog-seed-main-');
-  expect(saveStep?.when).toBe('always');
+  expect(saveStep?.save_cache?.when).toBe('always');
+  expect(saveStep?.when).toBeUndefined();
   const script = readFileSync('.circleci/hosted-catalog-seed.sh', 'utf8');
   expect(script).toContain('APP_ENV=production');
   expect(script).toContain('unset GUIDE_SEED');

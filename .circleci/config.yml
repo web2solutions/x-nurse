@@ -439,7 +439,7 @@ jobs:
           key: v1-hosted-catalog-seed-main-{{ .Revision }}
           paths:
             - .circleci-cache/hosted-catalog-seed
-        when: always
+          when: always
   sync-dev:
     executor: linux
     steps:
