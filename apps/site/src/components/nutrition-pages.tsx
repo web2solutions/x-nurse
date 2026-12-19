@@ -15,7 +15,9 @@ import {
   type FoodParams, type FoodQuery, type FoodSort,
 } from '../lib/food-list';
 import { CatalogMap } from './UI/catalog-map';
-import { nutrientNames, unitSuffix } from '../lib/daily-reference';
+import {
+  dailyReference, detailNames, nutrientNames, unitSuffix,
+} from '../lib/daily-reference';
 import { domainGuides } from '../lib/domain-guides';
 import {
   bestRank, energyShares, macroNames, proteinPer100Kcal, rankings, type FoodRank,
@@ -24,7 +26,7 @@ import {
   plateFoods, plateFull, plateProp, stalls,
 } from '../lib/food-scenes';
 import {
-  OpeningFrame, SheetFrame, SheetHero, sheetStage,
+  OpeningFrame, SheetFrame, SheetHero,
 } from './guides/guide-frame';
 import { MacroBars } from './guides/macro-facts';
 import { FoodReadingStrip, NutrientCompare } from './guides/nutrient-compare';
@@ -45,6 +47,16 @@ const labelText: Record<LabeledValue['kind'], string> = {
   confirmed: 'confirmado',
   default: 'padrão',
 };
+
+/** Charted nutrients stay on the bars. The revision list keeps what the chart does not carry. */
+function revisionFields(fields: FoodPage['fields']): FoodPage['fields'] {
+  return fields.filter((field) => {
+    if (field.gap || field.conflict || field.field === 'protein') {
+      return true;
+    }
+    return !dailyReference[field.field] && !detailNames[field.field];
+  });
+}
 
 function FieldRow({ field }: { field: FoodPage['fields'][number] }) {
   const suffix = unitSuffix(field.field);
@@ -110,46 +122,56 @@ export async function NutritionFoodPage({ id }: { id: string }) {
     line: `${rank.place}º de ${rank.of} em ${macroNames[rank.macro].toLocaleLowerCase('pt-BR')}`,
   };
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-8 lg:px-8" data-design="public-nutrition">
-      <nav aria-label="Trilha" className="mb-6 text-sm text-muted">
+    <main className="mx-auto w-full px-4 py-5 lg:px-8" data-design="public-nutrition" data-food-sheet="">
+      <nav aria-label="Trilha" className="mb-4 text-sm text-muted">
         <Link href="/alimentos" className="inline-flex items-center gap-1 hover:text-foreground">
           <ArrowLeft className="size-4" aria-hidden />Alimentos
         </Link>
       </nav>
       <SheetHero
         kind="food"
+        stretch
+        fit
         scene={macros ? (
           <SheetFrame kind="food" label="Prato com 100 g">
-            <PropStage prop={plateProp(macros, domainGuides.food.color, plateFull(macros, 20))} label={`Prato com 100 g de ${title} em 3D`} className={sheetStage} />
+            <div className="relative h-48 min-h-48 lg:h-full lg:min-h-0">
+              <PropStage
+                prop={plateProp(macros, domainGuides.food.color, plateFull(macros, 20))}
+                label={`Prato com 100 g de ${title} em 3D`}
+                className="absolute inset-0 h-full"
+              />
+            </div>
           </SheetFrame>
         ) : <div className="mx-auto w-48"><PublicLearningArt kind="nutrition" /></div>}
+        below={(
+          <FoodReadingStrip
+            fields={page.fields}
+            density={macros === null ? null : proteinPer100Kcal(macros)}
+            place={place}
+          />
+        )}
       >
         <p className="public-kicker" data-testid="guide-kicker">Guia de alimentos</p>
-        <Badge variant="outline" className="mt-4"><Apple className="size-3.5" aria-hidden /> {page.category}</Badge>
-        <h1 className="public-display mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">{title}</h1>
+        <Badge variant="outline" className="mt-3"><Apple className="size-3.5" aria-hidden /> {page.category}</Badge>
+        <h1 className="public-display mt-2 text-4xl font-semibold tracking-tight sm:text-5xl">{title}</h1>
         {page.namePt !== null && page.nameEn !== null ? (
-          <p className="mt-2 text-sm text-muted">{page.nameEn}</p>
+          <p className="mt-1 text-sm text-muted">{page.nameEn}</p>
         ) : null}
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="mt-2 flex flex-wrap gap-2">
           {page.nameGaps.map((gap) => (
             <Badge key={gap} variant="warning">nome {gap} em falta</Badge>
           ))}
         </div>
         {macros ? (
           <>
-            <p className="mt-6 leading-none">
+            <p className="mt-4 leading-none">
               <span className="public-display text-5xl text-[var(--domain)]" data-macro="calories">{decimal.format(macros.calories)}</span>
               <span className="ml-2 text-muted">kcal em 100 g</span>
             </p>
             <MacroBars macros={macros} shares={energyShares(macros)} />
           </>
         ) : null}
-        <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted">Composição descrita por 100 g. O registro não define uma porção para você.</p>
-        <FoodReadingStrip
-          fields={page.fields}
-          density={macros === null ? null : proteinPer100Kcal(macros)}
-          place={place}
-        />
+        <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted">Composição descrita por 100 g. O registro não define uma porção para você.</p>
       </SheetHero>
       <div className="mt-8 space-y-8">
         <NutrientCompare fields={page.fields} />
@@ -159,7 +181,7 @@ export async function NutritionFoodPage({ id }: { id: string }) {
             <h2 className="mt-2 text-lg">Estado de revisão</h2>
           </div>
           <p className="max-w-sm text-xs leading-relaxed text-muted">
-            Cada número traz a unidade e o estado de revisão.
+            Aqui ficam os números que as barras não desenham, com a unidade e o estado.
             A comparação com a referência diária está nas barras acima.
           </p>
         </div>
@@ -170,7 +192,9 @@ export async function NutritionFoodPage({ id }: { id: string }) {
         <Card className="public-surface">
           <CardContent className="p-0">
             <dl className="grid gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-2">
-              {page.fields.map((field) => <FieldRow key={field.field} field={field} />)}
+              {revisionFields(page.fields).map((field) => (
+                <FieldRow key={field.field} field={field} />
+              ))}
             </dl>
           </CardContent>
         </Card>
