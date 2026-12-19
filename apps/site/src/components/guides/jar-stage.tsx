@@ -7,6 +7,7 @@ import { ArrowRight } from 'lucide-react';
 import { cn } from '@x-nurse/ui';
 import { DomainStage, PropArt, type SceneSpec } from '@x-nurse/ui/scenes';
 import type { Objective } from '../../lib/objectives';
+import { guideStage } from './guide-frame';
 import { StageStep } from './stage-step';
 
 /** Choose an objective: its supplements fall into the jar, bigger by score (005/FR-028). */
@@ -49,7 +50,7 @@ export function JarStage({ objectives }: { objectives: Objective[] }) {
         onPick={setAt}
         onOpen={(index) => { const open = shown.items[index]; if (open) router.push(open.href); }}
         nameOf={(index) => shown.items[index]?.name}
-        className="h-[min(54svh,36rem)] min-h-80"
+        className={guideStage}
         poster={<PropArt prop={{ kind: 'jar', color: shown.color, pills: shown.items.length }} className="h-[80%]" />}
       />
       <div className="mx-auto max-w-2xl px-4">

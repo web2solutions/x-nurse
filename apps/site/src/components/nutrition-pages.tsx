@@ -23,7 +23,9 @@ import {
 import {
   plateFoods, plateFull, plateProp, stalls,
 } from '../lib/food-scenes';
-import { OpeningFrame, SheetFrame, SheetHero } from './guides/guide-frame';
+import {
+  OpeningFrame, SheetFrame, SheetHero, sheetStage,
+} from './guides/guide-frame';
 import { MacroBars } from './guides/macro-facts';
 import { FoodReadingStrip, NutrientCompare } from './guides/nutrient-compare';
 import { PropStage } from './guides/prop-stage';
@@ -118,20 +120,13 @@ export async function NutritionFoodPage({ id }: { id: string }) {
         kind="food"
         scene={macros ? (
           <SheetFrame kind="food" label="Prato com 100 g">
-            <PropStage prop={plateProp(macros, domainGuides.food.color, plateFull(macros, 20))} label={`Prato com 100 g de ${title} em 3D`} className="h-72 sm:h-96" />
+            <PropStage prop={plateProp(macros, domainGuides.food.color, plateFull(macros, 20))} label={`Prato com 100 g de ${title} em 3D`} className={sheetStage} />
           </SheetFrame>
         ) : <div className="mx-auto w-48"><PublicLearningArt kind="nutrition" /></div>}
-        below={(
-          <FoodReadingStrip
-            fields={page.fields}
-            density={macros === null ? null : proteinPer100Kcal(macros)}
-            place={place}
-          />
-        )}
       >
         <p className="public-kicker" data-testid="guide-kicker">Guia de alimentos</p>
         <Badge variant="outline" className="mt-4"><Apple className="size-3.5" aria-hidden /> {page.category}</Badge>
-        <h1 className="public-display mt-4 text-4xl font-semibold tracking-tight sm:text-6xl">{title}</h1>
+        <h1 className="public-display mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">{title}</h1>
         {page.namePt !== null && page.nameEn !== null ? (
           <p className="mt-2 text-sm text-muted">{page.nameEn}</p>
         ) : null}
@@ -149,7 +144,12 @@ export async function NutritionFoodPage({ id }: { id: string }) {
             <MacroBars macros={macros} shares={energyShares(macros)} />
           </>
         ) : null}
-        <p className="mt-5 max-w-xl text-sm leading-relaxed text-muted">Composição descrita por 100 g. O registro não define uma porção para você.</p>
+        <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted">Composição descrita por 100 g. O registro não define uma porção para você.</p>
+        <FoodReadingStrip
+          fields={page.fields}
+          density={macros === null ? null : proteinPer100Kcal(macros)}
+          place={place}
+        />
       </SheetHero>
       <div className="mt-8 space-y-8">
         <NutrientCompare fields={page.fields} />

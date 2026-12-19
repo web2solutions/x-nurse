@@ -188,3 +188,9 @@ Corrections inside the approved scope; no new functional requirements.
 - [x] T-043 — Stacks, foods, exercises, and programs (FR-028 to FR-030, AC-028.7 to AC-028.9).
   Verified by `e2e/training-guides.spec.ts`, `apps/site/src/lib/wave-scenes.test.ts`, and the
   contract, store, and route tests of the three public lists.
+
+## One-glance openings (2026-12-18, XNU-211)
+
+- [x] T-045 — Fit the item hero, the domain-guide first screen, and the home hero in one
+  1280×800 glance (FR-032, AC-032.1 to AC-032.5). Verified by `e2e/hero-glance.spec.ts`
+  through the real site, the real API, and real PostgreSQL.
