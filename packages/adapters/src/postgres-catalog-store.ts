@@ -39,6 +39,7 @@ type ProductRow = {
   visibility: ProductVisibility;
   reviewed_by: string | null;
   reviewed_at: Date | null;
+  scientific_name: string | null;
   guide?: unknown;
   has_guide?: boolean;
   search_index?: Record<string, unknown> | null;
@@ -110,7 +111,8 @@ const searchIndexColumn = `CASE WHEN to_jsonb(products)->'guide' IS NULL AND NOT
 const productColumns = `id, slug, name, type, category_id, lifecycle, evidence_grade, safety_grade,
   regulatory_status, half_life, vial_size, common_dose, primary_route, storage_temperature,
   needs_refrigeration, sealed_shelf_days, reconstituted_shelf_days, content_origin, imported_at,
-  updated_at, published_at, compounded, creator_group_id, visibility, reviewed_by, reviewed_at`;
+  updated_at, published_at, compounded, creator_group_id, visibility, reviewed_by, reviewed_at,
+  scientific_name`;
 
 /** Reads a text[] back: the pg driver gives an array, PGlite gives the literal. */
 const textList = (value: string[] | string): string[] => {
@@ -623,6 +625,7 @@ export default class PostgresCatalogStore implements CatalogStore {
       creatorGroupId: row.creator_group_id,
       reviewedBy: row.reviewed_by,
       reviewedAt: row.reviewed_at ? new Date(row.reviewed_at) : null,
+      scientificName: row.scientific_name,
       components,
       ...(row.has_guide === true ? { hasGuide: true } : {}),
       ...(row.guide == null ? {} : { guide: row.guide }),

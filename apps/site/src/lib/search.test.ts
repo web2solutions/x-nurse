@@ -48,6 +48,7 @@ const stack: StackSummary = {
   span: 'week',
   compounds: 1,
   memberSlugs: [],
+  controlStack: false,
 };
 
 const records = buildSearchIndex({

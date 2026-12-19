@@ -2,11 +2,13 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { ImportFoodsFromFile, type SnapshotFilePort } from '@x-nurse/application';
 import {
-  DietCatalogImport, PostgresCatalogSnapshotStore, PostgresFoodImportStore, PostgresStackStore,
+  DietCatalogImport, PostgresCatalogSnapshotStore, PostgresFoodImportStore,
+  PostgresPharmacopoeiaStore, PostgresStackStore,
 } from '@x-nurse/adapters';
 import CompoundSnapshot from './compound-snapshot.ts';
 import ModulesDemo from './modules-demo.ts';
 import PeptideCards from './peptide-cards.ts';
+import PharmacopoeiaSeed from './pharmacopoeia-seed.ts';
 import StackFile from './stack-file.ts';
 import UsageDemo from './usage-demo.ts';
 
@@ -19,6 +21,7 @@ const disk: SnapshotFilePort = { read: (path) => readFile(path, 'utf8') };
 const compoundsDefault = new URL('../data/compounds.json', import.meta.url);
 const foodsDefault = new URL('../data/foods.json', import.meta.url);
 const ketoFoodsDefault = new URL('../data/keto-foods.json', import.meta.url);
+const pharmacopoeiaDefault = new URL('../data/pharmacopoeia-items.json', import.meta.url);
 const dietsDefault = new URL('../data/diets.json', import.meta.url);
 const dietRecipesDefault = new URL('../data/diet-recipes.json', import.meta.url);
 const dietMenusDefault = new URL('../data/diet-menus.json', import.meta.url);
@@ -84,12 +87,19 @@ export default class SeedCli {
     const stacksPath = SeedCli.#extra(stacksFile, committed ? stacksDefault : null);
     let extrasPayload: unknown = [];
     let stacksPayload: unknown = [];
+    let pharmacopoeiaPayload: unknown = [];
+    const committedFoods = foodsPath === fileURLToPath(foodsDefault);
     try {
       if (extrasPath) {
         extrasPayload = JSON.parse(await readFile(extrasPath, 'utf8'));
       }
       if (stacksPath) {
         stacksPayload = JSON.parse(await readFile(stacksPath, 'utf8'));
+      }
+      if (committedFoods) {
+        pharmacopoeiaPayload = JSON.parse(
+          await readFile(fileURLToPath(pharmacopoeiaDefault), 'utf8'),
+        );
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : 'unreadable';
@@ -100,6 +110,13 @@ export default class SeedCli {
     }
     const loaded = CompoundSnapshot.load(compoundPayload);
     const extras = CompoundSnapshot.loadExtras(extrasPayload);
+    let pharmacopoeia: ReturnType<typeof PharmacopoeiaSeed.load> = [];
+    try {
+      pharmacopoeia = committedFoods ? PharmacopoeiaSeed.load(pharmacopoeiaPayload) : [];
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'unreadable';
+      return { code: 2, out: `seed: ${message}; nothing written.\n` };
+    }
     const stackRows = StackFile.load(stacksPayload);
     const sequelize = this.#open(databaseUrl);
     const ownerUrl = env.MIGRATION_DATABASE_URL;
@@ -117,9 +134,16 @@ export default class SeedCli {
       const foods = new ImportFoodsFromFile(disk, new PostgresFoodImportStore(sequelize));
       const food = await foods.run(foodsPath);
       // The committed catalog is the 233 plus the 017 batch. A fixture file stays alone.
-      const keto = foodsPath === fileURLToPath(foodsDefault)
+      const keto = committedFoods
         ? await foods.run(fileURLToPath(ketoFoodsDefault))
         : null;
+      const remedyFoods = committedFoods
+        ? await foods.run(fileURLToPath(pharmacopoeiaDefault))
+        : null;
+      if (committedFoods) {
+        await catalogStore.apply(PharmacopoeiaSeed.drafts(pharmacopoeia), new Date());
+        await new PostgresPharmacopoeiaStore(sequelize).apply(pharmacopoeia);
+      }
       const dietCatalog = foodsPath === fileURLToPath(foodsDefault)
         ? await new DietCatalogImport(sequelize).apply({
           diets: fileURLToPath(dietsDefault),
@@ -154,7 +178,7 @@ export default class SeedCli {
           rejected: stackRows.rejected.length,
         },
         foods: {
-          upserts: food.upserts + (keto?.upserts ?? 0),
+          upserts: food.upserts + (keto?.upserts ?? 0) + (remedyFoods?.upserts ?? 0),
           negativeGaps: food.report.negativeGaps.length + (keto?.report.negativeGaps.length ?? 0),
           calorieMismatches: food.report.calorieMismatches.length
             + (keto?.report.calorieMismatches.length ?? 0),

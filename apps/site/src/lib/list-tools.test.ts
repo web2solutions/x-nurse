@@ -96,6 +96,7 @@ describe('stack and program lists (005/AC-029.4, AC-029.5)', () => {
     span: 'week',
     compounds: 2,
     memberSlugs: [],
+    controlStack: false,
     ...change,
   }) satisfies StackSummary;
   const stacks = [

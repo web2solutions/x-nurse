@@ -49,6 +49,8 @@ export type StackSummary = {
   span: StackSpan | null;
   compounds: number;
   memberSlugs: string[];
+  /** True only when the operator marked the stack as a harm-control stack. */
+  controlStack: boolean;
 };
 
 export type StackWriteReport = {

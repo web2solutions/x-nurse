@@ -56,6 +56,7 @@ const product = (slug: string, pct: boolean, ancillary: boolean): Product => ({
   reviewedBy: null,
   reviewedAt: null,
   components: [],
+  scientificName: null,
 });
 
 describe('harm control', () => {

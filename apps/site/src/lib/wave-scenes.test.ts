@@ -21,6 +21,7 @@ const summary = (change: Partial<StackSummary>): StackSummary => ({
   span: 'week',
   compounds: 3,
   memberSlugs: [],
+  controlStack: false,
   ...change,
 });
 const member = (

@@ -9,7 +9,11 @@ export const metadata: Metadata = pageMeta('Controle de danos', '/controle-de-da
 
 export default async function Page() {
   const products = await catalog.publicProducts();
-  const items = harmItems(products);
+  const stacks = await catalog.publicStacks().catch(() => []);
+  const controlSlugs = new Set(
+    stacks.filter((stack) => stack.controlStack).flatMap((stack) => stack.memberSlugs),
+  );
+  const items = harmItems(products, controlSlugs);
   const detailed = await Promise.all(items.map(async (item) => (
     await catalog.publicProduct(item.slug) ?? null
   )));

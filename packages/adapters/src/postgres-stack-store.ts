@@ -70,7 +70,7 @@ export default class PostgresStackStore implements StackCatalogStore {
     return this.#read(async (transaction) => {
       const rows = await this.#query(
         transaction,
-        `SELECT s.slug, s.name, s.categories, s.risk, s.summary,
+        `SELECT s.slug, s.name, s.categories, s.risk, s.summary, s.control_stack,
            MIN(m.week_from) AS week_from, MAX(m.week_to) AS week_to,
            COUNT(m.id) AS compounds,
            array_remove(array_agg(DISTINCT m.compound_slug), NULL) AS member_slugs,
@@ -92,6 +92,7 @@ export default class PostgresStackStore implements StackCatalogStore {
         span: row.span === 'week' || row.span === 'day' ? row.span : null,
         compounds: Number(row.compounds ?? 0),
         memberSlugs: textList(row.member_slugs),
+        controlStack: row.control_stack === true,
       }));
     });
   }

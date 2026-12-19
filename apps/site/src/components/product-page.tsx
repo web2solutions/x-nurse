@@ -763,7 +763,8 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
         </div>
       )}
     >
-      <p className="public-kicker" data-testid="guide-kicker">Guia de {guideKind} · {categoryName(categories, p.categoryId)}</p><h1 className="public-display mt-3 text-4xl sm:text-5xl">{p.name}</h1>
+      <p className="public-kicker" data-testid="guide-kicker">Guia de {guideKind} · {categoryName(categories, p.categoryId)}</p>        <h1 className="public-display mt-3 text-4xl sm:text-5xl">{p.name}</h1>
+        {p.scientificName ? <p className="mt-2 text-sm italic text-muted">{p.scientificName}</p> : null}
         {p.profile.synonyms.length > 0 ? (
           <p className="mt-2 text-sm text-muted">Também chamado: {p.profile.synonyms.join(', ')}</p>
         ) : null}

@@ -15,6 +15,7 @@ const stack = (over: Partial<StackSummary>): StackSummary => ({
   span: 'week',
   compounds: 2,
   memberSlugs: [],
+  controlStack: false,
   ...over,
 });
 

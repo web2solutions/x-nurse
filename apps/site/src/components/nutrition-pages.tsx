@@ -160,6 +160,11 @@ export async function NutritionFoodPage({ id }: { id: string }) {
         {page.namePt !== null && page.nameEn !== null ? (
           <p className="mt-1 text-sm text-muted">{page.nameEn}</p>
         ) : null}
+        {bank.find((food) => food.id === id)?.scientificName ? (
+          <p className="mt-1 text-sm italic text-muted">
+            {bank.find((food) => food.id === id)?.scientificName}
+          </p>
+        ) : null}
         <div className="mt-2 flex flex-wrap gap-2">
           {page.nameGaps.map((gap) => (
             <Badge key={gap} variant="warning">nome {gap} em falta</Badge>
