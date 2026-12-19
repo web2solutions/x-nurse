@@ -149,6 +149,25 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
     await expect(sessions.renew('unknown', 'ua')).resolves.toEqual({ status: 'rejected' });
   });
 
+  it('peeks a live session without rotating it, and refuses a missing or spent credential (005/FR-033)', async () => {
+    await register();
+    await signUp.confirm(tokenFrom(mail[0]!.link));
+    const first = await sessions.signIn({ email: 'ana@example.com', password: 'correct horse battery', userAgent: 'ua' });
+    if (first.status !== 'signed_in') throw new Error('sign-in failed');
+
+    await expect(sessions.peek(first.refreshToken)).resolves.toEqual({ email: 'ana@example.com' });
+    await expect(sessions.peek('unknown')).resolves.toBeNull();
+
+    const second = await sessions.renew(first.refreshToken, 'ua');
+    expect(second.status).toBe('signed_in');
+    if (second.status !== 'signed_in') return;
+    await expect(sessions.peek(first.refreshToken)).resolves.toBeNull();
+    await expect(sessions.peek(second.refreshToken)).resolves.toEqual({ email: 'ana@example.com' });
+
+    now = new Date(now.getTime() + 7 * day);
+    await expect(sessions.peek(second.refreshToken)).resolves.toBeNull();
+  });
+
   it('ends a session after 7 idle days and on sign-out', async () => {
     await register();
     await signUp.confirm(tokenFrom(mail[0]!.link));

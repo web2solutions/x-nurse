@@ -49,6 +49,7 @@ describe('api client', () => {
       [200, {
         accessToken: 't', accessExpiresAt: '2026-12-07T10:15:00.000Z', email: 'a@b.c', csrfToken: 'csrf-1',
       }],
+      [200, { email: 'a@b.c', csrfToken: 'csrf-1' }],
       [200, {
         accessToken: 'u', accessExpiresAt: '2026-12-07T10:30:00.000Z', email: 'a@b.c', csrfToken: 'csrf-2',
       }],
@@ -65,6 +66,7 @@ describe('api client', () => {
     await client.signUp({ email: 'a@b.c', password: 'long enough password', timeZone: 'UTC' });
     await client.confirm('token');
     await expect(client.signIn({ email: 'a@b.c', password: 'p' })).resolves.toMatchObject({ accessToken: 't' });
+    await expect(client.session()).resolves.toEqual({ email: 'a@b.c', csrfToken: 'csrf-1' });
     await expect(client.renew()).resolves.toMatchObject({ accessToken: 'u' });
     await expect(client.me('t')).resolves.toEqual({ email: 'a@b.c' });
     await client.signOut();
@@ -76,6 +78,7 @@ describe('api client', () => {
       'http://api.test/v1/app/auth/sign-up',
       'http://api.test/v1/app/auth/confirm',
       'http://api.test/v1/app/auth/sign-in',
+      'http://api.test/v1/app/auth/session',
       'http://api.test/v1/app/auth/renew',
       'http://api.test/v1/app/me',
       'http://api.test/v1/app/auth/sign-out',
@@ -83,7 +86,7 @@ describe('api client', () => {
       'http://api.test/v1/app/auth/renew',
     ]);
     expect(calls.every((call) => call.init?.credentials === 'include')).toBe(true);
-    expect((calls[4]!.init?.headers as Record<string, string>).authorization).toBe('Bearer t');
+    expect((calls[5]!.init?.headers as Record<string, string>).authorization).toBe('Bearer t');
   });
 
   it('echoes the CSRF marker cookie as a header on the cookie routes (XNU-42)', async () => {
