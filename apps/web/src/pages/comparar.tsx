@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import {
-  Badge, Card, CardContent, Label, PageHeader, Select, Table, TBody, TD, TH, THead, TR,
+  Badge, Card, CardContent, Label, PageHeader, Table, TBody, TD, TH, THead, TR,
 } from '@x-nurse/ui';
 import type { Category, InventoryItem, Product } from '@x-nurse/contracts';
+import { Choice } from '../choice';
 import { api } from '../api';
 import { useSession } from '../session';
 
@@ -113,7 +114,7 @@ export function ComparePage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="compare-first">Primeiro produto</Label>
-                <Select
+                <Choice
                   id="compare-first"
                   data-testid="compare-first"
                   value={firstId}
@@ -123,11 +124,11 @@ export function ComparePage() {
                   {options.map((product) => (
                     <option key={product.id} value={product.id}>{product.name}</option>
                   ))}
-                </Select>
+                </Choice>
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="compare-second">Segundo produto</Label>
-                <Select
+                <Choice
                   id="compare-second"
                   data-testid="compare-second"
                   value={secondId}
@@ -137,7 +138,7 @@ export function ComparePage() {
                   {options.map((product) => (
                     <option key={product.id} value={product.id}>{product.name}</option>
                   ))}
-                </Select>
+                </Choice>
               </div>
             </div>
             {first !== null && second !== null && first.id === second.id ? (
