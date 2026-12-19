@@ -3,6 +3,7 @@ import {
   db, logInto, member, openLogger, openNutrition, pickFood, readDay, resetAttempts, seedFoods,
   shiftDay, signInMemberUi,
 } from './nutrition-support';
+import choose from './choice';
 
 // Spec 014, delivery 1, the logger. Real screens, real API, real Postgres.
 
@@ -155,7 +156,7 @@ test('AC-012.1 and AC-012.2 a food from a label is logged by its owner and unkno
   await page.getByTestId('nutrition-own-food-save').click();
   // A label portion is the default unit; the member switches to grams.
   await expect(page.getByLabel(`Quantidade de ${name}`)).toHaveValue('1');
-  await page.getByLabel(`Unidade de ${name}`).selectOption('g');
+  await choose(page.getByLabel(`Unidade de ${name}`), 'g');
   await expect(page.getByLabel(`Quantidade de ${name}`)).toHaveValue('30');
   await page.getByLabel(`Quantidade de ${name}`).fill('60');
   await page.getByTestId('nutrition-log').click();

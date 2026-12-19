@@ -1,9 +1,9 @@
 # Spec 016: Personal trainer
 
-- **Status:** Implementing
+- **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-18
-- **Last updated:** 2026-12-18
+- **Last updated:** 2026-12-19
 - **Related:** spec 007 (weight training, amended here), spec 014 (nutrition follow-up),
   constitution VI (no prescription)
 
@@ -75,16 +75,16 @@ The owner asked on 2026-12-18 for a complete personal trainer app, without forms
 | FR-001 | The catalog holds about 150 exercises. Each has a Portuguese and English name, a movement pattern, a primary muscle, secondary muscles, equipment, a level, steps, tips, common mistakes, alternatives, and drawing poses. The text is written for this product. | Must |
 | FR-002 | Each exercise shows an original animated figure that moves between its key poses with its equipment. With reduced motion, the poses are shown side by side and nothing moves. | Must |
 | FR-003 | Each exercise shows a body with its primary muscle and secondary muscles lit. Without WebGL, a 2D body is shown. | Must |
-| FR-004 | The catalog can be filtered by muscle (tapping the body), equipment, movement pattern, and level. There is no typed search: every filter is a tap. | Must |
-| FR-005 | A plan wizard asks, using cards only: goal (hypertrophy, strength, fat loss, beginner or health, muscular endurance, athletic conditioning, mobility and posture), days per week (2 to 6), session length (30, 45, 60, 75 min), equipment (full gym, dumbbells, home with body weight, bands), and level (beginner, intermediate, advanced). | Must |
+| FR-004 | The catalog can be filtered by muscle (tapping the body), equipment, movement pattern, and level, and by a typed search that narrows the same list. A tap filter stays available. | Must |
+| FR-005 | A plan wizard asks: goal (hypertrophy, strength, fat loss, beginner or health, muscular endurance, athletic conditioning, mobility and posture), days per week (2 to 6), session length (30, 45, 60, 75 min), equipment (full gym, dumbbells, home with body weight, bands), and level (beginner, intermediate, advanced). Each answer is a card. A short fixed list stays a tap; it is not a long native menu. | Must |
 | FR-006 | The plan generator builds a week from those answers using fixed rules per goal: the split by days, the patterns per session, sets, rep range, and rest. It uses only exercises the chosen equipment allows. The same answers always give the same plan. | Must |
 | FR-007 | Before saving, the member sees the whole week and can swap any exercise for an alternative with the same pattern and primary muscle that the equipment allows. | Must |
 | FR-008 | Saving the plan creates the member's routine, with one routine day per plan day, and records the goal, days, length, equipment, and level. A new plan replaces the active one; the old routine stays in history. | Must |
-| FR-009 | In the plan screen, sets, rep range, and rest change only with steppers, exercises are swapped from alternatives, and order changes with move controls or dragging. No exercise name is typed. | Must |
+| FR-009 | In the plan screen, sets, rep range, and rest change only with steppers, exercises are swapped from alternatives, and order changes with move controls or dragging. The member can add and remove an exercise and a day. An exercise is chosen from the catalog by search or by tap. A name outside the catalog is not saved. | Must |
 | FR-010 | Today shows the next planned day, a drawing of its first exercise, this week's days (done, planned, missed), the current streak of weeks that met the plan, and recent records. | Must |
 | FR-011 | Starting a workout from the plan opens the session linked to that routine day. Each planned set is listed with its target load, or the last load when there is no target. | Must |
 | FR-012 | A set is logged by confirming the planned values with one tap, or after changing load (by the load step) and reps (by one) with steppers. RPE is chosen on a 6 to 10 scale of buttons. Set type is chosen from chips. | Must |
-| FR-013 | An exercise not in the plan is added from a catalog picker filtered by muscle, never as free text. | Must |
+| FR-013 | An exercise not in the plan is added from a catalog picker filtered by muscle or by typed search, never as free text. The saved name is the catalog name. | Must |
 | FR-014 | Completing a workout shows records beaten, total work sets, tonnage, and the next suggested load per exercise. It writes the suggestion onto the routine as spec 007 FR-005 says. | Must |
 | FR-015 | Evolução offers 4 weeks, 12 weeks, 6 months, and 1 year. Over the period it shows: estimated 1RM and best load per exercise, work sets per muscle per week against the goal's range, tonnage per week, sessions per week against planned days, the timeline of records, body weight from the existing weight records, and mean RPE per week. | Must |
 | FR-016 | Each chart has an equivalent table. A week with no session is a gap, never zero, and is left out of averages. | Must |
@@ -106,7 +106,7 @@ The owner asked on 2026-12-18 for a complete personal trainer app, without forms
 - **AC-002.2:** Given reduced motion, when the sheet opens, then the poses are shown side by side and nothing animates.
 - **AC-003.1:** Given "Supino reto" (barbell), when its sheet opens, then the body lights the chest as primary, and the arms (triceps) and shoulders as secondary.
 - **AC-004.1:** Given the catalog, when the member taps the back on the body and chooses dumbbells, then only back exercises with dumbbells are listed.
-- **AC-005.1:** Given a member with no plan, when they tap hypertrophy, 4 days, 60 min, full gym, intermediate, then a preview shows 4 days and no text field is shown in any step.
+- **AC-005.1:** Given a member with no plan, when they tap hypertrophy, 4 days, 60 min, full gym, intermediate, then a preview shows 4 days. Each step answers with a card.
 - **AC-006.1:** Given the same answers twice, when the plan is generated, then the two plans are identical.
 - **AC-006.2:** Given home with body weight, when the plan is generated, then no exercise needs a barbell, a machine, or a cable.
 - **AC-007.1:** Given the preview, when the member swaps an exercise, then the alternatives share its pattern and primary muscle, and the chosen one replaces it.
@@ -181,6 +181,8 @@ None. The owner's answers of 2026-12-18 close them:
 
 | Date | Change | By |
 | --- | --- | --- |
+| 2026-12-19 | FR-004, FR-005, FR-009, and FR-013: the catalog and the picker accept typed search, the plan can add and remove an exercise and a day, and a saved exercise name stays a catalog name. The wizard still answers with cards. | Eduardo Almeida |
+| 2026-12-19 | Done. Pull request 245 merged to `dev` after the NFR-001 Axe and keyboard proof, the AC-004.1 body tap, green CI, and a re-review with no open must-fix finding. | Grok Build for Eduardo Almeida |
 | 2026-12-18 | Status returned to Implementing after pull request 234 merged without the NFR-001 Axe and keyboard proof and the AC-004.1 body tap. | Grok Build for Eduardo Almeida |
 | 2026-12-18 | FR-023 keeps 007/AC-010.5: the catalog check runs on the seed's programs before publishing, not on operator imports. | Eduardo Almeida |
 | 2026-12-18 | FR-020 to FR-026 and their criteria after the owner's review of the first build: plans with history and statistics, a real week, complete team programs, honest records, navigable widgets, and every control working in Treinos and Agenda. | Eduardo Almeida |

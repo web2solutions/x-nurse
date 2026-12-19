@@ -1,4 +1,4 @@
-import { migrateUp, migrationsDirectory } from '@x-nurse/adapters';
+import { migrateUp, migrationsDirectory, PostgresRoutineStore } from '@x-nurse/adapters';
 import { dryRunDatabase } from '@x-nurse/adapters/testing';
 import { describe, expect, it } from 'bun:test';
 import { TrainingWeek } from '@x-nurse/domain';
@@ -76,6 +76,49 @@ describe('trainer demo (016/FR-019)', () => {
         { replacements: { account } },
       );
       expect(stretches).toEqual([{ open: false }, { open: true }]);
+      await expect(demo.apply(db, account, 3)).resolves.toBe(false);
+    } finally {
+      await db.close();
+    }
+  }, 120_000);
+
+  it('still writes the trainer plans when an own routine is already active (007/FR-002)', async () => {
+    const db = await database();
+    try {
+      const ownId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+      await new PostgresRoutineStore(db).replacePlan({
+        id: ownId,
+        memberId: account,
+        title: 'Own routine',
+        createdAt: new Date(now),
+        origin: 'own',
+        days: [{
+          id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+          label: 'A',
+          lines: [{
+            id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+            exerciseName: 'Row',
+            setCount: 3,
+            repLow: 8,
+            repHigh: 12,
+            restSeconds: 90,
+            targetLoadKg: null,
+          }],
+        }],
+      }, new Date(now));
+      const demo = new TrainerDemo(counter, () => now);
+      await expect(demo.apply(db, account, 3)).resolves.toBe(true);
+      const [counts] = await db.query(
+        `SELECT
+           (SELECT count(*)::int FROM routines WHERE account_id = :account) AS routines,
+           (SELECT count(*)::int FROM routines WHERE account_id = :account AND origin = 'wizard')
+             AS wizard,
+           (SELECT routine_id FROM routine_activations
+              WHERE account_id = :account AND ended_at IS NULL) AS active`,
+        { replacements: { account } },
+      );
+      expect(counts).toMatchObject([{ routines: 3, wizard: 2 }]);
+      expect((counts as { active: string }[])[0]?.active).not.toBe(ownId);
       await expect(demo.apply(db, account, 3)).resolves.toBe(false);
     } finally {
       await db.close();

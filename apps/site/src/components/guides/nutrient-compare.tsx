@@ -76,11 +76,21 @@ function Track({
   );
 }
 
-function Meter({ plot, tall }: { plot: OpenPlot; tall?: boolean }) {
+function reviewOf(fields: Fields, key: string): string | null {
+  const field = fields.find((item) => item.field === key);
+  const value = field?.values.find((item) => typeof item.value === 'number');
+  if (!value) {
+    return null;
+  }
+  return kindText[value.kind] ?? value.kind;
+}
+
+function Meter({ plot, fields, tall }: { plot: OpenPlot; fields: Fields; tall?: boolean }) {
   const row = dailyReference[plot.key];
   if (!row) {
     return null;
   }
+  const review = reviewOf(fields, plot.key);
   return (
     <li data-testid={`compare-${plot.key}`}>
       <div className="flex items-baseline justify-between gap-3">
@@ -92,6 +102,7 @@ function Meter({ plot, tall }: { plot: OpenPlot; tall?: boolean }) {
           {`${figure.format(plot.amount)} ${row.unit}`}
         </p>
       </div>
+      {review === null ? null : <p className="text-xs text-muted">{review}</p>}
       <div className="mt-1">
         <p className="sr-only">
           {`${percent.format(shareOf(plot.amount, Math.max(row.male, row.female)) * 100)}%`}
@@ -130,11 +141,12 @@ function ConflictRow({ plot }: { plot: Extract<Plot, { conflict: true }> }) {
 }
 
 function CompareCard({
-  title, keys, plots,
+  title, keys, plots, fields,
 }: {
   title: string;
   keys: readonly string[];
   plots: Plot[];
+  fields: Fields;
 }) {
   const rows = keys.flatMap((key) => {
     const plot = plots.find((item) => item.key === key);
@@ -149,7 +161,7 @@ function CompareCard({
       <ul className="mt-4 space-y-5">
         {rows.map((plot) => (plot.conflict
           ? <ConflictRow key={plot.key} plot={plot} />
-          : <Meter key={plot.key} plot={plot} />))}
+          : <Meter key={plot.key} plot={plot} fields={fields} />))}
       </ul>
     </section>
   );
@@ -158,8 +170,17 @@ function CompareCard({
 function DetailCard({ fields }: { fields: Fields }) {
   const rows = Object.keys(detailNames).flatMap((key) => {
     const field = fields.find((item) => item.field === key);
-    const value = field?.values.find((item) => typeof item.value === 'number')?.value;
-    return typeof value === 'number' ? [{ key, amount: value, label: detailNames[key] ?? key }] : [];
+    const found = field?.values.find((item) => typeof item.value === 'number');
+    const value = found?.value;
+    if (typeof value !== 'number' || !found) {
+      return [];
+    }
+    return [{
+      key,
+      amount: value,
+      label: detailNames[key] ?? key,
+      review: kindText[found.kind] ?? found.kind,
+    }];
   });
   if (rows.length === 0) {
     return null;
@@ -179,6 +200,7 @@ function DetailCard({ fields }: { fields: Fields }) {
               <span className="font-medium">{row.label}</span>
               <span className="font-mono tabular-nums">{`${figure.format(row.amount)} g`}</span>
             </div>
+            <p className="text-xs text-muted">{row.review}</p>
             <div className="mt-1 h-3.5 overflow-hidden rounded-full bg-elevated" aria-hidden>
               <div
                 className="h-full rounded-full bg-info"
@@ -206,30 +228,30 @@ export function FoodReadingStrip({
   }
   const densityText = density === null ? null : `${figure.format(density)} g`;
   return (
-    <div data-testid="food-reading" className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.5fr)_16rem]">
+    <div data-testid="food-reading" className="border-t border-border/70 pt-3">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+        {top.length === 0 ? null : <p className="public-kicker">Em 100 g</p>}
+        {densityText === null && place === null ? null : (
+          <dl className="flex flex-wrap gap-x-6 gap-y-1">
+            {densityText === null ? null : (
+              <div>
+                <dt className="text-xs text-muted">Proteína em 100 kcal</dt>
+                <dd className="public-display text-xl" data-testid="sheet-density">{densityText}</dd>
+              </div>
+            )}
+            {place === null ? null : (
+              <div>
+                <dt className="text-xs text-muted">{`Em ${place.category.toLocaleLowerCase('pt-BR')}`}</dt>
+                <dd className="text-sm font-semibold" data-testid="sheet-rank">{place.line}</dd>
+              </div>
+            )}
+          </dl>
+        )}
+      </div>
       {top.length === 0 ? null : (
-        <div>
-          <p className="public-kicker">Em 100 g</p>
-          <ol className="mt-3 space-y-4">
-            {top.map((plot) => <Meter key={plot.key} plot={plot} tall />)}
-          </ol>
-        </div>
-      )}
-      {densityText === null && place === null ? null : (
-        <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
-          {densityText === null ? null : (
-            <div>
-              <dt className="text-xs text-muted">Proteína em 100 kcal</dt>
-              <dd className="public-display text-3xl" data-testid="sheet-density">{densityText}</dd>
-            </div>
-          )}
-          {place === null ? null : (
-            <div>
-              <dt className="text-xs text-muted">{`Em ${place.category.toLocaleLowerCase('pt-BR')}`}</dt>
-              <dd className="text-lg font-semibold" data-testid="sheet-rank">{place.line}</dd>
-            </div>
-          )}
-        </dl>
+        <ol className="mt-2 grid gap-4 sm:grid-cols-3">
+            {top.map((plot) => <Meter key={plot.key} plot={plot} fields={fields} />)}
+        </ol>
       )}
     </div>
   );
@@ -273,8 +295,8 @@ export function NutrientCompare({ fields }: { fields: Fields }) {
         Comparação, não prescrição.
       </p>
       <div className="grid gap-4 lg:grid-cols-2">
-        <CompareCard title="Vitaminas" keys={vitaminKeys} plots={plots} />
-        <CompareCard title="Minerais e fibra" keys={mineralKeys} plots={plots} />
+        <CompareCard title="Vitaminas" keys={vitaminKeys} plots={plots} fields={fields} />
+        <CompareCard title="Minerais e fibra" keys={mineralKeys} plots={plots} fields={fields} />
       </div>
       <DetailCard fields={fields} />
     </div>

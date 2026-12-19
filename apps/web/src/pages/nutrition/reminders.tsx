@@ -4,8 +4,10 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { mealSlots, waterIntervals, type RemindersView } from '@x-nurse/contracts';
 import {
-  Button, Card, CardContent, CardHeader, CardTitle, Field, Input, Select,
+  Button, Card, CardContent, CardHeader, CardTitle, Field,
 } from '@x-nurse/ui';
+import { Choice } from '../../choice';
+import { TimeField } from '../../fields';
 import { api } from '../../api';
 import { useToken } from '../training-hooks';
 import { genericFailure, mealNames, routineCopy } from './copy';
@@ -72,7 +74,7 @@ function RemindersForm({ saved }: { saved: RemindersView }) {
               {mealSlots.map((slot) => (
                 <Field key={slot} label={mealNames[slot]}>
                   {(id) => (
-                    <Input id={id} type="time" data-testid={`reminder-${slot}`} value={meals.times[slot] ?? ''} onChange={(event) => setMeals({ times: { ...meals.times, [slot]: event.target.value === '' ? null : event.target.value } })} />
+                    <TimeField id={id} data-testid={`reminder-${slot}`} value={meals.times[slot] ?? ''} onChange={(event) => setMeals({ times: { ...meals.times, [slot]: event.target.value === '' ? null : event.target.value } })} />
                   )}
                 </Field>
               ))}
@@ -90,18 +92,18 @@ function RemindersForm({ saved }: { saved: RemindersView }) {
         {water.enabled ? (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <Field label="Das">
-              {(id) => <Input id={id} type="time" required data-testid="reminder-water-start" value={water.start} onChange={(event) => setWater({ start: event.target.value })} />}
+              {(id) => <TimeField id={id} required data-testid="reminder-water-start" value={water.start} onChange={(event) => setWater({ start: event.target.value })} />}
             </Field>
             <Field label="Até">
-              {(id) => <Input id={id} type="time" required data-testid="reminder-water-end" value={water.end} onChange={(event) => setWater({ end: event.target.value })} />}
+              {(id) => <TimeField id={id} required data-testid="reminder-water-end" value={water.end} onChange={(event) => setWater({ end: event.target.value })} />}
             </Field>
             <Field label="A cada">
               {(id) => (
-                <Select id={id} data-testid="reminder-water-every" value={water.everyMinutes} onChange={(event) => setWater({ everyMinutes: Number(event.target.value) as typeof water.everyMinutes })}>
+                <Choice id={id} data-testid="reminder-water-every" value={water.everyMinutes} onChange={(event) => setWater({ everyMinutes: Number(event.target.value) as typeof water.everyMinutes })}>
                   {waterIntervals.map((every) => (
                     <option key={every} value={every}>{everyText(every)}</option>
                   ))}
-                </Select>
+                </Choice>
               )}
             </Field>
           </div>

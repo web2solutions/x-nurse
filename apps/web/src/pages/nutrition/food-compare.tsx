@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { X } from 'lucide-react';
 import type { FoodShelfView, ShelfFood } from '@x-nurse/contracts';
-import { Button, Select } from '@x-nurse/ui';
+import { Button } from '@x-nurse/ui';
+import { Choice } from '../../choice';
 import { formatNumber, formatNutrient } from '../../format';
 import { nutrientSheet } from '../../nutrients';
 import {
@@ -59,11 +60,11 @@ export function FoodCompare({ foods, shelf, onRemove }: {
                     <Button variant="ghost" size="icon" className="-mt-2" aria-label={`Tirar ${food.name} da comparação`} onClick={() => onRemove(food)}><X /></Button>
                   </span>
                   {basis === 'portion' && portion !== undefined ? (
-                    <Select aria-label={`Porção de ${food.name}`} value={portion.id} onChange={(event) => setChosen({ ...chosen, [keyOf(food)]: event.target.value })}>
+                    <Choice aria-label={`Porção de ${food.name}`} value={portion.id} onChange={(event) => setChosen({ ...chosen, [keyOf(food)]: event.target.value })}>
                       {portions.map(({ id, label }) => (
                         <option key={id} value={id}>{label}</option>
                       ))}
-                    </Select>
+                    </Choice>
                   ) : <span className="text-xs font-normal text-muted">{basis === 'portion' ? '100 g, sem medida' : '100 g'}</span>}
                 </th>
               ))}

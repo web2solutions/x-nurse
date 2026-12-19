@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { publishProduct, signUpCustomer } from './support';
+import choose from './choice';
 
 // XNU-175: member-owned injection sites (001/FR-022, FR-044, AC-022.1, AC-044.1; decision
 // 0019 item 18). Real screens, real API, real Postgres: the person adds a site in the customer
@@ -16,10 +17,10 @@ test('AC-044.1 adding a site in the app makes the rotation suggest it', async ({
   // An in-use item opens the cycle.
   await page.getByRole('link', { name: 'Estoque' }).first().click();
   await page.getByRole('button', { name: 'Adicionar item' }).click();
-  await page.getByLabel('Produto').selectOption({ label: product.name });
+  await choose(page.getByLabel('Produto'), { label: product.name });
   await page.getByLabel('Quantidade total (mg)').fill('10');
   await page.getByLabel('Lote').fill('L-175');
-  await page.getByLabel('Protocolo').selectOption('ad-hoc');
+  await choose(page.getByLabel('Protocolo'), 'ad-hoc');
   await page.getByRole('button', { name: 'Salvar item' }).click();
   await expect(page.getByRole('status')).toHaveText('Item adicionado ao estoque.');
 
@@ -62,7 +63,7 @@ test('AC-044.1 adding a site in the app makes the rotation suggest it', async ({
   const chooser = page.getByRole('dialog');
   await expect(chooser).toBeVisible();
   await expect(chooser.getByLabel('Local da aplicação')).toHaveValue(/.+/u);
-  await chooser.getByLabel('Local da aplicação').selectOption({ label: 'Glúteo direito' });
+  await choose(chooser.getByLabel('Local da aplicação'), { label: 'Glúteo direito' });
   await chooser.getByRole('button', { name: 'Confirmar dose' }).click();
   await expect(morning.getByText('Feita')).toBeVisible();
 
@@ -87,10 +88,10 @@ test('AC-022.1 a confirmation may ignore the suggestion without a site', async (
 
   await page.getByRole('link', { name: 'Estoque' }).first().click();
   await page.getByRole('button', { name: 'Adicionar item' }).click();
-  await page.getByLabel('Produto').selectOption({ label: product.name });
+  await choose(page.getByLabel('Produto'), { label: product.name });
   await page.getByLabel('Quantidade total (mg)').fill('10');
   await page.getByLabel('Lote').fill('L-175b');
-  await page.getByLabel('Protocolo').selectOption('ad-hoc');
+  await choose(page.getByLabel('Protocolo'), 'ad-hoc');
   await page.getByRole('button', { name: 'Salvar item' }).click();
   await expect(page.getByRole('status')).toHaveText('Item adicionado ao estoque.');
 
@@ -117,7 +118,7 @@ test('AC-022.1 a confirmation may ignore the suggestion without a site', async (
   await expect(dose.getByText('Sugerido: Abdômen esquerdo')).toBeVisible();
   await dose.getByRole('button', { name: /^Confirmar/u }).click();
   const chooser = page.getByRole('dialog');
-  await chooser.getByLabel('Local da aplicação').selectOption('');
+  await choose(chooser.getByLabel('Local da aplicação'), '');
   await chooser.getByRole('button', { name: 'Confirmar dose' }).click();
   await expect(dose.getByText('Feita')).toBeVisible();
 });

@@ -1,8 +1,9 @@
 import { type FormEvent, useState } from 'react';
 import {
-  Button, Card, CardContent, Field, PageHeader, Select, Textarea,
+  Button, Card, CardContent, Field, PageHeader, RichText,
 } from '@x-nurse/ui';
 import { ApiFailure, type FeedbackCategoryValue } from '@x-nurse/contracts';
+import { Choice } from '../choice';
 import { api } from '../api';
 import { useSession } from '../session';
 
@@ -82,7 +83,7 @@ export function FeedbackPage() {
               </div>
             </fieldset>
             <Field label="Assunto">{(id) => (
-              <Select
+              <Choice
                 id={id}
                 value={category}
                 onChange={(event) => setCategory(event.target.value as FeedbackCategoryValue)}
@@ -90,16 +91,16 @@ export function FeedbackPage() {
                 {categories.map((item) => (
                   <option key={item.value} value={item.value}>{item.label}</option>
                 ))}
-              </Select>
+              </Choice>
             )}
             </Field>
             <Field label="Mensagem" hint={`${message.length}/2000`}>{(id) => (
-              <Textarea
+              <RichText
                 id={id}
                 value={message}
                 maxLength={2000}
                 required
-                onChange={(event) => setMessage(event.target.value)}
+                onChange={setMessage}
               />
             )}
             </Field>

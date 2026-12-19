@@ -11,6 +11,15 @@ export type CopyPair = { fromDay: string; toDay: string };
 /** A plan can change from today on (014/AC-041.3). */
 export const isOpenDay = (day: string, today: string): boolean => day >= today;
 
+/** Portion adjustment needs an open day, a target, and a food that is still in the catalog. */
+export function canAdjust(day: PlanDay, today: string): boolean {
+  return isOpenDay(day.localDay, today)
+    && day.target !== null
+    && day.meals.some(({ outcome, items }) => (
+      outcome === null && items.some(({ food }) => food !== null)
+    ));
+}
+
 export const mealCount = (count: number): string => (
   `${count} ${count === 1 ? 'refeição' : 'refeições'}`
 );

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { publishProduct, signUpCustomer } from './support';
+import choose from './choice';
 
 // XNU-102 (009/FR-003, FR-008): the add-item and new-protocol forms explain a missing
 // prerequisite, point to the next step, and offer no impossible submission. Real screens, real
@@ -26,11 +27,11 @@ test('new protocol explains the missing in-use item until one exists (XNU-102)',
   // With a published product the add-item form is the real form, not the empty state.
   await page.getByRole('button', { name: 'Adicionar item' }).click();
   await expect(page.getByTestId('no-published-products')).toHaveCount(0);
-  await page.getByLabel('Produto').selectOption({ label: product.name });
+  await choose(page.getByLabel('Produto'), { label: product.name });
   await page.getByLabel('Quantidade total (mg)').fill('10');
   await page.getByLabel('Precisa reconstituir').uncheck();
   await page.getByLabel('Lote').fill('P-1');
-  await page.getByLabel('Protocolo').selectOption('ad-hoc');
+  await choose(page.getByLabel('Protocolo'), 'ad-hoc');
   await page.getByRole('button', { name: 'Salvar item' }).click();
   await expect(page.getByRole('status')).toHaveText('Item adicionado ao estoque.');
 
@@ -49,6 +50,8 @@ test('new protocol explains the missing in-use item until one exists (XNU-102)',
   await page.getByRole('link', { name: 'Agenda' }).first().click();
   await page.getByRole('button', { name: 'Novo protocolo' }).click();
   await expect(page.getByTestId('no-item-in-use')).toHaveCount(0);
-  await expect(page.getByLabel('Item em uso').locator('option', { hasText: product.name })).toHaveCount(1);
+  await page.getByLabel('Item em uso').click();
+  await expect(page.getByRole('option', { name: product.name })).toHaveCount(1);
+  await page.getByRole('heading', { name: 'Novo protocolo' }).click();
   await expect(page.getByRole('button', { name: 'Salvar protocolo' })).toBeVisible();
 });

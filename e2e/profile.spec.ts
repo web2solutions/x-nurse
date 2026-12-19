@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import { signUpCustomer } from './support';
+import choose from './choice';
 
 // T-104 (XNU-98, 001/FR-002, AC-002.1, NFR-001, NFR-005, decision 0012): a member saves their
 // own profile and reads it back; out-of-range values are refused and nothing changes; the
@@ -15,10 +16,10 @@ test('AC-002.1 NFR-005 a member saves the profile, reads it back, and out-of-ran
   await page.getByLabel('Celular').fill('+55 11 98888-7777');
   await page.getByLabel('Peso (kg)').fill('72,5');
   await page.getByLabel('Altura (cm)').fill('168');
-  await page.getByLabel('Sexo biológico').selectOption('female');
+  await choose(page.getByLabel('Sexo biológico'), 'female');
   await page.getByLabel('Data de nascimento').fill('1990-04-30');
-  await page.getByLabel('Nível de atividade').selectOption('active');
-  await page.getByLabel('Tipo de treino').selectOption('weight_training');
+  await choose(page.getByLabel('Nível de atividade'), 'active');
+  await choose(page.getByLabel('Tipo de treino'), 'weight_training');
   await page.getByLabel('Objetivos').fill('Ganhar massa magra');
   await page.getByLabel('Observações de saúde').fill('Alergia a dipirona');
   await page.getByRole('button', { name: 'Salvar perfil' }).click();
@@ -29,8 +30,8 @@ test('AC-002.1 NFR-005 a member saves the profile, reads it back, and out-of-ran
   await expect(page.getByLabel('Nome de exibição')).toHaveValue('Ana Lima');
   await expect(page.getByLabel('Peso (kg)')).toHaveValue('72,5');
   await expect(page.getByLabel('Altura (cm)')).toHaveValue('168');
-  await expect(page.getByLabel('Sexo biológico')).toHaveValue('female');
-  await expect(page.getByLabel('Data de nascimento')).toHaveValue('1990-04-30');
+  await expect(page.getByLabel('Sexo biológico')).toHaveValue('Feminino');
+  await expect(page.getByLabel('Data de nascimento')).toHaveValue('30/04/1990');
   await expect(page.getByLabel('Objetivos')).toHaveValue('Ganhar massa magra');
   await expect(page.getByLabel('Observações de saúde')).toHaveValue('Alergia a dipirona');
 
@@ -68,15 +69,15 @@ test('AC-002.1 NFR-005 a member saves the profile, reads it back, and out-of-ran
 
   // Decision 0012: nutrition reads the same sealed profile, and a change made there shows here.
   await page.goto(`${new URL(page.url()).origin}/nutricao/avaliacao`);
-  await expect(page.getByTestId('data-sex')).toHaveValue('female');
+  await expect(page.getByTestId('data-sex')).toHaveValue('Feminino');
   await expect(page.getByTestId('data-height')).toHaveValue('168');
-  await expect(page.getByTestId('settings-activity')).toHaveValue('active');
+  await expect(page.getByTestId('settings-activity')).toHaveValue('Ativo');
   const saved = page.waitForResponse((response) => response.url().includes('/v1/app/nutrition/profile')
     && response.request().method() !== 'GET');
-  await page.getByTestId('settings-activity').selectOption('athlete');
+  await choose(page.getByTestId('settings-activity'), 'athlete');
   await page.getByTestId('data-save').click();
   expect((await saved).ok()).toBe(true);
   await page.goto(`${new URL(page.url()).origin}/perfil`);
-  await expect(page.getByLabel('Nível de atividade')).toHaveValue('athlete');
+  await expect(page.getByLabel('Nível de atividade')).toHaveValue('Atleta');
   await expect(page.getByLabel('Objetivos')).toHaveValue('Ganhar massa magra');
 });

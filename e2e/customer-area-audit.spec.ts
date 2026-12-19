@@ -3,6 +3,7 @@ import {
   db, logMeal, logWeight, member, seedFood, setProfile, signInMemberUi,
 } from './nutrition-support';
 import { publishProduct } from './support';
+import choose from './choice';
 
 // 011 (FR-001 a FR-006): the customer-area audit fixes on the real screens, the real API
 // and real Postgres. AC-001.1 diary nutrients, AC-002.1 pt-BR numbers, AC-003.1 mobile
@@ -90,7 +91,9 @@ test('AC-005.1: every Estimativa placeholder and hint is in Portuguese', async (
   await page.goto('/estimativa');
 
   await expect(page.getByLabel('Frequência')).toHaveValue('');
-  await expect(page.getByLabel('Frequência').locator('option', { hasText: 'diária' })).toHaveCount(1);
+  await page.getByLabel('Frequência').click();
+  await expect(page.getByRole('option', { name: 'diária', exact: true })).toHaveCount(1);
+  await page.keyboard.press('Escape');
   await expect(page.getByText('Exemplo: 28 dias.')).toBeVisible();
   await expect(page.getByRole('button', { name: '250 mcg' })).toHaveCount(0);
   const placeholders = await page.locator('input[placeholder]').evaluateAll(
@@ -139,10 +142,10 @@ test.describe('phone viewport', () => {
     // An item without nickname and without batch: the name cell keeps a single line.
     await page.goto('/estoque');
     await page.getByRole('button', { name: 'Adicionar item' }).click();
-    await page.getByLabel('Produto').selectOption({ label: product.name });
+    await choose(page.getByLabel('Produto'), { label: product.name });
     await page.getByLabel('Quantidade total (mg)').fill('10');
     await page.getByLabel('Precisa reconstituir').uncheck();
-    await page.getByLabel('Protocolo').selectOption('ad-hoc');
+    await choose(page.getByLabel('Protocolo'), 'ad-hoc');
     await page.getByRole('button', { name: 'Salvar item' }).click();
     await expect(page.getByRole('status')).toHaveText('Item adicionado ao estoque.');
     const row = page.getByTestId('inventory-row').filter({ hasText: product.name });
@@ -187,7 +190,7 @@ test.describe('phone viewport', () => {
     await page.goto('/pedidos');
     const today = new Date().toLocaleDateString('en-CA');
     await page.getByLabel('Data do pedido').fill(today);
-    await page.getByLabel('Produto').selectOption({ label: product.name });
+    await choose(page.getByLabel('Produto'), { label: product.name });
     await page.getByLabel('Quantidade').fill('1');
     await page.getByLabel('mg por unidade').fill('5');
     await page.getByLabel('Custo (US$)').fill('10');

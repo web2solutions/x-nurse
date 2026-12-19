@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { publishProduct, signUpCustomer } from './support';
+import choose from './choice';
 
 // T-105 (XNU-81, 001/FR-003, NFR-003, decision 0010): the group's time zone starts at the
 // device's and can change; in manual mode an earlier day's dose stays pending, and in assume mode
@@ -17,16 +18,16 @@ test('AC-003.1 AC-003.2 manual keeps an earlier dose pending, assume takes it an
   await signUpCustomer(page, request);
 
   await page.getByRole('link', { name: 'Configurações' }).first().click();
-  await expect(page.getByLabel('Fuso horário')).toHaveValue('Pacific/Pago_Pago');
+  await expect(page.getByLabel('Fuso horário')).toHaveValue('Pacific/Pago Pago');
   await expect(page.getByLabel(/^Manual/u)).toBeChecked();
 
   await page.getByRole('link', { name: 'Estoque' }).first().click();
   await page.getByRole('button', { name: 'Adicionar item' }).click();
-  await page.getByLabel('Produto').selectOption({ label: product.name });
-  await page.getByLabel('Forma').selectOption('liquid');
+  await choose(page.getByLabel('Produto'), { label: product.name });
+  await choose(page.getByLabel('Forma'), 'liquid');
   await page.getByLabel('Concentração (mg/ml)').fill('2,5');
   await page.getByLabel('Volume (ml)').fill('4');
-  await page.getByLabel('Protocolo').selectOption('ad-hoc');
+  await choose(page.getByLabel('Protocolo'), 'ad-hoc');
   await page.getByRole('button', { name: 'Salvar item' }).click();
   const item = page.getByTestId('inventory-row').filter({ hasText: product.name });
   await item.getByRole('button', { name: 'Abrir' }).click();
@@ -53,7 +54,7 @@ test('AC-003.1 AC-003.2 manual keeps an earlier dose pending, assume takes it an
   // Manual mode, next local day: yesterday's dose stays pending and the stock is unchanged.
   await page.getByRole('link', { name: 'Configurações' }).first().click();
   await page.getByLabel('Nome do grupo').fill('Casa');
-  await page.getByLabel('Fuso horário').selectOption('Pacific/Kiritimati');
+  await choose(page.getByLabel('Fuso horário'), 'Pacific/Kiritimati');
   await page.getByRole('button', { name: 'Salvar configurações' }).click();
   await expect(page.getByRole('status')).toHaveText('Configurações salvas.');
   await page.getByRole('link', { name: 'Hoje' }).first().click();

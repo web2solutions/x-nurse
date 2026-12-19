@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import pg from 'pg';
 import { api, publishProduct, signUpCustomer } from './support';
+import choose from './choice';
 
 // 001/FR-038 (XNU-177): the routine windows group the doses of the day, a whole window is
 // confirmed or rejected at once, and assume mode closes a dose at the window end instead of
@@ -8,12 +9,12 @@ import { api, publishProduct, signUpCustomer } from './support';
 
 const addLiquid = async (page: Page, productName: string, batch: string) => {
   await page.getByRole('button', { name: 'Adicionar item' }).click();
-  await page.getByLabel('Produto').selectOption({ label: productName });
-  await page.getByLabel('Forma').selectOption('liquid');
+  await choose(page.getByLabel('Produto'), { label: productName });
+  await choose(page.getByLabel('Forma'), 'liquid');
   await page.getByLabel('Concentração (mg/ml)').fill('2,5');
   await page.getByLabel('Volume (ml)').fill('4');
   await page.getByLabel('Lote').fill(batch);
-  await page.getByLabel('Protocolo').selectOption('ad-hoc');
+  await choose(page.getByLabel('Protocolo'), 'ad-hoc');
   await page.getByRole('button', { name: 'Salvar item' }).click();
 };
 
@@ -128,7 +129,7 @@ test('AC-038.2 assume mode closes the dose at the window end, not at the end of 
   const zone = middayZone();
   await page.getByRole('link', { name: 'Configurações' }).first().click();
   await page.getByRole('radio', { name: /Assumir como feita/u }).check();
-  await page.getByLabel('Fuso horário').selectOption(zone);
+  await choose(page.getByLabel('Fuso horário'), zone);
   await page.getByRole('button', { name: 'Salvar configurações' }).click();
   await expect(page.getByRole('status')).toHaveText('Configurações salvas.');
 

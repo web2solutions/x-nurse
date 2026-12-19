@@ -4,8 +4,9 @@ import {
 } from 'lucide-react';
 import type { FoodMeasure, ShelfFood } from '@x-nurse/contracts';
 import {
-  Button, Field, Input, Select,
+  Button, Field, Input,
 } from '@x-nurse/ui';
+import { Choice } from '../../choice';
 import { api } from '../../api';
 import { formatNumber, formatNutrient } from '../../format';
 import { nutrientSheet } from '../../nutrients';
@@ -150,10 +151,10 @@ export function FoodSheet({
       <section aria-label="Valores" className="space-y-4">
         <Field label="Valores para">
           {(id) => (
-            <Select id={id} className="max-w-xs" data-testid="food-sheet-unit" value={unit} onChange={(event) => setUnit(event.target.value)}>
+            <Choice id={id} className="max-w-xs" data-testid="food-sheet-unit" value={unit} onChange={(event) => setUnit(event.target.value)}>
               <option value="100">100 g</option>
               {units.map((one) => <option key={one.id} value={one.id}>{one.label}</option>)}
-            </Select>
+            </Choice>
           )}
         </Field>
         <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">

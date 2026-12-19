@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { signUpCustomer } from './support';
+import choose from './choice';
 
 // 001/NFR-002 (T-027/T-127, XNU-190): account deletion succession. When the owner closes their
 // account, the group passes to the member whose account is the oldest; the last account takes
@@ -11,7 +12,7 @@ const password = 'uma frase longa e segura';
 const invite = async (page: Page, name: string) => {
   await page.getByRole('link', { name: 'Grupo e membros' }).first().click();
   await page.getByLabel('Nome', { exact: true }).fill(name);
-  await page.getByLabel('Papel').selectOption('dependent');
+  await choose(page.getByLabel('Papel'), 'dependent');
   await page.getByRole('button', { name: 'Adicionar membro' }).click();
   await expect(page.getByRole('status')).toHaveText('Membro adicionado.');
   const row = page.getByTestId('member-row').filter({ hasText: name });

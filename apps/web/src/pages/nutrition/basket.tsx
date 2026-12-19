@@ -1,5 +1,6 @@
 import { Minus, Plus, Trash2 } from 'lucide-react';
-import { Button, Input, Select } from '@x-nurse/ui';
+import { Button, Input } from '@x-nurse/ui';
+import { Choice } from '../../choice';
 import { formatNumber } from '../../format';
 import {
   gramsOf, keyOf, nutrientIn, unitsOf, type BasketItem,
@@ -58,7 +59,7 @@ export function BasketRow({
           }}
         />
         <Button variant="outline" size="icon" className="shrink-0" aria-label={`Mais ${food.name}`} onClick={() => move(step)}><Plus /></Button>
-        <Select
+        <Choice
           className="min-w-0"
           aria-label={`Unidade de ${food.name}`}
           data-testid="nutrition-unit"
@@ -76,7 +77,7 @@ export function BasketRow({
               <option key={id} value={id}>{label}</option>
             ))}
           </optgroup>
-        </Select>
+        </Choice>
       </div>
     </li>
   );

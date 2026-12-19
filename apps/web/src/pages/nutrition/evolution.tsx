@@ -7,8 +7,9 @@ import {
 } from 'lucide-react';
 import { evolutionPresets, type EvolutionView } from '@x-nurse/contracts';
 import {
-  Button, Card, Disclaimer, Input, Tabs, ToastViewport, Toasts, cn,
+  Button, Card, Disclaimer, Tabs, ToastViewport, Toasts, cn,
 } from '@x-nurse/ui';
+import { DayField } from '../../fields';
 import { formatKg, formatNumber } from '../../format';
 import { NutritionNav, nutritionNotice } from '../nutrition-hooks';
 import { dayText, shiftDay } from './amounts';
@@ -252,11 +253,11 @@ function DateRange({
     >
       <label htmlFor={`${id}-from`} className="text-xs text-muted">
         De
-        <Input id={`${id}-from`} type="date" required max={today} value={start} data-testid="range-from" onChange={(event) => setStart(event.target.value)} />
+        <DayField id={`${id}-from`} required max={today} value={start} data-testid="range-from" onChange={(event) => setStart(event.target.value)} />
       </label>
       <label htmlFor={`${id}-to`} className="text-xs text-muted">
         Até
-        <Input id={`${id}-to`} type="date" required max={today} value={end} data-testid="range-to" onChange={(event) => setEnd(event.target.value)} />
+        <DayField id={`${id}-to`} required max={today} value={end} data-testid="range-to" onChange={(event) => setEnd(event.target.value)} />
       </label>
       <Button type="submit" variant="secondary">Aplicar</Button>
       {problem === null ? null : <p role="alert" className="w-full text-sm text-danger">{problem}</p>}

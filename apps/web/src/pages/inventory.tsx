@@ -5,12 +5,14 @@ import {
   Archive, Copy, Droplets, Pencil, Plus, Syringe, Trash2,
 } from 'lucide-react';
 import {
-  Badge, Button, Card, Dialog, Field, Input, PageHeader, Progress, Select, TBody, TD,
+  Badge, Button, Card, Dialog, Field, Input, PageHeader, Progress, TBody, TD,
   TH, THead, TR, Table, Tabs,
 } from '@x-nurse/ui';
 import {
   ApiFailure, type InventoryItem, type ItemProposal, type ItemState, type Product, type Protocol,
 } from '@x-nurse/contracts';
+import { DayField } from '../fields';
+import { Choice } from '../choice';
 import { api } from '../api';
 import { useSession } from '../session';
 import { ListEmpty } from '../empty';
@@ -285,7 +287,7 @@ export function InventoryPage() {
       <>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Volume do diluente (ml)">{(id) => <Input id={id} name="volume" {...decimal} required value={volume} onChange={(event) => setVolume(event.target.value)} />}</Field>
-          <Field label="Data da reconstituição">{(id) => <Input id={id} name="day" type="date" required />}</Field>
+          <Field label="Data da reconstituição">{(id) => <DayField id={id} name="day" required />}</Field>
         </div>
         <p className="rounded-lg border border-border bg-surface p-3 text-sm">Concentração: <span className="font-mono text-primary tabular-nums">{target && Number(volume.replace(',', '.')) > 0 ? `${(target.totalMg / Number(volume.replace(',', '.'))).toLocaleString('pt-BR', { maximumFractionDigits: 3 })} mg/ml` : '—'}</span></p>
       </>
@@ -448,19 +450,19 @@ export function InventoryPage() {
             </div>
           ) : null}
           <Field label="Produto">{(id) => (
-            <Select id={id} name="product" required defaultValue={draftSlug}>
+            <Choice id={id} name="product" required defaultValue={draftSlug}>
               <option value="" disabled>Escolha</option>
               {published.map((product) => (
                 <option key={product.id} value={product.slug}>{product.name}</option>
               ))}
-            </Select>
+            </Choice>
           )}
           </Field>
           <Field label="Forma">{(id) => (
-            <Select id={id} value={liquid ? 'liquid' : 'mass'} onChange={(event) => setLiquid(event.target.value === 'liquid')}>
+            <Choice id={id} value={liquid ? 'liquid' : 'mass'} onChange={(event) => setLiquid(event.target.value === 'liquid')}>
               <option value="mass">Pó ou sólido (massa total)</option>
               <option value="liquid">Líquido (concentração × volume)</option>
-            </Select>
+            </Choice>
           )}
           </Field>
           {liquid ? (
@@ -477,13 +479,13 @@ export function InventoryPage() {
           <Field label="Apelido">{(id) => <Input id={id} name="nickname" maxLength={80} defaultValue={draft?.nickname ?? ''} />}</Field>
           <Field label="Lote">{(id) => <Input id={id} name="batch" maxLength={80} defaultValue={draft?.batch ?? ''} />}</Field>
           <Field label="Protocolo" hint="Abrir um ciclo avulso não inventa dose nem horário: os dois se preenchem na Agenda. Ligar a um protocolo aberto não cria outro ciclo.">{(id) => (
-            <Select id={id} name="protocol" required defaultValue="">
+            <Choice id={id} name="protocol" required defaultValue="">
               <option value=""> </option>
               <option value="ad-hoc">Abrir um ciclo avulso</option>
               {protocols.filter((protocol) => protocol.state !== 'completed').map((protocol) => (
                 <option key={protocol.id} value={protocol.id}>{protocol.name}</option>
               ))}
-            </Select>
+            </Choice>
           )}
           </Field>
           <div className="flex justify-end gap-2">

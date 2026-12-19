@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { NotebookPen } from 'lucide-react';
 import {
   Button, Card, CardContent, CardHeader, CardTitle, Dialog, EmptyState, Field, Input, PageHeader,
-  Textarea,
+  RichText,
 } from '@x-nurse/ui';
 import type { MemberPostView } from '@x-nurse/contracts';
 import { api } from '../api';
@@ -84,7 +84,7 @@ export function WritingPage({ area }: { area: 'looksmaxxing' | 'blog' }) {
         <CardContent>
           <form onSubmit={submit} className="space-y-4">
             <Field label="Título">{(id) => <Input id={id} name="title" required maxLength={160} />}</Field>
-            <Field label="Texto">{(id) => <Textarea id={id} name="body" required maxLength={8000} />}</Field>
+            <Field label="Texto">{(id) => <RichText id={id} name="body" required maxLength={8000} />}</Field>
             <div className="flex justify-end"><Button type="submit" disabled={write.isPending}>Publicar</Button></div>
           </form>
         </CardContent>
@@ -133,7 +133,7 @@ export function WritingPage({ area }: { area: 'looksmaxxing' | 'blog' }) {
         {editing ? (
           <form key={editing.id} onSubmit={saveEdit} className="space-y-4">
             <Field label="Título">{(id) => <Input id={id} name="title" required maxLength={160} defaultValue={editing.title} />}</Field>
-            <Field label="Texto">{(id) => <Textarea id={id} name="body" required maxLength={8000} defaultValue={editing.body} />}</Field>
+            <Field label="Texto">{(id) => <RichText id={id} name="body" required maxLength={8000} defaultValue={editing.body} />}</Field>
             <div className="flex justify-end gap-2">
               <Button type="button" variant="ghost" onClick={() => setEditing(null)}>Cancelar</Button>
               <Button type="submit" disabled={revise.isPending}>Salvar texto</Button>

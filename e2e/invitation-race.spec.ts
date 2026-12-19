@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import { signUpCustomer } from './support';
+import choose from './choice';
 
 // T-134 (XNU-96, 001/FR-004, AC-004.1, decision 0016): the FOR UPDATE/FOR SHARE pair between
 // accept_invitation and the lock_group_for_insert trigger closes the race a single-connection
@@ -22,7 +23,7 @@ test('a group insert waiting through a committing group delete fails instead of 
 
   await page.getByRole('link', { name: 'Grupo e membros' }).first().click();
   await page.getByLabel('Nome', { exact: true }).fill('Lia');
-  await page.getByLabel('Papel').selectOption('dependent');
+  await choose(page.getByLabel('Papel'), 'dependent');
   await page.getByRole('button', { name: 'Adicionar membro' }).click();
   await expect(page.getByRole('status')).toHaveText('Membro adicionado.');
   await page.getByTestId('member-row').filter({ hasText: 'Lia' })

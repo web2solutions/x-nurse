@@ -4,11 +4,13 @@ import {
 } from 'react';
 import {
   Badge, Button, Card, CardContent, CardHeader, CardTitle, Dialog, Field, Input, PageHeader,
-  Select, TBody, TD, TH, THead, TR, Table, buttonVariants,
+  TBody, TD, TH, THead, TR, Table, buttonVariants,
 } from '@x-nurse/ui';
 import {
   ApiFailure, type LabProposal, type LabResult, labFileContentTypes, type Member,
 } from '@x-nurse/contracts';
+import { DayField } from '../fields';
+import { Choice } from '../choice';
 import { api } from '../api';
 import { useSession } from '../session';
 import { ListEmpty } from '../empty';
@@ -146,7 +148,7 @@ export function ExamsPage() {
     return () => { current = false; };
   }, [load, token]);
 
-  const pickMember = (event: ChangeEvent<HTMLSelectElement>) => {
+  const pickMember = (event: { target: { value: string } }) => {
     setError(null);
     load(event.target.value).catch((problem: unknown) => setError(failure(problem)));
   };
@@ -302,12 +304,12 @@ export function ExamsPage() {
       {members.length > 0 ? (
         <Field label="Membro">
           {(id) => (
-            <Select id={id} value={memberId} onChange={pickMember}>
+            <Choice id={id} value={memberId} onChange={pickMember}>
               {memberId === '' ? <option value="" disabled>Escolha</option> : null}
               {members.map((member) => (
                 <option key={member.id} value={member.id}>{member.name}</option>
               ))}
-            </Select>
+            </Choice>
           )}
         </Field>
       ) : null}
@@ -408,11 +410,11 @@ export function ExamsPage() {
           <form onSubmit={add} className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Data de coleta">
-                {(id) => <Input id={id} name="collectedOn" type="date" required />}
+                {(id) => <DayField id={id} name="collectedOn" required />}
               </Field>
               <Field label="Origem">
                 {(id) => (
-                  <Select
+                  <Choice
                     id={id}
                     name="source"
                     value={source}
@@ -421,7 +423,7 @@ export function ExamsPage() {
                     <option value="typed">Digitado</option>
                     <option value="photo">Foto</option>
                     <option value="pdf">PDF</option>
-                  </Select>
+                  </Choice>
                 )}
               </Field>
             </div>
@@ -456,9 +458,8 @@ export function ExamsPage() {
           <form onSubmit={confirm} className="space-y-4">
             <Field label="Data de coleta">
               {(id) => (
-                <Input
+                <DayField
                   id={id}
-                  type="date"
                   required
                   value={confirmDate}
                   onChange={(event) => setConfirmDate(event.target.value)}

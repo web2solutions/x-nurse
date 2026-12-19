@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import {
   api, db, memberToken, newEmail, resetAttempts, signInMemberUi, signUpMember,
 } from './training-support';
+import choose from './choice';
 
 // 001/AC-050.2, AC-050.3 (XNU-183): an estimate with a missing input omits the row and
 // names the omission, and a completed estimate never creates an order.
@@ -24,7 +25,7 @@ test('a missing duration omits the row and names the omission (AC-050.2)', async
 
   await page.goto('/estimativa');
   await page.getByLabel('Dose').fill('500 mcg');
-  await page.getByLabel('Frequência').selectOption('diária');
+  await choose(page.getByLabel('Frequência'), 'diária');
   await page.getByLabel('Frasco').fill('10 mg');
   await page.getByLabel('Preço (USD)', { exact: true }).fill('50');
   await page.getByRole('button', { name: 'Estimar' }).click();
@@ -42,7 +43,7 @@ test('a completed estimate creates no order (AC-050.3)', async ({ page, request 
 
   await page.goto('/estimativa');
   await page.getByLabel('Dose').fill('500 mcg');
-  await page.getByLabel('Frequência').selectOption('diária');
+  await choose(page.getByLabel('Frequência'), 'diária');
   await page.getByLabel('Duração').fill('28 dias');
   await page.getByLabel('Frasco').fill('10 mg');
   await page.getByLabel('Preço (USD)', { exact: true }).fill('50');

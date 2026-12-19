@@ -119,7 +119,8 @@ export default class StartProgram {
         lines: day.lines.map((line) => this.#line(line)),
       })),
     };
-    await this.#routines.save(routine);
+    // A routine the member builds becomes the active plan, as a started program does (007/FR-002).
+    await this.#routines.replacePlan(routine, routine.createdAt);
     return { status: 'ok', value: routine };
   }
 

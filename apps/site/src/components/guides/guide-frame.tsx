@@ -90,10 +90,19 @@ export function OpeningFrame({
  * float in the height of the scene.
  */
 export function SheetHero({
-  kind, scene, wide = false, children,
+  kind, scene, wide = false, stretch = false, fit = false, below = null, children,
 }: {
   /** Null for a type without a world of its own: the hero takes the color of the brand. */
-  kind: DomainKind | null; scene: ReactNode; wide?: boolean; children: ReactNode;
+  kind: DomainKind | null;
+  scene: ReactNode;
+  wide?: boolean;
+  /** The scene grows with the name column, so a short plate does not leave the hero empty. */
+  stretch?: boolean;
+  /** The whole hero stays inside the viewport, below the site header. */
+  fit?: boolean;
+  /** Full width under the name and the scene. */
+  below?: ReactNode;
+  children: ReactNode;
 }) {
   return (
     <header
@@ -101,13 +110,27 @@ export function SheetHero({
         '--domain': kind ? domainGuides[kind].color : 'var(--color-primary)',
         background: 'radial-gradient(60% 90% at 78% 30%, color-mix(in srgb, var(--domain) 20%, transparent), transparent), linear-gradient(150deg, color-mix(in srgb, var(--domain) 9%, var(--color-card)), var(--color-surface))',
       } as CSSProperties}
-      className="public-hero overflow-clip p-5 sm:p-6"
+      className={cn(
+        'public-hero overflow-clip',
+        fit
+          ? 'p-4 sm:p-5 lg:flex lg:max-h-[calc(100dvh-12rem)] lg:flex-col'
+          : 'p-5 sm:p-6',
+      )}
       data-sheet-hero={kind ?? 'other'}
     >
-      <div className={cn('relative z-10 grid gap-5', !wide && 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-start')}>
+      <div className={cn(
+        'relative z-10 grid gap-5',
+        !wide && 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]',
+        stretch ? 'lg:items-stretch' : 'lg:items-start',
+        fit && 'lg:min-h-0 lg:flex-1',
+      )}
+      >
         <div className="min-w-0">{children}</div>
         {scene}
       </div>
+      {below === null ? null : (
+        <div className={cn('relative z-10 mt-5', fit && 'lg:mt-4 lg:shrink-0')}>{below}</div>
+      )}
     </header>
   );
 }
@@ -116,5 +139,9 @@ export function SheetHero({
 export function SheetFrame({ kind, label, children }: {
   kind: DomainKind; label: string; children: ReactNode;
 }) {
-  return <section aria-label={label} className="min-w-0" data-sheet-opening={kind}>{children}</section>;
+  return (
+    <section aria-label={label} className="h-full min-w-0" data-sheet-opening={kind}>
+      {children}
+    </section>
+  );
 }

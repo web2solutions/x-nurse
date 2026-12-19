@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { member, signInMemberUi } from './nutrition-support';
 import { api, publishProduct } from './support';
+import choose from './choice';
 
 // 001/FR-039 (AC-039.1, XNU-199): several uses of the same member at the same time form one
 // combined injection — one shot, several products, one deduction per product, one site, one
@@ -8,12 +9,12 @@ import { api, publishProduct } from './support';
 
 const addLiquid = async (page: Page, productName: string, batch: string) => {
   await page.getByRole('button', { name: 'Adicionar item' }).click();
-  await page.getByLabel('Produto').selectOption({ label: productName });
-  await page.getByLabel('Forma').selectOption('liquid');
+  await choose(page.getByLabel('Produto'), { label: productName });
+  await choose(page.getByLabel('Forma'), 'liquid');
   await page.getByLabel('Concentração (mg/ml)').fill('2,5');
   await page.getByLabel('Volume (ml)').fill('4');
   await page.getByLabel('Lote').fill(batch);
-  await page.getByLabel('Protocolo').selectOption('ad-hoc');
+  await choose(page.getByLabel('Protocolo'), 'ad-hoc');
   await page.getByRole('button', { name: 'Salvar item' }).click();
 };
 

@@ -1,6 +1,4 @@
-import {
-  CopyPlus, Pencil, Plus, SlidersHorizontal,
-} from 'lucide-react';
+import { Pencil, Plus } from 'lucide-react';
 import { Link } from 'react-router';
 import { mealSlots, type MealSlot } from '@x-nurse/contracts';
 import { Button, Card, cn } from '@x-nurse/ui';
@@ -98,36 +96,19 @@ function Meal({
 
 /** The chosen day of the plan, with everything that can be done to it. */
 export function PlanDayPanel({
-  day, today, onEdit, onCopy, onAdjust,
+  day, today, onEdit,
 }: {
   day: PlanDay;
   today: string;
   onEdit: (slot: MealSlot) => void;
-  onCopy: () => void;
-  onAdjust: () => void;
 }) {
   const open = isOpenDay(day.localDay, today);
-  const adjustable = open && day.target !== null && day.meals.some(({ outcome, items }) => (
-    outcome === null && items.some(({ food }) => food !== null)
-  ));
   return (
     <Card className="space-y-5 p-4 sm:p-5" data-testid="plan-day" data-day={day.localDay}>
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="mr-auto text-lg font-semibold first-letter:uppercase">
           {dayText(day.localDay, { weekday: 'long', day: 'numeric', month: 'long' })}
         </h2>
-        {day.meals.length === 0 ? null : (
-          <Button variant="outline" size="sm" data-testid="plan-copy" onClick={onCopy}>
-            <CopyPlus />
-            Copiar para…
-          </Button>
-        )}
-        {adjustable ? (
-          <Button variant="outline" size="sm" data-testid="plan-adjust" onClick={onAdjust}>
-            <SlidersHorizontal />
-            Ajustar porções
-          </Button>
-        ) : null}
       </div>
       <Against planned={day.planned} target={day.target} testId="plan-against" />
       {day.target === null && open ? (

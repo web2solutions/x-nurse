@@ -127,5 +127,7 @@
 
 /* Unlayered so it wins over nowrap utilities. Flex items otherwise grow to a long word. */
 .public-site :is(header, footer, #conteudo, main) { min-width: 0; max-width: 100%; }
+/* The food sheet keeps a reading width. The rule above otherwise cancels max-w-5xl. */
+.public-site #conteudo main[data-food-sheet] { max-width: 72rem; }
 .public-site :is(a, button) { max-width: 100%; white-space: normal; }
 .public-site :where(input, select, textarea) { min-width: 0; max-width: 100%; }

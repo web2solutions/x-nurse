@@ -3,6 +3,7 @@ import {
   api, bearer, db, logWeight, member, openNutrition, patchSettings, resetAttempts,
   setProfile, signInMemberUi,
 } from './nutrition-support';
+import choose from './choice';
 
 // 008/T-111: the daily target, the factor, the goal presets, and the notice labels.
 // Real screens, real API, real Postgres.
@@ -136,7 +137,7 @@ test('AC-006.2 an edited factor stays when the profile activity changes', async 
   await signInMemberUi(page, a.email);
   await openNutrition(page);
   await page.getByTestId('nutrition-nav-avaliacao').click();
-  await page.getByTestId('settings-activity').selectOption('active');
+  await choose(page.getByTestId('settings-activity'), 'active');
   await page.getByTestId('data-save').click();
   await expect(page.getByText('Dados salvos')).toBeVisible();
   await expect(page.getByTestId('settings-factor')).toHaveValue('1.6');
@@ -228,24 +229,24 @@ test('NFR-002 the member data translates the stored sex value', async ({ page, r
   await signInMemberUi(page, a.email);
   await openNutrition(page);
 
-  const sexSummary = page.getByTestId('data-sex').locator('option:checked');
+  const sexSummary = page.getByTestId('data-sex');
   await page.getByTestId('nutrition-nav-avaliacao').click();
-  await expect(sexSummary).toHaveText('Masculino');
+  await expect(sexSummary).toHaveValue('Masculino');
 
   await setProfile(request, a.token, { biologicalSex: 'female' });
   await page.reload();
   await page.getByTestId('nutrition-nav-avaliacao').click();
-  await expect(sexSummary).toHaveText('Feminino');
+  await expect(sexSummary).toHaveValue('Feminino');
 
   await setProfile(request, a.token, { biologicalSex: 'other' });
   await page.reload();
   await page.getByTestId('nutrition-nav-avaliacao').click();
-  await expect(sexSummary).toHaveText('Outro');
+  await expect(sexSummary).toHaveValue('Outro');
 
   await setProfile(request, a.token, { biologicalSex: null });
   await page.reload();
   await page.getByTestId('nutrition-nav-avaliacao').click();
-  await expect(sexSummary).toHaveText('Não informado');
+  await expect(sexSummary).toHaveValue('Não informado');
 
   const stored = await request.get(`${api}/v1/app/nutrition/profile`, { headers: bearer(a.token) });
   const body = await stored.json() as { biologicalSex: string | null };

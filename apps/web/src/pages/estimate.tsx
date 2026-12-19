@@ -1,7 +1,8 @@
 import { type FormEvent, useState } from 'react';
 import {
-  Button, Card, CardContent, CardHeader, CardTitle, Field, Input, PageHeader, Select,
+  Button, Card, CardContent, CardHeader, CardTitle, Field, Input, PageHeader,
 } from '@x-nurse/ui';
+import { Choice } from '../choice';
 import { api } from '../api';
 import { MeasureBars } from '../measure-bars';
 import { useSession } from '../session';
@@ -115,7 +116,7 @@ export function EstimatePage() {
             </Field>
             <Field label="Frequência">
               {(id) => (
-                <Select
+                <Choice
                   id={id}
                   name="frequency"
                   required
@@ -126,7 +127,7 @@ export function EstimatePage() {
                   {frequencies.map((phrase) => (
                     <option key={phrase} value={phrase}>{phrase}</option>
                   ))}
-                </Select>
+                </Choice>
               )}
             </Field>
             <Field label="Duração" hint="Número e unidade: dias, semanas ou meses. Exemplo: 28 dias. Uma faixa usa hífen, como 4-8 semanas. Mês conta 30 dias.">
