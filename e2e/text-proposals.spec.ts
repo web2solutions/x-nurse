@@ -3,6 +3,7 @@ import {
 } from '@playwright/test';
 import { publishProduct, signUpCustomer } from './support';
 import { origins } from './origins';
+import choose from './choice';
 
 // 001/FR-026, AC-026.1, NFR-004 (XNU-192): free text becomes a proposal and nothing is saved
 // until the person confirms; the confirmation applies the chosen dose, unit, frequency, days,
@@ -37,12 +38,12 @@ const protocolsOf = async (request: APIRequestContext, token: string) => {
 
 const addLiquid = async (page: Page, productName: string, batch: string) => {
   await page.getByRole('button', { name: 'Adicionar item' }).click();
-  await page.getByLabel('Produto').selectOption({ label: productName });
-  await page.getByLabel('Forma').selectOption('liquid');
+  await choose(page.getByLabel('Produto'), { label: productName });
+  await choose(page.getByLabel('Forma'), 'liquid');
   await page.getByLabel('Concentração (mg/ml)').fill('2,5');
   await page.getByLabel('Volume (ml)').fill('4');
   await page.getByLabel('Lote').fill(batch);
-  await page.getByLabel('Protocolo').selectOption('ad-hoc');
+  await choose(page.getByLabel('Protocolo'), 'ad-hoc');
   await page.getByRole('button', { name: 'Salvar item' }).click();
 };
 
@@ -76,14 +77,14 @@ test('AC-026.1 NFR-004 a confirmed proposal applies dose, unit, frequency, time,
   // The proposal arrives parsed and unsaved (NFR-004): the group's protocol is untouched.
   await expect(page.getByLabel('Dose')).toHaveValue('500');
   await expect(page.getByLabel('Unidade')).toHaveValue('mcg');
-  await expect(page.getByLabel('Frequência')).toHaveValue('daily');
+  await expect(page.getByLabel('Frequência')).toHaveValue('Diária');
   await expect(page.getByLabel('Horário')).toHaveValue('08:00');
   const untouched = await protocolsOf(request, token);
   expect(untouched.map((row) => row.id)).toEqual(before.map((row) => row.id));
   expect(untouched[0]!.doseMg).toBeNull();
 
-  await page.getByLabel('Item em uso').selectOption({ label: `${product.name} · Lote L-1` });
-  await page.getByLabel('Motivo da confirmação').selectOption('titration_up');
+  await choose(page.getByLabel('Item em uso'), { label: `${product.name} · Lote L-1` });
+  await choose(page.getByLabel('Motivo da confirmação'), 'titration_up');
   await page.getByRole('button', { name: 'Confirmar proposta' }).click();
 
   // The confirmation saves the chosen fields: 500 mcg converts to the 0.5 mg the stock counts.
@@ -129,8 +130,8 @@ test('AC-026.1 ambiguous free text lists the ambiguity and saves only after the 
   // The person resolves the ambiguity and confirms; the write happens now, with the reason.
   await page.getByLabel('Dose').fill('0,5');
   await page.getByLabel('Horário').fill('08:00');
-  await page.getByLabel('Item em uso').selectOption({ label: `${product.name} · Lote L-1` });
-  await page.getByLabel('Motivo da confirmação').selectOption('manual');
+  await choose(page.getByLabel('Item em uso'), { label: `${product.name} · Lote L-1` });
+  await choose(page.getByLabel('Motivo da confirmação'), 'manual');
   await page.getByRole('button', { name: 'Confirmar proposta' }).click();
   await expect(page).toHaveURL(/\/protocolos$/u);
   const saved = await protocolsOf(request, token);

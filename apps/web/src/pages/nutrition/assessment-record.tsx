@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { Lock, Plus } from 'lucide-react';
 import type { AssessmentInput, AssessmentView } from '@x-nurse/contracts';
-import { Button, Field, Textarea } from '@x-nurse/ui';
+import { Button, Field, RichText } from '@x-nurse/ui';
 import { api } from '../../api';
 import { formatDay } from '../../format';
 import { withSuggestion } from './assessment-data';
@@ -44,12 +44,12 @@ function RecordForm({ stored, run, busy }: { stored: AssessmentView } & Writer) 
               <div key={topic} className={topic === 'reason' ? 'space-y-2 lg:col-span-2' : 'space-y-2'}>
                 <Field label={label} hint={hint}>
                   {(id) => (
-                    <Textarea
+                    <RichText
                       id={id}
                       maxLength={2000}
                       data-testid={`assessment-${topic}`}
-                      value={valueOf(topic)}
-                      onChange={(event) => setDraft({ ...draft, [topic]: event.target.value })}
+                      value={valueOf(topic) ?? ''}
+                      onChange={(next) => setDraft({ ...draft, [topic]: next })}
                     />
                   )}
                 </Field>

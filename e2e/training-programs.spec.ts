@@ -244,7 +244,7 @@ test('AC-002.3 a routine built without a program is saved with the chosen days',
   await second.getByTestId('line-1-0-sets-up').click();
   await second.getByTestId('line-1-0-sets-up').click();
   await page.getByTestId('save-routine').click();
-  await expect(page).toHaveURL(/\/treinos\/planos$/u);
+  await expect(page).toHaveURL(/\/treinos\/plano$/u);
 
   const token = await memberToken(request, email);
   const routines = await request.get(`${api}/v1/app/training/routines`, { headers: bearer(token) });

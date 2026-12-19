@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import type { MealSlot, NutritionDayView, ShelfFood } from '@x-nurse/contracts';
 import { mealSlots } from '@x-nurse/contracts';
 import {
-  Button, Dialog, Field, Input, Select, cn,
+  Button, Dialog, Field, cn,
 } from '@x-nurse/ui';
+import { TimeField } from '../../fields';
+import { Choice } from '../../choice';
 import { api } from '../../api';
 import { formatNumber } from '../../format';
 import {
@@ -176,14 +178,14 @@ export function Logger({
         <div className="grid grid-cols-[1fr_8rem] gap-3 lg:max-w-md">
           <Field label="Refeição">
             {(id) => (
-              <Select id={id} data-testid="nutrition-slot" disabled={replacing} value={slot} onChange={(event) => setSlot(event.target.value as MealSlot)}>
+              <Choice id={id} data-testid="nutrition-slot" disabled={replacing} value={slot} onChange={(event) => setSlot(event.target.value as MealSlot)}>
                 {mealSlots.map((one) => <option key={one} value={one}>{mealNames[one]}</option>)}
-              </Select>
+              </Choice>
             )}
           </Field>
           <Field label="Horário">
             {(id) => (
-              <Input id={id} type="time" data-testid="nutrition-time" value={eatenAt} onChange={(event) => setEatenAt(event.target.value)} />
+              <TimeField id={id} data-testid="nutrition-time" value={eatenAt} onChange={(event) => setEatenAt(event.target.value)} />
             )}
           </Field>
         </div>

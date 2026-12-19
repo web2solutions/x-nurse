@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { signUpCustomer } from './support';
+import choose from './choice';
 
 // 012 (FR-010, FR-011): the Progresso screen saves one weight per day, draws the chart, and
 // attaches photos that compare side by side. Real screens, real API, real Postgres.
@@ -39,7 +40,7 @@ test('AC-010.1 AC-011.1 weights, photos, and the side-by-side compare', async ({
   const attach = async (angle: 'front' | 'side') => {
     await record.getByRole('button', { name: 'Anexar foto' }).click();
     const dialog = page.getByRole('dialog');
-    await dialog.getByLabel('Ângulo').selectOption(angle);
+    await choose(dialog.getByLabel('Ângulo'), angle);
     await dialog.getByLabel('Arquivo (JPEG, PNG ou WebP, até 5 MB)').setInputFiles({
       name: `evolucao-${angle}.png`, mimeType: 'image/png', buffer: png,
     });

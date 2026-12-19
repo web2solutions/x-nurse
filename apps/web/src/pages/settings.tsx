@@ -6,9 +6,11 @@ import {
   Plus, Trash2,
 } from 'lucide-react';
 import {
-  Button, Card, CardContent, CardHeader, CardTitle, Dialog, Field, Input, PageHeader, Select,
+  Button, Card, CardContent, CardHeader, CardTitle, Dialog, Field, Input, PageHeader,
 } from '@x-nurse/ui';
 import { ApiFailure, type GroupSettings, type RoutineWindow } from '@x-nurse/contracts';
+import { TimeField } from '../fields';
+import { Choice } from '../choice';
 import { api } from '../api';
 import { useSession } from '../session';
 
@@ -147,9 +149,9 @@ export function SettingsPage() {
             <form onSubmit={save} className="space-y-5">
               <Field label="Nome do grupo">{(id) => <Input id={id} name="name" maxLength={80} defaultValue={saved.name} />}</Field>
               <Field label="Fuso horário" hint="O dia da agenda e as validades seguem este fuso.">{(id) => (
-                <Select id={id} name="timeZone" defaultValue={saved.timeZone} required>
+                <Choice id={id} name="timeZone" defaultValue={saved.timeZone} required>
                   {zones.map((zone) => <option key={zone} value={zone}>{zone.replaceAll('_', ' ')}</option>)}
-                </Select>
+                </Choice>
               )}
               </Field>
               <fieldset className="space-y-3">
@@ -189,9 +191,9 @@ export function SettingsPage() {
               {windowRows.map((row, index) => (
                 <li key={row.key} data-testid="window-row" className="flex flex-wrap items-center gap-2">
                   <Input aria-label={`Nome da janela ${index + 1}`} className="w-36" maxLength={40} value={row.name} onChange={(event) => changeRow(index, 'name', event.currentTarget.value)} />
-                  <Input aria-label={`Início da janela ${index + 1}`} className="w-24 font-mono" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" value={row.startsAt} onChange={(event) => changeRow(index, 'startsAt', event.currentTarget.value)} />
+                  <TimeField aria-label={`Início da janela ${index + 1}`} className="w-28" value={row.startsAt} onChange={(event) => changeRow(index, 'startsAt', event.target.value)} />
                   <span className="text-sm text-subtle">até</span>
-                  <Input aria-label={`Fim da janela ${index + 1}`} className="w-24 font-mono" pattern="(([01][0-9]|2[0-3]):[0-5][0-9]|24:00)" value={row.endsAt} onChange={(event) => changeRow(index, 'endsAt', event.currentTarget.value)} />
+                  <TimeField aria-label={`Fim da janela ${index + 1}`} className="w-28" allowMidnight value={row.endsAt} onChange={(event) => changeRow(index, 'endsAt', event.target.value)} />
                   <Button
                     type="button"
                     size="sm"

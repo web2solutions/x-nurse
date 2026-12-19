@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { publishProduct, signUpCustomer } from './support';
+import choose from './choice';
 
 // 012 (FR-001..FR-004): the Protocolos screen shows every protocol of the group with its
 // adherence, saves the detail, and records a dose adjustment. Real screens, real API, real
@@ -14,12 +15,12 @@ test('AC-001.1 AC-003.1 AC-004.1 protocol detail, adherence, and a dose adjustme
 
   await page.getByRole('link', { name: 'Estoque' }).first().click();
   await page.getByRole('button', { name: 'Adicionar item' }).click();
-  await page.getByLabel('Produto').selectOption({ label: product.name });
-  await page.getByLabel('Forma').selectOption('liquid');
+  await choose(page.getByLabel('Produto'), { label: product.name });
+  await choose(page.getByLabel('Forma'), 'liquid');
   await page.getByLabel('Concentração (mg/ml)').fill('2,5');
   await page.getByLabel('Volume (ml)').fill('4');
   await page.getByLabel('Lote').fill('L-1');
-  await page.getByLabel('Protocolo').selectOption('ad-hoc');
+  await choose(page.getByLabel('Protocolo'), 'ad-hoc');
   await page.getByRole('button', { name: 'Salvar item' }).click();
   await expect(page.getByRole('status')).toHaveText('Item adicionado ao estoque.');
   const item = page.getByTestId('inventory-row').filter({ hasText: product.name });
@@ -45,7 +46,7 @@ test('AC-001.1 AC-003.1 AC-004.1 protocol detail, adherence, and a dose adjustme
   // A dose change asks for the reason and lands on the adjustment list (AC-004.1).
   await dialog.getByRole('button', { name: 'Editar dose' }).click();
   await dialog.getByLabel('Nova dose (mg)').fill('1');
-  await dialog.getByLabel('Motivo').selectOption('titration_up');
+  await choose(dialog.getByLabel('Motivo'), 'titration_up');
   const doseTime = dialog.getByLabel('Horário da dose');
   if (await doseTime.count()) {
     await doseTime.fill('09:00');

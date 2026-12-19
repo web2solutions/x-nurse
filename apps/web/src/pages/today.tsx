@@ -7,11 +7,12 @@ import {
 } from 'lucide-react';
 import {
   Badge, Button, Card, CardContent, CardHeader, CardTitle, Dialog, Field, Input, PageHeader,
-  Progress, Select, StatCard, buttonVariants, cn,
+  Progress, StatCard, buttonVariants, cn,
 } from '@x-nurse/ui';
 import {
   ApiFailure, type Dose, type InjectionSite, type InventoryItem, type RoutineWindow,
 } from '@x-nurse/contracts';
+import { Choice } from '../choice';
 import { api } from '../api';
 import { useSession } from '../session';
 import { ListEmpty } from '../empty';
@@ -445,12 +446,12 @@ export function TodayPage() {
         {confirming ? (
           <form key={confirming.id} onSubmit={confirmDose} className="space-y-4">
             <Field label="Local da aplicação" hint="Sem local confirma sem registrar onde foi.">{(id) => (
-              <Select id={id} name="site" defaultValue={confirming.suggestedSite?.id ?? ''}>
+              <Choice id={id} name="site" defaultValue={confirming.suggestedSite?.id ?? ''}>
                 <option value="">Sem local</option>
                 {sites.map((site) => (
                   <option key={site.id} value={site.id}>{site.label}</option>
                 ))}
-              </Select>
+              </Choice>
             )}
             </Field>
             {combinableWith(confirming).length > 0 ? (
@@ -515,12 +516,12 @@ export function TodayPage() {
         ) : (
           <form onSubmit={saveUse} className="space-y-4">
             <Field label="Item em uso">{(id) => (
-              <Select id={id} name="item" required defaultValue="">
+              <Choice id={id} name="item" required defaultValue="">
                 <option value="" disabled>Escolha</option>
                 {inUse.map((item) => (
                   <option key={item.id} value={item.id}>{item.productName}</option>
                 ))}
-              </Select>
+              </Choice>
             )}
             </Field>
             <Field label="Dose (mg)">{(id) => <Input id={id} name="amount" inputMode="decimal" pattern="[0-9]+([.,][0-9]+)?" required />}</Field>
@@ -535,12 +536,12 @@ export function TodayPage() {
       <Dialog open={batching} onClose={() => setBatching(false)} title="Confirmar lote" description="Duas aplicações já feitas, em mg. A soma sai do item em uso. Se ela fecha a dose de hoje, essa dose fica confirmada.">
         <form onSubmit={saveBatch} className="space-y-4">
           <Field label="Item em uso">{(id) => (
-            <Select id={id} name="item" required defaultValue="">
+            <Choice id={id} name="item" required defaultValue="">
               <option value="" disabled>Escolha</option>
               {inUse.map((item) => (
                 <option key={item.id} value={item.id}>{item.productName}</option>
               ))}
-            </Select>
+            </Choice>
           )}
           </Field>
           <div className="grid grid-cols-2 gap-3">

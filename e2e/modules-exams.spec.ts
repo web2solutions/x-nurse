@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { api, signUpCustomer } from './support';
+import choose from './choice';
 
 // 012 (FR-020, FR-021): the Exames screen files typed and PDF results by hand, checks the
 // testosterone unit, and downloads the stored file through the signed grant. Real screens, real
@@ -34,7 +35,7 @@ test('AC-020.1 AC-020.2 AC-020.3 typed and PDF results, unit check, edit, downlo
   await expect(page.getByRole('alert')).toHaveText('Testosterona total aceita só ng/dL, ng/mL ou nmol/L.');
 
   // A PDF result carries its file, downloaded through the one-hour grant (decision 0025).
-  await page.getByLabel('Origem').selectOption('pdf');
+  await choose(page.getByLabel('Origem'), 'pdf');
   await page.getByLabel('Data de coleta').fill(today);
   await page.getByLabel('Analito').fill('Colesterol total');
   await page.getByLabel('Valor').fill('185');

@@ -14,6 +14,8 @@ export {
   routes,
   toOpenApi,
 } from './openapi';
+export { fieldProblem, fieldSchema, propertyProblem } from './field-rules';
+export type { FieldSchema } from './field-rules';
 
 export type { HttpMethod, OpenApiDocument, RouteContract } from './openapi';
 

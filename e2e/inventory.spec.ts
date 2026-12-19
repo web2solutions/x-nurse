@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { publishProduct, signUpCustomer } from './support';
+import choose from './choice';
 
 // S3 part 1 (XNU-81, 001/FR-007..FR-009, FR-020, FR-046): a customer records a vial of a
 // published product, reconstitutes it, logs use, and finishes it. Real screens, real API, real
@@ -17,10 +18,10 @@ test('AC-008.1 AC-020.1 AC-046.1 AC-009.1 a vial is reconstituted, used, and arc
   await expect(page.getByText('Nenhum item')).toBeVisible();
 
   await page.getByRole('button', { name: 'Adicionar item' }).click();
-  await page.getByLabel('Produto').selectOption({ label: product.name });
+  await choose(page.getByLabel('Produto'), { label: product.name });
   await page.getByLabel('Quantidade total (mg)').fill('10');
   await page.getByLabel('Lote').fill('L-42');
-  await page.getByLabel('Protocolo').selectOption('ad-hoc');
+  await choose(page.getByLabel('Protocolo'), 'ad-hoc');
   await page.getByRole('button', { name: 'Salvar item' }).click();
   await expect(page.getByRole('status')).toHaveText('Item adicionado ao estoque.');
 
@@ -71,11 +72,11 @@ test('AC-007.1 a liquid item is concentration times volume and opens without rec
   await page.getByRole('link', { name: 'Estoque' }).first().click();
 
   await page.getByRole('button', { name: 'Adicionar item' }).click();
-  await page.getByLabel('Produto').selectOption({ label: product.name });
-  await page.getByLabel('Forma').selectOption('liquid');
+  await choose(page.getByLabel('Produto'), { label: product.name });
+  await choose(page.getByLabel('Forma'), 'liquid');
   await page.getByLabel('Concentração (mg/ml)').fill('2,5');
   await page.getByLabel('Volume (ml)').fill('4');
-  await page.getByLabel('Protocolo').selectOption('ad-hoc');
+  await choose(page.getByLabel('Protocolo'), 'ad-hoc');
   await page.getByRole('button', { name: 'Salvar item' }).click();
 
   const row = page.getByTestId('inventory-row').filter({ hasText: product.name });
@@ -98,9 +99,9 @@ test('AC-009.2 an item is edited, duplicated on confirmation only, and discarded
 
   await page.getByRole('link', { name: 'Estoque' }).first().click();
   await page.getByRole('button', { name: 'Adicionar item' }).click();
-  await page.getByLabel('Produto').selectOption({ label: product.name });
+  await choose(page.getByLabel('Produto'), { label: product.name });
   await page.getByLabel('Quantidade total (mg)').fill('10');
-  await page.getByLabel('Protocolo').selectOption('ad-hoc');
+  await choose(page.getByLabel('Protocolo'), 'ad-hoc');
   await page.getByRole('button', { name: 'Salvar item' }).click();
   await expect(page.getByRole('status')).toHaveText('Item adicionado ao estoque.');
   const rows = page.getByTestId('inventory-row');
@@ -121,7 +122,7 @@ test('AC-009.2 an item is edited, duplicated on confirmation only, and discarded
   await expect(draft.getByRole('heading', { name: 'Duplicar item' })).toBeVisible();
   await expect(draft.getByLabel('Quantidade total (mg)')).toHaveValue('10');
   await expect(draft.getByLabel('Lote')).toHaveValue('L-7');
-  await draft.getByLabel('Protocolo').selectOption('ad-hoc');
+  await choose(draft.getByLabel('Protocolo'), 'ad-hoc');
   await draft.getByRole('button', { name: 'Salvar item' }).click();
   await expect(page.getByRole('alert')).toHaveText('Já existe um protocolo aberto para este produto. Escolha-o para ligar o item.');
   await draft.getByRole('button', { name: 'Cancelar' }).click();
@@ -129,7 +130,7 @@ test('AC-009.2 an item is edited, duplicated on confirmation only, and discarded
 
   await rows.getByRole('button', { name: `Duplicar ${product.name}` }).click();
   await draft.getByLabel('Lote').fill('L-8');
-  await draft.getByLabel('Protocolo').selectOption({ label: product.name });
+  await choose(draft.getByLabel('Protocolo'), { label: product.name });
   await draft.getByRole('button', { name: 'Salvar item' }).click();
   await expect(page.getByRole('status')).toHaveText('Item adicionado ao estoque.');
   await expect(rows).toHaveCount(2);

@@ -4,6 +4,7 @@ import {
   createOperator, db, foodSnapshotFile, importFoods, member, openLogger, openNutrition, pickFood,
   readDay, resetAttempts, signInCatalogEditorUi, signInMemberUi,
 } from './nutrition-support';
+import choose from './choice';
 
 // Spec 015 (XNU-187): catalog values corrected from USDA SR Legacy. The real rows of the
 // catalog go through the real import command, which applies the published values; then the
@@ -112,7 +113,7 @@ test('AC-005.1 an egg is logged by its USDA household measure', async ({ page, r
   await openNutrition(page);
   await openLogger(page, 'breakfast');
   await pickFood(page, idOf('Ovo de Galinha'), 'Ovo de Galinha');
-  await page.getByLabel('Unidade de Ovo de Galinha').selectOption({ label: 'unidade grande (50 g)' });
+  await choose(page.getByLabel('Unidade de Ovo de Galinha'), { label: 'unidade grande (50 g)' });
   await page.getByLabel('Quantidade de Ovo de Galinha').fill('2');
   await page.getByTestId('nutrition-log').click();
   await expect.poll(async () => (await readDay(request, a.token)).entries[0]?.grams).toBe(100);

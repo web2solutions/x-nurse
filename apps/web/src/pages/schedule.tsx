@@ -6,13 +6,15 @@ import {
   Check, Pause, Pencil, Play, Plus, Trash2,
 } from 'lucide-react';
 import {
-  Badge, Button, Card, ConfirmDialog, Dialog, Field, Input, PageHeader, Select, TBody, TD, TH,
+  Badge, Button, Card, ConfirmDialog, Dialog, Field, Input, PageHeader, TBody, TD, TH,
   THead, TR, Table,
 } from '@x-nurse/ui';
 import {
   ApiFailure, type InventoryItem, type Member, type Protocol, type RoutineWindow,
   type TitrationPhase,
 } from '@x-nurse/contracts';
+import { DayField, TimeField } from '../fields';
+import { Choice } from '../choice';
 import { api } from '../api';
 import { useSession } from '../session';
 import { ListEmpty } from '../empty';
@@ -271,7 +273,7 @@ export function SchedulePage({ title = 'Agenda' }: { title?: string }) {
                       <p className="font-medium">{protocol.name}</p>
                       <p className="text-xs text-subtle">{protocol.memberEmail ?? '—'}{linked?.batch ? ` · Lote ${linked.batch}` : ''}</p>
                       {members.length > 1 && protocol.state !== 'completed' ? (
-                        <Select
+                        <Choice
                           aria-label={`Membro de ${protocol.name}`}
                           className="mt-1 h-8 w-full min-w-36 max-w-52 text-xs"
                           value={protocol.memberId ?? ''}
@@ -284,7 +286,7 @@ export function SchedulePage({ title = 'Agenda' }: { title?: string }) {
                           {members.map((member) => (
                             <option key={member.id} value={member.id}>{member.name}</option>
                           ))}
-                        </Select>
+                        </Choice>
                       ) : null}
                     </TD>
                     <TD className={stackCell} data-label="Estado">
@@ -334,16 +336,16 @@ export function SchedulePage({ title = 'Agenda' }: { title?: string }) {
         <form onSubmit={add} className="space-y-4">
           {formError}
           <Field label="Item em uso">{(id) => (
-            <Select id={id} name="item" required defaultValue="">
+            <Choice id={id} name="item" required defaultValue="">
               <option value="" disabled>Escolha</option>
               {linkable.map((item) => <option key={item.id} value={item.id}>{item.productName}{item.batch ? ` · Lote ${item.batch}` : ''}</option>)}
-            </Select>
+            </Choice>
           )}
           </Field>
           <Field label="Dose (mg)">{(id) => <Input id={id} name="dose" inputMode="decimal" pattern="[0-9]+([.,][0-9]+)?" autoComplete="off" required />}</Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Frequência">{(id) => (
-              <Select
+              <Choice
                 id={id}
                 value={frequency}
                 onChange={(event) => setFrequency(event.target.value as FrequencyName)}
@@ -351,7 +353,7 @@ export function SchedulePage({ title = 'Agenda' }: { title?: string }) {
                 {frequencyOptions.map(([value, label]) => (
                   <option key={value} value={value}>{label}</option>
                 ))}
-              </Select>
+              </Choice>
             )}
             </Field>
             {weekdayFrequency(frequency) ? (
@@ -383,18 +385,18 @@ export function SchedulePage({ title = 'Agenda' }: { title?: string }) {
             </Field>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Horário">{(id) => <Input id={id} name="first" type="time" required={frequency !== 'as_needed'} />}</Field>
+            <Field label="Horário">{(id) => <TimeField id={id} name="first" required={frequency !== 'as_needed'} />}</Field>
             <Field label="Segundo horário" hint={frequency === 'twice_a_day' ? 'Obrigatório nessa frequência.' : 'Opcional. Vazio não cria um segundo horário.'}>
-              {(id) => <Input id={id} name="second" type="time" required={frequency === 'twice_a_day'} />}
+              {(id) => <TimeField id={id} name="second" required={frequency === 'twice_a_day'} />}
             </Field>
           </div>
           <Field label="Janela da rotina" hint="Opcional. Fixa as doses nesta janela; vazio usa o horário da dose.">{(id) => (
-            <Select id={id} name="window" defaultValue="">
+            <Choice id={id} name="window" defaultValue="">
               <option value="">Pelo horário da dose</option>
               {windows.map((window) => (
                 <option key={window.id} value={window.id}>{`${window.name} · ${window.startsAt}–${window.endsAt}`}</option>
               ))}
-            </Select>
+            </Choice>
           )}
           </Field>
           <div className="flex justify-end gap-2">
@@ -413,7 +415,7 @@ export function SchedulePage({ title = 'Agenda' }: { title?: string }) {
             <Field label="Dose (mg)">{(id) => <Input id={id} name="dose" inputMode="decimal" pattern="[0-9]+([.,][0-9]+)?" autoComplete="off" required defaultValue={editing.doseMg ?? ''} />}</Field>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Frequência">{(id) => (
-                <Select
+                <Choice
                   id={id}
                   value={editFrequency}
                   onChange={(event) => setEditFrequency(event.target.value as FrequencyName)}
@@ -421,7 +423,7 @@ export function SchedulePage({ title = 'Agenda' }: { title?: string }) {
                   {frequencyOptions.map(([value, label]) => (
                     <option key={value} value={value}>{label}</option>
                   ))}
-                </Select>
+                </Choice>
               )}
               </Field>
               {weekdayFrequency(editFrequency) ? (
@@ -454,8 +456,8 @@ export function SchedulePage({ title = 'Agenda' }: { title?: string }) {
               </Field>
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Horário">{(id) => <Input id={id} name="first" type="time" required defaultValue={editing.times[0] ?? ''} />}</Field>
-              <Field label="Segundo horário" hint="Vazio remove o segundo horário.">{(id) => <Input id={id} name="second" type="time" defaultValue={editing.times[1] ?? ''} />}</Field>
+              <Field label="Horário">{(id) => <TimeField id={id} name="first" required defaultValue={editing.times[0] ?? ''} />}</Field>
+              <Field label="Segundo horário" hint="Vazio remove o segundo horário.">{(id) => <TimeField id={id} name="second" defaultValue={editing.times[1] ?? ''} />}</Field>
             </div>
             <fieldset className="space-y-2 rounded-lg border border-border p-3">
               <legend className="text-sm font-medium">Titulação em fases</legend>
@@ -501,10 +503,9 @@ export function SchedulePage({ title = 'Agenda' }: { title?: string }) {
                 </Field>
                 <Field label="Fase 2 · até (data)">
                   {(id) => (
-                    <Input
+                    <DayField
                       id={id}
                       name="phase2Until"
-                      type="date"
                       defaultValue={editing.phases[1]?.endOn ?? ''}
                     />
                   )}
@@ -512,12 +513,12 @@ export function SchedulePage({ title = 'Agenda' }: { title?: string }) {
               </div>
             </fieldset>
             <Field label="Janela da rotina" hint="Fixa as doses nesta janela; vazio volta a usar o horário da dose.">{(id) => (
-              <Select id={id} name="window" defaultValue={editing.windowId ?? ''}>
+              <Choice id={id} name="window" defaultValue={editing.windowId ?? ''}>
                 <option value="">Pelo horário da dose</option>
                 {windows.map((window) => (
                   <option key={window.id} value={window.id}>{`${window.name} · ${window.startsAt}–${window.endsAt}`}</option>
                 ))}
-              </Select>
+              </Choice>
             )}
             </Field>
             <div className="flex justify-end gap-2">

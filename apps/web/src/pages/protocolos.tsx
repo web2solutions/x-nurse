@@ -3,11 +3,12 @@ import {
 } from 'react';
 import {
   Badge, Button, Card, CardContent, CardHeader, CardTitle, Dialog, Field, Input, PageHeader,
-  Select,
 } from '@x-nurse/ui';
 import {
   ApiFailure, adjustmentReasons, type Adjustment, type Adherence, type Member, type Protocol,
 } from '@x-nurse/contracts';
+import { DayField, TimeField } from '../fields';
+import { Choice } from '../choice';
 import { api } from '../api';
 import { useSession } from '../session';
 import { ListEmpty } from '../empty';
@@ -218,13 +219,13 @@ export function ProtocolsPage() {
           <CardTitle>Protocolos do grupo</CardTitle>
           <Field label="Filtrar por estado">
             {(id) => (
-              <Select id={id} value={filter} onChange={(event) => setFilter(event.target.value)}>
+              <Choice id={id} value={filter} onChange={(event) => setFilter(event.target.value)}>
                 <option value="all">Todos</option>
                 <option value="draft">Rascunho</option>
                 <option value="active">Ativo</option>
                 <option value="paused">Pausado</option>
                 <option value="completed">Concluído</option>
-              </Select>
+              </Choice>
             )}
           </Field>
         </CardHeader>
@@ -369,10 +370,9 @@ export function ProtocolsPage() {
               </Field>
               <Field label="Fim planejado">
                 {(id) => (
-                  <Input
+                  <DayField
                     id={id}
                     name="plannedEnd"
-                    type="date"
                     defaultValue={detail.protocol.plannedEnd ?? ''}
                     disabled={detail.protocol.state === 'completed'}
                   />
@@ -408,12 +408,12 @@ export function ProtocolsPage() {
                   </Field>
                   <Field label="Motivo">
                     {(id) => (
-                      <Select id={id} name="reason" required defaultValue="">
+                      <Choice id={id} name="reason" required defaultValue="">
                         <option value="" disabled>Escolha</option>
                         {adjustmentReasons.map((reason) => (
                           <option key={reason} value={reason}>{reasonLabels[reason]}</option>
                         ))}
-                      </Select>
+                      </Choice>
                     )}
                   </Field>
                   <Field label="Nota do ajuste">
@@ -421,7 +421,7 @@ export function ProtocolsPage() {
                   </Field>
                   {detail.protocol.times.length === 0 ? (
                     <Field label="Horário da dose">
-                      {(id) => <Input id={id} name="time" type="time" required />}
+                      {(id) => <TimeField id={id} name="time" required />}
                     </Field>
                   ) : null}
                   <Button type="submit" size="sm">Salvar dose</Button>
@@ -456,14 +456,14 @@ export function ProtocolsPage() {
           <form onSubmit={saveCopy} className="space-y-3">
             <Field label="Copiar a configuração para">
               {(id) => (
-                <Select id={id} name="memberId" required defaultValue="">
+                <Choice id={id} name="memberId" required defaultValue="">
                   <option value="" disabled>Escolha o membro</option>
                   {members
                     .filter((member) => member.id !== copying.memberId)
                     .map((member) => (
                       <option key={member.id} value={member.id}>{member.name}</option>
                     ))}
-                </Select>
+                </Choice>
               )}
             </Field>
             <p className="text-sm text-muted">
