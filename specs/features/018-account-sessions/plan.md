@@ -30,10 +30,10 @@ existing `PasswordHasher` before any session is touched. Ending follows the same
 mark the recovery flow already uses, so the renewal path rejects the credential through
 the unchanged `SessionPolicy` (002/FR-026 reuse detection stays intact).
 
-The web settings page gains a Security section (default D2): the session list with device
+The web settings page gains a Security section (proposal D2, section 11 of the spec): the session list with device
 description and last use, a re-authentication dialog with one password field, and end one /
 end all actions. After ending a session other than the current one, the list refreshes.
-After ending the current one or all (default D1), the client clears its tokens and shows
+After ending the current one or all (proposal D1), the client clears its tokens and shows
 the sign-in screen. The device label is derived from the recorded user agent with a small
 pure function, falling back to the truncated raw agent (NFR-002).
 
@@ -67,10 +67,10 @@ No migration. The existing session rows already carry `account_id`, `family_id`,
 
 Authenticated customer API (same gate as the other customer routes):
 
-- `GET /auth/sessions` → `{ sessions: [{ id, device, signedInAt, lastUsedAt, current }] }`
-- `POST /auth/sessions/:id/end` with `{ password }` → `204`; `403` wrong password,
+- `GET /v1/app/auth/sessions` → `{ sessions: [{ id, device, signedInAt, lastUsedAt, current }] }`
+- `POST /v1/app/auth/sessions/:id/end` with `{ password }` → `204`; `403` wrong password,
   `404` unknown or foreign session.
-- `POST /auth/sessions/end-all` with `{ password }` → `204`; `403` wrong password.
+- `POST /v1/app/auth/sessions/end-all` with `{ password }` → `204`; `403` wrong password.
 
 Ending the presented session (end-all, or end-one on the current session) also clears the
 renewal cookie in the response, mirroring the existing sign-out response. Web client
@@ -83,5 +83,5 @@ renewal cookie in the response, mirroring the existing sign-out response. Web cl
 | --- | --- |
 | A revoked-but-cookie-holding client renews before noticing | Renewal of a revoked credential is already rejected with `session_ended` and cookie clearing (existing sign-out path) |
 | Listing sessions leaks account metadata across accounts | NFR-001 test: every query scoped by the session's account; foreign id answers 404, never 403-with-existence |
-| "End all" locks out the person doing it | That is default D1, stated in the spec for owner confirmation; the sign-in screen is one step away |
+| "End all" locks out the person doing it | That is proposal D1 in the spec's section 11, pending owner confirmation; the sign-in screen is one step away |
 | Web re-auth dialog duplicates FR-029 flows later built for export/delete | The dialog is a single shared password-confirm component from the start, reused by the T-130 export slice |
