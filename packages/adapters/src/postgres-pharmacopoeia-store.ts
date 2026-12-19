@@ -18,23 +18,45 @@ export default class PostgresPharmacopoeiaStore {
   async apply(rows: readonly PharmacopoeiaName[]): Promise<void> {
     await this.#sequelize.transaction(async (transaction) => {
       await this.#sequelize.query('SET LOCAL ROLE app_operator', { transaction });
-      await rows.reduce(async (previous, row) => {
-        await previous;
-        await this.#sequelize.query(
-          `UPDATE foods SET scientific_name = :scientificName,
-             scientific_name_source = :source
-           WHERE id IN (
-             SELECT food_id FROM food_source_ids WHERE source_id = :sourceId
-           )`,
-          { replacements: row, transaction },
-        );
-        await this.#sequelize.query(
-          `UPDATE products SET scientific_name = :scientificName,
-             scientific_name_source = :source
-           WHERE slug = :slug`,
-          { replacements: row, transaction },
-        );
-      }, Promise.resolve());
+      await this.#sequelize.query(
+        `UPDATE foods AS f
+         SET scientific_name = v.scientific_name,
+             scientific_name_source = v.source
+         FROM unnest(
+           ARRAY[:sourceIds]::text[],
+           ARRAY[:names]::text[],
+           ARRAY[:sources]::text[]
+         ) AS v(source_id, scientific_name, source)
+         JOIN food_source_ids AS s ON s.source_id = v.source_id
+         WHERE f.id = s.food_id`,
+        {
+          replacements: {
+            sourceIds: rows.map((row) => row.sourceId),
+            names: rows.map((row) => row.scientificName),
+            sources: rows.map((row) => row.source),
+          },
+          transaction,
+        },
+      );
+      await this.#sequelize.query(
+        `UPDATE products AS p
+         SET scientific_name = v.scientific_name,
+             scientific_name_source = v.source
+         FROM unnest(
+           ARRAY[:slugs]::text[],
+           ARRAY[:names]::text[],
+           ARRAY[:sources]::text[]
+         ) AS v(slug, scientific_name, source)
+         WHERE p.slug = v.slug`,
+        {
+          replacements: {
+            slugs: rows.map((row) => row.slug),
+            names: rows.map((row) => row.scientificName),
+            sources: rows.map((row) => row.source),
+          },
+          transaction,
+        },
+      );
     });
   }
 }

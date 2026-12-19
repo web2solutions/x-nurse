@@ -91,5 +91,7 @@ describe('food list', () => {
     expect(narrowFoods(rows, {
       categoria: '', ordem: 'nome', dieta: 'jejum-intermitente',
     })).toHaveLength(2);
+    expect(narrowFoods(rows, { categoria: '', ordem: 'categoria' }).map(foodTitle))
+      .toEqual(['Frango', 'Aveia']);
   });
 });

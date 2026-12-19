@@ -19,4 +19,23 @@ describe('pharmacopoeia items (021/FR-012)', () => {
     expect(draft?.texts.summary?.pt).toContain(items[0]?.scientificName ?? '');
     expect(draft?.texts.summary?.pt).not.toContain('consists of');
   });
+
+  it('refuses a row that has no source, identifier, or scientific name', () => {
+    expect(() => PharmacopoeiaSeed.load({})).toThrow('not a list');
+    expect(() => PharmacopoeiaSeed.load([null])).toThrow('not an object');
+    expect(() => PharmacopoeiaSeed.load([{ slug: 'BAD' }])).toThrow('slug');
+    expect(() => PharmacopoeiaSeed.load([{ slug: 'ok-slug' }])).toThrow('scientific name');
+    expect(() => PharmacopoeiaSeed.load([{
+      slug: 'ok-slug', scientificName: 'Genus species',
+    }])).toThrow('identifier');
+    expect(() => PharmacopoeiaSeed.load([{
+      slug: 'ok-slug', scientificName: 'Genus species', identifier: 'API-I-II-ok',
+    }])).toThrow('source');
+    expect(() => PharmacopoeiaSeed.load([{
+      slug: 'ok-slug',
+      scientificName: 'Genus species',
+      identifier: 'API-I-II-ok',
+      source: 'Ayurvedic Pharmacopoeia of India, Part I, volume II',
+    }])).toThrow('source id');
+  });
 });

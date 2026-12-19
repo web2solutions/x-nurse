@@ -30369,8 +30369,8 @@
       "published": true,
       "category": {
         "color": null,
-        "nameEn": "Supplies",
-        "namePt": "Insumos",
+        "nameEn": "Harm control",
+        "namePt": "Controle de danos",
         "slug": "insumos"
       },
       "scalars": {
@@ -30385,7 +30385,7 @@
         "pdbId": null,
         "synonyms": "Arimidex, ZD-1033, Adex, A-dex, 2-[3-(2-cyanopropan-2-yl)-5-(1,2,4-triazol-1-ylmethyl)phenyl]-2-methylpropanenitrile",
         "previousSlugs": null,
-        "guideCategory": "Supplies",
+        "guideCategory": "Harm control",
         "guideSlug": "anastrozole",
         "peptideClass": "Non-Steroidal Aromatase Inhibitor (Type II)",
         "difficulty": null,
@@ -30545,8 +30545,8 @@
       "published": true,
       "category": {
         "color": null,
-        "nameEn": "Supplies",
-        "namePt": "Insumos",
+        "nameEn": "Harm control",
+        "namePt": "Controle de danos",
         "slug": "insumos"
       },
       "scalars": {
@@ -30561,7 +30561,7 @@
         "pdbId": "3S7S",
         "synonyms": "Exemestane, 6-methylenandrosta-1, 4-diene-3, 17-dione, FCE 24304, (8R,9S,10R,13S,14S)-10,13-dimethyl-6-methylidene-7,8,9,11,12,14,15,16-octahydrocyclopenta[a]phenanthrene-3,17-dione",
         "previousSlugs": null,
-        "guideCategory": "Supplies",
+        "guideCategory": "Harm control",
         "guideSlug": "aromasin",
         "peptideClass": "Steroidal Aromatase Inhibitor (Suicide Inhibitor)",
         "difficulty": null,
@@ -30722,8 +30722,8 @@
       "published": true,
       "category": {
         "color": null,
-        "nameEn": "Supplies",
-        "namePt": "Insumos",
+        "nameEn": "Harm control",
+        "namePt": "Controle de danos",
         "slug": "insumos"
       },
       "scalars": {
@@ -30738,7 +30738,7 @@
         "pdbId": null,
         "synonyms": "Lipitor, Atorva, Torvast, atorvastatin calcium",
         "previousSlugs": null,
-        "guideCategory": "Supplies",
+        "guideCategory": "Harm control",
         "guideSlug": "atorvastatin",
         "peptideClass": "HMG-CoA Reductase Inhibitor (Statin)",
         "difficulty": null,
@@ -30899,8 +30899,8 @@
       "published": true,
       "category": {
         "color": null,
-        "nameEn": "Supplies",
-        "namePt": "Insumos",
+        "nameEn": "Harm control",
+        "namePt": "Controle de danos",
         "slug": "insumos"
       },
       "scalars": {
@@ -30915,7 +30915,7 @@
         "pdbId": null,
         "synonyms": "Caber, Dostinex, Cabaser, FCE 21336, (6aR,9R,10aR)-N-[3-(dimethylamino)propyl]-N-(ethylcarbamoyl)-7-prop-2-enyl-6,6a,8,9,10,10a-hexahydro-4H-indolo[4,3-fg]quinoline-9-carboxamide",
         "previousSlugs": null,
-        "guideCategory": "Supplies",
+        "guideCategory": "Harm control",
         "guideSlug": "cabergoline",
         "peptideClass": "Dopamine D2 Agonist / Prolactin Inhibitor",
         "difficulty": null,
@@ -31075,8 +31075,8 @@
       "published": true,
       "category": {
         "color": null,
-        "nameEn": "Supplies",
-        "namePt": "Insumos",
+        "nameEn": "Harm control",
+        "namePt": "Controle de danos",
         "slug": "insumos"
       },
       "scalars": {
@@ -31091,7 +31091,7 @@
         "pdbId": null,
         "synonyms": "CDG, Calcium Glucarate, D-Saccharate Calcium, Calcium D-Saccharate, calcium (2S,3S,4S,5R)-2,3,4,5-tetrahydroxyhexanedioate",
         "previousSlugs": null,
-        "guideCategory": "Supplies",
+        "guideCategory": "Harm control",
         "guideSlug": "calcium-d-glucarate",
         "peptideClass": "Beta-Glucuronidase Inhibitor / Estrogen Clearance Adjunct",
         "difficulty": null,
@@ -31252,8 +31252,8 @@
       "published": true,
       "category": {
         "color": null,
-        "nameEn": "Supplies",
-        "namePt": "Insumos",
+        "nameEn": "Harm control",
+        "namePt": "Controle de danos",
         "slug": "insumos"
       },
       "scalars": {
@@ -31268,7 +31268,7 @@
         "pdbId": null,
         "synonyms": "Clomid, Serophene, Milophene, clomiphene",
         "previousSlugs": null,
-        "guideCategory": "Supplies",
+        "guideCategory": "Harm control",
         "guideSlug": "clomid",
         "peptideClass": "SERM (Selective Estrogen Receptor Modulator)",
         "difficulty": null,
@@ -31429,8 +31429,8 @@
       "published": true,
       "category": {
         "color": null,
-        "nameEn": "Supplies",
-        "namePt": "Insumos",
+        "nameEn": "Harm control",
+        "namePt": "Controle de danos",
         "slug": "insumos"
       },
       "scalars": {
@@ -31445,7 +31445,7 @@
         "pdbId": null,
         "synonyms": "3'-Diindolylmethane, BR-DIM, BioResponse DIM",
         "previousSlugs": null,
-        "guideCategory": "Supplies",
+        "guideCategory": "Harm control",
         "guideSlug": "dim",
         "peptideClass": "Estrogen Metabolism Modulator",
         "difficulty": null,
@@ -31606,8 +31606,8 @@
       "published": true,
       "category": {
         "color": null,
-        "nameEn": "Supplies",
-        "namePt": "Insumos",
+        "nameEn": "Harm control",
+        "namePt": "Controle de danos",
         "slug": "insumos"
       },
       "scalars": {
@@ -31622,7 +31622,7 @@
         "pdbId": null,
         "synonyms": "Enclomiphene, trans-clomiphene, (E)-clomiphene, Androxal, EC",
         "previousSlugs": null,
-        "guideCategory": "Supplies",
+        "guideCategory": "Harm control",
         "guideSlug": "enclomiphene",
         "peptideClass": "SERM (HPTA Stimulator)",
         "difficulty": null,
@@ -31783,8 +31783,8 @@
       "published": true,
       "category": {
         "color": null,
-        "nameEn": "Supplies",
-        "namePt": "Insumos",
+        "nameEn": "Harm control",
+        "namePt": "Controle de danos",
         "slug": "insumos"
       },
       "scalars": {
@@ -31799,7 +31799,7 @@
         "pdbId": null,
         "synonyms": "Zetia, Ezetrol, SCH 58235, (3R,4S)-1-(4-fluorophenyl)-3-[(3S)-3-(4-fluorophenyl)-3-hydroxypropyl]-4-(4-hydroxyphenyl)azetidin-2-one",
         "previousSlugs": null,
-        "guideCategory": "Supplies",
+        "guideCategory": "Harm control",
         "guideSlug": "ezetimibe",
         "peptideClass": "NPC1L1 Inhibitor / Lipid Ancillary",
         "difficulty": null,
@@ -31959,8 +31959,8 @@
       "published": true,
       "category": {
         "color": null,
-        "nameEn": "Supplies",
-        "namePt": "Insumos",
+        "nameEn": "Harm control",
+        "namePt": "Controle de danos",
         "slug": "insumos"
       },
       "scalars": {
@@ -31975,7 +31975,7 @@
         "pdbId": null,
         "synonyms": "GnRH, LHRH, Luteinizing Hormone-Releasing Hormone, Factrel, Lutrepulse",
         "previousSlugs": null,
-        "guideCategory": "Supplies",
+        "guideCategory": "Harm control",
         "guideSlug": "gonadorelin",
         "peptideClass": "GnRH Agonist",
         "difficulty": null,
@@ -32136,8 +32136,8 @@
       "published": true,
       "category": {
         "color": null,
-        "nameEn": "Supplies",
-        "namePt": "Insumos",
+        "nameEn": "Harm control",
+        "namePt": "Controle de danos",
         "slug": "insumos"
       },
       "scalars": {
@@ -32152,7 +32152,7 @@
         "pdbId": null,
         "synonyms": "HCTZ, HCT, HydroDIURIL, Esidrix, Microzide, Oretic, Apo-Hydro, 6-chloro-1,1-dioxo-3,4-dihydro-2H-1lambda6,2,4-benzothiadiazine-7-sulfonamide",
         "previousSlugs": null,
-        "guideCategory": "Supplies",
+        "guideCategory": "Harm control",
         "guideSlug": "hydrochlorothiazide",
         "peptideClass": "Thiazide Diuretic",
         "difficulty": null,
@@ -32312,8 +32312,8 @@
       "published": true,
       "category": {
         "color": null,
-        "nameEn": "Supplies",
-        "namePt": "Insumos",
+        "nameEn": "Harm control",
+        "namePt": "Controle de danos",
         "slug": "insumos"
       },
       "scalars": {
@@ -32328,7 +32328,7 @@
         "pdbId": null,
         "synonyms": "Kisspeptin-10, KP-10, Metastin, KISS1 peptide, KiSS1(112-121)",
         "previousSlugs": null,
-        "guideCategory": "Supplies",
+        "guideCategory": "Harm control",
         "guideSlug": "kisspeptin",
         "peptideClass": "HPG-Axis Stimulator (KISS1R Agonist)",
         "difficulty": null,
@@ -32489,8 +32489,8 @@
       "published": true,
       "category": {
         "color": null,
-        "nameEn": "Supplies",
-        "namePt": "Insumos",
+        "nameEn": "Harm control",
+        "namePt": "Controle de danos",
         "slug": "insumos"
       },
       "scalars": {
@@ -32505,7 +32505,7 @@
         "pdbId": null,
         "synonyms": "Femara, CGS-20267, Letro, 4-[(4-cyanophenyl)-(1,2,4-triazol-1-yl)methyl]benzonitrile",
         "previousSlugs": null,
-        "guideCategory": "Supplies",
+        "guideCategory": "Harm control",
         "guideSlug": "letrozole",
         "peptideClass": "Aromatase Inhibitor (Non-Steroidal, 3rd Generation)",
         "difficulty": null,
@@ -32665,8 +32665,8 @@
       "published": true,
       "category": {
         "color": null,
-        "nameEn": "Supplies",
-        "namePt": "Insumos",
+        "nameEn": "Harm control",
+        "namePt": "Controle de danos",
         "slug": "insumos"
       },
       "scalars": {
@@ -32681,7 +32681,7 @@
         "pdbId": null,
         "synonyms": "Nebilet, Bystolic, Nebicard, R-65824, 1-(6-fluoro-3,4-dihydro-2H-chromen-2-yl)-2-[[2-(6-fluoro-3,4-dihydro-2H-chromen-2-yl)-2-hydroxyethyl]amino]ethanol",
         "previousSlugs": null,
-        "guideCategory": "Supplies",
+        "guideCategory": "Harm control",
         "guideSlug": "nebivolol",
         "peptideClass": "Third-Generation Beta Blocker",
         "difficulty": null,
@@ -32841,8 +32841,8 @@
       "published": true,
       "category": {
         "color": null,
-        "nameEn": "Supplies",
-        "namePt": "Insumos",
+        "nameEn": "Harm control",
+        "namePt": "Controle de danos",
         "slug": "insumos"
       },
       "scalars": {
@@ -32857,7 +32857,7 @@
         "pdbId": null,
         "synonyms": "Tamoxifen, Tamoxifen Citrate, Nolva, Soltamox, ICI-46, TMX",
         "previousSlugs": null,
-        "guideCategory": "Supplies",
+        "guideCategory": "Harm control",
         "guideSlug": "nolvadex",
         "peptideClass": "Selective Estrogen Receptor Modulator (SERM)",
         "difficulty": null,
@@ -33018,8 +33018,8 @@
       "published": true,
       "category": {
         "color": null,
-        "nameEn": "Supplies",
-        "namePt": "Insumos",
+        "nameEn": "Harm control",
+        "namePt": "Controle de danos",
         "slug": "insumos"
       },
       "scalars": {
@@ -33034,7 +33034,7 @@
         "pdbId": "7CMU",
         "synonyms": "Mirapex, Mirapexin, Sifrol, Prami, SND-919, U-98528E, (6S)-6-N-propyl-4,5,6,7-tetrahydro-1,3-benzothiazole-2,6-diamine",
         "previousSlugs": null,
-        "guideCategory": "Supplies",
+        "guideCategory": "Harm control",
         "guideSlug": "pramipexole",
         "peptideClass": "Dopamine D2/D3 Agonist (Non-Ergot)",
         "difficulty": null,
@@ -33194,8 +33194,8 @@
       "published": true,
       "category": {
         "color": null,
-        "nameEn": "Supplies",
-        "namePt": "Insumos",
+        "nameEn": "Harm control",
+        "namePt": "Controle de danos",
         "slug": "insumos"
       },
       "scalars": {
@@ -33210,7 +33210,7 @@
         "pdbId": null,
         "synonyms": "Inderal, Inderal LA, Hemangeol, Avlocardyl, Dociton, ICI-45520",
         "previousSlugs": null,
-        "guideCategory": "Supplies",
+        "guideCategory": "Harm control",
         "guideSlug": "propranolol",
         "peptideClass": "Non-Selective Beta-Blocker",
         "difficulty": null,
@@ -33371,8 +33371,8 @@
       "published": true,
       "category": {
         "color": null,
-        "nameEn": "Supplies",
-        "namePt": "Insumos",
+        "nameEn": "Harm control",
+        "namePt": "Controle de danos",
         "slug": "insumos"
       },
       "scalars": {
@@ -33387,7 +33387,7 @@
         "pdbId": null,
         "synonyms": "Evista, Keoxifene, LY139481, LY156758",
         "previousSlugs": null,
-        "guideCategory": "Supplies",
+        "guideCategory": "Harm control",
         "guideSlug": "raloxifene",
         "peptideClass": "Selective Estrogen Receptor Modulator (SERM)",
         "difficulty": null,
@@ -33548,8 +33548,8 @@
       "published": true,
       "category": {
         "color": null,
-        "nameEn": "Supplies",
-        "namePt": "Insumos",
+        "nameEn": "Harm control",
+        "namePt": "Controle de danos",
         "slug": "insumos"
       },
       "scalars": {
@@ -33564,7 +33564,7 @@
         "pdbId": null,
         "synonyms": "Crestor, Ezallor, ZD4522, rosuvastatin calcium",
         "previousSlugs": null,
-        "guideCategory": "Supplies",
+        "guideCategory": "Harm control",
         "guideSlug": "rosuvastatin",
         "peptideClass": "HMG-CoA Reductase Inhibitor (Statin)",
         "difficulty": null,
@@ -33725,8 +33725,8 @@
       "published": true,
       "category": {
         "color": null,
-        "nameEn": "Supplies",
-        "namePt": "Insumos",
+        "nameEn": "Harm control",
+        "namePt": "Controle de danos",
         "slug": "insumos"
       },
       "scalars": {
@@ -33741,7 +33741,7 @@
         "pdbId": "3VN2",
         "synonyms": "Micardis, Pritor, Kinzal, Mircartan, BIBR 277, 2-[4-[[4-methyl-6-(1-methylbenzimidazol-2-yl)-2-propylbenzimidazol-1-yl]methyl]phenyl]benzoic acid",
         "previousSlugs": null,
-        "guideCategory": "Supplies",
+        "guideCategory": "Harm control",
         "guideSlug": "telmisartan",
         "peptideClass": "Angiotensin II Receptor Blocker (ARB) / PPAR-γ Partial Agonist",
         "difficulty": null,
@@ -33901,8 +33901,8 @@
       "published": true,
       "category": {
         "color": null,
-        "nameEn": "Supplies",
-        "namePt": "Insumos",
+        "nameEn": "Harm control",
+        "namePt": "Controle de danos",
         "slug": "insumos"
       },
       "scalars": {
@@ -33917,7 +33917,7 @@
         "pdbId": null,
         "synonyms": "Fareston, Acapodene, FC-1157a, GTx-006, Torem",
         "previousSlugs": null,
-        "guideCategory": "Supplies",
+        "guideCategory": "Harm control",
         "guideSlug": "toremifene",
         "peptideClass": "SERM (Triphenylethylene)",
         "difficulty": null,
@@ -34078,8 +34078,8 @@
       "published": true,
       "category": {
         "color": null,
-        "nameEn": "Supplies",
-        "namePt": "Insumos",
+        "nameEn": "Harm control",
+        "namePt": "Controle de danos",
         "slug": "insumos"
       },
       "scalars": {
@@ -34094,7 +34094,7 @@
         "pdbId": null,
         "synonyms": "Triptorelin acetate, Decapeptyl, Gonapeptyl, Trelstar, AY-25650, D-Trp6-LHRH",
         "previousSlugs": null,
-        "guideCategory": "Supplies",
+        "guideCategory": "Harm control",
         "guideSlug": "triptorelin",
         "peptideClass": "GnRH Superagonist",
         "difficulty": null,
