@@ -27,6 +27,7 @@ const grantId = () => {
 
 describe('access of a professional in the database (021/FR-022 to FR-026, NFR-001, NFR-004)', () => {
   let database: Sequelize;
+  let vault: HealthFieldVault;
   let reading: PostgresGrantedReadingStore;
   let grants: PostgresNutritionGrantStore;
   let professionals: PostgresProfessionalStore;
@@ -55,7 +56,7 @@ describe('access of a professional in the database (021/FR-022 to FR-026, NFR-00
   beforeAll(async () => {
     database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);
-    const vault = new HealthFieldVault({ k1: Buffer.alloc(32, 4) });
+    vault = new HealthFieldVault({ k1: Buffer.alloc(32, 4) });
     reading = new PostgresGrantedReadingStore(database, vault);
     grants = new PostgresNutritionGrantStore(database);
     professionals = new PostgresProfessionalStore(database);
@@ -176,6 +177,70 @@ describe('access of a professional in the database (021/FR-022 to FR-026, NFR-00
     expect(await grants.end(memberA, person.id)).toBe(true);
     expect(await reading.read(professional, person, 'diary', range)).toBeNull();
     expect(await grants.renew(memberA, person.id, 30)).toBe(false);
+  });
+
+  it('reads each section as the member recorded it, and only inside the range', async () => {
+    const insert = (table: string, columns: string, rows: string) => (
+      database.query(`INSERT INTO ${table} (account_id, ${columns}) VALUES ${rows}`)
+    );
+    const mine = (values: string) => `('${memberA}', ${values})`;
+    await insert('recorded_targets', 'effective_day, calories, protein_grams, carbohydrate_grams, fat_grams', [
+      mine("'2026-12-01', 2000, 120, 220, 60"), mine("'2026-12-17', 1800, 130, 180, 55"),
+    ].join());
+    await insert('diary_entries', 'id, local_day, food_name, grams, nutrients, meal_slot, eaten_at', [
+      mine("gen_random_uuid(), '2026-12-16', 'Arroz', 150, '{\"calories\":195,\"protein\":4}', 'lunch', '12:30'"),
+      mine("gen_random_uuid(), '2026-12-13', 'Fora da semana', 10, '{}', NULL, NULL"),
+      `('${memberB}', gen_random_uuid(), '2026-12-16', 'De outra pessoa', 10, '{}', NULL, NULL)`,
+    ].join());
+    await insert('measurements', 'local_day, waist_cm, manual_body_fat_percent', mine("'2026-12-15', 80.5, 18"));
+    await insert('plan_items', 'id, local_day, meal_slot, position, food_name, grams', [
+      mine("gen_random_uuid(), '2026-12-18', 'dinner', 1, 'Salada', 80"),
+      mine("gen_random_uuid(), '2026-12-18', 'dinner', 0, 'Peixe', 120"),
+    ].join());
+    await insert('plan_outcomes', 'local_day, meal_slot, outcome, entry_ids', mine("'2026-12-18', 'dinner', 'eaten', '[]'"));
+    const answers = {
+      hunger: 4, energy: null, digestion: 3, sleepHours: 7.5, note: 'Dormi tarde',
+    };
+    const sheet = {
+      reason: 'Correr', history: '', allergies: 'Amendoim', restrictions: '', routine: '',
+    };
+    await insert('day_check_ins', 'local_day, answers_sealed', mine(`'2026-12-16', '${vault.seal(JSON.stringify(answers))}'`));
+    await insert('nutrition_assessments', 'answers_sealed, updated_on', mine(`'${vault.seal(JSON.stringify(sheet))}', '2026-12-10'`));
+
+    const person = await open(memberA, '7', sections);
+    const read = (section: GrantSection) => reading.read(professional, person, section, range);
+    const diary = await read('diary');
+    expect(diary).toMatchObject({ section: 'diary' });
+    const { days } = diary as Extract<typeof diary, { section: 'diary' }>;
+    expect(days).toHaveLength(7);
+    expect(days.flatMap(({ entries }) => entries)).toEqual([{
+      foodName: 'Arroz',
+      grams: 150,
+      mealSlot: 'lunch',
+      eatenAt: '12:30',
+      nutrients: {
+        calories: 195, protein: 4, carbohydrate: null, fat: null,
+      },
+    }]);
+    // Each day has the last target recorded up to it.
+    expect(days.map(({ target }) => target?.calories))
+      .toEqual([2000, 2000, 2000, 1800, 1800, 1800, 1800]);
+    const body = await read('body');
+    expect(body).toMatchObject({
+      measurements: [{ localDay: '2026-12-15', manualBodyFatPercent: 18 }],
+    });
+    expect((body as Extract<typeof body, { section: 'body' }>).measurements[0]!.values)
+      .toMatchObject({ waistCm: 80.5, neckCm: null });
+    const plan = await read('plan') as Extract<typeof body, { section: 'plan' }>;
+    expect(plan.days.flatMap(({ meals }) => meals)).toEqual([{
+      mealSlot: 'dinner',
+      outcome: 'eaten',
+      items: [{ foodName: 'Peixe', grams: 120 }, { foodName: 'Salada', grams: 80 }],
+    }]);
+    expect(await read('record'))
+      .toEqual({ section: 'record', checkIns: [{ localDay: '2026-12-16', ...answers }] });
+    expect(await read('assessment'))
+      .toEqual({ section: 'assessment', assessment: { ...sheet, updatedOn: '2026-12-10' } });
   });
 
   it('replaces a waiting invitation and refuses one past its 7 days', async () => {

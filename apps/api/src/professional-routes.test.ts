@@ -6,7 +6,8 @@ import {
 import { hashPassword, migrateUp, migrationsDirectory } from '@x-nurse/adapters';
 import { dryRunDatabase } from '@x-nurse/adapters/testing';
 import {
-  grantedSectionViewSchema, grantInvitationSchema, grantListSchema, nutritionExportSchema,
+  grantedSectionViewSchema, grantInvitationSchema, grantListSchema, grantReadListSchema,
+  nutritionExportSchema,
   professionalListSchema, professionalMeSchema,
 } from '@x-nurse/contracts';
 import type { Sequelize } from 'sequelize';
@@ -62,6 +63,7 @@ describe('professional account and access (021/FR-020 to FR-028)', () => {
   let token = '';
   let professionalId = '';
   const sent: { To?: unknown; Text: string }[] = [];
+  let mailDown = false;
 
   const call = (method: string, path: string, bearer?: string, body?: unknown) => (
     fetch(`${base}${path}`, {
@@ -115,6 +117,9 @@ describe('professional account and access (021/FR-020 to FR-028)', () => {
     database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);
     container = new Container(env, () => database, async (_url, init) => {
+      if (mailDown) {
+        throw new Error('connection refused');
+      }
       sent.push(JSON.parse(String(init.body)) as { Text: string });
       return new Response('{}', { status: 200 });
     });
@@ -312,6 +317,81 @@ describe('professional account and access (021/FR-020 to FR-028)', () => {
     expect((await call('POST', '/v1/app/nutrition/professionals', member, {
       sections: ['diary'], periodDays: 365,
     })).status).toBe(400);
+  });
+
+  it('renews and ends an access, with the history for its member only', async () => {
+    const root = '/v1/app/nutrition/professionals';
+    const { token: invitation, grant } = await invite(member, ['diary']);
+    expect((await call('POST', '/v1/professional/invitations', token, { token: invitation })).status)
+      .toBe(204);
+    const period = (bearer: string, id: string, periodDays: number) => (
+      call('PUT', `${root}/${id}/period`, bearer, { periodDays })
+    );
+    // Only a confirmed access has a period to renew.
+    expect((await period(member, grant.id, 30)).status).toBe(404);
+    expect((await call('PUT', `${root}/${grant.id}/confirmation`, member, {})).status).toBeLessThan(300);
+    expect((await period(member, grant.id, 31)).status).toBe(400);
+    const other = await customer('carla@example.com');
+    expect((await period(other, grant.id, 30)).status).toBe(404);
+    expect((await period(member, 'not-an-id', 30)).status).toBe(404);
+    expect((await period(member, grant.id, 30)).status).toBeLessThan(300);
+
+    const reads = async (bearer: string) => grantReadListSchema.parse(
+      await (await call('GET', '/v1/app/nutrition/professional-reads', bearer)).json(),
+    ).reads;
+    expect((await reads(member)).length).toBeGreaterThan(0);
+    expect(await reads(other)).toEqual([]);
+    expect((await call('DELETE', `${root}/${grant.id}`, other, {})).status).toBe(404);
+    expect((await call('DELETE', `${root}/${grant.id}`, member, {})).status).toBeLessThan(300);
+    expect((await call('GET', `/v1/professional/people/${grant.id}/diary`, token)).status).toBe(404);
+  });
+
+  it('refuses a body without what the route needs', async () => {
+    const answers = await Promise.all(([
+      ['POST', '/v1/professional/password-link'], ['POST', '/v1/professional/password'],
+      ['POST', '/v1/professional/auth/sign-in'], ['POST', '/v1/professional/auth/enroll'],
+      ['PUT', '/v1/professional/registration', token],
+      ['POST', '/v1/professional/account/removal', token],
+      ['POST', '/v1/professional/invitations', token],
+      ['DELETE', `/v1/admin/professionals/${professionalId}/second-factor`, support],
+    ] as [string, string, string?][]).map(([method, path, bearer]) => (
+      call(method, path, bearer, {})
+    )));
+    expect(answers.map(({ status }) => status)).toEqual(Array(8).fill(400));
+    const wrongCode = await call('POST', '/v1/professional/auth/enroll', undefined, {
+      ticket: 'unknown', code: '000000',
+    });
+    expect(wrongCode.status).toBe(401);
+    expect((await call('PUT', '/v1/admin/professionals/not-an-id/decision', support, {
+      status: 'approved',
+    })).status).toBe(404);
+    expect((await call('PUT', `/v1/admin/professionals/${professionalId}/decision`, finance, {
+      status: 'approved',
+    })).status).toBe(403);
+  });
+
+  it('refuses a common password and hides a mail outage', async () => {
+    const asked = () => call('POST', '/v1/professional/password-link', undefined, { email });
+    expect((await asked()).status).toBe(202);
+    const breached = await call('POST', '/v1/professional/password', undefined, {
+      token: linkToken('senha'), password: 'passwordpassword',
+    });
+    expect(breached.status).toBe(400);
+    expect(await breached.json()).toMatchObject({ code: 'password_breached' });
+    mailDown = true;
+    const answer = await asked();
+    mailDown = false;
+    expect(answer.status).toBe(202);
+  });
+
+  it('ends the session at the sign-out', async () => {
+    await database.query('UPDATE professional_accounts SET totp_secret_sealed = NULL');
+    const session = await enrolled('/v1/professional', email, password);
+    expect((await call('GET', '/v1/professional/me', session)).status).toBe(200);
+    expect((await call('POST', '/v1/professional/auth/sign-out', session, {})).status).toBe(204);
+    expect((await call('GET', '/v1/professional/me', session)).status).toBe(401);
+    // The other session of the same account stays.
+    expect((await call('GET', '/v1/professional/me', token)).status).toBe(200);
   });
 
   it('resets the second factor and deletes the account', async () => {
