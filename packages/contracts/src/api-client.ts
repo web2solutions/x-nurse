@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   appAuthPaths,
+  changePasswordResponseSchema,
   confirmResponseSchema,
   csrfCookieName,
   csrfHeaderName,
@@ -9,6 +10,7 @@ import {
   resetPasswordResponseSchema,
   sessionResponseSchema,
   signUpResponseSchema,
+  type ChangePasswordRequest,
   type ForgotPasswordRequest,
   type MeResponse,
   type ResetPasswordRequest,
@@ -438,6 +440,17 @@ export default class ApiClient {
   /** Sets the new password of a recovery link; old sessions end on the server (002/FR-030). */
   async resetPassword(input: ResetPasswordRequest): Promise<void> {
     resetPasswordResponseSchema.parse(await this.#post(appAuthPaths.resetPassword, input));
+  }
+
+  /**
+   * Changes the password of the signed-in session (002/FR-029, FR-030); the renewal cookie
+   * names the session that survives, the CSRF marker guards the cookie, and every other
+   * session ends server-side.
+   */
+  async changePassword(input: ChangePasswordRequest): Promise<void> {
+    changePasswordResponseSchema.parse(
+      await this.#post(appAuthPaths.changePassword, input, ApiClient.#csrfMarker()),
+    );
   }
 
   /** Renews the session from the HttpOnly cookie; the browser sends it, scripts never see it. */

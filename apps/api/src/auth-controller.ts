@@ -3,6 +3,7 @@ import type {
   AttemptLimits, CustomerRecovery, CustomerSessions, CustomerSignUp, IssuedSession,
 } from '@x-nurse/application';
 import {
+  changePasswordRequestSchema,
   confirmRequestSchema,
   csrfCookieName,
   forgotPasswordRequestSchema,
@@ -147,6 +148,37 @@ export default class AuthController {
     }
     const result = await this.#sessions.renew(token, request.headers['user-agent'] ?? '');
     return result.status === 'signed_in' ? AuthController.#session(result) : AuthController.#ended();
+  }
+
+  /**
+   * Changes the password of the live renewal session (002/FR-027..FR-030): the current
+   * password re-authenticates (FR-029), the new one passes the policy and the breached list
+   * (FR-027), every other session ends (FR-030), and the notice of FR-028 goes out.
+   */
+  async changePassword(request: ApiRequest): Promise<ApiResponse> {
+    const token = AuthController.#cookie(request);
+    if (!AuthController.#isJson(request) || !token) {
+      return AuthController.#ended();
+    }
+    const input = AuthController.#parse(changePasswordRequestSchema, request.body);
+    if (!input) {
+      return fail(400, 'validation_failed');
+    }
+    const result = await this.#sessions.changePassword(
+      token,
+      input.currentPassword,
+      input.password,
+    );
+    if (result.status === 'changed') {
+      return { status: 200, body: { status: 'changed' } };
+    }
+    if (result.status === 'invalid') {
+      return fail(400, 'validation_failed', result.fields);
+    }
+    if (result.status === 'breached') {
+      return fail(400, 'password_breached', ['password']);
+    }
+    return fail(401, 'invalid_credentials');
   }
 
   async signOut(request: ApiRequest): Promise<ApiResponse> {

@@ -1,17 +1,18 @@
 import {
-  type FormEvent, type InputHTMLAttributes, type ReactNode, useEffect, useRef, useState,
+  type FormEvent, type ReactNode, useEffect, useRef, useState,
 } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import {
-  CalendarCheck, Eye, EyeOff, Loader2, MailCheck, Package, ShieldCheck,
+  CalendarCheck, Loader2, MailCheck, Package, ShieldCheck,
 } from 'lucide-react';
 import {
-  AuthLayout, Button, Field, Input, Logo, MaskedInput, Progress,
+  AuthLayout, Button, Field, Logo, MaskedInput,
 } from '@x-nurse/ui';
 import { ApiFailure } from '@x-nurse/contracts';
 import { api } from '../api';
 import { BrandArt } from '../art';
 import { devLogin } from '../dev-login';
+import { Password, PasswordStrengthMeter } from '../password';
 import { useSession } from '../session';
 import { SystemStatus } from '../system-status';
 
@@ -42,33 +43,6 @@ function Aside() {
   );
 }
 
-function Password({
-  id, autoComplete, ...control
-}: {
-  id: string;
-  autoComplete: string;
-} & Pick<InputHTMLAttributes<HTMLInputElement>, 'aria-describedby' | 'aria-invalid' | 'defaultValue' | 'onChange'>) {
-  const [show, setShow] = useState(false);
-  return (
-    <div className="relative">
-      <Input
-        id={id}
-        name="password"
-        type={show ? 'text' : 'password'}
-        autoComplete={autoComplete}
-        required
-        minLength={12}
-        maxLength={128}
-        className="pr-10"
-        {...control}
-      />
-      <button type="button" onClick={() => setShow(!show)} aria-label={show ? 'Ocultar senha' : 'Mostrar senha'} className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-subtle hover:text-foreground">
-        {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-      </button>
-    </div>
-  );
-}
-
 function Shell({
   title, description, children, footer,
 }: { title: string; description: string; children: ReactNode; footer: ReactNode }) {
@@ -88,31 +62,6 @@ function Notice({ tone, title, children }: { tone: 'success' | 'danger'; title: 
     <div role={tone === 'danger' ? 'alert' : 'status'} className={`rounded-lg border p-4 text-sm ${color}`}>
       <p className="flex items-center gap-2 font-medium"><MailCheck className="size-4" aria-hidden />{title}</p>
       {children ? <p className="mt-1 text-muted">{children}</p> : null}
-    </div>
-  );
-}
-
-/**
- * Live strength indicator of 002/FR-027. Length is the only signal — the spec sets no
- * composition rules — so the meter mirrors the field hint "frases longas são mais fortes".
- * It informs while the person types and never blocks submission.
- */
-function passwordStrength(password: string): { label: string; tone: 'danger' | 'accent' | 'success'; value: number } {
-  const { length } = [...password];
-  if (length < 12) return { label: 'Fraca', tone: 'danger', value: 33 };
-  if (length < 20) return { label: 'Boa', tone: 'accent', value: 66 };
-  return { label: 'Forte', tone: 'success', value: 100 };
-}
-
-function PasswordStrengthMeter({ password }: { password: string }) {
-  if (password.length === 0) {
-    return null;
-  }
-  const strength = passwordStrength(password);
-  return (
-    <div aria-live="polite">
-      <Progress value={strength.value} tone={strength.tone} label="Força da senha" />
-      <p className="mt-1 text-xs text-muted">Força da senha: {strength.label}</p>
     </div>
   );
 }
