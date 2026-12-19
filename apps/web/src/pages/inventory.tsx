@@ -1,6 +1,7 @@
 import {
   type ChangeEvent, type FormEvent, useCallback, useEffect, useState,
 } from 'react';
+import { useSearchParams } from 'react-router';
 import {
   Archive, Copy, Droplets, Pencil, Plus, Syringe, Trash2,
 } from 'lucide-react';
@@ -77,6 +78,8 @@ const formulaBadge = (product: Product): readonly ['default' | 'secondary' | 'wa
 export function InventoryPage() {
   const { state } = useSession();
   const token = state.status === 'signed_in' ? state.session.accessToken : '';
+  const [params] = useSearchParams();
+  const adicionar = (params.get('adicionar') ?? '').trim();
   const [view, setView] = useState<View>('active');
   const [items, setItems] = useState<InventoryItem[] | null>(null);
   /** Published catalog products; null while loading, 'failed' when the read failed (FR-008). */
@@ -116,6 +119,23 @@ export function InventoryPage() {
   }, [token]);
 
   useEffect(() => { loadProducts(); }, [loadProducts]);
+
+  useEffect(() => {
+    if (!adicionar || !Array.isArray(products)) {
+      return;
+    }
+    const found = products.some((product) => product.slug === adicionar && product.lifecycle === 'published');
+    if (!found) {
+      setError('Produto não encontrado no catálogo.');
+      return;
+    }
+    setDraft(null);
+    setProposal(null);
+    setPhotoError(null);
+    setLiquid(false);
+    setAdding(true);
+    void api.protocols(token).then(setProtocols, () => setProtocols([]));
+  }, [adicionar, products, token]);
 
   const run = async (work: () => Promise<InventoryItem>, done: string) => {
     setError(null);
@@ -257,7 +277,13 @@ export function InventoryPage() {
   // Stock items point at published products; the group's formulas wait for review and publish.
   const published = catalog.filter((product) => product.lifecycle === 'published');
   const formulas = catalog.filter((product) => product.compounded);
-  const draftSlug = draft ? catalog.find((product) => product.id === draft.productId)?.slug ?? '' : '';
+  const adicionarKnown = published.some((product) => product.slug === adicionar);
+  let draftSlug = '';
+  if (draft) {
+    draftSlug = catalog.find((product) => product.id === draft.productId)?.slug ?? '';
+  } else if (adicionarKnown) {
+    draftSlug = adicionar;
+  }
   const actionTitles = {
     use: `Registrar uso de ${target?.productName ?? ''}`,
     reconstitute: `Reconstituir ${target?.productName ?? ''}`,

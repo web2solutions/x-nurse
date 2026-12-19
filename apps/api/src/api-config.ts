@@ -193,7 +193,10 @@ export default class ApiConfig {
     this.databaseUrl = databaseUrl;
     this.host = env.API_HOST?.trim() || '127.0.0.1';
     this.port = port;
-    this.allowedOrigins = Object.freeze(origins.filter((origin) => origin !== ''));
+    const listed = origins.filter((origin) => origin !== '');
+    const required = [this.siteOrigin, appOrigin, this.backofficeOrigin]
+      .filter((origin): origin is string => origin !== null);
+    this.allowedOrigins = Object.freeze([...new Set([...listed, ...required])]);
   }
 
   /** All three VAPID variables or none (001/FR-047); the private key never leaves the host. */

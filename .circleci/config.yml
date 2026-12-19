@@ -176,6 +176,8 @@ jobs:
             API_ORIGIN: http://127.0.0.1:8788
             NEXT_PUBLIC_APP_URL: http://127.0.0.1:5176
             NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3100
+            NEXT_PUBLIC_API_URL: http://127.0.0.1:8788
+            VITE_API_URL: http://127.0.0.1:8788
       - run:
           name: End-to-end tests
           command: |
@@ -202,6 +204,8 @@ jobs:
             API_ORIGIN: http://127.0.0.1:8948
             NEXT_PUBLIC_APP_URL: http://127.0.0.1:5336
             NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3260
+            NEXT_PUBLIC_API_URL: http://127.0.0.1:8948
+            VITE_API_URL: http://127.0.0.1:8948
       - run:
           name: End-to-end tests of the tagged site cache
           command: |
@@ -231,6 +235,8 @@ jobs:
             API_ORIGIN: http://127.0.0.1:8868
             NEXT_PUBLIC_APP_URL: http://127.0.0.1:5256
             NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3180
+            NEXT_PUBLIC_API_URL: http://127.0.0.1:8868
+            VITE_API_URL: http://127.0.0.1:8868
       - run:
           name: End-to-end tests on the seeded peptide guide
           command: |
@@ -251,6 +257,8 @@ jobs:
             API_ORIGIN: http://127.0.0.1:8828
             NEXT_PUBLIC_APP_URL: http://127.0.0.1:5216
             NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3140
+            NEXT_PUBLIC_API_URL: http://127.0.0.1:8828
+            VITE_API_URL: http://127.0.0.1:8828
       - run:
           name: End-to-end tests on an empty catalog
           command: |
@@ -280,6 +288,8 @@ jobs:
             API_ORIGIN: http://127.0.0.1:8988
             NEXT_PUBLIC_APP_URL: http://127.0.0.1:5376
             NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3300
+            NEXT_PUBLIC_API_URL: http://127.0.0.1:8988
+            VITE_API_URL: http://127.0.0.1:8988
       - run:
           name: End-to-end tests of the home and catalog acceptance criteria
           command: |
@@ -341,6 +351,8 @@ jobs:
       BACKOFFICE_ORIGIN: http://127.0.0.1:3412
       NEXT_PUBLIC_APP_URL: http://127.0.0.1:3411
       NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3410
+      NEXT_PUBLIC_API_URL: http://127.0.0.1:8788
+      VITE_API_URL: http://127.0.0.1:8788
       SITE_URL: http://127.0.0.1:3410
       SITE_REFRESH_SECRET: ci-only-refresh-secret-not-a-real-secret-0000
       MAILPIT_URL: http://127.0.0.1:8025

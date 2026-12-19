@@ -81,7 +81,7 @@ export function CatalogMap({ domains }: { domains: HomeDomain[] }) {
               <path d={hexagon(x, y, 84)} fill="currentColor" fillOpacity=".08" />
               <CompoundArt kind={kind} weight={6} x={x - 46} y={y - 62} width="92" height="58" />
               <text x={x} y={y + 24} textAnchor="middle" className="fill-foreground" fontSize="17" fontWeight="700">{label}</text>
-              <text x={x} y={y + 44} textAnchor="middle" className="fill-muted" fontSize="14">{`${number(count)} ${unit}`}</text>
+              <text x={x} y={y + 44} textAnchor="middle" className="fill-muted" fontSize="14" data-live-count={kind}>{`${number(count)} ${unit}`}</text>
             </a>
           );
         })}
@@ -114,7 +114,8 @@ function Panel({ domain, entries, wide }: {
         ) : null}
         <Link href={domain.href} data-domain={domain.kind} className={cn('mt-auto inline-flex items-center gap-1.5 pt-5 text-sm font-semibold hover:underline', tone)}>
           {domain.count === 1 ? 'Ver' : 'Ver as'}
-          {` ${number(domain.count)} ${domain.unit}`}
+          {' '}
+          <span data-live-count={domain.kind}>{`${number(domain.count)} ${domain.unit}`}</span>
           <ArrowRight className="size-4" aria-hidden />
         </Link>
       </div>

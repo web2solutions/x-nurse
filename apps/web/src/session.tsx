@@ -6,6 +6,7 @@ import type { SessionResponse, SignInRequest } from '@x-nurse/contracts';
 import { api } from './api';
 import { PageSkeleton } from './skeletons';
 import { LegalGate } from './legal-gate';
+import ReturnPath from './return-path';
 
 type SessionState =
   | { status: 'checking' }
@@ -81,12 +82,13 @@ export function useSession(): SessionApi {
  */
 export function RequireSession() {
   const { state, signOut } = useSession();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   if (state.status === 'checking') {
     return <PageSkeleton />;
   }
   if (state.status === 'signed_out') {
-    return <Navigate to="/entrar" replace state={{ from: pathname }} />;
+    const from = `${pathname}${search}`;
+    return <Navigate to={ReturnPath.entrar(from)} replace state={{ from }} />;
   }
   return (
     <LegalGate token={state.session.accessToken} onSignOut={() => { void signOut(); }}>
