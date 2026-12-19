@@ -256,8 +256,8 @@ export function SettingsPage() {
             variant="destructive"
             onClick={() => {
               void api.closeAccount(token).then(async () => {
+                await navigate('/entrar', { replace: true });
                 await signOut();
-                await navigate('/entrar');
               }, (problem: unknown) => setError(failure(problem)));
             }}
           >

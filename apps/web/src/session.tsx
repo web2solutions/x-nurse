@@ -86,10 +86,20 @@ export function useSession(): SessionApi {
 export function RequireSession() {
   const { state, signOut } = useSession();
   const { pathname, search } = useLocation();
+  const hadSession = useRef(false);
+  if (state.status === 'signed_in') {
+    hadSession.current = true;
+  }
   if (state.status === 'checking') {
     return <PageSkeleton />;
   }
   if (state.status === 'signed_out') {
+    // A visit that never held a session keeps the return path (005/AC-006.2).
+    // Sign-out and account closure leave the private area and open /entrar.
+    if (hadSession.current) {
+      hadSession.current = false;
+      return <Navigate to="/entrar" replace />;
+    }
     const from = `${pathname}${search}`;
     return <Navigate to={ReturnPath.entrar(from)} replace state={{ from }} />;
   }
