@@ -217,7 +217,9 @@ import {
 import {
   citationListSchema,
   coachPaths,
+  cycleBoardSchema,
   cycleEstimateResponseSchema,
+  savedEstimateListSchema,
   memberPostListSchema,
   memberPostSchema,
   rankListSchema,
@@ -2145,6 +2147,30 @@ export default class ApiClient {
 
   async trainingRank(token: string): Promise<RankRow[]> {
     return rankListSchema.parse(await this.#get(coachPaths.rank, token)).rows;
+  }
+
+  async cycleBoard(token: string): Promise<z.infer<typeof cycleBoardSchema>> {
+    const body = await this.#get(coachPaths.cycleEstimate, token);
+    return cycleBoardSchema.parse(body);
+  }
+
+  async cycleEstimatePreview(token: string, input: {
+    doseText?: string | null;
+    frequencyText?: string | null;
+    durationText?: string | null;
+    vialText?: string | null;
+    reconstitutedText?: string | null;
+    priceUsd?: number | null;
+    secondPriceUsd?: number | null;
+    compoundName?: string | null;
+  }): Promise<z.infer<typeof cycleEstimateResponseSchema>> {
+    const body = await this.#post(coachPaths.cycleEstimatePreview, input, ApiClient.#bearer(token));
+    return cycleEstimateResponseSchema.parse(body);
+  }
+
+  async savedCycleEstimates(token: string): Promise<z.infer<typeof savedEstimateListSchema>['estimates']> {
+    const body = await this.#get(coachPaths.cycleEstimates, token);
+    return savedEstimateListSchema.parse(body).estimates;
   }
 
   async cycleEstimate(token: string, input: {

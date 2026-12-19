@@ -243,6 +243,8 @@ describe('peptide guide seed (XNU-135, 006/FR-003, FR-009)', () => {
         gaps: [],
       },
       facts,
+      referenceUnitPriceUsd: null,
+      secondReferenceUnitPriceUsd: null,
     };
     await expect(store.apply(row, new Date('2026-12-08T12:00:00Z'), '00000000-0000-4000-8000-000000000135'))
       .rejects.toThrow('category was not stored');

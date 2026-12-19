@@ -722,6 +722,9 @@ describe('training api client (007)', () => {
         }],
       }],
       [200, { status: 'omitted', reason: 'missing-price' }],
+      [200, { compounds: [], protocols: [], stacks: [] }],
+      [200, { status: 'omitted', reason: 'missing-duration' }],
+      [200, { estimates: [] }],
       [200, { citations: [] }],
       [200, { citations: [] }],
       [404, { code: 'not_found', fields: [] }],
@@ -748,6 +751,13 @@ describe('training api client (007)', () => {
     await expect(client.cycleEstimate('token', { doseText: null })).resolves.toMatchObject({
       status: 'omitted',
     });
+    await expect(client.cycleBoard('token')).resolves.toEqual({
+      compounds: [], protocols: [], stacks: [],
+    });
+    await expect(client.cycleEstimatePreview('token', { doseText: '500 mcg' })).resolves.toMatchObject({
+      status: 'omitted',
+    });
+    await expect(client.savedCycleEstimates('token')).resolves.toEqual([]);
     await expect(client.adminProductCitations('token', 'c1')).resolves.toEqual([]);
     await expect(client.publicCitations('c1')).resolves.toEqual([]);
     await expect(client.publicExerciseVideo('agachamento')).resolves.toBeNull();
