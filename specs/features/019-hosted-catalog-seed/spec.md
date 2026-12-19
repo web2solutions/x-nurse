@@ -75,7 +75,7 @@ change would repeat that gap.
 | --- | --- | --- |
 | FR-001 | When `main` is green and a committed seed input changed since the last successful remote refresh, the pipeline must migrate the remote database and run the seed against it. | Must |
 | FR-002 | The remote seed must use the production rule of 006/FR-014 and 006/FR-023: catalog only, no test account, and no demo health row. | Must |
-| FR-003 | When `main` is green, a successful remote refresh is recorded, and no committed seed input changed since that refresh, the pipeline must not write the remote catalog. A missing or failed previous refresh is not a skip: the next green `main` retries. | Must |
+| FR-003 | When `main` is green, a successful remote refresh is recorded, and no committed seed input changed since that refresh, the pipeline must not write the remote catalog. A failed previous refresh is not a skip: the next green `main` retries. When no successful remote refresh is recorded, the first run stays blocked until the owner answers section 11. | Must |
 | FR-004 | The remote refresh must run only on `main`, and only after the same required checks that already gate `main`. | Must |
 | FR-005 | A missing remote credential, a failed migration, or a failed seed must fail the job and must not print the credential. | Must |
 | FR-006 | After a successful remote seed, the hosted public food list must be able to show the new rows within the site's existing refresh bound. | Must |
@@ -178,7 +178,7 @@ commit itself does not change a seed file, so the hosted site receives the seed 
 - The previous remote refresh failed: the next green `main` retries, even when that commit
   changes no seed file. The skip in FR-003 applies only after a recorded success.
 - No successful remote refresh is recorded yet: the first run stays blocked until the owner
-  answers the section 11 question.
+  answers the section 11 question. A missing success is not treated as a failed refresh.
 - The seed file is unreadable: the seed fails before writing, and the job fails.
 - The remote database is unreachable: the job fails and prints no credential.
 - Two `main` pipelines overlap: the later commit wins; the stale job skips.

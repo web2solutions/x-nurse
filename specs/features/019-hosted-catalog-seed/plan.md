@@ -25,9 +25,10 @@
 A new CircleCI job runs only on `main`, after `checks`, `e2e`, and `zap-baseline`. The job
 compares the tested commit with the last successful remote refresh. If that success is
 recorded and no committed seed input changed, it exits 0 and writes nothing. If a seed
-input changed, or if the previous refresh failed or was never recorded as successful, it
-applies `bun run db:migrate` and the full `bun run seed` against the remote database with
-`APP_ENV=production` and `GUIDE_SEED` unset.
+input changed, or if the previous refresh failed, it applies `bun run db:migrate` and the
+full `bun run seed` against the remote database with `APP_ENV=production` and
+`GUIDE_SEED` unset. When no successful remote refresh is recorded, the job does not run
+until the owner answers the first-run question.
 
 The first `main` run after approval is not decided here. Spec section 11 still asks the
 owner whether that run refreshes the remote catalog when the commit itself changes no
@@ -46,7 +47,7 @@ No GitHub Actions workflow is added.
 | --- | --- | --- |
 | 019/FR-001 | CircleCI job `hosted-catalog-seed` on `main` after the required checks; migrate then full seed | Script test with a recorded last success; public-list check against a real database |
 | 019/FR-002 | `APP_ENV=production` on the seed process | Existing 006 production seed tests; job script sets the variable; database check finds no `@x-nurse.test` account and no demo health row |
-| 019/FR-003 | Compare committed seed inputs with the last successful remote refresh; retry when that success is missing or the previous run failed | Script test: a later code-only commit skips only after a recorded success; a failed refresh runs again |
+| 019/FR-003 | Compare committed seed inputs with the last successful remote refresh; retry when the previous run failed; keep the first run blocked until the owner answers | Script test: a later code-only commit skips only after a recorded success; a failed refresh runs again; a missing success does not refresh |
 | 019/FR-004 | Workflow `filters.branches.only: main` and `requires` the three checks | Config review and a `dev` pipeline that does not run the job |
 | 019/FR-005 | Missing-credential guard and redacted errors | Script test that unsets the URLs |
 | 019/FR-006 | Signed catalog refresh when the secret exists; otherwise the site bound | Public-list check against a real database; hosted list read is the release proof |
