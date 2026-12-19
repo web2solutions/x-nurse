@@ -81,9 +81,10 @@ const dayMs = 24 * 60 * 60 * 1000;
  * active plan of its goal, and twelve calendar weeks of completed sessions on the plans'
  * weekdays (FR-022), ending yesterday. Loads rise
  * 3% a week; the first exercise of the first day stops rising for the last four weeks, so the
- * plateau fact has content; one week is missed whole, so the gap shows. An account with an
- * active plan is left as it is. The e2e suite runs it through the command at the end of this
- * file.
+ * plateau fact has content; one week is missed whole, so the gap shows. An account that
+ * already has a wizard plan is left as it is. An own routine that became the active plan
+ * does not stop this seed (007/FR-002, 016/FR-019). The e2e suite runs it through the
+ * command at the end of this file.
  */
 export default class TrainerDemo {
   readonly #ids: { next(): string };
@@ -101,7 +102,8 @@ export default class TrainerDemo {
     const loaded = demoPlans.filter((plan) => plan.equipment === 'gym' && plan.goal !== current.goal);
     const earlier = loaded[index % loaded.length]!;
     const first = TrainerDemo.#at(this.#monday(planWeeks), 6);
-    if (await this.#trainer(database, accountId, first).plan(accountId)) return false;
+    const routines = await new PostgresRoutineStore(database).list(accountId);
+    if (routines.some((routine) => routine.origin === 'wizard')) return false;
     const old = await this.#trainer(database, accountId, first).savePlan(accountId, earlier, []);
     TrainerDemo.require(old.status, 'the earlier trainer plan was not saved');
     const switched = TrainerDemo.#at(this.#monday(planWeeks - switchWeek), 6);
