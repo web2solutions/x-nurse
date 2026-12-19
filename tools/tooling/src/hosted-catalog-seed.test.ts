@@ -6,6 +6,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  realpathSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -50,9 +51,26 @@ function runnerEnv(): NodeJS.ProcessEnv {
   );
 }
 
+function isolatedGitEnv(): NodeJS.ProcessEnv {
+  // Husky sets GIT_DIR during pre-push. Fixture git commands must ignore it,
+  // or they commit onto the real branch and can mark the shared checkout bare.
+  return Object.fromEntries(
+    Object.entries(runnerEnv()).filter(([key]) => ![
+      'GIT_DIR',
+      'GIT_WORK_TREE',
+      'GIT_INDEX_FILE',
+      'GIT_OBJECT_DIRECTORY',
+      'GIT_COMMON_DIR',
+      'GIT_PREFIX',
+      'GIT_NAMESPACE',
+      'GIT_ALTERNATE_OBJECT_DIRECTORIES',
+    ].includes(key)),
+  );
+}
+
 function gitEnv(): NodeJS.ProcessEnv {
   return {
-    ...runnerEnv(),
+    ...isolatedGitEnv(),
     GIT_AUTHOR_NAME: 'hosted-catalog-seed-test',
     GIT_AUTHOR_EMAIL: 'hosted-catalog-seed-test@example.test',
     GIT_COMMITTER_NAME: 'hosted-catalog-seed-test',
@@ -118,6 +136,7 @@ function gitFixture(): ReturnType<typeof fixture> & { commit: string } {
   git(box.dir, ['init']);
   git(box.dir, ['add', '.']);
   git(box.dir, ['commit', '-m', 'seed inputs']);
+  expect(realpathSync(git(box.dir, ['rev-parse', '--show-toplevel']))).toBe(realpathSync(box.dir));
   return {
     ...box,
     script: path.join(box.dir, '.circleci/hosted-catalog-seed.sh'),
@@ -140,7 +159,7 @@ function runSeed(
     cwd: path.resolve(path.dirname(box.script), '..'),
     encoding: 'utf8',
     env: {
-      ...runnerEnv(),
+      ...isolatedGitEnv(),
       PATH: `${box.bin}${path.delimiter}${process.env.PATH ?? ''}`,
       CIRCLE_BRANCH: 'main',
       CIRCLE_SHA1: extra.CIRCLE_SHA1 ?? 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
