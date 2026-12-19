@@ -353,6 +353,70 @@ test('AC-048.1 the plan, its outcomes, and the list are private, exported, and d
   expect(await read(a.token)).toEqual(empty);
 });
 
+test('a closed meal says why, and the week bar opens copy and the next week', async ({ page, request }) => {
+  test.setTimeout(150_000);
+  const name = `Pão ${Date.now()}`;
+  const [bread] = await seedFoods([{ namePt: name, nutrients: { calories: 250 } }]);
+  const a = await member(request, 'plan-usable');
+  const { today } = await readDay(request, a.token);
+  const yesterday = shiftDay(today, -1);
+  const portion = [{ foodId: bread!, grams: 50 }];
+  expect(await planMeal(request, a.token, today, 'breakfast', portion)).toBe(204);
+  expect(await planMeal(request, a.token, today, 'lunch', portion)).toBe(204);
+  expect((await request.post(`${root}/plan/outcomes`, {
+    headers: bearer(a.token),
+    data: {
+      localDay: today, mealSlot: 'breakfast', outcome: 'eaten', eatenAt: null,
+    },
+  })).status()).toBe(204);
+  const client = await db();
+  try {
+    await client.query(
+      `UPDATE plan_items SET local_day = $2
+       WHERE account_id = (SELECT id FROM accounts WHERE email = $1)
+         AND meal_slot = 'lunch'`,
+      [a.email, yesterday],
+    );
+  } finally {
+    await client.end();
+  }
+
+  await openPlan(page, a.email);
+  await expect(page.getByTestId('plan-previous')).toHaveText('Semana anterior');
+  await expect(page.getByTestId('plan-next')).toHaveText('Próxima semana');
+  const range = await page.getByTestId('plan-range').innerText();
+  await page.getByTestId('plan-next').click();
+  await expect(page.getByTestId('plan-range')).not.toHaveText(range);
+  await page.getByTestId('plan-previous').click();
+  await expect(page.getByTestId('plan-range')).toHaveText(range);
+
+  await page.getByTestId(`plan-cell-${today}-breakfast`).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByTestId('plan-lock')).toHaveText(
+    'Refeição já registrada: o plano dela fica como estava.',
+  );
+  await page.getByTestId(`plan-cell-${today}-lunch`).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  await page.goto(`/nutricao/plano?dia=${yesterday}`);
+  await expect(page.getByTestId('plan-day')).toHaveAttribute('data-day', yesterday);
+  await expect(page.getByTestId('plan-lock')).toHaveText(
+    'Dia que passou: o plano fica como estava, para comparar com o que você comeu.',
+  );
+  await expect(page.getByTestId(`plan-cell-${yesterday}-lunch`)).toContainText('passou');
+  await page.getByTestId(`plan-cell-${yesterday}-lunch`).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByTestId('plan-lock')).toHaveText(
+    'Dia que passou: o plano fica como estava, para comparar com o que você comeu.',
+  );
+
+  await page.goto('/nutricao/plano');
+  await page.getByTestId('plan-copy').click();
+  await expect(page.getByRole('dialog')).toContainText('Copiar');
+});
+
 test('NFR-002 at 375 px the plan and its dialogs have no side scroll', async ({ page, request }) => {
   test.setTimeout(120_000);
   const name = `Alimento com nome bem comprido ${Date.now()}`;
