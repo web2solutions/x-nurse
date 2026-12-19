@@ -1,3 +1,4 @@
+export { default as CycleBoard } from './cycle-board';
 export { default as CustomerSignUp } from './customer-sign-up';
 export type { SignUpInput, SignUpResult } from './customer-sign-up';
 export { default as CustomerSessions } from './customer-sessions';

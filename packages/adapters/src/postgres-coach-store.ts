@@ -31,6 +31,74 @@ export default class PostgresCoachStore {
     }));
   }
 
+  async listEstimates(accountId: string): Promise<QueryRow[]> {
+    const rows = await withAccount(this.#sequelize, accountId, (transaction) => this.#query(
+      transaction,
+      `SELECT id, amount_mg, vials, cost_usd, price_used,
+              high_amount_mg, high_vials, high_cost_usd, high_price_used, notice, created_at
+       FROM member_cycle_estimates
+       ORDER BY created_at DESC`,
+      {},
+    ));
+    return rows as QueryRow[];
+  }
+
+  async board(accountId: string, memberId: string): Promise<{
+    compounds: QueryRow[];
+    protocols: QueryRow[];
+    stacks: QueryRow[];
+  }> {
+    const compounds = await this.#sequelize.transaction(async (transaction) => {
+      await this.#sequelize.query('SET LOCAL ROLE app_public', { transaction });
+      return this.#query(
+        transaction,
+        `SELECT p.id, p.slug, p.name, p.common_dose, p.vial_size, p.guide,
+                p.reference_unit_price_usd, p.second_reference_unit_price_usd,
+                i.dose_frequency, i.cycle_min_weeks, i.cycle_max_weeks
+         FROM products p
+         LEFT JOIN product_import_profiles i ON i.product_id = p.id
+         WHERE p.lifecycle = 'published' AND p.visibility = 'public'
+         ORDER BY p.name`,
+        {},
+      );
+    });
+    const stacks = await this.#sequelize.transaction(async (transaction) => {
+      await this.#sequelize.query('SET LOCAL ROLE app_public', { transaction });
+      return this.#query(
+        transaction,
+        `SELECT s.slug, s.name, m.compound_slug, m.compound_name, m.dose_min, m.dose_max,
+                m.unit, m.frequency, m.week_from, m.week_to, m.span, m.position,
+                COALESCE(by_slug.slug, by_name.slug) AS product_slug
+         FROM stacks s
+         JOIN stack_members m ON m.stack_id = s.id
+         LEFT JOIN products by_slug
+           ON by_slug.slug = m.compound_slug AND by_slug.lifecycle = 'published'
+          AND by_slug.visibility = 'public'
+         LEFT JOIN products by_name
+           ON by_slug.id IS NULL AND by_name.name = m.compound_name
+          AND by_name.lifecycle = 'published' AND by_name.visibility = 'public'
+         WHERE s.published
+         ORDER BY s.name, m.position`,
+        {},
+      );
+    });
+    const protocols = await withAccount(this.#sequelize, accountId, (transaction) => this.#query(
+      transaction,
+      `SELECT p.id, p.name, p.dose_mg, p.frequency, p.state, p.product_id, p.item_id,
+              p.started_on, p.planned_end, i.total_mg
+       FROM protocols p
+       LEFT JOIN inventory_items i ON i.id = p.item_id
+       WHERE p.member_id = :memberId AND p.state IN ('active', 'paused')
+       ORDER BY p.name`,
+      { memberId },
+    ));
+    return {
+      compounds: compounds as QueryRow[],
+      protocols: protocols as QueryRow[],
+      stacks: stacks as QueryRow[],
+    };
+  }
+
   async saveEstimate(row: StoredEstimate): Promise<void> {
     await withAccount(this.#sequelize, row.accountId, (transaction) => this.#query(
       transaction,

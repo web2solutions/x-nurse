@@ -92,7 +92,7 @@ Only `Approved` (or later) specs may be implemented.
 | 018 | Account active sessions | Draft (XNU-213) | Eduardo Almeida |
 | 019 | Hosted catalog seed | In Review (XNU-214) | Eduardo Almeida |
 | 020 | Diet recipes and menus | In Review (XNU-219) | Eduardo Almeida |
-| 022 | Cycle estimate workbench | In Review (XNU-222) | Eduardo Almeida |
+| 022 | Cycle estimate workbench | Done (XNU-222) | Eduardo Almeida |
 
 009 retains its approved baseline. The
 [molecular-explorer amendment](features/009-interface-experience/amendment-molecular-explorer.md)

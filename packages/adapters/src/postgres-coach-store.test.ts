@@ -74,6 +74,16 @@ describe('coach rows on Postgres (XNU-114, XNU-115, XNU-118, XNU-128, XNU-129, X
       priceUsd: 50,
     }, null);
     expect(estimated.status).toBe('estimated');
+    expect(await store.listEstimates(older)).toHaveLength(1);
+    expect(await store.listEstimates(newer)).toHaveLength(0);
+    const [memberRows] = await database.query(
+      'SELECT id FROM members WHERE account_id = :older',
+      { replacements: { older } },
+    );
+    const memberId = (memberRows as { id: string }[])[0]?.id;
+    if (!memberId) throw new Error('expected a member');
+    const board = await store.board(older, memberId);
+    expect(board.compounds.some((row) => row.slug === 'sample')).toBe(true);
 
     await store.saveCitation(productId, {
       chemicalKey: 'CID-1',
