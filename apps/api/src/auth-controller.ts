@@ -9,6 +9,7 @@ import {
   resetPasswordRequestSchema,
   signInRequestSchema,
   signUpRequestSchema,
+  type SessionProbe,
   type SessionResponse,
 } from '@x-nurse/contracts';
 import type { z } from 'zod';
@@ -27,8 +28,8 @@ const fail = (status: number, code: string, fields: string[] = []): ApiResponse 
 
 /**
  * Customer auth routes (002/FR-026, FR-030). The renewal credential lives only in an HttpOnly,
- * Secure, SameSite=Strict cookie scoped to the auth routes; the access credential is returned in
- * the body and kept in memory by the web app.
+ * Secure, SameSite=None cookie on the API host (decision 0030); the access credential is returned
+ * in the body and kept in memory by the web app.
  */
 export default class AuthController {
   readonly #signUp: CustomerSignUp;
@@ -149,6 +150,18 @@ export default class AuthController {
     return result.status === 'signed_in' ? AuthController.#session(result) : AuthController.#ended();
   }
 
+  /** Reads the renewal cookie without rotating it, so the public site can show the session. */
+  async session(request: ApiRequest): Promise<ApiResponse> {
+    const token = AuthController.#cookie(request);
+    const profile = token ? await this.#sessions.peek(token) : null;
+    const csrfToken = AuthController.#csrf(request);
+    if (!profile || !csrfToken) {
+      return fail(401, 'unauthorized');
+    }
+    const body: SessionProbe = { email: profile.email, csrfToken };
+    return { status: 200, body };
+  }
+
   async signOut(request: ApiRequest): Promise<ApiResponse> {
     const token = AuthController.#cookie(request);
     if (token && AuthController.#isJson(request)) {
@@ -165,10 +178,12 @@ export default class AuthController {
   }
 
   static #session(session: IssuedSession): ApiResponse {
+    const csrfToken = randomUUID();
     const body: SessionResponse = {
       accessToken: session.accessToken,
       accessExpiresAt: session.accessExpiresAt.toISOString(),
       email: session.email,
+      csrfToken,
     };
     const cookie = [
       `${renewCookie}=${session.refreshToken}`,
@@ -176,17 +191,16 @@ export default class AuthController {
       `Expires=${session.refreshExpiresAt.toUTCString()}`,
       'HttpOnly',
       'Secure',
-      'SameSite=Strict',
+      'SameSite=None',
     ].join('; ');
-    // XNU-42: the CSRF double-submit marker. Readable on purpose (never HttpOnly): the web
-    // app echoes it as the x-csrf-token header on the cookie routes. Rotates with the
-    // renewal credential.
+    // XNU-42: the CSRF double-submit marker. Readable on purpose (never HttpOnly). A page
+    // on another origin cannot read this cookie, so the same marker also travels in JSON.
     const marker = [
-      `${csrfCookieName}=${randomUUID()}`,
+      `${csrfCookieName}=${csrfToken}`,
       'Path=/',
       `Expires=${session.refreshExpiresAt.toUTCString()}`,
       'Secure',
-      'SameSite=Strict',
+      'SameSite=None',
     ].join('; ');
     return { status: 200, body, headers: { 'set-cookie': [cookie, marker] } };
   }
@@ -197,14 +211,22 @@ export default class AuthController {
 
   static #clearCookies(): string[] {
     return [
-      `${renewCookie}=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; Secure; SameSite=Strict`,
-      `${csrfCookieName}=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Secure; SameSite=Strict`,
+      `${renewCookie}=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; Secure; SameSite=None`,
+      `${csrfCookieName}=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Secure; SameSite=None`,
     ];
   }
 
   static #cookie(request: ApiRequest): string | null {
+    return AuthController.#namedCookie(request, renewCookie);
+  }
+
+  static #csrf(request: ApiRequest): string | null {
+    return AuthController.#namedCookie(request, csrfCookieName);
+  }
+
+  static #namedCookie(request: ApiRequest, name: string): string | null {
     const pairs = (request.headers.cookie ?? '').split(';').map((pair) => pair.trim().split('='));
-    const found = pairs.find(([name]) => name === renewCookie);
+    const found = pairs.find(([cookie]) => cookie === name);
     return found?.[1] ? found[1] : null;
   }
 

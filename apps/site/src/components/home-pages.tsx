@@ -7,7 +7,7 @@ import type { DomainKind, HomeDomain } from '../lib/home-domains';
 import { RoleEmblem } from './home-art';
 
 type OpenPage = {
-  href: string; title: string; text: string; tone: string; art: ReactNode; wide?: boolean;
+  href: string; title: string; text: ReactNode; tone: string; art: ReactNode; wide?: boolean;
 };
 
 const stroke = {
@@ -86,9 +86,11 @@ const articleArt = (
 export async function OpenPages({ domains }: { domains: HomeDomain[] }) {
   // 005/FR-002: a page without published content is never linked.
   const [articles, news] = await Promise.all([publishedArticles(), publishedNews()]);
-  const counted = (kind: DomainKind, page: (total: string) => OpenPage): OpenPage[] => domains
+  const counted = (kind: DomainKind, page: (total: ReactNode) => OpenPage): OpenPage[] => domains
     .filter((domain) => domain.kind === kind)
-    .map((domain) => page(`${domain.count.toLocaleString('pt-BR')} ${domain.unit}`));
+    .map((domain) => page(
+      <span data-live-count={kind}>{`${domain.count.toLocaleString('pt-BR')} ${domain.unit}`}</span>,
+    ));
   const comparable = domains.some(({ kind }) => kind === 'peptide');
   const pages: OpenPage[] = [
     {
@@ -100,13 +102,13 @@ export async function OpenPages({ domains }: { domains: HomeDomain[] }) {
       wide: true,
     },
     ...counted('food', (total) => ({
-      href: '/alimentos', title: 'Alimentos', text: `${total} com a composição por 100 g.`, tone: 'text-success', art: <RoleEmblem role="nutrition" className={artClass} />,
+      href: '/alimentos', title: 'Alimentos', text: <>{total} com a composição por 100 g.</>, tone: 'text-success', art: <RoleEmblem role="nutrition" className={artClass} />,
     })),
     ...counted('exercise', (total) => ({
-      href: '/exercicios', title: 'Exercícios', text: `${total} para montar o seu treino.`, tone: 'text-accent', art: <RoleEmblem role="training" className={artClass} />,
+      href: '/exercicios', title: 'Exercícios', text: <>{total} para montar o seu treino.</>, tone: 'text-accent', art: <RoleEmblem role="training" className={artClass} />,
     })),
     ...counted('program', (total) => ({
-      href: '/programas', title: 'Programas', text: `${total} de treino, dia a dia, prontos para abrir.`, tone: 'text-performance', art: <RoleEmblem role="performance" className={artClass} />,
+      href: '/programas', title: 'Programas', text: <>{total} de treino, dia a dia, prontos para abrir.</>, tone: 'text-performance', art: <RoleEmblem role="performance" className={artClass} />,
     })),
     ...(comparable ? [{
       href: '/peptideos', title: 'Comparador', text: 'Marque até quatro fichas e veja lado a lado.', tone: 'text-info', art: compareArt,
@@ -132,7 +134,7 @@ export async function OpenPages({ domains }: { domains: HomeDomain[] }) {
         {pages.map(({
           href, title, text, tone, art, wide,
         }) => (
-          <li key={title} className={cn('min-w-0', wide && 'sm:col-span-2')}>
+          <li key={title} data-live-section={href} className={cn('min-w-0', wide && 'sm:col-span-2')}>
             <Link href={href} className="public-surface public-surface-hover group flex h-full flex-col p-5">
               <span className={cn('flex justify-center', tone)}>{art}</span>
               <span className="mt-4 flex items-center justify-between gap-3 font-semibold">

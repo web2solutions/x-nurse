@@ -26,6 +26,8 @@ const env = {
   SITE_URL: origins.site,
   NEXT_PUBLIC_APP_URL: origins.web,
   NEXT_PUBLIC_SITE_URL: origins.site,
+  NEXT_PUBLIC_API_URL: origins.api,
+  VITE_API_URL: origins.api,
   ALLOWED_ORIGINS: [origins.web, origins.site].join(','),
   ATTEMPT_LIMIT_SCALE: '50',
   // XNU-156: same deterministic CI-only secret as playwright.config.ts, so the API's

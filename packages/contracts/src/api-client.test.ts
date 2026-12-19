@@ -46,8 +46,13 @@ describe('api client', () => {
     const answers: [number, unknown][] = [
       [202, { status: 'confirmation_required' }],
       [200, { status: 'confirmed' }],
-      [200, { accessToken: 't', accessExpiresAt: '2026-12-07T10:15:00.000Z', email: 'a@b.c' }],
-      [200, { accessToken: 'u', accessExpiresAt: '2026-12-07T10:30:00.000Z', email: 'a@b.c' }],
+      [200, {
+        accessToken: 't', accessExpiresAt: '2026-12-07T10:15:00.000Z', email: 'a@b.c', csrfToken: 'csrf-1',
+      }],
+      [200, { email: 'a@b.c', csrfToken: 'csrf-1' }],
+      [200, {
+        accessToken: 'u', accessExpiresAt: '2026-12-07T10:30:00.000Z', email: 'a@b.c', csrfToken: 'csrf-2',
+      }],
       [200, { email: 'a@b.c' }],
       [204, null],
       [401, { code: 'invalid_credentials', fields: [] }],
@@ -61,6 +66,7 @@ describe('api client', () => {
     await client.signUp({ email: 'a@b.c', password: 'long enough password', timeZone: 'UTC' });
     await client.confirm('token');
     await expect(client.signIn({ email: 'a@b.c', password: 'p' })).resolves.toMatchObject({ accessToken: 't' });
+    await expect(client.session()).resolves.toEqual({ email: 'a@b.c', csrfToken: 'csrf-1' });
     await expect(client.renew()).resolves.toMatchObject({ accessToken: 'u' });
     await expect(client.me('t')).resolves.toEqual({ email: 'a@b.c' });
     await client.signOut();
@@ -72,6 +78,7 @@ describe('api client', () => {
       'http://api.test/v1/app/auth/sign-up',
       'http://api.test/v1/app/auth/confirm',
       'http://api.test/v1/app/auth/sign-in',
+      'http://api.test/v1/app/auth/session',
       'http://api.test/v1/app/auth/renew',
       'http://api.test/v1/app/me',
       'http://api.test/v1/app/auth/sign-out',
@@ -79,7 +86,7 @@ describe('api client', () => {
       'http://api.test/v1/app/auth/renew',
     ]);
     expect(calls.every((call) => call.init?.credentials === 'include')).toBe(true);
-    expect((calls[4]!.init?.headers as Record<string, string>).authorization).toBe('Bearer t');
+    expect((calls[5]!.init?.headers as Record<string, string>).authorization).toBe('Bearer t');
   });
 
   it('echoes the CSRF marker cookie as a header on the cookie routes (XNU-42)', async () => {
@@ -88,6 +95,7 @@ describe('api client', () => {
       accessToken: 't',
       accessExpiresAt: new Date(Date.now() + 60_000).toISOString(),
       email: 'a@b.c',
+      csrfToken: 'csrf-mem',
     };
     const client = new ApiClient('http://api.test', async (url, init) => {
       calls.push({ url: String(url), init });
@@ -105,9 +113,8 @@ describe('api client', () => {
       'http://api.test/v1/app/auth/renew',
       'http://api.test/v1/app/auth/sign-out',
     ]);
-    calls.forEach((call) => {
-      expect((call.init?.headers as Record<string, string>)['x-csrf-token']).toBe('marker-1');
-    });
+    expect((calls[0]!.init?.headers as Record<string, string>)['x-csrf-token']).toBe('marker-1');
+    expect((calls[1]!.init?.headers as Record<string, string>)['x-csrf-token']).toBe('csrf-mem');
   });
 
   it('calls the recovery routes and turns a bad token into ApiFailure (002/FR-004)', async () => {
