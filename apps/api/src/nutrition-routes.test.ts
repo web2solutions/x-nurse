@@ -1392,6 +1392,7 @@ describe('nutrition routes (008/T-103)', () => {
       const bankBody = await bank.json() as {
         foods: {
           id: string; namePt: string; nameEn: string; category: string; macros: object;
+          scientificName: string | null; glycemicIndex: number | null; diets: string[];
         }[];
       };
       expect(bankBody.foods).toEqual([{
