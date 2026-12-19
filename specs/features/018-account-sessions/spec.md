@@ -3,14 +3,15 @@
 - **Status:** Draft
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-18
-- **Last updated:** 2026-12-18
+- **Last updated:** 2026-12-19
 - **Related:** 001 (FR-048, AC-048.1, T-129), 002 (FR-029, FR-030, AC-030.1, T-139), decision 0006, XNU-213
 
 > FR-048 (001) and FR-030 (002) are approved but stop at one sentence each: the account
 > screen lists active sessions and ends one or all after re-authentication. This slice
 > details that interaction so 001/T-129 and 002/T-139 can be implemented. It adds no new
-> product behavior beyond those requirements. Two defaults were chosen where the parent
-> specs are silent (section 6 notes); the owner confirms or reverts them with this spec.
+> product behavior beyond those requirements. Two placements the parent specs do not
+> settle are recorded as proposals D1 and D2 in section 11; the owner confirms or reverts
+> them with this spec's approval.
 
 ## 1. Problem
 
@@ -70,7 +71,7 @@ gap: the FR-048 screen does not exist, so AC-048.1 has no proof.
 
 1. The person chooses to end all sessions and re-authenticates.
 2. Every session ends, including the current one; the device they are using signs out too
-   and they sign in again (default D1, section 6).
+   and they sign in again (proposal D1, section 11).
 
 ## 6. Functional requirements
 
@@ -81,13 +82,8 @@ gap: the FR-048 screen does not exist, so AC-048.1 has no proof.
 | FR-003 | The person must be able to end one session or all sessions, and either action must require re-authentication with the current password per 002/FR-029 (a fresh Google sign-in for Google accounts when that path exists). | Must |
 | FR-004 | An ended session must not be able to renew; the device is signed out and must sign in again (002/FR-030). | Must |
 
-**Defaults chosen (owner confirms or reverts with approval):**
-
-- **D1** — "End all" ends every session including the current one. FR-048 says "ends one
-  or all of them" without exempting the current session, and ending everything is the
-  recovery path for a compromised account.
-- **D2** — The Security section lives on the existing account settings screen, next to the
-  other account-level actions (profile, close account).
+Two placements the parent specs do not settle are open proposals D1 and D2 in section 11;
+FR-003 and AC-003.1 read per D1 until the owner decides.
 
 ### Acceptance criteria
 
@@ -120,3 +116,53 @@ gap: the FR-048 screen does not exist, so AC-048.1 has no proof.
 | Active session | A session with no replaced or revoked mark, inside both lifetime limits |
 | Last use | The most recent renewal of the session |
 | Device description | A short readable label derived from the user agent recorded at sign-in |
+
+## 9. Health data and privacy
+
+Session metadata is personal account data, so per the constitution (VI):
+
+- **Data involved:** Account session metadata only: the recorded user agent, sign-in
+  time, and last use time of each session. No health data, and no new device fingerprint
+  is collected (NFR-002).
+- **Who can see it:** Only the signed-in account owner. The API scopes every query to the
+  caller's account and answers another account's session id as not found (NFR-001); no
+  operator, backoffice, or third party sees this slice's data.
+- **Retention and deletion:** The list shows active sessions only. Ended sessions keep
+  the existing lifecycle of decision 0006 (replaced or revoked marks, 7-day idle and
+  30-day absolute limits); ending one or all sessions writes the existing `revoked_at`
+  mark and nothing else. The re-authentication password is not stored and appears in no
+  log (NFR-003).
+
+## 10. Edge cases and errors
+
+- **Ending the current session from the list** ends it like any other: the device signs
+  out and must sign in again. Proposal D1 extends the same rule to "end all".
+- **Only one session exists.** The list shows it, marked current; "end all" behaves per
+  D1 and signs the device out.
+- **Unknown or foreign session id** in end-one: `404`, nothing ends (NFR-001).
+- **Wrong password in the re-authentication dialog:** nothing ends and the dialog shows
+  an error (AC-002.2); the API answers `403`.
+- **An ended session is used again:** renewal of a revoked credential is already rejected
+  with `session_ended` and cookie clearing (002/FR-030); this slice changes nothing there.
+- **Google accounts:** Google sign-in is still blocked (XNU-43); the password-only path
+  is the deliverable.
+- **Unrecognized user agent:** the raw value is shown truncated (NFR-002).
+- **End and renew racing:** once `revoked_at` is set the renewal loses; the client clears
+  its cookie through the existing sign-out path.
+
+## 11. Open questions
+
+- [PROPOSAL: D1 — "End all" ends every session including the current one. FR-048 says
+  "ends one or all of them" without exempting the current session, and ending everything
+  is the recovery path for a compromised account. The owner confirms or reverts this with
+  the spec approval.]
+- [PROPOSAL: D2 — The Security section lives on the existing account settings screen,
+  next to the other account-level actions (profile, close account). The owner confirms or
+  reverts this with the spec approval.]
+
+## 12. Changelog
+
+| Date | Change | Author |
+| --- | --- | --- |
+| 2026-12-18 | Created (spec, plan, tasks detailing 001/FR-048, AC-048.1; XNU-213) | Kimi |
+| 2026-12-19 | Sections 9-12 added; D1/D2 moved from section-6 defaults to section-11 proposals (review must-fix on PR #249) | Kimi |
