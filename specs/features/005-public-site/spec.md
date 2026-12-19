@@ -1,6 +1,6 @@
 # Spec 005: Public website
 
-- **Status:** In Review
+- **Status:** Implementing
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-06
 - **Last updated:** 2026-12-18
@@ -253,3 +253,4 @@ Defaults chosen by the drafting agent on 2026-12-08, reversible by the owner bef
 | 2026-12-17 | Amendment (XNU-55, owner decision 2026-12-17): the product is single-language — the owner answered "tudo ingles" to the open i18n question — so the language-alternate requirements of FR-017, AC-016.2, AC-017.1, and AC-018.1 are superseded: every indexable page declares one canonical address and no hreflang pairs, and the page list carries each page once. If a second language ever launches, those requirements return in full. | Kimi for Eduardo Almeida |
 | 2026-12-17 | Amendment (XNU-191): FR-031 with AC-031.1 to AC-031.4, the compound dossier under the domain hero for steroids, SARMs, and supplies without a peptide guide, recorded retroactively for PR #198 (the feature was built under the owner's compound-guides direction, as #181 before it). | Kimi for Eduardo Almeida |
 | 2026-12-18 | Amendment (XNU-211): FR-032 with AC-032.1 to AC-032.5. The owner reviewed the published item page on 2026-12-18, asked for the hero to fit the screen and for the empty space inside it to carry the opening, and accepted the implementation plan. FR-026 stays in review. | Cursor for Eduardo Almeida |
+| 2026-12-19 | Owner approved FR-026 as written (XNU-230). Status Implementing. | Grok Build for Eduardo Almeida |

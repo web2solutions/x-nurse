@@ -1,7 +1,7 @@
 # Plan 018: Account active sessions
 
-- **Spec:** [spec.md](spec.md) (Draft — plan written in parallel; implementation waits for approval)
-- **Status:** Draft
+- **Spec:** [spec.md](spec.md) (Approved by Eduardo Almeida on 2026-12-19)
+- **Status:** Approved
 - **Author:** Kimi for Eduardo Almeida
 - **Last updated:** 2026-12-18
 

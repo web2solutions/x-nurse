@@ -1,6 +1,6 @@
 # Spec 018: Account active sessions
 
-- **Status:** Draft
+- **Status:** Approved
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-18
 - **Last updated:** 2026-12-19
@@ -71,7 +71,7 @@ gap: the FR-048 screen does not exist, so AC-048.1 has no proof.
 
 1. The person chooses to end all sessions and re-authenticates.
 2. Every session ends, including the current one; the device they are using signs out too
-   and they sign in again (proposal D1, section 11).
+   and they sign in again.
 
 ## 6. Functional requirements
 
@@ -82,8 +82,8 @@ gap: the FR-048 screen does not exist, so AC-048.1 has no proof.
 | FR-003 | The person must be able to end one session or all sessions, and either action must require re-authentication with the current password per 002/FR-029 (a fresh Google sign-in for Google accounts when that path exists). | Must |
 | FR-004 | An ended session must not be able to renew; the device is signed out and must sign in again (002/FR-030). | Must |
 
-Two placements the parent specs do not settle are open proposals D1 and D2 in section 11;
-FR-003 and AC-003.1 read per D1 until the owner decides.
+The owner confirmed on 2026-12-19 that ending all sessions includes the current one, and
+that this list lives on the existing account settings screen.
 
 ### Acceptance criteria
 
@@ -136,9 +136,9 @@ Session metadata is personal account data, so per the constitution (VI):
 ## 10. Edge cases and errors
 
 - **Ending the current session from the list** ends it like any other: the device signs
-  out and must sign in again. Proposal D1 extends the same rule to "end all".
-- **Only one session exists.** The list shows it, marked current; "end all" behaves per
-  D1 and signs the device out.
+  out and must sign in again. Ending all sessions uses the same rule.
+- **Only one session exists.** The list shows it, marked current; ending all sessions
+  signs the device out.
 - **Unknown or foreign session id** in end-one: `404`, nothing ends (NFR-001).
 - **Wrong password in the re-authentication dialog:** nothing ends and the dialog shows
   an error (AC-002.2); the API answers `403`.
@@ -152,13 +152,8 @@ Session metadata is personal account data, so per the constitution (VI):
 
 ## 11. Open questions
 
-- [PROPOSAL: D1 — "End all" ends every session including the current one. FR-048 says
-  "ends one or all of them" without exempting the current session, and ending everything
-  is the recovery path for a compromised account. The owner confirms or reverts this with
-  the spec approval.]
-- [PROPOSAL: D2 — The Security section lives on the existing account settings screen,
-  next to the other account-level actions (profile, close account). The owner confirms or
-  reverts this with the spec approval.]
+None. On 2026-12-19 the owner approved the spec with both placements as written: ending
+all sessions ends the current one, and the list stays on the account settings screen.
 
 ## 12. Changelog
 
@@ -166,3 +161,4 @@ Session metadata is personal account data, so per the constitution (VI):
 | --- | --- | --- |
 | 2026-12-18 | Created (spec, plan, tasks detailing 001/FR-048, AC-048.1; XNU-213) | Kimi |
 | 2026-12-19 | Sections 9-12 added; D1/D2 moved from section-6 defaults to section-11 proposals (review must-fix on PR #249) | Kimi |
+| 2026-12-19 | Owner approved D1 and D2 as written. Status Approved. | Grok Build for Eduardo Almeida |
