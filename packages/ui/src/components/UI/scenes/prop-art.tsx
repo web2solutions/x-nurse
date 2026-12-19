@@ -1,7 +1,18 @@
 import {
-  bodyShapes, isBehind, macroColors, muscleShapes, muscles, PLATE_LIMIT, platePlace, type BodyShape, type Prop,
+  bodyShapes, isBehind, macroColors, muscleShapes, muscles, PLATE_LIMIT, platePlace,
+  type BodyShape, type Muscle, type Prop,
 } from '../../../scene-layout';
 import { cn } from '../../../cn';
+
+const muscleLabel: Record<Muscle, string> = {
+  chest: 'Peito',
+  back: 'Costas',
+  shoulders: 'Ombros',
+  arms: 'Braços',
+  core: 'Abdômen',
+  glutes: 'Glúteos',
+  legs: 'Pernas',
+};
 
 const glass = { fill: '#dbeafe', fillOpacity: 0.08, stroke: '#9fb4d8', strokeOpacity: 0.7, strokeWidth: 1.6 };
 
@@ -128,36 +139,92 @@ function Bar({ plates }: Extract<Prop, { kind: 'bar' }>) {
   );
 }
 
-function Body({ color, lit }: Extract<Prop, { kind: 'body' }>) {
-  const behind = lit !== null && isBehind(lit);
+function Body({
+  color, lit, also = [], side, onPickMuscle,
+}: Extract<Prop, { kind: 'body' }> & {
+  side?: 'front' | 'back';
+  onPickMuscle?: (muscle: Muscle) => void;
+}) {
+  const behind = side === undefined ? lit !== null && isBehind(lit) : side === 'back';
   const round = ({ at: [x, y], size: [wide, tall], lean }: BodyShape, fill: string, key: string) => (
     <ellipse key={key} rx={wide * 37} ry={tall * 37} fill={fill} transform={`translate(${50 + x * 37} ${61 - y * 37}) rotate(${(-lean * 180) / Math.PI})`} />
   );
+  const shown = muscles.filter((muscle) => (
+    (muscle === 'back' || muscle === 'glutes') === behind
+    || ['shoulders', 'arms', 'legs'].includes(muscle)
+  ));
   return (
     <>
       {bodyShapes.map((own, index) => round(own, '#33466f', `b${index}`))}
-      {muscles.filter((muscle) => (muscle === 'back' || muscle === 'glutes') === behind || ['shoulders', 'arms', 'legs'].includes(muscle))
-        .flatMap((muscle) => muscleShapes[muscle].map((own, index) => (
-          round(own, muscle === lit ? color : '#47608f', `${muscle}${index}`)
-        )))}
+      {shown.map((muscle) => {
+        const fill = muscle === lit
+          ? color
+          : also.includes(muscle) ? `color-mix(in srgb, ${color} 45%, #47608f)` : '#47608f';
+        const shapes = muscleShapes[muscle].map((own, index) => round(own, fill, `${muscle}${index}`));
+        if (!onPickMuscle) return shapes;
+        const pick = () => onPickMuscle(muscle);
+        const first = muscleShapes[muscle][0]!;
+        const hit = round({
+          ...first,
+          size: [first.size[0] * 1.6, first.size[1] * 1.6, first.size[2]],
+        }, 'transparent', `${muscle}-hit`);
+        return (
+          <g
+            key={muscle}
+            role="button"
+            tabIndex={0}
+            aria-label={muscleLabel[muscle]}
+            data-testid={`body-muscle-${muscle}`}
+            className="cursor-pointer"
+            onClick={pick}
+            onKeyDown={(event) => {
+              if (event.key !== 'Enter' && event.key !== ' ') return;
+              event.preventDefault();
+              pick();
+            }}
+          >
+            {hit}
+            {shapes}
+          </g>
+        );
+      })}
     </>
   );
 }
 
-const draw = (prop: Prop) => {
+const draw = (
+  prop: Prop,
+  body?: { side?: 'front' | 'back'; onPickMuscle?: (muscle: Muscle) => void },
+) => {
   if (prop.kind === 'tower') return <Tower {...prop} />;
   if (prop.kind === 'plate') return <Plate {...prop} />;
   if (prop.kind === 'bar') return <Bar {...prop} />;
-  if (prop.kind === 'body') return <Body {...prop} />;
+  if (prop.kind === 'body') return <Body {...prop} {...body} />;
   if (prop.kind === 'ampoule') return <Ampoule {...prop} />;
   if (prop.kind === 'dial') return <Dial {...prop} />;
   return prop.kind === 'jar' ? <Jar {...prop} /> : <Drawer {...prop} />;
 };
 
 /** The flat drawing of one object, for the cards and for a visitor without 3D (decision 0026). */
-export function PropArt({ prop, className }: { prop: Prop; className?: string }) {
+export function PropArt({
+  prop, className, side, onPickMuscle,
+}: {
+  prop: Prop;
+  className?: string;
+  /** Front or back of a body, when the drawing must show that side before a muscle is chosen. */
+  side?: 'front' | 'back';
+  /** When set, each visible muscle is a tap target (016/FR-004, AC-004.1). */
+  onPickMuscle?: (muscle: Muscle) => void;
+}) {
   return (
-    <svg viewBox="0 0 100 124" aria-hidden className={className} data-prop={prop.kind}>{draw(prop)}</svg>
+    <svg
+      viewBox="0 0 100 124"
+      aria-hidden={onPickMuscle ? undefined : true}
+      className={className}
+      data-prop={prop.kind}
+    >
+      {draw(prop, { side, onPickMuscle })}
+    </svg>
   );
 }
 

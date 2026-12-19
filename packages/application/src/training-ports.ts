@@ -1,5 +1,9 @@
 /** Ports of the training use cases (007/plan §4, §5). Adapters implement them on Postgres. */
 
+import type {
+  Level, Muscle, Pattern, PlanAnswers,
+} from '@x-nurse/domain';
+
 export type LineInput = {
   exerciseName: string;
   setCount: number;
@@ -32,13 +36,32 @@ export type RoutineLine = StoredLine & { targetLoadKg: number | null };
 
 export type RoutineDay = { id: string; label: string; lines: RoutineLine[] };
 
+/** The wizard answers that built a routine (016/FR-008). */
+export type RoutinePlan = PlanAnswers;
+
+/** Where a plan came from (016/FR-020). */
+export type PlanOrigin = 'wizard' | 'team' | 'own';
+
+/** ISO weekdays, 1 = Monday. */
+export type Weekday = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+
 export type RoutineRecord = {
   id: string;
   memberId: string;
   title: string;
   createdAt: Date;
   days: RoutineDay[];
+  /** Absent or null for a routine built by hand or started from a program. */
+  plan?: RoutinePlan | null;
+  /** Absent means `own`. */
+  origin?: PlanOrigin;
+  /** The training weekdays (016/FR-022); null or absent means the default for its days. */
+  weekdays?: Weekday[] | null;
+  archivedAt?: Date | null;
 };
+
+/** One stretch during which a plan was the active one (016/FR-020, FR-021). */
+export type PlanActivation = { routineId: string; startedAt: Date; endedAt: Date | null };
 
 /** The shared program catalog. The member view never carries the source identifiers. */
 export interface ProgramStore {
@@ -62,6 +85,17 @@ export interface RoutineStore {
   save(routine: RoutineRecord): Promise<void>;
   setTargetLoad(memberId: string, lineId: string, loadKg: number | null): Promise<boolean>;
   deleteAll(memberId: string): Promise<void>;
+  /** The member's active plan, whatever its origin (016/FR-020). */
+  activePlan(memberId: string): Promise<RoutineRecord | null>;
+  /** Saves the routine and makes it the active plan, ending the earlier one, all or nothing. */
+  replacePlan(routine: RoutineRecord, at: Date): Promise<void>;
+  /** Makes a routine of the member the active plan and unarchives it; false when not found. */
+  activate(memberId: string, routineId: string, at: Date): Promise<boolean>;
+  /** Archives a routine; it stops being the active plan. False when not found. */
+  archive(memberId: string, routineId: string, at: Date): Promise<boolean>;
+  setWeekdays(memberId: string, routineId: string, weekdays: Weekday[] | null): Promise<boolean>;
+  /** Every stretch of every plan of the member, oldest first. */
+  activations(memberId: string): Promise<PlanActivation[]>;
 }
 
 export const setKinds = ['work', 'warm-up', 'drop', 'failure'] as const;
@@ -232,4 +266,28 @@ export type LaunchRecord = {
 export interface LaunchStore {
   read(): Promise<LaunchRecord | null>;
   write(record: LaunchRecord): Promise<void>;
+}
+
+/** One exercise of the catalog, as the screens and the plan rules read it (016/FR-001). */
+export type CatalogEntry = {
+  slug: string;
+  name: string;
+  nameEn: string;
+  family: string;
+  pattern: Pattern;
+  primaryMuscle: Muscle;
+  secondaryMuscles: string[];
+  equipment: string;
+  level: Level;
+  movement: string;
+  load: 'hands' | 'back' | 'front' | 'hips' | 'none';
+  steps: string[];
+  tips: string[];
+  mistakes: string[];
+  alternatives: string[];
+};
+
+export interface ExerciseCatalogStore {
+  /** Every live catalog exercise, ordered by name. */
+  catalog(): Promise<CatalogEntry[]>;
 }

@@ -6,6 +6,15 @@ import type { UsageEntry } from './inventory-ports';
 
 export type Frequency = ProtocolFrequency;
 
+/** An ordered titration phase of a member's use (001/FR-016): the dose while the phase rules. */
+export type ProtocolPhase = {
+  doseMg: number;
+  /** Phase 1 ends after this many taken doses; null leaves the end to endOn. */
+  endAfterDoses: number | null;
+  /** The last phase ends on this local day; null leaves the phase open. */
+  endOn: string | null;
+};
+
 export type ProtocolState = 'draft' | 'active' | 'paused' | 'completed';
 
 export type ProtocolKind = 'explicit' | 'ad-hoc';
@@ -38,6 +47,8 @@ export type ProtocolRecord = {
   /** Set only for every N days. */
   intervalDays: number | null;
   times: string[];
+  /** Ordered titration phases; empty means the use holds a single dose (001/FR-016). */
+  phases: ProtocolPhase[];
   state: ProtocolState;
   startedOn: string;
   endedOn: string | null;
@@ -108,6 +119,8 @@ export type ProtocolPatch = {
   weekdays: number[];
   intervalDays: number | null;
   times: string[];
+  /** Replaces the titration phases; empty clears them (001/FR-016). */
+  phases: ProtocolPhase[];
   /** The routine window the protocol points at; null derives it from the dose time (FR-038). */
   windowId: string | null;
 };
@@ -195,6 +208,19 @@ export interface ScheduleStore {
   ): Promise<DoseCounts>;
   /** Gives the cycle to a member of the same group; false when either is not found. */
   assignMember(groupId: string, id: string, memberId: string): Promise<boolean>;
+  /** True when the member belongs to the group (001/FR-015 copy target validation). */
+  isMember(groupId: string, memberId: string): Promise<boolean>;
+  /**
+   * True when the member already holds a non-completed protocol of the product (FR-013,
+   * now per product and member). `exceptProtocolId` excludes one protocol from the look-up
+   * (an assign keeps its own cycle out of the conflict).
+   */
+  hasOpenCycle(
+    groupId: string,
+    productId: string,
+    memberId: string,
+    exceptProtocolId: string | null,
+  ): Promise<boolean>;
   /** The time zone stored on the group, or null when the column is empty. */
   groupTimeZone(groupId: string): Promise<string | null>;
   setProtocolState(

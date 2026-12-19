@@ -8,7 +8,7 @@ import { rhythm, timedForms } from '../../lib/compound-scenes';
 import { domainGuides, hasWorld } from '../../lib/domain-guides';
 import { scoresOf } from '../../lib/objectives';
 import { ChainViewer } from './chain-viewer';
-import { SheetFrame } from './guide-frame';
+import { SheetFrame, sheetStage } from './guide-frame';
 import { PropStage } from './prop-stage';
 import { TimeStage } from './time-stage';
 
@@ -31,7 +31,7 @@ function JarSheet({ product }: { product: Product }) {
   return (
     <Frame product={product} label="Resumo do suplemento">
       <div className="grid items-center gap-6 sm:grid-cols-2">
-        <PropStage prop={{ kind: 'jar', color: domainGuides.supplement.color, pills: perDay }} label="Pote do suplemento em 3D" className="h-64 sm:h-80" />
+        <PropStage prop={{ kind: 'jar', color: domainGuides.supplement.color, pills: perDay }} label="Pote do suplemento em 3D" className={sheetStage} />
         <div className="grid gap-6">
           <dl className="space-y-3">
             {facts.map(([name, value]) => (
@@ -69,7 +69,7 @@ async function DrawerSheet({ product }: { product: Product }) {
   return (
     <Frame product={product} label="Gaveta do insumo">
       <div className="grid items-center gap-6 sm:grid-cols-2">
-        <PropStage prop={{ kind: 'drawer', color: domainGuides.supply.color, label: product.name }} label="Gaveta do insumo em 3D" className="h-64 sm:h-80" />
+        <PropStage prop={{ kind: 'drawer', color: domainGuides.supply.color, label: product.name }} label="Gaveta do insumo em 3D" className={sheetStage} />
         <div>
           <p className="public-display text-2xl sm:text-3xl">{stacks.length ? `Entra em ${stacks.length} ${stacks.length === 1 ? 'stack' : 'stacks'}` : product.profile.productClass}</p>
           <ul className="mt-4 flex flex-wrap gap-2">
@@ -91,14 +91,14 @@ export function SheetOpening({ product, sequence }: { product: Product; sequence
   if (product.type === 'peptide') {
     const tokens = readableChain(sequence);
     return tokens ? (
-      <Frame product={product} label="Sequência de aminoácidos em 3D"><ChainViewer tokens={tokens} stage="h-64 sm:h-80" /></Frame>
+      <Frame product={product} label="Sequência de aminoácidos em 3D"><ChainViewer tokens={tokens} stage={sheetStage} /></Frame>
     ) : null;
   }
   if (product.type === 'steroid' || product.type === 'SARM') {
     const forms = timedForms([product]);
     return forms.length ? (
       <Frame product={product} label="Tempo em 3D">
-        <TimeStage figure={product.type === 'SARM' ? 'dial' : 'ampoule'} forms={forms} color={domainGuides[product.type].color} linked={false} className="h-64 sm:h-80" />
+        <TimeStage figure={product.type === 'SARM' ? 'dial' : 'ampoule'} forms={forms} color={domainGuides[product.type].color} linked={false} className={sheetStage} />
       </Frame>
     ) : null;
   }

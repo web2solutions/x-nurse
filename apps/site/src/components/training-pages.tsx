@@ -9,7 +9,7 @@ import { catalog } from '../lib/catalog';
 import { domainGuides } from '../lib/domain-guides';
 import { equipmentLabel, muscleLabel, muscleOf } from '../lib/training-scenes';
 import { BarStage } from './guides/bar-stage';
-import { SheetFrame, SheetHero } from './guides/guide-frame';
+import { SheetFrame, SheetHero, sheetStage } from './guides/guide-frame';
 import { PropStage } from './guides/prop-stage';
 import { StructureArt } from './illustrations';
 import { PublicLearningArt } from './UI/public-learning-art';
@@ -142,7 +142,7 @@ export async function TrainingProgramPage({ id }: { id: string }) {
         wide={loaded}
         scene={loaded ? (
           <SheetFrame kind="program" label="Barra do programa em 3D">
-            <BarStage programs={[{ title, href: '', days: page.structure }]} color={domainGuides.program.color} linked={false} className="h-64 sm:h-80" />
+            <BarStage programs={[{ title, href: '', days: page.structure }]} color={domainGuides.program.color} linked={false} className={sheetStage} />
           </SheetFrame>
         ) : trainingArt}
       >
@@ -210,7 +210,7 @@ export async function TrainingExercisePage({ name }: { name: string }) {
         kind="exercise"
         scene={muscle ? (
           <SheetFrame kind="exercise" label="Músculo do exercício">
-            <PropStage prop={{ kind: 'body', color: domainGuides.exercise.color, lit: muscle }} label={`Corpo com ${muscleLabel(muscle)} em destaque em 3D`} className="h-80 sm:h-[28rem]" />
+            <PropStage prop={{ kind: 'body', color: domainGuides.exercise.color, lit: muscle }} label={`Corpo com ${muscleLabel(muscle)} em destaque em 3D`} className={sheetStage} />
           </SheetFrame>
         ) : trainingArt}
       >

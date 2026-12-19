@@ -30,7 +30,8 @@ export type Prop =
   /** A loaded bar: one plate for each set, from the middle outwards. */
   | { kind: 'bar'; color: string; plates: string[] }
   /** A body with one muscle group lit. */
-  | { kind: 'body'; color: string; lit: Muscle | null };
+  /** A body with one muscle group lit; `also` glows softer (016/FR-003). */
+  | { kind: 'body'; color: string; lit: Muscle | null; also?: readonly Muscle[] };
 export type Figure = { kind: FigureKind; color: string } | Prop;
 
 /** What a stage draws. Every value comes from published data; the scene invents none. */
@@ -44,7 +45,7 @@ export type SceneSpec =
   /** Figures in rows: a cabinet of drawers or a shelf of jars. */
   | { kind: 'wall'; figures: Prop[] }
   /** A body that lights the chosen group. A pick answers with the position in `muscles`. */
-  | { kind: 'body'; color: string; muscles: Muscle[] }
+  | { kind: 'body'; color: string; muscles: Muscle[]; also?: readonly Muscle[] }
   /** Capsules that fall into an open jar, one for each item. `size` is 1 for a plain capsule. */
   | { kind: 'pour'; pills: { color: string; size: number }[] };
 

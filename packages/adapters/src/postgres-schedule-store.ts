@@ -31,6 +31,8 @@ type ProtocolRow = {
   notes: string | null;
   planned_end: string | null;
   window_id: string | null;
+  /** Selected as text so both the pg driver and the PGlite test shim hand back the same shape. */
+  phases: string | null;
 };
 
 type DoseRow = {
@@ -64,7 +66,7 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 
 const protocolSelect = `SELECT p.id, p.product_id, p.item_id, p.name, p.dose_mg, p.frequency,
     p.weekday, p.weekdays, p.interval_days, p.first_time, p.second_time, p.state, p.member_id, p.kind,
-    p.description, p.notes, p.window_id,
+    p.description, p.notes, p.window_id, p.phases::text AS phases,
     COALESCE(a.email, mb.name) AS member_email,
     to_char(p.started_on, 'YYYY-MM-DD') AS started_on,
     to_char(p.ended_on, 'YYYY-MM-DD') AS ended_on,
@@ -123,11 +125,12 @@ export default class PostgresScheduleStore implements ScheduleStore, RoutineWind
         transaction,
         `INSERT INTO protocols (id, group_id, kind, product_id, item_id, name, dose_mg, frequency,
            weekday, weekdays, interval_days, first_time, second_time, state, started_on, member_id,
-           window_id)
+           window_id, phases)
          VALUES (:id, :groupId, :kind, :productId, :itemId, :name, :doseMg, :frequency,
            :weekday, :weekdaysText, :intervalDays, :firstTime, :secondTime, :state, :startedOn,
-           :memberId, :windowId)
-         ON CONFLICT (group_id, product_id) WHERE state <> 'completed' AND product_id IS NOT NULL
+           :memberId, :windowId, CAST(:phases AS jsonb))
+         ON CONFLICT (group_id, product_id, member_id)
+           WHERE state <> 'completed' AND product_id IS NOT NULL
          DO NOTHING RETURNING id`,
         {
           ...row,
@@ -135,6 +138,7 @@ export default class PostgresScheduleStore implements ScheduleStore, RoutineWind
           weekdaysText: row.weekdays.join(','),
           firstTime: row.times[0] ?? null,
           secondTime: row.times[1] ?? null,
+          phases: JSON.stringify(row.phases),
         },
       );
       return inserted.length === 1 ? 'created' : 'cycle_open';
@@ -160,7 +164,8 @@ export default class PostgresScheduleStore implements ScheduleStore, RoutineWind
         transaction,
         `UPDATE protocols SET dose_mg = :doseMg, frequency = :frequency, weekday = :weekday,
            weekdays = :weekdaysText, interval_days = :intervalDays,
-           first_time = :firstTime, second_time = :secondTime, window_id = :windowId
+           first_time = :firstTime, second_time = :secondTime, window_id = :windowId,
+           phases = CAST(:phases AS jsonb)
          WHERE id = :id AND state <> 'completed'
          RETURNING id`,
         {
@@ -173,6 +178,7 @@ export default class PostgresScheduleStore implements ScheduleStore, RoutineWind
           firstTime: patch.times[0] ?? null,
           secondTime: patch.times[1] ?? null,
           windowId: patch.windowId,
+          phases: JSON.stringify(patch.phases),
         },
       );
       return updated.length === 1;
@@ -277,11 +283,50 @@ export default class PostgresScheduleStore implements ScheduleStore, RoutineWind
         transaction,
         `UPDATE protocols SET member_id = :memberId
          WHERE id = :id AND EXISTS (SELECT 1 FROM members WHERE id = :memberId)
+           AND NOT EXISTS (
+             SELECT 1 FROM protocols blocked
+             WHERE blocked.group_id = protocols.group_id
+               AND blocked.product_id = protocols.product_id
+               AND blocked.member_id = :memberId
+               AND blocked.state <> 'completed'
+               AND blocked.id <> :id
+           )
          RETURNING id`,
         { id, memberId },
       );
       return updated.length === 1;
     });
+  }
+
+  async isMember(groupId: string, memberId: string): Promise<boolean> {
+    if (!uuid.test(memberId)) {
+      return false;
+    }
+    const rows = await withGroup(this.#sequelize, groupId, (transaction) => this.#query(
+      transaction,
+      'SELECT 1 FROM members WHERE id = :memberId AND group_id = :groupId',
+      { memberId, groupId },
+    )) as unknown[];
+    return rows.length === 1;
+  }
+
+  async hasOpenCycle(
+    groupId: string,
+    productId: string,
+    memberId: string,
+    exceptProtocolId: string | null,
+  ): Promise<boolean> {
+    const rows = await withGroup(this.#sequelize, groupId, (transaction) => this.#query(
+      transaction,
+      `SELECT 1 FROM protocols
+       WHERE group_id = :groupId AND product_id = :productId AND member_id = :memberId
+         AND state <> 'completed' AND (:exceptProtocolId::uuid IS NULL OR id <> :exceptProtocolId)
+       LIMIT 1`,
+      {
+        groupId, productId, memberId, exceptProtocolId,
+      },
+    )) as unknown[];
+    return rows.length === 1;
   }
 
   async groupTimeZone(groupId: string): Promise<string | null> {
@@ -693,6 +738,7 @@ export default class PostgresScheduleStore implements ScheduleStore, RoutineWind
       notes: row.notes === null ? null : this.#vault.open(row.notes),
       plannedEnd: row.planned_end,
       windowId: row.window_id,
+      phases: JSON.parse(row.phases ?? '[]') as ProtocolRecord['phases'],
     };
   }
 

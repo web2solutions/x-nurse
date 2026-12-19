@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test';
 import {
   api, bearer, changeSetFile, createOperator, db, importPrograms, memberToken, newEmail,
-  openDraft, openTraining, resetAttempts, seedProgram, signInMemberUi, signInOperatorUi,
+  openDraft, openNewRoutine, openTraining, resetAttempts, seedProgram, signInMemberUi,
+  signInOperatorUi,
   signUpMember, site, withLaunchState,
 } from './training-support';
 
@@ -59,8 +60,12 @@ test('AC-001.1 an imported program shows in the catalog with its structure; the 
     await signInMemberUi(page, email);
     await openTraining(page);
     await expect(page.getByTestId(`program-${programId}`)).toContainText('Força total E2E');
-    await expect(page.getByTestId(`program-${programId}`)).toContainText('Dia A');
-    await expect(page.getByTestId(`program-${programId}`)).toContainText('Dia B');
+    await expect(page.getByTestId(`program-${programId}`)).toContainText('2 dias');
+    // 016/FR-023: the program page shows every day the program promises.
+    await page.getByTestId(`program-${programId}`).click();
+    await expect(page.getByTestId('program-day-Dia A')).toBeVisible();
+    await expect(page.getByTestId('program-day-Dia B')).toBeVisible();
+    await openTraining(page);
 
     // The public page shows the structure and never the source key (007/FR-009).
     await withLaunchState(false, async () => {
@@ -156,9 +161,11 @@ test('AC-002.1 starting a published program copies days and lines with no link b
   await signUpMember(request, email);
   await signInMemberUi(page, email);
   await openTraining(page);
-  await page.getByTestId(`start-program-${programId}`).click();
-  await expect(page).toHaveURL(/\/treinos\/rotinas\//u);
-  await expect(page.getByTestId('routine-title')).toHaveValue('Cópia destacada');
+  // 016/FR-020: with no plan yet, using a program makes its copy the active plan at once.
+  await page.getByTestId(`program-${programId}`).click();
+  await page.getByTestId('use-program').click();
+  await expect(page).toHaveURL(/\/treinos\/plano$/u);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cópia destacada');
 
   const token = await memberToken(request, email);
   const routines = await request.get(`${api}/v1/app/training/routines`, { headers: bearer(token) });
@@ -209,31 +216,35 @@ test('AC-002.2 renaming the catalog program does not rename the member copy', as
     .toBe('Nome original');
 });
 
-test('AC-002.3 a routine built without a program is saved with the entered days', async ({ page, request }) => {
+test('AC-002.3 a routine built without a program is saved with the chosen days', async ({ page, request }) => {
   test.setTimeout(120_000);
   const email = newEmail('builder');
   await signUpMember(request, email);
   await signInMemberUi(page, email);
   await openTraining(page);
-  await page.getByTestId('new-routine').click();
-  await expect(page).toHaveURL(/\/treinos\/rotinas\/nova$/u);
+  await openNewRoutine(page);
 
-  await page.getByTestId('routine-title').fill('Minha rotina livre');
-  await page.getByTestId('day-0-label').fill('Dia de perna');
+  // 016/FR-009, FR-013: title by chip, exercises from the catalog picker, numbers by steppers.
+  await page.getByTestId('routine-title-Rotina de hipertrofia').click();
+  await page.getByTestId('day-0-add-line').click();
+  await page.getByTestId('pick-muscle-legs').click();
+  await page.getByTestId('pick-agachamento-bulgaro').click();
   const line = page.getByTestId('day-0-line-0');
-  await line.getByRole('textbox', { name: 'Exercício' }).fill('Agachamento búlgaro');
-  await line.getByLabel('Séries').fill('4');
-  await line.getByLabel('Repetições mínimas').fill('6');
-  await line.getByLabel('Repetições máximas').fill('10');
+  await line.getByTestId('line-0-0-sets-up').click();
+  await line.getByTestId('line-0-0-rep-low-down').click();
+  await line.getByTestId('line-0-0-rep-low-down').click();
+  await line.getByTestId('line-0-0-rep-high-down').click();
+  await line.getByTestId('line-0-0-rep-high-down').click();
   await page.getByTestId('add-day').click();
-  await page.getByTestId('day-1-label').fill('Dia de empurrar');
+  await expect(page.getByTestId('day-1-label')).toHaveText('Dia B');
+  await page.getByTestId('day-1-add-line').click();
+  await page.getByTestId('pick-muscle-chest').click();
+  await page.getByTestId('pick-supino-reto').click();
   const second = page.getByTestId('day-1-line-0');
-  await second.getByRole('textbox', { name: 'Exercício' }).fill('Supino reto');
-  await second.getByLabel('Séries').fill('5');
-  await second.getByLabel('Repetições mínimas').fill('8');
-  await second.getByLabel('Repetições máximas').fill('12');
+  await second.getByTestId('line-1-0-sets-up').click();
+  await second.getByTestId('line-1-0-sets-up').click();
   await page.getByTestId('save-routine').click();
-  await expect(page).toHaveURL(/\/treinos$/u);
+  await expect(page).toHaveURL(/\/treinos\/planos$/u);
 
   const token = await memberToken(request, email);
   const routines = await request.get(`${api}/v1/app/training/routines`, { headers: bearer(token) });
@@ -251,36 +262,30 @@ test('AC-002.3 a routine built without a program is saved with the entered days'
     }[];
   }[] }).routines;
   expect(list).toHaveLength(1);
-  expect(list[0]!.title).toBe('Minha rotina livre');
-  expect(list[0]!.days.map((day) => day.label)).toEqual(['Dia de perna', 'Dia de empurrar']);
+  expect(list[0]!.title).toBe('Rotina de hipertrofia');
+  expect(list[0]!.days.map((day) => day.label)).toEqual(['Dia A', 'Dia B']);
   expect(list[0]!.days[0]!.lines[0]).toMatchObject({
-    exerciseName: 'Agachamento búlgaro', setCount: 4, repLow: 6, repHigh: 10, restSeconds: null,
+    exerciseName: 'Agachamento búlgaro', setCount: 4, repLow: 6, repHigh: 10, restSeconds: 90,
   });
   expect(list[0]!.days[1]!.lines[0]).toMatchObject({
-    exerciseName: 'Supino reto', setCount: 5, repLow: 8, repHigh: 12, restSeconds: null,
+    exerciseName: 'Supino reto', setCount: 5, repLow: 8, repHigh: 12, restSeconds: 90,
   });
 });
 
-test('a new routine opens with an empty day and empty line numbers', async ({ page, request }) => {
+test('a new routine opens with a labeled day, no typed field, and cannot save empty', async ({ page, request }) => {
   test.setTimeout(120_000);
   const email = newEmail('blank');
   await signUpMember(request, email);
   await signInMemberUi(page, email);
   await openTraining(page);
-  await page.getByTestId('new-routine').click();
-  await expect(page).toHaveURL(/\/treinos\/rotinas\/nova$/u);
+  await openNewRoutine(page);
 
-  await expect(page.getByTestId('day-0-label')).toHaveValue('');
-  const line = page.getByTestId('day-0-line-0');
-  await expect(line.getByLabel('Séries')).toHaveValue('');
-  await expect(line.getByLabel('Repetições mínimas')).toHaveValue('');
-  await expect(line.getByLabel('Repetições máximas')).toHaveValue('');
-  await expect(line.getByLabel('Descanso em segundos')).toHaveValue('');
-  await line.getByLabel('Séries').fill('4');
-  await line.getByLabel('Séries').fill('');
-  await expect(line.getByLabel('Séries')).toHaveValue('');
+  await expect(page.getByTestId('day-0-label')).toHaveText('Dia A');
+  await expect(page.getByTestId('day-0-line-0')).toHaveCount(0);
+  await expect(page.locator('main').locator('input, textarea, select')).toHaveCount(0);
+  await expect(page.getByTestId('save-routine')).toBeDisabled();
   await page.getByTestId('add-day').click();
-  await expect(page.getByTestId('day-1-label')).toHaveValue('');
+  await expect(page.getByTestId('day-1-label')).toHaveText('Dia B');
   await expect(page.getByTestId('save-routine')).toBeDisabled();
 });
 

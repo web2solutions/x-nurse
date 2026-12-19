@@ -41,7 +41,7 @@ async function routineWithLine(
   return { routineId: routine.id, dayId: day.id, lineId: day.lines[0]!.id };
 }
 
-test('AC-004.1 the previous set appears labeled as history and the inputs stay empty', async ({ page, request }) => {
+test('AC-004.1 the previous set appears labeled as history and the load stepper starts there', async ({ page, request }) => {
   test.setTimeout(120_000);
   const { email, token } = await member(request, 'previous');
   const done = await openDraft(request, token);
@@ -53,31 +53,34 @@ test('AC-004.1 the previous set appears labeled as history and the inputs stay e
 
   await signInMemberUi(page, email);
   await page.goto(`/treinos/sessao/${draft}`);
-  await page.getByTestId('set-exercise').fill('Supino inclinado');
+  await page.getByTestId('set-exercise').click();
+  await page.getByTestId('pick-muscle-chest').click();
+  await page.getByTestId('pick-supino-inclinado').click();
   await expect(page.getByTestId('previous-set')).toContainText('histórico');
   await expect(page.getByTestId('previous-set')).toContainText('80 kg × 5');
-  await expect(page.getByTestId('set-load')).toHaveValue('');
-  await expect(page.getByTestId('set-reps')).toHaveValue('');
+  await expect(page.getByTestId('set-load')).toHaveText('80 kg');
+  // Nothing is saved until the member confirms (016/FR-012).
+  await expect(page.getByText('Nenhuma série ainda.')).toBeVisible();
 });
 
 test('AC-004.2 two work sets and one warm-up count as a volume of two', async ({ page, request }) => {
   test.setTimeout(120_000);
   const client = await db();
   try {
-    await seedExercise(client, { name: 'Supino reto', muscle: 'peito' });
+    await seedExercise(client, { name: 'Supino de teste do volume', muscle: 'peito' });
   } finally {
     await client.end();
   }
   const { email, token } = await member(request, 'volume');
   const done = await openDraft(request, token);
   await logSet(request, token, done, {
-    exerciseName: 'Supino reto', loadKg: 100, reps: 6, kind: 'work',
+    exerciseName: 'Supino de teste do volume', loadKg: 100, reps: 6, kind: 'work',
   });
   await logSet(request, token, done, {
-    exerciseName: 'Supino reto', loadKg: 100, reps: 6, kind: 'work',
+    exerciseName: 'Supino de teste do volume', loadKg: 100, reps: 6, kind: 'work',
   });
   await logSet(request, token, done, {
-    exerciseName: 'Supino reto', loadKg: 60, reps: 10, kind: 'warm-up',
+    exerciseName: 'Supino de teste do volume', loadKg: 60, reps: 10, kind: 'warm-up',
   });
   await completeSession(request, token, done);
 
@@ -211,7 +214,7 @@ test('AC-005.2 a work set below the high end suggests the highest work-set load 
   expect(list[0]!.suggestedLoadKg).toBe(100);
 });
 
-test('AC-005.3 completing a session writes the routine target and the next inputs are empty', async ({ page, request }) => {
+test('AC-005.3 completing a session writes the routine target and the next session starts there', async ({ page, request }) => {
   test.setTimeout(120_000);
   const { email, token } = await member(request, 'accept');
   const { routineId, dayId } = await routineWithLine(request, token, {
@@ -233,10 +236,16 @@ test('AC-005.3 completing a session writes the routine target and the next input
   expect(JSON.stringify(await routine.json())).toContain('"targetLoadKg":102.5');
 
   await signInMemberUi(page, email);
-  const next = await openDraft(request, token);
+  const nextDraft = await request.post(`${api}/v1/app/training/sessions`, {
+    headers: bearer(token),
+    data: { routineDayId: dayId },
+  });
+  const next = (await nextDraft.json() as { id: string }).id;
   await page.goto(`/treinos/sessao/${next}`);
-  await expect(page.getByTestId('set-load')).toHaveValue('');
-  await expect(page.getByTestId('set-reps')).toHaveValue('');
+  const planned = page.locator('[data-testid^="planned-"]').first();
+  await expect(planned).toContainText('alvo 102,5 kg');
+  await expect(planned.locator('[data-testid^="load-"][aria-live]')).toHaveText('102,5 kg');
+  await expect(page.getByText('Nenhuma série ainda.')).toBeVisible();
 });
 
 test(
@@ -318,7 +327,9 @@ test('AC-014.1 records and suggestions are labeled as history or suggestion, nev
 
   const next = await openDraft(request, token);
   await page.goto(`/treinos/sessao/${next}`);
-  await page.getByTestId('set-exercise').fill('Supino reto');
+  await page.getByTestId('set-exercise').click();
+  await page.getByTestId('pick-muscle-chest').click();
+  await page.getByTestId('pick-supino-reto').click();
   await expect(page.getByTestId('previous-set')).toContainText('histórico');
   await expect(page.getByText(/prescrição/iu)).toHaveCount(0);
 });
@@ -327,14 +338,14 @@ test('XNU-145 classified and unclassified work sets show together', async ({ pag
   test.setTimeout(120_000);
   const client = await db();
   try {
-    await seedExercise(client, { name: 'Supino reto', muscle: 'peito' });
+    await seedExercise(client, { name: 'Supino de teste do volume', muscle: 'peito' });
   } finally {
     await client.end();
   }
   const { email, token } = await member(request, 'mixed');
   const done = await openDraft(request, token);
   await logSet(request, token, done, {
-    exerciseName: 'Supino reto', loadKg: 100, reps: 6, kind: 'work',
+    exerciseName: 'Supino de teste do volume', loadKg: 100, reps: 6, kind: 'work',
   });
   await logSet(request, token, done, {
     exerciseName: `Exercício livre ${Date.now()}`, loadKg: 40, reps: 10, kind: 'work',

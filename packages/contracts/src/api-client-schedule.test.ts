@@ -46,6 +46,7 @@ describe('api client schedule calls (XNU-81)', () => {
     const calls: { url: string; method: string; auth: string | null }[] = [];
     const answers: unknown[] = [
       { protocols: [protocol] }, protocol, protocol, protocol, protocol, protocol,
+      protocol,
       { day: '2026-12-07', doses: [dose], earlier: [] }, dose, dose, dose, dose,
       { deductedMg: 0.5, confirmed: true },
       { windows: [windowRow], own: false }, { windows: [windowRow] }, { windows: [windowRow] },
@@ -69,6 +70,8 @@ describe('api client schedule calls (XNU-81)', () => {
     await api.protocolState('t', 'p1', 'pause');
     await api.protocolState('t', 'p1', 'resume');
     await api.protocolState('t', 'p1', 'complete');
+    await expect(api.copyProtocol('t', 'p1', '00000000-0000-4000-8000-0000000000b1'))
+      .resolves.toMatchObject({ id: 'p1' });
     await expect(api.today('t')).resolves.toMatchObject({ day: '2026-12-07' });
     await api.decideDose('t', 'd1', 'confirm');
     await api.decideDose('t', 'd1', 'reject');
@@ -88,6 +91,7 @@ describe('api client schedule calls (XNU-81)', () => {
       'POST /v1/app/protocols/p1/pause',
       'POST /v1/app/protocols/p1/resume',
       'POST /v1/app/protocols/p1/complete',
+      'POST /v1/app/protocols/p1/copy',
       'GET /v1/app/today',
       'POST /v1/app/doses/d1/confirm',
       'POST /v1/app/doses/d1/reject',
@@ -144,5 +148,43 @@ describe('api client schedule calls (XNU-81)', () => {
     expect(doses).toHaveLength(2);
     expect(doses[0]!.injectionGroupId).toBe('11111111-1111-4111-8111-111111111111');
     expect(doses[1]!.injectionGroupId).toBe(doses[0]!.injectionGroupId);
+  });
+
+  it('sends titration phases on edit and surfaces them on parse (001/FR-016, AC-016.1)', async () => {
+    const calls: { url: string; method: string; body: unknown }[] = [];
+    const phased = {
+      ...protocol,
+      phases: [
+        { doseMg: 0.25, endAfterDoses: 1, endOn: null },
+        { doseMg: 0.75, endAfterDoses: null, endOn: '2027-12-31' },
+      ],
+    };
+    const api = new ApiClient('http://api.test', async (url, init) => {
+      calls.push({
+        url: url.replace('http://api.test', ''),
+        method: init?.method ?? 'GET',
+        body: JSON.parse(String(init?.body ?? '{}')) as unknown,
+      });
+      return new Response(JSON.stringify(phased), { status: 200 });
+    });
+    const saved = await api.editProtocol('t', 'p1', {
+      itemId: 'i1',
+      doseMg: 0.5,
+      frequency: 'daily',
+      times: ['08:00'],
+      phases: phased.phases,
+    });
+    expect(calls).toEqual([{
+      url: '/v1/app/protocols/p1',
+      method: 'PATCH',
+      body: {
+        itemId: 'i1',
+        doseMg: 0.5,
+        frequency: 'daily',
+        times: ['08:00'],
+        phases: phased.phases,
+      },
+    }]);
+    expect(saved.phases).toEqual(phased.phases);
   });
 });

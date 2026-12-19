@@ -149,6 +149,8 @@ test('AC-011.2 AC-018.1 AC-019.1 AC-019.2 AC-020.2 a protocol drives the day and
   await protocol.getByRole('button', { name: 'Retomar' }).click();
   await expect(protocol.getByText('Ativo')).toBeVisible();
   await protocol.getByRole('button', { name: 'Concluir' }).click();
+  // 016/FR-026: completing asks first.
+  await page.getByRole('dialog', { name: /^Concluir / }).getByRole('button', { name: 'Concluir' }).click();
   await expect(protocol.getByText('Concluído')).toBeVisible();
 });
 
@@ -204,6 +206,7 @@ test('AC-010.1 AC-013.1 a completed cycle keeps its end day, and a product gets 
   await page.getByRole('link', { name: 'Agenda' }).first().click();
   const adHoc = page.getByTestId('protocol-row').filter({ hasText: 'Avulso' });
   await adHoc.getByRole('button', { name: 'Concluir' }).click();
+  await page.getByRole('dialog', { name: /^Concluir / }).getByRole('button', { name: 'Concluir' }).click();
   await expect(page.getByRole('status')).toHaveText('Protocolo concluído.');
   await expect(adHoc.getByText('Concluído')).toBeVisible();
   const today = await page.evaluate(() => new Date().toLocaleDateString('pt-BR'));

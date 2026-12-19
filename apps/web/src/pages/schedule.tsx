@@ -6,17 +6,22 @@ import {
   Check, Pause, Pencil, Play, Plus, Trash2,
 } from 'lucide-react';
 import {
-  Badge, Button, Card, Dialog, Field, Input, PageHeader, Select, TBody, TD, TH, THead,
-  TR, Table,
+  Badge, Button, Card, ConfirmDialog, Dialog, Field, Input, PageHeader, Select, TBody, TD, TH,
+  THead, TR, Table,
 } from '@x-nurse/ui';
 import {
   ApiFailure, type InventoryItem, type Member, type Protocol, type RoutineWindow,
+  type TitrationPhase,
 } from '@x-nurse/contracts';
 import { api } from '../api';
 import { useSession } from '../session';
 import { ListEmpty } from '../empty';
+import { Skeleton } from '../skeletons';
 
 const weekdays = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+
+/** A table cell that becomes a labelled line when the row stacks below md. */
+const stackCell = 'max-md:flex max-md:items-baseline max-md:gap-2 max-md:py-1.5 max-md:before:w-24 max-md:before:shrink-0 max-md:before:text-xs max-md:before:uppercase max-md:before:tracking-wide max-md:before:text-subtle max-md:before:content-[attr(data-label)]';
 
 const stateBadge = {
   draft: ['secondary', 'Rascunho'],
@@ -33,6 +38,7 @@ const refusals: Record<string, string> = {
   weekday_required: 'Escolha os dias da semana que essa frequência pede.',
   interval_required: 'Informe o intervalo em dias, de 1 para cima.',
   cycle_open: 'Já existe um protocolo aberto para este produto.',
+  phases_invalid: 'Revise as fases: no máximo duas, dose maior que zero, e a fase 1 termina após N doses.',
   state_unchanged: 'O protocolo já está neste estado.',
   not_editable: 'Um protocolo concluído não volta a ser editado.',
   validation_failed: 'Revise os campos.',
@@ -103,6 +109,31 @@ const scheduleBody = (data: FormData, frequency: FrequencyName, draft: boolean) 
 
 const localDate = (day: string) => day.split('-').reverse().join('/');
 
+/** The titration phases of the edit form: phase 1 ends after N doses, phase 2 on a date
+ * (001/FR-016). */
+const phasesOf = (data: FormData): TitrationPhase[] => {
+  const firstDose = String(data.get('phase1Dose') ?? '').replace(',', '.').trim();
+  const secondDose = String(data.get('phase2Dose') ?? '').replace(',', '.').trim();
+  const phases: TitrationPhase[] = [];
+  if (firstDose !== '') {
+    const afterDoses = Number(String(data.get('phase1Doses') ?? ''));
+    phases.push({
+      doseMg: Number(firstDose),
+      endAfterDoses: Number.isInteger(afterDoses) && afterDoses >= 1 ? afterDoses : null,
+      endOn: null,
+    });
+  }
+  if (secondDose !== '') {
+    const until = String(data.get('phase2Until') ?? '').trim();
+    phases.push({
+      doseMg: Number(secondDose),
+      endAfterDoses: null,
+      endOn: until === '' ? null : until,
+    });
+  }
+  return phases;
+};
+
 const mg = (value: number) => `${value.toLocaleString('pt-BR', { maximumFractionDigits: 3 })} mg`;
 
 /** The group's protocols from the API (001/FR-010, FR-011, FR-013). */
@@ -120,6 +151,10 @@ export function SchedulePage({ title = 'Agenda' }: { title?: string }) {
   const [editFrequency, setEditFrequency] = useState<FrequencyName>('daily');
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  /** An action that cannot be undone waits for a confirmation (016/FR-026). */
+  const [confirming, setConfirming] = useState<{ protocol: Protocol; action: 'delete' | 'complete' } | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -130,7 +165,9 @@ export function SchedulePage({ title = 'Agenda' }: { title?: string }) {
       setItems(stock);
       setMembers(people.filter((member) => member.active));
       setWindows(routine.windows);
+      setLoadFailed(false);
     } catch (problem) {
+      setLoadFailed(true);
       setError(failure(problem));
     }
   }, [token]);
@@ -140,16 +177,22 @@ export function SchedulePage({ title = 'Agenda' }: { title?: string }) {
   const run = async (work: () => Promise<Protocol>, done: string) => {
     setError(null);
     setNotice(null);
+    setBusy(true);
     try {
       await work();
       setNotice(done);
       setAdding(false);
       setEditing(null);
+      setConfirming(null);
       await load();
     } catch (problem) {
       setError(failure(problem));
+    } finally {
+      setBusy(false);
     }
   };
+  /** The failure of a form, shown inside its own dialog so it is never hidden behind it. */
+  const formError = error ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p> : null;
 
   const add = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -173,6 +216,7 @@ export function SchedulePage({ title = 'Agenda' }: { title?: string }) {
     void run(() => api.editProtocol(token, id, {
       itemId: editing.itemId,
       doseMg: Number(String(data.get('dose') ?? '').replace(',', '.')),
+      phases: phasesOf(data),
       ...body,
     }), 'Protocolo atualizado.');
   };
@@ -190,33 +234,46 @@ export function SchedulePage({ title = 'Agenda' }: { title?: string }) {
           </Button>
         )}
       />
-      {error ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
+      {error && !adding && !editing ? (
+        <div role="alert" className="flex flex-wrap items-center gap-2 rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">
+          <p>{error}</p>
+          {loadFailed ? <Button size="sm" variant="outline" onClick={() => { setError(null); void load(); }}>Tentar de novo</Button> : null}
+        </div>
+      ) : null}
       {notice ? <p role="status" className="rounded-lg border border-success/30 bg-success/10 p-3 text-sm text-success">{notice}</p> : null}
 
-      {protocols && protocols.length === 0 ? (
+      {protocols === null && !loadFailed ? (
+        <div role="status" aria-label="Carregando protocolos…" className="space-y-2">
+          <span className="sr-only">Carregando protocolos…</span>
+          {[0, 1, 2].map((row) => <Skeleton key={row} className="h-16 w-full rounded-lg" />)}
+        </div>
+      ) : null}
+      {protocols !== null && protocols.length === 0 ? (
         <ListEmpty
           testId="empty-protocols"
           variant="agenda"
           title="Nenhum protocolo"
           description="Crie um protocolo para um item em uso. As doses do dia passam a aparecer na tela Hoje."
         />
-      ) : (
+      ) : null}
+      {protocols !== null && protocols.length > 0 ? (
         <Card>
-          <Table>
-            <THead><TR><TH>Produto</TH><TH>Estado</TH><TH>Dose</TH><TH>Frequência</TH><TH>Horários</TH><TH className="text-right">Ações</TH></TR></THead>
-            <TBody>
+          {/* Below md rows stack as cards with labelled cells; every action stays in view. */}
+          <Table className="max-md:block max-md:min-w-0">
+            <THead className="border-b border-border text-left text-xs uppercase tracking-wide text-subtle max-md:hidden"><TR><TH>Produto</TH><TH>Estado</TH><TH>Dose</TH><TH>Frequência</TH><TH>Horários</TH><TH className="text-right">Ações</TH></TR></THead>
+            <TBody className="divide-y divide-border max-md:block [&>tr:nth-child(even)]:bg-elevated/30">
               {(protocols ?? []).map((protocol) => {
                 const [variant, label] = stateBadge[protocol.state];
                 const linked = items.find((item) => item.id === protocol.itemId);
                 return (
-                  <TR key={protocol.id} data-testid="protocol-row">
-                    <TD>
+                  <TR key={protocol.id} data-testid="protocol-row" className="max-md:block max-md:py-2">
+                    <TD className="max-md:block max-md:py-1.5">
                       <p className="font-medium">{protocol.name}</p>
                       <p className="text-xs text-subtle">{protocol.memberEmail ?? '—'}{linked?.batch ? ` · Lote ${linked.batch}` : ''}</p>
                       {members.length > 1 && protocol.state !== 'completed' ? (
                         <Select
                           aria-label={`Membro de ${protocol.name}`}
-                          className="mt-1 h-8 max-w-48 text-xs"
+                          className="mt-1 h-8 w-full min-w-36 max-w-52 text-xs"
                           value={protocol.memberId ?? ''}
                           onChange={(event) => {
                             const memberId = event.currentTarget.value;
@@ -230,25 +287,25 @@ export function SchedulePage({ title = 'Agenda' }: { title?: string }) {
                         </Select>
                       ) : null}
                     </TD>
-                    <TD>
+                    <TD className={stackCell} data-label="Estado">
                       <span className="flex flex-wrap gap-1.5">
                         <Badge variant={variant}>{label}</Badge>
                         {protocol.kind === 'ad-hoc' ? <Badge variant="outline">Avulso</Badge> : null}
                       </span>
                       {protocol.endedOn ? <p className="mt-1 text-xs text-subtle" data-testid="ended-on">Encerrado em {localDate(protocol.endedOn)}</p> : null}
                     </TD>
-                    <TD className="font-mono tabular-nums">{protocol.doseMg === null ? '—' : mg(protocol.doseMg)}</TD>
-                    <TD>{frequencyLabel(protocol)}</TD>
-                    <TD className="font-mono tabular-nums">{protocol.times.join(' · ') || '—'}</TD>
-                    <TD className="text-right">
-                      <div className="flex justify-end gap-1.5">
+                    <TD className={`${stackCell} whitespace-nowrap font-mono tabular-nums`} data-label="Dose">{protocol.doseMg === null ? '—' : mg(protocol.doseMg)}</TD>
+                    <TD className={stackCell} data-label="Frequência">{frequencyLabel(protocol)}</TD>
+                    <TD className={`${stackCell} font-mono tabular-nums`} data-label="Horários">{protocol.times.join(' · ') || '—'}</TD>
+                    <TD className="text-right max-md:block max-md:pt-2 max-md:text-left">
+                      <div className="flex flex-wrap justify-end gap-1.5 max-md:justify-start">
                         {protocol.state !== 'completed' ? <Button size="sm" variant="secondary" onClick={() => { setEditing(protocol); setEditFrequency(protocol.frequency); setError(null); }}><Pencil /> Editar</Button> : null}
-                        {protocol.state === 'draft' ? <Button size="sm" variant="secondary" onClick={() => { void run(() => api.protocolState(token, protocol.id, 'resume'), 'Protocolo ativado.'); }}><Play /> Ativar</Button> : null}
-                        {protocol.state === 'active' ? <Button size="sm" variant="secondary" onClick={() => { void run(() => api.protocolState(token, protocol.id, 'pause'), 'Protocolo pausado.'); }}><Pause /> Pausar</Button> : null}
-                        {protocol.state === 'paused' ? <Button size="sm" variant="secondary" onClick={() => { void run(() => api.protocolState(token, protocol.id, 'resume'), 'Protocolo retomado.'); }}><Play /> Retomar</Button> : null}
-                        {protocol.state === 'active' || protocol.state === 'paused' ? <Button size="sm" variant="ghost" onClick={() => { void run(() => api.protocolState(token, protocol.id, 'complete'), 'Protocolo concluído.'); }}><Check /> Concluir</Button> : null}
-                        {protocol.state === 'completed' ? <Button size="sm" variant="secondary" onClick={() => { void run(() => api.reuseProtocol(token, protocol.id), 'Rascunho criado a partir do protocolo concluído.'); }}>Reutilizar</Button> : null}
-                        <Button size="sm" variant="ghost" aria-label={`Excluir ${protocol.name}`} onClick={() => { void run(async () => { await api.deleteProtocol(token, protocol.id); return protocol; }, 'Protocolo excluído.'); }}><Trash2 /> Excluir</Button>
+                        {protocol.state === 'draft' ? <Button size="sm" variant="secondary" disabled={busy} onClick={() => { void run(() => api.protocolState(token, protocol.id, 'resume'), 'Protocolo ativado.'); }}><Play /> Ativar</Button> : null}
+                        {protocol.state === 'active' ? <Button size="sm" variant="secondary" disabled={busy} onClick={() => { void run(() => api.protocolState(token, protocol.id, 'pause'), 'Protocolo pausado.'); }}><Pause /> Pausar</Button> : null}
+                        {protocol.state === 'paused' ? <Button size="sm" variant="secondary" disabled={busy} onClick={() => { void run(() => api.protocolState(token, protocol.id, 'resume'), 'Protocolo retomado.'); }}><Play /> Retomar</Button> : null}
+                        {protocol.state === 'active' || protocol.state === 'paused' ? <Button size="sm" variant="ghost" disabled={busy} onClick={() => setConfirming({ protocol, action: 'complete' })}><Check /> Concluir</Button> : null}
+                        {protocol.state === 'completed' ? <Button size="sm" variant="secondary" disabled={busy} onClick={() => { void run(() => api.reuseProtocol(token, protocol.id), 'Rascunho criado a partir do protocolo concluído.'); }}>Reutilizar</Button> : null}
+                        <Button size="sm" variant="ghost" aria-label={`Excluir ${protocol.name}`} disabled={busy} onClick={() => setConfirming({ protocol, action: 'delete' })}><Trash2 /> Excluir</Button>
                       </div>
                     </TD>
                   </TR>
@@ -257,9 +314,9 @@ export function SchedulePage({ title = 'Agenda' }: { title?: string }) {
             </TBody>
           </Table>
         </Card>
-      )}
+      ) : null}
 
-      <Dialog open={adding} onClose={() => setAdding(false)} title="Novo protocolo" description="Um protocolo liga um item em uso a uma dose e a horários.">
+      <Dialog open={adding} onClose={() => { setAdding(false); setError(null); }} title="Novo protocolo" description="Um protocolo liga um item em uso a uma dose e a horários.">
         {linkable.length === 0 ? (
           <div data-testid="no-item-in-use" className="space-y-3 text-sm">
             <h3 className="font-semibold">Nenhum item em uso</h3>
@@ -275,6 +332,7 @@ export function SchedulePage({ title = 'Agenda' }: { title?: string }) {
           </div>
         ) : (
         <form onSubmit={add} className="space-y-4">
+          {formError}
           <Field label="Item em uso">{(id) => (
             <Select id={id} name="item" required defaultValue="">
               <option value="" disabled>Escolha</option>
@@ -341,16 +399,17 @@ export function SchedulePage({ title = 'Agenda' }: { title?: string }) {
           </Field>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={() => setAdding(false)}>Cancelar</Button>
-            <Button type="submit" name="intent" value="draft" variant="secondary">Salvar como rascunho</Button>
-            <Button type="submit" name="intent" value="active">Salvar protocolo</Button>
+            <Button type="submit" name="intent" value="draft" variant="secondary" disabled={busy}>Salvar como rascunho</Button>
+            <Button type="submit" name="intent" value="active" disabled={busy}>Salvar protocolo</Button>
           </div>
         </form>
         )}
       </Dialog>
 
-      <Dialog open={editing !== null} onClose={() => setEditing(null)} title="Editar protocolo" description="Apagar o segundo horário deixa só o primeiro.">
+      <Dialog open={editing !== null} onClose={() => { setEditing(null); setError(null); }} title="Editar protocolo" description="Apagar o segundo horário deixa só o primeiro.">
         {editing ? (
           <form key={editing.id} onSubmit={saveEdit} className="space-y-4">
+            {formError}
             <Field label="Dose (mg)">{(id) => <Input id={id} name="dose" inputMode="decimal" pattern="[0-9]+([.,][0-9]+)?" autoComplete="off" required defaultValue={editing.doseMg ?? ''} />}</Field>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Frequência">{(id) => (
@@ -398,6 +457,60 @@ export function SchedulePage({ title = 'Agenda' }: { title?: string }) {
               <Field label="Horário">{(id) => <Input id={id} name="first" type="time" required defaultValue={editing.times[0] ?? ''} />}</Field>
               <Field label="Segundo horário" hint="Vazio remove o segundo horário.">{(id) => <Input id={id} name="second" type="time" defaultValue={editing.times[1] ?? ''} />}</Field>
             </div>
+            <fieldset className="space-y-2 rounded-lg border border-border p-3">
+              <legend className="text-sm font-medium">Titulação em fases</legend>
+              <p className="text-xs text-muted">
+                A fase 1 vale até sua contagem de doses tomadas; depois vale a fase 2 até a data.
+                Vazio mantém a dose única.
+              </p>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Fase 1 · quantidade (mg)">
+                  {(id) => (
+                    <Input
+                      id={id}
+                      name="phase1Dose"
+                      inputMode="decimal"
+                      pattern="[0-9]+([.,][0-9]+)?"
+                      autoComplete="off"
+                      defaultValue={editing.phases[0]?.doseMg ?? ''}
+                    />
+                  )}
+                </Field>
+                <Field label="Fase 1 · após N doses">
+                  {(id) => (
+                    <Input
+                      id={id}
+                      name="phase1Doses"
+                      type="number"
+                      min={1}
+                      defaultValue={editing.phases[0]?.endAfterDoses ?? ''}
+                    />
+                  )}
+                </Field>
+                <Field label="Fase 2 · quantidade (mg)">
+                  {(id) => (
+                    <Input
+                      id={id}
+                      name="phase2Dose"
+                      inputMode="decimal"
+                      pattern="[0-9]+([.,][0-9]+)?"
+                      autoComplete="off"
+                      defaultValue={editing.phases[1]?.doseMg ?? ''}
+                    />
+                  )}
+                </Field>
+                <Field label="Fase 2 · até (data)">
+                  {(id) => (
+                    <Input
+                      id={id}
+                      name="phase2Until"
+                      type="date"
+                      defaultValue={editing.phases[1]?.endOn ?? ''}
+                    />
+                  )}
+                </Field>
+              </div>
+            </fieldset>
             <Field label="Janela da rotina" hint="Fixa as doses nesta janela; vazio volta a usar o horário da dose.">{(id) => (
               <Select id={id} name="window" defaultValue={editing.windowId ?? ''}>
                 <option value="">Pelo horário da dose</option>
@@ -409,11 +522,29 @@ export function SchedulePage({ title = 'Agenda' }: { title?: string }) {
             </Field>
             <div className="flex justify-end gap-2">
               <Button type="button" variant="ghost" onClick={() => setEditing(null)}>Cancelar</Button>
-              <Button type="submit">Salvar alterações</Button>
+              <Button type="submit" disabled={busy}>Salvar alterações</Button>
             </div>
           </form>
         ) : null}
       </Dialog>
+      <ConfirmDialog
+        open={confirming !== null}
+        title={confirming?.action === 'delete' ? `Excluir ${confirming.protocol.name}?` : `Concluir ${confirming?.protocol.name ?? ''}?`}
+        description={confirming?.action === 'delete'
+          ? 'O protocolo e as doses futuras saem da agenda. Esta ação não pode ser desfeita.'
+          : 'As doses futuras deixam de aparecer. O protocolo concluído pode ser reutilizado como rascunho.'}
+        confirmLabel={confirming?.action === 'delete' ? 'Excluir' : 'Concluir'}
+        destructive={confirming?.action === 'delete'}
+        busy={busy}
+        onCancel={() => setConfirming(null)}
+        onConfirm={() => {
+          if (!confirming) return;
+          const { protocol, action } = confirming;
+          void (action === 'delete'
+            ? run(async () => { await api.deleteProtocol(token, protocol.id); return protocol; }, 'Protocolo excluído.')
+            : run(() => api.protocolState(token, protocol.id, 'complete'), 'Protocolo concluído.'));
+        }}
+      />
     </div>
   );
 }

@@ -1,4 +1,5 @@
 {
-  "installCommand": "bun install --cwd ../..",
+  "installCommand": "curl -fsSL https://bun.sh/install | bash -s \"bun-v1.4.5\" && cp \"$HOME/.bun/bin/bun\" \"$(command -v bun)\" && bun install --cwd ../..",
+  "buildCommand": "VITE_PREVIEW_LOGIN=1 VITE_SITE_URL=https://x-coach-app.vercel.app VITE_BASE=/app/ bun run --cwd ../web build && rm -rf public/app && mkdir -p public/app && cp -R ../web/dist/. public/app/ && bun run build",
   "framework": "nextjs"
 }

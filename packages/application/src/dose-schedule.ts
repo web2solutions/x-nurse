@@ -1,11 +1,12 @@
 import {
-  LocalCalendar, ProtocolCalendar, RoutineWindows, checkCombinedInjection, logRetroactiveBatch,
+  LocalCalendar, ProtocolCalendar, RoutineWindows, checkCombinedInjection, currentPhase,
+  logRetroactiveBatch,
 } from '@x-nurse/domain';
 import type { CustomerContext, InventoryStore } from './inventory-ports';
 import type { Clock, IdSource } from './ports';
 import type {
-  AdjustmentReason, DecideOutcome, DoseRecord, Frequency, ProtocolRecord, ProtocolState,
-  RoutineWindowRecord, RoutineWindowStore, ScheduleStore,
+  AdjustmentReason, DecideOutcome, DoseRecord, Frequency, ProtocolPhase, ProtocolRecord,
+  ProtocolState, RoutineWindowRecord, RoutineWindowStore, ScheduleStore,
 } from './schedule-ports';
 
 export type ScheduleRefusal =
@@ -22,7 +23,8 @@ export type ScheduleRefusal =
   | 'not_in_use'
   | 'window_unknown'
   | 'amount_over_remaining'
-  | 'not_combinable';
+  | 'not_combinable'
+  | 'phases_invalid';
 
 export type ScheduleResult<T> =
   | { status: 'ok'; value: T }
@@ -37,6 +39,8 @@ export type NewProtocolInput = {
   weekdays?: number[] | undefined;
   intervalDays?: number | null | undefined;
   times: string[];
+  /** 001/FR-016 (AC-016.1): ordered titration phases; absent means a single dose. */
+  phases?: ProtocolPhase[] | undefined;
   state?: 'draft' | 'active' | undefined;
   /** The routine window the protocol points at; null derives it from the dose time (FR-038). */
   windowId?: string | null | undefined;
@@ -111,6 +115,7 @@ export default class DoseSchedule {
       weekdays: checked.value.weekdays,
       intervalDays: checked.value.intervalDays,
       times: checked.value.times,
+      phases: checked.value.phases,
       state: input.state === 'draft' ? 'draft' : 'active',
       startedOn: today,
       endedOn: null,
@@ -179,7 +184,11 @@ export default class DoseSchedule {
     if (!await this.#windowKnown(customer.groupId, checked.value.windowId)) {
       return refused('window_unknown');
     }
-    const saved = await this.#store.updateProtocol(customer.groupId, id, checked.value);
+    const saved = await this.#store.updateProtocol(customer.groupId, id, {
+      ...checked.value,
+      // 001/FR-016: a dose adjustment that sends no phases keeps the use's titration phases.
+      phases: input.phases === undefined ? protocol.phases : checked.value.phases,
+    });
     if (!saved) {
       return refused('not_editable');
     }
@@ -207,18 +216,71 @@ export default class DoseSchedule {
 
   /**
    * Gives the cycle to a member of the group (AC-004.1, decision 0011). Its doses then belong to
-   * that member, and a linked member sees them on their own Hoje list.
+   * that member, and a linked member sees them on their own Hoje list. The move is refused when
+   * the target member already holds an open cycle of the same product (FR-013, per member since
+   * XNU-205), because the unique index protocols_open_product_member would reject the row.
    */
   async assign(
     customer: CustomerContext,
     id: string,
     memberId: string,
   ): Promise<ScheduleResult<ProtocolRecord>> {
+    const protocol = await this.#store.protocol(customer.groupId, id);
+    if (!protocol) {
+      return { status: 'not_found' };
+    }
+    if (!await this.#store.isMember(customer.groupId, memberId)) {
+      return { status: 'not_found' };
+    }
+    if (await this.#store.hasOpenCycle(customer.groupId, protocol.productId, memberId, id)) {
+      return refused('cycle_open');
+    }
     if (!await this.#store.assignMember(customer.groupId, id, memberId)) {
       return { status: 'not_found' };
     }
     const next = await this.#store.protocol(customer.groupId, id);
     return next ? { status: 'ok', value: next } : { status: 'not_found' };
+  }
+
+  /**
+   * Copies an active or paused protocol to another member of the group (001/FR-015, AC-015.1):
+   * the same product, item, dose, frequency, days, times, and window, owned from today by the
+   * target member. Each member then keeps their own dose, and a second copy to the same member
+   * is refused with the per-member cycle rule (FR-013). Drafts have nothing scheduled to copy
+   * and a completed cycle restarts through reuse (FR-010).
+   */
+  async copy(
+    customer: CustomerContext,
+    id: string,
+    memberId: string,
+  ): Promise<ScheduleResult<ProtocolRecord>> {
+    const protocol = await this.#store.protocol(customer.groupId, id);
+    if (!protocol) {
+      return { status: 'not_found' };
+    }
+    if (protocol.state === 'draft' || protocol.state === 'completed') {
+      return refused('not_editable');
+    }
+    if (!await this.#store.isMember(customer.groupId, memberId)) {
+      return { status: 'not_found' };
+    }
+    if (await this.#store.hasOpenCycle(customer.groupId, protocol.productId, memberId, null)) {
+      return refused('cycle_open');
+    }
+    const today = await this.#today(customer);
+    const row: ProtocolRecord = {
+      ...protocol,
+      id: this.#ids.next(),
+      memberId,
+      memberEmail: null,
+      startedOn: today,
+      endedOn: null,
+      kind: 'explicit',
+    };
+    if (await this.#store.insertProtocol(customer.groupId, row) === 'cycle_open') {
+      return refused('cycle_open');
+    }
+    return { status: 'ok', value: row };
   }
 
   /**
@@ -316,12 +378,13 @@ export default class DoseSchedule {
       .filter((item) => item.state === 'in_use' && (item.expiresOn === null || item.expiresOn >= day))
       .map((item) => item.id));
     const allWindows = await this.#windows.allWindows(customer.groupId);
-    await this.#store.plan(customer.groupId, protocols
+    const planned = await Promise.all(protocols
       .filter((protocol) => usable.has(protocol.itemId))
-      .flatMap((protocol) => {
+      .map(async (protocol) => {
         // The protocol's own window wins; otherwise the dose falls into the window containing
         // its time in the set ruling the protocol's member (001/FR-038, AC-038.3).
         const effective = RoutineWindows.effective(allWindows, protocol.memberId);
+        const phaseDose = await this.#phaseDose(customer, protocol, day);
         return protocol.times.map((time) => ({
           id: this.#ids.next(),
           protocolId: protocol.id,
@@ -329,10 +392,11 @@ export default class DoseSchedule {
           name: protocol.name,
           dueOn: day,
           dueTime: time,
-          doseMg: protocol.doseMg ?? 0,
+          doseMg: phaseDose ?? protocol.doseMg ?? 0,
           windowId: protocol.windowId ?? RoutineWindows.containing(effective, time)?.id ?? null,
         }));
       }));
+    await this.#store.plan(customer.groupId, planned.flat());
     // The close runs after the plan so today's doses exist when their window ends (AC-038.2);
     // the earlier days it also closes are unaffected by the plan (decision 0010).
     if (customer.confirmationMode === 'assume') {
@@ -350,6 +414,29 @@ export default class DoseSchedule {
         .filter((window) => named.has(window.id))
         .sort((a, b) => a.position - b.position),
     };
+  }
+
+  /**
+   * The ruling phase's dose for the local day (001/FR-016, AC-016.1): the first phase holds
+   * until its taken doses run out, then the second rules until its end day passes. Doses taken
+   * today do not count — the day's doses are planned before any of them is confirmed. Null
+   * when the use has no phases, so the protocol's own dose applies.
+   */
+  async #phaseDose(
+    customer: CustomerContext,
+    protocol: ProtocolRecord,
+    day: string,
+  ): Promise<number | null> {
+    if (protocol.phases.length === 0) {
+      return null;
+    }
+    const taken = await this.#store.doseCounts(
+      customer.groupId,
+      protocol.id,
+      protocol.startedOn,
+      LocalCalendar.shift(day, -1),
+    );
+    return currentPhase(protocol.phases, taken.taken, day)?.doseMg ?? null;
   }
 
   /**
@@ -710,8 +797,13 @@ export default class DoseSchedule {
     weekdays: number[];
     intervalDays: number | null;
     times: string[];
+    phases: ProtocolPhase[];
     windowId: string | null;
   }> {
+    const phases = DoseSchedule.#phases(input.phases);
+    if (phases === 'phases_invalid') {
+      return refused('phases_invalid');
+    }
     const weekdays = input.weekdays ?? (input.weekday === null || input.weekday === undefined
       ? []
       : [input.weekday]);
@@ -735,8 +827,32 @@ export default class DoseSchedule {
         weekdays: checked.value.weekdays,
         intervalDays: checked.value.intervalDays,
         times: checked.value.times,
+        phases,
         windowId: input.windowId ?? null,
       },
     };
+  }
+
+  /**
+   * 001/FR-016 (AC-016.1): at most two phases, each with a positive dose and one end shape;
+   * a first phase that never ends would strand the second, so it must end after its doses.
+   * Absent phases normalize to an empty list — a single-dose use.
+   */
+  static #phases(input: ProtocolPhase[] | undefined): ProtocolPhase[] | 'phases_invalid' {
+    if (input === undefined) {
+      return [];
+    }
+    const dayPattern = /^\d{4}-\d{2}-\d{2}$/u;
+    const wellFormed = input.length <= 2 && input.every((phase) => (
+      phase.doseMg > 0
+      && phase.doseMg <= 1_000_000
+      && (phase.endAfterDoses === null
+        || (Number.isInteger(phase.endAfterDoses) && phase.endAfterDoses >= 1))
+      && (phase.endOn === null || dayPattern.test(phase.endOn))
+    ));
+    if (!wellFormed || (input.length === 2 && input[0]!.endAfterDoses === null)) {
+      return 'phases_invalid';
+    }
+    return input;
   }
 }

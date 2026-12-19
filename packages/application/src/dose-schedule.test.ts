@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'bun:test';
 import DoseSchedule from './dose-schedule';
 import type { CustomerContext } from './inventory-ports';
-import type { DoseRecord, ProtocolRecord, ScheduleStore } from './schedule-ports';
+import type {
+  DoseRecord, ProtocolPatch, ProtocolRecord, ScheduleStore,
+} from './schedule-ports';
 
 // Unit level of the protocol branches the flow suites reach only through Postgres (XNU-175
 // coverage repair): an edit the store refuses to save, the missing protocol of remove and
@@ -27,6 +29,7 @@ const open: ProtocolRecord = {
   weekdays: [],
   intervalDays: null,
   times: ['08:00'],
+  phases: [],
   state: 'active',
   startedOn: '2026-12-01',
   endedOn: null,
@@ -85,6 +88,39 @@ describe('dose schedule protocol branches (XNU-175)', () => {
       insertProtocol: () => Promise.resolve('cycle_open'),
     });
     const answer = await dose.reuse(customer, completed.id);
+    expect(answer).toEqual({ status: 'refused', code: 'cycle_open' });
+  });
+
+  it('answers not_found when assign finds no protocol (XNU-205 guard)', async () => {
+    const dose = schedule({ protocol: () => Promise.resolve(null) });
+    await expect(dose.assign(customer, open.id, customer.memberId))
+      .resolves.toEqual({ status: 'not_found' });
+  });
+
+  it('answers not_found when the assign move saves nothing (XNU-205 guard)', async () => {
+    const dose = schedule({
+      protocol: () => Promise.resolve(open),
+      isMember: () => Promise.resolve(true),
+      hasOpenCycle: () => Promise.resolve(false),
+      assignMember: () => Promise.resolve(false),
+    });
+    await expect(dose.assign(customer, open.id, customer.memberId))
+      .resolves.toEqual({ status: 'not_found' });
+  });
+
+  it('refuses the copy when the insert races an open cycle (AC-015.1)', async () => {
+    const dose = schedule({
+      protocol: () => Promise.resolve(open),
+      isMember: () => Promise.resolve(true),
+      hasOpenCycle: () => Promise.resolve(false),
+      groupTimeZone: () => Promise.resolve(null),
+      insertProtocol: () => Promise.resolve('cycle_open'),
+    });
+    const answer = await dose.copy(
+      customer,
+      open.id,
+      '00000000-0000-4000-8000-0000000000b2',
+    );
     expect(answer).toEqual({ status: 'refused', code: 'cycle_open' });
   });
 
@@ -305,5 +341,163 @@ describe('combined injection (001/FR-039, AC-039.1)', () => {
     expect(write.doses.map((dose) => dose.entry.injectionGroupId))
       .toEqual([write.group.id, write.group.id]);
     expect(write.doses.map((dose) => dose.entry.quantityMg)).toEqual([0.5, 0.5]);
+  });
+});
+
+describe('titration phases (XNU-212, 001/FR-016, AC-016.1)', () => {
+  const phased: ProtocolRecord = {
+    ...open,
+    phases: [
+      { doseMg: 0.25, endAfterDoses: 1, endOn: null },
+      { doseMg: 0.75, endAfterDoses: null, endOn: '2026-12-31' },
+    ],
+  };
+
+  const planning = (taken: number, protocol: ProtocolRecord = phased) => {
+    const planned: Array<Record<string, unknown>> = [];
+    const dose = schedule({
+      protocols: () => Promise.resolve([protocol]),
+      groupTimeZone: () => Promise.resolve(null),
+      doseCounts: () => Promise.resolve({ scheduled: 1, taken, skipped: 0 }),
+      plan: (_group: string, doses: Array<Record<string, unknown>>) => {
+        planned.push(...doses);
+        return Promise.resolve();
+      },
+      doses: () => Promise.resolve([]),
+      assumed: () => Promise.resolve([]),
+    }, {
+      items: () => Promise.resolve([{ id: open.itemId, state: 'in_use', expiresOn: null }]),
+    });
+    return { dose, planned };
+  };
+
+  it('plans the first phase dose while its doses are not all taken', async () => {
+    const { dose, planned } = planning(0);
+    await dose.today(customer);
+    expect(planned.map((row) => row.doseMg)).toEqual([0.25]);
+  });
+
+  it('moves to the second phase after its doses are taken', async () => {
+    const { dose, planned } = planning(1);
+    await dose.today(customer);
+    expect(planned.map((row) => row.doseMg)).toEqual([0.75]);
+  });
+
+  it('returns to the first dose after the second phase end date passes', async () => {
+    const expired: ProtocolRecord = {
+      ...phased,
+      phases: [
+        phased.phases[0]!,
+        { doseMg: 0.75, endAfterDoses: null, endOn: '2026-12-05' },
+      ],
+    };
+    const { dose, planned } = planning(1, expired);
+    await dose.today(customer);
+    expect(planned.map((row) => row.doseMg)).toEqual([0.25]);
+  });
+
+  it('never counts doses when the use has no phases', async () => {
+    const planned: Array<Record<string, unknown>> = [];
+    const dose = schedule({
+      protocols: () => Promise.resolve([open]),
+      groupTimeZone: () => Promise.resolve(null),
+      doseCounts: () => Promise.reject(new Error('no phases, no count')),
+      plan: (_group: string, doses: Array<Record<string, unknown>>) => {
+        planned.push(...doses);
+        return Promise.resolve();
+      },
+      doses: () => Promise.resolve([]),
+      assumed: () => Promise.resolve([]),
+    }, {
+      items: () => Promise.resolve([{ id: open.itemId, state: 'in_use', expiresOn: null }]),
+    });
+    await dose.today(customer);
+    expect(planned.map((row) => row.doseMg)).toEqual([0.5]);
+  });
+
+  it('refuses ill-formed phases', async () => {
+    const dose = schedule({ protocol: () => Promise.resolve(open) });
+    const base = {
+      itemId: open.itemId,
+      doseMg: 1,
+      frequency: 'daily' as const,
+      times: ['09:00'],
+    };
+    const phases = [
+      // A first phase that never ends strands the second.
+      [
+        { doseMg: 0.25, endAfterDoses: null, endOn: null },
+        { doseMg: 0.5, endAfterDoses: null, endOn: '2026-12-31' },
+      ],
+      // More than two phases.
+      [
+        { doseMg: 0.25, endAfterDoses: 1, endOn: null },
+        { doseMg: 0.5, endAfterDoses: null, endOn: '2026-12-31' },
+        { doseMg: 1, endAfterDoses: null, endOn: null },
+      ],
+      // A zero dose.
+      [{ doseMg: 0, endAfterDoses: 1, endOn: null }],
+      // A fractional dose count.
+      [{ doseMg: 0.25, endAfterDoses: 1.5, endOn: null }],
+      // A day outside the ISO shape.
+      [{ doseMg: 0.25, endAfterDoses: null, endOn: '31/12/2026' }],
+    ] as const;
+    await Promise.all(phases.map((list) => expect(
+      dose.edit(customer, open.id, { ...base, phases: [...list] }),
+    ).resolves.toEqual({ status: 'refused', code: 'phases_invalid' })));
+  });
+
+  it('keeps the saved phases when an edit sends none', async () => {
+    let saved: ProtocolPatch | null = null;
+    const dose = schedule({
+      protocol: () => Promise.resolve(phased),
+      updateProtocol: (_group: string, _id: string, patch: ProtocolPatch) => {
+        saved = patch;
+        return Promise.resolve(true);
+      },
+      insertAdjustment: () => Promise.resolve(),
+      groupTimeZone: () => Promise.resolve(null),
+      dropPending: () => Promise.resolve(),
+    });
+    const answer = await dose.edit(customer, phased.id, {
+      itemId: phased.itemId, doseMg: 1, frequency: 'daily', times: ['09:00'],
+    });
+    expect(answer.status).toBe('ok');
+    expect((saved as ProtocolPatch | null)?.phases).toEqual(phased.phases);
+  });
+
+  it('saves phases set on create', async () => {
+    let inserted: ProtocolRecord | null = null;
+    const dose = schedule({
+      insertProtocol: (_group: string, row: ProtocolRecord) => {
+        inserted = row;
+        return Promise.resolve('created');
+      },
+      groupTimeZone: () => Promise.resolve(null),
+      plan: () => Promise.resolve(),
+    }, {
+      item: () => Promise.resolve({
+        id: open.itemId,
+        state: 'in_use',
+        productId: open.productId,
+        productName: open.name,
+        expiresOn: null,
+      }),
+    });
+    const answer = await dose.create(customer, {
+      itemId: open.itemId,
+      doseMg: 0.5,
+      frequency: 'daily',
+      times: ['08:00'],
+      phases: [
+        { doseMg: 0.25, endAfterDoses: 1, endOn: null },
+        { doseMg: 0.75, endAfterDoses: null, endOn: '2026-12-31' },
+      ],
+    });
+    expect(answer.status).toBe('ok');
+    expect((inserted as ProtocolRecord | null)?.phases).toEqual([
+      { doseMg: 0.25, endAfterDoses: 1, endOn: null },
+      { doseMg: 0.75, endAfterDoses: null, endOn: '2026-12-31' },
+    ]);
   });
 });

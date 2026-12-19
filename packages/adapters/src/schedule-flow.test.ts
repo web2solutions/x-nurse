@@ -306,6 +306,110 @@ describe('protocols and doses on Postgres (XNU-81, 001/FR-010..FR-013, FR-018, F
     expect(await remaining(theirItem)).toBe(9.5);
   });
 
+  it('AC-015.1 copies a protocol configuration to another member and each member keeps their own dose (XNU-205)', async () => {
+    const dependent: CustomerContext = {
+      ...home, memberId: '00000000-0000-4000-8000-0000000000b4', role: 'dependent',
+    };
+    await database.query(
+      'INSERT INTO members (id, group_id, name, role) '
+      + "VALUES (:memberId, :groupId, 'Theo', 'dependent')",
+      { replacements: dependent },
+    );
+    const itemId = await vial('bpc-157');
+    await openCycle(itemId, ['07:00']);
+    const [ownerCycle] = (await schedule.protocols(home))
+      .filter((protocol) => protocol.itemId === itemId);
+    if (!ownerCycle) throw new Error('expected a cycle');
+
+    // Unknown or foreign members are refused; the copy lands on the target member.
+    await expect(schedule.copy(home, ownerCycle.id, 'not-a-member'))
+      .resolves.toEqual({ status: 'not_found' });
+    await expect(schedule.copy(home, ownerCycle.id, other.memberId))
+      .resolves.toEqual({ status: 'not_found' });
+    const copied = await schedule.copy(home, ownerCycle.id, dependent.memberId);
+    expect(copied).toMatchObject({
+      status: 'ok',
+      value: {
+        memberId: dependent.memberId,
+        itemId,
+        doseMg: 0.5,
+        frequency: 'daily',
+        times: ['07:00'],
+        state: 'active',
+        startedOn: '2026-12-07',
+      },
+    });
+
+    // A second open cycle of the same product is still refused for the same member (FR-013).
+    await expect(schedule.copy(home, ownerCycle.id, dependent.memberId))
+      .resolves.toEqual({ status: 'refused', code: 'cycle_open' });
+    await expect(schedule.copy(home, ownerCycle.id, home.memberId))
+      .resolves.toEqual({ status: 'refused', code: 'cycle_open' });
+    await expect(schedule.copy(home, '00000000-0000-4000-8000-0000000000ff', dependent.memberId))
+      .resolves.toEqual({ status: 'not_found' });
+
+    // Changing the copy's dose leaves the owner's dose untouched (AC-015.1).
+    const { id: copyId } = (copied as { value: { id: string } }).value;
+    await expect(schedule.edit(home, copyId, {
+      itemId, doseMg: 1, frequency: 'daily', times: ['07:00'], reason: 'manual',
+    })).resolves.toMatchObject({ status: 'ok', value: { doseMg: 1 } });
+    const protocols = await schedule.protocols(home);
+    expect(protocols.filter((protocol) => protocol.itemId === itemId)).toHaveLength(2);
+    expect(protocols.find((protocol) => protocol.id === ownerCycle.id))
+      .toMatchObject({ doseMg: 0.5 });
+    expect(protocols.find((protocol) => protocol.id === copyId)).toMatchObject({
+      doseMg: 1, memberId: dependent.memberId,
+    });
+
+    // Both members dose today at their own dose; the linked member sees only their own.
+    const all = await schedule.today(home);
+    expect(all.doses).toHaveLength(2);
+    const byDose = [...all.doses].sort((a, b) => a.doseMg - b.doseMg);
+    expect(byDose.map((dose) => [dose.doseMg, dose.memberId])).toEqual([
+      [0.5, home.memberId],
+      [1, dependent.memberId],
+    ]);
+    const mine = await schedule.today(dependent);
+    expect(mine.doses.map((dose) => [dose.doseMg, dose.memberId]))
+      .toEqual([[1, dependent.memberId]]);
+  });
+
+  it('AC-015.1 refuses to copy a draft or a completed protocol (XNU-205)', async () => {
+    const itemId = await vial('tb-500');
+    await openCycle(itemId, ['08:00']);
+    const [cycle] = (await schedule.protocols(home))
+      .filter((protocol) => protocol.itemId === itemId);
+    if (!cycle) throw new Error('expected a cycle');
+    const dependent: CustomerContext = {
+      ...home, memberId: '00000000-0000-4000-8000-0000000000b5', role: 'dependent',
+    };
+    await database.query(
+      'INSERT INTO members (id, group_id, name, role) '
+      + "VALUES (:memberId, :groupId, 'Bia', 'dependent')",
+      { replacements: dependent },
+    );
+
+    // A paused source still copies; a completed source restarts through reuse (FR-010).
+    await expect(schedule.setState(home, cycle.id, 'paused'))
+      .resolves.toMatchObject({ status: 'ok' });
+    await expect(schedule.copy(home, cycle.id, dependent.memberId))
+      .resolves.toMatchObject({ status: 'ok', value: { state: 'paused', memberId: dependent.memberId } });
+    await schedule.setState(home, cycle.id, 'active');
+    await expect(schedule.setState(home, cycle.id, 'completed'))
+      .resolves.toMatchObject({ status: 'ok' });
+    await expect(schedule.copy(home, cycle.id, dependent.memberId))
+      .resolves.toEqual({ status: 'refused', code: 'not_editable' });
+    await expect(schedule.reuse(home, cycle.id)).resolves.toMatchObject({ status: 'ok' });
+
+    // Giving the open copy to the owner is refused while the owner's cycle is open: the
+    // per-member cycle rule now also guards assign (FR-013, XNU-205).
+    const [copy] = (await schedule.protocols(home))
+      .filter((protocol) => protocol.memberId === dependent.memberId);
+    if (!copy) throw new Error('expected the copied protocol');
+    await expect(schedule.assign(home, copy.id, home.memberId))
+      .resolves.toEqual({ status: 'refused', code: 'cycle_open' });
+  });
+
   it('AC-011.1 AC-013.1 AC-012.1 refuses a weekly protocol without a day, a second open cycle, and a sealed item', async () => {
     const sealed = await inventory.add(home, {
       productSlug: 'tb-500', quantityMode: 'mass', totalMg: 5, needsReconstitution: true,
@@ -823,5 +927,55 @@ describe('protocols and doses on Postgres (XNU-81, 001/FR-010..FR-013, FR-018, F
       .resolves.toEqual({ status: 'refused', code: 'not_combinable' });
     const [groups] = await database.query('SELECT count(*)::int AS count FROM injection_groups');
     expect(groups).toEqual([{ count: 0 }]);
+  });
+
+  it('AC-016.1 stores titration phases and the schedule uses the current phase dose (XNU-212)', async () => {
+    const itemId = await vial('bpc-157');
+    await openCycle(itemId, ['08:00']);
+    const found = (await schedule.protocols(home)).find((protocol) => protocol.itemId === itemId);
+    if (!found) throw new Error('expected a cycle');
+    const phases = [
+      { doseMg: 0.25, endAfterDoses: 1, endOn: null },
+      { doseMg: 0.75, endAfterDoses: null, endOn: '2027-12-31' },
+    ];
+    const edited = await schedule.edit(home, found.id, {
+      itemId, doseMg: 0.5, frequency: 'daily', times: ['08:00'], phases,
+    });
+    if (edited.status !== 'ok') throw new Error('expected an edited cycle');
+    expect(edited.value.phases).toEqual(phases);
+    const stored = await schedule.protocols(home);
+    expect(stored.find((protocol) => protocol.id === found.id)?.phases).toEqual(phases);
+
+    // No dose taken yet: the plan carries the first phase dose.
+    let day = await schedule.today(home);
+    expect(day.doses.map((dose) => dose.doseMg)).toEqual([0.25]);
+    const pending = day.doses.find((dose) => dose.state === 'pending');
+    if (!pending) throw new Error('expected a pending dose');
+    expect(await schedule.confirm(home, pending.id)).toEqual({
+      status: 'ok',
+      value: expect.objectContaining({ state: 'taken' }),
+    });
+    expect(await remaining(itemId)).toBeCloseTo(9.75, 6);
+
+    // The next local day: one dose is taken, so the second phase rules.
+    now = new Date('2026-12-09T02:30:00Z');
+    day = await schedule.today(home);
+    expect(day.doses.map((dose) => dose.doseMg)).toEqual([0.75]);
+
+    // An edit that sends no phases keeps them.
+    const kept = await schedule.edit(home, found.id, {
+      itemId, doseMg: 0.5, frequency: 'daily', times: ['08:00'],
+    });
+    if (kept.status !== 'ok') throw new Error('expected an edited cycle');
+    expect(kept.value.phases).toEqual(phases);
+
+    // Clearing the phases restores the protocol dose.
+    const cleared = await schedule.edit(home, found.id, {
+      itemId, doseMg: 0.5, frequency: 'daily', times: ['08:00'], phases: [],
+    });
+    if (cleared.status !== 'ok') throw new Error('expected an edited cycle');
+    expect(cleared.value.phases).toEqual([]);
+    day = await schedule.today(home);
+    expect(day.doses.map((dose) => dose.doseMg)).toEqual([0.5]);
   });
 });

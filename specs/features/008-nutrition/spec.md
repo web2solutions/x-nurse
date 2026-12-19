@@ -1,6 +1,6 @@
 # Spec 008: Nutrition
 
-- **Status:** Implementing
+- **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-06
 - **Last updated:** 2026-12-18
@@ -232,3 +232,4 @@ None. The owner settled these choices in decision 0007 on 2026-12-06: the four a
 | 2026-12-17 | XNU-194: AC-005.3, the screen that names the missing weight also asks for it (014/AC-040.3). In the plan the owner approved on 2026-12-17. | Claude Code for Eduardo Almeida |
 | 2026-12-16 | XNU-179: AC-014.6, the public food list returns the four values of the illustrated plate (005/FR-028). In the plan the owner approved on 2026-12-16. | Claude Code for Eduardo Almeida |
 | 2026-12-18 | XNU-208: FR-014, AC-014.7, and AC-014.8. The owner asked for the illustrated public food sheet: 100 g against the adult daily reference. | Grok Build for Eduardo Almeida |
+| 2026-12-18 | Done. Pull request 236 merged to `dev` after the Playwright proof, the drift test, green CI, and a re-review with no open must-fix finding. | Grok Build for Eduardo Almeida |

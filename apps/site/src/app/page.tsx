@@ -46,7 +46,7 @@ export default async function Home() {
     <main>
       <section className="relative border-b border-border" data-design="public-home-hero">
         <div className="bg-grid absolute inset-0 opacity-60 [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]" aria-hidden />
-        <div className="relative mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] items-center gap-12 px-4 py-12 sm:py-16 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:px-8 lg:py-20">
+        <div className="relative mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] items-center gap-6 px-4 py-8 sm:py-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-8 lg:px-8 lg:py-10">
           <div className="min-w-0">
             <h1 className="public-display text-[1.6rem] tracking-tight sm:text-4xl xl:text-5xl">
               Compostos, treino e nutrição.<br /><span className="text-primary">Um só coach.</span>

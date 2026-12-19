@@ -76,10 +76,10 @@ Only `Approved` (or later) specs may be implemented.
 | 002 | Platform backend | Implementing | Eduardo Almeida |
 | 003 | Backoffice (product management) | Implementing | Eduardo Almeida |
 | 004 | Data model canvas | Done | Eduardo Almeida |
-| 005 | Public website | In Review (amendment: FR-026 clinical recommendations) | Eduardo Almeida |
+| 005 | Public website | In Review (amendment: FR-026 clinical recommendations; FR-032 one-glance openings approved 2026-12-18) | Eduardo Almeida |
 | 006 | Seed and catalog import | Approved | Eduardo Almeida |
 | 007 | Weight training | Done | Eduardo Almeida |
-| 008 | Nutrition | Implementing | Eduardo Almeida |
+| 008 | Nutrition | Done | Eduardo Almeida |
 | 009 | Interface experience across product surfaces | Implementing | Eduardo Almeida |
 | 010 | Faster development and verification | Implementing | Eduardo Almeida |
 | 011 | Customer area audit and demo data density | Implementing | Eduardo Almeida |
@@ -87,9 +87,8 @@ Only `Approved` (or later) specs may be implemented.
 | 013 | Catalog chemistry consistency | Draft (XNU-180) | Eduardo Almeida |
 | 014 | Nutrition follow-up | Done | Eduardo Almeida |
 | 015 | Food catalog corrections | Done | Eduardo Almeida |
+| 016 | Personal trainer | Implementing (XNU-206) | Eduardo Almeida |
 | 017 | Ketogenic foods in the catalog | Done (XNU-207) | Eduardo Almeida |
-
-016 is the personal trainer spec on pull request 234. It is not on this branch, so the index skips from 015 to 017 until that pull request lands.
 
 009 retains its approved baseline. The
 [molecular-explorer amendment](features/009-interface-experience/amendment-molecular-explorer.md)

@@ -2,7 +2,7 @@
 
 - **Spec:** [spec.md](spec.md)
 - **Tasks:** [tasks.md](tasks.md)
-- **Compiled:** 2026-12-17 (XNU-182), against `origin/main` at fdfab4fa; updated 2026-12-17 (XNU-201: AC-051.1–AC-051.4 and the AC-031.1 catalog notice closed by `e2e/product-citations.spec.ts`; AC-039.1 closed by `e2e/combined-injection.spec.ts`, XNU-199; AC-021.1 closed by `e2e/adherence-counting.spec.ts`, XNU-189)
+- **Compiled:** 2026-12-17 (XNU-182), against `origin/main` at fdfab4fa; updated 2026-12-17 (XNU-201: AC-051.1–AC-051.4 and the AC-031.1 catalog notice closed by `e2e/product-citations.spec.ts`; AC-039.1 closed by `e2e/combined-injection.spec.ts`, XNU-199; AC-021.1 closed by `e2e/adherence-counting.spec.ts`, XNU-189); updated 2026-12-18 (XNU-205: AC-015.1 closed by `e2e/protocol-copy.spec.ts`); updated 2026-12-18 (XNU-212: AC-016.1 closed by `e2e/phases.spec.ts`)
 
 Every acceptance criterion of spec 001 mapped to the automated test that proves it.
 Levels: **unit** (in-process), **integration** (real Postgres engine, PGlite locally,
@@ -40,8 +40,8 @@ XNU-56, XNU-62, XNU-81, XNU-98, XNU-174, XNU-176, XNU-177 and earlier slices.
 | AC-013.1 | `e2e/schedule.spec.ts` › "a completed cycle keeps its end day, and a product gets one open cycle" (protocol, ad-hoc, and duplicate paths refused on screen; `packages/adapters/src/schedule-flow.test.ts` covers the API paths) | e2e, integration | Covered |
 | AC-014.1 | `e2e/schedule.spec.ts` (an unlinked item save opens one visible cycle for the member) | e2e | Covered |
 | AC-014.2 | `e2e/schedule.spec.ts` (a save already linked makes no second cycle) | e2e | Covered |
-| AC-015.1 | — | — | **Gap.** Copying a protocol configuration to a second member and keeping per-member doses has no e2e; the rule is unit/integration level (`packages/adapters/src/protocol-desk-flow.test.ts`). 001/T-011 stays open. |
-| AC-016.1 | — | — | **Gap.** Phase 1 of N doses / phase 2 until a date changes the scheduled dose — unit level only (`packages/domain/src/phases.test.ts`). 001/T-011 stays open. |
+| AC-015.1 | `e2e/protocol-copy.spec.ts` › "AC-015.1 copying a protocol configuration to another member keeps per-member doses" (XNU-205: `POST /v1/app/protocols/:id/copy` drives the real screen; the open-cycle index moved to (group, product, member), matching FR-013/FR-015) | e2e | Covered |
+| AC-016.1 | `e2e/phases.spec.ts` › "AC-016.1 titration phases drive the scheduled dose" (XNU-212: phase 1 of 1 dose then phase 2 until a date — the planned dose carries the current phase's dose, the confirmation deducts it, and the day moved by the group time zone re-plans at the second phase dose; `packages/domain/src/phases.test.ts`, `packages/adapters/src/schedule-flow.test.ts`) | e2e | Covered |
 | AC-017.1 | `e2e/modules-protocols.spec.ts` › "protocol detail, adherence, and a dose adjustment" (a dose change asks for the reason and lands on the adjustment list with the note, on the real screen; the file header cites spec 012, whose module exercises the same real behavior) | e2e | Covered |
 | AC-018.1 | `e2e/schedule.spec.ts` (the pending dose falls on the group's local today; NFR-003's UTC-midnight crossing is in `e2e/group-settings.spec.ts`) | e2e | Covered |
 | AC-018.2 | `e2e/inventory.spec.ts` (the archived item loses its future schedule, AC-009.1); the discarded/expired/sealed cases are integration level in `packages/adapters/src/schedule-flow.test.ts` | e2e, integration | Covered |
@@ -109,7 +109,7 @@ XNU-56, XNU-62, XNU-81, XNU-98, XNU-174, XNU-176, XNU-177 and earlier slices.
 
 1. **AC-001.2 Google sign-in** → XNU-43 (blocked on the owner's Google client credentials).
 2. **FR-043 install-as-web-app** → no manifest, no install test; XNU-60 (PWA shell) was canceled. Owner decision: amend FR-043 or stage install support.
-3. **AC-015.1/AC-016.1 copy configuration and phases** → e2e driving the protocol screen through copy + phase edit.
+3. ~~**AC-015.1/AC-016.1 copy configuration and phases**~~ → closed by `e2e/protocol-copy.spec.ts` (XNU-205) and `e2e/phases.spec.ts` (XNU-212).
 4. ~~**AC-021.1 adherence counts**~~ → closed by `e2e/adherence-counting.spec.ts` (XNU-189).
 5. **AC-024.1/AC-024.2 simulator** → the simulator screen does not exist; needs an owner-approved spec slice (or a descope decision) before code.
 6. ~~**AC-027.1 photo proposal**~~ → closed by `e2e/label-photo-proposal.spec.ts` (XNU-198): the label-photo proposal behind the server-side `LabelReaderPort` (plan 001 §11, decision 0029) is proven on the real stack.

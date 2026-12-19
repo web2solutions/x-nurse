@@ -12,12 +12,12 @@ import {
 } from '../../lib/training-scenes';
 import { BarStage } from './bar-stage';
 import { BodyStage } from './body-stage';
-import { GuideFrame, Heading } from './guide-frame';
+import { GuideFrame, Heading, guideStage } from './guide-frame';
 import { Market } from './market';
 import { PlateStage } from './plate-stage';
 import { TowerStage } from './tower-stage';
 
-const stageSize = 'h-[min(52svh,36rem)] min-h-80';
+const stageSize = guideStage;
 const tile = 'group block h-full rounded-3xl border border-border bg-card p-4 hover:border-[var(--domain)] sm:p-6';
 
 export async function StackGuidePage() {

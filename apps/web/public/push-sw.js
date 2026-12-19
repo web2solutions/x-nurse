@@ -8,11 +8,11 @@ self.addEventListener('push', (event) => {
   event.waitUntil(self.registration.showNotification(data.title || 'Lembrete', {
     body: data.body || '',
     tag: nutrition ? `nutrition-${data.topic}` : 'dose-alert',
-    data: { page: nutrition ? '/nutricao' : '/hoje' },
+    data: { page: nutrition ? 'nutricao' : 'hoje' },
   }));
 });
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  event.waitUntil(clients.openWindow(event.notification.data?.page || '/hoje'));
+  event.waitUntil(clients.openWindow(new URL(event.notification.data?.page || 'hoje', self.registration.scope)));
 });
