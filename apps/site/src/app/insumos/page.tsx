@@ -1,13 +1,5 @@
-import type { Metadata } from 'next';
-import { pageMeta } from '../../lib/seo';
-import { CatalogPage } from '../../components/catalog-page';
-import type { CatalogParams } from '../../lib/catalog-query';
+import { permanentRedirect } from 'next/navigation';
 
-export const dynamic = 'force-dynamic';
-export const metadata: Metadata = pageMeta('Insumos', '/insumos');
-
-export default async function Page({ searchParams }: {
-  searchParams: Promise<CatalogParams>;
-}) {
-  return <CatalogPage type="supply" params={await searchParams} />;
+export default function Page() {
+  permanentRedirect('/controle-de-danos');
 }

@@ -187,8 +187,9 @@ test('001/AC-051.1 AC-051.2 AC-051.3 AC-051.4 AC-031.1 the product record render
     expect(response?.status()).toBe(200);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(scenario.name);
 
-    // 001/AC-031.1 (catalog half): the record carries the FR-031 notice.
-    await expect(page.getByText(FR031_NOTICE)).toBeVisible();
+    // 005/FR-021: the former fixed notice is absent, and a dose range stays a range.
+    await expect(page.getByText(FR031_NOTICE)).toHaveCount(0);
+    await expect(page.getByText('Nenhuma faixa de dose descrita no catálogo é uma dose para você.')).toBeVisible();
 
     const citations = page.locator('#citacoes');
     await expect(citations.getByRole('heading', { name: 'Citações' })).toBeVisible();
@@ -204,8 +205,9 @@ test('001/AC-051.1 AC-051.2 AC-051.3 AC-051.4 AC-031.1 the product record render
     await expect(citations.getByRole('listitem').filter({ hasText: scenario.pubmedTitle })).toHaveCount(1);
 
     // AC-051.2: the community report is labeled community and never as a scientific publication.
-    const community = citations.getByRole('listitem').filter({ hasText: scenario.communityTitle });
+    const community = citations.getByRole('listitem').filter({ hasText: COMMUNITY_LABEL });
     await expect(community).toContainText(COMMUNITY_LABEL);
+    await expect(community).not.toContainText(scenario.communityTitle);
     await expect(community).not.toContainText('Periódico de teste');
 
     // AC-051.3: the reference-app citation has no address — an identifier that is not a public

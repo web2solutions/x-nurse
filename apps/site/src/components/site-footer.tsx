@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { Info } from 'lucide-react';
 
 type FooterLink = { label: string; href: string; soon?: boolean };
 
@@ -53,24 +52,6 @@ const fixedCols = (guide: boolean, news: boolean): { title: string; links: Foote
   },
 ];
 
-/**
- * The single health notice of every page (005/FR-021). It lives only here so no page shows it
- * twice; pages do not render their own copy.
- */
-function HealthNotice() {
-  return (
-    <div role="note" className="flex gap-3 rounded-lg border border-accent/25 bg-accent/5 p-4 text-xs leading-relaxed text-muted">
-      <Info className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
-      <p>
-        <strong className="font-medium text-foreground">Conteúdo informativo.</strong> O X-Coach registra e calcula; não prescreve
-        nem substitui orientação médica. Nenhuma faixa de dose descrita no catálogo é uma recomendação de uso. Saiba mais nos{' '}
-        <Link href="/termos" className="text-primary hover:underline">Termos de uso</Link> e na{' '}
-        <Link href="/privacidade" className="text-primary hover:underline">Política de privacidade</Link>.
-      </p>
-    </div>
-  );
-}
-
 export function SiteFooter({ catalogs, guide, news }: {
   catalogs: FooterLink[]; guide: boolean; news: boolean;
 }) {
@@ -103,7 +84,7 @@ export function SiteFooter({ catalogs, guide, news }: {
         ))}
       </div>
       <div className="mx-auto max-w-7xl px-4 pb-8 lg:px-8">
-        <HealthNotice />
+        <p className="text-xs text-muted">Nenhuma faixa de dose descrita no catálogo é uma dose para você.</p>
         <p className="mt-6 text-xs text-muted">© 2026 X-Coach</p>
       </div>
     </footer>

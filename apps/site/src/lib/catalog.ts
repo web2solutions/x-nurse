@@ -90,7 +90,7 @@ const sections: CatalogSection[] = [
   { type: 'steroid', href: '/esteroides', label: 'Esteroides' },
   { type: 'SARM', href: '/sarms', label: 'SARMs' },
   { type: 'supplement', href: '/suplementos', label: 'Suplementos' },
-  { type: 'supply', href: '/insumos', label: 'Insumos' },
+  { type: 'supply', href: '/controle-de-danos', label: 'Controle de danos' },
 ];
 
 /** The catalog section a product type lists under, or undefined when no public page lists it. */

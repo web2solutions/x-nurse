@@ -458,7 +458,9 @@ describe('api client nutrition calls (008/T-103)', () => {
       id: 'f1', namePt: 'Arroz', nameEn: null, category: 'Grãos' as const, macros: null,
     };
     const { api, calls } = client([[200, { foods: [row] }]]);
-    expect(await api.publicFoods('arroz')).toEqual([row]);
+    expect(await api.publicFoods('arroz')).toEqual([{
+      ...row, scientificName: null, glycemicIndex: null, diets: [],
+    }]);
     expect(calls[0]!.url).toBe('http://api.test/v1/public/alimentos?q=arroz');
     expect(calls[0]!.auth).toBeNull();
   });

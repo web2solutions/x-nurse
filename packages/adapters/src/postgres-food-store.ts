@@ -213,6 +213,9 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
     nameEn: string | null;
     category: Food['category'];
     macros: Record<'calories' | 'protein' | 'carbohydrate' | 'fat', number> | null;
+    scientificName: string | null;
+    glycemicIndex: number | null;
+    diets: string[];
   }[]> {
     const text = query.trim().replaceAll('%', '').replaceAll('_', '');
     const needle = `%${text}%`;
@@ -226,7 +229,7 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
     return this.#as('app_public', async (transaction) => {
       const rows = await this.#query(
         transaction,
-        `SELECT id, name_pt, name_en, category, m.macros FROM foods f
+        `SELECT id, name_pt, name_en, category, scientific_name, glycemic_index, m.macros FROM foods f
          LEFT JOIN LATERAL (
            SELECT jsonb_object_agg(n.nutrient, n.working) AS macros
            FROM food_nutrients n
@@ -247,6 +250,8 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
         name_en: string | null;
         category: Food['category'];
         macros: Record<'calories' | 'protein' | 'carbohydrate' | 'fat', number> | null;
+        scientific_name: string | null;
+        glycemic_index: string | number | null;
       }[];
       return rows.map((row) => ({
         id: row.id,
@@ -254,6 +259,9 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
         nameEn: row.name_en,
         category: row.category,
         macros: row.macros,
+        scientificName: row.scientific_name,
+        glycemicIndex: row.glycemic_index === null ? null : Number(row.glycemic_index),
+        diets: [],
       }));
     });
   }

@@ -20,7 +20,7 @@ const pillars = [
   {
     icon: FlaskConical,
     title: 'Catálogos abertos',
-    text: 'Fichas públicas de peptídeos, esteroides, SARMs, suplementos, insumos e stacks, com dados publicados pela equipe e referências nomeadas.',
+    text: 'Fichas públicas de peptídeos, esteroides, SARMs, suplementos, controle de danos e stacks, com dados publicados pela equipe e referências nomeadas.',
   },
   {
     icon: Calculator,

@@ -49,8 +49,10 @@ them, without turning the product into a prescription.
 - A ketone tracker, a fasting timer that locks the diary, or a rule that refuses a food
   because it does not fit the active diet.
 - Changing the daily target formula of 008, or the portion-adjustment rule of 014.
-- A professional account, a public recipe page on the marketing site, or a second
-  interface language.
+- A public recipe page on the marketing site, or a second interface language.
+  Spec 021 opens a professional account for attendance. This spec still does not
+  publish a full recipe on the marketing site. The public food card may show the
+  illustrated mark of a diet whose published recipe includes that food.
 - Copying recipe prose from an outside site. Catalog recipes are original text built
   from foods already in the catalog, or from foods added under the published-nutrient
   rules of 015 and 017.
@@ -228,3 +230,4 @@ The same day the owner asked for a revision against the open findings on pull re
 | 2026-12-19 | Linear issue XNU-219 opened and claimed. | Grok Build for Eduardo Almeida |
 | 2026-12-19 | Owner: revise against pull request 261 before approval. Added AC-003.2, AC-006.3, AC-008.3, and AC-010.3. Status stays In Review. | Grok Build for Eduardo Almeida |
 | 2026-12-19 | Added AC-012.2 so Hoje keeps the pre-training and post-training shortcuts separate when name order would hide one. Status stays In Review. | Grok Build for Eduardo Almeida |
+| 2026-12-19 | Amendment for spec 021: the professional-account non-goal is lifted for attendance; the public food card may show a diet mark without publishing the recipe. | Grok for Eduardo Almeida |

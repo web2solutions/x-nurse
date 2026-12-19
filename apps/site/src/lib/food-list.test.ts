@@ -15,6 +15,9 @@ const food = (
   nameEn,
   category,
   macros: null,
+  scientificName: null,
+  glycemicIndex: null,
+  diets: [],
 });
 
 describe('food list', () => {
@@ -33,7 +36,7 @@ describe('food list', () => {
 
   it('drops an unknown category and keeps an alias row the API already returned', () => {
     expect(readFoodQuery({ categoria: 'Inventada', vista: 'tabela', ordem: 'categoria' })).toEqual({
-      q: '', categoria: '', ordem: 'categoria', vista: 'tabela',
+      q: '', categoria: '', dieta: '', glicemia: '', ordem: 'categoria', vista: 'tabela',
     });
     const rows = [
       food('Aveia', 'Oats', 'Grãos'),
@@ -42,7 +45,7 @@ describe('food list', () => {
     expect(narrowFoods(rows, { categoria: 'Suplementos', ordem: 'nome' }).map(foodTitle)).toEqual(['Whey']);
     expect(foodHref(
       {
-        q: 'aveia', categoria: 'Grãos', ordem: 'nome', vista: 'grade',
+        q: 'aveia', categoria: 'Grãos', dieta: '', glicemia: '', ordem: 'nome', vista: 'grade',
       },
       { categoria: '' },
     )).toBe('/alimentos?q=aveia');
@@ -61,5 +64,32 @@ describe('food list', () => {
     expect(names('leveza')).toEqual(['Alface', 'Atum', 'Aveia', 'Sem dado']);
     expect(readFoodQuery({ ordem: 'proteina' }).ordem).toBe('proteina');
     expect(readFoodQuery({ ordem: 'toString' }).ordem).toBe('nome');
+  });
+
+  it('keeps a selected group on the ranking and hides a glycemic band without a cutoff', () => {
+    const grain = {
+      ...food('Aveia', 'Oats', 'Grãos'),
+      macros: {
+        calories: 390, protein: 14, carbohydrate: 66, fat: 7,
+      },
+    };
+    const meat = {
+      ...food('Frango', 'Chicken', 'Carnes'),
+      macros: {
+        calories: 165, protein: 31, carbohydrate: 0, fat: 4,
+      },
+      glycemicIndex: 0,
+    };
+    const rows = [grain, meat];
+    expect(narrowFoods(rows, { categoria: 'Grãos', ordem: 'proteina' }).map(foodTitle)).toEqual(['Aveia']);
+    expect(narrowFoods(rows, {
+      categoria: '', ordem: 'nome', glicemia: 'baixo',
+    }).map(foodTitle)).toEqual(['Aveia', 'Frango']);
+    expect(narrowFoods([{ ...grain, diets: ['cetogenica'] }, meat], {
+      categoria: '', ordem: 'nome', dieta: 'cetogenica',
+    }).map(foodTitle)).toEqual(['Aveia']);
+    expect(narrowFoods(rows, {
+      categoria: '', ordem: 'nome', dieta: 'jejum-intermitente',
+    })).toHaveLength(2);
   });
 });

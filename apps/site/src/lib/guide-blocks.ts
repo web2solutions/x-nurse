@@ -17,7 +17,7 @@ const kinds: Record<ProductType, string> = {
   supplement: 'suplementos',
   peptide: 'peptídeos',
   SARM: 'SARMs',
-  supply: 'insumos',
+  supply: 'controle de danos',
   blend: 'blends',
 };
 

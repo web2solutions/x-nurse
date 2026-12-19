@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
-  ArrowLeft, ArrowRight, Clock, FlaskConical, Plus, ShieldCheck,
+  ArrowLeft, ArrowRight, Clock, FlaskConical, Plus,
 } from 'lucide-react';
 import {
   Badge, BlendMoleculeTabs, buttonVariants, cn, GuideDisclosure, GuideQuestions,
@@ -42,7 +42,7 @@ import { CompareToggle, CompareTray } from './compare-tray';
 import { AccountOffer } from './account-nav';
 import './guide.css';
 
-type Section = 'peptideos' | 'esteroides' | 'suplementos' | 'sarms' | 'insumos';
+type Section = 'peptideos' | 'esteroides' | 'suplementos' | 'sarms' | 'controle-de-danos';
 type Scalar = string | number | null;
 type Guide = {
   scalars: Record<string, Scalar>;
@@ -433,7 +433,7 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
     esteroides: ['/esteroides', 'Esteroides'],
     peptideos: ['/peptideos', 'Peptídeos'],
     sarms: ['/sarms', 'SARMs'],
-    insumos: ['/insumos', 'Insumos'],
+    'controle-de-danos': ['/controle-de-danos', 'Controle de danos'],
   };
   const back = backs[section];
   const guideKind = guideKindLabel(p.type);
@@ -788,7 +788,7 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
         />
     </SheetHero>
     <ShareBar title={p.name} dock />
-    {sections.compound ? null : <p className="my-4 flex items-start gap-2 text-xs leading-relaxed text-muted"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />Conteúdo informativo. Não é recomendação de uso nem substitui uma avaliação profissional.</p>}
+    {sections.compound ? null : <p className="my-4 text-xs leading-relaxed text-muted">Nenhuma faixa de dose descrita no catálogo é uma dose para você.</p>}
     <GuideNav links={links} />
     <div className="space-y-5 py-6">
       {compoundPage ? (
@@ -857,7 +857,7 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
       {!description && !view.guide && !hasEvidence && !openRanges && !openCycle ? (
         <section className="guide-panel text-center"><FlaskConical className="mx-auto size-12 text-accent" aria-hidden /><h2 className="mt-4 text-xl font-semibold">Ficha em preparação</h2><p className="mt-3 text-sm text-muted">As informações disponíveis estão acima. A curadoria ainda não publicou a descrição completa.</p></section>
       ) : null}
-      <GuideSection id="citacoes" eyebrow="Para aprofundar" title="Citações">{citations.length ? <ul className="divide-y divide-border border-y border-border">{citations.map((citation) => <li key={`${citation.chemicalKey}-${citation.publicId ?? citation.fact}`} className="border-b border-border py-2 text-sm"><p className="font-semibold">{citation.title || citation.chemicalKey}</p><p className="mt-2 leading-relaxed text-muted">{[citation.journal, citation.year, citation.publicId].filter((part) => part !== null && part !== '').join(' · ')}</p><p className="mt-3 flex flex-wrap items-center gap-2 text-[11px]">{citation.citationClass ? <span className="rounded-full border border-border px-2 py-0.5 text-muted">{citation.citationClass}</span> : null}{citationLink(citation.publicId) ? <a href={citationLink(citation.publicId)!} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">Abrir publicação</a> : null}</p>{citation.labeledCommunity ? <p className="mt-3 text-xs text-muted">Relato da comunidade. Não é um artigo científico.</p> : null}</li>)}</ul> : null}{!citations.length && !references ? <p className="text-sm text-muted">Nenhuma citação foi trazida para este composto. O catálogo não inventa uma.</p> : null}{references && parsedReferences.length ? <div className="guide-panel mt-4"><ReferenceList references={parsedReferences} /></div> : null}{references && !parsedReferences.length ? <div className="guide-panel mt-4"><h3 className="mb-4 text-sm font-semibold">Bibliografia do registro</h3><GuideText content={references} /></div> : null}</GuideSection>
+      <GuideSection id="citacoes" eyebrow="Para aprofundar" title="Citações">{citations.length ? <ul className="divide-y divide-border border-y border-border">{citations.map((citation) => <li key={`${citation.chemicalKey}-${citation.publicId ?? citation.fact}`} className="border-b border-border py-2 text-sm">{citation.labeledCommunity ? <p className="font-semibold">Comunidade</p> : <p className="font-semibold">{citation.title || citation.chemicalKey}</p>}{citation.labeledCommunity ? null : <p className="mt-2 leading-relaxed text-muted">{[citation.journal, citation.year, citation.publicId].filter((part) => part !== null && part !== '').join(' · ')}</p>}<p className="mt-3 flex flex-wrap items-center gap-2 text-[11px]">{citation.citationClass ? <span className="rounded-full border border-border px-2 py-0.5 text-muted">{citation.labeledCommunity ? 'comunidade' : citation.citationClass}</span> : null}{citation.labeledCommunity || !citationLink(citation.publicId) ? null : <a href={citationLink(citation.publicId)!} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">Abrir publicação</a>}</p>{citation.labeledCommunity ? <p className="mt-3 text-xs text-muted">Relato da comunidade. Não é um artigo científico.</p> : null}</li>)}</ul> : null}{!citations.length && !references ? <p className="text-sm text-muted">Nenhuma citação foi trazida para este composto. O catálogo não inventa uma.</p> : null}{references && parsedReferences.length ? <div className="guide-panel mt-4"><ReferenceList references={parsedReferences} /></div> : null}{references && !parsedReferences.length ? <div className="guide-panel mt-4"><h3 className="mb-4 text-sm font-semibold">Bibliografia do registro</h3><GuideText content={references} /></div> : null}</GuideSection>
       {related.length ? <GuideSection id="relacionados" eyebrow="Continue explorando" title="Na mesma categoria"><ul className="divide-y divide-border border-y border-border">{related.map((r) => <li key={r.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2 text-sm"><Link href={productHref(r)} className="font-semibold">{r.name}</Link><span className="text-xs text-muted">{categoryName(categories, r.categoryId)}</span><Link href={compareHref([p.slug, r.slug], back[0])} className="text-xs text-accent">Comparar</Link></li>)}</ul></GuideSection> : null}
       <CompareTray scope={p.type} base={back[0]} />
     </div>

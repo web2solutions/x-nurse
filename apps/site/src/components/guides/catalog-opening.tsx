@@ -98,7 +98,7 @@ const cabinet = ({ list }: Opening): ReactNode => (list.length ? (
     about="Veja os dados, compare ou abra a ficha"
     scope="supply"
     entries={list.map((product) => ({
-      href: `/insumos/${product.slug}`,
+      href: `/controle-de-danos/${product.slug}`,
       name: product.name,
       note: product.profile.productClass ?? '',
       ...detail(product, 'Classe'),

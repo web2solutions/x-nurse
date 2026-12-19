@@ -3,7 +3,7 @@
 - **Status:** Implementing
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-11-28
-- **Last updated:** 2026-12-11
+- **Last updated:** 2026-12-19
 - **Related:** [0001 — platform](../../decisions/0001-platform.md), XNU-227
 
 The MVP delivers the domain already mapped: a person organizes, for themselves and for their group, the inventory, reconstitution, protocols, dose schedule, and usage log of self-administered substances (peptides, steroids, SARMs, supplements, and supplies). The product records and calculates. It does not prescribe and does not give medical advice.
@@ -101,7 +101,7 @@ People who self-administer these substances, or who look after someone in their 
 | FR-028 | The dose calculator shows the cycle's current dose (not the old catalog suggestion) and the item's real unit. The concentration calculator takes the total mass, the diluent volume, and the target dose in micrograms or milligrams, and shows units per dose, total doses, concentration, the syringe mark, and dose scenarios. The blend calculator accepts two to six components. In proportional mode, one is the anchor, the person can change the anchor, and the dose of the others follows the ratio of the masses. In free mode, each component has its own dose. The result shows the blend's units per dose, total doses, and each component's share. The person can name and delete a saved calculation. The saved calculation lives in the account. | Must |
 | FR-029 | The person compares two catalog products (category, mechanism, benefits, risks, usual dose, frequency, route, and shelf life after reconstitution) and sees whether either is already in inventory. | Must |
 | FR-030 | The person generates and revokes a read-only link to a protocol. The link does not require the owner's account. The visitor sees name, substances, doses, and times. They do not see inventory, health notes, or progress. | Must |
-| FR-031 | Catalog, simulator, and calculator text make clear that they are organization and arithmetic, not a usage recommendation. | Must |
+| FR-031 | Catalog, simulator, and calculator pages do not show the former fixed informational notice. No page turns a described dose range into a dose for the member. Spec 021 records the removal of that notice. | Must |
 | FR-032 | The account uses the whole product. No action is refused because of a plan, price, or maximum resource quantity. | Must |
 | FR-033 | Creating the account and using the product does not ask for a card and does not open checkout. | Must |
 | FR-034 | An order has a date, amount, items, and state: open, in transit, received, or cancelled. Receiving an item creates or updates inventory in the arriving state and can link it to a protocol. | Must |
@@ -121,7 +121,7 @@ People who self-administer these substances, or who look after someone in their 
 | FR-048 | The account screen lists the person's active sessions, with device and last use, and ends one or all of them. Passwords, notices, re-authentication, and session lifetime follow 002/FR-027 to 002/FR-030. | Must |
 | FR-049 | The account owner exports the group's data, files included, after entering the password again (002/FR-031). | Must |
 | FR-050 | The member can rerun the cycle estimate of decision 0007 for a vial content they enter and a price they type. The arithmetic is that decision's cycle estimate, including its calendar, reconstitution, vial-cap, and IU rules. The result is stored on the member, labeled an estimate, and is not written back to the compound. It does not set a dose, create an order, or open a checkout. A missing duration, an unparsed dose, an unparsed frequency, or a missing vial omits the row and names the missing input. No default length and no default price are invented. A result that needs more than 800 vials is refused. | Must |
-| FR-051 | The member-facing product record mentions every matched citation. A scientific publication shows its title, journal, year, and public identifier, including when its fact agrees with another source. Other citations of the same class, unit, and kind that agree may be shown once. A community report is labeled community and is not labeled as a scientific publication. A reference peptide app is not named and has no address. This screen does not show the backoffice conflict analysis. A dose stated only by a citation is not written as the member's dose. The screen carries the notice of FR-031. | Must |
+| FR-051 | The member-facing product record mentions every matched citation. A scientific publication shows its title, journal, year, and public identifier, including when its fact agrees with another source. Other citations of the same class, unit, and kind that agree may be shown once. A community report is labeled community and is not labeled as a scientific publication. A reference peptide app is not named and has no address. This screen does not show the backoffice conflict analysis. A dose stated only by a citation is not written as the member's dose. The screen does not carry the former notice of FR-031. | Must |
 
 ### Acceptance criteria
 
@@ -286,7 +286,7 @@ The catalog follows the model of spec 006 §8: product, product guide, reconstit
 | Inventory defaults | Form, default quantity and unit, default reconstitution volume (empty if not reconstituted), needs refrigeration. The import fills them from the x-synth vial size, storage temperature, and primary route when present; operators complete the rest before publishing. |
 | Shelf life in days | Sealed and reconstituted, in days, used for inventory expiry. The catalog text stays for display (spec 006 §8). |
 | Half-life in hours | Empty when the simulator cannot use it. The catalog text stays for display (spec 006 §8). |
-| Product guide | Spec 006 §8, every text in English and Portuguese, informational only. The notice of FR-031 is always visible. |
+| Product guide | Spec 006 §8, every text in English and Portuguese. A described dose range is not the member's dose. The former notice of FR-031 is not shown. |
 
 ### Formula component
 
@@ -637,3 +637,4 @@ Nothing is open in this spec.
 | 2026-12-16 | Amendment from decision 0019 item 19 (XNU-176): FR-040 spells out the sealed lab result proposal lifecycle — read on our backend, kept sealed at most 5 days, deleted on confirm, discard, or expiry, origin recorded on the confirmed result, operator access only through a reveal — with AC-040.2 and AC-040.3. | Kimi for Eduardo Almeida |
 | 2026-12-16 | Amendment from decision 0019 item 20 (XNU-177): FR-038 spells out the routine window lifecycle — the initial group windows with their times, the member override, the protocol pointing at one window, the dose deriving its window from the protocol or from its due time, and the assume-taken close at the window end replacing the decision 0010 end-of-day default for doses with a window — with AC-038.2 and AC-038.3. | Kimi for Eduardo Almeida |
 | 2026-12-19 | Amendment In Review with spec 022 (XNU-222): FR-050 keeps the decision 0007 arithmetic. After approval, the estimate may start from the imported x-synth dose and reference prices, and from the member's own protocol and stock item, preview without saving, and list saved estimates. | Grok Build for Eduardo Almeida |
+| 2026-12-19 | Amendment for spec 021: FR-031 drops the fixed notice and keeps the rule that a described dose range is not the member's dose. | Grok for Eduardo Almeida |

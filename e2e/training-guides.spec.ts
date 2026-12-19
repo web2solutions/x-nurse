@@ -269,7 +269,7 @@ test('AC-028.4, AC-030.2 the four guides show the notice and fit a narrow screen
       ].reduce<Promise<void>>(async (chain, path) => {
         await chain;
         await page.goto(`${site}${path}`);
-        await expect(page.getByText('Conteúdo informativo.')).toBeVisible();
+        await expect(page.getByText('Conteúdo informativo.')).toHaveCount(0);
         expect(await sideways(page), path).toBeLessThanOrEqual(0);
       }, Promise.resolve());
     });

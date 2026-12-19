@@ -74,8 +74,8 @@ export function OpeningFrame({
       className="overflow-hidden rounded-3xl border border-[color-mix(in_srgb,var(--domain)_35%,var(--color-border))] bg-[linear-gradient(180deg,color-mix(in_srgb,var(--domain)_16%,var(--color-card)),var(--color-surface))]"
       data-list-opening={kind}
     >
-      <header className={cn('pointer-events-none relative z-10 flex flex-wrap items-start justify-between gap-4 p-6 sm:p-8', children && overlap && 'sm:-mb-32')}>
-        <h1 className="public-display text-4xl sm:text-6xl"><span className="text-[var(--domain)]">{total}</span> {title}</h1>
+      <header className={cn('pointer-events-none relative z-10 flex flex-wrap items-start justify-between gap-4 p-4 sm:p-5', children && overlap && 'sm:-mb-32')}>
+        <h1 className="public-display text-3xl sm:text-5xl"><span className="text-[var(--domain)]">{total}</span> {title}</h1>
         {guide ? <Link href={`/guia/${slug}`} className="pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--domain)] px-5 text-sm font-semibold hover:bg-[color-mix(in_srgb,var(--domain)_18%,transparent)]">Abrir o guia<ArrowRight className="size-4" aria-hidden /></Link> : null}
         {tools ? <div className="pointer-events-auto basis-full">{tools}</div> : null}
       </header>

@@ -20,7 +20,7 @@ const pages = [
   { type: 'steroid' as const, section: 'esteroides', kicker: 'Guia de esteroides' },
   { type: 'supplement' as const, section: 'suplementos', kicker: 'Guia de suplementos' },
   { type: 'SARM' as const, section: 'sarms', kicker: 'Guia de SARMs' },
-  { type: 'supply' as const, section: 'insumos', kicker: 'Guia de insumos' },
+  { type: 'supply' as const, section: 'controle-de-danos', kicker: 'Guia de controle de danos' },
 ];
 
 function compound(type: 'steroid' | 'supplement' | 'SARM' | 'supply') {
@@ -139,8 +139,8 @@ test('a published page of each catalog opens the stored guide', async ({ page })
     await expect(page.getByText('Ficha em preparação')).toHaveCount(0);
 
     // A supply with a peptide guide keeps the peptide reading (hCG pattern).
-    await page.goto(`${site}/insumos/${hcg.slug}`, { waitUntil: 'domcontentloaded' });
-    await expect(page.getByTestId('guide-kicker')).toContainText('Guia de insumos');
+    await page.goto(`${site}/controle-de-danos/${hcg.slug}`, { waitUntil: 'domcontentloaded' });
+    await expect(page.getByTestId('guide-kicker')).toContainText('Guia de controle de danos');
     await expect(page.getByTestId('guide-range-record')).toContainText('Uma vez ao dia');
     await expect(page.getByTestId('guide-cycle-record')).toContainText('4–8 semanas');
     await expect(page.getByTestId('compound-dossier')).toHaveCount(0);

@@ -152,8 +152,8 @@ test('AC-024.1 the seed publishes SARMs and supplies, and the public stack keeps
     // A SARM is a published product of type SARM and a supply of type supply.
     await page.goto(`${site}/sarms?q=${encodeURIComponent(sarmName)}`);
     await expect(page.getByRole('link', { name: new RegExp(sarmName, 'u') }).first()).toBeVisible();
-    await page.goto(`${site}/insumos?q=${encodeURIComponent(supplyName)}`);
-    await expect(page.getByRole('link', { name: new RegExp(supplyName, 'u') }).first()).toBeVisible();
+    await page.goto(`${site}/controle-de-danos/${supplySlug}`);
+    await expect(page.getByRole('heading', { name: supplyName })).toBeVisible();
 
     // The public stack index lists the seeded stack.
     await page.goto(`${site}/stacks?q=${encodeURIComponent(stackName)}`);

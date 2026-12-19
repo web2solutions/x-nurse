@@ -21,6 +21,9 @@ import {
   type SignUpRequest,
 } from './auth';
 import {
+  attendancePaths, attendanceViewSchema, type AttendanceView,
+} from './attendance';
+import {
   adminAuthPaths,
   adminMeResponseSchema,
   adminSessionSchema,
@@ -735,6 +738,59 @@ export default class ApiClient {
     const path = catalogPath(deletionPaths.adminDeletionComplete, { id });
     const body = await this.#post(path, { confirmEmail }, ApiClient.#bearer(token));
     return deletionRequestSchema.parse(body);
+  }
+
+  async createAttendance(token: string, patientAccountId: string): Promise<AttendanceView> {
+    const body = await this.#post(
+      attendancePaths.create,
+      { patientAccountId },
+      ApiClient.#bearer(token),
+    );
+    return attendanceViewSchema.parse(body);
+  }
+
+  async readAttendance(token: string, id: string): Promise<AttendanceView> {
+    const body = await this.#get(catalogPath(attendancePaths.one, { id }), token);
+    return attendanceViewSchema.parse(body);
+  }
+
+  async consentAttendance(token: string, id: string): Promise<AttendanceView> {
+    const path = catalogPath(attendancePaths.consent, { id });
+    const body = await this.#post(path, {}, ApiClient.#bearer(token));
+    return attendanceViewSchema.parse(body);
+  }
+
+  async sendAttendanceSignal(
+    token: string,
+    id: string,
+    kind: 'offer' | 'answer' | 'ice',
+    payload: string,
+  ): Promise<void> {
+    await this.#post(
+      catalogPath(attendancePaths.signals, { id }),
+      { kind, payload },
+      ApiClient.#bearer(token),
+    );
+  }
+
+  async attendanceSignals(token: string, id: string): Promise<{
+    id: string; senderAccountId: string; kind: 'offer' | 'answer' | 'ice'; payload: string;
+  }[]> {
+    const body = await this.#get(
+      catalogPath(attendancePaths.signals, { id }),
+      token,
+    ) as { signals: {
+      id: string; senderAccountId: string; kind: 'offer' | 'answer' | 'ice'; payload: string;
+    }[] };
+    return body.signals;
+  }
+
+  async saveAttendanceRecording(token: string, id: string, recording: string): Promise<void> {
+    await this.#post(
+      catalogPath(attendancePaths.recording, { id }),
+      { recording },
+      ApiClient.#bearer(token),
+    );
   }
 
   /** The signed-in customer sends feedback (003/FR-015). */

@@ -181,10 +181,10 @@ test('AC-028.1, AC-030.1 a drawer opens its class, and the sheet names the stack
        VALUES ($1, $2, 0, $3, $4, 'week', 1, 1, 'mg')`,
       [randomUUID(), id, supply.slug, supply.name],
     );
-    await open(page, '/guia/insumos');
+    await open(page, '/guia/controle-de-danos');
     await reach(page, page.getByTestId('drawer-stage').locator('p.public-display'), 'SERMs');
     await page.getByTestId('drawer-items').getByRole('link', { name: supply.name }).click();
-    await expect(page).toHaveURL(new RegExp(`/insumos/${supply.slug}$`, 'u'));
+    await expect(page).toHaveURL(new RegExp(`/controle-de-danos/${supply.slug}$`, 'u'));
     const opening = page.locator('[data-sheet-opening="supply"]');
     await expect(opening).toContainText('Entra em 1 stack');
     await opening.getByRole('link', { name: `Stack ${slug}` }).click();
@@ -210,13 +210,14 @@ test('AC-028.4, AC-030.2 the four worlds show the notice and fit a narrow screen
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const paths = [
-    ['esteroides', steroid], ['sarms', sarm], ['suplementos', strong], ['insumos', supply],
+    ['esteroides', steroid], ['sarms', sarm], ['suplementos', strong],
+    ['controle-de-danos', supply],
   ].flatMap(([domain, item]) => [`/guia/${String(domain)}`, `/${String(domain)}`, `/${String(domain)}/${(item as Item).slug}`]);
   for (let at = 0; at < paths.length; at += 1) {
     // eslint-disable-next-line no-await-in-loop -- one page, one address after another
     await page.goto(`${site}${paths[at]}`);
     // eslint-disable-next-line no-await-in-loop
-    await expect(page.locator('footer')).toContainText('não prescreve nem substitui orientação médica');
+    await expect(page.locator('footer')).toContainText('Nenhuma faixa de dose descrita no catálogo é uma dose para você.');
     // eslint-disable-next-line no-await-in-loop
     expect(await sideways(page), paths[at]).toBeLessThanOrEqual(0);
   }
