@@ -4,7 +4,7 @@
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-19
 - **Last updated:** 2026-12-19
-- **Related:** 008 (nutrition), 014 (nutrition follow-up), 015 (food catalog corrections), 016 (personal trainer), 017 (ketogenic foods), 006 (seed), constitution VI
+- **Related:** 008 (nutrition), 014 (nutrition follow-up), 015 (food catalog corrections), 016 (personal trainer), 017 (ketogenic foods), 006 (seed), constitution VI, XNU-219
 
 > The owner asked on 2026-12-19 for recipes divided by diet, a page that explains each
 > diet, menus for the day's occasions, seed updates, and the hosted catalog. The short
@@ -218,3 +218,4 @@ None. On 2026-12-19 the owner chose a public catalog that the member can copy, d
 | Date | Change | Author |
 | --- | --- | --- |
 | 2026-12-19 | Created from the owner's request for diets, recipes, and menus. Status In Review. Owner choices from the same day are recorded in section 11. | Grok Build for Eduardo Almeida |
+| 2026-12-19 | Linear issue XNU-219 opened and claimed. | Grok Build for Eduardo Almeida |
