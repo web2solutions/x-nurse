@@ -20,10 +20,13 @@ change would repeat that gap.
 
 ## 2. Goals
 
-- After `main` is green, if the committed seed inputs changed, the remote database that
-  serves the hosted site receives the same catalog the seed command writes.
+- After `main` is green, if the committed seed inputs changed since the last successful
+  remote refresh, the remote database that serves the hosted site receives the same
+  catalog the seed command writes.
+- A failed remote refresh is retried on the next green `main`, even when that later
+  commit changes no seed file.
 - The refresh applies pending migrations first, then the seed.
-- Production still creates no test account.
+- Production still creates no test account and no demo health row.
 - A seed change that fails leaves the previous catalog readable and fails the pipeline.
 
 ## 3. Non-goals
@@ -53,29 +56,34 @@ change would repeat that gap.
 
 ### Scenario 2: Main changes without a seed change
 
-1. A commit on `main` changes only application code.
-2. The required checks succeed.
-3. The remote seed job does not write the catalog.
+1. A successful remote refresh is already recorded, and its seed inputs still match.
+2. A later commit on `main` changes only application code.
+3. The required checks succeed.
+4. The remote seed job does not write the catalog.
 
 ### Scenario 3: The remote seed fails
 
 1. A seed change on `main` is green.
 2. The remote database refuses the migration or the seed.
 3. The pipeline fails. The hosted site keeps serving the catalog it already had.
+4. The next green `main` retries the remote refresh, even when that commit changes no
+   seed file.
 
 ## 6. Functional requirements
 
 | ID | Requirement | Priority |
 | --- | --- | --- |
-| FR-001 | When `main` is green and a committed seed input changed since the previous successful remote refresh, the pipeline must migrate the remote database and run the seed against it. | Must |
-| FR-002 | The remote seed must use the production rule of 006/FR-014 and 006/FR-023: catalog only, no test account. | Must |
-| FR-003 | When `main` is green and no committed seed input changed, the pipeline must not write the remote catalog. | Must |
+| FR-001 | When `main` is green and a committed seed input changed since the last successful remote refresh, the pipeline must migrate the remote database and run the seed against it. | Must |
+| FR-002 | The remote seed must use the production rule of 006/FR-014 and 006/FR-023: catalog only, no test account, and no demo health row. | Must |
+| FR-003 | When `main` is green, a successful remote refresh is recorded, and no committed seed input changed since that refresh, the pipeline must not write the remote catalog. A missing or failed previous refresh is not a skip: the next green `main` retries. | Must |
 | FR-004 | The remote refresh must run only on `main`, and only after the same required checks that already gate `main`. | Must |
 | FR-005 | A missing remote credential, a failed migration, or a failed seed must fail the job and must not print the credential. | Must |
 | FR-006 | After a successful remote seed, the hosted public food list must be able to show the new rows within the site's existing refresh bound. | Must |
 
-**Committed seed inputs** are the files the seed command reads, plus the migrations that
-publish catalog values those files need:
+**Committed seed inputs** are the files `bun run seed` reads, plus the migration inputs
+that publish catalog values those files need.
+
+Files the seed command reads:
 
 - `tools/seed/data/compounds.json`
 - `tools/seed/data/foods.json`
@@ -84,34 +92,57 @@ publish catalog values those files need:
 - `seed/stacks.json`
 - `seed/peptide-guide.json`
 - `seed/peptide-guide-insights.json`
-- `seed/glossary-import.json`
 - `seed/offered-vial-mg.json`
+- `seed/glossary-import.json`
+
+The seed command also writes the three reference peptide cards from
+`tools/seed/src/peptide-cards.ts`. A change to that file is a seed-input change.
+
+Migration inputs, applied before the seed:
+
+- `packages/adapters/migrations/`
 - `packages/adapters/data/food-corrections.json`
 - `packages/adapters/data/keto-food-sources.json`
 - `packages/adapters/data/exercises.json`
-- `packages/adapters/migrations/`
+
+`tools/seed/data/demo-programs.json` is not a committed seed input. The production seed
+skips the demo writes that read it (006/FR-023).
+
+The remote job runs the full `bun run seed` with `GUIDE_SEED` unset. `GUIDE_SEED=off`
+skips the guide import.
+
+The public food list identifies a food by its catalog id. It does not collapse two rows
+that share a Portuguese name. The committed files hold 451 source rows and 448 distinct
+Portuguese names: Vieira, Lula, and Óleo de Linhaça each appear twice, and those three
+pairs are already in the original 233. After that seed, the public list length is the
+number of public food rows, not the number of distinct names.
 
 [PROPOSAL: the remote database is the one that serves the hosted site the owner opened,
 including `x-coach.app`.]
 
 [PROPOSAL: the first run after this spec lands refreshes the remote catalog even when that
 commit itself does not change a seed file, so the hosted site receives the seed already on
-`main`.]
+`main`. Until the owner answers, that first run stays blocked.]
 
 ### Acceptance criteria
 
 - **AC-001.1** — Given a green `main` commit that changes `tools/seed/data/keto-foods.json`,
-  when the remote refresh finishes, then the remote public food list contains those foods.
+  when the remote refresh finishes, then a real database seeded by that refresh lists those
+  foods on the public food list, each by catalog id.
 - **AC-002.1** — Given that remote refresh, when it finishes, then it created no
-  `@x-nurse.test` account.
-- **AC-003.1** — Given a green `main` commit that changes no committed seed input, when the
-  pipeline finishes, then the remote seed job wrote nothing.
+  `@x-nurse.test` account and none of the demo health rows of 006/FR-023.
+- **AC-003.1** — Given a recorded successful remote refresh whose seed inputs still match,
+  and a later green `main` commit that changes no committed seed input, when the pipeline
+  finishes, then the remote seed job wrote nothing.
+- **AC-003.2** — Given a failed remote refresh, when the next `main` commit is green and
+  changes no committed seed input, then the remote refresh runs again.
 - **AC-004.1** — Given a pull request or a `dev` pipeline, when it finishes, then the remote
   seed job did not run.
 - **AC-005.1** — Given a missing remote database credential, when the remote refresh starts,
   then the job fails and the log contains no connection secret.
-- **AC-006.1** — Given a successful remote seed of a new food, when the hosted food list is
-  read after the site refresh bound, then that food is listed.
+- **AC-006.1** — Given a successful remote seed of a new food, when the public food list of
+  that real database is read, then that food is listed by catalog id. The hosted list read
+  after the site refresh bound is the release proof of the same food.
 
 ## 7. Non-functional requirements
 
@@ -126,9 +157,11 @@ commit itself does not change a seed file, so the hosted site receives the seed 
 | Term | Meaning |
 | --- | --- |
 | Committed seed input | A repository file the seed command or a catalog migration reads |
+| Last successful remote refresh | The recorded `main` commit whose remote migrate and seed both finished |
 | Remote database | The hosted Postgres that the published API reads |
 | Remote refresh | Migrate that database, then run the seed with production rules |
 | Hosted site | The published public site that lists the remote catalog |
+| Public food identity | The catalog id of a food row. A shared Portuguese name is not that identity |
 
 ## 9. Health data and privacy
 
@@ -142,11 +175,16 @@ commit itself does not change a seed file, so the hosted site receives the seed 
 
 - A newer `main` commit exists while the job starts: the stale job skips, as the existing
   `main` sync job already does.
+- The previous remote refresh failed: the next green `main` retries, even when that commit
+  changes no seed file. The skip in FR-003 applies only after a recorded success.
+- No successful remote refresh is recorded yet: the first run stays blocked until the owner
+  answers the section 11 question.
 - The seed file is unreadable: the seed fails before writing, and the job fails.
 - The remote database is unreachable: the job fails and prints no credential.
 - Two `main` pipelines overlap: the later commit wins; the stale job skips.
 - The site cache still holds the previous list: the hosted page may lag by the existing
   refresh bound, then shows the new rows.
+- Two public foods share a Portuguese name: the list still shows both catalog ids.
 
 ## 11. Open questions
 
@@ -160,3 +198,4 @@ commit itself does not change a seed file, so the hosted site receives the seed 
 | Date | Change | Author |
 | --- | --- | --- |
 | 2026-12-19 | Created from the owner's request that a seed change on `main` must update the remote database. Status In Review. | Grok Build for Eduardo Almeida |
+| 2026-12-19 | Review: skip only after a recorded successful refresh; retry a failed refresh; keep the first-run question open; name the seed and migration inputs; count public foods by catalog id. | Grok Build for Eduardo Almeida |
