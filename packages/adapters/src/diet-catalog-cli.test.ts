@@ -16,6 +16,9 @@ describe('diet catalog CLI (020/FR-014)', () => {
       code: 2,
       out: 'diet catalog: diets, recipes, menus, and a database URL are required.\n',
     });
+    const cliPath = new URL('./diet-catalog-cli.ts', import.meta.url).pathname;
+    const child = Bun.spawn(['bun', cliPath], { stderr: 'pipe', stdout: 'pipe' });
+    expect(await child.exited).toBe(2);
   });
 
   it('writes one diet, one recipe, and one menu', async () => {
@@ -37,9 +40,29 @@ describe('diet catalog CLI (020/FR-014)', () => {
       diets: ['vegana'],
       items: [{ namePt: 'Tofu', grams: 100 }],
       steps: ['Cozinhe.'],
+    }, {
+      id: '33333333-3333-4333-8333-333333333333',
+      slug: 'vegana-meal-2',
+      name: 'Ausente',
+      occasion: 'meal',
+      yieldPortions: 1,
+      diets: ['vegana'],
+      items: [{ namePt: 'Alimento inexistente', grams: 50 }],
+      steps: ['Pule.'],
+    }, {
+      id: '44444444-4444-4444-8444-444444444444',
+      slug: 'vegana-meal-3',
+      name: 'Vazia',
+      occasion: 'snack',
+      yieldPortions: 1,
+      diets: ['vegana'],
+      items: [],
+      steps: ['Pule.'],
     }]));
     writeFileSync(menus, JSON.stringify([{
       diet: 'vegana', dayKind: 'rest', occasion: 'meal', recipeSlug: 'vegana-meal-1',
+    }, {
+      diet: 'vegana', dayKind: 'training', occasion: 'meal', recipeSlug: 'vegana-meal-2',
     }]));
     try {
       await database.query(
@@ -50,8 +73,10 @@ describe('diet catalog CLI (020/FR-014)', () => {
       const result = await cli.run({ DATABASE_URL: 'postgres://unused' }, diets, recipes, menus);
       expect(result.code, result.out).toBe(0);
       expect(JSON.parse(result.out)).toMatchObject({
-        diets: 1, recipes: 1, menus: 1, skipped: 0,
+        diets: 1, recipes: 1, menus: 1, skipped: 2,
       });
+      const again = await cli.run({ MIGRATION_DATABASE_URL: 'postgres://unused' }, diets, recipes, menus);
+      expect(again.code, again.out).toBe(0);
     } finally {
       rmSync(dir, { recursive: true, force: true });
       await database.close();

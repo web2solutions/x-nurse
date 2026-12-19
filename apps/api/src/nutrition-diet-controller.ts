@@ -33,12 +33,11 @@ export default class NutritionDietController {
   async list(request: ApiRequest): Promise<ApiResponse> {
     return this.#gate.member(request, async (memberId) => {
       const store = this.#services.diets;
-      const [pages, choice, facts, trainingToday] = await Promise.all([
-        store.listPages(memberId),
-        store.choice(memberId),
-        store.goalAndPlan(memberId),
-        store.trainingToday(memberId),
-      ]);
+      // PGlite keeps one connection, so these reads stay sequential (016 plan).
+      const pages = await store.listPages(memberId);
+      const choice = await store.choice(memberId);
+      const facts = await store.goalAndPlan(memberId);
+      const trainingToday = await store.trainingToday(memberId);
       const suggestion = NutritionDietController.#suggestion(choice, facts);
       const shortcut = trainingToday && choice.dietSlug
         ? (await store.listRecipes(memberId, { diet: choice.dietSlug }))
@@ -65,10 +64,8 @@ export default class NutritionDietController {
       if (page === null) {
         return fail(404, 'not_found');
       }
-      const [recipes, menus] = await Promise.all([
-        this.#services.diets.listRecipes(memberId, { diet: slug }),
-        this.#services.diets.menus(memberId, slug),
-      ]);
+      const recipes = await this.#services.diets.listRecipes(memberId, { diet: slug });
+      const menus = await this.#services.diets.menus(memberId, slug);
       return ok({ ...page, recipes, menus });
     });
   }

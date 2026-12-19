@@ -345,11 +345,17 @@ export function CatalogRecipes({ activeDiet }: { activeDiet: string | null }) {
   const [recipes, setRecipes] = useState<RecipeSummaryView[]>([]);
   useEffect(() => { setDiet(activeDiet ?? ''); }, [activeDiet]);
   useEffect(() => {
+    let current = true;
     api.nutritionDietRecipes(token, {
       diet: diet || undefined,
       occasion: occasion || undefined,
       q: q || undefined,
-    }).then((view) => setRecipes(view.recipes)).catch(() => setRecipes([]));
+    }).then((view) => {
+      if (current) setRecipes(view.recipes);
+    }).catch(() => {
+      if (current) setRecipes([]);
+    });
+    return () => { current = false; };
   }, [token, diet, occasion, q]);
   return (
     <section className="space-y-3" data-testid="catalog-recipes">

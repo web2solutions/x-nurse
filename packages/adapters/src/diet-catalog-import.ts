@@ -34,6 +34,19 @@ export type DietCatalogReport = {
   skipped: number;
 };
 
+const chunkSize = 40;
+
+async function writeChunks<T>(rows: T[], write: (chunk: T[]) => Promise<void>): Promise<void> {
+  const groups = Array.from(
+    { length: Math.ceil(rows.length / chunkSize) },
+    (_, index) => rows.slice(index * chunkSize, index * chunkSize + chunkSize),
+  );
+  await groups.reduce(async (previous, group) => {
+    await previous;
+    await write(group);
+  }, Promise.resolve());
+}
+
 /** Writes the committed diet catalog. A recipe whose food is missing is skipped (020/FR-015). */
 export default class DietCatalogImport {
   readonly #sequelize: Sequelize;
@@ -66,87 +79,115 @@ export default class DietCatalogImport {
     const foods = new Map(
       (foodRows as { id: string; name_pt: string }[]).map((row) => [row.name_pt, row.id]),
     );
-    let skipped = 0;
-    const written = new Set<string>();
-    await recipes.reduce(async (previous, recipe) => {
-      await previous;
-      const missing = recipe.items.some((item) => !foods.has(item.namePt));
-      if (missing || recipe.items.length === 0) {
-        skipped += 1;
-        return;
-      }
+    const ready = recipes.filter((recipe) => (
+      recipe.items.length > 0 && recipe.items.every((item) => foods.has(item.namePt))
+    ));
+    const skipped = recipes.length - ready.length;
+    const written = new Set(ready.map((recipe) => recipe.slug));
+
+    await writeChunks(ready, async (chunk) => {
+      const replacements: Record<string, unknown> = {};
+      const values = chunk.map((recipe, index) => {
+        replacements[`id${index}`] = recipe.id;
+        replacements[`slug${index}`] = recipe.slug;
+        replacements[`name${index}`] = recipe.name;
+        replacements[`occasion${index}`] = recipe.occasion;
+        replacements[`yield${index}`] = recipe.yieldPortions;
+        replacements[`steps${index}`] = JSON.stringify(recipe.steps);
+        return `(:id${index}, :slug${index}, :name${index}, :occasion${index},
+          :yield${index}, CAST(:steps${index} AS jsonb))`;
+      });
       await this.#sequelize.query(
         `INSERT INTO catalog_recipes (id, slug, name, occasion, yield_portions, steps)
-         VALUES (:id, :slug, :name, :occasion, :yieldPortions, CAST(:steps AS jsonb))
+         VALUES ${values.join(', ')}
          ON CONFLICT (id) DO UPDATE SET
            slug = EXCLUDED.slug, name = EXCLUDED.name, occasion = EXCLUDED.occasion,
            yield_portions = EXCLUDED.yield_portions, steps = EXCLUDED.steps`,
-        {
-          replacements: {
-            id: recipe.id,
-            slug: recipe.slug,
-            name: recipe.name,
-            occasion: recipe.occasion,
-            yieldPortions: recipe.yieldPortions,
-            steps: JSON.stringify(recipe.steps),
-          },
-        },
+        { replacements },
+      );
+    });
+
+    const ids = ready.map((recipe) => recipe.id);
+    if (ids.length > 0) {
+      await this.#sequelize.query(
+        'DELETE FROM catalog_recipe_items WHERE recipe_id IN (:ids)',
+        { replacements: { ids } },
       );
       await this.#sequelize.query(
-        'DELETE FROM catalog_recipe_items WHERE recipe_id = :id',
-        { replacements: { id: recipe.id } },
+        'DELETE FROM catalog_recipe_diets WHERE recipe_id IN (:ids)',
+        { replacements: { ids } },
       );
+    }
+
+    const items = ready.flatMap((recipe) => recipe.items.map((item, index) => ({
+      recipeId: recipe.id,
+      position: index + 1,
+      foodId: foods.get(item.namePt),
+      grams: item.grams,
+    })));
+    await writeChunks(items, async (chunk) => {
+      const replacements: Record<string, unknown> = {};
+      const values = chunk.map((item, index) => {
+        replacements[`recipe${index}`] = item.recipeId;
+        replacements[`position${index}`] = item.position;
+        replacements[`food${index}`] = item.foodId;
+        replacements[`grams${index}`] = item.grams;
+        return `(:recipe${index}, :position${index}, :food${index}, :grams${index})`;
+      });
       await this.#sequelize.query(
-        'DELETE FROM catalog_recipe_diets WHERE recipe_id = :id',
-        { replacements: { id: recipe.id } },
+        `INSERT INTO catalog_recipe_items (recipe_id, position, food_id, grams)
+         VALUES ${values.join(', ')}`,
+        { replacements },
       );
-      await recipe.items.reduce(async (prior, item, index) => {
-        await prior;
-        await this.#sequelize.query(
-          `INSERT INTO catalog_recipe_items (recipe_id, position, food_id, grams)
-           VALUES (:recipeId, :position, :foodId, :grams)`,
-          {
-            replacements: {
-              recipeId: recipe.id,
-              position: index + 1,
-              foodId: foods.get(item.namePt),
-              grams: item.grams,
-            },
-          },
-        );
-      }, Promise.resolve());
-      await recipe.diets.reduce(async (prior, diet) => {
-        await prior;
-        await this.#sequelize.query(
-          `INSERT INTO catalog_recipe_diets (recipe_id, diet_slug)
-           VALUES (:recipeId, :diet)`,
-          { replacements: { recipeId: recipe.id, diet } },
-        );
-      }, Promise.resolve());
-      written.add(recipe.slug);
-    }, Promise.resolve());
+    });
+
+    const tags = ready.flatMap((recipe) => recipe.diets.map((diet) => ({
+      recipeId: recipe.id,
+      diet,
+    })));
+    await writeChunks(tags, async (chunk) => {
+      const replacements: Record<string, unknown> = {};
+      const values = chunk.map((tag, index) => {
+        replacements[`recipe${index}`] = tag.recipeId;
+        replacements[`diet${index}`] = tag.diet;
+        return `(:recipe${index}, :diet${index})`;
+      });
+      await this.#sequelize.query(
+        `INSERT INTO catalog_recipe_diets (recipe_id, diet_slug)
+         VALUES ${values.join(', ')}`,
+        { replacements },
+      );
+    });
 
     await this.#sequelize.query('DELETE FROM diet_menus');
-    let menuCount = 0;
     const bySlug = new Map(recipes.map((recipe) => [recipe.slug, recipe.id]));
-    await menus.reduce(async (previous, menu) => {
-      await previous;
+    const menuRows = menus.flatMap((menu) => {
       const recipeId = bySlug.get(menu.recipeSlug);
       if (recipeId === undefined || !written.has(menu.recipeSlug)) {
-        return;
+        return [];
       }
+      return [{ ...menu, recipeId }];
+    });
+    await writeChunks(menuRows, async (chunk) => {
+      const replacements: Record<string, unknown> = {};
+      const values = chunk.map((menu, index) => {
+        replacements[`diet${index}`] = menu.diet;
+        replacements[`day${index}`] = menu.dayKind;
+        replacements[`occasion${index}`] = menu.occasion;
+        replacements[`recipe${index}`] = menu.recipeId;
+        return `(:diet${index}, :day${index}, :occasion${index}, :recipe${index})`;
+      });
       await this.#sequelize.query(
         `INSERT INTO diet_menus (diet_slug, day_kind, occasion, recipe_id)
-         VALUES (:diet, :dayKind, :occasion, :recipeId)`,
-        { replacements: { ...menu, recipeId } },
+         VALUES ${values.join(', ')}`,
+        { replacements },
       );
-      menuCount += 1;
-    }, Promise.resolve());
+    });
 
     return {
       diets: diets.length,
       recipes: written.size,
-      menus: menuCount,
+      menus: menuRows.length,
       skipped,
     };
   }

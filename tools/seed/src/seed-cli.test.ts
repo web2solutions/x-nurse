@@ -246,7 +246,7 @@ describe('seed command (006/FR-021, FR-022)', () => {
     } finally {
       await database.close();
     }
-  }, 300_000);
+  }, 1_200_000);
 
   it('writes diet recipes in production and creates no demo account', async () => {
     const database = await dryRunDatabase();

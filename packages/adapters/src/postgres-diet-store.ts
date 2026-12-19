@@ -123,7 +123,7 @@ export default class PostgresDietStore {
       );
       const row = rows[0] as {
         id: string; slug: string; name: string; occasion: string; yield_portions: string;
-        steps: string[] | string;
+        steps: unknown;
       } | undefined;
       if (row === undefined) {
         return null;
@@ -140,7 +140,7 @@ export default class PostgresDietStore {
       if (built === undefined) {
         return null;
       }
-      const steps = typeof row.steps === 'string' ? JSON.parse(row.steps) as string[] : row.steps;
+      const steps = PostgresDietStore.#steps(row.steps);
       return {
         ...built,
         steps,
@@ -386,6 +386,24 @@ export default class PostgresDietStore {
   async purge(memberId: string): Promise<void> {
     await this.#query(memberId, 'DELETE FROM saved_meal_diets WHERE account_id = :memberId');
     await this.#query(memberId, 'DELETE FROM member_diet_choices WHERE account_id = :memberId');
+  }
+
+  static #steps(value: unknown): string[] {
+    if (Array.isArray(value)) {
+      return value.map(String);
+    }
+    if (typeof value !== 'string') {
+      return [];
+    }
+    if (value.startsWith('[')) {
+      const parsed = JSON.parse(value) as unknown;
+      return Array.isArray(parsed) ? parsed.map(String) : [];
+    }
+    if (value.startsWith('{') && value.endsWith('}')) {
+      const inner = value.slice(1, -1);
+      return inner === '' ? [] : inner.split(',').map((step) => step.replace(/^"|"$/gu, ''));
+    }
+    return [];
   }
 
   async #summaries(
