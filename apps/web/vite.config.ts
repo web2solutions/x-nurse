@@ -5,7 +5,11 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '../..', '');
   const api = process.env.API_ORIGIN || env.API_ORIGIN || 'http://127.0.0.1:8788';
-  const browserApi = process.env.VITE_API_URL || env.VITE_API_URL || api;
+  const browserApi = process.env.VITE_API_URL || env.VITE_API_URL || (
+    mode === 'production' && !process.env.API_ORIGIN && !env.API_ORIGIN
+      ? 'https://x-coach-api.vercel.app'
+      : api
+  );
   return {
     base: process.env.VITE_BASE || '/',
     define: { 'import.meta.env.VITE_API_URL': JSON.stringify(browserApi) },

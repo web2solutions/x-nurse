@@ -124,14 +124,19 @@ const returnStorage = 'xn_retorno';
 
 function rememberReturn(value: string): void {
   if (value !== ReturnPath.home) {
-    sessionStorage.setItem(returnStorage, value);
+    // localStorage survives the confirmation link opened in another tab (005/AC-006.1).
+    localStorage.setItem(returnStorage, value);
   }
 }
 
 function rememberedReturn(search: string, stateFrom?: string): string {
   const fromQuery = ReturnPath.fromSearch(search);
-  const stored = sessionStorage.getItem(returnStorage);
+  const stored = localStorage.getItem(returnStorage);
   return ReturnPath.safe(fromQuery ?? stateFrom ?? stored);
+}
+
+function forgetReturn(): void {
+  localStorage.removeItem(returnStorage);
 }
 
 export function SignInPage() {
@@ -151,7 +156,7 @@ export function SignInPage() {
     setError(null);
     try {
       await signIn({ email: field(e.currentTarget, 'email'), password: field(e.currentTarget, 'password') });
-      sessionStorage.removeItem(returnStorage);
+      forgetReturn();
       go(destination, { replace: true });
     } catch (failure) {
       const code = failure instanceof ApiFailure ? failure.code : 'unexpected';

@@ -76,12 +76,14 @@ test('005/AC-006.1 a visitor signs up and the product stays selected', async ({ 
     await page.getByRole('checkbox').check();
     await page.getByRole('button', { name: 'Criar conta' }).click();
     await expect(page.getByText('Verifique seu e-mail')).toBeVisible();
-    await page.goto(await confirmationLink(request, email));
-    await expect(page.getByText('E-mail confirmado')).toBeVisible();
-    await page.getByRole('link', { name: 'Ir para entrar' }).click();
-    await signInFromReturn(page, email);
-    await expect(page).toHaveURL(new RegExp(`/estoque\\?adicionar=${product.slug}$`, 'u'));
-    await expectProductSelected(page, product.name);
+    const confirmed = await page.context().newPage();
+    await confirmed.goto(await confirmationLink(request, email));
+    await expect(confirmed.getByText('E-mail confirmado')).toBeVisible();
+    await confirmed.getByRole('link', { name: 'Ir para entrar' }).click();
+    await signInFromReturn(confirmed, email);
+    await expect(confirmed).toHaveURL(new RegExp(`/estoque\\?adicionar=${product.slug}$`, 'u'));
+    await expectProductSelected(confirmed, product.name);
+    await confirmed.close();
   } finally {
     await product.archive();
   }
@@ -104,6 +106,11 @@ test('005/AC-006.5 an absolute return path opens today', async ({ page, request 
   const email = newEmail('handoff-abs');
   await signUpMember(request, email);
   await page.goto(`${web}/entrar?retorno=${encodeURIComponent('https://evil.example/')}`);
+  await signInFromReturn(page, email);
+  await expect(page).toHaveURL(/\/hoje$/u);
+  await page.getByRole('button', { name: 'Sair' }).click();
+  await expect(page).toHaveURL(/\/entrar$/u);
+  await page.goto(`${web}/entrar?retorno=${encodeURIComponent('//evil.example')}`);
   await signInFromReturn(page, email);
   await expect(page).toHaveURL(/\/hoje$/u);
 });
@@ -158,6 +165,9 @@ test('005/AC-024.1 the comparison tray writes no browser storage', async ({ page
 
 test('005/AC-033.1 an anonymous visitor sees sign-in and account creation', async ({ page }) => {
   await page.goto(`${site}/`);
+  await expect(page.getByRole('link', { name: 'Entrar' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Criar conta grátis' }).first()).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByRole('link', { name: 'Entrar' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Criar conta grátis' }).first()).toBeVisible();
 });

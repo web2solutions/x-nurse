@@ -56,7 +56,7 @@ export function AccountNav() {
   if (session.status === 'anonymous') {
     return (
       <>
-        <a href={`${APP_URL}/entrar`} className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'hidden md:inline-flex')}>Entrar</a>
+        <a href={`${APP_URL}/entrar`} className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }))}>Entrar</a>
         <a href={`${APP_URL}/criar-conta`} className={buttonVariants({ size: 'sm' })}>Criar conta grátis</a>
       </>
     );
@@ -102,9 +102,7 @@ export function AccountNav() {
               setOpen(false);
               setSession({ status: 'anonymous' });
               announceSession();
-            }).catch(() => {
-              setOpen(false);
-            });
+            }).catch(() => undefined);
           }}
         >
           Sair

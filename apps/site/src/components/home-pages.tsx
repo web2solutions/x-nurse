@@ -134,7 +134,7 @@ export async function OpenPages({ domains }: { domains: HomeDomain[] }) {
         {pages.map(({
           href, title, text, tone, art, wide,
         }) => (
-          <li key={title} className={cn('min-w-0', wide && 'sm:col-span-2')}>
+          <li key={title} data-live-section={href} className={cn('min-w-0', wide && 'sm:col-span-2')}>
             <Link href={href} className="public-surface public-surface-hover group flex h-full flex-col p-5">
               <span className={cn('flex justify-center', tone)}>{art}</span>
               <span className="mt-4 flex items-center justify-between gap-3 font-semibold">

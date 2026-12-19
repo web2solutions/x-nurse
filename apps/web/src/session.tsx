@@ -31,6 +31,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const renew = useCallback(async () => {
     try {
+      // The CSRF cookie lives on the API host, so a reload cannot read it from this origin
+      // (decision 0030). The session probe returns the marker without rotating the credential.
+      await api.session();
       setState({ status: 'signed_in', session: await api.renew() });
     } catch {
       setState({ status: 'signed_out' });

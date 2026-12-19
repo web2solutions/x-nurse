@@ -68,15 +68,15 @@ export function CatalogMap({ domains }: { domains: HomeDomain[] }) {
         <g aria-hidden>
           <path d={hexagon(240, 230, 84)} className="fill-primary/25 stroke-primary" strokeWidth="2.5" />
           <path d={hexagon(240, 230, 74)} className="fill-background/70" />
-          <text x="240" y="236" textAnchor="middle" className="public-display fill-foreground" fontSize="44" fontWeight="800">{number(sheets)}</text>
-          <text x="240" y="262" textAnchor="middle" className="fill-muted" fontSize="15">{sheets === 1 ? 'ficha aberta' : 'fichas abertas'}</text>
+          <text x="240" y="236" textAnchor="middle" className="public-display fill-foreground" fontSize="44" fontWeight="800" data-live-count="sheets">{number(sheets)}</text>
+          <text x="240" y="262" textAnchor="middle" className="fill-muted" fontSize="15" data-live-count="sheets-unit">{sheets === 1 ? 'ficha aberta' : 'fichas abertas'}</text>
         </g>
         {compounds.map(({
           kind, href, label, count, unit,
         }, index) => {
           const [x, y] = cells[index]!;
           return (
-            <a key={kind} href={href} aria-label={`${label}: ${number(count)} ${unit}`} className={cn('group', pitches[kind].tone)}>
+            <a key={kind} href={href} data-live-section={kind} aria-label={`${label}: ${number(count)} ${unit}`} className={cn('group', pitches[kind].tone)}>
               <path d={hexagon(x, y, 84)} className="fill-card transition-colors group-hover:fill-elevated" stroke="currentColor" strokeWidth="2" strokeOpacity=".7" />
               <path d={hexagon(x, y, 84)} fill="currentColor" fillOpacity=".08" />
               <CompoundArt kind={kind} weight={6} x={x - 46} y={y - 62} width="92" height="58" />
@@ -95,7 +95,7 @@ function Panel({ domain, entries, wide }: {
 }) {
   const { text, tone, wash } = pitches[domain.kind];
   return (
-    <li className={cn('public-surface flex min-w-0 flex-col overflow-hidden', wide && 'lg:col-span-2')}>
+    <li data-live-section={domain.kind} className={cn('public-surface flex min-w-0 flex-col overflow-hidden', wide && 'lg:col-span-2')}>
       <div className={cn('relative border-b border-border bg-gradient-to-br to-transparent px-6 py-5', wash, tone)}>
         <div className="bg-grid absolute inset-0 opacity-30" aria-hidden />
         <CompoundArt kind={domain.kind} className="relative mx-auto h-36 w-full sm:h-44" />

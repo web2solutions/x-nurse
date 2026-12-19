@@ -1,5 +1,5 @@
 import {
-  type ChangeEvent, type FormEvent, useCallback, useEffect, useState,
+  type ChangeEvent, type FormEvent, useCallback, useEffect, useRef, useState,
 } from 'react';
 import { useSearchParams } from 'react-router';
 import {
@@ -102,6 +102,7 @@ export function InventoryPage() {
   const [volume, setVolume] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const openedAdd = useRef<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -121,7 +122,7 @@ export function InventoryPage() {
   useEffect(() => { loadProducts(); }, [loadProducts]);
 
   useEffect(() => {
-    if (!adicionar || !Array.isArray(products)) {
+    if (!adicionar || !Array.isArray(products) || openedAdd.current === adicionar) {
       return;
     }
     const found = products.some((product) => product.slug === adicionar && product.lifecycle === 'published');
@@ -129,6 +130,7 @@ export function InventoryPage() {
       setError('Produto não encontrado no catálogo.');
       return;
     }
+    openedAdd.current = adicionar;
     setDraft(null);
     setProposal(null);
     setPhotoError(null);
