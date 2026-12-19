@@ -52,6 +52,22 @@ test('the DSIP page renders the imported guide on the real site', async ({ page 
   await expect(summary).not.toBeEmpty();
 });
 
+test('the seeded BPC-157 row keeps dose, vial, and protocol levels for the estimate', async ({ request }) => {
+  const response = await request.get(`${api}/v1/public/catalog/products/bpc-157`);
+  expect(response.status()).toBe(200);
+  const product = await response.json() as {
+    facts: { commonDose: string | null; vialSize: string | null };
+    guide: {
+      scalars: { offeredVialMg?: string | null };
+      protocolTiers: unknown[] | null;
+    } | null;
+  };
+  expect(product.facts.commonDose).toBe('500 mcg');
+  expect(product.facts.vialSize).toBe('10 mg');
+  expect(product.guide?.protocolTiers?.length ?? 0).toBeGreaterThan(0);
+  expect(product.guide?.scalars.offeredVialMg).toBe('2, 5, 10, 20');
+});
+
 test('the import landed in Postgres, not in a runtime fake', async () => {
   test.skip(!databaseUrl, 'MIGRATION_DATABASE_URL is required for the boundary proof');
   const client = new pg.Client({ connectionString: databaseUrl });

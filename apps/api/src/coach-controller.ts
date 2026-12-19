@@ -12,6 +12,7 @@ import {
   type MemberPost,
   type PostStore,
 } from '@x-nurse/application';
+import { CycleBoard } from '@x-nurse/application';
 import { PostgresCoachStore } from '@x-nurse/adapters';
 import CustomerGate from './customer-gate';
 import type { ApiRequest, ApiResponse } from './router';
@@ -83,15 +84,47 @@ export default class CoachController {
     });
   }
 
-  cycleEstimate(request: ApiRequest): Promise<ApiResponse> {
+  cycleBoard(request: ApiRequest): Promise<ApiResponse> {
+    return this.#deps.gate.run(request, async (customer) => {
+      const board = await this.#store().board(customer.accountId, customer.memberId);
+      return { status: 200, body: CycleBoard.body(board) };
+    });
+  }
+
+  savedEstimates(request: ApiRequest): Promise<ApiResponse> {
+    return this.#deps.gate.run(request, async (customer) => {
+      const rows = await this.#store().listEstimates(customer.accountId);
+      return {
+        status: 200,
+        body: {
+          estimates: rows.map((row) => ({
+            id: String(row.id),
+            lowAmountMg: String(row.amount_mg),
+            lowVials: Number(row.vials),
+            lowCostUsd: String(row.cost_usd),
+            lowPriceUsed: row.price_used === 'second' ? 'second' : 'primary',
+            highAmountMg: String(row.high_amount_mg),
+            highVials: Number(row.high_vials),
+            highCostUsd: String(row.high_cost_usd),
+            highPriceUsed: row.high_price_used === 'second' ? 'second' : 'primary',
+            notice: String(row.notice),
+            createdAt: new Date(String(row.created_at)).toISOString(),
+            productName: row.product_name === null || row.product_name === undefined
+              ? null
+              : String(row.product_name),
+          })),
+        },
+      };
+    });
+  }
+
+  cyclePreview(request: ApiRequest): Promise<ApiResponse> {
     const input = estimateInput.safeParse(request.body);
     if (!input.success) {
       return Promise.resolve(fail(400, 'validation_failed'));
     }
-    return this.#deps.gate.run(request, async (customer) => {
-      const result = await new SaveCycleEstimate({
-        save: (row) => this.#store().saveEstimate(row),
-      }).run(customer.accountId, {
+    return this.#deps.gate.run(request, async () => {
+      const result = CycleBoard.preview(CycleBoard.input({
         doseText: input.data.doseText ?? null,
         frequencyText: input.data.frequencyText ?? null,
         durationText: input.data.durationText ?? null,
@@ -100,7 +133,45 @@ export default class CoachController {
         priceUsd: input.data.priceUsd ?? null,
         secondPriceUsd: input.data.secondPriceUsd ?? null,
         compoundName: input.data.compoundName ?? null,
-      }, input.data.productId ?? null);
+      }));
+      if (result.status !== 'estimated') {
+        return { status: 200, body: result };
+      }
+      return {
+        status: 200,
+        body: {
+          status: 'estimated',
+          label: result.value.label,
+          notice: result.value.notice,
+          low: result.value.low,
+          high: result.value.high,
+        },
+      };
+    });
+  }
+
+  cycleEstimate(request: ApiRequest): Promise<ApiResponse> {
+    const input = estimateInput.safeParse(request.body);
+    if (!input.success) {
+      return Promise.resolve(fail(400, 'validation_failed'));
+    }
+    return this.#deps.gate.run(request, async (customer) => {
+      const result = await new SaveCycleEstimate({
+        save: (row) => this.#store().saveEstimate(row),
+      }).run(
+        customer.accountId,
+        CycleBoard.input({
+          doseText: input.data.doseText ?? null,
+          frequencyText: input.data.frequencyText ?? null,
+          durationText: input.data.durationText ?? null,
+          vialText: input.data.vialText ?? null,
+          reconstitutedText: input.data.reconstitutedText ?? null,
+          priceUsd: input.data.priceUsd ?? null,
+          secondPriceUsd: input.data.secondPriceUsd ?? null,
+          compoundName: input.data.compoundName ?? null,
+        }),
+        input.data.productId ?? null,
+      );
       if (result.status !== 'estimated') {
         return { status: 200, body: result };
       }

@@ -3,6 +3,8 @@ import { z } from 'zod';
 export const coachPaths = {
   rank: '/v1/app/training/rank',
   cycleEstimate: '/v1/app/cycle-estimate',
+  cycleEstimatePreview: '/v1/app/cycle-estimate/preview',
+  cycleEstimates: '/v1/app/cycle-estimates',
   citations: '/v1/admin/products/:id/citations',
   memberCitations: '/v1/app/products/:id/citations',
   exerciseVideo: '/v1/app/exercises/:id/video',
@@ -42,6 +44,72 @@ export const cycleEstimateResponseSchema = z.discriminatedUnion('status', [
   z.object({ status: z.literal('omitted'), reason: z.string() }),
   z.object({ status: z.literal('refused'), reason: z.literal('too-many-vials') }),
 ]);
+
+const estimateLevelSchema = z.object({
+  name: z.string(),
+  doseText: z.string(),
+  frequencyText: z.string(),
+  durationText: z.string(),
+  frequencyChoices: z.array(z.string()),
+});
+
+export const cycleBoardSchema = z.object({
+  compounds: z.array(z.object({
+    id: z.string(),
+    slug: z.string(),
+    name: z.string(),
+    doseText: z.string(),
+    frequencyText: z.string(),
+    frequencyChoices: z.array(z.string()),
+    durationText: z.string(),
+    vialText: z.string(),
+    vialChoices: z.array(z.string()),
+    priceUsd: z.number().nullable(),
+    secondPriceUsd: z.number().nullable(),
+    levels: z.array(estimateLevelSchema),
+  })),
+  protocols: z.array(z.object({
+    id: z.string(),
+    name: z.string(),
+    productId: z.string().nullable(),
+    doseText: z.string(),
+    frequencyText: z.string(),
+    durationText: z.string(),
+    vialText: z.string(),
+    stockMg: z.number().nullable(),
+  })),
+  stacks: z.array(z.object({
+    slug: z.string(),
+    name: z.string(),
+    members: z.array(z.object({
+      slug: z.string(),
+      name: z.string(),
+      doseText: z.string(),
+      frequencyText: z.string(),
+      durationText: z.string(),
+      frequencyChoices: z.array(z.string()),
+    })),
+  })),
+});
+
+export const savedEstimateSchema = z.object({
+  id: z.string(),
+  lowAmountMg: z.string(),
+  lowVials: z.number(),
+  lowCostUsd: z.string(),
+  lowPriceUsed: z.enum(['primary', 'second']),
+  highAmountMg: z.string(),
+  highVials: z.number(),
+  highCostUsd: z.string(),
+  highPriceUsed: z.enum(['primary', 'second']),
+  notice: z.string(),
+  createdAt: z.string(),
+  productName: z.string().nullable(),
+});
+
+export const savedEstimateListSchema = z.object({
+  estimates: z.array(savedEstimateSchema),
+});
 
 export const citationViewSchema = z.object({
   chemicalKey: z.string(),
