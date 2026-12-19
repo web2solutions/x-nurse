@@ -4,14 +4,12 @@ import {
 import {
   Button, Card, CardContent, CardHeader, CardTitle, Field, Input, PageHeader,
 } from '@x-nurse/ui';
-import type { z } from 'zod';
-import { cycleBoardSchema } from '@x-nurse/contracts';
 import { Choice } from '../choice';
 import { api } from '../api';
 import { MeasureBars } from '../measure-bars';
 import { useSession } from '../session';
 
-type Board = z.infer<typeof cycleBoardSchema>;
+type Board = Awaited<ReturnType<typeof api.cycleBoard>>;
 type Compound = Board['compounds'][number];
 type Protocol = Board['protocols'][number];
 type Stack = Board['stacks'][number];
