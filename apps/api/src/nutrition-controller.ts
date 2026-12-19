@@ -342,6 +342,10 @@ export default class NutritionController {
         checkIns: await services.checkIns.exportRows(memberId),
         reminders: await services.reminders.read(memberId),
         targets,
+        dietChoice: await services.diets.choice(memberId).then((choice) => ({
+          dietSlug: choice.dietSlug,
+          fastingWindow: choice.fastingWindow,
+        })),
       });
     });
   }

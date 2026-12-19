@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { ImportFoodsFromFile, type SnapshotFilePort } from '@x-nurse/application';
 import {
-  PostgresCatalogSnapshotStore, PostgresFoodImportStore, PostgresStackStore,
+  DietCatalogImport, PostgresCatalogSnapshotStore, PostgresFoodImportStore, PostgresStackStore,
 } from '@x-nurse/adapters';
 import CompoundSnapshot from './compound-snapshot.ts';
 import ModulesDemo from './modules-demo.ts';
@@ -19,6 +19,9 @@ const disk: SnapshotFilePort = { read: (path) => readFile(path, 'utf8') };
 const compoundsDefault = new URL('../data/compounds.json', import.meta.url);
 const foodsDefault = new URL('../data/foods.json', import.meta.url);
 const ketoFoodsDefault = new URL('../data/keto-foods.json', import.meta.url);
+const dietsDefault = new URL('../data/diets.json', import.meta.url);
+const dietRecipesDefault = new URL('../data/diet-recipes.json', import.meta.url);
+const dietMenusDefault = new URL('../data/diet-menus.json', import.meta.url);
 const sarmsDefault = new URL('../../../seed/sarms-supplies.json', import.meta.url);
 const stacksDefault = new URL('../../../seed/stacks.json', import.meta.url);
 
@@ -117,6 +120,13 @@ export default class SeedCli {
       const keto = foodsPath === fileURLToPath(foodsDefault)
         ? await foods.run(fileURLToPath(ketoFoodsDefault))
         : null;
+      const dietCatalog = foodsPath === fileURLToPath(foodsDefault)
+        ? await new DietCatalogImport(sequelize).apply({
+          diets: fileURLToPath(dietsDefault),
+          recipes: fileURLToPath(dietRecipesDefault),
+          menus: fileURLToPath(dietMenusDefault),
+        })
+        : null;
       const demo = await new UsageDemo().apply(sequelize, owner, env);
       // The five customer-area modules of 012 get their own demo block on the same accounts.
       const modules = await new ModulesDemo().apply(sequelize, owner, env);
@@ -157,6 +167,7 @@ export default class SeedCli {
         },
         demo,
         modules,
+        diets: dietCatalog,
       };
       return { code: 0, out: `${JSON.stringify(summary)}\n` };
     } catch (error) {

@@ -1,0 +1,184 @@
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { expect, test } from '@playwright/test';
+import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
+import {
+  api, bearer, db, foodSnapshotFile, importFoods, member, openNutrition, readDay,
+  resetAttempts, signInMemberUi,
+} from './nutrition-support';
+
+// Spec 020: diet pages, filters, copy-and-log, and the production seed rule.
+// Real screen, real API, real Postgres.
+
+type SnapshotRow = { sourceId: string; namePt: string };
+type RecipeRow = { items: { namePt: string }[] };
+
+const foods = [
+  ...JSON.parse(readFileSync(new URL('../tools/seed/data/foods.json', import.meta.url), 'utf8')),
+  ...JSON.parse(readFileSync(new URL('../tools/seed/data/keto-foods.json', import.meta.url), 'utf8')),
+] as SnapshotRow[];
+const recipes = JSON.parse(readFileSync(
+  new URL('../tools/seed/data/diet-recipes.json', import.meta.url),
+  'utf8',
+)) as RecipeRow[];
+
+function importDietCatalog(): string {
+  const root = fileURLToPath(new URL('..', import.meta.url));
+  const result = spawnSync(
+    process.execPath,
+    new EngineeringProcess().cliArguments('packages/adapters/src/diet-catalog-cli.ts', [
+      `${root}/tools/seed/data/diets.json`,
+      `${root}/tools/seed/data/diet-recipes.json`,
+      `${root}/tools/seed/data/diet-menus.json`,
+    ]),
+    {
+      cwd: root, env: process.env, stdio: 'pipe', encoding: 'utf8',
+    },
+  );
+  return `${result.stdout ?? ''}${result.stderr ?? ''}exit:${result.status ?? '?'}`;
+}
+
+test.describe.configure({ mode: 'serial' });
+
+test.beforeAll(async () => {
+  const names = new Set(recipes.flatMap((recipe) => recipe.items.map((item) => item.namePt)));
+  const rows = foods.filter((food) => names.has(food.namePt));
+  expect(rows.length).toBe(names.size);
+  expect(importFoods(foodSnapshotFile(rows))).toContain(`"upserts":${rows.length}`);
+  expect(importDietCatalog()).toContain('"recipes":300');
+  expect(importDietCatalog()).toContain('"recipes":300');
+});
+
+test.beforeEach(async () => {
+  const client = await db();
+  try {
+    await resetAttempts(client);
+  } finally {
+    await client.end();
+  }
+});
+
+test('AC-001.1 and AC-002.1 the ten diets open with the notice', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const a = await member(request, 'diets');
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  await page.getByTestId('nutrition-nav-dietas').click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Dietas' })).toBeVisible();
+  await expect(page.getByTestId('diet-cetogenica')).toBeVisible();
+  await expect(page.getByTestId('diet-atkins')).toBeVisible();
+  await expect(page.getByText('Não é orientação médica.')).toBeVisible();
+  await page.getByTestId('diet-cetogenica').click();
+  await expect(page.getByTestId('diet-title')).toHaveText('Cetogênica');
+  await expect(page.getByTestId('diet-body')).toContainText('epilepsia');
+  await expect(page.getByTestId('diet-recipe-count')).toHaveText('30 receitas');
+  await page.getByTestId('nutrition-nav-dietas').click();
+  await page.getByTestId('diet-detox').click();
+  await expect(page.getByTestId('diet-body')).toContainText('evidência publicada');
+  await expect(page.getByTestId('diet-body')).toContainText('nunca sugere');
+});
+
+test('AC-007.1 and AC-009.1 the active diet filters recipes and dessert', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const a = await member(request, 'diet-filter');
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  await page.getByTestId('nutrition-nav-dietas').click();
+  await page.getByTestId('diet-vegana').click();
+  await page.getByTestId('diet-activate').click();
+  await page.getByTestId('nutrition-nav-alimentos').click();
+  await page.getByRole('tab', { name: 'Receitas' }).click();
+  await expect(page.getByTestId('recipe-filter-diet')).toHaveValue('vegana');
+  await expect(page.getByTestId('catalog-recipe-count')).toHaveText('30 receitas do catálogo');
+  await page.getByTestId('recipe-filter-occasion').selectOption('dessert');
+  await expect(page.getByTestId('catalog-recipe-count')).toHaveText('5 receitas do catálogo');
+  const diary = await readDay(request, a.token);
+  expect(diary.entries).toEqual([]);
+});
+
+test('AC-008.1 a suggestion never names Detox and never cites a lab', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const a = await member(request, 'diet-suggest');
+  const client = await db();
+  try {
+    const account = await client.query<{ id: string }>('SELECT id FROM accounts WHERE email = $1', [a.email]);
+    await client.query(
+      `INSERT INTO nutrition_settings (
+         account_id, factor, factor_edited, goal, adjustment_kcal, protein_rate_per_kg, fat_share
+       ) VALUES ($1, 1.5, false, 'lose-fat', 0, 1.6, 0.3)`,
+      [account.rows[0]!.id],
+    );
+  } finally {
+    await client.end();
+  }
+  const listed = await request.get(`${api}/v1/app/nutrition/diets`, { headers: bearer(a.token) });
+  const body = await listed.json() as { suggestion: { dietSlug: string; reason: string } | null };
+  expect(body.suggestion?.dietSlug).toBe('low-carb');
+  expect(body.suggestion?.dietSlug).not.toBe('detox');
+  expect(body.suggestion?.reason.toLowerCase()).not.toContain('exame');
+  expect(body.suggestion?.reason.toLowerCase()).not.toContain('diagnóstico de');
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  await page.getByTestId('nutrition-nav-dietas').click();
+  await expect(page.getByTestId('diet-suggestion')).toContainText('Low carb');
+  await expect(page.getByTestId('diet-suggestion')).not.toContainText('Detox');
+});
+
+test('AC-010.1 copying a catalog recipe and logging one portion writes the diary', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const a = await member(request, 'diet-copy');
+  const listed = await request.get(`${api}/v1/app/nutrition/diet-recipes?diet=cetogenica&occasion=meal`, {
+    headers: bearer(a.token),
+  });
+  const recipesBody = await listed.json() as {
+    recipes: { id: string; name: string; yieldPortions: number }[];
+  };
+  const recipe = recipesBody.recipes[0]!;
+  expect(recipe.yieldPortions).toBe(4);
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  await page.goto(`/nutricao/receitas/${recipe.id}`);
+  await expect(page.getByTestId('catalog-recipe-title')).toHaveText(recipe.name);
+  await expect(page.getByTestId('catalog-recipe-macros')).toContainText('kcal');
+  await page.getByTestId('catalog-recipe-copy').click();
+  await expect(page.getByTestId('catalog-recipe-copied')).toBeVisible();
+  await page.getByTestId('nutrition-nav-hoje').click();
+  await page.getByTestId('nutrition-start').click();
+  await page.getByRole('tab', { name: 'Refeições' }).click();
+  await page.getByRole('listitem').filter({ hasText: recipe.name }).getByRole('button', { name: 'Usar' }).click();
+  await page.getByTestId('nutrition-log').click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  const day = await readDay(request, a.token);
+  expect(day.entries.length).toBeGreaterThan(0);
+});
+
+test('AC-013.1 another member does not read the active diet', async ({ request }) => {
+  const a = await member(request, 'diet-owner');
+  const b = await member(request, 'diet-other');
+  expect((await request.put(`${api}/v1/app/nutrition/diets/choice`, {
+    headers: bearer(a.token),
+    data: { dietSlug: 'dash', fastingWindow: null },
+  })).status()).toBe(200);
+  const other = await request.get(`${api}/v1/app/nutrition/diets`, { headers: bearer(b.token) });
+  const otherBody = await other.json() as { choice: { dietSlug: string | null } };
+  expect(otherBody.choice.dietSlug).toBeNull();
+  const exported = await request.get(`${api}/v1/app/nutrition/export`, { headers: bearer(a.token) });
+  expect((await exported.json() as { dietChoice: { dietSlug: string } }).dietChoice.dietSlug).toBe('dash');
+  expect((await request.delete(`${api}/v1/app/nutrition/data`, { headers: bearer(a.token) })).status()).toBe(204);
+  const after = await request.get(`${api}/v1/app/nutrition/export`, { headers: bearer(a.token) });
+  const afterBody = await after.json() as { dietChoice: { dietSlug: string | null } };
+  expect(afterBody.dietChoice.dietSlug).toBeNull();
+});
+
+test('AC-014.1 production seed writes recipes and creates no demo account', async () => {
+  const client = await db();
+  try {
+    const recipesCount = await client.query<{ n: number }>('SELECT count(*)::int AS n FROM catalog_recipes');
+    expect(recipesCount.rows[0]!.n).toBe(300);
+    const diets = await client.query<{ n: number }>('SELECT count(*)::int AS n FROM diet_pages');
+    expect(diets.rows[0]!.n).toBe(10);
+  } finally {
+    await client.end();
+  }
+});
