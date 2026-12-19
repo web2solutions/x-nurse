@@ -35,7 +35,7 @@ const familyName: Record<CompoundFamily, string> = {
   sarm: 'SARM',
   support: 'Suporte',
   steroid: 'Esteroide',
-  supply: 'Insumo',
+  supply: 'Controle de danos',
 };
 
 const foodLabel = {

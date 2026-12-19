@@ -90,12 +90,12 @@
   }
   @media (min-width: 1024px) {
     .public-site [data-design="public-shell"] > div {
-      height: 4rem;
+      height: auto;
       min-height: 4rem;
-      flex-wrap: nowrap;
+      flex-wrap: wrap;
       padding-block: 0;
     }
-    .public-site [data-design="public-shell"] nav { flex-wrap: nowrap; overflow: visible; }
+    .public-site [data-design="public-shell"] nav { flex-wrap: wrap; overflow: visible; }
   }
   .public-site [data-design="public-shell"] :is(nav, div) { min-width: 0; }
   .public-site [data-design="public-shell"] nav,

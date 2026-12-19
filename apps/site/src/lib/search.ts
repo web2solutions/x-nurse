@@ -19,7 +19,7 @@ export const searchKindLabel: Record<SearchKind, string> = {
   steroid: 'Esteroide',
   SARM: 'SARM',
   supplement: 'Suplemento',
-  supply: 'Insumo',
+  supply: 'Controle de danos',
   food: 'Alimento',
   stack: 'Stack',
   glossario: 'Glossário',

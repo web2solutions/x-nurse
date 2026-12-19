@@ -30,7 +30,7 @@ const pillars = [
   {
     icon: BookOpenText,
     title: 'Guias ilustrados',
-    text: 'Um guia por domínio e artigos editoriais acompanhados pela equipe, sempre com o aviso de conteúdo informativo.',
+    text: 'Um guia por domínio e artigos editoriais acompanhados pela equipe.',
   },
   {
     icon: HeartHandshake,

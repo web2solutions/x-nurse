@@ -28,7 +28,7 @@ test('terms and privacy exist as marked preliminary drafts', async ({ page }) =>
   await page.goto(`${site}/termos`);
   await expect(page.getByRole('heading', { name: 'Termos de uso' })).toBeVisible();
   await expect(page.locator('main').getByText('Rascunho preliminar')).toBeVisible();
-  await expect(page.locator('main').getByText('não prescreve').first()).toBeVisible();
+  await expect(page.locator('main').getByText('Nenhuma faixa de dose descrita no catálogo é uma dose sugerida para você.')).toBeVisible();
 
   await page.goto(`${site}/privacidade`);
   await expect(page.getByRole('heading', { name: 'Política de privacidade' })).toBeVisible();

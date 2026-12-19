@@ -12,7 +12,7 @@ const typeLabels: Record<Product['type'], string> = {
   steroid: 'Esteróide',
   SARM: 'SARM',
   supplement: 'Suplemento',
-  supply: 'Insumo',
+  supply: 'Controle de danos',
   blend: 'Combinação',
 };
 
