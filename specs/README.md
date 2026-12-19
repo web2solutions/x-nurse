@@ -72,7 +72,7 @@ Only `Approved` (or later) specs may be implemented.
 
 | ID | Feature | Status | Owner |
 | --- | --- | --- | --- |
-| 001 | MVP domain | Implementing | Eduardo Almeida |
+| 001 | MVP domain | Implementing (amendment Draft: Agenda week calendar view, XNU-209) | Eduardo Almeida |
 | 002 | Platform backend | Implementing | Eduardo Almeida |
 | 003 | Backoffice (product management) | Implementing | Eduardo Almeida |
 | 004 | Data model canvas | Done | Eduardo Almeida |
