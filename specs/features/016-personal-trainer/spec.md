@@ -1,6 +1,6 @@
 # Spec 016: Personal trainer
 
-- **Status:** Done
+- **Status:** Implementing
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-18
 - **Last updated:** 2026-12-18
@@ -181,6 +181,7 @@ None. The owner's answers of 2026-12-18 close them:
 
 | Date | Change | By |
 | --- | --- | --- |
+| 2026-12-18 | Status returned to Implementing after pull request 234 merged without the NFR-001 Axe and keyboard proof and the AC-004.1 body tap. | Grok Build for Eduardo Almeida |
 | 2026-12-18 | FR-023 keeps 007/AC-010.5: the catalog check runs on the seed's programs before publishing, not on operator imports. | Eduardo Almeida |
 | 2026-12-18 | FR-020 to FR-026 and their criteria after the owner's review of the first build: plans with history and statistics, a real week, complete team programs, honest records, navigable widgets, and every control working in Treinos and Agenda. | Eduardo Almeida |
 | 2026-12-18 | FR-004 and FR-013 drop the typed search, per the owner's no-typed-fields rule; AC-003.1 and AC-018.1 name the catalog's barbell bench press and the tap controls. | Eduardo Almeida |
