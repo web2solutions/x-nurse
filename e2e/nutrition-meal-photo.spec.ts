@@ -6,7 +6,7 @@ import {
   accountId, api, bearer, db, member, openLogger, openNutrition, readDay, resetAttempts, seedFoods,
   signInMemberUi,
 } from './nutrition-support';
-import { ports } from './origins';
+import { origins, ports } from './origins';
 
 // Spec 021, delivery 2. Real screens, real API, real Postgres. Only the outside reader is a stub,
 // on the port MEAL_READER_URL names, so no suite ever sends a photo to a model.
@@ -18,6 +18,8 @@ type Seen = { name: string; grams?: number; confidence?: boolean; calories?: num
 let seen: Seen[] = [];
 let received: { contentType: string; dataBase64: string }[] = [];
 let server: Server;
+/** Holds the answer of the reader, so a test can act while the photo is being read. */
+let hold: Promise<void> = Promise.resolve();
 
 test.beforeAll(async () => {
   server = createServer((request, response) => {
@@ -25,8 +27,10 @@ test.beforeAll(async () => {
     request.on('data', (chunk) => { body += chunk; });
     request.on('end', () => {
       received.push(JSON.parse(body));
-      response.writeHead(200, { 'content-type': 'application/json' });
-      response.end(JSON.stringify({ foods: seen }));
+      hold.then(() => {
+        response.writeHead(200, { 'content-type': 'application/json' });
+        response.end(JSON.stringify({ foods: seen }));
+      }).catch(() => undefined);
     });
   });
   await new Promise<void>((resolve) => { server.listen(ports.mealReaderStub, '127.0.0.1', resolve); });
@@ -146,6 +150,29 @@ test('AC-010.1, AC-011.1 to AC-011.4, AC-012.1 and AC-016.1 a photo becomes a re
   ]);
 });
 
+test('AC-011.1 a photo closed while it is read puts nothing in the meal', async ({ page, request }) => {
+  const name = `Batata foto ${Date.now()}`;
+  const [potato] = await seedFoods([{ namePt: name, nutrients: { calories: 100 } }]);
+  const a = await member(request, 'photo-closed');
+  await accept(request, a.token);
+  seen = [{ name, grams: 90, confidence: true }];
+  let release = () => undefined as void;
+  hold = new Promise((resolve) => { release = resolve; });
+  await signInMemberUi(page, a.email);
+  await openPhoto(page);
+  const answered = page.waitForResponse((answer) => answer.url().endsWith('/meal-photo/proposals'));
+  await sendPhoto(page);
+  await expect.poll(() => received.length).toBe(1);
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('nutrition-food-search')).toBeVisible();
+  release();
+  await (await answered).finished();
+  await page.getByTestId('nutrition-food-search').fill(name);
+  await expect(page.getByText(name).first()).toBeVisible();
+  await expect(page.getByTestId(`nutrition-item-${potato}`)).toHaveCount(0);
+  await expect(page.getByTestId('photo-review')).toHaveCount(0);
+});
+
 test('AC-013.1 and AC-014.1 the photo goes alone, and only while the notice is accepted', async ({ page, request }) => {
   test.setTimeout(120_000);
   seen = [];
@@ -186,7 +213,7 @@ test('AC-013.1 and AC-014.1 the photo goes alone, and only while the notice is a
   }
 });
 
-test('AC-015.1 and AC-015.2 the limit and a reader that is down offer the search, on a phone', async ({ page, request }) => {
+test('AC-015.1 the limit and a reader that is down offer the search, on a phone', async ({ page, request }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 375, height: 812 });
   const a = await member(request, 'photo-limit');
@@ -223,4 +250,32 @@ test('AC-015.1 and AC-015.2 the limit and a reader that is down offer the search
   await openLogger(page, 'lunch');
   await page.getByTestId('photo-open').click();
   await expect(page.getByTestId('photo-unavailable')).toContainText('10 fotos de hoje');
+});
+
+test('AC-015.2 with no configured reader the screen says so and shows no food', async ({ page, request }) => {
+  const a = await member(request, 'photo-no-reader');
+  await accept(request, a.token);
+  await signInMemberUi(page, a.email);
+  // The photo calls of the screen go to the API that has no reader; everything else is the same.
+  await page.route('**/v1/app/nutrition/meal-photo**', async (route) => {
+    const { pathname } = new URL(route.request().url());
+    await route.fulfill({
+      response: await route.fetch({ url: `${origins.apiWithoutMealReader}${pathname}` }),
+    });
+  });
+  await openPhoto(page);
+  await expect(page.getByTestId('photo-unavailable')).toContainText('indisponível agora');
+  await expect(page.getByTestId('photo-file')).toHaveCount(0);
+  await page.getByTestId('photo-search').click();
+  await expect(page.getByTestId('nutrition-food-search')).toBeVisible();
+  await expect(page.getByTestId('photo-review')).toHaveCount(0);
+  await expect(page.locator('[data-testid^="nutrition-item-"]')).toHaveCount(0);
+
+  const answer = await request.post(
+    `${origins.apiWithoutMealReader}/v1/app/nutrition/meal-photo/proposals`,
+    { headers: bearer(a.token), data: { dataBase64: (await photo(page)).toString('base64') } },
+  );
+  expect(answer.status()).toBe(503);
+  expect(await answer.json()).not.toHaveProperty('foods');
+  expect(received).toHaveLength(0);
 });

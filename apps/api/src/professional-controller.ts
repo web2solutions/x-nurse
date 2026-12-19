@@ -236,8 +236,9 @@ export default class ProfessionalController {
       return ProfessionalController.#answer(await this.#deps.accounts.decide(
         operator,
         id,
-        data.status,
-        data.status === 'approved' ? null : data.reason,
+        data.status === 'approved'
+          ? { status: data.status, reason: null, checked: data.checked }
+          : { status: data.status, reason: data.reason, checked: null },
       ));
     });
   }

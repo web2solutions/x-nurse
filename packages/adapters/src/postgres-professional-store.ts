@@ -135,7 +135,10 @@ export default class PostgresProfessionalStore implements OperatorStore, Profess
   async register(input: ProfessionalRegistration & {
     id: string; email: string; linkHash: string; linkExpiresAt: Date; now: Date;
   }): Promise<'registered' | 'taken' | 'customer_email'> {
-    const customers = await this.#run('SELECT 1 FROM accounts WHERE email = :email', input);
+    const customers = await this.#run(
+      'SELECT 1 FROM accounts WHERE email = :email AND email_confirmed_at IS NOT NULL',
+      input,
+    );
     if (customers.length > 0) {
       return 'customer_email';
     }
@@ -143,7 +146,12 @@ export default class PostgresProfessionalStore implements OperatorStore, Profess
       `INSERT INTO professional_accounts
          (id, email, name, council, region, registration, link_hash, link_expires_at, created_at)
        VALUES (:id, :email, :name, :council, :region, :registration, :linkHash, :linkExpiresAt, :now)
-       ON CONFLICT (email) DO NOTHING RETURNING id`,
+       ON CONFLICT (email) DO UPDATE
+          SET name = EXCLUDED.name, council = EXCLUDED.council, region = EXCLUDED.region,
+              registration = EXCLUDED.registration, link_hash = EXCLUDED.link_hash,
+              link_expires_at = EXCLUDED.link_expires_at
+        WHERE professional_accounts.password_hash IS NULL
+       RETURNING id`,
       input,
     );
     return created.length === 1 ? 'registered' : 'taken';
@@ -163,7 +171,12 @@ export default class PostgresProfessionalStore implements OperatorStore, Profess
          UPDATE professional_accounts
             SET password_hash = :passwordHash, link_hash = NULL, link_expires_at = NULL,
                 pending_secret_sealed = NULL, pending_ticket_hash = NULL, pending_expires_at = NULL
-          WHERE link_hash = :linkHash AND link_expires_at > :now RETURNING id
+          WHERE link_hash = :linkHash AND link_expires_at > :now
+            AND NOT EXISTS (
+              SELECT 1 FROM accounts a
+               WHERE a.email = professional_accounts.email AND a.email_confirmed_at IS NOT NULL
+            )
+          RETURNING id
        ), ended AS (
          UPDATE professional_sessions SET ended_at = COALESCE(ended_at, :now)
           WHERE professional_id IN (SELECT id FROM changed)
@@ -203,12 +216,13 @@ export default class PostgresProfessionalStore implements OperatorStore, Profess
     });
   }
 
-  /** Only accounts whose e-mail was proven by setting a password. */
+  /** Only accounts whose e-mail was proven by setting a password; the longest wait comes first. */
   async list(status: ProfessionalStatus | null): Promise<ProfessionalListing[]> {
     const rows = await this.#run<ProfileRow>(
       `${profileSelect}
         WHERE p.password_hash IS NOT NULL AND (:status::text IS NULL OR p.status = :status)
-        ORDER BY p.created_at DESC LIMIT 200`,
+        ORDER BY CASE WHEN p.status = 'pending' THEN p.created_at END, p.created_at DESC
+        LIMIT 200`,
       { status },
     );
     return rows.map(PostgresProfessionalStore.#listing);
@@ -225,12 +239,27 @@ export default class PostgresProfessionalStore implements OperatorStore, Profess
     reason: string | null;
     operatorId: string;
     now: Date;
+    checked: ProfessionalRegistration | null;
   }): Promise<boolean> {
     return (await this.#run(
       `UPDATE professional_accounts
           SET status = :status, status_reason = :reason, decided_by = :operatorId, decided_at = :now
-        WHERE id = :id AND password_hash IS NOT NULL AND status IN (:from) RETURNING id`,
-      { ...decision, id },
+        WHERE id = :id AND password_hash IS NOT NULL AND status IN (:from)
+          AND (:name::text IS NULL OR (name, council, region, registration)
+            = (:name, :council, :region, :registration))
+        RETURNING id`,
+      {
+        status: decision.status,
+        from: decision.from,
+        reason: decision.reason,
+        operatorId: decision.operatorId,
+        now: decision.now,
+        id,
+        name: decision.checked?.name ?? null,
+        council: decision.checked?.council ?? null,
+        region: decision.checked?.region ?? null,
+        registration: decision.checked?.registration ?? null,
+      },
     )).length === 1;
   }
 

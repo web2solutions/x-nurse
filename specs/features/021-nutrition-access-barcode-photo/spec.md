@@ -173,6 +173,9 @@ several foods takes one search for each food. The owner decided the three on 202
 - Two foods of the proposal that match the same catalog food become one line with the sum of their suggested grams.
 - Deleting an own food frees its code.
 - A person who is a customer and a professional has two accounts with two different e-mails.
+- Only an address proven through its mailed link blocks the other kind of account. A registration never proven is written over by the next one, so nobody can hold the address of another person.
+- An approval names the registration the operator checked. If the professional corrected it meanwhile, the approval is refused and the operator checks again.
+- A photo dialog closed before the answer arrives adds nothing to the meal.
 - A grant counts its period from the member's confirmation, in the member's time zone.
 - If the member removes the last section, the access ends.
 - A professional who lost the phone asks support, which clears the second factor with a reason. The next sign-in sets up a new one.
@@ -190,3 +193,4 @@ also suggests grams. 008/FR-018 and 014 §3 were amended in the same change.
 | 2026-12-19 | Created from the owner's three decisions on XNU-188 | Claude Code for Eduardo Almeida |
 | 2026-12-19 | Approved by the owner. The model also suggests grams, marked as an estimate (FR-011, FR-012, AC-011.4). | Claude Code for Eduardo Almeida |
 | 2026-12-19 | The three deliveries are implemented. Section 10 gained the lost phone and the correction of a refused registration. | Claude Code for Eduardo Almeida |
+| 2026-12-19 | Review of the pull request: section 10 gained the unproven address, the approval of what was checked, and the closed photo dialog. | Claude Code for Eduardo Almeida |

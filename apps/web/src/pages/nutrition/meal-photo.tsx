@@ -37,7 +37,6 @@ export function MealPhoto({ onProposal, onClose }: {
   });
   const read = useMutation({
     mutationFn: async (file: File) => api.proposeMeal(token, await redrawPhoto(file, photoSize)),
-    onSuccess: ({ foods }) => (foods.length === 0 ? setEmpty(true) : onProposal(foods)),
     onSettled: () => client.invalidateQueries({ queryKey }),
   });
   const { data } = access;
@@ -93,7 +92,12 @@ export function MealPhoto({ onProposal, onClose }: {
                 const file = event.target.files?.[0];
                 setEmpty(false);
                 if (file !== undefined) {
-                  read.mutate(file);
+                  // Passed here, not to the hook: a dialog closed meanwhile proposes nothing.
+                  read.mutate(file, {
+                    onSuccess: ({ foods }) => (
+                      foods.length === 0 ? setEmpty(true) : onProposal(foods)
+                    ),
+                  });
                 }
               }}
             />

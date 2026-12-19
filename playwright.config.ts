@@ -143,6 +143,18 @@ export default defineConfig({
       timeout: 60_000,
     },
     {
+      ...tooling.api({
+        ...env,
+        API_PORT: String(ports.apiWithoutMealReader),
+        API_ORIGIN: origins.apiWithoutMealReader,
+        MEAL_READER_URL: '',
+        MEAL_READER_KEY: '',
+      }),
+      url: `${origins.apiWithoutMealReader}/v1/health`,
+      reuseExistingServer: false,
+      timeout: 60_000,
+    },
+    {
       ...tooling.vite('web', env, ports.web),
       url: origins.web,
       reuseExistingServer: false,

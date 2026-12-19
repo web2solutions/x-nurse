@@ -30,7 +30,7 @@ function failureOf(failure: unknown, t: Translate): string {
   const messages: Record<string, string> = {
     role_denied: t('Seu papel não permite conferir profissionais.', 'Your role does not allow checking professionals.'),
     session_ended: t('Sua sessão terminou. Entre de novo.', 'Your session ended. Sign in again.'),
-    state_changed: t('A situação mudou. Atualize a lista.', 'The state changed. Refresh the list.'),
+    state_changed: t('O registro ou a situação mudou. Atualize a lista e confira de novo.', 'The registration or the state changed. Refresh the list and check again.'),
     not_found: t('Esta conta não existe mais.', 'This account no longer exists.'),
     validation_failed: t('Escreva um motivo de 10 a 500 caracteres.', 'Write a reason of 10 to 500 characters.'),
   };
@@ -140,7 +140,9 @@ export function ProfessionalsPage() {
   const reasonReady = reason.trim().length >= 10;
   const approve = {
     label: selected?.status === 'suspended' ? t('Reativar', 'Reinstate') : t('Aprovar', 'Approve'),
-    run: () => change((token, id) => api.adminDecideProfessional(token, id, { status: 'approved' }), t('Registro aprovado.', 'Registration approved.')),
+    run: (checked: ProfessionalListingView) => change((token, id) => (
+      api.adminDecideProfessional(token, id, { status: 'approved', checked })
+    ), t('Registro aprovado.', 'Registration approved.')),
   };
   const shown = rows === null
     ? t('Carregando…', 'Loading…')
@@ -202,7 +204,7 @@ export function ProfessionalsPage() {
             />
             <p className="text-sm text-muted">{t('Confira nome e número na consulta pública do conselho antes de aprovar.', 'Check the name and the number in the public search of the council before you approve.')}</p>
             {selected.status === 'approved' ? null : (
-              <Button size="sm" disabled={busy} onClick={() => { void approve.run(); }}>{approve.label}</Button>
+              <Button size="sm" disabled={busy} onClick={() => { void approve.run(selected); }}>{approve.label}</Button>
             )}
             <div className="space-y-2 border-t border-border pt-4">
               <label htmlFor="professional-reason" className="text-sm font-medium">{t('Motivo', 'Reason')}</label>

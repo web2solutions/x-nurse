@@ -32,8 +32,10 @@ export function ProfessionalPersonPage() {
     queryFn: () => api.grantedSection(token, id, section!, from),
     enabled: section !== undefined,
     retry: false,
-    // The week stays on the screen while the next one opens; another part never does.
-    placeholderData: (old) => (old?.content.section === section ? old : undefined),
+    // The week stays while the next one opens; another part or another person never does.
+    placeholderData: (old) => (
+      old?.person.id === id && old.content.section === section ? old : undefined
+    ),
     gcTime: 0,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,

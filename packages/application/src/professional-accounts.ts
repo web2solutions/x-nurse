@@ -35,7 +35,7 @@ export type ProfessionalListing = ProfessionalProfile & {
 export type ProfessionalDecision = 'approved' | 'refused' | 'suspended';
 
 export interface ProfessionalDirectory {
-  /** Creates the account; one that exists keeps its data. */
+  /** Creates the account, or writes over one whose address was never proven. */
   register(input: ProfessionalRegistration & {
     id: string; email: string; linkHash: string; linkExpiresAt: Date; now: Date;
   }): Promise<'registered' | 'taken' | 'customer_email'>;
@@ -57,6 +57,8 @@ export interface ProfessionalDirectory {
     reason: string | null;
     operatorId: string;
     now: Date;
+    /** What the operator checked; a registration that changed since is not decided. */
+    checked: ProfessionalRegistration | null;
   }): Promise<boolean>;
   /** Clears the second factor and ends every session, so the next sign-in sets up a new one. */
   resetSecondFactor(id: string, now: Date): Promise<boolean>;
@@ -186,9 +188,13 @@ export default class ProfessionalAccounts {
   async decide(
     operator: OperatorContext,
     id: string,
-    status: ProfessionalDecision,
-    reason: string | null,
+    decision: {
+      status: ProfessionalDecision;
+      reason: string | null;
+      checked: ProfessionalRegistration | null;
+    },
   ): Promise<ProfessionalResult> {
+    const { status, reason, checked } = decision;
     if (!await this.#allowed(operator, `professional:${id}:${status}`, reason)) {
       return { status: 'denied' };
     }
@@ -198,6 +204,7 @@ export default class ProfessionalAccounts {
       reason,
       operatorId: operator.operatorId,
       now: this.#ports.clock.now(),
+      checked,
     }));
   }
 

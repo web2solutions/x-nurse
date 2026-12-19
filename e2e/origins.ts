@@ -25,12 +25,15 @@ export const ports = {
   labelReaderStub: 3212 + offset,
   // The e2e meal-reader stub the meal-photo route reads (021/FR-010); never a real model.
   mealReaderStub: 3213 + offset,
+  // A second API over the same database, with no meal reader configured (021/AC-015.2).
+  apiWithoutMealReader: 3214 + offset,
 };
 
 const local = (port: number) => `http://127.0.0.1:${port}`;
 
 export const origins = {
   api: local(ports.api),
+  apiWithoutMealReader: local(ports.apiWithoutMealReader),
   web: local(ports.web),
   backoffice: local(ports.backoffice),
   site: local(ports.site),

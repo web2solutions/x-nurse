@@ -106,11 +106,13 @@ describe('professional account and access (021/FR-020 to FR-028)', () => {
     })).json(),
   );
 
-  const decide = (status: string, reason?: string) => call(
+  const corrected = { ...registration, registration: '54321' };
+
+  const decide = (status: string, reason?: string, checked: object = corrected) => call(
     'PUT',
     `/v1/admin/professionals/${professionalId}/decision`,
     support,
-    { status, ...(reason ? { reason } : {}) },
+    { status, ...(status === 'approved' ? { checked } : { reason }) },
   );
 
   beforeAll(async () => {
@@ -224,12 +226,12 @@ describe('professional account and access (021/FR-020 to FR-028)', () => {
     expect((await decide('refused')).status).toBe(400);
     expect((await decide('refused', 'Registro não encontrado no conselho.')).status).toBe(200);
     expect((await accept(token)).status).toBe(403);
-    const corrected = await call('PUT', '/v1/professional/registration', token, {
-      ...registration, registration: '54321',
-    });
-    expect(professionalMeSchema.parse(await corrected.json()))
+    const answer = await call('PUT', '/v1/professional/registration', token, corrected);
+    expect(professionalMeSchema.parse(await answer.json()))
       .toMatchObject({ status: 'pending', registration: '54321', reason: null });
     expect((await decide('suspended', 'Ainda não foi aprovado.')).status).toBe(409);
+    // The desk still has the old number on the screen: what it did not see is not approved.
+    expect((await decide('approved', undefined, registration)).status).toBe(409);
     expect((await decide('approved')).status).toBe(200);
     expect((await call('PUT', '/v1/professional/registration', token, registration)).status).toBe(409);
     expect((await accept(token)).status).toBe(204);
@@ -363,11 +365,49 @@ describe('professional account and access (021/FR-020 to FR-028)', () => {
     });
     expect(wrongCode.status).toBe(401);
     expect((await call('PUT', '/v1/admin/professionals/not-an-id/decision', support, {
-      status: 'approved',
+      status: 'approved', checked: registration,
     })).status).toBe(404);
     expect((await call('PUT', `/v1/admin/professionals/${professionalId}/decision`, finance, {
-      status: 'approved',
+      status: 'approved', checked: registration,
     })).status).toBe(403);
+  });
+
+  it('lets only a proven address block the other kind of account', async () => {
+    const address = 'elisa@example.com';
+    const signUp = (name: string) => call('POST', '/v1/professional/sign-up', undefined, {
+      ...registration, name, email: address,
+    });
+    const save = (link: string) => call('POST', '/v1/professional/password', undefined, {
+      token: link, password,
+    });
+    // Somebody else typed the address: a later sign-up writes over that data.
+    await signUp('Outra Pessoa');
+    const first = linkToken('senha');
+    await signUp('Elisa Reis');
+    const second = linkToken('senha');
+    expect((await save(first)).status).toBe(400);
+    const [rows] = await database.query(
+      'SELECT name FROM professional_accounts WHERE email = :address',
+      { replacements: { address } },
+    );
+    expect(rows).toEqual([{ name: 'Elisa Reis' }]);
+
+    // Nobody proved it yet, so a customer still signs up, and then the old link is refused.
+    expect(await customer(address)).toBeString();
+    expect((await save(second)).status).toBe(400);
+
+    // The other way around: the professional proves the address before the customer does.
+    const other = 'dora@example.com';
+    await call('POST', '/v1/app/auth/sign-up', undefined, {
+      email: other, password, timeZone: 'UTC',
+    });
+    const confirmation = linkToken('confirmar');
+    await call('POST', '/v1/professional/sign-up', undefined, { ...registration, email: other });
+    expect((await save(linkToken('senha'))).status).toBe(204);
+    const confirmed = await call('POST', '/v1/app/auth/confirm', undefined, {
+      token: confirmation,
+    });
+    expect(confirmed.status).toBeGreaterThanOrEqual(400);
   });
 
   it('refuses a common password and hides a mail outage', async () => {

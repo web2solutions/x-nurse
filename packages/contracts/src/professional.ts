@@ -144,9 +144,12 @@ export const professionalListSchema = z.object({
 
 const reason = trimmed(10, 500);
 
-/** An approval needs no reason; a refusal and a suspension do (021/FR-021). */
+/**
+ * An approval names the registration the operator checked, so one corrected meanwhile is not
+ * approved unseen. A refusal and a suspension need a reason (021/FR-021).
+ */
 export const professionalDecisionSchema = z.discriminatedUnion('status', [
-  z.object({ status: z.literal('approved') }),
+  z.object({ status: z.literal('approved'), checked: professionalRegistrationSchema }),
   z.object({ status: z.literal('refused'), reason }),
   z.object({ status: z.literal('suspended'), reason }),
 ]);

@@ -47,10 +47,11 @@ export default class PostgresAuthStore implements AuthStore {
   }
 
   async createAccount(account: NewAccount, token: EmailToken): Promise<'created' | 'taken'> {
-    // A professional account has an e-mail of its own (021, section 10).
+    // A professional account has an e-mail of its own (021, section 10). One whose address was
+    // never proven blocks nobody, or anyone could stop the sign-up of another person.
     const professionals = await this.#asAuth((transaction) => this.#run(
       transaction,
-      'SELECT 1 FROM professional_accounts WHERE email = :email',
+      'SELECT 1 FROM professional_accounts WHERE email = :email AND password_hash IS NOT NULL',
       { email: account.email },
     ));
     if (professionals.length > 0) {
@@ -151,6 +152,10 @@ export default class PostgresAuthStore implements AuthStore {
         transaction,
         `DELETE FROM account_tokens
          WHERE hash = :tokenHash AND kind = 'confirmation' AND expires_at > :now
+           AND NOT EXISTS (
+             SELECT 1 FROM accounts a JOIN professional_accounts p ON p.email = a.email
+              WHERE a.id = account_tokens.account_id AND p.password_hash IS NOT NULL
+           )
          RETURNING account_id`,
         { tokenHash, now },
       ) as { account_id: string }[];
