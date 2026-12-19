@@ -1,7 +1,16 @@
 {
-  "installCommand": "bun install --cwd ../..",
-  "buildCommand": "bun run build && rm \"api/[...path].ts\"",
+  "installCommand": "unset NODE_EXTRA_CA_CERTS && curl -fsSL https://bun.sh/install | bash -s \"bun-v1.4.5\" && cp \"$HOME/.bun/bin/bun\" \"$(command -v bun)\" && bun install --cwd ../..",
+  "buildCommand": "test -f \"api/[...path].js\"",
+  "outputDirectory": "public",
   "rewrites": [
-    { "source": "/(.*)", "destination": "/api/$1" }
-  ]
+    { "source": "/:path*", "destination": "/api?x_path=:path*" }
+  ],
+  "functions": {
+    "api/[...path].js": {
+      "includeFiles": "{supabase-ca.crt,data/**}"
+    },
+    "api/index.js": {
+      "includeFiles": "{supabase-ca.crt,api/supabase-ca.crt}"
+    }
+  }
 }

@@ -89,7 +89,7 @@ export function MembersPage() {
     setError(null);
     setNotice(null);
     api.inviteMember(token, member.id).then((invitation) => {
-      setLink({ member: member.name, url: `${window.location.origin}/convite/${invitation.token}` });
+      setLink({ member: member.name, url: `${window.location.origin}${import.meta.env.BASE_URL}convite/${invitation.token}` });
     }, (problem: unknown) => setError(failure(problem)));
   };
 

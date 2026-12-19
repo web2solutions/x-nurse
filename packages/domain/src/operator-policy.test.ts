@@ -15,6 +15,7 @@ describe('operator policy (003/FR-002)', () => {
     expect(policy.requiresSecondFactor(['super admin'])).toBe(true);
     expect(policy.requiresSecondFactor(['catalog editor', 'support'])).toBe(true);
     expect(policy.requiresSecondFactor(['catalog editor', 'affiliate finance'])).toBe(false);
+    expect(new OperatorPolicy(false).requiresSecondFactor(['super admin', 'support'])).toBe(false);
   });
 
   it('ends a session after 30 minutes without action', () => {

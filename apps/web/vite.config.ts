@@ -6,6 +6,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '../..', '');
   const api = process.env.API_ORIGIN || env.API_ORIGIN || 'http://127.0.0.1:8788';
   return {
+    base: process.env.VITE_BASE || '/',
     plugins: [react(), tailwindcss()],
     server: {
       // Native filesystem events can stall in macOS worktrees under Bun.

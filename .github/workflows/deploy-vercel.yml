@@ -1,0 +1,100 @@
+name: Deploy Vercel
+
+# Publishes the hosted preview after CircleCI is green on main. The GitHub
+# Actions CI workflow is disabled, so this waits for the three required
+# CircleCI statuses. Vercel Git stays disconnected: this workflow is the only
+# deployer. The file that runs is the copy on the default branch.
+
+on:
+  status:
+
+permissions:
+  contents: read
+  statuses: read
+
+concurrency:
+  group: deploy-vercel
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      ${{
+        github.event.state == 'success' &&
+        (
+          github.event.context == 'ci/circleci: checks' ||
+          github.event.context == 'ci/circleci: e2e' ||
+          github.event.context == 'ci/circleci: zap-baseline'
+        )
+      }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Deploy only the green tip of main
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.sha }}
+        run: |
+          set -euo pipefail
+          main_sha="$(gh api "repos/${GITHUB_REPOSITORY}/commits/main" --jq .sha)"
+          if [ "$main_sha" != "$SHA" ]; then
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            echo "This status is not the tip of main."
+            exit 0
+          fi
+          ready="$(gh api "repos/${GITHUB_REPOSITORY}/commits/${SHA}/status" --jq '
+            [.statuses[]
+              | select(.context == "ci/circleci: checks"
+                or .context == "ci/circleci: e2e"
+                or .context == "ci/circleci: zap-baseline")
+              | .state]
+            | if length == 3 and all(. == "success") then "true" else "false" end
+          ')"
+          echo "deploy=${ready}" >> "$GITHUB_OUTPUT"
+          if [ "$ready" != "true" ]; then
+            echo "CircleCI has not finished green on main."
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.gate.outputs.deploy == 'true'
+        with:
+          ref: ${{ github.event.sha }}
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        if: steps.gate.outputs.deploy == 'true'
+        with:
+          bun-version-file: .bun-version
+
+      - name: Install
+        if: steps.gate.outputs.deploy == 'true'
+        run: |
+          . ./tools/toolchain/environment.sh
+          bun run install:frozen
+
+      - name: Prepare the API function
+        if: steps.gate.outputs.deploy == 'true'
+        run: |
+          curl -fsSL https://supabase-downloads.s3.amazonaws.com/prod/ssl/prod-ca-2021.crt -o apps/api/supabase-ca.crt
+          cp apps/api/supabase-ca.crt apps/api/api/supabase-ca.crt
+          mkdir -p apps/api/data
+          cp packages/adapters/data/breached-passwords.sha1.txt apps/api/data/breached-passwords.sha1.txt
+          bun run --cwd apps/api build
+          rm -f 'apps/api/api/[...path].ts'
+          # The bundle stays gitignored. The upload otherwise skips it, and the
+          # function pattern is checked before the remote build.
+          printf '\n!apps/api/api/*.js\n' >> .gitignore
+
+      - name: Publish the three hosts
+        if: steps.gate.outputs.deploy == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "VERCEL_TOKEN is not set. Add it at the repository secrets."
+            exit 1
+          fi
+          for project in x-coach-api x-coach-app x-coach-backoffice; do
+            bunx vercel link --project "$project" --scope web2solutions-projects --yes --token "$VERCEL_TOKEN"
+            bunx vercel deploy --prod --yes --scope web2solutions-projects --token "$VERCEL_TOKEN"
+          done

@@ -29,7 +29,7 @@ const failure = (error: unknown) => (
 const siteOrigin = (import.meta.env.VITE_SITE_URL as string | undefined) ?? window.location.origin;
 const protocolUrl = (token: string) => `${siteOrigin}/p/protocolo/${token}`;
 
-const calendarUrl = (token: string) => `${window.location.origin}/p/agenda/${token}`;
+const calendarUrl = (token: string) => `${window.location.origin}${import.meta.env.BASE_URL}p/agenda/${token}`;
 
 /** Group share and the follow code (011). The colleague feed stays on Treinos › Social. */
 function TrainingShare() {

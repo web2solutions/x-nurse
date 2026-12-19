@@ -150,6 +150,7 @@ export default class Container {
       hasher: ports.hasher,
       tokens: ports.tokens,
       hmacSha1: nodeHmacSha1,
+      secondFactor: config.mail.mode !== 'preview',
     });
     const admin = new AdminAuthController(operators, limits);
     const auditStore = new PostgresAuditStore(this.sequelize);
