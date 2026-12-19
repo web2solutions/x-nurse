@@ -10,9 +10,10 @@ import { api } from '../../api';
 import { formatNumber } from '../../format';
 import {
   amountOf, dayText, finePointer, gramsOf, macros, measuresOf, newItem, nutrientIn, refOf,
-  type BasketItem,
+  withMeasures, type BasketItem,
 } from './amounts';
 import { BasketRow } from './basket';
+import { CodeReader } from './code-reader';
 import { macroNames, mealNames } from './copy';
 import { OwnFoodForm } from './own-food-form';
 import { Picker } from './picker';
@@ -61,10 +62,12 @@ export function Logger({
   const body = useRef<HTMLDivElement>(null);
   const [slot, setSlot] = useState(initialSlot);
   const [eatenAt, setEatenAt] = useState(time);
-  const [items, setItems] = useState<readonly BasketItem[]>([]);
+  const [chosen, setItems] = useState<readonly BasketItem[]>([]);
+  const items = withMeasures(shelf.data, chosen);
   const [reviewing, setReviewing] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-  const [ownFood, setOwnFood] = useState<{ food: ShelfFood | null } | null>(null);
+  const [ownFood, setOwnFood] = useState<{ food: ShelfFood | null; code?: string } | null>(null);
+  const [scanning, setScanning] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [added, setAdded] = useState<string | null>(null);
 
@@ -130,6 +133,7 @@ export function Logger({
       >
         <OwnFoodForm
           food={ownFood.food}
+          code={ownFood.code}
           run={run}
           busy={busy}
           onDone={(saved) => {
@@ -140,6 +144,21 @@ export function Logger({
           }}
         />
       </Dialog>
+    );
+  }
+  if (scanning) {
+    const goOn = (next: () => void) => {
+      setScanning(false);
+      next();
+    };
+    return (
+      <CodeReader
+        action="Pôr na refeição"
+        onFood={(food) => goOn(() => add([{ food }]))}
+        onEdit={(food) => goOn(() => setOwnFood({ food }))}
+        onNew={(code) => goOn(() => setOwnFood({ food: null, code }))}
+        onClose={() => setScanning(false)}
+      />
     );
   }
   return (
@@ -205,6 +224,7 @@ export function Logger({
               shelf={shelf.data}
               onAdd={add}
               onOwnFood={(food) => setOwnFood({ food })}
+              onScan={() => setScanning(true)}
               run={run}
               onFailure={setFailure}
             />

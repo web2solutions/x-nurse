@@ -4,7 +4,8 @@ import {
 } from '@x-nurse/contracts';
 import {
   amountOf, dayReference, dayWithout, failureText, gramsOf, measuresOf, newItem, nutrientIn,
-  pickOf, plateShares, portionOf, shiftDay, slotNow, sourcesOf, unitsOf, type BasketItem,
+  pickOf, plateShares, portionOf, shiftDay, slotNow, sourcesOf, unitsOf, withMeasures,
+  type BasketItem,
 } from './amounts';
 import { noFood } from './copy';
 
@@ -18,6 +19,7 @@ const food: ShelfFood = {
   category: 'Suplementos',
   serving: { unit: 'scoop', grams: 30 },
   per100: { calories: 400, protein: 80, fiber: null },
+  label: null,
 };
 
 const item = (change: Partial<BasketItem>): BasketItem => ({
@@ -201,5 +203,19 @@ describe('a search or a group without food', () => {
     expect(noFood('', 'Suplementos')).toBe('O catálogo ainda não tem alimentos em Suplementos. Cadastre o seu pelo rótulo.');
     expect(noFood('xyz', 'Frutas')).toBe('Nenhum alimento encontrado para “xyz” em Frutas. Cadastre o seu pelo rótulo.');
     expect(noFood('xyz', null)).toBe('Nenhum alimento encontrado para “xyz”. Cadastre o seu pelo rótulo.');
+  });
+});
+
+describe('withMeasures (014/FR-047)', () => {
+  test('gives a food chosen before the shelf arrived its household measures', () => {
+    const measure = {
+      id: null, foodId: 'f1', ownFoodId: null, label: 'colher de sopa', grams: 25, source: null,
+    };
+    const shelf = {
+      recent: [], favorites: [], avoided: [], savedMeals: [], ownFoods: [], measures: [measure],
+    };
+    const early = [item({})];
+    expect(withMeasures(undefined, early)).toBe(early);
+    expect(withMeasures(shelf, early)[0]!.measures).toEqual([measure]);
   });
 });

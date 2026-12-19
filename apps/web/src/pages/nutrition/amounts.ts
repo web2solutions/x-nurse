@@ -68,6 +68,7 @@ export function pickOf(food: FoodView): ShelfFood {
     category: food.category,
     serving: measured && grams !== null ? { unit, grams } : null,
     per100: food.working,
+    label: null,
   };
 }
 
@@ -77,6 +78,13 @@ export function measuresOf(shelf: FoodShelfView | undefined, food: ShelfFood): F
     measure.foodId === food.foodId && measure.ownFoodId === food.ownFoodId
   ));
 }
+
+/** The items with the measures of the shelf as it is now, for foods chosen before it arrived. */
+export const withMeasures = (
+  shelf: FoodShelfView | undefined,
+  items: readonly BasketItem[],
+): readonly BasketItem[] => (shelf === undefined
+  ? items : items.map((item) => ({ ...item, measures: measuresOf(shelf, item.food) })));
 
 /** Everything a food can be counted in: its portion, household measures, and mass. */
 export function unitsOf(food: ShelfFood, measures: readonly FoodMeasure[]): FoodUnit[] {

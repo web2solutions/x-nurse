@@ -1,6 +1,6 @@
 # Spec 021: Professional access, barcode, and meal photo
 
-- **Status:** Draft
+- **Status:** Implementing
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-19
 - **Last updated:** 2026-12-19
@@ -23,7 +23,7 @@ several foods takes one search for each food. The owner decided the three on 202
 - A professional who writes in the member's diary, plan, target, or assessment.
 - Access to doses, protocols, inventory, training, lab results, or photos.
 - An outside product database, or a shared base of barcodes.
-- A model that fills or estimates a nutrient, or that gives advice.
+- A model that fills or estimates a nutrient, or that gives advice. A suggested amount in grams is not a nutrient.
 - Payment between the member and the professional.
 
 ## 4. Users and roles
@@ -51,7 +51,7 @@ several foods takes one search for each food. The owner decided the three on 202
 ### Scenario 3: A plate of lunch
 
 1. The member photographs the plate and receives a list of possible foods.
-2. They remove one, replace another, type the grams, and save the meal.
+2. They remove one, replace another, correct the suggested grams, and save the meal.
 
 ## 6. Functional requirements
 
@@ -68,12 +68,12 @@ several foods takes one search for each food. The owner decided the three on 202
 
 | ID | Requirement | Priority |
 | --- | --- | --- |
-| FR-010 | The member sends a photo of a meal and receives a proposal of up to [PROPOSAL: 10] foods. Each one is a food of the catalog or an own food of the member, marked when the confidence is low. A name with no match is shown as a search to finish. | Must |
-| FR-011 | The proposal is a draft. The member reviews each food, replaces or removes it, adds others, and types the grams. [PROPOSAL: the model does not propose grams.] The meal is saved only after the member confirms, by the rule of 014/FR-002. | Must |
-| FR-012 | A model only names foods. Every nutrient comes from the catalog or from the member's own food. | Must |
+| FR-010 | The member sends a photo of a meal and receives a proposal of up to 10 foods. Each one is a food of the catalog or an own food of the member, marked when the confidence is low. A name with no match is shown as a search to finish. | Must |
+| FR-011 | The proposal is a draft. The model may suggest the grams of each food. A suggested amount is marked as an estimate until the member changes it, and it stays empty when the model gives none or gives one outside 1 to 2,000 g. The member reviews each food and its grams, replaces or removes it, and adds others. The meal is saved only after the member confirms, by the rule of 014/FR-002. | Must |
+| FR-012 | A model only names foods and suggests grams. Every nutrient comes from the catalog or from the member's own food. | Must |
 | FR-013 | The feature is off until the member accepts a notice that says the photo goes to an outside reader, what is sent, and that it is not stored. The member can withdraw it at any time. | Must |
 | FR-014 | Location and other metadata are removed before the photo leaves the product. The photo goes alone, with no name, account, or health data. Neither the photo nor the proposal is stored or written to a log. | Must |
-| FR-015 | An account sends at most [PROPOSAL: 10] photos per day. Above the limit, or when the reader is unavailable, the screen says so and offers the usual search. A proposal is never invented. | Must |
+| FR-015 | An account sends at most 10 photos per day. Above the limit, or when the reader is unavailable, the screen says so and offers the usual search. A proposal is never invented. | Must |
 | FR-016 | The proposal screen says that a photo does not show every ingredient and is not a check for allergens. A proposed food the member marked to avoid (014/FR-046) is flagged. | Must |
 
 ### Delivery 3, professional account
@@ -82,7 +82,7 @@ several foods takes one search for each food. The owner decided the three on 202
 | --- | --- | --- |
 | FR-020 | A person creates a professional account with name, professional council, region, and registration number. It is separate from a customer account and holds no diary of its own. A second factor is required. | Must |
 | FR-021 | A support operator checks the registration and approves or refuses it with a reason. Until it is approved, the account cannot accept an invitation. The operator can suspend it, which stops every access at once. Each step is audited. | Must |
-| FR-022 | The member creates a single-use invitation that expires after 7 days, chooses the sections, and chooses a period of 30, 90, or 180 days, [PROPOSAL: 90 by default]. The sections are diary and target, weight and measurements, plan, record of the day, and assessment. [PROPOSAL: only diary and target starts selected.] | Must |
+| FR-022 | The member creates a single-use invitation that expires after 7 days, chooses the sections, and chooses a period of 30, 90, or 180 days, 90 by default. The sections are diary and target, weight and measurements, plan, record of the day, and assessment. Only diary and target starts selected. | Must |
 | FR-023 | After the professional accepts, the member sees their name, council, and registration, and confirms. No data is readable before that confirmation. | Must |
 | FR-024 | The professional only reads, and only the granted sections. Any other section, or a member who granted nothing, answers as not found. | Must |
 | FR-025 | The member sees each access in force, changes its sections, and ends it. Ending it, or reaching the end of the period, stops the next read. Renewing needs a new confirmation by the member. | Must |
@@ -102,8 +102,9 @@ several foods takes one search for each food. The owner decided the three on 202
 - **AC-004.1** — Given a code being read, when the network is inspected, then no image leaves the device and no outside address is called.
 - **AC-010.1** — Given a photo whose reading names two catalog foods and one unknown name, when the proposal opens, then the two are listed and the third is a search to finish.
 - **AC-011.1** — Given an open proposal, when the member leaves without confirming, then the diary has no new entry.
-- **AC-011.2** — Given a proposal of three foods, when the member removes one, types the grams of the others, and confirms, then exactly two entries exist.
-- **AC-011.3** — Given a food without grams, when the member confirms, then the meal is not saved and the missing field is named.
+- **AC-011.2** — Given a proposal of three foods, when the member removes one, corrects the grams of another, and confirms, then exactly two entries exist, one with the corrected grams and one with the suggested grams.
+- **AC-011.3** — Given a food for which the model gave no usable amount, when the member confirms, then the meal is not saved and the missing field is named.
+- **AC-011.4** — Given a suggested amount, when the proposal opens, then it is marked as an estimate; when the member changes it, then the mark is gone.
 - **AC-012.1** — Given a reading that includes calories, when the proposal is confirmed, then the saved nutrients are those of the catalog.
 - **AC-013.1** — Given a member who did not accept the notice, when a photo is sent, then it is refused and the reader is not called; after accepting and withdrawing, it is refused again.
 - **AC-014.1** — Given a photo with location, when it reaches the reader, then it has no metadata and no data about the member, and no row or log holds the photo.
@@ -159,8 +160,9 @@ several foods takes one search for each food. The owner decided the three on 202
 | The professional sees too much | Sections chosen by the member and enforced in the database (FR-024, NFR-001) |
 | A read screen is copied | It cannot be prevented. The confidentiality notice, the history, and the absence of export reduce it (FR-028) |
 | The product changed the label of a food | The day of the label is shown, and the member edits it (FR-002) |
-| A model names the wrong food | Review before saving, a low-confidence mark, and no grams filled in (FR-010, FR-011) |
-| A model invents a nutrient | It only names foods (FR-012) |
+| A model names the wrong food | Review before saving and a low-confidence mark (FR-010, FR-011) |
+| A model suggests the wrong amount | Marked as an estimate, empty when there is none or it is not plausible, and reviewed before saving (FR-011) |
+| A model invents a nutrient | It only names foods and suggests grams (FR-012) |
 | The photo exposes the person or the place | Consent, no metadata, nothing stored, and a notice to frame only the plate (FR-013, FR-014) |
 | The outside reader is down or costly | Daily limit and the usual search (FR-015) |
 | The member trusts the photo for an allergy | Notice and flag of the foods to avoid (FR-016) |
@@ -168,7 +170,7 @@ several foods takes one search for each food. The owner decided the three on 202
 ## 10. Edge cases and errors
 
 - A photo with no food returns an empty proposal and the usual search.
-- Two foods of the proposal that match the same catalog food become one line.
+- Two foods of the proposal that match the same catalog food become one line with the sum of their suggested grams.
 - Deleting an own food frees its code.
 - A person who is a customer and a professional has two accounts with two different e-mails.
 - A grant counts its period from the member's confirmation, in the member's time zone.
@@ -176,17 +178,12 @@ several foods takes one search for each food. The owner decided the three on 202
 
 ## 11. Open questions
 
-None blocks the review. Each `[PROPOSAL]` above is a default the owner confirms or changes
-on approval: 10 foods per proposal, no grams from the model, 10 photos per day, a period of
-90 days, and only diary and target selected at first.
-
-Applied on approval, in the same change:
-
-- 008/FR-018 keeps "never calls a model to fill a food" and gains: a model may name the foods of a photo the member sent, and the member confirms each one.
-- 014 §3 no longer lists the professional account, the barcode, and the photo as out of scope, and points here.
+None. The owner approved the proposed defaults on 2026-12-19, with one change: the model
+also suggests grams. 008/FR-018 and 014 §3 were amended in the same change.
 
 ## 12. Changelog
 
 | Date | Change | Author |
 | --- | --- | --- |
 | 2026-12-19 | Created from the owner's three decisions on XNU-188 | Claude Code for Eduardo Almeida |
+| 2026-12-19 | Approved by the owner. The model also suggests grams, marked as an estimate (FR-011, FR-012, AC-011.4). | Claude Code for Eduardo Almeida |

@@ -1,6 +1,6 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 import {
-  ChevronLeft, ChevronRight, Plus, Scale, Search,
+  ChevronLeft, ChevronRight, Plus, ScanBarcode, Scale, Search,
 } from 'lucide-react';
 import type { ShelfFood } from '@x-nurse/contracts';
 import {
@@ -9,6 +9,7 @@ import {
 import { api } from '../../api';
 import { NutritionNav } from '../nutrition-hooks';
 import { keyOf, measuresOf, refOf } from './amounts';
+import { CodeReader } from './code-reader';
 import { foodsCopy, noFood } from './copy';
 import { FoodCompare } from './food-compare';
 import { FoodSheet } from './food-sheet';
@@ -33,7 +34,8 @@ const maximumCompared = 4;
 
 type Open =
   | { view: 'sheet'; food: ShelfFood }
-  | { view: 'own'; food: ShelfFood | null }
+  | { view: 'own'; food: ShelfFood | null; code?: string }
+  | { view: 'scan' }
   | { view: 'recipe'; meal: SavedMeal | null }
   | { view: 'compare' };
 
@@ -150,8 +152,18 @@ export function NutritionFoodsPage() {
       case 'own':
         return (
           <Dialog key="own" side open onClose={close} title={open.food === null ? 'Criar meu alimento' : 'Editar meu alimento'} description="Copie os valores do rótulo. Só você vê este alimento.">
-            <OwnFoodForm food={open.food} run={run} busy={busy} onDone={close} />
+            <OwnFoodForm food={open.food} code={open.code} run={run} busy={busy} onDone={close} />
           </Dialog>
+        );
+      case 'scan':
+        return (
+          <CodeReader
+            action="Ver alimento"
+            onFood={(food) => setOpen({ view: 'sheet', food })}
+            onEdit={(food) => setOpen({ view: 'own', food })}
+            onNew={(code) => setOpen({ view: 'own', food: null, code })}
+            onClose={close}
+          />
         );
       case 'recipe':
         return (
@@ -188,6 +200,10 @@ export function NutritionFoodsPage() {
       <NutritionNav />
       <header className="flex flex-wrap items-center gap-3">
         <h1 className="w-full text-2xl sm:w-auto sm:flex-1 font-semibold tracking-tight">Alimentos</h1>
+        <Button variant="outline" data-testid="barcode-open" onClick={() => setOpen({ view: 'scan' })}>
+          <ScanBarcode />
+          Ler código
+        </Button>
         <Button variant="outline" data-testid="own-food-new" onClick={() => setOpen({ view: 'own', food: null })}>
           <Plus />
           Meu alimento

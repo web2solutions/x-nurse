@@ -227,6 +227,9 @@ export default class NutritionDayController {
       if (result.status === 'ok') {
         return ok(result.food, id === null ? 201 : 200);
       }
+      if (result.status === 'barcode_taken') {
+        return fail(409, 'barcode_taken', ['barcode-taken']);
+      }
       return result.status === 'not_found'
         ? fail(404, 'not_found')
         : fail(400, 'refused', [result.reason]);

@@ -7,6 +7,7 @@ import {
   Food,
   FoodImporter,
   type MealSlot,
+  Barcode,
   OwnFood,
   type SnapshotFoodRow,
 } from '@x-nurse/domain';
@@ -571,16 +572,46 @@ describe('nutrition stores on Postgres (008/T-102, FR-001..FR-016)', () => {
     const shelf = new PostgresFoodShelfStore(database);
     const diary = new PostgresDiaryStore(database);
     const own = new OwnFood({
-      id: id('70'), name: 'Barra', brand: null, portionGrams: 40, per100: { calories: 400, fiber: 10 },
+      id: id('70'),
+      name: 'Barra',
+      brand: null,
+      portionGrams: 40,
+      per100: { calories: 400, fiber: 10 },
+      barcode: Barcode.parse('7891000315507'),
+      labelSavedAt: new Date('2026-12-19T10:00:00Z'),
     });
-    await shelf.saveOwnFood(memberA, own);
+    expect(await shelf.saveOwnFood(memberA, own, false)).toBe(true);
     await shelf.saveOwnFood(memberA, new OwnFood({
-      id: own.id, name: 'Barra nova', brand: 'Marca', portionGrams: 45, per100: own.working(),
-    }));
+      id: own.id,
+      name: 'Barra nova',
+      brand: 'Marca',
+      portionGrams: 45,
+      per100: own.working(),
+      barcode: own.barcode,
+      labelSavedAt: own.labelSavedAt,
+    }), false);
     await expect(shelf.ownFoods(memberA)).resolves.toHaveLength(1);
     expect(await shelf.findOwnByIds(memberA, [own.id])).toMatchObject([{
-      name: 'Barra nova', brand: 'Marca', portionGrams: 45,
+      name: 'Barra nova', brand: 'Marca', portionGrams: 45, barcode: own.barcode, labelSavedAt: own.labelSavedAt,
     }]);
+    // A code stays on one food of the account until it is moved (021/FR-003).
+    const twin = new OwnFood({
+      id: id('71'),
+      name: 'Gêmea',
+      brand: null,
+      portionGrams: 40,
+      per100: {},
+      barcode: own.barcode,
+      labelSavedAt: own.labelSavedAt,
+    });
+    expect(await shelf.saveOwnFood(memberA, twin, false)).toBe(false);
+    await expect(shelf.findOwnByIds(memberA, [twin.id])).resolves.toEqual([]);
+    expect(await shelf.saveOwnFood(memberB, twin, false)).toBe(true);
+    await shelf.deleteOwnFood(memberB, twin.id);
+    expect(await shelf.saveOwnFood(memberA, twin, true)).toBe(true);
+    expect((await shelf.findOwnByIds(memberA, [own.id]))[0]!.barcode).toBeNull();
+    await shelf.deleteOwnFood(memberA, twin.id);
+    await expect(shelf.saveOwnFood('nope', own, false)).rejects.toThrow();
     await expect(shelf.findOwnByIds(memberB, [own.id])).resolves.toEqual([]);
 
     const refs = [{ foodId: id('1'), ownFoodId: null }, { foodId: null, ownFoodId: own.id }];

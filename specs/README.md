@@ -92,7 +92,7 @@ Only `Approved` (or later) specs may be implemented.
 | 018 | Account active sessions | Draft (XNU-213) | Eduardo Almeida |
 | 019 | Hosted catalog seed | In Review (XNU-214) | Eduardo Almeida |
 | 020 | Diet recipes and menus | In Review (XNU-219) | Eduardo Almeida |
-| 021 | Professional access, barcode, and meal photo | Draft (XNU-188) | Eduardo Almeida |
+| 021 | Professional access, barcode, and meal photo | Implementing (XNU-188) | Eduardo Almeida |
 
 009 retains its approved baseline. The
 [molecular-explorer amendment](features/009-interface-experience/amendment-molecular-explorer.md)
@@ -135,7 +135,7 @@ new image-approval round and instructed implementation of the approved public ex
 | 0027 | Product is English-only | Accepted |
 | 0028 | The nutrition history is recorded, not recomputed | Accepted |
 | 0029 | Label-photo extraction behind a server-side reader port | Accepted (XNU-196) |
-| 0030 | Professional access, barcode on own foods, and meal-photo proposals | Proposed (XNU-188) |
+| 0030 | Professional access, barcode on own foods, and meal-photo proposals | Accepted (XNU-188) |
 
 ## Security
 

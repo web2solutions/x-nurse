@@ -584,6 +584,24 @@ describe('nutrition routes (008/T-103)', () => {
       };
       await send('PUT', `own-foods/${barra.ownFoodId}`, label, 200);
       await send('PUT', `own-foods/${MISSING_ID}`, label, 404);
+      // The code is checked, kept when absent, and moved only when asked (021/FR-001, FR-003).
+      const code = '036000291452';
+      expect(await send('PUT', `own-foods/${barra.ownFoodId}`, { ...label, barcode: '036000291453' }, 400))
+        .toMatchObject({ fields: ['barcode-invalid'] });
+      expect((await send('PUT', `own-foods/${barra.ownFoodId}`, { ...label, barcode: code }, 200)).label.barcode)
+        .toBe('0036000291452');
+      expect((await send('PUT', `own-foods/${barra.ownFoodId}`, label, 200)).label.barcode)
+        .toBe('0036000291452');
+      expect(await send('POST', 'own-foods', { ...label, barcode: code }, 409))
+        .toMatchObject({ code: 'barcode_taken' });
+      const recoded = await send('POST', 'own-foods', { ...label, barcode: code, moveBarcode: true }, 201);
+      expect(recoded.label.barcode).toBe('0036000291452');
+      expect((await read('export')).ownFoods.map((one: { id: string; barcode: string | null }) => (
+        [one.id === recoded.ownFoodId, one.barcode]
+      )).sort()).toEqual([[false, null], [true, '0036000291452']]);
+      expect((await send('PUT', `own-foods/${recoded.ownFoodId}`, { ...label, barcode: null }, 200)).label.barcode)
+        .toBeNull();
+      await send('DELETE', `own-foods/${recoded.ownFoodId}`, undefined, 204);
       await send('PUT', 'own-foods/nope', label, 404);
       expect(await send('POST', 'own-foods', { ...label, portionGrams: 10 }, 400))
         .toMatchObject({ fields: ['macros-over-portion'] });

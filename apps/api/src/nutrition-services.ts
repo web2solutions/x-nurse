@@ -106,7 +106,11 @@ export default class NutritionServices {
       member: this.member,
     });
     this.shelf = new FoodShelf({
-      foods, shelf: this.shelfStore, recent: this.diary, newId: () => randomUUID(),
+      foods,
+      shelf: this.shelfStore,
+      recent: this.diary,
+      newId: () => randomUUID(),
+      now: () => new Date(),
     });
     this.plan = new NutritionPlan({
       store: this.plans,

@@ -1,3 +1,4 @@
+import type Barcode from './barcode';
 import type { LoggedNutrientKey, LoggedNutrientValues } from './food';
 
 /** The nutrients a label always gives (014/FR-012). */
@@ -18,6 +19,9 @@ export type OwnFoodProps = {
   readonly brand: string | null;
   readonly portionGrams: number;
   readonly per100: LoggedNutrientValues;
+  readonly barcode: Barcode | null;
+  /** When the member last saved the label (021/FR-002). */
+  readonly labelSavedAt: Date;
 };
 
 export type LabelResult =
@@ -41,6 +45,10 @@ export default class OwnFood {
 
   readonly portionGrams: number;
 
+  readonly barcode: Barcode | null;
+
+  readonly labelSavedAt: Date;
+
   readonly #per100: LoggedNutrientValues;
 
   constructor(props: OwnFoodProps) {
@@ -48,11 +56,14 @@ export default class OwnFood {
     this.name = props.name;
     this.brand = props.brand;
     this.portionGrams = props.portionGrams;
+    this.barcode = props.barcode;
+    this.labelSavedAt = props.labelSavedAt;
     this.#per100 = { ...props.per100 };
   }
 
   static fromLabel(input: {
     id: string; name: string; brand: string | null; portionGrams: number; values: LabelValues;
+    barcode: Barcode | null; labelSavedAt: Date;
   }): LabelResult {
     const { portionGrams, values } = input;
     if (!Number.isFinite(portionGrams) || portionGrams <= 0) {
@@ -80,7 +91,13 @@ export default class OwnFood {
     return {
       ok: true,
       food: new OwnFood({
-        id: input.id, name: input.name, brand: input.brand, portionGrams, per100,
+        id: input.id,
+        name: input.name,
+        brand: input.brand,
+        portionGrams,
+        per100,
+        barcode: input.barcode,
+        labelSavedAt: input.labelSavedAt,
       }),
     };
   }

@@ -30,7 +30,13 @@ const wheyProps: FoodProps = {
 };
 
 const bar = new OwnFood({
-  id: 'own-bar', name: 'Barra', brand: null, portionGrams: 40, per100: { calories: 400, fiber: 10 },
+  id: 'own-bar',
+  name: 'Barra',
+  brand: null,
+  portionGrams: 40,
+  per100: { calories: 400, fiber: 10 },
+  barcode: null,
+  labelSavedAt: new Date(0),
 });
 
 const item = (overrides: Partial<MealItem> = {}): MealItem => ({

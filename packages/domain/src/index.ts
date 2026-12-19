@@ -296,6 +296,7 @@ export { mealSlots } from './meal-slot';
 export type { MealSlot } from './meal-slot';
 export { default as NutrientUnit } from './nutrient-unit';
 export type { NutrientUnitName } from './nutrient-unit';
+export { default as Barcode } from './barcode';
 export { default as OwnFood } from './own-food';
 export type {
   LabelKey, LabelResult, LabelValues, OwnFoodProps,

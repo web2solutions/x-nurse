@@ -43,6 +43,8 @@ export const refusals: Record<string, string> = {
   'nutrient-missing': 'Preencha calorias, proteína, carboidrato e gordura.',
   'nutrient-invalid': 'Os valores do rótulo não podem ser negativos.',
   'macros-over-portion': 'Proteína, carboidrato e gordura somam mais que a porção. Confira o rótulo.',
+  'barcode-invalid': 'Este código não confere. Confira os números embaixo das barras.',
+  'barcode-taken': 'Este código já está em outro alimento seu.',
   'day-closed': 'O plano de um dia que passou não muda.',
   'meal-closed': 'Esta refeição já foi registrada. Desfaça o registro em Hoje para mudar o plano.',
   'nothing-planned': 'Não há plano para esta refeição.',
@@ -56,6 +58,17 @@ export const refusals: Record<string, string> = {
   weightKg: 'Use um peso em quilos, até 700.',
   manualBodyFatPercent: 'Use um percentual de 0 a 100.',
 };
+
+/** The barcode of an own food (021). */
+export const barcodeCopy = {
+  aim: 'Aponte para o código de barras. A imagem não sai do seu aparelho.',
+  noCamera: 'A câmera não está disponível. Digite o código que está embaixo das barras.',
+  digits: 'Os números embaixo das barras.',
+};
+
+export const labelDay = (savedAt: string) => (
+  `Rótulo salvo em ${new Date(savedAt).toLocaleDateString('pt-BR')}`
+);
 
 export const genericFailure = 'Não foi possível salvar. Verifique a conexão e tente de novo.';
 

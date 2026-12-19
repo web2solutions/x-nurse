@@ -328,6 +328,8 @@ export default class NutritionController {
           brand: food.brand,
           portionGrams: food.portionGrams,
           per100: food.working(),
+          barcode: food.barcode?.code ?? null,
+          labelSavedAt: food.labelSavedAt.toISOString(),
         })),
         favorites: await services.shelfStore.favorites(memberId),
         avoided: await services.shelfStore.avoided(memberId),

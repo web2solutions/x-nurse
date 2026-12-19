@@ -1,6 +1,6 @@
 # 0030: Professional access, barcode on own foods, and meal-photo proposals
 
-- **Status:** Proposed <!-- Proposed | Accepted | Superseded by NNNN -->
+- **Status:** Accepted <!-- Proposed | Accepted | Superseded by NNNN -->
 - **Date:** 2026-12-19
 - **Deciders:** Eduardo Almeida
 - **Related specs:** 021-nutrition-access-barcode-photo, 008-nutrition, 014-nutrition-follow-up
@@ -22,7 +22,8 @@ opened one exception, for the label photo only.
    limits by section and period, and ends. The database enforces the grant.
 2. **Barcode.** The code is an attribute of the member's own food. There is no outside
    product database, so there is no license to follow and no code leaves the product.
-3. **Meal photo.** A model may name the foods of a photo. The member reviews the proposal
+3. **Meal photo.** A model may name the foods of a photo and suggest
+   their grams, marked as an estimate. The member reviews the proposal
    before anything is saved. The model never supplies a nutrient. Reading runs behind a
    server-side port, with the rules of decision 0029: credentials on the server, a
    no-training tier, nothing stored, and a closed failure when no reader is configured.

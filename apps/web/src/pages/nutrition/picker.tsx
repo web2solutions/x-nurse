@@ -2,7 +2,7 @@ import {
   useDeferredValue, useState, type KeyboardEvent, type ReactNode,
 } from 'react';
 import {
-  Ban, ChevronLeft, Pencil, Pill, Plus, Search, Star, Trash2,
+  Ban, ChevronLeft, Pencil, Pill, Plus, ScanBarcode, Search, Star, Trash2,
 } from 'lucide-react';
 import type { FoodShelfView, ShelfFood } from '@x-nurse/contracts';
 import {
@@ -147,6 +147,8 @@ export function CategoryGrid({ onChoose, wide = false }: {
 export type PickerProps = {
   shelf: FoodShelfView | undefined;
   onAdd: (items: readonly { food: ShelfFood; grams?: number }[]) => void;
+  /** Opens the barcode reader (021/FR-002). */
+  onScan?: () => void;
   /** Opens the form of an own food; without it the picker only chooses. */
   onOwnFood?: (food: ShelfFood | null) => void;
   run: Run;
@@ -226,7 +228,7 @@ function SavedMeals({
 
 /** Where a food is chosen: search, recent, favorites, meals and recipes, own foods, catalog. */
 export function Picker({
-  shelf, onAdd, onOwnFood, run, onFailure,
+  shelf, onAdd, onOwnFood, onScan, run, onFailure,
 }: PickerProps) {
   const [tab, setTab] = useState<Shelf | null>(null);
   const [text, setText] = useState('');
@@ -264,7 +266,8 @@ export function Picker({
   return (
     // The arrow keys only move focus between the buttons and the field inside.
     <div className="space-y-3" onKeyDown={walk}>
-      <div className="relative">
+      <div className="flex gap-2">
+      <div className="relative flex-1">
         <Search className="pointer-events-none absolute left-3 top-3 size-4 text-muted" aria-hidden />
         <Input
           type="search"
@@ -286,6 +289,10 @@ export function Picker({
             }
           }}
         />
+      </div>
+      {onScan ? (
+        <Button variant="outline" size="icon" className="shrink-0" aria-label="Ler código de barras" data-testid="barcode-open" onClick={onScan}><ScanBarcode /></Button>
+      ) : null}
       </div>
       {category === null ? null : (
         <Button variant="secondary" size="sm" onClick={() => setCategory(null)}>

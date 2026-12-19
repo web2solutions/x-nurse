@@ -141,6 +141,10 @@ export const ownFoodInputSchema = z.object({
     sodium: z.number().min(0).max(100_000).nullable(),
     calcium: z.number().min(0).max(100_000).nullable(),
   }),
+  /** Absent keeps the code the food has; null removes it (021/FR-001). */
+  barcode: z.string().max(32).nullable().optional(),
+  /** Takes the code from the own food that has it (021/FR-003). */
+  moveBarcode: z.boolean().optional(),
 });
 
 export const favoriteInputSchema = z.object({
@@ -343,6 +347,8 @@ export const shelfFoodSchema = z.object({
   /** A measured portion; the marked 100 g default of 008/FR-011 is not one. */
   serving: z.object({ unit: z.enum(['scoop', 'unit']), grams: z.number() }).nullable(),
   per100: nutrientsSchema,
+  /** Only an own food has it: its barcode and when its label was saved (021/FR-002). */
+  label: z.object({ barcode: z.string().nullable(), savedAt: z.iso.datetime() }).nullable(),
 });
 
 export const plannedMealSchema = z.object({
@@ -612,6 +618,8 @@ export const nutritionExportSchema = z.object({
     brand: z.string().nullable(),
     portionGrams: z.number(),
     per100: nutrientsSchema,
+    barcode: z.string().nullable(),
+    labelSavedAt: z.iso.datetime(),
   })),
   favorites: z.array(z.object({ foodId: id.nullable(), ownFoodId: id.nullable() })),
   avoided: z.array(z.object({ foodId: id.nullable(), ownFoodId: id.nullable() })),

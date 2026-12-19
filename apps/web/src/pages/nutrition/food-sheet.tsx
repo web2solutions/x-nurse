@@ -14,7 +14,7 @@ import {
   keyOf, macros, nutrientIn, refOf, unitsOf,
 } from './amounts';
 import {
-  foodsCopy, macroNames, measureCite, measureSourceLink,
+  foodsCopy, labelDay, macroNames, measureCite, measureSourceLink,
 } from './copy';
 import { FoodThumb } from './food-thumb';
 import type { Run } from './use-nutrition';
@@ -147,6 +147,11 @@ export function FoodSheet({
           )}
         </div>
       </div>
+      {food.label === null ? null : (
+        <p className="text-sm text-muted" data-testid="food-sheet-label">
+          {`${labelDay(food.label.savedAt)}${food.label.barcode === null ? '' : ` · Código ${food.label.barcode}`}`}
+        </p>
+      )}
       {failure === null ? null : <p role="alert" className="text-sm text-danger">{failure}</p>}
       <section aria-label="Valores" className="space-y-4">
         <Field label="Valores para">
