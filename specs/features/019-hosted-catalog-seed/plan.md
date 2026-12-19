@@ -1,7 +1,7 @@
 # Plan 019: Hosted catalog seed
 
-- **Spec:** [spec.md](spec.md) (In Review — plan written in parallel; implementation waits for approval)
-- **Status:** Draft
+- **Spec:** [spec.md](spec.md) (Approved by Eduardo Almeida on 2026-12-19)
+- **Status:** Approved
 - **Author:** Grok Build for Eduardo Almeida
 - **Last updated:** 2026-12-19
 
@@ -13,10 +13,10 @@
 | II. Spec is source of truth | Pass | Nothing planned beyond spec.md |
 | III. Testable requirements | Pass | Every AC has a named automated check in tasks.md |
 | IV. Traceability | Pass | IDs referenced as 019/FR-* and 019/AC-* |
-| V. Explicit uncertainty | Pass | Open questions stay in the spec; the first run stays blocked |
+| V. Explicit uncertainty | Pass | Section 11 is closed; the first run refreshes the remote catalog |
 | VI. Health data is sensitive | Pass | Remote seed uses production rules and writes catalog only |
 | VII. Simplicity | Pass | One CircleCI job, one script, existing seed command |
-| VIII. Decisions are recorded | Pass | CircleCI remains the runner (decision 0022 and the 2026-12-18 house rule) |
+| VIII. Decisions are recorded | Pass | CircleCI remains the runner (decision 0022); last-success cache is decision 0031 |
 | IX. Public artifacts stay neutral | Pass | No external product named in the spec |
 | X. Project tasks live in Linear | Pass | XNU-214 |
 
@@ -26,13 +26,11 @@ A new CircleCI job runs only on `main`, after `checks`, `e2e`, and `zap-baseline
 compares the tested commit with the last successful remote refresh. If that success is
 recorded and no committed seed input changed, it exits 0 and writes nothing. If a seed
 input changed, or if the previous refresh failed, it applies `bun run db:migrate` and the
-full `bun run seed` against the remote database with `APP_ENV=production` and
-`GUIDE_SEED` unset. When no successful remote refresh is recorded, the job does not run
-until the owner answers the first-run question.
-
-The first `main` run after approval is not decided here. Spec section 11 still asks the
-owner whether that run refreshes the remote catalog when the commit itself changes no
-seed file. T-005 stays blocked until that answer.
+full `bun run seed` against the hosted `x-coach.app` database with `APP_ENV=production`
+and `GUIDE_SEED` unset. The owner confirmed that database on 2026-12-19. When no
+successful remote refresh is recorded, the first green `main` run migrates and seeds even
+when that commit changes no seed file. The owner confirmed that first-run refresh and the
+section 6 seed-input list on 2026-12-19.
 
 The owner credential and the API credential come from a CircleCI context. The script
 refuses to start when either is missing, and it never echoes them. After a successful
@@ -47,7 +45,7 @@ No GitHub Actions workflow is added.
 | --- | --- | --- |
 | 019/FR-001 | CircleCI job `hosted-catalog-seed` on `main` after the required checks; migrate then full seed | Script test with a recorded last success; public-list check against a real database |
 | 019/FR-002 | `APP_ENV=production` on the seed process | Existing 006 production seed tests; job script sets the variable; database check finds no `@x-nurse.test` account and no demo health row |
-| 019/FR-003 | Compare committed seed inputs with the last successful remote refresh; retry when the previous run failed; keep the first run blocked until the owner answers | Script test: a later code-only commit skips only after a recorded success; a failed refresh runs again; a missing success does not refresh |
+| 019/FR-003 | Compare committed seed inputs with the last successful remote refresh; retry when the previous run failed; refresh on the first run when no success is recorded | Script test: a later code-only commit skips only after a recorded success; a failed refresh runs again; a missing success refreshes even when that commit changes no seed file |
 | 019/FR-004 | Workflow `filters.branches.only: main` and `requires` the three checks | Config review and a `dev` pipeline that does not run the job |
 | 019/FR-005 | Missing-credential guard and redacted errors | Script test that unsets the URLs |
 | 019/FR-006 | Signed catalog refresh when the secret exists; otherwise the site bound | Public-list check against a real database; hosted list read is the release proof |
@@ -59,7 +57,8 @@ No GitHub Actions workflow is added.
 
 No new table. The job writes through the existing migrations and the existing seed. The
 last successful remote refresh is a recorded commit identity the job can read on the next
-`main` run. It is not catalog data.
+`main` run. It is not catalog data. Decision 0031 stores that identity, and a failed
+refresh, in CircleCI cache `v1-hosted-catalog-seed-main-`. A cache miss refreshes.
 
 ## 5. Interfaces and contracts
 
@@ -92,11 +91,13 @@ class only.
 
 ## 8. Decisions
 
-None yet. CircleCI as the only runner is already the house rule of 2026-12-18.
+- [0031](../../decisions/0031-hosted-catalog-seed-cache.md): last success and last failure
+  live in CircleCI cache. A cache miss refreshes. CircleCI as the only runner is already
+  the house rule of 2026-12-18.
 
 ## 9. Rollout
 
-After the owner approves the spec and answers section 11, add the CircleCI context
-secrets, land the job on `dev`, and promote to `main`. The first `main` run follows the
-owner's answer on the first-run question. Rollback is to stop the job; the seed itself is
+The owner approved the spec on 2026-12-19. Add the CircleCI context secrets, land the job
+on `dev`, and promote to `main`. The first `main` run refreshes the remote catalog even
+when that commit changes no seed file. Rollback is to stop the job; the seed itself is
 idempotent and does not delete the previous catalog.

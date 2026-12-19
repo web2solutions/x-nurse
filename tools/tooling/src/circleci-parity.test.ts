@@ -10,6 +10,8 @@ import { expect, it } from 'bun:test';
 type Step = {
   run?: { name: string; command: string; environment?: Record<string, string>; when?: string };
   add_ssh_keys?: unknown;
+  save_cache?: { key: string; paths: string[]; when?: string };
+  restore_cache?: { keys: string[] };
 };
 type Configuration = {
   jobs: Record<string, { steps: Step[]; environment?: Record<string, string> }>;
@@ -57,6 +59,12 @@ it('010/T-018 isolates the write key in the main-only job after both required ga
     CI: {
       jobs: [
         'checks', 'e2e', 'zap-baseline', {
+          'hosted-catalog-seed': {
+            context: 'x-nurse-hosted-catalog',
+            requires: ['checks', 'e2e', 'zap-baseline'],
+            filters: { branches: { only: 'main' } },
+          },
+        }, {
           'sync-dev': {
             context: 'x-nurse-dev-sync',
             requires: ['checks', 'e2e', 'zap-baseline'],
@@ -118,7 +126,7 @@ it('010/T-017 preserves the caller PATH in the BASH_ENV export (XNU-161)', () =>
 });
 
 it('010/T-017 validates shell syntax and refuses sync from a non-main branch', () => {
-  ['bootstrap', 'services', 'sync-dev', 'zap-baseline'].forEach((name) => {
+  ['bootstrap', 'services', 'sync-dev', 'zap-baseline', 'hosted-catalog-seed'].forEach((name) => {
     const result = spawnSync('bash', ['-n', `.circleci/${name}.sh`], { encoding: 'utf8' });
     expect(result.status, result.stderr).toBe(0);
   });
@@ -152,4 +160,21 @@ it('010/T-017 validates shell syntax and refuses sync from a non-main branch', (
   } finally {
     rmSync(fixture, { recursive: true, force: true });
   }
+});
+
+it('019/FR-004 runs the hosted catalog seed only on main after the required checks', () => {
+  const job = configuration.jobs['hosted-catalog-seed']!;
+  expect(job).toBeDefined();
+  const commands = job.steps.map((step) => step.run?.command ?? '').join('\n');
+  expect(commands).toContain('bash .circleci/hosted-catalog-seed.sh');
+  expect(job.steps.some((step) => step.add_ssh_keys)).toBe(false);
+  const saveStep = job.steps.find((step) => step.save_cache);
+  expect(saveStep?.save_cache?.key).toContain('v1-hosted-catalog-seed-main-');
+  expect(saveStep?.when).toBe('always');
+  const script = readFileSync('.circleci/hosted-catalog-seed.sh', 'utf8');
+  expect(script).toContain('APP_ENV=production');
+  expect(script).toContain('unset GUIDE_SEED');
+  expect(script).toContain('bun run db:migrate');
+  expect(script).toContain('bun run seed');
+  expect(script).not.toContain('GitHub Actions');
 });
