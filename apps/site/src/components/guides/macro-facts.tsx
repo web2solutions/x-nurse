@@ -25,7 +25,7 @@ export function MacroFacts({ macros, small = false }: { macros: FoodMacros; smal
   );
 }
 
-/** The grams of each macronutrient in 100 g as a bar, and its part of the energy. */
+/** The grams of each macronutrient in 100 g. The bar is that macronutrient's part of the energy. */
 export function MacroBars({ macros, shares }: {
   macros: FoodMacros; shares: Record<Macro, number> | null;
 }) {
@@ -41,7 +41,17 @@ export function MacroBars({ macros, shares }: {
                 {shares ? <span className="w-24 text-right text-xs text-muted">{shares[key]}% da energia</span> : null}
               </dd>
             </div>
-            <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-border" aria-hidden><span className="block h-full rounded-full" style={{ width: `${Math.min(100, macros[key])}%`, backgroundColor: macroColors[key] }} /></div>
+            {shares ? (
+              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-border" aria-hidden>
+                <span
+                  className="block h-full rounded-full"
+                  style={{
+                    width: `${Math.min(100, shares[key])}%`,
+                    backgroundColor: macroColors[key],
+                  }}
+                />
+              </div>
+            ) : null}
           </div>
         ))}
       </dl>
