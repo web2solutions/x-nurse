@@ -3,8 +3,8 @@
 - **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-17
-- **Last updated:** 2026-12-17
-- **Related:** [008 Nutrition](../008-nutrition/spec.md), [009 Interface experience](../009-interface-experience/spec.md), [011 Customer area audit](../011-customer-area-audit/spec.md), [012 Coming-soon modules](../012-coming-soon-modules/spec.md), XNU-184
+- **Last updated:** 2026-12-19
+- **Related:** [008 Nutrition](../008-nutrition/spec.md), [009 Interface experience](../009-interface-experience/spec.md), [011 Customer area audit](../011-customer-area-audit/spec.md), [012 Coming-soon modules](../012-coming-soon-modules/spec.md), [020 Diet recipes](../020-diet-recipes/spec.md), XNU-184
 
 ## 1. Problem
 
@@ -30,7 +30,7 @@ target. A food that left the catalog loses its name in the history.
 - A professional account that reads a customer's data. It is a new role over health data and needs a decision of its own.
 - Barcode lookup, which depends on an external food base.
 - Photo recognition of meals. 008/FR-018 forbids a model from filling a food.
-- Advice. No screen diagnoses, interprets a lab result, or tells the member to change a diet or a medication.
+- Advice. No screen diagnoses, interprets a lab result, or tells the member to change a diet or a medication. Spec 020 may describe a diet, filter recipes by a diet the member chose, and suggest a diet from the stored goal and the presence of a training plan. That suggestion is not a diagnosis and does not rewrite the diary.
 
 ## 4. Users and roles
 
@@ -246,3 +246,4 @@ None.
 | 2026-12-17 | Acceptance criteria of delivery 3 and FR-062, before its pull request | Claude Code for Eduardo Almeida |
 | 2026-12-17 | Acceptance criteria of delivery 2 and FR-048, before its first pull request | Claude Code for Eduardo Almeida |
 | 2026-12-17 | Created and approved in the plan the owner accepted on this date | Claude Code for Eduardo Almeida |
+| 2026-12-19 | Amendment In Review with spec 020: diet pages, catalog recipes, and a non-diagnostic suggestion are no longer outside this spec's advice rule. | Grok Build for Eduardo Almeida |
