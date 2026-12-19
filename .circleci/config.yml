@@ -431,7 +431,9 @@ jobs:
           no_output_timeout: 20m
       - run:
           name: Refresh the hosted catalog
-          command: bash .circleci/hosted-catalog-seed.sh
+          command: |
+            . ./tools/toolchain/environment.sh
+            bash .circleci/hosted-catalog-seed.sh
           no_output_timeout: 20m
       - save_cache:
           key: v1-hosted-catalog-seed-main-{{ .Revision }}

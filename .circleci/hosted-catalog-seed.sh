@@ -166,7 +166,12 @@ printf 'hosted-catalog-seed: seeded.\n'
 if [ -n "$site_url" ] && [ -n "$site_secret" ]; then
   timestamp=$(date +%s)
   body='{"tags":["catalog"]}'
-  signature=$(printf '%s' "${timestamp}${body}" | openssl dgst -sha256 -hmac "$site_secret" | awk '{print $NF}')
+  # The site accepts a rotation list and signs with the first secret (002/FR-024).
+  sign_secret=${site_secret%%,*}
+  sign_secret=${sign_secret#"${sign_secret%%[![:space:]]*}"}
+  sign_secret=${sign_secret%"${sign_secret##*[![:space:]]}"}
+  signature=$(printf '%s' "${timestamp}${body}" | openssl dgst -sha256 -hmac "$sign_secret" | awk '{print $NF}')
+  unset sign_secret
   refresh_code=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "${site_url%/}/internal/refresh" \
     -H 'content-type: application/json' \
     -H "x-timestamp: ${timestamp}" \

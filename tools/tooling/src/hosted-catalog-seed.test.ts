@@ -173,4 +173,35 @@ describe('hosted catalog seed script (019)', () => {
     expect(log).toContain('APP_ENV=production');
     expect(log).toContain('GUIDE_SEED=unset');
   });
+
+  it('019/FR-006 signs the catalog refresh with the first rotation secret', () => {
+    const box = fixture();
+    const curlLog = path.join(box.dir, 'curl.log');
+    writeFileSync(path.join(box.bin, 'curl'), `#!/bin/sh
+printf '%s\\n' "$*" >> '${curlLog}'
+printf '204'
+`, { mode: 0o700 });
+    chmodSync(path.join(box.bin, 'curl'), 0o700);
+    const ran = runSeed(box, {
+      SITE_URL: 'https://site.example',
+      SITE_REFRESH_SECRET: 'first-secret,second-secret',
+    });
+    expect(ran.status, ran.stderr).toBe(0);
+    const curl = readFileSync(curlLog, 'utf8');
+    expect(curl).toContain('https://site.example/internal/refresh');
+    expect(curl).not.toContain('first-secret');
+    expect(curl).not.toContain('second-secret');
+    expect(`${ran.stdout}${ran.stderr}`).not.toContain('first-secret');
+    const signature = /x-signature: ([0-9a-f]+)/u.exec(curl)?.[1];
+    const timestamp = /x-timestamp: ([0-9]+)/u.exec(curl)?.[1];
+    expect(signature).toBeTruthy();
+    expect(timestamp).toBeTruthy();
+    const expected = spawnSync('openssl', [
+      'dgst', '-sha256', '-hmac', 'first-secret',
+    ], {
+      encoding: 'utf8',
+      input: `${timestamp}{"tags":["catalog"]}`,
+    });
+    expect(signature).toBe(expected.stdout.trim().split(/\s+/u).at(-1));
+  });
 });
