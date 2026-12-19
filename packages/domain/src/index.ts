@@ -371,6 +371,7 @@ export { default as RoutineWindows } from './routine-windows';
 export type { RoutineWindowRule } from './routine-windows';
 export type { CheckedSchedule, ProtocolFrequency, ScheduleRefusalCode } from './protocol-calendar';
 export { default as CycleEstimate } from './cycle-estimate';
+export { default as CyclePhrase } from './cycle-phrase';
 export type {
   CycleEnd, CycleEstimateInput, CycleEstimateResult, CycleEstimateValue, CycleOmitReason,
 } from './cycle-estimate';

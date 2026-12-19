@@ -4,14 +4,14 @@
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-18
 - **Last updated:** 2026-12-19
-- **Related:** 001 (FR-048, AC-048.1, T-129), 002 (FR-029, FR-030, AC-030.1, T-139), decision 0006, XNU-213
+- **Related:** 001 (FR-048, AC-048.1, T-129), 002 (FR-029, FR-030, AC-030.1, T-139), decision 0006, XNU-213, XNU-225
 
 > FR-048 (001) and FR-030 (002) are approved but stop at one sentence each: the account
 > screen lists active sessions and ends one or all after re-authentication. This slice
 > details that interaction so 001/T-129 and 002/T-139 can be implemented. It adds no new
-> product behavior beyond those requirements. Two placements the parent specs do not
-> settle are recorded as proposals D1 and D2 in section 11; the owner confirms or reverts
-> them with this spec's approval.
+> product behavior beyond those requirements. On 2026-12-19 the owner confirmed both
+> placements: ending all sessions ends the current one, and the list stays on the
+> account settings screen.
 
 ## 1. Problem
 

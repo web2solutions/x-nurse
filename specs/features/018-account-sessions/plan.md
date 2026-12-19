@@ -13,7 +13,7 @@
 | II. Spec is source of truth | Pass | Nothing planned beyond spec.md; 002/AC-030.1 untouched |
 | III. Testable requirements | Pass | Every AC has an API or e2e test named in tasks.md |
 | IV. Traceability | Pass | IDs referenced as 001/FR-048, 002/FR-030, 018/AC-* everywhere outside this folder |
-| V. Explicit uncertainty | Pass | Defaults D1 and D2 are stated in the spec, not hidden in code |
+| V. Explicit uncertainty | Pass | The owner confirmed D1 and D2 on 2026-12-19; the spec records that decision |
 | VI. Health data is sensitive | N/A | No health data; sessions are account metadata. NFR-001 restricts the list to the own account |
 | VII. Simplicity | Pass | Two endpoints, three store methods, one settings section; no new service |
 | VIII. Decisions are recorded | Pass | Lifetime is decision 0006; nothing here amends it |
@@ -30,10 +30,11 @@ existing `PasswordHasher` before any session is touched. Ending follows the same
 mark the recovery flow already uses, so the renewal path rejects the credential through
 the unchanged `SessionPolicy` (002/FR-026 reuse detection stays intact).
 
-The web settings page gains a Security section (proposal D2, section 11 of the spec): the session list with device
+The web settings page gains a Security section on the existing account settings screen
+(D2, confirmed 2026-12-19): the session list with device
 description and last use, a re-authentication dialog with one password field, and end one /
 end all actions. After ending a session other than the current one, the list refreshes.
-After ending the current one or all (proposal D1), the client clears its tokens and shows
+After ending the current one or all (D1, confirmed 2026-12-19), the client clears its tokens and shows
 the sign-in screen. The device label is derived from the recorded user agent with a small
 pure function, falling back to the truncated raw agent (NFR-002).
 
@@ -83,5 +84,5 @@ renewal cookie in the response, mirroring the existing sign-out response. Web cl
 | --- | --- |
 | A revoked-but-cookie-holding client renews before noticing | Renewal of a revoked credential is already rejected with `session_ended` and cookie clearing (existing sign-out path) |
 | Listing sessions leaks account metadata across accounts | NFR-001 test: every query scoped by the session's account; foreign id answers 404, never 403-with-existence |
-| "End all" locks out the person doing it | That is proposal D1 in the spec's section 11, pending owner confirmation; the sign-in screen is one step away |
+| "End all" locks out the person doing it | The owner confirmed D1 on 2026-12-19: ending all sessions ends the current one; the sign-in screen is one step away |
 | Web re-auth dialog duplicates FR-029 flows later built for export/delete | The dialog is a single shared password-confirm component from the start, reused by the T-130 export slice |

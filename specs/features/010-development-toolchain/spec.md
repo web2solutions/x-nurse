@@ -3,8 +3,8 @@
 - **Status:** Approved by Eduardo Almeida on 2026-12-12
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-11
-- **Last updated:** 2026-12-12
-- **Related:** 001/NFR-006; 002/NFR-007; constitution XII; decisions 0001, 0005, 0018 and accepted 0021; Linear XNU-160
+- **Last updated:** 2026-12-19
+- **Related:** 001/NFR-006; 002/NFR-007; constitution XII; decisions 0001, 0005, 0018 and accepted 0021; Linear XNU-160, XNU-223, XNU-224
 
 ## 1. Problem
 

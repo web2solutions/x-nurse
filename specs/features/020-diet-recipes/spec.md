@@ -146,6 +146,7 @@ them, without turning the product into a prescription.
 - **AC-010.3** — Given a catalog recipe whose ingredient has left the catalog, when the member opens it, then the recipe stays readable by name, and copying it is refused with that food named.
 - **AC-011.1** — Given an own recipe, when the member tags it Cetogênica and Low carb, then both tags show on that recipe and the grams stay the same.
 - **AC-012.1** — Given an active diet and a training day, when Hoje opens, then the pre-training and post-training recipes of that diet are offered, and the diary gains no entry until the member logs one.
+- **AC-012.2** — Given an active diet whose pre-training recipe name sorts after its post-training recipe name, when Hoje opens on a training day, then both shortcuts stay visible as separate occasions.
 - **AC-013.1** — Given two accounts, when one sets an active diet and copies a recipe, then the other account reads neither that choice nor that copy.
 - **AC-014.1** — Given production, when the seed runs, then the ten diets and the catalog recipes are present and no `@x-nurse.test` account is created.
 - **AC-014.2** — Given a seed that already wrote the catalog, when the seed runs again with the same files, then the diet count and the recipe count stay the same.
@@ -226,3 +227,4 @@ The same day the owner asked for a revision against the open findings on pull re
 | 2026-12-19 | Created from the owner's request for diets, recipes, and menus. Status In Review. Owner choices from the same day are recorded in section 11. | Grok Build for Eduardo Almeida |
 | 2026-12-19 | Linear issue XNU-219 opened and claimed. | Grok Build for Eduardo Almeida |
 | 2026-12-19 | Owner: revise against pull request 261 before approval. Added AC-003.2, AC-006.3, AC-008.3, and AC-010.3. Status stays In Review. | Grok Build for Eduardo Almeida |
+| 2026-12-19 | Added AC-012.2 so Hoje keeps the pre-training and post-training shortcuts separate when name order would hide one. Status stays In Review. | Grok Build for Eduardo Almeida |
