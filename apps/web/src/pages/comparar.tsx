@@ -58,7 +58,8 @@ export function ComparePage() {
     return () => { current = false; };
   }, [token]);
 
-  const options = (products ?? []).slice()
+  const list = Array.isArray(products) ? products : [];
+  const options = list.slice()
     .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
   const first = options.find((product) => product.id === firstId) ?? null;
   const second = options.find((product) => product.id === secondId) ?? null;
