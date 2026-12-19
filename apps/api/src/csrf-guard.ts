@@ -2,7 +2,11 @@ import { csrfCookieName, csrfHeaderName } from '@x-nurse/contracts';
 import { renewCookie } from './auth-controller';
 
 /** The routes that act on the HttpOnly renewal cookie (002/FR-026). */
-const cookieRoutes = new Set(['/v1/app/auth/renew', '/v1/app/auth/sign-out']);
+const cookieRoutes = new Set([
+  '/v1/app/auth/renew',
+  '/v1/app/auth/sign-out',
+  '/v1/app/auth/change-password',
+]);
 
 /** Parses a cookie header into name/value pairs. */
 const jar = (header: string | undefined): Map<string, string> => {

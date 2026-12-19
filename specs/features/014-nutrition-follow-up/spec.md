@@ -4,7 +4,7 @@
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-17
 - **Last updated:** 2026-12-19
-- **Related:** [008 Nutrition](../008-nutrition/spec.md), [009 Interface experience](../009-interface-experience/spec.md), [011 Customer area audit](../011-customer-area-audit/spec.md), [012 Coming-soon modules](../012-coming-soon-modules/spec.md), [020 Diet recipes](../020-diet-recipes/spec.md), XNU-184
+- **Related:** [008 Nutrition](../008-nutrition/spec.md), [009 Interface experience](../009-interface-experience/spec.md), [011 Customer area audit](../011-customer-area-audit/spec.md), [012 Coming-soon modules](../012-coming-soon-modules/spec.md), [020 Diet recipes](../020-diet-recipes/spec.md), XNU-184, XNU-219
 
 ## 1. Problem
 

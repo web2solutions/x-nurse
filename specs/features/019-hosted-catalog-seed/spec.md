@@ -1,10 +1,10 @@
 # Spec 019: Hosted catalog seed
 
-- **Status:** In Review
+- **Status:** Implementing
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-19
 - **Last updated:** 2026-12-19
-- **Related:** 006 (seed and catalog import), 017 (ketogenic foods), 010 (toolchain), decision 0022, XNU-214
+- **Related:** 006 (seed and catalog import), 017 (ketogenic foods), 010 (toolchain), decisions 0022 and 0031, XNU-214
 
 > The owner asked on 2026-12-19 that whenever the seed files change on `main`, CI/CD must
 > update the remote database. Spec 006 already says the owner runs the seed against
@@ -23,6 +23,8 @@ change would repeat that gap.
 - After `main` is green, if the committed seed inputs changed since the last successful
   remote refresh, the remote database that serves the hosted site receives the same
   catalog the seed command writes.
+- The first green `main` run after approval refreshes that remote catalog even when the
+  commit itself changes no seed file.
 - A failed remote refresh is retried on the next green `main`, even when that later
   commit changes no seed file.
 - The refresh applies pending migrations first, then the seed.
@@ -75,7 +77,7 @@ change would repeat that gap.
 | --- | --- | --- |
 | FR-001 | When `main` is green and a committed seed input changed since the last successful remote refresh, the pipeline must migrate the remote database and run the seed against it. | Must |
 | FR-002 | The remote seed must use the production rule of 006/FR-014 and 006/FR-023: catalog only, no test account, and no demo health row. | Must |
-| FR-003 | When `main` is green, a successful remote refresh is recorded, and no committed seed input changed since that refresh, the pipeline must not write the remote catalog. A failed previous refresh is not a skip: the next green `main` retries. When no successful remote refresh is recorded, the first run stays blocked until the owner answers section 11. | Must |
+| FR-003 | When `main` is green, a successful remote refresh is recorded, and no committed seed input changed since that refresh, the pipeline must not write the remote catalog. A failed previous refresh is not a skip: the next green `main` retries. When no successful remote refresh is recorded, the first green `main` run migrates and seeds the remote database even when that commit changes no seed file. | Must |
 | FR-004 | The remote refresh must run only on `main`, and only after the same required checks that already gate `main`. | Must |
 | FR-005 | A missing remote credential, a failed migration, or a failed seed must fail the job and must not print the credential. | Must |
 | FR-006 | After a successful remote seed, the hosted public food list must be able to show the new rows within the site's existing refresh bound. | Must |
@@ -117,12 +119,13 @@ Portuguese names: Vieira, Lula, and Óleo de Linhaça each appear twice, and tho
 pairs are already in the original 233. After that seed, the public list length is the
 number of public food rows, not the number of distinct names.
 
-[PROPOSAL: the remote database is the one that serves the hosted site the owner opened,
-including `x-coach.app`.]
+The remote database is the hosted Postgres that serves `x-coach.app`. The owner confirmed
+that on 2026-12-19.
 
-[PROPOSAL: the first run after this spec lands refreshes the remote catalog even when that
+The first run after this spec is approved refreshes the remote catalog even when that
 commit itself does not change a seed file, so the hosted site receives the seed already on
-`main`. Until the owner answers, that first run stays blocked.]
+`main`. The owner confirmed that on 2026-12-19, and confirmed the committed seed input
+list in this section.
 
 ### Acceptance criteria
 
@@ -136,6 +139,9 @@ commit itself does not change a seed file, so the hosted site receives the seed 
   finishes, then the remote seed job wrote nothing.
 - **AC-003.2** — Given a failed remote refresh, when the next `main` commit is green and
   changes no committed seed input, then the remote refresh runs again.
+- **AC-003.3** — Given no successful remote refresh is recorded, when the first green
+  `main` commit after approval finishes, then the remote refresh migrated and seeded the
+  hosted `x-coach.app` database, even when that commit changes no seed file.
 - **AC-004.1** — Given a pull request or a `dev` pipeline, when it finishes, then the remote
   seed job did not run.
 - **AC-005.1** — Given a missing remote database credential, when the remote refresh starts,
@@ -158,7 +164,7 @@ commit itself does not change a seed file, so the hosted site receives the seed 
 | --- | --- |
 | Committed seed input | A repository file the seed command or a catalog migration reads |
 | Last successful remote refresh | The recorded `main` commit whose remote migrate and seed both finished |
-| Remote database | The hosted Postgres that the published API reads |
+| Remote database | The hosted Postgres that serves `x-coach.app` and that the published API reads |
 | Remote refresh | Migrate that database, then run the seed with production rules |
 | Hosted site | The published public site that lists the remote catalog |
 | Public food identity | The catalog id of a food row. A shared Portuguese name is not that identity |
@@ -177,8 +183,9 @@ commit itself does not change a seed file, so the hosted site receives the seed 
   `main` sync job already does.
 - The previous remote refresh failed: the next green `main` retries, even when that commit
   changes no seed file. The skip in FR-003 applies only after a recorded success.
-- No successful remote refresh is recorded yet: the first run stays blocked until the owner
-  answers the section 11 question. A missing success is not treated as a failed refresh.
+- No successful remote refresh is recorded yet: the first green `main` run refreshes the
+  remote catalog, even when that commit changes no seed file. A missing success is not
+  treated as a skip.
 - The seed file is unreadable: the seed fails before writing, and the job fails.
 - The remote database is unreachable: the job fails and prints no credential.
 - Two `main` pipelines overlap: the later commit wins; the stale job skips.
@@ -188,10 +195,9 @@ commit itself does not change a seed file, so the hosted site receives the seed 
 
 ## 11. Open questions
 
-- [NEEDS CLARIFICATION: confirm the remote database is the hosted `x-coach.app` database.]
-- [NEEDS CLARIFICATION: confirm the first run after approval must refresh even when that
-  commit does not change a seed file.]
-- [NEEDS CLARIFICATION: confirm the committed seed input list in section 6.]
+None. On 2026-12-19 the owner confirmed the remote database is the hosted `x-coach.app`
+database, that the first run after approval refreshes even when that commit changes no
+seed file, and the committed seed input list in section 6.
 
 ## 12. Changelog
 
@@ -199,3 +205,6 @@ commit itself does not change a seed file, so the hosted site receives the seed 
 | --- | --- | --- |
 | 2026-12-19 | Created from the owner's request that a seed change on `main` must update the remote database. Status In Review. | Grok Build for Eduardo Almeida |
 | 2026-12-19 | Review: skip only after a recorded successful refresh; retry a failed refresh; keep the first-run question open; name the seed and migration inputs; count public foods by catalog id. | Grok Build for Eduardo Almeida |
+| 2026-12-19 | Owner: the remote database is the hosted `x-coach.app` database. Spec stays In Review. | Grok Build for Eduardo Almeida |
+| 2026-12-19 | Owner: first run after approval refreshes even when that commit changes no seed file; section 6 seed-input list confirmed. Spec Approved. | Grok Build for Eduardo Almeida |
+| 2026-12-19 | Implementation started: CircleCI hosted-catalog-seed job, decision 0031. Status Implementing. T-005 waits for the first green `main` run. | Grok Build for Eduardo Almeida |

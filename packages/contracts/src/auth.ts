@@ -35,6 +35,15 @@ export const resetPasswordRequestSchema = z.object({
   password: z.string().max(1024),
 });
 
+/**
+ * Signed-in password change (002/FR-029, FR-030): the current password is the
+ * re-authentication, so a stolen access credential alone cannot rotate the password.
+ */
+export const changePasswordRequestSchema = z.object({
+  currentPassword: z.string().min(1).max(1024),
+  password: z.string().max(1024),
+});
+
 export const signUpResponseSchema = z.object({ status: z.literal('confirmation_required') });
 
 export const confirmResponseSchema = z.object({ status: z.literal('confirmed') });
@@ -43,6 +52,8 @@ export const confirmResponseSchema = z.object({ status: z.literal('confirmed') }
 export const forgotPasswordResponseSchema = z.object({ status: z.literal('recovery_sent') });
 
 export const resetPasswordResponseSchema = z.object({ status: z.literal('reset') });
+
+export const changePasswordResponseSchema = z.object({ status: z.literal('changed') });
 
 /** The access credential stays in memory; the renewal credential travels only in a cookie. */
 export const sessionResponseSchema = z.object({
@@ -65,6 +76,7 @@ export type SignUpRequest = z.infer<typeof signUpRequestSchema>;
 export type SignInRequest = z.infer<typeof signInRequestSchema>;
 export type ForgotPasswordRequest = z.infer<typeof forgotPasswordRequestSchema>;
 export type ResetPasswordRequest = z.infer<typeof resetPasswordRequestSchema>;
+export type ChangePasswordRequest = z.infer<typeof changePasswordRequestSchema>;
 export type SessionResponse = z.infer<typeof sessionResponseSchema>;
 export type SessionProbe = z.infer<typeof sessionProbeSchema>;
 export type MeResponse = z.infer<typeof meResponseSchema>;
@@ -89,5 +101,7 @@ export const appAuthPaths = {
   signOut: '/v1/app/auth/sign-out',
   forgotPassword: '/v1/app/auth/forgot-password',
   resetPassword: '/v1/app/auth/reset-password',
+  /** Cookie route (CSRF-guarded) so the server knows the session that survives (002/FR-030). */
+  changePassword: '/v1/app/auth/change-password',
   me: '/v1/app/me',
 } as const;

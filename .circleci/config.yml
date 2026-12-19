@@ -415,6 +415,43 @@ jobs:
           name: Close only owned job containers and processes
           when: always
           command: bash .circleci/zap-baseline.sh stop
+  hosted-catalog-seed:
+    executor: linux
+    steps:
+      - checkout:
+          method: full
+      - run:
+          name: Fetch complete integration history
+          command: |-
+            if [ "$(git rev-parse --is-shallow-repository)" = true ]; then git fetch --unshallow origin; fi
+            git fetch origin main
+      - restore_cache:
+          keys:
+            - v1-xnu-linux-amd64-node22.23.1-bun-{{ checksum ".bun-version" }}-{{ checksum "bun.lock" }}
+            - v1-xnu-linux-amd64-node22.23.1-bun-{{ checksum ".bun-version" }}-
+      - restore_cache:
+          keys:
+            - v1-hosted-catalog-seed-main-
+      - run:
+          name: Install verified Bun and Node application host
+          command: bash .circleci/bootstrap.sh
+      - run:
+          name: Install
+          command: |
+            . ./tools/toolchain/environment.sh
+            bun run install:frozen
+          no_output_timeout: 20m
+      - run:
+          name: Refresh the hosted catalog
+          command: |
+            . ./tools/toolchain/environment.sh
+            bash .circleci/hosted-catalog-seed.sh
+          no_output_timeout: 20m
+      - save_cache:
+          key: v1-hosted-catalog-seed-main-{{ .Revision }}
+          paths:
+            - .circleci-cache/hosted-catalog-seed
+          when: always
   sync-dev:
     executor: linux
     steps:
@@ -429,6 +466,15 @@ workflows:
       - checks
       - e2e
       - zap-baseline
+      - hosted-catalog-seed:
+          context: x-nurse-hosted-catalog
+          requires:
+            - checks
+            - e2e
+            - zap-baseline
+          filters:
+            branches:
+              only: main
       - sync-dev:
           context: x-nurse-dev-sync
           requires:

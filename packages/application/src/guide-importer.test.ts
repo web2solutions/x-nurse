@@ -65,6 +65,7 @@ describe('guide importer (XNU-135, 006/FR-008, FR-009)', () => {
       status: 'applied', applied: 2, kept: 0, refused: 0,
     });
     expect(written[0]?.facts.vialSize).toBe('5 mg');
+    expect(written[0]?.referenceUnitPriceUsd).toBeNull();
     expect(written[0]?.facts.sealedShelfDays).toBeNull();
     expect(written[0]?.document.scalars.molarMass).toBe(848.8);
     expect(written[1]?.category.slug).toBe('');
@@ -167,6 +168,30 @@ describe('guide importer (XNU-135, 006/FR-008, FR-009)', () => {
     });
     expect(result.refused).toBe(3);
     expect(calls).toBe(0);
+  });
+
+  it('keeps a stored reference price and leaves a missing price missing (022/FR-001)', async () => {
+    const written: GuideWrite[] = [];
+    const store: GuideSeedStore = {
+      apply: async (row) => {
+        written.push(row);
+        return 'applied';
+      },
+    };
+    await importer(store).execute({
+      guides: [
+        { ...record, referenceUnitPriceUsd: 50, secondReferenceUnitPriceUsd: 40 },
+        { ...record, slug: 'no-price' },
+      ],
+    });
+    expect(written[0]?.referenceUnitPriceUsd).toBe(50);
+    expect(written[0]?.secondReferenceUnitPriceUsd).toBe(40);
+    expect(written[1]?.referenceUnitPriceUsd).toBeNull();
+    expect(written[1]?.secondReferenceUnitPriceUsd).toBeNull();
+    await importer(store).execute({
+      guides: [{ ...record, slug: 'bad-price', referenceUnitPriceUsd: -1 }],
+    });
+    expect(written[2]?.referenceUnitPriceUsd).toBeNull();
   });
 
   it('passes a steroid guide through to be attached, and does not invent a peptide', async () => {

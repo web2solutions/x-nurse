@@ -72,26 +72,27 @@ Only `Approved` (or later) specs may be implemented.
 
 | ID | Feature | Status | Owner |
 | --- | --- | --- | --- |
-| 001 | MVP domain | Implementing (amendment Draft: Agenda week calendar view, XNU-209) | Eduardo Almeida |
-| 002 | Platform backend | Implementing | Eduardo Almeida |
-| 003 | Backoffice (product management) | Implementing | Eduardo Almeida |
+| 001 | MVP domain | Implementing (XNU-227; amendment Draft: Agenda week calendar view, XNU-226) | Eduardo Almeida |
+| 002 | Platform backend | Implementing (XNU-228) | Eduardo Almeida |
+| 003 | Backoffice (product management) | Implementing (XNU-229) | Eduardo Almeida |
 | 004 | Data model canvas | Done | Eduardo Almeida |
-| 005 | Public website | Implementing (amendment: FR-026 clinical recommendations; FR-033 signed-in header and FR-034 live counts, XNU-218) | Eduardo Almeida |
-| 006 | Seed and catalog import | Approved | Eduardo Almeida |
+| 005 | Public website | In Review (XNU-218; amendment: FR-026 clinical recommendations, XNU-230; FR-032 one-glance openings approved 2026-12-18; FR-033 signed-in header and FR-034 live counts) | Eduardo Almeida |
+| 006 | Seed and catalog import | Approved (XNU-231) | Eduardo Almeida |
 | 007 | Weight training | Done | Eduardo Almeida |
 | 008 | Nutrition | Done | Eduardo Almeida |
-| 009 | Interface experience across product surfaces | Implementing | Eduardo Almeida |
-| 010 | Faster development and verification | Implementing | Eduardo Almeida |
-| 011 | Customer area audit and demo data density | Implementing | Eduardo Almeida |
+| 009 | Interface experience across product surfaces | Implementing (XNU-232) | Eduardo Almeida |
+| 010 | Faster development and verification | Implementing (XNU-223, XNU-224) | Eduardo Almeida |
+| 011 | Customer area audit and demo data density | Implementing (XNU-223) | Eduardo Almeida |
 | 012 | Customer area coming-soon modules | Done | Eduardo Almeida |
 | 013 | Catalog chemistry consistency | Draft (XNU-180) | Eduardo Almeida |
-| 014 | Nutrition follow-up | Done (amendment In Review with 020) | Eduardo Almeida |
+| 014 | Nutrition follow-up | Done (amendment In Review with 020, XNU-219) | Eduardo Almeida |
 | 015 | Food catalog corrections | Done | Eduardo Almeida |
 | 016 | Personal trainer | Done (XNU-206) | Eduardo Almeida |
-| 017 | Ketogenic foods in the catalog | Done (XNU-207; amendment In Review with 020) | Eduardo Almeida |
-| 018 | Account active sessions | Draft (XNU-213) | Eduardo Almeida |
-| 019 | Hosted catalog seed | In Review (XNU-214) | Eduardo Almeida |
+| 017 | Ketogenic foods in the catalog | Done (XNU-207; amendment In Review with 020, XNU-219) | Eduardo Almeida |
+| 018 | Account active sessions | Draft (XNU-225) | Eduardo Almeida |
+| 019 | Hosted catalog seed | Implementing (XNU-214) | Eduardo Almeida |
 | 020 | Diet recipes and menus | In Review (XNU-219) | Eduardo Almeida |
+| 022 | Cycle estimate workbench | Done (XNU-222) | Eduardo Almeida |
 
 009 retains its approved baseline. The
 [molecular-explorer amendment](features/009-interface-experience/amendment-molecular-explorer.md)
@@ -135,6 +136,7 @@ new image-approval round and instructed implementation of the approved public ex
 | 0028 | The nutrition history is recorded, not recomputed | Accepted |
 | 0029 | Label-photo extraction behind a server-side reader port | Accepted (XNU-196) |
 | 0030 | Public site reads the API, including the customer session | Accepted (XNU-218) |
+| 0031 | Hosted catalog seed records success and failure in CircleCI cache | Accepted (XNU-214) |
 
 ## Security
 

@@ -117,6 +117,46 @@ describe('api client', () => {
     expect((calls[1]!.init?.headers as Record<string, string>)['x-csrf-token']).toBe('csrf-mem');
   });
 
+  it('calls change-password with the CSRF marker and validates the answer (002/FR-029, FR-030)', async () => {
+    const calls: { url: string; init: RequestInit | undefined }[] = [];
+    const answers: [number, unknown][] = [
+      [200, { status: 'changed' }],
+      [401, { code: 'invalid_credentials', fields: [] }],
+      [400, { code: 'password_breached', fields: ['password'] }],
+      [200, { status: 'unexpected' }],
+    ];
+    const client = new ApiClient('http://api.test/', async (url, init) => {
+      calls.push({ url: String(url), init });
+      const [status, body] = answers.shift()!;
+      return new Response(JSON.stringify(body), { status });
+    });
+    const globalScope = globalThis as { document?: { cookie: string } };
+    globalScope.document = { cookie: '__Host-xn_csrf=marker-9' };
+    try {
+      const input = { currentPassword: 'correct horse battery', password: 'a brand new passphrase' };
+      await expect(client.changePassword(input)).resolves.toBeUndefined();
+      await expect(client.changePassword(input)).rejects.toMatchObject({
+        name: 'ApiFailure', status: 401, code: 'invalid_credentials',
+      });
+      await expect(client.changePassword(input)).rejects.toMatchObject({
+        name: 'ApiFailure', status: 400, code: 'password_breached',
+      });
+      await expect(client.changePassword(input)).rejects.toThrow();
+    } finally {
+      delete globalScope.document;
+    }
+    expect(calls).toHaveLength(4);
+    calls.forEach((call) => {
+      expect(call.url).toBe('http://api.test/v1/app/auth/change-password');
+      expect(call.init?.method).toBe('POST');
+      expect(call.init?.credentials).toBe('include');
+      expect((call.init?.headers as Record<string, string>)['x-csrf-token']).toBe('marker-9');
+      expect(JSON.parse(String(call.init?.body))).toEqual({
+        currentPassword: 'correct horse battery', password: 'a brand new passphrase',
+      });
+    });
+  });
+
   it('calls the recovery routes and turns a bad token into ApiFailure (002/FR-004)', async () => {
     const calls: string[] = [];
     const answers: [number, unknown][] = [
@@ -689,6 +729,9 @@ describe('training api client (007)', () => {
         }],
       }],
       [200, { status: 'omitted', reason: 'missing-price' }],
+      [200, { compounds: [], protocols: [], stacks: [] }],
+      [200, { status: 'omitted', reason: 'missing-duration' }],
+      [200, { estimates: [] }],
       [200, { citations: [] }],
       [200, { citations: [] }],
       [404, { code: 'not_found', fields: [] }],
@@ -715,6 +758,13 @@ describe('training api client (007)', () => {
     await expect(client.cycleEstimate('token', { doseText: null })).resolves.toMatchObject({
       status: 'omitted',
     });
+    await expect(client.cycleBoard('token')).resolves.toEqual({
+      compounds: [], protocols: [], stacks: [],
+    });
+    await expect(client.cycleEstimatePreview('token', { doseText: '500 mcg' })).resolves.toMatchObject({
+      status: 'omitted',
+    });
+    await expect(client.savedCycleEstimates('token')).resolves.toEqual([]);
     await expect(client.adminProductCitations('token', 'c1')).resolves.toEqual([]);
     await expect(client.publicCitations('c1')).resolves.toEqual([]);
     await expect(client.publicExerciseVideo('agachamento')).resolves.toBeNull();
