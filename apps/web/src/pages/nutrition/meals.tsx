@@ -6,8 +6,10 @@ import {
   mealSlots, type DiaryEntryView, type MealSlot, type NutritionDayView,
 } from '@x-nurse/contracts';
 import {
-  Button, Card, Dialog, Field, Input, Select, cn,
+  Button, Card, Dialog, Field, Input, cn,
 } from '@x-nurse/ui';
+import { TimeField } from '../../fields';
+import { Choice } from '../../choice';
 import { api } from '../../api';
 import { formatNumber, formatNutrient } from '../../format';
 import { relevantNutrients } from '../../nutrients';
@@ -65,14 +67,20 @@ function EntryEditor({ entry, act, onDone }: {
         </Field>
         <Field label="Refeição">
           {(id) => (
-            <Select id={id} data-testid={`diary-slot-${entry.id}`} value={slot} onChange={(event) => setSlot(event.target.value as MealSlot | '')}>
+            <Choice id={id} data-testid={`diary-slot-${entry.id}`} value={slot} onChange={(event) => setSlot(event.target.value as MealSlot | '')}>
               {entry.mealSlot === null ? <option value="">{noMeal}</option> : null}
               {mealSlots.map((one) => <option key={one} value={one}>{mealNames[one]}</option>)}
-            </Select>
+            </Choice>
           )}
         </Field>
         <Field label="Horário">
-          {(id) => <Input id={id} type="time" value={eatenAt} onChange={(event) => setEatenAt(event.target.value)} />}
+          {(id) => (
+            <TimeField
+              id={id}
+              value={eatenAt}
+              onChange={(event) => setEatenAt(event.target.value)}
+            />
+          )}
         </Field>
         <Button type="submit" data-testid={`diary-save-${entry.id}`} disabled={act.busy}>Salvar</Button>
       </form>

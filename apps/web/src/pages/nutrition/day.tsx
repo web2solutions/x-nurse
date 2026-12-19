@@ -5,8 +5,10 @@ import {
 } from 'lucide-react';
 import { mealSlots, type MealSlot } from '@x-nurse/contracts';
 import {
-  Button, Dialog, Disclaimer, Field, Input, Select, ToastViewport, Toasts,
+  Button, Dialog, Disclaimer, Field, ToastViewport, Toasts,
 } from '@x-nurse/ui';
+import { DayField } from '../../fields';
+import { Choice } from '../../choice';
 import { api } from '../../api';
 import { NutritionNav, nutritionNotice } from '../nutrition-hooks';
 import {
@@ -52,14 +54,14 @@ function CopyDay({
       >
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Dia">
-            {(id) => <Input id={id} type="date" required data-testid="copy-from" value={from} onChange={(event) => setFrom(event.target.value)} />}
+            {(id) => <DayField id={id} required data-testid="copy-from" value={from} onChange={(event) => setFrom(event.target.value)} />}
           </Field>
           <Field label="O que copiar">
             {(id) => (
-              <Select id={id} data-testid="copy-slot" value={slot} onChange={(event) => setSlot(event.target.value as MealSlot | '')}>
+              <Choice id={id} data-testid="copy-slot" value={slot} onChange={(event) => setSlot(event.target.value as MealSlot | '')}>
                 <option value="">O dia inteiro</option>
                 {mealSlots.map((one) => <option key={one} value={one}>{mealNames[one]}</option>)}
-              </Select>
+              </Choice>
             )}
           </Field>
         </div>
@@ -152,19 +154,14 @@ export function NutritionDayPage() {
                   {day.localDay === day.today ? 'Hoje' : capital(dayText(day.localDay, { weekday: 'long' }))}
                 </h1>
                 <p className="text-sm text-muted">{dayText(day.localDay, { day: 'numeric', month: 'long', year: 'numeric' })}</p>
-                <input
-                  type="date"
-                  aria-label="Escolher o dia"
+                <DayField
                   data-testid="day-pick"
+                  aria-label="Dia"
                   max={day.today}
                   value={day.localDay}
-                  onClick={(event) => {
-                    if ('showPicker' in event.currentTarget) event.currentTarget.showPicker();
-                  }}
                   onChange={(event) => {
                     if (event.target.value !== '' && event.target.value <= day.today) open(event.target.value);
                   }}
-                  className="absolute inset-0 size-full cursor-pointer opacity-0"
                 />
               </div>
               <Button variant="ghost" size="icon" aria-label="Próximo dia" data-testid="day-next" disabled={day.localDay >= day.today} onClick={() => open(shiftDay(day.localDay, 1))}><ChevronRight /></Button>

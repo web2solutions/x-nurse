@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { publishProduct, signUpCustomer } from './support';
+import choose from './choice';
 
 // Every customer form sends the value that is visible in the field. Empty does not become
 // 08:00, zero, or today. Real screens, real API, real Postgres.
@@ -37,9 +38,10 @@ test('customer forms start empty and name every field (explicit values)', async 
   await page.goto('/estoque');
   await page.getByRole('button', { name: 'Adicionar item' }).click();
   await expect(page.getByLabel('Protocolo')).toHaveValue('');
-  await expect(page.getByLabel('Protocolo')).toContainText('Abrir um ciclo avulso');
-  await page.getByLabel('Protocolo').selectOption('ad-hoc');
-  await page.getByLabel('Produto').selectOption({ label: product.name });
+  await page.getByLabel('Protocolo').click();
+  await expect(page.getByRole('option', { name: 'Abrir um ciclo avulso' })).toHaveCount(1);
+  await choose(page.getByLabel('Protocolo'), 'ad-hoc');
+  await choose(page.getByLabel('Produto'), { label: product.name });
   await page.getByLabel('Quantidade total (mg)').fill('10');
   await page.getByRole('button', { name: 'Salvar item' }).click();
   await expect(page.getByRole('status')).toHaveText('Item adicionado ao estoque.');

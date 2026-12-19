@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import type { DayCheckIn, NutritionDayView } from '@x-nurse/contracts';
 import {
-  Button, Card, Input, Textarea, cn,
+  Button, Card, Input, RichText, cn,
 } from '@x-nurse/ui';
 import { api } from '../../api';
 import { formatNumber } from '../../format';
@@ -134,7 +134,7 @@ export function CheckIn({ day, act }: {
             </div>
             <div>
               <label htmlFor={`${id}-note`} className="mb-1.5 block text-sm font-medium">Observação</label>
-              <Textarea id={`${id}-note`} rows={2} maxLength={500} placeholder="O que marcou o dia" data-testid="check-in-note" value={draft.note} onChange={(event) => change({ note: event.target.value })} />
+              <RichText id={`${id}-note`} rows={2} maxLength={500} placeholder="O que marcou o dia" data-testid="check-in-note" value={draft.note} onChange={(note) => change({ note })} />
             </div>
             <div className="flex flex-wrap gap-2">
               <Button type="submit" disabled={act.busy} data-testid="check-in-save">Salvar</Button>

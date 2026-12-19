@@ -4,6 +4,7 @@ import {
   api, bearer, db, logInto, member, openLogger, openNutrition, pickFood, readDay, resetAttempts,
   seedFood, seedFoods, shiftDay, signInMemberUi,
 } from './nutrition-support';
+import choose from './choice';
 
 // Spec 014, delivery 2, foods, recipes, and household measures. Real screens, API, and Postgres.
 
@@ -160,7 +161,7 @@ test('AC-047.1 four published tablespoons are 100 g, and the sheet names the sou
   await openNutrition(page);
   await openLogger(page, 'lunch');
   await pickFood(page, foodId, name);
-  await page.getByLabel(`Unidade de ${name}`).selectOption({ label: 'colher de sopa (25 g)' });
+  await choose(page.getByLabel(`Unidade de ${name}`), { label: 'colher de sopa (25 g)' });
   await page.getByLabel(`Quantidade de ${name}`).fill('4');
   await page.getByTestId('nutrition-log').click();
   await expect(page.getByTestId('meal-lunch')).toContainText('128 kcal');
@@ -191,7 +192,7 @@ test('AC-047.2 a member counts with their own measure, which nobody else sees', 
   await page.getByTestId('nutrition-nav-hoje').click();
   await openLogger(page, 'breakfast');
   await pickFood(page, foodId!, name);
-  await page.getByLabel(`Unidade de ${name}`).selectOption({ label: 'pote azul (35 g)' });
+  await choose(page.getByLabel(`Unidade de ${name}`), { label: 'pote azul (35 g)' });
   await page.getByLabel(`Quantidade de ${name}`).fill('2');
   await page.getByTestId('nutrition-log').click();
   await expect(page.getByTestId('meal-breakfast')).toContainText('280 kcal');

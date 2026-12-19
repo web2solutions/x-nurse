@@ -6,10 +6,13 @@ import {
   Plus, Trash2,
 } from 'lucide-react';
 import {
-  Button, Card, CardContent, CardHeader, CardTitle, Dialog, Field, Input, PageHeader, Select,
+  Button, Card, CardContent, CardHeader, CardTitle, Dialog, Field, Input, PageHeader,
 } from '@x-nurse/ui';
 import { ApiFailure, type GroupSettings, type RoutineWindow } from '@x-nurse/contracts';
+import { TimeField } from '../fields';
+import { Choice } from '../choice';
 import { api } from '../api';
+import { Password, PasswordStrengthMeter } from '../password';
 import { useSession } from '../session';
 
 const failure = (error: unknown) => {
@@ -28,6 +31,21 @@ const windowFailure = (error: unknown) => {
   if (code === 'owner_only') return 'Somente o dono do grupo muda as janelas do grupo.';
   if (code === 'unauthorized') return 'Sua sessão terminou. Entre de novo.';
   return 'Não foi possível concluir. Tente de novo.';
+};
+
+/** The signed-in password change (002/FR-027..FR-030): the current password re-authenticates
+ *  (FR-029), the new one follows policy and breached list (FR-027), and every other session
+ *  ends (FR-030), which the success notice says in plain words. */
+const passwordFailure = (error: unknown) => {
+  const code = error instanceof ApiFailure ? error.code : '';
+  const fields = error instanceof ApiFailure ? error.fields : [];
+  if (code === 'invalid_credentials') return 'A senha atual está incorreta.';
+  if (code === 'password_breached') return 'Esta senha é muito comum. Escolha uma frase longa e única.';
+  if (code === 'validation_failed' && fields.includes('password')) {
+    return 'A senha nova precisa ter de 12 a 128 caracteres.';
+  }
+  if (code === 'unauthorized') return 'Sua sessão terminou. Entre de novo.';
+  return 'Não foi possível alterar a senha. Tente de novo.';
 };
 
 type WindowRow = { key: string; name: string; startsAt: string; endsAt: string };
@@ -49,6 +67,7 @@ export function SettingsPage() {
   const [error, setError] = useState<string | null>(null);
   const [closing, setClosing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [nextPassword, setNextPassword] = useState('');
   // The routine windows (001/FR-038): the owner edits the group's set; another member edits
   // the own override, and an empty override returns the member to the group's (AC-038.3).
   const [windowsOwner, setWindowsOwner] = useState(false);
@@ -135,6 +154,22 @@ export function SettingsPage() {
     }, (problem: unknown) => setError(windowFailure(problem)));
   };
 
+  const changePassword = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    setError(null);
+    setNotice(null);
+    api.changePassword({
+      currentPassword: String(data.get('currentPassword') ?? ''),
+      password: String(data.get('password') ?? ''),
+    }).then(() => {
+      form.reset();
+      setNextPassword('');
+      setNotice('Senha alterada. As outras sessões foram encerradas.');
+    }, (problem: unknown) => setError(passwordFailure(problem)));
+  };
+
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <PageHeader title="Configurações" description="Nome, fuso horário e confirmação das doses do grupo." />
@@ -147,9 +182,9 @@ export function SettingsPage() {
             <form onSubmit={save} className="space-y-5">
               <Field label="Nome do grupo">{(id) => <Input id={id} name="name" maxLength={80} defaultValue={saved.name} />}</Field>
               <Field label="Fuso horário" hint="O dia da agenda e as validades seguem este fuso.">{(id) => (
-                <Select id={id} name="timeZone" defaultValue={saved.timeZone} required>
+                <Choice id={id} name="timeZone" defaultValue={saved.timeZone} required>
                   {zones.map((zone) => <option key={zone} value={zone}>{zone.replaceAll('_', ' ')}</option>)}
-                </Select>
+                </Choice>
               )}
               </Field>
               <fieldset className="space-y-3">
@@ -189,9 +224,9 @@ export function SettingsPage() {
               {windowRows.map((row, index) => (
                 <li key={row.key} data-testid="window-row" className="flex flex-wrap items-center gap-2">
                   <Input aria-label={`Nome da janela ${index + 1}`} className="w-36" maxLength={40} value={row.name} onChange={(event) => changeRow(index, 'name', event.currentTarget.value)} />
-                  <Input aria-label={`Início da janela ${index + 1}`} className="w-24 font-mono" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" value={row.startsAt} onChange={(event) => changeRow(index, 'startsAt', event.currentTarget.value)} />
+                  <TimeField aria-label={`Início da janela ${index + 1}`} className="w-28" value={row.startsAt} onChange={(event) => changeRow(index, 'startsAt', event.target.value)} />
                   <span className="text-sm text-subtle">até</span>
-                  <Input aria-label={`Fim da janela ${index + 1}`} className="w-24 font-mono" pattern="(([01][0-9]|2[0-3]):[0-5][0-9]|24:00)" value={row.endsAt} onChange={(event) => changeRow(index, 'endsAt', event.currentTarget.value)} />
+                  <TimeField aria-label={`Fim da janela ${index + 1}`} className="w-28" allowMidnight value={row.endsAt} onChange={(event) => changeRow(index, 'endsAt', event.target.value)} />
                   <Button
                     type="button"
                     size="sm"
@@ -228,6 +263,27 @@ export function SettingsPage() {
           </CardContent>
         </Card>
       ) : null}
+      <Card>
+        <CardHeader><CardTitle>Senha</CardTitle></CardHeader>
+        <CardContent>
+          <form onSubmit={changePassword} className="space-y-5">
+            <Field label="Senha atual">{(id) => (
+              <Password id={id} name="currentPassword" autoComplete="current-password" />
+            )}
+            </Field>
+            <Field label="Nova senha" hint="De 12 a 128 caracteres, sem regras de composição; frases longas são mais fortes.">{(id) => (
+              <Password
+                id={id}
+                autoComplete="new-password"
+                onChange={(event) => setNextPassword(event.currentTarget.value)}
+              />
+            )}
+            </Field>
+            <PasswordStrengthMeter password={nextPassword} />
+            <div className="flex justify-end"><Button type="submit">Alterar senha</Button></div>
+          </form>
+        </CardContent>
+      </Card>
       <Card>
         <CardHeader><CardTitle>Encerrar a conta</CardTitle></CardHeader>
         <CardContent className="space-y-3 text-sm">

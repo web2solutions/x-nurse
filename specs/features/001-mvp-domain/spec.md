@@ -4,7 +4,7 @@
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-11-28
 - **Last updated:** 2026-12-11
-- **Related:** [0001 — platform](../../decisions/0001-platform.md)
+- **Related:** [0001 — platform](../../decisions/0001-platform.md), XNU-227
 
 The MVP delivers the domain already mapped: a person organizes, for themselves and for their group, the inventory, reconstitution, protocols, dose schedule, and usage log of self-administered substances (peptides, steroids, SARMs, supplements, and supplies). The product records and calculates. It does not prescribe and does not give medical advice.
 
@@ -636,3 +636,4 @@ Nothing is open in this spec.
 | 2026-12-11 | Owner answered the data-model gaps (decision 0019): account sign-in attributes, routine windows of group and member, member injection sites, sealed lab result proposals, news item fields, affiliate decision fields, versioned legal acceptance, and four required formula component attributes. | Claude Code for Eduardo Almeida |
 | 2026-12-16 | Amendment from decision 0019 item 19 (XNU-176): FR-040 spells out the sealed lab result proposal lifecycle — read on our backend, kept sealed at most 5 days, deleted on confirm, discard, or expiry, origin recorded on the confirmed result, operator access only through a reveal — with AC-040.2 and AC-040.3. | Kimi for Eduardo Almeida |
 | 2026-12-16 | Amendment from decision 0019 item 20 (XNU-177): FR-038 spells out the routine window lifecycle — the initial group windows with their times, the member override, the protocol pointing at one window, the dose deriving its window from the protocol or from its due time, and the assume-taken close at the window end replacing the decision 0010 end-of-day default for doses with a window — with AC-038.2 and AC-038.3. | Kimi for Eduardo Almeida |
+| 2026-12-19 | Amendment In Review with spec 022 (XNU-222): FR-050 keeps the decision 0007 arithmetic. After approval, the estimate may start from the imported x-synth dose and reference prices, and from the member's own protocol and stock item, preview without saving, and list saved estimates. | Grok Build for Eduardo Almeida |

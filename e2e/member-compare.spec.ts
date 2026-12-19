@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
 import { origins } from './origins';
+import choose from './choice';
 import { operatorSession, signUpCustomer } from './support';
 
 // 001/FR-029 (T-120, AC-029.1, XNU-215): the person compares two catalog products on the real
@@ -85,16 +86,16 @@ test('AC-029.1 two products compare side by side with the in-inventory mark', as
   await page.getByRole('link', { name: 'Estoque' }).first().click();
   await expect(page).toHaveURL(/\/estoque$/u);
   await page.getByRole('button', { name: 'Adicionar item' }).click();
-  await page.getByLabel('Produto').selectOption({ label: first });
+  await choose(page.getByLabel('Produto'), { label: first });
   await page.getByLabel('Quantidade total (mg)').fill('10');
-  await page.getByLabel('Protocolo').selectOption('ad-hoc');
+  await choose(page.getByLabel('Protocolo'), 'ad-hoc');
   await page.getByRole('button', { name: 'Salvar item' }).click();
   await expect(page.getByRole('status')).toHaveText('Item adicionado ao estoque.');
 
   await page.getByRole('link', { name: 'Comparar' }).first().click();
   await expect(page).toHaveURL(/\/comparar$/u);
-  await page.getByTestId('compare-first').selectOption({ label: first });
-  await page.getByTestId('compare-second').selectOption({ label: second });
+  await choose(page.getByTestId('compare-first'), { label: first });
+  await choose(page.getByTestId('compare-second'), { label: second });
 
   // The attributes read side by side (001/FR-029).
   const table = page.getByTestId('compare-table');

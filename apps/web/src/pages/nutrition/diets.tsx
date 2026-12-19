@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
+import { dietSlugs } from '@x-nurse/contracts';
 import type {
-  DietChoiceInput, DietListView, DietPageView, DietRecipeView, RecipeSummaryView,
+  DietListView, DietPageView, DietRecipeView, RecipeSummaryView,
 } from '@x-nurse/contracts';
 import {
   Button, Card, Disclaimer, Input,
@@ -317,10 +318,11 @@ export function OwnRecipeTags({ meals }: { meals: readonly { id: string; name: s
             className="rounded-lg border border-border bg-card px-2 py-1"
             value={tags[meal.id]?.[0] ?? ''}
             onChange={(event) => {
-              const diets = event.target.value === '' ? [] : [event.target.value];
-              api.saveDietTags(token, meal.id, {
-                diets: diets as DietChoiceInput['dietSlug'][],
-              })
+              const chosen = event.target.value;
+              const diets = (dietSlugs as readonly string[]).includes(chosen)
+                ? [chosen as (typeof dietSlugs)[number]]
+                : [];
+              api.saveDietTags(token, meal.id, { diets })
                 .then(() => setTags((current) => ({ ...current, [meal.id]: diets })))
                 .catch(() => undefined);
             }}

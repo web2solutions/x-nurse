@@ -1,22 +1,44 @@
-import { type FormEvent, useState } from 'react';
 import {
-  Button, Card, CardContent, CardHeader, CardTitle, Field, Input, PageHeader, Select,
+  type FormEvent, useEffect, useRef, useState,
+} from 'react';
+import {
+  Button, Card, CardContent, CardHeader, CardTitle, Field, Input, PageHeader,
 } from '@x-nurse/ui';
+import { Choice } from '../choice';
 import { api } from '../api';
 import { MeasureBars } from '../measure-bars';
 import { useSession } from '../session';
 
+type Board = Awaited<ReturnType<typeof api.cycleBoard>>;
+type Compound = Board['compounds'][number];
+type Protocol = Board['protocols'][number];
+type Stack = Board['stacks'][number];
 type End = {
   amountMg: string;
   vials: number;
   costUsd: string;
   priceUsed: 'primary' | 'second';
 };
-
 type Shown =
   | { kind: 'estimated'; notice: string; low: End; high: End }
   | { kind: 'omitted'; reason: string }
   | { kind: 'refused'; reason: string };
+type Saved = {
+  id: string;
+  productName: string | null;
+  lowAmountMg: string;
+  lowVials: number;
+  lowCostUsd: string;
+  lowPriceUsed: 'primary' | 'second';
+  highAmountMg: string;
+  highVials: number;
+  highCostUsd: string;
+  highPriceUsed: 'primary' | 'second';
+  createdAt: string;
+  notice: string;
+};
+type StackLine = { name: string; text: string };
+type Band = { low: End; high: End };
 
 const frequencies = [
   'diária',
@@ -24,7 +46,6 @@ const frequencies = [
   'três vezes ao dia',
   'dia sim dia não',
   'semanal',
-  'duas vezes por semana',
   '1 vezes por semana',
   '2 vezes por semana',
   '3 vezes por semana',
@@ -46,10 +67,61 @@ const reasons: Record<string, string> = {
   'too-many-vials': 'A conta passa de 800 frascos e é recusada.',
 };
 
-/** A labeled estimate stored on the member. It is not a dose, an offer, or an order (XNU-114). */
+function money(value: number | null): string {
+  return value === null ? '' : String(value);
+}
+
+function readable(text: string, choices: string[]): string {
+  if (choices.length === 1 && choices[0]) {
+    return choices[0];
+  }
+  return text;
+}
+
+function CatalogRead({ compound }: { compound: Compound }) {
+  const unread = [
+    compound.doseText !== '' && !/^\d/u.test(compound.doseText) ? 'dose' : '',
+    compound.frequencyChoices.length === 0 && compound.frequencyText !== '' ? 'frequência' : '',
+    compound.durationText === '' ? 'duração' : '',
+  ].filter((item) => item !== '');
+  return (
+    <div className="space-y-1 text-sm">
+      <p>
+        O catálogo leu dose {compound.doseText || 'ausente'}, frequência
+        {' '}
+        {compound.frequencyText || 'ausente'}, frasco {compound.vialText || 'ausente'}.
+      </p>
+      {compound.frequencyChoices.length > 1 ? (
+        <p>A frequência é uma faixa. Escolha uma taxa. A conta não escolhe no escuro.</p>
+      ) : null}
+      {unread.length > 0 ? <p>Ficou ilegível ou ausente: {unread.join(', ')}.</p> : null}
+    </div>
+  );
+}
+
+function ProtocolCard({ protocol, onChoose }: { protocol: Protocol; onChoose: () => void }) {
+  return (
+    <Button type="button" variant="secondary" onClick={onChoose}>
+      {protocol.name}: {protocol.doseText}
+    </Button>
+  );
+}
+
+function StackCard({ stack, onOpen }: { stack: Stack; onOpen: () => void }) {
+  return (
+    <Button type="button" variant="secondary" onClick={onOpen}>
+      {stack.name}
+    </Button>
+  );
+}
+
+/** Cycle estimate board filled from the catalog, protocols, and stacks (022). */
 export function EstimatePage() {
   const { state } = useSession();
   const token = state.status === 'signed_in' ? state.session.accessToken : '';
+  const previewSeq = useRef(0);
+  const [board, setBoard] = useState<Board | null>(null);
+  const [compoundId, setCompoundId] = useState('');
   const [dose, setDose] = useState('');
   const [frequency, setFrequency] = useState('');
   const [duration, setDuration] = useState('');
@@ -58,8 +130,251 @@ export function EstimatePage() {
   const [price, setPrice] = useState('');
   const [second, setSecond] = useState('');
   const [compound, setCompound] = useState('');
+  const [source, setSource] = useState('');
   const [shown, setShown] = useState<Shown | null>(null);
+  const [stackLines, setStackLines] = useState<StackLine[]>([]);
+  const [saved, setSaved] = useState<Saved[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [stockMg, setStockMg] = useState<number | null>(null);
+  const [compare, setCompare] = useState<{ catalog: Band | null; own: Band | null }>({
+    catalog: null, own: null,
+  });
+
+  const refreshSaved = () => {
+    if (token === '') {
+      return;
+    }
+    void api.savedCycleEstimates(token).then(setSaved).catch(() => setSaved([]));
+  };
+
+  useEffect(() => {
+    if (token === '') {
+      return undefined;
+    }
+    let current = true;
+    void api.cycleBoard(token).then((next) => {
+      if (current) {
+        setBoard(next);
+      }
+    }).catch(() => {
+      if (current) {
+        setError('Não foi possível ler o catálogo.');
+      }
+    });
+    void api.savedCycleEstimates(token).then((rows) => {
+      if (current) {
+        setSaved(rows);
+      }
+    }).catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [token]);
+
+  const chosen = board?.compounds.find((row) => row.id === compoundId) ?? null;
+  const levels = chosen?.levels ?? [];
+  const own = (board?.protocols ?? []).filter((row) => (
+    chosen === null || row.productId === chosen.id
+  ));
+  const stacks = (board?.stacks ?? []).filter((stack) => (
+    chosen === null || stack.members.some((member) => member.slug === chosen.slug)
+  ));
+  const frequencyChoices = chosen?.frequencyChoices ?? [];
+  const vialChoices = chosen?.vialChoices ?? [];
+
+  const fill = (next: {
+    doseText: string;
+    frequencyText: string;
+    durationText: string;
+    vialText: string;
+    priceUsd?: number | null;
+    secondPriceUsd?: number | null;
+    name: string;
+    from: string;
+    stock?: number | null;
+    keepStack?: boolean;
+  }) => {
+    setDose(next.doseText);
+    setFrequency(next.frequencyText);
+    setDuration(next.durationText);
+    setVial(next.vialText);
+    if (next.priceUsd !== undefined) {
+      setPrice(money(next.priceUsd ?? null));
+    }
+    if (next.secondPriceUsd !== undefined) {
+      setSecond(money(next.secondPriceUsd ?? null));
+    }
+    setCompound(next.name);
+    setSource(next.from);
+    if (!next.keepStack) {
+      setStackLines([]);
+    }
+    setStockMg(next.stock ?? null);
+  };
+
+  const preview = async (seq: number) => {
+    if (token === '') {
+      return;
+    }
+    if (dose === '' && frequency === '' && duration === '' && vial === '' && price === '') {
+      setShown(null);
+      return;
+    }
+    try {
+      const result = await api.cycleEstimatePreview(token, {
+        doseText: dose || null,
+        frequencyText: frequency || null,
+        durationText: duration || null,
+        vialText: vial || null,
+        reconstitutedText: reconstituted || null,
+        priceUsd: price === '' ? null : Number(price.replace(',', '.')),
+        secondPriceUsd: second === '' ? null : Number(second.replace(',', '.')),
+        compoundName: compound || null,
+      });
+      if (seq !== previewSeq.current) {
+        return;
+      }
+      if (result.status === 'estimated') {
+        setShown({
+          kind: 'estimated', notice: result.notice, low: result.low, high: result.high,
+        });
+        return;
+      }
+      setShown({ kind: result.status, reason: reasons[result.reason] ?? result.reason });
+    } catch {
+      if (seq === previewSeq.current) {
+        setError('Não foi possível calcular.');
+      }
+    }
+  };
+
+  useEffect(() => {
+    previewSeq.current += 1;
+    const seq = previewSeq.current;
+    const timer = window.setTimeout(() => {
+      void preview(seq);
+    }, 250);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [dose, frequency, duration, vial, price, second, reconstituted, token]);
+
+  useEffect(() => {
+    const level = chosen?.levels[0];
+    const protocol = (board?.protocols ?? []).find((row) => row.productId === chosen?.id);
+    if (!chosen || !level || !protocol || token === '' || price === '') {
+      setCompare({ catalog: null, own: null });
+      return undefined;
+    }
+    let current = true;
+    const run = async (
+      doseText: string,
+      frequencyText: string,
+      durationText: string,
+      vialText: string,
+    ): Promise<Band | null> => {
+      const result = await api.cycleEstimatePreview(token, {
+        doseText,
+        frequencyText,
+        durationText,
+        vialText,
+        priceUsd: Number(price.replace(',', '.')),
+        compoundName: chosen.name,
+      });
+      if (result.status !== 'estimated') {
+        return null;
+      }
+      return { low: result.low, high: result.high };
+    };
+    void Promise.all([
+      run(level.doseText, level.frequencyText, level.durationText, vial || chosen.vialText),
+      run(
+        protocol.doseText,
+        protocol.frequencyText,
+        protocol.durationText,
+        protocol.vialText || vial,
+      ),
+    ]).then(([catalog, ownBand]) => {
+      if (current) {
+        setCompare({ catalog, own: ownBand });
+      }
+    }).catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [board, chosen, price, token, vial]);
+
+  const openStack = async (slug: string) => {
+    const stack = board?.stacks.find((row) => row.slug === slug);
+    if (!stack || token === '') {
+      return;
+    }
+    const lines: StackLine[] = [];
+    let lowTotal = 0;
+    let highTotal = 0;
+    let counted = 0;
+    await stack.members.reduce(async (previous, member) => {
+      await previous;
+      const product = board?.compounds.find((row) => row.slug === member.slug);
+      const priceUsd = product?.priceUsd ?? null;
+      const vialText = product?.vialText ?? '';
+      if (!product || priceUsd === null || vialText === '' || member.durationText === '') {
+        lines.push({
+          name: member.name,
+          text: `${member.name}: falta ${priceUsd === null ? 'o preço' : 'um valor'} do catálogo.`,
+        });
+        return;
+      }
+      const result = await api.cycleEstimatePreview(token, {
+        doseText: member.doseText,
+        frequencyText: member.frequencyText,
+        durationText: member.durationText,
+        vialText,
+        priceUsd,
+        compoundName: member.name,
+      });
+      if (result.status !== 'estimated') {
+        lines.push({
+          name: member.name,
+          text: `${member.name}: ${reasons[result.reason] ?? result.reason}`,
+        });
+        return;
+      }
+      lowTotal += Number(result.low.costUsd);
+      highTotal += Number(result.high.costUsd);
+      counted += 1;
+      lines.push({
+        name: member.name,
+        text: `${member.name}: faixa baixa ${result.low.costUsd} USD, faixa alta ${result.high.costUsd} USD`,
+      });
+    }, Promise.resolve());
+    const open = chosen
+      ? stack.members.find((member) => member.slug === chosen.slug)
+      : undefined;
+    if (open && chosen) {
+      fill({
+        doseText: open.doseText,
+        frequencyText: readable(open.frequencyText, open.frequencyChoices),
+        durationText: open.durationText,
+        vialText: chosen.vialText,
+        priceUsd: chosen.priceUsd,
+        secondPriceUsd: chosen.secondPriceUsd,
+        name: chosen.name,
+        from: `stack ${stack.name}`,
+        keepStack: true,
+      });
+    } else {
+      setSource(`Stack ${stack.name}`);
+    }
+    setStackLines([
+      ...lines,
+      {
+        name: 'total',
+        text: `Total da stack: faixa baixa ${lowTotal.toFixed(2)} USD, faixa alta ${highTotal.toFixed(2)} USD em ${counted} compostos.`,
+      },
+    ]);
+  };
+
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
@@ -75,39 +390,137 @@ export function EstimatePage() {
         reconstitutedText: String(data.get('reconstituted') ?? '') || null,
         priceUsd: priceText === '' ? null : Number(priceText.replace(',', '.')),
         secondPriceUsd: secondText === '' ? null : Number(secondText.replace(',', '.')),
-        compoundName: String(data.get('compound') ?? '') || null,
+        compoundName: compound || null,
+        productId: compoundId || null,
       });
       if (result.status === 'estimated') {
         setShown({
           kind: 'estimated', notice: result.notice, low: result.low, high: result.high,
         });
+        refreshSaved();
         return;
       }
-      const reason = reasons[result.reason] ?? result.reason;
-      setShown({ kind: result.status, reason });
+      setShown({ kind: result.status, reason: reasons[result.reason] ?? result.reason });
     } catch {
       setError('Não foi possível calcular.');
     }
   };
+
+  const chooseCompound = (id: string) => {
+    const next = board?.compounds.find((row) => row.id === id);
+    setCompoundId(id);
+    if (!next) {
+      return;
+    }
+    fill({
+      doseText: next.doseText,
+      frequencyText: readable(next.frequencyText, next.frequencyChoices),
+      durationText: next.durationText,
+      vialText: next.vialText,
+      priceUsd: next.priceUsd,
+      secondPriceUsd: next.secondPriceUsd,
+      name: next.name,
+      from: 'Catálogo',
+    });
+  };
+
   const lowMg = shown?.kind === 'estimated' ? Number(shown.low.amountMg) : 0;
   const highMg = shown?.kind === 'estimated' ? Number(shown.high.amountMg) : 0;
   const lowCost = shown?.kind === 'estimated' ? Number(shown.low.costUsd) : 0;
   const highCost = shown?.kind === 'estimated' ? Number(shown.high.costUsd) : 0;
+  const askedVials = shown?.kind === 'estimated' ? shown.high.vials : null;
+
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <PageHeader
         title="Estimativa de ciclo"
-        description="Você informa dose, frequência, duração, frasco e preço. A conta devolve uma faixa de massa, frascos e custo. Não grava dose, não oferece produto e não abre pedido."
+        description="O catálogo sugere dose, protocolo e stack. O preço entra quando o catálogo o guarda. A conta devolve massa, frascos e custo. Não grava dose e não abre pedido."
       />
+      <Card>
+        <CardHeader><CardTitle>Composto</CardTitle></CardHeader>
+        <CardContent className="space-y-4">
+          <Field label="Composto">
+            {(id) => (
+              <Choice
+                id={id}
+                value={compoundId}
+                onChange={(event) => chooseCompound(event.target.value)}
+              >
+                <option value="">Escolha um composto</option>
+                {(board?.compounds ?? []).map((row) => (
+                  <option key={row.id} value={row.id}>{row.name}</option>
+                ))}
+              </Choice>
+            )}
+          </Field>
+          {source ? <p className="text-sm text-subtle">Valores do {source.toLowerCase()}.</p> : null}
+          {chosen ? <CatalogRead compound={chosen} /> : null}
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader><CardTitle>Níveis do catálogo</CardTitle></CardHeader>
+        <CardContent className="space-y-2">
+          {levels.length === 0 ? <p className="text-sm text-subtle">Nenhum nível neste composto.</p> : null}
+          {levels.map((level) => (
+            <Button
+              key={level.name}
+              type="button"
+              variant="secondary"
+              onClick={() => fill({
+                doseText: level.doseText,
+                frequencyText: readable(level.frequencyText, level.frequencyChoices),
+                durationText: level.durationText,
+                vialText: vial || chosen?.vialText || '',
+                name: chosen?.name ?? compound,
+                from: `protocolo ${level.name}`,
+              })}
+            >
+              {level.name}: {level.doseText} · {level.frequencyText} · {level.durationText}
+            </Button>
+          ))}
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader><CardTitle>Seus protocolos</CardTitle></CardHeader>
+        <CardContent className="space-y-2">
+          {own.length === 0 ? <p className="text-sm text-subtle">Nenhum protocolo ativo ou pausado.</p> : null}
+          {own.map((protocol) => (
+            <ProtocolCard
+              key={protocol.id}
+              protocol={protocol}
+              onChoose={() => fill({
+                doseText: protocol.doseText || dose,
+                frequencyText: protocol.frequencyText || frequency,
+                durationText: protocol.durationText,
+                vialText: protocol.vialText || vial,
+                name: protocol.name,
+                from: 'seu protocolo',
+                stock: protocol.stockMg,
+              })}
+            />
+          ))}
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader><CardTitle>Stacks</CardTitle></CardHeader>
+        <CardContent className="space-y-2">
+          {stacks.length === 0 ? (
+            <p className="text-sm text-subtle">Nenhuma stack com este composto.</p>
+          ) : null}
+          {stacks.map((stack) => (
+            <StackCard
+              key={stack.slug}
+              stack={stack}
+              onOpen={() => { void openStack(stack.slug); }}
+            />
+          ))}
+          {stackLines.map((line) => <p key={line.text} className="text-sm">{line.text}</p>)}
+        </CardContent>
+      </Card>
       <Card>
         <CardHeader><CardTitle>O que entra na conta</CardTitle></CardHeader>
         <CardContent>
           <form onSubmit={(event) => { void submit(event); }} className="space-y-5">
-            <Field label="Composto" hint="Só muda a conta quando a dose está em UI.">
-              {(id) => (
-                <Input id={id} name="compound" value={compound} autoComplete="off" onChange={(event) => setCompound(event.target.value)} />
-              )}
-            </Field>
             <Field label="Dose" hint="Número e unidade juntos: mcg, mg, g ou UI. Exemplo: 500 mcg. Uma faixa usa hífen, como 250-500 mcg.">
               {(id) => (
                 <Input id={id} name="dose" value={dose} autoComplete="off" onChange={(event) => setDose(event.target.value)} />
@@ -115,20 +528,26 @@ export function EstimatePage() {
             </Field>
             <Field label="Frequência">
               {(id) => (
-                <Select
-                  id={id}
-                  name="frequency"
-                  required
-                  value={frequency}
-                  onChange={(event) => setFrequency(event.target.value)}
-                >
+                <Choice id={id} name="frequency" required value={frequency} onChange={(event) => setFrequency(event.target.value)}>
                   <option value="" disabled>Escolha</option>
                   {frequencies.map((phrase) => (
                     <option key={phrase} value={phrase}>{phrase}</option>
                   ))}
-                </Select>
+                  {frequency !== '' && !frequencies.includes(frequency) ? (
+                    <option value={frequency}>{frequency}</option>
+                  ) : null}
+                </Choice>
               )}
             </Field>
+            {frequencyChoices.length > 1 ? (
+              <div className="flex flex-wrap gap-2">
+                {frequencyChoices.map((rate) => (
+                  <Button key={rate} type="button" variant="secondary" onClick={() => setFrequency(rate)}>
+                    {rate}
+                  </Button>
+                ))}
+              </div>
+            ) : null}
             <Field label="Duração" hint="Número e unidade: dias, semanas ou meses. Exemplo: 28 dias. Uma faixa usa hífen, como 4-8 semanas. Mês conta 30 dias.">
               {(id) => (
                 <Input id={id} name="duration" value={duration} autoComplete="off" onChange={(event) => setDuration(event.target.value)} />
@@ -139,12 +558,26 @@ export function EstimatePage() {
                 <Input id={id} name="vial" value={vial} autoComplete="off" onChange={(event) => setVial(event.target.value)} />
               )}
             </Field>
+            {vialChoices.length > 0 ? (
+              <div className="flex flex-wrap gap-2">
+                {vialChoices.map((mass) => (
+                  <Button key={mass} type="button" variant="secondary" onClick={() => setVial(mass)}>
+                    {mass}
+                  </Button>
+                ))}
+              </div>
+            ) : null}
             <Field label="Reconstituído" hint="Opcional. Se este peso ficar a até 8% do frasco, a conta usa ele. Fora disso, usa o frasco.">
               {(id) => (
                 <Input id={id} name="reconstituted" value={reconstituted} autoComplete="off" onChange={(event) => setReconstituted(event.target.value)} />
               )}
             </Field>
-            <Field label="Preço (USD)" hint="Preço de um frasco, em dólares. Sem este valor a estimativa não sai.">
+            <Field
+              label="Preço (USD)"
+              hint={price === '' && chosen
+                ? 'O catálogo não guarda preço. A estimativa não inventa um valor.'
+                : 'Preço de um frasco, em dólares. Sem este valor a estimativa não sai.'}
+            >
               {(id) => (
                 <Input id={id} name="price" inputMode="decimal" value={price} autoComplete="off" onChange={(event) => setPrice(event.target.value)} />
               )}
@@ -168,18 +601,10 @@ export function EstimatePage() {
               scale={Math.max(lowMg, highMg)}
               items={[
                 {
-                  key: 'low',
-                  label: 'Faixa baixa',
-                  value: lowMg,
-                  text: `${shown.low.amountMg} mg`,
-                  testId: 'estimate-low',
+                  key: 'low', label: 'Faixa baixa', value: lowMg, text: `${shown.low.amountMg} mg`, testId: 'estimate-low',
                 },
                 {
-                  key: 'high',
-                  label: 'Faixa alta',
-                  value: highMg,
-                  text: `${shown.high.amountMg} mg`,
-                  testId: 'estimate-high',
+                  key: 'high', label: 'Faixa alta', value: highMg, text: `${shown.high.amountMg} mg`, testId: 'estimate-high',
                 },
               ]}
             />
@@ -188,18 +613,10 @@ export function EstimatePage() {
               scale={Math.max(shown.low.vials, shown.high.vials)}
               items={[
                 {
-                  key: 'low',
-                  label: 'Faixa baixa',
-                  value: shown.low.vials,
-                  text: `${shown.low.vials} frascos`,
-                  testId: 'estimate-low',
+                  key: 'low', label: 'Faixa baixa', value: shown.low.vials, text: `${shown.low.vials} frascos`, testId: 'estimate-low',
                 },
                 {
-                  key: 'high',
-                  label: 'Faixa alta',
-                  value: shown.high.vials,
-                  text: `${shown.high.vials} frascos`,
-                  testId: 'estimate-high',
+                  key: 'high', label: 'Faixa alta', value: shown.high.vials, text: `${shown.high.vials} frascos`, testId: 'estimate-high',
                 },
               ]}
             />
@@ -208,23 +625,21 @@ export function EstimatePage() {
               scale={Math.max(lowCost, highCost)}
               items={[
                 {
-                  key: 'low',
-                  label: 'Faixa baixa',
-                  value: lowCost,
-                  text: `${shown.low.costUsd} USD`,
-                  testId: 'estimate-low',
+                  key: 'low', label: 'Faixa baixa', value: lowCost, text: `${shown.low.costUsd} USD`, testId: 'estimate-low',
                 },
                 {
-                  key: 'high',
-                  label: 'Faixa alta',
-                  value: highCost,
-                  text: `${shown.high.costUsd} USD`,
-                  testId: 'estimate-high',
+                  key: 'high', label: 'Faixa alta', value: highCost, text: `${shown.high.costUsd} USD`, testId: 'estimate-high',
                 },
               ]}
             />
             {shown.low.priceUsed === 'second' || shown.high.priceUsed === 'second' ? (
               <p>Pelo menos uma faixa usou o segundo preço: 10 frascos ou mais, e ele é o menor.</p>
+            ) : null}
+            {stockMg !== null && askedVials !== null ? (
+              <p>
+                A conta pede {askedVials} frascos. O item ligado tem {stockMg} mg.
+                A leitura não baixa o estoque.
+              </p>
             ) : null}
             <p>Isto não é a sua dose, não é uma oferta e não altera o que está no estoque.</p>
             <p className="text-subtle">{shown.notice}</p>
@@ -232,6 +647,63 @@ export function EstimatePage() {
         </Card>
       ) : null}
       {shown && shown.kind !== 'estimated' ? <p role="status">{shown.reason}</p> : null}
+      {compare.catalog && compare.own ? (
+        <Card>
+          <CardHeader><CardTitle>Comparação</CardTitle></CardHeader>
+          <CardContent className="space-y-2 text-sm">
+            <p>
+              Nível do catálogo: {compare.catalog.low.amountMg}–{compare.catalog.high.amountMg} mg,
+              {' '}
+              {compare.catalog.low.costUsd}–{compare.catalog.high.costUsd} USD.
+            </p>
+            <p>
+              Seu protocolo: {compare.own.low.amountMg}–{compare.own.high.amountMg} mg,
+              {' '}
+              {compare.own.low.costUsd}–{compare.own.high.costUsd} USD.
+            </p>
+          </CardContent>
+        </Card>
+      ) : null}
+      <Card>
+        <CardHeader><CardTitle>Estimativas salvas</CardTitle></CardHeader>
+        <CardContent className="space-y-2 text-sm">
+          {saved.length === 0 ? <p>Nenhuma estimativa salva.</p> : null}
+          {saved.map((row) => (
+            <div key={row.id} data-testid="saved-estimate" className="space-y-1">
+              <p>
+                {row.productName ? `${row.productName} · ` : ''}
+                {row.lowAmountMg} mg · {row.lowVials} frascos · {row.lowCostUsd} USD
+                {' · '}
+                {row.lowPriceUsed === 'second' ? 'segundo preço' : 'preço principal'}
+                {' · '}
+                {row.createdAt}
+              </p>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => setShown({
+                  kind: 'estimated',
+                  notice: row.notice,
+                  low: {
+                    amountMg: row.lowAmountMg,
+                    vials: row.lowVials,
+                    costUsd: row.lowCostUsd,
+                    priceUsed: row.lowPriceUsed,
+                  },
+                  high: {
+                    amountMg: row.highAmountMg,
+                    vials: row.highVials,
+                    costUsd: row.highCostUsd,
+                    priceUsed: row.highPriceUsed,
+                  },
+                })}
+              >
+                Reabrir
+              </Button>
+            </div>
+          ))}
+        </CardContent>
+      </Card>
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   api, bearer, db, member, resetAttempts, signInMemberUi,
 } from './nutrition-support';
+import choose from './choice';
 
 // 014/T-024 and T-025: how each day went and the reminders, through the real screen, API, and
 // Postgres. The push itself is proven in device-alerts.spec.ts.
@@ -83,7 +84,7 @@ test('AC-060.2 AC-060.4 a past day is recorded alone and shown in Evolução', a
   const yesterday = shift(today, -1);
   await page.getByTestId('day-previous').click();
   await expect(page).toHaveURL(new RegExp(`dia=${yesterday}`, 'u'));
-  await expect(page.getByTestId('day-pick')).toHaveValue(yesterday);
+  await expect(page.getByTestId('day-pick')).toHaveValue(`${yesterday.slice(8, 10)}/${yesterday.slice(5, 7)}/${yesterday.slice(0, 4)}`);
   await page.getByTestId('check-in-open').click();
   await answer(page, 'hunger', 'Pouca');
   await page.getByTestId('check-in-note').fill('Dormi no ônibus');
@@ -122,7 +123,9 @@ test('AC-061.1 AC-062.1 reminders start off, are kept, exported, and deleted', a
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
 
   await page.getByTestId('reminders-meals').check();
-  await Promise.all(['breakfast', 'lunch', 'dinner'].map((slot) => page.getByTestId(`reminder-${slot}`).fill('')));
+  await page.getByTestId('reminder-breakfast').fill('');
+  await page.getByTestId('reminder-lunch').fill('');
+  await page.getByTestId('reminder-dinner').fill('');
   await page.getByTestId('reminders-save').click();
   await expect(page.getByText('Escolha o horário de pelo menos uma refeição.')).toBeVisible();
   await page.getByTestId('reminder-lunch').fill('12:15');
@@ -131,7 +134,7 @@ test('AC-061.1 AC-062.1 reminders start off, are kept, exported, and deleted', a
   await page.getByTestId('reminders-save').click();
   await expect(page.getByText('O fim da água precisa ser depois do início, no mesmo dia.')).toBeVisible();
   await page.getByTestId('reminder-water-start').fill('08:00');
-  await page.getByTestId('reminder-water-every').selectOption('90');
+  await choose(page.getByTestId('reminder-water-every'), '90');
   await page.getByTestId('reminders-save').click();
   await expect(page.getByTestId('reminders-notice')).toHaveText('Lembretes salvos.');
 
@@ -140,7 +143,7 @@ test('AC-061.1 AC-062.1 reminders start off, are kept, exported, and deleted', a
   await expect(page.getByTestId('reminder-lunch')).toHaveValue('12:15');
   await expect(page.getByTestId('reminder-breakfast')).toHaveValue('');
   await expect(page.getByTestId('reminder-water-start')).toHaveValue('08:00');
-  await expect(page.getByTestId('reminder-water-every')).toHaveValue('90');
+  await expect(page.getByTestId('reminder-water-every')).toHaveValue('1 h 30');
   // The dose alerts have their own switch.
   await expect(page.getByTestId('alerts-enabled')).not.toBeChecked();
 

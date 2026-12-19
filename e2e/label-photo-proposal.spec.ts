@@ -3,6 +3,7 @@ import { crc32, deflateSync } from 'node:zlib';
 import { expect, test, type APIRequestContext } from '@playwright/test';
 import { publishProduct, signUpCustomer } from './support';
 import { origins, ports } from './origins';
+import choose from './choice';
 
 // 001/FR-027, AC-027.1, NFR-004 (XNU-198): a label photo becomes an item proposal — the poor
 // image still processes with the in-process warning, the low-confidence indication reaches
@@ -144,8 +145,8 @@ test('AC-027.1 a label photo proposes the item fields and saves only after confi
     });
 
     // The confirmation is the existing creation route; the saved item carries the proposal.
-    await page.getByLabel('Produto').selectOption({ label: product.name });
-    await page.getByLabel('Protocolo').selectOption('ad-hoc');
+    await choose(page.getByLabel('Produto'), { label: product.name });
+    await choose(page.getByLabel('Protocolo'), 'ad-hoc');
     await page.getByRole('button', { name: 'Salvar item' }).click();
     await expect(page.getByRole('status')).toHaveText('Item adicionado ao estoque.');
     const saved = await stockOf(request, token);

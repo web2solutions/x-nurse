@@ -4,7 +4,7 @@
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-12
 - **Last updated:** 2026-12-12
-- **Related:** 001-mvp-domain, 006-seed-and-catalog-import, 007-weight-training, 008-nutrition, 009-interface-experience; decision 0005
+- **Related:** 001-mvp-domain, 006-seed-and-catalog-import, 007-weight-training, 008-nutrition, 009-interface-experience; decision 0005; XNU-223
 
 > Approved by the owner's direct order of 2026-12-12 (audit the logged customer area page
 > by page, fix everything found, enrich the demo seed, re-audit, single pull request).

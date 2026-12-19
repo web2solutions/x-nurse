@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import {
   api, db, memberPassword, memberToken, newEmail, resetAttempts, signInMemberUi, signUpMember, site,
 } from './training-support';
+import choose from './choice';
 
 // The screens the owner pulled into scope. Real browser, real API, real Postgres.
 // The exercise video stays empty: this repository has no rights-cleared file.
@@ -36,7 +37,7 @@ test('ranking, estimate, writing, and account close use the server (XNU-114, XNU
 
   await page.goto('/estimativa');
   await page.getByLabel('Dose').fill('500 mcg');
-  await page.getByLabel('Frequência').selectOption('diária');
+  await choose(page.getByLabel('Frequência'), 'diária');
   await page.getByLabel('Duração').fill('28 days');
   await page.getByLabel('Frasco').fill('10 mg');
   await page.getByLabel('Preço (USD)', { exact: true }).fill('50');

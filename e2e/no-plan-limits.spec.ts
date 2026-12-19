@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { confirmationLink, publishProduct } from './support';
+import choose from './choice';
 
 // 001/FR-032 + AC-032.1 and 001/FR-033 + AC-033.1 (T-026, T-126): the account uses the whole
 // product — nothing is refused because of a plan, and no card or checkout ever appears. Real
@@ -77,10 +78,10 @@ test('AC-032.1 creating items, cycles, and use records is never refused because 
   // The contract ceiling (1.000.000 mg) saves like any other amount — no plan check refuses it.
   await products.reduce<Promise<void>>((chain, product, index) => chain.then(async () => {
     await page.getByRole('button', { name: 'Adicionar item' }).click();
-    await page.getByLabel('Produto').selectOption({ label: product.name });
+    await choose(page.getByLabel('Produto'), { label: product.name });
     await page.getByLabel('Quantidade total (mg)').fill('1000000');
     await page.getByLabel('Lote').fill(`L-${index}`);
-    await page.getByLabel('Protocolo').selectOption('ad-hoc');
+    await choose(page.getByLabel('Protocolo'), 'ad-hoc');
     await page.getByRole('button', { name: 'Salvar item' }).click();
     await expect(page.getByRole('status')).toHaveText('Item adicionado ao estoque.');
     const row = page.getByTestId('inventory-row').filter({ hasText: product.name });

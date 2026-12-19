@@ -2,9 +2,10 @@ import {
   type FormEvent, useCallback, useEffect, useState,
 } from 'react';
 import {
-  Badge, Button, Card, CardContent, CardHeader, CardTitle, Field, Input, PageHeader, Select,
+  Badge, Button, Card, CardContent, CardHeader, CardTitle, Field, Input, PageHeader,
 } from '@x-nurse/ui';
 import { ApiFailure, type Member, type MemberInput } from '@x-nurse/contracts';
+import { Choice } from '../choice';
 import { api } from '../api';
 import { useSession } from '../session';
 
@@ -138,12 +139,12 @@ export function MembersPage() {
           <form onSubmit={add} className="space-y-4">
             <Field label="Nome">{(id) => <Input id={id} name="name" maxLength={80} required />}</Field>
             <Field label="Papel">{(id) => (
-              <Select id={id} name="role" required defaultValue="">
+              <Choice id={id} name="role" required defaultValue="">
                 <option value=""> </option>
                 <option value="dependent">Dependente</option>
                 <option value="partner">Parceiro(a)</option>
                 <option value="child">Filho(a)</option>
-              </Select>
+              </Choice>
             )}
             </Field>
             <Field label="Notas">{(id) => <Input id={id} name="notes" maxLength={500} />}</Field>
@@ -161,11 +162,11 @@ export function MembersPage() {
                 <p className="text-sm text-subtle">O papel de dono não muda neste formulário.</p>
               ) : (
                 <Field label="Papel">{(id) => (
-                  <Select id={id} name="role" defaultValue={editing.role}>
+                  <Choice id={id} name="role" defaultValue={editing.role}>
                     <option value="dependent">Dependente</option>
                     <option value="partner">Parceiro(a)</option>
                     <option value="child">Filho(a)</option>
-                  </Select>
+                  </Choice>
                 )}
                 </Field>
               )}

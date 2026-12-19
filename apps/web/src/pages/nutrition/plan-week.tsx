@@ -13,6 +13,7 @@ type WeekProps = {
   today: string;
   chosen: string;
   onChoose: (day: string) => void;
+  onClosed: (reason: string) => void;
 };
 
 /** How much of the target the planned foods reach; past the target the bar changes color. */
@@ -25,10 +26,11 @@ function Reach({ day }: { day: PlanDay }) {
   );
 }
 
-const dayLabel = (day: PlanDay): string => [
+const dayLabel = (day: PlanDay, today: string): string => [
   dayText(day.localDay, { weekday: 'long', day: 'numeric', month: 'long' }),
   day.meals.length === 0 ? 'sem plano' : `${mealCount(day.meals.length)}, ${formatNumber(day.planned.calories, 0)} kcal`,
   ...(day.target === null ? [] : [`meta ${formatNumber(day.target.calories, 0)} kcal`]),
+  ...(isOpenDay(day.localDay, today) ? [] : [planCopy.passed]),
 ].join(', ');
 
 function DayButton({
@@ -39,7 +41,7 @@ function DayButton({
     <button
       type="button"
       aria-pressed={open}
-      aria-label={dayLabel(day)}
+      aria-label={dayLabel(day, today)}
       data-testid={`plan-day-${day.localDay}`}
       onClick={() => onChoose(day.localDay)}
       className={cn(
@@ -58,6 +60,9 @@ function DayButton({
         {day.meals.length === 0 ? '—' : formatNumber(day.planned.calories, 0)}
         <span className="hidden xl:inline">{day.meals.length === 0 ? '' : ' kcal'}</span>
       </span>
+      {isOpenDay(day.localDay, today) ? null : (
+        <span className="mt-0.5 block text-[10px] text-muted">{planCopy.passed}</span>
+      )}
       <Reach day={day} />
     </button>
   );
@@ -71,26 +76,30 @@ export function OutcomeIcon({ outcome }: { outcome: PlanMeal['outcome'] }) {
   return <Icon className={cn('size-3.5 shrink-0', outcome === 'eaten' ? 'text-success' : 'text-warning')} aria-hidden />;
 }
 
+function closedReason(day: string, today: string, outcome: PlanMeal['outcome']): string {
+  return isOpenDay(day, today) && outcome !== null ? planCopy.logged : planCopy.past;
+}
+
 function Cell({
-  day, slot, today, onEdit, onChoose,
+  day, slot, today, onEdit, onChoose, onClosed,
 }: {
   day: PlanDay;
   slot: MealSlot;
   today: string;
   onEdit: (day: string, slot: MealSlot) => void;
   onChoose: (day: string) => void;
+  onClosed: (reason: string) => void;
 }) {
   const meal = day.meals.find(({ mealSlot }) => mealSlot === slot);
-  const open = isOpenDay(day.localDay, today) && (meal?.outcome ?? null) === null;
+  const dayOpen = isOpenDay(day.localDay, today);
+  const open = dayOpen && (meal?.outcome ?? null) === null;
   const when = dayText(day.localDay, { weekday: 'long', day: 'numeric' });
-  if (meal === undefined && !open) {
-    return <span className="grid h-full min-h-16 place-items-center text-subtle" aria-hidden>—</span>;
-  }
   const foods = meal?.items.map(({ foodName }) => foodName) ?? [];
+  const reason = closedReason(day.localDay, today, meal?.outcome ?? null);
   const spoken = meal === undefined
-    ? `Planejar ${mealNames[slot]}, ${when}`
+    ? `${open ? 'Planejar' : 'Ver'} ${mealNames[slot]}, ${when}${open ? '' : `, ${reason}`}`
     : `${mealNames[slot]}, ${when}: ${foods.join(', ')}, ${formatNumber(meal.calories, 0)} kcal${
-      meal.outcome === null ? '' : `, ${planCopy.outcomes[meal.outcome]}`}`;
+      meal.outcome === null ? '' : `, ${planCopy.outcomes[meal.outcome]}`}${open ? '' : `, ${reason}`}`;
   return (
     <button
       type="button"
@@ -100,20 +109,29 @@ function Cell({
         onChoose(day.localDay);
         if (open) {
           onEdit(day.localDay, slot);
+        } else {
+          onClosed(reason);
         }
       }}
       className={cn(
         'group flex h-full min-h-16 w-full flex-col rounded-md border p-2 text-left text-xs transition-colors hover:border-primary',
         meal === undefined ? 'items-center justify-center border-dashed border-border text-subtle' : 'border-border bg-elevated',
+        open ? '' : 'opacity-80',
       )}
     >
-      {meal === undefined ? <Plus className="size-4" aria-hidden /> : (
+      {meal === undefined && open ? <Plus className="size-4" aria-hidden /> : null}
+      {meal === undefined && !open ? <span>{planCopy.passed}</span> : null}
+      {meal === undefined ? null : (
         <>
           <span className="line-clamp-2 break-words text-foreground">{foods.join(', ')}</span>
           <span className="mt-auto flex w-full items-center justify-between gap-1 pt-1 font-mono tabular-nums text-muted">
             {formatNumber(meal.calories, 0)}
             <OutcomeIcon outcome={meal.outcome} />
           </span>
+          {dayOpen ? null : <span className="text-[10px] text-muted">{planCopy.passed}</span>}
+          {meal.outcome === null ? null : (
+            <span className="text-[10px] text-muted">{planCopy.outcomes[meal.outcome]}</span>
+          )}
         </>
       )}
     </button>
@@ -124,7 +142,9 @@ function Cell({
 export function PlanWeek({ onEdit, ...week }: WeekProps & {
   onEdit: (day: string, slot: MealSlot) => void;
 }) {
-  const { days, today, onChoose } = week;
+  const {
+    days, today, onChoose, onClosed,
+  } = week;
   return (
     <Card className="p-2 sm:p-3" data-testid="plan-week">
       <section aria-label="Semana" className="grid grid-cols-7 gap-1 lg:grid-cols-[5.5rem_repeat(7,minmax(0,1fr))] lg:gap-1.5">
@@ -143,6 +163,7 @@ export function PlanWeek({ onEdit, ...week }: WeekProps & {
                 today={today}
                 onEdit={onEdit}
                 onChoose={onChoose}
+                onClosed={onClosed}
               />
             ))}
           </div>

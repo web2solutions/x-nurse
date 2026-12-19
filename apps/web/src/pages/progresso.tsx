@@ -1,16 +1,18 @@
 import {
-  type ChangeEvent, type FormEvent, useCallback, useEffect, useMemo, useState,
+  type FormEvent, useCallback, useEffect, useMemo, useState,
 } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import {
   Badge, Button, Card, CardContent, CardHeader, CardTitle, Dialog, Field, Input, PageHeader,
-  Select, buttonVariants,
+  buttonVariants,
 } from '@x-nurse/ui';
 import {
   ApiFailure, type Member, type PhotoAngle, photoContentTypes, type ProgressPhoto,
   type WeightRecord,
 } from '@x-nurse/contracts';
+import { DayField } from '../fields';
+import { Choice } from '../choice';
 import { api } from '../api';
 import { useSession } from '../session';
 import { ListEmpty } from '../empty';
@@ -205,7 +207,7 @@ export function ProgressPage() {
 
   const chosen = photos.filter((photo) => selected.includes(photo.id));
 
-  const pickMember = (event: ChangeEvent<HTMLSelectElement>) => {
+  const pickMember = (event: { target: { value: string } }) => {
     setError(null);
     load(event.target.value).catch((problem: unknown) => setError(failure(problem)));
   };
@@ -315,11 +317,11 @@ export function ProgressPage() {
       {members.length > 0 ? (
         <Field label="Membro">
           {(id) => (
-            <Select id={id} value={memberId} onChange={pickMember}>
+            <Choice id={id} value={memberId} onChange={pickMember}>
               {members.map((member) => (
                 <option key={member.id} value={member.id}>{member.name}</option>
               ))}
-            </Select>
+            </Choice>
           )}
         </Field>
       ) : null}
@@ -336,7 +338,7 @@ export function ProgressPage() {
           ) : null}
           {records !== null && records.length > 0 ? <WeightChart records={records} /> : null}
           <form key={weightDraft ? `${weightDraft.day}-${weightDraft.weight}` : 'new-weight'} onSubmit={saveWeight} className="grid gap-3 sm:grid-cols-4">
-            <Field label="Dia">{(id) => <Input id={id} name="day" type="date" defaultValue={weightDraft?.day ?? ''} required />}</Field>
+            <Field label="Dia">{(id) => <DayField id={id} name="day" defaultValue={weightDraft?.day ?? ''} required />}</Field>
             <Field label="Peso (kg)">
               {(id) => (
                 <Input
@@ -466,12 +468,12 @@ export function ProgressPage() {
           <form onSubmit={addPhoto} className="space-y-3">
             <Field label="Ângulo">
               {(id) => (
-                <Select id={id} name="angle" required defaultValue="">
+                <Choice id={id} name="angle" required defaultValue="">
                   <option value="" disabled>Escolha</option>
                   <option value="front">Frente</option>
                   <option value="side">Lado</option>
                   <option value="back">Costas</option>
-                </Select>
+                </Choice>
               )}
             </Field>
             <Field label="Arquivo (JPEG, PNG ou WebP, até 5 MB)">

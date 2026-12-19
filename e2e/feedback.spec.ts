@@ -5,6 +5,7 @@ import {
   createOperator, operatorPassword, signUpCustomer,
 } from './support';
 import { totp } from './training-support';
+import choose from './choice';
 
 // 003/FR-015 (T-113, AC-015.1): a customer sends feedback from the app, support finds it as
 // new in the backoffice, adds a note, and marks it resolved; state and note stay saved after a
@@ -35,7 +36,7 @@ test('XNU-67 a customer sends feedback and support resolves it with a note', asy
 
   await page.goto(`${web}/feedback`);
   await page.getByRole('button', { name: '4 de 5 estrelas' }).click();
-  await page.getByLabel('Assunto').selectOption('bug');
+  await choose(page.getByLabel('Assunto'), 'bug');
   await page.getByLabel('Mensagem').fill(message);
   await expect(page.getByText(`Pelo e-mail da conta: ${email}`)).toBeVisible();
   await page.getByRole('button', { name: 'Enviar feedback' }).click();

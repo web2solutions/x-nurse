@@ -2,11 +2,13 @@ import {
   type FormEvent, useCallback, useEffect, useState,
 } from 'react';
 import {
-  Badge, Button, Card, CardContent, CardHeader, CardTitle, Field, Input, PageHeader, Select,
+  Badge, Button, Card, CardContent, CardHeader, CardTitle, Field, Input, PageHeader,
 } from '@x-nurse/ui';
 import {
   ApiFailure, type Order, type Product, type Spending,
 } from '@x-nurse/contracts';
+import { DayField } from '../fields';
+import { Choice } from '../choice';
 import { api } from '../api';
 import { useSession } from '../session';
 import { ListEmpty } from '../empty';
@@ -293,7 +295,7 @@ export function OrdersPage() {
           >
             <div className="grid min-w-0 gap-3 sm:grid-cols-2">
               <Field label="Data do pedido">
-                {(id) => <Input id={id} name="orderedOn" type="date" required />}
+                {(id) => <DayField id={id} name="orderedOn" required />}
               </Field>
               <Field label="Notas">{(id) => <Input id={id} name="notes" maxLength={500} />}</Field>
             </div>
@@ -301,12 +303,12 @@ export function OrdersPage() {
               <legend className="px-1 text-sm font-medium">Item do pedido</legend>
               <Field label="Produto">
                 {(id) => (
-                  <Select id={id} name="productSlug" required defaultValue="">
+                  <Choice id={id} name="productSlug" required defaultValue="">
                     <option value="" disabled>Escolha</option>
                     {products.map((product) => (
                       <option key={product.slug} value={product.slug}>{product.name}</option>
                     ))}
-                  </Select>
+                  </Choice>
                 )}
               </Field>
               <Field label="Quantidade">

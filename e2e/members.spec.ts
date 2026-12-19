@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { publishProduct, signUpCustomer } from './support';
+import choose from './choice';
 
 // T-106 (XNU-56, 001/FR-004, AC-004.1, decision 0011): the owner adds a dependent, gives a cycle
 // to that member, and sends a single-use invitation. Another account accepts it, joins the group,
@@ -9,11 +10,11 @@ import { publishProduct, signUpCustomer } from './support';
 const dailyDose = async (page: Page, productName: string) => {
   await page.getByRole('link', { name: 'Estoque' }).first().click();
   await page.getByRole('button', { name: 'Adicionar item' }).click();
-  await page.getByLabel('Produto').selectOption({ label: productName });
-  await page.getByLabel('Forma').selectOption('liquid');
+  await choose(page.getByLabel('Produto'), { label: productName });
+  await choose(page.getByLabel('Forma'), 'liquid');
   await page.getByLabel('Concentração (mg/ml)').fill('2,5');
   await page.getByLabel('Volume (ml)').fill('4');
-  await page.getByLabel('Protocolo').selectOption('ad-hoc');
+  await choose(page.getByLabel('Protocolo'), 'ad-hoc');
   await page.getByRole('button', { name: 'Salvar item' }).click();
   const item = page.getByTestId('inventory-row').filter({ hasText: productName });
   await item.getByRole('button', { name: 'Abrir' }).click();
@@ -38,7 +39,7 @@ test('AC-004.1 an invited member joins with their own account and sees only thei
 
   await page.getByRole('link', { name: 'Grupo e membros' }).first().click();
   await page.getByLabel('Nome', { exact: true }).fill('Theo');
-  await page.getByLabel('Papel').selectOption('dependent');
+  await choose(page.getByLabel('Papel'), 'dependent');
   await page.getByRole('button', { name: 'Adicionar membro' }).click();
   await expect(page.getByRole('status')).toHaveText('Membro adicionado.');
   const theo = page.getByTestId('member-row').filter({ hasText: 'Theo' });
@@ -46,7 +47,7 @@ test('AC-004.1 an invited member joins with their own account and sees only thei
 
   await dailyDose(page, own.name);
   await dailyDose(page, theirs.name);
-  await page.getByLabel(`Membro de ${theirs.name}`).selectOption({ label: 'Theo' });
+  await choose(page.getByLabel(`Membro de ${theirs.name}`), { label: 'Theo' });
   await expect(page.getByRole('status')).toHaveText('Membro do protocolo atualizado.');
   await expect(page.getByTestId('protocol-row').filter({ hasText: theirs.name })).toContainText('Theo');
 
@@ -86,7 +87,7 @@ test('AC-004.1 an invited member joins with their own account and sees only thei
   await page.getByLabel('Peso (kg)').fill('70.5');
   await page.getByRole('button', { name: 'Salvar peso' }).click();
   await expect(page.getByRole('status')).toHaveText('Peso salvo.');
-  await page.getByLabel('Membro').selectOption({ label: 'Theo' });
+  await choose(page.getByLabel('Membro'), { label: 'Theo' });
   await expect(page.getByTestId('record-row')).toHaveCount(0);
   await page.getByLabel('Peso (kg)').fill('34.2');
   await page.getByRole('button', { name: 'Salvar peso' }).click();

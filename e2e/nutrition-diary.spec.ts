@@ -3,6 +3,7 @@ import {
   api, bearer, db, logMeal, member, openLogger, openNutrition, pickFood,
   resetAttempts, seedFood, signInMemberUi,
 } from './nutrition-support';
+import choose from './choice';
 
 // 008/T-110: diary, portions, snapshot at save time, amino acids, and Suplementos.
 // Real screens, real API, real Postgres.
@@ -36,7 +37,7 @@ test('AC-002.1 two ounces of a food convert to 56.699 g on the diary', async ({ 
   await openNutrition(page);
   await openLogger(page, 'lunch');
   await pickFood(page, foodId, name);
-  await page.getByTestId('nutrition-unit').selectOption('oz');
+  await choose(page.getByTestId('nutrition-unit'), 'oz');
   await page.getByTestId('nutrition-quantity').fill('2');
   await page.getByTestId('nutrition-log').click();
 
@@ -74,7 +75,7 @@ test('AC-002.2 one scoop logs the serving grams of the food', async ({ page }) =
   await openNutrition(page);
   await openLogger(page, 'lunch');
   await pickFood(page, foodId, name);
-  await page.getByTestId('nutrition-unit').selectOption('scoop');
+  await choose(page.getByTestId('nutrition-unit'), 'scoop');
   await page.getByTestId('nutrition-quantity').fill('1');
   await page.getByTestId('nutrition-log').click();
 

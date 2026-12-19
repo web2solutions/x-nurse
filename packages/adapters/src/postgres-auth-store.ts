@@ -198,6 +198,31 @@ export default class PostgresAuthStore implements AuthStore {
     });
   }
 
+  async updatePassword(
+    accountId: string,
+    passwordHash: string,
+    keepFamilyId: string,
+    now: Date,
+  ): Promise<void> {
+    await this.#asAuth(async (transaction) => {
+      await this.#run(
+        transaction,
+        `UPDATE account_credentials
+         SET password_hash = :passwordHash, updated_at = :now
+         WHERE account_id = :accountId`,
+        { accountId, passwordHash, now },
+      );
+      // A password change ends every other session (002/FR-030, AC-030.1); the family of the
+      // session that made the change survives, so that device stays signed in.
+      await this.#run(
+        transaction,
+        `UPDATE sessions SET revoked_at = COALESCE(revoked_at, :now)
+         WHERE account_id = :accountId AND family_id <> :keepFamilyId`,
+        { accountId, keepFamilyId, now },
+      );
+    });
+  }
+
   async createSession(session: NewSession): Promise<void> {
     await this.#asAuth((transaction) => this.#insertSession(transaction, session));
   }

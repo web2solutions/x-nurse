@@ -3,8 +3,10 @@ import type {
   ProfileInput, ProfileView, SettingsPatchInput, SettingsView, TargetView,
 } from '@x-nurse/contracts';
 import {
-  Button, Field, Input, Select, cn,
+  Button, Field, Input, cn,
 } from '@x-nurse/ui';
+import { Choice } from '../../choice';
+import { DayField } from '../../fields';
 import { api } from '../../api';
 import { formatDay, formatKg, formatNumber } from '../../format';
 import { failureText } from './amounts';
@@ -143,15 +145,15 @@ function MemberData({ view, run, busy }: { view: TargetView } & Writer) {
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <Field label="Sexo biológico" {...asked('biologicalSex')}>
             {(id) => (
-              <Select id={id} data-testid="data-sex" value={data.sex} onChange={set('sex')}>
+              <Choice id={id} data-testid="data-sex" value={data.sex} onChange={set('sex')}>
                 <option value="">Não informado</option>
                 {Object.entries(assessmentCopy.sexes)
                   .map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-              </Select>
+              </Choice>
             )}
           </Field>
           <Field label="Data de nascimento" {...asked('dateOfBirth')}>
-            {(id) => <Input id={id} type="date" data-testid="data-birth" value={data.birthDay} onChange={set('birthDay')} />}
+            {(id) => <DayField id={id} data-testid="data-birth" value={data.birthDay} onChange={set('birthDay')} />}
           </Field>
           <Field label="Altura (cm)" {...asked('height')}>
             {(id) => <Input id={id} type="number" inputMode="decimal" min="50" max="300" step="0.1" data-testid="data-height" value={data.height} onChange={set('height')} />}
@@ -161,11 +163,11 @@ function MemberData({ view, run, busy }: { view: TargetView } & Writer) {
           </Field>
           <Field label="Nível de atividade" {...(view.settings.factorEdited ? { hint: 'O fator foi editado e não segue o nível.' } : {})}>
             {(id) => (
-              <Select id={id} data-testid="settings-activity" value={data.activity} onChange={set('activity')}>
+              <Choice id={id} data-testid="settings-activity" value={data.activity} onChange={set('activity')}>
                 <option value="">Não informado</option>
                 {Object.entries(assessmentCopy.levels)
                   .map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-              </Select>
+              </Choice>
             )}
           </Field>
           <div className="sm:pt-[1.625rem]">

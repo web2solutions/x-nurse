@@ -148,7 +148,7 @@ describe('StartProgram (007/T-001, FR-001, FR-002)', () => {
   });
 
   it('saves a hand-built routine with the days the member entered (AC-002.3)', async () => {
-    const { start } = useCase([]);
+    const { start, routines } = useCase([]);
     const built = await start.build(member, {
       title: 'My own plan',
       days: [{
@@ -168,6 +168,7 @@ describe('StartProgram (007/T-001, FR-001, FR-002)', () => {
     expect(reopened).toMatchObject({ status: 'ok', value: { title: 'My own plan' } });
     if (reopened.status !== 'ok') throw new Error('expected the routine');
     expect(reopened.value.days[0]?.lines.map((line) => line.exerciseName)).toEqual(['Row', 'Curl']);
+    expect((await routines.activePlan(member))?.id).toBe(built.value.id);
   });
 
   it('reorders, adds, and removes lines and days of a routine (FR-002)', async () => {

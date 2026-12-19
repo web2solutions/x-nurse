@@ -55,7 +55,12 @@ export function TrainingExercisesPage() {
       [key]: value === null || current[key] === value ? null : value,
     }));
   };
-  const shown = entries.filter((entry) => matches(entry, chosen));
+  const [query, setQuery] = useState('');
+  const needle = query.trim().toLocaleLowerCase('pt-BR');
+  const shown = entries.filter((entry) => (
+    matches(entry, chosen)
+    && (needle === '' || entry.name.toLocaleLowerCase('pt-BR').includes(needle))
+  ));
   const spec = useMemo<SceneSpec>(() => ({ kind: 'body', color: bodyColor, muscles: [...bodyMuscles] }), []);
   const muscleAt = isBodyMuscle(chosen.musculo) ? bodyMuscles.indexOf(chosen.musculo) : null;
   const visible = all ? shown : shown.slice(0, 48);
@@ -64,6 +69,15 @@ export function TrainingExercisesPage() {
     <div className="mx-auto max-w-6xl space-y-6">
       <TrainerNav />
       <PageHeader title="Exercícios" description={`${entries.length} exercícios ilustrados, com passos, dicas e alternativas.`} />
+      <label className="block text-sm font-medium" htmlFor="exercise-search">Buscar exercício</label>
+      <input
+        id="exercise-search"
+        data-testid="exercise-search"
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        placeholder="Nome do exercício"
+        className="h-10 w-full max-w-md rounded-lg border border-input bg-surface px-3 text-sm"
+      />
       <div className="grid gap-6 lg:grid-cols-[20rem_1fr]">
         <aside className="space-y-4">
           <Card className="overflow-hidden p-0">

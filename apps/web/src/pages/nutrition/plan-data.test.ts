@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import {
-  adherenceText, massText, mealCount, nextWeekPairs, shoppingGroups, type PlanDay,
+  adherenceText, canAdjust, massText, mealCount, nextWeekPairs, shoppingGroups, type PlanDay,
 } from './plan-data';
 
 const none = {
@@ -22,6 +22,35 @@ describe('the plan on the screen', () => {
       { fromDay: '2026-12-11', toDay: '2026-12-18' },
     ]);
     expect(nextWeekPairs([], '2026-12-17')).toEqual([]);
+  });
+
+  test('portions adjust only on an open day that still has a catalog food', () => {
+    const open: PlanDay = {
+      ...day('2026-12-19'),
+      target: { ...none, calories: 2_000 },
+      meals: [{
+        mealSlot: 'lunch',
+        outcome: null,
+        calories: 100,
+        items: [{
+          id: '1',
+          foodName: 'Arroz',
+          grams: 100,
+          food: {
+            foodId: '00000000-0000-4000-8000-000000000001',
+            ownFoodId: null,
+            name: 'Arroz',
+            brand: null,
+            category: 'Grãos',
+            serving: null,
+            per100: none,
+          },
+        }],
+      }],
+    };
+    expect(canAdjust(open, '2026-12-19')).toBe(true);
+    expect(canAdjust(open, '2026-12-20')).toBe(false);
+    expect(canAdjust({ ...open, target: null }, '2026-12-19')).toBe(false);
   });
 
   test('amounts to buy, counts, and adherence read well', () => {

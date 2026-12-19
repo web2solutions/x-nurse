@@ -46,7 +46,7 @@
   `plan/alternatives`, `plan`, `plan/lines/:id`, `today`, `evolution`, `performance`).
 - **Screens:** `apps/web/src/pages/training/` (today, wizard, plan, session, exercises,
   exercise sheet, evolution) plus the routine editor and settings, all with steppers, chips,
-  and the catalog picker; no typed field.
+  and the catalog picker, with typed search that still saves only a catalog name.
 - **Seed (FR-019):** `tools/seed/src/trainer-demo.ts` gives each demo account one of seven
   plans and twelve calendar weeks of sessions with a 3% weekly rise, a four-week plateau on the
   first exercise of the first day, and one missed week. The e2e suite runs the same code.

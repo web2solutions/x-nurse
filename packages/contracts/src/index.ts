@@ -14,6 +14,8 @@ export {
   routes,
   toOpenApi,
 } from './openapi';
+export { fieldProblem, fieldSchema, propertyProblem } from './field-rules';
+export type { FieldSchema } from './field-rules';
 
 export type { HttpMethod, OpenApiDocument, RouteContract } from './openapi';
 
@@ -25,6 +27,8 @@ export { default as ApiFailure } from './api-failure';
 export {
   appAuthPaths,
   authErrorCodes,
+  changePasswordRequestSchema,
+  changePasswordResponseSchema,
   confirmRequestSchema,
   confirmResponseSchema,
   csrfCookieName,
@@ -41,6 +45,7 @@ export {
 } from './auth';
 export type {
   AuthErrorCode,
+  ChangePasswordRequest,
   ForgotPasswordRequest,
   MeResponse,
   ResetPasswordRequest,
@@ -507,7 +512,9 @@ export {
   citationListSchema,
   citationViewSchema,
   coachPaths,
+  cycleBoardSchema,
   cycleEstimateResponseSchema,
+  savedEstimateListSchema,
   memberPostListSchema,
   memberPostSchema,
   rankListSchema,

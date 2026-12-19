@@ -59,7 +59,7 @@ test('routine line targets carry visible labels when creating and editing (XNU-1
   await tap(line, 'line-0-0-rest-down', 1);
   await expect(line.getByTestId('line-0-0-rest')).toHaveText('1:15');
   await page.getByTestId('save-routine').click();
-  await expect(page).toHaveURL(/\/treinos\/planos$/u);
+  await expect(page).toHaveURL(/\/treinos\/plano$/u);
 
   const token = await memberToken(request, email);
   const read = async () => {
@@ -84,6 +84,7 @@ test('routine line targets carry visible labels when creating and editing (XNU-1
 
   // On a phone the labels stay visible, and an edit is saved.
   await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/treinos/planos');
   await page.getByTestId(`plan-edit-${created.id}`).click();
   const edited = page.getByTestId('day-0-line-0');
   await expectVisibleLabels(edited);
@@ -91,6 +92,6 @@ test('routine line targets carry visible labels when creating and editing (XNU-1
   await tap(edited, 'line-0-0-rest-up', 3);
   await expect(edited.getByTestId('line-0-0-rest')).toHaveText('2:00');
   await page.getByTestId('save-routine').click();
-  await expect(page).toHaveURL(new RegExp(`/treinos/planos/${created.id}$`, 'u'));
+  await expect(page).toHaveURL(/\/treinos\/plano$/u);
   expect((await read()).days[0]!.lines[0]!.restSeconds).toBe(120);
 });

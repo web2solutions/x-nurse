@@ -1,11 +1,13 @@
 import { type FormEvent, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import {
-  Button, Card, CardContent, CardHeader, CardTitle, Field, Input, PageHeader, Select, Textarea,
+  Button, Card, CardContent, CardHeader, CardTitle, Field, Input, PageHeader, RichText,
 } from '@x-nurse/ui';
 import {
   adjustmentReasons, ApiFailure, type InventoryItem, type Proposal, type Protocol,
 } from '@x-nurse/contracts';
+import { TimeField } from '../fields';
+import { Choice } from '../choice';
 import { api } from '../api';
 import { useSession } from '../session';
 
@@ -164,13 +166,13 @@ export function ProposalPage() {
         <CardContent>
           <form onSubmit={propose} className="space-y-4">
             <Field label="Descreva o protocolo">{(id) => (
-              <Textarea
+              <RichText
                 id={id}
                 name="text"
                 required
                 rows={3}
                 value={text}
-                onChange={(event) => setText(event.target.value)}
+                onChange={setText}
                 placeholder="2 mg every monday at 8am"
               />
             )}
@@ -199,14 +201,14 @@ export function ProposalPage() {
             ) : (
               <form onSubmit={confirm} className="space-y-4">
                 <Field label="Item em uso">{(id) => (
-                  <Select id={id} name="item" required defaultValue="">
+                  <Choice id={id} name="item" required defaultValue="">
                     <option value="" disabled>Escolha</option>
                     {linkable.map((item) => (
                       <option key={item.id} value={item.id}>
                         {item.productName}{item.batch ? ` · Lote ${item.batch}` : ''}
                       </option>
                     ))}
-                  </Select>
+                  </Choice>
                 )}
                 </Field>
                 <div className="grid grid-cols-2 gap-3">
@@ -223,16 +225,16 @@ export function ProposalPage() {
                   )}
                   </Field>
                   <Field label="Unidade">{(id) => (
-                    <Select id={id} name="unit" defaultValue={proposal.unit === 'mcg' ? 'mcg' : 'mg'}>
+                    <Choice id={id} name="unit" defaultValue={proposal.unit === 'mcg' ? 'mcg' : 'mg'}>
                       <option value="mcg">mcg</option>
                       <option value="mg">mg</option>
-                    </Select>
+                    </Choice>
                   )}
                   </Field>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <Field label="Frequência">{(id) => (
-                    <Select
+                    <Choice
                       id={id}
                       name="frequency"
                       value={frequency}
@@ -241,7 +243,7 @@ export function ProposalPage() {
                       {frequencyOptions.map(([value, label]) => (
                         <option key={value} value={value}>{label}</option>
                       ))}
-                    </Select>
+                    </Choice>
                   )}
                   </Field>
                   {frequency === 'every_n_days' ? (
@@ -275,10 +277,9 @@ export function ProposalPage() {
                 ) : null}
                 <div className="grid grid-cols-2 gap-3">
                   <Field label="Horário">{(id) => (
-                    <Input
+                    <TimeField
                       id={id}
                       name="first"
-                      type="time"
                       required={frequency !== 'as_needed'}
                       defaultValue={proposal.time ?? ''}
                     />
@@ -286,16 +287,16 @@ export function ProposalPage() {
                   </Field>
                   {frequency === 'twice_a_day' ? (
                     <Field label="Segundo horário">{(id) => (
-                      <Input id={id} name="second" type="time" required />
+                      <TimeField id={id} name="second" required />
                     )}
                     </Field>
                   ) : null}
                   <Field label="Motivo da confirmação">{(id) => (
-                    <Select id={id} name="reason" defaultValue="manual">
+                    <Choice id={id} name="reason" defaultValue="manual">
                       {adjustmentReasons.map((reason) => (
                         <option key={reason} value={reason}>{reasonLabels[reason]}</option>
                       ))}
-                    </Select>
+                    </Choice>
                   )}
                   </Field>
                 </div>

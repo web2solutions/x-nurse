@@ -4,6 +4,7 @@ import {
   createOperator, lastLink, operatorPassword, signUpCustomer,
 } from './support';
 import { totp } from './training-support';
+import choose from './choice';
 
 // 003/FR-013 (T-111, AC-013.1): support records a deletion with a reason, the account confirms
 // it from the real e-mail on the customer screen, support completes it by typing the e-mail,
@@ -87,7 +88,7 @@ test('XNU-153 support requests, the account confirms, support completes a member
   // The group owner adds a dependent member who has no account of their own.
   await page.getByRole('link', { name: 'Grupo e membros' }).first().click();
   await page.getByLabel('Nome', { exact: true }).fill('Theo');
-  await page.getByLabel('Papel').selectOption('dependent');
+  await choose(page.getByLabel('Papel'), 'dependent');
   await page.getByRole('button', { name: 'Adicionar membro' }).click();
   await expect(page.getByRole('status')).toHaveText('Membro adicionado.');
   await expect(page.getByTestId('member-row').filter({ hasText: 'Theo' })).toContainText('Sem conta');

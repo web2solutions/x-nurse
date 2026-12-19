@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { publishProduct, signUpCustomer } from './support';
+import choose from './choice';
 
 // T-111 (XNU-212, 001/FR-016, AC-016.1): a member's use holds ordered titration phases. Phase 1
 // of N doses rules until N doses are taken; then phase 2 rules until its date passes. The
@@ -17,11 +18,11 @@ test('AC-016.1 titration phases drive the scheduled dose', async ({ page, reques
 
   await page.getByRole('link', { name: 'Estoque' }).first().click();
   await page.getByRole('button', { name: 'Adicionar item' }).click();
-  await page.getByLabel('Produto').selectOption({ label: product.name });
-  await page.getByLabel('Forma').selectOption('liquid');
+  await choose(page.getByLabel('Produto'), { label: product.name });
+  await choose(page.getByLabel('Forma'), 'liquid');
   await page.getByLabel('Concentração (mg/ml)').fill('2,5');
   await page.getByLabel('Volume (ml)').fill('4');
-  await page.getByLabel('Protocolo').selectOption('ad-hoc');
+  await choose(page.getByLabel('Protocolo'), 'ad-hoc');
   await page.getByRole('button', { name: 'Salvar item' }).click();
   const item = page.getByTestId('inventory-row').filter({ hasText: product.name });
   await item.getByRole('button', { name: 'Abrir' }).click();
@@ -59,7 +60,7 @@ test('AC-016.1 titration phases drive the scheduled dose', async ({ page, reques
 
   // The local day moves forward (UTC-11 → UTC+14); one dose is taken, so phase 2 rules.
   await page.getByRole('link', { name: 'Configurações' }).first().click();
-  await page.getByLabel('Fuso horário').selectOption('Pacific/Kiritimati');
+  await choose(page.getByLabel('Fuso horário'), 'Pacific/Kiritimati');
   await page.getByRole('button', { name: 'Salvar configurações' }).click();
   await expect(page.getByRole('status')).toHaveText('Configurações salvas.');
   await page.getByRole('link', { name: 'Hoje' }).first().click();

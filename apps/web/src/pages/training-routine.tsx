@@ -76,7 +76,7 @@ export function TrainingRoutinePage() {
     onSuccess: async () => {
       await Promise.all(['training-routines', 'trainer-plans', 'trainer-plan', 'trainer-today', 'training-routine']
         .map((name) => queryClient.invalidateQueries({ queryKey: [name, token] })));
-      go(isNew ? '/treinos/planos' : `/treinos/planos/${id}`);
+      go('/treinos/plano');
     },
   });
   const input: RoutineInput | null = days.length > 0 && days.every((day) => day.lines.length > 0)

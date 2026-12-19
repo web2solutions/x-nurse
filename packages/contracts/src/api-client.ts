@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   appAuthPaths,
+  changePasswordResponseSchema,
   confirmResponseSchema,
   csrfCookieName,
   csrfHeaderName,
@@ -9,6 +10,7 @@ import {
   resetPasswordResponseSchema,
   sessionResponseSchema,
   signUpResponseSchema,
+  type ChangePasswordRequest,
   type ForgotPasswordRequest,
   type MeResponse,
   type ResetPasswordRequest,
@@ -215,7 +217,9 @@ import {
 import {
   citationListSchema,
   coachPaths,
+  cycleBoardSchema,
   cycleEstimateResponseSchema,
+  savedEstimateListSchema,
   memberPostListSchema,
   memberPostSchema,
   rankListSchema,
@@ -449,6 +453,17 @@ export default class ApiClient {
   /** Sets the new password of a recovery link; old sessions end on the server (002/FR-030). */
   async resetPassword(input: ResetPasswordRequest): Promise<void> {
     resetPasswordResponseSchema.parse(await this.#post(appAuthPaths.resetPassword, input));
+  }
+
+  /**
+   * Changes the password of the signed-in session (002/FR-029, FR-030); the renewal cookie
+   * names the session that survives, the CSRF marker guards the cookie, and every other
+   * session ends server-side.
+   */
+  async changePassword(input: ChangePasswordRequest): Promise<void> {
+    changePasswordResponseSchema.parse(
+      await this.#post(appAuthPaths.changePassword, input, ApiClient.#csrfMarker()),
+    );
   }
 
   /** Renews the session from the HttpOnly cookie; the browser sends it, scripts never see it. */
@@ -2202,6 +2217,30 @@ export default class ApiClient {
 
   async trainingRank(token: string): Promise<RankRow[]> {
     return rankListSchema.parse(await this.#get(coachPaths.rank, token)).rows;
+  }
+
+  async cycleBoard(token: string): Promise<z.infer<typeof cycleBoardSchema>> {
+    const body = await this.#get(coachPaths.cycleEstimate, token);
+    return cycleBoardSchema.parse(body);
+  }
+
+  async cycleEstimatePreview(token: string, input: {
+    doseText?: string | null;
+    frequencyText?: string | null;
+    durationText?: string | null;
+    vialText?: string | null;
+    reconstitutedText?: string | null;
+    priceUsd?: number | null;
+    secondPriceUsd?: number | null;
+    compoundName?: string | null;
+  }): Promise<z.infer<typeof cycleEstimateResponseSchema>> {
+    const body = await this.#post(coachPaths.cycleEstimatePreview, input, ApiClient.#bearer(token));
+    return cycleEstimateResponseSchema.parse(body);
+  }
+
+  async savedCycleEstimates(token: string): Promise<z.infer<typeof savedEstimateListSchema>['estimates']> {
+    const body = await this.#get(coachPaths.cycleEstimates, token);
+    return savedEstimateListSchema.parse(body).estimates;
   }
 
   async cycleEstimate(token: string, input: {
