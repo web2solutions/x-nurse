@@ -928,4 +928,54 @@ describe('protocols and doses on Postgres (XNU-81, 001/FR-010..FR-013, FR-018, F
     const [groups] = await database.query('SELECT count(*)::int AS count FROM injection_groups');
     expect(groups).toEqual([{ count: 0 }]);
   });
+
+  it('AC-016.1 stores titration phases and the schedule uses the current phase dose (XNU-212)', async () => {
+    const itemId = await vial('bpc-157');
+    await openCycle(itemId, ['08:00']);
+    const found = (await schedule.protocols(home)).find((protocol) => protocol.itemId === itemId);
+    if (!found) throw new Error('expected a cycle');
+    const phases = [
+      { doseMg: 0.25, endAfterDoses: 1, endOn: null },
+      { doseMg: 0.75, endAfterDoses: null, endOn: '2027-12-31' },
+    ];
+    const edited = await schedule.edit(home, found.id, {
+      itemId, doseMg: 0.5, frequency: 'daily', times: ['08:00'], phases,
+    });
+    if (edited.status !== 'ok') throw new Error('expected an edited cycle');
+    expect(edited.value.phases).toEqual(phases);
+    const stored = await schedule.protocols(home);
+    expect(stored.find((protocol) => protocol.id === found.id)?.phases).toEqual(phases);
+
+    // No dose taken yet: the plan carries the first phase dose.
+    let day = await schedule.today(home);
+    expect(day.doses.map((dose) => dose.doseMg)).toEqual([0.25]);
+    const pending = day.doses.find((dose) => dose.state === 'pending');
+    if (!pending) throw new Error('expected a pending dose');
+    expect(await schedule.confirm(home, pending.id)).toEqual({
+      status: 'ok',
+      value: expect.objectContaining({ state: 'taken' }),
+    });
+    expect(await remaining(itemId)).toBeCloseTo(9.75, 6);
+
+    // The next local day: one dose is taken, so the second phase rules.
+    now = new Date('2026-12-09T02:30:00Z');
+    day = await schedule.today(home);
+    expect(day.doses.map((dose) => dose.doseMg)).toEqual([0.75]);
+
+    // An edit that sends no phases keeps them.
+    const kept = await schedule.edit(home, found.id, {
+      itemId, doseMg: 0.5, frequency: 'daily', times: ['08:00'],
+    });
+    if (kept.status !== 'ok') throw new Error('expected an edited cycle');
+    expect(kept.value.phases).toEqual(phases);
+
+    // Clearing the phases restores the protocol dose.
+    const cleared = await schedule.edit(home, found.id, {
+      itemId, doseMg: 0.5, frequency: 'daily', times: ['08:00'], phases: [],
+    });
+    if (cleared.status !== 'ok') throw new Error('expected an edited cycle');
+    expect(cleared.value.phases).toEqual([]);
+    day = await schedule.today(home);
+    expect(day.doses.map((dose) => dose.doseMg)).toEqual([0.5]);
+  });
 });

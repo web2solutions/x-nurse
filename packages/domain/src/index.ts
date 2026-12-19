@@ -148,8 +148,8 @@ export type { JobRun } from './job-run';
 export { periodSpending, spendingTotals } from './spending';
 export type { SpendLine } from './spending';
 
-export { currentPhaseDose, phaseEnds } from './phases';
-export type { TitrationPhase } from './phases';
+export { currentPhase, currentPhaseDose, phaseEnds } from './phases';
+export type { PhaseWindow, TitrationPhase } from './phases';
 
 export { linkableItems, linkableState } from './linkable';
 export type { LinkCandidate } from './linkable';

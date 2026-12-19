@@ -6,6 +6,15 @@ import type { UsageEntry } from './inventory-ports';
 
 export type Frequency = ProtocolFrequency;
 
+/** An ordered titration phase of a member's use (001/FR-016): the dose while the phase rules. */
+export type ProtocolPhase = {
+  doseMg: number;
+  /** Phase 1 ends after this many taken doses; null leaves the end to endOn. */
+  endAfterDoses: number | null;
+  /** The last phase ends on this local day; null leaves the phase open. */
+  endOn: string | null;
+};
+
 export type ProtocolState = 'draft' | 'active' | 'paused' | 'completed';
 
 export type ProtocolKind = 'explicit' | 'ad-hoc';
@@ -38,6 +47,8 @@ export type ProtocolRecord = {
   /** Set only for every N days. */
   intervalDays: number | null;
   times: string[];
+  /** Ordered titration phases; empty means the use holds a single dose (001/FR-016). */
+  phases: ProtocolPhase[];
   state: ProtocolState;
   startedOn: string;
   endedOn: string | null;
@@ -108,6 +119,8 @@ export type ProtocolPatch = {
   weekdays: number[];
   intervalDays: number | null;
   times: string[];
+  /** Replaces the titration phases; empty clears them (001/FR-016). */
+  phases: ProtocolPhase[];
   /** The routine window the protocol points at; null derives it from the dose time (FR-038). */
   windowId: string | null;
 };

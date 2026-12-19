@@ -11,6 +11,7 @@ import {
 } from '@x-nurse/ui';
 import {
   ApiFailure, type InventoryItem, type Member, type Protocol, type RoutineWindow,
+  type TitrationPhase,
 } from '@x-nurse/contracts';
 import { api } from '../api';
 import { useSession } from '../session';
@@ -37,6 +38,7 @@ const refusals: Record<string, string> = {
   weekday_required: 'Escolha os dias da semana que essa frequência pede.',
   interval_required: 'Informe o intervalo em dias, de 1 para cima.',
   cycle_open: 'Já existe um protocolo aberto para este produto.',
+  phases_invalid: 'Revise as fases: no máximo duas, dose maior que zero, e a fase 1 termina após N doses.',
   state_unchanged: 'O protocolo já está neste estado.',
   not_editable: 'Um protocolo concluído não volta a ser editado.',
   validation_failed: 'Revise os campos.',
@@ -106,6 +108,31 @@ const scheduleBody = (data: FormData, frequency: FrequencyName, draft: boolean) 
 };
 
 const localDate = (day: string) => day.split('-').reverse().join('/');
+
+/** The titration phases of the edit form: phase 1 ends after N doses, phase 2 on a date
+ * (001/FR-016). */
+const phasesOf = (data: FormData): TitrationPhase[] => {
+  const firstDose = String(data.get('phase1Dose') ?? '').replace(',', '.').trim();
+  const secondDose = String(data.get('phase2Dose') ?? '').replace(',', '.').trim();
+  const phases: TitrationPhase[] = [];
+  if (firstDose !== '') {
+    const afterDoses = Number(String(data.get('phase1Doses') ?? ''));
+    phases.push({
+      doseMg: Number(firstDose),
+      endAfterDoses: Number.isInteger(afterDoses) && afterDoses >= 1 ? afterDoses : null,
+      endOn: null,
+    });
+  }
+  if (secondDose !== '') {
+    const until = String(data.get('phase2Until') ?? '').trim();
+    phases.push({
+      doseMg: Number(secondDose),
+      endAfterDoses: null,
+      endOn: until === '' ? null : until,
+    });
+  }
+  return phases;
+};
 
 const mg = (value: number) => `${value.toLocaleString('pt-BR', { maximumFractionDigits: 3 })} mg`;
 
@@ -189,6 +216,7 @@ export function SchedulePage({ title = 'Agenda' }: { title?: string }) {
     void run(() => api.editProtocol(token, id, {
       itemId: editing.itemId,
       doseMg: Number(String(data.get('dose') ?? '').replace(',', '.')),
+      phases: phasesOf(data),
       ...body,
     }), 'Protocolo atualizado.');
   };
@@ -429,6 +457,60 @@ export function SchedulePage({ title = 'Agenda' }: { title?: string }) {
               <Field label="Horário">{(id) => <Input id={id} name="first" type="time" required defaultValue={editing.times[0] ?? ''} />}</Field>
               <Field label="Segundo horário" hint="Vazio remove o segundo horário.">{(id) => <Input id={id} name="second" type="time" defaultValue={editing.times[1] ?? ''} />}</Field>
             </div>
+            <fieldset className="space-y-2 rounded-lg border border-border p-3">
+              <legend className="text-sm font-medium">Titulação em fases</legend>
+              <p className="text-xs text-muted">
+                A fase 1 vale até sua contagem de doses tomadas; depois vale a fase 2 até a data.
+                Vazio mantém a dose única.
+              </p>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Fase 1 · quantidade (mg)">
+                  {(id) => (
+                    <Input
+                      id={id}
+                      name="phase1Dose"
+                      inputMode="decimal"
+                      pattern="[0-9]+([.,][0-9]+)?"
+                      autoComplete="off"
+                      defaultValue={editing.phases[0]?.doseMg ?? ''}
+                    />
+                  )}
+                </Field>
+                <Field label="Fase 1 · após N doses">
+                  {(id) => (
+                    <Input
+                      id={id}
+                      name="phase1Doses"
+                      type="number"
+                      min={1}
+                      defaultValue={editing.phases[0]?.endAfterDoses ?? ''}
+                    />
+                  )}
+                </Field>
+                <Field label="Fase 2 · quantidade (mg)">
+                  {(id) => (
+                    <Input
+                      id={id}
+                      name="phase2Dose"
+                      inputMode="decimal"
+                      pattern="[0-9]+([.,][0-9]+)?"
+                      autoComplete="off"
+                      defaultValue={editing.phases[1]?.doseMg ?? ''}
+                    />
+                  )}
+                </Field>
+                <Field label="Fase 2 · até (data)">
+                  {(id) => (
+                    <Input
+                      id={id}
+                      name="phase2Until"
+                      type="date"
+                      defaultValue={editing.phases[1]?.endOn ?? ''}
+                    />
+                  )}
+                </Field>
+              </div>
+            </fieldset>
             <Field label="Janela da rotina" hint="Fixa as doses nesta janela; vazio volta a usar o horário da dose.">{(id) => (
               <Select id={id} name="window" defaultValue={editing.windowId ?? ''}>
                 <option value="">Pelo horário da dose</option>
