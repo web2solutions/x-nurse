@@ -30,6 +30,9 @@ export type GuideSeedRecord = {
   insights?: Record<string, unknown>;
   /** When set, the import updates that product and does not insert a peptide. */
   attach?: GuideAttach;
+  /** x-synth reference unit price, kept only when the imported record has one (022/FR-001). */
+  referenceUnitPriceUsd?: number | null;
+  secondReferenceUnitPriceUsd?: number | null;
 };
 
 export type GuideChangeSet = { guides: GuideSeedRecord[] };
@@ -42,6 +45,8 @@ export type GuideWrite = {
   document: PeptideGuideDocument;
   facts: PeptideGuideFacts;
   attach?: GuideAttach;
+  referenceUnitPriceUsd: number | null;
+  secondReferenceUnitPriceUsd: number | null;
 };
 
 export type GuideApplyStatus = 'applied' | 'kept' | 'refused';
@@ -120,6 +125,8 @@ export default class GuideImporter {
         category: normalized.category,
         document: { ...projected.document, gaps },
         facts: projected.facts,
+        referenceUnitPriceUsd: GuideImporter.#price(normalized.referenceUnitPriceUsd),
+        secondReferenceUnitPriceUsd: GuideImporter.#price(normalized.secondReferenceUnitPriceUsd),
         ...(normalized.attach ? { attach: normalized.attach } : {}),
       }, at, this.#ids.next());
       counts[status] += 1;
@@ -144,6 +151,13 @@ export default class GuideImporter {
       && record.category.namePt.length <= maxCategoryNameLength
       && record.category.nameEn.trim() !== ''
       && record.category.namePt.trim() !== '';
+  }
+
+  static #price(value: number | null | undefined): number | null {
+    if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+      return null;
+    }
+    return value;
   }
 
   #walk(value: unknown, path: string): string | null {

@@ -119,6 +119,24 @@ describe('coach routes', () => {
         doseText: '500 mcg', frequencyText: 'daily', durationText: '28 days', vialText: '10 mg',
       });
       expect(await omitted.json()).toMatchObject({ status: 'omitted', reason: 'missing-price' });
+      const preview = await call('POST', '/v1/app/cycle-estimate/preview', token, {
+        doseText: '500 mcg/day', frequencyText: 'Daily', durationText: '4 weeks', vialText: '10 mg', priceUsd: 50,
+      });
+      expect(preview.status).toBe(200);
+      expect(await preview.json()).toMatchObject({ status: 'estimated', low: { amountMg: '14' } });
+      const previewOmitted = await call('POST', '/v1/app/cycle-estimate/preview', token, {
+        doseText: '500 mcg', frequencyText: 'daily', vialText: '10 mg', priceUsd: 50,
+      });
+      expect(await previewOmitted.json()).toMatchObject({ status: 'omitted', reason: 'missing-duration' });
+      expect((await call('POST', '/v1/app/cycle-estimate/preview', token, { priceUsd: '50' })).status)
+        .toBe(400);
+      const board = await call('GET', '/v1/app/cycle-estimate', token);
+      expect(board.status).toBe(200);
+      expect(await board.json()).toMatchObject({ compounds: [], protocols: [], stacks: [] });
+      const saved = await call('GET', '/v1/app/cycle-estimates', token);
+      expect(saved.status).toBe(200);
+      const savedBody = await saved.json() as { estimates: { lowAmountMg: string }[] };
+      expect(savedBody.estimates[0]?.lowAmountMg).toBe('14');
 
       const rank = await call('GET', '/v1/app/training/rank', token);
       expect(rank.status).toBe(200);
