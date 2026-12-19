@@ -315,6 +315,12 @@ import {
 import {
   adminFoodListSchema,
   assessmentViewSchema,
+  dietListSchema,
+  dietPageSchema,
+  dietRecipeListSchema,
+  dietRecipeSchema,
+  dietCopySchema,
+  dietTagsSchema,
   remindersSchema,
   planAdjustmentSchema,
   planViewSchema,
@@ -347,6 +353,11 @@ import {
   type DayCheckIn,
   type RemindersView,
   type AssessmentView,
+  type DietChoiceInput,
+  type DietListView,
+  type DietPageView,
+  type DietRecipeView,
+  type DietTagsInput,
   type BodyFatResultView,
   type ConfirmFoodFieldInput,
   type DiaryEntryView,
@@ -1928,6 +1939,65 @@ export default class ApiClient {
       ApiClient.#bearer(token),
     );
     return targetViewSchema.parse(body);
+  }
+
+  async nutritionDiets(token: string): Promise<DietListView> {
+    return dietListSchema.parse(await this.#get(nutritionPaths.memberDiets, token));
+  }
+
+  async nutritionDiet(token: string, slug: string): Promise<DietPageView> {
+    return dietPageSchema.parse(
+      await this.#get(nutritionPath(nutritionPaths.memberDiet, { slug }), token),
+    );
+  }
+
+  async nutritionDietRecipes(
+    token: string,
+    filter: { diet?: string; occasion?: string; q?: string } = {},
+  ): Promise<{ recipes: DietRecipeView[] }> {
+    const query = new URLSearchParams();
+    if (filter.diet) query.set('diet', filter.diet);
+    if (filter.occasion) query.set('occasion', filter.occasion);
+    if (filter.q) query.set('q', filter.q);
+    const suffix = query.size > 0 ? `?${query.toString()}` : '';
+    return dietRecipeListSchema.parse(
+      await this.#get(`${nutritionPaths.memberDietRecipes}${suffix}`, token),
+    ) as { recipes: DietRecipeView[] };
+  }
+
+  async nutritionDietRecipe(token: string, id: string): Promise<DietRecipeView> {
+    return dietRecipeSchema.parse(
+      await this.#get(nutritionPath(nutritionPaths.memberDietRecipe, { id }), token),
+    );
+  }
+
+  async copyDietRecipe(token: string, id: string): Promise<{ id: string }> {
+    return dietCopySchema.parse(await this.#post(
+      nutritionPath(nutritionPaths.memberDietRecipeCopy, { id }),
+      {},
+      ApiClient.#bearer(token),
+    ));
+  }
+
+  async saveDietChoice(token: string, input: DietChoiceInput): Promise<void> {
+    await this.#post(nutritionPaths.memberDietChoice, input, ApiClient.#bearer(token), 'PUT');
+  }
+
+  async dismissDietSuggestion(token: string): Promise<void> {
+    await this.#post(nutritionPaths.memberDietSuggestion, {}, ApiClient.#bearer(token), 'PUT');
+  }
+
+  async dietTags(token: string): Promise<{ meals: { id: string; diets: string[] }[] }> {
+    return dietTagsSchema.parse(await this.#get(nutritionPaths.memberDietTags, token));
+  }
+
+  async saveDietTags(token: string, id: string, input: DietTagsInput): Promise<void> {
+    await this.#post(
+      nutritionPath(nutritionPaths.memberSavedMealDiets, { id }),
+      input,
+      ApiClient.#bearer(token),
+      'PUT',
+    );
   }
 
   async nutritionAssessment(token: string): Promise<AssessmentView> {

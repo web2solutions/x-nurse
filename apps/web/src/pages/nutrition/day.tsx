@@ -19,6 +19,7 @@ import { Logger } from './logger';
 import { Meals } from './meals';
 import { Rail } from './rail';
 import { useNutritionDay, useRun, useUndoableDelete } from './use-nutrition';
+import { DietShortcut } from './diets';
 
 const dayPattern = /^\d{4}-\d{2}-\d{2}$/u;
 
@@ -200,6 +201,7 @@ export function NutritionDayPage() {
             </div>
             <Rail day={day} act={act} onOpen={open} />
           </div>
+          <DietShortcut />
           <Disclaimer>{`${nutritionNotice.label}. ${nutritionNotice.notice}`}</Disclaimer>
           <Button size="lg" className="glow fixed bottom-20 right-4 z-30 rounded-full lg:hidden" data-testid="nutrition-start-mobile" onClick={() => start()}>
             <Plus />

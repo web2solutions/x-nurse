@@ -1,0 +1,456 @@
+import { randomUUID } from 'node:crypto';
+import type { Sequelize, Transaction } from 'sequelize';
+import { accountTimeZone, withAccount } from './group-access';
+
+export const dietSlugs = [
+  'cetogenica', 'low-carb', 'mediterranea', 'jejum-intermitente', 'paleo',
+  'vegana', 'iifym', 'detox', 'dash', 'atkins',
+] as const;
+
+export const dietOccasions = [
+  'breakfast', 'meal', 'snack', 'dessert', 'pre-training', 'post-training',
+] as const;
+
+export type DietPage = {
+  slug: string;
+  name: string;
+  summary: string;
+  body: string;
+};
+
+export type RecipeSummary = {
+  id: string;
+  slug: string;
+  name: string;
+  occasion: string;
+  yieldPortions: number;
+  diets: string[];
+  calories: number;
+  protein: number;
+  carbohydrate: number;
+  fat: number;
+};
+
+export type RecipeDetail = RecipeSummary & {
+  steps: string[];
+  items: { foodId: string; foodName: string; grams: number }[];
+};
+
+export type DietChoice = {
+  dietSlug: string | null;
+  fastingWindow: '16/8' | '5/2' | null;
+  suggestionDismissed: boolean;
+  suggestionGoal: string | null;
+  suggestionHasPlan: boolean | null;
+};
+
+type NutrientRow = {
+  recipe_id: string;
+  grams: string;
+  calories: string | null;
+  protein: string | null;
+  carbohydrate: string | null;
+  fat: string | null;
+};
+
+const blankChoice: DietChoice = {
+  dietSlug: null,
+  fastingWindow: null,
+  suggestionDismissed: false,
+  suggestionGoal: null,
+  suggestionHasPlan: null,
+};
+
+/** Catalog diets and the member's own choice (020). */
+export default class PostgresDietStore {
+  readonly #sequelize: Sequelize;
+
+  constructor(sequelize: Sequelize) {
+    this.#sequelize = sequelize;
+  }
+
+  async listPages(memberId: string): Promise<DietPage[]> {
+    return this.#account(memberId, async (transaction) => {
+      const [rows] = await this.#sequelize.query(
+        'SELECT slug, name, summary, body FROM diet_pages ORDER BY sort',
+        { transaction },
+      );
+      return rows as DietPage[];
+    });
+  }
+
+  async readPage(memberId: string, slug: string): Promise<DietPage | null> {
+    const pages = await this.listPages(memberId);
+    return pages.find((page) => page.slug === slug) ?? null;
+  }
+
+  async listRecipes(
+    memberId: string,
+    filter: { diet?: string | null; occasion?: string | null; q?: string | null },
+  ): Promise<RecipeSummary[]> {
+    return this.#account(memberId, async (transaction) => {
+      const [rows] = await this.#sequelize.query(
+        `SELECT r.id, r.slug, r.name, r.occasion, r.yield_portions
+         FROM catalog_recipes r
+         WHERE (:diet::text IS NULL OR EXISTS (
+           SELECT 1 FROM catalog_recipe_diets d
+           WHERE d.recipe_id = r.id AND d.diet_slug = :diet
+         ))
+         AND (:occasion::text IS NULL OR r.occasion = :occasion)
+         AND (:q::text IS NULL OR r.name ILIKE '%' || :q || '%')
+         ORDER BY r.name`,
+        {
+          transaction,
+          replacements: {
+            diet: filter.diet ?? null,
+            occasion: filter.occasion ?? null,
+            q: filter.q && filter.q.trim() !== '' ? filter.q.trim() : null,
+          },
+        },
+      );
+      return this.#summaries(transaction, rows as {
+        id: string; slug: string; name: string; occasion: string; yield_portions: string;
+      }[]);
+    });
+  }
+
+  async readRecipe(memberId: string, id: string): Promise<RecipeDetail | null> {
+    return this.#account(memberId, async (transaction) => {
+      const [rows] = await this.#sequelize.query(
+        `SELECT id, slug, name, occasion, yield_portions, steps
+         FROM catalog_recipes WHERE id = :id`,
+        { replacements: { id }, transaction },
+      );
+      const row = rows[0] as {
+        id: string; slug: string; name: string; occasion: string; yield_portions: string;
+        steps: string[] | string;
+      } | undefined;
+      if (row === undefined) {
+        return null;
+      }
+      const [items] = await this.#sequelize.query(
+        `SELECT i.food_id, f.name_pt AS food_name, i.grams
+         FROM catalog_recipe_items i
+         JOIN foods f ON f.id = i.food_id
+         WHERE i.recipe_id = :id
+         ORDER BY i.position`,
+        { replacements: { id }, transaction },
+      );
+      const [built] = await this.#summaries(transaction, [row]);
+      if (built === undefined) {
+        return null;
+      }
+      const steps = typeof row.steps === 'string' ? JSON.parse(row.steps) as string[] : row.steps;
+      return {
+        ...built,
+        steps,
+        items: (items as { food_id: string; food_name: string; grams: string }[]).map((item) => ({
+          foodId: item.food_id,
+          foodName: item.food_name,
+          grams: Number(item.grams),
+        })),
+      };
+    });
+  }
+
+  async menus(memberId: string, diet: string): Promise<{
+    dayKind: string; occasion: string; recipe: RecipeSummary;
+  }[]> {
+    const recipes = await this.listRecipes(memberId, { diet });
+    const byId = new Map(recipes.map((recipe) => [recipe.id, recipe]));
+    return this.#account(memberId, async (transaction) => {
+      const [rows] = await this.#sequelize.query(
+        `SELECT day_kind, occasion, recipe_id FROM diet_menus
+         WHERE diet_slug = :diet
+         ORDER BY day_kind, occasion`,
+        { replacements: { diet }, transaction },
+      );
+      const menus = rows as { day_kind: string; occasion: string; recipe_id: string }[];
+      return menus.flatMap((row) => {
+        const recipe = byId.get(row.recipe_id);
+        return recipe === undefined ? [] : [{
+          dayKind: row.day_kind, occasion: row.occasion, recipe,
+        }];
+      });
+    });
+  }
+
+  async choice(memberId: string): Promise<DietChoice> {
+    const [row] = await this.#query<{
+      diet_slug: string | null;
+      fasting_window: '16/8' | '5/2' | null;
+      suggestion_dismissed: boolean;
+      suggestion_goal: string | null;
+      suggestion_has_plan: boolean | null;
+    }>(
+      memberId,
+      `SELECT diet_slug, fasting_window, suggestion_dismissed, suggestion_goal, suggestion_has_plan
+       FROM member_diet_choices WHERE account_id = :memberId`,
+    );
+    return row === undefined ? blankChoice : {
+      dietSlug: row.diet_slug,
+      fastingWindow: row.fasting_window,
+      suggestionDismissed: row.suggestion_dismissed,
+      suggestionGoal: row.suggestion_goal,
+      suggestionHasPlan: row.suggestion_has_plan,
+    };
+  }
+
+  async saveChoice(
+    memberId: string,
+    choice: { dietSlug: string | null; fastingWindow: '16/8' | '5/2' | null },
+  ): Promise<void> {
+    const current = await this.choice(memberId);
+    await this.#query(
+      memberId,
+      `INSERT INTO member_diet_choices (
+         account_id, diet_slug, fasting_window, suggestion_dismissed, suggestion_goal, suggestion_has_plan
+       ) VALUES (
+         :memberId, :dietSlug, :fastingWindow, :dismissed, :goal, :hasPlan
+       )
+       ON CONFLICT (account_id) DO UPDATE SET
+         diet_slug = EXCLUDED.diet_slug,
+         fasting_window = EXCLUDED.fasting_window`,
+      {
+        dietSlug: choice.dietSlug,
+        fastingWindow: choice.dietSlug === 'jejum-intermitente' ? choice.fastingWindow : null,
+        dismissed: current.suggestionDismissed,
+        goal: current.suggestionGoal,
+        hasPlan: current.suggestionHasPlan,
+      },
+    );
+  }
+
+  async dismissSuggestion(memberId: string, goal: string | null, hasPlan: boolean): Promise<void> {
+    const current = await this.choice(memberId);
+    await this.#query(
+      memberId,
+      `INSERT INTO member_diet_choices (
+         account_id, diet_slug, fasting_window, suggestion_dismissed, suggestion_goal, suggestion_has_plan
+       ) VALUES (
+         :memberId, :dietSlug, :fastingWindow, true, :goal, :hasPlan
+       )
+       ON CONFLICT (account_id) DO UPDATE SET
+         suggestion_dismissed = true,
+         suggestion_goal = EXCLUDED.suggestion_goal,
+         suggestion_has_plan = EXCLUDED.suggestion_has_plan`,
+      {
+        dietSlug: current.dietSlug,
+        fastingWindow: current.fastingWindow,
+        goal,
+        hasPlan,
+      },
+    );
+  }
+
+  async goalAndPlan(memberId: string): Promise<{ goal: string | null; hasPlan: boolean }> {
+    return this.#account(memberId, async (transaction) => {
+      const [goals] = await this.#sequelize.query(
+        'SELECT goal FROM nutrition_settings WHERE account_id = :memberId',
+        { replacements: { memberId }, transaction },
+      );
+      const [plans] = await this.#sequelize.query(
+        `SELECT count(*)::text AS n FROM routines
+         WHERE account_id = :memberId AND archived_at IS NULL`,
+        { replacements: { memberId }, transaction },
+      );
+      return {
+        goal: (goals[0] as { goal: string } | undefined)?.goal ?? null,
+        hasPlan: Number((plans[0] as { n: string } | undefined)?.n ?? 0) > 0,
+      };
+    });
+  }
+
+  async trainingToday(memberId: string): Promise<boolean> {
+    const timeZone = await accountTimeZone(this.#sequelize, memberId);
+    const weekday = new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'short' })
+      .format(new Date());
+    const iso = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(weekday) + 1;
+    return this.#account(memberId, async (transaction) => {
+      const [rows] = await this.#sequelize.query(
+        `SELECT r.weekdays, r.days_per_week AS days
+         FROM routine_activations a
+         JOIN routines r ON r.id = a.routine_id
+         WHERE a.account_id = :memberId AND a.ended_at IS NULL AND r.archived_at IS NULL`,
+        { replacements: { memberId }, transaction },
+      );
+      const row = rows[0] as {
+        weekdays: number[] | string | null; days: number | null;
+      } | undefined;
+      if (row === undefined) {
+        return false;
+      }
+      let days: number[] = [];
+      if (Array.isArray(row.weekdays)) {
+        days = row.weekdays.map(Number);
+      } else if (typeof row.weekdays === 'string') {
+        days = row.weekdays.replace(/[{}]/gu, '').split(',').filter(Boolean).map(Number);
+      }
+      if (days.length > 0) {
+        return days.includes(iso);
+      }
+      return (row.days ?? 0) > 0 && iso <= (row.days ?? 0);
+    });
+  }
+
+  async copyRecipe(memberId: string, recipeId: string): Promise<string | null> {
+    const recipe = await this.readRecipe(memberId, recipeId);
+    if (recipe === null) {
+      return null;
+    }
+    const mealId = randomUUID();
+    await this.#account(memberId, async (transaction) => {
+      await this.#sequelize.query(
+        `INSERT INTO saved_meals (id, account_id, name, yield_portions)
+         VALUES (:id, :memberId, :name, :yieldPortions)`,
+        {
+          transaction,
+          replacements: {
+            id: mealId,
+            memberId,
+            name: recipe.name.slice(0, 80),
+            yieldPortions: recipe.yieldPortions,
+          },
+        },
+      );
+      await recipe.items.reduce(async (previous, item, index) => {
+        await previous;
+        await this.#sequelize.query(
+          `INSERT INTO saved_meal_items
+             (saved_meal_id, position, account_id, food_id, own_food_id, food_name, grams)
+           VALUES (:mealId, :position, :memberId, :foodId, NULL, :foodName, :grams)`,
+          {
+            transaction,
+            replacements: {
+              mealId,
+              memberId,
+              position: index,
+              foodId: item.foodId,
+              foodName: item.foodName,
+              grams: item.grams,
+            },
+          },
+        );
+      }, Promise.resolve());
+      await recipe.diets.reduce(async (previous, diet) => {
+        await previous;
+        await this.#sequelize.query(
+          `INSERT INTO saved_meal_diets (saved_meal_id, account_id, diet_slug)
+           VALUES (:mealId, :memberId, :diet)`,
+          { transaction, replacements: { mealId, memberId, diet } },
+        );
+      }, Promise.resolve());
+    });
+    return mealId;
+  }
+
+  async tags(memberId: string): Promise<{ id: string; diets: string[] }[]> {
+    const rows = await this.#query<{ saved_meal_id: string; diet_slug: string }>(
+      memberId,
+      `SELECT saved_meal_id, diet_slug FROM saved_meal_diets
+       WHERE account_id = :memberId ORDER BY saved_meal_id, diet_slug`,
+    );
+    const grouped = new Map<string, string[]>();
+    rows.forEach((row) => {
+      grouped.set(row.saved_meal_id, [...(grouped.get(row.saved_meal_id) ?? []), row.diet_slug]);
+    });
+    return [...grouped.entries()].map(([id, diets]) => ({ id, diets }));
+  }
+
+  async setTags(memberId: string, mealId: string, diets: string[]): Promise<boolean> {
+    const owned = await this.#query<{ id: string }>(
+      memberId,
+      'SELECT id FROM saved_meals WHERE id = :mealId AND account_id = :memberId',
+      { mealId },
+    );
+    if (owned[0] === undefined) {
+      return false;
+    }
+    await this.#query(
+      memberId,
+      'DELETE FROM saved_meal_diets WHERE saved_meal_id = :mealId AND account_id = :memberId',
+      { mealId },
+    );
+    await diets.reduce(async (previous, diet) => {
+      await previous;
+      await this.#query(
+        memberId,
+        `INSERT INTO saved_meal_diets (saved_meal_id, account_id, diet_slug)
+         VALUES (:mealId, :memberId, :diet)`,
+        { mealId, diet },
+      );
+    }, Promise.resolve());
+    return true;
+  }
+
+  async purge(memberId: string): Promise<void> {
+    await this.#query(memberId, 'DELETE FROM saved_meal_diets WHERE account_id = :memberId');
+    await this.#query(memberId, 'DELETE FROM member_diet_choices WHERE account_id = :memberId');
+  }
+
+  async #summaries(
+    transaction: Transaction,
+    rows: { id: string; slug: string; name: string; occasion: string; yield_portions: string }[],
+  ): Promise<RecipeSummary[]> {
+    if (rows.length === 0) {
+      return [];
+    }
+    const ids = rows.map((row) => row.id);
+    const [nutrients] = await this.#sequelize.query(
+      `SELECT i.recipe_id, i.grams,
+              max(n.working) FILTER (WHERE n.nutrient = 'calories') AS calories,
+              max(n.working) FILTER (WHERE n.nutrient = 'protein') AS protein,
+              max(n.working) FILTER (WHERE n.nutrient = 'carbohydrate') AS carbohydrate,
+              max(n.working) FILTER (WHERE n.nutrient = 'fat') AS fat
+       FROM catalog_recipe_items i
+       LEFT JOIN food_nutrients n ON n.food_id = i.food_id
+       WHERE i.recipe_id IN (:ids)
+       GROUP BY i.recipe_id, i.position, i.grams`,
+      { replacements: { ids }, transaction },
+    );
+    const [tags] = await this.#sequelize.query(
+      `SELECT recipe_id, diet_slug FROM catalog_recipe_diets
+       WHERE recipe_id IN (:ids) ORDER BY diet_slug`,
+      { replacements: { ids }, transaction },
+    );
+    return rows.map((row) => {
+      const yieldPortions = Number(row.yield_portions);
+      const parts = (nutrients as NutrientRow[]).filter((item) => item.recipe_id === row.id);
+      const sum = (key: 'calories' | 'protein' | 'carbohydrate' | 'fat') => parts.reduce(
+        (total, item) => total + (Number(item[key] ?? 0) * Number(item.grams)) / 100,
+        0,
+      ) / yieldPortions;
+      return {
+        id: row.id,
+        slug: row.slug,
+        name: row.name,
+        occasion: row.occasion,
+        yieldPortions,
+        diets: (tags as { recipe_id: string; diet_slug: string }[])
+          .filter((tag) => tag.recipe_id === row.id).map((tag) => tag.diet_slug),
+        calories: Math.round(sum('calories')),
+        protein: Math.round(sum('protein') * 10) / 10,
+        carbohydrate: Math.round(sum('carbohydrate') * 10) / 10,
+        fat: Math.round(sum('fat') * 10) / 10,
+      };
+    });
+  }
+
+  async #account<T>(memberId: string, work: (transaction: Transaction) => Promise<T>): Promise<T> {
+    return withAccount(this.#sequelize, memberId, work);
+  }
+
+  async #query<Row>(
+    memberId: string,
+    sql: string,
+    replacements: Record<string, unknown> = {},
+  ): Promise<Row[]> {
+    return withAccount(this.#sequelize, memberId, async (transaction) => {
+      const [rows] = await this.#sequelize.query(sql, {
+        replacements: { memberId, ...replacements },
+        transaction,
+      });
+      return rows as Row[];
+    });
+  }
+}

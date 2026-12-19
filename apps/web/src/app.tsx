@@ -37,6 +37,7 @@ import { TrainingHistoryPage } from './pages/training-history';
 import { TrainingSocialPage } from './pages/training-social';
 import { TrainingSettingsPage } from './pages/training-settings';
 import { NutritionAssessmentPage } from './pages/nutrition/assessment';
+import { NutritionCatalogRecipePage, NutritionDietPage, NutritionDietsPage } from './pages/nutrition/diets';
 import { NutritionDayPage } from './pages/nutrition/day';
 import { NutritionFoodsPage } from './pages/nutrition/foods';
 import { NutritionPlanPage } from './pages/nutrition/plan';
@@ -105,6 +106,9 @@ export function App() {
         <Route path="/nutricao" element={<NutritionDayPage />} />
         <Route path="/nutricao/plano" element={<NutritionPlanPage />} />
         <Route path="/nutricao/alimentos" element={<NutritionFoodsPage />} />
+        <Route path="/nutricao/dietas" element={<NutritionDietsPage />} />
+        <Route path="/nutricao/dietas/:slug" element={<NutritionDietPage />} />
+        <Route path="/nutricao/receitas/:id" element={<NutritionCatalogRecipePage />} />
         <Route path="/nutricao/evolucao" element={<NutritionEvolutionPage />} />
         <Route path="/nutricao/avaliacao" element={<NutritionAssessmentPage />} />
         {/* The addresses before spec 014 open the matching part (014/AC-040.5). */}
