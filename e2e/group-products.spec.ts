@@ -58,9 +58,10 @@ test('AC-006.1 AC-019.1 create, review, publish, and the formula becomes visible
 
   // It joins the household catalog with its composition (AC-006.1), waiting for review.
   const own = page.getByTestId('group-formulas');
-  await expect(own.getByTestId('formula-row')).toHaveCount(1);
-  await expect(own.getByTestId('formula-composition')).toHaveText('BPC-157 5 mg · TB-500 2 mg');
-  await expect(own.getByText('Aguardando revisão')).toBeVisible();
+  const created = own.getByTestId('formula-row').filter({ hasText: formula });
+  await expect(created).toHaveCount(1);
+  await expect(created.getByTestId('formula-composition')).toHaveText('BPC-157 5 mg · TB-500 2 mg');
+  await expect(created.getByText('Aguardando revisão')).toBeVisible();
 
   // Another group's household catalog does not have it (002/AC-019.1).
   const otherContext = await browser.newContext();
@@ -69,7 +70,7 @@ test('AC-006.1 AC-019.1 create, review, publish, and the formula becomes visible
     await signUpCustomer(other, request);
     await other.getByRole('link', { name: 'Estoque' }).first().click();
     await expect(other).toHaveURL(/\/estoque$/u);
-    await expect(other.getByTestId('formula-row')).toHaveCount(0);
+    await expect(other.getByTestId('formula-row').filter({ hasText: formula })).toHaveCount(0);
 
     // 2. The catalog editor reviews it in the backoffice and makes it public.
     await signInOperator(page, createOperator('catalog editor'));
@@ -113,9 +114,10 @@ test('AC-006.1 AC-019.1 create, review, publish, and the formula becomes visible
     await expect(page.getByText(formula).first()).toBeVisible();
 
     await other.reload();
-    await expect(other.getByTestId('formula-row')).toHaveCount(0);
+    await expect(other.getByTestId('formula-row').filter({ hasText: formula })).toHaveCount(0);
     await other.getByRole('button', { name: 'Adicionar item' }).click();
-    await expect(other.getByLabel('Produto').locator('option', { hasText: formula })).toHaveCount(1);
+    await other.getByLabel('Produto').click();
+    await expect(other.getByRole('option', { name: formula, exact: true })).toHaveCount(1);
   } finally {
     await otherContext.close();
   }

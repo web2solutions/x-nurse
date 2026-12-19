@@ -8,6 +8,7 @@ import {
 } from './training-support';
 import { pushOrigin, pushSubscription, startPushStub } from './push-support';
 import { publishProduct, signUpCustomer } from './support';
+import choose from './choice';
 
 // XNU-62: the group feed (001/FR-025, AC-025.1) and the device alerts (001/FR-047, AC-047.1;
 // 002/FR-011). Real screens, real API, real Postgres; the push endpoint is a real HTTPS server
@@ -37,10 +38,10 @@ test('AC-025.1 the feed lists the day facts of the group', async ({ page, reques
 
   await page.getByRole('link', { name: 'Estoque' }).first().click();
   await page.getByRole('button', { name: 'Adicionar item' }).click();
-  await page.getByLabel('Produto').selectOption({ label: product.name });
+  await choose(page.getByLabel('Produto'), { label: product.name });
   await page.getByLabel('Quantidade total (mg)').fill('10');
   await page.getByLabel('Lote').fill('L-62');
-  await page.getByLabel('Protocolo').selectOption('ad-hoc');
+  await choose(page.getByLabel('Protocolo'), 'ad-hoc');
   await page.getByRole('button', { name: 'Salvar item' }).click();
   await expect(page.getByRole('status')).toHaveText('Item adicionado ao estoque.');
 
@@ -274,7 +275,7 @@ test('AC-061.2 AC-061.3 AC-061.4 meal and water reminders reach the device once 
     const off = {
       enabled: false, start: '09:00', end: '19:00', everyMinutes: 120,
     };
-    const choose = async (meals: object, water: object) => {
+    const saveReminders = async (meals: object, water: object) => {
       const saved = await request.put(`${api}/v1/app/nutrition/reminders`, {
         headers: bearer(account.token), data: { meals, water },
       });
@@ -290,7 +291,7 @@ test('AC-061.2 AC-061.3 AC-061.4 meal and water reminders reach the device once 
     const received = () => posts.filter(({ url }) => url === path)
       .map(({ body }) => device.read(body));
 
-    await choose({ enabled: true, times: { ...times, lunch: ago(1) } }, off);
+    await saveReminders({ enabled: true, times: { ...times, lunch: ago(1) } }, off);
     await runJob();
     await runJob();
     const meal = { title: 'Hora da refeição', body: 'Abra o diário e registre.', topic: 'meal' };
@@ -315,19 +316,19 @@ test('AC-061.2 AC-061.3 AC-061.4 meal and water reminders reach the device once 
       },
     });
     expect(logged.status(), await logged.text()).toBe(201);
-    await choose({ enabled: true, times: { ...times, dinner: ago(1) } }, off);
+    await saveReminders({ enabled: true, times: { ...times, dinner: ago(1) } }, off);
     await runJob();
     expect(received()).toEqual([meal]);
 
     // Every two hours: the second one came five minutes ago. After the end there is none.
     const none = { enabled: false, times };
-    await choose(none, {
+    await saveReminders(none, {
       ...off, enabled: true, start: ago(125), end: ago(-60),
     });
     await runJob();
     const water = { title: 'Hora da água', body: 'Abra o dia e some o que beber.', topic: 'water' };
     expect(received()).toEqual([meal, water]);
-    await choose(none, {
+    await saveReminders(none, {
       enabled: true, start: ago(185), end: ago(60), everyMinutes: 60,
     });
     await runJob();

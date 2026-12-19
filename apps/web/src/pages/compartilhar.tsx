@@ -4,11 +4,12 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import {
-  Badge, Button, Card, CardContent, CardHeader, CardTitle, Field, Input, PageHeader, Select,
+  Badge, Button, Card, CardContent, CardHeader, CardTitle, Field, Input, PageHeader,
 } from '@x-nurse/ui';
 import {
   ApiFailure, type Protocol, type SharingView,
 } from '@x-nurse/contracts';
+import { Choice } from '../choice';
 import { api } from '../api';
 import { useSession } from '../session';
 import { ListEmpty } from '../empty';
@@ -217,12 +218,12 @@ export function SharingPage() {
           <form onSubmit={share} className="flex flex-wrap items-end gap-2">
             <Field label="Protocolo">
               {(id) => (
-                <Select id={id} name="protocolId" required defaultValue="">
+                <Choice id={id} name="protocolId" required defaultValue="">
                   <option value="" disabled>Escolha</option>
                   {protocols.map((protocol) => (
                     <option key={protocol.id} value={protocol.id}>{protocol.name}</option>
                   ))}
-                </Select>
+                </Choice>
               )}
             </Field>
             <Button type="submit" size="sm">Gerar link</Button>

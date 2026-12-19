@@ -2,11 +2,12 @@ import {
   type FormEvent, useEffect, useState,
 } from 'react';
 import {
-  Button, Card, CardContent, CardHeader, CardTitle, Field, Input, PageHeader,
+  Button, Card, CardContent, CardHeader, CardTitle, Field, PageHeader, RangeField,
 } from '@x-nurse/ui';
 import {
   ApiFailure, type AlertPreferenceView, type DeviceItemView,
 } from '@x-nurse/contracts';
+import { TimeField } from '../fields';
 import { api } from '../api';
 import { formatDay } from '../format';
 import { useSession } from '../session';
@@ -129,10 +130,9 @@ export function AlertsPage() {
               <div className="grid grid-cols-2 gap-4">
                 <Field label="Janela — início">
                   {(id) => (
-                    <Input
+                    <TimeField
                       id={id}
                       name="windowStart"
-                      type="time"
                       defaultValue={preference.windowStart}
                       required
                     />
@@ -140,10 +140,9 @@ export function AlertsPage() {
                 </Field>
                 <Field label="Janela — fim">
                   {(id) => (
-                    <Input
+                    <TimeField
                       id={id}
                       name="windowEnd"
-                      type="time"
                       defaultValue={preference.windowEnd}
                       required
                     />
@@ -152,10 +151,9 @@ export function AlertsPage() {
               </div>
               <Field label="Antecedência (minutos)">
                 {(id) => (
-                  <Input
+                  <RangeField
                     id={id}
                     name="leadMinutes"
-                    type="number"
                     min={1}
                     max={240}
                     defaultValue={preference.leadMinutes}

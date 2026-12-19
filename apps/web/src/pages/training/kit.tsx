@@ -202,18 +202,33 @@ export function Chips<T extends string | number>({
   );
 }
 
-/** A catalog list to pick from by muscle, so no exercise name is ever typed (016/FR-012). */
+/** A catalog list to pick from by muscle or by typed search (016/FR-013). */
 export function Picker({
   open, onClose, onPick,
 }: { open: boolean; onClose: () => void; onPick: (entry: CatalogEntryView) => void }) {
   const token = useToken();
   const { entries } = useCatalog(token);
   const [muscle, setMuscle] = useState<string>('chest');
+  const [query, setQuery] = useState('');
+  const needle = query.trim().toLocaleLowerCase('pt-BR');
+  const shown = entries.filter((entry) => (
+    (needle === '' ? entry.primaryMuscle === muscle : true)
+    && (needle === '' || entry.name.toLocaleLowerCase('pt-BR').includes(needle))
+  ));
   return (
-    <Dialog open={open} onClose={onClose} title="Escolher exercício" description="Toque no músculo e depois no exercício." side>
+    <Dialog open={open} onClose={onClose} title="Escolher exercício" description="Busque pelo nome ou toque no músculo e depois no exercício." side>
+      <label className="mb-3 block text-sm font-medium" htmlFor="pick-search">Buscar exercício</label>
+      <input
+        id="pick-search"
+        data-testid="pick-search"
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        placeholder="Nome do exercício"
+        className="mb-3 h-10 w-full rounded-lg border border-input bg-surface px-3 text-sm"
+      />
       <Chips label="Músculo" testId="pick-muscle" options={Object.entries(muscleText).map(([id, name]) => ({ id, name }))} value={muscle} onChange={setMuscle} />
       <ul className="mt-3 divide-y divide-border">
-        {entries.filter((entry) => entry.primaryMuscle === muscle).map((entry) => (
+        {shown.map((entry) => (
           <li key={entry.slug}>
             <button type="button" data-testid={`pick-${entry.slug}`} className="flex w-full items-center gap-3 py-2 text-left hover:bg-elevated" onClick={() => { onPick(entry); onClose(); }}>
               <Figure entry={entry} className="h-12 w-12 shrink-0" still />

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { origins } from './origins';
 import { publishProduct, signUpCustomer } from './support';
+import choose from './choice';
 
 // 012 (FR-040..FR-042): the Compartilhar screen generates and revokes a read-only protocol link
 // and the public calendar token; the visitor pages open without a session. Real screens, real
@@ -15,12 +16,12 @@ test('AC-040.1 AC-041.1 public protocol link and calendar token, revoked on dema
 
   await page.getByRole('link', { name: 'Estoque' }).first().click();
   await page.getByRole('button', { name: 'Adicionar item' }).click();
-  await page.getByLabel('Produto').selectOption({ label: product.name });
-  await page.getByLabel('Forma').selectOption('liquid');
+  await choose(page.getByLabel('Produto'), { label: product.name });
+  await choose(page.getByLabel('Forma'), 'liquid');
   await page.getByLabel('Concentração (mg/ml)').fill('2,5');
   await page.getByLabel('Volume (ml)').fill('4');
   await page.getByLabel('Lote').fill('L-1');
-  await page.getByLabel('Protocolo').selectOption('ad-hoc');
+  await choose(page.getByLabel('Protocolo'), 'ad-hoc');
   await page.getByRole('button', { name: 'Salvar item' }).click();
   await expect(page.getByRole('status')).toHaveText('Item adicionado ao estoque.');
   const item = page.getByTestId('inventory-row').filter({ hasText: product.name });
@@ -39,7 +40,7 @@ test('AC-040.1 AC-041.1 public protocol link and calendar token, revoked on dema
 
   // The protocol link: generated once, opened by a sessionless visitor, revoked (AC-040.1).
   await page.getByRole('link', { name: 'Compartilhar' }).first().click();
-  await page.getByLabel('Protocolo').selectOption({ label: product.name });
+  await choose(page.getByLabel('Protocolo'), { label: product.name });
   await page.locator('form').filter({ has: page.getByLabel('Protocolo') }).getByRole('button', { name: 'Gerar link' }).click();
   await expect(page.getByRole('status')).toHaveText('Link do protocolo pronto.');
   const linkRow = page.getByTestId('link-row').filter({ hasText: product.name });

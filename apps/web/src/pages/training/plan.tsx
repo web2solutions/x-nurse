@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
 import {
-  ArrowDown, ArrowUp, ArrowLeftRight, BarChart3, Play, Repeat2, Sparkles,
+  ArrowDown, ArrowUp, ArrowLeftRight, BarChart3, Play, Plus, Repeat2, Sparkles, Trash2,
 } from 'lucide-react';
-import type { ActivePlan, PlanLineChange } from '@x-nurse/contracts';
+import type {
+  ActivePlan, CatalogEntryView, PlanLineChange, RoutineInput,
+} from '@x-nurse/contracts';
 import {
   Badge, Button, Card, Dialog, PageHeader, Tabs, cn,
 } from '@x-nurse/ui';
@@ -13,9 +15,25 @@ import { ListEmpty } from '../../empty';
 import { Skeleton } from '../../skeletons';
 import { kg, useToken } from '../training-hooks';
 import {
-  Figure, Stepper, TrainerNav, clock, equipmentText, goalText, levelText, originText, useCatalog,
-  weekdayText, LoadFailed,
+  Figure, Picker, Stepper, TrainerNav, clock, equipmentText, goalText, levelText, originText,
+  useCatalog, weekdayText, LoadFailed,
 } from './kit';
+
+const letters = 'ABCDEFGHIJKLMN';
+
+const routineOf = (plan: ActivePlan): RoutineInput => ({
+  title: plan.title,
+  days: plan.days.map((day) => ({
+    label: day.label,
+    lines: day.lines.map((line) => ({
+      exerciseName: line.exerciseName,
+      setCount: line.setCount,
+      repLow: line.repLow,
+      repHigh: line.repHigh,
+      restSeconds: line.restSeconds,
+    })),
+  })),
+});
 
 const allWeekdays = [1, 2, 3, 4, 5, 6, 7] as const;
 
@@ -73,13 +91,14 @@ type Line = ActivePlan['days'][number]['lines'][number];
 
 /** One exercise of the plan, changed by steppers, a swap, or a move (016/FR-009). */
 function PlanLine({
-  line, first, last, onChange, onSwap, busy,
+  line, first, last, onChange, onSwap, onRemove, busy,
 }: {
   line: Line;
   first: boolean;
   last: boolean;
   onChange: (change: PlanLineChange) => void;
   onSwap: () => void;
+  onRemove: () => void;
   busy: boolean;
 }) {
   const token = useToken();
@@ -108,6 +127,7 @@ function PlanLine({
             <Button variant="ghost" size="icon" aria-label="Subir na ordem" data-testid={`move-up-${line.id}`} disabled={first || busy} onClick={() => onChange({ kind: 'move', direction: 'up' })}><ArrowUp /></Button>
             <Button variant="ghost" size="icon" aria-label="Descer na ordem" data-testid={`move-down-${line.id}`} disabled={last || busy} onClick={() => onChange({ kind: 'move', direction: 'down' })}><ArrowDown /></Button>
             <Button variant="outline" size="sm" data-testid={`swap-line-${line.id}`} disabled={!entry || busy} onClick={onSwap}><Repeat2 /> Trocar</Button>
+            <Button variant="ghost" size="icon" aria-label={`Remover ${line.exerciseName}`} data-testid={`remove-line-${line.id}`} disabled={busy} onClick={onRemove}><Trash2 /></Button>
           </span>
         </div>
         <div className="flex flex-wrap gap-4">
@@ -132,6 +152,7 @@ export function TrainingPlanPage() {
   const { byName, bySlug } = useCatalog(token);
   const [swapping, setSwapping] = useState<{ lineId: string; slug: string } | null>(null);
   const [dayId, setDayId] = useState<string | null>(null);
+  const [picking, setPicking] = useState(false);
   const plan = useQuery({ queryKey: ['trainer-plan', token], queryFn: () => api.activePlan(token) });
   const equipment = plan.data?.answers?.equipment ?? 'gym';
   const alternatives = useQuery({
@@ -152,6 +173,43 @@ export function TrainingPlanPage() {
     mutationFn: (routineDayId: string) => api.openTrainingSession(token, { routineDayId }),
     onSuccess: (session) => go(`/treinos/sessao/${session.id}`),
   });
+  const rewrite = useMutation({
+    mutationFn: ({ id, body }: { id: string; body: RoutineInput }) => (
+      api.updateRoutine(token, id, body)
+    ),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['trainer-plan', token] });
+      await queryClient.invalidateQueries({ queryKey: ['trainer-today', token] });
+    },
+  });
+  const saveDays = (next: ActivePlan) => {
+    if (next.days.length === 0 || next.days.some((day) => day.lines.length === 0)) {
+      return;
+    }
+    rewrite.mutate({ id: next.id, body: routineOf(next) });
+  };
+  const addExercise = (entry: CatalogEntryView) => {
+    const current = plan.data;
+    const day = current?.days.find((row) => row.id === dayId) ?? current?.days[0];
+    if (!current || !day) {
+      return;
+    }
+    saveDays({
+      ...current,
+      days: current.days.map((row) => (row.id !== day.id ? row : {
+        ...row,
+        lines: [...row.lines, {
+          id: entry.slug,
+          exerciseName: entry.name,
+          setCount: 3,
+          repLow: 8,
+          repHigh: 12,
+          restSeconds: 90,
+          targetLoadKg: null,
+        }],
+      })),
+    });
+  };
 
   const content = () => {
     if (plan.isPending) {
@@ -215,7 +273,7 @@ export function TrainingPlanPage() {
           </div>
           <WeekdayPicker planId={plan.data.id} weekdays={plan.data.weekdays} />
         </Card>
-        {change.isError ? <p role="alert" className="text-sm text-danger">A mudança não foi salva. Tente de novo.</p> : null}
+        {change.isError || rewrite.isError ? <p role="alert" className="text-sm text-danger">A mudança não foi salva. Tente de novo.</p> : null}
         {open.isError ? <p role="alert" className="text-sm text-danger">Não foi possível abrir o treino. Tente de novo.</p> : null}
         {days.length === 0 || !day ? (
           <ListEmpty
@@ -247,15 +305,76 @@ export function TrainingPlanPage() {
                     line={line}
                     first={at === 0}
                     last={at === day.lines.length - 1}
-                    busy={change.isPending}
+                    busy={change.isPending || rewrite.isPending}
                     onChange={(body) => change.mutate({ lineId: line.id, body })}
                     onSwap={() => {
                       const entry = byName(line.exerciseName);
                       if (entry) setSwapping({ lineId: line.id, slug: entry.slug });
                     }}
+                    onRemove={() => {
+                      if (!plan.data || day.lines.length < 2) {
+                        return;
+                      }
+                      saveDays({
+                        ...plan.data,
+                        days: plan.data.days.map((row) => (row.id !== day.id ? row : {
+                          ...row,
+                          lines: row.lines.filter((item) => item.id !== line.id),
+                        })),
+                      });
+                    }}
                   />
                 ))}
               </ul>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button variant="outline" size="sm" data-testid="plan-add-line" onClick={() => setPicking(true)}>
+                  <Plus /> Adicionar exercício
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  data-testid="plan-add-day"
+                  disabled={days.length >= 14}
+                  onClick={() => {
+                    if (!plan.data) {
+                      return;
+                    }
+                    const label = `Dia ${letters[plan.data.days.length] ?? plan.data.days.length + 1}`;
+                    const source = day.lines[0];
+                    if (!source) {
+                      return;
+                    }
+                    saveDays({
+                      ...plan.data,
+                      days: [...plan.data.days, {
+                        id: label,
+                        label,
+                        lines: [{ ...source, id: `${source.id}-copy` }],
+                      }],
+                    });
+                  }}
+                >
+                  <Plus /> Adicionar dia
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  data-testid="plan-remove-day"
+                  disabled={days.length < 2}
+                  onClick={() => {
+                    if (!plan.data) {
+                      return;
+                    }
+                    saveDays({
+                      ...plan.data,
+                      days: plan.data.days.filter((row) => row.id !== day.id),
+                    });
+                    setDayId(null);
+                  }}
+                >
+                  <Trash2 /> Remover dia
+                </Button>
+              </div>
             </Card>
           </>
         )}
@@ -268,6 +387,7 @@ export function TrainingPlanPage() {
       <TrainerNav />
       <PageHeader title={plan.data?.title ?? 'Plano'} description="Ajuste com os botões. Cada mudança é salva na hora." />
       {content()}
+      <Picker open={picking} onClose={() => setPicking(false)} onPick={addExercise} />
       <Dialog
         open={swapping !== null}
         onClose={() => setSwapping(null)}

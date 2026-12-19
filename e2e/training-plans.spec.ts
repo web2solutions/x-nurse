@@ -10,6 +10,7 @@ import {
   accountId, api, bearer, changeSetFile, completeSession, db, importPrograms, logSet,
   memberToken, newEmail, openDraft, resetAttempts, seedProgram, signInMemberUi, signUpMember,
 } from './training-support';
+import choose from './choice';
 
 // 016/FR-020 to FR-026 (XNU-206, second round): plans with history and statistics, the real
 // week, complete team programs, honest records, navigable widgets, and every Agenda action.
@@ -178,7 +179,7 @@ test('AC-020.2 a change to the member copy leaves the team program as it was', a
   const line = page.getByTestId('day-0-line-0');
   await line.getByTestId('line-0-0-sets-up').click();
   await page.getByTestId('save-routine').click();
-  await expect(page).toHaveURL(new RegExp(`/treinos/planos/${team.id}$`, 'u'));
+  await expect(page).toHaveURL(/\/treinos\/plano$/u);
 
   const client = await db();
   try {
@@ -433,12 +434,12 @@ test('AC-026.2 every Agenda action is stored and shown, and the destructive ones
 
   await page.getByRole('link', { name: 'Estoque' }).first().click();
   await page.getByRole('button', { name: 'Adicionar item' }).click();
-  await page.getByLabel('Produto').selectOption({ label: product.name });
-  await page.getByLabel('Forma').selectOption('liquid');
+  await choose(page.getByLabel('Produto'), { label: product.name });
+  await choose(page.getByLabel('Forma'), 'liquid');
   await page.getByLabel('Concentração (mg/ml)').fill('2,5');
   await page.getByLabel('Volume (ml)').fill('4');
   await page.getByLabel('Lote').fill('AG-1');
-  await page.getByLabel('Protocolo').selectOption('ad-hoc');
+  await choose(page.getByLabel('Protocolo'), 'ad-hoc');
   await page.getByRole('button', { name: 'Salvar item' }).click();
   const item = page.getByTestId('inventory-row').filter({ hasText: product.name });
   await item.getByRole('button', { name: 'Abrir' }).click();

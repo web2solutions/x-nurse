@@ -83,6 +83,9 @@ export const planCopy = {
   shopping: 'Gramas do alimento como está no catálogo, cru ou pronto. O nome diz qual: confira antes de comprar.',
   gone: 'Fora do catálogo: escolha outro alimento.',
   past: 'Dia que passou: o plano fica como estava, para comparar com o que você comeu.',
+  logged: 'Refeição já registrada: o plano dela fica como estava.',
+  noNext: 'Não há dia aberto na próxima semana para repetir.',
+  passed: 'passou',
   noTarget: 'Sem meta para comparar com o plano.',
 } as const;
 

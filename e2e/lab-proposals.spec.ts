@@ -39,7 +39,7 @@ test('AC-040.2 upload keeps the sealed proposal and the confirm records the orig
 
   await proposal.getByRole('button', { name: 'Confirmar' }).click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog.getByLabel('Data de coleta')).toHaveValue('2026-12-10');
+  await expect(dialog.getByLabel('Data de coleta')).toHaveValue('10/12/2026');
   await expect(dialog.getByLabel('Analito')).toHaveValue('Colesterol total');
   await dialog.getByRole('button', { name: 'Salvar exame' }).click();
   await expect(page.getByRole('status')).toHaveText('Exame salvo.');

@@ -6,7 +6,7 @@ import {
   CalendarCheck, Eye, EyeOff, Loader2, MailCheck, Package, ShieldCheck,
 } from 'lucide-react';
 import {
-  AuthLayout, Button, Field, Input, Logo, Progress,
+  AuthLayout, Button, Field, Input, Logo, MaskedInput, Progress,
 } from '@x-nurse/ui';
 import { ApiFailure } from '@x-nurse/contracts';
 import { api } from '../api';
@@ -148,7 +148,7 @@ export function SignInPage() {
   return (
     <Shell title="Entrar" description="Bem-vindo de volta." footer={<>Ainda não tem conta? <Link to="/criar-conta" className="text-primary hover:underline">Criar conta grátis</Link></>}>
       <form onSubmit={submit} className="space-y-4">
-        <Field label="E-mail">{(id) => <Input id={id} name="email" type="email" autoComplete="email" required maxLength={254} defaultValue={login?.email} />}</Field>
+        <Field label="E-mail">{(id) => <MaskedInput mask="email" id={id} name="email" required maxLength={254} defaultValue={login?.email} />}</Field>
         <Field label="Senha">{(id) => <Password id={id} autoComplete="current-password" defaultValue={login?.password} />}</Field>
         {login ? <p className="text-xs text-muted">A conta de demonstração já está preenchida.</p> : null}
         {error ? <Notice tone="danger" title={error} /> : null}
@@ -226,7 +226,7 @@ export function SignUpPage() {
               Você chegou pelo convite <span className="font-mono text-foreground">{referral}</span>.
             </p>
           ) : null}
-          <Field label="E-mail">{(id) => <Input id={id} name="email" type="email" autoComplete="email" required maxLength={254} />}</Field>
+          <Field label="E-mail">{(id) => <MaskedInput mask="email" id={id} name="email" required maxLength={254} />}</Field>
           <Field label="Senha" hint="De 12 a 128 caracteres. Frases longas são mais fortes.">{(id) => <Password id={id} autoComplete="new-password" onChange={(e) => setPassword(e.currentTarget.value)} />}</Field>
           <PasswordStrengthMeter password={password} />
           <label className="flex items-start gap-2 text-sm text-muted">
@@ -267,7 +267,7 @@ export function ForgotPasswordPage() {
         <Notice tone="success" title="Verifique seu e-mail">Se este e-mail tiver uma conta, enviamos um link para definir uma nova senha. Ele vale por 1 hora.</Notice>
       ) : (
         <form onSubmit={submit} className="space-y-4">
-          <Field label="E-mail">{(id) => <Input id={id} name="email" type="email" autoComplete="email" required maxLength={254} />}</Field>
+          <Field label="E-mail">{(id) => <MaskedInput mask="email" id={id} name="email" required maxLength={254} />}</Field>
           {error ? <Notice tone="danger" title={error} /> : null}
           <Button type="submit" className="w-full" disabled={busy}>Enviar link</Button>
         </form>

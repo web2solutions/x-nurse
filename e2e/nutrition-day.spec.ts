@@ -3,6 +3,7 @@ import {
   accountId, api, bearer, db, logInto, logMeal, logWeight, member, openNutrition, readDay,
   resetAttempts, seedFoods, setProfile, shiftDay, signInMemberUi,
 } from './nutrition-support';
+import choose from './choice';
 
 // Spec 014, delivery 1, the day screen. Real screens, real API, real Postgres.
 
@@ -30,7 +31,7 @@ test('AC-001.2 an entry with no meal moves to Jantar', async ({ page, request })
   await openNutrition(page);
   await expect(page.getByTestId('meal-none').getByTestId(`diary-entry-${entryId}`)).toBeVisible();
   await page.getByTestId(`diary-open-${entryId}`).click();
-  await page.getByTestId(`diary-slot-${entryId}`).selectOption('dinner');
+  await choose(page.getByTestId(`diary-slot-${entryId}`), 'dinner');
   await page.getByTestId(`diary-save-${entryId}`).click();
   await expect(page.getByTestId('meal-dinner').getByTestId(`diary-entry-${entryId}`)).toBeVisible();
   await expect(page.getByTestId('meal-none')).toHaveCount(0);
@@ -205,7 +206,7 @@ test('AC-009.1 and AC-009.2 a meal repeats with its grams and names what left th
     await client.end();
   }
   await page.getByTestId('day-copy').click();
-  await page.getByTestId('copy-slot').selectOption('breakfast');
+  await choose(page.getByTestId('copy-slot'), 'breakfast');
   await page.getByTestId('copy-confirm').click();
   await expect(page.getByRole('status').filter({ hasText: 'Fora do catálogo: Ovo e2e repetir' })).toBeVisible();
   const { entries } = await readDay(request, a.token);

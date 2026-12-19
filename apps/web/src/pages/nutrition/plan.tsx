@@ -1,15 +1,20 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { ChevronLeft, ChevronRight, CopyPlus } from 'lucide-react';
+import {
+  ChevronLeft, ChevronRight, CopyPlus, SlidersHorizontal,
+} from 'lucide-react';
 import type { MealSlot } from '@x-nurse/contracts';
 import {
   Button, Disclaimer, ToastViewport, Toasts,
 } from '@x-nurse/ui';
 import { NutritionNav, nutritionNotice } from '../nutrition-hooks';
 import { dayText, shiftDay } from './amounts';
+import { planCopy } from './copy';
 import { PlanAdjust } from './plan-adjust';
 import { PlanCopy } from './plan-copy';
-import { adherenceText, nextWeekPairs } from './plan-data';
+import {
+  adherenceText, canAdjust, isOpenDay, nextWeekPairs,
+} from './plan-data';
 import { PlanDayPanel } from './plan-day';
 import { PlanMealEditor } from './plan-meal';
 import { Shopping } from './plan-shopping';
@@ -34,9 +39,11 @@ export function NutritionPlanPage() {
   const { run, busy } = useRun(toasts);
   const [open, setOpen] = useState<Open | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  const [closed, setClosed] = useState<string | null>(null);
   const view = query.data;
   const go = (day: string) => {
     setFailure(null);
+    setClosed(view !== undefined && !isOpenDay(day, view.today) ? planCopy.past : null);
     setParams(day === view?.today ? {} : { dia: day }, { replace: true });
   };
   if (view === undefined) {
@@ -61,24 +68,49 @@ export function NutritionPlanPage() {
   const close = () => setOpen(null);
   const thisWeek = days.some(({ localDay }) => localDay === today);
   const edited = open?.view === 'meal' ? days.find(({ localDay }) => localDay === open.day) : undefined;
+  const lock = closed ?? (isOpenDay(day.localDay, today) ? null : planCopy.past);
+  const repeat = nextWeekPairs(days, today);
+  const planned = days.some(({ meals }) => meals.length > 0);
+  const weekClosed = repeat.length === 0 && planned;
   return (
     <div className="space-y-6">
       <NutritionNav />
       <header className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <div className="flex items-center gap-1">
-          <Button variant="ghost" size="icon" aria-label="Semana anterior" data-testid="plan-previous" onClick={() => go(shiftDay(monday, -7))}><ChevronLeft /></Button>
+        <div className="flex flex-wrap items-center gap-1">
+          <Button variant="outline" size="sm" data-testid="plan-previous" onClick={() => go(shiftDay(monday, -7))}>
+            <ChevronLeft />
+            Semana anterior
+          </Button>
           <div className="min-w-44 text-center">
             <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Plano da semana</h1>
             <p className="text-sm text-muted" data-testid="plan-range">{`${short(monday)} a ${short(days[6]!.localDay)}`}</p>
           </div>
-          <Button variant="ghost" size="icon" aria-label="Próxima semana" data-testid="plan-next" onClick={() => go(shiftDay(monday, 7))}><ChevronRight /></Button>
+          <Button variant="outline" size="sm" data-testid="plan-next" onClick={() => go(shiftDay(monday, 7))}>
+            Próxima semana
+            <ChevronRight />
+          </Button>
         </div>
         {thisWeek ? null : <Button variant="secondary" size="sm" onClick={() => go(today)}>Ir para hoje</Button>}
         <p className="text-sm sm:ml-auto" data-testid="plan-adherence">
           <span className="text-lg font-semibold tabular-nums">{adherenceText(adherence)}</span>
           <span className="block text-xs text-muted">{`refeições comidas como planejado, ${adherence.days} dias até ontem`}</span>
         </p>
-        {nextWeekPairs(days, today).length === 0 ? null : (
+        {day.meals.length === 0 ? null : (
+          <Button variant="outline" size="sm" data-testid="plan-copy" onClick={() => setOpen({ view: 'copy-day' })}>
+            <CopyPlus />
+            Copiar para…
+          </Button>
+        )}
+        {canAdjust(day, today) ? (
+          <Button variant="outline" size="sm" data-testid="plan-adjust" onClick={() => setOpen({ view: 'adjust' })}>
+            <SlidersHorizontal />
+            Ajustar porções
+          </Button>
+        ) : null}
+        {weekClosed ? (
+          <p className="text-sm text-muted" data-testid="plan-copy-week-closed">{planCopy.noNext}</p>
+        ) : null}
+        {repeat.length === 0 ? null : (
           <Button variant="outline" data-testid="plan-copy-week" onClick={() => setOpen({ view: 'copy-week' })}>
             <CopyPlus />
             Repetir na próxima
@@ -86,20 +118,25 @@ export function NutritionPlanPage() {
         )}
       </header>
       {failure === null ? null : <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{failure}</p>}
+      {lock === null ? null : (
+        <p role="status" data-testid="plan-lock" className="rounded-lg border border-border bg-surface p-3 text-sm text-muted">{lock}</p>
+      )}
       <div aria-busy={query.isPlaceholderData} className="space-y-6">
         <PlanWeek
           days={days}
           today={today}
           chosen={day.localDay}
           onChoose={go}
-          onEdit={(localDay, slot) => setOpen({ view: 'meal', day: localDay, slot })}
+          onClosed={setClosed}
+          onEdit={(localDay, slot) => {
+            setClosed(null);
+            setOpen({ view: 'meal', day: localDay, slot });
+          }}
         />
         <PlanDayPanel
           day={day}
           today={today}
           onEdit={(slot) => setOpen({ view: 'meal', day: day.localDay, slot })}
-          onCopy={() => setOpen({ view: 'copy-day' })}
-          onAdjust={() => setOpen({ view: 'adjust' })}
         />
         <Shopping lines={view.shopping} week={monday} run={run} onFailure={setFailure} />
       </div>

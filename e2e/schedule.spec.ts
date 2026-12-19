@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import pg from 'pg';
 import { publishProduct, signUpCustomer } from './support';
+import choose from './choice';
 
 // S3 schedule remainder (001/T-110, T-112): protocol edit, the second time of day, the ad-hoc
 // cycle for the member, dose edit, and a retroactive batch. Real screens, real API, real Postgres.
@@ -13,15 +14,15 @@ const addLiquid = async (
   protocolName?: string,
 ) => {
   await page.getByRole('button', { name: 'Adicionar item' }).click();
-  await page.getByLabel('Produto').selectOption({ label: productName });
-  await page.getByLabel('Forma').selectOption('liquid');
+  await choose(page.getByLabel('Produto'), { label: productName });
+  await choose(page.getByLabel('Forma'), 'liquid');
   await page.getByLabel('Concentração (mg/ml)').fill('2,5');
   await page.getByLabel('Volume (ml)').fill('4');
   await page.getByLabel('Lote').fill(batch);
   if (protocolName) {
-    await page.getByLabel('Protocolo').selectOption({ label: protocolName });
+    await choose(page.getByLabel('Protocolo'), { label: protocolName });
   } else {
-    await page.getByLabel('Protocolo').selectOption('ad-hoc');
+    await choose(page.getByLabel('Protocolo'), 'ad-hoc');
   }
   await page.getByRole('button', { name: 'Salvar item' }).click();
 };
@@ -54,16 +55,13 @@ test('AC-011.2 AC-018.1 AC-019.1 AC-019.2 AC-020.2 a protocol drives the day and
 
   // Deleting the second time leaves one (AC-011.2).
   await protocol.getByRole('button', { name: 'Editar' }).click();
-  await page.getByRole('dialog').getByLabel('Segundo horário').evaluate((node) => {
-    const input = node as HTMLInputElement;
-    input.value = '';
-  });
+  await page.getByRole('dialog').getByLabel('Segundo horário').fill('');
   await page.getByRole('button', { name: 'Salvar alterações' }).click();
   await expect(protocol).not.toContainText('20:00');
   await expect(protocol).toContainText('08:00');
 
   await page.getByRole('button', { name: 'Novo protocolo' }).click();
-  await page.getByRole('dialog').getByLabel('Item em uso').selectOption({ label: `${product.name} · Lote L-1` });
+  await choose(page.getByRole('dialog').getByLabel('Item em uso'), { label: `${product.name} · Lote L-1` });
   await page.getByLabel('Dose (mg)').fill('1');
   await page.getByLabel('Horário', { exact: true }).fill('08:00');
   await page.getByRole('button', { name: 'Salvar protocolo' }).click();
@@ -134,7 +132,7 @@ test('AC-011.2 AC-018.1 AC-019.1 AC-019.2 AC-020.2 a protocol drives the day and
   await page.getByRole('button', { name: 'Salvar dose' }).click();
   await expect(page.getByRole('status')).toHaveText('Dose atualizada.');
   await page.getByRole('button', { name: 'Confirmar lote' }).click();
-  await page.getByLabel('Item em uso').selectOption({ label: product.name });
+  await choose(page.getByLabel('Item em uso'), { label: product.name });
   await page.getByLabel('Primeira quantidade (mg)').fill('0,2');
   await page.getByLabel('Segunda quantidade (mg)').fill('0,3');
   await page.getByRole('button', { name: 'Registrar lote' }).click();
@@ -175,7 +173,7 @@ test('AC-014.1 AC-014.2 saving an item opens one cycle for the member, and a lin
   await page.getByRole('link', { name: 'Estoque' }).first().click();
   await addLiquid(page, product.name, 'L-2');
   await expect(page.getByRole('alert')).toHaveText('Já existe um protocolo aberto para este produto. Escolha-o para ligar o item.');
-  await page.getByLabel('Protocolo').selectOption({ label: product.name });
+  await choose(page.getByLabel('Protocolo'), { label: product.name });
   await page.getByRole('button', { name: 'Salvar item' }).click();
   await expect(page.getByRole('status')).toHaveText('Item adicionado ao estoque.');
 
@@ -226,10 +224,10 @@ test('AC-010.1 AC-013.1 a completed cycle keeps its end day, and a product gets 
   const create = async () => {
     await page.getByRole('button', { name: 'Novo protocolo' }).click();
     const dialog = page.getByRole('dialog');
-    await dialog.getByLabel('Item em uso').selectOption({ label: `${product.name} · Lote L-1` });
+    await choose(dialog.getByLabel('Item em uso'), { label: `${product.name} · Lote L-1` });
     await dialog.getByLabel('Dose (mg)').fill('0,5');
     await dialog.getByLabel('Horário', { exact: true }).fill('08:00');
-    await dialog.getByLabel('Frequência').selectOption('weekly');
+    await choose(dialog.getByLabel('Frequência'), 'weekly');
     await dialog.getByRole('checkbox', { name: 'Quarta' }).check();
     await page.getByRole('button', { name: 'Salvar protocolo' }).click();
   };

@@ -1,8 +1,12 @@
 import { type FormEvent, useEffect, useState } from 'react';
 import {
-  Button, Card, CardContent, CardHeader, CardTitle, Field, Input, PageHeader, Select, Textarea,
+  Button, Card, CardContent, CardHeader, CardTitle, Field, Input, MaskedInput, PageHeader, RichText,
 } from '@x-nurse/ui';
-import { ApiFailure, type Profile } from '@x-nurse/contracts';
+import {
+  ApiFailure, fieldSchema, propertyProblem, profileSchema, type Profile,
+} from '@x-nurse/contracts';
+import { Choice } from '../choice';
+import { DayField } from '../fields';
 import { api } from '../api';
 import { useSession } from '../session';
 
@@ -71,6 +75,15 @@ export function ProfilePage() {
     const data = new FormData(event.currentTarget);
     setError(null);
     setNotice(null);
+    const schema = fieldSchema(profileSchema);
+    const emailProblem = propertyProblem(schema, 'contactEmail', text(data, 'contactEmail') || null);
+    const phoneProblem = propertyProblem(schema, 'mobilePhone', text(data, 'mobilePhone') || null);
+    const dayProblem = propertyProblem(schema, 'dateOfBirth', text(data, 'dateOfBirth') || null);
+    const first = emailProblem ?? phoneProblem ?? dayProblem;
+    if (first) {
+      setError(first);
+      return;
+    }
     api.saveProfile(token, {
       name: text(data, 'name'),
       contactEmail: text(data, 'contactEmail') || null,
@@ -102,8 +115,8 @@ export function ProfilePage() {
             <CardHeader><CardTitle>Contato</CardTitle></CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2">
               <Field label="Nome de exibição">{(id) => <Input id={id} name="name" maxLength={80} required defaultValue={saved.name} />}</Field>
-              <Field label="E-mail de contato">{(id) => <Input id={id} name="contactEmail" type="email" maxLength={254} defaultValue={saved.contactEmail ?? ''} />}</Field>
-              <Field label="Celular">{(id) => <Input id={id} name="mobilePhone" type="tel" maxLength={30} defaultValue={saved.mobilePhone ?? ''} />}</Field>
+              <Field label="E-mail de contato">{(id) => <MaskedInput mask="email" id={id} name="contactEmail" maxLength={254} defaultValue={saved.contactEmail ?? ''} />}</Field>
+              <Field label="Celular">{(id) => <MaskedInput mask="tel" id={id} name="mobilePhone" maxLength={30} defaultValue={saved.mobilePhone ?? ''} />}</Field>
             </CardContent>
           </Card>
           <Card>
@@ -115,43 +128,43 @@ export function ProfilePage() {
               </div>
               <div id="sexo-biologico">
               <Field label="Sexo biológico">{(id) => (
-                <Select id={id} name="biologicalSex" defaultValue={saved.biologicalSex ?? ''}>
+                <Choice id={id} name="biologicalSex" defaultValue={saved.biologicalSex ?? ''}>
                   <option value="">Escolha</option>
                   <option value="female">Feminino</option>
                   <option value="male">Masculino</option>
                   <option value="other">Outro</option>
-                </Select>
+                </Choice>
               )}
               </Field>
               </div>
               <div id="data-de-nascimento">
-                <Field label="Data de nascimento">{(id) => <Input id={id} name="dateOfBirth" type="date" defaultValue={saved.dateOfBirth ?? ''} />}</Field>
+                <Field label="Data de nascimento">{(id) => <DayField id={id} name="dateOfBirth" defaultValue={saved.dateOfBirth ?? ''} />}</Field>
               </div>
               <Field label="Nível de atividade">{(id) => (
-                <Select id={id} name="activityLevel" defaultValue={saved.activityLevel ?? ''}>
+                <Choice id={id} name="activityLevel" defaultValue={saved.activityLevel ?? ''}>
                   <option value="">Escolha</option>
                   <option value="sedentary">Sedentário</option>
                   <option value="moderate">Moderado</option>
                   <option value="active">Ativo</option>
                   <option value="athlete">Atleta</option>
-                </Select>
+                </Choice>
               )}
               </Field>
               <Field label="Tipo de treino">{(id) => (
-                <Select id={id} name="trainingType" defaultValue={saved.trainingType ?? ''}>
+                <Choice id={id} name="trainingType" defaultValue={saved.trainingType ?? ''}>
                   <option value="">Escolha</option>
                   <option value="weight_training">Musculação</option>
                   <option value="cardio">Cardio</option>
                   <option value="mixed">Misto</option>
                   <option value="none">Nenhum</option>
-                </Select>
+                </Choice>
               )}
               </Field>
               <div className="sm:col-span-2">
-                <Field label="Objetivos" hint={`${goals.length}/500`}>{(id) => <Textarea id={id} rows={3} value={goals} onChange={(event) => setGoals(event.target.value)} />}</Field>
+                <Field label="Objetivos" hint={`${goals.length}/500`}>{(id) => <RichText id={id} rows={3} value={goals} onChange={setGoals} />}</Field>
               </div>
               <div className="sm:col-span-2">
-                <Field label="Observações de saúde" hint={`${notes.length}/1000`}>{(id) => <Textarea id={id} rows={4} value={notes} onChange={(event) => setNotes(event.target.value)} />}</Field>
+                <Field label="Observações de saúde" hint={`${notes.length}/1000`}>{(id) => <RichText id={id} rows={4} value={notes} onChange={setNotes} />}</Field>
               </div>
             </CardContent>
           </Card>

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import { publishProduct, signUpCustomer } from './support';
+import choose from './choice';
 
 // 012 (FR-030..FR-032) + 001 (T-022/T-122: AC-034.1, AC-035.1, AC-042.1): the Pedidos e gastos
 // screen registers an order, walks its four states, lands the received items in the inventory,
@@ -35,7 +36,7 @@ test('AC-030.1 AC-030.2 AC-032.1 AC-034.1 AC-035.1 AC-042.1 an order lands in th
   await expect(page.getByTestId('rate-note')).toContainText('PTAX');
   await page.getByLabel('Data do pedido').fill(today);
   await page.getByLabel('Notas').fill('primeiro pedido');
-  await page.getByLabel('Produto').selectOption({ label: product.name });
+  await choose(page.getByLabel('Produto'), { label: product.name });
   await page.getByLabel('Quantidade').fill('2');
   await page.getByLabel('mg por unidade').fill('5');
   await page.getByLabel('Custo (US$)').fill('38');
@@ -76,7 +77,7 @@ test('AC-030.1 AC-030.2 AC-032.1 AC-034.1 AC-035.1 AC-042.1 an order lands in th
   // A second order is cancelled and leaves the spending (AC-032.1).
   await page.getByRole('link', { name: 'Pedidos e gastos' }).first().click();
   await page.getByLabel('Data do pedido').fill(today);
-  await page.getByLabel('Produto').selectOption({ label: product.name });
+  await choose(page.getByLabel('Produto'), { label: product.name });
   await page.getByLabel('Quantidade').fill('1');
   await page.getByLabel('mg por unidade').fill('5');
   await page.getByLabel('Custo (US$)').fill('100');

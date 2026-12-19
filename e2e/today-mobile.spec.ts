@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { publishProduct, signUpCustomer } from './support';
+import choose from './choice';
 
 // XNU-107 (009/FR-003, 001/FR-018): the Today screen fits a phone. With no dose and with a
 // scheduled dose, the page has no horizontal scroll and every dose action stays on screen.
@@ -35,11 +36,11 @@ test('the Today screen has no horizontal scroll on a phone, empty and with a dos
 
   await page.getByRole('link', { name: 'Estoque' }).first().click();
   await page.getByRole('button', { name: 'Adicionar item' }).click();
-  await page.getByLabel('Produto').selectOption({ label: product.name });
+  await choose(page.getByLabel('Produto'), { label: product.name });
   await page.getByLabel('Quantidade total (mg)').fill('10');
   await page.getByLabel('Precisa reconstituir').uncheck();
   await page.getByLabel('Lote').fill('M-1');
-  await page.getByLabel('Protocolo').selectOption('ad-hoc');
+  await choose(page.getByLabel('Protocolo'), 'ad-hoc');
   await page.getByRole('button', { name: 'Salvar item' }).click();
   await expect(page.getByRole('status')).toHaveText('Item adicionado ao estoque.');
   const item = page.getByTestId('inventory-row').filter({ hasText: product.name });

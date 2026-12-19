@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { publishProduct, signUpCustomer } from './support';
+import choose from './choice';
 
 // T-111 (XNU-205, 001/FR-015, AC-015.1): the owner copies a protocol configuration to another
 // member of the group and each member keeps their own dose afterwards. Real screens, real API,
@@ -16,18 +17,18 @@ test('AC-015.1 copying a protocol configuration to another member keeps per-memb
   // members.spec.ts; here Theo is setup for the copy flow).
   await page.getByRole('link', { name: 'Grupo e membros' }).first().click();
   await page.getByLabel('Nome', { exact: true }).fill('Theo');
-  await page.getByLabel('Papel').selectOption('dependent');
+  await choose(page.getByLabel('Papel'), 'dependent');
   await page.getByRole('button', { name: 'Adicionar membro' }).click();
   await expect(page.getByRole('status')).toHaveText('Membro adicionado.');
 
   // An in-use liquid item opens an ad-hoc cycle for the owner's member (AC-014.1).
   await page.getByRole('link', { name: 'Estoque' }).first().click();
   await page.getByRole('button', { name: 'Adicionar item' }).click();
-  await page.getByLabel('Produto').selectOption({ label: product.name });
-  await page.getByLabel('Forma').selectOption('liquid');
+  await choose(page.getByLabel('Produto'), { label: product.name });
+  await choose(page.getByLabel('Forma'), 'liquid');
   await page.getByLabel('Concentração (mg/ml)').fill('2,5');
   await page.getByLabel('Volume (ml)').fill('4');
-  await page.getByLabel('Protocolo').selectOption('ad-hoc');
+  await choose(page.getByLabel('Protocolo'), 'ad-hoc');
   await page.getByRole('button', { name: 'Salvar item' }).click();
   const item = page.getByTestId('inventory-row').filter({ hasText: product.name });
   await item.getByRole('button', { name: 'Abrir' }).click();
@@ -50,7 +51,7 @@ test('AC-015.1 copying a protocol configuration to another member keeps per-memb
     .filter({ hasNotText: 'Theo' });
   await ownerRow.getByRole('button', { name: 'Copiar' }).click();
   const copyDialog = page.getByRole('dialog');
-  await copyDialog.getByLabel('Copiar a configuração para').selectOption({ label: 'Theo' });
+  await choose(copyDialog.getByLabel('Copiar a configuração para'), { label: 'Theo' });
   await copyDialog.getByRole('button', { name: 'Copiar configuração' }).click();
   await expect(page.getByRole('status')).toHaveText('Configuração copiada para Theo.');
 
@@ -65,7 +66,7 @@ test('AC-015.1 copying a protocol configuration to another member keeps per-memb
   const details = page.getByRole('dialog');
   await details.getByRole('button', { name: 'Editar dose' }).click();
   await details.getByLabel('Nova dose (mg)').fill('1');
-  await details.getByLabel('Motivo').selectOption('manual');
+  await choose(details.getByLabel('Motivo'), 'manual');
   await details.getByRole('button', { name: 'Salvar dose' }).click();
   await expect(page.getByRole('status')).toHaveText('Dose atualizada e ajuste registrado.');
   await details.getByRole('button', { name: /fechar|close/iu }).click();
@@ -82,7 +83,7 @@ test('AC-015.1 copying a protocol configuration to another member keeps per-memb
   // A second copy of the same product to Theo is refused: one open cycle per member (FR-013).
   await page.getByRole('link', { name: 'Protocolos' }).first().click();
   await ownerRow.getByRole('button', { name: 'Copiar' }).click();
-  await copyDialog.getByLabel('Copiar a configuração para').selectOption({ label: 'Theo' });
+  await choose(copyDialog.getByLabel('Copiar a configuração para'), { label: 'Theo' });
   await copyDialog.getByRole('button', { name: 'Copiar configuração' }).click();
   await expect(page.getByRole('alert')).toHaveText('Este membro já tem um ciclo aberto deste produto.');
 });
