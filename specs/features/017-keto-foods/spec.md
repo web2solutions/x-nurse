@@ -4,7 +4,7 @@
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-18
 - **Last updated:** 2026-12-19
-- **Related:** 008 (nutrition catalog), 015 (published USDA values), 020 (diet recipes), XNU-207
+- **Related:** 008 (nutrition catalog), 015 (published USDA values), 020 (diet recipes), XNU-207, XNU-219
 
 > The catalog grows by foods that can sit in a ketogenic meal, taken from the same published table as 015. Accepting the plan on 2026-12-18 approved the gate in section 6. This file does not add a diet label on a food, a ketone tracker, or medical advice. Spec 020, In Review, may name a ketogenic pattern on a diet page and on a catalog recipe.
 
