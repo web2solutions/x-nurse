@@ -1,9 +1,9 @@
 # Spec 016: Personal trainer
 
-- **Status:** Implementing
+- **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-18
-- **Last updated:** 2026-12-18
+- **Last updated:** 2026-12-19
 - **Related:** spec 007 (weight training, amended here), spec 014 (nutrition follow-up),
   constitution VI (no prescription)
 
@@ -181,6 +181,7 @@ None. The owner's answers of 2026-12-18 close them:
 
 | Date | Change | By |
 | --- | --- | --- |
+| 2026-12-19 | Done. Pull request 245 merged to `dev` after the NFR-001 Axe and keyboard proof, the AC-004.1 body tap, green CI, and a re-review with no open must-fix finding. | Grok Build for Eduardo Almeida |
 | 2026-12-18 | Status returned to Implementing after pull request 234 merged without the NFR-001 Axe and keyboard proof and the AC-004.1 body tap. | Grok Build for Eduardo Almeida |
 | 2026-12-18 | FR-023 keeps 007/AC-010.5: the catalog check runs on the seed's programs before publishing, not on operator imports. | Eduardo Almeida |
 | 2026-12-18 | FR-020 to FR-026 and their criteria after the owner's review of the first build: plans with history and statistics, a real week, complete team programs, honest records, navigable widgets, and every control working in Treinos and Agenda. | Eduardo Almeida |
