@@ -741,6 +741,30 @@ export const publicFoodListSchema = z.object({
 
 export const nutritionSitemapSchema = z.object({ entries: z.array(z.string()) });
 
+// The meal photo (021, delivery 2).
+
+export const mealPhotoNoticeSchema = z.object({ accepted: z.boolean() });
+
+/** A JPEG the browser drew again; it fits the usual 1 MiB body. */
+export const mealPhotoSchema = z.object({ dataBase64: z.string().min(1).max(1_000_000) });
+
+export const mealPhotoAccessSchema = z.object({
+  available: z.boolean(), accepted: z.boolean(), left: z.number().int(),
+});
+
+export const mealProposalSchema = z.object({
+  foods: z.array(z.object({
+    name: z.string(),
+    /** Null is a search to finish. */
+    food: shelfFoodSchema.nullable(),
+    grams: z.number().nullable(),
+    confident: z.boolean(),
+  })),
+});
+
+export type MealPhotoAccessView = z.infer<typeof mealPhotoAccessSchema>;
+export type MealProposalView = z.infer<typeof mealProposalSchema>;
+
 export const nutritionPaths = {
   memberFoods: '/v1/app/nutrition/foods',
   memberDay: '/v1/app/nutrition/day',
@@ -756,6 +780,8 @@ export const nutritionPaths = {
   memberMarks: '/v1/app/nutrition/marks',
   memberMark: '/v1/app/nutrition/marks/:id',
   memberShelf: '/v1/app/nutrition/shelf',
+  memberMealPhoto: '/v1/app/nutrition/meal-photo',
+  memberMealPhotoProposals: '/v1/app/nutrition/meal-photo/proposals',
   memberOwnFoods: '/v1/app/nutrition/own-foods',
   memberOwnFood: '/v1/app/nutrition/own-foods/:id',
   memberFavorites: '/v1/app/nutrition/favorites',

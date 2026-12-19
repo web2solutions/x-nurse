@@ -9,6 +9,7 @@ import {
   PostgresEvolutionStore,
   PostgresFoodShelfStore,
   PostgresFoodStore,
+  PostgresMealPhotoStore,
   PostgresMeasurementStore,
   PostgresNutritionDayStore,
   PostgresNutritionSettingsStore,
@@ -18,9 +19,10 @@ import {
   PostgresWeightStore,
 } from '@x-nurse/adapters';
 import {
-  FoodShelf, LoggableFoods, LogMeal, NutritionDay, NutritionEvolution, NutritionMember,
+  FoodShelf, LoggableFoods, LogMeal, MealProposal, NutritionDay, NutritionEvolution,
+  NutritionMember,
   NutritionPlan, localDayIn,
-  type Clock,
+  type Clock, type MealReaderPort,
 } from '@x-nurse/application';
 
 /**
@@ -60,6 +62,10 @@ export default class NutritionServices {
 
   readonly shelf: FoodShelf;
 
+  readonly photoAccess: PostgresMealPhotoStore;
+
+  readonly photos: MealProposal;
+
   readonly plan: NutritionPlan;
 
   readonly evolution: NutritionEvolution;
@@ -68,7 +74,12 @@ export default class NutritionServices {
 
   readonly #clock: Clock;
 
-  constructor(deps: { sequelize: Sequelize; clock: Clock; vault: HealthFieldVault }) {
+  constructor(deps: {
+    sequelize: Sequelize;
+    clock: Clock;
+    vault: HealthFieldVault;
+    mealReader: MealReaderPort | null;
+  }) {
     const { sequelize, clock, vault } = deps;
     this.#sequelize = sequelize;
     this.#clock = clock;
@@ -112,6 +123,13 @@ export default class NutritionServices {
       newId: () => randomUUID(),
       now: () => new Date(),
     });
+    this.photoAccess = new PostgresMealPhotoStore(sequelize);
+    this.photos = new MealProposal({
+      reader: deps.mealReader,
+      store: this.photoAccess,
+      shelf: this.shelfStore,
+      catalog: this.foods,
+    });
     this.plan = new NutritionPlan({
       store: this.plans,
       foods,
@@ -142,6 +160,7 @@ export default class NutritionServices {
     await this.plans.purge(memberId);
     await this.shelfStore.purge(memberId);
     await this.days.purge(memberId);
+    await this.photoAccess.purge(memberId);
     await this.assessments.purge(memberId);
     await this.checkIns.purge(memberId);
     await this.reminders.purge(memberId);

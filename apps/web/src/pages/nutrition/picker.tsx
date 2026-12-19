@@ -2,7 +2,7 @@ import {
   useDeferredValue, useState, type KeyboardEvent, type ReactNode,
 } from 'react';
 import {
-  Ban, ChevronLeft, Pencil, Pill, Plus, ScanBarcode, Search, Star, Trash2,
+  Ban, Camera, ChevronLeft, Pencil, Pill, Plus, ScanBarcode, Search, Star, Trash2,
 } from 'lucide-react';
 import type { FoodShelfView, ShelfFood } from '@x-nurse/contracts';
 import {
@@ -147,8 +147,12 @@ export function CategoryGrid({ onChoose, wide = false }: {
 export type PickerProps = {
   shelf: FoodShelfView | undefined;
   onAdd: (items: readonly { food: ShelfFood; grams?: number }[]) => void;
+  /** A search already written when the picker opens. */
+  startText?: string;
   /** Opens the barcode reader (021/FR-002). */
   onScan?: () => void;
+  /** Opens the meal photo (021/FR-010). */
+  onPhoto?: () => void;
   /** Opens the form of an own food; without it the picker only chooses. */
   onOwnFood?: (food: ShelfFood | null) => void;
   run: Run;
@@ -157,7 +161,7 @@ export type PickerProps = {
 
 function SavedMeals({
   shelf, onAdd, run, onFailure,
-}: Omit<PickerProps, 'onOwnFood'>) {
+}: Pick<PickerProps, 'shelf' | 'onAdd' | 'run' | 'onFailure'>) {
   const [leaving, setLeaving] = useState<string | null>(null);
   const [portions, setPortions] = useState<Record<string, string>>({});
   if (!shelf?.savedMeals.length) {
@@ -228,10 +232,10 @@ function SavedMeals({
 
 /** Where a food is chosen: search, recent, favorites, meals and recipes, own foods, catalog. */
 export function Picker({
-  shelf, onAdd, onOwnFood, onScan, run, onFailure,
+  shelf, startText = '', onAdd, onOwnFood, onScan, onPhoto, run, onFailure,
 }: PickerProps) {
   const [tab, setTab] = useState<Shelf | null>(null);
-  const [text, setText] = useState('');
+  const [text, setText] = useState(startText);
   const [category, setCategory] = useState<string | null>(null);
   const query = useDeferredValue(text.trim());
   const searching = query !== '' || category !== null;
@@ -292,6 +296,9 @@ export function Picker({
       </div>
       {onScan ? (
         <Button variant="outline" size="icon" className="shrink-0" aria-label="Ler código de barras" data-testid="barcode-open" onClick={onScan}><ScanBarcode /></Button>
+      ) : null}
+      {onPhoto ? (
+        <Button variant="outline" size="icon" className="shrink-0" aria-label="Registrar por foto" data-testid="photo-open" onClick={onPhoto}><Camera /></Button>
       ) : null}
       </div>
       {category === null ? null : (

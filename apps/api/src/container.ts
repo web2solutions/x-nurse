@@ -17,6 +17,7 @@ import {
   PostgresAffiliateProgramStore,
   PostgresScheduleStore, PostgresStackStore, RandomTokens, SystemClock, UuidSource,
   PostgresSiteRefreshQueue, HttpSiteCaller, PostgresJobRuns, HttpPtaxSource, HttpLabelReader,
+  HttpMealReader,
   FileGrantIssuer, PostgresFileStore, PostgresLabStore, PostgresLabProposalStore,
   NodeStreamInflater, PostgresOrderStore, PostgresProgressStore,
   PostgresSharingStore, PostgresAlertsStore, PostgresReminderStore,
@@ -513,7 +514,14 @@ export default class Container {
         return result.status === 'authorized' ? result.accountId : null;
       },
     });
-    const nutritionServices = new NutritionServices({ sequelize: this.sequelize, clock, vault });
+    const nutritionServices = new NutritionServices({
+      sequelize: this.sequelize,
+      clock,
+      vault,
+      mealReader: config.mealReader === null
+        ? null
+        : new HttpMealReader(fetchImpl, config.mealReader.endpoint, config.mealReader.key),
+    });
     const nutritionCaller = (token: string): string | null => {
       const result = authorizeAccess(token, 'app', config.accessTokenSecret, clock.now());
       return result.status === 'authorized' ? result.accountId : null;
@@ -830,6 +838,11 @@ export default class Container {
       .add('DELETE', nutritionPaths.memberMark, (request) => evolution.removeNote(request))
       .add('POST', nutritionPaths.memberMeals, (request) => nutritionDay.logMeal(request))
       .add('POST', nutritionPaths.memberDiaryCopies, (request) => nutritionDay.copy(request))
+      .add('GET', nutritionPaths.memberMealPhoto, (request) => nutritionDay.photoAccess(request))
+      .add('PUT', nutritionPaths.memberMealPhoto, (request) => nutritionDay.acceptPhoto(request))
+      .add('POST', nutritionPaths.memberMealPhotoProposals, (request) => (
+        nutritionDay.proposeMeal(request)
+      ))
       .add('GET', nutritionPaths.memberShelf, (request) => nutritionDay.shelf(request))
       .add('POST', nutritionPaths.memberOwnFoods, (request) => nutritionDay.createOwnFood(request))
       .add('PUT', nutritionPaths.memberOwnFood, (request) => nutritionDay.updateOwnFood(request))

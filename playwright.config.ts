@@ -76,6 +76,9 @@ const env = {
   // suite ever sends label bytes to a real model.
   LABEL_READER_URL: process.env.LABEL_READER_URL ?? `http://127.0.0.1:${ports.labelReaderStub}/label`,
   LABEL_READER_KEY: process.env.LABEL_READER_KEY ?? 'e2e-local-only-label-reader-key',
+  // 021/FR-010: the meal photo goes to a stub of its own (e2e/nutrition-meal-photo.spec.ts).
+  MEAL_READER_URL: process.env.MEAL_READER_URL ?? `http://127.0.0.1:${ports.mealReaderStub}/meal`,
+  MEAL_READER_KEY: process.env.MEAL_READER_KEY ?? 'e2e-local-only-meal-reader-key',
 } as Record<string, string>;
 
 // A cached Turbopack development manifest can return 404 before reaching a published route.

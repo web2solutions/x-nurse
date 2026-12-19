@@ -440,6 +440,10 @@ export {
   recordedTargetSchema,
   savedMealInputSchema,
   shelfFoodSchema,
+  mealPhotoAccessSchema,
+  mealPhotoNoticeSchema,
+  mealPhotoSchema,
+  mealProposalSchema,
   waterInputSchema,
 } from './nutrition';
 export type {
@@ -493,6 +497,8 @@ export type {
   OwnFoodInput,
   SavedMealInput,
   ShelfFood,
+  MealPhotoAccessView,
+  MealProposalView,
   TimelineNoteInput,
   WaterInput,
 } from './nutrition';

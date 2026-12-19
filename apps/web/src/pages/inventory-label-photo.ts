@@ -51,8 +51,12 @@ const blobBase64 = (blob: Blob): Promise<string> => new Promise((resolve, reject
   reader.readAsDataURL(blob);
 });
 
-const canvasJpeg = (bitmap: ImageBitmap): Promise<Blob> => {
-  const target = downscaleTarget(bitmap.width, bitmap.height);
+const canvasJpeg = (
+  bitmap: ImageBitmap,
+  maxSide = labelPhotoMaxSide,
+  quality = labelPhotoJpegQuality,
+): Promise<Blob> => {
+  const target = downscaleTarget(bitmap.width, bitmap.height, maxSide);
   const canvas = document.createElement('canvas');
   canvas.width = target.width;
   canvas.height = target.height;
@@ -65,7 +69,7 @@ const canvasJpeg = (bitmap: ImageBitmap): Promise<Blob> => {
     canvas.toBlob(
       (blob) => (blob === null ? reject(new Error('encode_failed')) : resolve(blob)),
       'image/jpeg',
-      labelPhotoJpegQuality,
+      quality,
     );
   });
 };
@@ -86,6 +90,24 @@ export const readLabelPhoto = async (file: File): Promise<LabelPhotoUpload> => {
   try {
     const jpeg = await canvasJpeg(bitmap);
     return { contentType: 'image/jpeg', dataBase64: await blobBase64(jpeg) };
+  } finally {
+    bitmap.close();
+  }
+};
+
+/**
+ * A photo drawn again as JPEG, always, so none of the data the camera wrote goes along
+ * (021/FR-014). A picture too detailed for `maxBytes` is drawn once more with less quality.
+ */
+export const redrawPhoto = async (
+  file: File,
+  { maxSide, maxBytes }: { maxSide: number; maxBytes: number },
+): Promise<string> => {
+  const bitmap = await createImageBitmap(file);
+  try {
+    const first = await canvasJpeg(bitmap, maxSide);
+    const photo = first.size <= maxBytes ? first : await canvasJpeg(bitmap, maxSide, 0.5);
+    return await blobBase64(photo);
   } finally {
     bitmap.close();
   }

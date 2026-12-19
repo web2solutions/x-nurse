@@ -66,6 +66,31 @@ export const barcodeCopy = {
   digits: 'Os números embaixo das barras.',
 };
 
+/** The meal photo (021, delivery 2). */
+export const photoCopy: {
+  notice: readonly string[];
+  failures: Record<string, string>;
+  hint: string;
+  nothing: string;
+  limits: string;
+} = {
+  notice: [
+    'A foto vai para um serviço externo que reconhece os alimentos.',
+    'Só a imagem é enviada, sem local, data, nome, conta ou dado de saúde.',
+    'A foto não fica guardada. Você revisa cada alimento antes de salvar.',
+    'Você pode desligar quando quiser.',
+  ],
+  failures: {
+    meal_reader_unavailable: 'A leitura de foto está indisponível agora. Use a busca para registrar.',
+    daily_limit: 'Você já usou as 10 fotos de hoje. Use a busca para registrar.',
+    notice_required: 'Aceite o aviso para enviar a foto.',
+    unreadable: 'Não foi possível ler esta foto. Tente outra ou use a busca.',
+  },
+  hint: 'Fotografe o prato inteiro, de cima e com luz.',
+  nothing: 'Não reconheci alimentos nesta foto. Tente outra ou use a busca.',
+  limits: 'A foto não mostra todos os ingredientes e não serve para conferir alergênicos.',
+};
+
 export const labelDay = (savedAt: string) => (
   `Rótulo salvo em ${new Date(savedAt).toLocaleDateString('pt-BR')}`
 );

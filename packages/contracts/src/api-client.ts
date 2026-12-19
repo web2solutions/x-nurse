@@ -370,9 +370,13 @@ import {
   type TargetView,
   diaryCopyResultSchema,
   foodShelfSchema,
+  mealPhotoAccessSchema,
+  mealProposalSchema,
   nutritionDaySchema,
   shelfFoodSchema,
   type DiaryCopyInput,
+  type MealPhotoAccessView,
+  type MealProposalView,
   type DiaryCopyResult,
   type DiaryEditInput,
   type AvoidedInput,
@@ -1854,6 +1858,29 @@ export default class ApiClient {
     return diaryCopyResultSchema.parse(
       await this.#post(nutritionPaths.memberDiaryCopies, input, ApiClient.#bearer(token)),
     );
+  }
+
+  async mealPhotoAccess(token: string): Promise<MealPhotoAccessView> {
+    return mealPhotoAccessSchema.parse(await this.#get(nutritionPaths.memberMealPhoto, token));
+  }
+
+  /** Accepts or withdraws the notice of the meal photo (021/FR-013). */
+  async acceptMealPhoto(token: string, accepted: boolean): Promise<MealPhotoAccessView> {
+    return mealPhotoAccessSchema.parse(await this.#post(
+      nutritionPaths.memberMealPhoto,
+      { accepted },
+      ApiClient.#bearer(token),
+      'PUT',
+    ));
+  }
+
+  /** Proposes the foods of a photo. Nothing is saved (021/FR-011). */
+  async proposeMeal(token: string, dataBase64: string): Promise<MealProposalView> {
+    return mealProposalSchema.parse(await this.#post(
+      nutritionPaths.memberMealPhotoProposals,
+      { dataBase64 },
+      ApiClient.#bearer(token),
+    ));
   }
 
   async foodShelf(token: string): Promise<FoodShelfView> {

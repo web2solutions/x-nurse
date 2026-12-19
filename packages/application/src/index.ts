@@ -135,6 +135,12 @@ export type {
 } from './nutrition-plan';
 export type { NutritionAssessment, StoredAssessment } from './nutrition-assessment';
 export type { DayCheckIn } from './day-check-in';
+export { default as BareJpeg } from './bare-jpeg';
+export { default as MealProposal } from './meal-proposal';
+export type {
+  CatalogSearch, MealPhotoAccess, MealPhotoStore, MealProposalResult, MealReaderPort,
+  ProposedFood, SeenFood,
+} from './meal-proposal';
 export { default as FoodShelf } from './food-shelf';
 export type {
   FoodMeasure, FoodShelfStore, LabelInput, OwnFoodResult, RecentFood, RecentFoodStore, SavedMeal,

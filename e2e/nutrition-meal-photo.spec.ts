@@ -1,0 +1,226 @@
+import { createServer, type Server } from 'node:http';
+import {
+  expect, test, type APIRequestContext, type Page,
+} from '@playwright/test';
+import {
+  accountId, api, bearer, db, member, openLogger, openNutrition, readDay, resetAttempts, seedFoods,
+  signInMemberUi,
+} from './nutrition-support';
+import { ports } from './origins';
+
+// Spec 021, delivery 2. Real screens, real API, real Postgres. Only the outside reader is a stub,
+// on the port MEAL_READER_URL names, so no suite ever sends a photo to a model.
+
+test.describe.configure({ mode: 'serial' });
+
+type Seen = { name: string; grams?: number; confidence?: boolean; calories?: number };
+
+let seen: Seen[] = [];
+let received: { contentType: string; dataBase64: string }[] = [];
+let server: Server;
+
+test.beforeAll(async () => {
+  server = createServer((request, response) => {
+    let body = '';
+    request.on('data', (chunk) => { body += chunk; });
+    request.on('end', () => {
+      received.push(JSON.parse(body));
+      response.writeHead(200, { 'content-type': 'application/json' });
+      response.end(JSON.stringify({ foods: seen }));
+    });
+  });
+  await new Promise<void>((resolve) => { server.listen(ports.mealReaderStub, '127.0.0.1', resolve); });
+});
+
+test.afterAll(async () => {
+  await new Promise((resolve) => { server.close(resolve); });
+});
+
+test.beforeEach(async () => {
+  received = [];
+  const client = await db();
+  try {
+    await resetAttempts(client);
+  } finally {
+    await client.end();
+  }
+});
+
+/** A JPEG the browser draws, with a place written in it as a camera would. */
+async function photo(page: Page): Promise<Buffer> {
+  const url = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1600;
+    canvas.height = 1200;
+    const context = canvas.getContext('2d')!;
+    context.fillStyle = 'tomato';
+    context.fillRect(200, 200, 900, 700);
+    return canvas.toDataURL('image/jpeg');
+  });
+  const jpeg = Buffer.from(url.split(',')[1]!, 'base64');
+  const place = Buffer.from('Exif\0\0GPS -23.5505 -46.6333');
+  const head = Buffer.from([0xff, 0xe1, 0, place.length + 2]);
+  return Buffer.concat([jpeg.subarray(0, 2), head, place, jpeg.subarray(2)]);
+}
+
+async function openPhoto(page: Page): Promise<void> {
+  await openNutrition(page);
+  await openLogger(page, 'lunch');
+  await page.getByTestId('photo-open').click();
+}
+
+async function sendPhoto(page: Page): Promise<void> {
+  await page.getByTestId('photo-file').setInputFiles({
+    name: 'prato.jpg', mimeType: 'image/jpeg', buffer: await photo(page),
+  });
+}
+
+const accept = async (request: APIRequestContext, token: string, accepted = true) => {
+  const answer = await request.put(`${api}/v1/app/nutrition/meal-photo`, {
+    headers: bearer(token), data: { accepted },
+  });
+  expect(answer.status()).toBe(200);
+};
+
+test('AC-010.1, AC-011.1 to AC-011.4, AC-012.1 and AC-016.1 a photo becomes a reviewed meal', async ({ page, request }) => {
+  test.setTimeout(150_000);
+  const tag = Date.now();
+  const names = [`Arroz foto ${tag}`, `Feijão foto ${tag}`, `Ovo foto ${tag}`];
+  const [rice, beans, egg] = await seedFoods(names.map((namePt) => (
+    { namePt, nutrients: { calories: 100, protein: 10 } }
+  )));
+  const a = await member(request, 'photo');
+  const avoided = await request.put(`${api}/v1/app/nutrition/avoided`, {
+    headers: bearer(a.token), data: { foodId: beans, ownFoodId: null, avoided: true },
+  });
+  expect(avoided.status()).toBe(204);
+  seen = [
+    {
+      name: names[0]!, grams: 120, confidence: true, calories: 999,
+    },
+    { name: names[1]!, grams: 80, confidence: false },
+    { name: names[2]!, confidence: true },
+    { name: `Jiló raro ${tag}`, grams: 30, confidence: true },
+  ];
+  await signInMemberUi(page, a.email);
+  await openPhoto(page);
+  // AC-013.1 on the screen: the notice comes before any photo.
+  await expect(page.getByTestId('photo-notice')).toContainText('serviço externo');
+  await expect(page.getByTestId('photo-file')).toHaveCount(0);
+  await page.getByTestId('photo-accept').click();
+  await sendPhoto(page);
+
+  const row = (id: string) => page.getByTestId(`nutrition-item-${id}`);
+  await expect(row(rice!).getByTestId('nutrition-estimate')).toBeVisible();
+  await expect(row(rice!).getByTestId('nutrition-doubtful')).toHaveCount(0);
+  await expect(row(rice!).getByTestId('nutrition-quantity')).toHaveValue('120');
+  await expect(row(beans!).getByTestId('nutrition-doubtful')).toBeVisible();
+  await expect(row(beans!)).toContainText('Evitar');
+  await expect(row(egg!)).toContainText(`Informe a quantidade de ${names[2]}.`);
+  await expect(page.getByTestId('nutrition-log')).toBeDisabled();
+  const review = page.getByTestId('photo-review');
+  await expect(review).toContainText('não mostra todos os ingredientes');
+  await expect(review).toContainText('não informa alergênicos');
+  await page.getByTestId('photo-unmatched').click();
+  await expect(page.getByTestId('nutrition-food-search')).toHaveValue(`Jiló raro ${tag}`);
+
+  // Leaving without saving writes nothing.
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Descartar' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect((await readDay(request, a.token)).entries).toHaveLength(0);
+
+  await openLogger(page, 'lunch');
+  await page.getByTestId('photo-open').click();
+  await sendPhoto(page);
+  await row(egg!).getByRole('button', { name: `Tirar ${names[2]}` }).click();
+  await row(beans!).getByTestId('nutrition-quantity').fill('50');
+  await expect(row(beans!).getByTestId('nutrition-estimate')).toHaveCount(0);
+  await expect(row(rice!).getByTestId('nutrition-estimate')).toBeVisible();
+  await page.getByTestId('nutrition-log').click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  const { entries } = await readDay(request, a.token);
+  expect(entries.map(({ foodId, grams, nutrients }) => [foodId, grams, nutrients.calories])
+    .sort((one, other) => Number(other[1]) - Number(one[1]))).toEqual([
+    [rice, 120, 120], [beans, 50, 50],
+  ]);
+});
+
+test('AC-013.1 and AC-014.1 the photo goes alone, and only while the notice is accepted', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  seen = [];
+  const a = await member(request, 'photo-notice');
+  await signInMemberUi(page, a.email);
+  const bytes = await photo(page);
+  expect(bytes.includes('GPS')).toBe(true);
+  const send = () => request.post(`${api}/v1/app/nutrition/meal-photo/proposals`, {
+    headers: bearer(a.token), data: { dataBase64: bytes.toString('base64') },
+  });
+  expect((await send()).status()).toBe(409);
+  await accept(request, a.token);
+  expect((await send()).status()).toBe(200);
+  await openPhoto(page);
+  await sendPhoto(page);
+  await expect(page.getByRole('alert')).toContainText('Não reconheci alimentos');
+  expect(received).toHaveLength(2);
+  received.forEach((body) => {
+    expect(Object.keys(body).sort()).toEqual(['contentType', 'dataBase64']);
+    const image = Buffer.from(body.dataBase64, 'base64');
+    expect(image.includes('GPS')).toBe(false);
+    expect(image.includes('Exif')).toBe(false);
+    expect([...image.subarray(0, 2), ...image.subarray(-2)]).toEqual([0xff, 0xd8, 0xff, 0xd9]);
+  });
+  await page.getByTestId('photo-withdraw').click();
+  await expect(page.getByTestId('photo-notice')).toBeVisible();
+  expect((await send()).status()).toBe(409);
+  expect(received).toHaveLength(2);
+
+  const client = await db();
+  try {
+    const { rows } = await client.query('SELECT * FROM meal_photo_access WHERE account_id = $1', [
+      await accountId(client, a.email),
+    ]);
+    expect(Object.keys(rows[0]).sort()).toEqual(['accepted_at', 'account_id', 'used', 'used_day']);
+  } finally {
+    await client.end();
+  }
+});
+
+test('AC-015.1 and AC-015.2 the limit and a reader that is down offer the search, on a phone', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 375, height: 812 });
+  const a = await member(request, 'photo-limit');
+  await accept(request, a.token);
+  await signInMemberUi(page, a.email);
+  await page.goto('/nutricao');
+  await openLogger(page, 'lunch');
+  await page.getByTestId('photo-open').click();
+  await expect(page.getByText('Restam 10 fotos hoje.')).toBeVisible();
+  // The reader drops the connection.
+  server.closeAllConnections();
+  await new Promise((resolve) => { server.close(resolve); });
+  await sendPhoto(page);
+  await expect(page.getByRole('alert')).toContainText('indisponível agora');
+  await new Promise<void>((resolve) => { server.listen(ports.mealReaderStub, '127.0.0.1', resolve); });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  await page.getByTestId('photo-search').click();
+  await expect(page.getByTestId('nutrition-food-search')).toBeVisible();
+
+  const client = await db();
+  try {
+    await client.query('UPDATE meal_photo_access SET used = 10 WHERE account_id = $1', [
+      await accountId(client, a.email),
+    ]);
+  } finally {
+    await client.end();
+  }
+  const answer = await request.post(`${api}/v1/app/nutrition/meal-photo/proposals`, {
+    headers: bearer(a.token), data: { dataBase64: (await photo(page)).toString('base64') },
+  });
+  expect(answer.status()).toBe(429);
+  expect(received).toHaveLength(0);
+  await page.reload();
+  await openLogger(page, 'lunch');
+  await page.getByTestId('photo-open').click();
+  await expect(page.getByTestId('photo-unavailable')).toContainText('10 fotos de hoje');
+});
