@@ -85,12 +85,13 @@ Only `Approved` (or later) specs may be implemented.
 | 011 | Customer area audit and demo data density | Implementing | Eduardo Almeida |
 | 012 | Customer area coming-soon modules | Done | Eduardo Almeida |
 | 013 | Catalog chemistry consistency | Draft (XNU-180) | Eduardo Almeida |
-| 014 | Nutrition follow-up | Done | Eduardo Almeida |
+| 014 | Nutrition follow-up | Done (amendment In Review with 020) | Eduardo Almeida |
 | 015 | Food catalog corrections | Done | Eduardo Almeida |
 | 016 | Personal trainer | Done (XNU-206) | Eduardo Almeida |
-| 017 | Ketogenic foods in the catalog | Done (XNU-207) | Eduardo Almeida |
+| 017 | Ketogenic foods in the catalog | Done (XNU-207; amendment In Review with 020) | Eduardo Almeida |
 | 018 | Account active sessions | Draft (XNU-213) | Eduardo Almeida |
 | 019 | Hosted catalog seed | In Review (XNU-214) | Eduardo Almeida |
+| 020 | Diet recipes and menus | In Review | Eduardo Almeida |
 
 009 retains its approved baseline. The
 [molecular-explorer amendment](features/009-interface-experience/amendment-molecular-explorer.md)
