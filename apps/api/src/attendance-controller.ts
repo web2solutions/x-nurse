@@ -10,6 +10,23 @@ import type { ApiRequest, ApiResponse } from './router';
 
 const ok = (body: unknown, status = 200): ApiResponse => ({ status, body });
 
+const viewOf = (
+  row: {
+    id: string;
+    professionalAccountId: string;
+    patientAccountId: string;
+    professionalConsent: boolean;
+    patientConsent: boolean;
+    recordingStored: boolean;
+  },
+  accountId: string,
+) => ({
+  ...row,
+  viewerRole: row.professionalAccountId === accountId
+    ? 'professional' as const
+    : 'patient' as const,
+});
+
 /** Optional attendance. Harm control stays readable without this screen. */
 export default class AttendanceController {
   readonly #store: PostgresAttendanceStore;
@@ -41,7 +58,7 @@ export default class AttendanceController {
         patientAccountId: input.data.patientAccountId,
       });
       const row = await this.#store.read(customer.accountId, id);
-      return ok(row, 201);
+      return row ? ok(viewOf(row, customer.accountId), 201) : fail(404, 'not_found');
     }, 'member');
   }
 
@@ -50,7 +67,7 @@ export default class AttendanceController {
       const id = request.params?.id ?? '';
       if (!uuidPattern.test(id)) return fail(404, 'not_found');
       const row = await this.#store.read(customer.accountId, id);
-      return row ? ok(row) : fail(404, 'not_found');
+      return row ? ok(viewOf(row, customer.accountId)) : fail(404, 'not_found');
     }, 'member');
   }
 
@@ -59,7 +76,7 @@ export default class AttendanceController {
       const id = request.params?.id ?? '';
       if (!uuidPattern.test(id)) return fail(404, 'not_found');
       const row = await this.#store.consent(customer.accountId, id);
-      return row ? ok(row) : fail(404, 'not_found');
+      return row ? ok(viewOf(row, customer.accountId)) : fail(404, 'not_found');
     }, 'member');
   }
 

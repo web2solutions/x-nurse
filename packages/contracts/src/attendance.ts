@@ -29,6 +29,7 @@ export const attendanceViewSchema = z.object({
   professionalConsent: z.boolean(),
   patientConsent: z.boolean(),
   recordingStored: z.boolean(),
+  viewerRole: z.enum(['professional', 'patient']),
 });
 
 export type AttendanceView = z.infer<typeof attendanceViewSchema>;

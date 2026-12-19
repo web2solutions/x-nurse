@@ -8,6 +8,7 @@ const view = {
   professionalConsent: false,
   patientConsent: false,
   recordingStored: false,
+  viewerRole: 'professional' as const,
 };
 
 describe('attendance client (021/FR-014, FR-015)', () => {

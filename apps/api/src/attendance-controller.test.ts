@@ -105,7 +105,9 @@ describe('attendance controller (021/FR-014, FR-015)', () => {
     expect((await professional.read(request({ params: { id: 'nope' } }))).status).toBe(404);
     expect((await professional.read(request({ params: { id: attendanceId } }))).status)
       .toBe(404);
-    expect((await professional.read(request({ params: { id } }))).status).toBe(200);
+    const opened = await professional.read(request({ params: { id } }));
+    expect(opened.status).toBe(200);
+    expect((opened.body as { viewerRole: string }).viewerRole).toBe('professional');
 
     expect((await professional.consent(request({ params: { id: 'nope' } }))).status).toBe(404);
     expect((await professional.consent(request({ params: { id: attendanceId } }))).status)
