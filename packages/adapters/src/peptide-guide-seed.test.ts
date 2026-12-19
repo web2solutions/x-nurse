@@ -5,11 +5,13 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
   CatalogEditor,
+  CycleBoard,
   type GuideWrite,
   type OperatorContext,
   type ProductDraft,
 } from '@x-nurse/application';
 import {
+  CyclePhrase,
   peptideGuideNumberKeys,
   peptideGuideStringKeys,
   peptideGuideTextKeys,
@@ -17,7 +19,7 @@ import {
 import { describe, expect, it } from 'bun:test';
 import type { Sequelize } from 'sequelize';
 import { dryRunDatabase } from './dry-run-database';
-import ImportGuidesCli, { peptideGuideSeedFile } from './import-guides-cli';
+import ImportGuidesCli, { peptideGuideSeedFile, peptideVialSeedFile } from './import-guides-cli';
 import { migrateUp, migrationsDirectory } from './migrate';
 import PostgresCatalogStore from './postgres-catalog-store';
 import PostgresGuideStore from './postgres-guide-store';
@@ -398,6 +400,8 @@ describe('peptide guide seed (XNU-135, 006/FR-003, FR-009)', () => {
       const result = await cli.run(
         { DATABASE_URL: 'postgres://unused', NAME_GUARD_PATTERNS: 'blocked-name' },
         peptideGuideSeedFile,
+        undefined,
+        peptideVialSeedFile,
       );
       expect(result.code).toBe(0);
       const store = new PostgresCatalogStore(database);
@@ -438,6 +442,42 @@ describe('peptide guide seed (XNU-135, 006/FR-003, FR-009)', () => {
         { product: 'crystagen', category: 'immune-support-compound' },
         { product: 'p21', category: 'cognitive-support-compound' },
       ]);
+      const bpc = await store.publicView().publishedProduct('bpc-157');
+      expect(bpc?.facts.commonDose).toBe('500 mcg');
+      expect(bpc?.facts.vialSize).toBe('10 mg');
+      const bpcGuide = bpc?.guide as {
+        protocolTiers: unknown[];
+        scalars: { offeredVialMg?: string; frequencyEn?: string };
+      } | undefined;
+      expect(bpcGuide?.protocolTiers.length).toBeGreaterThan(0);
+      expect(bpcGuide?.scalars.offeredVialMg).toBe('2, 5, 10, 20');
+      expect(CyclePhrase.frequency(bpcGuide?.scalars.frequencyEn)).toBe('diária');
+      const [priceRows] = await database.query(
+        'SELECT reference_unit_price_usd FROM products WHERE slug = \'bpc-157\'',
+      );
+      expect((priceRows as { reference_unit_price_usd: unknown }[])[0]?.reference_unit_price_usd)
+        .toBeNull();
+      const board = CycleBoard.body({
+        compounds: [{
+          id: bpc?.id ?? '',
+          slug: 'bpc-157',
+          name: 'BPC-157',
+          common_dose: bpc?.facts.commonDose ?? null,
+          vial_size: bpc?.facts.vialSize ?? null,
+          guide: bpc?.guide ?? null,
+          reference_unit_price_usd: null,
+          second_reference_unit_price_usd: null,
+          dose_frequency: null,
+          cycle_min_weeks: null,
+          cycle_max_weeks: null,
+        }],
+        protocols: [],
+        stacks: [],
+      });
+      expect(board.compounds[0]?.doseText).toBe('500 mcg');
+      expect(board.compounds[0]?.vialChoices).toContain('20 mg');
+      expect(board.compounds[0]?.durationText).toBe('');
+      expect(board.compounds[0]?.levels.length).toBeGreaterThan(0);
     } finally {
       await database.close();
     }

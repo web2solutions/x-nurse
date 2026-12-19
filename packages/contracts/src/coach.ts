@@ -50,6 +50,7 @@ const estimateLevelSchema = z.object({
   doseText: z.string(),
   frequencyText: z.string(),
   durationText: z.string(),
+  frequencyChoices: z.array(z.string()),
 });
 
 export const cycleBoardSchema = z.object({
@@ -59,8 +60,10 @@ export const cycleBoardSchema = z.object({
     name: z.string(),
     doseText: z.string(),
     frequencyText: z.string(),
+    frequencyChoices: z.array(z.string()),
     durationText: z.string(),
     vialText: z.string(),
+    vialChoices: z.array(z.string()),
     priceUsd: z.number().nullable(),
     secondPriceUsd: z.number().nullable(),
     levels: z.array(estimateLevelSchema),
@@ -73,6 +76,7 @@ export const cycleBoardSchema = z.object({
     frequencyText: z.string(),
     durationText: z.string(),
     vialText: z.string(),
+    stockMg: z.number().nullable(),
   })),
   stacks: z.array(z.object({
     slug: z.string(),
@@ -83,6 +87,7 @@ export const cycleBoardSchema = z.object({
       doseText: z.string(),
       frequencyText: z.string(),
       durationText: z.string(),
+      frequencyChoices: z.array(z.string()),
     })),
   })),
 });
@@ -99,6 +104,7 @@ export const savedEstimateSchema = z.object({
   highPriceUsed: z.enum(['primary', 'second']),
   notice: z.string(),
   createdAt: z.string(),
+  productName: z.string().nullable(),
 });
 
 export const savedEstimateListSchema = z.object({

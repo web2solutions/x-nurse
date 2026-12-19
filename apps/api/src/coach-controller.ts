@@ -109,6 +109,9 @@ export default class CoachController {
             highPriceUsed: row.high_price_used === 'second' ? 'second' : 'primary',
             notice: String(row.notice),
             createdAt: new Date(String(row.created_at)).toISOString(),
+            productName: row.product_name === null || row.product_name === undefined
+              ? null
+              : String(row.product_name),
           })),
         },
       };

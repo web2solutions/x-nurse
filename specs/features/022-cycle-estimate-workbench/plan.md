@@ -4,6 +4,7 @@
 - **Status:** Approved
 - **Author:** Grok Build for Eduardo Almeida
 - **Last updated:** 2026-12-19
+- **Revision:** The normalizer reads the phrase families the seed stores. Choosing a compound does not copy the first protocol level. A stack total shows both bands. The saved list joins the compound name. Sold vial masses are suggestions.
 
 ## 1. Constitution check
 

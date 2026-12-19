@@ -25,7 +25,7 @@ describe('CycleBoard (022)', () => {
         common_dose: '500 mcg',
         vial_size: '10 mg',
         guide: {
-          scalars: { frequencyEn: 'Daily' },
+          scalars: { frequencyEn: 'Daily', offeredVialMg: '2, 5, 10, 20' },
           protocolTiers: [{
             name: 'Moderate', dose: '500 mcg', frequency: 'Daily', duration: '4 weeks',
           }],
@@ -61,8 +61,10 @@ describe('CycleBoard (022)', () => {
       }],
     });
     expect(body.compounds[0]?.frequencyText).toBe('diária');
+    expect(body.compounds[0]?.vialChoices).toEqual(['2 mg', '5 mg', '10 mg', '20 mg']);
     expect(body.compounds[0]?.levels[0]?.durationText).toBe('4 weeks');
     expect(body.protocols[0]?.durationText).toBe('28 days');
+    expect(body.protocols[0]?.stockMg).toBe(10);
     expect(body.stacks[0]?.members[0]?.doseText).toBe('250-500 mcg');
     expect(body.stacks[0]?.members[0]?.frequencyText).toBe('diária');
   });
@@ -121,7 +123,7 @@ describe('CycleBoard (022)', () => {
     });
     expect(body.compounds[0]?.doseText).toBe('2 mg');
     expect(body.compounds[0]?.durationText).toBe('4 weeks');
-    expect(body.compounds[0]?.frequencyText).toBe('twice-weekly');
+    expect(body.compounds[0]?.frequencyText).toBe('2 vezes por semana');
     expect(body.compounds[0]?.secondPriceUsd).toBe(40);
     expect(body.compounds[0]?.levels).toEqual([]);
     expect(body.protocols[0]?.durationText).toBe('');
@@ -129,5 +131,53 @@ describe('CycleBoard (022)', () => {
     expect(body.protocols[1]?.durationText).toBe('');
     expect(body.stacks[0]?.members[0]?.slug).toBe('tb500-thymosin-b4-acetate');
     expect(body.stacks[0]?.members[0]?.doseText).toBe('2 mg');
+  });
+
+  it('reads once a day, Daily AM, and leaves as-needed unread', () => {
+    const body = CycleBoard.body({
+      compounds: [{
+        id: 'p3',
+        slug: 'estimate-once',
+        name: 'Estimate Once',
+        common_dose: '1,500 mcg',
+        vial_size: '10 mg',
+        guide: { scalars: { frequencyEn: 'once a day' }, protocolTiers: [] },
+        reference_unit_price_usd: null,
+        second_reference_unit_price_usd: null,
+        dose_frequency: 'once-daily',
+        cycle_min_weeks: null,
+        cycle_max_weeks: null,
+      }, {
+        id: 'p4',
+        slug: 'estimate-needed',
+        name: 'Estimate Needed',
+        common_dose: '5 mg',
+        vial_size: '10 mg',
+        guide: { scalars: { frequencyEn: 'Daily' }, protocolTiers: [] },
+        reference_unit_price_usd: null,
+        second_reference_unit_price_usd: null,
+        dose_frequency: 'as-needed',
+        cycle_min_weeks: null,
+        cycle_max_weeks: null,
+      }],
+      protocols: [],
+      stacks: [{
+        slug: 'daily-am-stack',
+        name: 'Daily AM stack',
+        compound_slug: 'estimate-once',
+        compound_name: 'Estimate Once',
+        dose_min: 500,
+        dose_max: 500,
+        unit: 'mcg',
+        frequency: 'Daily AM',
+        week_from: 1,
+        week_to: 4,
+        span: 'week',
+      }],
+    });
+    expect(body.compounds[0]?.doseText).toBe('1500 mcg');
+    expect(body.compounds[0]?.frequencyText).toBe('diária');
+    expect(body.compounds[1]?.frequencyText).toBe('as-needed');
+    expect(body.stacks[0]?.members[0]?.frequencyText).toBe('diária');
   });
 });

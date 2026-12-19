@@ -16,6 +16,7 @@ const bpcGuide = {
     vialSize: '10 mg',
     frequencyEn: 'Daily',
     frequencyPt: 'Diário',
+    offeredVialMg: '2, 5, 10, 20',
   },
   protocolTiers: [
     {
@@ -102,6 +103,57 @@ async function seedCatalog(price: number | null): Promise<void> {
         }),
       ],
     );
+    await client.query(
+      `INSERT INTO products (
+         id, slug, name, type, category_id, lifecycle, visibility, common_dose, vial_size, guide
+       ) VALUES (
+         $1, 'estimate-once', 'Estimate Once', 'peptide', $2, 'published', 'public',
+         '500 mcg', '10 mg', $3::jsonb
+       )
+       ON CONFLICT (slug) DO UPDATE SET
+         lifecycle = 'published', guide = EXCLUDED.guide, common_dose = EXCLUDED.common_dose`,
+      [
+        randomUUID(),
+        categoryKey,
+        JSON.stringify({
+          scalars: { commonDose: '500 mcg', vialSize: '10 mg', frequencyEn: 'once a day' },
+          protocolTiers: [],
+        }),
+      ],
+    );
+    const steroidId = randomUUID();
+    await client.query(
+      `INSERT INTO products (
+         id, slug, name, type, category_id, lifecycle, visibility, common_dose, vial_size, guide
+       ) VALUES (
+         $1, 'estimate-steroid', 'Estimate Steroid', 'peptide', $2, 'published', 'public',
+         '10 mg', '10 mg', $3::jsonb
+       )
+       ON CONFLICT (slug) DO UPDATE SET
+         lifecycle = 'published', common_dose = EXCLUDED.common_dose, vial_size = EXCLUDED.vial_size`,
+      [
+        steroidId,
+        categoryKey,
+        JSON.stringify({
+          scalars: { commonDose: '10 mg', vialSize: '10 mg', frequencyEn: 'Research only' },
+          protocolTiers: [],
+        }),
+      ],
+    );
+    const steroid = await client.query<{ id: string }>(
+      'SELECT id FROM products WHERE slug = $1',
+      ['estimate-steroid'],
+    );
+    const steroidKey = steroid.rows[0]?.id;
+    if (!steroidKey) {
+      throw new Error('expected the steroid product');
+    }
+    await client.query(
+      `INSERT INTO product_import_profiles (product_id, dose_frequency)
+       VALUES ($1, 'once-daily')
+       ON CONFLICT (product_id) DO UPDATE SET dose_frequency = EXCLUDED.dose_frequency`,
+      [steroidKey],
+    );
     const stackId = randomUUID();
     await client.query(
       `INSERT INTO stacks (id, slug, name, summary, published)
@@ -123,7 +175,7 @@ async function seedCatalog(price: number | null): Promise<void> {
          id, stack_id, position, compound_slug, compound_name, week_from, week_to, span,
          dose_min, dose_max, unit, frequency
        ) VALUES
-         ($1, $2, 0, 'bpc-157', 'BPC-157', 1, 6, 'week', 250, 500, 'mcg', 'Daily (SC or oral)'),
+         ($1, $2, 0, 'bpc-157', 'BPC-157', 1, 6, 'week', 250, 500, 'mcg', 'Daily AM'),
          ($3, $2, 1, 'tb-500', 'TB-500', 1, 6, 'week', 2, 2.5, 'mg', '2x weekly (SC)')`,
       [randomUUID(), stackKey, randomUUID()],
     );
@@ -152,8 +204,10 @@ test('choosing BPC-157 fills the catalog dose and suggests a protocol and a stac
   await choose(page.getByLabel('Composto'), { label: 'BPC-157' });
   await expect(page.getByLabel('Dose')).toHaveValue(/500 mcg/u);
   await expect(page.getByLabel('Frasco')).toHaveValue(/10 mg/u);
+  await expect(page.getByLabel('Duração')).toHaveValue('');
   await expect(page.getByLabel('Preço (USD)', { exact: true })).toHaveValue('50');
   await expect(page.getByText('Valores do catálogo.')).toBeVisible();
+  await expect(page.getByRole('button', { name: '20 mg' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Moderate/u })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Wolverine Healing Protocol' })).toBeVisible();
 
@@ -165,10 +219,11 @@ test('choosing BPC-157 fills the catalog dose and suggests a protocol and a stac
   await page.getByRole('button', { name: 'Wolverine Healing Protocol' }).click();
   await expect(page.getByText(/BPC-157:/u)).toBeVisible();
   await expect(page.getByText(/TB-500:/u)).toBeVisible();
-  await expect(page.getByText(/Total da stack:/u)).toBeVisible();
+  await expect(page.getByText(/Total da stack: faixa baixa .+ faixa alta/u)).toBeVisible();
+  await expect(page.getByLabel('Dose')).toHaveValue(/250-500 mcg/u);
 
   await page.getByRole('button', { name: 'Estimar' }).click();
-  await expect(page.getByTestId('saved-estimate').first()).toBeVisible();
+  await expect(page.getByTestId('saved-estimate').first()).toContainText('BPC-157');
 });
 
 test('a compound with no stored price leaves the price empty', async ({ page, request }) => {
@@ -183,7 +238,9 @@ test('a compound with no stored price leaves the price empty', async ({ page, re
   await expect(page.getByLabel('Preço (USD)', { exact: true })).toHaveValue('');
   await page.getByRole('button', { name: 'Wolverine Healing Protocol' }).click();
   await expect(page.getByText(/BPC-157: falta o preço/u)).toBeVisible();
-  await expect(page.getByText(/Total da stack: 0.00 USD em 0 compostos/u)).toBeVisible();
+  await expect(page.getByText(/O catálogo não guarda preço/u)).toBeVisible();
+  await expect(page.getByText(/Total da stack: faixa baixa 0.00 USD, faixa alta 0.00 USD em 0 compostos/u))
+    .toBeVisible();
 });
 
 test('a typed fixture still saves 14 mg, 2 vials, and 100 USD', async ({ page, request }) => {
@@ -298,6 +355,19 @@ test('an unreadable catalog frequency stays visible and the preview names it', a
   await page.getByLabel('Duração').fill('28 dias');
   await page.getByLabel('Preço (USD)', { exact: true }).fill('50');
   await expect(page.getByRole('status')).toContainText('A frequência não está na lista');
+});
+
+test('once a day and a steroid once-daily fill the daily rate', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  await seedCatalog(50);
+  const email = newEmail('estimate-phrases');
+  await signUpMember(request, email);
+  await signInMemberUi(page, email);
+  await page.goto('/estimativa');
+  await choose(page.getByLabel('Composto'), { label: 'Estimate Once' });
+  await expect(page.getByLabel('Frequência')).toHaveValue('diária');
+  await choose(page.getByLabel('Composto'), { label: 'Estimate Steroid' });
+  await expect(page.getByLabel('Frequência')).toHaveValue('diária');
 });
 
 test('another account does not see a saved estimate, and deletion removes it', async ({ page, request }) => {

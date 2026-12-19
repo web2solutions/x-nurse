@@ -34,10 +34,12 @@ export default class PostgresCoachStore {
   async listEstimates(accountId: string): Promise<QueryRow[]> {
     const rows = await withAccount(this.#sequelize, accountId, (transaction) => this.#query(
       transaction,
-      `SELECT id, amount_mg, vials, cost_usd, price_used,
-              high_amount_mg, high_vials, high_cost_usd, high_price_used, notice, created_at
-       FROM member_cycle_estimates
-       ORDER BY created_at DESC`,
+      `SELECT e.id, e.amount_mg, e.vials, e.cost_usd, e.price_used,
+              e.high_amount_mg, e.high_vials, e.high_cost_usd, e.high_price_used,
+              e.notice, e.created_at, p.name AS product_name
+       FROM member_cycle_estimates e
+       LEFT JOIN products p ON p.id = e.product_id
+       ORDER BY e.created_at DESC`,
       {},
     ));
     return rows as QueryRow[];
@@ -77,6 +79,11 @@ export default class PostgresCoachStore {
          LEFT JOIN products by_name
            ON by_slug.id IS NULL AND by_name.name = m.compound_name
           AND by_name.lifecycle = 'published' AND by_name.visibility = 'public'
+          AND (
+            SELECT count(*) FROM products named
+             WHERE named.name = m.compound_name
+               AND named.lifecycle = 'published' AND named.visibility = 'public'
+          ) = 1
          WHERE s.published
          ORDER BY s.name, m.position`,
         {},
