@@ -12,6 +12,7 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
   test.setTimeout(180_000);
   const client = await db();
   let foodId = '';
+  let steroid: Awaited<ReturnType<typeof publishProduct>> | null = null;
   const recipeId = randomUUID();
   try {
     foodId = await seedFood(client, {
@@ -87,7 +88,7 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Controle de danos');
     await expect(page.getByRole('link', { name: 'Atendimento' })).toHaveCount(0);
 
-    const steroid = await publishProduct(request, {
+    steroid = await publishProduct(request, {
       sealedShelfDays: null, reconstitutedShelfDays: null,
     }, 'steroid');
     const marks = await db();
@@ -103,7 +104,6 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
     }
     await page.goto(`${site}/controle-de-danos`);
     await expect(page.getByRole('link', { name: steroid.name })).toBeVisible();
-    await steroid.archive();
 
     const professional = await member(request, 'prof');
     const patient = await member(request, 'pac');
@@ -152,6 +152,7 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
     await expect(page.getByText('A gravação espera o sim das duas partes.')).toBeVisible();
     expect(origins.site).toBe(site);
   } finally {
+    if (steroid) await steroid.archive();
     const cleanup = await db();
     try {
       await cleanup.query('DELETE FROM catalog_recipes WHERE id = $1', [recipeId]);
