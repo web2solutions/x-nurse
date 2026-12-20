@@ -80,7 +80,10 @@ export function AlertsPage() {
     setError(null);
     setNotice(null);
     void (async () => {
-      const registration = await navigator.serviceWorker.register(`${import.meta.env.BASE_URL}push-sw.js`);
+      const registration = await navigator.serviceWorker.register(
+        `${import.meta.env.BASE_URL}push-sw.js`,
+        { scope: `${import.meta.env.BASE_URL}push/` },
+      );
       const subscription = await registration.pushManager.subscribe({
         userVisibleOnly: true,
         applicationServerKey: applicationServerKey(pushKey) as BufferSource,

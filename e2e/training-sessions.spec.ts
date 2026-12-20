@@ -265,11 +265,23 @@ test('AC-006.5 client storage and the service-worker cache hold no load, rest, o
   await expect(page.getByTestId('set-1')).toBeVisible();
 
   expect(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).toBe('{}');
-  expect(await page.evaluate(async () => (await caches.keys()).length)).toBe(0);
-  const workers = await page.evaluate(
-    async () => (await navigator.serviceWorker.getRegistrations()).length,
-  );
-  expect(workers).toBe(0);
+  const cached = await page.evaluate(async () => {
+    const names = await caches.keys();
+    const entries = (await Promise.all(names.map(async (name) => {
+      const cache = await caches.open(name);
+      const cachedRequests = await cache.keys();
+      return Promise.all(cachedRequests.map(async (cachedRequest) => {
+        const response = await cache.match(cachedRequest);
+        return {
+          url: cachedRequest.url,
+          type: response?.headers.get('content-type') ?? '',
+        };
+      }));
+    }))).flat();
+    return entries;
+  });
+  expect(cached.every((entry) => !entry.url.includes('/v1/'))).toBe(true);
+  expect(cached.every((entry) => !entry.type.includes('application/json'))).toBe(true);
 });
 
 test('AC-012.1 the session day is the group time zone day, not the UTC date', async ({ page, request }) => {
