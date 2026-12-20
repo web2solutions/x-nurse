@@ -4,7 +4,7 @@ import PharmacopoeiaSeed from './pharmacopoeia-seed.ts';
 
 const file = new URL('../data/pharmacopoeia-items.json', import.meta.url);
 
-describe('pharmacopoeia items (021/FR-012)', () => {
+describe('pharmacopoeia items (023/FR-012)', () => {
   it('stores at least 200 sourced names and copies no monograph', () => {
     const items = PharmacopoeiaSeed.load(JSON.parse(readFileSync(file, 'utf8')));
     expect(items.length).toBeGreaterThanOrEqual(200);

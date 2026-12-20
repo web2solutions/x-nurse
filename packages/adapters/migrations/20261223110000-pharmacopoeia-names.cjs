@@ -1,4 +1,4 @@
-// Spec 021: a scientific name keeps the source that stated it. The public read
+// Spec 023: a scientific name keeps the source that stated it. The public read
 // returns the name and leaves the source off the response.
 
 const statements = [

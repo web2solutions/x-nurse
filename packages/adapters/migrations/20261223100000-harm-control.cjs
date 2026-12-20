@@ -1,4 +1,4 @@
-// Spec 021: scientific name and glycemic index stay null until a source states them.
+// Spec 023: scientific name and glycemic index stay null until a source states them.
 // A stack is a control stack only when the operator marks it. Attendance consent and
 // the sealed recording belong to one professional and one patient.
 

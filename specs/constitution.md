@@ -120,4 +120,4 @@ Decision 0023 records the four roles. Decision 0024 records access and the age g
 | 2026-12-08 | Principle XII: local test runs use PGlite; CI/CD keeps the real-Postgres gate | Eduardo Almeida |
 | 2026-12-13 | Principle XIII: one coach for nutrition, training, harm containment, and high performance | Eduardo Almeida |
 | 2026-12-13 | Principle XIII: give the information; the customer area is 21 or older, identified by AI | Eduardo Almeida |
-| 2026-12-19 | Principle VI: the product helps control published collaterals and still does not turn a cited range into a personal dose | Pending owner approval of spec 021 |
+| 2026-12-19 | Principle VI: the product helps control published collaterals and still does not turn a cited range into a personal dose | Pending owner approval of spec 023 |

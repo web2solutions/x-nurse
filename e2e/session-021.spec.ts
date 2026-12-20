@@ -7,7 +7,7 @@ import {
 
 const glance = { width: 1280, height: 800 };
 
-test('021 food list, harm control, notice, and consented recording', async ({ page, request }) => {
+test('023 food list, harm control, notice, and consented recording', async ({ page, request }) => {
   test.setTimeout(180_000);
   const client = await db();
   let foodId = '';

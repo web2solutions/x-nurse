@@ -11,7 +11,7 @@ const view = {
   viewerRole: 'professional' as const,
 };
 
-describe('attendance client (021/FR-014, FR-015)', () => {
+describe('attendance client (023/FR-014, FR-015)', () => {
   it('reads and writes one attendance through the customer routes', async () => {
     const seen: string[] = [];
     const fetchLike: FetchLike = async (input, init) => {

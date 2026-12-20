@@ -1,10 +1,10 @@
-# Spec 021: Food explorer, harm control, and professional attendance
+# Spec 023: Food explorer, harm control, and professional attendance
 
 - **Status:** In Review
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-19
 - **Last updated:** 2026-12-19
-- **Related:** constitution VI and XIII, 001, 005, 008, 020, decisions 0023 and 0024
+- **Related:** constitution VI and XIII, 001, 005, 008, 020, 021, decisions 0023 and 0024
 
 > On 2026-12-19 the owner asked for one delivery covering the public food list, the
 > rename of the supplies domain to Controle de danos, published collateral control,
@@ -163,7 +163,7 @@ attendance, because the need is urgent.
 
 ## 11. Open questions
 
-- [NEEDS CLARIFICATION: which credential makes an account a professional]
+- [NEEDS CLARIFICATION: which credential makes an account a professional. Spec 021 already stores a professional account with council, region, and registration. Attendance on this branch still marks a customer account.]
 - [NEEDS CLARIFICATION: whether a failed direct connection ends the call or may use a relay]
 - [NEEDS CLARIFICATION: how long an attendance recording is kept, and who may delete it]
 - [NEEDS CLARIFICATION: the scientific name of a prepared food that is not one organism]
@@ -174,3 +174,4 @@ attendance, because the need is urgent.
 | Date | Change | Author |
 | --- | --- | --- |
 | 2026-12-19 | Created from the owner requests of the same day | Grok for Eduardo Almeida |
+| 2026-12-19 | Renumbered from 021 after spec 021 landed as professional access | Grok for Eduardo Almeida |

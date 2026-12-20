@@ -1,4 +1,4 @@
-# Tasks 021: Food explorer, harm control, and professional attendance
+# Tasks 023: Food explorer, harm control, and professional attendance
 
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)

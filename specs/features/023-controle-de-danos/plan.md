@@ -1,4 +1,4 @@
-# Plan 021: Food explorer, harm control, and professional attendance
+# Plan 023: Food explorer, harm control, and professional attendance
 
 - **Spec:** [spec.md](spec.md) (In Review; implementation on this branch follows the owner order to deliver the session, and the pull request stays draft while section 11 is open)
 - **Status:** Draft
@@ -10,7 +10,7 @@
 | Principle | Status | Notes |
 | --- | --- | --- |
 | I. Spec first | Fail until Approved | Spec is In Review and still has open questions |
-| II. Spec is source of truth | Pass | Behavior below follows spec 021 |
+| II. Spec is source of truth | Pass | Behavior below follows spec 023 |
 | III. Testable requirements | Pass | Each FR has an acceptance criterion |
 | IV. Traceability | Pass | Tasks name FR and AC |
 | V. Explicit uncertainty | Pass | Section 11 stays open |

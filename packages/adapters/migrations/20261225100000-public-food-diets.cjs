@@ -1,4 +1,4 @@
-// Spec 021: the public food list reads diet membership from catalog recipes.
+// Spec 023: the public food list reads diet membership from catalog recipes.
 // The public role may read those recipe rows. It still receives no source key.
 
 const statements = [

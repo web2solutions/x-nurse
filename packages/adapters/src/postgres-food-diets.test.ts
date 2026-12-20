@@ -10,7 +10,7 @@ const foodId = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 const otherId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 const recipeId = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
 
-describe('public food diets (021/FR-004)', () => {
+describe('public food diets (023/FR-004)', () => {
   let database: Sequelize;
   let store: PostgresFoodStore;
 

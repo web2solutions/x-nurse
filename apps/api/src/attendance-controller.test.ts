@@ -49,7 +49,7 @@ type Row = {
   patientConsent: boolean;
 };
 
-describe('attendance controller (021/FR-014, FR-015)', () => {
+describe('attendance controller (023/FR-014, FR-015)', () => {
   it('refuses a non-professional, one consent, and a bad id', async () => {
     const rows = new Map<string, Row>();
     const readRow = (id: string) => {
