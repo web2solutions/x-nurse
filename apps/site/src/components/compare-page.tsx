@@ -207,7 +207,12 @@ export async function compareTitle(pair: string): Promise<string> {
   return `Comparar ${names.join(' × ')}`;
 }
 
-export async function ComparePage({ pair, base }: { pair: string; base: '/peptideos' | '/suplementos' }) {
+export async function ComparePage({
+  pair, base,
+}: {
+  pair: string;
+  base: '/peptideos' | '/suplementos' | '/esteroides' | '/sarms' | '/insumos';
+}) {
   const slugs = compareSlugs(pair);
   if (!slugs) notFound();
   const [found, categories] = await Promise.all([

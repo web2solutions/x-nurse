@@ -127,7 +127,7 @@ export async function publishProduct(
   request: APIRequestContext,
   facts: Pick<ProductInput['facts'], 'sealedShelfDays' | 'reconstitutedShelfDays'>
   & Partial<ProductInput['facts']>,
-  type: 'peptide' | 'supplement' = 'peptide',
+  type: 'peptide' | 'supplement' | 'steroid' | 'SARM' | 'supply' = 'peptide',
 ): Promise<{ slug: string; name: string; archive: () => Promise<void> }> {
   const suffix = randomUUID().slice(0, 8);
   const json = { 'content-type': 'application/json' };

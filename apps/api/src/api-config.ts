@@ -94,7 +94,7 @@ export default class ApiConfig {
    */
   readonly labelReader: PhotoReaderConfig | null;
 
-  /** The meal-photo reader (021/FR-010, decision 0030), under the same rules. */
+  /** The meal-photo reader (021/FR-010, decision 0032), under the same rules. */
   readonly mealReader: PhotoReaderConfig | null;
 
   constructor(env: Env) {
@@ -199,7 +199,10 @@ export default class ApiConfig {
     this.databaseUrl = databaseUrl;
     this.host = env.API_HOST?.trim() || '127.0.0.1';
     this.port = port;
-    this.allowedOrigins = Object.freeze(origins.filter((origin) => origin !== ''));
+    const listed = origins.filter((origin) => origin !== '');
+    const required = [this.siteOrigin, appOrigin, this.backofficeOrigin]
+      .filter((origin): origin is string => origin !== null);
+    this.allowedOrigins = Object.freeze([...new Set([...listed, ...required])]);
   }
 
   /** All three VAPID variables or none (001/FR-047); the private key never leaves the host. */

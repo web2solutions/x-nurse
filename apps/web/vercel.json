@@ -1,5 +1,6 @@
 {
   "installCommand": "bun install --cwd ../..",
+  "buildCommand": "VITE_API_URL=https://x-coach-api.vercel.app bun run build",
   "framework": "vite",
   "rewrites": [
     {

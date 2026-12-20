@@ -4,7 +4,7 @@
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-19
 - **Last updated:** 2026-12-19
-- **Related:** [008 Nutrition](../008-nutrition/spec.md), [014 Nutrition follow-up](../014-nutrition-follow-up/spec.md), [decision 0029](../../decisions/0029-label-photo-extraction.md), [decision 0030](../../decisions/0030-professional-access-barcode-meal-photo.md), XNU-188
+- **Related:** [008 Nutrition](../008-nutrition/spec.md), [014 Nutrition follow-up](../014-nutrition-follow-up/spec.md), [decision 0029](../../decisions/0029-label-photo-extraction.md), [decision 0032](../../decisions/0032-professional-access-barcode-meal-photo.md), XNU-188
 
 ## 1. Problem
 

@@ -8,41 +8,24 @@ import { COMPARE_MAX, compareHref } from '../lib/compare';
 
 type Picked = { slug: string; name: string };
 
-const KEY = 'x-coach:comparar';
 const listeners = new Set<() => void>();
 const NONE: Picked[] = [];
-const cache = new Map<string, { raw: string | null; value: Picked[] }>();
+const memory = new Map<string, Picked[]>();
 
-/** The picked items live only in this browser (localStorage); nothing is sent anywhere. */
+/** The picked items live only in this tab; a reload forgets them (005/AC-024.1). */
 function read(scope: string): Picked[] {
-  const raw = typeof window === 'undefined' ? null : window.localStorage.getItem(`${KEY}:${scope}`);
-  const known = cache.get(scope);
-  if (!known || raw !== known.raw) {
-    let value: Picked[] = [];
-    try {
-      const parsed: unknown = JSON.parse(raw ?? '[]');
-      value = Array.isArray(parsed) ? parsed.filter((item): item is Picked => (
-        typeof item?.slug === 'string' && typeof item?.name === 'string')).slice(0, COMPARE_MAX) : [];
-    } catch {
-      value = [];
-    }
-    cache.set(scope, { raw, value });
-    return value;
-  }
-  return known.value;
+  return memory.get(scope) ?? NONE;
 }
 
 function write(scope: string, value: Picked[]) {
-  window.localStorage.setItem(`${KEY}:${scope}`, JSON.stringify(value.slice(0, COMPARE_MAX)));
+  memory.set(scope, value.slice(0, COMPARE_MAX));
   listeners.forEach((listener) => listener());
 }
 
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
-  window.addEventListener('storage', listener);
   return () => {
     listeners.delete(listener);
-    window.removeEventListener('storage', listener);
   };
 };
 

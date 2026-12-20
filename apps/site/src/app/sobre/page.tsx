@@ -6,6 +6,7 @@ import {
 import { PageHeader } from '@x-nurse/ui';
 import { pageMeta } from '../../lib/seo';
 import { APP_URL } from '../../lib/urls';
+import { AccountOffer } from '../../components/account-nav';
 
 export const dynamic = 'force-dynamic';
 
@@ -71,9 +72,13 @@ export default function Page() {
           O app é gratuito e sem cartão. A área do cliente é para maiores de 21 anos.
         </p>
         <div className="flex gap-3">
-          <Link href={`${APP_URL}/criar-conta`} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">
-            Criar conta grátis
-          </Link>
+          <AccountOffer
+            anonymousHref={`${APP_URL}/criar-conta`}
+            anonymousLabel="Criar conta grátis"
+            signedInHref={`${APP_URL}/hoje`}
+            signedInLabel="Ir para Hoje"
+            className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
+          />
           <Link href="/guia" className="rounded-lg border border-border px-4 py-2 text-sm font-semibold">
             Explorar os guias
           </Link>

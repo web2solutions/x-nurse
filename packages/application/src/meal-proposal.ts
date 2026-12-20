@@ -9,7 +9,7 @@ export type SeenFood = {
   readonly confident: boolean;
 };
 
-/** The outside reader of a meal photo (decision 0030). It gets the picture and nothing else. */
+/** The outside reader of a meal photo (decision 0032). It gets the picture and nothing else. */
 export interface MealReaderPort {
   read(jpeg: Buffer): Promise<readonly SeenFood[]>;
 }

@@ -2,7 +2,7 @@ import type { MealReaderPort, SeenFood } from '@x-nurse/application';
 import PhotoReaderClient, { type HttpFetch } from './photo-reader-client';
 
 /**
- * The meal reader of decision 0030: a vision model on a no-training tier, set by environment.
+ * The meal reader of decision 0032: a vision model on a no-training tier, set by environment.
  * Only a name, an amount in grams, and the confidence are taken; a nutrient or any other field
  * the reader sends is dropped (021/FR-012).
  */

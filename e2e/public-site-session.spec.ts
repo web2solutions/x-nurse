@@ -1,0 +1,255 @@
+import { randomUUID } from 'node:crypto';
+import { expect, test, type Page } from '@playwright/test';
+import { confirmationLink, publishProduct } from './support';
+import { origins } from './origins';
+import {
+  db, memberPassword, newEmail, signUpMember,
+} from './training-support';
+import { seedFood } from './nutrition-support';
+
+// XNU-218 / spec 005: public-site handoff, signed-in header, comparison routes, tray memory,
+// CORS, and live home counts. Real site, real app, real API, real Postgres.
+
+const { api, site, web } = origins;
+const noShelf = { sealedShelfDays: null, reconstitutedShelfDays: null };
+
+async function signInFromReturn(page: Page, email: string): Promise<void> {
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Senha', { exact: true }).fill(memberPassword);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+}
+
+async function expectProductSelected(page: Page, name: string): Promise<void> {
+  await expect(page.getByRole('dialog', { name: 'Adicionar item' })).toBeVisible();
+  await expect(page.getByLabel('Produto')).toHaveValue(name);
+}
+
+test('005/AC-006.3 a signed-in customer opens inventory with the product selected', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const product = await publishProduct(request, noShelf);
+  const email = newEmail('handoff-in');
+  try {
+    await signUpMember(request, email);
+    await page.goto(`${web}/entrar`);
+    await signInFromReturn(page, email);
+    await expect(page).toHaveURL(/\/hoje$/u);
+    await page.goto(`${site}/peptideos/${product.slug}`);
+    await page.getByRole('link', { name: 'Adicionar ao meu estoque' }).click();
+    await expect(page).toHaveURL(new RegExp(`/estoque\\?adicionar=${product.slug}$`, 'u'));
+    await expectProductSelected(page, product.name);
+    await expect(page.getByTestId('inventory-row')).toHaveCount(0);
+  } finally {
+    await product.archive();
+  }
+});
+
+test('005/AC-006.2 a signed-out customer signs in and keeps the product selected', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const product = await publishProduct(request, noShelf);
+  const email = newEmail('handoff-login');
+  try {
+    await signUpMember(request, email);
+    await page.goto(`${site}/peptideos/${product.slug}`);
+    await page.getByRole('link', { name: 'Adicionar ao meu estoque' }).click();
+    await expect(page).toHaveURL(/\/entrar\?retorno=/u);
+    await signInFromReturn(page, email);
+    await expect(page).toHaveURL(new RegExp(`/estoque\\?adicionar=${product.slug}$`, 'u'));
+    await expectProductSelected(page, product.name);
+  } finally {
+    await product.archive();
+  }
+});
+
+test('005/AC-006.1 a visitor signs up and the product stays selected', async ({ page, request }) => {
+  test.setTimeout(240_000);
+  const product = await publishProduct(request, noShelf);
+  const email = `e2e-${randomUUID()}@example.test`;
+  try {
+    await page.goto(`${site}/peptideos/${product.slug}`);
+    await page.getByRole('link', { name: 'Adicionar ao meu estoque' }).click();
+    await expect(page).toHaveURL(/\/entrar\?retorno=/u);
+    await page.getByRole('link', { name: 'Criar conta grátis' }).click();
+    await expect(page).toHaveURL(/\/criar-conta\?retorno=/u);
+    await expect(page.getByRole('heading', { name: 'Criar conta' })).toBeVisible();
+    await page.getByLabel('E-mail').fill(email);
+    await page.getByLabel('Senha', { exact: true }).fill(memberPassword);
+    await page.getByRole('checkbox').check();
+    await page.getByRole('button', { name: 'Criar conta' }).click();
+    await expect(page.getByText('Verifique seu e-mail')).toBeVisible();
+    const confirmed = await page.context().newPage();
+    await confirmed.goto(await confirmationLink(request, email));
+    await expect(confirmed.getByText('E-mail confirmado')).toBeVisible();
+    await confirmed.getByRole('link', { name: 'Ir para entrar' }).click();
+    await signInFromReturn(confirmed, email);
+    await expect(confirmed).toHaveURL(new RegExp(`/estoque\\?adicionar=${product.slug}$`, 'u'));
+    await expectProductSelected(confirmed, product.name);
+    await confirmed.close();
+  } finally {
+    await product.archive();
+  }
+});
+
+test('005/AC-006.4 an unknown product name is refused and nothing is selected', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const email = newEmail('handoff-miss');
+  await signUpMember(request, email);
+  await page.goto(`${web}/entrar`);
+  await signInFromReturn(page, email);
+  await expect(page).toHaveURL(/\/hoje$/u);
+  await page.goto(`${web}/estoque?adicionar=produto-que-nao-existe`);
+  await expect(page.getByRole('alert')).toContainText('Produto não encontrado no catálogo.');
+  await expect(page.getByRole('dialog', { name: 'Adicionar item' })).toHaveCount(0);
+});
+
+test('005/AC-006.5 an absolute return path opens today', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const email = newEmail('handoff-abs');
+  await signUpMember(request, email);
+  await page.goto(`${web}/entrar?retorno=${encodeURIComponent('https://evil.example/')}`);
+  await signInFromReturn(page, email);
+  await expect(page).toHaveURL(/\/hoje$/u);
+  await page.getByRole('button', { name: 'Sair' }).click();
+  await expect(page).toHaveURL(/\/entrar$/u);
+  await page.goto(`${web}/entrar?retorno=${encodeURIComponent('//evil.example')}`);
+  await signInFromReturn(page, email);
+  await expect(page).toHaveURL(/\/hoje$/u);
+});
+
+test('005/FR-006 a home tile keeps its destination through sign-in', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const email = newEmail('handoff-tile');
+  await signUpMember(request, email);
+  await page.goto(`${site}/`);
+  await page.locator('#apps').getByRole('link', { name: /Estoque/u }).first().click();
+  await expect(page).toHaveURL(/\/entrar\?retorno=/u);
+  await signInFromReturn(page, email);
+  await expect(page).toHaveURL(/\/estoque$/u);
+});
+
+test('005/AC-007.1 two steroids compare on their own address', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const first = await publishProduct(request, noShelf, 'steroid');
+  const second = await publishProduct(request, noShelf, 'steroid');
+  try {
+    await page.goto(`${site}/esteroides?q=E2E+Vial`);
+    await page.getByRole('button', { name: `Comparar ${first.name}` }).click();
+    await page.getByRole('button', { name: `Comparar ${second.name}` }).click();
+    const tray = page.getByRole('complementary', { name: 'Comparação' });
+    await tray.getByRole('link', { name: 'Comparar agora' }).click();
+    await expect(page).toHaveURL(new RegExp(`/esteroides/comparar/(${first.slug}-vs-${second.slug}|${second.slug}-vs-${first.slug})$`, 'u'));
+    await expect(page.locator('[data-design="public-compare"]')).toBeVisible();
+    expect(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).toBe('{}');
+  } finally {
+    await first.archive();
+    await second.archive();
+  }
+});
+
+test('005/AC-024.1 the comparison tray writes no browser storage', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const first = await publishProduct(request, noShelf);
+  const second = await publishProduct(request, noShelf);
+  try {
+    await page.goto(`${site}/peptideos?q=E2E+Vial`);
+    await page.getByRole('button', { name: `Comparar ${first.name}` }).click();
+    await page.getByRole('button', { name: `Comparar ${second.name}` }).click();
+    await expect(page.getByRole('complementary', { name: 'Comparação' })).toBeVisible();
+    expect(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).toBe('{}');
+    const cookies = await page.context().cookies(site);
+    expect(cookies.filter((cookie) => cookie.name.startsWith('x-coach') || cookie.name.startsWith('xn_'))).toEqual([]);
+  } finally {
+    await first.archive();
+    await second.archive();
+  }
+});
+
+test('005/AC-033.1 an anonymous visitor sees sign-in and account creation', async ({ page }) => {
+  await page.goto(`${site}/`);
+  await expect(page.getByRole('link', { name: 'Entrar' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Criar conta grátis' }).first()).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByRole('link', { name: 'Entrar' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Criar conta grátis' }).first()).toBeVisible();
+});
+
+test('005/AC-033.2 AC-033.3 AC-033.4 a signed-in customer sees the avatar menu and can sign out', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const email = newEmail('header');
+  await signUpMember(request, email);
+  await page.goto(`${web}/entrar`);
+  await signInFromReturn(page, email);
+  await expect(page).toHaveURL(/\/hoje$/u);
+  const renewal = (await page.context().cookies()).find((cookie) => cookie.name === '__Host-xn_renew');
+  expect(renewal).toMatchObject({ httpOnly: true, secure: true, sameSite: 'None' });
+
+  await page.goto(`${site}/`);
+  await expect(page.getByRole('link', { name: 'Entrar' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Criar conta grátis' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Ir para Hoje' }).first()).toBeVisible();
+  await page.getByRole('button', { name: `Conta de ${email}` }).click();
+  const menu = page.getByRole('menu');
+  await expect(menu.getByRole('menuitem', { name: 'Hoje' })).toBeVisible();
+  await expect(menu.getByRole('menuitem', { name: 'Estoque' })).toBeVisible();
+  await expect(menu.getByRole('menuitem', { name: 'Agenda' })).toBeVisible();
+  await expect(menu.getByRole('menuitem', { name: 'Treinos' })).toBeVisible();
+  await expect(menu.getByRole('menuitem', { name: 'Nutrição' })).toBeVisible();
+  await expect(menu.getByRole('menuitem', { name: 'Meu perfil' })).toBeVisible();
+  await expect(menu.getByRole('menuitem', { name: 'Configurações' })).toBeVisible();
+  await menu.getByRole('menuitem', { name: 'Sair' }).click();
+  await expect(page.getByRole('link', { name: 'Entrar' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Criar conta grátis' }).first()).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Começar grátis' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Ir para Hoje' })).toHaveCount(0);
+});
+
+test('005/AC-034.1 the home food count updates after a food is published', async ({ page }) => {
+  test.setTimeout(180_000);
+  const client = await db();
+  try {
+    await seedFood(client, {
+      namePt: `Live ${randomUUID().slice(0, 8)}`,
+      category: 'Outros',
+      nutrients: { calories: 100 },
+      confirmedFields: ['calories'],
+    });
+    await page.goto(`${site}/`);
+    const food = page.locator('[data-live-count="food"]').first();
+    await expect(food).toBeVisible();
+    const before = Number((await food.innerText()).replace(/\D/gu, ''));
+    await seedFood(client, {
+      namePt: `Live ${randomUUID().slice(0, 8)}`,
+      category: 'Outros',
+      nutrients: { calories: 90 },
+      confirmedFields: ['calories'],
+    });
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await expect.poll(async () => Number((await food.innerText()).replace(/\D/gu, ''))).toBe(before + 1);
+  } finally {
+    await client.end();
+  }
+});
+
+test('005/AC-034.2 a failed live read keeps the first-paint counts', async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.goto(`${site}/`);
+  const food = page.locator('[data-live-count="food"]').first();
+  await expect(food).toBeVisible();
+  const before = await food.innerText();
+  expect(Number(before.replace(/\D/gu, ''))).toBeGreaterThan(0);
+  await page.route(`${api}/**`, (route) => route.abort());
+  const failed = page.waitForEvent('requestfailed', {
+    predicate: (request) => request.url().startsWith(api),
+  });
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await failed;
+  await expect(food).toHaveText(before);
+  await expect(page.locator('[data-live-count]').filter({ hasText: /^0 /u })).toHaveCount(0);
+});
+
+test('decision 0030 CORS allows the site and refuses a foreign origin', async ({ request }) => {
+  const allowed = await request.get(`${api}/v1/health`, { headers: { origin: site } });
+  expect(allowed.headers()['access-control-allow-origin']).toBe(site);
+  expect(allowed.headers()['access-control-allow-credentials']).toBe('true');
+  const foreign = await request.get(`${api}/v1/health`, { headers: { origin: 'https://evil.example' } });
+  expect(foreign.headers()['access-control-allow-origin']).toBeUndefined();
+});
