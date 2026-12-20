@@ -10,12 +10,23 @@ import type { AdminSignInResponse } from '@x-nurse/contracts';
 import { api } from '../../api';
 import { Password, PasswordStrengthMeter } from '../../password';
 import { field, Notice, Shell } from '../auth';
+import { passwordCopy } from './copy';
 import { RegistrationFields, registrationOf } from './registration';
 import { codeOf, useProfessional } from './session';
 
-const limited = 'Muitas tentativas. Aguarde 15 minutos e tente de novo.';
+const limited = 'Too many attempts. Wait 15 minutes and try again.';
 
 const link = 'text-primary hover:underline';
+
+function ProfessionalAside() {
+  return (
+    <p className="max-w-md text-3xl font-semibold leading-tight tracking-tight">
+      The records your people choose to open,
+      {' '}
+      <span className="text-primary">ready to read.</span>
+    </p>
+  );
+}
 
 type Step =
   | { kind: 'password' }
@@ -26,7 +37,7 @@ function EnrollKey({ secret, uri }: { secret: string; uri: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="space-y-3 rounded-lg border border-border p-4 text-sm">
-      <p>No app autenticador, adicione uma conta e digite esta chave:</p>
+      <p>In your authenticator app, add an account and enter this key:</p>
       <div className="flex items-start gap-2">
         <code data-testid="totp-secret" className="min-w-0 flex-1 break-all font-mono text-base">{secret}</code>
         <Button
@@ -39,12 +50,12 @@ function EnrollKey({ secret, uri }: { secret: string; uri: string }) {
           }}
         >
           {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
-          {copied ? 'Copiada' : 'Copiar'}
+          {copied ? 'Copied' : 'Copy'}
         </Button>
       </div>
       <a href={uri} className="inline-flex items-center gap-2 font-medium text-primary hover:underline">
         <Smartphone className="size-4" aria-hidden />
-        Abrir no app autenticador deste aparelho
+        Open in the authenticator app on this device
       </a>
     </div>
   );
@@ -89,52 +100,52 @@ export function ProfessionalSignInPage() {
         setError(limited);
       } else if (['invalid_credentials', 'invalid_code'].includes(codeOf(failure))) {
         setError(step.kind === 'password'
-          ? 'E-mail ou senha incorretos.'
-          : 'Código inválido ou já usado. Espere o próximo código do app e tente de novo.');
+          ? 'Wrong email or password.'
+          : 'This code is invalid or already used. Wait for the next code in the app and try again.');
       } else {
-        setError('Não foi possível entrar. Tente de novo.');
+        setError('Could not sign in. Try again.');
       }
     }).finally(() => setBusy(false));
   };
   const titles = {
-    password: ['Área profissional', 'Leia o acompanhamento de quem autorizou você.'],
-    code: ['Verificação em duas etapas', 'Digite o código de 6 dígitos do seu app autenticador.'],
-    enroll: ['Ative a verificação em duas etapas', 'A conta profissional só abre com ela.'],
+    password: ['Professional area', 'Read the nutrition records of the people who gave you access.'],
+    code: ['Two-step verification', 'Enter the 6-digit code from your authenticator app.'],
+    enroll: ['Set up two-step verification', 'A professional account opens only with it.'],
   };
   const [title, description] = titles[step.kind] as [string, string];
   return (
-    <Shell
+    <Shell aside={<ProfessionalAside />}
       title={title}
       description={description}
       footer={(
         <>
-          Ainda não tem conta profissional?
+          No professional account yet?
           {' '}
-          <Link to="/profissional/cadastro" className={link}>Fazer cadastro</Link>
+          <Link to="/profissional/cadastro" className={link}>Register</Link>
         </>
       )}
     >
       <form key={step.kind} onSubmit={submit} className="space-y-4">
-        {invitation === null ? null : <p className="rounded-lg border border-border bg-card p-3 text-sm text-muted">Entre para aceitar o convite.</p>}
+        {invitation === null ? null : <p className="rounded-lg border border-border bg-card p-3 text-sm text-muted">Sign in to accept the invitation.</p>}
         {step.kind === 'password' ? (
           <>
-            <Field label="E-mail">{(id) => <MaskedInput mask="email" id={id} name="email" required maxLength={254} />}</Field>
-            <Field label="Senha">{(id) => <Password id={id} autoComplete="current-password" />}</Field>
+            <Field label="Email">{(id) => <MaskedInput mask="email" placeholder="name@domain" id={id} name="email" required maxLength={254} />}</Field>
+            <Field label="Password">{(id) => <Password id={id} autoComplete="current-password" labels={passwordCopy} />}</Field>
           </>
         ) : (
           <>
             {step.kind === 'enroll' ? <EnrollKey secret={step.secret} uri={step.uri} /> : null}
-            <Field label="Código de 6 dígitos">
+            <Field label="6-digit code">
               {(id) => <Input id={id} name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required />}
             </Field>
           </>
         )}
         {error === null ? null : <Notice tone="danger" title={error} />}
-        <Button type="submit" className="w-full" disabled={busy}>{step.kind === 'password' ? 'Continuar' : 'Verificar'}</Button>
+        <Button type="submit" className="w-full" disabled={busy}>{step.kind === 'password' ? 'Continue' : 'Verify'}</Button>
         {step.kind === 'password' ? (
-          <p className="text-center text-sm"><Link to="/profissional/esqueci-a-senha" className={link}>Esqueci minha senha</Link></p>
+          <p className="text-center text-sm"><Link to="/profissional/esqueci-a-senha" className={link}>Forgot your password?</Link></p>
         ) : (
-          <Button variant="ghost" className="w-full" onClick={() => { setError(null); setStep({ kind: 'password' }); }}>Voltar</Button>
+          <Button variant="ghost" className="w-full" onClick={() => { setError(null); setStep({ kind: 'password' }); }}>Back</Button>
         )}
       </form>
     </Shell>
@@ -143,15 +154,15 @@ export function ProfessionalSignInPage() {
 
 const enterInstead = (
   <>
-    Já tem conta profissional?
+    Already have a professional account?
     {' '}
-    <Link to="/profissional/entrar" className={link}>Entrar</Link>
+    <Link to="/profissional/entrar" className={link}>Sign in</Link>
   </>
 );
 
 const emailField = (
-  <Field label="E-mail" hint="Diferente do e-mail da sua conta pessoal, se você tiver uma.">
-    {(id) => <MaskedInput mask="email" id={id} name="email" required maxLength={254} />}
+  <Field label="Email" hint="Not the email of your personal account, if you have one.">
+    {(id) => <MaskedInput mask="email" placeholder="name@domain" id={id} name="email" required maxLength={254} />}
   </Field>
 );
 
@@ -173,12 +184,12 @@ function MailedForm({
     setError(null);
     send(event.currentTarget).then(() => setDone(true), (failure: unknown) => {
       const messages: Record<string, string> = {
-        rate_limited: limited, validation_failed: 'Confira os campos e tente de novo.',
+        rate_limited: limited, validation_failed: 'Check the fields and try again.',
       };
-      setError(messages[codeOf(failure)] ?? 'Não foi possível enviar. Tente de novo.');
+      setError(messages[codeOf(failure)] ?? 'Could not send. Try again.');
     }).finally(() => setBusy(false));
   };
-  return done ? <Notice tone="success" title="Verifique seu e-mail">{sent}</Notice> : (
+  return done ? <Notice tone="success" title="Check your email">{sent}</Notice> : (
     <form onSubmit={submit} className="space-y-4">
       {children}
       {error === null ? null : <Notice tone="danger" title={error} />}
@@ -189,10 +200,10 @@ function MailedForm({
 
 export function ProfessionalSignUpPage() {
   return (
-    <Shell title="Cadastro profissional" description="Nossa equipe confere o seu registro antes de liberar os convites." footer={enterInstead}>
+    <Shell aside={<ProfessionalAside />} title="Professional registration" description="Our team checks your registration before you can accept invitations." footer={enterInstead}>
       <MailedForm
-        label="Enviar cadastro"
-        sent="Enviamos um link para definir a senha. Ele vale por 24 horas. Depois de entrar, você acompanha a conferência do registro."
+        label="Submit registration"
+        sent="We sent a link to set your password. It works for 24 hours. After you sign in, you can follow the check of your registration."
         send={(form) => api.professionalSignUp({ ...registrationOf(form), email: field(form, 'email') })}
       >
         {emailField}
@@ -204,13 +215,13 @@ export function ProfessionalSignUpPage() {
 
 export function ProfessionalLinkPage() {
   return (
-    <Shell title="Nova senha" description="Enviaremos um link para o e-mail da conta profissional." footer={enterInstead}>
+    <Shell aside={<ProfessionalAside />} title="New password" description="We will send a link to the email of the professional account." footer={enterInstead}>
       <MailedForm
-        label="Enviar link"
-        sent="Se este e-mail tiver uma conta profissional, enviamos um link para definir a senha. Ele vale por 24 horas."
+        label="Send link"
+        sent="If this email has a professional account, we sent a link to set the password. It works for 24 hours."
         send={(form) => api.professionalPasswordLink(field(form, 'email'))}
       >
-        <Field label="E-mail">{(id) => <MaskedInput mask="email" id={id} name="email" required maxLength={254} />}</Field>
+        <Field label="Email">{(id) => <MaskedInput mask="email" placeholder="name@domain" id={id} name="email" required maxLength={254} />}</Field>
       </MailedForm>
     </Shell>
   );
@@ -239,23 +250,23 @@ export function ProfessionalPasswordPage() {
       .then(() => setDone(true), (failure: unknown) => {
         const messages: Record<string, string> = {
           rate_limited: limited,
-          invalid_token: 'Link inválido ou expirado. Peça um novo em Esqueci minha senha.',
-          password_breached: 'Esta senha é muito comum. Escolha uma frase longa e única.',
-          validation_failed: 'A senha precisa ter de 12 a 128 caracteres.',
+          invalid_token: 'This link is invalid or expired. Ask for a new one under Forgot your password?',
+          password_breached: 'This password is very common. Choose a long and unique phrase.',
+          validation_failed: 'The password needs 12 to 128 characters.',
         };
-        setError(messages[codeOf(failure)] ?? 'Não foi possível salvar a senha. Tente de novo.');
+        setError(messages[codeOf(failure)] ?? 'Could not save the password. Try again.');
       }).finally(() => setBusy(false));
   };
   return (
-    <Shell title="Defina sua senha" description="Senha da conta profissional." footer={<Link to="/profissional/entrar" className={link}>Ir para entrar</Link>}>
-      {done ? <Notice tone="success" title="Senha salva">Entre para ativar a verificação em duas etapas.</Notice> : (
+    <Shell aside={<ProfessionalAside />} title="Set your password" description="Password of the professional account." footer={<Link to="/profissional/entrar" className={link}>Go to sign in</Link>}>
+      {done ? <Notice tone="success" title="Password saved">Sign in to set up two-step verification.</Notice> : (
         <form onSubmit={submit} className="space-y-4">
-          <Field label="Senha" hint="De 12 a 128 caracteres. Frases longas são mais fortes.">
-            {(id) => <Password id={id} autoComplete="new-password" onChange={(event) => setPassword(event.currentTarget.value)} />}
+          <Field label="Password" hint="12 to 128 characters. Long phrases are stronger.">
+            {(id) => <Password id={id} autoComplete="new-password" labels={passwordCopy} onChange={(event) => setPassword(event.currentTarget.value)} />}
           </Field>
-          <PasswordStrengthMeter password={password} />
+          <PasswordStrengthMeter password={password} labels={passwordCopy} />
           {error === null ? null : <Notice tone="danger" title={error} />}
-          <Button type="submit" className="w-full" disabled={busy}>Salvar senha</Button>
+          <Button type="submit" className="w-full" disabled={busy}>Save password</Button>
         </form>
       )}
     </Shell>
@@ -288,26 +299,26 @@ export function ProfessionalInvitationPage() {
     }, (failure: unknown) => setResult(codeOf(failure)));
   };
   const problems: Record<string, string> = {
-    not_approved: 'Seu registro ainda não foi aprovado. O convite continua valendo: deixe esta página aberta ou abra o link de novo depois da aprovação.',
-    invalid_invitation: 'Este convite já foi usado, substituído ou passou dos 7 dias. Peça um novo à pessoa.',
-    session_ended: 'Sua sessão terminou. Entre de novo.',
+    not_approved: 'Your registration is not approved yet. The invitation still works: keep this page open, or open the link again after the approval.',
+    invalid_invitation: 'This invitation was used, replaced, or is older than 7 days. Ask the person for a new one.',
+    session_ended: 'Your session ended. Sign in again.',
   };
   const waiting = result === 'idle' || result === 'sending';
   return (
-    <Shell title="Convite de acompanhamento" description="Uma pessoa quer abrir parte da nutrição dela para você ler." footer={<Link to="/profissional" className={link}>Ir para a área profissional</Link>}>
+    <Shell aside={<ProfessionalAside />} title="Invitation from a person" description="They want to open part of their nutrition records for you to read." footer={<Link to="/profissional" className={link}>Go to the professional area</Link>}>
       {waiting && token !== null ? (
         <>
-          <p className="text-sm text-muted">Ao aceitar, seu nome e registro aparecem para ela. Você só lê depois que ela confirmar, e cada leitura fica no histórico dela.</p>
-          <Button className="w-full" disabled={result === 'sending'} onClick={accept}>Aceitar convite</Button>
+          <p className="text-sm text-muted">When you accept, they see your name and registration. You can read only after they confirm, and each read stays in their history.</p>
+          <Button className="w-full" disabled={result === 'sending'} onClick={accept}>Accept invitation</Button>
         </>
       ) : null}
-      {waiting && token === null ? <Notice tone="danger" title="Abra o link do convite de novo." /> : null}
-      {result === 'accepted' ? <Notice tone="success" title="Convite aceito">Agora a pessoa confere o seu registro e confirma. Depois disso ela aparece na sua lista.</Notice> : null}
+      {waiting && token === null ? <Notice tone="danger" title="Open the invitation link again." /> : null}
+      {result === 'accepted' ? <Notice tone="success" title="Invitation accepted">Now the person checks your registration and confirms. After that they appear in your list.</Notice> : null}
       {waiting || result === 'accepted' ? null : (
-        <Notice tone="danger" title={problems[result] ?? 'Não foi possível aceitar. Tente de novo.'} />
+        <Notice tone="danger" title={problems[result] ?? 'Could not accept. Try again.'} />
       )}
       {waiting || ['accepted', 'invalid_invitation', 'session_ended'].includes(result) ? null : (
-        <Button variant="outline" className="w-full" onClick={accept}>Tentar aceitar de novo</Button>
+        <Button variant="outline" className="w-full" onClick={accept}>Try to accept again</Button>
       )}
     </Shell>
   );

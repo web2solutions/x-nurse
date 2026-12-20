@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import {
-  formatDay, formatKg, formatNumber, formatNutrient,
+  EnglishFormat, formatDay, formatKg, formatNumber, formatNutrient,
 } from './format';
 
 describe('pt-BR formatting (011/FR-002)', () => {
@@ -17,5 +17,19 @@ describe('pt-BR formatting (011/FR-002)', () => {
   it('writes a day as the member reads it and leaves other text alone', () => {
     expect(formatDay('2026-12-19')).toBe('19/12/2026');
     expect(formatDay('sem data')).toBe('sem data');
+  });
+});
+
+describe('English formatting (decision 0027)', () => {
+  it('uses a point and keeps whole hours short', () => {
+    expect(EnglishFormat.number(1359)).toBe('1,359.0');
+    expect(EnglishFormat.kg(45.1)).toBe('45.1 kg');
+    expect([7.5, 8].map((value) => EnglishFormat.hours(value))).toEqual(['7.5', '8']);
+  });
+
+  it('names the month, so a day is never read as another', () => {
+    expect(EnglishFormat.day('2026-03-04')).toBe('4 Mar 2026');
+    expect(EnglishFormat.date(new Date(2026, 2, 4, 23, 59))).toBe('4 Mar 2026');
+    expect(EnglishFormat.moment(new Date(2026, 2, 4, 9, 5))).toContain('09:05');
   });
 });

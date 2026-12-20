@@ -109,7 +109,7 @@ test('AC-010.1, AC-011.1 to AC-011.4, AC-012.1 and AC-016.1 a photo becomes a re
   await signInMemberUi(page, a.email);
   await openPhoto(page);
   // AC-013.1 on the screen: the notice comes before any photo.
-  await expect(page.getByTestId('photo-notice')).toContainText('serviço externo');
+  await expect(page.getByTestId('photo-notice')).toContainText('external service');
   await expect(page.getByTestId('photo-file')).toHaveCount(0);
   await page.getByTestId('photo-accept').click();
   await sendPhoto(page);
@@ -123,8 +123,8 @@ test('AC-010.1, AC-011.1 to AC-011.4, AC-012.1 and AC-016.1 a photo becomes a re
   await expect(row(egg!)).toContainText(`Informe a quantidade de ${names[2]}.`);
   await expect(page.getByTestId('nutrition-log')).toBeDisabled();
   const review = page.getByTestId('photo-review');
-  await expect(review).toContainText('não mostra todos os ingredientes');
-  await expect(review).toContainText('não informa alergênicos');
+  await expect(review).toContainText('does not show every ingredient');
+  await expect(review).toContainText('does not list allergens');
   await page.getByTestId('photo-unmatched').click();
   await expect(page.getByTestId('nutrition-food-search')).toHaveValue(`Jiló raro ${tag}`);
 
@@ -188,7 +188,7 @@ test('AC-013.1 and AC-014.1 the photo goes alone, and only while the notice is a
   expect((await send()).status()).toBe(200);
   await openPhoto(page);
   await sendPhoto(page);
-  await expect(page.getByRole('alert')).toContainText('Não reconheci alimentos');
+  await expect(page.getByRole('alert')).toContainText('No food recognized');
   expect(received).toHaveLength(2);
   received.forEach((body) => {
     expect(Object.keys(body).sort()).toEqual(['contentType', 'dataBase64']);
@@ -222,12 +222,12 @@ test('AC-015.1 the limit and a reader that is down offer the search, on a phone'
   await page.goto('/nutricao');
   await openLogger(page, 'lunch');
   await page.getByTestId('photo-open').click();
-  await expect(page.getByText('Restam 10 fotos hoje.')).toBeVisible();
+  await expect(page.getByText('10 photos left today.')).toBeVisible();
   // The reader drops the connection.
   server.closeAllConnections();
   await new Promise((resolve) => { server.close(resolve); });
   await sendPhoto(page);
-  await expect(page.getByRole('alert')).toContainText('indisponível agora');
+  await expect(page.getByRole('alert')).toContainText('not available now');
   await new Promise<void>((resolve) => { server.listen(ports.mealReaderStub, '127.0.0.1', resolve); });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
   await page.getByTestId('photo-search').click();
@@ -249,7 +249,7 @@ test('AC-015.1 the limit and a reader that is down offer the search, on a phone'
   await page.reload();
   await openLogger(page, 'lunch');
   await page.getByTestId('photo-open').click();
-  await expect(page.getByTestId('photo-unavailable')).toContainText('10 fotos de hoje');
+  await expect(page.getByTestId('photo-unavailable')).toContainText('10 photos of today');
 });
 
 test('AC-015.2 with no configured reader the screen says so and shows no food', async ({ page, request }) => {
@@ -264,7 +264,7 @@ test('AC-015.2 with no configured reader the screen says so and shows no food', 
     });
   });
   await openPhoto(page);
-  await expect(page.getByTestId('photo-unavailable')).toContainText('indisponível agora');
+  await expect(page.getByTestId('photo-unavailable')).toContainText('not available now');
   await expect(page.getByTestId('photo-file')).toHaveCount(0);
   await page.getByTestId('photo-search').click();
   await expect(page.getByTestId('nutrition-food-search')).toBeVisible();

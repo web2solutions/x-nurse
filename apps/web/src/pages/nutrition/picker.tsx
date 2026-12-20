@@ -295,10 +295,10 @@ export function Picker({
         />
       </div>
       {onScan ? (
-        <Button variant="outline" size="icon" className="shrink-0" aria-label="Ler código de barras" data-testid="barcode-open" onClick={onScan}><ScanBarcode /></Button>
+        <Button variant="outline" size="icon" className="shrink-0" lang="en" aria-label="Scan a barcode" data-testid="barcode-open" onClick={onScan}><ScanBarcode /></Button>
       ) : null}
       {onPhoto ? (
-        <Button variant="outline" size="icon" className="shrink-0" aria-label="Registrar por foto" data-testid="photo-open" onClick={onPhoto}><Camera /></Button>
+        <Button variant="outline" size="icon" className="shrink-0" lang="en" aria-label="Log from a photo" data-testid="photo-open" onClick={onPhoto}><Camera /></Button>
       ) : null}
       </div>
       {category === null ? null : (

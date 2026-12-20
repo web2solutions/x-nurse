@@ -1,6 +1,7 @@
 /**
  * Message bodies of the account mails, shared by every transport (Mailpit, Gmail) so the
- * copy cannot diverge. PT-BR, no secrets; the FR-028 notice has no sign-in link.
+ * copy cannot diverge. PT-BR, except the professional accounts (decision 0027), and no
+ * secrets; the FR-028 notice has no sign-in link.
  */
 export type AuthMailMessage = { subject: string; text: string };
 
@@ -47,16 +48,16 @@ export class ProfessionalMailMessages {
   /** The link that sets the password of a professional account, at first or again (021/FR-020). */
   static password(link: string): AuthMailMessage {
     return {
-      subject: 'Defina a senha da sua conta profissional',
-      text: `Abra este link para definir a senha da sua conta profissional no x-nurse:\n\n${link}\n\nO link vale por 24 horas e só pode ser usado uma vez. Se você não pediu, ignore este e-mail.`,
+      subject: 'Set the password of your professional account',
+      text: `Open this link to set the password of your professional account on x-nurse:\n\n${link}\n\nThe link works for 24 hours and only once. If you did not ask for it, ignore this email.`,
     };
   }
 
   /** A professional sign-up with the address of a customer account (021, section 10). */
   static emailInUse(): AuthMailMessage {
     return {
-      subject: 'Use outro e-mail na conta profissional',
-      text: 'Este e-mail já é de uma conta pessoal no x-nurse. A conta profissional é separada: faça o cadastro com outro e-mail.\n\nSe você não pediu, ignore este e-mail. Sua conta não mudou.',
+      subject: 'Use another email for the professional account',
+      text: 'This email already belongs to a personal account on x-nurse. A professional account is separate: register with another email.\n\nIf you did not ask for this, ignore this email. Your account did not change.',
     };
   }
 }

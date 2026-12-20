@@ -7,7 +7,7 @@ import {
   ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, ShieldOff, X,
 } from 'lucide-react';
 import { cn } from '../../../cn';
-import InterfaceCopy from '../../../interface-copy';
+import InterfaceCopy, { type InterfaceLocale } from '../../../interface-copy';
 import TableView, { type TableSort } from '../../../table-view';
 import { Badge, Button, Input } from '../../primitives';
 import { Dialog } from '../dialog';
@@ -349,7 +349,7 @@ export function StatusBadge({ tone, children, testId }: { tone: StatusTone; chil
 
 /** Confirmation before a data change (003/FR-022). */
 export function ConfirmDialog({
-  open, title, description, confirmLabel, onConfirm, onCancel, busy, destructive, children,
+  open, title, description, confirmLabel, onConfirm, onCancel, busy, destructive, lang, children,
 }: {
   open: boolean;
   title: string;
@@ -359,6 +359,8 @@ export function ConfirmDialog({
   onCancel: () => void;
   busy?: boolean;
   destructive?: boolean;
+  /** The language of this dialog, when it is not the one of the page. */
+  lang?: InterfaceLocale;
   children?: ReactNode;
 }) {
   return (
@@ -366,10 +368,11 @@ export function ConfirmDialog({
       open={open}
       onClose={onCancel}
       title={title}
+      {...(lang ? { lang } : {})}
       {...(description ? { description } : {})}
       footer={(
         <>
-          <Button variant="ghost" onClick={onCancel}>{InterfaceCopy.text(locale(), 'cancel')}</Button>
+          <Button variant="ghost" onClick={onCancel}>{InterfaceCopy.text(lang ?? locale(), 'cancel')}</Button>
           <Button variant={destructive ? 'destructive' : 'default'} disabled={busy} onClick={onConfirm}>{confirmLabel}</Button>
         </>
       )}

@@ -7,18 +7,20 @@ import {
   Badge, Button, ConfirmDialog, Field,
 } from '@x-nurse/ui';
 import { api } from '../../api';
+import { EnglishFormat } from '../../format';
 import { Password } from '../../password';
 import { grantCopy } from '../nutrition/copy';
 import { Nothing, Section } from '../nutrition/evolution-parts';
+import { passwordCopy } from './copy';
 import { ProfessionalFrame } from './frame';
 import { RegistrationFields, registrationOf } from './registration';
 import { codeOf, usePeople, useProfessional } from './session';
 
 const statuses = {
-  pending: { tone: 'warning', name: 'Em conferência', text: 'Nossa equipe está conferindo o seu registro. Os convites abrem depois da aprovação.' },
-  approved: { tone: 'success', name: 'Aprovado', text: 'Você já pode aceitar convites.' },
-  refused: { tone: 'danger', name: 'Recusado', text: 'Corrija o registro para uma nova conferência.' },
-  suspended: { tone: 'danger', name: 'Suspenso', text: 'Sua conta está suspensa e não lê nenhum dado. Fale com o suporte.' },
+  pending: { tone: 'warning', name: 'Under review', text: 'Our team is checking your registration. You can accept invitations after the approval.' },
+  approved: { tone: 'success', name: 'Approved', text: 'You can accept invitations.' },
+  refused: { tone: 'danger', name: 'Refused', text: 'Correct the registration to have it checked again.' },
+  suspended: { tone: 'danger', name: 'Suspended', text: 'Your account is suspended and cannot read any data. Contact support.' },
 } as const;
 
 /** The registration, with the correction while it is not approved (021/FR-021). */
@@ -33,25 +35,25 @@ function Registration({ me, token }: { me: ProfessionalMe; token: string }) {
     setProblem(null);
     api.correctRegistration(token, registrationOf(event.currentTarget)).then((next) => {
       client.setQueryData(['professional', 'me', token], next);
-    }, () => setProblem('Não foi possível salvar. Confira os campos e tente de novo.'))
+    }, () => setProblem('Could not save. Check the fields and try again.'))
       .finally(() => setBusy(false));
   };
   return (
     <Section
-      title="Seu registro"
+      title="Your registration"
       testId="professional-registration"
       actions={<Badge variant={tone} data-testid="professional-status">{name}</Badge>}
     >
       <p className="text-sm">
-        {`${me.name} · ${me.council} ${me.region} · registro ${me.registration}`}
+        {`${me.name} · ${me.council} ${me.region} · registration ${me.registration}`}
       </p>
       <p className="text-sm text-muted">{text}</p>
-      {me.reason === null ? null : <p className="rounded-lg border border-border p-3 text-sm">{`Motivo: ${me.reason}`}</p>}
+      {me.reason === null ? null : <p className="rounded-lg border border-border p-3 text-sm">{`Reason: ${me.reason}`}</p>}
       {me.status === 'refused' ? (
         <form onSubmit={correct} className="max-w-xl space-y-4">
           <RegistrationFields stored={me} />
           {problem === null ? null : <p role="alert" className="text-sm text-danger">{problem}</p>}
-          <Button type="submit" disabled={busy}>Enviar para conferência</Button>
+          <Button type="submit" disabled={busy}>Submit for review</Button>
         </form>
       ) : null}
     </Section>
@@ -72,7 +74,7 @@ function RemoveAccount({ token }: { token: string }) {
       end();
       go('/profissional/entrar', { replace: true });
     }, (failure: unknown) => setProblem(codeOf(failure) === 'invalid_password'
-      ? 'Senha incorreta.' : 'Não foi possível excluir. Tente de novo.')).finally(() => setBusy(false));
+      ? 'Wrong password.' : 'Could not delete. Try again.')).finally(() => setBusy(false));
   };
   const close = () => {
     setOpen(false);
@@ -81,19 +83,19 @@ function RemoveAccount({ token }: { token: string }) {
   };
   return (
     <>
-      <Button variant="ghost" size="sm" className="text-danger" onClick={() => setOpen(true)}>Excluir conta profissional</Button>
+      <Button variant="ghost" size="sm" className="text-danger" onClick={() => setOpen(true)}>Delete professional account</Button>
       <ConfirmDialog
         open={open}
-        title="Excluir a conta profissional?"
-        description="Todos os acessos terminam agora e isso não pode ser desfeito. As pessoas continuam vendo o seu nome no histórico delas."
-        confirmLabel="Excluir conta"
+        title="Delete the professional account?"
+        description="Every access ends now and this cannot be undone. People still see your name in their history."
+        confirmLabel="Delete account"
         destructive
         busy={busy || password === ''}
         onCancel={close}
         onConfirm={remove}
       >
-        <Field label="Sua senha" error={problem ?? undefined}>
-          {(id) => <Password id={id} autoComplete="current-password" onChange={(event) => setPassword(event.currentTarget.value)} />}
+        <Field label="Your password" error={problem ?? undefined}>
+          {(id) => <Password id={id} autoComplete="current-password" labels={passwordCopy} onChange={(event) => setPassword(event.currentTarget.value)} />}
         </Field>
       </ConfirmDialog>
     </>
@@ -117,29 +119,29 @@ export function ProfessionalHomePage() {
   return (
     <ProfessionalFrame>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">Pessoas que você acompanha</h1>
-        <Button size="sm" variant="outline" disabled={people.isFetching} onClick={reload}>Atualizar lista</Button>
+        <h1 className="text-2xl font-semibold tracking-tight">People who gave you access</h1>
+        <Button size="sm" variant="outline" disabled={people.isFetching} onClick={reload}>Refresh list</Button>
       </div>
       {failed ? (
         <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-danger">
-          <p>{codeOf(me.error ?? people.error) === 'session_ended' ? 'Sua sessão terminou. Saia e entre de novo.' : 'Não foi possível abrir a sua área.'}</p>
+          <p>{codeOf(me.error ?? people.error) === 'session_ended' ? 'Your session ended. Sign out and sign in again.' : 'Could not open your area.'}</p>
           <Button
             size="sm"
             variant="outline"
             onClick={reload}
           >
-            Tentar de novo
+            Try again
           </Button>
         </div>
       ) : null}
       {people.data?.length === 0 ? (
         <Nothing>
-          Ninguém confirmou o seu acesso ainda.
+          Nobody has confirmed your access yet.
           {' '}
-          Abra o link que a pessoa enviou para aceitar o convite.
+          Open the link the person sent you to accept the invitation.
         </Nothing>
       ) : null}
-      <ul className="grid gap-3 sm:grid-cols-2" aria-label="Pessoas">
+      <ul className="grid gap-3 sm:grid-cols-2" aria-label="People">
         {(people.data ?? []).map((person) => (
           <li key={person.id}>
             <Link
@@ -150,7 +152,7 @@ export function ProfessionalHomePage() {
               <span className="min-w-0 flex-1">
                 <span className="block break-words font-medium">{person.name}</span>
                 <span className="block text-sm text-muted">{person.sections.map((section) => grantCopy.sections[section].name).join(', ')}</span>
-                <span className="block text-xs text-subtle">{`Até ${new Date(Date.parse(person.expiresAt) - 1).toLocaleDateString('pt-BR')}`}</span>
+                <span className="block text-xs text-subtle">{`Until ${EnglishFormat.date(new Date(Date.parse(person.expiresAt) - 1))}`}</span>
               </span>
               <ChevronRight className="size-4 shrink-0 text-subtle" aria-hidden />
             </Link>

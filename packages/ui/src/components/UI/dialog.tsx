@@ -3,12 +3,12 @@
 import { type ReactNode, useId } from 'react';
 import { X } from 'lucide-react';
 import { cn } from '../../cn';
-import InterfaceCopy from '../../interface-copy';
+import InterfaceCopy, { type InterfaceLocale } from '../../interface-copy';
 import { Button } from '../primitives';
 import useFocusTrap from './use-focus-trap';
 
 export function Dialog({
-  open, onClose, title, description, children, footer, closeLabel, side = false,
+  open, onClose, title, description, children, footer, closeLabel, lang, side = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -17,6 +17,8 @@ export function Dialog({
   children: ReactNode;
   footer?: ReactNode;
   closeLabel?: string;
+  /** The language of this dialog, when it is not the one of the page. */
+  lang?: InterfaceLocale;
   /** A full-height panel on the right, and the whole screen on a phone. */
   side?: boolean;
 }) {
@@ -26,7 +28,7 @@ export function Dialog({
   if (!open) {
     return null;
   }
-  const language = typeof document === 'undefined' ? 'pt' : document.documentElement.lang;
+  const language = lang ?? (typeof document === 'undefined' ? 'pt' : document.documentElement.lang);
   const label = closeLabel ?? InterfaceCopy.text(InterfaceCopy.locale(language), 'close');
   return (
     <div className={cn(
@@ -37,6 +39,7 @@ export function Dialog({
       <div
         ref={panelRef}
         role="dialog"
+        lang={lang}
         aria-modal="true"
         aria-labelledby={titleId}
         {...(description ? { 'aria-describedby': descriptionId } : {})}

@@ -168,7 +168,7 @@ export function NutritionFoodsPage() {
       case 'scan':
         return (
           <CodeReader
-            action="Ver alimento"
+            action="View food"
             onFood={(food) => setOpen({ view: 'sheet', food })}
             onEdit={(food) => setOpen({ view: 'own', food })}
             onNew={(code) => setOpen({ view: 'own', food: null, code })}
@@ -210,9 +210,9 @@ export function NutritionFoodsPage() {
       <NutritionNav />
       <header className="flex flex-wrap items-center gap-3">
         <h1 className="w-full text-2xl sm:w-auto sm:flex-1 font-semibold tracking-tight">Alimentos</h1>
-        <Button variant="outline" data-testid="barcode-open" onClick={() => setOpen({ view: 'scan' })}>
+        <Button variant="outline" lang="en" data-testid="barcode-open" onClick={() => setOpen({ view: 'scan' })}>
           <ScanBarcode />
-          Ler código
+          Scan barcode
         </Button>
         <Button variant="outline" data-testid="own-food-new" onClick={() => setOpen({ view: 'own', food: null })}>
           <Plus />

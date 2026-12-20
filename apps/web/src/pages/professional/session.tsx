@@ -1,5 +1,5 @@
 import {
-  createContext, useCallback, useContext, useMemo, useState,
+  createContext, useCallback, useContext, useLayoutEffect, useMemo, useState,
 } from 'react';
 import { Navigate, Outlet } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -29,6 +29,13 @@ export function ProfessionalArea() {
     client.removeQueries({ queryKey: ['professional'] });
     setSession(null);
   }, [client]);
+  // The area is in English (decision 0027), and the shared controls follow the page language.
+  useLayoutEffect(() => {
+    const page = document.documentElement;
+    const before = page.lang;
+    page.lang = 'en';
+    return () => { page.lang = before; };
+  }, []);
   const value = useMemo(() => ({
     session, invitation, start: setSession, end, keepInvitation,
   }), [session, invitation, end]);

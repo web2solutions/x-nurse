@@ -20,6 +20,7 @@
 | T-012 | Page Acesso profissional of the member | FR-022, FR-023, FR-025, FR-026 | T-011 | `e2e/nutrition-professional.spec.ts` |
 | T-013 | Professional area | FR-020, FR-023, FR-024, FR-028, NFR-003 | T-010, T-011 | `e2e/nutrition-professional.spec.ts` |
 | T-014 | Page Profissionais of the backoffice | FR-021 | T-010 | `e2e/nutrition-professional.spec.ts` |
+| T-016 | English copy for the added screens and the professional mails (XNU-245) | NFR-005 | T-014 | `e2e/nutrition-professional.spec.ts`, `e2e/nutrition-barcode.spec.ts`, `e2e/nutrition-meal-photo.spec.ts`, `format.test.ts` |
 
 ## Progress
 
@@ -37,6 +38,7 @@
 - [x] T-012
 - [x] T-013
 - [x] T-014
+- [x] T-016
 
 ## Done when
 

@@ -4,6 +4,7 @@ import {
   Badge, Button, Card, ConfirmDialog,
 } from '@x-nurse/ui';
 import { api } from '../../api';
+import { EnglishFormat } from '../../format';
 import {
   daysOf, periods, SectionChecks, type PeriodId,
 } from './access-sections';
@@ -14,17 +15,17 @@ const tones = {
   invited: 'info', accepted: 'warning', active: 'success', expired: 'secondary', ended: 'secondary',
 } as const;
 
-const dayOf = (moment: string) => new Date(moment).toLocaleDateString('pt-BR');
+const dayOf = (moment: string) => EnglishFormat.date(new Date(moment));
 
 /** The access ends at the start of a day, so its last day is the one before. */
 const lastDay = (moment: string) => dayOf(new Date(Date.parse(moment) - 1).toISOString());
 
 function whenText(grant: GrantView): string {
   switch (grant.state) {
-    case 'invited': return `O link vale até ${dayOf(grant.inviteExpiresAt)}.`;
-    case 'accepted': return `O prazo de ${grant.periodDays} dias começa quando você confirmar.`;
-    case 'active': return `Até ${lastDay(grant.expiresAt!)}.`;
-    default: return `Terminou em ${lastDay(grant.expiresAt ?? grant.endedAt ?? grant.createdAt)}. O profissional não lê mais nada.`;
+    case 'invited': return `The link works until ${dayOf(grant.inviteExpiresAt)}.`;
+    case 'accepted': return `The ${grant.periodDays} days start when you confirm.`;
+    case 'active': return `Until ${lastDay(grant.expiresAt!)}.`;
+    default: return `Ended on ${lastDay(grant.expiresAt ?? grant.endedAt ?? grant.createdAt)}. The professional can no longer read anything.`;
   }
 }
 
@@ -40,9 +41,9 @@ export function GrantCard({ grant, run, busy }: { grant: GrantView } & GrantWrit
   const [period, setPeriod] = useState<PeriodId>(`${grant.periodDays}`);
   const [ending, setEnding] = useState(false);
   const { professional, state } = grant;
-  const name = professional?.name ?? 'Convite';
+  const name = professional?.name ?? 'Invitation';
   const confirmed = state === 'active' || state === 'expired';
-  const endLabel = { invited: 'Cancelar convite', accepted: 'Recusar' }[state as string] ?? 'Encerrar acesso';
+  const endLabel = { invited: 'Cancel invitation', accepted: 'Refuse' }[state as string] ?? 'End access';
   return (
     <Card className="space-y-4 p-4 sm:p-5" data-testid={`grant-${grant.id}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -50,7 +51,7 @@ export function GrantCard({ grant, run, busy }: { grant: GrantView } & GrantWrit
           <h3 className="break-words font-semibold">{name}</h3>
           {professional ? (
             <p className="text-sm text-muted" data-testid="grant-registration">
-              {`${professional.council} ${professional.region} · registro ${professional.registration}`}
+              {`${professional.council} ${professional.region} · registration ${professional.registration}`}
             </p>
           ) : null}
         </div>
@@ -61,23 +62,23 @@ export function GrantCard({ grant, run, busy }: { grant: GrantView } & GrantWrit
       {editing ? (
         <div className="space-y-3">
           <SectionChecks name={`grant-section-${grant.id}`} chosen={sections} onChange={setSections} />
-          {sections.length === 0 ? <p className="text-sm text-warning">Sem nenhuma parte, o acesso é encerrado.</p> : null}
+          {sections.length === 0 ? <p className="text-sm text-warning">With no part selected, the access ends.</p> : null}
           <div className="flex flex-wrap gap-2">
             <Button
               size="sm"
               disabled={busy}
               onClick={() => {
                 setEditing(false);
-                run((token) => api.setGrantSections(token, grant.id, sections), sections.length === 0 ? 'Acesso encerrado.' : 'Partes atualizadas.');
+                run((token) => api.setGrantSections(token, grant.id, sections), sections.length === 0 ? 'Access ended.' : 'Parts updated.');
               }}
             >
-              Salvar partes
+              Save parts
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => { setSections(grant.sections); setEditing(false); }}>Cancelar</Button>
+            <Button size="sm" variant="ghost" onClick={() => { setSections(grant.sections); setEditing(false); }}>Cancel</Button>
           </div>
         </div>
       ) : (
-        <ul className="flex flex-wrap gap-1.5" aria-label="Partes abertas">
+        <ul className="flex flex-wrap gap-1.5" aria-label="Open parts">
           {grant.sections.map((section) => (
             <li key={section}><Badge variant="outline">{grantCopy.sections[section].name}</Badge></li>
           ))}
@@ -85,32 +86,33 @@ export function GrantCard({ grant, run, busy }: { grant: GrantView } & GrantWrit
       )}
       {confirmed ? (
         <div className="flex flex-wrap items-center gap-2">
-          <Choice label={`Novo prazo de ${name}`} name={`renew-${grant.id}`} options={periods} value={period} onChange={setPeriod} />
-          <Button size="sm" variant="outline" disabled={busy} onClick={() => run((token) => api.renewGrant(token, grant.id, daysOf(period)), 'Prazo renovado a partir de hoje.')}>
-            Renovar
+          <Choice label={`New period for ${name}`} name={`renew-${grant.id}`} options={periods} value={period} onChange={setPeriod} />
+          <Button size="sm" variant="outline" disabled={busy} onClick={() => run((token) => api.renewGrant(token, grant.id, daysOf(period)), 'Period renewed from today.')}>
+            Renew
           </Button>
         </div>
       ) : null}
       <div className="flex flex-wrap gap-2 border-t border-border pt-4">
         {state === 'accepted' ? (
-          <Button size="sm" disabled={busy || editing} onClick={() => run((token) => api.confirmGrant(token, grant.id), `Acesso de ${name} confirmado.`)}>
-            Confirmar acesso
+          <Button size="sm" disabled={busy || editing} onClick={() => run((token) => api.confirmGrant(token, grant.id), `Access of ${name} confirmed.`)}>
+            Confirm access
           </Button>
         ) : null}
-        {editing ? null : <Button size="sm" variant="outline" onClick={() => setEditing(true)}>Mudar partes</Button>}
+        {editing ? null : <Button size="sm" variant="outline" onClick={() => setEditing(true)}>Change parts</Button>}
         <Button size="sm" variant="ghost" className="text-danger" disabled={busy} onClick={() => setEnding(true)}>{endLabel}</Button>
       </div>
       <ConfirmDialog
         open={ending}
+        lang="en"
         title={`${endLabel}?`}
-        description={state === 'invited' ? 'O link deixa de funcionar.' : `${name} deixa de ler os seus dados agora. O histórico continua aqui.`}
+        description={state === 'invited' ? 'The link stops working.' : `${name} can no longer read your data from now on. The history stays here.`}
         confirmLabel={endLabel}
         destructive
         busy={busy}
         onCancel={() => setEnding(false)}
         onConfirm={() => {
           setEnding(false);
-          run((token) => api.endGrant(token, grant.id), state === 'invited' ? 'Convite cancelado.' : 'Acesso encerrado.');
+          run((token) => api.endGrant(token, grant.id), state === 'invited' ? 'Invitation canceled.' : 'Access ended.');
         }}
       />
     </Card>
