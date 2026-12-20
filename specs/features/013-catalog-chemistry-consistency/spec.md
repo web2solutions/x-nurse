@@ -1,14 +1,10 @@
 # Spec 013: Catalog chemistry consistency
 
-- **Status:** Draft <!-- Draft | In Review | Approved | Implementing | Done | Superseded by NNN -->
+- **Status:** Approved
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-16
-- **Last updated:** 2026-12-16
+- **Last updated:** 2026-12-19
 - **Related:** [005 Public website](../005-public-site/spec.md), [006 Seed and catalog import](../006-seed-and-catalog-import/spec.md), Linear XNU-180
-
-> Describe WHAT the product must do and WHY. Keep technology, frameworks and code out of
-> this file; they belong in `plan.md`. Replace every `<placeholder>` and delete the
-> guidance quotes before moving to `In Review`.
 
 ## 1. Problem
 
@@ -81,7 +77,7 @@ that contradicts itself, which undermines the catalog's harm-containment role
 
 | ID | Requirement | Priority |
 | --- | --- | --- |
-| FR-001 | When a guide record carries both an amino-acid sequence and a molar mass, the mass must not be below 57 g/mol per residue of the sequence. [PROPOSAL: 57 g/mol is the mass of one glycine residue, the lightest residue; a shorter chain cannot exist. A modified residue (for example an adamantane-capped glycine) only adds mass.] | Must |
+| FR-001 | When a guide record carries both an amino-acid sequence and a molar mass, the mass must not be below 57 g/mol per residue of the sequence. 57 g/mol is the mass of one glycine residue. Each residue counts once, modifications included. | Must |
 | FR-002 | The import refuses a record that violates FR-001. The refused record is not written; the refusal names the record and the reason; records that do not violate FR-001 still apply. | Must |
 | FR-003 | A record's molecule structure must be the 3D structure of its published sequence, and the record names the structure's source. When no source exists for the structure of the published sequence, the record carries no structure. | Must |
 | FR-004 | The `adamax` and `igf-des` records are corrected so each carries the mass of its published sequence; `adamax` carries the structure of its sequence with the source named, or no structure; `igf-des` keeps its structure only while it is the structure of the published sequence, with the source named. | Must |
@@ -100,10 +96,8 @@ that contradicts itself, which undermines the catalog's harm-containment role
 - **AC-003.1** — Given a record whose sequence has no published 3D source, when the
   record is published, then it carries no molecule structure and no structure source.
 - **AC-003.2** — Given a record whose structure is not the structure of its published
-  sequence (a different molecule), when the import runs, then the record is refused or
-  corrected before publication. [NEEDS CLARIFICATION: refuse at import, or fix the
-  change set by hand and let FR-002 catch the rest? Default: fix the change set by
-  hand; the import refuses only what still violates FR-001.]
+  sequence, when the committed change set is corrected by hand and the import runs,
+  then the import refuses the record only if it still violates FR-001.
 - **AC-004.1** — Given a public read of the corrected `adamax` record, when the response
   is returned, then the mass equals the mass of the published 8-residue sequence and the
   structure is either the structure of that sequence with a named source or absent.
@@ -146,24 +140,18 @@ health data.
 
 ## 11. Open questions
 
-- [NEEDS CLARIFICATION: FR-001 threshold — confirm the floor as written: mass ≥ 57 g/mol
-  × residue count, counting each residue once, modifications included.]
-- [NEEDS CLARIFICATION: FR-002 refusal scope — per-record refusal (default, matching the
-  existing applied/kept/refused import report) or fail-closed whole import (006/FR-011
-  style)?]
-- [NEEDS CLARIFICATION: adamax corrected values — is the published sequence
-  `Ac-Met-Glu-His-Phe-Pro-Gly-Pro-AdGly-NH2` authoritative, and may its mass be the
-  average molar mass computed from that sequence? No published 3D source was found for
-  it: publish no structure (default) or generate one like other records do?]
-- [NEEDS CLARIFICATION: igf-des structure — its source entry (PDB 1GZR, chain B) covers
-  residues 3–66 of the published 67-residue sequence. Keep the structure with the source
-  named (default), or drop it for incomplete coverage?]
-- [NEEDS CLARIFICATION: delivery of the corrected values — only the committed change
-  set (default; the next import corrects published databases), or also a one-off
-  migration rewriting existing published rows?]
+None. On 2026-12-19 the owner accepted the written defaults:
+
+- The floor is 57 g/mol per residue, each residue counted once, modifications included.
+- A violating record is refused on its own. Records that pass still apply.
+- The published `adamax` sequence stays authoritative. Its mass is computed from that
+  sequence. No published 3D source means the record publishes no structure.
+- `igf-des` keeps the named source structure.
+- The correction is the committed change set. There is no one-off migration.
 
 ## 12. Changelog
 
 | Date | Change | Author |
 | --- | --- | --- |
 | 2026-12-16 | Created (draft for owner review, XNU-180) | Kimi |
+| 2026-12-19 | Owner accepted the written defaults and approved the spec. | Grok Build for Eduardo Almeida |

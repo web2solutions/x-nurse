@@ -150,8 +150,9 @@ production typing/architecture must still detect accidental runtime use of Bun g
 
 - The owner selected CircleCI on 2026-12-12 (ADR0022, XNU-161), under approved FR-008.
   Finish Bun implementation, then migrate the provider in this same atomic PR. Validate
-  configuration and gate parity before running the real connected project. Keep Actions
-  until replacement checks/e2e pass; then remove the workflow and prove the final head.
+  configuration and gate parity before running the real connected project. CircleCI is
+  the required quality gate. Auxiliary GitHub Actions may remain, including the required
+  `only-dev` source-branch guard on pull requests into `main`. Do not remove that guard.
 - Install the exact `.bun-version` with checksum verification in a pinned execution image;
   use frozen installation in both jobs. Retain Node 22 for production acceptance.
 - Keep job identities `checks` and `e2e` and inspect required status contexts. Within them,
