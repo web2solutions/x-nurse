@@ -100,6 +100,19 @@ function pageMacros(page: FoodPage): FoodMacros | null {
   };
 }
 
+function DietMark({ slug }: { slug: string }) {
+  const label = dietLabel(slug);
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs">
+      <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden>
+        <circle cx="8" cy="8" r="6.5" className="fill-primary/15 stroke-primary/50" />
+        <path d="M5 8.2c.8 1.4 2 2.1 3 2.1s2.2-.7 3-2.1" className="stroke-primary" fill="none" />
+      </svg>
+      {label}
+    </span>
+  );
+}
+
 /** The public food page, read from the API on every request (008/FR-014). */
 export async function NutritionFoodPage({ id }: { id: string }) {
   const page = await catalog.publicFoodPage(id);
@@ -109,15 +122,16 @@ export async function NutritionFoodPage({ id }: { id: string }) {
   const title = page.namePt ?? page.nameEn ?? 'Alimento';
   const macros = pageMacros(page);
   const bank = await catalog.publicFoods().catch(() => [] as PublicFoodSummary[]);
+  const listed = bank.find((food) => food.id === id) ?? null;
   const subject: PublicFoodSummary | null = macros === null ? null : {
     id,
     namePt: page.namePt,
     nameEn: page.nameEn,
     category: page.category as PublicFoodSummary['category'],
     macros,
-    scientificName: null,
-    glycemicIndex: null,
-    diets: [],
+    scientificName: listed?.scientificName ?? null,
+    glycemicIndex: listed?.glycemicIndex ?? null,
+    diets: listed?.diets ?? [],
   };
   const rank = subject === null ? null : bestRank(subject, bank);
   const place = rank === null ? null : {
@@ -160,10 +174,22 @@ export async function NutritionFoodPage({ id }: { id: string }) {
         {page.namePt !== null && page.nameEn !== null ? (
           <p className="mt-1 text-sm text-muted">{page.nameEn}</p>
         ) : null}
-        {bank.find((food) => food.id === id)?.scientificName ? (
-          <p className="mt-1 text-sm italic text-muted">
-            {bank.find((food) => food.id === id)?.scientificName}
+        {listed?.scientificName ? (
+          <p className="mt-1 text-sm italic text-muted">{listed.scientificName}</p>
+        ) : null}
+        {listed?.glycemicIndex === null || listed?.glycemicIndex === undefined ? null : (
+          <p className="mt-1 text-sm" data-testid="food-glycemic">
+            Índice glicêmico {listed.glycemicIndex}
           </p>
+        )}
+        {listed && listed.diets.length > 0 ? (
+          <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Dietas com este alimento">
+            {listed.diets.map((diet) => (
+              <li key={diet}>
+                <DietMark slug={diet} />
+              </li>
+            ))}
+          </ul>
         ) : null}
         <div className="mt-2 flex flex-wrap gap-2">
           {page.nameGaps.map((gap) => (
@@ -249,19 +275,6 @@ function FoodReading({ food, rank }: { food: PublicFoodSummary; rank: FoodRank |
   );
 }
 
-function DietMark({ slug }: { slug: string }) {
-  const label = dietLabel(slug);
-  return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs">
-      <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden>
-        <circle cx="8" cy="8" r="6.5" className="fill-primary/15 stroke-primary/50" />
-        <path d="M5 8.2c.8 1.4 2 2.1 3 2.1s2.2-.7 3-2.1" className="stroke-primary" fill="none" />
-      </svg>
-      {label}
-    </span>
-  );
-}
-
 function FoodCard({ food, rank }: { food: PublicFoodSummary; rank: FoodRank | null }) {
   const title = foodTitle(food);
   const other = foodOtherName(food);
@@ -333,8 +346,8 @@ function FoodTable({ list }: { list: PublicFoodSummary[] }) {
           ))}
         </nav>
       ) : null}
-      <div className="overflow-x-auto rounded-2xl border border-border">
-        <table className="w-full min-w-[640px] text-left text-sm">
+      <div className="rounded-2xl border border-border">
+        <table className="w-full text-left text-sm">
           <caption className="sr-only">Alimentos publicados neste recorte, com valores para 100 g</caption>
           <thead className="bg-surface text-xs uppercase tracking-wider text-muted">
             <tr>
@@ -489,7 +502,7 @@ export async function NutritionFoodList({ params }: { params: FoodParams }) {
           {list.length > 0 && query.vista === 'grade' ? (
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {list.map((food) => (
-                <FoodCard key={food.id} food={food} rank={bestRank(food, bank)} />
+                <FoodCard key={food.id} food={food} rank={bestRank(food, list)} />
               ))}
             </div>
           ) : null}

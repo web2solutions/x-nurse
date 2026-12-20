@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { origins } from './origins';
 import {
@@ -10,6 +11,7 @@ test('021 food list, harm control, notice, and consented recording', async ({ pa
   test.setTimeout(180_000);
   const client = await db();
   let foodId = '';
+  const recipeId = randomUUID();
   try {
     foodId = await seedFood(client, {
       namePt: 'Grão da sessão',
@@ -17,7 +19,27 @@ test('021 food list, harm control, notice, and consented recording', async ({ pa
       nutrients: {
         calories: 120, protein: 8, carbohydrate: 22, fat: 2,
       },
+      confirmedFields: ['calories', 'protein', 'carbohydrate', 'fat'],
     });
+    await client.query(
+      `INSERT INTO diet_pages (slug, name, summary, body, sort)
+       VALUES ('vegana', 'Vegana', 'Sem animal.', 'Sem carne.', 6)
+       ON CONFLICT (slug) DO NOTHING`,
+    );
+    await client.query(
+      `INSERT INTO catalog_recipes (id, slug, name, occasion, yield_portions, steps)
+       VALUES ($1, $2, 'Grão da sessão', 'meal', 1, '["Cozinhe."]')`,
+      [recipeId, `sessao-${recipeId}`],
+    );
+    await client.query(
+      'INSERT INTO catalog_recipe_diets (recipe_id, diet_slug) VALUES ($1, $2)',
+      [recipeId, 'vegana'],
+    );
+    await client.query(
+      `INSERT INTO catalog_recipe_items (recipe_id, position, food_id, grams)
+       VALUES ($1, 1, $2, 100)`,
+      [recipeId, foodId],
+    );
   } finally {
     await client.end();
   }
@@ -28,23 +50,31 @@ test('021 food list, harm control, notice, and consented recording', async ({ pa
     await expect(page.locator('[data-food-control="Grupo"]')).toBeVisible();
     const strip = page.locator('[data-food-control="Grupo"]');
     expect(await strip.evaluate((node) => getComputedStyle(node).overflowX)).not.toBe('auto');
+    const header = page.locator('header[data-design="public-shell"]');
+    const headerBox = await header.boundingBox();
+    expect(headerBox).not.toBeNull();
+    expect(headerBox!.height).toBeLessThan(80);
     await page.getByRole('link', { name: 'Mais proteína' }).click();
     const cards = page.locator('[data-design="food-card"]');
     await expect(cards.first()).toBeVisible();
     const count = await cards.count();
     expect(count).toBeGreaterThan(0);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(String(count));
     await expect(cards.first().getByText('Grãos')).toBeVisible();
     const categories = await cards.locator('p').allTextContents();
     expect(categories.filter((text) => text === 'Grãos')).toHaveLength(count);
     await expect(page.getByText('Baixo índice glicêmico')).toHaveCount(0);
+    await page.goto(`${site}/alimentos?q=${encodeURIComponent('Grão da sessão')}`);
+    await expect(page.locator('[data-design="food-card"]').getByText('Vegana')).toBeVisible();
+    await page.goto(`${site}/alimentos?categoria=${encodeURIComponent('Grãos')}`);
     await page.evaluate(() => window.scrollTo(0, 0));
     const opening = page.locator('[data-list-opening="food"]');
-    const header = page.locator('header[data-design="public-shell"]');
-    const headerBox = await header.boundingBox();
     const openingBox = await opening.boundingBox();
+    const headerAfter = await page.locator('header[data-design="public-shell"]').boundingBox();
+    expect(headerAfter).not.toBeNull();
     expect(headerBox).not.toBeNull();
     expect(openingBox).not.toBeNull();
-    expect(openingBox!.y).toBeGreaterThanOrEqual((headerBox!.y + headerBox!.height) - 1);
+    expect(openingBox!.y).toBeGreaterThanOrEqual((headerAfter!.y + headerAfter!.height) - 1);
     expect(openingBox!.y + openingBox!.height).toBeLessThanOrEqual(glance.height + 1);
 
     await page.goto(`${site}/`);
@@ -100,6 +130,7 @@ test('021 food list, harm control, notice, and consented recording', async ({ pa
   } finally {
     const cleanup = await db();
     try {
+      await cleanup.query('DELETE FROM catalog_recipes WHERE id = $1', [recipeId]);
       await cleanup.query('DELETE FROM foods WHERE id = $1', [foodId]);
     } finally {
       await cleanup.end();
