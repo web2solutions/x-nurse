@@ -72,8 +72,10 @@ test('AC-001.1, AC-001.3, AC-002.1, AC-002.2 and AC-003.1 a typed code is kept, 
   const found = page.getByTestId('barcode-found');
   await expect(found).toContainText(name);
   await expect(found).toContainText('Serving of 40 g · 160 kcal');
-  const today = await page.evaluate(() => new Date().toLocaleDateString('pt-BR'));
-  await expect(found).toContainText(`Rótulo salvo em ${today}`);
+  const today = await page.evaluate(() => new Date().toLocaleDateString('en-GB', {
+    day: 'numeric', month: 'short', year: 'numeric',
+  }));
+  await expect(found).toContainText(`Label saved on ${today}`);
   await page.getByTestId('barcode-use').click();
   await page.getByTestId('nutrition-log').click();
   await expect(page.getByTestId('meal-lunch')).toContainText('160 kcal');
