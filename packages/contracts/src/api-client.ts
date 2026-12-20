@@ -127,7 +127,9 @@ import {
   type PublishedProduct,
 } from './catalog';
 import {
-  stackListSchema, stackPaths, stackSchema, type Stack, type StackSummary,
+  stackControlSchema, stackListSchema, stackPaths, stackSchema, type Stack, type StackSummary,
+  harmControlContextListSchema, harmControlContextSchema, harmControlPaths,
+  type HarmControlContext,
 } from './stacks';
 import { healthResponseSchema, type HealthResponse } from './health';
 import {
@@ -793,6 +795,12 @@ export default class ApiClient {
     );
   }
 
+  async releaseAttendanceRecord(token: string, id: string): Promise<AttendanceView> {
+    const path = catalogPath(attendancePaths.release, { id });
+    const body = await this.#post(path, {}, ApiClient.#bearer(token));
+    return attendanceViewSchema.parse(body);
+  }
+
   async listAttendances(token: string): Promise<AttendanceView[]> {
     const body = await this.#get(attendancePaths.list, token);
     return attendanceListSchema.parse(body).attendances;
@@ -853,6 +861,17 @@ export default class ApiClient {
       { recording },
       ApiClient.#bearer(token),
     );
+  }
+
+  async readProfessionalAttendanceRecord(
+    token: string,
+    id: string,
+  ): Promise<{ released: true }> {
+    const body = await this.#get(
+      catalogPath(attendancePaths.professionalRecord, { id }),
+      token,
+    ) as { released: true };
+    return body;
   }
 
   /** The signed-in customer sends feedback (003/FR-015). */
@@ -1221,6 +1240,38 @@ export default class ApiClient {
 
   async publicStacks(): Promise<StackSummary[]> {
     return stackListSchema.parse(await this.#get(stackPaths.publicStacks)).stacks;
+  }
+
+  async publicHarmControl(): Promise<HarmControlContext[]> {
+    return harmControlContextListSchema.parse(
+      await this.#get(harmControlPaths.publicContexts),
+    ).contexts;
+  }
+
+  async adminMarkStackControl(
+    token: string,
+    slug: string,
+    controlStack: boolean,
+  ): Promise<{ controlStack: boolean }> {
+    const path = catalogPath(stackPaths.adminControl, { slug });
+    return stackControlSchema.parse(
+      await this.#post(path, { controlStack }, ApiClient.#bearer(token), 'PUT'),
+    );
+  }
+
+  async adminHarmControl(token: string): Promise<HarmControlContext[]> {
+    return harmControlContextListSchema.parse(
+      await this.#get(harmControlPaths.adminContexts, token),
+    ).contexts;
+  }
+
+  async adminAddHarmControl(
+    token: string,
+    input: Omit<HarmControlContext, 'id'>,
+  ): Promise<HarmControlContext> {
+    return harmControlContextSchema.parse(
+      await this.#post(harmControlPaths.adminContexts, input, ApiClient.#bearer(token)),
+    );
   }
 
   /** A published stack, or null when no published stack has this slug. */

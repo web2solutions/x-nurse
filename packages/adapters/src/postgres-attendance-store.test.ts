@@ -57,6 +57,8 @@ describe('attendance store (023/FR-015)', () => {
       expect(await store.signals(patientId, id)).toHaveLength(1);
       expect(await store.saveRecording(professionalId, id, 'dGVzdGU=')).toBe(true);
       expect((await store.read(patientId, id))?.recordingStored).toBe(true);
+      expect((await store.release(professionalId, id))).toBeNull();
+      expect((await store.release(patientId, id))?.recordReleased).toBe(true);
     } finally {
       await database.close();
     }

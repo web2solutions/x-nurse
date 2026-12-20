@@ -10,14 +10,24 @@ export const metadata: Metadata = pageMeta('Controle de danos', '/controle-de-da
 export default async function Page() {
   const products = await catalog.publicProducts();
   const stacks = await catalog.publicStacks().catch(() => []);
-  const controlSlugs = new Set(
-    stacks.filter((stack) => stack.controlStack).flatMap((stack) => stack.memberSlugs),
-  );
+  const contexts = await catalog.publicHarmControl().catch(() => []);
+  const controlSlugs = new Set([
+    ...stacks.filter((stack) => stack.controlStack).flatMap((stack) => stack.memberSlugs),
+    ...contexts.map((row) => row.productSlug),
+  ]);
   const items = harmItems(products, controlSlugs);
   const detailed = await Promise.all(items.map(async (item) => (
     await catalog.publicProduct(item.slug) ?? null
   )));
-  const collaterals = publishedCollaterals(detailed.filter((product) => product !== null));
+  const published = publishedCollaterals(detailed.filter((product) => product !== null));
+  const collaterals = contexts.length > 0
+    ? contexts.map((row) => ({
+      slug: row.productSlug,
+      name: products.find((product) => product.slug === row.productSlug)?.name ?? row.productSlug,
+      effect: row.collateral,
+      mitigation: row.mitigation,
+    }))
+    : published;
   return (
     <main className="mx-auto w-full max-w-7xl px-4 py-6 lg:px-8" data-design="harm-control">
       <section data-list-opening="supply" className="rounded-3xl border border-border bg-card p-6">

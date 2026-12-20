@@ -60,6 +60,27 @@ function AttendanceScreen({
   const recorder = useRef<MediaRecorder | null>(null);
   const [status, setStatus] = useState(copy.waiting);
   const [both, setBoth] = useState(false);
+  const [released, setReleased] = useState(false);
+
+  useEffect(() => {
+    if (!token || !id) return undefined;
+    let stopped = false;
+    const readView = () => (
+      professional ? api.readProfessionalAttendance(token, id) : api.readAttendance(token, id)
+    );
+    const pull = async () => {
+      const view = await readView();
+      if (stopped) return;
+      setBoth(view.professionalConsent && view.patientConsent);
+      setReleased(view.recordReleased);
+    };
+    void pull();
+    const timer = window.setInterval(() => { void pull(); }, 1000);
+    return () => {
+      stopped = true;
+      window.clearInterval(timer);
+    };
+  }, [id, professional, token]);
 
   useEffect(() => {
     if (!token || !id) return undefined;
@@ -96,6 +117,7 @@ function AttendanceScreen({
       stream.getTracks().forEach((track) => connection.addTrack(track, stream));
       const view = await read();
       if (view.professionalConsent && view.patientConsent) setBoth(true);
+      setReleased(view.recordReleased);
       const existing = await signalsOf();
       if (view.viewerRole === 'professional' && !existing.some((signal) => signal.kind === 'offer')) {
         const offer = await connection.createOffer();
@@ -146,6 +168,7 @@ function AttendanceScreen({
         }, Promise.resolve());
         const latest = await read();
         setBoth(latest.professionalConsent && latest.patientConsent);
+        setReleased(latest.recordReleased);
         window.setTimeout(() => { void poll(); }, 1000);
       };
       await poll();
@@ -163,6 +186,12 @@ function AttendanceScreen({
       ? await api.consentProfessionalAttendance(token, id)
       : await api.consentAttendance(token, id);
     setBoth(view.professionalConsent && view.patientConsent);
+    setReleased(view.recordReleased);
+  };
+
+  const release = async () => {
+    const view = await api.releaseAttendanceRecord(token, id);
+    setReleased(view.recordReleased);
   };
 
   const record = async () => {
@@ -204,6 +233,19 @@ function AttendanceScreen({
       {professional ? (
         <p className="mt-2 text-sm text-muted">{`Patient address: /atendimento/${id}`}</p>
       ) : null}
+      {professional ? (
+        <p className="mt-2 text-sm">
+          {released ? 'The patient released the record.' : 'The patient has not released the record.'}
+        </p>
+      ) : (
+        <button
+          type="button"
+          className="mt-2 min-h-11 rounded-lg border px-4"
+          onClick={() => { void release(); }}
+        >
+          Liberar registro
+        </button>
+      )}
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         <video ref={localVideo} autoPlay muted playsInline className="w-full rounded-xl bg-black" />
         <video ref={remoteVideo} autoPlay playsInline className="w-full rounded-xl bg-black" />

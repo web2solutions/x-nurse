@@ -8,6 +8,7 @@ const view = {
   professionalConsent: false,
   patientConsent: false,
   recordingStored: false,
+  recordReleased: false,
   viewerRole: 'professional' as const,
 };
 
@@ -38,6 +39,7 @@ describe('attendance client (023/FR-014, FR-015)', () => {
     await client.sendAttendanceSignal('t', view.id, 'offer', '{}');
     await expect(client.attendanceSignals('t', view.id)).resolves.toHaveLength(1);
     await client.saveAttendanceRecording('t', view.id, 'dGVzdGU=');
+    await expect(client.releaseAttendanceRecord('t', view.id)).resolves.toEqual(view);
     expect(seen).toEqual([
       'POST http://api.test/v1/app/attendances',
       `GET http://api.test/v1/app/attendances/${view.id}`,
@@ -45,6 +47,7 @@ describe('attendance client (023/FR-014, FR-015)', () => {
       `POST http://api.test/v1/app/attendances/${view.id}/signals`,
       `GET http://api.test/v1/app/attendances/${view.id}/signals`,
       `POST http://api.test/v1/app/attendances/${view.id}/recording`,
+      `POST http://api.test/v1/app/attendances/${view.id}/release`,
     ]);
   });
 
@@ -73,6 +76,9 @@ describe('attendance client (023/FR-014, FR-015)', () => {
       if (String(input).endsWith('/signals') || String(input).endsWith('/recording')) {
         return new Response(JSON.stringify({ stored: true }), { status: 201 });
       }
+      if (String(input).endsWith('/record')) {
+        return new Response(JSON.stringify({ released: true }), { status: 200 });
+      }
       return new Response(JSON.stringify(professionalView), { status: 200 });
     };
     const client = new ApiClient('http://api.test', fetchLike);
@@ -85,6 +91,8 @@ describe('attendance client (023/FR-014, FR-015)', () => {
     await client.sendProfessionalAttendanceSignal('t', view.id, 'offer', '{}');
     await expect(client.professionalAttendanceSignals('t', view.id)).resolves.toHaveLength(1);
     await client.saveProfessionalAttendanceRecording('t', view.id, 'dGVzdGU=');
+    await expect(client.readProfessionalAttendanceRecord('t', view.id))
+      .resolves.toEqual({ released: true });
     expect(seen).toEqual([
       'GET http://api.test/v1/app/attendances',
       'POST http://api.test/v1/professional/attendances',
@@ -93,6 +101,7 @@ describe('attendance client (023/FR-014, FR-015)', () => {
       `POST http://api.test/v1/professional/attendances/${view.id}/signals`,
       `GET http://api.test/v1/professional/attendances/${view.id}/signals`,
       `POST http://api.test/v1/professional/attendances/${view.id}/recording`,
+      `GET http://api.test/v1/professional/attendances/${view.id}/record`,
     ]);
   });
 });

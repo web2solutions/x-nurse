@@ -10,6 +10,7 @@ export type AttendanceRow = {
   professionalConsent: boolean;
   patientConsent: boolean;
   recordingStored: boolean;
+  recordReleased: boolean;
 };
 
 export type AttendanceSignal = {
@@ -28,12 +29,13 @@ type AttendanceRecord = {
   professional_consent: boolean;
   patient_consent: boolean;
   recording_sealed: string | null;
+  record_released: boolean;
 };
 
 type Run = <Row>(sql: string) => Promise<Row[]>;
 
 const selectAttendance = `SELECT id, professional_account_id, professional_id, patient_account_id,
-            grant_id, professional_consent, patient_consent, recording_sealed
+            grant_id, professional_consent, patient_consent, recording_sealed, record_released
      FROM attendances WHERE id = :id`;
 
 const selectSignals = `SELECT id,
@@ -55,6 +57,7 @@ function rowOf(row: AttendanceRecord | undefined): AttendanceRow | null {
     professionalConsent: row.professional_consent,
     patientConsent: row.patient_consent,
     recordingStored: row.recording_sealed !== null,
+    recordReleased: row.record_released === true,
   };
 }
 
@@ -160,7 +163,7 @@ export default class PostgresAttendanceStore {
     return withAccount(this.#sequelize, accountId, async (transaction) => {
       const [rows] = await this.#sequelize.query(
         `SELECT id, professional_account_id, professional_id, patient_account_id,
-                grant_id, professional_consent, patient_consent, recording_sealed
+                grant_id, professional_consent, patient_consent, recording_sealed, record_released
          FROM attendances
          WHERE patient_account_id = :accountId
          ORDER BY created_at DESC, id`,
@@ -275,6 +278,18 @@ export default class PostgresAttendanceStore {
         payload: row.payload,
       }));
     });
+  }
+
+  async release(accountId: string, id: string): Promise<AttendanceRow | null> {
+    const current = await this.read(accountId, id);
+    if (!current || current.patientAccountId !== accountId) return null;
+    await withAccount(this.#sequelize, accountId, async (transaction) => {
+      await this.#sequelize.query(
+        'UPDATE attendances SET record_released = true WHERE id = :id',
+        { replacements: { id }, transaction },
+      );
+    });
+    return this.read(accountId, id);
   }
 
   async saveRecording(accountId: string, id: string, recording: string): Promise<boolean> {

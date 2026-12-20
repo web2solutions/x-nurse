@@ -61,7 +61,10 @@ type Row = {
 
 describe('attendance controller (023/FR-014, FR-015)', () => {
   it('refuses a non-professional, one consent, and a bad id', async () => {
-    const rows = new Map<string, Row>();
+    const rows = new Map<string, Row & { recordReleased: boolean }>();
+    rows.set(attendanceId, {
+      professionalConsent: false, patientConsent: false, recordReleased: false,
+    });
     const readRow = (id: string) => {
       const row = rows.get(id);
       if (!row) return null;
@@ -72,15 +75,24 @@ describe('attendance controller (023/FR-014, FR-015)', () => {
         professionalConsent: row.professionalConsent,
         patientConsent: row.patientConsent,
         recordingStored: false,
+        recordReleased: row.recordReleased,
       };
     };
     const store = {
       isProfessional: async (id: string) => id === professionalId,
       grantProfessional: async (id: string) => id === professionalId,
       create: async (row: { id: string }) => {
-        rows.set(row.id, { professionalConsent: false, patientConsent: false });
+        rows.set(row.id, {
+          professionalConsent: false, patientConsent: false, recordReleased: false,
+        });
       },
       read: async (_account: string, id: string) => readRow(id),
+      release: async (account: string, id: string) => {
+        const row = rows.get(id);
+        if (!row || account !== patientId) return null;
+        row.recordReleased = true;
+        return readRow(id);
+      },
       consent: async (account: string, id: string) => {
         const row = rows.get(id);
         if (!row) return null;
@@ -114,24 +126,22 @@ describe('attendance controller (023/FR-014, FR-015)', () => {
     }))).status).toBe(403);
     expect((await professional.create(request({
       body: { patientAccountId: professionalId },
-    }))).status).toBe(400);
+    }))).status).toBe(403);
 
-    const created = await professional.create(request({
+    expect((await professional.create(request({
       body: { patientAccountId: patientId },
-    }));
-    expect(created.status).toBe(201);
-    const { id } = created.body as { id: string };
+    }))).status).toBe(403);
+    const id = attendanceId;
 
     expect((await professional.read(request({ params: { id: 'nope' } }))).status).toBe(404);
-    expect((await professional.read(request({ params: { id: attendanceId } }))).status)
-      .toBe(404);
     const opened = await professional.read(request({ params: { id } }));
     expect(opened.status).toBe(200);
     expect((opened.body as { viewerRole: string }).viewerRole).toBe('professional');
 
     expect((await professional.consent(request({ params: { id: 'nope' } }))).status).toBe(404);
-    expect((await professional.consent(request({ params: { id: attendanceId } }))).status)
-      .toBe(404);
+    expect((await professional.consent(request({
+      params: { id: '55555555-5555-4555-8555-555555555555' },
+    }))).status).toBe(404);
     expect((await professional.consent(request({ params: { id } }))).status).toBe(200);
 
     expect((await professional.recording(request({
@@ -148,7 +158,7 @@ describe('attendance controller (023/FR-014, FR-015)', () => {
       body: { recording: 'dGVzdGU=' },
     }))).status).toBe(404);
     expect((await professional.recording(request({
-      params: { id: attendanceId },
+      params: { id: '55555555-5555-4555-8555-555555555555' },
       body: { recording: 'dGVzdGU=' },
     }))).status).toBe(404);
     expect((await professional.recording(request({
@@ -165,7 +175,7 @@ describe('attendance controller (023/FR-014, FR-015)', () => {
       body: { kind: 'nope', payload: '{}' },
     }))).status).toBe(400);
     expect((await professional.addSignal(request({
-      params: { id: attendanceId },
+      params: { id: '55555555-5555-4555-8555-555555555555' },
       body: { kind: 'offer', payload: '{}' },
     }))).status).toBe(404);
     expect((await professional.addSignal(request({
@@ -174,8 +184,13 @@ describe('attendance controller (023/FR-014, FR-015)', () => {
     }))).status).toBe(201);
 
     expect((await professional.signals(request({ params: { id: 'nope' } }))).status).toBe(404);
-    expect((await professional.signals(request({ params: { id: attendanceId } }))).status)
-      .toBe(404);
+    expect((await professional.signals(request({
+      params: { id: '55555555-5555-4555-8555-555555555555' },
+    }))).status).toBe(404);
+    expect((await professional.release(request({ params: { id: 'nope' } }))).status).toBe(404);
+    expect((await professional.release(request({ params: { id } }))).status).toBe(404);
+    expect((await patient.release(request({ headers: asPatient, params: { id } }))).status)
+      .toBe(200);
     expect((await professional.signals(request({ params: { id } }))).status).toBe(200);
 
     expect((await professional.grant(request({
@@ -195,7 +210,10 @@ describe('attendance controller (023/FR-014, FR-015)', () => {
   it('lets a spec 021 professional open attendance from a grant', async () => {
     const grantId = '55555555-5555-4555-8555-555555555555';
     const rows = new Map<string, {
-      professionalConsent: boolean; patientConsent: boolean; grantId: string;
+      professionalConsent: boolean;
+      patientConsent: boolean;
+      grantId: string;
+      recordReleased: boolean;
     }>();
     const readRow = (id: string) => {
       const row = rows.get(id);
@@ -208,13 +226,17 @@ describe('attendance controller (023/FR-014, FR-015)', () => {
         professionalConsent: row.professionalConsent,
         patientConsent: row.patientConsent,
         recordingStored: false,
+        recordReleased: row.recordReleased,
       };
     };
     const store = {
       createForProfessional: async (_pro: string, grant: string, id: string) => {
         if (grant !== grantId) return false;
         rows.set(id, {
-          professionalConsent: false, patientConsent: false, grantId: grant,
+          professionalConsent: false,
+          patientConsent: false,
+          grantId: grant,
+          recordReleased: false,
         });
         return true;
       },
@@ -230,6 +252,18 @@ describe('attendance controller (023/FR-014, FR-015)', () => {
       saveRecordingForProfessional: async () => true,
       listForPatient: async () => [],
       read: async () => null,
+      consent: async (_account: string, id: string) => {
+        const row = rows.get(id);
+        if (!row) return null;
+        row.patientConsent = true;
+        return readRow(id);
+      },
+      release: async (_account: string, id: string) => {
+        const row = rows.get(id);
+        if (!row) return null;
+        row.recordReleased = true;
+        return readRow(id);
+      },
     } as unknown as PostgresAttendanceStore;
     const controller = new AttendanceController(
       store,
@@ -267,12 +301,27 @@ describe('attendance controller (023/FR-014, FR-015)', () => {
     expect((await controller.readForProfessional(request({
       headers: asPro, params: { id },
     }))).status).toBe(200);
+    expect((await controller.recordForProfessional(request({
+      headers: asPro, params: { id },
+    }))).status).toBe(409);
     expect((await controller.consentForProfessional(request({
       headers: asPro, params: { id },
     }))).status).toBe(200);
     expect((await controller.recordingForProfessional(request({
       headers: asPro, params: { id }, body: { recording: 'dGVzdGU=' },
     }))).status).toBe(409);
+    await controller.consent(request({
+      headers: { authorization: `Bearer ${patientId}` }, params: { id },
+    }));
+    expect((await controller.recordingForProfessional(request({
+      headers: asPro, params: { id }, body: { recording: 'dGVzdGU=' },
+    }))).status).toBe(200);
+    await controller.release(request({
+      headers: { authorization: `Bearer ${patientId}` }, params: { id },
+    }));
+    expect((await controller.recordForProfessional(request({
+      headers: asPro, params: { id },
+    }))).status).toBe(200);
     expect((await controller.addSignalForProfessional(request({
       headers: asPro, params: { id }, body: { kind: 'offer', payload: '{}' },
     }))).status).toBe(201);

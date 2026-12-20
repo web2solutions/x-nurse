@@ -103,9 +103,12 @@ export type {
   ProductIndex, ProductInput, ProductPublication, ProductType, PublishedProduct,
 } from './catalog';
 export {
-  stackListSchema, stackMemberSchema, stackPaths, stackPhaseSchema, stackSchema, stackSummarySchema,
+  stackControlSchema, stackListSchema, stackMemberSchema, stackPaths, stackPhaseSchema,
+  stackSchema, stackSummarySchema, harmControlContextInputSchema, harmControlContextListSchema,
+  harmControlContextSchema, harmControlPaths,
 } from './stacks';
 export type { Stack, StackSummary } from './stacks';
+export type { HarmControlContext } from './stacks';
 export {
   editItemSchema,
   inventoryItemSchema,

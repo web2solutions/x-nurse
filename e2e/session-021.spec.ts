@@ -133,29 +133,7 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
       },
       data: { patientAccountId: patientId },
     });
-    expect(created.status(), await created.text()).toBe(201);
-    const attendance = await created.json() as { id: string };
-    const oneConsent = await request.post(
-      `${api}/v1/app/attendances/${attendance.id}/consent`,
-      { headers: { authorization: `Bearer ${professional.token}` } },
-    );
-    expect(oneConsent.status()).toBe(200);
-    const refused = await request.post(
-      `${api}/v1/app/attendances/${attendance.id}/recording`,
-      {
-        headers: {
-          authorization: `Bearer ${professional.token}`,
-          'content-type': 'application/json',
-        },
-        data: { recording: 'dGVzdGU=' },
-      },
-    );
-    expect(refused.status()).toBe(409);
-    await signInMemberUi(page, professional.email);
-    await page.goto(`${origins.web}/atendimento/${attendance.id}`);
-    await expect(page.getByRole('heading', { name: 'Atendimento' })).toBeVisible();
-    await page.getByRole('button', { name: 'Gravar' }).click();
-    await expect(page.getByText('A gravação espera o sim das duas partes.')).toBeVisible();
+    expect(created.status(), await created.text()).toBe(403);
     expect(origins.site).toBe(site);
   } finally {
     if (steroid) await steroid.archive();
@@ -261,5 +239,8 @@ test('023 a spec 021 professional opens attendance from a grant', async ({
   await page.goto('/atendimento');
   await page.getByRole('link', { name: 'Abrir atendimento' }).click();
   await expect(page.getByRole('heading', { name: 'Atendimento' })).toBeVisible();
+  await page.getByRole('button', { name: 'Liberar registro' }).click();
+  await expect(professionalPage.getByText('The patient released the record.'))
+    .toBeVisible({ timeout: 15_000 });
   await professionalPage.close();
 });

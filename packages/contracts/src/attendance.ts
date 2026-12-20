@@ -7,12 +7,14 @@ export const attendancePaths = {
   consent: '/v1/app/attendances/:id/consent',
   signals: '/v1/app/attendances/:id/signals',
   recording: '/v1/app/attendances/:id/recording',
+  release: '/v1/app/attendances/:id/release',
   grantProfessional: '/v1/admin/accounts/:id/professional',
   professionalCreate: '/v1/professional/attendances',
   professionalOne: '/v1/professional/attendances/:id',
   professionalConsent: '/v1/professional/attendances/:id/consent',
   professionalSignals: '/v1/professional/attendances/:id/signals',
   professionalRecording: '/v1/professional/attendances/:id/recording',
+  professionalRecord: '/v1/professional/attendances/:id/record',
 };
 
 export const attendanceCreateSchema = z.object({
@@ -40,6 +42,7 @@ export const attendanceViewSchema = z.object({
   professionalConsent: z.boolean(),
   patientConsent: z.boolean(),
   recordingStored: z.boolean(),
+  recordReleased: z.boolean(),
   viewerRole: z.enum(['professional', 'patient']),
 });
 

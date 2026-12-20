@@ -19,6 +19,7 @@ type AttendanceRow = {
   professionalConsent: boolean;
   patientConsent: boolean;
   recordingStored: boolean;
+  recordReleased: boolean;
 };
 
 const patientView = (row: AttendanceRow, accountId: string) => ({
@@ -29,6 +30,7 @@ const patientView = (row: AttendanceRow, accountId: string) => ({
   professionalConsent: row.professionalConsent,
   patientConsent: row.patientConsent,
   recordingStored: row.recordingStored,
+  recordReleased: row.recordReleased,
   viewerRole: row.professionalAccountId === accountId
     ? 'professional' as const
     : 'patient' as const,
@@ -41,6 +43,7 @@ const professionalView = (row: AttendanceRow) => ({
   professionalConsent: row.professionalConsent,
   patientConsent: row.patientConsent,
   recordingStored: row.recordingStored,
+  recordReleased: row.recordReleased,
   viewerRole: 'professional' as const,
 });
 
@@ -67,23 +70,10 @@ export default class AttendanceController {
   }
 
   create(request: ApiRequest): Promise<ApiResponse> {
-    return this.#customers.run(request, async (customer) => {
+    return this.#customers.run(request, async () => {
       const input = attendanceCreateSchema.safeParse(request.body);
       if (!input.success) return fail(400, 'validation_failed', ['patientAccountId']);
-      if (!await this.#store.isProfessional(customer.accountId)) {
-        return fail(403, 'professional_only');
-      }
-      if (input.data.patientAccountId === customer.accountId) {
-        return fail(400, 'validation_failed', ['patientAccountId']);
-      }
-      const id = randomUUID();
-      await this.#store.create({
-        id,
-        professionalAccountId: customer.accountId,
-        patientAccountId: input.data.patientAccountId,
-      });
-      const row = await this.#store.read(customer.accountId, id);
-      return row ? ok(patientView(row, customer.accountId), 201) : fail(404, 'not_found');
+      return fail(403, 'professional_only');
     }, 'member');
   }
 
@@ -137,6 +127,15 @@ export default class AttendanceController {
       const row = await this.#store.read(customer.accountId, id);
       if (!row) return fail(404, 'not_found');
       return ok({ signals: await this.#store.signals(customer.accountId, id) });
+    }, 'member');
+  }
+
+  release(request: ApiRequest): Promise<ApiResponse> {
+    return this.#customers.run(request, async (customer) => {
+      const id = request.params?.id ?? '';
+      if (!uuidPattern.test(id)) return fail(404, 'not_found');
+      const row = await this.#store.release(customer.accountId, id);
+      return row ? ok(patientView(row, customer.accountId)) : fail(404, 'not_found');
     }, 'member');
   }
 
@@ -215,6 +214,17 @@ export default class AttendanceController {
       const row = await this.#store.readForProfessional(professionalId, id);
       if (!row) return fail(404, 'not_found');
       return ok({ signals: await this.#store.signalsForProfessional(professionalId, id) });
+    });
+  }
+
+  recordForProfessional(request: ApiRequest): Promise<ApiResponse> {
+    return this.#asProfessional(request, async (professionalId) => {
+      const id = request.params?.id ?? '';
+      if (!uuidPattern.test(id)) return fail(404, 'not_found');
+      const row = await this.#store.readForProfessional(professionalId, id);
+      if (!row) return fail(404, 'not_found');
+      if (!row.recordReleased) return fail(409, 'record_not_released');
+      return ok({ released: true });
     });
   }
 
