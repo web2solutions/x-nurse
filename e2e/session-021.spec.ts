@@ -60,7 +60,7 @@ test('021 food list, harm control, notice, and consented recording', async ({ pa
     const count = await cards.count();
     expect(count).toBeGreaterThan(0);
     await expect(page.getByRole('heading', { level: 1 })).toContainText(String(count));
-    await expect(cards.first().getByText('Grãos')).toBeVisible();
+    await expect(cards.first().locator('p').first()).toHaveText('Grãos');
     const categories = await cards.locator('p').allTextContents();
     expect(categories.filter((text) => text === 'Grãos')).toHaveLength(count);
     await expect(page.getByText('Baixo índice glicêmico')).toHaveCount(0);
