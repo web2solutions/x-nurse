@@ -1,0 +1,190 @@
+import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import type { Server } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, expect, it } from 'bun:test';
+import { migrateUp, migrationsDirectory } from '@x-nurse/adapters';
+import { dryRunDatabase } from '@x-nurse/adapters/testing';
+import Container from './container';
+
+const env = {
+  DATABASE_URL: 'postgres://unused',
+  ALLOWED_ORIGINS: 'http://127.0.0.1:5176',
+  ACCESS_TOKEN_SECRET: 'test-only-access-secret-0123456789abcdef',
+  APP_ORIGIN: 'http://127.0.0.1:5176',
+  MAILPIT_URL: 'http://mail.test',
+  OPERATOR_SECRET_KEY: Buffer.alloc(32, 3).toString('base64'),
+  HEALTH_FIELD_KEYS: `k1:${Buffer.alloc(32, 4).toString('base64')}`,
+  JOB_SECRET: 'test-only-job-secret-0123456789abcdef',
+  SITE_URL: 'http://127.0.0.1:3100',
+  SITE_REFRESH_SECRET: 'test-only-refresh-secret-0123456789abcdef',
+  API_LOG_FILE: join(tmpdir(), `xnurse-sessions-${randomUUID()}.log`),
+};
+
+function listen(server: Server): Promise<string> {
+  return new Promise((resolve) => {
+    server.listen(0, '127.0.0.1', () => {
+      const address = server.address();
+      resolve(`http://127.0.0.1:${typeof address === 'object' && address ? address.port : 0}`);
+    });
+  });
+}
+
+function sessionHeaders(response: Response): Record<string, string> {
+  const set = response.headers.getSetCookie();
+  const renew = set.find((cookie) => cookie.startsWith('__Host-xn_renew='))?.split(';')[0] ?? '';
+  const marker = set.find((cookie) => cookie.startsWith('__Host-xn_csrf='))?.split(';')[0] ?? '';
+  return { cookie: `${renew}; ${marker}`, 'x-csrf-token': marker.split('=')[1] ?? '' };
+}
+
+type SessionRow = {
+  id: string;
+  device: string;
+  signedInAt: string;
+  lastUsedAt: string;
+  current: boolean;
+};
+
+describe('account sessions (018)', () => {
+  it('lists own sessions, ends one or all after the password, and hides another account', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    const sent: string[] = [];
+    const container = new Container(env, () => database, async (_url, init) => {
+      sent.push(String(init.body));
+      return new Response('{}', { status: 200 });
+    });
+    const server = container.server().create();
+    const base = await listen(server);
+    const post = (path: string, body: unknown, headers: Record<string, string> = {}) => fetch(
+      `${base}${path}`,
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', ...headers },
+        body: JSON.stringify(body),
+      },
+    );
+    const get = (path: string, headers: Record<string, string> = {}) => fetch(`${base}${path}`, {
+      headers,
+    });
+    const open = async (email: string, password: string, agent: string) => {
+      const before = sent.length;
+      expect((await post('/v1/app/auth/sign-up', { email, password, timeZone: 'UTC' })).status)
+        .toBe(202);
+      const link = /confirmar#([\w-]+)/u.exec(JSON.parse(sent[before] ?? '{}').Text as string);
+      expect((await post('/v1/app/auth/confirm', { token: link?.[1] ?? '' })).status).toBe(200);
+      const signed = await post('/v1/app/auth/sign-in', { email, password }, { 'user-agent': agent });
+      expect(signed.status).toBe(200);
+      const body = await signed.json() as { accessToken: string };
+      return { signed, token: body.accessToken, headers: sessionHeaders(signed) };
+    };
+    try {
+      const password = 'correct horse battery';
+      const before = sent.length;
+      expect((await post('/v1/app/auth/sign-up', {
+        email: 'ana@example.com', password, timeZone: 'UTC',
+      })).status).toBe(202);
+      const link = /confirmar#([\w-]+)/u.exec(JSON.parse(sent[before] ?? '{}').Text as string);
+      expect((await post('/v1/app/auth/confirm', { token: link?.[1] ?? '' })).status).toBe(200);
+      const phone = await post(
+        '/v1/app/auth/sign-in',
+        { email: 'ana@example.com', password },
+        { 'user-agent': 'Mozilla/5.0 (iPhone)' },
+      );
+      const desktop = await post(
+        '/v1/app/auth/sign-in',
+        { email: 'ana@example.com', password },
+        { 'user-agent': 'Mozilla/5.0 (Macintosh)' },
+      );
+      expect(phone.status).toBe(200);
+      expect(desktop.status).toBe(200);
+      const desktopBody = await desktop.json() as { accessToken: string };
+      const desktopHeaders: Record<string, string> = {
+        ...sessionHeaders(desktop),
+        authorization: `Bearer ${desktopBody.accessToken}`,
+      };
+      const phoneHeaders = sessionHeaders(phone);
+
+      const listed = await get('/v1/app/auth/sessions', desktopHeaders);
+      expect(listed.status).toBe(200);
+      const { sessions } = await listed.json() as { sessions: SessionRow[] };
+      expect(sessions).toHaveLength(2);
+      expect(sessions.filter((row) => row.current)).toHaveLength(1);
+      expect(sessions.some((row) => row.device.includes('Mac') && row.current)).toBe(true);
+      expect(sessions.every((row) => (
+        row.lastUsedAt.length > 0 && row.device.length > 0
+      ))).toBe(true);
+      const phoneId = sessions.find((row) => !row.current && row.device.includes('iPhone'))?.id;
+      expect(phoneId).toBeTruthy();
+
+      const other = await open('bia@example.com', password, 'Mozilla/5.0 (X11; Linux)');
+      const foreignList = await get('/v1/app/auth/sessions', {
+        ...other.headers,
+        authorization: `Bearer ${other.token}`,
+      });
+      const foreign = (await foreignList.json() as { sessions: SessionRow[] }).sessions;
+      expect(foreign).toHaveLength(1);
+      expect(foreign[0]?.id).not.toBe(phoneId);
+
+      const wrong = await post(
+        `/v1/app/auth/sessions/${phoneId}/end`,
+        { password: 'not the current password' },
+        desktopHeaders,
+      );
+      expect(wrong.status).toBe(403);
+      expect(await wrong.json()).toEqual({ code: 'reauth_failed', fields: [] });
+      expect(readFileSync(env.API_LOG_FILE, 'utf8')).not.toContain('not the current password');
+      expect((await get('/v1/app/auth/sessions', desktopHeaders)).status).toBe(200);
+      expect(((await (await get('/v1/app/auth/sessions', desktopHeaders)).json()) as {
+        sessions: SessionRow[];
+      }).sessions).toHaveLength(2);
+
+      const stolen = await post(
+        `/v1/app/auth/sessions/${phoneId}/end`,
+        { password },
+        { ...other.headers, authorization: `Bearer ${other.token}` },
+      );
+      expect(stolen.status).toBe(404);
+
+      const noMarker = await post(
+        `/v1/app/auth/sessions/${phoneId}/end`,
+        { password },
+        {
+          cookie: desktopHeaders.cookie?.split(';')[0] ?? '',
+          authorization: desktopHeaders.authorization ?? '',
+        },
+      );
+      expect(noMarker.status).toBe(403);
+      expect(await noMarker.json()).toEqual({ code: 'csrf_mismatch', fields: [] });
+
+      const renewedPhone = await post('/v1/app/auth/renew', {}, phoneHeaders);
+      expect(renewedPhone.status).toBe(200);
+      const renewedPhoneHeaders = sessionHeaders(renewedPhone);
+
+      const ended = await post(
+        `/v1/app/auth/sessions/${phoneId}/end`,
+        { password },
+        desktopHeaders,
+      );
+      expect(ended.status).toBe(204);
+      const after = ((await (await get('/v1/app/auth/sessions', desktopHeaders)).json()) as {
+        sessions: SessionRow[];
+      }).sessions;
+      expect(after).toHaveLength(1);
+      expect(after.some((row) => row.id === phoneId)).toBe(false);
+      const phoneRenew = await post('/v1/app/auth/renew', {}, renewedPhoneHeaders);
+      expect(phoneRenew.status).toBe(401);
+      expect(await phoneRenew.json()).toEqual({ code: 'session_ended', fields: [] });
+
+      const all = await post('/v1/app/auth/sessions/end-all', { password }, desktopHeaders);
+      expect(all.status).toBe(204);
+      expect(all.headers.getSetCookie().some((cookie) => cookie.startsWith('__Host-xn_renew=;')))
+        .toBe(true);
+      expect((await post('/v1/app/auth/renew', {}, desktopHeaders)).status).toBe(401);
+    } finally {
+      await new Promise((resolve) => { server.close(resolve); });
+      await container.close();
+    }
+  }, 60_000);
+});

@@ -197,6 +197,7 @@ export type { CompoundComponent, ProgressRecord } from './records';
 
 export { default as SessionPolicy } from './session-policy';
 export type { RenewalVerdict, SessionState } from './session-policy';
+export { default as DeviceLabel } from './device-label';
 export { default as LocaleNegotiator } from './locale-negotiator';
 export type { SiteLocale } from './locale-negotiator';
 export { default as ComparisonPair } from './comparison-pair';

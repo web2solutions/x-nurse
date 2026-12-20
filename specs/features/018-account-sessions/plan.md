@@ -1,9 +1,9 @@
 # Plan 018: Account active sessions
 
 - **Spec:** [spec.md](spec.md) (Approved by Eduardo Almeida on 2026-12-19)
-- **Status:** Approved
+- **Status:** Done
 - **Author:** Kimi for Eduardo Almeida
-- **Last updated:** 2026-12-18
+- **Last updated:** 2026-12-20
 
 ## 1. Constitution check
 
@@ -43,12 +43,12 @@ pure function, falling back to the truncated raw agent (NFR-002).
 | Requirement | Design element(s) | Test strategy |
 | --- | --- | --- |
 | 018/FR-001 | `GET` sessions endpoint returning active sessions with device label and last use; settings Security section rendering the list | API test; e2e AC-001.1 with two browser contexts |
-| 018/FR-002 | `current` flag computed by matching the presented access credential's session | API test; e2e AC-001.1 |
+| 018/FR-002 | `current` flag computed from the renewal cookie, because the access credential carries only the account id | API test; e2e AC-001.1 |
 | 018/FR-003 | `POST` end-one and end-all endpoints requiring `password` in the body; wrong password answers 403 and ends nothing; dialog on the web | API tests AC-002.2; e2e AC-002.1 |
 | 018/FR-004 | Revoke marks the session rows; renewal of a revoked credential is rejected by the existing policy | API test that renewal after end returns `session_ended` |
 | 018/AC-003.1 | End-all revokes every session of the account including the presented one; web clears tokens and signs out | API test + e2e |
 | 018/NFR-001 | Endpoints resolve the account from the session only and scope every query by it; foreign session id answers 404 | API test with a second account |
-| 018/NFR-002 | `deviceLabel(userAgent)` pure function in the web app | Unit test, including unrecognized agent |
+| 018/NFR-002 | `DeviceLabel.of(userAgent)` in the domain; the API returns the label and the screen shows it | Unit test, including unrecognized agent |
 | 018/NFR-003 | Password verified in the handler, never persisted; no logging of the body | API test; code review check |
 
 ## 4. Data model
@@ -59,8 +59,9 @@ No migration. The existing session rows already carry `account_id`, `family_id`,
 
 - `listActiveSessions(accountId)` — rows of the account where `replaced_at` and
   `revoked_at` are null, with `user_agent`, `signed_in_at`, `last_used_at`.
-- `revokeSession(accountId, sessionId, now)` — sets `revoked_at` when the row belongs to
-  the account; returns whether it did.
+- `revokeSession(accountId, sessionId, now)` — revokes the live family of that session id
+  when the id belongs to the account, including a replaced id after a renewal; returns
+  whether a live session ended.
 - `revokeAccountSessions(accountId, now)` — sets `revoked_at` on every active session of
   the account.
 
@@ -74,15 +75,16 @@ Authenticated customer API (same gate as the other customer routes):
 - `POST /v1/app/auth/sessions/end-all` with `{ password }` → `204`; `403` wrong password.
 
 Ending the presented session (end-all, or end-one on the current session) also clears the
-renewal cookie in the response, mirroring the existing sign-out response. Web client
-(`apps/web`): `api.listSessions()`, `api.endSession(id, password)`,
-`api.endAllSessions(password)`, and a `deviceLabel` helper next to the settings page.
+renewal cookie in the response, mirroring the existing sign-out response. The list and
+both end routes require the bearer and the renewal cookie, because only the cookie names
+the current session. Web client (`apps/web`): `api.listSessions()`,
+`api.endSession(id, password)`, and `api.endAllSessions(password)`.
 
 ## 6. Risks and mitigations
 
 | Risk | Mitigation |
 | --- | --- |
-| A revoked-but-cookie-holding client renews before noticing | Renewal of a revoked credential is already rejected with `session_ended` and cookie clearing (existing sign-out path) |
+| End and renew racing, or a revoked cookie renews before the client notices | End-one revokes the session family, so a renewal that already replaced the listed id still ends; a later renewal answers `session_ended` and the existing path clears the cookie |
 | Listing sessions leaks account metadata across accounts | NFR-001 test: every query scoped by the session's account; foreign id answers 404, never 403-with-existence |
 | "End all" locks out the person doing it | The owner confirmed D1 on 2026-12-19: ending all sessions ends the current one; the sign-in screen is one step away |
 | Web re-auth dialog duplicates FR-029 flows later built for export/delete | The dialog is a single shared password-confirm component from the start, reused by the T-130 export slice |

@@ -1,6 +1,7 @@
 import type {
-  AccountRecord, AuthStore, EmailToken, NewAccount, NewSession, SessionRecord,
+  AccountRecord, ActiveSession, AuthStore, EmailToken, NewAccount, NewSession, SessionRecord,
 } from '@x-nurse/application';
+import { SessionPolicy } from '@x-nurse/domain';
 import { type Sequelize, type Transaction, UniqueConstraintError } from 'sequelize';
 
 type AccountRow = {
@@ -281,6 +282,61 @@ export default class PostgresAuthStore implements AuthStore {
       transaction,
       'UPDATE sessions SET revoked_at = COALESCE(revoked_at, :now) WHERE family_id = :familyId',
       { familyId, now },
+    ));
+  }
+
+  async listActiveSessions(accountId: string, now: Date): Promise<ActiveSession[]> {
+    const rows = await this.#asAuth((transaction) => this.#run(
+      transaction,
+      `SELECT id, user_agent, signed_in_at, last_used_at FROM sessions
+       WHERE account_id = :accountId AND replaced_at IS NULL AND revoked_at IS NULL
+         AND signed_in_at > :absolute AND last_used_at > :idle
+       ORDER BY last_used_at DESC`,
+      {
+        accountId,
+        absolute: new Date(now.getTime() - SessionPolicy.absoluteMs),
+        idle: new Date(now.getTime() - SessionPolicy.idleMs),
+      },
+    )) as { id: string; user_agent: string; signed_in_at: Date; last_used_at: Date }[];
+    return rows.map((row) => ({
+      id: row.id,
+      userAgent: row.user_agent,
+      signedInAt: new Date(row.signed_in_at),
+      lastUsedAt: new Date(row.last_used_at),
+    }));
+  }
+
+  async revokeSession(accountId: string, sessionId: string, now: Date): Promise<boolean> {
+    // The listed id can already be replaced when that device renewed. Ending the family
+    // still signs the device out, which is the race named in 018 section 10.
+    return this.#asAuth(async (transaction) => {
+      const found = await this.#run(
+        transaction,
+        'SELECT family_id FROM sessions WHERE id = :sessionId AND account_id = :accountId',
+        { accountId, sessionId },
+      ) as { family_id: string }[];
+      const familyId = found[0]?.family_id;
+      if (!familyId) {
+        return false;
+      }
+      const ended = await this.#run(
+        transaction,
+        `UPDATE sessions SET revoked_at = COALESCE(revoked_at, :now)
+         WHERE family_id = :familyId AND account_id = :accountId
+           AND replaced_at IS NULL AND revoked_at IS NULL
+         RETURNING id`,
+        { familyId, accountId, now },
+      ) as { id: string }[];
+      return ended.length > 0;
+    });
+  }
+
+  async revokeAccountSessions(accountId: string, now: Date): Promise<void> {
+    await this.#asAuth((transaction) => this.#run(
+      transaction,
+      `UPDATE sessions SET revoked_at = COALESCE(revoked_at, :now)
+       WHERE account_id = :accountId AND replaced_at IS NULL AND revoked_at IS NULL`,
+      { accountId, now },
     ));
   }
 
