@@ -79,6 +79,9 @@ const env = {
   // 021/FR-010: the meal photo goes to a stub of its own (e2e/nutrition-meal-photo.spec.ts).
   MEAL_READER_URL: process.env.MEAL_READER_URL ?? `http://127.0.0.1:${ports.mealReaderStub}/meal`,
   MEAL_READER_KEY: process.env.MEAL_READER_KEY ?? 'e2e-local-only-meal-reader-key',
+  MEAL_READER_FREE_URL: process.env.MEAL_READER_FREE_URL
+    ?? `http://127.0.0.1:${ports.mealReaderStub}/free`,
+  MEAL_READER_FREE_KEY: process.env.MEAL_READER_FREE_KEY ?? 'e2e-local-only-free-reader-key',
 } as Record<string, string>;
 
 // A cached Turbopack development manifest can return 404 before reaching a published route.
@@ -149,6 +152,8 @@ export default defineConfig({
         API_ORIGIN: origins.apiWithoutMealReader,
         MEAL_READER_URL: '',
         MEAL_READER_KEY: '',
+        MEAL_READER_FREE_URL: '',
+        MEAL_READER_FREE_KEY: '',
       }),
       url: `${origins.apiWithoutMealReader}/v1/health`,
       reuseExistingServer: false,

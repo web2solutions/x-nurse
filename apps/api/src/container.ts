@@ -18,14 +18,14 @@ import {
   PostgresAffiliateProgramStore,
   PostgresScheduleStore, PostgresStackStore, RandomTokens, SystemClock, UuidSource,
   PostgresSiteRefreshQueue, HttpSiteCaller, PostgresJobRuns, HttpPtaxSource, HttpLabelReader,
-  HttpMealReader,
+  ClaudeMealReader, FirstMealReader, WorkersAiMealReader,
   FileGrantIssuer, PostgresFileStore, PostgresLabStore, PostgresLabProposalStore,
   NodeStreamInflater, PostgresOrderStore, PostgresProgressStore,
   PostgresSharingStore, PostgresAlertsStore, PostgresReminderStore,
   WebPushSender, PostgresInjectionSiteStore,
 } from '@x-nurse/adapters';
 import {
-  ProfessionalAccounts, localDayIn,
+  ProfessionalAccounts, localDayIn, type MealReaderPort,
   AccountSearch, AccountSupport, AttemptLimits, AuditQuery, CatalogEditor, CloseAccount,
   CloseMember, CustomerRecovery, DeletionRequests, FeedbackDesk, ContentCategories, EditorialDesk,
   ComparisonPairs, LegalDocuments, AffiliateDesk, OperationsDesk, TrainingSessions,
@@ -524,9 +524,7 @@ export default class Container {
       sequelize: this.sequelize,
       clock,
       vault,
-      mealReader: config.mealReader === null
-        ? null
-        : new HttpMealReader(fetchImpl, config.mealReader.endpoint, config.mealReader.key),
+      mealReader: Container.#mealReader(config, fetchImpl),
     });
     const professionalStore = new PostgresProfessionalStore(this.sequelize);
     const professional = new ProfessionalController({
@@ -971,6 +969,17 @@ export default class Container {
       .add('GET', nutritionPaths.publicFoods, (request) => nutrition.publicFoods(request))
       .add('GET', nutritionPaths.publicFood, (request) => nutrition.publicFood(request))
       .add('GET', nutritionPaths.publicNutritionSitemap, () => nutrition.publicSitemap());
+  }
+
+  /** Claude first, then the free reader (decision 0033). Null keeps the meal photo off. */
+  static #mealReader(config: ApiConfig, fetchImpl: HttpFetch): MealReaderPort | null {
+    const { mealReader: claude, freeMealReader: free } = config;
+    const readers = [
+      ...(claude === null
+        ? [] : [new ClaudeMealReader(fetchImpl, claude.endpoint, claude.key)]),
+      ...(free === null ? [] : [new WorkersAiMealReader(fetchImpl, free.endpoint, free.key)]),
+    ];
+    return readers.length === 0 ? null : new FirstMealReader(readers);
   }
 
   /** Gmail, Mailpit, or the preview discard. Never more than one. */

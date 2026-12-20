@@ -138,6 +138,7 @@ new image-approval round and instructed implementation of the approved public ex
 | 0029 | Label-photo extraction behind a server-side reader port | Accepted (XNU-196) |
 | 0030 | Professional access, barcode on own foods, and meal-photo proposals | Accepted (XNU-188) |
 | 0031 | Hosted catalog seed records success and failure in CircleCI cache | Accepted (XNU-214) |
+| 0033 | Claude Haiku 5.5 reads the meal photo, with a free reader as fallback | Accepted (XNU-254) |
 
 ## Security
 

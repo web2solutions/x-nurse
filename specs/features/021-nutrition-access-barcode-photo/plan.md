@@ -66,7 +66,8 @@ which is already a draft, so saving follows the one rule of 014/FR-002.
 | FR-010, FR-012 | `MealProposal` over the shelf and the catalog search | unit, route, e2e |
 | FR-011, FR-016 | Basket of the logger with estimate, check, and avoid marks | e2e |
 | FR-013, FR-015 | `meal_photo_access`, one statement checks the notice and the limit | store, route, e2e |
-| FR-014 | `BareJpeg` and the body of `HttpMealReader` | unit, e2e with the bytes the reader got |
+| FR-014 | `BareJpeg` and the body of each reader | unit, e2e with the bytes the reader got |
+| FR-017 | `FirstMealReader` over `ClaudeMealReader` and `WorkersAiMealReader` (decision 0033) | unit, e2e with a Claude account with no credit |
 | FR-020 | `professional_accounts`, `ProfessionalAccounts`, `OperatorSignIn` | unit, route, e2e |
 | FR-021 | `professionals:write` in `RoleGate`, backoffice page, audit | route, e2e |
 | FR-022, FR-023, FR-025, FR-027 | `NutritionGrants`, `nutrition_grants`, page Acesso profissional | store, route, e2e |
@@ -112,8 +113,8 @@ older one of the same professional.
 - `GET /v1/app/nutrition/meal-photo` answers `available`, `accepted`, and `left`; `PUT` accepts or
   withdraws the notice; `POST /v1/app/nutrition/meal-photo/proposals` takes the JPEG and answers
   the foods. It answers 409 `notice_required`, 429 `daily_limit`, or 503 `meal_reader_unavailable`.
-- `MEAL_READER_URL` and `MEAL_READER_KEY` turn the reader on. It receives
-  `{ contentType, dataBase64 }` and answers `{ foods: [{ name, grams, confidence }] }`.
+- `MEAL_READER_KEY` turns Claude on, and `MEAL_READER_FREE_URL` with `MEAL_READER_FREE_KEY` turns
+  the free reader on (decision 0033). `MEAL_READER_URL` changes the API address in the tests.
 - `/v1/app/nutrition/professionals` is the access of the member: list, invite, confirm, sections,
   period, and end. `/v1/app/nutrition/professional-reads` is the history. The bodies are strict, so
   a field that names another member is refused.

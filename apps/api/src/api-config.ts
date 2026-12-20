@@ -94,8 +94,11 @@ export default class ApiConfig {
    */
   readonly labelReader: PhotoReaderConfig | null;
 
-  /** The meal-photo reader (021/FR-010, decision 0030), under the same rules. */
+  /** Claude reads the meal photo (021/FR-010, decision 0033). The key alone turns it on. */
   readonly mealReader: PhotoReaderConfig | null;
+
+  /** The free reader that answers when Claude cannot (021/FR-017). Both values or neither. */
+  readonly freeMealReader: PhotoReaderConfig | null;
 
   constructor(env: Env) {
     const databaseUrl = env.DATABASE_URL?.trim();
@@ -192,7 +195,8 @@ export default class ApiConfig {
     this.apiLogFile = env.API_LOG_FILE?.trim() || undefined;
     this.pushVapid = ApiConfig.#parsePushVapid(env);
     this.labelReader = ApiConfig.#parsePhotoReader(env, 'LABEL_READER');
-    this.mealReader = ApiConfig.#parsePhotoReader(env, 'MEAL_READER');
+    this.mealReader = ApiConfig.#parsePhotoReader(env, 'MEAL_READER', 'https://api.anthropic.com');
+    this.freeMealReader = ApiConfig.#parsePhotoReader(env, 'MEAL_READER_FREE');
     this.accessTokenSecret = secret;
     this.appOrigin = appOrigin;
     this.backofficeOrigin = backofficeRaw === '' ? null : new URL(backofficeRaw).origin;
@@ -220,15 +224,21 @@ export default class ApiConfig {
   }
 
   /**
-   * Both the URL and the key of a photo reader, or neither (001/FR-027, 021/FR-015). When
+   * Both the URL and the key of a photo reader, or neither (001/FR-027, 021/FR-015). A reader
+   * with a default endpoint needs only the key. When
    * neither is set the feature stays off and its proposal endpoint fails closed.
    */
-  static #parsePhotoReader(env: Env, name: 'LABEL_READER' | 'MEAL_READER'): PhotoReaderConfig | null {
-    const endpoint = env[`${name}_URL`]?.trim() ?? '';
+  static #parsePhotoReader(
+    env: Env,
+    name: 'LABEL_READER' | 'MEAL_READER' | 'MEAL_READER_FREE',
+    defaultEndpoint = '',
+  ): PhotoReaderConfig | null {
+    const named = env[`${name}_URL`]?.trim() ?? '';
     const key = env[`${name}_KEY`]?.trim() ?? '';
-    if (endpoint === '' && key === '') {
+    if (named === '' && key === '') {
       return null;
     }
+    const endpoint = named === '' ? defaultEndpoint : named;
     if (!URL.canParse(endpoint)) {
       throw new Error(`${name}_URL must be the endpoint of the photo reader.`);
     }
