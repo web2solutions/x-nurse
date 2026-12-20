@@ -1,9 +1,12 @@
 'use client';
 
-import { useEffect, useId, useState } from 'react';
+import {
+  useEffect, useId, useRef, useState,
+} from 'react';
 import {
   Avatar, Button, buttonVariants, cn,
 } from '@x-nurse/ui';
+import { ApiFailure } from '@x-nurse/contracts';
 import { APP_URL } from '../lib/urls';
 import { browserApi } from '../lib/browser-api';
 
@@ -28,24 +31,52 @@ function announceSession(): void {
   window.dispatchEvent(new Event(SESSION_EVENT));
 }
 
+async function probeSession(): Promise<SessionView> {
+  try {
+    const probe = await browserApi.session();
+    return { status: 'signed_in', email: probe.email };
+  } catch {
+    return { status: 'anonymous' };
+  }
+}
+
+async function endSession(): Promise<void> {
+  await browserApi.session();
+  try {
+    await browserApi.signOut();
+  } catch (failure) {
+    if (!(failure instanceof ApiFailure) || failure.code !== 'csrf_mismatch') {
+      throw failure;
+    }
+    await browserApi.session();
+    await browserApi.signOut();
+  }
+}
+
 /** Header account control: anonymous offers, or the avatar menu of a live session (005/FR-033). */
 export function AccountNav() {
   const [session, setSession] = useState<SessionView>({ status: 'checking' });
   const [open, setOpen] = useState(false);
+  const [signOutError, setSignOutError] = useState<string | null>(null);
   const menuId = useId();
+  const probeGeneration = useRef(0);
 
   useEffect(() => {
     let cancelled = false;
-    browserApi.session().then(
-      (probe) => {
-        if (!cancelled) setSession({ status: 'signed_in', email: probe.email });
-      },
-      () => {
-        if (!cancelled) setSession({ status: 'anonymous' });
-      },
-    );
+    const refresh = () => {
+      const current = probeGeneration.current + 1;
+      probeGeneration.current = current;
+      probeSession().then((next) => {
+        if (!cancelled && current === probeGeneration.current) setSession(next);
+      });
+    };
+    refresh();
+    window.addEventListener(SESSION_EVENT, refresh);
+    window.addEventListener('focus', refresh);
     return () => {
       cancelled = true;
+      window.removeEventListener(SESSION_EVENT, refresh);
+      window.removeEventListener('focus', refresh);
     };
   }, []);
 
@@ -98,15 +129,20 @@ export function AccountNav() {
           role="menuitem"
           className="block w-full rounded-lg px-3 py-2 text-left text-sm text-muted hover:bg-elevated hover:text-foreground"
           onClick={() => {
-            browserApi.signOut().then(() => {
+            setSignOutError(null);
+            endSession().then(() => {
+              probeGeneration.current += 1;
               setOpen(false);
               setSession({ status: 'anonymous' });
               announceSession();
-            }).catch(() => undefined);
+            }).catch(() => {
+              setSignOutError('Não foi possível sair. Tente de novo.');
+            });
           }}
         >
           Sair
         </button>
+        {signOutError ? <p role="alert" className="px-3 py-2 text-sm text-danger">{signOutError}</p> : null}
       </div>
     </div>
   );
@@ -123,15 +159,18 @@ export function AccountOffer({
   className?: string;
 }) {
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  const probeGeneration = useRef(0);
   useEffect(() => {
     let cancelled = false;
     const refresh = () => {
+      const current = probeGeneration.current + 1;
+      probeGeneration.current = current;
       browserApi.session().then(
         () => {
-          if (!cancelled) setSignedIn(true);
+          if (!cancelled && current === probeGeneration.current) setSignedIn(true);
         },
         () => {
-          if (!cancelled) setSignedIn(false);
+          if (!cancelled && current === probeGeneration.current) setSignedIn(false);
         },
       );
     };
