@@ -1,0 +1,722 @@
+[
+  {
+    "diet": "cetogenica",
+    "dayKind": "training",
+    "occasion": "breakfast",
+    "recipeSlug": "cetogenica-breakfast-1"
+  },
+  {
+    "diet": "cetogenica",
+    "dayKind": "training",
+    "occasion": "meal",
+    "recipeSlug": "cetogenica-meal-1"
+  },
+  {
+    "diet": "cetogenica",
+    "dayKind": "training",
+    "occasion": "snack",
+    "recipeSlug": "cetogenica-snack-1"
+  },
+  {
+    "diet": "cetogenica",
+    "dayKind": "training",
+    "occasion": "dessert",
+    "recipeSlug": "cetogenica-dessert-1"
+  },
+  {
+    "diet": "cetogenica",
+    "dayKind": "training",
+    "occasion": "pre-training",
+    "recipeSlug": "cetogenica-pre-training-1"
+  },
+  {
+    "diet": "cetogenica",
+    "dayKind": "training",
+    "occasion": "post-training",
+    "recipeSlug": "cetogenica-post-training-1"
+  },
+  {
+    "diet": "cetogenica",
+    "dayKind": "rest",
+    "occasion": "breakfast",
+    "recipeSlug": "cetogenica-breakfast-2"
+  },
+  {
+    "diet": "cetogenica",
+    "dayKind": "rest",
+    "occasion": "meal",
+    "recipeSlug": "cetogenica-meal-2"
+  },
+  {
+    "diet": "cetogenica",
+    "dayKind": "rest",
+    "occasion": "snack",
+    "recipeSlug": "cetogenica-snack-2"
+  },
+  {
+    "diet": "cetogenica",
+    "dayKind": "rest",
+    "occasion": "dessert",
+    "recipeSlug": "cetogenica-dessert-2"
+  },
+  {
+    "diet": "cetogenica",
+    "dayKind": "rest",
+    "occasion": "pre-training",
+    "recipeSlug": "cetogenica-pre-training-2"
+  },
+  {
+    "diet": "cetogenica",
+    "dayKind": "rest",
+    "occasion": "post-training",
+    "recipeSlug": "cetogenica-post-training-2"
+  },
+  {
+    "diet": "low-carb",
+    "dayKind": "training",
+    "occasion": "breakfast",
+    "recipeSlug": "low-carb-breakfast-1"
+  },
+  {
+    "diet": "low-carb",
+    "dayKind": "training",
+    "occasion": "meal",
+    "recipeSlug": "low-carb-meal-1"
+  },
+  {
+    "diet": "low-carb",
+    "dayKind": "training",
+    "occasion": "snack",
+    "recipeSlug": "low-carb-snack-1"
+  },
+  {
+    "diet": "low-carb",
+    "dayKind": "training",
+    "occasion": "dessert",
+    "recipeSlug": "low-carb-dessert-1"
+  },
+  {
+    "diet": "low-carb",
+    "dayKind": "training",
+    "occasion": "pre-training",
+    "recipeSlug": "low-carb-pre-training-1"
+  },
+  {
+    "diet": "low-carb",
+    "dayKind": "training",
+    "occasion": "post-training",
+    "recipeSlug": "low-carb-post-training-1"
+  },
+  {
+    "diet": "low-carb",
+    "dayKind": "rest",
+    "occasion": "breakfast",
+    "recipeSlug": "low-carb-breakfast-2"
+  },
+  {
+    "diet": "low-carb",
+    "dayKind": "rest",
+    "occasion": "meal",
+    "recipeSlug": "low-carb-meal-2"
+  },
+  {
+    "diet": "low-carb",
+    "dayKind": "rest",
+    "occasion": "snack",
+    "recipeSlug": "low-carb-snack-2"
+  },
+  {
+    "diet": "low-carb",
+    "dayKind": "rest",
+    "occasion": "dessert",
+    "recipeSlug": "low-carb-dessert-2"
+  },
+  {
+    "diet": "low-carb",
+    "dayKind": "rest",
+    "occasion": "pre-training",
+    "recipeSlug": "low-carb-pre-training-2"
+  },
+  {
+    "diet": "low-carb",
+    "dayKind": "rest",
+    "occasion": "post-training",
+    "recipeSlug": "low-carb-post-training-2"
+  },
+  {
+    "diet": "mediterranea",
+    "dayKind": "training",
+    "occasion": "breakfast",
+    "recipeSlug": "mediterranea-breakfast-1"
+  },
+  {
+    "diet": "mediterranea",
+    "dayKind": "training",
+    "occasion": "meal",
+    "recipeSlug": "mediterranea-meal-1"
+  },
+  {
+    "diet": "mediterranea",
+    "dayKind": "training",
+    "occasion": "snack",
+    "recipeSlug": "mediterranea-snack-1"
+  },
+  {
+    "diet": "mediterranea",
+    "dayKind": "training",
+    "occasion": "dessert",
+    "recipeSlug": "mediterranea-dessert-1"
+  },
+  {
+    "diet": "mediterranea",
+    "dayKind": "training",
+    "occasion": "pre-training",
+    "recipeSlug": "mediterranea-pre-training-1"
+  },
+  {
+    "diet": "mediterranea",
+    "dayKind": "training",
+    "occasion": "post-training",
+    "recipeSlug": "mediterranea-post-training-1"
+  },
+  {
+    "diet": "mediterranea",
+    "dayKind": "rest",
+    "occasion": "breakfast",
+    "recipeSlug": "mediterranea-breakfast-2"
+  },
+  {
+    "diet": "mediterranea",
+    "dayKind": "rest",
+    "occasion": "meal",
+    "recipeSlug": "mediterranea-meal-2"
+  },
+  {
+    "diet": "mediterranea",
+    "dayKind": "rest",
+    "occasion": "snack",
+    "recipeSlug": "mediterranea-snack-2"
+  },
+  {
+    "diet": "mediterranea",
+    "dayKind": "rest",
+    "occasion": "dessert",
+    "recipeSlug": "mediterranea-dessert-2"
+  },
+  {
+    "diet": "mediterranea",
+    "dayKind": "rest",
+    "occasion": "pre-training",
+    "recipeSlug": "mediterranea-pre-training-2"
+  },
+  {
+    "diet": "mediterranea",
+    "dayKind": "rest",
+    "occasion": "post-training",
+    "recipeSlug": "mediterranea-post-training-2"
+  },
+  {
+    "diet": "jejum-intermitente",
+    "dayKind": "training",
+    "occasion": "breakfast",
+    "recipeSlug": "jejum-intermitente-breakfast-1"
+  },
+  {
+    "diet": "jejum-intermitente",
+    "dayKind": "training",
+    "occasion": "meal",
+    "recipeSlug": "jejum-intermitente-meal-1"
+  },
+  {
+    "diet": "jejum-intermitente",
+    "dayKind": "training",
+    "occasion": "snack",
+    "recipeSlug": "jejum-intermitente-snack-1"
+  },
+  {
+    "diet": "jejum-intermitente",
+    "dayKind": "training",
+    "occasion": "dessert",
+    "recipeSlug": "jejum-intermitente-dessert-1"
+  },
+  {
+    "diet": "jejum-intermitente",
+    "dayKind": "training",
+    "occasion": "pre-training",
+    "recipeSlug": "jejum-intermitente-pre-training-1"
+  },
+  {
+    "diet": "jejum-intermitente",
+    "dayKind": "training",
+    "occasion": "post-training",
+    "recipeSlug": "jejum-intermitente-post-training-1"
+  },
+  {
+    "diet": "jejum-intermitente",
+    "dayKind": "rest",
+    "occasion": "breakfast",
+    "recipeSlug": "jejum-intermitente-breakfast-2"
+  },
+  {
+    "diet": "jejum-intermitente",
+    "dayKind": "rest",
+    "occasion": "meal",
+    "recipeSlug": "jejum-intermitente-meal-2"
+  },
+  {
+    "diet": "jejum-intermitente",
+    "dayKind": "rest",
+    "occasion": "snack",
+    "recipeSlug": "jejum-intermitente-snack-2"
+  },
+  {
+    "diet": "jejum-intermitente",
+    "dayKind": "rest",
+    "occasion": "dessert",
+    "recipeSlug": "jejum-intermitente-dessert-2"
+  },
+  {
+    "diet": "jejum-intermitente",
+    "dayKind": "rest",
+    "occasion": "pre-training",
+    "recipeSlug": "jejum-intermitente-pre-training-2"
+  },
+  {
+    "diet": "jejum-intermitente",
+    "dayKind": "rest",
+    "occasion": "post-training",
+    "recipeSlug": "jejum-intermitente-post-training-2"
+  },
+  {
+    "diet": "paleo",
+    "dayKind": "training",
+    "occasion": "breakfast",
+    "recipeSlug": "paleo-breakfast-1"
+  },
+  {
+    "diet": "paleo",
+    "dayKind": "training",
+    "occasion": "meal",
+    "recipeSlug": "paleo-meal-1"
+  },
+  {
+    "diet": "paleo",
+    "dayKind": "training",
+    "occasion": "snack",
+    "recipeSlug": "paleo-snack-1"
+  },
+  {
+    "diet": "paleo",
+    "dayKind": "training",
+    "occasion": "dessert",
+    "recipeSlug": "paleo-dessert-1"
+  },
+  {
+    "diet": "paleo",
+    "dayKind": "training",
+    "occasion": "pre-training",
+    "recipeSlug": "paleo-pre-training-1"
+  },
+  {
+    "diet": "paleo",
+    "dayKind": "training",
+    "occasion": "post-training",
+    "recipeSlug": "paleo-post-training-1"
+  },
+  {
+    "diet": "paleo",
+    "dayKind": "rest",
+    "occasion": "breakfast",
+    "recipeSlug": "paleo-breakfast-2"
+  },
+  {
+    "diet": "paleo",
+    "dayKind": "rest",
+    "occasion": "meal",
+    "recipeSlug": "paleo-meal-2"
+  },
+  {
+    "diet": "paleo",
+    "dayKind": "rest",
+    "occasion": "snack",
+    "recipeSlug": "paleo-snack-2"
+  },
+  {
+    "diet": "paleo",
+    "dayKind": "rest",
+    "occasion": "dessert",
+    "recipeSlug": "paleo-dessert-2"
+  },
+  {
+    "diet": "paleo",
+    "dayKind": "rest",
+    "occasion": "pre-training",
+    "recipeSlug": "paleo-pre-training-2"
+  },
+  {
+    "diet": "paleo",
+    "dayKind": "rest",
+    "occasion": "post-training",
+    "recipeSlug": "paleo-post-training-2"
+  },
+  {
+    "diet": "vegana",
+    "dayKind": "training",
+    "occasion": "breakfast",
+    "recipeSlug": "vegana-breakfast-1"
+  },
+  {
+    "diet": "vegana",
+    "dayKind": "training",
+    "occasion": "meal",
+    "recipeSlug": "vegana-meal-1"
+  },
+  {
+    "diet": "vegana",
+    "dayKind": "training",
+    "occasion": "snack",
+    "recipeSlug": "vegana-snack-1"
+  },
+  {
+    "diet": "vegana",
+    "dayKind": "training",
+    "occasion": "dessert",
+    "recipeSlug": "vegana-dessert-1"
+  },
+  {
+    "diet": "vegana",
+    "dayKind": "training",
+    "occasion": "pre-training",
+    "recipeSlug": "vegana-pre-training-1"
+  },
+  {
+    "diet": "vegana",
+    "dayKind": "training",
+    "occasion": "post-training",
+    "recipeSlug": "vegana-post-training-1"
+  },
+  {
+    "diet": "vegana",
+    "dayKind": "rest",
+    "occasion": "breakfast",
+    "recipeSlug": "vegana-breakfast-2"
+  },
+  {
+    "diet": "vegana",
+    "dayKind": "rest",
+    "occasion": "meal",
+    "recipeSlug": "vegana-meal-2"
+  },
+  {
+    "diet": "vegana",
+    "dayKind": "rest",
+    "occasion": "snack",
+    "recipeSlug": "vegana-snack-2"
+  },
+  {
+    "diet": "vegana",
+    "dayKind": "rest",
+    "occasion": "dessert",
+    "recipeSlug": "vegana-dessert-2"
+  },
+  {
+    "diet": "vegana",
+    "dayKind": "rest",
+    "occasion": "pre-training",
+    "recipeSlug": "vegana-pre-training-2"
+  },
+  {
+    "diet": "vegana",
+    "dayKind": "rest",
+    "occasion": "post-training",
+    "recipeSlug": "vegana-post-training-2"
+  },
+  {
+    "diet": "iifym",
+    "dayKind": "training",
+    "occasion": "breakfast",
+    "recipeSlug": "iifym-breakfast-1"
+  },
+  {
+    "diet": "iifym",
+    "dayKind": "training",
+    "occasion": "meal",
+    "recipeSlug": "iifym-meal-1"
+  },
+  {
+    "diet": "iifym",
+    "dayKind": "training",
+    "occasion": "snack",
+    "recipeSlug": "iifym-snack-1"
+  },
+  {
+    "diet": "iifym",
+    "dayKind": "training",
+    "occasion": "dessert",
+    "recipeSlug": "iifym-dessert-1"
+  },
+  {
+    "diet": "iifym",
+    "dayKind": "training",
+    "occasion": "pre-training",
+    "recipeSlug": "iifym-pre-training-1"
+  },
+  {
+    "diet": "iifym",
+    "dayKind": "training",
+    "occasion": "post-training",
+    "recipeSlug": "iifym-post-training-1"
+  },
+  {
+    "diet": "iifym",
+    "dayKind": "rest",
+    "occasion": "breakfast",
+    "recipeSlug": "iifym-breakfast-2"
+  },
+  {
+    "diet": "iifym",
+    "dayKind": "rest",
+    "occasion": "meal",
+    "recipeSlug": "iifym-meal-2"
+  },
+  {
+    "diet": "iifym",
+    "dayKind": "rest",
+    "occasion": "snack",
+    "recipeSlug": "iifym-snack-2"
+  },
+  {
+    "diet": "iifym",
+    "dayKind": "rest",
+    "occasion": "dessert",
+    "recipeSlug": "iifym-dessert-2"
+  },
+  {
+    "diet": "iifym",
+    "dayKind": "rest",
+    "occasion": "pre-training",
+    "recipeSlug": "iifym-pre-training-2"
+  },
+  {
+    "diet": "iifym",
+    "dayKind": "rest",
+    "occasion": "post-training",
+    "recipeSlug": "iifym-post-training-2"
+  },
+  {
+    "diet": "detox",
+    "dayKind": "training",
+    "occasion": "breakfast",
+    "recipeSlug": "detox-breakfast-1"
+  },
+  {
+    "diet": "detox",
+    "dayKind": "training",
+    "occasion": "meal",
+    "recipeSlug": "detox-meal-1"
+  },
+  {
+    "diet": "detox",
+    "dayKind": "training",
+    "occasion": "snack",
+    "recipeSlug": "detox-snack-1"
+  },
+  {
+    "diet": "detox",
+    "dayKind": "training",
+    "occasion": "dessert",
+    "recipeSlug": "detox-dessert-1"
+  },
+  {
+    "diet": "detox",
+    "dayKind": "training",
+    "occasion": "pre-training",
+    "recipeSlug": "detox-pre-training-1"
+  },
+  {
+    "diet": "detox",
+    "dayKind": "training",
+    "occasion": "post-training",
+    "recipeSlug": "detox-post-training-1"
+  },
+  {
+    "diet": "detox",
+    "dayKind": "rest",
+    "occasion": "breakfast",
+    "recipeSlug": "detox-breakfast-2"
+  },
+  {
+    "diet": "detox",
+    "dayKind": "rest",
+    "occasion": "meal",
+    "recipeSlug": "detox-meal-2"
+  },
+  {
+    "diet": "detox",
+    "dayKind": "rest",
+    "occasion": "snack",
+    "recipeSlug": "detox-snack-2"
+  },
+  {
+    "diet": "detox",
+    "dayKind": "rest",
+    "occasion": "dessert",
+    "recipeSlug": "detox-dessert-2"
+  },
+  {
+    "diet": "detox",
+    "dayKind": "rest",
+    "occasion": "pre-training",
+    "recipeSlug": "detox-pre-training-2"
+  },
+  {
+    "diet": "detox",
+    "dayKind": "rest",
+    "occasion": "post-training",
+    "recipeSlug": "detox-post-training-2"
+  },
+  {
+    "diet": "dash",
+    "dayKind": "training",
+    "occasion": "breakfast",
+    "recipeSlug": "dash-breakfast-1"
+  },
+  {
+    "diet": "dash",
+    "dayKind": "training",
+    "occasion": "meal",
+    "recipeSlug": "dash-meal-1"
+  },
+  {
+    "diet": "dash",
+    "dayKind": "training",
+    "occasion": "snack",
+    "recipeSlug": "dash-snack-1"
+  },
+  {
+    "diet": "dash",
+    "dayKind": "training",
+    "occasion": "dessert",
+    "recipeSlug": "dash-dessert-1"
+  },
+  {
+    "diet": "dash",
+    "dayKind": "training",
+    "occasion": "pre-training",
+    "recipeSlug": "dash-pre-training-1"
+  },
+  {
+    "diet": "dash",
+    "dayKind": "training",
+    "occasion": "post-training",
+    "recipeSlug": "dash-post-training-1"
+  },
+  {
+    "diet": "dash",
+    "dayKind": "rest",
+    "occasion": "breakfast",
+    "recipeSlug": "dash-breakfast-2"
+  },
+  {
+    "diet": "dash",
+    "dayKind": "rest",
+    "occasion": "meal",
+    "recipeSlug": "dash-meal-2"
+  },
+  {
+    "diet": "dash",
+    "dayKind": "rest",
+    "occasion": "snack",
+    "recipeSlug": "dash-snack-2"
+  },
+  {
+    "diet": "dash",
+    "dayKind": "rest",
+    "occasion": "dessert",
+    "recipeSlug": "dash-dessert-2"
+  },
+  {
+    "diet": "dash",
+    "dayKind": "rest",
+    "occasion": "pre-training",
+    "recipeSlug": "dash-pre-training-2"
+  },
+  {
+    "diet": "dash",
+    "dayKind": "rest",
+    "occasion": "post-training",
+    "recipeSlug": "dash-post-training-2"
+  },
+  {
+    "diet": "atkins",
+    "dayKind": "training",
+    "occasion": "breakfast",
+    "recipeSlug": "atkins-breakfast-1"
+  },
+  {
+    "diet": "atkins",
+    "dayKind": "training",
+    "occasion": "meal",
+    "recipeSlug": "atkins-meal-1"
+  },
+  {
+    "diet": "atkins",
+    "dayKind": "training",
+    "occasion": "snack",
+    "recipeSlug": "atkins-snack-1"
+  },
+  {
+    "diet": "atkins",
+    "dayKind": "training",
+    "occasion": "dessert",
+    "recipeSlug": "atkins-dessert-1"
+  },
+  {
+    "diet": "atkins",
+    "dayKind": "training",
+    "occasion": "pre-training",
+    "recipeSlug": "atkins-pre-training-1"
+  },
+  {
+    "diet": "atkins",
+    "dayKind": "training",
+    "occasion": "post-training",
+    "recipeSlug": "atkins-post-training-1"
+  },
+  {
+    "diet": "atkins",
+    "dayKind": "rest",
+    "occasion": "breakfast",
+    "recipeSlug": "atkins-breakfast-2"
+  },
+  {
+    "diet": "atkins",
+    "dayKind": "rest",
+    "occasion": "meal",
+    "recipeSlug": "atkins-meal-2"
+  },
+  {
+    "diet": "atkins",
+    "dayKind": "rest",
+    "occasion": "snack",
+    "recipeSlug": "atkins-snack-2"
+  },
+  {
+    "diet": "atkins",
+    "dayKind": "rest",
+    "occasion": "dessert",
+    "recipeSlug": "atkins-dessert-2"
+  },
+  {
+    "diet": "atkins",
+    "dayKind": "rest",
+    "occasion": "pre-training",
+    "recipeSlug": "atkins-pre-training-2"
+  },
+  {
+    "diet": "atkins",
+    "dayKind": "rest",
+    "occasion": "post-training",
+    "recipeSlug": "atkins-post-training-2"
+  }
+]

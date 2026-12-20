@@ -1,6 +1,6 @@
 # Spec 020: Diet recipes and menus
 
-- **Status:** In Review
+- **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-19
 - **Last updated:** 2026-12-19

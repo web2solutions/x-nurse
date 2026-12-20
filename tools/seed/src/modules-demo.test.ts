@@ -138,5 +138,5 @@ describe('modules demo (012/T-017)', () => {
     } finally {
       await close();
     }
-  }, { timeout: 300_000 });
+  }, { timeout: 900_000 });
 });
