@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import type { PublicFoodSummary } from '@x-nurse/contracts';
 import {
-  foodHref, foodNameGap, foodOtherName, foodTitle, narrowFoods, readFoodQuery,
+  dietLabel, foodHref, foodNameGap, foodOtherName, foodTitle, narrowFoods, readFoodQuery,
   type FoodSort,
 } from './food-list';
 
@@ -29,6 +29,8 @@ describe('food list', () => {
     expect(foodNameGap(food('Abacate', null))).toBe('inglês');
     expect(foodTitle(food(null, 'Apple'))).toBe('Apple');
     expect(foodNameGap(food(null, 'Apple'))).toBe('português');
+    expect(dietLabel('vegana')).toBe('Vegana');
+    expect(dietLabel('outra')).toBe('outra');
     expect(foodTitle(food(null, null))).toBe('Alimento');
     expect(foodNameGap(food(null, null))).toBeNull();
     expect(foodOtherName(food('Arroz', 'Arroz'))).toBeNull();

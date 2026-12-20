@@ -229,7 +229,9 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
     return this.#as('app_public', async (transaction) => {
       const rows = await this.#query(
         transaction,
-        `SELECT id, name_pt, name_en, category, scientific_name, glycemic_index, m.macros FROM foods f
+        `SELECT id, name_pt, name_en, category, scientific_name, glycemic_index, m.macros,
+                COALESCE(d.diets, '{}') AS diets
+         FROM foods f
          LEFT JOIN LATERAL (
            SELECT jsonb_object_agg(n.nutrient, n.working) AS macros
            FROM food_nutrients n
@@ -241,6 +243,15 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
              ) ELSE n.snapshot IS NULL OR n.snapshot = n.working END
            HAVING count(*) = 4
          ) m ON TRUE
+         LEFT JOIN LATERAL (
+           SELECT array_agg(diet_slug ORDER BY diet_slug) AS diets
+           FROM (
+             SELECT DISTINCT rd.diet_slug
+             FROM catalog_recipe_items i
+             JOIN catalog_recipe_diets rd ON rd.recipe_id = i.recipe_id
+             WHERE i.food_id = f.id
+           ) membership
+         ) d ON TRUE
          WHERE TRUE ${named}
          ORDER BY name_pt, name_en`,
         { needle, launched },
@@ -252,6 +263,7 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
         macros: Record<'calories' | 'protein' | 'carbohydrate' | 'fat', number> | null;
         scientific_name: string | null;
         glycemic_index: string | number | null;
+        diets: string[] | string | null;
       }[];
       return rows.map((row) => ({
         id: row.id,
@@ -261,7 +273,7 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
         macros: row.macros,
         scientificName: row.scientific_name,
         glycemicIndex: row.glycemic_index === null ? null : Number(row.glycemic_index),
-        diets: [],
+        diets: row.diets === null ? [] : fromTextArray(row.diets),
       }));
     });
   }

@@ -16,6 +16,24 @@ export type GlycemicBand = '' | 'baixo' | 'alto';
 /** Diets that name a pattern and do not remove a food from the list. */
 export const dietsWithoutFoodCut = new Set(['jejum-intermitente', 'iifym']);
 
+/** Published diet names from the catalog pages. An unknown slug stays as stored. */
+export const dietNames: Record<string, string> = {
+  cetogenica: 'Cetogênica',
+  'low-carb': 'Low carb',
+  mediterranea: 'Mediterrânea',
+  'jejum-intermitente': 'Jejum intermitente',
+  paleo: 'Paleo',
+  vegana: 'Vegana',
+  iifym: 'IIFYM',
+  detox: 'Detox',
+  dash: 'DASH',
+  atkins: 'Atkins',
+};
+
+export function dietLabel(slug: string): string {
+  return dietNames[slug] ?? slug;
+}
+
 /**
  * A glycemic cutoff is used only when a regulatory body or WHO publishes one.
  * None is stored, so the low and high filters stay off and no card invents a band.

@@ -246,7 +246,6 @@ describe('seed command (006/FR-021, FR-022)', () => {
     } finally {
       await database.close();
     }
-<<<<<<< HEAD
   }, 1_200_000);
 
   it('writes diet recipes in production and creates no demo account', async () => {
@@ -275,9 +274,6 @@ describe('seed command (006/FR-021, FR-022)', () => {
       await database.close();
     }
   }, 300_000);
-=======
-  }, 600_000);
->>>>>>> 82776177 (test: cover attendance and rename public category)
 
   it('closes the migration connection when a write fails', async () => {
     const { dir, compounds, foods } = files([compound], [food]);

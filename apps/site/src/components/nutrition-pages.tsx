@@ -11,8 +11,8 @@ import { PropArt } from '@x-nurse/ui/scenes';
 import { catalog } from '../lib/catalog';
 import { initialOf } from '../lib/catalog-query';
 import {
-  foodHref, foodNameGap, foodOtherName, foodSorts, foodTitle, glycemicCutoff, narrowFoods,
-  readFoodQuery, type FoodParams, type FoodQuery, type FoodSort,
+  dietLabel, foodHref, foodNameGap, foodOtherName, foodSorts, foodTitle, glycemicCutoff,
+  narrowFoods, readFoodQuery, type FoodParams, type FoodQuery, type FoodSort,
 } from '../lib/food-list';
 import { CatalogMap } from './UI/catalog-map';
 import {
@@ -249,6 +249,19 @@ function FoodReading({ food, rank }: { food: PublicFoodSummary; rank: FoodRank |
   );
 }
 
+function DietMark({ slug }: { slug: string }) {
+  const label = dietLabel(slug);
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs">
+      <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden>
+        <circle cx="8" cy="8" r="6.5" className="fill-primary/15 stroke-primary/50" />
+        <path d="M5 8.2c.8 1.4 2 2.1 3 2.1s2.2-.7 3-2.1" className="stroke-primary" fill="none" />
+      </svg>
+      {label}
+    </span>
+  );
+}
+
 function FoodCard({ food, rank }: { food: PublicFoodSummary; rank: FoodRank | null }) {
   const title = foodTitle(food);
   const other = foodOtherName(food);
@@ -280,7 +293,9 @@ function FoodCard({ food, rank }: { food: PublicFoodSummary; rank: FoodRank | nu
       {food.diets.length === 0 ? null : (
         <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Dietas com este alimento">
           {food.diets.slice(0, 3).map((diet) => (
-            <li key={diet} className="rounded-full border border-border px-2 py-0.5 text-xs">{diet}</li>
+            <li key={diet}>
+              <DietMark slug={diet} />
+            </li>
           ))}
           {food.diets.length > 3 ? (
             <li>
@@ -288,7 +303,9 @@ function FoodCard({ food, rank }: { food: PublicFoodSummary; rank: FoodRank | nu
                 <summary className="cursor-pointer text-xs text-primary">Ver dietas</summary>
                 <ul className="mt-1 flex flex-wrap gap-1.5">
                   {food.diets.slice(3).map((diet) => (
-                    <li key={diet} className="rounded-full border border-border px-2 py-0.5 text-xs">{diet}</li>
+                    <li key={diet}>
+                      <DietMark slug={diet} />
+                    </li>
                   ))}
                 </ul>
               </details>
@@ -396,7 +413,7 @@ export async function NutritionFoodList({ params }: { params: FoodParams }) {
             choices={[
               { id: '', label: 'Todas', href: to({ dieta: '' }) },
               ...diets.map(([name, count]) => ({
-                id: name, label: name, href: to({ dieta: name }), count,
+                id: name, label: dietLabel(name), href: to({ dieta: name }), count,
               })),
             ]}
           />
