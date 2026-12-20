@@ -64,6 +64,17 @@ describe('CyclePhrase (022/FR-002)', () => {
     expect(CyclePhrase.frequency('Daily, 5 days on / 2 days off'))
       .toBe('Daily, 5 days on / 2 days off');
     expect(CyclePhrase.frequencyChoices('Daily, 5 days on / 2 days off')).toEqual([]);
+    expect(CyclePhrase.frequencyChoices('0-2 times daily')).toEqual([]);
+    expect(CyclePhrase.frequencyChoices('1-4 times daily')).toEqual([]);
+    expect(CyclePhrase.frequencyChoices('1-2 times per week, as directed')).toEqual([]);
+    expect(CyclePhrase.frequencyChoices('daily, ()')).toEqual([]);
+    expect(CyclePhrase.frequencyChoices('morning, fasting')).toEqual([]);
+    expect(CyclePhrase.frequencyChoices('daily or daily')).toEqual([]);
+    expect(CyclePhrase.frequencyChoices('1-3 times daily')).toEqual([
+      'diária', 'duas vezes ao dia', 'três vezes ao dia',
+    ]);
+    expect(CyclePhrase.frequencyChoices('1-1 times weekly')).toEqual([]);
+    expect(CyclePhrase.frequencyChoices('1-8 times weekly')).toEqual([]);
   });
 
   it('leaves a phrase the account cannot read unchanged', () => {
