@@ -66,6 +66,9 @@ describe('api composition root', () => {
         database: 'ok',
       });
       expect(allowed.headers.get('access-control-allow-origin')).toBe('http://127.0.0.1:5176');
+      const site = await fetch(`${base}/v1/health`, { headers: { origin: 'http://127.0.0.1:3100' } });
+      expect(site.headers.get('access-control-allow-origin')).toBe('http://127.0.0.1:3100');
+      expect(site.headers.get('access-control-allow-credentials')).toBe('true');
       expect(allowed.headers.get('x-content-type-options')).toBe('nosniff');
       expect(allowed.headers.get('cache-control')).toBe('no-store');
 
@@ -184,11 +187,15 @@ describe('api composition root', () => {
       expect(signed.status).toBe(200);
       const issued = signed.headers.getSetCookie();
       const cookie = issued.find((entry) => entry.startsWith('__Host-xn_renew='))!;
-      expect(cookie).toMatch(/^__Host-xn_renew=[\w-]+; Path=\/; Expires=.+; HttpOnly; Secure; SameSite=Strict$/u);
+      expect(cookie).toMatch(/^__Host-xn_renew=[\w-]+; Path=\/; Expires=.+; HttpOnly; Secure; SameSite=None$/u);
       // XNU-42: the CSRF marker cookie rides along, readable (never HttpOnly) by design.
       const marker = issued.find((entry) => entry.startsWith('__Host-xn_csrf='))!;
-      expect(marker).toMatch(/^__Host-xn_csrf=[\w-]+; Path=\/; Expires=.+; Secure; SameSite=Strict$/u);
-      const session = await signed.json() as { accessToken: string; email: string };
+      expect(marker).toMatch(/^__Host-xn_csrf=[\w-]+; Path=\/; Expires=.+; Secure; SameSite=None$/u);
+      const session = await signed.json() as {
+        accessToken: string; email: string; csrfToken: string;
+      };
+      const markerValue = marker.slice('__Host-xn_csrf='.length).split(';')[0] ?? '';
+      expect(session.csrfToken).toBe(markerValue);
       expect(session.email).toBe('ana@example.com');
       expect(JSON.stringify(session)).not.toContain(cookie.split(';')[0]!.split('=')[1]);
 
@@ -196,6 +203,13 @@ describe('api composition root', () => {
       expect(await me.json()).toEqual({ email: 'ana@example.com' });
       expect((await fetch(`${base}/v1/app/me`)).status).toBe(401);
       expect((await fetch(`${base}/v1/app/me`, { headers: { authorization: 'Bearer x.y.z' } })).status).toBe(401);
+
+      const probe = await fetch(`${base}/v1/app/auth/session`, {
+        headers: { cookie: `${cookie.split(';')[0]!}; ${marker.split(';')[0]!}` },
+      });
+      expect(probe.status).toBe(200);
+      expect(await probe.json()).toEqual({ email: 'ana@example.com', csrfToken: session.csrfToken });
+      expect((await fetch(`${base}/v1/app/auth/session`)).status).toBe(401);
 
       const renewCookie = cookie.split(';')[0]!;
       // XNU-42: the renewal cookie without the CSRF header is refused before any session work.

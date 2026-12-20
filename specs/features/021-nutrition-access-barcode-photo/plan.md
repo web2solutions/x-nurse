@@ -18,7 +18,7 @@ Each delivery is one pull request: barcode, meal photo, then professional accoun
 | V. Explicit uncertainty | Pass | No open question |
 | VI. Health data is sensitive | Pass | Section 6 |
 | VII. Simplicity | Pass | The barcode extends the own food; no new table and no new route |
-| VIII. Decisions are recorded | Pass | Decision 0030 |
+| VIII. Decisions are recorded | Pass | Decision 0032 |
 | IX. Public artifacts stay neutral | Pass | The name guard runs on every push |
 
 ## 2. Approach
@@ -151,7 +151,7 @@ The other risks of deliveries 2 and 3 are in section 9 of the spec.
 
 ## 8. Decisions
 
-[0030](../../decisions/0030-professional-access-barcode-meal-photo.md).
+[0032](../../decisions/0032-professional-access-barcode-meal-photo.md).
 
 ## 9. Rollout
 

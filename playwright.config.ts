@@ -45,6 +45,8 @@ const env = {
   SITE_URL: origins.site,
   NEXT_PUBLIC_APP_URL: origins.web,
   NEXT_PUBLIC_SITE_URL: origins.site,
+  NEXT_PUBLIC_API_URL: origins.api,
+  VITE_API_URL: origins.api,
   VITE_SITE_URL: origins.site,
   ALLOWED_ORIGINS: [origins.web, origins.backoffice, origins.site].join(','),
   // XNU-93: an automated suite exceeds the human-scale per-address mail budgets from the

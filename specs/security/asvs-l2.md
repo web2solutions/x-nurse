@@ -112,7 +112,7 @@ closes only when every row here is closed or N/A (see G-11).
 | 3.1.1 | Session tokens never in URLs | Planned | Access credential in memory, renewal in cookie | 002/T-135 |
 | 3.2.1 | New token on authentication | Planned | Fresh credentials on every sign-in | 002/T-135 |
 | 3.2.2 | At least 64 bits of entropy | Planned | 256-bit renewal credential | 002/T-135 |
-| 3.2.3 | Token stored safely in the browser | Planned | `HttpOnly`, `Secure`, `SameSite=Strict` cookie; nothing in storage | 002/T-135, 001/T-101 |
+| 3.2.3 | Token stored safely in the browser | Planned | `HttpOnly`, `Secure`, `SameSite=None` cookie on the API host; CSRF marker in JSON; nothing of the session in storage (decision 0030) | 002/T-135, 001/T-101 |
 | 3.2.4 | Tokens from approved generators | Planned | `crypto.randomBytes`; signed access token | 002/T-135 |
 | 3.3.1 | Sign-out ends the session | Planned | Sign-out revokes the renewal family | 002/T-107, AC-004.1 |
 | 3.3.2 | Re-authentication after idle or absolute time | Planned (customer deviation accepted) | Operators: 30-minute idle (003 FR-002). Customers: 30 days absolute, 7 days idle (decision 0006, G-05) | 003/T-102, 002/T-139 |

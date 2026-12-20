@@ -7,7 +7,7 @@
 
 ## Context
 
-Decision 0030 put the meal photo behind a reader with a request format of its own. No model
+Decision 0032 put the meal photo behind a reader with a request format of its own. No model
 provider speaks that format, so the photo could not be turned on with an address and a key.
 On 2026-12-19 the owner chose Claude Haiku 5.5 as the reader, and asked for a free alternative
 for when its credit runs out.
@@ -21,7 +21,7 @@ for when its credit runs out.
    `MEAL_READER_FREE_KEY` turn it on. It also works with no Claude key.
 3. Both readers get the same thing: the photo without metadata and one fixed instruction. Both
    answers pass through one parser that keeps only the name, the grams, and the confidence.
-4. The rules of decision 0030 stay: credentials on the server, a no-training tier, nothing
+4. The rules of decision 0032 stay: credentials on the server, a no-training tier, nothing
    stored or logged, and "unavailable" when no reader answers.
 
 The documentation of Workers AI, read on 2026-12-19, gives 10,000 neurons per day at no charge,
@@ -44,6 +44,6 @@ not charged.
 | Option | Why not chosen |
 | --- | --- |
 | Claude Opus 5.5 | Better at estimates and more expensive. The owner chose Haiku. |
-| Free tier of the Gemini API | Its terms let the provider use the photo to improve its products, which breaks decision 0030. |
+| Free tier of the Gemini API | Its terms let the provider use the photo to improve its products, which breaks decision 0032. |
 | An open model on our own server | No provider sees the photo, but the API host has no GPU and the server would cost money. |
 | Fall back only on the credit error | An outage would leave the member without the photo while a working reader is available. |

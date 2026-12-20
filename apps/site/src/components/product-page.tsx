@@ -39,6 +39,7 @@ import { gradeVariant } from './product-card';
 import { APP_URL } from '../lib/urls';
 import { compareHref } from '../lib/compare';
 import { CompareToggle, CompareTray } from './compare-tray';
+import { AccountOffer } from './account-nav';
 import './guide.css';
 
 type Section = 'peptideos' | 'esteroides' | 'suplementos' | 'sarms' | 'insumos';
@@ -860,7 +861,7 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
       {related.length ? <GuideSection id="relacionados" eyebrow="Continue explorando" title="Na mesma categoria"><ul className="divide-y divide-border border-y border-border">{related.map((r) => <li key={r.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2 text-sm"><Link href={productHref(r)} className="font-semibold">{r.name}</Link><span className="text-xs text-muted">{categoryName(categories, r.categoryId)}</span><Link href={compareHref([p.slug, r.slug], back[0])} className="text-xs text-accent">Comparar</Link></li>)}</ul></GuideSection> : null}
       <CompareTray scope={p.type} base={back[0]} />
     </div>
-    <p className="mb-8 text-sm text-muted">Estoque, datas e histórico ficam no app. <a href={`${APP_URL}/criar-conta`} className="text-accent hover:underline">Criar conta</a></p>
+    <p className="mb-8 text-sm text-muted">Estoque, datas e histórico ficam no app. <AccountOffer anonymousHref={`${APP_URL}/criar-conta`} anonymousLabel="Criar conta" signedInHref={`${APP_URL}/hoje`} signedInLabel="Ir para Hoje" className="text-accent hover:underline" /></p>
   </main></GuideSyncProvider>;
 }
 

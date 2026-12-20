@@ -5,11 +5,11 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Menu, X } from 'lucide-react';
 import {
-  Button, buttonVariants, cn,
+  Button, cn,
 } from '@x-nurse/ui';
 import { SiteSearch } from './site-search';
 import type { SearchRecord } from '../lib/search';
-import { APP_URL } from '../lib/urls';
+import { AccountNav } from './account-nav';
 
 type NavLink = { href: string; label: string };
 
@@ -67,8 +67,7 @@ export function SiteHeader({
           <SiteSearch records={records} />
         </div>
         <div className="ml-auto flex items-center gap-2">
-          <a href={`${APP_URL}/entrar`} className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'hidden md:inline-flex')}>Entrar</a>
-          <a href={`${APP_URL}/criar-conta`} className={buttonVariants({ size: 'sm' })}>Criar conta grátis</a>
+          <AccountNav />
           <Button variant="ghost" size="icon" className="lg:hidden" aria-label={open ? 'Fechar menu' : 'Abrir menu'} aria-expanded={open} aria-controls={menuId} onClick={() => setOpen(!open)}>
             {open ? <X /> : <Menu />}
           </Button>

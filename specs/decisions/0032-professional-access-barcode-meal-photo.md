@@ -1,4 +1,4 @@
-# 0030: Professional access, barcode on own foods, and meal-photo proposals
+# 0032: Professional access, barcode on own foods, and meal-photo proposals
 
 - **Status:** Accepted <!-- Proposed | Accepted | Superseded by NNNN -->
 - **Date:** 2026-12-19

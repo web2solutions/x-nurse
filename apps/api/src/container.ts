@@ -604,6 +604,7 @@ export default class Container {
       .add('POST', appAuthPaths.confirm, (request) => auth.confirm(request))
       .add('POST', appAuthPaths.signIn, (request) => auth.signIn(request))
       .add('POST', appAuthPaths.renew, (request) => auth.renew(request))
+      .add('GET', appAuthPaths.session, (request) => auth.session(request))
       .add('POST', appAuthPaths.signOut, (request) => auth.signOut(request))
       .add('POST', appAuthPaths.forgotPassword, (request) => auth.forgotPassword(request))
       .add('POST', appAuthPaths.resetPassword, (request) => auth.resetPassword(request))

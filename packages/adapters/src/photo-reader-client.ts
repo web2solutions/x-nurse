@@ -1,7 +1,7 @@
 export type HttpFetch = (url: string, init: RequestInit) => Promise<Response>;
 
 /**
- * The one request the photo readers make (decisions 0029 and 0030): the picture alone, to the
+ * The one request the photo readers make (decisions 0029 and 0032): the picture alone, to the
  * endpoint of the environment. Any failure throws, so the caller answers "unavailable".
  */
 export default class PhotoReaderClient {
