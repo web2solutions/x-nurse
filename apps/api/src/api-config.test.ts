@@ -25,14 +25,14 @@ describe('api config', () => {
       databaseUrl: 'postgres://local',
       host: '0.0.0.0',
       port: 9000,
-      allowedOrigins: ['http://a.test', 'http://b.test'],
+      allowedOrigins: ['http://a.test', 'http://b.test', 'http://127.0.0.1:3100', 'http://127.0.0.1:5176'],
       appOrigin: 'http://127.0.0.1:5176',
       mail: { mode: 'mailpit', url: 'http://mail.test', from: 'no-reply@x-nurse.local' },
     });
     expect(new ApiConfig({ ...auth, DATABASE_URL: 'postgres://x' })).toMatchObject({
       host: '127.0.0.1',
       port: 8788,
-      allowedOrigins: [],
+      allowedOrigins: ['http://127.0.0.1:3100', 'http://127.0.0.1:5176'],
     });
   });
 

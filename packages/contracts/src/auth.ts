@@ -60,9 +60,17 @@ export const sessionResponseSchema = z.object({
   accessToken: z.string().min(1),
   accessExpiresAt: z.iso.datetime(),
   email: z.string(),
+  /** CSRF marker for cookie routes; a page on another origin cannot read the API cookie. */
+  csrfToken: z.string().min(1),
 });
 
 export const meResponseSchema = z.object({ email: z.string() });
+
+/** Read-only session probe: does not rotate the renewal credential (005/FR-033). */
+export const sessionProbeSchema = z.object({
+  email: z.string(),
+  csrfToken: z.string().min(1),
+});
 
 export type SignUpRequest = z.infer<typeof signUpRequestSchema>;
 export type SignInRequest = z.infer<typeof signInRequestSchema>;
@@ -70,6 +78,7 @@ export type ForgotPasswordRequest = z.infer<typeof forgotPasswordRequestSchema>;
 export type ResetPasswordRequest = z.infer<typeof resetPasswordRequestSchema>;
 export type ChangePasswordRequest = z.infer<typeof changePasswordRequestSchema>;
 export type SessionResponse = z.infer<typeof sessionResponseSchema>;
+export type SessionProbe = z.infer<typeof sessionProbeSchema>;
 export type MeResponse = z.infer<typeof meResponseSchema>;
 
 export const authErrorCodes = [
@@ -88,6 +97,7 @@ export const appAuthPaths = {
   confirm: '/v1/app/auth/confirm',
   signIn: '/v1/app/auth/sign-in',
   renew: '/v1/app/auth/renew',
+  session: '/v1/app/auth/session',
   signOut: '/v1/app/auth/sign-out',
   forgotPassword: '/v1/app/auth/forgot-password',
   resetPassword: '/v1/app/auth/reset-password',

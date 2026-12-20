@@ -15,6 +15,7 @@ import { devLogin } from '../dev-login';
 import { Password, PasswordStrengthMeter } from '../password';
 import { useSession } from '../session';
 import { SystemStatus } from '../system-status';
+import ReturnPath from '../return-path';
 
 /** Brand block of the split auth screen: logo plus the lab composition that fills the
  * left panel. */
@@ -68,10 +69,33 @@ function Notice({ tone, title, children }: { tone: 'success' | 'danger'; title: 
 
 const field = (form: HTMLFormElement, name: string) => String(new FormData(form).get(name) ?? '');
 
+const returnStorage = 'xn_retorno';
+
+function rememberReturn(value: string): void {
+  if (value !== ReturnPath.home) {
+    // localStorage survives the confirmation link opened in another tab (005/AC-006.1).
+    localStorage.setItem(returnStorage, value);
+  }
+}
+
+function rememberedReturn(search: string, stateFrom?: string): string {
+  const fromQuery = ReturnPath.fromSearch(search);
+  const stored = localStorage.getItem(returnStorage);
+  return ReturnPath.safe(fromQuery ?? stateFrom ?? stored);
+}
+
+function forgetReturn(): void {
+  localStorage.removeItem(returnStorage);
+}
+
 export function SignInPage() {
   const go = useNavigate();
-  const { state } = useLocation() as { state: { from?: string } | null };
+  const location = useLocation() as { search: string; state: { from?: string } | null };
+  const destination = rememberedReturn(location.search, location.state?.from);
   const { signIn } = useSession();
+  useEffect(() => {
+    rememberReturn(destination);
+  }, [destination]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const login = devLogin('customer');
@@ -81,7 +105,8 @@ export function SignInPage() {
     setError(null);
     try {
       await signIn({ email: field(e.currentTarget, 'email'), password: field(e.currentTarget, 'password') });
-      go(state?.from?.startsWith('/') ? state.from : '/hoje', { replace: true });
+      forgetReturn();
+      go(destination, { replace: true });
     } catch (failure) {
       const code = failure instanceof ApiFailure ? failure.code : 'unexpected';
       const messages: Record<string, string> = {
@@ -95,7 +120,7 @@ export function SignInPage() {
     }
   };
   return (
-    <Shell title="Entrar" description="Bem-vindo de volta." footer={<>Ainda não tem conta? <Link to="/criar-conta" className="text-primary hover:underline">Criar conta grátis</Link></>}>
+    <Shell title="Entrar" description="Bem-vindo de volta." footer={<>Ainda não tem conta? <Link to={destination === ReturnPath.home ? '/criar-conta' : `/criar-conta?retorno=${encodeURIComponent(destination)}`} className="text-primary hover:underline">Criar conta grátis</Link></>}>
       <form onSubmit={submit} className="space-y-4">
         <Field label="E-mail">{(id) => <MaskedInput mask="email" id={id} name="email" required maxLength={254} defaultValue={login?.email} />}</Field>
         <Field label="Senha">{(id) => <Password id={id} autoComplete="current-password" defaultValue={login?.password} />}</Field>
@@ -117,6 +142,10 @@ function referralFrom(search: string): string | null {
 
 export function SignUpPage() {
   const { search } = useLocation();
+  const destination = rememberedReturn(search);
+  useEffect(() => {
+    rememberReturn(destination);
+  }, [destination]);
   const [referral] = useState(() => referralFrom(search));
   const clicked = useRef(false);
   // AC-037.1: opening the link records one click for the affiliate. A failure never blocks
@@ -145,6 +174,7 @@ export function SignUpPage() {
         timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         ...(referral ? { ref: referral } : {}),
       });
+      rememberReturn(destination);
       setSent(true);
     } catch (failure) {
       const fields = failure instanceof ApiFailure ? failure.fields : [];
@@ -165,7 +195,7 @@ export function SignUpPage() {
     }
   };
   return (
-    <Shell title="Criar conta" description="Grátis, sem cartão. Você cria seu grupo em seguida." footer={<>Já tem conta? <Link to="/entrar" className="text-primary hover:underline">Entrar</Link></>}>
+    <Shell title="Criar conta" description="Grátis, sem cartão. Você cria seu grupo em seguida." footer={<>Já tem conta? <Link to={destination === ReturnPath.home ? '/entrar' : ReturnPath.entrar(destination)} className="text-primary hover:underline">Entrar</Link></>}>
       {sent ? (
         <Notice tone="success" title="Verifique seu e-mail">Enviamos um link de confirmação. Ele vale por 24 horas.</Notice>
       ) : (
@@ -298,8 +328,10 @@ export function ConfirmPage() {
       setResult(failure instanceof ApiFailure && failure.code === 'rate_limited' ? 'limited' : 'rejected');
     });
   }, []);
+  const destination = rememberedReturn('');
+  const entrar = destination === ReturnPath.home ? '/entrar' : ReturnPath.entrar(destination);
   return (
-    <Shell title="Confirmar e-mail" description="Último passo antes de entrar." footer={<Link to="/entrar" className="text-primary hover:underline">Ir para entrar</Link>}>
+    <Shell title="Confirmar e-mail" description="Último passo antes de entrar." footer={<Link to={entrar} className="text-primary hover:underline">Ir para entrar</Link>}>
       {result === 'checking' ? (
         <p role="status" className="flex items-center gap-2 text-sm text-subtle">
           <Loader2 className="size-4 animate-spin text-primary" aria-hidden />

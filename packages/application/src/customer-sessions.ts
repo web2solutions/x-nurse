@@ -96,6 +96,23 @@ export default class CustomerSessions {
     return this.#issue(account.id, account.email, nextToken, current.signedInAt, now);
   }
 
+  /**
+   * The confirmed account behind a live renewal credential, without rotating it
+   * (005/FR-033). A reused or expired credential answers null and changes nothing.
+   */
+  async peek(refreshToken: string): Promise<{ email: string } | null> {
+    const { store, clock, tokens } = this.#ports;
+    const current = await store.findSessionByRefresh(tokens.hash(refreshToken));
+    if (!current) {
+      return null;
+    }
+    if (this.#policy.verdict(current, clock.now()) !== 'renew') {
+      return null;
+    }
+    const account = await store.findAccountById(current.accountId);
+    return account?.emailConfirmedAt ? { email: account.email } : null;
+  }
+
   async signOut(refreshToken: string): Promise<void> {
     const { store, clock, tokens } = this.#ports;
     const current = await store.findSessionByRefresh(tokens.hash(refreshToken));
